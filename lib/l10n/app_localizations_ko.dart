@@ -6675,11 +6675,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get filterSelectionOnlyHint => '선택 범위 안에만 적용됩니다';
 
   @override
-  String get tipsStockingDenierTitle => '스타킹·타이츠는 데니어 수에 따라 그물눈의 세밀함이 달라집니다';
+  String get tipsStockingDenierTitle => '스타킹·타이츠 스크린톤은 데니어가 높을수록 진해집니다';
 
   @override
   String get tipsStockingDenierDesc =>
-      '새로 추가된 스타킹·타이츠 스크린톤은 데니어 수가 낮을수록(천이 얇을수록) 격자 간격을 좁게 설정했으며, 가장 낮은 10데니어는 표시·출력 해상도에 따라 무아레가 생길 정도로 일부러 세밀하게 만들었습니다. 데니어 수가 높은 타이츠는 간격이 넓어 더 불투명한 느낌을 주므로, 캐릭터의 다리에 맞게 구분해서 사용하세요.';
+      '스크린톤 목록에서는 50데니어 미만을 스타킹, 50데니어 이상을 타이츠라고 부릅니다. 데니어는 실의 굵기를 나타내는 수입니다. 그물눈 간격은 모두 같고, 데니어가 높을수록 실이 굵어져 더 진하고 피부가 덜 비쳐 보입니다. 20데니어는 피부가 또렷하게 비치고, 80데니어는 거의 비치지 않는 검은 타이츠처럼 보입니다. 캐릭터의 다리에 맞게 골라 쓰세요.';
 
   @override
   String get tipsFisheyeChromaticTitle => '어안 렌즈·색수차 필터로 렌즈 특유의 왜곡과 번짐을 연출';

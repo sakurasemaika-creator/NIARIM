@@ -183,6 +183,20 @@ class ToneService extends ChangeNotifier {
   ];
   static const _groupedPresetsKey = 'tone_grouped_presets_v1';
 
+  /// 名前を変えた組み込みのトーンの、前の名前。保存された一覧でこの名前の
+  /// ままの組み込みは今の名前へ直す（組み込みは名前を変えられないので、
+  /// 前の名前のままなら前の版のまま）。複製は別のIDで、名前はそのまま。
+  /// 複製が模様の元として覚えている前の名前（`patternName`）も、この表で
+  /// 組み込みの画像を見つける。
+  static const _formerBuiltInNames = <String, String>{
+    // The original horizontally/vertically striped presets predate the
+    // familiar stripe/border naming.
+    'Tone0048': 'ピクセル横縞（1px）',
+    'Tone0049': 'ピクセル縦縞（1px）',
+    // Japanese calls hosiery of 30 denier and up タイツ (2026-11-28).
+    'Tone0012': 'ストッキング 30デニール',
+  };
+
   static List<Tone> _defaultTones() {
     final definitions = {for (final tone in _toneDefinitions) tone.id: tone};
     return [
@@ -248,11 +262,12 @@ class ToneService extends ChangeNotifier {
       name: 'ピクセル散らし（1px）',
       tags: [AssetTagKeys.pixelArt],
     ),
-    // ストッキング・タイツ：デニール数が低いほど生地が薄く目が細かい
-    // ため、パターンの格子間隔を詰めて再現する（procedural_texture.dartの
-    // generateBuiltInToneTextureが名前の「デニール」数値を読み取って
-    // 密度を決める）。デニール数が最も低いものは格子間隔を最小にし、
-    // 意図的に細かすぎてモアレが出るくらいの密度にしている。
+    // ストッキング・タイツ：デニールは糸の太さで、数が上がるほど糸が太く、
+    // 濃く透けにくくなる。網目の間隔はどれも同じで、糸の太さだけが変わる
+    // （procedural_texture.dartのgenerateBuiltInToneTextureが名前の
+    // 「デニール」の数を読む）。日本の呼び方に合わせ、30デニール未満を
+    // ストッキング、30以上をタイツと呼ぶ（所有者の判断、2026-11-28）。
+    // ほかの言語の名前と境目は creative_preset_labels.dart。
     const Tone(
       id: 'Tone0010',
       name: 'ストッキング 10デニール',
@@ -265,7 +280,7 @@ class ToneService extends ChangeNotifier {
     ),
     const Tone(
       id: 'Tone0012',
-      name: 'ストッキング 30デニール',
+      name: 'タイツ 30デニール',
       tags: [AssetTagKeys.clothing, AssetTagKeys.mesh],
     ),
     const Tone(
@@ -654,15 +669,11 @@ class ToneService extends ChangeNotifier {
       });
       if (_tones.length != oldCount) changed = true;
       final defaults = {for (final t in _defaultTones()) t.id: t};
-      // Original horizontally/vertically striped presets predate the
-      // familiar stripe/border naming. Update only their *original* names;
-      // user-renamed assets and custom tags/favourites stay intact.
-      const originalStripeNames = <String, String>{
-        'Tone0048': 'ピクセル横縞（1px）',
-        'Tone0049': 'ピクセル縦縞（1px）',
-      };
+      // Built-ins whose names changed: update only their *original* names;
+      // user-renamed assets and custom tags/favourites stay intact (copies
+      // have their own ids and keep their names).
       for (var i = 0; i < _tones.length; i++) {
-        final oldName = originalStripeNames[_tones[i].id];
+        final oldName = _formerBuiltInNames[_tones[i].id];
         if (oldName != null && _tones[i].name == oldName) {
           _tones[i] = _tones[i].copyWith(name: defaults[_tones[i].id]!.name);
           changed = true;
@@ -693,11 +704,14 @@ class ToneService extends ChangeNotifier {
         final saved = _tones[i];
         final existing = saved.texturePath;
         final originalName = copySourceName(saved.name) ?? saved.name;
+        final patternName = saved.patternName ?? originalName;
         final bundledPath =
             defaults[saved.id]?.texturePath ??
             defaults.values
                 .where(
-                  (item) => item.name == (saved.patternName ?? originalName),
+                  (item) =>
+                      item.name == patternName ||
+                      _formerBuiltInNames[item.id] == patternName,
                 )
                 .firstOrNull
                 ?.texturePath;

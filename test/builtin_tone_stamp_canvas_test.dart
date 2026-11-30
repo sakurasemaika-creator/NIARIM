@@ -161,7 +161,9 @@ void main() {
       }))!;
       expect(rendered.$1, greaterThan(0), reason: name);
       if (id == 'Tone0011') {
-        expect(rendered.$2, containsAll([0, 255]));
+        // Thin antialiased yarn: the mesh holes stay clear and the yarn keeps
+        // its partial coverage on the canvas.
+        expect(rendered.$2, contains(0));
         expect(rendered.$2.any((a) => a > 0 && a < 255), isTrue);
       } else if (id == 'Tone0065') {
         expect(rendered.$2, unorderedEquals([0, 255]));

@@ -6941,11 +6941,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsStockingDenierTitle =>
-      'Stocking/tights screentones vary in mesh fineness by denier';
+      'Pantyhose and tights screentones get darker as the denier goes up';
 
   @override
   String get tipsStockingDenierDesc =>
-      'The new stocking/tights screentones in the screentone list have tighter mesh spacing for lower denier values (thinner fabric) — the lowest, 10 denier, is deliberately fine enough that it can produce moiré depending on display or export resolution. Higher denier tights use wider spacing for a more opaque look, so pick the one that matches the character’s legs.';
+      'In the screentone list, styles under 40 denier are called pantyhose and those of 40 denier or more are called tights. Denier is the thickness of the yarn. Every one has the same mesh spacing; a higher denier means thicker yarn, so the tone looks darker and shows less skin. At 20 denier the skin clearly shows through, while 80 denier looks like nearly opaque black tights. Pick the one that suits the character’s legs.';
 
   @override
   String get tipsFisheyeChromaticTitle =>

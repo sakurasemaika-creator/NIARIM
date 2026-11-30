@@ -11988,13 +11988,13 @@ abstract class AppLocalizations {
   /// No description provided for @tipsStockingDenierTitle.
   ///
   /// In ja, this message translates to:
-  /// **'ストッキング・タイツはデニール数でトーンの目の細かさが変わる'**
+  /// **'ストッキング・タイツはデニールが上がるほど濃く、透けにくくなる'**
   String get tipsStockingDenierTitle;
 
   /// No description provided for @tipsStockingDenierDesc.
   ///
   /// In ja, this message translates to:
-  /// **'トーン一覧に追加されたストッキング・タイツは、デニール数が低いものほど生地が薄いという設定に合わせて格子模様の間隔を詰めてあり、10デニールなど最も薄いものはあえて細かすぎるくらいの密度にしています（表示・書き出し解像度によってはモアレが出ることがあります）。デニール数が高いタイツほど間隔が広く不透明感のある見た目になるので、キャラクターの脚に合わせて使い分けてください。'**
+  /// **'トーン一覧では30デニール未満をストッキング、30デニール以上をタイツと呼んでいます。デニールは糸の太さを表す数です。網目の間隔はどれも同じで、デニールが上がるほど糸が太くなり、色が濃く、肌が透けにくくなります。20デニールは肌がはっきり透け、80デニールはほとんど透けない黒いタイツのように見えます。キャラクターの脚に合わせて選んでください。'**
   String get tipsStockingDenierDesc;
 
   /// No description provided for @tipsFisheyeChromaticTitle.

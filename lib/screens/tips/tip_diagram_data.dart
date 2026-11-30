@@ -21,9 +21,9 @@ enum TipDiagramKind {
   savedVersions,
   curve,
   filter,
-  fineGrid,
-  mediumGrid,
-  wideGrid,
+  sheerMesh,
+  semiOpaqueMesh,
+  opaqueMesh,
 }
 
 typedef TipDiagramStep = (TipDiagramKind kind, IconData icon, String label);
@@ -692,9 +692,9 @@ enum TipTopic {
         ),
       ],
       stockingDenier => [
-        (TipDiagramKind.fineGrid, Icons.grid_on, '10D'),
-        (TipDiagramKind.mediumGrid, Icons.grid_on, '40D'),
-        (TipDiagramKind.wideGrid, Icons.grid_on, '80D'),
+        (TipDiagramKind.sheerMesh, Icons.grid_on, '20D'),
+        (TipDiagramKind.semiOpaqueMesh, Icons.grid_on, '40D'),
+        (TipDiagramKind.opaqueMesh, Icons.grid_on, '80D'),
       ],
       rainNoise => [
         (

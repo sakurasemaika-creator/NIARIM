@@ -105,7 +105,8 @@ void main() {
         final pixels = generateBuiltInToneTexture(tone, size: 64);
         patterns.add(
           String.fromCharCodes([
-            for (var i = 3; i < pixels.length; i += 4) pixels[i] != 0 ? 49 : 48,
+            // The yarn is antialiased: same mesh, different thickness.
+            for (var i = 3; i < pixels.length; i += 4) pixels[i],
           ]),
         );
       }

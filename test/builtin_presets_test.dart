@@ -21,14 +21,30 @@ double _inkRatio(Uint8List rgba) {
   return n / (rgba.length / 4);
 }
 
-/// パターンの同一性を比較するためのキー（alphaチャンネルの並び）。
-String _alphaSignature(Uint8List rgba) {
-  final sb = StringBuffer();
+/// alphaが255（インクで埋まった）画素の割合（0.0〜1.0）。
+double _solidRatio(Uint8List rgba) {
+  var n = 0;
   for (int i = 3; i < rgba.length; i += 4) {
-    sb.write(rgba[i] == 0 ? '0' : '1');
+    if (rgba[i] == 255) n++;
   }
-  return sb.toString();
+  return n / (rgba.length / 4);
 }
+
+/// インクの量（alphaの合計を全面ベタの量で割った値、0.0〜1.0）。
+double _inkShare(Uint8List rgba) {
+  var sum = 0;
+  for (int i = 3; i < rgba.length; i += 4) {
+    sum += rgba[i];
+  }
+  return sum / (rgba.length / 4 * 255);
+}
+
+/// パターンの同一性を比較するためのキー（alphaチャンネルの並び）。縁を
+/// 画素の中の覆う割合で描くトーン（網点・ストッキング・タイツ）は、インクの
+/// ある画素の並びが同じでも濃さで別の模様になるので、alphaの値そのもので
+/// 比べる。
+String _alphaSignature(Uint8List rgba) =>
+    String.fromCharCodes([for (int i = 3; i < rgba.length; i += 4) rgba[i]]);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,7 +70,9 @@ void main() {
       final png = await readCreativeImageSource(path!);
       final image = img.decodePng(png!);
       expect(image, isNotNull, reason: path);
-      expect(image!.any((pixel) => pixel.a == 0), isTrue, reason: path);
+      // See-through pixels (an 80 denier tights tone has a little yarn on
+      // every pixel, but its mesh holes stay mostly clear).
+      expect(image!.any((pixel) => pixel.a < 64), isTrue, reason: path);
       expect(image.any((pixel) => pixel.a > 0), isTrue, reason: path);
     }
     brushes.dispose();
@@ -70,11 +88,17 @@ void main() {
       expect(service.tones.length, greaterThanOrEqualTo(62));
 
       for (final tone in service.tones) {
-        final ratio = _inkRatio(generateBuiltInToneTexture(tone));
-        // 0なら何も描かれておらず、1なら全面ベタでトーンとして機能しない。
-        // どちらも「名前の分岐に失敗して意図した模様が出ていない」サイン。
-        expect(ratio, greaterThan(0.0), reason: '${tone.name} は何も描画されていない');
-        expect(ratio, lessThan(1.0), reason: '${tone.name} が全面ベタ');
+        final rgba = generateBuiltInToneTexture(tone);
+        // 0なら何も描かれておらず、全部の画素が埋まっていれば全面ベタで
+        // トーンとして機能しない。どちらも「名前の分岐に失敗して意図した模様が
+        // 出ていない」サイン（80デニールのタイツはどの画素にも少し糸がかかるが、
+        // 網目の穴は残る）。
+        expect(
+          _inkRatio(rgba),
+          greaterThan(0.0),
+          reason: '${tone.name} は何も描画されていない',
+        );
+        expect(_solidRatio(rgba), lessThan(1.0), reason: '${tone.name} が全面ベタ');
       }
     });
 
@@ -155,6 +179,85 @@ void main() {
               '${ratios[i - 1].percent}% より濃くない',
         );
       }
+    });
+
+    test('網点のインクの量は名前の割合（±1ポイント）', () async {
+      // 所有者の判断（2026-11-28）「網点の濃さは名前の通りにして」。以前は
+      // 50%で約35%、90%で約58%しかインクが無かった。
+      final service = ToneService();
+      await service.init();
+      await Future.wait(service.tones.map(ensureToneTextureLoaded));
+      final dots = service.tones.where((t) => t.name.startsWith('網点')).toList();
+      expect(dots.length, greaterThanOrEqualTo(9));
+      for (final tone in dots) {
+        final percent = int.parse(
+          RegExp(r'(\d+)%').firstMatch(tone.name)!.group(1)!,
+        );
+        // The bundled image and the pattern made from the name agree.
+        for (final rgba in [
+          generateBuiltInToneTexture(tone),
+          generateBuiltInToneTexture(Tone(id: tone.id, name: tone.name)),
+        ]) {
+          expect(
+            _inkShare(rgba),
+            closeTo(percent / 100, 0.01),
+            reason: '${tone.name} のインクが ${_inkShare(rgba)}',
+          );
+        }
+      }
+    });
+
+    test('ストッキング・タイツはデニールが上がるほど濃く、網目の間隔は同じ', () async {
+      // 「タイツってデニール数が上がるほど濃く黒く見えるはずなのですが現状
+      // そうでもありませんよね？」（所有者、2026-11-28）。以前のインクは
+      // 10・20・30・40・60・80デニールで56・44・36・56・44・51%だった。
+      final service = ToneService();
+      await service.init();
+      await Future.wait(service.tones.map(ensureToneTextureLoaded));
+      final hosiery = [
+        for (final tone in service.tones)
+          if (RegExp(r'^(ストッキング|タイツ) (\d+)デニール$').firstMatch(tone.name)
+              case final m?)
+            (denier: int.parse(m.group(2)!), tone: tone),
+      ]..sort((a, b) => a.denier.compareTo(b.denier));
+      expect([for (final h in hosiery) h.denier], [10, 20, 30, 40, 60, 80]);
+      // 日本の呼び方：30デニール未満はストッキング、30以上はタイツ。
+      for (final h in hosiery) {
+        expect(
+          h.tone.name,
+          startsWith(h.denier < 30 ? 'ストッキング' : 'タイツ'),
+          reason: h.tone.id,
+        );
+      }
+      final inks = [
+        for (final h in hosiery) _inkShare(generateBuiltInToneTexture(h.tone)),
+      ];
+      for (var i = 1; i < inks.length; i++) {
+        expect(
+          inks[i] - inks[i - 1],
+          greaterThan(0.08),
+          reason: '${hosiery[i].denier}デニールが${hosiery[i - 1].denier}より濃くない',
+        );
+      }
+      // 20デニールは肌がはっきり透け、80デニールはほとんど透けない。
+      expect(inks[1], lessThan(0.3));
+      expect(inks.last, greaterThan(0.8));
+      // Every denier has the same mesh pitch; only the yarn gets thicker.
+      int pitchOf(Tone tone) {
+        final size = toneTileSize(tone);
+        final rgba = generateBuiltInToneTexture(tone);
+        for (var p = 1; p < size; p++) {
+          var same = true;
+          for (var i = 0; i < size * size && same; i++) {
+            final x = i % size, y = i ~/ size;
+            same = rgba[i * 4 + 3] == rgba[(y * size + (x + p) % size) * 4 + 3];
+          }
+          if (same) return p;
+        }
+        return size;
+      }
+
+      expect({for (final h in hosiery) pitchOf(h.tone)}, hasLength(1));
     });
 
     test('ピクセルディザは指定した割合とインク量がおおむね一致する', () async {

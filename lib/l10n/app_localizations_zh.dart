@@ -6571,11 +6571,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filterSelectionOnlyHint => '仅应用于选区内';
 
   @override
-  String get tipsStockingDenierTitle => '丝袜、连裤袜的网眼粗细会随旦数变化';
+  String get tipsStockingDenierTitle => '丝袜、打底袜网点的旦数越高，颜色越深';
 
   @override
   String get tipsStockingDenierDesc =>
-      '新增的丝袜、连裤袜网点按照旦数越低（布料越薄）网格间距越密的设定制作，其中最低的10旦特意做得非常细密，根据显示或导出分辨率的不同甚至可能出现摩尔纹。旦数越高的连裤袜间距越宽、显得更不透明，请根据角色的腿部选用合适的一款。';
+      '网点列表中，不到50旦的称为丝袜，50旦及以上的称为打底袜。旦数表示纱线的粗细。所有网点的网眼间距都相同，旦数越高纱线越粗，看起来颜色越深、越不透肤。20旦能清楚地透出肤色，80旦则像几乎不透的黑色打底袜。请根据角色的腿部选用。';
 
   @override
   String get tipsFisheyeChromaticTitle => '用鱼眼镜头、色差滤镜营造镜头般的畸变与色边';
@@ -17930,11 +17930,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get filterSelectionOnlyHint => '僅套用於選取範圍內';
 
   @override
-  String get tipsStockingDenierTitle => '絲襪、褲襪的網眼粗細會隨丹數變化';
+  String get tipsStockingDenierTitle => '絲襪、褲襪網點的丹數越高，顏色越深';
 
   @override
   String get tipsStockingDenierDesc =>
-      '新增的絲襪、褲襪網點依照丹數越低（布料越薄）網格間距越密的設定製作，其中最低的10丹刻意做得非常細密，依顯示或匯出解析度不同甚至可能出現摩爾紋。丹數越高的褲襪間距越寬、看起來更不透明，請依角色的腿部選用合適的一款。';
+      '網點清單中，未滿30丹的稱為絲襪，30丹以上的稱為褲襪。丹數代表紗線的粗細。所有網點的網眼間距都相同，丹數越高紗線越粗，看起來顏色越深、越不透膚。20丹能清楚透出膚色，80丹則像幾乎不透膚的黑色褲襪。請依角色的腿部選用。';
 
   @override
   String get tipsFisheyeChromaticTitle => '用魚眼鏡頭、色差濾鏡營造鏡頭般的變形與色邊';

@@ -59,11 +59,10 @@ void main() {
         for (var x = 22; x < 106; x++) {
           if ((x - 64) * (x - 64) + (y - 64) * (y - 64) > 40 * 40) continue;
           final i = (y * w + x) * 4, a = result[i + 3];
-          if (a > 0) {
-            painted++;
-          } else {
-            transparentInside++;
-          }
+          if (a > 0) painted++;
+          // Paper shows through (an 80 denier tights tone puts a little
+          // yarn on every pixel but keeps its mesh holes).
+          if (a < 255) transparentInside++;
           hash = ((hash ^ a) * 16777619) & 0x7fffffff;
         }
       }

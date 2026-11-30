@@ -178,8 +178,13 @@ void main() {
     final problems = <String>[];
     for (final tone in tones) {
       final rgba = generateBuiltInToneTexture(tone);
-      final ink = _ink(rgba);
-      if (ink == 0 || ink == rgba.length ~/ 4) {
+      // A solid tone has every pixel fully inked (80 denier tights put a
+      // little yarn on every pixel but keep the mesh holes).
+      var solid = true;
+      for (var i = 3; i < rgba.length && solid; i += 4) {
+        solid = rgba[i] == 255;
+      }
+      if (_ink(rgba) == 0 || solid) {
         problems.add('${tone.id} ${tone.name}: 白紙か全面ベタ');
       }
       final again = Tone.fromJson(

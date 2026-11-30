@@ -232,9 +232,9 @@ class _MiniaturePainter extends CustomPainter {
     TipDiagramKind.savedVersions => const Rect.fromLTWH(64, 25, 28, 16),
     TipDiagramKind.devices => const Rect.fromLTWH(68, 27, 24, 18),
     TipDiagramKind.export => const Rect.fromLTWH(65, 32, 25, 19),
-    TipDiagramKind.fineGrid ||
-    TipDiagramKind.mediumGrid ||
-    TipDiagramKind.wideGrid => const Rect.fromLTWH(75, 20, 22, 21),
+    TipDiagramKind.sheerMesh ||
+    TipDiagramKind.semiOpaqueMesh ||
+    TipDiagramKind.opaqueMesh => const Rect.fromLTWH(75, 20, 22, 21),
     TipDiagramKind.canvas ||
     TipDiagramKind.media => const Rect.fromLTWH(57, 27, 26, 20),
     TipDiagramKind.curve ||
@@ -411,21 +411,25 @@ class _MiniaturePainter extends CustomPainter {
         );
         line.style = PaintingStyle.fill;
         canvas.drawCircle(const Offset(35, 31), 2.3, fill..color = accent);
-      case TipDiagramKind.fineGrid:
-      case TipDiagramKind.mediumGrid:
-      case TipDiagramKind.wideGrid:
-        final spacing = switch (kind) {
-          TipDiagramKind.fineGrid => 3.0,
-          TipDiagramKind.mediumGrid => 6.0,
-          _ => 10.0,
-        };
+      case TipDiagramKind.sheerMesh:
+      case TipDiagramKind.semiOpaqueMesh:
+      case TipDiagramKind.opaqueMesh:
+        // The same mesh spacing; a higher denier is a thicker yarn.
+        final yarn = Paint()
+          ..color = ink
+          ..strokeWidth = switch (kind) {
+            TipDiagramKind.sheerMesh => 0.8,
+            TipDiagramKind.semiOpaqueMesh => 1.8,
+            _ => 3.0,
+          };
         box(14, 15, 49, 39, scheme.secondaryContainer);
-        for (var x = 17.0; x <= 60; x += spacing) {
-          rule(x, 17, x, 51, ink);
+        canvas.save();
+        canvas.clipRect(const Rect.fromLTWH(16, 17, 45, 35));
+        for (var t = -40.0; t <= 100; t += 6) {
+          canvas.drawLine(Offset(t, 17), Offset(t + 35, 52), yarn);
+          canvas.drawLine(Offset(t + 35, 17), Offset(t, 52), yarn);
         }
-        for (var y = 18.0; y <= 50; y += spacing) {
-          rule(16, y, 61, y, ink);
-        }
+        canvas.restore();
     }
 
     final selected = RRect.fromRectAndRadius(target, const Radius.circular(4));

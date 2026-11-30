@@ -32,8 +32,8 @@ String creativePresetLabel(
   }
   final denier = _denier.firstMatch(savedName);
   if (denier != null) {
-    final label = translate(denier[1]!);
-    if (label != null) return '$label ${denier[2]}D';
+    final count = int.parse(denier[2]!);
+    return '${_hosieryName(languageIndex, count)} ${denier[2]}D';
   }
   final dither = _dither.firstMatch(savedName);
   if (dither != null) {
@@ -45,6 +45,50 @@ String creativePresetLabel(
 const _languages = ['en', 'es', 'fr', 'ko', 'zh', 'zh_Hant'];
 final _percentage = RegExp(r'^(網点|ピクセル砂目) (\d+)%$');
 final _denier = RegExp(r'^(ストッキング|タイツ) (\d+)デニール$');
+
+/// ストッキング・タイツのトーンの、[_languages]の言語での名前。どのデニールから
+/// 呼び名が変わるかは、それぞれの国の呼び方に合わせる（所有者の判断、
+/// 2026-11-28）。日本語は保存した名前（30デニール未満がストッキング、30以上が
+/// タイツ）をそのまま出す。
+String _hosieryName(int language, int denier) {
+  final names = _hosieryNames[language];
+  var name = names.first.$2;
+  for (final (from, word) in names) {
+    if (denier >= from) name = word;
+  }
+  return name;
+}
+
+/// 言語ごとの（このデニールから, 呼び名）。
+const _hosieryNames = <List<(int, String)>>[
+  // en（アメリカ）: sheer styles are pantyhose, opaque ones from 40 denier
+  // are tights. https://en.wikipedia.org/wiki/Tights (American English),
+  // https://www.bustle.com/style/best-sheer-black-tights ("over 40 denier is
+  // considered opaque"), Macy's HUE opaque tights at 40 denier.
+  [(0, 'Pantyhose'), (40, 'Tights')],
+  // es（スペイン）: Falke ES "hasta 30 deniers, las mallas son transparentes; a
+  // partir de 40 deniers … más gruesas y opacas"
+  // (https://www.falke.com/es_es/mujer/medias-calcetines/pantis-leggings);
+  // Zalando ES and El Corte Inglés sell 40 denier as medias opacas.
+  [(0, 'Medias'), (40, 'Medias opacas')],
+  // fr: collant voile up to 20 deniers, semi-opaque from 25, opaque from
+  // 45–50 (https://vvanat.fr/blog/collant-voile-transparent/; La Redoute
+  // sells « collant voile 20 deniers » and « collant opaque 50 deniers »).
+  // « Bas » are stay-ups, so every name says « collant ».
+  [(0, 'Collant voile'), (25, 'Collant semi-opaque'), (50, 'Collant opaque')],
+  // ko: 스타킹, and 타이츠 from 50 denier (나무위키 「타이츠」: 여러 업체에서
+  // 50 데니어 이상이면 타이츠로 분류, https://namu.wiki/w/타이츠; 다이소 sells
+  // 40D as 압박스타킹). The spelling follows the 외래어 표기법 (타이츠).
+  [(0, '스타킹'), (50, '타이츠')],
+  // zh: 8–15D 超薄、20–40D 薄款丝袜、50–80D 微透、100D+ 不透
+  // (https://m.maigoo.com/goomai/173094.html); from 50D the thicker ones are
+  // sold as 打底袜.
+  [(0, '丝袜'), (50, '打底袜')],
+  // zh_Hant（台灣）: 「絲襪」的丹尼數小於30，30丹以上為褲襪
+  // (https://www.popdaily.com.tw/article/21972,
+  // https://look.s3.com.tw/look/beauty/water/page/10442).
+  [(0, '絲襪'), (30, '褲襪')],
+];
 final _dither = RegExp(r'^ピクセルディザ（[^・]+・(\d+×\d+)・(\d+)%）$');
 
 const _labels = <String, List<String>>{
@@ -618,8 +662,6 @@ const _labels = <String, List<String>>{
     "像素砂纹",
     "像素砂紋",
   ],
-  "ストッキング": ["Stockings", "Medias", "Bas", "스타킹", "长筒袜", "絲襪"],
-  "タイツ": ["Tights", "Pantimedias", "Collants", "타이츠", "连裤袜", "褲襪"],
   "ピクセルディザ": [
     "Pixel dither",
     "Tramado de píxeles",

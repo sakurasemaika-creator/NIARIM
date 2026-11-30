@@ -64,10 +64,6 @@ const int defaultToneTileSize = 64;
 const Map<String, int> builtInToneTileSizes = {
   'Tone0005': 66,
   'Tone0006': 66,
-  'Tone0010': 66,
-  'Tone0012': 65,
-  'Tone0013': 66,
-  'Tone0015': 70,
   'Tone0031': 66,
   'Tone0032': 66,
   'Tone0033': 66,
@@ -245,12 +241,14 @@ _TonePattern _tonePatternFor(String name) {
     // どの点も上下左右の隣接ピクセルとは接しない。
     return (period: 2, fill: _fillPixelScatteredDotPattern);
   } else if (name.contains('ストッキング') || name.contains('タイツ')) {
+    // 30デニール未満を「ストッキング」、30以上を「タイツ」と呼ぶ（30デニールは
+    // 以前「ストッキング」だったので、保存された名前の両方の語を読む）。
     final denier =
         int.tryParse(RegExp(r'(\d+)デニール').firstMatch(name)?.group(1) ?? '20') ??
         20;
     return (
-      period: _stockingMeshSpacing(denier),
-      fill: (data, size) => _fillStockingMeshPattern(data, size, denier),
+      period: _hosieryMeshPitch,
+      fill: (data, size) => _fillHosieryMeshPattern(data, size, denier),
     );
   } else if (name.contains('砂目')) {
     // アナログの砂目トーン相当。粒を数px単位のまとまりにすることで、
@@ -791,42 +789,105 @@ void _fillPixelDitherPattern(
   }
 }
 
-/// ストッキング・タイツの網目パターン（斜め45度の格子＝クロスハッチ）。
-/// [denier]が低いほど（生地が薄いほど）格子間隔を詰めて密度を上げ、
-/// 意図的に細かすぎるパターンにする（画面表示・書き出し解像度によっては
-/// モアレが生じる密度になる）。[denier]が高いほど格子間隔・線の太さを
-/// 増やし、厚手の生地らしい粗く不透明な見た目にする。タイルの大きさが
-/// 間隔で割り切れれば（[toneTileSizeForPattern]）、継ぎ目でも網目がつながる。
-void _fillStockingMeshPattern(Uint8List data, int size, int denier) {
-  final spacing = _stockingMeshSpacing(denier);
-  final thickness = (1 + (denier.clamp(10, 100) / 40).floor()).clamp(1, 3);
-  for (int y = 0; y < size; y++) {
-    for (int x = 0; x < size; x++) {
-      // Dartの`%`は割る数が正なら負の数でも0以上を返すので、x == yの
-      // 両側で2つ目の斜線の位置がそろう（絶対値を取ると対角線で線が
-      // 折り返され、太い線が1画素ずれた）。
-      final diagA = (x + y) % spacing;
-      final diagB = (x - y) % spacing;
-      if (diagA < thickness || diagB < thickness) {
-        data[(y * size + x) * 4 + 3] = 255;
-      }
+/// ストッキング・タイツの網目の間隔（px、縦横とも）。
+///
+/// デニールは糸の太さ（9000mの糸のグラム数）で、編み目の間隔は編み機で
+/// 決まる。デニールが上がっても網目の間隔は変えず、糸だけを太くする
+/// （[_fillHosieryMeshPattern]）。以前は間隔をデニールと一緒に3〜10pxへ
+/// 広げ、糸は1〜3pxの整数だったので、インクは10・20・30・40・60・80
+/// デニールで56・44・36・56・44・51%と上下し、10デニールがいちばん濃かった。
+const int _hosieryMeshPitch = 4;
+
+/// ストッキング・タイツの網目（斜め45度に交わる2方向の糸）。間隔はどの
+/// デニールも[_hosieryMeshPitch]で、糸の太さ（画素の中の覆う割合で描く小数の
+/// 幅）だけがデニールで変わる。糸の太さは、描いたタイルのインクの割合が
+/// [_hosieryInkShare]になる太さを二分法で求める（画素の値は0〜255に丸める
+/// ので、式ではなく描いた結果で合わせる）。タイルの大きさが間隔で割り切れれば
+/// （[toneTileSizeForPattern]）、継ぎ目でも網目がつながる。
+void _fillHosieryMeshPattern(Uint8List data, int size, int denier) {
+  const pitch = _hosieryMeshPitch;
+  final target = _hosieryInkShare(denier) * pitch * pitch * 255;
+  var low = 0.0, high = pitch / math.sqrt2 / 2;
+  var tile = _hosieryMeshTile(high);
+  for (var i = 0; i < 24; i++) {
+    final mid = (low + high) / 2;
+    final candidate = _hosieryMeshTile(mid);
+    if (candidate.fold<int>(0, (sum, a) => sum + a) < target) {
+      low = mid;
+    } else {
+      high = mid;
+      tile = candidate;
     }
   }
+  _repeat(data, size, tile, pitch, pitch);
 }
 
-/// ストッキング・タイツの網目の間隔（px）。
+/// 糸の太さの半分が[halfWidth]（px、糸に直角に測る）の網目の1周期のタイル。
+/// 糸の中心は画素の中心を通るので、網目は対角線の両側で同じになる。
 ///
-/// 【不具合修正】以前は `2 + (denier - 10) / 90 * 6` で間隔を決めており、
-/// 6種類のデニールが4種類の見た目にしかならなかった：
-///   - 20と30デニールがどちらも間隔3・太さ1で完全に同一
-///   - 10デニールは間隔2・太さ1になるが、(x+y)と(x-y)は必ず同じ偶奇に
-///     なるため2つの斜線条件が一致してしまい、網目ではなく単なる市松模様
-///     （「ピクセル市松（1px）」と1画素も違わないもの）になっていた
-/// デニール10ごとに間隔を1ずつ増やす形へ変え、6種類とも別の網目になる
-/// ようにした（test/builtin_presets_test.dartが全トーンの模様の重複を
-/// 検出する）。
-int _stockingMeshSpacing(int denier) =>
-    (3 + (denier.clamp(10, 100) - 10) / 10).round().clamp(3, 12);
+/// 画素の中の覆う割合は、縦の向きには糸の区間を正確に測り、横の向きにだけ
+/// 点を並べて足す（縦横に点を並べると、斜め45度の糸と点の並びがそろって、
+/// 細い糸の割合が糸の太さに対して段になって変わった）。
+Uint8List _hosieryMeshTile(double halfWidth) {
+  const pitch = _hosieryMeshPitch;
+  const columns = 32;
+  // Half the extent of a 45° yarn along a vertical line.
+  final reach = halfWidth * math.sqrt2;
+  final tile = Uint8List(pitch * pitch);
+  final spans = <(double, double)>[];
+  for (var y = 0; y < pitch; y++) {
+    for (var x = 0; x < pitch; x++) {
+      var covered = 0.0;
+      for (var c = 0; c < columns; c++) {
+        final px = x + (c + 0.5) / columns;
+        spans.clear();
+        for (var k = -2; k <= 3; k++) {
+          // Yarns with px + py = 1 + k·pitch and with px − py = k·pitch.
+          final a = 1 + k * pitch - px;
+          final b = px - k * pitch;
+          for (final centre in [a, b]) {
+            final top = math.max(centre - reach, y.toDouble());
+            final bottom = math.min(centre + reach, y + 1.0);
+            if (bottom > top) spans.add((top, bottom));
+          }
+        }
+        spans.sort((p, q) => p.$1.compareTo(q.$1));
+        var end = double.negativeInfinity;
+        for (final (top, bottom) in spans) {
+          if (bottom <= end) continue;
+          covered += bottom - math.max(top, end);
+          end = bottom;
+        }
+      }
+      tile[y * pitch + x] = (covered / columns * 255).round().clamp(0, 255);
+    }
+  }
+  return tile;
+}
+
+/// ストッキング・タイツのインクの割合（0〜1）。デニールが上がるほど糸が太く、
+/// 濃く透けにくくなる：20デニールは肌がはっきり透け、40デニールで半分、
+/// 60デニールでほとんど透けず、80デニールはかすかに網目が見えるだけの黒。
+/// 表の間はデニールで直線に補い、表の外は端の値で止める。
+double _hosieryInkShare(int denier) {
+  const table = <(int, double)>[
+    (10, 0.15),
+    (20, 0.25),
+    (30, 0.38),
+    (40, 0.50),
+    (60, 0.72),
+    (80, 0.85),
+  ];
+  if (denier <= table.first.$1) return table.first.$2;
+  for (var i = 1; i < table.length; i++) {
+    final (d1, c1) = table[i];
+    if (denier <= d1) {
+      final (d0, c0) = table[i - 1];
+      return c0 + (c1 - c0) * (denier - d0) / (d1 - d0);
+    }
+  }
+  return table.last.$2;
+}
 
 /// 縞模様の向き。
 enum _StripeDirection { horizontal, vertical, diagonal }
@@ -988,15 +1049,20 @@ void _fillNoisePattern(
   }
 }
 
-/// 網点（ハーフトーン）。[density]（0.0〜1.0）が濃いほど点が大きい。
+/// 網点（ハーフトーン）。[density]（0.0〜1.0）が、インクで覆われる面積の
+/// 割合（名前の「N%」）になるように点の半径を決める（所有者の判断、
+/// 2026-11-28「網点の濃さは名前の通りにして」）。
 ///
 /// 点はセルの真ん中に置いた円で、縁は画素の中の覆う割合で描く（以前は
 /// 画素の角で円の内外を決めた2値で、点が半画素ずれて左右非対称なうえ、
-/// 縁が段になっていた）。インクの量は以前の2値の点と同じにする（すでに
-/// 描いた網点の隣に描き足しても濃さが変わらない）：[_dotRadiusFor]。
+/// 縁が段になっていた）。半径は「円とセルの重なりの面積＝割合」から
+/// 求める（[_dotRadiusFor]）。円がセルより大きくなる約78.5%（π/4）を超えると
+/// 円はセルの縁で切れ、隣の点とつながって白い穴が残る（印刷の網点と同じ）。
+/// 以前は半径を以前の2値の点と同じインクの量に合わせていて、「網点 50%」の
+/// インクは約35%、「網点 90%」は約58%しかなかった。
 ///
 /// セルは16px。1セル256画素あり、10%刻みの9段階すべてが異なる濃さになる
-/// （test/builtin_presets_test.dartが単調増加を検証）。
+/// （test/builtin_presets_test.dartが単調増加と名前どおりの濃さを検証）。
 const int _dotCell = 16;
 
 void _fillDotPattern(Uint8List data, int size, double density) {
@@ -1016,22 +1082,40 @@ void _fillDotPattern(Uint8List data, int size, double density) {
   _repeat(data, size, tile, cell, cell);
 }
 
-/// 網点の点の半径：以前の2値の点（半径＝セル÷2.2×√割合、画素の角が円の
-/// 内側なら塗る）が塗った画素の数と、同じ面積の円の半径。以前の式の半径を
-/// そのまま使うと、縁をなめらかにしたぶんインクが1.5〜2.3ポイント減る
-/// （角で数えた2値は円の面積より多く塗っていた）。点はセルの内側に収まり
-/// （90%でも半径約6.8px）、隣の点とはつながらない。
+/// 網点の点の半径：セルの中心に置いた円とセルが重なる面積が、セルの
+/// [density]の割合になる半径。重なる面積は半径とともに増えるので、二分法で
+/// 求める。
 double _dotRadiusFor(double density) {
   const cell = _dotCell;
-  final old = cell / 2.2 * math.sqrt(density);
-  var inked = 0;
-  for (var y = 0; y < cell; y++) {
-    for (var x = 0; x < cell; x++) {
-      final dx = x - cell / 2, dy = y - cell / 2;
-      if (dx * dx + dy * dy <= old * old) inked++;
+  if (density <= 0) return 0;
+  if (density >= 1) return cell / math.sqrt2;
+  var low = 0.0, high = cell / math.sqrt2;
+  for (var i = 0; i < 48; i++) {
+    final mid = (low + high) / 2;
+    if (_discInCellShare(mid) < density) {
+      low = mid;
+    } else {
+      high = mid;
     }
   }
-  return math.sqrt(inked / math.pi);
+  return (low + high) / 2;
+}
+
+/// 一辺[_dotCell]の正方形と、その中心に置いた半径[r]の円が重なる面積の割合。
+double _discInCellShare(double r) {
+  const h = _dotCell / 2;
+  // One quadrant: the area of {0 ≤ x ≤ h, 0 ≤ y ≤ h, x² + y² ≤ r²}.
+  double quadrant() {
+    if (r <= h) return math.pi * r * r / 4;
+    if (r >= h * math.sqrt2) return h * h;
+    // Integrate min(h, √(r² − x²)) over x in [0, h].
+    final x0 = math.sqrt(r * r - h * h);
+    double primitive(double x) =>
+        0.5 * (x * math.sqrt(r * r - x * x) + r * r * math.asin(x / r));
+    return h * x0 + primitive(h) - primitive(x0);
+  }
+
+  return 4 * quadrant() / (_dotCell * _dotCell);
 }
 
 /// 画素(x, y)のうち[inside]が真になる割合（0〜255）。画素の中を

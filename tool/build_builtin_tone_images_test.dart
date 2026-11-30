@@ -31,8 +31,6 @@ void main() {
     for (final tone in service.tones) {
       final path = tone.texturePath;
       if (path == null || !path.startsWith('assets/tones/')) continue;
-      // The 20 denier stocking image is antialiased by hand.
-      if (tone.id == 'Tone0011') continue;
       final size = toneTileSize(tone);
       final pattern = generateBuiltInToneTexture(
         Tone(id: tone.id, name: tone.name),

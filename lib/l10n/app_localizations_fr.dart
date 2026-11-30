@@ -7057,11 +7057,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tipsStockingDenierTitle =>
-      'La finesse des trames bas/collants varie selon le denier';
+      'Les trames de collants foncent quand le denier augmente';
 
   @override
   String get tipsStockingDenierDesc =>
-      'Les nouvelles trames bas/collants de la liste ont un maillage plus serré pour les deniers faibles (tissu plus fin) ; la plus basse, 10 deniers, est volontairement assez fine pour produire du moiré selon la résolution d’affichage ou d’export. Les collants à denier élevé utilisent un espacement plus large pour un rendu plus opaque : choisissez celle qui convient aux jambes du personnage.';
+      'Dans la liste des trames, les collants sont nommés selon l’usage : voile en dessous de 25 deniers, semi-opaque de 25 à 49 deniers et opaque à partir de 50 deniers. Le denier indique l’épaisseur du fil. Toutes les trames ont le même maillage ; plus le denier est élevé, plus le fil est épais, et plus la trame paraît foncée et laisse peu voir la peau. À 20 deniers, la peau se voit nettement ; à 80 deniers, on dirait un collant noir presque opaque. Choisissez celle qui convient aux jambes du personnage.';
 
   @override
   String get tipsFisheyeChromaticTitle =>

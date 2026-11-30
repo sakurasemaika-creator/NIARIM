@@ -7056,11 +7056,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsStockingDenierTitle =>
-      'Las medias y pantimedias varían en finura de malla según el denier';
+      'Las tramas de medias se oscurecen al subir el denier';
 
   @override
   String get tipsStockingDenierDesc =>
-      'Las nuevas tramas de medias/pantimedias en la lista tienen una malla más apretada cuanto menor es el denier (tela más fina); la más baja, 10 denier, es deliberadamente tan fina que puede producir muaré según la resolución de pantalla o exportación. Las pantimedias de mayor denier usan un espaciado más amplio para un aspecto más opaco, así que elige la trama que combine con las piernas del personaje.';
+      'En la lista de tramas, las de menos de 40 deniers se llaman medias y las de 40 deniers o más, medias opacas. El denier indica el grosor del hilo. Todas tienen la misma separación de malla; cuanto más alto es el denier, más grueso es el hilo, así que la trama se ve más oscura y deja ver menos la piel. Con 20 deniers la piel se transparenta claramente, y con 80 deniers parecen unas medias negras casi opacas. Elige la que mejor vaya con las piernas del personaje.';
 
   @override
   String get tipsFisheyeChromaticTitle =>

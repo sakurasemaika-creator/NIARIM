@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 組み込みのトーンは、タイルを並べた継ぎ目で模様が途切れない。
 ///
 /// トーンは1枚のタイルを縦横に繰り返して貼る。以前はどのトーンも64pxの
-/// タイルで、模様の間隔（ライン6px・クロスハッチ7px・ストッキングの網目
+/// タイルで、模様の間隔（ライン6px・クロスハッチ7px・当時のストッキングの網目
 /// 3〜10px）が64で割り切れず、継ぎ目だけ線の間隔が狭くなって64pxごとに
 /// 筋が出ていた。タイツ（40・60・80デニール）は網目の片方の斜線を対角線で
 /// 折り返していて、タイルの中にも斜めの継ぎ目があった。
@@ -102,16 +102,19 @@ void main() {
 
   test('どの組み込みのトーンの画像も、継ぎ目で模様がつながる大きさで作ってある', () async {
     expect(builtIns.length, greaterThanOrEqualTo(60));
-    // The images are really read (the 20 denier image is antialiased; the
-    // pattern made from the name is not).
+    // The images are really read: a tone named after nothing in particular
+    // but pointing at the 20 denier image gets the mesh, not the fallback
+    // halftone made from its name.
     final twenty = builtIns.firstWhere((t) => t.id == 'Tone0011');
-    await ensureToneTextureLoaded(twenty);
-    final twentyAlpha = generateBuiltInToneTexture(twenty);
+    final unnamed = Tone(
+      id: 'image only',
+      name: '-',
+      texturePath: twenty.texturePath,
+    );
+    await ensureToneTextureLoaded(unnamed);
     expect(
-      [
-        for (var i = 3; i < twentyAlpha.length; i += 4) twentyAlpha[i],
-      ].any((a) => a > 0 && a < 255),
-      isTrue,
+      generateBuiltInToneTexture(unnamed),
+      generateBuiltInToneTexture(Tone(id: twenty.id, name: twenty.name)),
     );
     for (final tone in builtIns) {
       final size = toneTileSize(tone);
@@ -165,8 +168,6 @@ void main() {
     for (final tone in builtIns) {
       final size = toneTileSize(tone);
       expect(size, toneTileSizeForPattern(tone.name), reason: tone.name);
-      // The 20 denier stocking image is antialiased on purpose.
-      if (tone.id == 'Tone0011') continue;
       await ensureToneTextureLoaded(tone);
       final fromImage = generateBuiltInToneTexture(tone);
       final fromName = generateBuiltInToneTexture(
