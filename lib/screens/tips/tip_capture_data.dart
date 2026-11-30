@@ -189,9 +189,13 @@ List<TipScreenCapture> tipCaptures(
   (TipTopic.endCardWatermark, 0) => [
     TipScreenCapture(
       'assets/tips/endCardWatermark.webp',
-      const Size(600, 617),
-      words.settingsWatermarkTitle,
-      const [],
+      const Size(488, 650),
+      '${words.settingsWatermarkTitle} / ${words.helpEndCardTitle}',
+      const [
+        Rect.fromLTWH(0.235, 0.232, 0.15, 0.05),
+        Rect.fromLTWH(0.01, 0.871, 0.98, 0.05),
+        Rect.fromLTWH(0.01, 0.933, 0.98, 0.051),
+      ],
     ),
   ],
   (TipTopic.stampBlendMode, 0) => [
