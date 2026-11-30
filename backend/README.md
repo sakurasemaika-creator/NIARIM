@@ -122,6 +122,10 @@ backend/
 | GET/POST | `/admin/...`                    | 通報の管理API（下の「作品広場の通報対応」）                                                          | 必須（GoogleのIDトークン＋SSMの管理者リスト）    |
 | GET/POST | `/triage-bot/...`               | 通報の判定ボット（下の「Claudeのサブスクリプションでの判定」）                                       | 必須（管理ページで作る判定用のトークン）         |
 
+投稿枠（`/me/post-quota`・`POST /works`）の1日は、YouTubeのクォータの1日（米国太平洋時間の0時で切り替わる。
+日本時間では冬は17時、米国の夏時間の間は16時）。`GET /me/post-quota`の`resetsAt`と、枠が尽きたときの409
+（`POST_QUOTA_EXCEEDED`）の`resetsAt`は、枠が戻る時刻（ISO 8601のUTC）。
+
 ## 未実装・既知の制約（デプロイ前に把握しておくべきこと）
 
 1. **初回デプロイ済み・総合検証は未完了**：東京リージョンへの

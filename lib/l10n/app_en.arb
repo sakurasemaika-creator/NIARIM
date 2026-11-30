@@ -3362,7 +3362,7 @@
   "communityErrorVideoAlreadyRegistered": "This video has already been registered in the Work Plaza by another user.",
   "communityErrorWorkDeleted": "This video was deleted from the Work Plaza and can’t be registered again.",
   "communityErrorVideoRegistrationConflict": "This video was being registered by another request at the same time. Reload your posts and try again.",
-  "communityErrorPostQuotaExceeded": "You’ve reached today’s posting limit. You can post again after the date changes.",
+  "communityErrorPostQuotaUntil": "You’ve reached the daily posting limit. You can post again from {time} on {date}.",
   "communityErrorPostingSuspended": "Posting to the Work Plaza is suspended because of repeated posts that violated the Terms of Service. To object, contact us through the contact form or by email (support@miranima-studio.com).",
   "communityErrorSignInCanceled": "Sign-in was canceled.",
   "communityErrorGoogleSignIn": "Google sign-in couldn’t be completed. Please try again.",

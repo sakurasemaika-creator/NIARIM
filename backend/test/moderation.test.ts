@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => ({
   verifyGoogleIdentity: vi.fn(),
   readSecureParameter: vi.fn(),
   reserveReportQuota: vi.fn(async () => {}),
-  reservePostQuota: vi.fn(async () => {}),
+  reservePostQuota: vi.fn(async () => ({
+    day: "20261130", resetsAt: new Date("2026-12-01T08:00:00.000Z"),
+  })),
   getVideoSnippet: vi.fn(),
 }));
 vi.mock("../src/lib/auth", () => ({

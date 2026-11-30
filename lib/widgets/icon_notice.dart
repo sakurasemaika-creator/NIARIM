@@ -32,6 +32,7 @@ class IconNotice extends StatelessWidget {
     this.icon = Icons.error_outline,
     this.fontSize,
     this.liveRegion = false,
+    this.keep = const [],
   }) : severity = NoticeSeverity.info;
 
   /// 何も失われないが気をつけてほしい知らせ（印だけ注意色）。
@@ -41,6 +42,7 @@ class IconNotice extends StatelessWidget {
     this.icon = Icons.warning_amber_rounded,
     this.fontSize,
     this.liveRegion = false,
+    this.keep = const [],
   }) : severity = NoticeSeverity.caution;
 
   /// 作品が保存できない・失われうる失敗の知らせ（印と文を警告色）。
@@ -50,6 +52,7 @@ class IconNotice extends StatelessWidget {
     this.icon = Icons.error_outline,
     this.fontSize,
     this.liveRegion = false,
+    this.keep = const [],
   }) : severity = NoticeSeverity.warning;
 
   final String message;
@@ -59,6 +62,10 @@ class IconNotice extends StatelessWidget {
 
   /// 出たときに読み上げへも伝える（操作の結果として現れる知らせ）。
   final bool liveRegion;
+
+  /// 文の中で行の途中で切らない部分（組み立てた日付・時刻など。
+  /// [messageText]の`keep`）。
+  final List<String> keep;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +98,7 @@ class IconNotice extends StatelessWidget {
             child: messageText(
               message,
               style: TextStyle(color: textColor, fontSize: fontSize),
+              keep: keep,
             ),
           ),
         ],

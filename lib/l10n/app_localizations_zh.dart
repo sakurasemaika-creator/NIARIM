@@ -8148,7 +8148,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '另一个请求正在同时登记此视频。请刷新我的投稿后重试。';
 
   @override
-  String get communityErrorPostQuotaExceeded => '已达到今日的发布上限。日期变更后即可再次发布。';
+  String communityErrorPostQuotaUntil(String date, String time) {
+    return '已达到每日发布上限。$date $time起可再次发布。';
+  }
 
   @override
   String get communityErrorPostingSuspended =>
@@ -19506,7 +19508,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '另一個請求正在同時登錄此影片。請重新整理我的投稿後再試一次。';
 
   @override
-  String get communityErrorPostQuotaExceeded => '已達到今日的發佈上限。日期變更後即可再次發佈。';
+  String communityErrorPostQuotaUntil(String date, String time) {
+    return '已達到每日發佈上限。$date $time起可再次發佈。';
+  }
 
   @override
   String get communityErrorPostingSuspended =>

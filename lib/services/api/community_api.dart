@@ -626,17 +626,21 @@ class CommunityApi {
     return ApiWork.fromJson(_work(response));
   }
 
-  /// How many more works the signed-in account may post today
-  /// (`GET /me/post-quota`). The app looks before uploading to YouTube, so an
-  /// upload never starts when no post is left; `POST /works` still decides.
-  /// A suspended account is refused with `POSTING_SUSPENDED`.
-  Future<int> remainingPostsToday() async {
+  /// How many more works the signed-in account may post today, and when the
+  /// day's posts come back (`GET /me/post-quota`). The app looks before
+  /// uploading to YouTube, so an upload never starts when no post is left;
+  /// `POST /works` still decides. A suspended account is refused with
+  /// `POSTING_SUSPENDED`.
+  Future<ApiPostQuota> postQuotaToday() async {
     final json = await _client.getJson('/me/post-quota', authenticated: true);
     final remaining = json['remaining'];
     if (remaining is! int) {
       throw const FormatException('Invalid post quota response');
     }
-    return remaining;
+    return ApiPostQuota(
+      remaining: remaining,
+      resetsAt: ApiPostQuota.resetsAtIn(json),
+    );
   }
 
   Future<ApiWork> createWork({

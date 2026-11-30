@@ -17,6 +17,7 @@ import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/google_auth_service.dart';
 import 'package:niarim/services/settings_service.dart';
 import 'package:niarim/services/youtube_upload_service.dart';
+import 'package:niarim/utils/youtube_quota_day.dart';
 import 'package:niarim/widgets/legal_consent.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,6 +33,12 @@ import 'helpers/pump_real_async.dart';
 /// video refused because it was not uploaded moments before (the server's
 /// check against reusing old videos) said "no permission" and was offered for
 /// retry too; it closes the registration the same way.
+///
+/// The day's posts come back at midnight US Pacific Time, with YouTube's
+/// quota (owner, 2026-11-30: 「YouTubeのapiの投稿1日100本制限って0時区切り
+/// でしたっけ？これに合わせて欲しいです。」), so the refusal says when, in
+/// this device's time: the server's `resetsAt`, or the next Pacific midnight
+/// from a server that does not say.
 class _VideoPicker extends FilePicker {
   _VideoPicker(this.file);
 
@@ -87,6 +94,14 @@ class _Auth extends GoogleAuthService {
 
 const _videoId = 'abcdefghijk';
 const _pendingVideoIdKey = 'community.pendingUpload.videoId';
+const _closedReasonKey = 'community.pendingUpload.closedReason';
+const _closedResetsAtKey = 'community.pendingUpload.closedResetsAt';
+
+/// A reset time a few hours ahead, on a whole minute (UTC).
+DateTime _resetAhead() {
+  final ahead = DateTime.now().toUtc().add(const Duration(hours: 5));
+  return DateTime.utc(ahead.year, ahead.month, ahead.day, ahead.hour);
+}
 
 http.Response _json(int status, Map<String, Object?> body) => http.Response(
   jsonEncode(body),
@@ -219,7 +234,34 @@ void main() {
     });
   });
 
-  testWidgets('no post left today: nothing is uploaded to YouTube', (
+  testWidgets('no post left today: nothing is uploaded to YouTube, and the '
+      'server\'s reset time is shown', (tester) async {
+    final resetsAt = DateTime.utc(2026, 12, 1, 8);
+    final harness = _Harness(
+      quota: () => _json(200, {
+        'limit': 1,
+        'used': 1,
+        'remaining': 0,
+        'resetsAt': resetsAt.toIso8601String(),
+      }),
+      register: () => fail('POST /works must not be called'),
+    );
+    await _open(tester, harness);
+    await _post(tester);
+
+    expect(harness.niarimCalls, ['GET /me/post-quota']);
+    expect(harness.youtubeCalls, isEmpty);
+    expect(
+      _errorText(communityPostQuotaUsedUpText(_l10n, resetsAt)),
+      findsOneWidget,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(_pendingVideoIdKey), isNull);
+    expect(tester.widget<FilledButton>(_submit).onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a server without resetsAt: the next Pacific midnight is shown', (
     tester,
   ) async {
     final harness = _Harness(
@@ -229,12 +271,16 @@ void main() {
     await _open(tester, harness);
     await _post(tester);
 
-    expect(harness.niarimCalls, ['GET /me/post-quota']);
     expect(harness.youtubeCalls, isEmpty);
-    expect(_errorText(_l10n.communityErrorPostQuotaExceeded), findsOneWidget);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(_pendingVideoIdKey), isNull);
-    expect(tester.widget<FilledButton>(_submit).onPressed, isNotNull);
+    expect(
+      _errorText(
+        communityPostQuotaUsedUpText(
+          _l10n,
+          nextYoutubeQuotaReset(DateTime.now()),
+        ),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -279,17 +325,29 @@ void main() {
   // Refusals no retry of the same video gets past: the day's limit reached
   // while the video was uploading (another device posted first), and a video
   // no longer just uploaded (the server checks it was uploaded moments ago).
+  final resetsAt = _resetAhead();
+  // The messages are written in the test: dates are formatted only once the
+  // app's localizations have loaded the date data.
   final closingRefusals = {
-    'POST_QUOTA_EXCEEDED': (409, _l10n.communityErrorPostQuotaExceeded),
-    'VIDEO_NOT_RECENT': (403, _l10n.communityErrorVideoNotRecent),
+    'POST_QUOTA_EXCEEDED': (
+      409,
+      () => communityPostQuotaUsedUpText(_l10n, resetsAt),
+    ),
+    'VIDEO_NOT_RECENT': (403, () => _l10n.communityErrorVideoNotRecent),
   };
-  for (final MapEntry(key: code, value: (status, message))
+  for (final MapEntry(key: code, value: (status, messageOf))
       in closingRefusals.entries) {
     testWidgets('$code after the upload closes the registration, '
         'and cancelling it is the only way on', (tester) async {
+      final message = messageOf();
       final harness = _Harness(
         quota: () => _json(200, {'limit': 1, 'used': 0, 'remaining': 1}),
-        register: () => _json(status, {'error': '登録できません', 'code': code}),
+        register: () => _json(status, {
+          'error': '登録できません',
+          'code': code,
+          if (code == 'POST_QUOTA_EXCEEDED')
+            'resetsAt': resetsAt.toIso8601String(),
+        }),
       );
       await _open(tester, harness);
       await _post(tester);
@@ -322,6 +380,8 @@ void main() {
         find.text(_l10n.communityPostStatusRegistrationClosed),
         findsOneWidget,
       );
+      // The reason stays, the reset time included, while it is ahead.
+      expect(_errorText(message), findsOneWidget);
       expect(_submit, findsNothing);
 
       await tester.tap(_discardClosed);
@@ -339,7 +399,8 @@ void main() {
       await pumpRealAsync(tester, const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
       expect(prefs.getString(_pendingVideoIdKey), isNull);
-      expect(prefs.getString('community.pendingUpload.closedReason'), isNull);
+      expect(prefs.getString(_closedReasonKey), isNull);
+      expect(prefs.getString(_closedResetsAtKey), isNull);
       expect(_discardClosed, findsNothing);
       expect(tester.widget<FilledButton>(_submit).onPressed, isNotNull);
       expect(find.text(_l10n.communityPostSubmitUpload), findsOneWidget);
@@ -350,6 +411,64 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('POST_QUOTA_EXCEEDED from a server without resetsAt saves the '
+      'next Pacific midnight with the closed registration', (tester) async {
+    final harness = _Harness(
+      quota: () => _json(200, {'limit': 1, 'used': 0, 'remaining': 1}),
+      register: () =>
+          _json(409, {'error': '上限です', 'code': 'POST_QUOTA_EXCEEDED'}),
+    );
+    await _open(tester, harness);
+    await _post(tester);
+
+    final expected = nextYoutubeQuotaReset(DateTime.now());
+    expect(
+      _errorText(communityPostQuotaUsedUpText(_l10n, expected)),
+      findsOneWidget,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(_closedReasonKey), 'postQuotaUsedUp');
+    expect(
+      DateTime.parse(prefs.getString(_closedResetsAtKey)!),
+      expected.toUtc(),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a registration closed by the limit, opened after the reset, '
+      'no longer says when posting comes back', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      kLegalConsentVersionKey: kLegalDocumentsVersion,
+      _pendingVideoIdKey: _videoId,
+      _closedReasonKey: 'postQuotaUsedUp',
+      _closedResetsAtKey: DateTime.now()
+          .toUtc()
+          .subtract(const Duration(hours: 1))
+          .toIso8601String(),
+    });
+    final harness = _Harness(
+      quota: () => fail('nothing is sent'),
+      register: () => fail('nothing is sent'),
+    );
+    await _open(tester, harness);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(_l10n.communityPostStatusRegistrationClosed),
+      findsOneWidget,
+    );
+    expect(_discardClosed, findsOneWidget);
+    expect(
+      find.textContaining(
+        _l10n.communityPostErrorLabel('').trim(),
+        findRichText: true,
+      ),
+      findsNothing,
+    );
+    expect(harness.niarimCalls, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 
   // The age refusal has a message of its own in every language, instead of
   // "You don't have permission to do this" for a 403.

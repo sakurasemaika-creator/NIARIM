@@ -91,6 +91,9 @@ export async function createWork(event: APIGatewayProxyEventV2) {
   assertPostingAllowed(user);
 
   let quotaReserved = false;
+  // The YouTube quota day the reservation was made on: a release just after
+  // Pacific midnight still gives back that day's counter, not the new day's.
+  let quotaDay: string | undefined;
   try {
     // First post resolves the channel name/avatar once. Later posts reuse the
     // cached channel ID and verify new video ownership via videos.list, avoiding
@@ -140,10 +143,11 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       snippet.privacyStatus === "private"
       ? new Date(youtubeSchedule).toISOString() : undefined;
 
-    await reservePostQuota(
+    const reservation = await reservePostQuota(
       auth.niarimUserId,
       postingMembershipTier(auth.membershipTier, user.membershipTier),
     );
+    quotaDay = reservation.day;
     quotaReserved = true;
 
     if (channelInfo) {
@@ -233,7 +237,7 @@ export async function createWork(event: APIGatewayProxyEventV2) {
         if (racedRaw?.itemType === TABLE_ITEM_TYPE.Work) {
           const racedWork = racedRaw as WorkWithProjectMetadata;
           if (racedWork.authorId === auth.niarimUserId) {
-            await releasePostQuota(auth.niarimUserId);
+            await releasePostQuota(auth.niarimUserId, quotaDay);
             quotaReserved = false;
             await saveDescriptionOnce(body.youtubeVideoId, auth.niarimUserId, body.description);
             return created({ work: toPublicWork(racedWork) });
@@ -277,7 +281,7 @@ export async function createWork(event: APIGatewayProxyEventV2) {
     return created({ work: toPublicWork(work) });
   } catch (err) {
     if (quotaReserved) {
-      await releasePostQuota(auth.niarimUserId).catch(() => {});
+      await releasePostQuota(auth.niarimUserId, quotaDay).catch(() => {});
     }
     throw err;
   }

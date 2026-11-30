@@ -7,16 +7,11 @@ import {
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
-import {
-  ddb,
-  tableName,
-  Keys,
-  GLOBAL_COUNTER_USER_ID,
-  todayYyyymmdd,
-} from "./dynamo";
+import { ddb, tableName, Keys, GLOBAL_COUNTER_USER_ID } from "./dynamo";
 import type { MembershipTier } from "./types";
 import { conflict } from "./response";
 import { resolvePostMembershipTier } from "./rewardEntitlement";
+import { nextYoutubeQuotaReset, youtubeQuotaDay } from "./youtubeQuotaDay";
 
 /** 11.1節の初期仕様。 */
 export const DAILY_POST_LIMIT_PER_USER: Record<MembershipTier, number> = {
@@ -24,14 +19,45 @@ export const DAILY_POST_LIMIT_PER_USER: Record<MembershipTier, number> = {
   premium: 3,
 };
 
-/** 11.1節：NIARIM全体の1日あたり投稿上限。 */
+/**
+ * 11.1節：NIARIM全体の1日あたり投稿上限（YouTubeの`videos.insert`の
+ * 100件/日と同じ数）。
+ *
+ * 投稿枠の「1日」は、利用者ごと・全体ともYouTubeのクォータの1日
+ * （太平洋時間の0時から次の0時まで。`youtubeQuotaDay`）。YouTubeの100件が
+ * 戻るのと同じ時刻に、NIARIMの枠も戻る。
+ */
 export const DAILY_POST_LIMIT_GLOBAL = 100;
 
-/** カウンターTTL（日次カウンターは数日で自動失効させる。11章の運用に影響しない）。 */
-const COUNTER_TTL_DAYS = 3;
+/**
+ * カウンターTTL：その日が終わって（次の太平洋時間の0時から）2日で自動失効
+ * させる。その日のうちは必ず残る（夏時間の切り替えで1日が25時間の日も）。
+ */
+const COUNTER_TTL_DAYS_AFTER_DAY = 2;
 
-function counterTtl(now: Date): number {
-  return Math.floor(now.getTime() / 1000) + COUNTER_TTL_DAYS * 24 * 60 * 60;
+/** [resetsAt]（その日が終わる時刻）から決めた、カウンターの失効時刻（秒）。 */
+export function postCounterTtl(resetsAt: Date): number {
+  return (
+    Math.floor(resetsAt.getTime() / 1000) +
+    COUNTER_TTL_DAYS_AFTER_DAY * 24 * 60 * 60
+  );
+}
+
+/** 投稿枠を予約した日（解放するときに同じ日のカウンターを戻すため）。 */
+export interface PostQuotaReservation {
+  /** 予約したYouTubeのクォータの1日（太平洋時間の日付、yyyymmdd）。 */
+  day: string;
+  /** その日の枠が戻る時刻（次の太平洋時間の0時）。 */
+  resetsAt: Date;
+}
+
+/** 投稿枠が尽きたときの409（`POST_QUOTA_EXCEEDED`）。[resetsAt]も返す。 */
+function postQuotaExceeded(resetsAt: Date): never {
+  conflict(
+    "1日の投稿の上限に達しています。YouTubeの1日が切り替わる時刻（米国太平洋時間の0時）から、また投稿できます。",
+    "POST_QUOTA_EXCEEDED",
+    { resetsAt: resetsAt.toISOString() },
+  );
 }
 
 /**
@@ -43,21 +69,24 @@ function counterTtl(now: Date): number {
  * どちらかが上限超過なら両方ロールバックされる（中途半端に片方だけ
  * 加算される事態を防ぐ）。
  *
- * 上限に達している場合は409を投げる（呼び出し元でuser-facingな
- * 「本日の公開上限に達しました」メッセージへ変換する。11.3節）。
+ * 上限に達している場合は409（`POST_QUOTA_EXCEEDED`、枠が戻る時刻
+ * `resetsAt`つき）を投げる（アプリが「何時からまた投稿できるか」の文へ
+ * 変える。11.3節）。予約した日（[PostQuotaReservation]）を返すので、
+ * 解放するときは同じ日を`releasePostQuota`へ渡す。
  */
 export async function reservePostQuota(
   niarimUserId: string,
   tier: MembershipTier,
-): Promise<void> {
-  const now = new Date();
-  const date = todayYyyymmdd(now);
+  now: Date = new Date(),
+): Promise<PostQuotaReservation> {
+  const date = youtubeQuotaDay(now);
+  const resetsAt = nextYoutubeQuotaReset(now);
   // Use only entitlements obtained from the authenticated, server-side NIARIM ID.
   // An expired/paused reward reverts to free quota, but previously posted
   // works and the already-used daily counter remain unchanged.
   const effectiveTier = await resolvePostMembershipTier(niarimUserId, tier, now);
   const userLimit = DAILY_POST_LIMIT_PER_USER[effectiveTier];
-  const ttl = counterTtl(now);
+  const ttl = postCounterTtl(resetsAt);
 
   const userKey = Keys.dailyCounter(niarimUserId, date);
   const globalKey = Keys.dailyCounter(GLOBAL_COUNTER_USER_ID, date);
@@ -110,23 +139,26 @@ export async function reservePostQuota(
       err instanceof TransactionCanceledException ||
       err instanceof ConditionalCheckFailedException
     ) {
-      conflict(
-        "本日の投稿上限に達しています。日をまたぐと投稿できるようになります。",
-        "POST_QUOTA_EXCEEDED",
-      );
+      postQuotaExceeded(resetsAt);
     }
     throw err;
   }
+  return { day: date, resetsAt };
 }
 
 /** 今日の投稿枠の残り（`GET /me/post-quota`の応答）。 */
 export interface PostQuotaStatus {
   /** この利用者の1日の上限（会員種別・特典で決まる）。 */
   limit: number;
-  /** この利用者が今日（UTCの日付）すでに使った数。 */
+  /** この利用者が今日（YouTubeのクォータの1日）すでに使った数。 */
   used: number;
   /** 今投稿できる数。利用者の残りとNIARIM全体の残りの小さい方（0以上）。 */
   remaining: number;
+  /**
+   * 今日の枠が戻る時刻（次の太平洋時間の0時、ISO 8601のUTC）。アプリは
+   * 投稿できなくなったとき「何時からまた投稿できるか」をこれで出す。
+   */
+  resetsAt: string;
 }
 
 /**
@@ -144,7 +176,7 @@ export async function readPostQuota(
   tier: MembershipTier,
   now: Date = new Date(),
 ): Promise<PostQuotaStatus> {
-  const date = todayYyyymmdd(now);
+  const date = youtubeQuotaDay(now);
   const [effectiveTier, used, globalUsed] = await Promise.all([
     resolvePostMembershipTier(niarimUserId, tier, now),
     readCounter(Keys.dailyCounter(niarimUserId, date)),
@@ -155,7 +187,12 @@ export async function readPostQuota(
     0,
     Math.min(limit - used, DAILY_POST_LIMIT_GLOBAL - globalUsed),
   );
-  return { limit, used, remaining };
+  return {
+    limit,
+    used,
+    remaining,
+    resetsAt: nextYoutubeQuotaReset(now).toISOString(),
+  };
 }
 
 async function readCounter(key: { pk: string; sk: string }): Promise<number> {
@@ -172,10 +209,15 @@ async function readCounter(key: { pk: string; sk: string }): Promise<number> {
  * 予約した投稿枠を解放する（12.2節：YouTubeアップロード自体が失敗した
  * 場合に、予約済みカウンターを1つ戻す）。ConditionExpressionで0未満に
  * ならないようにガードする。
+ *
+ * [day]は`reservePostQuota`が返した予約の日。予約の直後に太平洋時間の0時を
+ * またいでも、予約した日のカウンターを戻す（省くと今の日）。
  */
-export async function releasePostQuota(niarimUserId: string): Promise<void> {
-  const now = new Date();
-  const date = todayYyyymmdd(now);
+export async function releasePostQuota(
+  niarimUserId: string,
+  day: string = youtubeQuotaDay(new Date()),
+): Promise<void> {
+  const date = day;
   // ユーザー単位と全体の2カウンターは互いに独立で、どちらも best-effort。
   // 直列にawaitするとDynamoDBへの往復が2回ぶん待ち時間になるため並列に送る。
   await Promise.all(

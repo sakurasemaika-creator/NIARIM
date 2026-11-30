@@ -14883,11 +14883,11 @@ abstract class AppLocalizations {
   /// **'この動画は同時に別の登録処理で使われました。自分の投稿を再読み込みしてから、もう一度お試しください。'**
   String get communityErrorVideoRegistrationConflict;
 
-  /// No description provided for @communityErrorPostQuotaExceeded.
+  /// 作品広場：1日の投稿枠が尽きた。dateとtimeは枠が戻る日付と時刻（端末の時刻。YouTubeの1日が切り替わる米国太平洋時間の0時）
   ///
   /// In ja, this message translates to:
-  /// **'本日の投稿上限に達しました。日付が変わると、また投稿できます。'**
-  String get communityErrorPostQuotaExceeded;
+  /// **'1日あたりの投稿の上限に達しました。{date} {time}から、また投稿できます。'**
+  String communityErrorPostQuotaUntil(String date, String time);
 
   /// No description provided for @communityErrorPostingSuspended.
   ///

@@ -235,6 +235,7 @@ class NiarimApiClient {
       response.statusCode,
       (json?['error'] as String?) ?? 'サーバーがエラーを返しました（${response.statusCode}）',
       code: json?['code'] as String?,
+      body: json,
     );
   }
 

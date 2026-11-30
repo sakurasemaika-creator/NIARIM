@@ -12,6 +12,7 @@ import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/api/community_api.dart';
 import '../../services/api/niarim_api_exception.dart';
+import '../../services/api/niarim_api_models.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/youtube_upload_service.dart';
@@ -24,6 +25,7 @@ import '../../widgets/responsive.dart';
 import 'community_error_text.dart';
 import '../../utils/app_error_reporter.dart';
 import '../../utils/tolerant_preferences.dart';
+import '../../utils/youtube_quota_day.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/legal_consent.dart';
@@ -66,7 +68,8 @@ enum _PostFailureKind {
   noVideoId,
   scheduleTooSoon,
 
-  /// No post left today (`POST_QUOTA_EXCEEDED`).
+  /// No post left today (`POST_QUOTA_EXCEEDED`). Says when posting is
+  /// possible again ([_PostFailure.resetsAt]).
   postQuotaUsedUp,
 
   /// The video was not uploaded moments before (`VIDEO_NOT_RECENT`).
@@ -100,18 +103,29 @@ const _maxThumbnailMegabytes = 10;
 /// A posting failure this screen detects itself; [email] names the Google
 /// account involved, when there is one.
 class _PostFailure implements Exception {
-  const _PostFailure(this.kind) : email = null;
+  const _PostFailure(this.kind) : email = null, resetsAt = null;
 
   /// The pending video belongs to another account ([email], when known).
   const _PostFailure.uploadedByOtherAccount(this.email)
-    : kind = _PostFailureKind.uploadedByOtherAccount;
+    : kind = _PostFailureKind.uploadedByOtherAccount,
+      resetsAt = null;
 
   /// The signed-in account changed midway; [email] is the one to go back to.
   const _PostFailure.accountChanged(String this.email)
-    : kind = _PostFailureKind.accountChanged;
+    : kind = _PostFailureKind.accountChanged,
+      resetsAt = null;
+
+  /// No post left today; posting is possible again from [resetsAt].
+  const _PostFailure.postQuotaUsedUp(DateTime this.resetsAt)
+    : kind = _PostFailureKind.postQuotaUsedUp,
+      email = null;
 
   final _PostFailureKind kind;
   final String? email;
+
+  /// When the day's posts come back (the next midnight in US Pacific Time,
+  /// YouTube's quota day), for [_PostFailureKind.postQuotaUsedUp].
+  final DateTime? resetsAt;
 
   @override
   String toString() => '_PostFailure($kind)';
@@ -155,6 +169,11 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   static const _pendingAiImageVideoKey =
       'community.pendingUpload.containsGenerativeAiImageOrVideo';
   static const _pendingClosedKey = 'community.pendingUpload.closedReason';
+
+  /// When the day's posts come back, for a registration closed by the day's
+  /// limit (ISO 8601, UTC).
+  static const _pendingClosedResetsAtKey =
+      'community.pendingUpload.closedResetsAt';
 
   final _titleController = TextEditingController();
   final _youtubeTitleController = TextEditingController();
@@ -280,7 +299,14 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
           _status = closed == null
               ? _PostStatus.pendingRestored
               : _PostStatus.registrationClosed;
-          _error = closed == null ? null : _PostFailure(closed);
+          _error = closed == null
+              ? null
+              : _closedFailure(
+                  closed,
+                  DateTime.tryParse(
+                    prefs.readString(_pendingClosedResetsAtKey) ?? '',
+                  ),
+                );
         });
       }
     } finally {
@@ -348,6 +374,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       prefs.remove(_pendingPublishedKey),
       prefs.remove(_pendingAiImageVideoKey),
       prefs.remove(_pendingClosedKey),
+      prefs.remove(_pendingClosedResetsAtKey),
     ]);
   }
 
@@ -373,16 +400,38 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
 
   /// Keeps the uploaded video's details, but stops offering to register it:
   /// [kind] says why no retry can succeed. Saved, so the screen opens in the
-  /// same state next time.
-  Future<void> _closeRegistration(_PostFailureKind kind) async {
+  /// same state next time. [resetsAt] is when the day's posts come back, for
+  /// a registration closed by the day's limit.
+  Future<void> _closeRegistration(
+    _PostFailureKind kind, {
+    DateTime? resetsAt,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_pendingClosedKey, kind.name);
+    if (resetsAt == null) {
+      await prefs.remove(_pendingClosedResetsAtKey);
+    } else {
+      await prefs.setString(
+        _pendingClosedResetsAtKey,
+        resetsAt.toUtc().toIso8601String(),
+      );
+    }
     if (!mounted) return;
     setState(() {
       _registrationClosed = kind;
       _status = _PostStatus.registrationClosed;
-      _error = _PostFailure(kind);
+      _error = _closedFailure(kind, resetsAt);
     });
+  }
+
+  /// Why the registration is closed, to show under the form. A registration
+  /// closed by the day's limit says when posting is possible again only while
+  /// that time is ahead: once it has passed (the screen opened on a later
+  /// day) a new video can be posted, and the status line says how.
+  _PostFailure? _closedFailure(_PostFailureKind kind, DateTime? resetsAt) {
+    if (kind != _PostFailureKind.postQuotaUsedUp) return _PostFailure(kind);
+    if (resetsAt == null || !resetsAt.isAfter(DateTime.now())) return null;
+    return _PostFailure.postQuotaUsedUp(resetsAt);
   }
 
   Future<void> _discardPendingUpload() async {
@@ -1067,7 +1116,12 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
           ? _closedRegistrationKinds[error.code]
           : null;
       if (closedKind != null) {
-        await _closeRegistration(closedKind);
+        await _closeRegistration(
+          closedKind,
+          resetsAt: closedKind == _PostFailureKind.postQuotaUsedUp
+              ? _postQuotaResetsAt((error as NiarimApiException).body)
+              : null,
+        );
         return;
       }
       debugPrint('Community post failed: $error');
@@ -1093,11 +1147,14 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   /// question yet (404) leaves the decision to `POST /works`.
   Future<bool> _postsLeftToday(CommunityApi api) async {
     try {
-      if (await api.remainingPostsToday() > 0) return true;
+      final quota = await api.postQuotaToday();
+      if (quota.remaining > 0) return true;
       if (mounted) {
         setState(() {
           _status = null;
-          _error = const _PostFailure(_PostFailureKind.postQuotaUsedUp);
+          _error = _PostFailure.postQuotaUsedUp(
+            quota.resetsAt ?? nextYoutubeQuotaReset(DateTime.now()),
+          );
         });
       }
       return false;
@@ -1113,6 +1170,12 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       return false;
     }
   }
+
+  /// When the day's posts come back, from the `resetsAt` of a reply; a
+  /// server that does not say gives the next midnight in US Pacific Time
+  /// (YouTube's quota day).
+  DateTime _postQuotaResetsAt(Map<String, dynamic>? reply) =>
+      ApiPostQuota.resetsAtIn(reply) ?? nextYoutubeQuotaReset(DateTime.now());
 
   String _statusText(AppLocalizations l10n, _PostStatus status) =>
       switch (status) {
@@ -1169,9 +1232,21 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       _PostFailureKind.scheduleTooSoon => l10n.communityPostScheduleTooSoon(
         _minimumScheduleLead.inMinutes,
       ),
-      _PostFailureKind.postQuotaUsedUp => l10n.communityErrorPostQuotaExceeded,
+      _PostFailureKind.postQuotaUsedUp => communityPostQuotaUsedUpText(
+        l10n,
+        error.resetsAt ?? nextYoutubeQuotaReset(DateTime.now()),
+      ),
       _PostFailureKind.videoNotRecent => l10n.communityErrorVideoNotRecent,
     };
+  }
+
+  /// Parts of the error line not to break midway: the date and the time
+  /// posting is possible again (so "오후 5:00" stays on one line).
+  List<String> _errorKeep(AppLocalizations l10n, Object error) {
+    final resetsAt = error is _PostFailure ? error.resetsAt : null;
+    if (resetsAt == null) return const [];
+    final shown = postQuotaResetLabels(l10n.localeName, resetsAt.toLocal());
+    return [shown.date, shown.time];
   }
 
   void _showCopyError(CommunityFieldCopyError error, int maxLength) {
@@ -1695,6 +1770,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                   IconNotice.caution(
                     l10n.communityPostErrorLabel(_errorText(l10n, _error!)),
                     liveRegion: true,
+                    keep: _errorKeep(l10n, _error!),
                   ),
                 ],
                 const SizedBox(height: 20),

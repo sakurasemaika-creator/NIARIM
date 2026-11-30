@@ -3332,7 +3332,7 @@
   "communityErrorVideoAlreadyRegistered": "이 동영상은 이미 다른 사용자가 작품 광장에 등록했습니다.",
   "communityErrorWorkDeleted": "이 동영상은 작품 광장에서 삭제되어 다시 등록할 수 없습니다.",
   "communityErrorVideoRegistrationConflict": "다른 요청이 동시에 이 동영상을 등록하고 있었습니다. 내 게시물을 새로고침한 후 다시 시도해 주세요.",
-  "communityErrorPostQuotaExceeded": "오늘의 게시 한도에 도달했습니다. 날짜가 바뀌면 다시 게시할 수 있습니다.",
+  "communityErrorPostQuotaUntil": "하루 게시 한도에 도달했습니다. {date} {time}부터 다시 게시할 수 있습니다.",
   "communityErrorPostingSuspended": "이용약관을 위반하는 게시가 계속되어 작품 광장 게시를 정지했습니다. 이의가 있으시면 문의 양식 또는 이메일(support@miranima-studio.com)로 보내 주세요.",
   "communityErrorSignInCanceled": "로그인이 취소되었습니다.",
   "communityErrorGoogleSignIn": "Google 로그인을 완료하지 못했습니다. 다시 시도해 주세요.",

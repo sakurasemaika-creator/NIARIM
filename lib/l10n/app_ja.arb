@@ -4310,7 +4310,20 @@
   "communityErrorVideoAlreadyRegistered": "この動画は、既に別のユーザーが作品広場に登録しています。",
   "communityErrorWorkDeleted": "この動画は作品広場から削除済みのため、再登録できません。",
   "communityErrorVideoRegistrationConflict": "この動画は同時に別の登録処理で使われました。自分の投稿を再読み込みしてから、もう一度お試しください。",
-  "communityErrorPostQuotaExceeded": "本日の投稿上限に達しました。日付が変わると、また投稿できます。",
+  "communityErrorPostQuotaUntil": "1日あたりの投稿の上限に達しました。{date} {time}から、また投稿できます。",
+  "@communityErrorPostQuotaUntil": {
+    "description": "作品広場：1日の投稿枠が尽きた。dateとtimeは枠が戻る日付と時刻（端末の時刻。YouTubeの1日が切り替わる米国太平洋時間の0時）",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "11月30日"
+      },
+      "time": {
+        "type": "String",
+        "example": "17:00"
+      }
+    }
+  },
   "communityErrorPostingSuspended": "規約に反する投稿が続いたため、作品広場への投稿を停止しています。異議はお問い合わせフォームまたはメール（support@miranima-studio.com）でお送りください。",
   "communityErrorSignInCanceled": "ログインがキャンセルされました。",
   "communityErrorGoogleSignIn": "Googleアカウントでのログインを完了できませんでした。もう一度お試しください。",

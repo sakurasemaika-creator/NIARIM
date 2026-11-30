@@ -8749,8 +8749,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Otra solicitud estaba registrando este vídeo al mismo tiempo. Recarga tus publicaciones e inténtalo de nuevo.';
 
   @override
-  String get communityErrorPostQuotaExceeded =>
-      'Has alcanzado el límite de publicaciones de hoy. Podrás volver a publicar cuando cambie el día.';
+  String communityErrorPostQuotaUntil(String date, String time) {
+    return 'Has alcanzado el límite diario de publicaciones. Podrás volver a publicar a partir del $date, $time.';
+  }
 
   @override
   String get communityErrorPostingSuspended =>

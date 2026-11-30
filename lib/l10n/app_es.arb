@@ -3332,7 +3332,7 @@
   "communityErrorVideoAlreadyRegistered": "Otro usuario ya registró este vídeo en la Plaza de Obras.",
   "communityErrorWorkDeleted": "Este vídeo se eliminó de la Plaza de Obras y no se puede volver a registrar.",
   "communityErrorVideoRegistrationConflict": "Otra solicitud estaba registrando este vídeo al mismo tiempo. Recarga tus publicaciones e inténtalo de nuevo.",
-  "communityErrorPostQuotaExceeded": "Has alcanzado el límite de publicaciones de hoy. Podrás volver a publicar cuando cambie el día.",
+  "communityErrorPostQuotaUntil": "Has alcanzado el límite diario de publicaciones. Podrás volver a publicar a partir del {date}, {time}.",
   "communityErrorPostingSuspended": "Se ha suspendido tu publicación en la Plaza de Obras porque se publicó reiteradamente contenido contrario a los Términos de Servicio. Si no estás de acuerdo, escríbenos mediante el formulario de contacto o por correo electrónico (support@miranima-studio.com).",
   "communityErrorSignInCanceled": "Se canceló el inicio de sesión.",
   "communityErrorGoogleSignIn": "No se pudo completar el inicio de sesión con Google. Inténtalo de nuevo.",

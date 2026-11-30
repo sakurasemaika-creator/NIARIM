@@ -19,7 +19,10 @@ vi.mock("../src/lib/auth", () => ({
   cacheChannelInfo: vi.fn(async () => {}),
 }));
 vi.mock("../src/lib/quota", () => ({
-  reservePostQuota: vi.fn(async () => {}),
+  reservePostQuota: vi.fn(async () => ({
+    day: "20261130",
+    resetsAt: new Date("2026-12-01T08:00:00.000Z"),
+  })),
   releasePostQuota: vi.fn(async () => {}),
 }));
 vi.mock("../src/lib/youtube", () => ({

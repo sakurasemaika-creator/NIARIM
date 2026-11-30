@@ -156,8 +156,15 @@ export const Keys = {
     pk: `USER#${blockerId}`,
     sk: `BLOCK#${blockedId}`,
   }),
-  dailyCounter: (niarimUserId: string, yyyymmdd: string) => ({
-    pk: `COUNTER#${niarimUserId}#${yyyymmdd}`,
+  /**
+   * 11章・12章：投稿枠の日次カウンター。日はYouTubeのクォータの1日
+   * （太平洋時間の日付、`youtubeQuotaDay`）。以前はUTCの日付で
+   * `COUNTER#{id}#{yyyymmdd}`だったので、`PT`を付けて別のキーにしてある
+   * （切り替えた日に、UTCの日のカウンターを太平洋時間の別の日として
+   * 数えないため）。
+   */
+  dailyCounter: (niarimUserId: string, youtubeQuotaDay: string) => ({
+    pk: `COUNTER#${niarimUserId}#PT${youtubeQuotaDay}`,
     sk: "META",
   }),
   batchState: () => ({ pk: "BATCHSTATE#STATS_UPDATE", sk: "META" }),
@@ -196,8 +203,3 @@ export const Keys = {
 
 /** 全体投稿カウンター専用のNIARIM User ID（12章：全体上限も同じ形で扱う）。 */
 export const GLOBAL_COUNTER_USER_ID = "GLOBAL";
-
-/** 今日の日付をyyyymmdd（UTC基準）で返す。 */
-export function todayYyyymmdd(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10).replace(/-/g, "");
-}

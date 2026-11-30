@@ -257,6 +257,28 @@ class ApiRepostPage {
   );
 }
 
+/// GET /me/post-quota: how many more works the signed-in account may post
+/// before the day's posts come back.
+///
+/// The posting day is YouTube's quota day: it changes at midnight Pacific
+/// Time, when YouTube's 100 uploads a day come back (17:00 in Japan in
+/// winter, 16:00 during US daylight saving).
+class ApiPostQuota {
+  /// Posts left now (the account's or NIARIM's, whichever is fewer).
+  final int remaining;
+
+  /// When the day's posts come back, or null from a server that does not
+  /// say yet.
+  final DateTime? resetsAt;
+
+  const ApiPostQuota({required this.remaining, this.resetsAt});
+
+  /// The `resetsAt` of a GET /me/post-quota reply or of a
+  /// `POST_QUOTA_EXCEEDED` refusal (null when missing or unreadable).
+  static DateTime? resetsAtIn(Map<String, dynamic>? json) =>
+      _nullableDateTime(json?['resetsAt']);
+}
+
 List<ApiWork> _works(Object? raw) => (raw as List? ?? const [])
     .whereType<Map<String, dynamic>>()
     .map(ApiWork.fromJson)

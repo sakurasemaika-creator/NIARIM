@@ -3332,7 +3332,7 @@
   "communityErrorVideoAlreadyRegistered": "此影片已由其他使用者登錄到作品廣場。",
   "communityErrorWorkDeleted": "此影片已從作品廣場刪除，無法重新登錄。",
   "communityErrorVideoRegistrationConflict": "另一個請求正在同時登錄此影片。請重新整理我的投稿後再試一次。",
-  "communityErrorPostQuotaExceeded": "已達到今日的發佈上限。日期變更後即可再次發佈。",
+  "communityErrorPostQuotaUntil": "已達到每日發佈上限。{date} {time}起可再次發佈。",
   "communityErrorPostingSuspended": "由於多次發布違反使用條款的內容，你在作品廣場的發布功能已被停用。如有異議，請透過聯絡表單或電子郵件（support@miranima-studio.com）與我們聯繫。",
   "communityErrorSignInCanceled": "已取消登入。",
   "communityErrorGoogleSignIn": "無法完成Google登入。請再試一次。",

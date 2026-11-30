@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Keys, todayYyyymmdd, GLOBAL_COUNTER_USER_ID } from "../src/lib/dynamo";
+import { Keys, GLOBAL_COUNTER_USER_ID } from "../src/lib/dynamo";
 
 describe("Keys（キー生成ヘルパー）", () => {
   it("workは`WORK#{id}`/`META`を返す", () => {
@@ -20,24 +20,21 @@ describe("Keys（キー生成ヘルパー）", () => {
     });
   });
 
-  it("dailyCounterはユーザーIDと日付でキーを分ける", () => {
+  it("dailyCounterはユーザーIDと太平洋時間の日付でキーを分ける", () => {
     expect(Keys.dailyCounter("N1", "20260101")).toEqual({
-      pk: "COUNTER#N1#20260101",
+      pk: "COUNTER#N1#PT20260101",
       sk: "META",
     });
     expect(Keys.dailyCounter(GLOBAL_COUNTER_USER_ID, "20260101")).toEqual({
-      pk: "COUNTER#GLOBAL#20260101",
+      pk: "COUNTER#GLOBAL#PT20260101",
       sk: "META",
     });
   });
-});
 
-describe("todayYyyymmdd", () => {
-  it("UTC基準でyyyymmdd形式に整形する", () => {
-    expect(todayYyyymmdd(new Date("2026-03-05T12:00:00Z"))).toBe("20260305");
-  });
-
-  it("日付が1桁月・1桁日でもゼロ埋めされる", () => {
-    expect(todayYyyymmdd(new Date("2026-01-09T00:00:00Z"))).toBe("20260109");
+  it("dailyCounterは以前のUTCの日のキー（`COUNTER#{id}#{yyyymmdd}`）と重ならない", () => {
+    // 切り替えた日に、UTCの日のカウンターを太平洋時間の日として読まない。
+    expect(Keys.dailyCounter("N1", "20261130").pk).not.toBe(
+      "COUNTER#N1#20261130",
+    );
   });
 });

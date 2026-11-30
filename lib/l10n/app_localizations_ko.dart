@@ -8279,8 +8279,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '다른 요청이 동시에 이 동영상을 등록하고 있었습니다. 내 게시물을 새로고침한 후 다시 시도해 주세요.';
 
   @override
-  String get communityErrorPostQuotaExceeded =>
-      '오늘의 게시 한도에 도달했습니다. 날짜가 바뀌면 다시 게시할 수 있습니다.';
+  String communityErrorPostQuotaUntil(String date, String time) {
+    return '하루 게시 한도에 도달했습니다. $date $time부터 다시 게시할 수 있습니다.';
+  }
 
   @override
   String get communityErrorPostingSuspended =>

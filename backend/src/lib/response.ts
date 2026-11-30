@@ -38,10 +38,15 @@ export function noContent() {
 }
 
 export class ApiError extends Error {
+  /**
+   * @param details エラーの応答に`error`・`code`と並べて足す項目（投稿枠が
+   * 尽きたときの`resetsAt`など）。`error`・`code`は上書きしない。
+   */
   constructor(
     public statusCode: number,
     message: string,
     public code?: string,
+    public details?: Readonly<Record<string, unknown>>,
   ) {
     super(message);
   }
@@ -66,8 +71,12 @@ export function notFound(message = "見つかりません"): never {
   throw new ApiError(404, message, "NOT_FOUND");
 }
 
-export function conflict(message: string, code?: string): never {
-  throw new ApiError(409, message, code);
+export function conflict(
+  message: string,
+  code?: string,
+  details?: Readonly<Record<string, unknown>>,
+): never {
+  throw new ApiError(409, message, code, details);
 }
 
 export function payloadTooLarge(
@@ -80,7 +89,11 @@ export function errorToResponse(
   err: unknown,
 ): APIGatewayProxyStructuredResultV2 {
   if (err instanceof ApiError) {
-    return json(err.statusCode, { error: err.message, code: err.code });
+    return json(err.statusCode, {
+      ...err.details,
+      error: err.message,
+      code: err.code,
+    });
   }
   // Worker内部のエラー詳細をレスポンスに含めない（CloudWatch Logsにのみ出す）。
   console.error(err);

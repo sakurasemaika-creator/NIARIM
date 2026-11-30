@@ -3332,7 +3332,7 @@
   "communityErrorVideoAlreadyRegistered": "Cette vidéo a déjà été enregistrée sur la Place des œuvres par un autre utilisateur.",
   "communityErrorWorkDeleted": "Cette vidéo a été supprimée de la Place des œuvres et ne peut pas être réenregistrée.",
   "communityErrorVideoRegistrationConflict": "Une autre demande enregistrait cette vidéo au même moment. Actualisez vos publications, puis réessayez.",
-  "communityErrorPostQuotaExceeded": "Vous avez atteint la limite de publications du jour. Vous pourrez publier à nouveau après le changement de date.",
+  "communityErrorPostQuotaUntil": "Vous avez atteint la limite quotidienne de publications. Vous pourrez publier à nouveau à partir du {date} à {time}.",
   "communityErrorPostingSuspended": "La publication sur la Place des œuvres est suspendue, car des contenus contraires aux conditions d’utilisation ont été publiés à plusieurs reprises. Pour contester cette décision, contactez-nous via le formulaire de contact ou par e-mail (support@miranima-studio.com).",
   "communityErrorSignInCanceled": "La connexion a été annulée.",
   "communityErrorGoogleSignIn": "La connexion avec Google n’a pas pu aboutir. Veuillez réessayer.",

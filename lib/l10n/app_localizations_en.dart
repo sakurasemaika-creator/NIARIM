@@ -8611,8 +8611,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'This video was being registered by another request at the same time. Reload your posts and try again.';
 
   @override
-  String get communityErrorPostQuotaExceeded =>
-      'You’ve reached today’s posting limit. You can post again after the date changes.';
+  String communityErrorPostQuotaUntil(String date, String time) {
+    return 'You’ve reached the daily posting limit. You can post again from $time on $date.';
+  }
 
   @override
   String get communityErrorPostingSuspended =>

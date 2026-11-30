@@ -331,17 +331,18 @@ export interface BlockItem {
 
 /**
  * 日次投稿カウンター（11章・12章）。ユーザー単位・全体単位の両方に使う
- * （全体単位はniarimUserId="GLOBAL"として同じ形で扱う）。
- * PK = `COUNTER#{niarimUserId}#{yyyymmdd}` / SK = `META`
+ * （全体単位はniarimUserId="GLOBAL"として同じ形で扱う）。日はYouTubeの
+ * クォータの1日（太平洋時間の日付）。
+ * PK = `COUNTER#{niarimUserId}#PT{yyyymmdd}` / SK = `META`
  */
 export interface DailyCounterItem {
   itemType: typeof TABLE_ITEM_TYPE.DailyCounter;
   pk: string;
   sk: string;
   niarimUserId: string;
-  date: string; // yyyymmdd
+  date: string; // yyyymmdd（太平洋時間の日付）
   count: number;
-  ttl: number; // 数日で自動失効させ、テーブルを肥大化させない
+  ttl: number; // その日が終わってから2日で自動失効させ、テーブルを肥大化させない
 }
 
 /**

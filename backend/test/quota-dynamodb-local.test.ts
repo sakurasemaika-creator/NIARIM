@@ -29,12 +29,13 @@ vi.mock("../src/lib/dynamo", async (original) => {
   };
 });
 
-import { ddb, Keys, todayYyyymmdd } from "../src/lib/dynamo";
+import { ddb, Keys } from "../src/lib/dynamo";
 import {
   readPostQuota,
   releasePostQuota,
   reservePostQuota,
 } from "../src/lib/quota";
+import { youtubeQuotaDay } from "../src/lib/youtubeQuotaDay";
 import {
   REPORT_MAX_PER_WINDOW,
   reportWindowId,
@@ -81,8 +82,9 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
     });
 
     it("reserves a free member's one post a day with an expiry, refuses the second, and gives it back", async () => {
-      await reservePostQuota(user, "free");
-      const date = todayYyyymmdd();
+      const reservation = await reservePostQuota(user, "free");
+      const date = youtubeQuotaDay();
+      expect(reservation.day).toBe(date);
       const counter = (
         await ddb.send(
           new GetCommand({
@@ -94,28 +96,34 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
       ).Item;
       expect(counter?.count).toBe(1);
       expect(typeof counter?.ttl).toBe("number");
+      // The expiry is after the Pacific day ends.
+      expect(Number(counter?.ttl) * 1000).toBeGreaterThan(
+        reservation.resetsAt.getTime(),
+      );
       await expect(reservePostQuota(user, "free")).rejects.toMatchObject({
         statusCode: 409,
         code: "POST_QUOTA_EXCEEDED",
       });
-      await releasePostQuota(user);
-      await expect(reservePostQuota(user, "free")).resolves.toBeUndefined();
+      await releasePostQuota(user, reservation.day);
+      await expect(reservePostQuota(user, "free")).resolves.toMatchObject({
+        day: date,
+      });
     });
 
     it("reads the same counter the reservation writes, without writing", async () => {
       const reader = "N" + "d".repeat(32);
-      expect(await readPostQuota(reader, "free")).toEqual({
+      expect(await readPostQuota(reader, "free")).toMatchObject({
         limit: 1,
         used: 0,
         remaining: 1,
       });
       await reservePostQuota(reader, "free");
-      expect(await readPostQuota(reader, "free")).toEqual({
+      expect(await readPostQuota(reader, "free")).toMatchObject({
         limit: 1,
         used: 1,
         remaining: 0,
       });
-      expect(await readPostQuota(reader, "premium")).toEqual({
+      expect(await readPostQuota(reader, "premium")).toMatchObject({
         limit: 3,
         used: 1,
         remaining: 2,

@@ -8240,8 +8240,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'この動画は同時に別の登録処理で使われました。自分の投稿を再読み込みしてから、もう一度お試しください。';
 
   @override
-  String get communityErrorPostQuotaExceeded =>
-      '本日の投稿上限に達しました。日付が変わると、また投稿できます。';
+  String communityErrorPostQuotaUntil(String date, String time) {
+    return '1日あたりの投稿の上限に達しました。$date $timeから、また投稿できます。';
+  }
 
   @override
   String get communityErrorPostingSuspended =>

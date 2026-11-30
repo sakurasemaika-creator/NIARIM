@@ -38,7 +38,9 @@ describe("real posting flow contract", () => {
     expect(createSource).toContain("ConsistentRead: true");
     expect(createSource).toContain("const racedResult = await ddb.send");
     expect(createSource).toContain("racedWork.authorId === auth.niarimUserId");
-    expect(createSource).toContain("await releasePostQuota(auth.niarimUserId)");
+    expect(createSource).toContain(
+      "await releasePostQuota(auth.niarimUserId, quotaDay)",
+    );
     expect(createSource).toContain(
       "return created({ work: toPublicWork(racedWork) })",
     );

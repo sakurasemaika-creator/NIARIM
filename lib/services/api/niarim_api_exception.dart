@@ -16,12 +16,23 @@ class NiarimApiException implements Exception {
   /// サーバーが付けた機械可読なコード（無い場合はnull）。
   final String? code;
 
-  const NiarimApiException(this.statusCode, this.message, {this.code});
+  /// エラーの応答のJSON全体（`error`・`code`のほか、コードごとの項目。
+  /// 投稿枠が尽きた`POST_QUOTA_EXCEEDED`の`resetsAt`など）。応答が無い・
+  /// JSONでないときはnull。
+  final Map<String, dynamic>? body;
+
+  const NiarimApiException(
+    this.statusCode,
+    this.message, {
+    this.code,
+    this.body,
+  });
 
   /// 通信自体が成立しなかった（圏外・タイムアウト・DNS失敗等）。
   const NiarimApiException.network(this.message)
     : statusCode = 0,
-      code = 'NETWORK';
+      code = 'NETWORK',
+      body = null;
 
   /// 通信レイヤーの失敗（サーバーからの応答が無い）かどうか。
   /// 「時間をおいて再試行してください」といった案内の出し分けに使う。
