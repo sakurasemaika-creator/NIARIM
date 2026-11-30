@@ -8,7 +8,7 @@
         </intent>
     </queries>
     <application
-    android:label="NIARIM"
+    android:label="@string/app_name"
     android:name="${applicationName}"
     android:icon="@mipmap/ic_launcher"
     android:allowBackup="false"
