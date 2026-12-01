@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/community_work.dart';
+import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/api/community_api.dart';
@@ -73,6 +74,49 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   CommunityPlaybackStatus _playbackStatus = CommunityPlaybackStatus.checking;
   CommunityWork? _ownerOnlyWork;
   String? _ownerOnlyAccountId;
+  final _playerHandle = CommunityPlayerHandle();
+  double _swipeDown = 0;
+  bool _minimizing = false;
+
+  /// 横画面の作品の再生欄を上から下へ送ると、浮かぶプレビュー（作品の一覧で
+  /// 作品を1回押すと開く小さなウィンドウ）へ小さくして、詳細の画面を閉じる
+  /// （所有者の指定、2026-12-01）。同じ再生位置から続け、止めていたなら
+  /// 止めたまま。プレーヤーの上には何も重ねない（YouTubeの決まり）：
+  /// 縦の送りだけを受ける見えない受け口で包み、タップ・横の送り
+  /// （シークバー）はプレーヤーへ届く。
+  Widget _swipeDownToMiniPlayer(CommunityWork work, Widget player) {
+    if (work.isShort) return player;
+    return GestureDetector(
+      key: const Key('communityDetailSwipeToMini'),
+      onVerticalDragStart: (_) => _swipeDown = 0,
+      onVerticalDragUpdate: (details) => _swipeDown += details.delta.dy,
+      onVerticalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (_swipeDown > 72 || (_swipeDown > 0 && velocity > 700)) {
+          _minimizeToMiniPlayer(work);
+        }
+      },
+      child: player,
+    );
+  }
+
+  Future<void> _minimizeToMiniPlayer(CommunityWork work) async {
+    if (_minimizing) return;
+    _minimizing = true;
+    final at = await _playerHandle.position();
+    if (!mounted) return;
+    context.read<CommunityPreviewService>().show(
+      work,
+      startSeconds: at?.seconds,
+      playing: at?.playing ?? true,
+    );
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      GoRouter.maybeOf(context)?.go('/community');
+    }
+  }
 
   @override
   void initState() {
@@ -736,24 +780,28 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
               ),
             ),
           if (_playbackStatus == CommunityPlaybackStatus.available)
-            CommunityYoutubePlayer(
-              key: ValueKey('communityDetailYoutube-${work.id}'),
-              videoId: work.id,
-              playing: false,
-              detailPreviewHeight: previewHeight,
-              validatePlayback: () async {
-                final status = await context
-                    .read<CommunityService>()
-                    .playbackStatus(work.id);
-                if (mounted &&
-                    widget.workId == work.id &&
-                    status != CommunityPlaybackStatus.available) {
-                  setState(() => _playbackStatus = status);
-                }
-                return mounted &&
-                    widget.workId == work.id &&
-                    status == CommunityPlaybackStatus.available;
-              },
+            _swipeDownToMiniPlayer(
+              work,
+              CommunityYoutubePlayer(
+                key: ValueKey('communityDetailYoutube-${work.id}'),
+                videoId: work.id,
+                playing: false,
+                detailPreviewHeight: previewHeight,
+                handle: _playerHandle,
+                validatePlayback: () async {
+                  final status = await context
+                      .read<CommunityService>()
+                      .playbackStatus(work.id);
+                  if (mounted &&
+                      widget.workId == work.id &&
+                      status != CommunityPlaybackStatus.available) {
+                    setState(() => _playbackStatus = status);
+                  }
+                  return mounted &&
+                      widget.workId == work.id &&
+                      status == CommunityPlaybackStatus.available;
+                },
+              ),
             )
           else
             SizedBox(

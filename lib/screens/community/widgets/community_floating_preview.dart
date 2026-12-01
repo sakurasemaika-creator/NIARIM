@@ -122,7 +122,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     }
     if (_lastWorkId != opened.id) {
       _lastWorkId = opened.id;
-      _isPlaying = true;
+      _isPlaying = service.startPlaying;
       _showingPlayer = null;
       _playbackStatus = CommunityPlaybackStatus.checking;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -507,6 +507,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
                                           ),
                                           videoId: work.id,
                                           playing: _isPlaying,
+                                          startSeconds: service.startSeconds,
                                           validatePlayback: () async =>
                                               await _checkPlayback(work.id) ==
                                               CommunityPlaybackStatus.available,

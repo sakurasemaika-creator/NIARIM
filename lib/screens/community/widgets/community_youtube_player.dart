@@ -18,12 +18,20 @@ class CommunityYoutubePlayer extends StatefulWidget {
     this.validatePlayback,
     this.onPlayingChanged,
     this.detailPreviewHeight,
+    this.startSeconds,
+    this.handle,
   });
 
   final String videoId;
   final bool playing;
   final bool active;
   final double? detailPreviewHeight;
+
+  /// Where playback starts (seconds); null starts at the beginning.
+  final double? startSeconds;
+
+  /// Lets the parent read where the player is (see [CommunityPlayerHandle]).
+  final CommunityPlayerHandle? handle;
 
   /// Allows Shorts to either replay the current video or advance a page.
   final void Function(VoidCallback replay)? onEnded;
@@ -47,6 +55,23 @@ class CommunityYoutubePlayer extends StatefulWidget {
   State<CommunityYoutubePlayer> createState() => _CommunityYoutubePlayerState();
 }
 
+/// 再生欄の外から、いまの再生位置と再生中かを読む（作品の詳細の再生欄を
+/// 浮かぶプレビューへ小さくするとき、同じ所から続けるため）。プレーヤーが
+/// 無い・答えないときはnull。
+class CommunityPlayerHandle {
+  Future<({double seconds, bool playing})?> Function()? _read;
+
+  Future<({double seconds, bool playing})?> position() async {
+    final read = _read;
+    if (read == null) return null;
+    try {
+      return await read().timeout(const Duration(milliseconds: 400));
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
   YoutubePlayerController? _controller;
   StreamSubscription<YoutubePlayerValue>? _events;
@@ -58,7 +83,15 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
   @override
   void initState() {
     super.initState();
+    widget.handle?._read = _position;
     _create();
+  }
+
+  Future<({double seconds, bool playing})?> _position() async {
+    final controller = _controller;
+    if (controller == null) return null;
+    final seconds = await controller.currentTime;
+    return (seconds: seconds, playing: _lastNativeState == PlayerState.playing);
   }
 
   void _create() {
@@ -69,6 +102,7 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
     final controller = YoutubePlayerController.fromVideoId(
       videoId: widget.videoId,
       autoPlay: widget.playing && widget.active,
+      startSeconds: widget.startSeconds,
       params: const YoutubePlayerParams(
         // YouTube requires a recognizable WebView document origin / Referer.
         // Match android/app/build.gradle.kts applicationId to prevent Error 153.
@@ -158,6 +192,12 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
   @override
   void didUpdateWidget(covariant CommunityYoutubePlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.handle, widget.handle)) {
+      if (oldWidget.handle?._read == _position) {
+        oldWidget.handle?._read = null;
+      }
+      widget.handle?._read = _position;
+    }
     if (oldWidget.videoId != widget.videoId) {
       _disposeController();
       _create();
@@ -171,6 +211,7 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
 
   @override
   void dispose() {
+    if (widget.handle?._read == _position) widget.handle?._read = null;
     _disposeController();
     super.dispose();
   }

@@ -956,9 +956,10 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   から開いた保存の画面（`/save-tree/:id?then=back`、`SaveThenReturnScope`）では、保存のダイアログに「保存」と
   「保存して戻る」（保存したら一覧へ）を並べる。（5）活用Tipsの図`endCardWatermark.webp`は今の画面から撮る
   （タイムラインのウォーターマークとエンドマークのトラック、`763330ca`）。（6）作品広場（新着・フォロー中・検索・ランキング・
-  ブックマーク・投稿者のページ）で「縦画面のみ」に絞っている間は、作品を押すとその作品から縦画面モードで開き、
+  ブックマーク・投稿者のページ）の縦画面の側では、作品を押すとその作品から縦画面モードで開き、
   上下に送るとその一覧の前後の作品へ移る（`openCommunityVerticalMode`、`CommunityShortsScreen.initialWorkId`）。
-  「縦画面モードで見る」の別のボタン・メニューの項目は置かない。（7）オパールの釣り合いは今のまま（クーポン・
+  「縦画面モードで見る」の別のボタン・メニューの項目は置かない（2026-12-01に作品広場は横画面と縦画面の側に
+  分かれた。下の「作品広場は横画面と縦画面に分かれる」の段落）。（7）オパールの釣り合いは今のまま（クーポン・
   プレゼントの配布で補う）。（8）投稿はYouTubeへのアップロードの前に予約し（投稿枠もそこで取る。
   `POST /me/post-reservations`は`requestId`で何度送っても同じ予約、`POST /works`の`reservationId`で登録し、予約より後に
   上げた動画ならアップロードの長さを問わない。アップロードの失敗・取りやめ・保留の破棄で`DELETE`して枠を返す。アプリは
@@ -3518,9 +3519,7 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   情報・操作を足したら縦画面でも見られる。地はテーマ・外観のパネルの背景色
   （動画の枠だけYouTubeと同じ黒）。再生中の動画をぼかして背景に敷くことは
   できない（プレーヤーの絵は読めず、重ねることも決まりで不可）。入口は
-  「縦画面のみ」の一覧で作品を押すこと（所有者の判断、2026-11-30）で、作品広場の
-  一覧の上の列（絞り込み・並び替え・表示サイズの右）の印が「縦画面のみ」の入切
-  （`communityShortsModeButton`、所有者の指定、2026-12-01。ボタンを2つにしない）。
+  作品広場の縦画面の側で作品を押すこと（所有者の判断、2026-11-30。ボタンを2つにしない）。
   上の帯は置かない：閉じるは操作の列の一番上、何本目か（`communityShortsPosition`）は
   一番下（所有者の指定、2026-12-01「別でバーを作るのではなく右側のアイコン群の列に追加」）。
   再生が終わったときの動き（同じ動画をもう一度・次の作品へ）も列に置く（YouTubeの
@@ -3532,6 +3531,34 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   （`communityShortsRailItems`の`FittedBox`）。作品広場の作品の詳細の再生欄はYouTubeの
   プレーヤーだけ（再生・シークバー・全画面はプレーヤー自身の操作。NIARIMのシークバー・
   再生の列は重ねて出さない、所有者の判断、2026-12-01）。
+- **作品広場は横画面と縦画面に分かれる（所有者の判断、2026-12-01「有名SNSに倣って横画面のみと
+  縦画面のみを完全に分けちゃう」「切り替えられることに気が付かないと実際の動画数よりも少なく見えますし
+  自分が投降したはずの動画が見えないということにもなりかねないのでそれはちゃんとわかりやすく」）**：
+  新着・ランキング・フォロー中・検索・ブックマーク・投稿者のページは、どれも一方の側
+  （`CommunityOrientation`、`lib/models/community_orientation.dart`、作品の`isShort`）の作品だけを出す。
+  側は`CommunityService.plazaOrientation`の1つで、どの一覧も同じ側、起動し直しても残す（保存キー
+  `community.plazaOrientation.v1`、設定の引き継ぎでも移す）。切り替えは`CommunityOrientationSwitch`
+  （`widgets/community_orientation_switch.dart`、横画面・縦画面の2つを並べた切り替え）を作品広場ではタブの
+  すぐ下（上部バーの中に固定）、投稿者のページでは並び替えの上（固定）に置く。作品の上に浮かべない
+  （一覧を隠さない。画面の下の真ん中に浮かべる案は採らなかった：作品と、左下の「↑」・浮かぶプレビューに
+  重なる）。名前はカードの印と同じ「横画面」「縦画面」（入らない幅では印だけ、名前は吹き出しと読み上げ）。
+  「ショート」「Shorts」とは呼ばない（YouTubeの商標をNIARIMの機能の名前に使わない決まりがあり、YouTubeは
+  3分以内の縦長・正方形の動画をショートにするので意味も合わない）。気づかずに見落とさないための道：
+  一覧の終わり・空の一覧に、もう一方の側に作品があればそちらへ移るボタン
+  （`CommunityOtherOrientationButton`、`communityShowOtherOrientation`）と「この一覧に縦画面の作品は
+  ありません」の文、投稿を終えたら投稿した作品の側へ移す（`community_post_screen.dart`の
+  `_finishRegistration`）。側は絞り込みではない（「絞り込みを解除」で戻さない）。自分の投稿の画面
+  （作品の管理）だけは今までどおり両方を出し、「総合／縦画面のみ／横画面のみ」の絞り込み
+  （`VideoTypeFilter`）を残す（自分の作品が見えなくならないように）。作品の側は投稿のときに動画の
+  縦横比で決める（`getVideoSize`〔`MainActivity.kt`、回転を含めた見える向き〕で縦が横より長ければ縦画面。
+  読めなければ投稿する人が「縦画面ショートとして投稿」を選ぶ。`community_post_orientation_test`）。
+  見張りは`community_orientation_split_test`・`community_header_matrix_test`。
+- **横画面の作品の詳細の再生欄を下へ送ると浮かぶプレビューへ小さくなる（所有者の指定、2026-12-01）**：
+  `CommunityWorkDetailScreen._swipeDownToMiniPlayer`が再生欄を縦の送りだけを受ける見えない受け口で包み
+  （プレーヤーの上には何も重ねない。タップ・横の送りはプレーヤーへ届く。youtube_player_iframeの縦の送りで
+  全画面にする作りと同じ形）、72px以上下へ送ると`CommunityPreviewService.show(work, startSeconds:, playing:)`
+  （`CommunityPlayerHandle`で読んだ再生位置と再生中か）で浮かぶプレビューを開いて詳細の画面を閉じる。
+  縦画面の作品（縦画面モードから開く）は対象外。`community_detail_swipe_to_mini_test`。
 - **つまみ（ドラッグハンドル）は`lib/widgets/drag_handle_bar.dart`の`DragHandleBar`**
   （所有者の指定、2026-12-01「アプリ全体でドラッグハンドルの上下ちょっと余白とりすぎ」）：
   幅40・高さ4の棒、上下の空きはシート（中身のどこでも動かせる）が6px、つまみをつかんで

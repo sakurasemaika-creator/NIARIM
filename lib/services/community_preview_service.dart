@@ -49,8 +49,21 @@ class CommunityPreviewService extends ChangeNotifier {
   /// ウィンドウ全体の大きさ（動画エリア＋コントロールバー）。
   Size get size => Size(_width, playerSize.height + controlBarHeight);
 
-  void show(CommunityWork work) {
+  double? _startSeconds;
+
+  /// どこから再生を始めるか（作品の詳細の再生欄から下へ送って小さくした
+  /// ときの、その時点の再生位置）。nullなら先頭から。
+  double? get startSeconds => _startSeconds;
+
+  bool _startPlaying = true;
+
+  /// 開いたときに再生するか（詳細で止めていた動画は止めたまま小さくする）。
+  bool get startPlaying => _startPlaying;
+
+  void show(CommunityWork work, {double? startSeconds, bool playing = true}) {
     _work = work;
+    _startSeconds = startSeconds;
+    _startPlaying = playing;
     notifyListeners();
   }
 
