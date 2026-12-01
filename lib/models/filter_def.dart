@@ -1,5 +1,11 @@
 import 'dart:math' as math;
 
+import '../engine/monitor_screen_engine.dart'
+    show
+        kMonitorDefaultDistance,
+        kMonitorDefaultGlow,
+        kMonitorDefaultSize,
+        kMonitorDefaultVignette;
 import 'layer.dart';
 import 'pixel_color_mode.dart';
 
@@ -30,6 +36,7 @@ enum FilterKind {
   prism,
   sphereShading,
   watercolorBorder,
+  monitor,
 }
 
 /// Shared noise algorithm, independent of preset identity.
@@ -283,6 +290,14 @@ class FilterDef {
   final double watercolorBorderDarken;
   final bool watercolorBorderColorEdges;
 
+  /// モニター風 (0 to 100 each): the screen's pixels, from a PC monitor's
+  /// fine stripes to a live venue's big LED dots, how far away the screen is
+  /// seen from, how much its light spreads, and how much the corners darken.
+  final double monitorSize;
+  final double monitorDistance;
+  final double monitorGlow;
+  final double monitorVignette;
+
   const FilterDef({
     required this.id,
     required this.name,
@@ -388,6 +403,10 @@ class FilterDef {
     this.watercolorBorderOpacity = 45,
     this.watercolorBorderDarken = 40,
     this.watercolorBorderColorEdges = true,
+    this.monitorSize = kMonitorDefaultSize,
+    this.monitorDistance = kMonitorDefaultDistance,
+    this.monitorGlow = kMonitorDefaultGlow,
+    this.monitorVignette = kMonitorDefaultVignette,
   });
 
   /// Sphere shading's light ellipse on a canvas of this size, in pixels.
@@ -535,6 +554,10 @@ class FilterDef {
     double? watercolorBorderOpacity,
     double? watercolorBorderDarken,
     bool? watercolorBorderColorEdges,
+    double? monitorSize,
+    double? monitorDistance,
+    double? monitorGlow,
+    double? monitorVignette,
   }) {
     return FilterDef(
       id: id ?? this.id,
@@ -655,6 +678,10 @@ class FilterDef {
           watercolorBorderDarken ?? this.watercolorBorderDarken,
       watercolorBorderColorEdges:
           watercolorBorderColorEdges ?? this.watercolorBorderColorEdges,
+      monitorSize: monitorSize ?? this.monitorSize,
+      monitorDistance: monitorDistance ?? this.monitorDistance,
+      monitorGlow: monitorGlow ?? this.monitorGlow,
+      monitorVignette: monitorVignette ?? this.monitorVignette,
     );
   }
 
@@ -764,6 +791,10 @@ class FilterDef {
     'watercolorBorderOpacity': watercolorBorderOpacity,
     'watercolorBorderDarken': watercolorBorderDarken,
     'watercolorBorderColorEdges': watercolorBorderColorEdges,
+    'monitorSize': monitorSize,
+    'monitorDistance': monitorDistance,
+    'monitorGlow': monitorGlow,
+    'monitorVignette': monitorVignette,
   };
 
   /// The stored kind name; Prism snapshots written before schemaVersion
@@ -973,5 +1004,11 @@ class FilterDef {
         (j['watercolorBorderDarken'] as num?)?.toDouble() ?? 40,
     watercolorBorderColorEdges:
         j['watercolorBorderColorEdges'] as bool? ?? true,
+    monitorSize: (j['monitorSize'] as num?)?.toDouble() ?? kMonitorDefaultSize,
+    monitorDistance:
+        (j['monitorDistance'] as num?)?.toDouble() ?? kMonitorDefaultDistance,
+    monitorGlow: (j['monitorGlow'] as num?)?.toDouble() ?? kMonitorDefaultGlow,
+    monitorVignette:
+        (j['monitorVignette'] as num?)?.toDouble() ?? kMonitorDefaultVignette,
   );
 }

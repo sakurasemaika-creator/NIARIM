@@ -45,6 +45,13 @@ import '../../engine/export_engine.dart';
 import '../../engine/filter_engine.dart';
 import '../../engine/layer_compositor.dart';
 import '../../engine/layer_keyframe_engine.dart';
+import '../../engine/monitor_screen_engine.dart'
+    show
+        kMonitorDefaultDistance,
+        kMonitorDefaultFlicker,
+        kMonitorDefaultGlow,
+        kMonitorDefaultSize,
+        kMonitorDefaultVignette;
 import '../../models/layer_keyframe.dart' show LayerKeyframeEasing;
 import '../../engine/layer_range_resolver.dart';
 import '../../engine/watermark_render.dart';
@@ -12256,6 +12263,7 @@ class _EffectFilterSheet extends StatelessWidget {
         EffectFilterType.unsharpMask => l10n.filterNameUnsharpMask,
         EffectFilterType.vignette => l10n.filterNameVignette,
         EffectFilterType.watercolorBorder => l10n.filterNameWatercolorBorder,
+        EffectFilterType.monitor => l10n.filterNameMonitor,
       };
 
   static const _typeIcons = {
@@ -12285,6 +12293,7 @@ class _EffectFilterSheet extends StatelessWidget {
     EffectFilterType.unsharpMask: Icons.center_focus_strong,
     EffectFilterType.vignette: Icons.vignette,
     EffectFilterType.watercolorBorder: Icons.water_drop_outlined,
+    EffectFilterType.monitor: Icons.monitor,
   };
 
   @override
@@ -12618,6 +12627,8 @@ class _EffectFilterSheet extends StatelessWidget {
                   ..._vignetteParams(context, l10n, e)
                 else if (e.type == EffectFilterType.watercolorBorder)
                   ..._watercolorBorderParams(context, l10n, e)
+                else if (e.type == EffectFilterType.monitor)
+                  ..._monitorParams(context, l10n, e)
                 else
                   ..._strengthParam(context, l10n, e),
               ],
@@ -12833,6 +12844,53 @@ class _EffectFilterSheet extends StatelessWidget {
         0,
         (v) => _update(context, e.copyWith(param4: v)),
         format: (v) => '${v.round()}°',
+      ),
+    ];
+  }
+
+  /// モニター風：param1=画素の大きさ、param2=見る距離、param3=光のにじみ、
+  /// param4=周辺減光、param5=ちらつき（いずれも0〜100）。
+  List<Widget> _monitorParams(
+    BuildContext context,
+    AppLocalizations l10n,
+    EffectFilterInstance e,
+  ) {
+    final hintStyle = TextStyle(
+      fontSize: 11,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    return [
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Text(l10n.filterMonitorHint, style: hintStyle),
+      ),
+      for (final (label, value, update)
+          in <(String, double, EffectFilterInstance Function(double))>[
+            (l10n.filterMonitorSize, e.param1, (v) => e.copyWith(param1: v)),
+            (
+              l10n.filterMonitorDistance,
+              e.param2,
+              (v) => e.copyWith(param2: v),
+            ),
+            (l10n.filterMonitorGlow, e.param3, (v) => e.copyWith(param3: v)),
+            (
+              l10n.filterMonitorVignette,
+              e.param4,
+              (v) => e.copyWith(param4: v),
+            ),
+            (l10n.filterMonitorFlicker, e.param5, (v) => e.copyWith(param5: v)),
+          ])
+        _paramRow(
+          label,
+          value.clamp(0.0, 100.0),
+          0,
+          100,
+          100,
+          (v) => _update(context, update(v)),
+        ),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(l10n.filterMonitorFlickerHint, style: hintStyle),
       ),
     ];
   }
@@ -13615,6 +13673,7 @@ class _EffectFilterSheet extends StatelessWidget {
                             EffectFilterType.vignette => 40.0,
                             // 水彩境界は範囲10pxから。
                             EffectFilterType.watercolorBorder => 10.0,
+                            EffectFilterType.monitor => kMonitorDefaultSize,
                             _ => 5.0,
                           },
                           // ドット絵のparam2は色数（2〜32）なので既定8から始める。
@@ -13644,11 +13703,15 @@ class _EffectFilterSheet extends StatelessWidget {
                               // 水彩境界の縁の濃さ40。
                               : type == EffectFilterType.watercolorBorder
                               ? 40.0
+                              : type == EffectFilterType.monitor
+                              ? kMonitorDefaultDistance
                               : 50.0,
                           // オーロラホログラムのparam3は彩度（-100〜100）なので
                           // 既定0（変化なし）から始める。
                           param3: type == EffectFilterType.vhsNoise
                               ? 35.0
+                              : type == EffectFilterType.monitor
+                              ? kMonitorDefaultGlow
                               // レベル補正のガンマは1.0（変化なし）から。
                               : type == EffectFilterType.levels
                               ? 1.0
@@ -13661,7 +13724,13 @@ class _EffectFilterSheet extends StatelessWidget {
                               ? 25.0
                               : type == EffectFilterType.watercolorBorder
                               ? 2.0
+                              : type == EffectFilterType.monitor
+                              ? kMonitorDefaultVignette
                               : 0.0,
+                          // モニター風のparam5はちらつき（0〜100）。
+                          param5: type == EffectFilterType.monitor
+                              ? kMonitorDefaultFlicker
+                              : 255.0,
                           // 単色化の色（fadeColorスロットを流用）：既定は白＝通常の
                           // グレースケール。fadeフィルター自体の既定色は黒のままにする。
                           fadeColor: type == EffectFilterType.monochrome

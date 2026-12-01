@@ -50,6 +50,7 @@ String _kindName(AppLocalizations l10n, FilterDef filter) {
     FilterKind.autoLineart => l10n.filterNameAutoLineart,
     FilterKind.sphereShading => l10n.filterNameSphereShading,
     FilterKind.watercolorBorder => l10n.filterNameWatercolorBorder,
+    FilterKind.monitor => l10n.filterNameMonitor,
   };
 }
 

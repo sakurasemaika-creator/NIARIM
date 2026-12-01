@@ -60,6 +60,7 @@ class FilterService extends ChangeNotifier {
   static const genericNoiseFilterId = 'Filter0027';
   static const sphereShadingFilterId = 'Filter0028';
   static const watercolorBorderFilterId = 'Filter0029';
+  static const monitorFilterId = 'Filter0030';
 
   /// Dedicated film-grain and VHS tiles always keep their named effects.
   /// The general Noise tile and custom filters can change noise style.
@@ -344,6 +345,7 @@ class FilterService extends ChangeNotifier {
       name: '水彩境界',
       kind: FilterKind.watercolorBorder,
     ),
+    FilterDef(id: monitorFilterId, name: 'モニター風', kind: FilterKind.monitor),
   ];
 
   Future<void> init() async {
@@ -790,6 +792,10 @@ class FilterService extends ChangeNotifier {
     double? watercolorBorderOpacity,
     double? watercolorBorderDarken,
     bool? watercolorBorderColorEdges,
+    double? monitorSize,
+    double? monitorDistance,
+    double? monitorGlow,
+    double? monitorVignette,
   }) {
     final idx = _filters.indexWhere((f) => f.id == id);
     if (idx < 0) return;
@@ -896,6 +902,10 @@ class FilterService extends ChangeNotifier {
       watercolorBorderOpacity: watercolorBorderOpacity,
       watercolorBorderDarken: watercolorBorderDarken,
       watercolorBorderColorEdges: watercolorBorderColorEdges,
+      monitorSize: monitorSize,
+      monitorDistance: monitorDistance,
+      monitorGlow: monitorGlow,
+      monitorVignette: monitorVignette,
     );
     if (jsonEncode(after.toJson()) == jsonEncode(before.toJson())) return;
     // Inside an edit group (one drag) only the first change is recorded, so

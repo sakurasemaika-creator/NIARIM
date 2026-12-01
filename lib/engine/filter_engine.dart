@@ -9,6 +9,7 @@ import 'anime_border_lines.dart';
 import 'background_acclimation_engine.dart';
 import 'auto_lineart_engine.dart';
 import 'ink_pool_engine.dart';
+import 'monitor_screen_engine.dart';
 import 'prism_filter_engine.dart';
 import 'pixel_art_engine.dart';
 import 'sphere_shading_engine.dart';
@@ -103,6 +104,24 @@ Uint8List applySphereShadingFilter(
     mask: mask,
   );
 }
+
+/// モニター風 as [filter] describes it. Its sizes are measured against the
+/// canvas's shorter side, so the preview's own smaller size gives the same
+/// look.
+Uint8List applyMonitorFilter(
+  Uint8List data,
+  int width,
+  int height,
+  FilterDef filter,
+) => MonitorScreenEngine.apply(
+  data,
+  width,
+  height,
+  size: filter.monitorSize,
+  distance: filter.monitorDistance,
+  glow: filter.monitorGlow,
+  vignette: filter.monitorVignette,
+);
 
 /// レトロアニメの仕上げの色補正：コントラスト−3%のあと彩度＋5%（参考の手順は
 /// −2%だが、ユーザー指定で＋5%にしている）。
@@ -297,6 +316,7 @@ Uint8List applyDrawFilterForFrameInIsolate(
       darkenEffect: filter.watercolorBorderDarken,
       colorEdges: filter.watercolorBorderColorEdges,
     ),
+    FilterKind.monitor => applyMonitorFilter(data, width, height, filter),
     FilterKind.chromaticAberration => engine.applyChromaticShift(
       data,
       width,
@@ -924,6 +944,20 @@ class FilterEngine {
           darkenEffect: e.param2,
           blur: e.param4,
           colorEdges: e.param5 >= 0.5,
+        ),
+        // モニター風：param1=画素の大きさ、param2=見る距離、param3=発光、
+        // param4=周辺減光、param5=ちらつき（いずれも0〜100）。ちらつきの帯と
+        // 明るさはフレームの番号だけで決まる。
+        EffectFilterType.monitor => MonitorScreenEngine.apply(
+          result,
+          width,
+          height,
+          size: e.param1,
+          distance: e.param2,
+          glow: e.param3,
+          vignette: e.param4,
+          flicker: e.param5,
+          frameIndex: frameIndex,
         ),
       };
     }
@@ -3407,4 +3441,5 @@ enum EffectFilterType {
   unsharpMask,
   vignette,
   watercolorBorder,
+  monitor,
 }

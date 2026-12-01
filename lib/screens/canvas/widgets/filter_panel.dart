@@ -1045,9 +1045,7 @@ class _FilterPanelState extends State<FilterPanel> {
             PopupMenuItem(
               value: _FocusFilterMenuAction.toggleCollapse,
               child: Text(
-                _collapsed
-                    ? l10n.filterPanelExpand
-                    : l10n.filterPanelCollapse,
+                _collapsed ? l10n.filterPanelExpand : l10n.filterPanelCollapse,
               ),
             ),
         ];
@@ -2974,6 +2972,40 @@ class _FilterPanelState extends State<FilterPanel> {
             ),
           ],
         );
+      case FilterKind.monitor:
+        return Column(
+          children: [
+            _hint(l10n.filterMonitorHint),
+            _paramSlider(
+              l10n.filterMonitorSize,
+              current.monitorSize,
+              0,
+              100,
+              (v) => service.updateFilterParams(current.id, monitorSize: v),
+            ),
+            _paramSlider(
+              l10n.filterMonitorDistance,
+              current.monitorDistance,
+              0,
+              100,
+              (v) => service.updateFilterParams(current.id, monitorDistance: v),
+            ),
+            _paramSlider(
+              l10n.filterMonitorGlow,
+              current.monitorGlow,
+              0,
+              100,
+              (v) => service.updateFilterParams(current.id, monitorGlow: v),
+            ),
+            _paramSlider(
+              l10n.filterMonitorVignette,
+              current.monitorVignette,
+              0,
+              100,
+              (v) => service.updateFilterParams(current.id, monitorVignette: v),
+            ),
+          ],
+        );
       case FilterKind.colorAdjust:
         return Column(
           children: [
@@ -3639,8 +3671,9 @@ class _FilterPanelState extends State<FilterPanel> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           EditableSliderValue(
-            text: AppLocalizations.of(context)!
-                .commonLabelWithValue(label, valueLabel),
+            text: AppLocalizations.of(
+              context,
+            )!.commonLabelWithValue(label, valueLabel),
             title: label,
             style: const TextStyle(fontSize: 11),
             value: safeValue,

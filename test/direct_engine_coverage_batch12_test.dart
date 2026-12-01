@@ -69,6 +69,7 @@ void main() {
       FilterKind.prism,
       FilterKind.sphereShading,
       FilterKind.watercolorBorder,
+      FilterKind.monitor,
     ];
     expect(FilterKind.values, allKinds);
 

@@ -250,6 +250,10 @@ Uint8List runFilterPreview(FilterPreviewJob job) {
         darkenEffect: filter.watercolorBorderDarken,
         colorEdges: filter.watercolorBorderColorEdges,
       );
+    case FilterKind.monitor:
+      // Measured against the shorter side: the same look at the preview's
+      // size.
+      return applyMonitorFilter(data, width, height, filter);
     case FilterKind.chromaticAberration:
       final (dx, dy, radial) = filter.chromaticDisplacement;
       return engine.applyChromaticShift(

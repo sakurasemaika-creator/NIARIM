@@ -105,7 +105,7 @@ void main() {
           .where((f) => f.kind == FilterKind.noise)
           .toList();
       expect(filters, hasLength(1));
-      expect(panelContext.read<FilterService>().filters, hasLength(26));
+      expect(panelContext.read<FilterService>().filters, hasLength(27));
       final gallery = find.byKey(const ValueKey('filter-tile-grid'));
       for (final filter in filters) {
         final card = find.byKey(ValueKey('filter-card-${filter.id}'));
@@ -225,7 +225,7 @@ void main() {
       FilterDef noise() => service.filters.firstWhere(
         (f) => f.id == FilterService.genericNoiseFilterId,
       );
-      expect(service.filters, hasLength(27)); // 26 built-ins and one custom
+      expect(service.filters, hasLength(28)); // 27 built-ins and one custom
       expect(
         service.filters.where((f) => f.kind == FilterKind.noise),
         hasLength(2),
