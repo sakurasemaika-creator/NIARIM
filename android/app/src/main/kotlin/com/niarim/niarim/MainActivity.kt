@@ -346,7 +346,7 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
                 when (call.method) {
-                    "getVideoDuration", "extractFrame" -> thread(name = "thumbnail-frame") {
+                    "getVideoDuration", "getVideoSize", "extractFrame" -> thread(name = "thumbnail-frame") {
                         val retriever = MediaMetadataRetriever()
                         try {
                             retriever.setDataSource(path)
@@ -355,6 +355,18 @@ class MainActivity : FlutterActivity() {
                                     MediaMetadataRetriever.METADATA_KEY_DURATION
                                 )?.toLongOrNull() ?: 0L
                                 mainHandler.post { result.success(ms.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) }
+                            } else if (call.method == "getVideoSize") {
+                                // The size as the video is shown: a phone recording stored
+                                // sideways carries a 90/270 degree rotation.
+                                fun read(key: Int) = retriever.extractMetadata(key)?.toIntOrNull() ?: 0
+                                val width = read(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                                val height = read(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                                val turned = read(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 != 0
+                                val size = mapOf(
+                                    "width" to (if (turned) height else width),
+                                    "height" to (if (turned) width else height),
+                                )
+                                mainHandler.post { result.success(size) }
                             } else {
                                 val ms = call.argument<Int>("timeMs") ?: 0
                                 val frame = retriever.getFrameAtTime(

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'community_milestone_store.dart';
+import '../models/community_orientation.dart';
 import '../models/community_repost.dart';
 import '../models/community_work.dart';
 import 'api/community_api.dart';
@@ -457,7 +458,10 @@ class CommunityService extends ChangeNotifier {
   static const _mutedWorksKey = 'community.mutedWorks.v1';
   static const _alwaysVisibleWorksKey = 'community.alwaysVisibleWorks.v1';
   static const _displayFiltersKey = 'community.displayFilters.v1';
+  static const _plazaOrientationKey = 'community.plazaOrientation.v1';
   bool _hideGenerativeAiImageVideo = false;
+  CommunityOrientation _plazaOrientation = CommunityOrientation.landscape;
+  bool _plazaOrientationChosen = false;
   Map<String, Object?> _displayFilters = const {};
   final Set<String> _mutedWords = {};
   final Set<String> _mutedTags = {};
@@ -484,6 +488,27 @@ class CommunityService extends ChangeNotifier {
       await prefs.remove(_displayFiltersKey);
     } else {
       await prefs.setString(_displayFiltersKey, jsonEncode(filters));
+    }
+  }
+
+  /// 作品広場の一覧がいま出している側（横画面・縦画面）。作品広場の
+  /// どのタブ・投稿者のページも同じ側を出し、起動し直しても残す。投稿を
+  /// 終えたときは、投稿した作品の側へ移す（投稿した作品が一覧に見えずに
+  /// 戸惑わないように）。
+  CommunityOrientation get plazaOrientation => _plazaOrientation;
+
+  Future<void> setPlazaOrientation(CommunityOrientation orientation) async {
+    if (_disposed) return;
+    // A choice made before the saved side was read wins over the saved one.
+    _plazaOrientationChosen = true;
+    if (orientation == _plazaOrientation) return;
+    _plazaOrientation = orientation;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_plazaOrientationKey, orientation.name);
+    } catch (error) {
+      debugPrint('Community orientation could not be saved: $error');
     }
   }
 
@@ -616,6 +641,13 @@ class CommunityService extends ChangeNotifier {
       _displayFilters = _decodeDisplayFilters(
         prefs.readString(_displayFiltersKey),
       );
+      if (!_plazaOrientationChosen) {
+        _plazaOrientation =
+            CommunityOrientationX.fromName(
+              prefs.readString(_plazaOrientationKey),
+            ) ??
+            _plazaOrientation;
+      }
     } catch (error) {
       debugPrint('Community content filters could not be restored: $error');
     }

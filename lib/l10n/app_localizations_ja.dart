@@ -7011,6 +7011,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityLandscapeBadge => '横画面';
 
   @override
+  String get communityShowPortraitWorks => '縦画面の作品を見る';
+
+  @override
+  String get communityShowLandscapeWorks => '横画面の作品を見る';
+
+  @override
+  String get communityNoPortraitWorksHere => 'この一覧に縦画面の作品はありません';
+
+  @override
+  String get communityNoLandscapeWorksHere => 'この一覧に横画面の作品はありません';
+
+  @override
   String get communityVideoTypeFilterTooltip => '動画の種類を絞り込む';
 
   @override
@@ -8019,6 +8031,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityPostAsShort => '縦画面ショートとして投稿';
+
+  @override
+  String get communityPostOrientationDetected => '動画の縦横比から自動で選びました';
 
   @override
   String get communityPostShowInPlaza => '作品広場で公開';

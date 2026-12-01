@@ -6936,6 +6936,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityLandscapeBadge => '横屏';
 
   @override
+  String get communityShowPortraitWorks => '查看竖屏作品';
+
+  @override
+  String get communityShowLandscapeWorks => '查看横屏作品';
+
+  @override
+  String get communityNoPortraitWorksHere => '此列表中没有竖屏作品';
+
+  @override
+  String get communityNoLandscapeWorksHere => '此列表中没有横屏作品';
+
+  @override
   String get communityVideoTypeFilterTooltip => '按视频类型筛选';
 
   @override
@@ -7933,6 +7945,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityPostAsShort => '作为竖屏短视频发布';
+
+  @override
+  String get communityPostOrientationDetected => '已根据视频的宽高比自动选择';
 
   @override
   String get communityPostShowInPlaza => '在作品广场公开';
@@ -18322,6 +18337,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityLandscapeBadge => '橫向';
 
   @override
+  String get communityShowPortraitWorks => '查看直向作品';
+
+  @override
+  String get communityShowLandscapeWorks => '查看橫向作品';
+
+  @override
+  String get communityNoPortraitWorksHere => '此列表中沒有直向作品';
+
+  @override
+  String get communityNoLandscapeWorksHere => '此列表中沒有橫向作品';
+
+  @override
   String get communityVideoTypeFilterTooltip => '依影片類型篩選';
 
   @override
@@ -19320,6 +19347,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityPostAsShort => '以直向短影片發佈';
+
+  @override
+  String get communityPostOrientationDetected => '已依影片的長寬比自動選擇';
 
   @override
   String get communityPostShowInPlaza => '在作品廣場公開';

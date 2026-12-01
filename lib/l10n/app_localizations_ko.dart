@@ -7047,6 +7047,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityLandscapeBadge => '가로 화면';
 
   @override
+  String get communityShowPortraitWorks => '세로 화면 작품 보기';
+
+  @override
+  String get communityShowLandscapeWorks => '가로 화면 작품 보기';
+
+  @override
+  String get communityNoPortraitWorksHere => '이 목록에 세로 화면 작품이 없습니다';
+
+  @override
+  String get communityNoLandscapeWorksHere => '이 목록에 가로 화면 작품이 없습니다';
+
+  @override
   String get communityVideoTypeFilterTooltip => '동영상 종류로 좁혀보기';
 
   @override
@@ -8057,6 +8069,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityPostAsShort => '세로 화면 동영상으로 게시';
+
+  @override
+  String get communityPostOrientationDetected => '영상의 가로세로 비율에 따라 자동으로 선택했습니다';
 
   @override
   String get communityPostShowInPlaza => '작품 광장에 공개';

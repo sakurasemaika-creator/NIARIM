@@ -127,7 +127,7 @@ void main() {
         await tester.tap(videoFilter);
         await tester.pumpAndSettle();
         final item = find.byWidgetPredicate(
-          (w) => w is CheckedPopupMenuItem<String> && w.value == 'type:0',
+          (w) => w is CheckedPopupMenuItem<String> && w.value == 'newest',
         );
         final menu = find
             .ancestor(of: item, matching: find.byType(Material))

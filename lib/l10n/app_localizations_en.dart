@@ -7324,6 +7324,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityLandscapeBadge => 'Landscape';
 
   @override
+  String get communityShowPortraitWorks => 'See portrait works';
+
+  @override
+  String get communityShowLandscapeWorks => 'See landscape works';
+
+  @override
+  String get communityNoPortraitWorksHere => 'No portrait works in this list';
+
+  @override
+  String get communityNoLandscapeWorksHere => 'No landscape works in this list';
+
+  @override
   String get communityVideoTypeFilterTooltip => 'Filter by video type';
 
   @override
@@ -8373,6 +8385,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPostAsShort => 'Post as a portrait short';
+
+  @override
+  String get communityPostOrientationDetected =>
+      'Set automatically from the video’s aspect ratio';
 
   @override
   String get communityPostShowInPlaza => 'Show in the Work Plaza';

@@ -1,0 +1,148 @@
+// 作品広場は横画面と縦画面に分かれていて、投稿した作品がどちらに出るかは
+// 動画の縦横比で決まる（所有者の判断、2026-12-01）。投稿の画面は、選んだ
+// 動画の大きさ（回転を含めた見える向き）を読んで「縦画面ショートとして投稿」を
+// 合わせ、自動で選んだことを添える。読めなければ投稿する人が選ぶ。
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/screens/community/community_post_screen.dart';
+import 'package:niarim/services/community_service.dart';
+import 'package:niarim/services/google_auth_service.dart';
+import 'package:niarim/services/settings_service.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _VideoPicker extends FilePicker {
+  _VideoPicker(this.file);
+
+  final File file;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    @Deprecated('unused') bool allowCompression = false,
+    int compressionQuality = 0,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async => FilePickerResult([
+    PlatformFile(name: 'film.mp4', path: file.path, size: file.lengthSync()),
+  ]);
+}
+
+class _Account implements GoogleSignInAccount {
+  @override
+  String get id => 'test-account';
+
+  @override
+  String get email => 'account@example.invalid';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Auth extends GoogleAuthService {
+  @override
+  final GoogleSignInAccount account = _Account();
+
+  @override
+  bool get isConfigured => true;
+}
+
+const _channel = MethodChannel('com.niarim.niarim/video_frame');
+
+void main() {
+  Future<SwitchListTile> pickVideo(
+    WidgetTester tester,
+    Map<String, int>? size,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(480, 1500);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    SharedPreferences.setMockInitialValues({});
+    final directory = Directory.systemTemp.createTempSync('post_orientation_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final video = File('${directory.path}/film.mp4')..writeAsBytesSync([0, 1]);
+    FilePicker.platform = _VideoPicker(video);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (
+      call,
+    ) async {
+      if (call.method != 'getVideoSize') return null;
+      if (size == null) throw PlatformException(code: 'FRAME_READ_FAILED');
+      expect(call.arguments, {'path': video.path});
+      return size;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        _channel,
+        null,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => SettingsService()),
+          ChangeNotifierProvider<GoogleAuthService>(create: (_) => _Auth()),
+          ChangeNotifierProvider(create: (_) => CommunityService()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ja'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const CommunityPostScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = lookupAppLocalizations(const Locale('ja'));
+    final pick = find.text(l10n.communityPostPickVideo);
+    await tester.ensureVisible(pick);
+    await tester.tap(pick.hitTestable());
+    await tester.pumpAndSettle();
+    return tester.widget<SwitchListTile>(
+      find.byKey(const Key('communityPostAsShort')),
+    );
+  }
+
+  final l10n = lookupAppLocalizations(const Locale('ja'));
+
+  testWidgets('a tall video is posted as portrait, and says so', (
+    tester,
+  ) async {
+    final toggle = await pickVideo(tester, {'width': 1080, 'height': 1920});
+    expect(toggle.value, isTrue);
+    expect(find.text(l10n.communityPostOrientationDetected), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a wide video is posted as landscape, and says so', (
+    tester,
+  ) async {
+    final toggle = await pickVideo(tester, {'width': 1920, 'height': 1080});
+    expect(toggle.value, isFalse);
+    expect(find.text(l10n.communityPostOrientationDetected), findsOneWidget);
+  });
+
+  testWidgets('an unreadable size leaves the choice to the poster', (
+    tester,
+  ) async {
+    final toggle = await pickVideo(tester, null);
+    expect(toggle.value, isFalse);
+    expect(toggle.onChanged, isNotNull);
+    expect(find.text(l10n.communityPostOrientationDetected), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

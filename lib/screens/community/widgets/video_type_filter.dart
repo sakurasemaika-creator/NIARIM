@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/community_work.dart';
 
-/// 作品を一覧表示する画面（新着・ランキング・投稿者別作品一覧等）で
-/// 共通して使う「動画の種類」絞り込み。CommunityWork.isShortを直接
-/// 見せる代わりに、ユーザーが選ぶ選択肢としては「総合」「縦画面のみ」
-/// 「横画面のみ」の3択に丸める。
+/// 自分の投稿の一覧（作品を管理する画面）の「動画の種類」絞り込み。
+/// 「総合」「縦画面のみ」「横画面のみ」の3択。作品広場の一覧（新着・
+/// ランキング・フォロー中・検索・ブックマーク・投稿者のページ）は横画面と
+/// 縦画面に分かれていて、こちらは使わない（[CommunityOrientationSwitch]）。
+/// 自分の投稿は既定ですべてを出す（投稿した作品が見えずに戸惑わない）。
 enum VideoTypeFilter { all, shortOnly, longOnly }
 
 extension VideoTypeFilterX on VideoTypeFilter {

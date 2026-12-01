@@ -12645,6 +12645,30 @@ abstract class AppLocalizations {
   /// **'横画面'**
   String get communityLandscapeBadge;
 
+  /// No description provided for @communityShowPortraitWorks.
+  ///
+  /// In ja, this message translates to:
+  /// **'縦画面の作品を見る'**
+  String get communityShowPortraitWorks;
+
+  /// No description provided for @communityShowLandscapeWorks.
+  ///
+  /// In ja, this message translates to:
+  /// **'横画面の作品を見る'**
+  String get communityShowLandscapeWorks;
+
+  /// No description provided for @communityNoPortraitWorksHere.
+  ///
+  /// In ja, this message translates to:
+  /// **'この一覧に縦画面の作品はありません'**
+  String get communityNoPortraitWorksHere;
+
+  /// No description provided for @communityNoLandscapeWorksHere.
+  ///
+  /// In ja, this message translates to:
+  /// **'この一覧に横画面の作品はありません'**
+  String get communityNoLandscapeWorksHere;
+
   /// No description provided for @communityVideoTypeFilterTooltip.
   ///
   /// In ja, this message translates to:
@@ -14510,6 +14534,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'縦画面ショートとして投稿'**
   String get communityPostAsShort;
+
+  /// No description provided for @communityPostOrientationDetected.
+  ///
+  /// In ja, this message translates to:
+  /// **'動画の縦横比から自動で選びました'**
+  String get communityPostOrientationDetected;
 
   /// No description provided for @communityPostShowInPlaza.
   ///

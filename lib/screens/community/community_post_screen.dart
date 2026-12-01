@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 
 import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/community_orientation.dart';
 import '../../services/api/community_api.dart';
 import '../../services/api/niarim_api_exception.dart';
 import '../../services/api/niarim_api_models.dart';
@@ -210,6 +211,9 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   String? _uploadAccountId;
   String? _uploadAccountEmail;
   bool _isShort = false;
+
+  /// [_isShort]を選んだ動画の縦横比で決めたか（決めたことを添えて知らせる）。
+  bool _orientationDetected = false;
   bool? _youtubeContainsSyntheticMedia;
   bool? _youtubeMadeForKids;
   String _youtubePrivacyStatus = 'unlisted';
@@ -544,6 +548,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         _youtubeMadeForKids = null;
       }
       _videoFile = File(path);
+      _orientationDetected = false;
       _error = null;
       final name = result!.files.single.name;
       final dot = name.lastIndexOf('.');
@@ -555,6 +560,35 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         _youtubeTitleController.text = suggestedTitle;
       }
     });
+    await _detectOrientation(path);
+  }
+
+  /// 作品広場は横画面と縦画面に分かれていて、作品がどちらに出るかは動画の
+  /// 縦横比で決まる（縦が横より長ければ縦画面）。選んだ動画の大きさを読んで
+  /// 「縦画面ショートとして投稿」を合わせる。読めなければ投稿する人が選ぶ。
+  Future<void> _detectOrientation(String path) async {
+    try {
+      final size = await _frameChannel.invokeMapMethod<String, int>(
+        'getVideoSize',
+        {'path': path},
+      );
+      final width = size?['width'] ?? 0;
+      final height = size?['height'] ?? 0;
+      if (!mounted ||
+          _videoFile?.path != path ||
+          _busy ||
+          _youtubeVideoId != null ||
+          width <= 0 ||
+          height <= 0) {
+        return;
+      }
+      setState(() {
+        _isShort = height > width;
+        _orientationDetected = true;
+      });
+    } catch (error) {
+      debugPrint('Video size could not be read: $error');
+    }
   }
 
   Future<void> _storeThumbnail(File source) async {
@@ -790,6 +824,11 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     } on Object catch (error) {
       debugPrint('Community refresh after successful post failed: $error');
     }
+    // 作品広場は横画面と縦画面に分かれているので、投稿した作品の側を開く
+    // （投稿した作品が一覧に見えずに戸惑わないように）。
+    await community.setPlazaOrientation(
+      _isShort ? CommunityOrientation.portrait : CommunityOrientation.landscape,
+    );
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     setState(
@@ -1673,12 +1712,16 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile(
+                  key: const Key('communityPostAsShort'),
                   contentPadding: EdgeInsets.zero,
                   value: _isShort,
                   onChanged: _busy || retainedVideoId != null
                       ? null
                       : (value) => setState(() => _isShort = value),
                   title: Text(l10n.communityPostAsShort),
+                  subtitle: _orientationDetected
+                      ? Text(l10n.communityPostOrientationDetected)
+                      : null,
                 ),
                 Builder(
                   builder: (context) {

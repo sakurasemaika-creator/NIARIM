@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../l10n/community_plaza_labels.dart';
+import '../../models/community_orientation.dart';
 import '../../models/community_work.dart';
 import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
@@ -20,7 +21,7 @@ import 'community_followers_screen.dart';
 import 'widgets/community_shorts_viewer.dart';
 import 'widgets/community_top_edge_refresh.dart';
 import 'widgets/community_work_card.dart';
-import 'widgets/video_type_filter.dart';
+import 'widgets/community_orientation_switch.dart';
 import 'widgets/community_list_controls.dart';
 import '../../config/font_fallback.dart';
 import '../../config/accent_text_theme.dart';
@@ -130,10 +131,11 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     length: 2,
     vsync: this,
   );
-  // 「総合」「縦画面のみ」「横画面のみ」の絞り込み（「作品」タブが対象。
-  // ブックマーク一覧は本来の投稿順ではないため、ショートモード同様に
-  // 対象外とする）。
-  VideoTypeFilter _videoTypeFilter = VideoTypeFilter.all;
+
+  /// 出している側（横画面・縦画面）。作品広場と同じ側で、切り替えると
+  /// 作品広場の側も変わる。
+  CommunityOrientation get _side =>
+      context.read<CommunityService>().plazaOrientation;
   final ScrollController _authorWorksScroll = ScrollController();
   final ScrollController _bookmarksScroll = ScrollController();
   bool _refreshingAuthorWorks = false;
@@ -148,8 +150,15 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   bool _sortByName = false;
   bool _sortAscending = false;
 
-  bool get _needsCompleteList =>
-      _sortByName || _sortAscending || _videoTypeFilter != VideoTypeFilter.all;
+  bool get _needsCompleteList => _sortByName || _sortAscending;
+
+  void _setSide(CommunityOrientation side) {
+    if (side == _side) return;
+    setState(() => _visibleWorks = CommunityService.pageSize);
+    if (_authorWorksScroll.hasClients) _authorWorksScroll.jumpTo(0);
+    if (_bookmarksScroll.hasClients) _bookmarksScroll.jumpTo(0);
+    unawaited(context.read<CommunityService>().setPlazaOrientation(side));
+  }
 
   List<CommunityWork> _sortWorks(Iterable<CommunityWork> works) =>
       sortCommunityWorks(works, byName: _sortByName, ascending: _sortAscending);
@@ -176,7 +185,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       return;
     }
     final service = context.read<CommunityService>();
-    final count = _videoTypeFilter
+    final count = _side
         .apply(
           service.worksByAuthor(
             widget.authorId,
@@ -276,7 +285,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       includeHidden: isSelf,
     );
     // 投稿数の表示（works.length）は絞り込みの影響を受けない総数のままにする。
-    final sortedWorks = _sortWorks(_videoTypeFilter.apply(works));
+    final side = communityService.plazaOrientation;
+    final sortedWorks = _sortWorks(side.apply(works));
     final filteredWorks = sortedWorks.take(_visibleWorks).toList();
     final moreAuthorPages = communityService.hasMoreAuthor(widget.authorId);
     final sorting =
@@ -288,7 +298,12 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     final savedWorks = isSelf
         ? communityService.bookmarkedWorksOf(widget.authorId)
         : const <CommunityWork>[];
-    final bookmarkedWorks = _videoTypeFilter.apply(savedWorks);
+    final bookmarkedWorks = side.apply(savedWorks);
+    // この側に無くても、もう一方の側に作品があればそちらへ切り替える道を出す。
+    Widget otherSideButton() => CommunityOtherOrientationButton(
+      current: side,
+      onPressed: () => _setSide(side.other),
+    );
 
     Widget socialCount(String key, String label, Widget screen) {
       if (!isSelf) {
@@ -331,10 +346,10 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       communityService,
       communityService.toggleBookmark(work.id),
     );
-    // 「縦画面のみ」の間は、押した作品から縦画面モードで開き、上下に送ると
+    // 縦画面の側では、押した作品から縦画面モードで開き、上下に送ると
     // その一覧の前後の作品へ移る（広場と同じ。別のボタンは置かない）。
     void openWork(CommunityWork work, List<CommunityWork> shown) =>
-        _videoTypeFilter == VideoTypeFilter.shortOnly
+        side.isPortrait
         ? openCommunityVerticalMode(
             context,
             works: shown,
@@ -373,7 +388,12 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                 !_refreshingAuthorWorks)
               Padding(
                 padding: const EdgeInsets.all(32),
-                child: Text(l10n.communityNoWorksMessage),
+                child: Text(
+                  side.other.apply(works).isNotEmpty
+                      ? side.emptyLabel(l10n)
+                      : l10n.communityNoWorksMessage,
+                  textAlign: TextAlign.center,
+                ),
               ),
             if (_loadingMoreWorks || (sorting && _refreshingAuthorWorks))
               const Padding(
@@ -396,7 +416,9 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                       ? l10n.communityRetry
                       : MaterialLocalizations.of(context).moreButtonTooltip,
                 ),
-              ),
+              )
+            else if (!sorting && side.other.apply(works).isNotEmpty)
+              otherSideButton(),
           ],
         ),
       ),
@@ -445,18 +467,6 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
               _detail = mode == CommunityWorkView.detail;
               _chosenViewSize = mode.tileSize ?? _chosenViewSize;
             }),
-          ),
-          VideoTypeFilterButton(
-            compact: true,
-            value: _videoTypeFilter,
-            onChanged: (value) {
-              setState(() {
-                _videoTypeFilter = value;
-                _visibleWorks = CommunityService.pageSize;
-              });
-              if (_authorWorksScroll.hasClients) _authorWorksScroll.jumpTo(0);
-              if (_needsCompleteList) unawaited(_loadMoreAuthorWorks());
-            },
           ),
         ],
         bottom: isSelf
@@ -581,6 +591,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                   ),
                 ),
               ),
+            // 横画面・縦画面の切り替え（作品広場と同じ。一覧の上に固定）。
+            CommunityOrientationSwitch(value: side, onChanged: _setSide),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: SortModeControl(
@@ -607,16 +619,20 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                           child: SingleChildScrollView(
                             controller: _bookmarksScroll,
                             physics: const AlwaysScrollableScrollPhysics(),
-                            child: bookmarkedWorks.isEmpty
-                                ? Padding(
+                            child: Column(
+                              children: [
+                                if (bookmarkedWorks.isEmpty)
+                                  Padding(
                                     padding: const EdgeInsets.all(32),
                                     child: Center(
                                       // ブックマークはあるのに出せる作品が無い
                                       // ときは「ありません」と言わない（まだ
                                       // 読み込めていないか、今は公開されて
-                                      // いない）。
+                                      // いない、またはもう一方の側にある）。
                                       child: Text(
-                                        savedWorks.isNotEmpty
+                                        side.other.apply(savedWorks).isNotEmpty
+                                            ? side.emptyLabel(l10n)
+                                            : savedWorks.isNotEmpty
                                             ? l10n.communityNoWorksMessage
                                             : bookmarkedIds.isEmpty
                                             ? l10n.communityBookmarksEmptyMessage
@@ -625,7 +641,12 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                       ),
                                     ),
                                   )
-                                : workGrid(_sortWorks(bookmarkedWorks)),
+                                else
+                                  workGrid(_sortWorks(bookmarkedWorks)),
+                                if (side.other.apply(savedWorks).isNotEmpty)
+                                  otherSideButton(),
+                              ],
+                            ),
                           ),
                         ),
                       ],

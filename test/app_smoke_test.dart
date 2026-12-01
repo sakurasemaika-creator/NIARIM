@@ -1726,33 +1726,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
-    // 縦画面モードボタンは「縦画面のみ」フィルターを選択したときにのみ
-    // 表示される仕様のため、先に動画種類フィルターを「縦画面のみ」へ
-    // 切り替える。
-    final videoTypeFilterFinder = find.byKey(const Key('communitySortButton'));
-    expect(videoTypeFilterFinder, findsOneWidget);
-    await tester.tap(videoTypeFilterFinder);
+    // 作品広場は横画面と縦画面に分かれていて、タブの下の切り替えで縦画面の
+    // 側を開く（所有者の判断、2026-12-01）。縦画面の側では、作品を押すと
+    // その作品から縦画面モードで開く（別のボタン・メニューの項目は無い）。
+    final portraitSide = find.byKey(const Key('communityOrientation-portrait'));
+    expect(portraitSide, findsOneWidget);
+    await tester.tap(portraitSide);
     await tester.pumpAndSettle();
-    // ラベルのTextを直接タップしないこと。CheckedPopupMenuItemは中身
-    // （チェックアイコン＋ラベルのListTile）をIgnorePointerで包む実装
-    // （FlutterのSDK側`_CheckedPopupMenuItemState.buildChild()`）のため、
-    // Textはヒットテスト対象にならない。Textを狙うと「タップ座標が対象
-    // ウィジェットに当たらない」という警告が出たうえで、たまたま背後の
-    // メニュー項目に当たって動いているだけの状態になる（レイアウトが
-    // 変わると黙って別の項目を押しかねない）。ヒットテスト可能な
-    // CheckedPopupMenuItem自体を対象にする。
-    final verticalOnlyItemFinder = find.ancestor(
-      of: find.text('縦画面のみ'),
-      matching: find.byWidgetPredicate((w) => w is CheckedPopupMenuItem),
-    );
-    expect(verticalOnlyItemFinder, findsOneWidget);
-    await tester.tap(verticalOnlyItemFinder);
-    await tester.pumpAndSettle();
-
-    // 縦画面のみの表示と縦画面モードは1つの動き：並び順のメニューに別の
-    // 項目は無く、作品を押すとその作品から縦画面モードで開く（所有者の
-    // 判断、2026-11-30）。
-    await tester.tap(videoTypeFilterFinder);
+    await tester.tap(find.byKey(const Key('communitySortButton')));
     await tester.pumpAndSettle();
     expect(
       find.byWidgetPredicate(
@@ -1866,18 +1847,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // 縦画面ビューアはタグのタップで検索に移り、作品詳細のタグは操作メニューを開く。
-    final sortButton = find.byKey(const Key('communitySortButton'));
-    final plazaLabels = AppLocalizations.of(tester.element(sortButton))!;
-    await tester.tap(sortButton);
+    await tester.tap(find.byKey(const Key('communityOrientation-portrait')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(
-        CheckedPopupMenuItem<String>,
-        plazaLabels.communityVideoTypeFilterShortOnly,
-      ),
-    );
-    await tester.pumpAndSettle();
-    // 縦画面のみの間は、作品を押すと縦画面モードで開く。
+    // 縦画面の側では、作品を押すと縦画面モードで開く。
     final firstShort = tester
         .widget<CommunityWorkCard>(find.byType(CommunityWorkCard).first)
         .work;
@@ -1953,7 +1925,27 @@ void main() {
     expect(cards, findsOneWidget);
     expect(tester.widget<CommunityWorkCard>(cards).work.id, work.id);
 
-    await openCommunityWorkDetails(tester, cards);
+    // 作品広場は縦画面の側のまま（タグで探しても側は変わらない）なので、
+    // 作品を押すと縦画面モードで開き、「その他」から詳細の画面へ移る。
+    final tagged = find.byKey(ValueKey('community-thumbnail-${work.id}'));
+    await tester.ensureVisible(tagged);
+    await tester.tap(tagged);
+    await tester.pumpAndSettle();
+    final reopened = find.byType(CommunityShortsScreen);
+    expect(ModalRoute.of(tester.element(reopened))?.isCurrent, isTrue);
+    await tester.tap(
+      find
+          .descendant(
+            of: reopened,
+            matching: find.byKey(const Key('communityShortsMore')),
+          )
+          .hitTestable(),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithIcon(PopupMenuItem<String>, Icons.info_outline_rounded),
+    );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(newTagChip);
     await tester.tap(newTagChip);
     await tester.pumpAndSettle();
@@ -1965,6 +1957,9 @@ void main() {
     expect(tester.takeException(), isNull, reason: 'タグ削除で例外');
     expect(newTagChip, findsNothing);
 
+    // 詳細の画面から縦画面モードへ、縦画面モードから作品広場へ戻る。
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'タグ削除後の検索結果表示で例外');

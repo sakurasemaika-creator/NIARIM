@@ -1,0 +1,118 @@
+import 'package:flutter/material.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../../../models/community_orientation.dart';
+import '../../../widgets/first_that_fits.dart';
+
+extension CommunityOrientationLabels on CommunityOrientation {
+  /// 側の名前（作品のカードの「横画面」「縦画面」と同じ文）。
+  String label(AppLocalizations l10n) =>
+      isPortrait ? l10n.communityShortsBadge : l10n.communityLandscapeBadge;
+
+  IconData get icon => isPortrait ? Icons.crop_portrait : Icons.crop_16_9;
+
+  /// この側の作品へ切り替えるボタンの文（「縦画面の作品を見る」）。
+  String showLabel(AppLocalizations l10n) => isPortrait
+      ? l10n.communityShowPortraitWorks
+      : l10n.communityShowLandscapeWorks;
+
+  /// この側に作品が無いときの文（「この一覧に縦画面の作品はありません」）。
+  String emptyLabel(AppLocalizations l10n) => isPortrait
+      ? l10n.communityNoPortraitWorksHere
+      : l10n.communityNoLandscapeWorksHere;
+}
+
+/// 作品広場の一覧の側（横画面・縦画面）を1回押して切り替える。一覧の上
+/// （タブの列のすぐ下）に固定して、どこまで送っても見えるようにする：
+/// 切り替えられることに気づかないと、作品が実際より少なく見え、投稿した
+/// 作品が見えないこともある（所有者の指摘、2026-12-01）。両方の側の名前と
+/// 印を並べて、いまどちらを見ているか・もう一方があることが一目で分かる
+/// ようにする。作品の上に浮かべないので、一覧を隠さない。
+class CommunityOrientationSwitch extends StatelessWidget {
+  const CommunityOrientationSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  /// 上下の空きを含めた高さ。
+  static const double height = 48;
+
+  final CommunityOrientation value;
+  final ValueChanged<CommunityOrientation> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SizedBox(
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SegmentedButton<CommunityOrientation>(
+              key: const Key('communityOrientationSwitch'),
+              showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.standard,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              segments: [
+                for (final side in CommunityOrientation.values)
+                  ButtonSegment(
+                    value: side,
+                    tooltip: side.label(l10n),
+                    icon: Icon(
+                      side.icon,
+                      key: Key('communityOrientation-${side.name}'),
+                    ),
+                    // 入らない幅では字を縮めず、印だけにする（名前は吹き出しと
+                    // 読み上げ）。
+                    label: FirstThatFits(
+                      children: [
+                        Text(side.label(l10n), maxLines: 1, softWrap: false),
+                        const SizedBox.shrink(),
+                      ],
+                    ),
+                  ),
+              ],
+              selected: {value},
+              onSelectionChanged: (selection) => onChanged(selection.first),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// もう一方の側の作品へ切り替えるボタン（一覧の終わりと、空の一覧の下）。
+class CommunityOtherOrientationButton extends StatelessWidget {
+  const CommunityOtherOrientationButton({
+    super.key,
+    required this.current,
+    required this.onPressed,
+  });
+
+  final CommunityOrientation current;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final other = current.other;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Center(
+        child: OutlinedButton.icon(
+          key: const Key('communityShowOtherOrientation'),
+          onPressed: onPressed,
+          icon: Icon(other.icon),
+          label: Text(other.showLabel(l10n), textAlign: TextAlign.center),
+        ),
+      ),
+    );
+  }
+}

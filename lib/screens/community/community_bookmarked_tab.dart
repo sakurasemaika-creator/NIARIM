@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config/accent_text_theme.dart';
 import '../../config/font_fallback.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/community_orientation.dart';
 import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
 import '../../utils/color_contrast.dart';
@@ -15,7 +16,7 @@ import 'community_error_text.dart';
 import 'widgets/community_work_card.dart';
 import 'widgets/community_list_controls.dart';
 import 'widgets/community_shorts_viewer.dart';
-import 'widgets/video_type_filter.dart';
+import 'widgets/community_orientation_switch.dart';
 
 /// 閲覧フィルターとブックマーク日時順を反映する公開作品一覧。
 class CommunityBookmarkedTab extends StatefulWidget {
@@ -46,7 +47,6 @@ enum _BookmarkOrder { saved, posted, name }
 class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
   _BookmarkOrder _order = _BookmarkOrder.saved;
   bool _ascending = false;
-  VideoTypeFilter _filter = VideoTypeFilter.all;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +62,17 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
     final bodyForeground = scheme.onSurfaceVariant;
     final service = context.watch<CommunityService>();
     final savedWorks = service.bookmarkedWorksForViewer;
-    final filtered = _filter.apply(savedWorks);
+    // 作品広場のほかのタブと同じ側（横画面・縦画面）だけを出す。
+    final side = service.plazaOrientation;
+    final filtered = side.apply(savedWorks);
+    final otherSideSaved = side.other.apply(savedWorks).isNotEmpty;
+    void showOtherSide() {
+      if (widget.scrollController.hasClients) {
+        widget.scrollController.jumpTo(0);
+      }
+      service.setPlazaOrientation(side.other);
+    }
+
     final works = _order == _BookmarkOrder.saved
         ? (_ascending ? filtered.reversed.toList() : filtered)
         : sortCommunityWorks(
@@ -262,11 +272,6 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                           onPressed: () =>
                               setState(() => _ascending = !_ascending),
                         ),
-                        VideoTypeFilterButton(
-                          compact: true,
-                          value: _filter,
-                          onChanged: (value) => setState(() => _filter = value),
-                        ),
                         CommunityWorkViewButton(
                           key: const Key('communityBookmarksTileSizeButton'),
                           tooltip: l10n.communityTileSize,
@@ -280,15 +285,20 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                   if (works.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text(l10n.communityNoWorksMessage),
+                      child: Text(
+                        otherSideSaved
+                            ? side.emptyLabel(l10n)
+                            : l10n.communityNoWorksMessage,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   CommunityWorkGrid(
                     viewSize: widget.viewSize,
                     detail: widget.detail,
                     works: works,
                     bookmarkedIds: service.bookmarkedIds,
-                    // 「縦画面のみ」の間は、押した作品から縦画面モード。
-                    onTapWork: (work) => _filter == VideoTypeFilter.shortOnly
+                    // 縦画面の側では、押した作品から縦画面モード。
+                    onTapWork: (work) => side.isPortrait
                         ? openCommunityVerticalMode(
                             context,
                             works: works,
@@ -301,6 +311,15 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                       service.toggleBookmark(work.id),
                     ),
                   ),
+                  if (otherSideSaved)
+                    // Clear of the plaza's floating buttons at the end.
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 80),
+                      child: CommunityOtherOrientationButton(
+                        current: side,
+                        onPressed: showOtherSide,
+                      ),
+                    ),
                 ],
               ],
             ),

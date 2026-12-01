@@ -7449,6 +7449,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityLandscapeBadge => 'Horizontal';
 
   @override
+  String get communityShowPortraitWorks => 'Voir les œuvres verticales';
+
+  @override
+  String get communityShowLandscapeWorks => 'Voir les œuvres horizontales';
+
+  @override
+  String get communityNoPortraitWorksHere =>
+      'Aucune œuvre verticale dans cette liste';
+
+  @override
+  String get communityNoLandscapeWorksHere =>
+      'Aucune œuvre horizontale dans cette liste';
+
+  @override
   String get communityVideoTypeFilterTooltip => 'Filtrer par type de vidéo';
 
   @override
@@ -8512,6 +8526,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get communityPostAsShort =>
       'Publier en tant que vidéo courte verticale';
+
+  @override
+  String get communityPostOrientationDetected =>
+      'Choisi automatiquement selon le format de la vidéo';
 
   @override
   String get communityPostShowInPlaza => 'Afficher sur la Place des œuvres';

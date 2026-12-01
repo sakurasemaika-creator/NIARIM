@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../l10n/community_plaza_labels.dart';
+import '../../models/community_orientation.dart';
 import '../../models/community_work.dart';
 import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
@@ -36,7 +37,7 @@ import 'community_my_works_screen.dart';
 import 'widgets/community_shorts_viewer.dart';
 import 'widgets/community_work_card.dart';
 import 'widgets/community_list_controls.dart';
-import 'widgets/video_type_filter.dart';
+import 'widgets/community_orientation_switch.dart';
 import '../../config/font_fallback.dart';
 import '../../utils/color_contrast.dart';
 import '../../widgets/collection_tile_layout.dart';
@@ -193,7 +194,6 @@ class _CommunityScreenState extends State<CommunityScreen>
   bool _plazaSortAscending = false;
   bool _plazaSortChosen = false;
   bool _showDetails = false;
-  VideoTypeFilter _rankingFilter = VideoTypeFilter.all;
 
   bool get _ascendingRankingScore =>
       _sort == _RankingSort.bookmarks && _sortAscending;
@@ -205,7 +205,6 @@ class _CommunityScreenState extends State<CommunityScreen>
   String _draftQuery = '';
   final _searchController = TextEditingController();
   bool _tagSearchMode = false;
-  VideoTypeFilter _videoTypeFilter = VideoTypeFilter.all;
   _PostDateFilter _postDateFilter = _PostDateFilter.all;
   DateTimeRange? _customPostDateRange;
   bool _tagExactMatch = false;
@@ -308,48 +307,61 @@ class _CommunityScreenState extends State<CommunityScreen>
           _ =>
             service.searchReady ? service.hasMoreSearch : service.hasMoreLatest,
         };
-    final loaded = switch (tab) {
-      0 => _newArrivals(
-        service.isBackendConnected
-            ? service.latestPageWorks
-            : service.discoverableWorks,
-      ).length,
-      1 =>
-        _rankingFilter.apply(_rankingWorks(service.discoverableWorks)).length,
-      2 => _applySearch(service.favoriteAuthorWorks).length,
-      _ => _applySearch(
-        service.isBackendConnected
-            ? service.searchReady
-                  ? service.searchedWorks
-                  : service.latestPageWorks
-            : service.discoverableWorks,
-        includeQuery: true,
-      ).length,
-    };
-    if (!moreFromBackend && _visiblePageCounts[tab] >= loaded) {
-      return const SizedBox.shrink();
-    }
-    return Center(
-      child: TextButton.icon(
-        key: Key('communityLoadNextPage$tab'),
-        onPressed: _pagingTabs[tab] ? null : () => _loadNextPage(tab),
-        icon: const Icon(Icons.expand_more),
-        // Use Flutter's localized 'More' label (no fixed language/color).
-        label: Text(MaterialLocalizations.of(context).moreButtonTooltip),
+    final loaded = _tabWorks(tab, service).length;
+    final canLoadMore = moreFromBackend || _visiblePageCounts[tab] < loaded;
+    // At the end of this side (or when it shows nothing yet), point to the
+    // other side when it has works, so a shorter list is never mistaken for
+    // all the works there are.
+    final showOther =
+        (!canLoadMore || loaded == 0) &&
+        _tabWorks(tab, service, side: _side.other).isNotEmpty;
+    if (!canLoadMore && !showOther) return const SizedBox.shrink();
+    // Room below the buttons so they scroll clear of the floating buttons
+    // (「↑」 and 自分の投稿) instead of sitting between them.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 80),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (canLoadMore)
+            Center(
+              child: TextButton.icon(
+                key: Key('communityLoadNextPage$tab'),
+                onPressed: _pagingTabs[tab] ? null : () => _loadNextPage(tab),
+                icon: const Icon(Icons.expand_more),
+                // Use Flutter's localized 'More' label (no fixed language/color).
+                label: Text(
+                  MaterialLocalizations.of(context).moreButtonTooltip,
+                ),
+              ),
+            ),
+          if (showOther)
+            CommunityOtherOrientationButton(
+              current: _side,
+              onPressed: () => _setSide(_side.other),
+            ),
+        ],
       ),
     );
   }
 
-  void _loadNextPage(int tab) {
-    if (!mounted || _pagingTabs[tab]) return;
-    final service = context.read<CommunityService>();
+  /// [tab]の一覧に出る作品（並べる前の全部。[side]は既定で今の側）。
+  List<CommunityWork> _tabWorks(
+    int tab,
+    CommunityService service, {
+    CommunityOrientation? side,
+  }) {
     final all = service.discoverableWorks;
-    final loaded = switch (tab) {
+    return switch (tab) {
       0 => _newArrivals(
         service.isBackendConnected ? service.latestPageWorks : all,
-      ).length,
-      1 => _rankingFilter.apply(_rankingWorks(all)).length,
-      2 => _applySearch(service.favoriteAuthorWorks).length,
+        side: side,
+      ),
+      1 => (side ?? _side).apply(_rankingWorks(all)),
+      2 => _applySearch(
+        service.favoriteAuthorFeed.map((item) => item.work).toList(),
+        side: side,
+      ),
       _ => _applySearch(
         service.isBackendConnected
             ? service.searchReady
@@ -357,8 +369,15 @@ class _CommunityScreenState extends State<CommunityScreen>
                   : service.latestPageWorks
             : all,
         includeQuery: true,
-      ).length,
+        side: side,
+      ),
     };
+  }
+
+  void _loadNextPage(int tab) {
+    if (!mounted || _pagingTabs[tab]) return;
+    final service = context.read<CommunityService>();
+    final loaded = _tabWorks(tab, service).length;
     final hasMore =
         service.isBackendConnected &&
         switch (tab) {
@@ -485,27 +504,20 @@ class _CommunityScreenState extends State<CommunityScreen>
     }
   }
 
-  /// 「縦画面のみ」の入切（所有者の指定、2026-12-01「縦画面モードは絞り込み
-  /// とか並び替えとか表示サイズとかおいてるところに並べたほうが」）。縦画面のみの
-  /// 表示と縦画面モードは1つの動き（所有者の判断、2026-11-30）なので、押すと
-  /// 縦画面の作品だけになり、作品を押すとそこから縦画面モードで開く。もう一度
-  /// 押すとすべての作品に戻る。並び替えのメニューの種類の項目と同じ値を変える。
-  Widget _portraitOnlyToggle(AppLocalizations l10n, int tab) {
-    final on = _videoTypeFilter == VideoTypeFilter.shortOnly;
-    return IconButton(
-      key: const Key('communityShortsModeButton'),
-      isSelected: on,
-      icon: const Icon(Icons.stay_current_portrait_outlined),
-      selectedIcon: Icon(
-        Icons.stay_current_portrait,
-        color: AccentTextTheme.of(context),
-      ),
-      tooltip: VideoTypeFilter.shortOnly.label(l10n),
-      onPressed: () => setState(() {
-        _videoTypeFilter = on ? VideoTypeFilter.all : VideoTypeFilter.shortOnly;
+  /// いま出している側（横画面・縦画面）。どのタブも同じ側を出す。
+  CommunityOrientation get _side =>
+      context.read<CommunityService>().plazaOrientation;
+
+  /// 側を切り替える（所有者の判断、2026-12-01「横画面のみと縦画面のみを
+  /// 完全に分けちゃう」）。どのタブも一覧の先頭から見せる。
+  void _setSide(CommunityOrientation side) {
+    if (side == _side) return;
+    setState(() {
+      for (var tab = 0; tab < _visiblePageCounts.length; tab++) {
         _resetPage(tab);
-      }),
-    );
+      }
+    });
+    unawaited(context.read<CommunityService>().setPlazaOrientation(side));
   }
 
   Widget _tileSizeButton(AppLocalizations l10n, {bool ranking = false}) =>
@@ -718,7 +730,7 @@ class _CommunityScreenState extends State<CommunityScreen>
     'query': _searchController.text.trim(),
     'tagMode': _tagSearchMode,
     'exactTag': _tagExactMatch,
-    'videoType': _videoTypeFilter.index,
+    'orientation': _side.name,
     ..._displayFilterSnapshot(),
   };
 
@@ -772,11 +784,10 @@ class _CommunityScreenState extends State<CommunityScreen>
     );
   }
 
-  /// 絞り込み（表示フィルターと動画の種類）をすべて外す。
+  /// 表示フィルターをすべて外す（横画面・縦画面の側はそのまま）。
   void _clearFilters() {
     setState(() {
       _applyDisplayFilters(const {});
-      _videoTypeFilter = VideoTypeFilter.all;
       for (var tab = 0; tab < _visiblePageCounts.length; tab++) {
         _visiblePageCounts[tab] = CommunityService.pageSize;
       }
@@ -785,17 +796,17 @@ class _CommunityScreenState extends State<CommunityScreen>
   }
 
   void _restoreSavedSearch(Map<String, dynamic> saved) {
-    int choice(String key, int max) =>
-        ((saved[key] as num?)?.toInt() ?? 0).clamp(0, max).toInt();
     setState(() {
       _draftQuery = saved['query'] as String? ?? '';
       _searchController.text = _draftQuery;
       _tagSearchMode = saved['tagMode'] == true;
       _tagExactMatch = saved['exactTag'] == true;
-      _videoTypeFilter = VideoTypeFilter
-          .values[choice('videoType', VideoTypeFilter.values.length - 1)];
       _applyDisplayFilters(saved);
     });
+    final side =
+        CommunityOrientationX.fromName(saved['orientation']) ??
+        CommunityOrientationX.fromLegacyVideoType(saved['videoType']);
+    if (side != null) _setSide(side);
     _rememberDisplayFilters();
     _tabController.animateTo(3);
     _resetPage(3);
@@ -1082,8 +1093,9 @@ class _CommunityScreenState extends State<CommunityScreen>
   List<CommunityWork> _applySearch(
     List<CommunityWork> works, {
     bool includeQuery = false,
+    CommunityOrientation? side,
   }) {
-    final typeFiltered = _videoTypeFilter
+    final typeFiltered = (side ?? _side)
         .apply(works)
         .where((work) => _matchesPostDate(work.postedAt))
         .where((work) => work.bookmarkCount >= _minimumBookmarks)
@@ -1145,8 +1157,10 @@ class _CommunityScreenState extends State<CommunityScreen>
     });
   }
 
-  List<CommunityWork> _newArrivals(List<CommunityWork> works) =>
-      _sortPlazaWorks(_applySearch(works));
+  List<CommunityWork> _newArrivals(
+    List<CommunityWork> works, {
+    CommunityOrientation? side,
+  }) => _sortPlazaWorks(_applySearch(works, side: side));
 
   Duration? _periodWindow(_RankingPeriod period) => switch (period) {
     _RankingPeriod.allTime => null,
@@ -1192,8 +1206,8 @@ class _CommunityScreenState extends State<CommunityScreen>
     context.read<CommunityPreviewService>().show(work);
   }
 
-  /// ランキングの作品を押したとき。ランキングを「縦画面のみ」に絞っている
-  /// 間は、押した作品から[shown]（ランキングの順）の縦画面モードで開く。
+  /// ランキングの作品を押したとき。縦画面の側では、押した作品から[shown]
+  /// （ランキングの順）の縦画面モードで開く。
   Future<void> _openRankingPreview(
     CommunityWork work,
     List<CommunityWork> shown,
@@ -1217,7 +1231,7 @@ class _CommunityScreenState extends State<CommunityScreen>
       }
     }
     if (!mounted) return;
-    if (_rankingFilter == VideoTypeFilter.shortOnly) {
+    if (_side.isPortrait) {
       openCommunityVerticalMode(context, works: shown, start: work);
     } else {
       _openFloatingPreview(work);
@@ -1309,11 +1323,11 @@ class _CommunityScreenState extends State<CommunityScreen>
     );
   }
 
-  /// 一覧で作品を押したとき。「縦画面のみ」に絞っている間は、押した作品から
-  /// 縦画面モードで開き、上下に送ると[shown]（その一覧に出ている順）の前後の
-  /// 作品へ移る。そのほかは浮かぶプレビュー。
+  /// 一覧で作品を押したとき。縦画面の側では、押した作品から縦画面モードで
+  /// 開き、上下に送ると[shown]（その一覧に出ている順）の前後の作品へ移る。
+  /// 横画面の側は浮かぶプレビュー。
   void _openWork(CommunityWork work, List<CommunityWork> shown) {
-    if (_videoTypeFilter == VideoTypeFilter.shortOnly) {
+    if (_side.isPortrait) {
       openCommunityVerticalMode(context, works: shown, start: work);
     } else {
       _openFloatingPreview(work);
@@ -1540,10 +1554,6 @@ class _CommunityScreenState extends State<CommunityScreen>
 
       final screenWidth = MediaQuery.sizeOf(context).width;
       final showDirectionButton = tab != 3 || screenWidth >= 338;
-      // 「縦画面のみ」（＝縦画面モード）の入切は絞り込み・並び替え・表示サイズと
-      // 同じ列に置く。検索のタブの狭い画面では出さない（検索の切り替えと
-      // ボタンが入らない。並び替えのメニューの種類の項目で同じことができる）。
-      final showPortraitButton = tab != 3 || screenWidth >= 386;
       final directionLabel = _plazaSortAscending
           ? l10n.homeSortDirectionAscTooltip
           : l10n.homeSortDirectionDescTooltip;
@@ -1650,28 +1660,18 @@ class _CommunityScreenState extends State<CommunityScreen>
                       return;
                     }
                     setState(() {
-                      if (value.startsWith('type:')) {
-                        final index = int.tryParse(value.substring(5)) ?? 0;
-                        _videoTypeFilter =
-                            VideoTypeFilter.values[index.clamp(
-                              0,
-                              VideoTypeFilter.values.length - 1,
-                            )];
-                      } else {
-                        _plazaSort = switch (value) {
-                          'name' => _PlazaSort.name,
-                          'bookmarks' => _PlazaSort.bookmarks,
-                          _ => _PlazaSort.newest,
-                        };
-                        _plazaSortAscending = _plazaSort == _PlazaSort.name;
-                        _plazaSortChosen = true;
-                        _resetPage(tab);
-                      }
+                      _plazaSort = switch (value) {
+                        'name' => _PlazaSort.name,
+                        'bookmarks' => _PlazaSort.bookmarks,
+                        _ => _PlazaSort.newest,
+                      };
+                      _plazaSortAscending = _plazaSort == _PlazaSort.name;
+                      _plazaSortChosen = true;
+                      _resetPage(tab);
                     });
                   },
-                  // 並び順も動画の種類と同じ印の付く項目にする（選んだ並び順に
-                  // 印が無く、項目名の始まりも下の種類の項目と32pxずれていた）。
-                  // 選んだことが無い間はサーバーの順なので、どれにも印を付けない。
+                  // 選んだ並び順に印を付ける。選んだことが無い間はサーバーの
+                  // 順なので、どれにも印を付けない。
                   itemBuilder: (_) => [
                     CheckedPopupMenuItem(
                       value: 'newest',
@@ -1697,13 +1697,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                         value: 'direction',
                         child: Text(directionLabel),
                       ),
-                    const PopupMenuDivider(),
-                    for (final type in VideoTypeFilter.values)
-                      CheckedPopupMenuItem(
-                        value: 'type:${type.index}',
-                        checked: type == _videoTypeFilter,
-                        child: Text(type.label(l10n)),
-                      ),
                   ],
                 ),
                 if (showDirectionButton)
@@ -1718,7 +1711,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                     onPressed: toggleDirection,
                   ),
                 _tileSizeButton(l10n),
-                if (showPortraitButton) _portraitOnlyToggle(l10n, tab),
                 const Spacer(),
                 if (tab == 3) ...[
                   Tooltip(
@@ -1749,9 +1741,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                         },
                         child: SizedBox(
                           key: const Key('communitySearchModePill'),
-                          height: 40,
+                          // 隣の検索ボタンと同じ高さ（押せる所は48px）。
+                          height: 48,
                           width: MediaQuery.sizeOf(context).width < 540
-                              ? 44
+                              ? 48
                               : 150,
                           child: MediaQuery.sizeOf(context).width < 540
                               ? Center(
@@ -1817,12 +1810,8 @@ class _CommunityScreenState extends State<CommunityScreen>
                   SizedBox(
                     // Long translations would otherwise expand the button
                     // beyond 132px on narrow 320px phones.
-                    width:
-                        (screenWidth -
-                                210 -
-                                (showDirectionButton ? 48 : 0) -
-                                (showPortraitButton ? 48 : 0))
-                            .clamp(72.0, 132.0),
+                    width: (screenWidth - 214 - (showDirectionButton ? 48 : 0))
+                        .clamp(72.0, 132.0),
                     child: FilledButton(
                       key: const Key('communitySearchButton'),
                       onPressed: _runSearch,
@@ -1902,6 +1891,7 @@ class _CommunityScreenState extends State<CommunityScreen>
           preferredSize: Size.fromHeight(
             tabHeight +
                 indicatorWeight +
+                CommunityOrientationSwitch.height +
                 (titleBelowActions ? titleHeight + sampleHeight + 12 : 0),
           ),
           child: Column(
@@ -1970,6 +1960,12 @@ class _CommunityScreenState extends State<CommunityScreen>
                     ],
                   );
                 },
+              ),
+              // 横画面・縦画面の切り替えはタブのすぐ下に固定する（どのタブ
+              // でも同じ側を出し、どこまで送っても見える）。
+              CommunityOrientationSwitch(
+                value: communityService.plazaOrientation,
+                onChanged: _setSide,
               ),
             ],
           ),
@@ -2042,6 +2038,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                           _buildPlazaEmptyState(
                             l10n,
                             communityService,
+                            0,
                             plazaEmpty:
                                 (communityService.isBackendConnected
                                         ? communityService.latestPageWorks
@@ -2157,14 +2154,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                               ),
                             ),
                           ),
-                          VideoTypeFilterButton(
-                            compact: true,
-                            value: _rankingFilter,
-                            onChanged: (value) => setState(() {
-                              _rankingFilter = value;
-                              _resetPage(1);
-                            }),
-                          ),
                           IconButton(
                             icon: Icon(
                               _sortAscending
@@ -2233,7 +2222,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                                 for (var i = 0; i < allRanked.length; i++)
                                   allRanked[i].id: i + 1,
                               };
-                        final filtered = _rankingFilter.apply(allRanked);
+                        final filtered = _side.apply(allRanked);
                         final ranked = _visible(
                           _sort == _RankingSort.posted
                               ? sortCommunityWorks(
@@ -2248,6 +2237,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                           return _buildPlazaEmptyState(
                             l10n,
                             communityService,
+                            1,
                             plazaEmpty: allWorks.isEmpty,
                           );
                         }
@@ -2338,7 +2328,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                       Column(
                         children: [
                           searchRowFor(2),
-                          _buildSearchEmptyState(l10n),
+                          _buildSearchEmptyState(l10n, 2),
                           _pageFooter(2, communityService),
                         ],
                       ),
@@ -2398,7 +2388,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                       children: [
                         searchRowFor(3),
                         if (works.isEmpty)
-                          _buildSearchEmptyState(l10n)
+                          _buildSearchEmptyState(l10n, 3)
                         else
                           CommunityWorkGrid(
                             viewSize: _tileSize,
@@ -2492,11 +2482,12 @@ class _CommunityScreenState extends State<CommunityScreen>
   /// 見え、公開したばかりの空の広場では次に何をすればよいか分からなかった。
   Widget _buildPlazaEmptyState(
     AppLocalizations l10n,
-    CommunityService service, {
+    CommunityService service,
+    int tab, {
     required bool plazaEmpty,
   }) {
     if (!plazaEmpty || _searchQuery.trim().isNotEmpty) {
-      return _buildSearchEmptyState(l10n);
+      return _buildSearchEmptyState(l10n, tab);
     }
     final scheme = Theme.of(context).colorScheme;
     final connected = service.isBackendConnected;
@@ -2598,13 +2589,19 @@ class _CommunityScreenState extends State<CommunityScreen>
     return tail.characters.length <= 12 ? [tail] : const [];
   }
 
-  /// 一覧が空のときの表示。絞り込み（表示フィルター・動画の種類）で隠れて
-  /// いるときは、そう伝えてその場で外せるボタンを出す（以前は「作品が
-  /// ありません」だけで、絞り込んでいることも外し方も分からなかった）。
-  Widget _buildSearchEmptyState(AppLocalizations l10n) {
+  /// 一覧が空のときの表示。絞り込み（表示フィルター）で隠れているときは、
+  /// そう伝えてその場で外せるボタンを出す（以前は「作品がありません」だけで、
+  /// 絞り込んでいることも外し方も分からなかった）。もう一方の側（横画面・
+  /// 縦画面）にだけ作品があるときは「この一覧に縦画面の作品はありません」と
+  /// 言い、切り替えるボタンを下（[_pageFooter]）に出す。
+  Widget _buildSearchEmptyState(AppLocalizations l10n, int tab) {
     final query = _searchQuery.trim();
-    final filtered =
-        _narrowsByFilters || _videoTypeFilter != VideoTypeFilter.all;
+    final filtered = _narrowsByFilters;
+    final onlyOtherSide = _tabWorks(
+      tab,
+      context.read<CommunityService>(),
+      side: _side.other,
+    ).isNotEmpty;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
@@ -2613,7 +2610,11 @@ class _CommunityScreenState extends State<CommunityScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             EmptyStateIcon(
-              icon: query.isEmpty && filtered
+              icon: query.isNotEmpty
+                  ? Icons.search_off
+                  : onlyOtherSide
+                  ? _side.icon
+                  : filtered
                   ? Icons.filter_alt_off_outlined
                   : Icons.search_off,
             ),
@@ -2621,6 +2622,8 @@ class _CommunityScreenState extends State<CommunityScreen>
             messageText(
               query.isNotEmpty
                   ? l10n.communitySearchNoResults(query)
+                  : onlyOtherSide
+                  ? _side.emptyLabel(l10n)
                   : filtered
                   ? l10n.communityFilterNoResults
                   : l10n.communityEmptyState,

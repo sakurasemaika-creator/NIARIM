@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/l10n/community_plaza_labels.dart';
 import 'package:niarim/models/app_theme_preset.dart';
+import 'package:niarim/models/community_orientation.dart';
 import 'package:niarim/screens/community/community_screen.dart';
 import 'package:niarim/services/community_preview_service.dart';
 import 'package:niarim/services/community_service.dart';
@@ -170,22 +171,25 @@ void main() {
                 findsOneWidget,
               );
               if (state == 'tag-search') {
-                await tester.tap(
-                  find.byKey(const Key('communitySearchModeToggle')),
+                final toggle = find.byKey(
+                  const Key('communitySearchModeToggle'),
                 );
+                // A low landscape screen scrolls the controls row into view.
+                await tester.ensureVisible(toggle);
+                await tester.pumpAndSettle();
+                await tester.tap(toggle);
                 await tester.pumpAndSettle();
               }
             } else if (state == 'portrait') {
-              await tester.tap(find.byKey(const Key('communitySortButton')));
-              await tester.pumpAndSettle();
-              final shortChoice = find.byWidgetPredicate(
-                (w) => w is PopupMenuItem<String> && w.value == 'type:1',
+              // 横画面・縦画面の切り替えはタブのすぐ下にあり、縦画面の側を
+              // 選ぶとそちらが選ばれた状態になる。
+              await tester.tap(
+                find.byKey(const Key('communityOrientation-portrait')),
               );
-              await tester.tap(shortChoice);
-              await tester.pumpAndSettle();
-              await tester.tap(find.byKey(const Key('communitySortButton')));
               await tester.pumpAndSettle();
               // 縦画面モードは作品を押して開く（メニューに別の項目は無い）。
+              await tester.tap(find.byKey(const Key('communitySortButton')));
+              await tester.pumpAndSettle();
               expect(
                 find.byWidgetPredicate(
                   (w) => w is PopupMenuItem<String> && w.value == 'shorts',
@@ -194,15 +198,13 @@ void main() {
               );
               await tester.tapAt(const Offset(4, 4));
               await tester.pumpAndSettle();
-              // 縦画面のみ（＝縦画面モード）の入切が一覧の上の列にあり、
-              // 入っている。
               expect(
                 tester
-                    .widget<IconButton>(
-                      find.byKey(const Key('communityShortsModeButton')),
+                    .widget<SegmentedButton<CommunityOrientation>>(
+                      find.byKey(const Key('communityOrientationSwitch')),
                     )
-                    .isSelected,
-                isTrue,
+                    .selected,
+                {CommunityOrientation.portrait},
               );
             } else if (state != 'new') {
               final tab = find.byKey(
@@ -227,16 +229,24 @@ void main() {
               final toggle = find.byKey(const Key('communitySearchModeToggle'));
               expect(toggle, findsOneWidget);
               expect(find.byType(SegmentedButton<bool>), findsNothing);
-              final nextModeIcon = state == 'tag-search'
-                  ? Icons.search
-                  : Icons.sell_outlined;
-              expect(
-                find.descendant(
-                  of: toggle,
-                  matching: find.byIcon(nextModeIcon),
-                ),
-                findsOneWidget,
-              );
+              // 幅540px未満では今の探し方の印だけ（吹き出しと同じく今の
+              // 探し方を言う）、それ以上は2つの探し方の名前を並べる。画面の
+              // 状態はケースの間で続くので、どちらの探し方の印かは問わない。
+              if (c.width < 540) {
+                expect(
+                  find.descendant(
+                    of: toggle,
+                    matching: find.byWidgetPredicate(
+                      (w) =>
+                          w is Icon &&
+                          (w.icon == Icons.search ||
+                              w.icon == Icons.sell_outlined),
+                    ),
+                  ),
+                  findsOneWidget,
+                  reason: '$state/$caseId',
+                );
+              }
             }
             final bar = find.byType(AppBar);
             final searchRowRect = state == 'ranking'
@@ -303,13 +313,9 @@ void main() {
               paragraph.text.style?.color,
               theme.appBarTheme.foregroundColor,
             );
+            // 検索の切り替え（吹き出しは今の探し方）は下でキーで確かめる。
             final tips = state == 'search' || state == 'tag-search'
-                ? [
-                    l10n.commonClose,
-                    state == 'tag-search'
-                        ? l10n.communitySearchHint
-                        : l10n.communityTagSearchHint,
-                  ]
+                ? const <String>[]
                 : state == 'ranking'
                 ? [
                     l10n.communityFollowNotificationsTooltip,
@@ -335,15 +341,17 @@ void main() {
               }
             }
             if (state == 'search' || state == 'tag-search') {
-              // Search and tag-search now share the SAME compact icon slot
-              // as Home. No full-width segmented button may push the tabs.
+              // The search-mode switch sits in the controls row under the
+              // search field: a 48px target inside the screen that never
+              // covers the field. No full-width segmented button.
               final toggle = find.byKey(const Key('communitySearchModeToggle'));
               final bounds = tester.getRect(toggle);
               final textField = tester.getRect(find.byType(TextField).first);
               if (bounds.width < 47.99 ||
                   bounds.height < 47.99 ||
-                  bounds.right > textField.left + 1 ||
-                  bounds.left < 0) {
+                  bounds.overlaps(textField) ||
+                  bounds.left < 0 ||
+                  bounds.right > c.width + .01) {
                 failures.add(
                   'Compact search switch overflow: $bounds / $textField',
                 );

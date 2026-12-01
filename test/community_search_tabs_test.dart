@@ -130,15 +130,25 @@ void main() {
   testWidgets('space-delimited tags must all match by default', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final works = buildDummyCommunityWorks();
-    final expected = works
-        .where(
-          (work) => work.tags.contains('手描き') && work.tags.contains('オリジナル'),
-        )
-        .length;
-    expect(expected, greaterThan(0));
+    final matching = works.where(
+      (work) => work.tags.contains('手描き') && work.tags.contains('オリジナル'),
+    );
+    // 作品広場は横画面の側（初め）の作品だけを出し、縦画面の作品も合うなら
+    // そちらへ移るボタンを一覧の終わり（空なら空の表示の下）に出す。
+    final landscape = matching.where((work) => !work.isShort).length;
+    final portrait = matching.where((work) => work.isShort).length;
+    expect(landscape + portrait, greaterThan(0));
     await tester.pumpWidget(app(initialTag: '手描き オリジナル'));
     await tester.pumpAndSettle();
-    expect(find.byType(CommunityWorkCard), findsNWidgets(expected));
+    expect(find.byType(CommunityWorkCard), findsNWidgets(landscape));
+    final other = find.byKey(const Key('communityShowOtherOrientation'));
+    expect(other, portrait > 0 ? findsOneWidget : findsNothing);
+    if (portrait > 0) {
+      await tester.ensureVisible(other);
+      await tester.tap(other);
+      await tester.pumpAndSettle();
+      expect(find.byType(CommunityWorkCard), findsNWidgets(portrait));
+    }
   });
 
   testWidgets('keyword search switches between partial and exact matches', (
