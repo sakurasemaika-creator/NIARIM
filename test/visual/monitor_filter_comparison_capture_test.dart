@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -107,6 +108,11 @@ void main() {
                   : kMonitorDefaultVignette,
               flicker: 0,
               frameIndex: 0,
+            );
+            expect(
+              transformed,
+              isNot(orderedEquals(original)),
+              reason: '${control.key} at $value must change the source image',
             );
             final image = await _imageFromRgba(transformed, width, height);
             try {
