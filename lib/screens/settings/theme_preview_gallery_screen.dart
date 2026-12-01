@@ -2753,11 +2753,11 @@ class _ThemeSampleScreen extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      SwitchListTile(
+      ListTile(
         contentPadding: EdgeInsets.zero,
-        value: false,
-        onChanged: (_) {},
-        title: _keepWords(l.communityPostAsShort),
+        leading: const Icon(Icons.crop_16_9),
+        title: _keepWords(l.communityPostWillBeLandscape),
+        subtitle: _keepWords(l.communityPostOrientationDetected),
       ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,

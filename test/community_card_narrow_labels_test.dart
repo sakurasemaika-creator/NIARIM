@@ -16,8 +16,10 @@ import 'helpers/paragraph_lines.dart';
 
 /// 作品広場のカードの小さな字と、ほかの人が付けた名前の書体を見張る。
 ///
-/// - 「横画面」「縦画面」の字は縮めない。入らない幅（スマホの3列）では
-///   縦横の印にする。以前は FittedBox で縮め、英語の「Landscape」が
+/// - 作品広場のカードには縦横の印を出さない（どの一覧も横画面か縦画面の
+///   一方だけを出すので、どのカードも同じ印になる。所有者の判断、2026-12-01）。
+///   印（自分の投稿の一覧で使う）の「横画面」「縦画面」の字は縮めず、入らない
+///   幅では縦横の印にする。以前は FittedBox で縮め、英語の「Landscape」が
 ///   5px ほどの読めない字になっていた。
 /// - 韓国語・中国語の画面で、かなを含む作品名・作者名（日本語）は白光明朝の
 ///   1書体で描く。以前は部分フォントにある字と無い字で書体と太さが混ざり、
@@ -66,7 +68,7 @@ void main() {
     }
   });
 
-  testWidgets('縦横の字は縮めず、入らなければ印にする・日本語の題は1書体', (tester) async {
+  testWidgets('カードに縦横の印は無い・日本語の題は1書体', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final theme = ThemeService();
     await theme.init();
@@ -80,7 +82,6 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final works = [work('a'), work('b', short: true), work('c')];
-    var icons = 0, labels = 0;
     for (final locale in AppLocalizations.supportedLocales) {
       for (final size in [
         CollectionViewSize.small,
@@ -122,36 +123,16 @@ void main() {
                 '${locale.toLanguageTag()} ${size.name} $width x$scale';
             expect(tester.takeException(), isNull, reason: scope);
             for (final w in works) {
-              final text = find.byKey(
-                ValueKey('community-orientation-${w.id}'),
+              expect(
+                find.byKey(ValueKey('community-orientation-${w.id}')),
+                findsNothing,
+                reason: '$scope ${w.id}',
               );
-              final icon = find.byKey(
-                ValueKey('community-orientation-icon-${w.id}'),
+              expect(
+                find.byKey(ValueKey('community-orientation-icon-${w.id}')),
+                findsNothing,
+                reason: '$scope ${w.id}',
               );
-              if (text.evaluate().isNotEmpty) {
-                labels++;
-                final paragraph = tester.renderObject<RenderParagraph>(text);
-                expect(
-                  tester.getSize(text).width,
-                  greaterThanOrEqualTo(
-                    paragraph.getMaxIntrinsicWidth(double.infinity) - 0.5,
-                  ),
-                  reason: '$scope ${w.id}: the label was shrunk',
-                );
-                expect(
-                  find.ancestor(of: text, matching: find.byType(FittedBox)),
-                  findsNothing,
-                  reason: scope,
-                );
-              } else {
-                icons++;
-                expect(icon, findsOneWidget, reason: '$scope ${w.id}');
-                expect(
-                  tester.getSize(icon).width,
-                  18,
-                  reason: '$scope ${w.id}',
-                );
-              }
 
               final title = tester.widget<Text>(
                 find
@@ -166,6 +147,53 @@ void main() {
                 expect(family, 'HakkouMincho', reason: scope);
               }
             }
+          }
+        }
+      }
+    }
+  });
+
+  testWidgets('縦横の印の字は縮めず、入らなければ印にする', (tester) async {
+    await loadAppFonts(tester);
+    var icons = 0, labels = 0;
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final width in [16.0, 24.0, 40.0, 64.0, 120.0]) {
+        for (final short in [false, true]) {
+          final w = work('w', short: short);
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: width,
+                    child: CommunityWorkOrientation(work: w),
+                  ),
+                ),
+              ),
+            ),
+          );
+          final scope = '${locale.toLanguageTag()} $width short=$short';
+          final text = find.byKey(const ValueKey('community-orientation-w'));
+          final icon = find.byKey(
+            const ValueKey('community-orientation-icon-w'),
+          );
+          if (text.evaluate().isNotEmpty) {
+            labels++;
+            final paragraph = tester.renderObject<RenderParagraph>(text);
+            expect(
+              tester.getSize(text).width,
+              greaterThanOrEqualTo(
+                paragraph.getMaxIntrinsicWidth(double.infinity) - 0.5,
+              ),
+              reason: '$scope: the label was shrunk',
+            );
+          } else {
+            icons++;
+            expect(icon, findsOneWidget, reason: scope);
           }
         }
       }

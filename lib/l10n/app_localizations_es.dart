@@ -8566,7 +8566,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityPostPickVideo => 'Elegir un vídeo';
 
   @override
-  String get communityPostAsShort => 'Publicar como vídeo corto vertical';
+  String get communityPostAsShort => 'Publicar como obra vertical';
+
+  @override
+  String get communityPostWillBePortrait => 'Se publicará como obra vertical';
+
+  @override
+  String get communityPostWillBeLandscape =>
+      'Se publicará como obra horizontal';
 
   @override
   String get communityPostOrientationDetected =>

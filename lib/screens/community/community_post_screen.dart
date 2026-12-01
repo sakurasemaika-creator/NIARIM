@@ -214,6 +214,13 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
 
   /// [_isShort]を選んだ動画の縦横比で決めたか（決めたことを添えて知らせる）。
   bool _orientationDetected = false;
+
+  /// 選んだ動画の大きさを読んでいる間（読み終えるまで縦横の欄を出さない）。
+  bool _orientationChecking = false;
+
+  /// 読んでいる大きさの読み取り。投稿はこれを待ってから送る（決まる前に送ると、
+  /// 縦の動画が横画面の側に出る）。
+  Future<void>? _orientationCheck;
   bool? _youtubeContainsSyntheticMedia;
   bool? _youtubeMadeForKids;
   String _youtubePrivacyStatus = 'unlisted';
@@ -548,7 +555,9 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         _youtubeMadeForKids = null;
       }
       _videoFile = File(path);
+      _isShort = false;
       _orientationDetected = false;
+      _orientationChecking = true;
       _error = null;
       final name = result!.files.single.name;
       final dot = name.lastIndexOf('.');
@@ -560,12 +569,15 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         _youtubeTitleController.text = suggestedTitle;
       }
     });
-    await _detectOrientation(path);
+    final check = _orientationCheck = _detectOrientation(path);
+    await check;
   }
 
   /// 作品広場は横画面と縦画面に分かれていて、作品がどちらに出るかは動画の
-  /// 縦横比で決まる（縦が横より長ければ縦画面）。選んだ動画の大きさを読んで
-  /// 「縦画面ショートとして投稿」を合わせる。読めなければ投稿する人が選ぶ。
+  /// 縦横比で決まる（縦が横より長ければ縦画面）。投稿する人は選ばない：
+  /// 以前の「縦画面ショートとして投稿」はNIARIMだけの選択で、YouTubeへは
+  /// 送っていなかった（YouTubeは3分以内の縦長・正方形の動画を自分でショートに
+  /// する）。動画の大きさが読めないときだけ、投稿する人が選ぶ。
   Future<void> _detectOrientation(String path) async {
     try {
       final size = await _frameChannel.invokeMapMethod<String, int>(
@@ -585,9 +597,14 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       setState(() {
         _isShort = height > width;
         _orientationDetected = true;
+        _orientationChecking = false;
       });
     } catch (error) {
       debugPrint('Video size could not be read: $error');
+    } finally {
+      if (mounted && _videoFile?.path == path && _orientationChecking) {
+        setState(() => _orientationChecking = false);
+      }
     }
   }
 
@@ -934,6 +951,12 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     // Agreement to the Terms and the Privacy Policy comes before the Google
     // sign-in and the upload.
     if (!await ensureLegalConsent(context) || !mounted) return;
+
+    // 動画の縦横を読み終えてから送り始める（入力の誤りは上で先に出す）。
+    if (_orientationChecking) {
+      await _orientationCheck;
+      if (!mounted || _busy || _registrationClosed != null) return;
+    }
 
     setState(() {
       _busy = true;
@@ -1711,18 +1734,35 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                SwitchListTile(
-                  key: const Key('communityPostAsShort'),
-                  contentPadding: EdgeInsets.zero,
-                  value: _isShort,
-                  onChanged: _busy || retainedVideoId != null
-                      ? null
-                      : (value) => setState(() => _isShort = value),
-                  title: Text(l10n.communityPostAsShort),
-                  subtitle: _orientationDetected
-                      ? Text(l10n.communityPostOrientationDetected)
-                      : null,
-                ),
+                // 横画面・縦画面は動画の縦横比で決まる（選ぶ欄は出さない）。
+                // 続きから投稿する動画は前に決めた側。大きさが読めない動画
+                // だけ、投稿する人が選ぶ。
+                if (retainedVideoId != null || _orientationDetected)
+                  ListTile(
+                    key: const Key('communityPostOrientation'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      _isShort ? Icons.crop_portrait : Icons.crop_16_9,
+                    ),
+                    title: Text(
+                      _isShort
+                          ? l10n.communityPostWillBePortrait
+                          : l10n.communityPostWillBeLandscape,
+                    ),
+                    subtitle: _orientationDetected
+                        ? Text(l10n.communityPostOrientationDetected)
+                        : null,
+                  )
+                else if (_videoFile != null && !_orientationChecking)
+                  SwitchListTile(
+                    key: const Key('communityPostAsShort'),
+                    contentPadding: EdgeInsets.zero,
+                    value: _isShort,
+                    onChanged: _busy
+                        ? null
+                        : (value) => setState(() => _isShort = value),
+                    title: Text(l10n.communityPostAsShort),
+                  ),
                 Builder(
                   builder: (context) {
                     final labels = CommunityPostVisibilityLabels.of(context);

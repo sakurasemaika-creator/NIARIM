@@ -8074,7 +8074,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityPostPickVideo => '動画を選択';
 
   @override
-  String get communityPostAsShort => '縦画面ショートとして投稿';
+  String get communityPostAsShort => '縦画面の作品として投稿';
+
+  @override
+  String get communityPostWillBePortrait => '縦画面の作品として投稿します';
+
+  @override
+  String get communityPostWillBeLandscape => '横画面の作品として投稿します';
 
   @override
   String get communityPostOrientationDetected => '動画の縦横比から自動で選びました';

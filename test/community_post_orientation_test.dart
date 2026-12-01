@@ -1,7 +1,10 @@
 // 作品広場は横画面と縦画面に分かれていて、投稿した作品がどちらに出るかは
-// 動画の縦横比で決まる（所有者の判断、2026-12-01）。投稿の画面は、選んだ
-// 動画の大きさ（回転を含めた見える向き）を読んで「縦画面ショートとして投稿」を
-// 合わせ、自動で選んだことを添える。読めなければ投稿する人が選ぶ。
+// 動画の縦横比で決まる（所有者の判断、2026-12-01）。以前の「縦画面ショートとして
+// 投稿」のスイッチはNIARIMだけの選択（YouTubeへは送らない）だったので、投稿する
+// 人には選ばせない（所有者「自動判定のほうがユーザーからしたら楽」）。選んだ動画の
+// 大きさ（回転を含めた見える向き）を読んで、どちらの側に出るかを文で出す。読めない
+// 動画だけスイッチで選ぶ。読み終える前に投稿を押したときは、読み終えてから送る
+// （community_post_quota_testの最後）。
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -63,10 +66,7 @@ class _Auth extends GoogleAuthService {
 const _channel = MethodChannel('com.niarim.niarim/video_frame');
 
 void main() {
-  Future<SwitchListTile> pickVideo(
-    WidgetTester tester,
-    Map<String, int>? size,
-  ) async {
+  Future<void> pickVideo(WidgetTester tester, Map<String, int>? size) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(480, 1500);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -112,37 +112,44 @@ void main() {
     await tester.ensureVisible(pick);
     await tester.tap(pick.hitTestable());
     await tester.pumpAndSettle();
-    return tester.widget<SwitchListTile>(
-      find.byKey(const Key('communityPostAsShort')),
-    );
   }
 
   final l10n = lookupAppLocalizations(const Locale('ja'));
 
+  Finder rowText(String text) => find.descendant(
+    of: find.byKey(const Key('communityPostOrientation')),
+    matching: find.text(text),
+  );
+
   testWidgets('a tall video is posted as portrait, and says so', (
     tester,
   ) async {
-    final toggle = await pickVideo(tester, {'width': 1080, 'height': 1920});
-    expect(toggle.value, isTrue);
-    expect(find.text(l10n.communityPostOrientationDetected), findsOneWidget);
+    await pickVideo(tester, {'width': 1080, 'height': 1920});
+    expect(rowText(l10n.communityPostWillBePortrait), findsOneWidget);
+    expect(rowText(l10n.communityPostOrientationDetected), findsOneWidget);
+    // 選ぶ欄は出さない。
+    expect(find.byKey(const Key('communityPostAsShort')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a wide video is posted as landscape, and says so', (
     tester,
   ) async {
-    final toggle = await pickVideo(tester, {'width': 1920, 'height': 1080});
-    expect(toggle.value, isFalse);
-    expect(find.text(l10n.communityPostOrientationDetected), findsOneWidget);
+    await pickVideo(tester, {'width': 1920, 'height': 1080});
+    expect(rowText(l10n.communityPostWillBeLandscape), findsOneWidget);
+    expect(find.byKey(const Key('communityPostAsShort')), findsNothing);
   });
 
   testWidgets('an unreadable size leaves the choice to the poster', (
     tester,
   ) async {
-    final toggle = await pickVideo(tester, null);
+    await pickVideo(tester, null);
+    expect(find.byKey(const Key('communityPostOrientation')), findsNothing);
+    final toggle = tester.widget<SwitchListTile>(
+      find.byKey(const Key('communityPostAsShort')),
+    );
     expect(toggle.value, isFalse);
     expect(toggle.onChanged, isNotNull);
-    expect(find.text(l10n.communityPostOrientationDetected), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

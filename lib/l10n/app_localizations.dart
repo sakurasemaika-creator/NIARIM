@@ -14592,8 +14592,20 @@ abstract class AppLocalizations {
   /// No description provided for @communityPostAsShort.
   ///
   /// In ja, this message translates to:
-  /// **'縦画面ショートとして投稿'**
+  /// **'縦画面の作品として投稿'**
   String get communityPostAsShort;
+
+  /// No description provided for @communityPostWillBePortrait.
+  ///
+  /// In ja, this message translates to:
+  /// **'縦画面の作品として投稿します'**
+  String get communityPostWillBePortrait;
+
+  /// No description provided for @communityPostWillBeLandscape.
+  ///
+  /// In ja, this message translates to:
+  /// **'横画面の作品として投稿します'**
+  String get communityPostWillBeLandscape;
 
   /// No description provided for @communityPostOrientationDetected.
   ///

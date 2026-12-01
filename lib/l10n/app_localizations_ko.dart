@@ -8112,7 +8112,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityPostPickVideo => '동영상 선택';
 
   @override
-  String get communityPostAsShort => '세로 화면 동영상으로 게시';
+  String get communityPostAsShort => '세로 화면 작품으로 게시';
+
+  @override
+  String get communityPostWillBePortrait => '세로 화면 작품으로 게시됩니다';
+
+  @override
+  String get communityPostWillBeLandscape => '가로 화면 작품으로 게시됩니다';
 
   @override
   String get communityPostOrientationDetected => '영상의 가로세로 비율에 따라 자동으로 선택했습니다';

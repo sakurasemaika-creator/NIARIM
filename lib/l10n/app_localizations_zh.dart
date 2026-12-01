@@ -7984,7 +7984,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPostPickVideo => '选择视频';
 
   @override
-  String get communityPostAsShort => '作为竖屏短视频发布';
+  String get communityPostAsShort => '作为竖屏作品发布';
+
+  @override
+  String get communityPostWillBePortrait => '将作为竖屏作品发布';
+
+  @override
+  String get communityPostWillBeLandscape => '将作为横屏作品发布';
 
   @override
   String get communityPostOrientationDetected => '已根据视频的宽高比自动选择';
@@ -19536,7 +19542,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityPostPickVideo => '選擇影片';
 
   @override
-  String get communityPostAsShort => '以直向短影片發佈';
+  String get communityPostAsShort => '以直向作品發佈';
+
+  @override
+  String get communityPostWillBePortrait => '將以直向作品發佈';
+
+  @override
+  String get communityPostWillBeLandscape => '將以橫向作品發佈';
 
   @override
   String get communityPostOrientationDetected => '已依影片的長寬比自動選擇';

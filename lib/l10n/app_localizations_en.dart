@@ -8430,7 +8430,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityPostPickVideo => 'Choose a video';
 
   @override
-  String get communityPostAsShort => 'Post as a portrait short';
+  String get communityPostAsShort => 'Post as a portrait work';
+
+  @override
+  String get communityPostWillBePortrait => 'Will be posted as a portrait work';
+
+  @override
+  String get communityPostWillBeLandscape =>
+      'Will be posted as a landscape work';
 
   @override
   String get communityPostOrientationDetected =>

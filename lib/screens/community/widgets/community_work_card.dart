@@ -319,12 +319,12 @@ class CommunityWorkCard extends StatelessWidget {
                     ),
                   ),
                 if (!isUnavailable)
+                  // 縦横の印は出さない：作品広場のどの一覧も横画面か縦画面の
+                  // 一方の作品だけを出すので、どのカードも同じ印になる（所有者の
+                  // 判断、2026-12-01「横画面／縦画面の印は外していいです」）。
                   CollectionTileActions(
                     key: ValueKey('community-card-actions-${work.id}'),
                     compact: compactActions,
-                    leading: obscured
-                        ? null
-                        : CommunityWorkOrientation(work: work),
                     children: [
                       // 読み上げの名前は丸の中に置く（丸の外に箱を
                       // 置くと、その箱が丸の外の帯を押しても断る）。

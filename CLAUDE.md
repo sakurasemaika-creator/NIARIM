@@ -3574,7 +3574,7 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   （`widgets/community_orientation_switch.dart`、横画面・縦画面の2つを並べた切り替え）を作品広場ではタブの
   すぐ下（上部バーの中に固定）、投稿者のページでは並び替えの上（固定）に置く。作品の上に浮かべない
   （一覧を隠さない。画面の下の真ん中に浮かべる案は採らなかった：作品と、左下の「↑」・浮かぶプレビューに
-  重なる）。名前はカードの印と同じ「横画面」「縦画面」（入らない幅では印だけ、名前は吹き出しと読み上げ）。
+  重なる）。名前は「横画面」「縦画面」（入らない幅では印だけ、名前は吹き出しと読み上げ）。
   「ショート」「Shorts」とは呼ばない（YouTubeの商標をNIARIMの機能の名前に使わない決まりがあり、YouTubeは
   3分以内の縦長・正方形の動画をショートにするので意味も合わない）。気づかずに見落とさないための道：
   一覧の終わり・空の一覧に、もう一方の側に作品があればそちらへ移るボタン
@@ -3583,8 +3583,14 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   `_finishRegistration`）。側は絞り込みではない（「絞り込みを解除」で戻さない）。自分の投稿の画面
   （作品の管理）だけは今までどおり両方を出し、「総合／縦画面のみ／横画面のみ」の絞り込み
   （`VideoTypeFilter`）を残す（自分の作品が見えなくならないように）。作品の側は投稿のときに動画の
-  縦横比で決める（`getVideoSize`〔`MainActivity.kt`、回転を含めた見える向き〕で縦が横より長ければ縦画面。
-  読めなければ投稿する人が「縦画面ショートとして投稿」を選ぶ。`community_post_orientation_test`）。
+  縦横比で決める（`getVideoSize`〔`MainActivity.kt`、回転を含めた見える向き〕で縦が横より長ければ縦画面）。
+  投稿の画面はどちらの側に出るかを文で出すだけで、選ばせない（以前の「縦画面ショートとして投稿」の
+  スイッチはNIARIMだけの選択で、YouTubeへは送っていない。所有者の判断、2026-12-01「自動判定のほうが
+  ユーザーからしたら楽」）。読めない動画だけスイッチ（「縦画面の作品として投稿」）で選ぶ。読み終える前に
+  投稿を押したときは、入力の誤りを先に出し、読み終えてから送り始める（`_orientationCheck`。
+  `community_post_orientation_test`・`community_post_quota_test`の最後）。作品広場の一覧（作品カード・
+  ランキングの行）には横画面・縦画面の印を付けない（どの一覧も一方の側だけなので。所有者「印は外して
+  いい」）。両方を出す自分の投稿の画面の行だけ印を残す（`CommunityWorkOrientation`）。
   見張りは`community_orientation_split_test`・`community_header_matrix_test`。
 - **横画面の作品の詳細の再生欄を下へ送ると浮かぶプレビューへ小さくなる（所有者の指定、2026-12-01）**：
   `CommunityWorkDetailScreen._swipeDownToMiniPlayer`が再生欄を縦の送りだけを受ける見えない受け口で包み

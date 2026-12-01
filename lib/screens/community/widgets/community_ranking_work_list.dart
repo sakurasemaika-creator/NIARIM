@@ -14,10 +14,7 @@ import '../../../widgets/keep_together_text.dart';
 import '../../canvas/widgets/canvas_icon_button.dart';
 import 'community_thumbnail_placeholder.dart';
 import 'community_work_card.dart'
-    show
-        CommunityWorkOrientation,
-        formatDurationLabel,
-        toggleCommunityWorkVisibility;
+    show formatDurationLabel, toggleCommunityWorkVisibility;
 
 /// Only the ranking tab uses these two presentation modes.
 enum CommunityRankingLayout { horizontal, largeThumbnail }
@@ -430,10 +427,8 @@ class CommunityRankingWorkCard extends StatelessWidget {
                       ),
                   ],
                   if (!isUnavailable)
+                    // 縦横の印は出さない（ランキングも一方の側だけを出す）。
                     CollectionTileActions(
-                      leading: _obscured
-                          ? null
-                          : CommunityWorkOrientation(work: work),
                       children: [
                         if (!_obscured) _bookmark(context),
                         if (onVisibilityToggle != null) _menu(context),

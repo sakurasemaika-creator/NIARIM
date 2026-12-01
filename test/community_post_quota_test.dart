@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
@@ -651,5 +653,47 @@ void main() {
       expect(sent.last.containsKey('reservationId'), isFalse);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  // 作品広場の横画面・縦画面は動画の縦横比で決まる。大きさを読み終える前に
+  // 投稿を押しても、読み終えてから送り始め、縦の動画は縦画面として登録する。
+  testWidgets('posting before the size is read waits for it', (tester) async {
+    final size = Completer<Map<String, int>>();
+    const channel = MethodChannel('com.niarim.niarim/video_frame');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method != 'getVideoSize') return null;
+      return size.future;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final harness = _Harness(
+      quota: () => _json(404, {'error': 'no route'}),
+      register: () => _json(201, {
+        'work': {
+          'workId': _videoId,
+          'authorId': 'Nposter',
+          'title': 'My film',
+          'containsGenerativeAiImageOrVideo': false,
+          'isNiarimPublished': true,
+        },
+      }),
+    );
+    await _open(tester, harness);
+    await _post(tester);
+    expect(harness.youtubeCalls, isEmpty);
+    expect(harness.niarimCalls, isNot(contains('POST /works')));
+
+    size.complete({'width': 1080, 'height': 1920});
+    await pumpRealAsync(tester, const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(harness.youtubeCalls, ['POST', 'PUT']);
+    expect(harness.niarimBodies['POST /works']!.single['isShort'], isTrue);
+    expect(tester.takeException(), isNull);
   });
 }
