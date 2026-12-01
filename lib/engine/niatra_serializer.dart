@@ -117,6 +117,8 @@ class NiatraSerializer {
     'is_premium',
     'premium_purchase_product_id',
     'premium_purchase_date',
+    // サーバーで確かめた最後の契約（このアカウント・この端末のもの）。
+    'premium.verifiedRights.v1',
     'default_preset',
     'first_launch',
     'storage_breakdown_categories',

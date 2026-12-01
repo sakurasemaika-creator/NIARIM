@@ -77,6 +77,10 @@ export async function getMyRewardState(event: APIGatewayProxyEventV2) {
       // covers it). Rows written before 2026-12-01 do not have it.
       activeSinceEpochMs: Number.isSafeInteger(row.activeSinceEpochMs)
         ? row.activeSinceEpochMs as number : null,
+      // The day of the month a run counted in months keeps (the app shows
+      // the end of another month bought on the same day).
+      monthAnchorDay: Number.isSafeInteger(row.monthAnchorDay)
+        ? row.monthAnchorDay as number : null,
       pausedRemainingSeconds: row.status === "paused" &&
         Number.isSafeInteger(row.pausedRemainingSeconds) &&
         row.pausedRemainingSeconds >= 0

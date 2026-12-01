@@ -175,14 +175,21 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                   if (entries.isEmpty) {
                     return Text(t['membershipNoBenefit']);
                   }
-                  // 利用中の特典は1枚の面に行を並べる。
-                  return GroupedSheet(
+                  final now = DateTime.now();
+                  // 利用中の特典は1枚の面に行を並べる。行ごとに、その特典が
+                  // 始まった（始まる）日時と期限を分まで出す（交換した日が
+                  // 特典ごとに違えば、それぞれの日時）。
+                  final sheet = GroupedSheet(
                     children: entries.map((item) {
                       final feature = item['feature'] as String? ?? '';
                       final paused = item['status'] == 'paused';
                       final end = item['expiresAtEpochMs'];
                       final date = end is num
                           ? DateTime.fromMillisecondsSinceEpoch(end.toInt())
+                          : null;
+                      final since = item['activeSinceEpochMs'];
+                      final start = since is num
+                          ? DateTime.fromMillisecondsSinceEpoch(since.toInt())
                           : null;
                       return ListTile(
                         leading: Icon(
@@ -200,14 +207,39 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                         subtitle: Text(
                           paused
                               ? reward['paused']
-                              : date != null
+                              : date == null
+                              ? t['membershipUnavailable']
+                              : start == null
                               ? l10n.rewardNavigationMembershipExpiresAt(
                                   date.toLocal(),
                                 )
-                              : t['membershipUnavailable'],
+                              : start.isAfter(now)
+                              ? l10n.rewardNavigationMembershipWaiting(
+                                  start.toLocal(),
+                                  date.toLocal(),
+                                )
+                              : l10n.rewardNavigationMembershipPeriod(
+                                  start.toLocal(),
+                                  date.toLocal(),
+                                ),
                         ),
                       );
                     }).toList(),
+                  );
+                  if (!isPlayMember) return sheet;
+                  // Google Playの会員の間、オパールの特典は進まない（所有者の
+                  // 判断、2026-12-01）。
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      messageText(
+                        l10n.rewardNavigationMembershipPausedByPlay,
+                        key: const Key('membershipPausedByPlay'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      sheet,
+                    ],
                   );
                 },
               ),

@@ -10491,12 +10491,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockReviewFullIncludes(String bundle) {
-    return '선택한 “$bundle”에는 다른 개별 혜택이 포함되어 있습니다. 중복된 혜택은 두 번 적용되지 않고 연장될 예정입니다.';
+    return '“$bundle”에는 개별 혜택이 포함되어 있습니다. 이용 중인 개별 혜택은 “$bundle” 기간에는 줄어들지 않고, 그 후에 남은 기간이 이어집니다.';
   }
 
   @override
   String rewardUnlockReviewAdsOverlap(String bundle) {
-    return '선택한 광고 제거 혜택은 “$bundle” 혜택과 중복됩니다.';
+    return '“$bundle”에는 위치별 광고 제거가 포함되어 있습니다. 이용 중인 위치별 광고 제거는 “$bundle” 기간에는 줄어들지 않고, 그 후에 남은 기간이 이어집니다.';
   }
 
   @override
@@ -10510,13 +10510,123 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String rewardUnlockReviewItemOverlap(String benefit, DateTime expiry) {
+  String rewardUnlockReviewSelectionTogether(String bundle) {
+    return '“$bundle”에 포함된 혜택은 함께 선택해서 교환할 수 없습니다.';
+  }
+
+  @override
+  String rewardUnlockReviewItemStartsAfter(
+    String benefit,
+    DateTime start,
+    DateTime expiry,
+  ) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
     final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
       localeName,
     ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
-    return '$benefit: 기존·묶음 혜택과 중복. 연장 후 만료일(참고) $expiryString';
+    return '$benefit: $startString부터 $expiryString까지(이용 중인 혜택이 끝난 뒤에 시작됩니다)';
+  }
+
+  @override
+  String rewardUnlockReviewItemMoved(
+    String benefit,
+    DateTime before,
+    DateTime after,
+  ) {
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String beforeString = beforeDateFormat.format(before);
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String afterString = afterDateFormat.format(after);
+
+    return '$benefit: 현재 기한 $beforeString → $afterString';
+  }
+
+  @override
+  String get rewardUnlockReviewIncludedInPlay =>
+      'Google Play의 Premium에 포함되어 있어 가입 중에는 교환할 수 없습니다.';
+
+  @override
+  String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$benefit: $expiryString까지 이용할 수 있습니다';
+  }
+
+  @override
+  String rewardUnlockRedeemedStartsAt(
+    String benefit,
+    DateTime start,
+    DateTime expiry,
+  ) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$benefit: $startString부터 $expiryString까지 이용할 수 있습니다';
+  }
+
+  @override
+  String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$startString부터 $expiryString까지';
+  }
+
+  @override
+  String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$startString부터 $expiryString까지(이용 중인 혜택이 끝난 뒤에 시작됩니다)';
+  }
+
+  @override
+  String get rewardNavigationMembershipPausedByPlay =>
+      'Google Play의 Premium 기간에는 오팔 혜택이 줄어들지 않고, 끝난 뒤에 남은 기간이 이어집니다.';
+
+  @override
+  String premiumEndsDateLabel(String date) {
+    return '이용 기한: $date(자동 갱신이 중지되었습니다)';
+  }
+
+  @override
+  String premiumCoinPremiumPausesNotice(DateTime expiry) {
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '오팔로 교환한 Premium이 $expiryString까지 유효합니다. Google Play에서 Premium에 가입하면 가입 중에는 오팔의 Premium이 줄어들지 않고, 끝난 뒤에 남은 기간이 이어집니다.';
   }
 
   @override

@@ -363,12 +363,16 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     }
     final activeCoin = premium.activeCoinPremiumExpiry;
     final now = DateTime.now();
-    final from = _later(now, activeCoin);
-    final projectedEnd = _duration.previewExpiry(from);
+    final projection = _projection(now);
+    final projectedEnd = projection.bought.first.end;
     final l10n = AppLocalizations.of(context)!;
-    final overlapMessage = activeCoin != null && activeCoin.isAfter(now)
-        ? l10n.rewardUnlockRedeemExtendNotice(projectedEnd.toLocal())
-        : l10n.rewardUnlockRedeemExpiryNotice(projectedEnd.toLocal());
+    final overlapMessage = [
+      activeCoin != null && activeCoin.isAfter(now)
+          ? l10n.rewardUnlockRedeemExtendNotice(projectedEnd.toLocal())
+          : l10n.rewardUnlockRedeemExpiryNotice(projectedEnd.toLocal()),
+      // The single benefits it moves past its time.
+      ..._projectionLines(now).skip(1),
+    ].join('\n\n');
     final period = coinUnlockDurationLabel(l10n, _duration);
     final amount = l10n.coinAmount(price);
     final confirmed = await showDialog<bool>(
@@ -413,11 +417,12 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
         return;
       }
       if (result['redeemed'] == true) {
+        final done = _redeemedText(result, t['redemptionSuccess']);
         await _loadWallet(accountId);
         if (!mounted) return;
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: messageText(t['redemptionSuccess'])));
+        ).showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (_) {
       if (mounted) {
@@ -552,7 +557,11 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     final accountId = context.read<GoogleAuthService>().account?.id;
     final api = context.read<CommunityService>().api;
     final premium = context.read<PremiumService>();
-    if (accountId == null || api == null || premium.isPremium) return;
+    // During Opal Premium the benefits start when it ends; Google Play
+    // Premium already includes them.
+    if (accountId == null || api == null || premium.hasVerifiedPlayPremium) {
+      return;
+    }
     final targets = CoinUnlockTarget.values
         .where((target) => _selected.contains(target))
         .map((target) => target.name)
@@ -597,7 +606,8 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
       }
       final period = coinUnlockDurationLabel(l10n, selectedDuration);
       final amount = l10n.coinAmount(price);
-      final selectedLabels = targets.map((target) => labels[target]).join('\n');
+      // When each one runs (and which running ones move past it).
+      final selectedLabels = _projectionLines(DateTime.now()).join('\n');
       final confirm = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
@@ -637,11 +647,12 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
         return;
       }
       if (result['redeemed'] == true) {
+        final done = _redeemedText(result, labels['redemptionSuccess']);
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: messageText(labels['redemptionSuccess'])),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (_) {
       if (mounted) {
@@ -725,11 +736,11 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     });
   }
 
-  DateTime _later(DateTime left, DateTime? right) =>
-      right != null && right.isAfter(left) ? right : left;
-
-  Map<CoinUnlockTarget, DateTime> _activeBenefitExpiries(DateTime now) {
-    final active = <CoinUnlockTarget, DateTime>{};
+  /// The running entitlements in the server state: end and month day.
+  Map<CoinUnlockTarget, ({DateTime end, int? anchor})> _activeSpans(
+    DateTime now,
+  ) {
+    final spans = <CoinUnlockTarget, ({DateTime end, int? anchor})>{};
     for (final raw in (_rewardState?['entitlements'] as List? ?? const [])) {
       if (raw is! Map ||
           raw['status'] != 'active' ||
@@ -737,37 +748,150 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
           raw['expiresAtEpochMs'] is! num) {
         continue;
       }
-      final candidate = CoinUnlockTarget.values
-          .where((target) => target.name == raw['feature'])
+      final target = CoinUnlockTarget.values
+          .where((value) => value.name == raw['feature'])
           .firstOrNull;
-      if (candidate == null) continue;
-      final until = DateTime.fromMillisecondsSinceEpoch(
+      if (target == null) continue;
+      final end = DateTime.fromMillisecondsSinceEpoch(
         (raw['expiresAtEpochMs'] as num).toInt(),
       );
-      if (until.isAfter(now)) active[candidate] = until;
+      if (!end.isAfter(now)) continue;
+      final anchor = raw['monthAnchorDay'];
+      spans[target] = (end: end, anchor: anchor is int ? anchor : null);
     }
-    return active;
+    return spans;
   }
 
-  /// Review *all* chosen items, including overlapping bundles and an active
-  /// paid Premium term, before any possible purchase. For choices the server
-  /// cannot redeem, this is an explicitly non-binding price/expiry preview.
+  static const _individualTargets = <CoinUnlockTarget>[
+    CoinUnlockTarget.endCardEdit,
+    CoinUnlockTarget.watermark,
+    CoinUnlockTarget.toneCurve,
+    CoinUnlockTarget.levelAdjustment,
+    CoinUnlockTarget.unlimitedDuration,
+    CoinUnlockTarget.customAutomation,
+    ..._placementTargets,
+    CoinUnlockTarget.allAds,
+  ];
+
+  /// What the server does with the chosen items (the same rule as
+  /// backend/src/lib/entitlementSchedule.ts, the owner's decision of
+  /// 2026-12-01): each one starts when what covers it ends (Opal Premium
+  /// covers every single benefit, All Ads the four ad places), more of a
+  /// running one is added to its end, and the running ones it covers keep
+  /// the time they had left past it.
+  ({
+    List<({CoinUnlockTarget target, DateTime start, DateTime end})> bought,
+    List<({CoinUnlockTarget target, DateTime before, DateTime after})> moved,
+  })
+  _projection(DateTime now) {
+    final spans = _activeSpans(now);
+    final coinUntil = context.read<PremiumService>().activeCoinPremiumExpiry;
+    final premiumEnd = spans[CoinUnlockTarget.fullPremium]?.end ?? coinUntil;
+    final bought =
+        <({CoinUnlockTarget target, DateTime start, DateTime end})>[];
+    final moved =
+        <({CoinUnlockTarget target, DateTime before, DateTime after})>[];
+    for (final target in CoinUnlockTarget.values) {
+      if (!_selected.contains(target)) continue;
+      final current = spans[target];
+      final covering = <DateTime?>[
+        if (target != CoinUnlockTarget.fullPremium) premiumEnd,
+        if (_placementTargets.contains(target))
+          spans[CoinUnlockTarget.allAds]?.end,
+      ];
+      var start = now;
+      if (current != null && current.end.isAfter(start)) start = current.end;
+      for (final end in covering) {
+        if (end != null && end.isAfter(start)) start = end;
+      }
+      final continues = current != null && start == current.end;
+      final end = _duration.previewExpiry(
+        start,
+        anchorDay: continues ? current.anchor : null,
+        utcOffsetMinutes: redemptionUtcOffsetMinutes(),
+      );
+      bought.add((target: target, start: start, end: end));
+      final covered = target == CoinUnlockTarget.fullPremium
+          ? _individualTargets
+          : target == CoinUnlockTarget.allAds
+          ? _placementTargets
+          : const <CoinUnlockTarget>[];
+      final gained = end.difference(start);
+      for (final other in covered) {
+        final span = spans[other];
+        if (span == null || !span.end.isAfter(start)) continue;
+        moved.add((
+          target: other,
+          before: span.end,
+          after: span.end.add(gained),
+        ));
+      }
+    }
+    return (bought: bought, moved: moved);
+  }
+
+  /// The lines saying when each chosen item runs and which running ones
+  /// move past it.
+  List<String> _projectionLines(DateTime now) {
+    final t = RewardUnlockLabels.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final projection = _projection(now);
+    return [
+      for (final item in projection.bought)
+        item.start.isAfter(now.add(const Duration(minutes: 1)))
+            ? l10n.rewardUnlockReviewItemStartsAfter(
+                t[item.target.name],
+                item.start.toLocal(),
+                item.end.toLocal(),
+              )
+            : l10n.rewardUnlockReviewItem(
+                t[item.target.name],
+                item.end.toLocal(),
+              ),
+      for (final item in projection.moved)
+        l10n.rewardUnlockReviewItemMoved(
+          t[item.target.name],
+          item.before.toLocal(),
+          item.after.toLocal(),
+        ),
+    ];
+  }
+
+  /// Why the chosen items cannot be exchanged as they are, or null.
+  String? _selectionRefusal() {
+    final t = RewardUnlockLabels.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final premium = context.read<PremiumService>();
+    if (_selected.isEmpty) return null;
+    if (premium.hasVerifiedPlayPremium) {
+      return l10n.rewardUnlockReviewIncludedInPlay;
+    }
+    if (_selected.contains(CoinUnlockTarget.fullPremium) &&
+        _selected.length > 1) {
+      return l10n.rewardUnlockReviewSelectionTogether(t['fullPremium']);
+    }
+    if (_selected.contains(CoinUnlockTarget.allAds) &&
+        _placementTargets.any(_selected.contains)) {
+      return l10n.rewardUnlockReviewSelectionTogether(t['allAds']);
+    }
+    return null;
+  }
+
+  /// Review *all* chosen items before any purchase: when each one starts and
+  /// ends, and which running ones move past it. The server decides the
+  /// actual times when exchanging.
   Future<void> _reviewSelections() async {
     if (_selected.isEmpty) return;
     final t = RewardUnlockLabels.of(context);
     final l10n = AppLocalizations.of(context)!;
     final premium = context.read<PremiumService>();
     final now = DateTime.now();
-    final active = _activeBenefitExpiries(now);
     final paidUntil = premium.hasVerifiedPlayPremium
         ? premium.verifiedExpiryDate
         : null;
     final coinUntil = premium.activeCoinPremiumExpiry;
     final hasPlay = premium.hasVerifiedPlayPremium;
-    final hasFull = _selected.contains(CoinUnlockTarget.fullPremium);
-    final hasAllAds = _selected.contains(CoinUnlockTarget.allAds);
-    final fullStarts = _later(_later(now, paidUntil), coinUntil);
-    final fullEnds = hasFull ? _duration.previewExpiry(fullStarts) : null;
+    final projection = _projection(now);
     final lines = <String>[];
 
     if (hasPlay) {
@@ -779,51 +903,16 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     } else if (coinUntil != null && coinUntil.isAfter(now)) {
       lines.add(l10n.rewardUnlockReviewCoinPremiumUntil(coinUntil.toLocal()));
     }
-    if (hasFull) {
+    final refusal = _selectionRefusal();
+    if (refusal != null) lines.add(refusal);
+    if (_selected.contains(CoinUnlockTarget.fullPremium) &&
+        projection.moved.isNotEmpty) {
       lines.add(l10n.rewardUnlockReviewFullIncludes(t['fullPremium']));
-    }
-    if (hasAllAds &&
-        _placementTargets.any((target) => _selected.contains(target))) {
+    } else if (_selected.contains(CoinUnlockTarget.allAds) &&
+        projection.moved.isNotEmpty) {
       lines.add(l10n.rewardUnlockReviewAdsOverlap(t['allAds']));
     }
-
-    for (final target in CoinUnlockTarget.values) {
-      if (!_selected.contains(target)) continue;
-      final existing = active[target];
-      var starts = _later(now, existing);
-      if (target == CoinUnlockTarget.fullPremium) {
-        starts = fullStarts;
-      } else {
-        if (hasFull) starts = _later(starts, fullEnds);
-        if (hasAllAds && _placementTargets.contains(target)) {
-          final adsStarts = _later(
-            _later(now, active[CoinUnlockTarget.allAds]),
-            _later(now, paidUntil),
-          );
-          starts = _later(starts, _duration.previewExpiry(adsStarts));
-        }
-        starts = _later(starts, paidUntil);
-        starts = _later(starts, coinUntil);
-      }
-      final calculatedExpiry = _duration.previewExpiry(starts);
-      final coversNow =
-          existing?.isAfter(now) == true ||
-          (hasPlay && paidUntil?.isAfter(now) == true) ||
-          (coinUntil?.isAfter(now) == true) ||
-          (hasFull && target != CoinUnlockTarget.fullPremium) ||
-          (hasAllAds && _placementTargets.contains(target));
-      lines.add(
-        coversNow
-            ? l10n.rewardUnlockReviewItemOverlap(
-                t[target.name],
-                calculatedExpiry.toLocal(),
-              )
-            : l10n.rewardUnlockReviewItem(
-                t[target.name],
-                calculatedExpiry.toLocal(),
-              ),
-      );
-    }
+    lines.addAll(_projectionLines(now));
     final referenceTotal = _selected.fold<int>(
       0,
       (sum, target) => sum + CoinBenefitPriceCatalog.cost(target, _duration),
@@ -846,6 +935,48 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
         ],
       ),
     );
+  }
+
+  /// What the server says an exchange gave: when each item runs.
+  String _redeemedText(Map<String, dynamic> result, String done) {
+    final t = RewardUnlockLabels.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    final ends = <String, int>{};
+    final starts = <String, int>{};
+    if (result['expiresAtByTarget'] is Map) {
+      for (final e in (result['expiresAtByTarget'] as Map).entries) {
+        if (e.key is String && e.value is int) {
+          ends[e.key as String] = e.value as int;
+        }
+      }
+      if (result['activeSinceByTarget'] is Map) {
+        for (final e in (result['activeSinceByTarget'] as Map).entries) {
+          if (e.key is String && e.value is int) {
+            starts[e.key as String] = e.value as int;
+          }
+        }
+      }
+    } else if (result['expiresAtEpochMs'] is int) {
+      ends['fullPremium'] = result['expiresAtEpochMs'] as int;
+      if (result['activeSinceEpochMs'] is int) {
+        starts['fullPremium'] = result['activeSinceEpochMs'] as int;
+      }
+    }
+    final lines = [done];
+    for (final e in ends.entries) {
+      final end = DateTime.fromMillisecondsSinceEpoch(e.value);
+      final since = starts[e.key];
+      final start = since == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(since);
+      lines.add(
+        start != null && start.isAfter(now.add(const Duration(minutes: 1)))
+            ? l10n.rewardUnlockRedeemedStartsAt(t[e.key], start, end)
+            : l10n.rewardUnlockRedeemedUntil(t[e.key], end),
+      );
+    }
+    return lines.join('\n');
   }
 
   Future<void> _chooseDuration(RewardUnlockLabels t) async {
@@ -1218,7 +1349,10 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
         ? fullPremiumQuote!['priceCoins'] as int
         : null;
     final balance = _rewardState?['balanceCoins'];
-    final individualOffer = _canRedeemSelectedBenefits && !premium.isPremium;
+    // During Opal Premium a single benefit starts when it ends; Google Play
+    // Premium already includes them.
+    final individualOffer =
+        _canRedeemSelectedBenefits && !premium.hasVerifiedPlayPremium;
     final fullPremiumOffer =
         fullPremiumSelected &&
         _fullPremiumDurationAvailable &&
@@ -1483,13 +1617,16 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
                         // とき）の注記は注釈なので、見出しの大きな字に混ぜず
                         // 本文の書体の別の行に出す（見出しにつなぐと、長い
                         // 言語・大きな文字で単語の途中で切れた）。
+                        // 押せない理由：会員に含まれる・一緒に選べない組み合わせ
+                        // ・サーバーにつながらない（以前はどれも「サーバーに接続
+                        // すると交換できます」だった）。
                         if (serverPrice == null &&
                             quote == null &&
                             !individualOffer &&
                             !fullPremiumOffer &&
                             _selected.isNotEmpty)
                           messageText(
-                            l10n.rewardUnlockFixedPrice,
+                            _selectionRefusal() ?? l10n.rewardUnlockFixedPrice,
                             key: const Key('rewardTotalReferenceNote'),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),

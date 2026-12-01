@@ -402,11 +402,9 @@ Future<List<SingleChildWidget>> _buildAppProviders(
     final accountId = googleAuthService.account?.id;
     if (accountId == signedInAccountId) return;
     signedInAccountId = accountId;
-    premiumService.applyServerCoinPremiumExpiry(null);
-    premiumService.applyServerCoinBenefitEntitlements(
-      null,
-      accountId: accountId ?? "",
-    );
+    // PremiumService follows the account itself: it keeps the last verified
+    // rights while a session is lost offline, and drops them when the user
+    // signs out or another account signs in.
     communityService.forgetOwner();
     if (accountId != null && communityService.isBackendConnected) {
       editReporter.retryPendingAfterSignIn();

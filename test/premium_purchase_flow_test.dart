@@ -88,13 +88,20 @@ PurchaseDetails _purchase(PurchaseStatus status) => PurchaseDetails(
   status: status,
 )..pendingCompletePurchase = true;
 
-Map<String, dynamic> _verified() {
-  final now = DateTime.now().millisecondsSinceEpoch;
+Map<String, dynamic> Function() _answer = _verified;
+
+Map<String, dynamic> _verified({
+  Duration serverAhead = Duration.zero,
+  Duration lease = const Duration(minutes: 15),
+}) {
+  final server = DateTime.now().add(serverAhead).millisecondsSinceEpoch;
   return {
     'verified': true,
     'productId': PremiumService.monthlyProductId,
-    'expiresAtEpochMs': now + const Duration(days: 30).inMilliseconds,
-    'verifiedUntilEpochMs': now + const Duration(minutes: 15).inMilliseconds,
+    'expiresAtEpochMs': server + const Duration(days: 30).inMilliseconds,
+    'verifiedUntilEpochMs': server + lease.inMilliseconds,
+    'serverTimeEpochMs': server,
+    'autoRenewing': true,
   };
 }
 
@@ -111,13 +118,14 @@ void main() {
   late PremiumService premium;
   late _Auth auth;
 
-  Future<void> start({bool signedIn = true}) async {
-    SharedPreferences.setMockInitialValues({});
+  Future<void> start({bool signedIn = true, bool keepSaved = false}) async {
+    if (!keepSaved) SharedPreferences.setMockInitialValues({});
+    _answer = _verified;
     store = _Store();
     auth = _Auth(signedIn: signedIn);
     premium = PremiumService(store)..bindGoogleAuth(auth);
     premium.bindPlayVerifier(
-      (_, _) async => _verified(),
+      (_, _) async => _answer(),
       canPurchase: () async => true,
     );
     await premium.refreshStoreProducts();
@@ -167,6 +175,65 @@ void main() {
     store.owned = [_purchase(PurchaseStatus.restored)];
     expect(await premium.restorePlayPurchase(), PlayRestoreResult.restored);
     expect(premium.isPremium, isTrue);
+  });
+
+  // The owner's decision (2026-12-01): a verified subscription lasts to the
+  // end of its paid period on this device, offline too.
+  test('Premium does not end when the short server lease runs out', () async {
+    await start();
+    _answer = () => _verified(lease: const Duration(milliseconds: 300));
+    store.updates.add([_purchase(PurchaseStatus.purchased)]);
+    await _settle();
+    expect(premium.isPremium, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(premium.isPremium, isTrue);
+    expect(premium.verifiedAutoRenewing, isTrue);
+  });
+
+  test(
+    'a phone clock five minutes slow does not refuse a paid purchase',
+    () async {
+      await start();
+      // The server's clock is 5 minutes ahead of this device's.
+      _answer = () => _verified(serverAhead: const Duration(minutes: 5));
+      store.updates.add([_purchase(PurchaseStatus.purchased)]);
+      await _settle();
+      expect(premium.isPremium, isTrue);
+      expect(premium.purchaseError, isNull);
+      expect(store.completed, [PremiumService.monthlyProductId]);
+    },
+  );
+
+  test(
+    'Google Play reporting no subscription ends the remembered one',
+    () async {
+      await start();
+      store.updates.add([_purchase(PurchaseStatus.purchased)]);
+      await _settle();
+      expect(premium.isPremium, isTrue);
+      store.owned = const [];
+      await premium.restorePlayPurchase();
+      expect(premium.isPremium, isFalse);
+    },
+  );
+
+  test('a verified subscription comes back after a restart offline', () async {
+    await start();
+    store.updates.add([_purchase(PurchaseStatus.purchased)]);
+    await _settle();
+    await premium.savedRightsWritten;
+    premium.dispose();
+    auth.dispose();
+    await store.updates.close();
+
+    // Restarted, the Google account not yet restored (offline).
+    store = _Store();
+    auth = _Auth(signedIn: false);
+    premium = PremiumService(store);
+    await premium.init();
+    premium.bindGoogleAuth(auth);
+    expect(premium.isPremium, isTrue);
+    expect(premium.verifiedExpiryDate, isNotNull);
   });
 
   testWidgets('a watermark benefit opens the watermark row without a lock', (

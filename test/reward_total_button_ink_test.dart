@@ -408,17 +408,16 @@ void main() {
           await tester.pump(const Duration(milliseconds: 200));
         }
 
-        // 交換の準備ができていない特典を選ぶと、合計は確定価格で、確認のボタンが
-        // 押せるようになる。
+        // 一緒に交換できない組み合わせ（全広告なしと場所の広告なし）を選ぶと、
+        // 合計は確定価格で、押せない理由が出て、確認のボタンが押せる。
         for (final target in ['allAds', 'canvasAds']) {
           await tester.tap(find.byKey(ValueKey('rewardFeature_$target')));
         }
         await tester.pumpAndSettle();
-        final l10n = lookupAppLocalizations(locale);
         expect(
-          find.text(l10n.rewardUnlockFixedPrice),
+          find.byKey(const Key('rewardTotalReferenceNote')),
           findsOneWidget,
-          reason: '$name: 確定価格の合計',
+          reason: '$name: 押せない理由',
         );
 
         final problems = <String>[];

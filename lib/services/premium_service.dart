@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -11,8 +12,15 @@ import '../utils/tolerant_preferences.dart';
 /// プレミアム加入状態・課金処理を管理する。
 /// 実際の課金はGoogle Play Billing（in_app_purchase）経由で行い、
 /// 購入・復元通知をNIARIMバックエンドからGoogle Play Developer APIで
-/// 検証できた場合に限り、購入権限を短時間保持する。端末保存値だけでは
-/// Premiumを有効にしない。
+/// 検証できた場合に限り、購入権限を持つ。
+///
+/// 最後にサーバーで確かめた契約（Google Playの期間・オパールの権利）は、
+/// その期限までこの端末に残し、ネットにつながらない間も使える（所有者の
+/// 判断、2026-12-01「期限まで使える…常に最後にネットにつないだ時の最新の
+/// 契約情報を端末に保持しておく」）。つながったら確かめ直し、払い戻し・
+/// 解約・期限切れが分かればその時点で外す。自分でログアウトしたとき・別の
+/// アカウントに替わったときは消す。残すのはサーバーで確かめた結果だけで、
+/// 端末で書いた値から権利は作らない。
 ///
 /// 無料版とPremium版を通常どおり区別する。Premiumの権限はGoogle Playで
 /// サーバー検証された購入、またはサーバー発行の有効なコイン権限のみ。
@@ -44,7 +52,13 @@ class PremiumService extends ChangeNotifier {
   StreamSubscription<List<PurchaseDetails>>? _subscription;
 
   bool _isPremium = false;
+  // When to check the subscription again with the server (the server's
+  // short lease, on this device's clock).
   DateTime? _playVerifiedUntil;
+  // End of the paid period on this device's clock (the server's end moved by
+  // the difference between the clocks): Premium lasts to here, offline too.
+  DateTime? _playEntitledUntil;
+  bool? _playAutoRenewing;
   String? _playVerifiedOwner;
   Timer? _playExpiryTimer;
   Timer? _playRefreshTimer;
@@ -146,13 +160,16 @@ class PremiumService extends ChangeNotifier {
     }
   }
 
-  void _invalidatePlayPremium() {
+  void _invalidatePlayPremium({bool forget = true}) {
     _playExpiryTimer?.cancel();
     _playRefreshTimer?.cancel();
     _playVerifiedUntil = null;
+    _playEntitledUntil = null;
+    _playAutoRenewing = null;
     _playVerifiedOwner = null;
     _verifiedExpiryDate = null;
     _isPremium = false;
+    if (forget) _saveVerified();
     notifyListeners();
   }
 
@@ -160,12 +177,20 @@ class PremiumService extends ChangeNotifier {
   bool get hasVerifiedPlayPremium {
     final now = DateTime.now();
     return _isPremium &&
-        _verifiedExpiryDate?.isAfter(now) == true &&
-        _playVerifiedUntil?.isAfter(now) == true &&
+        _playEntitledUntil?.isAfter(now) == true &&
         _playVerifiedOwner != null &&
-        _playVerifiedOwner == _boundGoogleAuth?.account?.id;
+        _playVerifiedOwner == _entitledAccountId;
   }
 
+  /// Whether the verified subscription renews (false once it was cancelled
+  /// and runs to its end; null when the server did not say).
+  bool? get verifiedAutoRenewing =>
+      hasVerifiedPlayPremium ? _playAutoRenewing : null;
+
+  /// A server answer for [productId]. Its times are measured from the
+  /// server's own clock when it sends one (`serverTimeEpochMs`), so a phone
+  /// clock a few minutes off does not refuse a paid subscription; the lease
+  /// is at most 16 minutes long and ends by the paid period's end.
   @visibleForTesting
   static bool isValidPlayVerification(
     Map<String, dynamic> value,
@@ -174,15 +199,16 @@ class PremiumService extends ChangeNotifier {
   ) {
     final expiry = value['expiresAtEpochMs'];
     final until = value['verifiedUntilEpochMs'];
-    final nowMs = now.millisecondsSinceEpoch;
+    final serverTime = value['serverTimeEpochMs'];
+    final base = serverTime is int ? serverTime : now.millisecondsSinceEpoch;
     return value['verified'] == true &&
         value['productId'] == productId &&
         expiry is int &&
         until is int &&
-        expiry > nowMs &&
-        until > nowMs &&
+        expiry > base &&
+        until > base &&
         until <= expiry &&
-        until <= nowMs + const Duration(minutes: 16).inMilliseconds;
+        until <= base + const Duration(minutes: 16).inMilliseconds;
   }
 
   void _applyVerifiedPlayPremium(
@@ -191,51 +217,86 @@ class PremiumService extends ChangeNotifier {
   ) {
     _playExpiryTimer?.cancel();
     _playRefreshTimer?.cancel();
-    final expiry = DateTime.fromMillisecondsSinceEpoch(
-      response['expiresAtEpochMs'] as int,
-    );
-    final until = DateTime.fromMillisecondsSinceEpoch(
-      response['verifiedUntilEpochMs'] as int,
-    );
-    _verifiedExpiryDate = expiry;
-    _playVerifiedUntil = until;
+    final now = DateTime.now();
+    final serverTime = response['serverTimeEpochMs'];
+    // How far this device's clock is behind the server's.
+    final skew = serverTime is int
+        ? serverTime - now.millisecondsSinceEpoch
+        : 0;
+    final expiryMs = response['expiresAtEpochMs'] as int;
+    final untilMs = response['verifiedUntilEpochMs'] as int;
+    _verifiedExpiryDate = DateTime.fromMillisecondsSinceEpoch(expiryMs);
+    _playEntitledUntil = DateTime.fromMillisecondsSinceEpoch(expiryMs - skew);
+    _playVerifiedUntil = DateTime.fromMillisecondsSinceEpoch(untilMs - skew);
+    final renewing = response['autoRenewing'];
+    _playAutoRenewing = renewing is bool ? renewing : null;
     _playVerifiedOwner = ownerId;
     _isPremium = true;
-    final remaining = until.difference(DateTime.now());
-    if (remaining > const Duration(minutes: 1)) {
-      _playRefreshTimer = Timer(remaining - const Duration(minutes: 1), () {
-        if (_boundGoogleAuth?.account?.id == ownerId) {
-          unawaited(_restorePlayPurchasesSilently());
-        }
-      });
-    }
-    _playExpiryTimer = Timer(
-      remaining > Duration.zero ? remaining : Duration.zero,
-      () {
-        if (_playVerifiedOwner == ownerId && _playVerifiedUntil == until) {
-          final paidTermStillActive =
-              _verifiedExpiryDate?.isAfter(DateTime.now()) == true;
-          _verificationUnavailable |= paidTermStillActive;
-          _invalidatePlayPremium();
-        }
-      },
-    );
+    _savedAccount = ownerId;
+    _schedulePlayTimers(ownerId);
+    _saveVerified();
     notifyListeners();
   }
 
+  /// Checks the subscription again when the server's lease runs out (online
+  /// it keeps the period up to date: a renewal, a cancellation, a refund),
+  /// and ends Premium at the end of the paid period.
+  void _schedulePlayTimers(String ownerId) {
+    _playExpiryTimer?.cancel();
+    _playRefreshTimer?.cancel();
+    final now = DateTime.now();
+    final lease = _playVerifiedUntil;
+    if (lease != null) {
+      final wait = lease.difference(now) - const Duration(minutes: 1);
+      _playRefreshTimer = Timer(
+        wait > const Duration(seconds: 30) ? wait : const Duration(seconds: 30),
+        () {
+          if (_entitledAccountId == ownerId &&
+              _boundGoogleAuth?.account?.id == ownerId) {
+            unawaited(_restorePlayPurchasesSilently());
+          }
+        },
+      );
+    }
+    final end = _playEntitledUntil;
+    if (end == null) return;
+    final remaining = end.difference(now);
+    _playExpiryTimer = Timer(
+      remaining > Duration.zero ? remaining : Duration.zero,
+      () {
+        if (_playVerifiedOwner != ownerId) return;
+        // The paid period ended. A renewal is picked up when the server
+        // confirms it.
+        _invalidatePlayPremium();
+        if (_boundGoogleAuth?.account?.id == ownerId) {
+          unawaited(_restorePlayPurchasesSilently());
+        }
+      },
+    );
+  }
+
   // Only the authenticated backend may provide coin-purchased Premium.
-  // This is intentionally not an editable SharedPreferences entitlement.
+  // The last verified answer is kept to its end on this device.
   DateTime? _serverCoinPremiumExpiresAt;
   String? _serverCoinPremiumOwnerId;
   Timer? _coinPremiumExpiryTimer;
-  // Valid only for the currently verified account and a short online lease.
-  // A cached/local setting can never turn these rights on.
+  // Single benefits from the server, for one account, each to its end.
   final Map<String, DateTime> _serverCoinBenefitExpiries = {};
   String? _serverCoinBenefitOwner;
-  DateTime? _serverCoinBenefitsVerifiedUntil;
-  Timer? _coinBenefitsLeaseTimer;
   GoogleAuthService? _boundGoogleAuth;
   String? _lastGoogleAccountId;
+
+  /// The account whose verified rights apply now: the signed-in account, or,
+  /// while no account is signed in but the user did not sign out (offline,
+  /// a session that could not be renewed), the account the remembered rights
+  /// were verified for.
+  String? get _entitledAccountId {
+    final auth = _boundGoogleAuth;
+    final current = auth?.account?.id;
+    if (current != null) return current;
+    if (auth == null || auth.signedOutByUser) return null;
+    return _savedAccount;
+  }
 
   /// A purchased coin entitlement must not follow the device to another user.
   /// Bind once at app startup even when the rewards screen is never opened.
@@ -244,36 +305,57 @@ class PremiumService extends ChangeNotifier {
     _boundGoogleAuth?.removeListener(_onGoogleAccountChanged);
     _boundGoogleAuth = auth;
     _lastGoogleAccountId = auth.account?.id;
-    _coinPremiumExpiryTimer?.cancel();
-    _serverCoinPremiumExpiresAt = null;
-    _serverCoinPremiumOwnerId = null;
-    _clearServerCoinBenefits();
-    _invalidatePlayPremium();
+    final current = auth.account?.id;
+    if (current != null && _savedAccount != null && current != _savedAccount) {
+      // Remembered rights of another account.
+      _forgetAllRights();
+    }
     auth.addListener(_onGoogleAccountChanged);
     notifyListeners();
   }
 
   void _onGoogleAccountChanged() {
-    final current = _boundGoogleAuth?.account?.id;
+    final auth = _boundGoogleAuth;
+    final current = auth?.account?.id;
     if (current == _lastGoogleAccountId) return;
     _lastGoogleAccountId = current;
     _refreshOwner = null;
     _refreshMarker = null;
     _refreshInFlight = null;
     _verificationUnavailable = false;
-    applyServerCoinPremiumExpiry(null);
-    _clearServerCoinBenefits();
-    _invalidatePlayPremium();
-    if (current != null && _storeAvailable && _playVerifier != null) {
+    if (current == null) {
+      // Signed out by the user: the rights leave with the account. A session
+      // lost offline keeps the last verified rights to their end.
+      if (auth?.signedOutByUser ?? true) _forgetAllRights();
+      notifyListeners();
+      return;
+    }
+    if (_savedAccount != null && current != _savedAccount) {
+      _forgetAllRights();
+    }
+    if (_storeAvailable && _playVerifier != null) {
       unawaited(_restorePlayPurchasesSilently());
     }
+    notifyListeners();
+  }
+
+  void _forgetAllRights() {
+    _coinPremiumExpiryTimer?.cancel();
+    _serverCoinPremiumExpiresAt = null;
+    _serverCoinPremiumOwnerId = null;
+    _coinFeatureExpiryTimer?.cancel();
+    _serverCoinBenefitExpiries.clear();
+    _serverCoinBenefitOwner = null;
+    _invalidatePlayPremium(forget: false);
+    _savedAccount = null;
+    _saveVerified();
   }
 
   bool get hasCoinPremium {
     final expiresAt = _serverCoinPremiumExpiresAt;
     if (expiresAt == null || !expiresAt.isAfter(DateTime.now())) return false;
-    final account = _boundGoogleAuth?.account;
-    return account != null && _serverCoinPremiumOwnerId == account.id;
+    final account = _entitledAccountId;
+    return account != null && _serverCoinPremiumOwnerId == account;
   }
 
   /// Only an account-matched, authenticated API response may update expiry.
@@ -287,6 +369,9 @@ class PremiumService extends ChangeNotifier {
             auth!.account!.id != accountId)) {
       return;
     }
+    // A server answer for another account than the signed-in one is not
+    // this account's (a slow request after switching).
+    if (accountId != null && auth?.account?.id != accountId) return;
     _coinPremiumExpiryTimer?.cancel();
     _serverCoinPremiumExpiresAt = expiresAt;
     _serverCoinPremiumOwnerId = expiresAt == null ? null : accountId;
@@ -294,9 +379,12 @@ class PremiumService extends ChangeNotifier {
       _coinPremiumExpiryTimer = Timer(expiresAt.difference(DateTime.now()), () {
         _serverCoinPremiumExpiresAt = null;
         _serverCoinPremiumOwnerId = null;
+        _saveVerified();
         notifyListeners();
       });
     }
+    if (accountId != null) _savedAccount = accountId;
+    _saveVerified();
     notifyListeners();
   }
 
@@ -314,30 +402,18 @@ class PremiumService extends ChangeNotifier {
     'allAds',
   };
 
-  void _clearServerCoinBenefits() {
-    _coinFeatureExpiryTimer?.cancel();
-    _coinBenefitsLeaseTimer?.cancel();
-    _coinBenefitsLeaseTimer = null;
-    _serverCoinBenefitExpiries.clear();
-    _serverCoinBenefitOwner = null;
-    _serverCoinBenefitsVerifiedUntil = null;
-    notifyListeners();
-  }
-
   /// Consume only an authenticated reward-state response; account mismatches
   /// are ignored so a slow request cannot unlock another signed-in user.
-  /// Rights expire locally after 15 minutes unless renewed by the backend.
+  /// The rights last to their ends (offline too) until the server says
+  /// otherwise.
   void applyServerCoinBenefitEntitlements(
     List<dynamic>? entitlements, {
     required String accountId,
   }) {
     if (_boundGoogleAuth?.account?.id != accountId) return;
-    _coinBenefitsLeaseTimer?.cancel();
     _serverCoinBenefitExpiries.clear();
     _serverCoinBenefitOwner = accountId;
     final now = DateTime.now();
-    final verifiedUntil = now.add(const Duration(minutes: 15));
-    _serverCoinBenefitsVerifiedUntil = verifiedUntil;
     for (final row in entitlements ?? const <dynamic>[]) {
       if (row is! Map || row['status'] != 'active') continue;
       final name = row['feature'];
@@ -348,18 +424,13 @@ class PremiumService extends ChangeNotifier {
           millis <= now.millisecondsSinceEpoch) {
         continue;
       }
-      final expiry = DateTime.fromMillisecondsSinceEpoch(millis);
-      _serverCoinBenefitExpiries[name] = expiry;
+      _serverCoinBenefitExpiries[name] = DateTime.fromMillisecondsSinceEpoch(
+        millis,
+      );
     }
     _scheduleCoinFeatureExpiry();
-    _coinBenefitsLeaseTimer = Timer(const Duration(minutes: 15), () {
-      if (_serverCoinBenefitExpiries.values.any(
-        (d) => d.isAfter(DateTime.now()),
-      )) {
-        _verificationUnavailable = true;
-      }
-      _clearServerCoinBenefits();
-    });
+    _savedAccount = accountId;
+    _saveVerified();
     notifyListeners();
   }
 
@@ -373,29 +444,148 @@ class PremiumService extends ChangeNotifier {
           (earliest, date) =>
               earliest == null || date.isBefore(earliest) ? date : earliest,
         );
-    if (next == null || !next.isBefore(_serverCoinBenefitsVerifiedUntil!)) {
-      return;
-    }
+    if (next == null) return;
     _coinFeatureExpiryTimer = Timer(next.difference(now), () {
       _scheduleCoinFeatureExpiry();
       notifyListeners();
     });
   }
 
-  /// A server grant is for one account, one known feature and one bounded
-  /// lease. A phone-side saved value, unknown benefit or expired grant fails.
+  /// A server grant is for one account, one known feature, to its end. A
+  /// phone-side setting or an unknown benefit never unlocks anything.
   bool isServerCoinBenefitActive(String benefit) {
     if (!_allowedCoinBenefits.contains(benefit)) return false;
-    final account = _boundGoogleAuth?.account?.id;
+    final account = _entitledAccountId;
     if (account == null || account != _serverCoinBenefitOwner) return false;
-    final now = DateTime.now();
-    final until = _serverCoinBenefitsVerifiedUntil;
     final expiry = _serverCoinBenefitExpiries[benefit];
-    return until != null &&
-        now.isBefore(until) &&
-        expiry != null &&
-        now.isBefore(expiry);
+    return expiry != null && DateTime.now().isBefore(expiry);
   }
+
+  // ---- The last verified rights, kept on this device to their ends. ----
+
+  /// Saved key of the last server-verified rights (an account's own device
+  /// record: never moved by a settings transfer).
+  static const verifiedRightsKey = 'premium.verifiedRights.v1';
+
+  String? _savedAccount;
+  Future<void> _savedWrites = Future.value();
+
+  void _saveVerified() {
+    final account = _savedAccount;
+    final now = DateTime.now();
+    final play = hasVerifiedPlayPremium || _playEntitledUntil != null
+        ? {
+            'product': _purchasedProductId,
+            'until': _playEntitledUntil?.millisecondsSinceEpoch,
+            'expires': _verifiedExpiryDate?.millisecondsSinceEpoch,
+            'renewing': _playAutoRenewing,
+            'purchased': _purchaseDate?.millisecondsSinceEpoch,
+          }
+        : null;
+    final coin = _serverCoinPremiumExpiresAt;
+    final benefits = {
+      for (final e in _serverCoinBenefitExpiries.entries)
+        if (e.value.isAfter(now)) e.key: e.value.millisecondsSinceEpoch,
+    };
+    final keep =
+        account != null &&
+        (play != null ||
+            (coin != null && coin.isAfter(now)) ||
+            benefits.isNotEmpty);
+    final value = keep
+        ? jsonEncode({
+            'account': account,
+            'play': ?play,
+            if (coin != null && coin.isAfter(now))
+              'coinPremium': coin.millisecondsSinceEpoch,
+            'benefits': benefits,
+          })
+        : null;
+    _savedWrites = _savedWrites.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (value == null) {
+          await prefs.remove('premium.verifiedRights.v1');
+        } else {
+          await prefs.setString('premium.verifiedRights.v1', value);
+        }
+      } catch (_) {
+        // Not kept this time: the rights are checked again online.
+      }
+    });
+  }
+
+  /// Puts back the rights last verified for an account (at start-up, before
+  /// the network answers). Only times still running are used.
+  void _restoreVerified(String? raw) {
+    if (raw == null) return;
+    Map<String, dynamic> saved;
+    try {
+      saved = jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return;
+    }
+    final account = saved['account'];
+    if (account is! String || account.isEmpty) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _savedAccount = account;
+    final play = saved['play'];
+    if (play is Map && play['until'] is int && (play['until'] as int) > now) {
+      _playEntitledUntil = DateTime.fromMillisecondsSinceEpoch(
+        play['until'] as int,
+      );
+      final expires = play['expires'];
+      _verifiedExpiryDate = expires is int
+          ? DateTime.fromMillisecondsSinceEpoch(expires)
+          : _playEntitledUntil;
+      final renewing = play['renewing'];
+      _playAutoRenewing = renewing is bool ? renewing : null;
+      final product = play['product'];
+      if (product is String && _productIds.contains(product)) {
+        _purchasedProductId = product;
+      }
+      final purchased = play['purchased'];
+      if (purchased is int) {
+        _purchaseDate = DateTime.fromMillisecondsSinceEpoch(purchased);
+      }
+      _playVerifiedOwner = account;
+      _isPremium = true;
+      _schedulePlayTimers(account);
+    }
+    final coin = saved['coinPremium'];
+    if (coin is int && coin > now) {
+      _serverCoinPremiumExpiresAt = DateTime.fromMillisecondsSinceEpoch(coin);
+      _serverCoinPremiumOwnerId = account;
+      _coinPremiumExpiryTimer = Timer(
+        _serverCoinPremiumExpiresAt!.difference(DateTime.now()),
+        () {
+          _serverCoinPremiumExpiresAt = null;
+          _serverCoinPremiumOwnerId = null;
+          notifyListeners();
+        },
+      );
+    }
+    final benefits = saved['benefits'];
+    if (benefits is Map) {
+      for (final e in benefits.entries) {
+        if (e.key is String &&
+            _allowedCoinBenefits.contains(e.key) &&
+            e.value is int &&
+            (e.value as int) > now) {
+          _serverCoinBenefitExpiries[e.key as String] =
+              DateTime.fromMillisecondsSinceEpoch(e.value as int);
+        }
+      }
+      if (_serverCoinBenefitExpiries.isNotEmpty) {
+        _serverCoinBenefitOwner = account;
+        _scheduleCoinFeatureExpiry();
+      }
+    }
+  }
+
+  /// Waits for the saved rights to be written (tests, the factory reset).
+  @visibleForTesting
+  Future<void> get savedRightsWritten => _savedWrites;
 
   // 購入日時・商品IDは参考表示用の端末データ。
   // 請求日や更新日をこの日時から確定扱いしない。
@@ -499,7 +689,8 @@ class PremiumService extends ChangeNotifier {
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    // A locally editable preference is never a billable Premium entitlement.
+    // A locally editable flag is never a billable Premium entitlement; only
+    // the rights last verified by the server are put back (to their ends).
     _isPremium = false;
     final purchaseMillis = prefs.readInt('premium_purchase_date');
     if (purchaseMillis != null) {
@@ -509,6 +700,7 @@ class PremiumService extends ChangeNotifier {
       );
     }
     _purchasedProductId = prefs.readString('premium_purchase_product_id');
+    _restoreVerified(prefs.readString('premium.verifiedRights.v1'));
 
     await refreshStoreProducts();
   }
@@ -543,6 +735,14 @@ class PremiumService extends ChangeNotifier {
     _subscription ??= _iap.purchaseStream.listen(
       (purchases) async {
         final completion = _playRefreshCompletion;
+        // Google Play answered a restore with no subscription for this
+        // device's account: a remembered period (refunded, revoked, ended)
+        // is no longer kept.
+        if (purchases.isEmpty &&
+            _playEntitledUntil != null &&
+            _boundGoogleAuth?.account != null) {
+          _invalidatePlayPremium();
+        }
         try {
           final verified = await _onPurchaseUpdate(purchases);
           if (completion != null &&
@@ -739,6 +939,7 @@ class PremiumService extends ChangeNotifier {
       if (productId != null) {
         await prefs.setString('premium_purchase_product_id', productId);
       }
+      if (hasVerifiedPlayPremium) _saveVerified();
     } else if (!value) {
       _purchaseDate = null;
       _purchasedProductId = null;
@@ -772,7 +973,6 @@ class PremiumService extends ChangeNotifier {
     _coinFeatureExpiryTimer?.cancel();
     _boundGoogleAuth?.removeListener(_onGoogleAccountChanged);
     _coinPremiumExpiryTimer?.cancel();
-    _coinBenefitsLeaseTimer?.cancel();
     _playExpiryTimer?.cancel();
     _playRefreshTimer?.cancel();
     _subscription?.cancel();

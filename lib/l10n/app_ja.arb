@@ -6092,7 +6092,7 @@
       }
     }
   },
-  "rewardUnlockReviewFullIncludes": "選択中の「{bundle}」はほかの単品特典を含みます。重複分は二重に有効にせず、延長される想定です。",
+  "rewardUnlockReviewFullIncludes": "「{bundle}」はほかの単品特典を含みます。利用中の単品特典は「{bundle}」の間は進まず、その後に残りの期間が続きます。",
   "@rewardUnlockReviewFullIncludes": {
     "description": "重複・有効期限の確認：全機能のまとめ交換がほかの特典を含むこと（bundleは特典の名前）",
     "placeholders": {
@@ -6101,7 +6101,7 @@
       }
     }
   },
-  "rewardUnlockReviewAdsOverlap": "選択中の広告非表示特典は「{bundle}」と重複します。",
+  "rewardUnlockReviewAdsOverlap": "「{bundle}」は場所ごとの広告非表示を含みます。利用中の場所ごとの広告非表示は「{bundle}」の間は進まず、その後に残りの期間が続きます。",
   "@rewardUnlockReviewAdsOverlap": {
     "description": "重複・有効期限の確認：広告非表示の特典がまとめの特典と重複すること（bundleは特典の名前）",
     "placeholders": {
@@ -6123,13 +6123,128 @@
       }
     }
   },
-  "rewardUnlockReviewItemOverlap": "{benefit}：既存・セット特典と重複。参考の延長後期限 {expiry}",
-  "@rewardUnlockReviewItemOverlap": {
-    "description": "重複・有効期限の確認：既存・まとめの特典と重なる特典1つの延長後の期限（参考）",
+  "rewardUnlockReviewSelectionTogether": "「{bundle}」に含まれる特典は一緒に選んで交換できません。",
+  "@rewardUnlockReviewSelectionTogether": {
+    "description": "特典の確認：まとめの特典（{bundle}）と、それに含まれる特典を一緒に選んだとき",
+    "placeholders": {
+      "bundle": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardUnlockReviewItemStartsAfter": "{benefit}：{start}から{expiry}まで（利用中の特典が終わった後に始まります）",
+  "@rewardUnlockReviewItemStartsAfter": {
+    "description": "特典の確認：利用中の特典（まとめ）の後に始まる特典1つの開始と期限",
     "placeholders": {
       "benefit": {
         "type": "String"
       },
+      "start": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      },
+      "expiry": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      }
+    }
+  },
+  "rewardUnlockReviewItemMoved": "{benefit}：今の期限 {before} → {after}",
+  "@rewardUnlockReviewItemMoved": {
+    "description": "特典の確認：まとめの特典の間は進まず後ろへ移る、利用中の特典1つの今の期限と新しい期限",
+    "placeholders": {
+      "benefit": {
+        "type": "String"
+      },
+      "before": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      },
+      "after": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      }
+    }
+  },
+  "rewardUnlockReviewIncludedInPlay": "Google Playのプレミアムに含まれているため、加入中は交換できません。",
+  "@rewardUnlockReviewIncludedInPlay": {
+    "description": "特典の確認・交換：Google Playのプレミアムに加入中で、オパールで交換できないとき"
+  },
+  "rewardUnlockRedeemedUntil": "{benefit}：{expiry}まで使えます",
+  "@rewardUnlockRedeemedUntil": {
+    "description": "交換が済んだ知らせ：交換した特典1つの期限",
+    "placeholders": {
+      "benefit": {
+        "type": "String"
+      },
+      "expiry": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      }
+    }
+  },
+  "rewardUnlockRedeemedStartsAt": "{benefit}：{start}から{expiry}まで使えます",
+  "@rewardUnlockRedeemedStartsAt": {
+    "description": "交換が済んだ知らせ：利用中の特典の後に始まる、交換した特典1つの開始と期限",
+    "placeholders": {
+      "benefit": {
+        "type": "String"
+      },
+      "start": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      },
+      "expiry": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      }
+    }
+  },
+  "rewardNavigationMembershipPeriod": "{start}から{expiry}まで",
+  "@rewardNavigationMembershipPeriod": {
+    "description": "契約状態：特典1つの開始と期限（日時）",
+    "placeholders": {
+      "start": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      },
+      "expiry": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      }
+    }
+  },
+  "rewardNavigationMembershipWaiting": "{start}から{expiry}まで（利用中の特典が終わった後に始まります）",
+  "@rewardNavigationMembershipWaiting": {
+    "description": "契約状態：利用中の特典が終わった後に始まる特典1つの開始と期限",
+    "placeholders": {
+      "start": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      },
+      "expiry": {
+        "type": "DateTime",
+        "format": "yMMMd+jm"
+      }
+    }
+  },
+  "rewardNavigationMembershipPausedByPlay": "Google Playのプレミアムの間は、オパールの特典は進まず、終わった後に残りの期間が続きます。",
+  "@rewardNavigationMembershipPausedByPlay": {
+    "description": "契約状態：Google Playのプレミアムに加入中で、オパールの特典があるとき"
+  },
+  "premiumEndsDateLabel": "利用期限: {date}（自動更新は停止しています）",
+  "@premiumEndsDateLabel": {
+    "description": "プレミアム：解約済みで更新されない定期購入の利用期限",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumCoinPremiumPausesNotice": "オパールで交換したプレミアムが{expiry}まで有効です。Google Playのプレミアムに加入すると、加入中はオパールのプレミアムが進まず、終わった後に残りの期間が続きます。",
+  "@premiumCoinPremiumPausesNotice": {
+    "description": "プレミアム：オパールで交換したプレミアムが有効な人が、Google Playのプランを見るとき",
+    "placeholders": {
       "expiry": {
         "type": "DateTime",
         "format": "yMMMd+jm"

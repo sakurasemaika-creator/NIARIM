@@ -116,13 +116,13 @@ describe("authenticated reward state", () => {
     expect(body.balanceCoins).toBe(900);
     expect(body.entitlements).toEqual(expect.arrayContaining([
       { feature: "fullPremium", status: "active",
-        expiresAtEpochMs: now + 3600_000, activeSinceEpochMs: null,
+        expiresAtEpochMs: now + 3600_000, activeSinceEpochMs: null, monthAnchorDay: null,
         pausedRemainingSeconds: null },
       { feature: "toneCurve", status: "active",
-        expiresAtEpochMs: now + 3600_000, activeSinceEpochMs: null,
+        expiresAtEpochMs: now + 3600_000, activeSinceEpochMs: null, monthAnchorDay: null,
         pausedRemainingSeconds: null },
       { feature: "canvasAds", status: "paused",
-        expiresAtEpochMs: now + 3600_000, activeSinceEpochMs: null,
+        expiresAtEpochMs: now + 3600_000, activeSinceEpochMs: null, monthAnchorDay: null,
         pausedRemainingSeconds: 120 },
     ]));
     expect(body.entitlements).toHaveLength(3);

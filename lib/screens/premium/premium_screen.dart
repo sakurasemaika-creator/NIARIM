@@ -112,8 +112,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           ],
                           if (premium.nextRenewalDate != null) ...[
                             const SizedBox(height: 2),
+                            // 解約済み（自動更新が止まっている）なら、更新日では
+                            // なく利用期限。
                             messageText(
-                              l10n.premiumNextRenewalDateLabel(
+                              (premium.verifiedAutoRenewing == false
+                                  ? l10n.premiumEndsDateLabel
+                                  : l10n.premiumNextRenewalDateLabel)(
                                 _formatDate(l10n, premium.nextRenewalDate!),
                               ),
                               style: TextStyle(
@@ -227,6 +231,20 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     ),
                   ),
                 ],
+                // オパールで交換したプレミアムがある人へ、買う前に知らせる：
+                // Google Playの間はオパールのプレミアムが進まず、後で戻る。
+                if (premium.activeCoinPremiumExpiry != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: IconNotice(
+                      l10n.premiumCoinPremiumPausesNotice(
+                        premium.activeCoinPremiumExpiry!.toLocal(),
+                      ),
+                      key: const Key('premiumCoinPremiumPausesNotice'),
+                      icon: Icons.info_outline,
+                      fontSize: 12,
+                    ),
+                  ),
                 if (premium.purchasePending)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),

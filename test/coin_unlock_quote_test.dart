@@ -2,6 +2,42 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/models/coin_unlock_quote.dart';
 
 void main() {
+  // The app's preview counts months the way the server does
+  // (backend/test/entitlement-schedule.test.ts has the same cases): on the
+  // buyer's clock, keeping the run's day.
+  group('months on the buyer\'s clock', () {
+    const jst = 9 * 60;
+    DateTime at(String iso) => DateTime.parse('$iso+09:00');
+    DateTime add(String iso, int months, {int? anchor}) =>
+        CoinUnlockDuration.addMonthsOnClock(
+          at(iso),
+          months,
+          utcOffsetMinutes: jst,
+          anchorDay: anchor,
+        );
+    test('the 1st at 05:00 in Japan ends on the 1st', () {
+      expect(add('2026-03-01T05:00:00', 1), at('2026-04-01T05:00:00'));
+      expect(add('2026-05-01T05:00:00', 1), at('2026-06-01T05:00:00'));
+      expect(add('2026-03-31T05:00:00', 1), at('2026-04-30T05:00:00'));
+    });
+    test('a run on the 31st keeps it month after month', () {
+      final feb = add('2026-01-31T10:00:00', 1, anchor: 31);
+      expect(feb, at('2026-02-28T10:00:00'));
+      final mar = CoinUnlockDuration.addMonthsOnClock(
+        feb,
+        1,
+        utcOffsetMinutes: jst,
+        anchorDay: 31,
+      );
+      expect(mar, at('2026-03-31T10:00:00'));
+      expect(add('2026-01-31T10:00:00', 2), mar);
+      expect(
+        add('2028-01-31T10:00:00', 1, anchor: 31),
+        at('2028-02-29T10:00:00'),
+      );
+    });
+  });
+
   const calculator = CoinUnlockQuoteCalculator();
   const samplePrices = CoinUnlockUnitPrices(
     perHour: 2,

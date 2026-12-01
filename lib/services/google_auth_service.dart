@@ -51,6 +51,12 @@ class GoogleAuthService extends ChangeNotifier {
   String? _lastRejectedBackendToken;
 
   GoogleSignInAccount? get account => _account;
+
+  /// The account was signed out by the user (sign out, disconnect, a deleted
+  /// account), not lost because a session could not be renewed (offline).
+  /// The last verified paid rights are kept in the second case only.
+  bool get signedOutByUser => _signedOutByUser;
+  bool _signedOutByUser = false;
   bool get isConfigured => _clientId.isNotEmpty;
   bool get isInitialized => _initialized;
   bool get isSignedIn => _account != null;
@@ -279,6 +285,7 @@ class GoogleAuthService extends ChangeNotifier {
   Future<void> signOut() => _runExclusive(() async {
     _ensureReadyForGoogle();
     await _signIn.signOut();
+    _signedOutByUser = true;
     _setAccount(null);
   });
 
@@ -294,7 +301,10 @@ class GoogleAuthService extends ChangeNotifier {
       try {
         await _signIn.signOut();
       } finally {
-        if (_account?.id == user.id) _setAccount(null);
+        if (_account?.id == user.id) {
+          _signedOutByUser = true;
+          _setAccount(null);
+        }
       }
     });
   }
@@ -303,6 +313,7 @@ class GoogleAuthService extends ChangeNotifier {
   Future<void> disconnect() => _runExclusive(() async {
     _ensureReadyForGoogle();
     await _signIn.disconnect();
+    _signedOutByUser = true;
     _setAccount(null);
   });
 
@@ -326,6 +337,7 @@ class GoogleAuthService extends ChangeNotifier {
 
   void _setAccount(GoogleSignInAccount? value) {
     if (identical(_account, value)) return;
+    if (value != null) _signedOutByUser = false;
     if (_account?.id != value?.id) _lastRejectedBackendToken = null;
     _account = value;
     _lastError = null;

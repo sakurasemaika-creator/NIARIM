@@ -10311,12 +10311,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardUnlockReviewFullIncludes(String bundle) {
-    return '所选的“$bundle”已包含其他单项权益。重复的部分不会重复生效，预计会顺延。';
+    return '“$bundle”包含各项单项权益。正在使用的单项权益在“$bundle”期间不会减少，结束后继续剩余的时间。';
   }
 
   @override
   String rewardUnlockReviewAdsOverlap(String bundle) {
-    return '所选的去广告权益与“$bundle”重复。';
+    return '“$bundle”包含各位置的去广告。正在使用的位置去广告在“$bundle”期间不会减少，结束后继续剩余的时间。';
   }
 
   @override
@@ -10330,13 +10330,123 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String rewardUnlockReviewItemOverlap(String benefit, DateTime expiry) {
+  String rewardUnlockReviewSelectionTogether(String bundle) {
+    return '“$bundle”包含的权益不能与其一起兑换。';
+  }
+
+  @override
+  String rewardUnlockReviewItemStartsAfter(
+    String benefit,
+    DateTime start,
+    DateTime expiry,
+  ) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
     final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
       localeName,
     ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
-    return '$benefit：与现有或套餐权益重复。延长后的参考有效期 $expiryString';
+    return '$benefit：$startString至$expiryString（在正在使用的权益结束后开始）';
+  }
+
+  @override
+  String rewardUnlockReviewItemMoved(
+    String benefit,
+    DateTime before,
+    DateTime after,
+  ) {
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String beforeString = beforeDateFormat.format(before);
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String afterString = afterDateFormat.format(after);
+
+    return '$benefit：当前有效期 $beforeString → $afterString';
+  }
+
+  @override
+  String get rewardUnlockReviewIncludedInPlay =>
+      '此项已包含在Google Play的Premium中，订阅期间无法兑换。';
+
+  @override
+  String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$benefit：可使用至$expiryString';
+  }
+
+  @override
+  String rewardUnlockRedeemedStartsAt(
+    String benefit,
+    DateTime start,
+    DateTime expiry,
+  ) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$benefit：可于$startString至$expiryString使用';
+  }
+
+  @override
+  String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$startString至$expiryString';
+  }
+
+  @override
+  String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$startString至$expiryString（在正在使用的权益结束后开始）';
+  }
+
+  @override
+  String get rewardNavigationMembershipPausedByPlay =>
+      'Google Play的Premium期间，欧泊权益不会减少，结束后继续剩余的时间。';
+
+  @override
+  String premiumEndsDateLabel(String date) {
+    return '有效期至：$date（已关闭自动续订）';
+  }
+
+  @override
+  String premiumCoinPremiumPausesNotice(DateTime expiry) {
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '用欧泊兑换的Premium有效期至$expiryString。在Google Play订阅Premium后，订阅期间欧泊的Premium不会减少，结束后继续剩余的时间。';
   }
 
   @override
@@ -21754,12 +21864,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardUnlockReviewFullIncludes(String bundle) {
-    return '所選的「$bundle」已包含其他單項權益。重複的部分不會重複生效，預計會順延。';
+    return '「$bundle」包含各項單項權益。正在使用的單項權益在「$bundle」期間不會減少，結束後繼續剩餘的時間。';
   }
 
   @override
   String rewardUnlockReviewAdsOverlap(String bundle) {
-    return '所選的去廣告權益與「$bundle」重複。';
+    return '「$bundle」包含各位置的去廣告。正在使用的位置去廣告在「$bundle」期間不會減少，結束後繼續剩餘的時間。';
   }
 
   @override
@@ -21773,13 +21883,123 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String rewardUnlockReviewItemOverlap(String benefit, DateTime expiry) {
+  String rewardUnlockReviewSelectionTogether(String bundle) {
+    return '「$bundle」包含的權益不能與其一起兌換。';
+  }
+
+  @override
+  String rewardUnlockReviewItemStartsAfter(
+    String benefit,
+    DateTime start,
+    DateTime expiry,
+  ) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
     final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
       localeName,
     ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
-    return '$benefit：與現有或套餐權益重複。延長後的參考有效期限 $expiryString';
+    return '$benefit：$startString至$expiryString（在正在使用的權益結束後開始）';
+  }
+
+  @override
+  String rewardUnlockReviewItemMoved(
+    String benefit,
+    DateTime before,
+    DateTime after,
+  ) {
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String beforeString = beforeDateFormat.format(before);
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String afterString = afterDateFormat.format(after);
+
+    return '$benefit：目前有效期 $beforeString → $afterString';
+  }
+
+  @override
+  String get rewardUnlockReviewIncludedInPlay =>
+      '此項已包含在Google Play的Premium中，訂閱期間無法兌換。';
+
+  @override
+  String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$benefit：可使用至$expiryString';
+  }
+
+  @override
+  String rewardUnlockRedeemedStartsAt(
+    String benefit,
+    DateTime start,
+    DateTime expiry,
+  ) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$benefit：可於$startString至$expiryString使用';
+  }
+
+  @override
+  String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$startString至$expiryString';
+  }
+
+  @override
+  String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '$startString至$expiryString（在正在使用的權益結束後開始）';
+  }
+
+  @override
+  String get rewardNavigationMembershipPausedByPlay =>
+      'Google Play的Premium期間，歐泊權益不會減少，結束後繼續剩餘的時間。';
+
+  @override
+  String premiumEndsDateLabel(String date) {
+    return '有效期至：$date（已關閉自動續訂）';
+  }
+
+  @override
+  String premiumCoinPremiumPausesNotice(DateTime expiry) {
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
+    final String expiryString = expiryDateFormat.format(expiry);
+
+    return '用歐泊兌換的Premium有效期至$expiryString。在Google Play訂閱Premium後，訂閱期間歐泊的Premium不會減少，結束後繼續剩餘的時間。';
   }
 
   @override

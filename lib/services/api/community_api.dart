@@ -256,6 +256,7 @@ class CommunityApi {
         'months': months,
         'requestId': requestId,
         'priceVersion': priceVersion,
+        'utcOffsetMinutes': redemptionUtcOffsetMinutes(),
       },
     );
   }
@@ -289,6 +290,7 @@ class CommunityApi {
       'quantity': quantity,
       'requestId': requestId,
       'priceVersion': priceVersion,
+      'utcOffsetMinutes': redemptionUtcOffsetMinutes(),
     },
   );
 
@@ -325,6 +327,7 @@ class CommunityApi {
       'quantity': quantity,
       'requestId': requestId,
       'priceVersion': priceVersion,
+      'utcOffsetMinutes': redemptionUtcOffsetMinutes(),
     },
   );
 
@@ -819,3 +822,9 @@ class CommunityApi {
     return nested is Map<String, dynamic> ? nested : json;
   }
 }
+
+/// The buyer's UTC offset in minutes: the server counts calendar months of
+/// an exchange on this clock (one month bought on the 1st at 05:00 in Japan
+/// ends on the 1st of the next month at 05:00).
+int redemptionUtcOffsetMinutes([DateTime? at]) =>
+    (at ?? DateTime.now()).timeZoneOffset.inMinutes.clamp(-720, 840);

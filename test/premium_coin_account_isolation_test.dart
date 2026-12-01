@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:niarim/services/google_auth_service.dart';
 import 'package:niarim/services/premium_service.dart';
@@ -19,15 +20,31 @@ class _FakeAccount implements GoogleSignInAccount {
 
 class _FakeAuth extends GoogleAuthService {
   GoogleSignInAccount? _current;
+  bool _byUser = false;
   @override
   GoogleSignInAccount? get account => _current;
+  @override
+  bool get signedOutByUser => _byUser;
+
+  /// Signs in [id], or signs out (by the user) with null.
   void switchAccount(String? id) {
     _current = id == null ? null : _FakeAccount(id);
+    _byUser = id == null;
+    notifyListeners();
+  }
+
+  /// The session could not be renewed (offline): no account, not signed out.
+  void loseSession() {
+    _current = null;
+    _byUser = false;
     notifyListeners();
   }
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test(
     'coin Premium is revoked immediately on account switch and sign-out',
     () {
@@ -224,6 +241,88 @@ void main() {
     expect(premium.hasCoinPremium, isTrue);
     auth.switchAccount(null);
     expect(premium.hasCoinPremium, isFalse);
+    premium.dispose();
+    auth.dispose();
+  });
+
+  // The owner's decision (2026-12-01): the last verified rights are kept on
+  // this device to their ends, offline too, and leave with the account.
+  test('a session lost offline keeps the verified rights to their ends', () {
+    final auth = _FakeAuth()..switchAccount('account-a');
+    final premium = PremiumService()..bindGoogleAuth(auth);
+    final end = DateTime.now().add(const Duration(days: 3));
+    premium.applyServerCoinPremiumExpiry(end, accountId: 'account-a');
+    premium.applyServerCoinBenefitEntitlements([
+      {
+        'feature': 'toneCurve',
+        'status': 'active',
+        'expiresAtEpochMs': end.millisecondsSinceEpoch,
+      },
+    ], accountId: 'account-a');
+    auth.loseSession();
+    expect(premium.hasCoinPremium, isTrue);
+    expect(premium.isServerCoinBenefitActive('toneCurve'), isTrue);
+    // The same account comes back: still there.
+    auth.switchAccount('account-a');
+    expect(premium.hasCoinPremium, isTrue);
+    // Another account: gone.
+    auth.switchAccount('account-b');
+    expect(premium.hasCoinPremium, isFalse);
+    expect(premium.isServerCoinBenefitActive('toneCurve'), isFalse);
+    premium.dispose();
+    auth.dispose();
+  });
+
+  test(
+    'the verified rights come back after a restart, for that account only',
+    () async {
+      final end = DateTime.now().add(const Duration(days: 3));
+      final auth = _FakeAuth()..switchAccount('account-a');
+      final first = PremiumService()..bindGoogleAuth(auth);
+      first.applyServerCoinPremiumExpiry(end, accountId: 'account-a');
+      first.applyServerCoinBenefitEntitlements([
+        {
+          'feature': 'allAds',
+          'status': 'active',
+          'expiresAtEpochMs': end.millisecondsSinceEpoch,
+        },
+      ], accountId: 'account-a');
+      await first.savedRightsWritten;
+      first.dispose();
+      auth.dispose();
+
+      // Started offline: no account signed in yet, not signed out.
+      final offline = _FakeAuth();
+      final again = PremiumService();
+      await again.init();
+      again.bindGoogleAuth(offline);
+      expect(again.hasCoinPremium, isTrue);
+      expect(again.isServerCoinBenefitActive('allAds'), isTrue);
+      again.dispose();
+      offline.dispose();
+
+      // Another account signed in at start-up: not theirs.
+      final other = _FakeAuth()..switchAccount('account-b');
+      final third = PremiumService();
+      await third.init();
+      third.bindGoogleAuth(other);
+      expect(third.hasCoinPremium, isFalse);
+      expect(third.isServerCoinBenefitActive('allAds'), isFalse);
+      third.dispose();
+      other.dispose();
+    },
+  );
+
+  test('signing out forgets the saved rights', () async {
+    final end = DateTime.now().add(const Duration(days: 3));
+    final auth = _FakeAuth()..switchAccount('account-a');
+    final premium = PremiumService()..bindGoogleAuth(auth);
+    premium.applyServerCoinPremiumExpiry(end, accountId: 'account-a');
+    await premium.savedRightsWritten;
+    auth.switchAccount(null);
+    await premium.savedRightsWritten;
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(PremiumService.verifiedRightsKey), isNull);
     premium.dispose();
     auth.dispose();
   });

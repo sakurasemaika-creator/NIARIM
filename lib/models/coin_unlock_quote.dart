@@ -48,46 +48,67 @@ class CoinUnlockDuration {
     CoinDurationUnit.month => amount >= 1 && amount <= 120,
   };
 
-  /// UIのプレビューに限定。正式な期限はサーバーのUTC時刻で確定。
-  DateTime previewExpiry(DateTime activatedAt) {
+  /// The end of this period from [activatedAt], counted the way the server
+  /// does (backend/src/lib/entitlementSchedule.ts `addPeriod`): hours, days
+  /// and weeks are exact lengths; months are calendar months on the clock
+  /// [utcOffsetMinutes] ahead of UTC (this device's offset now, which the
+  /// app sends with an exchange), keeping [anchorDay] when the start is on
+  /// that run's schedule. The server decides the actual end.
+  DateTime previewExpiry(
+    DateTime activatedAt, {
+    int? anchorDay,
+    int? utcOffsetMinutes,
+  }) {
     if (!isValid) throw StateError('Unsupported unlock duration');
     return switch (unit) {
       CoinDurationUnit.hour => activatedAt.add(Duration(hours: amount)),
       CoinDurationUnit.day => activatedAt.add(Duration(days: amount)),
       CoinDurationUnit.week => activatedAt.add(Duration(days: 7 * amount)),
-      CoinDurationUnit.month => _addCalendarMonths(activatedAt, amount),
+      CoinDurationUnit.month => addMonthsOnClock(
+        activatedAt,
+        amount,
+        utcOffsetMinutes:
+            utcOffsetMinutes ??
+            (activatedAt.isUtc ? 0 : DateTime.now().timeZoneOffset.inMinutes),
+        anchorDay: anchorDay,
+      ),
     };
   }
 
-  static DateTime _addCalendarMonths(DateTime date, int months) {
-    final monthZeroBased = date.month - 1 + months;
-    final year = date.year + monthZeroBased ~/ 12;
-    final month = monthZeroBased % 12 + 1;
-    final lastDay = date.isUtc
-        ? DateTime.utc(year, month + 1, 0).day
-        : DateTime(year, month + 1, 0).day;
-    final day = math.min(date.day, lastDay);
-    return date.isUtc
-        ? DateTime.utc(
-            year,
-            month,
-            day,
-            date.hour,
-            date.minute,
-            date.second,
-            date.millisecond,
-            date.microsecond,
-          )
-        : DateTime(
-            year,
-            month,
-            day,
-            date.hour,
-            date.minute,
-            date.second,
-            date.millisecond,
-            date.microsecond,
-          );
+  /// Calendar months on a fixed clock, keeping the run's day.
+  static DateTime addMonthsOnClock(
+    DateTime start,
+    int months, {
+    required int utcOffsetMinutes,
+    int? anchorDay,
+  }) {
+    final offsetMs = utcOffsetMinutes * 60000;
+    final wall = DateTime.fromMillisecondsSinceEpoch(
+      start.millisecondsSinceEpoch + offsetMs,
+      isUtc: true,
+    );
+    int lastDay(int year, int month) => DateTime.utc(year, month + 1, 0).day;
+    final onSchedule =
+        anchorDay != null &&
+        anchorDay >= 1 &&
+        anchorDay <= 31 &&
+        wall.day == math.min(anchorDay, lastDay(wall.year, wall.month));
+    final keepDay = onSchedule ? anchorDay : wall.day;
+    final n = wall.year * 12 + (wall.month - 1) + months;
+    final year = n ~/ 12;
+    final month = n % 12 + 1;
+    final endMs =
+        DateTime.utc(
+          year,
+          month,
+          math.min(keepDay, lastDay(year, month)),
+          wall.hour,
+          wall.minute,
+          wall.second,
+          wall.millisecond,
+        ).millisecondsSinceEpoch -
+        offsetMs;
+    return DateTime.fromMillisecondsSinceEpoch(endMs, isUtc: start.isUtc);
   }
 }
 

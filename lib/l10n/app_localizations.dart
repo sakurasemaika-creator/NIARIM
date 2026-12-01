@@ -18366,13 +18366,13 @@ abstract class AppLocalizations {
   /// 重複・有効期限の確認：全機能のまとめ交換がほかの特典を含むこと（bundleは特典の名前）
   ///
   /// In ja, this message translates to:
-  /// **'選択中の「{bundle}」はほかの単品特典を含みます。重複分は二重に有効にせず、延長される想定です。'**
+  /// **'「{bundle}」はほかの単品特典を含みます。利用中の単品特典は「{bundle}」の間は進まず、その後に残りの期間が続きます。'**
   String rewardUnlockReviewFullIncludes(String bundle);
 
   /// 重複・有効期限の確認：広告非表示の特典がまとめの特典と重複すること（bundleは特典の名前）
   ///
   /// In ja, this message translates to:
-  /// **'選択中の広告非表示特典は「{bundle}」と重複します。'**
+  /// **'「{bundle}」は場所ごとの広告非表示を含みます。利用中の場所ごとの広告非表示は「{bundle}」の間は進まず、その後に残りの期間が続きます。'**
   String rewardUnlockReviewAdsOverlap(String bundle);
 
   /// 重複・有効期限の確認：選んだ特典1つの延長後の期限（参考）
@@ -18381,11 +18381,83 @@ abstract class AppLocalizations {
   /// **'{benefit}：参考の延長後期限 {expiry}'**
   String rewardUnlockReviewItem(String benefit, DateTime expiry);
 
-  /// 重複・有効期限の確認：既存・まとめの特典と重なる特典1つの延長後の期限（参考）
+  /// 特典の確認：まとめの特典（{bundle}）と、それに含まれる特典を一緒に選んだとき
   ///
   /// In ja, this message translates to:
-  /// **'{benefit}：既存・セット特典と重複。参考の延長後期限 {expiry}'**
-  String rewardUnlockReviewItemOverlap(String benefit, DateTime expiry);
+  /// **'「{bundle}」に含まれる特典は一緒に選んで交換できません。'**
+  String rewardUnlockReviewSelectionTogether(String bundle);
+
+  /// 特典の確認：利用中の特典（まとめ）の後に始まる特典1つの開始と期限
+  ///
+  /// In ja, this message translates to:
+  /// **'{benefit}：{start}から{expiry}まで（利用中の特典が終わった後に始まります）'**
+  String rewardUnlockReviewItemStartsAfter(
+    String benefit,
+    DateTime start,
+    DateTime expiry,
+  );
+
+  /// 特典の確認：まとめの特典の間は進まず後ろへ移る、利用中の特典1つの今の期限と新しい期限
+  ///
+  /// In ja, this message translates to:
+  /// **'{benefit}：今の期限 {before} → {after}'**
+  String rewardUnlockReviewItemMoved(
+    String benefit,
+    DateTime before,
+    DateTime after,
+  );
+
+  /// 特典の確認・交換：Google Playのプレミアムに加入中で、オパールで交換できないとき
+  ///
+  /// In ja, this message translates to:
+  /// **'Google Playのプレミアムに含まれているため、加入中は交換できません。'**
+  String get rewardUnlockReviewIncludedInPlay;
+
+  /// 交換が済んだ知らせ：交換した特典1つの期限
+  ///
+  /// In ja, this message translates to:
+  /// **'{benefit}：{expiry}まで使えます'**
+  String rewardUnlockRedeemedUntil(String benefit, DateTime expiry);
+
+  /// 交換が済んだ知らせ：利用中の特典の後に始まる、交換した特典1つの開始と期限
+  ///
+  /// In ja, this message translates to:
+  /// **'{benefit}：{start}から{expiry}まで使えます'**
+  String rewardUnlockRedeemedStartsAt(
+    String benefit,
+    DateTime start,
+    DateTime expiry,
+  );
+
+  /// 契約状態：特典1つの開始と期限（日時）
+  ///
+  /// In ja, this message translates to:
+  /// **'{start}から{expiry}まで'**
+  String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry);
+
+  /// 契約状態：利用中の特典が終わった後に始まる特典1つの開始と期限
+  ///
+  /// In ja, this message translates to:
+  /// **'{start}から{expiry}まで（利用中の特典が終わった後に始まります）'**
+  String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry);
+
+  /// 契約状態：Google Playのプレミアムに加入中で、オパールの特典があるとき
+  ///
+  /// In ja, this message translates to:
+  /// **'Google Playのプレミアムの間は、オパールの特典は進まず、終わった後に残りの期間が続きます。'**
+  String get rewardNavigationMembershipPausedByPlay;
+
+  /// プレミアム：解約済みで更新されない定期購入の利用期限
+  ///
+  /// In ja, this message translates to:
+  /// **'利用期限: {date}（自動更新は停止しています）'**
+  String premiumEndsDateLabel(String date);
+
+  /// プレミアム：オパールで交換したプレミアムが有効な人が、Google Playのプランを見るとき
+  ///
+  /// In ja, this message translates to:
+  /// **'オパールで交換したプレミアムが{expiry}まで有効です。Google Playのプレミアムに加入すると、加入中はオパールのプレミアムが進まず、終わった後に残りの期間が続きます。'**
+  String premiumCoinPremiumPausesNotice(DateTime expiry);
 
   /// 重複・有効期限の確認：確定単価による合計（coinsはcoinAmountで作ったオパールの数）
   ///
