@@ -56,8 +56,11 @@ class _UnavailableCheckout extends _Store {
     return false;
   }
 
+  // 「購入を復元」は読み直しと確かめの結果で文を選ぶ（Google Playを読めな
+  // かった＝失敗）。
   @override
-  Future<void> restorePurchases() => Future.error(StateError('Store offline'));
+  Future<PlayRestoreResult> restorePlayPurchase() async =>
+      PlayRestoreResult.failed;
 }
 
 void main() {

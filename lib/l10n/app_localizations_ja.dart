@@ -1178,7 +1178,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get premiumRestorePurchases => '購入を復元';
 
   @override
-  String get premiumRestoredSnackbar => '購入情報を復元しました（該当する購入がある場合）';
+  String get premiumManageSubscription => 'Google Playで定期購入を管理';
+
+  @override
+  String get premiumManageSubscriptionFailed =>
+      'Google Playの定期購入のページを開けませんでした。';
+
+  @override
+  String get premiumRestoreNothingFound =>
+      'このGoogleアカウントで復元できる購入は見つかりませんでした。購入したときのGoogleアカウントでログインしているか確かめてください。';
+
+  @override
+  String get premiumRestoreSignInRequired =>
+      '購入を復元するには、購入したときのGoogleアカウントでログインしてください。';
+
+  @override
+  String get premiumRestoredSnackbar => '購入を復元しました。プレミアムが有効です。';
 
   @override
   String get premiumComparisonFeature => '機能';

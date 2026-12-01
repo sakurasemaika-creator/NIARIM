@@ -620,6 +620,25 @@ class PremiumService extends ChangeNotifier {
     }
   }
 
+  /// 「購入を復元」：Google Playの購入を読み直し、サーバーで確かめ終えて
+  /// から結果を返す（以前は読み直しを頼んだだけで「復元しました」と出し、
+  /// 未ログイン・購入が無いときも同じ文だった）。
+  Future<PlayRestoreResult> restorePlayPurchase() async {
+    if (_disposed) return PlayRestoreResult.failed;
+    if (_boundGoogleAuth?.account == null || _playVerifier == null) {
+      return PlayRestoreResult.signInRequired;
+    }
+    if (!_storeAvailable) return PlayRestoreResult.storeUnavailable;
+    bool checked;
+    try {
+      checked = await _refreshVerifiedPlay();
+    } catch (_) {
+      checked = false;
+    }
+    if (hasVerifiedPlayPremium) return PlayRestoreResult.restored;
+    return checked ? PlayRestoreResult.nothingFound : PlayRestoreResult.failed;
+  }
+
   /// 購入の復元（機種変更・再インストール時）。
   Future<void> restorePurchases() async {
     if (!_storeAvailable) return;
@@ -759,6 +778,24 @@ class PremiumService extends ChangeNotifier {
     _subscription?.cancel();
     super.dispose();
   }
+}
+
+/// What [PremiumService.restorePlayPurchase] found.
+enum PlayRestoreResult {
+  /// A Google Play subscription was verified and Premium is on.
+  restored,
+
+  /// Google Play returned no subscription this account can use.
+  nothingFound,
+
+  /// Not signed in with a Google account (or no verification server).
+  signInRequired,
+
+  /// Google Play could not be reached.
+  storeUnavailable,
+
+  /// The purchases could not be read or verified this time.
+  failed,
 }
 
 enum PremiumFeature {

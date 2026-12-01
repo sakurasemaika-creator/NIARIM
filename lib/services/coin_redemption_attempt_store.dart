@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api/community_api.dart';
+import 'individual_coin_redemption_attempt_store.dart';
 import 'api/niarim_api_exception.dart';
 import '../utils/tolerant_preferences.dart';
 
@@ -105,8 +106,7 @@ class CoinRedemptionAttemptStore {
     } on NiarimApiException catch (error) {
       // On a definitive price change, the old uncommitted request can safely
       // be abandoned. On HTTP/network uncertainty KEEP its UUID for retry.
-      if (error.code == 'REDEMPTION_PRICE_CHANGED' ||
-          error.code == 'REDEMPTION_REQUEST_ID_INVALID') {
+      if (coinRedemptionRefusedBeforeDebit.contains(error.code)) {
         await prefs.remove(key);
       }
       rethrow;

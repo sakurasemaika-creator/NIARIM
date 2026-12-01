@@ -186,7 +186,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isPremium = context.watch<PremiumService>().isPremium;
+    // ウォーターマークの特典だけを交換した人にも鍵を出さない（以前は会員かどうか
+    // だけを見ていて、特典で使える人にも鍵が出た）。
+    final watermarkAvailable = context
+        .watch<PremiumService>()
+        .isFeatureAvailable(PremiumFeature.watermark);
     final l10n = AppLocalizations.of(context)!;
     // 設定内検索バーあり（項目が増えても検索で到達可能）。
     // 各項目にタイトル・サブタイトルに加えて検索キーワードを持たせ、
@@ -289,7 +293,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       // 無料会員はMaterialのlockアイコンで表示
       (
-        icon: isPremium ? Icons.water : Icons.lock_outline,
+        icon: watermarkAvailable ? Icons.water : Icons.lock_outline,
         title: l10n.settingsWatermarkTitle,
         group: _SettingsGroup.general,
         subtitle: l10n.settingsWatermarkSubtitle,

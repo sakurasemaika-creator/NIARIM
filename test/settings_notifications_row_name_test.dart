@@ -18,6 +18,8 @@ class _Premium extends ChangeNotifier implements PremiumService {
   @override
   bool get isPremium => false;
   @override
+  bool isFeatureAvailable(PremiumFeature feature) => false;
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

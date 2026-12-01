@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/premium_service.dart';
@@ -121,6 +122,25 @@ class _PremiumScreenState extends State<PremiumScreen> {
                               ),
                             ),
                           ],
+                          // 解約・支払い方法の変更はGoogle Playの定期購入の
+                          // ページで行う。加入中の人にもその道を出す（以前は
+                          // 加入すると自動更新の注記ごと消え、解約の道が無かった）。
+                          const SizedBox(height: 12),
+                          messageText(
+                            l10n.premiumAutoRenewNote,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            key: const Key('premiumManageSubscriptionButton'),
+                            onPressed: () => _openSubscriptionCenter(
+                              context,
+                              premium.verifiedSubscriptionProductId,
+                            ),
+                            icon: const Icon(Icons.open_in_new),
+                            // 韓国語の語の途中で折らない（「관 / 리」と折れた）。
+                            label: messageText(l10n.premiumManageSubscription),
+                          ),
                         ],
                       ),
                     ),
@@ -268,12 +288,19 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     onPressed:
                         premium.storeAvailable && !premium.purchasePending
                         ? () async {
-                            var message = l10n.premiumRestoredSnackbar;
-                            try {
-                              await premium.restorePurchases();
-                            } catch (_) {
-                              message = l10n.premiumRestoreFailed;
-                            }
+                            final result = await premium.restorePlayPurchase();
+                            final message = switch (result) {
+                              PlayRestoreResult.restored =>
+                                l10n.premiumRestoredSnackbar,
+                              PlayRestoreResult.nothingFound =>
+                                l10n.premiumRestoreNothingFound,
+                              PlayRestoreResult.signInRequired =>
+                                l10n.premiumRestoreSignInRequired,
+                              PlayRestoreResult.storeUnavailable =>
+                                l10n.premiumErrorStoreUnavailable,
+                              PlayRestoreResult.failed =>
+                                l10n.premiumRestoreFailed,
+                            };
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: messageText(message)),
@@ -316,8 +343,38 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   // The date in the language's own order (ja 2026/11/23, en 11/23/2026,
   // fr 23/11/2026, ko 2026. 11. 23.).
+  // 契約の日時は分まで出す（契約状態の画面の「利用期限」と同じ書き方）。
   String _formatDate(AppLocalizations l10n, DateTime d) =>
-      DateFormat.yMd(l10n.localeName).format(d);
+      DateFormat.yMMMd(l10n.localeName).add_jm().format(d.toLocal());
+
+  /// Google Playの定期購入のページ（この商品を開く。分からなければ一覧）。
+  Future<void> _openSubscriptionCenter(
+    BuildContext context,
+    String? productId,
+  ) async {
+    final failed = AppLocalizations.of(
+      context,
+    )!.premiumManageSubscriptionFailed;
+    final messenger = ScaffoldMessenger.of(context);
+    final url = Uri.https('play.google.com', '/store/account/subscriptions', {
+      if (productId != null) 'sku': productId,
+      'package': 'com.niarim.niarim',
+    });
+    var opened = false;
+    try {
+      opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      messenger.showSnackBar(
+        SnackBar(
+          key: const ValueKey('premiumManageSubscriptionFailed'),
+          content: messageText(failed),
+        ),
+      );
+    }
+  }
 
   /// プレミアムの最初の欄：用紙の上に題と、主な違い3つの面（同じ3つを
   /// 並べた説明の文は重なるので出さない）。飾りの図は置かない（以前の

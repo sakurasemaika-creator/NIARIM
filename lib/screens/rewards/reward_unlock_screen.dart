@@ -121,13 +121,10 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     if (_lastAccountId == id) return;
     _lastAccountId = id;
     _walletRequest++;
-    context.read<PremiumService>().applyServerCoinPremiumExpiry(null);
-    if (id != null) {
-      context.read<PremiumService>().applyServerCoinBenefitEntitlements(
-        null,
-        accountId: id,
-      );
-    }
+    // 会員・特典の権利はここでは消さない。アカウントが替わったときはアプリ全体
+    // （app_bootstrapのfollowSignedInAccount）が消して読み直す。以前はこの画面を
+    // 開くたび（最初の呼び出しも「替わった」と数えた）に消していて、読み込みに
+    // 失敗するとオパールのプレミアム・特典が使えないままになり、広告も出た。
     setState(() {
       _rewardState = null;
       _walletLoading = false;

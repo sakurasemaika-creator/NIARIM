@@ -1156,7 +1156,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get premiumRestorePurchases => '恢复购买';
 
   @override
-  String get premiumRestoredSnackbar => '已恢复购买信息（如有对应购买记录）';
+  String get premiumManageSubscription => '在Google Play中管理订阅';
+
+  @override
+  String get premiumManageSubscriptionFailed => '无法打开Google Play的订阅页面。';
+
+  @override
+  String get premiumRestoreNothingFound =>
+      '未找到此Google账号可恢复的购买。请确认已使用购买时的Google账号登录。';
+
+  @override
+  String get premiumRestoreSignInRequired => '要恢复购买，请使用购买时的Google账号登录。';
+
+  @override
+  String get premiumRestoredSnackbar => '已恢复购买。Premium已开通。';
 
   @override
   String get premiumComparisonFeature => '功能';
@@ -12529,7 +12542,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get premiumRestorePurchases => '恢復購買';
 
   @override
-  String get premiumRestoredSnackbar => '已恢復購買資訊（如有對應的購買紀錄）';
+  String get premiumManageSubscription => '在Google Play中管理訂閱';
+
+  @override
+  String get premiumManageSubscriptionFailed => '無法開啟Google Play的訂閱頁面。';
+
+  @override
+  String get premiumRestoreNothingFound =>
+      '找不到此Google帳戶可恢復的購買。請確認已使用購買時的Google帳戶登入。';
+
+  @override
+  String get premiumRestoreSignInRequired => '若要恢復購買，請使用購買時的Google帳戶登入。';
+
+  @override
+  String get premiumRestoredSnackbar => '已恢復購買。Premium已啟用。';
 
   @override
   String get premiumComparisonFeature => '功能';

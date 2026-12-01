@@ -2205,10 +2205,34 @@ abstract class AppLocalizations {
   /// **'購入を復元'**
   String get premiumRestorePurchases;
 
+  /// No description provided for @premiumManageSubscription.
+  ///
+  /// In ja, this message translates to:
+  /// **'Google Playで定期購入を管理'**
+  String get premiumManageSubscription;
+
+  /// No description provided for @premiumManageSubscriptionFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'Google Playの定期購入のページを開けませんでした。'**
+  String get premiumManageSubscriptionFailed;
+
+  /// No description provided for @premiumRestoreNothingFound.
+  ///
+  /// In ja, this message translates to:
+  /// **'このGoogleアカウントで復元できる購入は見つかりませんでした。購入したときのGoogleアカウントでログインしているか確かめてください。'**
+  String get premiumRestoreNothingFound;
+
+  /// No description provided for @premiumRestoreSignInRequired.
+  ///
+  /// In ja, this message translates to:
+  /// **'購入を復元するには、購入したときのGoogleアカウントでログインしてください。'**
+  String get premiumRestoreSignInRequired;
+
   /// No description provided for @premiumRestoredSnackbar.
   ///
   /// In ja, this message translates to:
-  /// **'購入情報を復元しました（該当する購入がある場合）'**
+  /// **'購入を復元しました。プレミアムが有効です。'**
   String get premiumRestoredSnackbar;
 
   /// No description provided for @premiumComparisonFeature.

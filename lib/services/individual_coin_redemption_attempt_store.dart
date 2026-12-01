@@ -7,6 +7,32 @@ import 'api/community_api.dart';
 import 'api/niarim_api_exception.dart';
 import '../utils/tolerant_preferences.dart';
 
+/// Refusals the server makes before the debit transaction (a bad request, a
+/// switched-off exchange, a membership or entitlement state that does not
+/// allow it, a price change): nothing was charged, so the saved request is
+/// dropped and the next exchange gets a new one. Before, a refusal such as a
+/// subscription conflict kept the request, and every other selection then
+/// failed on this device until that exact request went through.
+/// `REDEMPTION_STATE_CHANGED` is not here: it comes after the transaction,
+/// and a first attempt that timed out may still be committing.
+const coinRedemptionRefusedBeforeDebit = {
+  'REDEMPTION_PRICE_CHANGED',
+  'REDEMPTION_REQUEST_ID_INVALID',
+  'REDEMPTION_REQUEST_REUSED',
+  'REDEMPTION_INVALID_TARGET',
+  'REDEMPTION_INVALID_SELECTION',
+  'REDEMPTION_INVALID_DURATION',
+  'REDEMPTION_INVALID_QUANTITY',
+  'REDEMPTION_OVERLAPPING_BUNDLE',
+  'REDEMPTION_OVERLAPPING_ADS',
+  'REDEMPTION_SUBSCRIPTION_CONFLICT',
+  'REDEMPTION_PAUSED_ENTITLEMENT',
+  'REDEMPTION_DISABLED',
+  'REDEMPTION_NOT_AVAILABLE',
+  'ENTITLEMENT_TYPE_CONFLICT',
+  'ENTITLEMENT_INVALID',
+};
+
 /// A requestId is persisted before any coin-consuming network request.
 /// On timeout it MUST be replayed with identical selections and price version.
 class IndividualCoinRedemptionAttemptStore {
@@ -108,15 +134,7 @@ class IndividualCoinRedemptionAttemptStore {
     } on NiarimApiException catch (error) {
       // Only definitive errors are safe to clear. A network timeout or a
       // transient server failure may mean coins were already debited.
-      if (const {
-        'REDEMPTION_PRICE_CHANGED',
-        'REDEMPTION_REQUEST_ID_INVALID',
-        'REDEMPTION_INVALID_TARGET',
-        'REDEMPTION_INVALID_SELECTION',
-        'REDEMPTION_INVALID_DURATION',
-        'REDEMPTION_OVERLAPPING_BUNDLE',
-        'REDEMPTION_OVERLAPPING_ADS',
-      }.contains(error.code)) {
+      if (coinRedemptionRefusedBeforeDebit.contains(error.code)) {
         await prefs.remove(key);
       }
       rethrow;

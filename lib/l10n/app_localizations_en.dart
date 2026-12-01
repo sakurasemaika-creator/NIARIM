@@ -1215,8 +1215,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumRestorePurchases => 'Restore Purchases';
 
   @override
+  String get premiumManageSubscription => 'Manage subscription in Google Play';
+
+  @override
+  String get premiumManageSubscriptionFailed =>
+      'Couldn’t open the subscriptions page in Google Play.';
+
+  @override
+  String get premiumRestoreNothingFound =>
+      'No purchase to restore was found for this Google account. Check that you’re signed in with the Google account you used to buy.';
+
+  @override
+  String get premiumRestoreSignInRequired =>
+      'To restore purchases, sign in with the Google account you used to buy.';
+
+  @override
   String get premiumRestoredSnackbar =>
-      'Restored your purchases (if any were found)';
+      'Your purchase was restored. Premium is active.';
 
   @override
   String get premiumComparisonFeature => 'Feature';

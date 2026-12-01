@@ -1181,7 +1181,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get premiumRestorePurchases => '구매 복원';
 
   @override
-  String get premiumRestoredSnackbar => '구매 정보를 복원했습니다(해당하는 구매가 있는 경우)';
+  String get premiumManageSubscription => 'Google Play에서 정기 결제 관리';
+
+  @override
+  String get premiumManageSubscriptionFailed =>
+      'Google Play의 정기 결제 페이지를 열 수 없습니다.';
+
+  @override
+  String get premiumRestoreNothingFound =>
+      '이 Google 계정으로 복원할 수 있는 구매를 찾지 못했습니다. 구매할 때 사용한 Google 계정으로 로그인했는지 확인하세요.';
+
+  @override
+  String get premiumRestoreSignInRequired =>
+      '구매를 복원하려면 구매할 때 사용한 Google 계정으로 로그인하세요.';
+
+  @override
+  String get premiumRestoredSnackbar => '구매를 복원했습니다. Premium이 활성화되었습니다.';
 
   @override
   String get premiumComparisonFeature => '기능';
