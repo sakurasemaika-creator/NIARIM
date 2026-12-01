@@ -31,6 +31,9 @@ String communityErrorText(AppLocalizations l10n, Object error) {
         ? l10n.communityErrorSignInCanceled
         : l10n.communityErrorGoogleSignIn;
   }
+  if (error is CommunityOrientationNotSavedException) {
+    return l10n.communityErrorOrientationNotSaved;
+  }
   if (error is YoutubeUploadException) return l10n.communityErrorYoutubeUpload;
   if (error is FileSystemException) return l10n.communityErrorVideoFile;
   if (error is SocketException ||

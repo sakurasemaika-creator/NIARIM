@@ -28,18 +28,30 @@ extension CommunityOrientationLabels on CommunityOrientation {
 /// 作品が見えないこともある（所有者の指摘、2026-12-01）。両方の側の名前と
 /// 印を並べて、いまどちらを見ているか・もう一方があることが一目で分かる
 /// ようにする。作品の上に浮かべないので、一覧を隠さない。
+///
+/// 投稿の画面と作品の設定でも、作品をどちらの側に出すかを選ぶのに同じ
+/// 切り替えを使う（[keyPrefix]で部品のキーを分ける）。
 class CommunityOrientationSwitch extends StatelessWidget {
   const CommunityOrientationSwitch({
     super.key,
     required this.value,
     required this.onChanged,
+    this.keyPrefix = 'communityOrientation',
+    this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
   });
 
   /// 上下の空きを含めた高さ。
   static const double height = 48;
 
   final CommunityOrientation value;
-  final ValueChanged<CommunityOrientation> onChanged;
+
+  /// nullなら押せない（保存中など）。
+  final ValueChanged<CommunityOrientation>? onChanged;
+
+  /// 切り替え（`<keyPrefix>Switch`）と各側の印（`<keyPrefix>-<側>`）のキー。
+  final String keyPrefix;
+
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +59,12 @@ class CommunityOrientationSwitch extends StatelessWidget {
     return SizedBox(
       height: height,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: padding,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: SegmentedButton<CommunityOrientation>(
-              key: const Key('communityOrientationSwitch'),
+              key: Key('${keyPrefix}Switch'),
               showSelectedIcon: false,
               expandedInsets: EdgeInsets.zero,
               style: const ButtonStyle(
@@ -64,10 +76,7 @@ class CommunityOrientationSwitch extends StatelessWidget {
                   ButtonSegment(
                     value: side,
                     tooltip: side.label(l10n),
-                    icon: Icon(
-                      side.icon,
-                      key: Key('communityOrientation-${side.name}'),
-                    ),
+                    icon: Icon(side.icon, key: Key('$keyPrefix-${side.name}')),
                     // 入らない幅では字を縮めず、印だけにする（名前は吹き出しと
                     // 読み上げ）。
                     label: FirstThatFits(
@@ -79,7 +88,9 @@ class CommunityOrientationSwitch extends StatelessWidget {
                   ),
               ],
               selected: {value},
-              onSelectionChanged: (selection) => onChanged(selection.first),
+              onSelectionChanged: onChanged == null
+                  ? null
+                  : (selection) => onChanged!(selection.first),
             ),
           ),
         ),

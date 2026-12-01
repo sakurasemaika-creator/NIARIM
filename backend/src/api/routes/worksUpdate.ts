@@ -21,6 +21,8 @@ interface UpdateWorkRequestBody {
   isNiarimPublished?: boolean;
   title?: string;
   containsGenerativeAiImageOrVideo?: boolean;
+  /** 作品広場の縦画面の側に出すか（投稿者が後から選び直す）。 */
+  isShort?: boolean;
 }
 
 /**
@@ -80,6 +82,12 @@ export async function updateWork(
     if (body.containsGenerativeAiImageOrVideo !== undefined) {
       updates.push("containsGenerativeAiImageOrVideo = :aiImageVideo");
       values[":aiImageVideo"] = body.containsGenerativeAiImageOrVideo;
+    }
+    // 横画面・縦画面の側。どの索引のキーにも入っていないので、公開状態・
+    // 順位の索引は書き換えない（一覧は作品の項目から側を読む）。
+    if (body.isShort !== undefined) {
+      updates.push("isShort = :isShort");
+      values[":isShort"] = body.isShort;
     }
 
     // A metadata-only PATCH must not change publication or ranking indexes.
@@ -179,6 +187,9 @@ function parseBody(raw: string | undefined): UpdateWorkRequestBody {
   ) {
     badRequest("containsGenerativeAiImageOrVideoは真偽値である必要があります");
   }
+  if (body.isShort !== undefined && typeof body.isShort !== "boolean") {
+    badRequest("isShortは真偽値である必要があります");
+  }
   if (
     body.title !== undefined &&
     (typeof body.title !== "string" ||
@@ -191,6 +202,7 @@ function parseBody(raw: string | undefined): UpdateWorkRequestBody {
     isNiarimPublished: body.isNiarimPublished as boolean | undefined,
     containsGenerativeAiImageOrVideo:
       body.containsGenerativeAiImageOrVideo as boolean | undefined,
+    isShort: body.isShort as boolean | undefined,
     title: typeof body.title === "string" ? body.title.trim() : undefined,
   };
 }

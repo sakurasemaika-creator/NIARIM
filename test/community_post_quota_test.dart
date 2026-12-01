@@ -224,8 +224,12 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pump();
 }
 
-/// Fills the form and presses "Upload to YouTube and post".
-Future<void> _post(WidgetTester tester) async {
+/// Fills the form and presses "Upload to YouTube and post". [beforeSubmit]
+/// runs once the form is filled, just before the press.
+Future<void> _post(
+  WidgetTester tester, {
+  Future<void> Function()? beforeSubmit,
+}) async {
   final directory = Directory.systemTemp.createTempSync('post_quota_');
   addTearDown(() => directory.deleteSync(recursive: true));
   final file = File('${directory.path}/film.mp4')..writeAsBytesSync([0, 1]);
@@ -249,6 +253,7 @@ Future<void> _post(WidgetTester tester) async {
       ),
     );
   }
+  await beforeSubmit?.call();
   await _tapVisible(tester, _submit);
   await pumpRealAsync(tester, const Duration(milliseconds: 600));
   await tester.pumpAndSettle();
@@ -694,6 +699,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(harness.youtubeCalls, ['POST', 'PUT']);
     expect(harness.niarimBodies['POST /works']!.single['isShort'], isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  // 動画の縦横比から選んだ側は初めの値で、投稿する人が選び直した側で登録する。
+  testWidgets('a side chosen by hand is the one registered', (tester) async {
+    const channel = MethodChannel('com.niarim.niarim/video_frame');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method != 'getVideoSize') return null;
+      return {'width': 1080, 'height': 1920};
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final harness = _Harness(
+      quota: () => _json(404, {'error': 'no route'}),
+      register: () => _json(201, {
+        'work': {
+          'workId': _videoId,
+          'authorId': 'Nposter',
+          'title': 'My film',
+          'containsGenerativeAiImageOrVideo': false,
+          'isNiarimPublished': true,
+        },
+      }),
+    );
+    await _open(tester, harness);
+    await _post(
+      tester,
+      beforeSubmit: () => _tapVisible(
+        tester,
+        find.byKey(const Key('communityPostOrientation-landscape')),
+      ),
+    );
+    expect(harness.niarimBodies['POST /works']!.single['isShort'], isFalse);
     expect(tester.takeException(), isNull);
   });
 }

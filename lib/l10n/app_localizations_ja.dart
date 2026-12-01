@@ -8102,16 +8102,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityPostPickVideo => '動画を選択';
 
   @override
-  String get communityPostAsShort => '縦画面の作品として投稿';
-
-  @override
-  String get communityPostWillBePortrait => '縦画面の作品として投稿します';
-
-  @override
-  String get communityPostWillBeLandscape => '横画面の作品として投稿します';
-
-  @override
   String get communityPostOrientationDetected => '動画の縦横比から自動で選びました';
+
+  @override
+  String get communityOrientationTitle => '画面の向き';
+
+  @override
+  String get communityOrientationHelp => '作品広場の横画面と縦画面のどちらに出すかを選びます';
+
+  @override
+  String get communityPostOrientationDiffers => '動画の縦横比とは違う向きを選んでいます';
+
+  @override
+  String get communityErrorOrientationNotSaved =>
+      '画面の向きを変えられませんでした。時間をおいてもう一度お試しください。';
 
   @override
   String get communityPostShowInPlaza => '作品広場で公開';

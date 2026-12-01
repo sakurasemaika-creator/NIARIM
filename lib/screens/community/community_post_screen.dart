@@ -23,6 +23,7 @@ import '../../services/post_completion_notification_service.dart';
 import '../../l10n/community_work_metadata_labels.dart';
 import '../../l10n/community_post_visibility_labels.dart';
 import 'widgets/community_post_copy_button.dart';
+import 'widgets/community_orientation_switch.dart';
 import '../../widgets/responsive.dart';
 import 'community_error_text.dart';
 import '../../utils/app_error_reporter.dart';
@@ -212,8 +213,10 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   String? _uploadAccountEmail;
   bool _isShort = false;
 
-  /// [_isShort]を選んだ動画の縦横比で決めたか（決めたことを添えて知らせる）。
-  bool _orientationDetected = false;
+  /// 選んだ動画の縦横比から見た側（縦が横より長ければtrue）。読めていない・
+  /// 続きから投稿する動画ではnull。[_isShort]の初めの値で、投稿する人は
+  /// 選び直せる。
+  bool? _detectedPortrait;
 
   /// 選んだ動画の大きさを読んでいる間（読み終えるまで縦横の欄を出さない）。
   bool _orientationChecking = false;
@@ -556,7 +559,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       }
       _videoFile = File(path);
       _isShort = false;
-      _orientationDetected = false;
+      _detectedPortrait = null;
       _orientationChecking = true;
       _error = null;
       final name = result!.files.single.name;
@@ -573,11 +576,23 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     await check;
   }
 
+  /// 作品広場のどちらの側に出すかを選び直す。続きから投稿する動画では、
+  /// 次に開いたときも同じ側で登録するように控えにも残す。
+  Future<void> _chooseOrientation(
+    bool isShort, {
+    required bool retained,
+  }) async {
+    setState(() => _isShort = isShort);
+    if (retained) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_pendingIsShortKey, isShort);
+    }
+  }
+
   /// 作品広場は横画面と縦画面に分かれていて、作品がどちらに出るかは動画の
-  /// 縦横比で決まる（縦が横より長ければ縦画面）。投稿する人は選ばない：
-  /// 以前の「縦画面ショートとして投稿」はNIARIMだけの選択で、YouTubeへは
-  /// 送っていなかった（YouTubeは3分以内の縦長・正方形の動画を自分でショートに
-  /// する）。動画の大きさが読めないときだけ、投稿する人が選ぶ。
+  /// 縦横比で決める（縦が横より長ければ縦画面）。これは初めの値で、投稿する
+  /// 人は選び直せる。NIARIMだけの選択で、YouTubeへは送らない（YouTubeは
+  /// 3分以内の縦長・正方形の動画を自分でショートにする）。
   Future<void> _detectOrientation(String path) async {
     try {
       final size = await _frameChannel.invokeMapMethod<String, int>(
@@ -596,7 +611,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       }
       setState(() {
         _isShort = height > width;
-        _orientationDetected = true;
+        _detectedPortrait = _isShort;
         _orientationChecking = false;
       });
     } catch (error) {
@@ -1134,7 +1149,9 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
           // YouTube can acknowledge an upload before Shorts have finished
           // processing. Wait for the owned video's processing status first;
           // otherwise thumbnails.set may succeed without being applied.
-          if (_isShort) {
+          // A tall video is processed as a Short whichever side it is
+          // posted to.
+          if (_isShort || (_detectedPortrait ?? false)) {
             await thumbnail.waitUntilProcessed(
               videoId: registeredVideoId,
               accessToken: youtubeToken,
@@ -1734,35 +1751,49 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                // 横画面・縦画面は動画の縦横比で決まる（選ぶ欄は出さない）。
-                // 続きから投稿する動画は前に決めた側。大きさが読めない動画
-                // だけ、投稿する人が選ぶ。
-                if (retainedVideoId != null || _orientationDetected)
-                  ListTile(
-                    key: const Key('communityPostOrientation'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      _isShort ? Icons.crop_portrait : Icons.crop_16_9,
-                    ),
-                    title: Text(
-                      _isShort
-                          ? l10n.communityPostWillBePortrait
-                          : l10n.communityPostWillBeLandscape,
-                    ),
-                    subtitle: _orientationDetected
-                        ? Text(l10n.communityPostOrientationDetected)
-                        : null,
-                  )
-                else if (_videoFile != null && !_orientationChecking)
-                  SwitchListTile(
-                    key: const Key('communityPostAsShort'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _isShort,
-                    onChanged: _busy
-                        ? null
-                        : (value) => setState(() => _isShort = value),
-                    title: Text(l10n.communityPostAsShort),
+                // 作品広場の横画面・縦画面のどちらに出すか。動画の縦横比から
+                // 選んだ側が初めから選ばれていて、投稿する人は選び直せる
+                // （所有者の判断、2026-12-01）。読み終えるまでは押せない。
+                if (_videoFile != null || retainedVideoId != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.communityOrientationTitle,
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
+                  const SizedBox(height: 6),
+                  CommunityOrientationSwitch(
+                    keyPrefix: 'communityPostOrientation',
+                    padding: EdgeInsets.zero,
+                    value: _isShort
+                        ? CommunityOrientation.portrait
+                        : CommunityOrientation.landscape,
+                    onChanged:
+                        _busy ||
+                            _orientationChecking ||
+                            _registrationClosed != null
+                        ? null
+                        : (side) => _chooseOrientation(
+                            side.isPortrait,
+                            retained: retainedVideoId != null,
+                          ),
+                  ),
+                  if (!_orientationChecking) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      switch (_detectedPortrait) {
+                        null => l10n.communityOrientationHelp,
+                        final detected when detected == _isShort =>
+                          l10n.communityPostOrientationDetected,
+                        _ => l10n.communityPostOrientationDiffers,
+                      },
+                      key: const Key('communityPostOrientationNote'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                ],
                 Builder(
                   builder: (context) {
                     final labels = CommunityPostVisibilityLabels.of(context);

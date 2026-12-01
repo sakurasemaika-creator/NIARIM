@@ -294,3 +294,71 @@ describe("AI image/video disclosure flag", () => {
     },
   );
 });
+
+describe("landscape/portrait side", () => {
+  // Echo the written side back like DynamoDB's ReturnValues: "ALL_NEW".
+  const storeWith = (stored: Partial<WorkItem>) =>
+    send.mockImplementation(async (c) =>
+      c instanceof GetCommand
+        ? { Item: { ...work, ...stored } }
+        : {
+            Attributes: {
+              ...work,
+              ...stored,
+              isShort: c.input.ExpressionAttributeValues[":isShort"],
+            },
+          },
+    );
+  const responseWork = (result: { body?: string }) =>
+    JSON.parse(result.body ?? "{}").work;
+
+  it("lets the poster move a work to the portrait side without touching indexes", async () => {
+    storeWith({});
+    const result = await updateWork(event({ isShort: true }), work.workId);
+    expect(result.statusCode).toBe(200);
+    expect(updates()).toHaveLength(1);
+    const input = updates()[0].input;
+    expect(input.UpdateExpression).toBe("SET isShort = :isShort");
+    expect(input.UpdateExpression).not.toMatch(/gsi|rankingScore|REMOVE/);
+    expect(input.ExpressionAttributeValues).toEqual({
+      ":isShort": true,
+      ":workType": "WORK",
+      ":authorId": "Nauthor",
+    });
+    expect(input.ConditionExpression).toContain("authorId = :authorId");
+    expect(responseWork(result).isShort).toBe(true);
+  });
+
+  it("lets the poster move a work back to the landscape side", async () => {
+    storeWith({ isShort: true });
+    const result = await updateWork(event({ isShort: false }), work.workId);
+    expect(result.statusCode).toBe(200);
+    expect(updates()[0].input.ExpressionAttributeValues?.[":isShort"]).toBe(
+      false,
+    );
+    expect(responseWork(result).isShort).toBe(false);
+  });
+
+  it("forbids another signed-in user from changing the side", async () => {
+    storeWith({});
+    vi.mocked(authenticate).mockResolvedValueOnce({
+      niarimUserId: "Nintruder",
+      googleSub: "intruder-sub",
+      membershipTier: "free",
+    });
+    await expect(
+      updateWork(event({ isShort: true }), work.workId),
+    ).rejects.toMatchObject({ statusCode: 403, code: "FORBIDDEN" });
+    expect(updates()).toHaveLength(0);
+  });
+
+  it.each(["yes", 1, null])(
+    "rejects a non-boolean side (%j) before reading the work",
+    async (value) => {
+      await expect(
+        updateWork(event({ isShort: value }), work.workId),
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+});

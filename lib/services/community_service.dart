@@ -19,6 +19,12 @@ class CommunityAccountChangedException implements Exception {
   const CommunityAccountChangedException();
 }
 
+/// The server answered a side change with the work's side unchanged (a server
+/// that does not take the side yet).
+class CommunityOrientationNotSavedException implements Exception {
+  const CommunityOrientationNotSavedException();
+}
+
 /// フォロー中の作者タブに表示する1件（[CommunityService.favoriteAuthorFeed]）。
 /// フォロー中の作者自身の投稿か、フォロー中の作者が他者の作品をリポスト
 /// したものかのいずれかを表す。[repostedByAuthorId]がnullでない場合は
@@ -1464,6 +1470,39 @@ class CommunityService extends ChangeNotifier {
     }
     if (known == null) throw StateError('Unknown work: $workId');
     final updated = known.copyWith(containsGenerativeAiImageOrVideo: value);
+    _works[_indexOf(workId)] = updated;
+    notifyListeners();
+    return updated;
+  }
+
+  /// Moves the poster's [workId] to the landscape or the portrait side of the
+  /// Work Plaza (a side picked by mistake when posting). A server that does
+  /// not take the side yet answers with the work unchanged; that is reported
+  /// as [CommunityOrientationNotSavedException] instead of a silent no-op.
+  Future<CommunityWork> setWorkOrientation(String workId, bool isShort) async {
+    final known = byId(workId);
+    if (known != null && !isOwnWork(known)) {
+      throw StateError('Only the poster can change $workId');
+    }
+    final client = api;
+    if (client != null) {
+      final revision = _accountRevision;
+      final reply = await _awaitInAccount(
+        client.updateWorkOrientation(workId, isShort: isShort),
+        revision,
+      );
+      if (!_isCurrentAccount(revision)) {
+        throw const CommunityAccountChangedException();
+      }
+      _ownIds.add(workId);
+      applyServerWork(_plazaCopy(reply));
+      if (reply.isShort != isShort) {
+        throw const CommunityOrientationNotSavedException();
+      }
+      return reply.toCommunityWork();
+    }
+    if (known == null) throw StateError('Unknown work: $workId');
+    final updated = known.copyWith(isShort: isShort);
     _works[_indexOf(workId)] = updated;
     notifyListeners();
     return updated;

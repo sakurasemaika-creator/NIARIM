@@ -7,6 +7,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/community_orientation.dart';
+import '../community/widgets/community_orientation_switch.dart';
 import '../../models/export_preset.dart';
 import '../export/widgets/export_complete_dialog.dart';
 import '../export/widgets/export_preset_selector.dart';
@@ -2753,11 +2755,18 @@ class _ThemeSampleScreen extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.crop_16_9),
-        title: _keepWords(l.communityPostWillBeLandscape),
-        subtitle: _keepWords(l.communityPostOrientationDetected),
+      _keepWords(l.communityOrientationTitle),
+      const SizedBox(height: 6),
+      CommunityOrientationSwitch(
+        keyPrefix: 'themeSampleOrientation',
+        padding: EdgeInsets.zero,
+        value: CommunityOrientation.landscape,
+        onChanged: (_) {},
+      ),
+      const SizedBox(height: 4),
+      Text(
+        l.communityPostOrientationDetected,
+        style: const TextStyle(fontSize: 11),
       ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,

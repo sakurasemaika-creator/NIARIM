@@ -8458,18 +8458,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityPostPickVideo => 'Choose a video';
 
   @override
-  String get communityPostAsShort => 'Post as a portrait work';
-
-  @override
-  String get communityPostWillBePortrait => 'Will be posted as a portrait work';
-
-  @override
-  String get communityPostWillBeLandscape =>
-      'Will be posted as a landscape work';
-
-  @override
   String get communityPostOrientationDetected =>
       'Set automatically from the video’s aspect ratio';
+
+  @override
+  String get communityOrientationTitle => 'Screen orientation';
+
+  @override
+  String get communityOrientationHelp =>
+      'Choose whether this work appears under Landscape or Portrait in the Work Plaza';
+
+  @override
+  String get communityPostOrientationDiffers =>
+      'Different from the video’s aspect ratio';
+
+  @override
+  String get communityErrorOrientationNotSaved =>
+      'The orientation could not be changed. Please try again later.';
 
   @override
   String get communityPostShowInPlaza => 'Show in the Work Plaza';

@@ -8140,16 +8140,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityPostPickVideo => '동영상 선택';
 
   @override
-  String get communityPostAsShort => '세로 화면 작품으로 게시';
-
-  @override
-  String get communityPostWillBePortrait => '세로 화면 작품으로 게시됩니다';
-
-  @override
-  String get communityPostWillBeLandscape => '가로 화면 작품으로 게시됩니다';
-
-  @override
   String get communityPostOrientationDetected => '영상의 가로세로 비율에 따라 자동으로 선택했습니다';
+
+  @override
+  String get communityOrientationTitle => '화면 방향';
+
+  @override
+  String get communityOrientationHelp => '작품 광장의 가로 화면과 세로 화면 중 어디에 표시할지 선택합니다';
+
+  @override
+  String get communityPostOrientationDiffers => '영상의 가로세로 비율과 다른 방향을 선택했습니다';
+
+  @override
+  String get communityErrorOrientationNotSaved =>
+      '화면 방향을 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.';
 
   @override
   String get communityPostShowInPlaza => '작품 광장에 공개';

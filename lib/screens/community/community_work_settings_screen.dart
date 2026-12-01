@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/community_work_metadata_labels.dart';
+import '../../models/community_orientation.dart';
 import '../../models/community_work.dart';
 import '../../services/community_service.dart';
 import '../../widgets/responsive.dart';
@@ -13,6 +14,7 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/typing_dialog_inset.dart';
+import 'widgets/community_orientation_switch.dart';
 import 'widgets/community_work_counts.dart';
 import '../../widgets/grouped_sheet.dart';
 
@@ -363,6 +365,25 @@ class _CommunityWorkSettingsScreenState
     }
   }
 
+  /// 作品広場の横画面・縦画面のどちらに出すかを選び直す（投稿のときに
+  /// 間違えた側を直す）。
+  Future<void> _changeOrientation(CommunityWork work, bool isShort) async {
+    if (_busy || work.isShort == isShort) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<CommunityService>().setWorkOrientation(
+        work.id,
+        isShort,
+      );
+    } on CommunityAccountChangedException {
+      // Do not apply a result to a new account.
+    } catch (error) {
+      if (mounted) _showError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _deleteWork(CommunityWork work) async {
     if (_busy) return;
     final l10n = AppLocalizations.of(context)!;
@@ -532,6 +553,46 @@ class _CommunityWorkSettingsScreenState
                             ? null
                             : (value) => _changeAiFlag(work, value ?? false),
                         controlAffinity: ListTileControlAffinity.leading,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  GroupedSheet(
+                    children: [
+                      Padding(
+                        key: const Key('communityWorkSettingsOrientation'),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              l10n.communityOrientationTitle,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n.communityOrientationHelp,
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            CommunityOrientationSwitch(
+                              keyPrefix: 'communityWorkOrientation',
+                              padding: EdgeInsets.zero,
+                              value: work.isShort
+                                  ? CommunityOrientation.portrait
+                                  : CommunityOrientation.landscape,
+                              onChanged: !ownWork || _busy
+                                  ? null
+                                  : (side) => _changeOrientation(
+                                      work,
+                                      side.isPortrait,
+                                    ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

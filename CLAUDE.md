@@ -3602,11 +3602,17 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   （作品の管理）だけは今までどおり両方を出し、「総合／縦画面のみ／横画面のみ」の絞り込み
   （`VideoTypeFilter`）を残す（自分の作品が見えなくならないように）。作品の側は投稿のときに動画の
   縦横比で決める（`getVideoSize`〔`MainActivity.kt`、回転を含めた見える向き〕で縦が横より長ければ縦画面）。
-  投稿の画面はどちらの側に出るかを文で出すだけで、選ばせない（以前の「縦画面ショートとして投稿」の
-  スイッチはNIARIMだけの選択で、YouTubeへは送っていない。所有者の判断、2026-12-01「自動判定のほうが
-  ユーザーからしたら楽」）。読めない動画だけスイッチ（「縦画面の作品として投稿」）で選ぶ。読み終える前に
-  投稿を押したときは、入力の誤りを先に出し、読み終えてから送り始める（`_orientationCheck`。
-  `community_post_orientation_test`・`community_post_quota_test`の最後）。作品広場の一覧（作品カード・
+  これは初めの値で、投稿の画面の「画面の向き」（`CommunityOrientationSwitch`、`keyPrefix:
+  'communityPostOrientation'`）に選ばれていて、投稿する人は選び直せる（所有者の判断、2026-12-01
+  「自動判定した画面比率がデフォルトで選択されていると楽」「どうしても選びたいなら変えられます」。
+  横画面・縦画面はNIARIMだけの選択で、YouTubeへは送らない）。読んでいる間は選べず、読めない動画は
+  横画面から始める。読み終える前に投稿を押したときは、入力の誤りを先に出し、読み終えてから送り始める
+  （`_orientationCheck`）。縦長の動画はどちらの側で投稿してもサムネイルの前にYouTubeの処理を待つ。
+  間違えた側は作品の管理の作品ごとの設定（`communityWorkOrientationSwitch`）で選び直せる
+  （`PATCH /works/{id}`の`isShort`。どの索引のキーでもないので索引は書き換えない。前の版のサーバーが
+  側を変えずに返したときは`CommunityOrientationNotSavedException`で「画面の向きを変えられませんでした」）。
+  見張りは`community_post_orientation_test`・`community_post_quota_test`の最後の2つ・
+  `community_work_orientation_test`・`backend/test/works-update.test.ts`。作品広場の一覧（作品カード・
   ランキングの行）には横画面・縦画面の印を付けない（どの一覧も一方の側だけなので。所有者「印は外して
   いい」）。両方を出す自分の投稿の画面の行だけ印を残す（`CommunityWorkOrientation`）。
   見張りは`community_orientation_split_test`・`community_header_matrix_test`。

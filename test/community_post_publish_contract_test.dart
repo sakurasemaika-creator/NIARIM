@@ -71,7 +71,8 @@ void main() {
       );
       final end = post.indexOf('thumbnail.close();', start);
       final upload = post.substring(start, end);
-      expect(upload, contains('if (_isShort)'));
+      // A tall video is processed as a Short whichever side it is posted to.
+      expect(upload, contains('if (_isShort || (_detectedPortrait ?? false))'));
       expect(upload, contains('await thumbnail.waitUntilProcessed('));
       expect(
         upload.indexOf('await thumbnail.waitUntilProcessed('),

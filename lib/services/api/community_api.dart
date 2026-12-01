@@ -754,6 +754,20 @@ class CommunityApi {
     return ApiWork.fromJson(_work(json));
   }
 
+  /// Moves [workId] to the landscape or the portrait side of the Work Plaza.
+  Future<ApiWork> updateWorkOrientation(
+    String workId, {
+    required bool isShort,
+  }) async {
+    // An explicit side is idempotent, so one resend is safe.
+    final json = await _client.patchJson(
+      '/works/${Uri.encodeComponent(workId)}',
+      retries: 1,
+      body: {'isShort': isShort},
+    );
+    return ApiWork.fromJson(_work(json));
+  }
+
   Future<void> deleteWork(String workId) =>
       _client.deleteJson('/works/${Uri.encodeComponent(workId)}');
 

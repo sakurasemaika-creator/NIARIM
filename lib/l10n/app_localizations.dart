@@ -14637,29 +14637,35 @@ abstract class AppLocalizations {
   /// **'動画を選択'**
   String get communityPostPickVideo;
 
-  /// No description provided for @communityPostAsShort.
-  ///
-  /// In ja, this message translates to:
-  /// **'縦画面の作品として投稿'**
-  String get communityPostAsShort;
-
-  /// No description provided for @communityPostWillBePortrait.
-  ///
-  /// In ja, this message translates to:
-  /// **'縦画面の作品として投稿します'**
-  String get communityPostWillBePortrait;
-
-  /// No description provided for @communityPostWillBeLandscape.
-  ///
-  /// In ja, this message translates to:
-  /// **'横画面の作品として投稿します'**
-  String get communityPostWillBeLandscape;
-
   /// No description provided for @communityPostOrientationDetected.
   ///
   /// In ja, this message translates to:
   /// **'動画の縦横比から自動で選びました'**
   String get communityPostOrientationDetected;
+
+  /// No description provided for @communityOrientationTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'画面の向き'**
+  String get communityOrientationTitle;
+
+  /// No description provided for @communityOrientationHelp.
+  ///
+  /// In ja, this message translates to:
+  /// **'作品広場の横画面と縦画面のどちらに出すかを選びます'**
+  String get communityOrientationHelp;
+
+  /// No description provided for @communityPostOrientationDiffers.
+  ///
+  /// In ja, this message translates to:
+  /// **'動画の縦横比とは違う向きを選んでいます'**
+  String get communityPostOrientationDiffers;
+
+  /// No description provided for @communityErrorOrientationNotSaved.
+  ///
+  /// In ja, this message translates to:
+  /// **'画面の向きを変えられませんでした。時間をおいてもう一度お試しください。'**
+  String get communityErrorOrientationNotSaved;
 
   /// No description provided for @communityPostShowInPlaza.
   ///

@@ -128,6 +128,10 @@ backend/
 日本時間では冬は17時、米国の夏時間の間は16時）。`GET /me/post-quota`の`resetsAt`と、枠が尽きたときの409
 （`POST_QUOTA_EXCEEDED`）の`resetsAt`は、枠が戻る時刻（ISO 8601のUTC）。
 
+`PATCH /works/{id}`で投稿者が変えられるのは、作品広場での公開（`isNiarimPublished`）・AI画像・AI動画の申告
+（`containsGenerativeAiImageOrVideo`）・題（`title`）・横画面/縦画面の側（`isShort`、2026-12-01）。`isShort`は
+どの索引のキーでもないので、変えても公開状態・順位の索引は書き換えない（一覧は作品の項目から側を読む）。
+
 ## 投稿の予約（アップロードの前に投稿枠を取る）
 
 - **予約**：`POST /me/post-reservations`、本文は任意で`{ "requestId": "…" }`（英数字とハイフン

@@ -8011,16 +8011,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPostPickVideo => '选择视频';
 
   @override
-  String get communityPostAsShort => '作为竖屏作品发布';
-
-  @override
-  String get communityPostWillBePortrait => '将作为竖屏作品发布';
-
-  @override
-  String get communityPostWillBeLandscape => '将作为横屏作品发布';
-
-  @override
   String get communityPostOrientationDetected => '已根据视频的宽高比自动选择';
+
+  @override
+  String get communityOrientationTitle => '画面方向';
+
+  @override
+  String get communityOrientationHelp => '选择作品在作品广场的横屏还是竖屏中显示';
+
+  @override
+  String get communityPostOrientationDiffers => '与视频的宽高比不同';
+
+  @override
+  String get communityErrorOrientationNotSaved => '无法更改画面方向。请稍后重试。';
 
   @override
   String get communityPostShowInPlaza => '在作品广场公开';
@@ -19608,16 +19611,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityPostPickVideo => '選擇影片';
 
   @override
-  String get communityPostAsShort => '以直向作品發佈';
-
-  @override
-  String get communityPostWillBePortrait => '將以直向作品發佈';
-
-  @override
-  String get communityPostWillBeLandscape => '將以橫向作品發佈';
-
-  @override
   String get communityPostOrientationDetected => '已依影片的長寬比自動選擇';
+
+  @override
+  String get communityOrientationTitle => '畫面方向';
+
+  @override
+  String get communityOrientationHelp => '選擇作品在作品廣場的橫向或直向中顯示';
+
+  @override
+  String get communityPostOrientationDiffers => '與影片的長寬比不同';
+
+  @override
+  String get communityErrorOrientationNotSaved => '無法變更畫面方向。請稍後再試一次。';
 
   @override
   String get communityPostShowInPlaza => '在作品廣場公開';

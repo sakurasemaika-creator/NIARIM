@@ -8601,19 +8601,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityPostPickVideo => 'Choisir une vidéo';
 
   @override
-  String get communityPostAsShort => 'Publier comme œuvre verticale';
-
-  @override
-  String get communityPostWillBePortrait =>
-      'Sera publiée comme œuvre verticale';
-
-  @override
-  String get communityPostWillBeLandscape =>
-      'Sera publiée comme œuvre horizontale';
-
-  @override
   String get communityPostOrientationDetected =>
       'Choisi automatiquement selon le format de la vidéo';
+
+  @override
+  String get communityOrientationTitle => 'Orientation de l’écran';
+
+  @override
+  String get communityOrientationHelp =>
+      'Choisissez si l’œuvre s’affiche parmi les œuvres horizontales ou verticales de la Place des œuvres';
+
+  @override
+  String get communityPostOrientationDiffers =>
+      'Différente du format de la vidéo';
+
+  @override
+  String get communityErrorOrientationNotSaved =>
+      'Impossible de modifier l’orientation. Veuillez réessayer plus tard.';
 
   @override
   String get communityPostShowInPlaza => 'Afficher sur la Place des œuvres';

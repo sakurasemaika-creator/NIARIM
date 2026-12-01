@@ -8595,18 +8595,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityPostPickVideo => 'Elegir un vídeo';
 
   @override
-  String get communityPostAsShort => 'Publicar como obra vertical';
-
-  @override
-  String get communityPostWillBePortrait => 'Se publicará como obra vertical';
-
-  @override
-  String get communityPostWillBeLandscape =>
-      'Se publicará como obra horizontal';
-
-  @override
   String get communityPostOrientationDetected =>
       'Elegido automáticamente según la relación de aspecto del vídeo';
+
+  @override
+  String get communityOrientationTitle => 'Orientación de la pantalla';
+
+  @override
+  String get communityOrientationHelp =>
+      'Elige si la obra aparece en Horizontal o en Vertical en la Plaza de Obras';
+
+  @override
+  String get communityPostOrientationDiffers =>
+      'Distinta de la relación de aspecto del vídeo';
+
+  @override
+  String get communityErrorOrientationNotSaved =>
+      'No se pudo cambiar la orientación. Inténtalo de nuevo más tarde.';
 
   @override
   String get communityPostShowInPlaza => 'Mostrar en la Plaza de Obras';
