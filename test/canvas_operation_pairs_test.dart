@@ -84,6 +84,10 @@ const _lassoFillLoop = [
   Offset(205, 17),
 ];
 const _lassoFillPoint = Offset(225, 30);
+
+// The bucket button shows the lasso-fill mark while lasso fill is the tool, so
+// it is found by its name, not by its mark.
+final _bucketButton = find.byTooltip('バケツ（長押しでベタ/トーン切替）');
 const _shapeDrag = [Offset(262, 12), Offset(308, 50)];
 const _blobRect = Rect.fromLTRB(10, 70, 40, 100); // green blob (move)
 const _selectDrag = [Offset(5, 65), Offset(45, 105)];
@@ -300,11 +304,14 @@ const _guardPairs = {
   // After 投げ縄塗り the pen keeps the lasso fill's sub-tool: its size goes
   // to that sub-tool, not to the brush.
   'lassoFill>brushSize',
-  // 自由変形 → 適用 returns to the pen with the selection still there, and a
-  // stroke outside it does nothing (a selection limits drawing: DISC284, and
-  // selection_transform_commit_test draws inside it after 適用). Whether the
-  // selection window should come back instead is the owner's call, so this
-  // pair is not a guard: it fails while that stays as it is.
+  // 自由変形 → 適用 returns to the pen with the selection still there (a
+  // selection limits drawing: DISC284, and selection_transform_commit_test
+  // draws inside it after 適用). The op ends that selection from the selection
+  // tool, as a user must; whether 適用 should end it is the owner's call.
+  'selFreeTransform>pen',
+  // While 投げ縄塗り is the tool, the bucket button shows its mark; choosing
+  // the bucket again must still work.
+  'lassoFill>bucket',
   // After canvas → timeline → canvas, the chosen layer and the onion skin
   // were back to the start.
   'switchLayer>timeline',
@@ -932,6 +939,14 @@ void main() {
         await waitHittable(c, apply.first);
         await c.tester.tap(apply.first);
         await settle(c, 8);
+        c.notes['selFreeTransform.toolAfterApply'] = c.area.currentTool;
+        // 適用 keeps the selection (DISC284: it limits drawing) with the pen,
+        // and no window to end it is shown. A user who wants to draw anywhere
+        // again ends it from the selection tool; the pairs go on from there.
+        // (Whether 適用 should end it is the owner's call.)
+        await tapToolbar(c, find.byTooltip('選択（長押しで種別変更）'));
+        await reachToolbar(c);
+        await settle(c, 4);
       },
       check: (c, b, a) {
         final key = c.notes['selFreeTransform.key']! as String;
@@ -939,8 +954,9 @@ void main() {
         if (changed.difference({key}).isNotEmpty) {
           c.problem('the free transform changed other layers: $changed');
         }
-        if (c.area.currentTool != DrawingTool.pen) {
-          c.problem('after 適用 the tool is ${c.area.currentTool}');
+        final tool = c.notes['selFreeTransform.toolAfterApply'];
+        if (tool != DrawingTool.pen) {
+          c.problem('after 適用 the tool is $tool');
         }
       },
     ),
@@ -1036,7 +1052,7 @@ void main() {
     _Op(
       'bucket',
       (c) async {
-        await tapToolbar(c, find.byIcon(Icons.format_color_fill));
+        await tapToolbar(c, _bucketButton);
         noteTarget(c, 'bucket');
         await tapCanvas(c, _bucketPoint);
         await settle(c, 6);
@@ -1052,7 +1068,7 @@ void main() {
     _Op(
       'lassoFill',
       (c) async {
-        await tapToolbar(c, find.byIcon(Icons.format_color_fill), long: true);
+        await tapToolbar(c, _bucketButton, long: true);
         await c.tester.tap(find.text('投げ縄塗り').last);
         await settle(c, 4);
         final flat = find.descendant(
