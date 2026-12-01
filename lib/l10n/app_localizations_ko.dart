@@ -174,7 +174,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get homeSharedEmpty => '공유된 프로젝트가 없습니다';
 
   @override
-  String homeProjectMeta(int fps, int duration) {
+  String homeProjectMeta(int fps, String duration) {
     return '${fps}fps · $duration초';
   }
 

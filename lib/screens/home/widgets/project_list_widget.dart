@@ -40,6 +40,7 @@ import '../../../widgets/date_line_text.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/menu_action_label.dart';
 import '../../../widgets/secondary_click_menu.dart';
+import '../../../utils/work_length_label.dart';
 import '../../../utils/app_error_reporter.dart';
 import '../../../utils/duplicate_name.dart';
 import '../../../utils/responsive_tile_defaults.dart';
@@ -831,6 +832,14 @@ class ProjectListWidget extends StatelessWidget {
     if (entry.isFolder) return _folderDetailTile(context, entry.folder!);
     final project = entry.project!;
     final isSelected = selectedIds.contains(project.id);
+    final meta = l10n.homeProjectMeta(
+      project.fps,
+      workLengthSeconds(
+        context.read<ProjectService>(),
+        project,
+        l10n.localeName,
+      ),
+    );
     // 行の先頭の絵の大きさは詳細の大・中・小と画面の幅で決まる。
     final thumb = collectionDetailThumbExtent(
       context,
@@ -839,7 +848,7 @@ class ProjectListWidget extends StatelessWidget {
     final actionsBelow = _actionsBelowName(context);
     final date = DateLineText(
       [
-        l10n.homeProjectMeta(project.fps, project.durationSeconds),
+        meta,
         l10n.projectListUpdatedOn(project.updatedAt),
         if (_searchLocation(context, project.folderId) case final location?)
           l10n.projectListInFolder(location),
@@ -849,9 +858,7 @@ class ProjectListWidget extends StatelessWidget {
       // 「12fps · 10秒」の数と単位も途中で折り返さない。日時に添える語
       // （「更新」）も字の途中で折り返さない。
       keep: [
-        ...numberUnitParts(
-          l10n.homeProjectMeta(project.fps, project.durationSeconds),
-        ),
+        ...numberUnitParts(meta),
         ...dateLabelWords(l10n.projectListUpdatedOn(project.updatedAt)),
       ],
     );

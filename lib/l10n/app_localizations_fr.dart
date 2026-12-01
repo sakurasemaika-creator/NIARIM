@@ -191,7 +191,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get homeSharedEmpty => 'Aucun projet partagé';
 
   @override
-  String homeProjectMeta(int fps, int duration) {
+  String homeProjectMeta(int fps, String duration) {
     return '$fps i/s · $duration s';
   }
 

@@ -150,8 +150,8 @@ void main() {
       );
       await tester.pump();
       expect(
-        top(tester, ja.homeProjectMeta(24, 1)),
-        lessThan(top(tester, ja.homeProjectMeta(12, 1))),
+        top(tester, ja.homeProjectMeta(24, '1')),
+        lessThan(top(tester, ja.homeProjectMeta(12, '1'))),
         reason: '$mode',
       );
     }

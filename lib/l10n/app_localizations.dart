@@ -405,7 +405,7 @@ abstract class AppLocalizations {
   ///
   /// In ja, this message translates to:
   /// **'{fps}fps · {duration}秒'**
-  String homeProjectMeta(int fps, int duration);
+  String homeProjectMeta(int fps, String duration);
 
   /// ホームのゴミ箱のタブ：作品の行を出したまま、書き出した作品・作成した共有ファイルの控えをまだ読み込んでいる間、一覧の先頭に出す文
   ///

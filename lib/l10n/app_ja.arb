@@ -98,7 +98,7 @@
         "type": "int"
       },
       "duration": {
-        "type": "int"
+        "type": "String"
       }
     }
   },

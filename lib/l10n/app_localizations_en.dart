@@ -184,7 +184,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSharedEmpty => 'No shared projects';
 
   @override
-  String homeProjectMeta(int fps, int duration) {
+  String homeProjectMeta(int fps, String duration) {
     return '${fps}fps · ${duration}s';
   }
 

@@ -170,7 +170,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeSharedEmpty => '没有共享项目';
 
   @override
-  String homeProjectMeta(int fps, int duration) {
+  String homeProjectMeta(int fps, String duration) {
     return '${fps}fps · $duration秒';
   }
 
@@ -11755,7 +11755,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get homeSharedEmpty => '沒有共享的專案';
 
   @override
-  String homeProjectMeta(int fps, int duration) {
+  String homeProjectMeta(int fps, String duration) {
     return '${fps}fps · $duration秒';
   }
 

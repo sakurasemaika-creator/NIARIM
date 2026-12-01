@@ -173,7 +173,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get homeSharedEmpty => '共有プロジェクトがありません';
 
   @override
-  String homeProjectMeta(int fps, int duration) {
+  String homeProjectMeta(int fps, String duration) {
     return '${fps}fps · $duration秒';
   }
 
