@@ -4504,7 +4504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autofillShareConflictOverwriteHint =>
-      'Replaces the setting on this device with the content you received. Lineart layers keep their part assignments, and the next time you run autofill, they’re filled with the new colors. Parts missing from the received setting are kept if projects on this device use them.';
+      'Replaces the setting on this device with the content you received. Lineart layers keep their part assignments, and the next time you run autofill, they’re filled with the new colors. Parts on this device that the received setting lacks are kept.';
 
   @override
   String get autofillShareConflictAddNew => 'Add as a separate setting';

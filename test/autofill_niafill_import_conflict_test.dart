@@ -141,6 +141,24 @@ void main() {
     expect(service.presets.length, count);
     expect(service.findPart('team_skin')?.color, 0xFF3290CE);
 
+    // この端末でパーツを足した後に同じ.niafillを読み込み直しても、聞かず、
+    // この端末だけのパーツも消さない。
+    final here = service.presets.singleWhere((p) => p.id == team.id);
+    await tester.runAsync(
+      () => service.updatePreset(
+        here.copyWith(
+          parts: [
+            ...here.parts,
+            const AutofillPart(id: 'team_mine', name: '目', color: 0xFF0000FF),
+          ],
+        ),
+      ),
+    );
+    await import([recoloured]);
+    expect(service.presets.length, count);
+    expect(service.findPart('team_mine')?.color, 0xFF0000FF);
+    expect(service.findPart('team_skin')?.color, 0xFF3290CE);
+
     // 別の設定として追加すると、この端末の設定は変えない。
     await import([
       team.copyWith(parts: [team.parts.single.copyWith(color: 0xFF00AA00)]),

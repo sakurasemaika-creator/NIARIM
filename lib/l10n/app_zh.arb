@@ -1568,7 +1568,7 @@
   "autofillShareConflictTitle": "自动上色设置的内容不同",
   "autofillShareConflictBody": "此设备上已有与收到的“{name}”相同的自动上色设置，但颜色等内容不同。请选择处理方式。",
   "autofillShareConflictOverwrite": "覆盖并更新",
-  "autofillShareConflictOverwriteHint": "将此设备上的设置替换为收到的内容。线稿图层的部件分配保持不变，下次执行自动上色时会用新颜色上色。收到的设置中没有的部件，如果此设备上的项目正在使用，也会保留。",
+  "autofillShareConflictOverwriteHint": "将此设备上的设置替换为收到的内容。线稿图层的部件分配保持不变，下次执行自动上色时会用新颜色上色。收到的设置中没有的此设备上的部件不会删除，会保留下来。",
   "autofillShareConflictAddNew": "作为另一个设置添加",
   "autofillShareConflictAddNewHint": "保留此设备上的设置不变，将收到的内容作为新设置添加。",
   "autofillShareConflictAddNewWorkHint": "收到的项目中的线稿图层会使用新添加的设置中的部件。",

@@ -7824,7 +7824,7 @@ abstract class AppLocalizations {
   /// No description provided for @autofillShareConflictOverwriteHint.
   ///
   /// In ja, this message translates to:
-  /// **'この端末の設定を、受け取った内容に置き換えます。線画レイヤーのパーツの割り当てはそのままで、次に自動塗りを実行すると新しい色で塗られます。受け取った設定に無いパーツもこの端末の作品で使っていれば残します。'**
+  /// **'この端末の設定を、受け取った内容に置き換えます。線画レイヤーのパーツの割り当てはそのままで、次に自動塗りを実行すると新しい色で塗られます。受け取った設定に無いこの端末のパーツは消さずに残します。'**
   String get autofillShareConflictOverwriteHint;
 
   /// No description provided for @autofillShareConflictAddNew.

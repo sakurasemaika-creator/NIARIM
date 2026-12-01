@@ -83,6 +83,24 @@ class AutofillPreset {
       jsonEncode(toSharedJson()..remove('id')) ==
       jsonEncode(other.toSharedJson()..remove('id'));
 
+  /// 受け取った[received]の中身を、この設定がそのまま持っているか：名前などの
+  /// 設定そのものの項目が同じで、[received]のパーツを同じIDで同じ中身・同じ
+  /// 順に持つ。[received]に無いこの設定だけのパーツは比べない（上書きしても
+  /// 消さずに残すので、比べると同じファイルを受け取り直すたびに違って見える）。
+  /// お気に入りとサムネイルの画像も比べない。
+  bool holdsSharedContentOf(AutofillPreset received) {
+    Map<String, dynamic> head(AutofillPreset preset) => preset.toSharedJson()
+      ..remove('id')
+      ..remove('parts');
+    if (jsonEncode(head(this)) != jsonEncode(head(received))) return false;
+    final ids = {for (final part in received.parts) part.id};
+    String body(Iterable<AutofillPart> parts) => jsonEncode([
+      for (final part in parts) part.copyWith(isFavorite: false).toJson(),
+    ]);
+    return body(parts.where((part) => ids.contains(part.id))) ==
+        body(received.parts);
+  }
+
   factory AutofillPreset.fromJson(Map<String, dynamic> j) => AutofillPreset(
     id: j['id'] as String,
     name: j['name'] as String,

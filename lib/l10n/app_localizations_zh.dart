@@ -4268,7 +4268,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autofillShareConflictOverwriteHint =>
-      '将此设备上的设置替换为收到的内容。线稿图层的部件分配保持不变，下次执行自动上色时会用新颜色上色。收到的设置中没有的部件，如果此设备上的项目正在使用，也会保留。';
+      '将此设备上的设置替换为收到的内容。线稿图层的部件分配保持不变，下次执行自动上色时会用新颜色上色。收到的设置中没有的此设备上的部件不会删除，会保留下来。';
 
   @override
   String get autofillShareConflictAddNew => '作为另一个设置添加';
@@ -15818,7 +15818,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get autofillShareConflictOverwriteHint =>
-      '將此裝置上的設定替換為收到的內容。線稿圖層的部件指定維持不變，下次執行自動上色時會以新顏色上色。收到的設定中沒有的部件，如果此裝置上的專案正在使用，也會保留。';
+      '將此裝置上的設定替換為收到的內容。線稿圖層的部件指定維持不變，下次執行自動上色時會以新顏色上色。收到的設定中沒有的此裝置上的部件不會刪除，會保留下來。';
 
   @override
   String get autofillShareConflictAddNew => '新增為另一個設定';

@@ -4572,7 +4572,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autofillShareConflictOverwriteHint =>
-      'Remplace le réglage de cet appareil par le contenu reçu. Les calques de tracé conservent leurs parties attribuées et, la prochaine fois que vous lancerez le remplissage automatique, ils seront remplis avec les nouvelles couleurs. Les parties absentes du réglage reçu sont conservées si des projets de cet appareil les utilisent.';
+      'Remplace le réglage de cet appareil par le contenu reçu. Les calques de tracé conservent leurs parties attribuées et, la prochaine fois que vous lancerez le remplissage automatique, ils seront remplis avec les nouvelles couleurs. Les parties de cet appareil absentes du réglage reçu sont conservées.';
 
   @override
   String get autofillShareConflictAddNew => 'Ajouter comme réglage distinct';

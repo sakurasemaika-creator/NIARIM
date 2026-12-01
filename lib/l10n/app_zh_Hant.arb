@@ -1568,7 +1568,7 @@
   "autofillShareConflictTitle": "自動上色設定的內容不同",
   "autofillShareConflictBody": "此裝置上已有與收到的「{name}」相同的自動上色設定，但顏色等內容不同。請選擇處理方式。",
   "autofillShareConflictOverwrite": "覆寫並更新",
-  "autofillShareConflictOverwriteHint": "將此裝置上的設定替換為收到的內容。線稿圖層的部件指定維持不變，下次執行自動上色時會以新顏色上色。收到的設定中沒有的部件，如果此裝置上的專案正在使用，也會保留。",
+  "autofillShareConflictOverwriteHint": "將此裝置上的設定替換為收到的內容。線稿圖層的部件指定維持不變，下次執行自動上色時會以新顏色上色。收到的設定中沒有的此裝置上的部件不會刪除，會保留下來。",
   "autofillShareConflictAddNew": "新增為另一個設定",
   "autofillShareConflictAddNewHint": "保留此裝置上的設定不變，將收到的內容新增為新的設定。",
   "autofillShareConflictAddNewWorkHint": "收到的專案中的線稿圖層會使用新增的設定中的部件。",

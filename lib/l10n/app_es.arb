@@ -1568,7 +1568,7 @@
   "autofillShareConflictTitle": "El ajuste de relleno automático es distinto",
   "autofillShareConflictBody": "Este dispositivo ya tiene el mismo ajuste de relleno automático que «{name}», el que has recibido, pero sus colores u otro contenido son distintos. Elige qué hacer.",
   "autofillShareConflictOverwrite": "Sobrescribir y actualizar",
-  "autofillShareConflictOverwriteHint": "Sustituye el ajuste de este dispositivo por el contenido recibido. Las capas de líneas conservan sus partes asignadas y, la próxima vez que ejecutes el relleno automático, se rellenarán con los colores nuevos. Las partes que no estén en el ajuste recibido se conservan si las usan proyectos de este dispositivo.",
+  "autofillShareConflictOverwriteHint": "Sustituye el ajuste de este dispositivo por el contenido recibido. Las capas de líneas conservan sus partes asignadas y, la próxima vez que ejecutes el relleno automático, se rellenarán con los colores nuevos. Las partes de este dispositivo que no estén en el ajuste recibido se conservan.",
   "autofillShareConflictAddNew": "Añadir como ajuste aparte",
   "autofillShareConflictAddNewHint": "Conserva tal cual el ajuste de este dispositivo y añade el contenido recibido como un ajuste nuevo.",
   "autofillShareConflictAddNewWorkHint": "Las capas de líneas del proyecto recibido usan las partes del ajuste añadido.",

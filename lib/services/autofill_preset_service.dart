@@ -404,14 +404,14 @@ class AutofillPresetService extends ChangeNotifier {
 
   /// この端末の[local]を、受け取った[received]で上書きしたときの中身。IDは
   /// この端末のまま、名前とパーツ（パーツのIDも）は受け取ったもの。
-  /// 受け取った設定に無いパーツのうち、[partIdsInUse]（作品のレイヤーが
-  /// 割り当てているパーツ）は残して後ろに並べる（消すと、そのレイヤーが
-  /// どのパーツか分からなくなり塗れない）。お気に入りとサムネイルの画像は
-  /// この端末のまま（パーツのお気に入りも、同じIDのパーツのまま）。
+  /// 受け取った設定に無いこの端末だけのパーツは、どれも消さずに後ろに並べる
+  /// （この端末の内容を失わない。作品だけでなく、手動の保存・自動保存の
+  /// レイヤーもパーツをIDで指していて、後で読み込んだ保存が無いパーツを
+  /// 指すことになるため）。お気に入りとサムネイルの画像はこの端末のまま
+  /// （パーツのお気に入りも、同じIDのパーツのまま）。
   static AutofillPreset overwritten(
     AutofillPreset local,
     AutofillPreset received,
-    Set<String> partIdsInUse,
   ) {
     final localParts = {for (final part in local.parts) part.id: part};
     final receivedIds = {for (final part in received.parts) part.id};
@@ -422,28 +422,26 @@ class AutofillPresetService extends ChangeNotifier {
         for (final part in received.parts)
           part.copyWith(isFavorite: localParts[part.id]?.isFavorite ?? false),
         for (final part in local.parts)
-          if (!receivedIds.contains(part.id) && partIdsInUse.contains(part.id))
-            part,
+          if (!receivedIds.contains(part.id)) part,
       ],
     );
   }
 
-  /// 受け取った設定のうち、同じIDの設定がこの端末にあり、上書きすると中身が
-  /// 変わるもの（[placeShared]の前に、どうするかを聞く設定）。受け取った順で、
-  /// 同じIDは最初の1つだけ。
+  /// 受け取った設定のうち、同じIDの設定がこの端末にあり、受け取った中身を
+  /// この端末の設定が持っていないもの（[placeShared]の前に、どうするかを聞く
+  /// 設定。比べ方は[AutofillPreset.holdsSharedContentOf]：この端末だけの
+  /// パーツは比べないので、上書きした後に同じファイルを受け取り直しても
+  /// 聞かない）。受け取った順で、同じIDは最初の1つだけ。
   List<({AutofillPreset local, AutofillPreset received})> sharedConflicts(
-    List<AutofillPreset> received, {
-    Set<String> partIdsInUse = const {},
-  }) {
+    List<AutofillPreset> received,
+  ) {
     final seen = <String>{};
     final conflicts = <({AutofillPreset local, AutofillPreset received})>[];
     for (final preset in received) {
       if (!seen.add(preset.id)) continue;
       final local = _presets.where((p) => p.id == preset.id).firstOrNull;
       if (local == null) continue;
-      if (overwritten(local, preset, partIdsInUse).sameSharedContent(local)) {
-        continue;
-      }
+      if (local.holdsSharedContentOf(preset)) continue;
       conflicts.add((local: local, received: preset));
     }
     return conflicts;
@@ -454,7 +452,8 @@ class AutofillPresetService extends ChangeNotifier {
   ///
   /// - 同じIDの設定がこの端末に無い：IDのまま足す（作品のレイヤーが、
   ///   送った端末と同じIDでパーツを見つける）。
-  /// - 同じIDで、上書きしても中身が変わらない：何も変えない。
+  /// - 同じIDで、受け取った中身をこの端末の設定がもう持っている
+  ///   （[AutofillPreset.holdsSharedContentOf]）：何も変えない。
   /// - 同じIDで中身が違う：[choices]の選び方で、上書き（[overwritten]）か
   ///   別の設定として足す（新しい設定のIDとパーツのID。[asNew]が名前などを
   ///   整える）。選び方が無ければ別の設定として足す（この端末の内容を
@@ -469,7 +468,6 @@ class AutofillPresetService extends ChangeNotifier {
   Future<AutofillPresetPlacement> placeShared(
     List<AutofillPreset> received, {
     Map<String, AutofillConflictChoice> choices = const {},
-    Set<String> partIdsInUse = const {},
     required AutofillPreset Function(AutofillPreset received) asNew,
   }) async {
     final placement = AutofillPresetPlacement();
@@ -551,14 +549,17 @@ class AutofillPresetService extends ChangeNotifier {
           continue;
         }
         final local = _presets[index];
-        final merged = overwritten(local, incoming, partIdsInUse);
-        if (merged.sameSharedContent(local)) {
+        if (local.holdsSharedContentOf(incoming)) {
           placement.presetIds[incoming.id] = local.id;
           placement.unchanged.add(local.id);
           continue;
         }
         if (choices[incoming.id] == AutofillConflictChoice.overwrite) {
-          final updated = withFreePartIds(merged, index, receivedPartIds);
+          final updated = withFreePartIds(
+            overwritten(local, incoming),
+            index,
+            receivedPartIds,
+          );
           final before = {
             for (final part in local.parts) part.id: partContent(part),
           };

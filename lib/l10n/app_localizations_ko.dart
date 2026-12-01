@@ -4327,7 +4327,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get autofillShareConflictOverwriteHint =>
-      '이 기기의 설정을 받은 내용으로 바꿉니다. 선화 레이어의 부위 지정은 그대로이며, 다음에 자동 채색을 실행하면 새 색으로 채색됩니다. 받은 설정에 없는 부위도 이 기기의 프로젝트에서 사용 중이면 남겨 둡니다.';
+      '이 기기의 설정을 받은 내용으로 바꿉니다. 선화 레이어의 부위 지정은 그대로이며, 다음에 자동 채색을 실행하면 새 색으로 채색됩니다. 받은 설정에 없는 이 기기의 부위는 지우지 않고 남겨 둡니다.';
 
   @override
   String get autofillShareConflictAddNew => '다른 설정으로 추가';

@@ -1596,7 +1596,7 @@
   "autofillShareConflictTitle": "Autofill setting differs",
   "autofillShareConflictBody": "This device already has the same autofill setting as the “{name}” you received, but its colors or other content differ. Choose what to do.",
   "autofillShareConflictOverwrite": "Overwrite and update",
-  "autofillShareConflictOverwriteHint": "Replaces the setting on this device with the content you received. Lineart layers keep their part assignments, and the next time you run autofill, they’re filled with the new colors. Parts missing from the received setting are kept if projects on this device use them.",
+  "autofillShareConflictOverwriteHint": "Replaces the setting on this device with the content you received. Lineart layers keep their part assignments, and the next time you run autofill, they’re filled with the new colors. Parts on this device that the received setting lacks are kept.",
   "autofillShareConflictAddNew": "Add as a separate setting",
   "autofillShareConflictAddNewHint": "Keeps the setting on this device as it is and adds the received content as a new setting.",
   "autofillShareConflictAddNewWorkHint": "The lineart layers in the received project use the parts of the added setting.",

@@ -281,7 +281,11 @@ void main() {
     if (expectedNotice != null) {
       expect(find.text(expectedNotice), findsOneWidget);
     }
-    await tester.pump(const Duration(seconds: 5));
+    // 知らせが消えきるまで進める（次の取り込みの知らせが後ろで待たない。
+    // 知らせの時間は出切ってから数えるので、1回の長いpumpでは足りない）。
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 3));
+    }
     final added = [
       for (final p in device.projects.projects)
         if (!before.contains(p.id)) p,
@@ -484,11 +488,22 @@ void main() {
     );
   });
 
-  testWidgets('a received setting missing a part keeps the part this '
-      'device\'s works use', (tester) async {
+  testWidgets('a received setting missing parts keeps every part only this '
+      'device has, and the same file again is not asked about', (tester) async {
     final a = await device(tester, 'A');
     final b = await device(tester, 'B');
-    await tester.runAsync(() => a.presets.addPreset(_team));
+    // Aだけのパーツ（目）は、どの作品も使っていない（手動の保存・自動保存の
+    // レイヤーが指しているかもしれない）。
+    await tester.runAsync(
+      () => a.presets.addPreset(
+        _team.copyWith(
+          parts: [
+            ..._team.parts,
+            const AutofillPart(id: 'team_eye', name: '目', color: 0xFF0000FF),
+          ],
+        ),
+      ),
+    );
     // Bの設定には髪のパーツが無い（Bで消した）。
     await tester.runAsync(
       () => b.presets.addPreset(
@@ -519,15 +534,38 @@ void main() {
     drawLines(b, theirs.id, 'team_skin');
     final path = await shareWork(tester, b, theirs, presetCount: 1);
     await receive(tester, a, path, answer: 'autofillShareOverwrite');
-    final here = a.presets.presets.singleWhere((p) => p.id == 'team_preset');
-    expect([for (final p in here.parts) p.id], ['team_skin', 'team_hair']);
-    expect(here.parts.first.color, 0xFF123456);
+    List<String> partIds() => [
+      for (final p
+          in a.presets.presets.singleWhere((p) => p.id == 'team_preset').parts)
+        p.id,
+    ];
+    expect(partIds(), ['team_skin', 'team_hair', 'team_eye']);
+    expect(a.presets.findPart('team_skin')?.color, 0xFF123456);
+    expect(a.presets.findPart('team_eye')?.color, 0xFF0000FF);
     await runAutofill(tester, a, mine.id);
     expect(
       fillColour(a, mine.id, 'team_hair'),
       0xFF4A3728,
       reason: 'Aの作品の髪のレイヤーは、まだ塗れる',
     );
+
+    // 同じファイルをもう一度開いても聞かれず、設定は変わらない。
+    final presets = [
+      for (final p in a.presets.presets) p.toSharedJson().toString(),
+    ];
+    expect(
+      await receive(
+        tester,
+        a,
+        path,
+        expectedNotice: l10n.homeSharedImportedSnackbar,
+      ),
+      isNotNull,
+    );
+    expect([
+      for (final p in a.presets.presets) p.toSharedJson().toString(),
+    ], presets);
+    expect(partIds(), ['team_skin', 'team_hair', 'team_eye']);
   });
 
   testWidgets('cancelling the question changes nothing', (tester) async {

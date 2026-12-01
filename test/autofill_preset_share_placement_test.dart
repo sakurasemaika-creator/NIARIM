@@ -71,44 +71,86 @@ void main() {
   });
 
   test('overwrite keeps the ID, this device\'s favourite and picture, and '
-      'parts its works use', () async {
+      'every part only this device has, even one no work uses', () async {
     final service = await _device(
       extra: [
         _team().copyWith(
           isFavorite: true,
           parts: [
-            ..._team().parts,
-            const AutofillPart(id: 'team_eye', name: '目', color: 0xFF0000FF),
+            _team().parts.first,
+            // この端末だけのパーツ。どの作品も使っていない（手動の保存・自動
+            // 保存のレイヤーが指しているかもしれない）。
             const AutofillPart(id: 'team_old', name: '古い', color: 0xFF00FF00),
+            _team().parts[1],
           ],
         ),
       ],
     );
-    // 受け取った設定には髪・目・古いパーツが無い。目だけをこの端末の作品が使う。
+    // 受け取った設定には髪のパーツも無い（相手が消した）。
     final received = _team(skin: 0xFFE0A080, withHair: false);
-    final conflicts = service.sharedConflicts(
-      [received],
-      partIdsInUse: {'team_skin', 'team_eye'},
-    );
-    expect(conflicts.single.received.id, 'team');
+    expect(service.sharedConflicts([received]).single.received.id, 'team');
     final placement = await service.placeShared(
       [received],
       choices: {'team': AutofillConflictChoice.overwrite},
-      partIdsInUse: {'team_skin', 'team_eye'},
       asNew: _copyOf,
     );
     expect(placement.updated, ['team']);
     final here = _here(service, 'team');
-    expect([for (final p in here.parts) p.id], ['team_skin', 'team_eye']);
+    expect(
+      [for (final p in here.parts) p.id],
+      ['team_skin', 'team_old', 'team_hair'],
+      reason: '受け取ったパーツの後ろに、この端末だけのパーツを元の順で残す',
+    );
     expect(here.parts.first.color, 0xFFE0A080);
+    expect(service.findPart('team_old')?.color, 0xFF00FF00);
+    expect(service.findPart('team_hair')?.color, 0xFF4A3728);
     expect(here.isFavorite, isTrue, reason: 'お気に入りはこの端末の整理');
     expect(placement.changedPartIds, {'team_skin'});
-    expect(service.findPart('team_hair'), isNull, reason: 'どの作品も使っていない');
-    // もう一度同じ設定を受け取っても、聞かない（残したパーツで中身が違って
-    // 見えない）。
+
+    // 同じファイルをもう一度受け取っても聞かず、何も変えない（この端末だけの
+    // パーツは比べない）。
+    expect(service.sharedConflicts([received]), isEmpty);
+    final again = await service.placeShared([received], asNew: _copyOf);
+    expect(again.unchanged, ['team']);
     expect(
-      service.sharedConflicts([received], partIdsInUse: {'team_eye'}),
-      isEmpty,
+      [for (final p in _here(service, 'team').parts) p.id],
+      ['team_skin', 'team_old', 'team_hair'],
+    );
+  });
+
+  test('only the parts the received setting has are compared', () async {
+    final service = await _device(
+      extra: [
+        _team().copyWith(
+          parts: [
+            const AutofillPart(id: 'team_mine', name: '自分', color: 0xFF111111),
+            ..._team().parts,
+          ],
+        ),
+      ],
+    );
+    // この端末だけのパーツが前にあっても、受け取ったパーツが同じなら同じ。
+    expect(service.sharedConflicts([_team()]), isEmpty);
+    // 受け取ったパーツの色・順・名前が違えば聞く。
+    expect(service.sharedConflicts([_team(skin: 0xFF222222)]), hasLength(1));
+    expect(
+      service.sharedConflicts([
+        _team().copyWith(parts: _team().parts.reversed.toList()),
+      ]),
+      hasLength(1),
+    );
+    expect(service.sharedConflicts([_team(name: '別の名前')]), hasLength(1));
+    // この端末に無いパーツが増えていれば聞く。
+    expect(
+      service.sharedConflicts([
+        _team().copyWith(
+          parts: [
+            ..._team().parts,
+            const AutofillPart(id: 'team_new', name: '新', color: 1),
+          ],
+        ),
+      ]),
+      hasLength(1),
     );
   });
 

@@ -2145,7 +2145,7 @@
     }
   },
   "autofillShareConflictOverwrite": "上書きして更新",
-  "autofillShareConflictOverwriteHint": "この端末の設定を、受け取った内容に置き換えます。線画レイヤーのパーツの割り当てはそのままで、次に自動塗りを実行すると新しい色で塗られます。受け取った設定に無いパーツもこの端末の作品で使っていれば残します。",
+  "autofillShareConflictOverwriteHint": "この端末の設定を、受け取った内容に置き換えます。線画レイヤーのパーツの割り当てはそのままで、次に自動塗りを実行すると新しい色で塗られます。受け取った設定に無いこの端末のパーツは消さずに残します。",
   "autofillShareConflictAddNew": "別の設定として追加",
   "autofillShareConflictAddNewHint": "この端末の設定はそのまま残し、受け取った内容を新しい設定として追加します。",
   "autofillShareConflictAddNewWorkHint": "受け取った作品の線画レイヤーは追加した設定のパーツを使います。",

@@ -4575,7 +4575,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get autofillShareConflictOverwriteHint =>
-      'Sustituye el ajuste de este dispositivo por el contenido recibido. Las capas de líneas conservan sus partes asignadas y, la próxima vez que ejecutes el relleno automático, se rellenarán con los colores nuevos. Las partes que no estén en el ajuste recibido se conservan si las usan proyectos de este dispositivo.';
+      'Sustituye el ajuste de este dispositivo por el contenido recibido. Las capas de líneas conservan sus partes asignadas y, la próxima vez que ejecutes el relleno automático, se rellenarán con los colores nuevos. Las partes de este dispositivo que no estén en el ajuste recibido se conservan.';
 
   @override
   String get autofillShareConflictAddNew => 'Añadir como ajuste aparte';

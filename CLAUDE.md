@@ -590,10 +590,13 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   絞り込んだ設定）を`toSharedJson`（画像の場所・お気に入りは入れない）で`Autofill/presets.json`
   （`NiaproSerializer.autofillPresetsEntry`、`NiaproData.autofillPresets`）。受け取るとき（.niashareは
   `received_work_import.dart`の`importReceivedWork`、.niafill・設定のカードは自動塗り設定の画面の読み込み）は
-  `placeReceivedAutofillPresets`→`AutofillPresetService.placeShared`：この端末に無い設定はIDのまま足す、上書きしても
-  中身が変わらない設定は聞かずにそのまま使う、中身の違う設定は1つずつ「上書きして更新」（IDはそのまま。受け取った
-  設定に無いパーツも、この端末の作品〔ゴミ箱も〕か受け取った作品が使うなら後ろに残す。お気に入り・画像はこの端末の
-  まま。中身の変わったパーツの塗りに更新マーク）か「別の設定として追加」（新しいID。受け取った作品のレイヤーと
+  `placeReceivedAutofillPresets`→`AutofillPresetService.placeShared`：この端末に無い設定はIDのまま足す、受け取った
+  中身をもう持っている設定（設定そのものの項目と、受け取ったパーツだけを比べる。この端末だけのパーツは比べない、
+  `AutofillPreset.holdsSharedContentOf`）は聞かずにそのまま使う、中身の違う設定は1つずつ「上書きして更新」（IDは
+  そのまま。受け取った設定に無いこの端末だけのパーツは、使っている作品が無くても**どれも消さずに**後ろへ残す〔作品
+  だけでなく手動の保存・自動保存のレイヤーもパーツをIDで指し、後で読み込んだ保存が無いパーツを指すことになるため。
+  「この端末の内容を失わない」〕。お気に入り・画像はこの端末のまま。中身の変わったパーツの塗りに更新マーク）か
+  「別の設定として追加」（新しいID。受け取った作品のレイヤーと
   絞り込みは`withPlacedAutofillPresets`で足した設定へ付け替え、前からある設定を指さない）かを聞き、取り消したら設定も
   作品も変えない。受け取ったパーツのIDがこの端末のほかの設定のパーツと同じなら新しいIDにして付け替える。
   **.niatra（設定の引き継ぎ）はこの確認を出さない別の決まり**：自分の端末どうしの丸ごとの移し替えで、読み直しても
