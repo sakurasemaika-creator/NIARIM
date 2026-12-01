@@ -1523,14 +1523,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpBucketToolDesc =>
-      'Rellena un área cerrada de una sola vez. Toca dentro de un área rodeada por líneas y toda el área se rellena con el color (o trama) seleccionado. Si hay huecos en las líneas, el relleno puede extenderse a áreas no deseadas, así que asegúrate de que las líneas estén bien cerradas antes de usarlo. Puedes alternar entre relleno plano y relleno de trama en los ajustes. Los ajustes detallados (tolerancia, expansión en px, pasar por debajo de las líneas) se pueden configurar desde «Bote de pintura» en los ajustes.';
+      'Rellena un área cerrada de una sola vez. Toca dentro de un área rodeada por líneas y toda el área se rellena con el color (o trama) seleccionado. Si hay huecos en las líneas, el relleno puede extenderse a áreas no deseadas, así que asegúrate de que las líneas estén bien cerradas antes de usarlo. Puedes alternar entre relleno plano y relleno de trama en los ajustes. Los ajustes detallados (tolerancia, expansión en px, pasar por debajo de las líneas, unir líneas abiertas y rellenar) se pueden configurar desde «Bote de pintura» en los ajustes.';
 
   @override
   String get helpLassoFillTitle => 'Relleno de lazo';
 
   @override
   String get helpLassoFillDesc =>
-      'Traza con el dedo para formar un área poligonal y luego rellena el interior de una sola vez. A diferencia del bote de pintura, puedes definir el área tú mismo incluso donde las líneas no estén cerradas, lo que lo hace ideal para formas complejas o áreas con líneas interrumpidas. Con «Rellenar área cerrada» activado, todas las zonas cerradas por líneas dentro del lazo se rellenan de una vez, sean cuantas sean, como con el bote de pintura (el espacio entre el lazo y el dibujo queda como está).';
+      'Traza con el dedo para formar un área poligonal y luego rellena el interior de una sola vez. A diferencia del bote de pintura, puedes definir el área tú mismo incluso donde las líneas no estén cerradas, lo que lo hace ideal para formas complejas o áreas con líneas interrumpidas. Con «Rellenar área cerrada» activado, todas las zonas cerradas por líneas dentro del lazo se rellenan de una vez, sean cuantas sean, como con el bote de pintura (el espacio entre el lazo y el dibujo queda como está). En este modo, «Cerrar el hueco entre líneas y relleno» ajusta a partir de qué intensidad un píxel cuenta como línea, y «Unir líneas abiertas y rellenar» cierra los huecos de las líneas abiertas antes de rellenar.';
 
   @override
   String get helpEyedropperToolTitle => 'Herramienta cuentagotas';
@@ -1607,7 +1607,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      'Rellena automáticamente las zonas que rodeas con líneas, según un «ajuste de relleno automático» ya creado (una combinación de colores y tramas por parte). Reduce enormemente el esfuerzo de coloreado en la animación dibujada a mano, donde se dibuja una y otra vez el mismo personaje.\nAñade una «Capa de líneas para relleno automático» por cada parte (piel, pelo, sombra, etc.) y asígnale su parte con «Asignar parte» en el menú de tres puntos de la capa. En esa capa solo tienes que rodear cada zona que quieras rellenar con líneas cerradas, sin huecos; no hace falta colorear nada. Las zonas cuyo contorno tiene un hueco no se rellenan. Al ejecutar el relleno automático, las zonas cerradas se rellenan con el color de la parte. El relleno va en la «Capa de relleno automático» que se crea justo debajo de la capa de líneas.\nAl elegir «Ejecutar relleno automático» en el menú de tres puntos de la pantalla de línea de tiempo, puedes elegir el intervalo de fotogramas: «Solo el fotograma actual», «Por escena» o «Todos los fotogramas». El relleno automático se ejecuta entonces en todas las capas de líneas para relleno automático de ese intervalo, tengan o no la marca de actualización. Si cambias el color de una parte en los ajustes de relleno automático y vuelves a ejecutarlo, todos los rellenos y las líneas de ese intervalo pasan a los colores de los nuevos ajustes. Para ejecutarlo en una sola capa, elige «Ejecutar relleno automático» en el menú de tres puntos de esa capa en el panel de capas. Cuando vuelves a dibujar las líneas o cambias el color de una parte, aparece una marca de actualización en la línea de tiempo y en el panel de capas para indicarte que hay que volver a ejecutar el relleno automático.\nCada parte de un ajuste de relleno automático tiene un ajuste sobre cómo tratar el color de la línea: un color especificado, igual al color de relleno, o calco de color. Cada vez que se ejecuta el relleno automático, las líneas se vuelven a colorear con el color de este ajuste. Elegir calco de color desplaza el HSL del color de línea para que coincida con el de relleno, de modo que la línea no destaque y se integre de forma natural.\nA medida que se acumulan ajustes, la lista mostrada al asignar partes se alarga y cuesta más recorrerla. Desde los ajustes del proyecto (o el diálogo de asignación de partes en el panel de capas) puedes limitarla a solo los ajustes usados en este proyecto, manteniendo la lista ordenada y fácil de elegir.\nAl subir «Cerrar el hueco entre líneas y relleno», el relleno llega más bajo el borde suave de las líneas y se reduce el hueco entre el dibujo lineal y el relleno que se ve con un contorno o un color de línea igual al relleno.\nTambién puedes repartir el trabajo entre quien dibuja las líneas y quien elige los colores. Quien dibuja rodea las zonas en la «Capa de líneas para relleno automático» de cada parte y comparte el proyecto con «Incluir ajustes de relleno automático» marcado. Quien elige los colores define los colores de las partes en los ajustes de relleno automático del proyecto recibido, ejecuta el relleno automático y lo devuelve compartiéndolo de la misma forma. Si este dispositivo ya tiene el mismo ajuste con un contenido distinto, puedes elegir «Sobrescribir y actualizar» o «Añadir como ajuste aparte». Con «Sobrescribir y actualizar», las partes asignadas se mantienen y el siguiente relleno automático usa los colores recibidos. Si el contenido es el mismo, se usa tal cual sin preguntar, así que nunca tendrás que volver a asignar las partes, por muchas veces que el proyecto vaya y vuelva. Al importar solo ajustes de relleno automático desde un archivo .niafill, también puedes elegir de la misma forma.';
+      'Rellena automáticamente las zonas que rodeas con líneas, según un «ajuste de relleno automático» ya creado (una combinación de colores y tramas por parte). Reduce enormemente el esfuerzo de coloreado en la animación dibujada a mano, donde se dibuja una y otra vez el mismo personaje.\nAñade una «Capa de líneas para relleno automático» por cada parte (piel, pelo, sombra, etc.) y asígnale su parte con «Asignar parte» en el menú de tres puntos de la capa. En esa capa solo tienes que rodear cada zona que quieras rellenar con líneas cerradas, sin huecos; no hace falta colorear nada. Las zonas cuyo contorno tiene un hueco no se rellenan, salvo que actives «Unir líneas abiertas y rellenar» en la parte. Al ejecutar el relleno automático, las zonas cerradas se rellenan con el color de la parte. El relleno va en la «Capa de relleno automático» que se crea justo debajo de la capa de líneas.\nAl elegir «Ejecutar relleno automático» en el menú de tres puntos de la pantalla de línea de tiempo, puedes elegir el intervalo de fotogramas: «Solo el fotograma actual», «Por escena», «Todos los fotogramas» o «Intervalo de fotogramas». Con «Intervalo de fotogramas», indica el primer y el último fotograma de la escena actual con el control deslizante o escribiendo los números. Son los números que muestra la línea de tiempo, y se recuerda el último intervalo elegido en cada proyecto. El relleno automático se ejecuta entonces en todas las capas de líneas para relleno automático de ese intervalo, tengan o no la marca de actualización. Si cambias el color de una parte en los ajustes de relleno automático y vuelves a ejecutarlo, todos los rellenos y las líneas de ese intervalo pasan a los colores de los nuevos ajustes. Para ejecutarlo en una sola capa, elige «Ejecutar relleno automático» en el menú de tres puntos de esa capa en el panel de capas. Cuando vuelves a dibujar las líneas o cambias el color de una parte, aparece una marca de actualización en la línea de tiempo y en el panel de capas para indicarte que hay que volver a ejecutar el relleno automático.\nCada parte de un ajuste de relleno automático tiene un ajuste sobre cómo tratar el color de la línea: un color especificado, igual al color de relleno, o calco de color. Cada vez que se ejecuta el relleno automático, las líneas se vuelven a colorear con el color de este ajuste. Elegir calco de color desplaza el HSL del color de línea para que coincida con el de relleno, de modo que la línea no destaque y se integre de forma natural.\nA medida que se acumulan ajustes, la lista mostrada al asignar partes se alarga y cuesta más recorrerla. Desde los ajustes del proyecto (o el diálogo de asignación de partes en el panel de capas) puedes limitarla a solo los ajustes usados en este proyecto, manteniendo la lista ordenada y fácil de elegir.\nAl subir «Cerrar el hueco entre líneas y relleno», el relleno llega más bajo el borde suave de las líneas y se reduce el hueco entre el dibujo lineal y el relleno que se ve con un contorno o un color de línea igual al relleno.\nCon «Unir líneas abiertas y rellenar» activado en una parte, el hueco que queda cuando el inicio y el final de un trazo no se tocan, o cuando una línea se detiene justo antes de otra, se cierra con una línea del mismo grosor que el trazo antes de rellenar. Las líneas alejadas entre sí no se unen. Las uniones solo sirven para decidir la zona que se rellena; las líneas no cambian.\nTambién puedes repartir el trabajo entre quien dibuja las líneas y quien elige los colores. Quien dibuja rodea las zonas en la «Capa de líneas para relleno automático» de cada parte y comparte el proyecto con «Incluir ajustes de relleno automático» marcado. Quien elige los colores define los colores de las partes en los ajustes de relleno automático del proyecto recibido, ejecuta el relleno automático y lo devuelve compartiéndolo de la misma forma. Si este dispositivo ya tiene el mismo ajuste con un contenido distinto, puedes elegir «Sobrescribir y actualizar» o «Añadir como ajuste aparte». Con «Sobrescribir y actualizar», las partes asignadas se mantienen y el siguiente relleno automático usa los colores recibidos. Si el contenido es el mismo, se usa tal cual sin preguntar, así que nunca tendrás que volver a asignar las partes, por muchas veces que el proyecto vaya y vuelva. Al importar solo ajustes de relleno automático desde un archivo .niafill, también puedes elegir de la misma forma.';
 
   @override
   String get helpOnionSkinTitle => 'Papel cebolla';
@@ -1845,7 +1845,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpBucketDetailSettingsDesc =>
-      'Desde la sección «Bote de pintura» de los ajustes puedes ajustar la tolerancia (cuánta diferencia de color respecto al píxel pulsado sigue contando como la misma zona), la expansión en px (cuánto se extiende el área rellenada más allá del borde para cubrir huecos en la línea) y rellenar bajo la línea (compone el relleno expandido detrás de los píxeles existentes en lugar de pintar sobre la línea, manteniendo su aspecto intacto). Ajustarlos ayuda cuando la línea tiene pequeños huecos o el relleno queda incompleto.';
+      'Desde la sección «Bote de pintura» de los ajustes puedes ajustar la tolerancia (cuánta diferencia de color respecto al píxel pulsado sigue contando como la misma zona), la expansión en px (cuánto se extiende el área rellenada más allá del borde para cubrir huecos en la línea) y rellenar bajo la línea (compone el relleno expandido detrás de los píxeles existentes en lugar de pintar sobre la línea, manteniendo su aspecto intacto). Con «Unir líneas abiertas y rellenar» activado, el hueco que queda cuando el inicio y el final de un trazo no se tocan, o cuando una línea se detiene justo antes de otra, se cierra antes de rellenar. Ajustarlos ayuda cuando la línea tiene pequeños huecos o el relleno queda incompleto.';
 
   @override
   String get helpStampToolTitle => 'Herramienta de sello';
@@ -4670,6 +4670,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cuanto mayor es el valor, más se rellena bajo el borde suave de las líneas y menor es el hueco entre el dibujo lineal y el relleno (útil cuando el contorno o un color de línea igual al relleno hacen visible el hueco).';
 
   @override
+  String get fillJoinOpenStrokesTitle => 'Unir líneas abiertas y rellenar';
+
+  @override
+  String get fillJoinOpenStrokesHint =>
+      'Cuando el inicio y el final de un trazo no se tocan, o una línea se detiene justo antes de otra, el hueco se cierra con una línea del mismo grosor que el trazo antes de rellenar. Las líneas alejadas entre sí no se unen. Las uniones solo sirven para decidir la zona que se rellena; las líneas que dibujaste no cambian.';
+
+  @override
+  String get lassoFillLineGapLabel => 'Cerrar el hueco entre líneas y relleno';
+
+  @override
+  String get lassoFillLineGapHint =>
+      'Cuanto mayor es el valor, más se rellena bajo el borde suave de las líneas. Con 0, cualquier píxel con un poco de color cuenta como línea.';
+
+  @override
   String get autofillEyedropperFromThumbnailButton => 'Extraer de la imagen';
 
   @override
@@ -6186,6 +6200,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get timelineAutofillScopeAllScenes =>
       'Todos los fotogramas (todo el proyecto)';
+
+  @override
+  String get timelineAutofillScopeFrameRange =>
+      'Intervalo de fotogramas (escena actual)';
+
+  @override
+  String timelineAutofillRangeHint(int count) {
+    return 'Los números de fotograma son los que muestra la línea de tiempo (del 1 al $count). Se recuerda el último intervalo elegido en cada proyecto.';
+  }
 
   @override
   String get timelineAutofillProgressTitle => 'Ejecutando relleno automático';

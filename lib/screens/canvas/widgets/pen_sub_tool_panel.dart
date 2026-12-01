@@ -6,9 +6,12 @@ import 'package:provider/provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import '../../../widgets/docked_panel_scope.dart';
+import '../../../services/settings_service.dart';
 import '../../../services/tone_service.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/first_use_tooltip.dart';
+import '../../../widgets/labeled_slider.dart';
+import '../../../widgets/list_ink_clip.dart';
 import '../canvas_screen.dart';
 import 'brush_panel.dart';
 import 'tone_panel.dart';
@@ -199,78 +202,119 @@ class LassoFillToneSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final toneService = context.watch<ToneService>();
+    final settings = context.watch<SettingsService>();
     final tones = toneService.tones;
     final lastLassoTone = toneService.lastLassoTone;
     final useTone = toneService.lassoUseTone;
+    final enclosed = toneService.lassoEnclosed;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 「囲って塗る」（囲んだ中の、線で閉じた所だけを塗る）。以前は上部
-        // バーに出していたが、狭い画面ではバーが2段になり紙が下がった。
-        // 切り替えてもシートは閉じない（続けて塗り方を選べる）。
-        SwitchListTile(
-          key: const Key('lassoFillEnclosedSwitch'),
-          dense: true,
-          secondary: const Icon(Icons.gesture, size: 18),
-          title: Text(
-            l10n.canvasLassoEnclosedLabel,
-            style: const TextStyle(fontSize: 13),
-          ),
-          value: toneService.lassoEnclosed,
-          onChanged: toneService.setLassoEnclosed,
+    // 設定・ベタ塗り・トーンの一覧を1つのスクロールにまとめる（「囲って塗る」の
+    // 設定を出したとき、低い画面・大きな文字でも一覧が潰れない）。
+    return CustomScrollView(
+      primary: false,
+      slivers: [
+        SliverList.list(
+          children: [
+            // 「囲って塗る」（囲んだ中の、線で閉じた所だけを塗る）。以前は上部
+            // バーに出していたが、狭い画面ではバーが2段になり紙が下がった。
+            // 切り替えてもシートは閉じない（続けて塗り方を選べる）。
+            SwitchListTile(
+              key: const Key('lassoFillEnclosedSwitch'),
+              dense: true,
+              secondary: const Icon(Icons.gesture, size: 18),
+              title: Text(
+                l10n.canvasLassoEnclosedLabel,
+                style: const TextStyle(fontSize: 13),
+              ),
+              value: enclosed,
+              onChanged: toneService.setLassoEnclosed,
+            ),
+            // 囲った中の線の決め方（線とみなす濃さ・途切れた線をつなぐか）。
+            if (enclosed) ...[
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 0),
+                child: LabeledSlider(
+                  key: const Key('lassoFillLineGapSlider'),
+                  label: l10n.lassoFillLineGapLabel,
+                  value: settings.lassoFillLineGap,
+                  min: 0,
+                  max: 100,
+                  divisions: 100,
+                  valueText: '${settings.lassoFillLineGap.round()}',
+                  onChanged: settings.setLassoFillLineGap,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
+                child: Text(
+                  l10n.lassoFillLineGapHint,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: ThemeService.activeColorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              SwitchListTile(
+                key: const Key('lassoFillJoinOpenStrokesSwitch'),
+                dense: true,
+                title: Text(
+                  l10n.fillJoinOpenStrokesTitle,
+                  style: const TextStyle(fontSize: 13),
+                ),
+                subtitle: Text(
+                  l10n.fillJoinOpenStrokesHint,
+                  style: const TextStyle(fontSize: 11),
+                ),
+                value: settings.lassoFillJoinOpenStrokes,
+                onChanged: settings.setLassoFillJoinOpenStrokes,
+              ),
+            ],
+            const Divider(height: 1),
+            // ベタ塗りボタン
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.format_color_fill, size: 18),
+              title: Text(
+                l10n.toolbarBucketFlatFill,
+                style: const TextStyle(fontSize: 13),
+              ),
+              selected: !useTone,
+              onTap: () {
+                toneService.setLassoUseTone(false);
+                onClose();
+              },
+            ),
+            const Divider(height: 1),
+            // トーン一覧
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Text(
+                l10n.toolbarBucketToneListLabel,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: ThemeService.activeColorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
         ),
-        const Divider(height: 1),
-        // ベタ塗りボタン
-        ListTile(
-          dense: true,
-          leading: const Icon(Icons.format_color_fill, size: 18),
-          title: Text(
-            l10n.toolbarBucketFlatFill,
-            style: const TextStyle(fontSize: 13),
+        SliverToneFillGrid(
+          tones: tones,
+          selectedId: useTone ? lastLassoTone?.id : null,
+          labelOf: (tone) => creativePresetLabel(
+            l10n,
+            tone.name,
+            builtIn: toneService.isBuiltIn(tone.id),
           ),
-          selected: !useTone,
-          onTap: () {
-            toneService.setLassoUseTone(false);
+          onSelected: (tone) {
+            toneService.setLassoUseTone(true);
+            toneService.setLastLassoTone(tone);
+            toneService.selectTone(tone.id);
             onClose();
           },
         ),
-        const Divider(height: 1),
-        // トーン一覧
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Text(
-            l10n.toolbarBucketToneListLabel,
-            style: TextStyle(
-              fontSize: 11,
-              color: ThemeService.activeColorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        Expanded(
-          child: CustomScrollView(
-            primary: false,
-            slivers: [
-              SliverToneFillGrid(
-                tones: tones,
-                selectedId: useTone ? lastLassoTone?.id : null,
-                labelOf: (tone) => creativePresetLabel(
-                  l10n,
-                  tone.name,
-                  builtIn: toneService.isBuiltIn(tone.id),
-                ),
-                onSelected: (tone) {
-                  toneService.setLassoUseTone(true);
-                  toneService.setLastLassoTone(tone);
-                  toneService.selectTone(tone.id);
-                  onClose();
-                },
-              ),
-            ],
-          ),
-        ),
       ],
-    );
+    ).clipListInk();
   }
 }
 

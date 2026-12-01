@@ -1489,14 +1489,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpBucketToolDesc =>
-      'Fills an enclosed area all at once. Tap inside an area enclosed by line art and the whole area is filled with the selected color (or screentone). If there are gaps in the line art, the fill can spread into unintended areas, so it helps to make sure the line art is properly closed before using it. You can switch between flat fill and screentone fill in the settings. Detailed settings (tolerance, expand px, fill under lines) can be adjusted from the “Bucket Fill” section in Settings.';
+      'Fills an enclosed area all at once. Tap inside an area enclosed by line art and the whole area is filled with the selected color (or screentone). If there are gaps in the line art, the fill can spread into unintended areas, so it helps to make sure the line art is properly closed before using it. You can switch between flat fill and screentone fill in the settings. Detailed settings (tolerance, expand px, fill under lines, join open lines and fill) can be adjusted from the “Bucket Fill” section in Settings.';
 
   @override
   String get helpLassoFillTitle => 'Lasso Fill';
 
   @override
   String get helpLassoFillDesc =>
-      'Trace with your finger to form a polygonal area, then fill the inside all at once. Unlike the bucket tool, you can define the area yourself even where the line art isn’t closed, making it well suited for complex shapes or areas with gaps in the lines. With “Fill enclosed area” on, every area closed by lines inside your lasso is filled at once, however many there are, as with the bucket (the space between the lasso and the drawing is left as it is).';
+      'Trace with your finger to form a polygonal area, then fill the inside all at once. Unlike the bucket tool, you can define the area yourself even where the line art isn’t closed, making it well suited for complex shapes or areas with gaps in the lines. With “Fill enclosed area” on, every area closed by lines inside your lasso is filled at once, however many there are, as with the bucket (the space between the lasso and the drawing is left as it is). In this mode, “Close the gap between lines and fill” sets how faint a pixel can be before it no longer counts as a line, and “Join open lines and fill” closes the gaps in open lines before filling.';
 
   @override
   String get helpEyedropperToolTitle => 'Eyedropper Tool';
@@ -1573,7 +1573,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      'Automatically fills the areas you outline with lines, based on a pre-made “autofill setting” (a combination of colors and screentones per part). It greatly reduces coloring work in hand-drawn animation, where the same character is drawn over and over.\nAdd one “Autofill lineart layer” for each part (skin, hair, shadow, and so on), and assign its part with “Assign part” in the layer’s three-dot menu. On that layer, you only outline each area you want filled with closed lines that have no gaps; you don’t color anything yourself. An area whose outline has a gap isn’t filled. When you run autofill, the enclosed areas are filled with the part’s color. The fill goes on the “Autofill layer” created directly below the lineart layer.\nChoosing “Run autofill” from the timeline screen’s three-dot menu lets you pick the range of frames: “Current frame only”, “Current scene”, or “All frames”. Autofill then runs on every autofill lineart layer in that range, whether or not it has an update mark. After you change a part’s color in the autofill settings, running it again recolors all the fills and lineart in that range to the new settings. To run it on a single layer, choose “Run autofill” from that layer’s three-dot menu in the layer panel. When you redraw the lineart or change a part’s color, an update mark appears on the timeline and layer panel to let you know the autofill needs to be run again.\nEach part in an autofill setting has a setting for how to handle the lineart color — a specified color, matching the fill color, or color tracing. Every time autofill runs, the lineart is recolored to this setting’s color. Choosing color tracing shifts the lineart color’s HSL to match the fill color, so the line doesn’t stand out and blends in naturally.\nAs settings pile up, the list shown when assigning parts gets long and harder to browse. From project settings (or the part-assignment dialog in the layer panel), you can narrow it down to only the settings used in this project, keeping the list tidy and easy to pick from.\nRaising “Close the gap between lines and fill” fills further under the soft edge of the lines, narrowing the gap between line art and fill that shows with an outline or a line color matching the fill.\nYou can also split the work between the person who draws the lineart and the person who chooses the colors. The person drawing outlines the areas on each part’s Autofill lineart layer, then shares the project with “Include autofill settings” selected. The person choosing colors sets the part colors in the received project’s autofill settings, runs autofill, and shares the project back the same way. If this device already has the same setting with different content, you can choose “Overwrite and update” or “Add as a separate setting”. With “Overwrite and update”, part assignments stay as they are, and the next autofill uses the received colors. If the content is the same, it’s used as is without asking, so you never have to reassign parts, however many times the project goes back and forth. You can choose the same way when you import only autofill settings from a .niafill file.';
+      'Automatically fills the areas you outline with lines, based on a pre-made “autofill setting” (a combination of colors and screentones per part). It greatly reduces coloring work in hand-drawn animation, where the same character is drawn over and over.\nAdd one “Autofill lineart layer” for each part (skin, hair, shadow, and so on), and assign its part with “Assign part” in the layer’s three-dot menu. On that layer, you only outline each area you want filled with closed lines that have no gaps; you don’t color anything yourself. An area whose outline has a gap isn’t filled unless you turn on “Join open lines and fill” for the part. When you run autofill, the enclosed areas are filled with the part’s color. The fill goes on the “Autofill layer” created directly below the lineart layer.\nChoosing “Run autofill” from the timeline screen’s three-dot menu lets you pick the range of frames: “Current frame only”, “Current scene”, “All frames”, or “Frame range”. With “Frame range”, set the first and last frame of the current scene with the slider or by typing the numbers. The numbers are the ones shown on the timeline, and the range you last chose is remembered for each project. Autofill then runs on every autofill lineart layer in that range, whether or not it has an update mark. After you change a part’s color in the autofill settings, running it again recolors all the fills and lineart in that range to the new settings. To run it on a single layer, choose “Run autofill” from that layer’s three-dot menu in the layer panel. When you redraw the lineart or change a part’s color, an update mark appears on the timeline and layer panel to let you know the autofill needs to be run again.\nEach part in an autofill setting has a setting for how to handle the lineart color — a specified color, matching the fill color, or color tracing. Every time autofill runs, the lineart is recolored to this setting’s color. Choosing color tracing shifts the lineart color’s HSL to match the fill color, so the line doesn’t stand out and blends in naturally.\nAs settings pile up, the list shown when assigning parts gets long and harder to browse. From project settings (or the part-assignment dialog in the layer panel), you can narrow it down to only the settings used in this project, keeping the list tidy and easy to pick from.\nRaising “Close the gap between lines and fill” fills further under the soft edge of the lines, narrowing the gap between line art and fill that shows with an outline or a line color matching the fill.\nWith “Join open lines and fill” on for a part, a gap where a stroke’s start and end don’t meet, or where a line stops just short of another line, is closed with a line as thick as the stroke before filling. Lines far apart are never joined. The joins only decide the area to fill; the lineart itself doesn’t change.\nYou can also split the work between the person who draws the lineart and the person who chooses the colors. The person drawing outlines the areas on each part’s Autofill lineart layer, then shares the project with “Include autofill settings” selected. The person choosing colors sets the part colors in the received project’s autofill settings, runs autofill, and shares the project back the same way. If this device already has the same setting with different content, you can choose “Overwrite and update” or “Add as a separate setting”. With “Overwrite and update”, part assignments stay as they are, and the next autofill uses the received colors. If the content is the same, it’s used as is without asking, so you never have to reassign parts, however many times the project goes back and forth. You can choose the same way when you import only autofill settings from a .niafill file.';
 
   @override
   String get helpOnionSkinTitle => 'Onion Skin';
@@ -1808,7 +1808,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpBucketDetailSettingsDesc =>
-      'From the “Bucket Fill” section in settings, you can adjust tolerance (how much color difference from the clicked pixel still counts as the same region), expand px (how far the filled area extends past the boundary to cover gaps in the lineart), and fill under line (composites the expanded fill behind existing pixels instead of painting over the lineart, keeping the line’s look intact). Adjusting these helps when the lineart has small gaps or fills feel incomplete.';
+      'From the “Bucket Fill” section in settings, you can adjust tolerance (how much color difference from the clicked pixel still counts as the same region), expand px (how far the filled area extends past the boundary to cover gaps in the lineart), and fill under line (composites the expanded fill behind existing pixels instead of painting over the lineart, keeping the line’s look intact). With “Join open lines and fill” on, a gap where a stroke’s start and end don’t meet, or where a line stops just short of another line, is closed before filling. Adjusting these helps when the lineart has small gaps or fills feel incomplete.';
 
   @override
   String get helpStampToolTitle => 'Stamp tool';
@@ -4599,6 +4599,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Higher values fill further under the soft edge of the lines, narrowing the gap between line art and fill (useful when an outline, or a line color matching the fill, makes the gap visible).';
 
   @override
+  String get fillJoinOpenStrokesTitle => 'Join open lines and fill';
+
+  @override
+  String get fillJoinOpenStrokesHint =>
+      'When a stroke’s start and end don’t meet, or a line stops just short of another line, the gap is closed with a line as thick as the stroke before filling. Lines far apart are never joined. The joins only decide the area to fill; the lines you drew stay as they are.';
+
+  @override
+  String get lassoFillLineGapLabel => 'Close the gap between lines and fill';
+
+  @override
+  String get lassoFillLineGapHint =>
+      'Higher values fill further under the soft edge of the lines. At 0, anything with a trace of color counts as a line.';
+
+  @override
   String get autofillEyedropperFromThumbnailButton => 'Pick from image';
 
   @override
@@ -6091,6 +6105,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineAutofillScopeAllScenes => 'All frames (entire project)';
+
+  @override
+  String get timelineAutofillScopeFrameRange => 'Frame range (current scene)';
+
+  @override
+  String timelineAutofillRangeHint(int count) {
+    return 'Frame numbers are the ones shown on the timeline (1 to $count). The range you last chose is remembered for each project.';
+  }
 
   @override
   String get timelineAutofillProgressTitle => 'Running autofill';

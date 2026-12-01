@@ -130,6 +130,8 @@ class NiatraSerializer {
     'stamp_grouped_presets_v1',
     'shortcut_canvas_view_defaults_added',
     'shortcut_playback_defaults_added',
+    // The frame range last chosen for auto-fill, by this device's project.
+    'autofill_frame_ranges_v1',
   };
 
   /// [deviceRecordKeys]と同じ記録で、キーの頭が決まっているもの（自動保存・
@@ -251,6 +253,9 @@ class NiatraSerializer {
     'bucket_tolerance',
     'bucket_expand_px',
     'bucket_fill_under_line',
+    'bucket_join_open_strokes',
+    'lasso_fill_line_gap',
+    'lasso_fill_join_open_strokes',
     'lasso_snap_to_lines',
     'lasso_gap_tolerance_px',
     'selection_reference_all_visible',

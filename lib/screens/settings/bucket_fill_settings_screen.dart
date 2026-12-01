@@ -12,7 +12,8 @@ import '../../widgets/keep_together_text.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/fit_or_hide_title.dart';
 
-/// バケツ塗り詳細設定（許容誤差・拡張px・線の下まで潜る）。
+/// バケツ塗り詳細設定（許容誤差・拡張px・線の下まで潜る・途切れた線を
+/// つないで塗る）。
 /// ここでの設定はバケツツール使用時に常に適用される（プロジェクト単位では
 /// なく端末単位の設定）。
 class BucketFillSettingsScreen extends StatelessWidget {
@@ -102,6 +103,21 @@ class BucketFillSettingsScreen extends StatelessWidget {
                   ),
                   value: settings.bucketFillUnderLine,
                   onChanged: (v) => settings.setBucketFillUnderLine(v),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            GroupedSheet(
+              children: [
+                SwitchListTile(
+                  key: const ValueKey('bucket-join-open-strokes'),
+                  title: Text(l10n.fillJoinOpenStrokesTitle),
+                  subtitle: Text(
+                    l10n.fillJoinOpenStrokesHint,
+                    style: const TextStyle(fontSize: 13, height: 1.45),
+                  ),
+                  value: settings.bucketJoinOpenStrokes,
+                  onChanged: (v) => settings.setBucketJoinOpenStrokes(v),
                 ),
               ],
             ),

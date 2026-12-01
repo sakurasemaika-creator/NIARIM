@@ -892,6 +892,14 @@ class CanvasAreaState extends State<CanvasArea> {
   Uint8List? _bucketRefBuffer;
   Uint8List? _bucketVisitedMask;
 
+  /// The joins across open lines for one bucket gesture, by the colour
+  /// tapped and the tolerance (a swipe can tap several colours).
+  final Map<(int, double), Uint8List?> _bucketJoins = {};
+
+  /// Each visible layer's painted pixels for one bucket gesture, when the
+  /// fill joins open lines (they are joined layer by layer).
+  List<BucketLayerPixels>? _bucketLayers;
+
   // ─── 指ツール（歪み） ───────────────────────────────────────
   // ストローク中はこのバッファを読み書きの起点にする（ストローク終了時に
   // 破棄）。指でなぞった方向へピクセルを押し流すLiquify系の「押す」効果。
@@ -2553,6 +2561,7 @@ class CanvasAreaState extends State<CanvasArea> {
 
     // 低スペック端末でのUIスレッドブロックを避けるため、フルキャンバスの
     // 塗りつぶし処理はバックグラウンドisolateで実行する。
+    final lassoSettings = context.read<SettingsService>();
     final result = await compute(runLassoFillInIsolate, (
       enclosed: widget.lassoFillEnclosedMode,
       points: points,
@@ -2564,6 +2573,8 @@ class CanvasAreaState extends State<CanvasArea> {
       toneTextureWidth: toneSize,
       toneTextureHeight: toneSize,
       selectionMask: _recordingSelection,
+      lineAlphaLimit: lassoSettings.lassoFillLineAlphaLimit,
+      joinOpenStrokes: lassoSettings.lassoFillJoinOpenStrokes,
     ));
     if (!mounted) return;
     _tileManager.replaceLayerPixels(key, result);
@@ -3761,6 +3772,47 @@ class CanvasAreaState extends State<CanvasArea> {
     return byteData?.buffer.asUint8List() ?? Uint8List(w * h * 4);
   }
 
+  /// Each visible layer drawn on its own, as it shows on the canvas (its
+  /// place, opacity and folder), cut down to where it has paint; layers with
+  /// nothing painted are left out.
+  Future<List<BucketLayerPixels>> _visibleLayerPixels() async {
+    final w = _tileManager.canvasWidth;
+    final h = _tileManager.canvasHeight;
+    final project = widget.project;
+    if (project == null) return const [];
+    final projects = context.read<ProjectService>();
+    final layers = projects.displayLayersOf(
+      project.id,
+      widget.sceneId,
+      widget.currentFrame,
+    );
+    final keyframes = projects.frameKeyframes(
+      project.id,
+      widget.sceneId,
+      widget.currentFrame,
+    );
+    final out = <BucketLayerPixels>[];
+    for (final layer in layers) {
+      if (!layer.isVisible || !pixelLayerTypes.contains(layer.type)) continue;
+      final image = await LayerCompositor.composite(
+        _tileManager,
+        layers,
+        (l) => _tileKeyFor(l.id),
+        w,
+        h,
+        shouldRender: (l, _) => l.id == layer.id,
+        keyframeOf: keyframes.keyframeOf,
+        groupKeyframeOf: keyframes.groupKeyframeOf,
+      );
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      image.dispose();
+      if (bytes == null) continue;
+      final painted = BucketLayerPixels.crop(bytes.buffer.asUint8List(), w, h);
+      if (painted != null) out.add(painted);
+    }
+    return out;
+  }
+
   _BucketGesture? _bucketGesture;
 
   Future<void> _handleBucketDown(int pointer, Offset canvasPos) async {
@@ -3777,6 +3829,34 @@ class CanvasAreaState extends State<CanvasArea> {
           : null;
       if (tone != null) await ensureToneTextureLoaded(tone);
       if (!mounted || _bucketGesture != gesture) return;
+
+      // 途切れた線をつなぐ所は、レイヤーごとにそのレイヤーの絵だけで求める
+      // （別のレイヤーの線どうしはつながない）。最初に押した所の色について
+      // 裏で求めておく（押してすぐの塗りで画面を止めない）。
+      final settings = context.read<SettingsService>();
+      if (settings.bucketJoinOpenStrokes) {
+        final w = _tileManager.canvasWidth;
+        final h = _tileManager.canvasHeight;
+        final layers = await _visibleLayerPixels();
+        if (!mounted || _bucketGesture != gesture) return;
+        _bucketLayers = layers;
+        final x = canvasPos.dx.round();
+        final y = canvasPos.dy.round();
+        if (x >= 0 && x < w && y >= 0 && y < h && layers.isNotEmpty) {
+          final tolerance = settings.bucketTolerance;
+          final joins = await compute(bucketLayerJoinsInIsolate, (
+            layers: layers,
+            canvasData: buffer,
+            width: w,
+            height: h,
+            startX: x,
+            startY: y,
+            tolerance: tolerance,
+          ));
+          if (!mounted || _bucketGesture != gesture) return;
+          _bucketJoins[(_bucketColorAt(buffer, w, x, y), tolerance)] = joins;
+        }
+      }
 
       _bucketRefBuffer = buffer;
       _bucketVisitedMask = Uint8List(
@@ -3827,9 +3907,20 @@ class CanvasAreaState extends State<CanvasArea> {
     _bucketGesture = null;
     _bucketRefBuffer = null;
     _bucketVisitedMask = null;
+    _bucketJoins.clear();
+    _bucketLayers = null;
   }
 
   final BucketFillEngine _bucketEngine = BucketFillEngine();
+
+  /// The RGBA of pixel ([x], [y]) of the [w]-wide picture [rgba], as one int.
+  static int _bucketColorAt(Uint8List rgba, int w, int x, int y) {
+    final i = (y * w + x) * 4;
+    return (rgba[i] << 24) |
+        (rgba[i + 1] << 16) |
+        (rgba[i + 2] << 8) |
+        rgba[i + 3];
+  }
 
   /// 開始点からフラッドフィルし、変化したピクセルのみ現在レイヤーへ反映する。
   /// スワイプ中の連続塗り：既に塗った領域（訪問済みマスク）は再計算しない。
@@ -3851,6 +3942,23 @@ class CanvasAreaState extends State<CanvasArea> {
     // バケツ塗り詳細設定（設定画面「バケツ塗り」）：許容誤差・拡張px・
     // 線の下まで潜るかを反映する。
     final bucketSettings = context.read<SettingsService>();
+    Uint8List? joins;
+    final layers = _bucketLayers;
+    if (bucketSettings.bucketJoinOpenStrokes && layers != null) {
+      final tolerance = bucketSettings.bucketTolerance;
+      final key = (_bucketColorAt(reference, w, x, y), tolerance);
+      joins = _bucketJoins.containsKey(key)
+          ? _bucketJoins[key]
+          : _bucketJoins[key] = _bucketEngine.joinsForLayers(
+              layers: layers,
+              canvasData: reference,
+              width: w,
+              height: h,
+              startX: x,
+              startY: y,
+              tolerance: tolerance,
+            );
+    }
     final Uint8List result;
     if (tone != null) {
       final toneSize = toneTileSize(tone);
@@ -3869,6 +3977,7 @@ class CanvasAreaState extends State<CanvasArea> {
         tolerance: bucketSettings.bucketTolerance,
         expandPx: bucketSettings.bucketExpandPx,
         fillUnderLine: bucketSettings.bucketFillUnderLine,
+        joins: joins,
       );
     } else {
       result = _bucketEngine.fill(
@@ -3882,6 +3991,7 @@ class CanvasAreaState extends State<CanvasArea> {
         tolerance: bucketSettings.bucketTolerance,
         expandPx: bucketSettings.bucketExpandPx,
         fillUnderLine: bucketSettings.bucketFillUnderLine,
+        joins: joins,
       );
     }
 

@@ -167,6 +167,12 @@ class AutofillPart {
   /// line in the fill's colour) gets narrower.
   final double lineGapFill;
 
+  /// Whether the fill joins the lines left open (a stroke whose start and
+  /// end do not meet, or that stops just short of another line) before it
+  /// finds the areas to fill. Off by default, which fills as before. The
+  /// joins are only used to find the areas; the line art is not changed.
+  final bool joinOpenStrokes;
+
   final bool isFavorite;
 
   const AutofillPart({
@@ -189,6 +195,7 @@ class AutofillPart {
     this.outlineColor = 0xFF000000,
     this.outlineWidth = 6,
     this.lineGapFill = 50,
+    this.joinOpenStrokes = false,
     this.isFavorite = false,
   });
 
@@ -218,6 +225,7 @@ class AutofillPart {
     int? outlineColor,
     double? outlineWidth,
     double? lineGapFill,
+    bool? joinOpenStrokes,
     bool? isFavorite,
   }) {
     return AutofillPart(
@@ -244,6 +252,7 @@ class AutofillPart {
       outlineColor: outlineColor ?? this.outlineColor,
       outlineWidth: outlineWidth ?? this.outlineWidth,
       lineGapFill: lineGapFill ?? this.lineGapFill,
+      joinOpenStrokes: joinOpenStrokes ?? this.joinOpenStrokes,
       isFavorite: isFavorite ?? this.isFavorite,
     );
   }
@@ -273,6 +282,7 @@ class AutofillPart {
     'outlineColor': outlineColor,
     'outlineWidth': outlineWidth,
     'lineGapFill': lineGapFill,
+    if (joinOpenStrokes) 'joinOpenStrokes': true,
     'isFavorite': isFavorite,
   };
 
@@ -304,6 +314,7 @@ class AutofillPart {
     outlineColor: j['outlineColor'] as int? ?? 0xFF000000,
     outlineWidth: (j['outlineWidth'] as num?)?.toDouble() ?? 6,
     lineGapFill: (j['lineGapFill'] as num?)?.toDouble() ?? 50,
+    joinOpenStrokes: j['joinOpenStrokes'] == true,
     isFavorite: j['isFavorite'] as bool? ?? false,
   );
 }

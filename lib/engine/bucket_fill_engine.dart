@@ -2,7 +2,83 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'open_stroke_join.dart';
 import 'premultiplied.dart';
+
+/// One layer's pixels for [BucketFillEngine.joinsForLayers]: the
+/// premultiplied RGBA of the part of the canvas where the layer has any
+/// paint, [width] × [height] from ([left], [top]).
+class BucketLayerPixels {
+  const BucketLayerPixels({
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+    required this.rgba,
+  });
+
+  final int left;
+  final int top;
+  final int width;
+  final int height;
+  final Uint8List rgba;
+
+  /// The painted part of [rgba] ([canvasWidth] wide, the whole canvas), or
+  /// null when nothing is painted.
+  static BucketLayerPixels? crop(
+    Uint8List rgba,
+    int canvasWidth,
+    int canvasHeight,
+  ) {
+    var minX = canvasWidth, minY = canvasHeight, maxX = -1, maxY = -1;
+    for (var y = 0; y < canvasHeight; y++) {
+      final row = y * canvasWidth;
+      for (var x = 0; x < canvasWidth; x++) {
+        if (rgba[(row + x) * 4 + 3] == 0) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX < 0) return null;
+    final w = maxX - minX + 1, h = maxY - minY + 1;
+    final out = Uint8List(w * h * 4);
+    for (var y = 0; y < h; y++) {
+      final from = ((minY + y) * canvasWidth + minX) * 4;
+      out.setRange(y * w * 4, (y + 1) * w * 4, rgba, from);
+    }
+    return BucketLayerPixels(
+      left: minX,
+      top: minY,
+      width: w,
+      height: h,
+      rgba: out,
+    );
+  }
+}
+
+/// [BucketFillEngine.joinsForLayers] for `compute()`.
+Uint8List? bucketLayerJoinsInIsolate(
+  ({
+    List<BucketLayerPixels> layers,
+    Uint8List canvasData,
+    int width,
+    int height,
+    int startX,
+    int startY,
+    double tolerance,
+  })
+  args,
+) => BucketFillEngine().joinsForLayers(
+  layers: args.layers,
+  canvasData: args.canvasData,
+  width: args.width,
+  height: args.height,
+  startX: args.startX,
+  startY: args.startY,
+  tolerance: args.tolerance,
+);
 
 /// バケツ塗りエンジン
 /// 仕様：03_描画エンジン.md / 17_ブラシ仕様.md
@@ -26,9 +102,15 @@ class BucketFillEngine {
     // 部分は見た目が変わらず、アンチエイリアスの半透明部分だけ塗り色が
     // 透けて隙間を埋める。falseなら拡張分もベタで上書きする。
     bool fillUnderLine = false,
+    // 途切れた線をつなぐ線（[joinsForLayers]）。線と同じく塗りを止め、塗った所に
+    // 接する分はそれ自体も塗る。
+    Uint8List? joins,
   }) {
     if (startX < 0 || startX >= width || startY < 0 || startY >= height) {
       return canvasData;
+    }
+    if (joins != null && joins[startY * width + startX] != 0) {
+      return Uint8List.fromList(canvasData);
     }
     final result = Uint8List.fromList(canvasData);
     final startIdx = (startY * width + startX) * 4;
@@ -66,6 +148,7 @@ class BucketFillEngine {
       final y = pos ~/ width;
 
       if (selectionMask != null && selectionMask[pos] == 0) continue;
+      if (joins != null && joins[pos] != 0) continue;
 
       final idx = pos * 4;
       if (!_colorMatch(
@@ -101,6 +184,31 @@ class BucketFillEngine {
       if (y < height - 1) tryAdd(pos + width);
     }
 
+    final joined = joins == null
+        ? null
+        : _joinPixels(
+            joins,
+            matched,
+            canvasData,
+            width,
+            height,
+            selectionMask,
+            tolerance,
+            targetR,
+            targetG,
+            targetB,
+            targetA,
+          );
+    if (joined != null) {
+      for (final pos in joined) {
+        final idx = pos * 4;
+        result[idx] = fillR;
+        result[idx + 1] = fillG;
+        result[idx + 2] = fillB;
+        result[idx + 3] = fillA;
+      }
+    }
+
     if (expandPx > 0) {
       _expandFill(
         result: result,
@@ -114,6 +222,7 @@ class BucketFillEngine {
         expandPx: expandPx,
         underLine: fillUnderLine,
         selectionMask: selectionMask,
+        alsoSettled: joined,
       );
     }
     return result;
@@ -135,9 +244,13 @@ class BucketFillEngine {
     double tolerance = 30.0,
     int expandPx = 0,
     bool fillUnderLine = false,
+    Uint8List? joins,
   }) {
     if (startX < 0 || startX >= width || startY < 0 || startY >= height) {
       return canvasData;
+    }
+    if (joins != null && joins[startY * width + startX] != 0) {
+      return Uint8List.fromList(canvasData);
     }
     final result = Uint8List.fromList(canvasData);
     final toneColorR = (toneColor.r * 255).round();
@@ -164,6 +277,7 @@ class BucketFillEngine {
       final y = pos ~/ width;
 
       if (selectionMask != null && selectionMask[pos] == 0) continue;
+      if (joins != null && joins[pos] != 0) continue;
 
       final idx = pos * 4;
       if (!_colorMatch(
@@ -209,6 +323,39 @@ class BucketFillEngine {
       if (y < height - 1) tryAdd(pos + width);
     }
 
+    final joined = joins == null
+        ? null
+        : _joinPixels(
+            joins,
+            matched,
+            canvasData,
+            width,
+            height,
+            selectionMask,
+            tolerance,
+            targetR,
+            targetG,
+            targetB,
+            targetA,
+          );
+    if (joined != null) {
+      for (final pos in joined) {
+        final toneIdx =
+            ((pos ~/ width) % toneHeight * toneWidth +
+                (pos % width) % toneWidth) *
+            4;
+        compositeMaskedColor(
+          result,
+          pos * 4,
+          toneColorR,
+          toneColorG,
+          toneColorB,
+          toneColorA,
+          toneTexture[toneIdx + 3],
+        );
+      }
+    }
+
     if (expandPx > 0) {
       // トーン塗りの拡張分は境界に最も近いトーン色（塗り開始色）をそのまま
       // ベタで広げる（拡張部分だけトーン柄が途切れると不自然なため）。
@@ -224,9 +371,121 @@ class BucketFillEngine {
         expandPx: expandPx,
         underLine: fillUnderLine,
         selectionMask: selectionMask,
+        alsoSettled: joined,
       );
     }
     return result;
+  }
+
+  /// 途切れた線をつなぐ線（[joins]）のうち、塗った所（[matched]）に接して
+  /// 塗る画素（選択範囲の外は除く）。つなぐ線が別のレイヤーの線の上を
+  /// 通る所（押した所の色と違う画素）は線のままにし、そこを伝って先へは
+  /// 広げない。
+  List<int> _joinPixels(
+    Uint8List joins,
+    Uint8List matched,
+    Uint8List canvasData,
+    int width,
+    int height,
+    Uint8List? selectionMask,
+    double tolerance,
+    int tr,
+    int tg,
+    int tb,
+    int ta,
+  ) {
+    final open = Uint8List(joins.length);
+    for (var p = 0; p < joins.length; p++) {
+      if (joins[p] == 0) continue;
+      final i = p * 4;
+      if (_colorMatch(
+        canvasData[i],
+        canvasData[i + 1],
+        canvasData[i + 2],
+        canvasData[i + 3],
+        tr,
+        tg,
+        tb,
+        ta,
+        tolerance,
+      )) {
+        open[p] = 1;
+      }
+    }
+    return [
+      for (final pos in joinPixelsReached(
+        open,
+        width,
+        height,
+        (i) => matched[i] != 0,
+      ))
+        if (selectionMask == null || selectionMask[pos] != 0) pos,
+    ];
+  }
+
+  /// [startX], [startY]から塗るときに、途切れた線をつなぐ線。[layers]
+  /// （見えているレイヤーそれぞれを1枚ずつ描いた乗算済みのRGBAの、描いて
+  /// ある所）ごとに、
+  /// そのレイヤーの絵だけで線を決めてつなぎ（[openStrokeJoins]）、全部の
+  /// レイヤーの分を合わせる。別々のレイヤーの線どうしはつながない（重ねた
+  /// 絵では1本につながって見えても）。レイヤーの線は、そのレイヤーの画素を
+  /// 押した所の色（[canvasData]の色）の上に重ねたとき、許容誤差を超えて
+  /// 色が変わる画素。つなぐ所が無ければnull。
+  Uint8List? joinsForLayers({
+    required List<BucketLayerPixels> layers,
+    required Uint8List canvasData,
+    required int width,
+    required int height,
+    required int startX,
+    required int startY,
+    double tolerance = 30.0,
+  }) {
+    if (startX < 0 || startX >= width || startY < 0 || startY >= height) {
+      return null;
+    }
+    final startIdx = (startY * width + startX) * 4;
+    final tr = canvasData[startIdx];
+    final tg = canvasData[startIdx + 1];
+    final tb = canvasData[startIdx + 2];
+    final ta = canvasData[startIdx + 3];
+    final n = width * height;
+    Uint8List? all;
+    for (final layer in layers) {
+      final lines = Uint8List(n);
+      var any = false;
+      final rgba = layer.rgba;
+      for (var y = 0; y < layer.height; y++) {
+        final row = (layer.top + y) * width + layer.left;
+        for (var x = 0; x < layer.width; x++) {
+          final i = (y * layer.width + x) * 4;
+          final a = rgba[i + 3];
+          if (a == 0) continue;
+          final keep = 255 - a;
+          if (!_colorMatch(
+            rgba[i] + premultipliedChannel(tr, keep),
+            rgba[i + 1] + premultipliedChannel(tg, keep),
+            rgba[i + 2] + premultipliedChannel(tb, keep),
+            a + premultipliedChannel(ta, keep),
+            tr,
+            tg,
+            tb,
+            ta,
+            tolerance,
+          )) {
+            lines[row + x] = 1;
+            any = true;
+          }
+        }
+      }
+      if (!any) continue;
+      final joins = openStrokeJoins(lines, width, height);
+      if (joins == null) continue;
+      final merged = all ??= Uint8List(n);
+      for (var p = 0; p < n; p++) {
+        if (joins[p] != 0) merged[p] = 1;
+      }
+    }
+    return all;
   }
 
   /// [matched]（本来の塗り領域）の境界から外側へ[expandPx]分だけ塗り色を
@@ -245,8 +504,15 @@ class BucketFillEngine {
     required int expandPx,
     required bool underLine,
     Uint8List? selectionMask,
+    List<int>? alsoSettled,
   }) {
     final settled = Uint8List.fromList(matched);
+    // 線をつなぐ線の所は塗ってあるので、広げる先にしない。
+    if (alsoSettled != null) {
+      for (final pos in alsoSettled) {
+        settled[pos] = 1;
+      }
+    }
     var frontier = <int>[];
     for (int i = 0; i < matched.length; i++) {
       if (matched[i] != 0) frontier.add(i);

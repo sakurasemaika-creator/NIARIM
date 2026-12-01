@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import '../models/autofill_gradient.dart';
 import '../models/autofill_preset.dart';
+import 'open_stroke_join.dart';
 import 'premultiplied.dart';
 
 enum AutofillMode { smartUpdate, repaint, colorUpdate }
@@ -604,10 +605,21 @@ class AutofillEngine {
     // How opaque a line pixel must be to stop the fill (the part's gap
     // setting).
     final lineLimit = part.lineAlphaLimit;
+    // The joins across the lines' open ends (when the part asks for them):
+    // walls for the fill, like the lines.
+    Uint8List? joins;
+    if (part.joinOpenStrokes) {
+      final lines = Uint8List(width * height);
+      for (var i = 0; i < lines.length; i++) {
+        if (lineartData[i * 4 + 3] > lineLimit) lines[i] = 1;
+      }
+      joins = openStrokeJoins(lines, width, height);
+    }
 
     bool isLineart(int x, int y) {
       final idx = (y * width + x) * 4;
-      return lineartData[idx + 3] > lineLimit;
+      return lineartData[idx + 3] > lineLimit ||
+          (joins != null && joins[y * width + x] != 0);
     }
 
     void fill(int startX, int startY) {
@@ -675,6 +687,18 @@ class AutofillEngine {
         if (!outside[i] && !isLineart(x, y) && !visited[i]) {
           fill(x, y);
         }
+      }
+    }
+    if (joins != null) {
+      // Where a join closes a gap there is no line over the fill: paint the
+      // join's own pixels too.
+      for (final p in joinPixelsReached(
+        joins,
+        width,
+        height,
+        (i) => visited[i],
+      )) {
+        visited[p] = true;
       }
     }
     final position = gradient == null

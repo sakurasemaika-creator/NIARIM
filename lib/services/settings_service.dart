@@ -186,6 +186,81 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  // 途切れた線をつないで塗る：始点と終点が離れた線や、ほかの線の手前で
+  // 止まった線を、塗る範囲を決めるときだけつなぐ（絵は変えない）。既定は
+  // オフ（今までどおりの塗り）。
+  bool _bucketJoinOpenStrokes = false;
+  bool get bucketJoinOpenStrokes => _bucketJoinOpenStrokes;
+
+  Future<void> setBucketJoinOpenStrokes(bool value) async {
+    if (_bucketJoinOpenStrokes == value) return;
+    _bucketJoinOpenStrokes = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('bucket_join_open_strokes', value);
+    notifyListeners();
+  }
+
+  // ─── 投げ縄塗りの「囲って塗る」 ─────────────────────────────────────
+  // 線画と塗りの隙間を埋める（0〜100）：レイヤーの画素の不透明度が
+  // [lassoFillLineAlphaLimit]より大きいと線。既定の0は、少しでも色のある
+  // 画素が線（以前からの塗り方）。
+  double _lassoFillLineGap = 0;
+  bool _lassoFillJoinOpenStrokes = false;
+
+  double get lassoFillLineGap => _lassoFillLineGap;
+  bool get lassoFillJoinOpenStrokes => _lassoFillJoinOpenStrokes;
+
+  /// 線とみなす不透明度の下限（これより大きいと線）：0で少しでも色の
+  /// ある画素、100で254（完全に不透明な画素だけ）。
+  int get lassoFillLineAlphaLimit => (_lassoFillLineGap / 100 * 254).round();
+
+  Future<void> setLassoFillLineGap(double value) async {
+    final next = value.isFinite ? value.clamp(0.0, 100.0) : 0.0;
+    if (_lassoFillLineGap == next) return;
+    _lassoFillLineGap = next;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('lasso_fill_line_gap', next);
+    notifyListeners();
+  }
+
+  Future<void> setLassoFillJoinOpenStrokes(bool value) async {
+    if (_lassoFillJoinOpenStrokes == value) return;
+    _lassoFillJoinOpenStrokes = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('lasso_fill_join_open_strokes', value);
+    notifyListeners();
+  }
+
+  // ─── 自動塗りの一括実行のフレーム範囲 ─────────────────────────────────
+  // 作品ごとに、最後に選んだ開始・終了のフレームの番号（タイムラインの
+  // フレーム一覧と同じ1から）。
+  final Map<String, (int, int)> _autofillFrameRanges = {};
+
+  /// [projectId]で最後に選んだ自動塗りのフレーム範囲（1からの番号）。
+  /// 選んだことが無ければnull。
+  (int, int)? autofillFrameRangeOf(String projectId) =>
+      _autofillFrameRanges[projectId];
+
+  Future<void> setAutofillFrameRange(
+    String projectId,
+    int start,
+    int end,
+  ) async {
+    final first = math.max(1, math.min(start, end));
+    final last = math.max(first, math.max(start, end));
+    if (_autofillFrameRanges[projectId] == (first, last)) return;
+    _autofillFrameRanges[projectId] = (first, last);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'autofill_frame_ranges_v1',
+      jsonEncode({
+        for (final entry in _autofillFrameRanges.entries)
+          entry.key: [entry.value.$1, entry.value.$2],
+      }),
+    );
+    notifyListeners();
+  }
+
   // ─── 長押しスポイト（設定画面「ジェスチャー」） ─────────────────────────
   // ペン・消しゴムでの描画中、指を動かさず一定時間押し続けるとその場の色を
   // スポイトのように拾う機能のON/OFFと保持秒数。既定はON。
@@ -1001,6 +1076,40 @@ class SettingsService extends ChangeNotifier {
     _bucketTolerance = prefs.readDouble('bucket_tolerance') ?? 30.0;
     _bucketExpandPx = prefs.readInt('bucket_expand_px') ?? 0;
     _bucketFillUnderLine = prefs.readBool('bucket_fill_under_line') ?? false;
+    _bucketJoinOpenStrokes =
+        prefs.readBool('bucket_join_open_strokes') ?? false;
+    final lassoLineGap = prefs.readDouble('lasso_fill_line_gap') ?? 0;
+    _lassoFillLineGap = lassoLineGap.isFinite
+        ? lassoLineGap.clamp(0.0, 100.0)
+        : 0;
+    _lassoFillJoinOpenStrokes =
+        prefs.readBool('lasso_fill_join_open_strokes') ?? false;
+    _autofillFrameRanges.clear();
+    final rawFrameRanges = prefs.readString('autofill_frame_ranges_v1');
+    if (rawFrameRanges != null) {
+      try {
+        final decoded = jsonDecode(rawFrameRanges);
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            final range = entry.value;
+            if (entry.key is! String || range is! List || range.length != 2) {
+              continue;
+            }
+            final [start, end] = range;
+            if (start is! num || end is! num) continue;
+            if (!start.isFinite || !end.isFinite) continue;
+            // Frame numbers are 1 or more; a project has far fewer frames
+            // than this, and the dialog fits the range to the scene anyway.
+            const most = 1000000;
+            final first = start.clamp(1, most).round();
+            final last = end.clamp(first, most).round();
+            _autofillFrameRanges[entry.key as String] = (first, last);
+          }
+        }
+      } on FormatException {
+        // Ignore a malformed saved range: the dialog starts from the scene.
+      }
+    }
     _holdEyedropperEnabled = prefs.readBool('hold_eyedropper_enabled') ?? true;
     _holdEyedropperSeconds = prefs.readDouble('hold_eyedropper_seconds') ?? 0.5;
     _timelinePreviewHeightFraction =

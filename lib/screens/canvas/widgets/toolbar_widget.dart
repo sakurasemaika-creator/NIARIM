@@ -569,6 +569,20 @@ class ToolbarWidget extends StatelessWidget {
                               onChanged: (v) =>
                                   settings.setBucketFillUnderLine(v),
                             ),
+                            SwitchListTile(
+                              key: const ValueKey(
+                                'bucket-menu-join-open-strokes',
+                              ),
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              title: Text(
+                                l10n.fillJoinOpenStrokesTitle,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              value: settings.bucketJoinOpenStrokes,
+                              onChanged: (v) =>
+                                  settings.setBucketJoinOpenStrokes(v),
+                            ),
                           ],
                         ),
                       ),

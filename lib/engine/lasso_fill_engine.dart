@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'open_stroke_join.dart';
 import 'premultiplied.dart';
 
 /// 投げ縄塗りの確定処理（低スペック端末でのUIスレッドブロック防止のため
@@ -17,6 +18,8 @@ Uint8List runLassoFillInIsolate(
     int toneTextureWidth,
     int toneTextureHeight,
     Uint8List? selectionMask,
+    int lineAlphaLimit,
+    bool joinOpenStrokes,
   })
   args,
 ) {
@@ -32,6 +35,8 @@ Uint8List runLassoFillInIsolate(
           toneTextureWidth: args.toneTextureWidth,
           toneTextureHeight: args.toneTextureHeight,
           selectionMask: args.selectionMask,
+          lineAlphaLimit: args.lineAlphaLimit,
+          joinOpenStrokes: args.joinOpenStrokes,
         )
       : engine.fillLasso(
           points: args.points,
@@ -114,6 +119,12 @@ class LassoFillEngine {
   /// 余白のようにキャンバスの端まで続く領域は、9割以上を囲んだときだけ塗る
   /// （投げ縄をキャンバスいっぱいに描いても余白は塗らない）。
   /// 透明色選択時は消しゴム動作（仕様25番共通仕様）
+  ///
+  /// 不透明度が[lineAlphaLimit]より大きい画素を線とみなす（既定の0は、
+  /// 少しでも色のある画素が線）。それ以下の薄い画素（線の縁）も領域に入り、
+  /// 塗り色はその画素の後ろへ回して線の見た目を残す。[joinOpenStrokes]なら
+  /// 途切れた線をつないでから領域を決める（[openStrokeJoins]。つないだ所は
+  /// 線と同じく領域を区切り、塗った領域に接する分はそれ自体も塗る）。
   Uint8List fillEnclosed({
     required List<ui.Offset> points,
     required ui.Color color,
@@ -124,10 +135,25 @@ class LassoFillEngine {
     Uint8List? toneTexture,
     int toneTextureWidth = 64,
     int toneTextureHeight = 64,
+    int lineAlphaLimit = 0,
+    bool joinOpenStrokes = false,
   }) {
     if (points.length < 3) return canvasData;
     final result = Uint8List.fromList(canvasData);
     final n = width * height;
+    final limit = lineAlphaLimit.clamp(0, 254);
+    Uint8List? joins;
+    if (joinOpenStrokes) {
+      final lines = Uint8List(n);
+      for (var p = 0; p < n; p++) {
+        if (canvasData[p * 4 + 3] > limit) lines[p] = 1;
+      }
+      joins = openStrokeJoins(lines, width, height);
+    }
+    // 領域に入る画素（線でもつないだ所でもない）。
+    bool open(int p) =>
+        canvasData[p * 4 + 3] <= limit && (joins == null || joins[p] == 0);
+    final filled = joins == null ? null : Uint8List(n);
     final inside = Uint8List(n);
     for (var y = 0; y < height; y++) {
       for (var x = 0; x < width; x++) {
@@ -146,13 +172,60 @@ class LassoFillEngine {
     final b = (color.b * 255).round();
     final a = (color.a * 255).round();
 
+    void paint(int pos) {
+      if (selectionMask != null && selectionMask[pos] == 0) return;
+      final i = pos * 4;
+      final under = result[i + 3];
+      if (isEraser) {
+        result[i] = 0;
+        result[i + 1] = 0;
+        result[i + 2] = 0;
+        result[i + 3] = 0;
+      } else if (under != 0) {
+        // 線の薄い縁：塗り色を後ろへ回し、線の見た目を残す。
+        final coverage = toneTexture == null
+            ? 255
+            : toneTexture[((pos ~/ width) %
+                              toneTextureHeight *
+                              toneTextureWidth +
+                          (pos % width) % toneTextureWidth) *
+                      4 +
+                  3];
+        final behind = premultipliedChannel(a, coverage);
+        final keep = 255 - under;
+        result[i] += premultipliedChannel(
+          premultipliedChannel(r, behind),
+          keep,
+        );
+        result[i + 1] += premultipliedChannel(
+          premultipliedChannel(g, behind),
+          keep,
+        );
+        result[i + 2] += premultipliedChannel(
+          premultipliedChannel(b, behind),
+          keep,
+        );
+        result[i + 3] += premultipliedChannel(behind, keep);
+      } else if (toneTexture != null) {
+        final tx = (pos % width) % toneTextureWidth;
+        final ty = (pos ~/ width) % toneTextureHeight;
+        final toneIdx = (ty * toneTextureWidth + tx) * 4;
+        compositeMaskedColor(result, i, r, g, b, a, toneTexture[toneIdx + 3]);
+      } else {
+        result[i] = r;
+        result[i + 1] = g;
+        result[i + 2] = b;
+        result[i + 3] = a;
+      }
+    }
+
     for (var seed = 0; seed < n; seed++) {
       if (visited[seed] != 0 || inside[seed] == 0) continue;
-      if (canvasData[seed * 4 + 3] != 0) continue; // 不透明ピクセルは境界
+      if (!open(seed)) continue; // 線（不透明ピクセル）は境界
       // 透明な領域を投げ縄に関係なく最後までたどり、投げ縄の内側に
       // 半分以上あれば閉領域として塗る。
       var head = 0, tail = 0, within = 0;
-      var open = false;
+      var edge = false;
       visited[seed] = 1;
       queue[tail++] = seed;
       while (head < tail) {
@@ -160,10 +233,10 @@ class LassoFillEngine {
         if (inside[pos] != 0) within++;
         final x = pos % width;
         if (x == 0 || x == width - 1 || pos < width || pos >= n - width) {
-          open = true;
+          edge = true;
         }
         void visit(int q) {
-          if (visited[q] == 0 && canvasData[q * 4 + 3] == 0) {
+          if (visited[q] == 0 && open(q)) {
             visited[q] = 1;
             queue[tail++] = q;
           }
@@ -176,27 +249,21 @@ class LassoFillEngine {
       }
       // 投げ縄の外の余白（キャンバスの端まで続く領域）は、ほぼ全部を
       // 囲んだときだけ閉領域とみなす。
-      if (open ? within * 10 < tail * 9 : within * 2 < tail) continue;
+      if (edge ? within * 10 < tail * 9 : within * 2 < tail) continue;
       for (var k = 0; k < tail; k++) {
         final pos = queue[k];
-        if (selectionMask != null && selectionMask[pos] == 0) continue;
-        final i = pos * 4;
-        if (isEraser) {
-          result[i] = 0;
-          result[i + 1] = 0;
-          result[i + 2] = 0;
-          result[i + 3] = 0;
-        } else if (toneTexture != null) {
-          final tx = (pos % width) % toneTextureWidth;
-          final ty = (pos ~/ width) % toneTextureHeight;
-          final toneIdx = (ty * toneTextureWidth + tx) * 4;
-          compositeMaskedColor(result, i, r, g, b, a, toneTexture[toneIdx + 3]);
-        } else {
-          result[i] = r;
-          result[i + 1] = g;
-          result[i + 2] = b;
-          result[i + 3] = a;
-        }
+        filled?[pos] = 1;
+        paint(pos);
+      }
+    }
+    if (joins != null) {
+      for (final pos in joinPixelsReached(
+        joins,
+        width,
+        height,
+        (i) => filled![i] != 0,
+      )) {
+        paint(pos);
       }
     }
     return result;

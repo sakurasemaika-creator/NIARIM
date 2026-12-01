@@ -2038,6 +2038,24 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                         color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    // Joins the lines left open before finding the areas.
+                    SwitchListTile(
+                      key: const ValueKey('autofill-join-open-strokes'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        l10n.fillJoinOpenStrokesTitle,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                      subtitle: Text(
+                        l10n.fillJoinOpenStrokesHint,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      value: current.joinOpenStrokes,
+                      onChanged: (v) => setS(
+                        () => current = current.copyWith(joinOpenStrokes: v),
+                      ),
+                    ),
                     const Divider(),
                     Text(
                       l10n.autofillPartToneLabel,

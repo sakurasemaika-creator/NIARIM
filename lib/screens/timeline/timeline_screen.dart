@@ -31,13 +31,13 @@ import '../../utils/app_error_reporter.dart';
 import '../../widgets/keyframe_preview.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/name_entry_dialog.dart';
+import 'widgets/autofill_run_dialog.dart';
 import '../../widgets/pc_workspace.dart';
 import '../../widgets/project_duration_limit_dialog.dart';
 import '../../services/shortcut_service.dart';
 import '../../models/shortcut_binding.dart';
 import '../../engine/audio_waveform_service.dart';
 import '../../engine/autofill_batch_runner.dart';
-import '../../engine/autofill_engine.dart' show AutofillMode;
 import '../../engine/camera_engine.dart';
 import '../../engine/clip_speed.dart';
 import '../../engine/crop_frame.dart';
@@ -11168,155 +11168,40 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  void _showAutofillDialog() {
-    final l10n = AppLocalizations.of(context)!;
-    int selected = 0;
-    // 実行対象は選択フレーム・シーン単位・全フレームから選べる。
-    // フレーム一覧に複数選択機能がないため「選択フレーム」は「現在のフレームのみ」で代替する。
-    _AutofillScope scope = _AutofillScope.currentFrame;
-    showDialog(
+  Future<void> _showAutofillDialog() async {
+    // 実行対象は現在のフレーム・シーン単位・全フレーム・現在のシーンの
+    // フレーム範囲から選ぶ。範囲は作品ごとに前回選んだ範囲から始める。
+    final ps = context.read<ProjectService>();
+    final settings = context.read<SettingsService>();
+    final scenes = ps.scenesOf(widget.projectId);
+    if (scenes.isEmpty) return;
+    final sceneId = _selectedSceneId ?? scenes.first.id;
+    final choice = await showDialog<AutofillRunChoice>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: Text(l10n.layerPanelAutofillMethodTitle),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.layerPanelAutofillNote1,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.timelineAutofillNote2,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                RadioGroup<int>(
-                  groupValue: selected,
-                  onChanged: (v) => setS(() => selected = v!),
-                  child: Column(
-                    children: [
-                      RadioListTile<int>(
-                        title: Text(l10n.layerPanelAutofillRepaintTitle),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.layerPanelAutofillRepaintHint,
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            Text(
-                              l10n.layerPanelAutofillRepaintNote,
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ],
-                        ),
-                        value: 0,
-                        dense: true,
-                      ),
-                      RadioListTile<int>(
-                        title: Text(l10n.layerPanelAutofillColorUpdateTitle),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.layerPanelAutofillColorUpdateHint,
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            Text(
-                              l10n.layerPanelAutofillColorUpdateNote,
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ],
-                        ),
-                        value: 1,
-                        dense: true,
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: Text(
-                    l10n.timelineAutofillTargetLabel,
-                    style: localizedHeadingStyle(
-                      context,
-                      const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ),
-                RadioGroup<_AutofillScope>(
-                  groupValue: scope,
-                  onChanged: (v) => setS(() => scope = v!),
-                  child: Column(
-                    children: [
-                      RadioListTile<_AutofillScope>(
-                        title: Text(l10n.timelineAutofillScopeCurrentFrame),
-                        value: _AutofillScope.currentFrame,
-                        dense: true,
-                      ),
-                      RadioListTile<_AutofillScope>(
-                        title: Text(l10n.timelineAutofillScopeCurrentScene),
-                        value: _AutofillScope.currentScene,
-                        dense: true,
-                      ),
-                      RadioListTile<_AutofillScope>(
-                        title: Text(l10n.timelineAutofillScopeAllScenes),
-                        value: _AutofillScope.allScenes,
-                        dense: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                _runBatchAutofill(
-                  scope,
-                  selected == 0
-                      ? AutofillMode.repaint
-                      : AutofillMode.colorUpdate,
-                );
-              },
-              child: Text(l10n.layerPanelExecuteButton),
-            ),
-          ],
-        ),
+      builder: (_) => AutofillRunDialog(
+        frameCount: ps.frameCount(widget.projectId, sceneId),
+        rememberedRange: settings.autofillFrameRangeOf(widget.projectId),
       ),
     );
+    if (choice == null || !mounted) return;
+    if (choice.scope == AutofillRunScope.frameRange) {
+      unawaited(
+        settings.setAutofillFrameRange(
+          widget.projectId,
+          choice.firstFrame,
+          choice.lastFrame,
+        ),
+      );
+    }
+    await _runBatchAutofill(choice);
   }
 
   /// 自動塗り一括実行（タイムラインモードからの実行、対象は
-  /// 現在フレーム／シーン単位／全フレームから選択）。対象範囲内の全フレームを
-  /// 走査し、自動塗り用線画レイヤーごとにruleAutofillForLayerを実行する。
-  Future<void> _runBatchAutofill(
-    _AutofillScope scope,
-    AutofillMode mode,
-  ) async {
+  /// 現在フレーム／シーン単位／全フレーム／現在のシーンのフレーム範囲から
+  /// 選択）。対象範囲内の全フレームを走査し、自動塗り用線画レイヤーごとに
+  /// runAutofillForLayerを実行する。
+  Future<void> _runBatchAutofill(AutofillRunChoice choice) async {
+    final mode = choice.mode;
     final l10n = AppLocalizations.of(context)!;
     final ps = context.read<ProjectService>();
     final presetService = context.read<AutofillPresetService>();
@@ -11326,17 +11211,25 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
     // 対象(sceneId, frameIndex)一覧を構築
     final targets = <(String, int)>[];
-    switch (scope) {
-      case _AutofillScope.currentFrame:
+    switch (choice.scope) {
+      case AutofillRunScope.currentFrame:
         final sceneId = _selectedSceneId ?? scenes.first.id;
         targets.add((sceneId, _currentFrame));
-      case _AutofillScope.currentScene:
+      case AutofillRunScope.currentScene:
         final sceneId = _selectedSceneId ?? scenes.first.id;
         final count = ps.frameCount(widget.projectId, sceneId);
         for (int f = 0; f < count; f++) {
           targets.add((sceneId, f));
         }
-      case _AutofillScope.allScenes:
+      case AutofillRunScope.frameRange:
+        // 番号はタイムラインのフレーム一覧と同じ1から（シーンに収める）。
+        final sceneId = _selectedSceneId ?? scenes.first.id;
+        final count = ps.frameCount(widget.projectId, sceneId);
+        final last = math.min(choice.lastFrame, count);
+        for (int f = math.max(1, choice.firstFrame); f <= last; f++) {
+          targets.add((sceneId, f - 1));
+        }
+      case AutofillRunScope.allScenes:
         for (final scene in scenes) {
           final count = ps.frameCount(widget.projectId, scene.id);
           for (int f = 0; f < count; f++) {
@@ -11455,8 +11348,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
-
-enum _AutofillScope { currentFrame, currentScene, allScenes }
 
 // ─── キャンバスサイズ変更ダイアログ ───────────────────────────────────────
 
