@@ -22,15 +22,17 @@ const _h = 300;
 
 /// The bucket's 「途切れた線をつないで塗る」 joins the open lines of each
 /// layer on its own (所有者の指定：全レイヤー統合ではなくレイヤーごとに判定):
-/// two half-circles with small gaps on two layers are not closed into a
-/// circle, though they look like one on the canvas; on one layer they are.
+/// two L strokes that make a box with gaps at two corners, on two layers, are
+/// not closed into a box, though they look like one on the canvas (neither
+/// closes on its own); on one layer they are.
 void main() {
   useTemporaryProjectStorage();
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // Half-circles round the middle with 12 px gaps at the top and bottom.
-  final left = arcPoints(150, 150, 90, 94, 266);
-  final right = arcPoints(150, 150, 90, -86, 86);
+  // A box round the middle with 10 px gaps at its top-left and bottom-right
+  // corners.
+  final left = [(70.0, 90.0), (240.0, 90.0), (240.0, 200.0)];
+  final right = [(230.0, 210.0), (60.0, 210.0), (60.0, 100.0)];
 
   Uint8List drawn(List<List<(double, double)>> strokes) {
     final rgba = Uint8List(_w * _h * 4);
@@ -43,8 +45,8 @@ void main() {
   for (final together in [false, true]) {
     testWidgets(
       together
-          ? 'two half-circles on one layer are joined into a circle'
-          : 'two half-circles on two layers are not joined to each other',
+          ? 'two L strokes on one layer are joined into a box'
+          : 'two L strokes on two layers are not joined to each other',
       (tester) async {
         SharedPreferences.setMockInitialValues({
           'bucket_join_open_strokes': true,
@@ -146,9 +148,12 @@ void main() {
         int alphaAt(int x, int y) => painted[(y * _w + x) * 4 + 3];
         expect(alphaAt(150, 150), 255, reason: 'the middle is filled');
         if (together) {
-          expect(alphaAt(10, 10), 0, reason: 'the circle holds the fill');
-          // Across the gaps the joins are painted (no unpainted slit).
-          expect(alphaAt(150, 60), 255);
+          expect(alphaAt(10, 10), 0, reason: 'the box holds the fill');
+          // Out to the corners, sharp, and across the gaps the joins are
+          // painted (no unpainted slit).
+          expect(alphaAt(64, 94), 255);
+          expect(alphaAt(236, 206), 255);
+          expect(alphaAt(65, 90), 255);
         } else {
           expect(
             alphaAt(10, 10),

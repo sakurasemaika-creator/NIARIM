@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1602,7 +1603,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      'Remplit automatiquement les zones que vous entourez de traits, selon un « réglage de remplissage automatique » préétabli (une combinaison de couleurs et de trames par partie). Cela réduit considérablement l’effort de coloriage dans une animation dessinée à la main, où le même personnage est dessiné à répétition.\nAjoutez un « Calque de trait pour remplissage auto » pour chaque partie (peau, cheveux, ombre, etc.), puis attribuez-lui sa partie avec « Attribuer une partie » dans le menu à trois points du calque. Sur ce calque, il suffit d’entourer chaque zone à remplir de traits fermés, sans interruption, sans rien colorier vous-même. Une zone dont le contour présente une interruption n’est pas remplie, sauf si vous activez « Relier les traits ouverts et remplir » pour la partie. Lorsque vous exécutez le remplissage automatique, les zones fermées sont remplies avec la couleur de la partie. Le remplissage se place sur le « Calque de remplissage auto » créé juste sous le calque de trait.\nChoisir « Exécuter le remplissage automatique » dans le menu à trois points de l’écran timeline vous permet de choisir la plage d’images : « Image actuelle uniquement », « Par scène », « Toutes les images » ou « Plage d’images ». Avec « Plage d’images », indiquez la première et la dernière image de la scène actuelle avec le curseur ou en tapant les numéros. Ce sont les numéros affichés dans la timeline, et la dernière plage choisie est mémorisée pour chaque projet. Le remplissage automatique s’exécute alors sur tous les calques de trait pour remplissage auto de cette plage, qu’ils portent ou non la marque de mise à jour. Si vous changez la couleur d’une partie dans les réglages de remplissage automatique puis relancez l’exécution, tous les aplats et les traits de cette plage prennent les couleurs des nouveaux réglages. Pour l’exécuter sur un seul calque, choisissez « Exécuter le remplissage automatique » dans le menu à trois points de ce calque, dans le panneau des calques. Lorsque vous redessinez le trait ou changez la couleur d’une partie, une marque de mise à jour apparaît sur la timeline et le panneau de calques pour vous indiquer que le remplissage automatique doit être relancé.\nChaque partie d’un réglage de remplissage automatique a un réglage pour la gestion de la couleur du trait — une couleur spécifiée, identique à la couleur de remplissage, ou trace de couleur. À chaque exécution du remplissage automatique, le trait est recoloré dans la couleur de ce réglage. Choisir la trace de couleur décale la teinte du trait pour correspondre à la couleur de remplissage, afin que le trait ne ressorte pas et se fonde naturellement.\nÀ mesure que les réglages s’accumulent, la liste affichée lors de l’attribution des parties s’allonge et devient difficile à parcourir. Depuis les réglages du projet (ou la boîte de dialogue d’attribution des parties dans le panneau des calques), vous pouvez la limiter aux seuls réglages utilisés dans ce projet, gardant la liste claire et facile à choisir.\nEn augmentant « Combler l’écart entre traits et aplat », l’aplat passe plus loin sous le bord adouci des traits et l’écart entre le trait et l’aplat, visible avec un contour ou une couleur de trait identique à l’aplat, se réduit.\nAvec « Relier les traits ouverts et remplir » activé pour une partie, l’écart laissé quand le début et la fin d’un trait ne se rejoignent pas, ou qu’un trait s’arrête juste avant un autre, est fermé avant le remplissage : l’extrémité du trait est prolongée avec le même angle et la même courbure jusqu’à rencontrer un trait ou l’autre extrémité prolongée. Un cercle interrompu se referme en cercle, et deux traits droits se rejoignent en un angle net. Si les extrémités prolongées ne rencontrent rien, l’écart est fermé par une ligne droite. Les liaisons ont la même épaisseur que les traits dessinés. Les traits éloignés les uns des autres ne sont jamais reliés. Ces liaisons servent seulement à déterminer la zone à remplir ; le trait lui-même ne change pas.\nVous pouvez aussi répartir le travail entre la personne qui dessine le trait et celle qui choisit les couleurs. La personne qui dessine entoure les zones sur le « Calque de trait pour remplissage auto » de chaque partie, puis partage le projet en cochant « Inclure les réglages de remplissage automatique ». La personne qui choisit les couleurs définit les couleurs des parties dans les réglages de remplissage automatique du projet reçu, lance le remplissage automatique et renvoie le projet en le partageant de la même façon. Si cet appareil possède déjà le même réglage avec un contenu différent, vous pouvez choisir « Écraser et mettre à jour » ou « Ajouter comme réglage distinct ». Avec « Écraser et mettre à jour », les parties attribuées restent les mêmes et le prochain remplissage automatique utilise les couleurs reçues. Si le contenu est identique, il est utilisé tel quel sans rien demander. Vous n’avez donc jamais à réattribuer les parties, quel que soit le nombre d’allers-retours. Vous pouvez choisir de la même façon lorsque vous importez uniquement des réglages de remplissage automatique depuis un fichier .niafill.';
+      'Remplit automatiquement les zones que vous entourez de traits, selon un « réglage de remplissage automatique » préétabli (une combinaison de couleurs et de trames par partie). Cela réduit considérablement l’effort de coloriage dans une animation dessinée à la main, où le même personnage est dessiné à répétition.\nAjoutez un « Calque de trait pour remplissage auto » pour chaque partie (peau, cheveux, ombre, etc.), puis attribuez-lui sa partie avec « Attribuer une partie » dans le menu à trois points du calque. Sur ce calque, il suffit d’entourer chaque zone à remplir de traits fermés, sans interruption, sans rien colorier vous-même. Une zone dont le contour présente une interruption n’est pas remplie, sauf si vous activez « Relier les traits ouverts et remplir » pour la partie. Lorsque vous exécutez le remplissage automatique, les zones fermées sont remplies avec la couleur de la partie. Le remplissage se place sur le « Calque de remplissage auto » créé juste sous le calque de trait.\nChoisir « Exécuter le remplissage automatique » dans le menu à trois points de l’écran timeline vous permet de choisir la plage d’images : « Image actuelle uniquement », « Par scène », « Toutes les images » ou « Plage d’images ». Avec « Plage d’images », indiquez la première et la dernière image de la scène actuelle en tapant les numéros. Ce sont les numéros affichés dans la timeline, et la dernière plage choisie est mémorisée pour chaque projet. Le remplissage automatique s’exécute alors sur tous les calques de trait pour remplissage auto de cette plage, qu’ils portent ou non la marque de mise à jour. Si vous changez la couleur d’une partie dans les réglages de remplissage automatique puis relancez l’exécution, tous les aplats et les traits de cette plage prennent les couleurs des nouveaux réglages. Pour l’exécuter sur un seul calque, choisissez « Exécuter le remplissage automatique » dans le menu à trois points de ce calque, dans le panneau des calques. Lorsque vous redessinez le trait ou changez la couleur d’une partie, une marque de mise à jour apparaît sur la timeline et le panneau de calques pour vous indiquer que le remplissage automatique doit être relancé.\nChaque partie d’un réglage de remplissage automatique a un réglage pour la gestion de la couleur du trait — une couleur spécifiée, identique à la couleur de remplissage, ou trace de couleur. À chaque exécution du remplissage automatique, le trait est recoloré dans la couleur de ce réglage. Choisir la trace de couleur décale la teinte du trait pour correspondre à la couleur de remplissage, afin que le trait ne ressorte pas et se fonde naturellement.\nÀ mesure que les réglages s’accumulent, la liste affichée lors de l’attribution des parties s’allonge et devient difficile à parcourir. Depuis les réglages du projet (ou la boîte de dialogue d’attribution des parties dans le panneau des calques), vous pouvez la limiter aux seuls réglages utilisés dans ce projet, gardant la liste claire et facile à choisir.\nEn augmentant « Combler l’écart entre traits et aplat », l’aplat passe plus loin sous le bord adouci des traits et l’écart entre le trait et l’aplat, visible avec un contour ou une couleur de trait identique à l’aplat, se réduit.\nAvec « Relier les traits ouverts et remplir » activé pour une partie, l’écart laissé quand le début et la fin d’un trait ne se rejoignent pas, ou qu’un trait s’arrête juste avant un autre, est fermé avant le remplissage : l’extrémité du trait est prolongée avec le même angle et la même courbure jusqu’à rencontrer un trait ou l’autre extrémité prolongée. Un cercle interrompu se referme en cercle, et deux traits droits se rejoignent en un angle net. Si les extrémités prolongées ne rencontrent rien, l’écart est fermé par une ligne droite. Les liaisons ont la même épaisseur que les traits dessinés. Les traits éloignés les uns des autres ne sont jamais reliés. Ces liaisons servent seulement à déterminer la zone à remplir ; le trait lui-même ne change pas.\nVous pouvez aussi répartir le travail entre la personne qui dessine le trait et celle qui choisit les couleurs. La personne qui dessine entoure les zones sur le « Calque de trait pour remplissage auto » de chaque partie, puis partage le projet en cochant « Inclure les réglages de remplissage automatique ». La personne qui choisit les couleurs définit les couleurs des parties dans les réglages de remplissage automatique du projet reçu, lance le remplissage automatique et renvoie le projet en le partageant de la même façon. Si cet appareil possède déjà le même réglage avec un contenu différent, vous pouvez choisir « Écraser et mettre à jour » ou « Ajouter comme réglage distinct ». Avec « Écraser et mettre à jour », les parties attribuées restent les mêmes et le prochain remplissage automatique utilise les couleurs reçues. Si le contenu est identique, il est utilisé tel quel sans rien demander. Vous n’avez donc jamais à réattribuer les parties, quel que soit le nombre d’allers-retours. Vous pouvez choisir de la même façon lorsque vous importez uniquement des réglages de remplissage automatique depuis un fichier .niafill.';
 
   @override
   String get helpOnionSkinTitle => 'Papier calque';
@@ -4353,8 +4354,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           'Envoie aussi les $count réglages de remplissage automatique utilisés par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.',
-      one:
-          'Envoie aussi le réglage de remplissage automatique utilisé par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.',
+      one: 'Envoie aussi le réglage de remplissage automatique utilisé par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.',
     );
     return '$_temp0';
   }
@@ -9608,9 +9608,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Modifié le $dateString';
@@ -9618,9 +9617,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Créé le $dateString';
@@ -10353,9 +10351,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Valable jusqu’au $expiryString';
@@ -10363,9 +10360,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Débloqué avec des opales · Valable jusqu’au $expiryString';
@@ -11378,9 +11374,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Vous profitez déjà des avantages Premium. L’échange devrait les prolonger jusqu’au $expiryString. Continuer ?';
@@ -11388,9 +11383,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Expiration après l’échange (estimation) : $expiryString';
@@ -11398,9 +11392,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Vous êtes abonné Premium (jusqu’au $expiryString).';
@@ -11412,9 +11405,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Vous profitez des avantages Premium (jusqu’au $expiryString).';
@@ -11432,9 +11424,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit : nouvelle expiration estimée au $expiryString';
@@ -11451,13 +11442,11 @@ class AppLocalizationsFr extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit : du $startString au $expiryString (commence à la fin de l’avantage en cours)';
@@ -11469,13 +11458,11 @@ class AppLocalizationsFr extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit : jusqu’au $beforeString → jusqu’au $afterString';
@@ -11487,9 +11474,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit : disponible jusqu’au $expiryString';
@@ -11501,13 +11487,11 @@ class AppLocalizationsFr extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit : disponible du $startString au $expiryString';
@@ -11515,13 +11499,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Du $startString au $expiryString';
@@ -11529,13 +11511,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Du $startString au $expiryString (commence à la fin de l’avantage en cours)';
@@ -11552,9 +11532,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Votre Premium obtenu avec des opales dure jusqu’au $expiryString. Si vous vous abonnez sur Google Play, il est suspendu pendant l’abonnement et reprend ensuite pour le temps qu’il lui restait.';
@@ -11680,9 +11659,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -11806,12 +11784,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String shareCardWrongKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'brush':
-          'Ceci est une carte de pinceau. Importez-la depuis la liste des pinceaux.',
-      'tone':
-          'Ceci est une carte de trame. Importez-la depuis la liste des trames.',
-      'other':
-          'Ceci est une carte de tampon. Importez-la depuis la liste des tampons.',
+      'brush': 'Ceci est une carte de pinceau. Importez-la depuis la liste des pinceaux.',
+      'tone': 'Ceci est une carte de trame. Importez-la depuis la liste des trames.',
+      'other': 'Ceci est une carte de tampon. Importez-la depuis la liste des tampons.',
     });
     return '$_temp0';
   }
@@ -11885,9 +11860,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programmé • $dateString';
@@ -11895,9 +11869,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programmé • $dateString • Masqué sur la Place des œuvres';
@@ -12060,9 +12033,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Publication prévue : $dateString';
@@ -12732,9 +12704,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return 'À recevoir jusqu’au $deadlineString';

@@ -341,37 +341,58 @@ void main() {
       expect(_enclosed(layer, straight, 100, 196), isFalse);
     });
 
-    test('the ends of a half circle are joined straight across', () {
-      // Carried on round, they would have to turn back to meet.
-      final layer = _layer([arcPoints(100, 100, 60, 95, 265)]);
-      final lines = _lines(layer);
-      final joins = openStrokeJoins(lines, _w, _h)!;
-      final straight = _straightJoins(lines)!;
-      for (var p = 0; p < _w * _h; p++) {
-        expect(joins[p], straight[p]);
+    test('a 120° arc, the smile of a face and an S stay open', () {
+      // Closed round, each would need more turning than it is drawn with.
+      expect(
+        openStrokeJoins(
+          _lines(_layer([arcPoints(100, 100, 50, 30, 150)])),
+          _w,
+          _h,
+        ),
+        isNull,
+      );
+      final s = [
+        ...arcPoints(100, 70, 30, -90, 90),
+        ...arcPoints(100, 130, 30, 270, 90),
+      ];
+      expect(openStrokeJoins(_lines(_layer([s])), _w, _h), isNull);
+      // The face is closed across its gap; nothing is drawn round the smile.
+      final face = _layer([
+        arcPoints(100, 100, 70, 200, 520),
+        arcPoints(100, 120, 25, 30, 150),
+      ]);
+      final joins = openStrokeJoins(_lines(face), _w, _h)!;
+      for (var y = 80; y < 150; y++) {
+        for (var x = 60; x < 140; x++) {
+          expect(joins[y * _w + x], 0, reason: '($x, $y)');
+        }
       }
     });
   });
 
   group('layer by layer', () {
-    // Two half-circles with 10 px gaps at the top and bottom: a circle when
-    // the two are drawn on one layer, two separate strokes on two layers.
-    final left = arcPoints(100, 100, 60, 95, 265);
-    final right = arcPoints(100, 100, 60, -85, 85);
+    // Two L strokes that make a box, with 8 px gaps at its top-left and
+    // bottom-right corners: a box when the two are drawn on one layer, two
+    // open strokes on two layers (neither closes on its own).
+    final top = [(48.0, 60.0), (160.0, 60.0), (160.0, 132.0)];
+    final bottom = [(152.0, 140.0), (40.0, 140.0), (40.0, 68.0)];
 
-    test('two half-circles on one layer are closed into a circle', () {
-      final layer = _layer([left, right]);
+    test('two L strokes on one layer are closed into a box', () {
+      final layer = _layer([top, bottom]);
       expect(_enclosed(layer, null, 100, 100), isFalse);
       final joins = openStrokeJoins(_lines(layer), _w, _h)!;
       expect(_enclosed(layer, joins, 100, 100), isTrue);
-      // Across the gaps (not by chords of each half).
-      expect(joins[40 * _w + 100], isNonZero);
-      expect(joins[160 * _w + 100], isNonZero);
+      // At both corners, sharp.
+      expect(joins[60 * _w + 40], isNonZero);
+      expect(joins[140 * _w + 160], isNonZero);
     });
 
-    test('two half-circles on two layers are not joined to each other', () {
-      final a = _layer([left]);
-      final b = _layer([right]);
+    test('two L strokes on two layers are not joined to each other', () {
+      final a = _layer([top]);
+      final b = _layer([bottom]);
+      // Neither closes on its own.
+      expect(openStrokeJoins(_lines(a), _w, _h), isNull);
+      expect(openStrokeJoins(_lines(b), _w, _h), isNull);
       final merged = Uint8List(a.length);
       for (var i = 0; i < merged.length; i++) {
         merged[i] = a[i] > b[i] ? a[i] : b[i];
@@ -387,12 +408,11 @@ void main() {
         startX: 100,
         startY: 100,
       );
-      // The gaps between the halves stay open: the middle of the circle
-      // runs out through them.
-      expect(joins?[40 * _w + 100] ?? 0, 0);
-      expect(joins?[160 * _w + 100] ?? 0, 0);
+      // The corners stay open: the middle of the box runs out through them.
+      expect(joins?[60 * _w + 40] ?? 0, 0);
+      expect(joins?[140 * _w + 160] ?? 0, 0);
       expect(_enclosed(merged, joins, 100, 100), isFalse);
-      // A bucket tap in the middle leaks out through the gaps.
+      // A bucket tap in the middle leaks out through the corners.
       final filled = BucketFillEngine().fill(
         canvasData: paper,
         width: _w,
@@ -516,6 +536,47 @@ void main() {
       // Inside the circle, past where the straight cut would be.
       expect(_filledAt(round, 156, 100), isTrue);
       expect(_filledAt(cut, 156, 100), isFalse);
+    });
+
+    test('closes a half circle into its circle', () {
+      final whole = _painted(
+        engine.repaint(
+          lineartData: _layer([arcPoints(100, 100, 60, 0, 360)]),
+          width: _w,
+          height: _h,
+          part: _part,
+        ),
+      );
+      // The left half of the circle.
+      final half = _layer([arcPoints(100, 100, 60, 90, 270)]);
+      final on = engine.repaint(
+        lineartData: half,
+        width: _w,
+        height: _h,
+        part: joining,
+      );
+      expect(_painted(on), greaterThanOrEqualTo(0.98 * whole));
+      expect(_painted(on), lessThanOrEqualTo(1.10 * whole));
+      // The right half, where nothing is drawn, is filled out to the circle.
+      expect(_filledAt(on, 150, 100), isTrue);
+      expect(_filledAt(on, 100, 100), isTrue);
+      expect(_filledAt(on, 166, 100), isFalse);
+      expect(_filledAt(on, 5, 5), isFalse);
+      // A hand-drawn half circle closes round too.
+      for (var seed = 1; seed <= 4; seed++) {
+        final wobbly = engine.repaint(
+          lineartData: _layer([_jittered(seed, 90, 270)]),
+          width: _w,
+          height: _h,
+          part: joining,
+        );
+        // Its ends lead a little in or out (a hand's half circle is not a
+        // true one), but it closes round, near the circle.
+        expect(_filledAt(wobbly, 145, 100), isTrue, reason: 'seed $seed');
+        expect(_filledAt(wobbly, 175, 100), isFalse, reason: 'seed $seed');
+        expect(_painted(wobbly), greaterThanOrEqualTo(0.93 * whole));
+        expect(_painted(wobbly), lessThanOrEqualTo(1.15 * whole));
+      }
     });
 
     test('closes a face outline round across its gap', () {

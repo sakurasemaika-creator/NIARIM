@@ -36,7 +36,7 @@ class AutofillRunChoice {
 
 /// The timeline's 自動塗り実行 dialog: how to fill, and which frames. The
 /// current frame is chosen first. A range of frames of the current scene is
-/// chosen with a range slider and two number fields, starting from
+/// chosen with two number fields, starting from
 /// [rememberedRange] (fitted into the scene) or the whole scene.
 class AutofillRunDialog extends StatefulWidget {
   const AutofillRunDialog({
@@ -305,22 +305,7 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
                     children: [first, const SizedBox(height: 8), last],
                   ),
           ),
-          if (_count > 1)
-            RangeSlider(
-              key: const ValueKey('autofillRangeSlider'),
-              values: RangeValues(_first.toDouble(), _last.toDouble()),
-              min: 1,
-              max: _count.toDouble(),
-              divisions: _count - 1,
-              labels: RangeLabels('$_first', '$_last'),
-              onChanged: (values) => setState(() {
-                _first = values.start.round().clamp(1, _count);
-                _last = values.end.round().clamp(_first, _count);
-                _showRange();
-              }),
-            )
-          else
-            const SizedBox(height: 8),
+          const SizedBox(height: 8),
           // The range in brackets ("（1〜48）") is kept on one line.
           messageText(
             hint,

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1502,7 +1503,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      '根据预先制作的“自动上色设置”（各部位的颜色、网点组合），由应用自动为用线条围起来的区域上色的功能。能大幅减少需要反复绘制同一角色的手绘动画中的上色工作量。\n为每个部位（皮肤、头发、阴影等）各添加一个“自动上色用线稿图层”，并在图层三点菜单的“部件设置”中分配部位。在该图层上，只需用没有缺口的闭合线条围出想要上色的区域，无需自己上色。线条有缺口的区域不会被上色，除非为该部位开启“连接断开的线条后填充”。执行自动上色后，被围起来的区域会以部位的颜色上色，颜色画在线稿图层正下方生成的“自动上色图层”上。\n在时间轴界面的三点菜单中选择“执行自动上色”，可以从“仅当前帧”“以场景为单位”“全部帧”“指定帧范围”中选择执行范围。选择“指定帧范围”时，用滑块或输入数字来指定当前场景的起始帧和结束帧。编号与时间轴上显示的相同，并会按作品记住上次指定的范围。所选范围内的所有自动上色用线稿图层，无论有没有更新标记，都会一次性执行自动上色。在自动上色设置中更改部位的颜色后再次执行，该范围内的填色和线稿都会变为新设置的颜色。如果只想对一个图层执行，请在图层面板中从该图层的三点菜单选择“执行自动上色”。重新绘制线稿或更改部位的颜色后，时间轴和图层面板会显示更新标记，提示需要重新执行自动上色。\n自动上色设置的每个部位都有关于如何处理线稿颜色的设置（指定颜色、与填色相同、颜色描线）。每次执行自动上色时，线稿都会改为此设置的颜色。选择“颜色描线、与线稿融合”后，线稿颜色会按HSL偏移以匹配填充色，使线条不显突兀、自然融合。\n设置越积越多，分配部位时显示的列表就会变长、难以浏览。可以在项目设置（或图层面板的部位分配对话框）中，将列表筛选为只显示本项目使用的设置，让列表更简洁、更易于挑选。\n“填补线稿与填色之间的缝隙”调大后，会填充到线条较淡的边缘下方，描边或线稿颜色与填充色相同时可见的线稿与填色之间的缝隙会变小。\n为部位开启“连接断开的线条后填充”后，当线条的起点和终点没有相接，或线条的末端停在另一条线条前面一点时，也会先把线条的末端按原来的方向和弯曲程度延长，连到碰到的地方再上色。断开的圆会闭合成圆，两条直线会闭合成尖角。延长后碰不到任何线条时，会用直线把缺口连起来。连接的线与画好的线条粗细相同。相距较远的线条不会被连接。连接只用于确定上色范围，线稿不会改变。\n也可以由画线稿的人和决定颜色的人分工合作。画线稿的人在各部件的自动上色用线稿图层中画出范围，勾选“包含自动上色设置”后共享项目。决定颜色的人在收到的项目的自动上色设置中决定部件颜色，执行自动上色后，用同样的方式共享回去。如果此设备上已有相同但内容不同的设置，可以选择“覆盖并更新”或“作为另一个设置添加”。选择“覆盖并更新”后，部件分配保持不变，下次自动上色会使用收到的颜色。内容相同时会直接使用，不会询问，因此无论来回多少次，都无需重新分配部件。用.niafill文件只导入自动上色设置时，也可以同样选择。';
+      '根据预先制作的“自动上色设置”（各部位的颜色、网点组合），由应用自动为用线条围起来的区域上色的功能。能大幅减少需要反复绘制同一角色的手绘动画中的上色工作量。\n为每个部位（皮肤、头发、阴影等）各添加一个“自动上色用线稿图层”，并在图层三点菜单的“部件设置”中分配部位。在该图层上，只需用没有缺口的闭合线条围出想要上色的区域，无需自己上色。线条有缺口的区域不会被上色，除非为该部位开启“连接断开的线条后填充”。执行自动上色后，被围起来的区域会以部位的颜色上色，颜色画在线稿图层正下方生成的“自动上色图层”上。\n在时间轴界面的三点菜单中选择“执行自动上色”，可以从“仅当前帧”“以场景为单位”“全部帧”“指定帧范围”中选择执行范围。选择“指定帧范围”时，输入数字来指定当前场景的起始帧和结束帧。编号与时间轴上显示的相同，并会按作品记住上次指定的范围。所选范围内的所有自动上色用线稿图层，无论有没有更新标记，都会一次性执行自动上色。在自动上色设置中更改部位的颜色后再次执行，该范围内的填色和线稿都会变为新设置的颜色。如果只想对一个图层执行，请在图层面板中从该图层的三点菜单选择“执行自动上色”。重新绘制线稿或更改部位的颜色后，时间轴和图层面板会显示更新标记，提示需要重新执行自动上色。\n自动上色设置的每个部位都有关于如何处理线稿颜色的设置（指定颜色、与填色相同、颜色描线）。每次执行自动上色时，线稿都会改为此设置的颜色。选择“颜色描线、与线稿融合”后，线稿颜色会按HSL偏移以匹配填充色，使线条不显突兀、自然融合。\n设置越积越多，分配部位时显示的列表就会变长、难以浏览。可以在项目设置（或图层面板的部位分配对话框）中，将列表筛选为只显示本项目使用的设置，让列表更简洁、更易于挑选。\n“填补线稿与填色之间的缝隙”调大后，会填充到线条较淡的边缘下方，描边或线稿颜色与填充色相同时可见的线稿与填色之间的缝隙会变小。\n为部位开启“连接断开的线条后填充”后，当线条的起点和终点没有相接，或线条的末端停在另一条线条前面一点时，也会先把线条的末端按原来的方向和弯曲程度延长，连到碰到的地方再上色。断开的圆会闭合成圆，两条直线会闭合成尖角。延长后碰不到任何线条时，会用直线把缺口连起来。连接的线与画好的线条粗细相同。相距较远的线条不会被连接。连接只用于确定上色范围，线稿不会改变。\n也可以由画线稿的人和决定颜色的人分工合作。画线稿的人在各部件的自动上色用线稿图层中画出范围，勾选“包含自动上色设置”后共享项目。决定颜色的人在收到的项目的自动上色设置中决定部件颜色，执行自动上色后，用同样的方式共享回去。如果此设备上已有相同但内容不同的设置，可以选择“覆盖并更新”或“作为另一个设置添加”。选择“覆盖并更新”后，部件分配保持不变，下次自动上色会使用收到的颜色。内容相同时会直接使用，不会询问，因此无论来回多少次，都无需重新分配部件。用.niafill文件只导入自动上色设置时，也可以同样选择。';
 
   @override
   String get helpOnionSkinTitle => '洋葱皮';
@@ -8894,9 +8895,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString 更新';
@@ -8904,9 +8904,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString 创建';
@@ -9552,9 +9551,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '有效期至：$expiryString';
@@ -9562,9 +9560,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '已用欧泊解锁 · 有效期至：$expiryString';
@@ -10303,9 +10300,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '你正在使用 Premium 权益。兑换后有效期预计延长至$expiryString。要继续吗？';
@@ -10313,9 +10309,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '兑换后的有效期（参考）：$expiryString';
@@ -10323,9 +10318,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '你目前是 Premium 会员（至$expiryString）。';
@@ -10337,9 +10331,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '你正在使用 Premium 权益（至$expiryString）。';
@@ -10357,9 +10350,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit：延长后的参考有效期 $expiryString';
@@ -10376,13 +10368,11 @@ class AppLocalizationsZh extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit：$startString至$expiryString（在正在使用的权益结束后开始）';
@@ -10394,13 +10384,11 @@ class AppLocalizationsZh extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit：当前有效期 $beforeString → $afterString';
@@ -10412,9 +10400,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit：可使用至$expiryString';
@@ -10426,13 +10413,11 @@ class AppLocalizationsZh extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit：可于$startString至$expiryString使用';
@@ -10440,13 +10425,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString至$expiryString';
@@ -10454,13 +10437,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString至$expiryString（在正在使用的权益结束后开始）';
@@ -10477,9 +10458,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '用欧泊兑换的Premium有效期至$expiryString。在Google Play订阅Premium后，订阅期间欧泊的Premium不会减少，结束后继续剩余的时间。';
@@ -10576,9 +10556,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -10765,9 +10744,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '定时公开中 • $dateString';
@@ -10775,9 +10753,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '定时公开中 • $dateString • 在作品广场非公开';
@@ -10912,9 +10889,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '预定公开：$dateString';
@@ -11523,9 +11499,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return '领取期限：$deadlineString';
@@ -13114,7 +13089,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get helpAutoFillDesc =>
-      '依據預先製作的「自動上色設定」（各部件的顏色、網點組合），由應用程式自動為用線條圍起來的區域上色的功能。能大幅減少需要反覆繪製同一角色的手繪動畫中的上色工作量。\n為每個部件（皮膚、頭髮、陰影等）各新增一個「自動上色用線稿圖層」，並在圖層三點選單的「部件設定」中指定部件。在該圖層上，只需用沒有缺口的封閉線條圍出想要上色的區域，不必自己上色。線條有缺口的區域不會被上色，除非為該部件開啟「連接斷開的線條後填色」。執行自動上色後，被圍起來的區域會以部件的顏色上色，顏色畫在線稿圖層正下方產生的「自動上色圖層」上。\n在時間軸畫面的三點選單中選擇「執行自動上色」，可以從「僅目前影格」「以場景為單位」「全部影格」「指定影格範圍」中選擇執行範圍。選擇「指定影格範圍」時，用滑桿或輸入數字來指定目前場景的起始影格和結束影格。編號與時間軸上顯示的相同，並會依作品記住上次指定的範圍。所選範圍內的所有自動上色用線稿圖層，無論有沒有更新標記，都會一次性執行自動上色。在自動上色設定中變更部件的顏色後再次執行，該範圍內的填色和線稿都會變為新設定的顏色。如果只想對一個圖層執行，請在圖層面板中從該圖層的三點選單選擇「執行自動上色」。重新繪製線稿或變更部件的顏色後，時間軸和圖層面板會顯示更新標記，提示需要重新執行自動上色。\n自動上色設定的每個部件都有關於如何處理線稿顏色的設定（「指定顏色」「與填色相同」「顏色描線、與線稿融合」）。每次執行自動上色時，線稿都會改為此設定的顏色。選擇「顏色描線、與線稿融合」後，線稿顏色會按HSL偏移以符合填充色，使線條不顯突兀、自然融合。\n設定越積越多，分配部件時顯示的清單就會變長、難以瀏覽。可以在專案設定（或圖層面板的部件分配對話框）中，將清單篩選為只顯示本專案使用的設定，讓清單更簡潔、更易於挑選。\n「填補線稿與填色之間的縫隙」調大後，會填色到線條較淡的邊緣下方，描邊或線稿顏色與填充色相同時可見的線稿與填色之間的縫隙會變小。\n為部件開啟「連接斷開的線條後填色」後，當線條的起點和終點沒有相接，或線條的末端停在另一條線條前面一點時，也會先把線條的末端依原本的方向和彎曲程度延長，連到碰到的地方再上色。斷開的圓會閉合成圓，兩條直線會閉合成尖角。延長後碰不到任何線條時，會用直線把缺口連起來。連接的線與畫好的線條粗細相同。相距較遠的線條不會被連接。連接只用於決定上色範圍，線稿不會改變。\n也可以由畫線稿的人和決定顏色的人分工合作。畫線稿的人在各部件的自動上色用線稿圖層中畫出範圍，勾選「包含自動上色設定」後共享專案。決定顏色的人在收到的專案的自動上色設定中決定部件顏色，執行自動上色後，以相同方式共享回去。如果此裝置上已有相同但內容不同的設定，可以選擇「覆寫並更新」或「新增為另一個設定」。選擇「覆寫並更新」後，部件指定維持不變，下次自動上色會使用收到的顏色。內容相同時會直接使用，不會詢問，因此無論來回多少次，都不必重新指定部件。以.niafill檔案只匯入自動上色設定時，也可以同樣選擇。';
+      '依據預先製作的「自動上色設定」（各部件的顏色、網點組合），由應用程式自動為用線條圍起來的區域上色的功能。能大幅減少需要反覆繪製同一角色的手繪動畫中的上色工作量。\n為每個部件（皮膚、頭髮、陰影等）各新增一個「自動上色用線稿圖層」，並在圖層三點選單的「部件設定」中指定部件。在該圖層上，只需用沒有缺口的封閉線條圍出想要上色的區域，不必自己上色。線條有缺口的區域不會被上色，除非為該部件開啟「連接斷開的線條後填色」。執行自動上色後，被圍起來的區域會以部件的顏色上色，顏色畫在線稿圖層正下方產生的「自動上色圖層」上。\n在時間軸畫面的三點選單中選擇「執行自動上色」，可以從「僅目前影格」「以場景為單位」「全部影格」「指定影格範圍」中選擇執行範圍。選擇「指定影格範圍」時，輸入數字來指定目前場景的起始影格和結束影格。編號與時間軸上顯示的相同，並會依作品記住上次指定的範圍。所選範圍內的所有自動上色用線稿圖層，無論有沒有更新標記，都會一次性執行自動上色。在自動上色設定中變更部件的顏色後再次執行，該範圍內的填色和線稿都會變為新設定的顏色。如果只想對一個圖層執行，請在圖層面板中從該圖層的三點選單選擇「執行自動上色」。重新繪製線稿或變更部件的顏色後，時間軸和圖層面板會顯示更新標記，提示需要重新執行自動上色。\n自動上色設定的每個部件都有關於如何處理線稿顏色的設定（「指定顏色」「與填色相同」「顏色描線、與線稿融合」）。每次執行自動上色時，線稿都會改為此設定的顏色。選擇「顏色描線、與線稿融合」後，線稿顏色會按HSL偏移以符合填充色，使線條不顯突兀、自然融合。\n設定越積越多，分配部件時顯示的清單就會變長、難以瀏覽。可以在專案設定（或圖層面板的部件分配對話框）中，將清單篩選為只顯示本專案使用的設定，讓清單更簡潔、更易於挑選。\n「填補線稿與填色之間的縫隙」調大後，會填色到線條較淡的邊緣下方，描邊或線稿顏色與填充色相同時可見的線稿與填色之間的縫隙會變小。\n為部件開啟「連接斷開的線條後填色」後，當線條的起點和終點沒有相接，或線條的末端停在另一條線條前面一點時，也會先把線條的末端依原本的方向和彎曲程度延長，連到碰到的地方再上色。斷開的圓會閉合成圓，兩條直線會閉合成尖角。延長後碰不到任何線條時，會用直線把缺口連起來。連接的線與畫好的線條粗細相同。相距較遠的線條不會被連接。連接只用於決定上色範圍，線稿不會改變。\n也可以由畫線稿的人和決定顏色的人分工合作。畫線稿的人在各部件的自動上色用線稿圖層中畫出範圍，勾選「包含自動上色設定」後共享專案。決定顏色的人在收到的專案的自動上色設定中決定部件顏色，執行自動上色後，以相同方式共享回去。如果此裝置上已有相同但內容不同的設定，可以選擇「覆寫並更新」或「新增為另一個設定」。選擇「覆寫並更新」後，部件指定維持不變，下次自動上色會使用收到的顏色。內容相同時會直接使用，不會詢問，因此無論來回多少次，都不必重新指定部件。以.niafill檔案只匯入自動上色設定時，也可以同樣選擇。';
 
   @override
   String get helpOnionSkinTitle => '洋蔥皮';
@@ -20508,9 +20483,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString 更新';
@@ -20518,9 +20492,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString 建立';
@@ -21166,9 +21139,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '有效期限：$expiryString';
@@ -21176,9 +21148,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '已用歐泊解鎖 · 有效期限：$expiryString';
@@ -21917,9 +21888,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '你正在使用 Premium 權益。兌換後有效期限預計延長至$expiryString。要繼續嗎？';
@@ -21927,9 +21897,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '兌換後的有效期限（參考）：$expiryString';
@@ -21937,9 +21906,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '你目前是 Premium 會員（至$expiryString）。';
@@ -21951,9 +21919,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '你正在使用 Premium 權益（至$expiryString）。';
@@ -21971,9 +21938,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit：延長後的參考有效期限 $expiryString';
@@ -21990,13 +21956,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit：$startString至$expiryString（在正在使用的權益結束後開始）';
@@ -22008,13 +21972,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit：目前有效期 $beforeString → $afterString';
@@ -22026,9 +21988,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit：可使用至$expiryString';
@@ -22040,13 +22001,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit：可於$startString至$expiryString使用';
@@ -22054,13 +22013,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString至$expiryString';
@@ -22068,13 +22025,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString至$expiryString（在正在使用的權益結束後開始）';
@@ -22091,9 +22046,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '用歐泊兌換的Premium有效期至$expiryString。在Google Play訂閱Premium後，訂閱期間歐泊的Premium不會減少，結束後繼續剩餘的時間。';
@@ -22190,9 +22144,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -22379,9 +22332,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '排定公開中 • $dateString';
@@ -22389,9 +22341,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '排定公開中 • $dateString • 在作品廣場非公開';
@@ -22526,9 +22477,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '預定公開：$dateString';
@@ -23137,9 +23087,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return '領取期限：$deadlineString';

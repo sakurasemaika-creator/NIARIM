@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1532,7 +1533,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      '미리 만들어 둔 “자동 채색 설정”(부위별 색·스크린톤 조합)에 따라, 선으로 둘러싼 영역을 앱이 자동으로 채색하는 기능입니다. 같은 캐릭터를 여러 번 그리는 손그림 애니메이션에서 채색 작업을 크게 줄일 수 있습니다.\n부위(피부·머리카락·그림자 등)마다 “자동 채색용 선화 레이어”를 1장씩 추가하고, 레이어의 점 3개 메뉴의 “파츠 설정”에서 부위를 할당합니다. 이 레이어에는 채색하고 싶은 영역을 끊김 없는 선으로 둘러싸기만 하면 되고, 색을 칠할 필요는 없습니다. 선이 끊긴 영역은 부위의 “끊긴 선을 이어서 채우기”를 켜지 않으면 채색되지 않습니다. 자동 채색을 실행하면 둘러싸인 영역이 부위의 색으로 채색됩니다. 채색은 선화 레이어 바로 아래에 생기는 “자동 채색 레이어”에 들어갑니다.\n타임라인 화면의 점 3개 메뉴에서 “자동 채색 실행”을 선택하면 실행할 범위를 “현재 프레임만”, “씬 단위”, “전체 프레임”, “프레임 범위 지정” 중에서 고를 수 있습니다. “프레임 범위 지정”에서는 현재 씬의 시작 프레임과 종료 프레임을 슬라이더나 숫자 입력으로 지정합니다. 번호는 타임라인에 표시되는 번호와 같으며, 마지막으로 지정한 범위를 작품마다 기억합니다. 선택한 범위에 있는 모든 자동 채색용 선화 레이어에서 업데이트 표시 여부와 관계없이 한꺼번에 자동 채색이 실행됩니다. 자동 채색 설정에서 부위의 색을 바꾼 뒤 다시 실행하면 그 범위의 채색과 선화가 모두 새 설정의 색으로 바뀝니다. 레이어 1장만 실행할 때는 레이어 패널에서 그 레이어의 점 3개 메뉴에 있는 “자동 채색 실행”을 선택합니다. 선화를 다시 그리거나 부위의 색을 바꾸면 타임라인·레이어 패널에 업데이트 표시가 나타나 자동 채색을 다시 실행해야 함을 알려줍니다.\n자동 채색 설정의 각 부위에는 선화 색을 어떻게 처리할지에 대한 설정(지정 색·채색 색과 동일·색 트레이스)이 있습니다. 자동 채색을 실행할 때마다 선화는 이 설정의 색으로 바뀝니다. 색 트레이스(선화 어우러짐)를 선택하면 선화 색을 채색 색에 맞춰 HSL 이동시켜, 선이 튀지 않고 자연스럽게 어우러집니다.\n설정이 늘어나면 부위 할당 시 목록이 길어져 고르기 어려워집니다. 프로젝트 설정(또는 레이어 패널의 부위 할당 대화 상자)에서 이 프로젝트에서 사용하는 설정만 필터링해두면 목록이 깔끔해져 고르기 쉬워집니다.\n“선화와 채색 사이의 틈 메우기”를 높이면 선의 옅은 가장자리 아래까지 칠해져, 윤곽선이나 채색과 같은 선화 색을 쓸 때 보이는 선화와 채색 사이의 틈이 작아집니다.\n부위의 “끊긴 선을 이어서 채우기”를 켜면, 선의 시작점과 끝점이 떨어져 있거나 선의 끝이 다른 선 바로 앞에서 멈춰 있을 때도 선의 끝을 그 방향과 휘어진 정도 그대로 늘여 부딪치는 곳까지 이은 뒤 채색합니다. 끊긴 원은 원 그대로, 두 직선은 뾰족한 모서리로 닫힙니다. 늘여도 부딪치지 않을 때는 틈을 곧게 잇습니다. 잇는 선은 그린 선과 같은 굵기입니다. 멀리 떨어진 선끼리는 잇지 않습니다. 잇는 것은 채색할 범위를 정할 때뿐이며, 선화는 바뀌지 않습니다.\n선화를 그리는 사람과 색을 정하는 사람이 작업을 나눌 수도 있습니다. 선화를 그리는 사람은 부위별 자동 채색용 선화 레이어에 영역을 그리고, “자동 채색 설정 포함”을 선택해 프로젝트를 공유합니다. 색을 정하는 사람은 받은 프로젝트의 자동 채색 설정에서 부위의 색을 정해 자동 채색을 실행하고, 같은 방법으로 공유해 돌려보냅니다. 같은 설정이 이미 있는데 내용이 다르면 “덮어써서 업데이트”와 “다른 설정으로 추가” 중에서 고를 수 있습니다. “덮어써서 업데이트”를 고르면 부위 지정은 그대로이고, 다음 자동 채색부터 받은 색으로 채색됩니다. 내용이 같으면 묻지 않고 그대로 사용하므로, 몇 번을 주고받아도 부위를 다시 지정할 필요가 없습니다. .niafill 파일로 자동 채색 설정만 가져올 때도 같은 방법으로 고를 수 있습니다.';
+      '미리 만들어 둔 “자동 채색 설정”(부위별 색·스크린톤 조합)에 따라, 선으로 둘러싼 영역을 앱이 자동으로 채색하는 기능입니다. 같은 캐릭터를 여러 번 그리는 손그림 애니메이션에서 채색 작업을 크게 줄일 수 있습니다.\n부위(피부·머리카락·그림자 등)마다 “자동 채색용 선화 레이어”를 1장씩 추가하고, 레이어의 점 3개 메뉴의 “파츠 설정”에서 부위를 할당합니다. 이 레이어에는 채색하고 싶은 영역을 끊김 없는 선으로 둘러싸기만 하면 되고, 색을 칠할 필요는 없습니다. 선이 끊긴 영역은 부위의 “끊긴 선을 이어서 채우기”를 켜지 않으면 채색되지 않습니다. 자동 채색을 실행하면 둘러싸인 영역이 부위의 색으로 채색됩니다. 채색은 선화 레이어 바로 아래에 생기는 “자동 채색 레이어”에 들어갑니다.\n타임라인 화면의 점 3개 메뉴에서 “자동 채색 실행”을 선택하면 실행할 범위를 “현재 프레임만”, “씬 단위”, “전체 프레임”, “프레임 범위 지정” 중에서 고를 수 있습니다. “프레임 범위 지정”에서는 현재 씬의 시작 프레임과 종료 프레임을 숫자로 입력해 지정합니다. 번호는 타임라인에 표시되는 번호와 같으며, 마지막으로 지정한 범위를 작품마다 기억합니다. 선택한 범위에 있는 모든 자동 채색용 선화 레이어에서 업데이트 표시 여부와 관계없이 한꺼번에 자동 채색이 실행됩니다. 자동 채색 설정에서 부위의 색을 바꾼 뒤 다시 실행하면 그 범위의 채색과 선화가 모두 새 설정의 색으로 바뀝니다. 레이어 1장만 실행할 때는 레이어 패널에서 그 레이어의 점 3개 메뉴에 있는 “자동 채색 실행”을 선택합니다. 선화를 다시 그리거나 부위의 색을 바꾸면 타임라인·레이어 패널에 업데이트 표시가 나타나 자동 채색을 다시 실행해야 함을 알려줍니다.\n자동 채색 설정의 각 부위에는 선화 색을 어떻게 처리할지에 대한 설정(지정 색·채색 색과 동일·색 트레이스)이 있습니다. 자동 채색을 실행할 때마다 선화는 이 설정의 색으로 바뀝니다. 색 트레이스(선화 어우러짐)를 선택하면 선화 색을 채색 색에 맞춰 HSL 이동시켜, 선이 튀지 않고 자연스럽게 어우러집니다.\n설정이 늘어나면 부위 할당 시 목록이 길어져 고르기 어려워집니다. 프로젝트 설정(또는 레이어 패널의 부위 할당 대화 상자)에서 이 프로젝트에서 사용하는 설정만 필터링해두면 목록이 깔끔해져 고르기 쉬워집니다.\n“선화와 채색 사이의 틈 메우기”를 높이면 선의 옅은 가장자리 아래까지 칠해져, 윤곽선이나 채색과 같은 선화 색을 쓸 때 보이는 선화와 채색 사이의 틈이 작아집니다.\n부위의 “끊긴 선을 이어서 채우기”를 켜면, 선의 시작점과 끝점이 떨어져 있거나 선의 끝이 다른 선 바로 앞에서 멈춰 있을 때도 선의 끝을 그 방향과 휘어진 정도 그대로 늘여 부딪치는 곳까지 이은 뒤 채색합니다. 끊긴 원은 원 그대로, 두 직선은 뾰족한 모서리로 닫힙니다. 늘여도 부딪치지 않을 때는 틈을 곧게 잇습니다. 잇는 선은 그린 선과 같은 굵기입니다. 멀리 떨어진 선끼리는 잇지 않습니다. 잇는 것은 채색할 범위를 정할 때뿐이며, 선화는 바뀌지 않습니다.\n선화를 그리는 사람과 색을 정하는 사람이 작업을 나눌 수도 있습니다. 선화를 그리는 사람은 부위별 자동 채색용 선화 레이어에 영역을 그리고, “자동 채색 설정 포함”을 선택해 프로젝트를 공유합니다. 색을 정하는 사람은 받은 프로젝트의 자동 채색 설정에서 부위의 색을 정해 자동 채색을 실행하고, 같은 방법으로 공유해 돌려보냅니다. 같은 설정이 이미 있는데 내용이 다르면 “덮어써서 업데이트”와 “다른 설정으로 추가” 중에서 고를 수 있습니다. “덮어써서 업데이트”를 고르면 부위 지정은 그대로이고, 다음 자동 채색부터 받은 색으로 채색됩니다. 내용이 같으면 묻지 않고 그대로 사용하므로, 몇 번을 주고받아도 부위를 다시 지정할 필요가 없습니다. .niafill 파일로 자동 채색 설정만 가져올 때도 같은 방법으로 고를 수 있습니다.';
 
   @override
   String get helpOnionSkinTitle => '어니언 스킨';
@@ -9051,9 +9052,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString 수정';
@@ -9061,9 +9061,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString 생성';
@@ -9726,9 +9725,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '이용 기한: $expiryString';
@@ -9736,9 +9734,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '오팔로 잠금 해제됨 · 이용 기한: $expiryString';
@@ -10485,9 +10482,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '현재 Premium 혜택을 이용 중입니다. 교환하면 만료일이 $expiryString까지 연장될 예정입니다. 계속하시겠습니까?';
@@ -10495,9 +10491,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '교환 후 만료일(참고): $expiryString';
@@ -10505,9 +10500,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '현재 Premium 회원입니다($expiryString까지).';
@@ -10519,9 +10513,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '현재 Premium 혜택을 이용 중입니다($expiryString까지).';
@@ -10539,9 +10532,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: 연장 후 만료일(참고) $expiryString';
@@ -10558,13 +10550,11 @@ class AppLocalizationsKo extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: $startString부터 $expiryString까지(이용 중인 혜택이 끝난 뒤에 시작됩니다)';
@@ -10576,13 +10566,11 @@ class AppLocalizationsKo extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit: 현재 기한 $beforeString → $afterString';
@@ -10594,9 +10582,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: $expiryString까지 이용할 수 있습니다';
@@ -10608,13 +10595,11 @@ class AppLocalizationsKo extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: $startString부터 $expiryString까지 이용할 수 있습니다';
@@ -10622,13 +10607,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString부터 $expiryString까지';
@@ -10636,13 +10619,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString부터 $expiryString까지(이용 중인 혜택이 끝난 뒤에 시작됩니다)';
@@ -10659,9 +10640,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '오팔로 교환한 Premium이 $expiryString까지 유효합니다. Google Play에서 Premium에 가입하면 가입 중에는 오팔의 Premium이 줄어들지 않고, 끝난 뒤에 남은 기간이 이어집니다.';
@@ -10762,9 +10742,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -10951,9 +10930,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '예약 공개 중 • $dateString';
@@ -10961,9 +10939,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '예약 공개 중 • $dateString • 작품 광장 비공개';
@@ -11105,9 +11082,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '공개 예정: $dateString';
@@ -11730,9 +11706,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return '수령 기한: $deadlineString';

@@ -24,7 +24,7 @@ import 'helpers/pump_real_async.dart';
 
 /// The timeline's 自動塗り実行 dialog: 現在のフレームのみ first, and a range
 /// of the current scene's frames (numbered from 1 as the timeline shows
-/// them) chosen with a range slider and two number fields. The range last
+/// them) chosen with two number fields. The range last
 /// chosen is remembered for each project and fitted into the scene.
 void main() {
   final l10n = lookupAppLocalizations(const Locale('ja'));
@@ -127,12 +127,9 @@ void main() {
     expect(find.text(l10n.timelineAutofillRangeHint(24)), findsOneWidget);
     await type(tester, 'autofillRangeFirst', '5');
     await type(tester, 'autofillRangeLast', '12');
-    final slider = tester.widget<RangeSlider>(
-      find.byKey(const ValueKey('autofillRangeSlider')),
-    );
-    expect(slider.values, const RangeValues(5, 12));
-    expect(slider.min, 1);
-    expect(slider.max, 24);
+    // The range is chosen with the two fields only (no slider).
+    expect(find.byType(RangeSlider), findsNothing);
+    expect(find.byType(Slider), findsNothing);
     await run(tester);
     expect(result()!.scope, AutofillRunScope.frameRange);
     expect((result()!.firstFrame, result()!.lastFrame), (5, 12));
@@ -175,10 +172,9 @@ void main() {
     expect((result()!.firstFrame, result()!.lastFrame), (6, 10));
   });
 
-  testWidgets('a one-frame scene has no slider', (tester) async {
+  testWidgets('a one-frame scene ranges from 1 to 1', (tester) async {
     await open(tester, frames: 1, remembered: (3, 5));
     await chooseRange(tester);
-    expect(find.byKey(const ValueKey('autofillRangeSlider')), findsNothing);
     expect(field(tester, 'autofillRangeFirst'), '1');
     expect(field(tester, 'autofillRangeLast'), '1');
   });
@@ -197,7 +193,7 @@ void main() {
       for (final key in [
         'autofillRangeFirst',
         'autofillRangeLast',
-        'autofillRangeSlider',
+        'autofillRangeHint',
       ]) {
         final finder = find.byKey(ValueKey(key));
         await tester.ensureVisible(finder);
