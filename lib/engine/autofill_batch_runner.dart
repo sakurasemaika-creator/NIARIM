@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show compute;
 
-import '../models/autofill_preset.dart' show AutofillLineColorMode;
 import '../models/layer.dart';
 import '../services/autofill_preset_service.dart';
 import '../services/project_service.dart';
@@ -85,8 +84,10 @@ Future<AutofillBatchResult> runAutofillForLayer({
   // 新規生成時（対応する自動塗りレイヤーが存在しない場合）は色更新選択時でも必ず一から塗る。
   // フラッドフィルはキャンバス全体を走査する重い処理のため、compute()で
   // バックグラウンドisolate実行しUIスレッドが固まらないようにする。
+  // 線画色設定（指定色／塗り色と同じ／色トレス・線画馴染ませ）を反映した
+  // 線画も同じisolateで求める。線画が既にその色ならnullで、書き戻さない。
   final effectiveMode = hasExisting ? mode : AutofillMode.repaint;
-  final result = await compute(runAutofillExecuteInIsolate, (
+  final run = await compute(runAutofillExecuteInIsolate, (
     mode: effectiveMode,
     lineartData: lineartBytes,
     existingData: hasExisting ? existingBytes : null,
@@ -97,21 +98,9 @@ Future<AutofillBatchResult> runAutofillForLayer({
     toneWidth: toneSize,
     toneHeight: toneSize,
   ));
-  if (result == null) return AutofillBatchResult.skipped;
-
-  // 線画色設定（指定色／塗り色と同じ／色トレス・線画馴染ませ）を線画レイヤーへ
-  // 反映する。指定色が既定の黒のままなら変更不要なので処理自体をスキップする。
-  final lineartUnchanged =
-      part.lineColorMode == AutofillLineColorMode.specified &&
-      part.lineColor == 0xFF000000;
-  final recoloredLineart = lineartUnchanged
-      ? null
-      : await compute(runRecolorLineartInIsolate, (
-          lineartData: lineartBytes,
-          width: w,
-          height: h,
-          part: part,
-        ));
+  if (run == null) return AutofillBatchResult.skipped;
+  final result = run.fill;
+  final recoloredLineart = run.lines;
   projectService.editTimeline(projectId, 'Apply auto fill', () {
     final newFillLayer = autofillLayer == null;
     if (newFillLayer) {

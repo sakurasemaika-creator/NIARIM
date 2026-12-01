@@ -77,7 +77,11 @@ Uint8List applyAutofillCheckColor(Uint8List source, int argb) {
 /// フラッドフィルは自動塗りの中で最も重い処理でありながら、従来はメイン
 /// スレッド（UIスレッド）で同期実行していたため、実行中は画面が固まって
 /// 見える不具合があった。lasso_fill_engine.dart等、他の重い処理と同じ設計。
-Uint8List? runAutofillExecuteInIsolate(
+///
+/// 塗りができたときは、線画を線画色設定の色にした結果
+/// （[AutofillEngine.recolorLineartIfNeeded]、既にその色ならnull）も同じ
+/// isolateで求めて返す（線画のバッファを別のisolateへもう一度渡さずに済む）。
+({Uint8List fill, Uint8List? lines})? runAutofillExecuteInIsolate(
   ({
     AutofillMode mode,
     Uint8List? lineartData,
@@ -91,7 +95,8 @@ Uint8List? runAutofillExecuteInIsolate(
   })
   args,
 ) {
-  return AutofillEngine().execute(
+  final engine = AutofillEngine();
+  final fill = engine.execute(
     mode: args.mode,
     lineartData: args.lineartData,
     existingData: args.existingData,
@@ -102,18 +107,18 @@ Uint8List? runAutofillExecuteInIsolate(
     toneWidth: args.toneWidth,
     toneHeight: args.toneHeight,
   );
-}
-
-/// AutofillEngine.recolorLineartをcompute()経由で実行するためのトップレベル
-/// 関数（線画色設定の反映もキャンバス全体を走査するため、同様にisolate化する）。
-Uint8List runRecolorLineartInIsolate(
-  ({Uint8List lineartData, int width, int height, AutofillPart part}) args,
-) {
-  return AutofillEngine().recolorLineart(
-    lineartData: args.lineartData,
-    width: args.width,
-    height: args.height,
-    part: args.part,
+  if (fill == null) return null;
+  final lineartData = args.lineartData;
+  return (
+    fill: fill,
+    lines: lineartData == null
+        ? null
+        : engine.recolorLineartIfNeeded(
+            lineartData: lineartData,
+            width: args.width,
+            height: args.height,
+            part: args.part,
+          ),
   );
 }
 
@@ -444,6 +449,74 @@ class AutofillEngine {
     };
   }
 
+  /// [recolorLineart]と同じだが、線画が既に線画色設定の色なら（書き戻す
+  /// ものが無いので）nullを返す。既定の黒の指定色でも、前に別の色へ
+  /// 塗り替えた線画は黒へ戻す必要があるので、設定ではなく線画の画素で決める。
+  /// 線の色がレイヤー全体で1色に決まるとき（指定色、グラデーションでない
+  /// 「塗り色と同じ」・色トレス）は、線の画素を確かめるだけで済ませる
+  /// （違う画素が見つかったらそこで塗り替えへ移る）。
+  Uint8List? recolorLineartIfNeeded({
+    required Uint8List lineartData,
+    required int width,
+    required int height,
+    required AutofillPart part,
+  }) {
+    final color = _uniformLineColor(part);
+    if (color != null && _linesHaveColor(lineartData, color)) return null;
+    return recolorLineart(
+      lineartData: lineartData,
+      width: width,
+      height: height,
+      part: part,
+    );
+  }
+
+  /// [recolorLineart]が全ての線の画素に付ける1つの色。グラデーションに
+  /// 合わせて画素ごとに色が変わるときはnull。
+  int? _uniformLineColor(AutofillPart part) {
+    switch (part.lineColorMode) {
+      case AutofillLineColorMode.specified:
+        return part.lineColor;
+      case AutofillLineColorMode.sameAsFill:
+        return part.gradient == null ? part.color : null;
+      case AutofillLineColorMode.traceAdjust:
+        return part.gradient == null
+            ? _traceAdjustColor(
+                part.color,
+                part.traceHue,
+                part.traceSaturation,
+                part.traceLightness,
+              )
+            : null;
+    }
+  }
+
+  /// 不透明度が0でない全ての画素が、[argb]のRGBをその画素の不透明度で
+  /// 乗算した値になっているか（＝[recolorLineart]で何も変わらないか）。
+  static bool _linesHaveColor(Uint8List lineartData, int argb) {
+    final r = (argb >> 16) & 0xFF;
+    final g = (argb >> 8) & 0xFF;
+    final b = argb & 0xFF;
+    // 不透明度ごとの乗算済みの値（4バイトずつ、RGBの3つを使う）。
+    final expected = Uint8List(256 * 4);
+    for (var a = 1; a < 256; a++) {
+      expected[a * 4] = premultipliedChannel(r, a);
+      expected[a * 4 + 1] = premultipliedChannel(g, a);
+      expected[a * 4 + 2] = premultipliedChannel(b, a);
+    }
+    for (var i = 3; i < lineartData.length; i += 4) {
+      final a = lineartData[i];
+      if (a == 0) continue;
+      final e = a * 4;
+      if (lineartData[i - 3] != expected[e] ||
+          lineartData[i - 2] != expected[e + 1] ||
+          lineartData[i - 1] != expected[e + 2]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// 線画色設定を適用した線画レイヤーのRGBAバッファを返す。
   /// アルファ値（線の形状）はそのまま維持し、不透明ピクセルのRGBのみ差し替える。
   /// 不透明度は「塗り色の不透明度は100%固定」と同じ理由でレイヤー不透明度側
@@ -455,11 +528,6 @@ class AutofillEngine {
     required int height,
     required AutofillPart part,
   }) {
-    if (part.lineColorMode == AutofillLineColorMode.specified &&
-        part.lineColor == 0xFF000000) {
-      // デフォルト設定（変更なし）の場合はそのまま返す
-      return lineartData;
-    }
     final result = Uint8List.fromList(lineartData);
     final gradient = part.gradient;
     final position =
