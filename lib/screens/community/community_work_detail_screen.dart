@@ -535,6 +535,61 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     }
   }
 
+  /// 再生欄の下のつまみ（再生欄の高さを変える）とタイトル。つまみの見た目の
+  /// 空きは上下8px（アプリ共通の[DragHandleBar]）にし、つかめる所は下の
+  /// タイトルの上へ広げて48px取る（タイトルは押しても何も起きない。上の
+  /// YouTubeのプレーヤーには広げない）。概要欄として埋め込んだときは
+  /// つまみを出さない。
+  Widget _withResizeHandle({
+    required AppLocalizations l10n,
+    required double previewHeight,
+    required double maxPreviewHeight,
+    required Widget title,
+  }) {
+    if (widget.embedded) return title;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(
+              width: double.infinity,
+              child: DragHandleBar(gap: DragHandleBar.resizeGap),
+            ),
+            title,
+          ],
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 48,
+          child: Semantics(
+            label: l10n.communityFloatingPreviewResizeTooltip,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeUpDown,
+              child: Tooltip(
+                message: l10n.communityFloatingPreviewResizeTooltip,
+                child: GestureDetector(
+                  key: const Key('communityWorkDetailPreviewResizeHandle'),
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: (d) => setState(() {
+                    _previewHeight = (previewHeight + d.delta.dy).clamp(
+                      _minPreviewHeight,
+                      maxPreviewHeight,
+                    );
+                  }),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -709,38 +764,20 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                 onRetry: _checkPlaybackStatus,
               ),
             ),
-          Semantics(
-            label: l10n.communityFloatingPreviewResizeTooltip,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.resizeUpDown,
-              child: Tooltip(
-                message: l10n.communityFloatingPreviewResizeTooltip,
-                child: GestureDetector(
-                  key: const Key('communityWorkDetailPreviewResizeHandle'),
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragUpdate: (d) => setState(() {
-                    _previewHeight = (previewHeight + d.delta.dy).clamp(
-                      _minPreviewHeight,
-                      maxPreviewHeight,
-                    );
-                  }),
-                  child: const SizedBox(
-                    width: double.infinity,
-                    child: DragHandleBar(gap: DragHandleBar.resizeGap),
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
-        Text(
-          work.title,
-          style: localizedUserNameStyle(
-            context,
+        _withResizeHandle(
+          l10n: l10n,
+          previewHeight: previewHeight,
+          maxPreviewHeight: maxPreviewHeight,
+          title: Text(
             work.title,
-            localizedHeadingStyle(
+            style: localizedUserNameStyle(
               context,
-              const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              work.title,
+              localizedHeadingStyle(
+                context,
+                const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
         ),
