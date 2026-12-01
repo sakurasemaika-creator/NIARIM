@@ -146,6 +146,18 @@ void main() {
           drawStroke(linePixels, _width, _height, stroke, 5);
         }
         tileManager.replaceLayerPixels(lineKey, linePixels);
+        // Refresh the production layer image and notify CanvasArea before the
+        // first capture, so the pre-fill screenshot contains the seeded art.
+        final lineImage = await tester.runAsync(
+          () => tileManager.compositeLayerToImage(lineKey),
+        );
+        lineImage!.dispose();
+        projects.updateLayer(
+          projectId: project.id,
+          sceneId: scene.id,
+          frameIndex: 0,
+          layer: lineLayer,
+        );
         undo.clear();
         final originalLinePixels = _readLayer(tileManager, lineKey);
 
@@ -167,7 +179,7 @@ void main() {
                 home: Scaffold(
                   backgroundColor: const Color(0xFFF3F3F3),
                   body: CanvasArea(
-                    project: project,
+                    project: projects.projects.firstWhere((e) => e.id == project.id),
                     currentLayerId: fillLayer.id,
                     currentTool: DrawingTool.bucket,
                     isEraser: false,
@@ -202,8 +214,7 @@ void main() {
             );
         final gesture = await tester.startGesture(
           tapPosition,
-          kind: PointerDeviceKind.mouse,
-          buttons: kPrimaryMouseButton,
+          kind: PointerDeviceKind.touch,
         );
         for (var i = 0; i < 30; i++) {
           await tester.runAsync(
