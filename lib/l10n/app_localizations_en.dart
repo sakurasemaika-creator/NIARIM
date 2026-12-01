@@ -12472,6 +12472,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get makingSkipToFirst => 'Skip to first snapshot';
+
+  @override
+  String get makingStepBack => 'Step back one snapshot';
+
+  @override
+  String get makingStepForward => 'Step forward one snapshot';
+
+  @override
+  String get makingSkipToLast => 'Skip to last snapshot';
+
+  @override
   String get makingSpeechFailed =>
       'Speech could not be generated. Check the selected voice data.';
 

@@ -11460,6 +11460,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get makingSkipToFirst => '跳到第一个快照';
+
+  @override
+  String get makingStepBack => '后退一个快照';
+
+  @override
+  String get makingStepForward => '前进一个快照';
+
+  @override
+  String get makingSkipToLast => '跳到最后一个快照';
+
+  @override
   String get makingSpeechFailed => '无法生成语音。请检查所选语音数据。';
 
   @override
@@ -23038,6 +23050,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String makingFrameCounter(int current, int total) {
     return '快照 $current / $total';
   }
+
+  @override
+  String get makingSkipToFirst => '跳到第一個快照';
+
+  @override
+  String get makingStepBack => '後退一個快照';
+
+  @override
+  String get makingStepForward => '前進一個快照';
+
+  @override
+  String get makingSkipToLast => '跳到最後一個快照';
 
   @override
   String get makingSpeechFailed => '無法產生語音。請檢查所選語音資料。';

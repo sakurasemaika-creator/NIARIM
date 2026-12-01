@@ -7321,6 +7321,22 @@
       }
     }
   },
+  "makingSkipToFirst": "最初の記録へ",
+  "@makingSkipToFirst": {
+    "description": "Tooltip of a making playback button that moves between recorded snapshots"
+  },
+  "makingStepBack": "前の記録へ",
+  "@makingStepBack": {
+    "description": "Tooltip of a making playback button that moves between recorded snapshots"
+  },
+  "makingStepForward": "次の記録へ",
+  "@makingStepForward": {
+    "description": "Tooltip of a making playback button that moves between recorded snapshots"
+  },
+  "makingSkipToLast": "最後の記録へ",
+  "@makingSkipToLast": {
+    "description": "Tooltip of a making playback button that moves between recorded snapshots"
+  },
   "makingSpeechFailed": "音声を生成できませんでした。選択した音声データを確認してください。",
   "@makingSpeechFailed": {
     "description": "メイキング・読み上げ：音声を生成できませんでした。選択した音声データを確認してください。"

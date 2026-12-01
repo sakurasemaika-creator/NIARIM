@@ -11605,6 +11605,18 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get makingSkipToFirst => '最初の記録へ';
+
+  @override
+  String get makingStepBack => '前の記録へ';
+
+  @override
+  String get makingStepForward => '次の記録へ';
+
+  @override
+  String get makingSkipToLast => '最後の記録へ';
+
+  @override
   String get makingSpeechFailed => '音声を生成できませんでした。選択した音声データを確認してください。';
 
   @override

@@ -12656,6 +12656,18 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get makingSkipToFirst => 'Ir a la primera captura';
+
+  @override
+  String get makingStepBack => 'Retroceder una captura';
+
+  @override
+  String get makingStepForward => 'Avanzar una captura';
+
+  @override
+  String get makingSkipToLast => 'Ir a la última captura';
+
+  @override
   String get makingSpeechFailed =>
       'No se pudo generar la voz. Comprueba los datos de voz.';
 

@@ -11665,6 +11665,18 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get makingSkipToFirst => '첫 기록으로 이동';
+
+  @override
+  String get makingStepBack => '이전 기록으로';
+
+  @override
+  String get makingStepForward => '다음 기록으로';
+
+  @override
+  String get makingSkipToLast => '마지막 기록으로 이동';
+
+  @override
   String get makingSpeechFailed => '음성을 생성하지 못했습니다. 음성 데이터를 확인하세요.';
 
   @override

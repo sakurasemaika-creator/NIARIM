@@ -12665,6 +12665,18 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get makingSkipToFirst => 'Aller au premier instantané';
+
+  @override
+  String get makingStepBack => 'Reculer d’un instantané';
+
+  @override
+  String get makingStepForward => 'Avancer d’un instantané';
+
+  @override
+  String get makingSkipToLast => 'Aller au dernier instantané';
+
+  @override
   String get makingSpeechFailed =>
       'La synthèse vocale a échoué. Vérifiez les données vocales.';
 

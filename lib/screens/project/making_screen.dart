@@ -26,6 +26,7 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/menu_surface.dart';
+import '../../widgets/playback_controls.dart';
 
 class MakingScreen extends StatefulWidget {
   const MakingScreen({
@@ -431,6 +432,8 @@ class _MakingScreenState extends State<MakingScreen> {
     final player = _player;
     final length = _length;
     final index = length == 0 ? 0 : _index.clamp(0, length - 1).toInt();
+    // 再生中・書き出し中は記録を送らない（シークバーと同じ）。
+    final browse = !_playing && !_exporting && length > 1;
     final picturePath = player?.picturePath(index);
     return Scaffold(
       appBar: AppBar(title: FitOrHideTitle(MakingStrings.makingTitle(context))),
@@ -521,36 +524,55 @@ class _MakingScreenState extends State<MakingScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   child: Column(
                     children: [
-                      Text(
-                        MakingStrings.frameCounter(context, index + 1, length),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              MakingStrings.frameCounter(
+                                context,
+                                index + 1,
+                                length,
+                              ),
+                            ),
+                          ),
+                          // 言語ごとの書き方（fr「1,4 Ko」等）で、数と単位を
+                          // 改行しない空白でつなぐ。
+                          Text(fileSizeLabel(l10n, player!.sizeBytes)),
+                        ],
                       ),
-                      Slider(
+                      const SizedBox(height: 4),
+                      // 作品詳細・タイムラインと同じ再生欄。
+                      PlaybackSeekBar(
                         value: index.toDouble(),
-                        min: 0,
                         max: (length - 1).toDouble(),
                         divisions: length > 1 ? length - 1 : null,
                         onChanged: _playing || length < 2
                             ? null
                             : (value) => unawaited(_show(value.round())),
                       ),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: Icon(
-                              _playing ? Icons.pause : Icons.play_arrow,
-                            ),
-                            onPressed: _exporting || length < 2
-                                ? null
-                                : _togglePlayback,
-                            tooltip: _playing
-                                ? l10n.commonPause
-                                : l10n.commonPlay,
-                          ),
-                          const Spacer(),
-                          // 言語ごとの書き方（fr「1,4 Ko」等）で、数と単位を
-                          // 改行しない空白でつなぐ。
-                          Text(fileSizeLabel(l10n, player!.sizeBytes)),
-                        ],
+                      PlaybackTransportBar(
+                        playing: _playing,
+                        startTooltip: l10n.makingSkipToFirst,
+                        backTooltip: l10n.makingStepBack,
+                        playTooltip: l10n.commonPlay,
+                        pauseTooltip: l10n.commonPause,
+                        forwardTooltip: l10n.makingStepForward,
+                        endTooltip: l10n.makingSkipToLast,
+                        onStart: browse && index > 0
+                            ? () => unawaited(_show(0))
+                            : null,
+                        onBack: browse && index > 0
+                            ? () => unawaited(_show(index - 1))
+                            : null,
+                        onPlayPause: _exporting || length < 2
+                            ? null
+                            : _togglePlayback,
+                        onForward: browse && index < length - 1
+                            ? () => unawaited(_show(index + 1))
+                            : null,
+                        onEnd: browse && index < length - 1
+                            ? () => unawaited(_show(length - 1))
+                            : null,
                       ),
                       Align(
                         alignment: AlignmentDirectional.centerStart,

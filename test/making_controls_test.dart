@@ -23,6 +23,7 @@ import 'package:niarim/screens/project/making_screen.dart';
 import 'package:niarim/services/making_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/widgets/grouped_sheet.dart';
+import 'package:niarim/widgets/playback_controls.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -228,6 +229,22 @@ void main() {
     }
     expect(picture, findsOneWidget);
     expect(find.text(l10n.makingFrameCounter(1, 4)), findsOneWidget);
+
+    // 作品詳細・タイムラインと同じ再生欄で、記録を1つずつ・端まで送る。
+    expect(find.byType(PlaybackSeekBar), findsOneWidget);
+    expect(find.byType(PlaybackTransportBar), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.makingSkipToLast));
+    await settleIo(tester, 2);
+    expect(find.text(l10n.makingFrameCounter(4, 4)), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.makingStepBack));
+    await settleIo(tester, 2);
+    expect(find.text(l10n.makingFrameCounter(3, 4)), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.makingSkipToFirst));
+    await settleIo(tester, 2);
+    expect(find.text(l10n.makingFrameCounter(1, 4)), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.makingStepForward));
+    await settleIo(tester, 2);
+    expect(find.text(l10n.makingFrameCounter(2, 4)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

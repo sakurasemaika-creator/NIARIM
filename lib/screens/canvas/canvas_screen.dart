@@ -5203,7 +5203,17 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       title: Text(
                         l10n.canvasTextOutline,
-                        style: const TextStyle(fontSize: 13),
+                        // ほかの項目名（色・揃え・行間・字間）と同じ本文の書体。ListTileの
+                        // 題の書体（見出し）を受け継がない。
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontFamily: bodyFontFamilyFor(
+                            Localizations.localeOf(ctx),
+                          ),
+                          fontFamilyFallback: bodyFontFallbackFor(
+                            Localizations.localeOf(ctx),
+                          ),
+                        ),
                       ),
                       value: outlineEnabled,
                       onChanged: (v) => setS(() => outlineEnabled = v),

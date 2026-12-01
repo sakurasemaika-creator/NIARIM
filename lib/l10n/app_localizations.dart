@@ -20253,6 +20253,30 @@ abstract class AppLocalizations {
   /// **'記録 {current} / {total}'**
   String makingFrameCounter(int current, int total);
 
+  /// Tooltip of a making playback button that moves between recorded snapshots
+  ///
+  /// In ja, this message translates to:
+  /// **'最初の記録へ'**
+  String get makingSkipToFirst;
+
+  /// Tooltip of a making playback button that moves between recorded snapshots
+  ///
+  /// In ja, this message translates to:
+  /// **'前の記録へ'**
+  String get makingStepBack;
+
+  /// Tooltip of a making playback button that moves between recorded snapshots
+  ///
+  /// In ja, this message translates to:
+  /// **'次の記録へ'**
+  String get makingStepForward;
+
+  /// Tooltip of a making playback button that moves between recorded snapshots
+  ///
+  /// In ja, this message translates to:
+  /// **'最後の記録へ'**
+  String get makingSkipToLast;
+
   /// メイキング・読み上げ：音声を生成できませんでした。選択した音声データを確認してください。
   ///
   /// In ja, this message translates to:
