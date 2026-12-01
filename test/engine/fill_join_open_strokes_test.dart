@@ -538,7 +538,9 @@ void main() {
       expect(_filledAt(cut, 156, 100), isFalse);
     });
 
-    test('closes a half circle into its circle', () {
+    test('joins a half circle straight across (it does not close round)', () {
+      // 所有者の判断：半円は円にしない。Carried on round, its ends would
+      // have to turn back to meet.
       final whole = _painted(
         engine.repaint(
           lineartData: _layer([arcPoints(100, 100, 60, 0, 360)]),
@@ -549,34 +551,23 @@ void main() {
       );
       // The left half of the circle.
       final half = _layer([arcPoints(100, 100, 60, 90, 270)]);
+      final joins = openStrokeJoins(_lines(half), _w, _h)!;
+      final straight = _straightJoins(_lines(half))!;
+      for (var p = 0; p < _w * _h; p++) {
+        expect(joins[p], straight[p]);
+      }
       final on = engine.repaint(
         lineartData: half,
         width: _w,
         height: _h,
         part: joining,
       );
-      expect(_painted(on), greaterThanOrEqualTo(0.98 * whole));
-      expect(_painted(on), lessThanOrEqualTo(1.10 * whole));
-      // The right half, where nothing is drawn, is filled out to the circle.
-      expect(_filledAt(on, 150, 100), isTrue);
-      expect(_filledAt(on, 100, 100), isTrue);
-      expect(_filledAt(on, 166, 100), isFalse);
-      expect(_filledAt(on, 5, 5), isFalse);
-      // A hand-drawn half circle closes round too.
-      for (var seed = 1; seed <= 4; seed++) {
-        final wobbly = engine.repaint(
-          lineartData: _layer([_jittered(seed, 90, 270)]),
-          width: _w,
-          height: _h,
-          part: joining,
-        );
-        // Its ends lead a little in or out (a hand's half circle is not a
-        // true one), but it closes round, near the circle.
-        expect(_filledAt(wobbly, 145, 100), isTrue, reason: 'seed $seed');
-        expect(_filledAt(wobbly, 175, 100), isFalse, reason: 'seed $seed');
-        expect(_painted(wobbly), greaterThanOrEqualTo(0.93 * whole));
-        expect(_painted(wobbly), lessThanOrEqualTo(1.15 * whole));
-      }
+      // About half the disc: filled left of the diameter, not right of it.
+      expect(_painted(on), greaterThanOrEqualTo(0.45 * whole));
+      expect(_painted(on), lessThanOrEqualTo(0.56 * whole));
+      expect(_filledAt(on, 70, 100), isTrue);
+      expect(_filledAt(on, 110, 100), isFalse);
+      expect(_filledAt(on, 150, 100), isFalse);
     });
 
     test('closes a face outline round across its gap', () {
