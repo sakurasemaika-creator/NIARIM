@@ -3495,50 +3495,55 @@ class _TimelineScreenState extends State<TimelineScreen> {
           if (action == 'duration') _showDurationChangeDialog();
           if (action == 'canvas_size') _showCanvasSizeChangeDialog();
         },
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            value: 'automation',
+        itemBuilder: (_) {
+          final iconColor = PopupMenuTheme.of(context).iconColor;
+          PopupMenuItem<String> item(
+            String value,
+            IconData icon,
+            String label,
+          ) => PopupMenuItem(
+            value: value,
             child: Row(
               children: [
-                Icon(
-                  Icons.playlist_play,
-                  size: 18,
-                  color: PopupMenuTheme.of(context).iconColor,
-                ),
+                Icon(icon, size: 18, color: iconColor),
                 const SizedBox(width: 8),
-                Text(l10n.customAutomationTitle),
+                Flexible(child: Text(label)),
               ],
             ),
-          ),
-          PopupMenuItem(
-            value: 'save_tree',
-            child: Text(
-              context.read<SaveTreeService>().isTreeMode
+          );
+          final treeMode = context.read<SaveTreeService>().isTreeMode;
+          return [
+            item('automation', Icons.playlist_play, l10n.customAutomationTitle),
+            item(
+              'save_tree',
+              treeMode ? Icons.account_tree_outlined : Icons.save_outlined,
+              treeMode
                   ? l10n.saveTreeScreenTitleTree
                   : l10n.saveTreeScreenTitleSlot,
             ),
-          ),
-          PopupMenuItem(
-            value: 'autofill',
-            child: Text(l10n.layerPanelMenuRunAutofill),
-          ),
-          PopupMenuItem(
-            value: 'duration',
-            child: Text(l10n.timelineDurationChangeMenuItem),
-          ),
-          PopupMenuItem(
-            value: 'canvas_size',
-            child: Text(l10n.timelineCanvasSizeChangeMenuItem),
-          ),
-          PopupMenuItem(
-            value: 'export',
-            child: Text(l10n.timelineExportMenuItem),
-          ),
-          PopupMenuItem(
-            value: 'export_frame',
-            child: Text(l10n.timelineExportFrameMenuItem),
-          ),
-        ],
+            item(
+              'autofill',
+              Icons.auto_fix_high_outlined,
+              l10n.layerPanelMenuRunAutofill,
+            ),
+            item(
+              'duration',
+              Icons.timer_outlined,
+              l10n.timelineDurationChangeMenuItem,
+            ),
+            item(
+              'canvas_size',
+              Icons.aspect_ratio,
+              l10n.timelineCanvasSizeChangeMenuItem,
+            ),
+            item('export', Icons.ios_share, l10n.timelineExportMenuItem),
+            item(
+              'export_frame',
+              Icons.image_outlined,
+              l10n.timelineExportFrameMenuItem,
+            ),
+          ];
+        },
       );
 
   Widget _buildTopBar() {
@@ -5612,7 +5617,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.copy),
+              leading: const Icon(Icons.copy_all_outlined),
               title: Text(l10n.themeDuplicateAction),
               onTap: () {
                 Navigator.pop(ctx);

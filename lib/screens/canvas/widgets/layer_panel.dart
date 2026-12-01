@@ -13,6 +13,7 @@ import '../../../config/signal_colors.dart';
 import '../../../engine/autofill_batch_runner.dart';
 import '../../../engine/autofill_engine.dart' as autofill;
 import '../../../engine/layer_keyframe_engine.dart';
+import '../../../engine/timeline_stack.dart' show isTimelineClipType;
 import '../../../engine/tile_manager.dart' show TileManager, frameLayerKey;
 import '../../../engine/undo_manager.dart';
 import '../../../l10n/app_localizations.dart';
@@ -215,7 +216,9 @@ class _LayerPanelState extends State<LayerPanel> {
         widget.sceneId,
         widget.frameIndex,
       );
-      final layers = _visibleLayers(allLayers);
+      final layers = _visibleLayers(
+        _inDrawnOrder(context.read<ProjectService>(), allLayers),
+      );
       setState(() {
         _isSelectionMode = true;
         _selectionBaseType = null;
@@ -224,6 +227,21 @@ class _LayerPanelState extends State<LayerPanel> {
           ..addAll(layers.map((l) => l.id));
       });
     }
+  }
+
+  List<model.Layer> _inDrawnOrder(
+    ProjectService projects,
+    List<model.Layer> palette,
+  ) {
+    if (!palette.any((l) => isTimelineClipType(l.type))) return palette;
+    return layersInDrawnOrder(
+      palette,
+      projects.displayLayersOf(
+        widget.projectId,
+        widget.sceneId,
+        widget.frameIndex,
+      ),
+    );
   }
 
   List<model.Layer> _visibleLayers(List<model.Layer> layers) {
@@ -425,7 +443,7 @@ class _LayerPanelState extends State<LayerPanel> {
       widget.sceneId,
       widget.frameIndex,
     );
-    final layers = _visibleLayers(allLayers);
+    final layers = _visibleLayers(_inDrawnOrder(projectService, allLayers));
     final canvasBackground =
         projectService.projects
             .where((project) => project.id == widget.projectId)
@@ -3740,4 +3758,43 @@ class _RowActionTarget extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       SizedBox(width: 22, height: 40, child: Center(child: child));
+}
+
+/// [palette] (the layer list of a frame, front first) with the timeline
+/// materials (text, image, video) where the canvas draws them ([drawn]). The
+/// scene's 重なり順 puts each material in front of or behind the frame's
+/// drawing, whatever its place in the layer list, and a material kept in
+/// another frame is listed after this frame's own layers. Shown in the list's
+/// order, a material drawn in front was listed under the drawing on every
+/// frame but its first.
+List<model.Layer> layersInDrawnOrder(
+  List<model.Layer> palette,
+  List<model.Layer> drawn,
+) {
+  final at = {for (var i = 0; i < drawn.length; i++) drawn[i].id: i};
+  final clips = [
+    for (final l in palette)
+      // A material put into a folder stays with its folder.
+      if (isTimelineClipType(l.type) &&
+          l.parentFolderId == null &&
+          at.containsKey(l.id))
+        l,
+  ]..sort((a, b) => at[a.id]!.compareTo(at[b.id]!));
+  if (clips.isEmpty) return palette;
+  final clipIds = {for (final l in clips) l.id};
+  var frameStart = drawn.length;
+  for (final l in palette) {
+    final i = at[l.id];
+    if (i != null && !clipIds.contains(l.id) && i < frameStart) {
+      frameStart = i;
+    }
+  }
+  return [
+    for (final c in clips)
+      if (at[c.id]! < frameStart) c,
+    for (final l in palette)
+      if (!clipIds.contains(l.id)) l,
+    for (final c in clips)
+      if (at[c.id]! > frameStart) c,
+  ];
 }

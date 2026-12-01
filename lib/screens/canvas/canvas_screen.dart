@@ -1414,15 +1414,35 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // 図形ツール：現在選択中の種別（OFF/線/四角形/円）
   ShapeKind _shapeKind = ShapeKind.off;
 
-  OnionSkinSettings _onionSkinSettings = const OnionSkinSettings();
+  // オニオンスキンの入切・枚数は、同じ作品の間はキャンバスの画面が作り直されても
+  // （タイムラインへ行って戻る・PCとスマホの表示の切り替え）保つ。アプリを
+  // 閉じるまでの覚えで、保存はしない。
+  static final Map<String, OnionSkinSettings> _onionSkinMemory = {};
+  OnionSkinSettings get _onionSkinSettings =>
+      _onionSkinMemory[widget.projectId] ?? const OnionSkinSettings();
+  set _onionSkinSettings(OnionSkinSettings value) =>
+      _onionSkinMemory[widget.projectId] = value;
   QualityLevel? _lastQualityLevel;
   PerformanceService? _perf;
 
-  String? _currentLayerId;
+  /// The layer being drawn on, per work, kept while the app runs: the canvas
+  /// screen is made anew after a trip to the timeline (go()), and the chosen
+  /// layer used to go back to the top one, so the next stroke went into a
+  /// layer the user had not chosen.
+  static final Map<String, ({String? id, int position})> _layerMemory = {};
+
+  String? get _currentLayerId => _layerMemory[widget.projectId]?.id;
+  set _currentLayerId(String? value) => _layerMemory[widget.projectId] = (
+    id: value,
+    position: _currentLayerPosition,
+  );
 
   /// Where [_currentLayerId] was in the frame's layer list (from the top):
   /// when a frame does not have that layer, the one at this place is used.
-  int _currentLayerPosition = 0;
+  int get _currentLayerPosition =>
+      _layerMemory[widget.projectId]?.position ?? 0;
+  set _currentLayerPosition(int value) =>
+      _layerMemory[widget.projectId] = (id: _currentLayerId, position: value);
   // dispose()内でcontext.read<T>()を呼ぶと、画面が他のウィジェットツリーの
   // 一括破棄に巻き込まれた際（例：GoRouterのgo()によるスタック置き換えで
   // 前の画面がまとめて破棄されるケース）に「破棄済みウィジェットの祖先を
@@ -4926,7 +4946,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final text = layer.textObject!;
     final moved = text.copyWith(position: text.position + delta);
     final tiles = ps.tileManagerOf(widget.projectId);
-    final selection = _canvasSelectionMask;
+    // 文字のレイヤーは文字から描き直すので、選択範囲で切らない（切ると
+    // 保存した文字と絵が食い違い、次の編集で文字が跳んだ）。
     final bytes = await rasterizeTextObject(
       moved,
       tiles.canvasWidth,
@@ -4946,7 +4967,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
       frameIndex: frameIndex,
       layerId: layer.id,
       pixels: bytes,
-      selection: selection,
       updatedLayer: layer.copyWith(textObject: moved),
     );
   }
@@ -5391,7 +5411,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                             ),
                           );
                   final tiles = ps.tileManagerOf(widget.projectId);
-                  final selection = _canvasSelectionMask;
+                  // 文字のレイヤーは文字から描き直すので、選択範囲で
+                  // 切らない（切ると保存した文字と絵が食い違う）。
                   final bytes = await rasterizeTextObject(
                     textObject,
                     tiles.canvasWidth,
@@ -5402,7 +5423,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       !ctx.mounted ||
                       bytes == null ||
                       !identical(tiles, ps.tileManagerOf(widget.projectId)) ||
-                      !identical(selection, _canvasSelectionMask) ||
                       frameIndex >= ps.frameCount(widget.projectId, sceneId)) {
                     return;
                   }
@@ -5417,7 +5437,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       frameIndex: frameIndex,
                       layerId: current.id,
                       pixels: bytes,
-                      selection: selection,
                       updatedLayer: current.copyWith(textObject: textObject),
                     );
                   } else {
@@ -5437,7 +5456,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           layer.id,
                         ),
                         bytes,
-                        selection: selection,
                       );
                       ps.updateLayer(
                         projectId: widget.projectId,

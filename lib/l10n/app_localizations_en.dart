@@ -465,7 +465,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gestureThreeFingerTap => 'Three-Finger Tap';
 
   @override
-  String get gestureFourOrMoreFingerTap => 'Four-or-more-finger tap';
+  String get gestureFourOrMoreFingerTap => 'Four-or-More-Finger Tap';
 
   @override
   String get gestureTwoFingerSwipe => 'Two-Finger Swipe Left/Right';
@@ -998,16 +998,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutCommandRedo => 'Redo';
 
   @override
-  String get shortcutCommandToggleLayerPanel => 'Toggle layer panel (Canvas)';
+  String get shortcutCommandToggleLayerPanel => 'Toggle Layer Panel (Canvas)';
 
   @override
   String get shortcutCommandPlayPause => 'Play/Pause (Timeline)';
 
   @override
-  String get shortcutCommandPreviousFrame => 'Previous frame (Timeline)';
+  String get shortcutCommandPreviousFrame => 'Previous Frame (Timeline)';
 
   @override
-  String get shortcutCommandNextFrame => 'Next frame (Timeline)';
+  String get shortcutCommandNextFrame => 'Next Frame (Timeline)';
 
   @override
   String get shortcutCommandSelectAll => 'Select All';
@@ -7950,7 +7950,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpCustomAutomationTitle =>
-      'Custom automations (action recording)';
+      'Custom Automations (Action Recording)';
 
   @override
   String get helpCustomAutomationDesc =>

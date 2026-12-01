@@ -102,7 +102,11 @@ class _OnionSkinPanelState extends State<OnionSkinPanel> {
             PanelHeaderRow(
               onClose: widget.onClose,
               showTitleWhenDocked: true,
-              padding: EdgeInsets.zero,
+              // ドックでは×を出さないので、入切のスイッチが窓の右端（スクロール
+              // バーの上）に付かないよう、下の中身と同じ右の余白を取る。
+              padding: DockedPanelScope.of(context)
+                  ? const EdgeInsetsDirectional.only(end: 12)
+                  : EdgeInsets.zero,
               title: Text(
                 l10n.onionSkinTitle,
                 style: localizedHeadingStyle(

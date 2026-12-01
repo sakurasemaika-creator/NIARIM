@@ -389,4 +389,29 @@ void main() {
     expect(find.byType(CanvasScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('onion skin stays on after a trip to the timeline', (
+    tester,
+  ) async {
+    final c = await open(tester);
+    CanvasArea area() => tester.widget<CanvasArea>(find.byType(CanvasArea));
+    expect(area().onionSkinSettings.enabled, isFalse);
+    area().onToggleOnionSkin!();
+    await tester.pump();
+    expect(area().onionSkinSettings.enabled, isTrue);
+
+    // Canvas → timeline → canvas, as the timeline button and its back do.
+    appRouter.go('/timeline/${c.id}');
+    await settleIo(tester, 10);
+    expect(find.byType(TimelineScreen), findsOneWidget);
+    appRouter.go('/canvas/${c.id}');
+    await settleIo(tester, 10);
+    expect(find.byType(CanvasScreen), findsOneWidget);
+    expect(
+      area().onionSkinSettings.enabled,
+      isTrue,
+      reason: 'the onion skin used to be off again on the rebuilt canvas',
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
