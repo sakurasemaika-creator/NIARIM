@@ -1460,6 +1460,8 @@
     }
   },
   "filterEmpty": "No hay filtros",
+  "filterNoMatch": "Ningún filtro coincide",
+  "filterShowAll": "Mostrar todo",
   "filterReorder": "Reordenar",
   "filterReorderDone": "Terminar de reordenar",
   "filterReorderReset": "Volver al orden inicial",

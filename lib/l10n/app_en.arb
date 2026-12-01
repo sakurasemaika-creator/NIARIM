@@ -1488,6 +1488,8 @@
     }
   },
   "filterEmpty": "No filters",
+  "filterNoMatch": "No filters match",
+  "filterShowAll": "Show all",
   "filterReorder": "Reorder",
   "filterReorderDone": "Finish reordering",
   "filterReorderReset": "Back to the original order",

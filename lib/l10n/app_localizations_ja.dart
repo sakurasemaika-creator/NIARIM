@@ -4004,6 +4004,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get filterEmpty => 'フィルターがありません';
 
   @override
+  String get filterNoMatch => '条件に合うフィルターはありません';
+
+  @override
+  String get filterShowAll => 'すべて表示';
+
+  @override
   String get filterReorder => '並べ替え';
 
   @override

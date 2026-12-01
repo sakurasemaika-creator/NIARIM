@@ -906,7 +906,7 @@ class _FilterPanelState extends State<FilterPanel> {
                         : _filterCards(l10n, service, filters, current),
                   ),
                   if (filters.isEmpty && !_reordering)
-                    Text(l10n.filterEmpty, textAlign: TextAlign.center),
+                    _emptyList(l10n, service),
                 ] else ...[
                   _editHeader(
                     l10n,
@@ -973,7 +973,7 @@ class _FilterPanelState extends State<FilterPanel> {
                 if (filters.isEmpty && !_reordering)
                   Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Text(l10n.filterEmpty, textAlign: TextAlign.center),
+                    child: _emptyList(l10n, service),
                   ),
               ] else ...[
                 if (!collapsed && !_isInstantColorInvert(current))
@@ -1008,9 +1008,26 @@ class _FilterPanelState extends State<FilterPanel> {
         final current = service.currentFilter;
         if (current == null) {
           return [
+            // 入れている間は右端に印を付ける（一覧が絞られていることが
+            // 分かる）。チェックの付く項目は字下げされ、ほかの項目と文字の
+            // 始まりがずれるので使わない。
             PopupMenuItem(
+              key: const ValueKey('filter-focus-menu-favorites-only'),
               value: _FocusFilterMenuAction.toggleFavoritesOnly,
-              child: Text(l10n.creativePanelFavoritesOnlyTooltip),
+              child: Row(
+                children: [
+                  Expanded(child: Text(l10n.creativePanelFavoritesOnlyTooltip)),
+                  if (_showFavoritesOnly)
+                    const Padding(
+                      padding: EdgeInsetsDirectional.only(start: 8),
+                      child: Icon(
+                        Icons.check,
+                        key: ValueKey('filter-focus-menu-favorites-only-on'),
+                        size: 20,
+                      ),
+                    ),
+                ],
+              ),
             ),
             PopupMenuItem(
               value: _FocusFilterMenuAction.toggleSearch,
@@ -1205,6 +1222,32 @@ class _FilterPanelState extends State<FilterPanel> {
         );
       }
     }
+  }
+
+  /// 一覧が空のときの文。フィルターはあるのに、お気に入りのみ・フォルダ・
+  /// 検索で全部隠れたときは「ありません」と言わず、絞り込みを外す道を出す
+  /// （お気に入りのみを入れたまま閉じると、次に開いた一覧が空に見えた）。
+  Widget _emptyList(AppLocalizations l10n, FilterService service) {
+    if (service.galleryFilters.isEmpty) {
+      return Text(l10n.filterEmpty, textAlign: TextAlign.center);
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(l10n.filterNoMatch, textAlign: TextAlign.center),
+        TextButton(
+          key: const ValueKey('filter-list-show-all'),
+          onPressed: () {
+            setState(() {
+              _showFavoritesOnly = false;
+              _folderFilter = null;
+            });
+            _setSearchShown(false);
+          },
+          child: Text(l10n.filterShowAll),
+        ),
+      ],
+    );
   }
 
   void _setSearchShown(bool shown) => setState(() {

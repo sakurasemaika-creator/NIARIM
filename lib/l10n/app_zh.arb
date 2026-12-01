@@ -1460,6 +1460,8 @@
     }
   },
   "filterEmpty": "没有滤镜",
+  "filterNoMatch": "没有符合条件的滤镜",
+  "filterShowAll": "显示全部",
   "filterReorder": "调整顺序",
   "filterReorderDone": "完成调整顺序",
   "filterReorderReset": "恢复初始顺序",

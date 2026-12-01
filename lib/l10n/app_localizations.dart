@@ -7281,6 +7281,18 @@ abstract class AppLocalizations {
   /// **'フィルターがありません'**
   String get filterEmpty;
 
+  /// Filter list: filters exist but favourites only, a folder or the search hides them all
+  ///
+  /// In ja, this message translates to:
+  /// **'条件に合うフィルターはありません'**
+  String get filterNoMatch;
+
+  /// Filter list: button that clears favourites only, the folder and the search
+  ///
+  /// In ja, this message translates to:
+  /// **'すべて表示'**
+  String get filterShowAll;
+
   /// No description provided for @filterReorder.
   ///
   /// In ja, this message translates to:

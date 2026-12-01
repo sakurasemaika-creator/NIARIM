@@ -4195,6 +4195,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterEmpty => 'No filters';
 
   @override
+  String get filterNoMatch => 'No filters match';
+
+  @override
+  String get filterShowAll => 'Show all';
+
+  @override
   String get filterReorder => 'Reorder';
 
   @override

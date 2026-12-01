@@ -4259,6 +4259,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get filterEmpty => 'Aucun filtre';
 
   @override
+  String get filterNoMatch => 'Aucun filtre ne correspond';
+
+  @override
+  String get filterShowAll => 'Tout afficher';
+
+  @override
   String get filterReorder => 'Réorganiser';
 
   @override

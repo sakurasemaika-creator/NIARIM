@@ -1460,6 +1460,8 @@
     }
   },
   "filterEmpty": "필터가 없습니다",
+  "filterNoMatch": "조건에 맞는 필터가 없습니다",
+  "filterShowAll": "모두 보기",
   "filterReorder": "순서 바꾸기",
   "filterReorderDone": "순서 바꾸기 마치기",
   "filterReorderReset": "처음 순서로 되돌리기",

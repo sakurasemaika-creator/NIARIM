@@ -1460,6 +1460,8 @@
     }
   },
   "filterEmpty": "沒有濾鏡",
+  "filterNoMatch": "沒有符合條件的濾鏡",
+  "filterShowAll": "顯示全部",
   "filterReorder": "調整順序",
   "filterReorderDone": "完成調整順序",
   "filterReorderReset": "恢復初始順序",

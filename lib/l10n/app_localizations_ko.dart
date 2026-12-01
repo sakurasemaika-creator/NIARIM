@@ -4025,6 +4025,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get filterEmpty => '필터가 없습니다';
 
   @override
+  String get filterNoMatch => '조건에 맞는 필터가 없습니다';
+
+  @override
+  String get filterShowAll => '모두 보기';
+
+  @override
   String get filterReorder => '순서 바꾸기';
 
   @override

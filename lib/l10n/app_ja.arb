@@ -1986,6 +1986,14 @@
     }
   },
   "filterEmpty": "フィルターがありません",
+  "filterNoMatch": "条件に合うフィルターはありません",
+  "@filterNoMatch": {
+    "description": "Filter list: filters exist but favourites only, a folder or the search hides them all"
+  },
+  "filterShowAll": "すべて表示",
+  "@filterShowAll": {
+    "description": "Filter list: button that clears favourites only, the folder and the search"
+  },
   "filterReorder": "並べ替え",
   "filterReorderDone": "並べ替えを終える",
   "filterReorderReset": "最初の並びに戻す",

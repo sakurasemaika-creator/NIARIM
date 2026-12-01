@@ -1219,8 +1219,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
               // 色調調整。彩度・明度・コントラストを
               // ライブプレビューで調整し、そのまま適用するか、描画/演出
               // フィルターへ新規フィルターとして追加できる。
+              // ツールバーのブラシの設定（tune）と見分け、PCのドックの
+              // 「色調整」の窓と同じ印にする。
               ListTile(
-                leading: const Icon(Icons.tune),
+                leading: const Icon(Icons.color_lens_outlined),
                 title: messageText(l10n.canvasColorAdjustMenuTitle),
                 onTap: () {
                   Navigator.pop(ctx);

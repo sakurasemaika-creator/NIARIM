@@ -3968,6 +3968,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filterEmpty => '没有滤镜';
 
   @override
+  String get filterNoMatch => '没有符合条件的滤镜';
+
+  @override
+  String get filterShowAll => '显示全部';
+
+  @override
   String get filterReorder => '调整顺序';
 
   @override
@@ -15555,6 +15561,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get filterEmpty => '沒有濾鏡';
+
+  @override
+  String get filterNoMatch => '沒有符合條件的濾鏡';
+
+  @override
+  String get filterShowAll => '顯示全部';
 
   @override
   String get filterReorder => '調整順序';
