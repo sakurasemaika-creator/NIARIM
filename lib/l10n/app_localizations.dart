@@ -19467,30 +19467,6 @@ abstract class AppLocalizations {
   /// **'このタグを削除するには、投稿者がロックを解除する必要があります。'**
   String get communityTagUnlockBeforeDelete;
 
-  /// No description provided for @communityPreviewStart.
-  ///
-  /// In ja, this message translates to:
-  /// **'動画の先頭へ'**
-  String get communityPreviewStart;
-
-  /// No description provided for @communityPreviewEnd.
-  ///
-  /// In ja, this message translates to:
-  /// **'動画の末尾へ'**
-  String get communityPreviewEnd;
-
-  /// No description provided for @communityPreviewBackward.
-  ///
-  /// In ja, this message translates to:
-  /// **'5秒戻る'**
-  String get communityPreviewBackward;
-
-  /// No description provided for @communityPreviewForward.
-  ///
-  /// In ja, this message translates to:
-  /// **'5秒進む'**
-  String get communityPreviewForward;
-
   /// No description provided for @settingsSupportTitle.
   ///
   /// In ja, this message translates to:

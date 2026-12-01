@@ -12122,18 +12122,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'El autor debe desbloquear esta etiqueta para poder eliminarla.';
 
   @override
-  String get communityPreviewStart => 'Ir al inicio';
-
-  @override
-  String get communityPreviewEnd => 'Ir al final';
-
-  @override
-  String get communityPreviewBackward => 'Retroceder 5 segundos';
-
-  @override
-  String get communityPreviewForward => 'Avanzar 5 segundos';
-
-  @override
   String get settingsSupportTitle => 'Ayuda y contacto';
 
   @override

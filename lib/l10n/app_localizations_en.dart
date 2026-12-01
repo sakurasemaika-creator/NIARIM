@@ -11949,18 +11949,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The creator must unlock this tag before it can be deleted.';
 
   @override
-  String get communityPreviewStart => 'Go to start';
-
-  @override
-  String get communityPreviewEnd => 'Go to end';
-
-  @override
-  String get communityPreviewBackward => 'Back 5 seconds';
-
-  @override
-  String get communityPreviewForward => 'Forward 5 seconds';
-
-  @override
   String get settingsSupportTitle => 'Help and contact';
 
   @override

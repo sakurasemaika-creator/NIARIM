@@ -10970,18 +10970,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityTagUnlockBeforeDelete => '删除此标签前，发布者必须先解锁。';
 
   @override
-  String get communityPreviewStart => '跳到视频开头';
-
-  @override
-  String get communityPreviewEnd => '跳到视频结尾';
-
-  @override
-  String get communityPreviewBackward => '后退 5 秒';
-
-  @override
-  String get communityPreviewForward => '前进 5 秒';
-
-  @override
   String get settingsSupportTitle => '帮助与联系';
 
   @override
@@ -22355,18 +22343,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityTagUnlockBeforeDelete => '刪除此標籤前，發布者必須先解鎖。';
-
-  @override
-  String get communityPreviewStart => '跳到影片開頭';
-
-  @override
-  String get communityPreviewEnd => '跳到影片結尾';
-
-  @override
-  String get communityPreviewBackward => '倒退 5 秒';
-
-  @override
-  String get communityPreviewForward => '前進 5 秒';
 
   @override
   String get settingsSupportTitle => '說明與聯絡';

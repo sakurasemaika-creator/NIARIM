@@ -11099,18 +11099,6 @@ class AppLocalizationsJa extends AppLocalizations {
       'このタグを削除するには、投稿者がロックを解除する必要があります。';
 
   @override
-  String get communityPreviewStart => '動画の先頭へ';
-
-  @override
-  String get communityPreviewEnd => '動画の末尾へ';
-
-  @override
-  String get communityPreviewBackward => '5秒戻る';
-
-  @override
-  String get communityPreviewForward => '5秒進む';
-
-  @override
   String get settingsSupportTitle => 'ヘルプ・お問い合わせ';
 
   @override

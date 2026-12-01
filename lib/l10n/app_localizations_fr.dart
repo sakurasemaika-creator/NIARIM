@@ -12132,18 +12132,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'La personne qui a publié doit déverrouiller ce tag avant qu’il puisse être supprimé.';
 
   @override
-  String get communityPreviewStart => 'Aller au début';
-
-  @override
-  String get communityPreviewEnd => 'Aller à la fin';
-
-  @override
-  String get communityPreviewBackward => 'Reculer de 5 secondes';
-
-  @override
-  String get communityPreviewForward => 'Avancer de 5 secondes';
-
-  @override
   String get settingsSupportTitle => 'Aide et contact';
 
   @override

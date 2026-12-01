@@ -11158,18 +11158,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityTagUnlockBeforeDelete => '이 태그를 삭제하려면 게시자가 잠금을 해제해야 합니다.';
 
   @override
-  String get communityPreviewStart => '영상 처음으로';
-
-  @override
-  String get communityPreviewEnd => '영상 끝으로';
-
-  @override
-  String get communityPreviewBackward => '5초 뒤로';
-
-  @override
-  String get communityPreviewForward => '5초 앞으로';
-
-  @override
   String get settingsSupportTitle => '도움말 및 문의';
 
   @override
