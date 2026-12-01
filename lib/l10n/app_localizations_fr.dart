@@ -6141,6 +6141,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get timelineFrameTrackLabel => 'Image';
 
   @override
+  String get timelineFrameClipboardStale =>
+      'Les images ont changé depuis la copie : impossible de les coller. Copiez-les de nouveau.';
+
+  @override
   String get timelineTrackRowRenameTitle => 'Renommer la ligne';
 
   @override

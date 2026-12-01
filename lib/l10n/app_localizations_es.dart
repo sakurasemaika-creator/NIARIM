@@ -6140,6 +6140,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timelineFrameTrackLabel => 'Fotograma';
 
   @override
+  String get timelineFrameClipboardStale =>
+      'Los fotogramas cambiaron después de copiarlos, así que no se pueden pegar. Vuelve a copiarlos.';
+
+  @override
   String get timelineTrackRowRenameTitle => 'Renombrar fila';
 
   @override

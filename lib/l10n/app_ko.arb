@@ -2353,6 +2353,7 @@
   },
   "timelineAutofillUpdateHelpBody": "이 씬·프레임에는 최신이 아닌 자동 채색 레이어가 포함되어 있습니다. 레이어 패널에서 대상 레이어를 탭하면 업데이트할 수 있습니다.",
   "timelineFrameTrackLabel": "프레임",
+  "timelineFrameClipboardStale": "복사한 뒤에 프레임이 바뀌어 붙여넣을 수 없습니다. 다시 복사해 주세요.",
   "timelineTrackRowRenameTitle": "행 이름 변경",
   "timelineCameraTrackLabel": "카메라",
   "timelineTrackRowName": "{kind} {number}",

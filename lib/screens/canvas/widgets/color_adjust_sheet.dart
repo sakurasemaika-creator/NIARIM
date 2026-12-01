@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../models/effect_filter_instance.dart';
 import '../../../models/filter_def.dart';
 import '../../../services/filter_service.dart';
+import '../../../engine/tile_manager.dart';
 import '../../../services/project_service.dart';
 import '../../../utils/duplicate_name.dart';
 import '../../../utils/filter_display_name.dart';
@@ -70,6 +71,27 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
   @override
   void initState() {
     super.initState();
+    _tiles = context.read<ProjectService>().tileManagerOf(widget.projectId)
+      ..addLayerContentListener(_onLayerContentChanged);
+    unawaited(_loadPreviewBase());
+  }
+
+  TileManager? _tiles;
+
+  /// 開いている間にレイヤーの絵が変わった（取り消し・やり直し等）：元の絵を
+  /// 読み直す。読み直さないと、見本は前の絵のままで、「適用」が取り消した
+  /// 絵を書き戻していた。
+  void _onLayerContentChanged(String layerKey) {
+    final layerId = widget.layerId;
+    if (!mounted || _applying || layerId == null) return;
+    final key = context.read<ProjectService>().tileKeyFor(
+      widget.projectId,
+      widget.sceneId,
+      widget.frameIndex,
+      layerId,
+    );
+    if (layerKey != key) return;
+    _previewBase = null;
     unawaited(_loadPreviewBase());
   }
 
@@ -94,6 +116,11 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
   @override
   void didUpdateWidget(ColorAdjustSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.projectId != widget.projectId) {
+      _tiles?.removeLayerContentListener(_onLayerContentChanged);
+      _tiles = context.read<ProjectService>().tileManagerOf(widget.projectId)
+        ..addLayerContentListener(_onLayerContentChanged);
+    }
     if (oldWidget.projectId != widget.projectId ||
         oldWidget.sceneId != widget.sceneId ||
         oldWidget.layerId != widget.layerId ||
@@ -128,6 +155,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
   @override
   void dispose() {
     _previewGeneration++;
+    _tiles?.removeLayerContentListener(_onLayerContentChanged);
     super.dispose();
   }
 

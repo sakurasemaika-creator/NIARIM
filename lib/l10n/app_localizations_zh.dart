@@ -5708,6 +5708,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineFrameTrackLabel => '帧';
 
   @override
+  String get timelineFrameClipboardStale => '复制后帧已更改，无法粘贴。请重新复制。';
+
+  @override
   String get timelineTrackRowRenameTitle => '重命名行';
 
   @override
@@ -17292,6 +17295,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get timelineFrameTrackLabel => '影格';
+
+  @override
+  String get timelineFrameClipboardStale => '複製後影格已變更，無法貼上。請重新複製。';
 
   @override
   String get timelineTrackRowRenameTitle => '重新命名列';

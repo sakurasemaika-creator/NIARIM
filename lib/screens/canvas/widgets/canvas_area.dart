@@ -1024,7 +1024,9 @@ class CanvasAreaState extends State<CanvasArea> {
       _rulerEngine.setActiveRuler(widget.activeRuler);
     }
     if (oldWidget.onionSkinSettings != widget.onionSkinSettings ||
-        oldWidget.currentFrame != widget.currentFrame) {
+        oldWidget.currentFrame != widget.currentFrame ||
+        oldWidget.contentRevision != widget.contentRevision ||
+        (widget.onionSkinSettings.enabled && _onionFramesChanged())) {
       _buildOnionImages();
     }
     if (oldWidget.filterLensMask != widget.filterLensMask) {
@@ -1252,6 +1254,7 @@ class CanvasAreaState extends State<CanvasArea> {
     widget.filterLensMask?.removeListener(_onLensMaskChanged);
     _lensMaskImage?.dispose();
     _outsideChangeRefresh?.cancel();
+    _onionRefresh?.cancel();
     if (_hasTileManager) {
       _tileManager.removeLayerContentListener(_onLayerContentChanged);
     }
@@ -1486,6 +1489,13 @@ class CanvasAreaState extends State<CanvasArea> {
   /// canvas kept showing the old picture until something else redrew it.
   void _onLayerContentChanged(String layerKey) {
     if (!mounted) return;
+    if (_onionKeys.contains(layerKey)) {
+      // 前後のコマの絵が変わった（取り消し・まとめてのフィルター等）。
+      _onionRefresh ??= Timer(Duration.zero, () {
+        _onionRefresh = null;
+        if (mounted) _buildOnionImages();
+      });
+    }
     if (layerKey == _tileKeyFor(_layerId)) {
       if (!_writingSelectionPixels && _selectionRaster != null) {
         _resetSelectionTransform();
@@ -3467,6 +3477,13 @@ class CanvasAreaState extends State<CanvasArea> {
       if (_undoRecordingLayerKey != null) _cancelTileUndoAndRestore();
       return;
     }
+    if (_isSelectionTool && _selectionTransformActive) {
+      // 選択範囲を動かしている途中に2本目の指（拡大・移動）が来た：動かす前に
+      // 戻す（OSが指を取り上げたときと同じ）。以前は何もせず、動かした見た目
+      // のまま書かれずに残り、次に押すと消えた・元へ跳ね戻った。
+      setState(_endSelectionGesture);
+      return;
+    }
     switch (widget.currentTool) {
       case DrawingTool.finger || DrawingTool.blur || DrawingTool.mosaic:
         _warpBuffer = null;
@@ -5222,8 +5239,31 @@ class CanvasAreaState extends State<CanvasArea> {
   /// オニオンスキン用の前後フレーム画像を合成する。対象レイヤーは通常レイヤーと
   /// 自動塗り用線画レイヤーのみ（共通・テキスト・自動塗り・タイムライン
   /// 素材レイヤーは対象外）。
+  /// オニオンスキンの絵を作ったときのシーンのコマの一覧と、使ったタイルの
+  /// キー。コマを消す・足す・並べ替える（今のコマの番号は同じまま）と、前後の
+  /// コマが入れ替わるのに絵を作り直さず、消したコマの影が残っていた。
+  List<Object>? _onionFrameList;
+  Set<String> _onionKeys = const {};
+  int _onionGeneration = 0;
+  Timer? _onionRefresh;
+
+  List<Object>? _sceneFramesNow() {
+    final project = widget.project;
+    if (project == null) return null;
+    final scene = _projects
+        .scenesOf(project.id)
+        .where((s) => s.id == widget.sceneId)
+        .firstOrNull;
+    return scene?.frames;
+  }
+
+  bool _onionFramesChanged() => !identical(_sceneFramesNow(), _onionFrameList);
+
   Future<void> _buildOnionImages() async {
+    final generation = ++_onionGeneration;
+    _onionFrameList = _sceneFramesNow();
     if (!widget.onionSkinSettings.enabled) {
+      _onionKeys = const {};
       if (_onionImages.isNotEmpty) {
         setState(() {
           for (final img in _onionImages.values) {
@@ -5245,11 +5285,17 @@ class CanvasAreaState extends State<CanvasArea> {
     final w = _tileManager.canvasWidth;
     final h = _tileManager.canvasHeight;
     final newImages = <int, ui.Image>{};
+    final keys = <String>{};
     for (final offset in offsets) {
       final frameIdx = widget.currentFrame + offset;
       if (frameIdx < 0) continue;
       final layers = ps.displayLayersOf(project.id, widget.sceneId, frameIdx);
       if (layers.isEmpty) continue;
+      for (final l in layers) {
+        if (l.type == LayerType.normal || l.type == LayerType.autoFillLineart) {
+          keys.add(_tileKeyFor(l.id, frameIndex: frameIdx));
+        }
+      }
       newImages[offset] = await LayerCompositor.composite(
         _tileManager,
         layers,
@@ -5271,12 +5317,13 @@ class CanvasAreaState extends State<CanvasArea> {
         },
       );
     }
-    if (!mounted) {
+    if (!mounted || generation != _onionGeneration) {
       for (final img in newImages.values) {
         img.dispose();
       }
       return;
     }
+    _onionKeys = keys;
     setState(() {
       for (final img in _onionImages.values) {
         img.dispose();

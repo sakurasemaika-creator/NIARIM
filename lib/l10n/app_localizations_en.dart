@@ -6046,6 +6046,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineFrameTrackLabel => 'Frame';
 
   @override
+  String get timelineFrameClipboardStale =>
+      'The frames changed after you copied them, so they can’t be pasted. Copy them again.';
+
+  @override
   String get timelineTrackRowRenameTitle => 'Rename row';
 
   @override

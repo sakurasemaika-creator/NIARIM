@@ -2353,6 +2353,7 @@
   },
   "timelineAutofillUpdateHelpBody": "该场景/帧中包含并非最新状态的自动上色图层。在图层面板中点按目标图层即可更新。",
   "timelineFrameTrackLabel": "帧",
+  "timelineFrameClipboardStale": "复制后帧已更改，无法粘贴。请重新复制。",
   "timelineTrackRowRenameTitle": "重命名行",
   "timelineCameraTrackLabel": "相机",
   "timelineTrackRowName": "{kind}{number}",

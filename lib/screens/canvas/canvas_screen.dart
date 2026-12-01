@@ -118,7 +118,20 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // 描き始めたら、入力を終えてここへ戻す（戻さないとCtrl+Zが入力欄の
   // 文字の取り消しになる、またはどこにも届かない）。
   final FocusNode _screenFocus = FocusNode(debugLabel: 'Canvas');
-  DrawingTool _currentTool = DrawingTool.pen;
+  DrawingTool _tool = DrawingTool.pen;
+  DrawingTool get _currentTool => _tool;
+
+  /// 投げ縄塗りの後にほかのツール（ツールバーのペン・ショートカット・
+  /// 早替えツール・ジェスチャー）へ移ったら、ペンのサブツールをブラシへ
+  /// 戻す。投げ縄塗りのサブツールのままペンへ移ると、太さが投げ縄塗りの
+  /// 別の欄に覚えられ、ブラシを選び替えても太さが変わらなかった。
+  set _currentTool(DrawingTool tool) {
+    _tool = tool;
+    if (tool != DrawingTool.lasso && _currentSubTool == PenSubTool.lassoFill) {
+      _currentSubTool = PenSubTool.brush;
+    }
+  }
+
   // ジェスチャー／ペンボタンでの消しゴム切替・ブラシ切替・手のひらツール
   // トグル用に、切替前のツールを一時的に覚えておく。
   DrawingTool? _toolBeforeGestureToggle;
@@ -3311,6 +3324,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
   }
 
   void _applyArtworkHistory({required bool redo}) {
+    if (_currentTool == DrawingTool.meshTransform) {
+      // 自由変形・メッシュ変形の間の取り消しは、まだ適用していない変形を
+      // 取り消す。隠れたレイヤーを取り消すと、見本は前の絵のままで、
+      // 「適用」が取り消した絵を書き戻していた。
+      if (!redo) _cancelMeshTransform();
+      return;
+    }
     final tiles = context.read<ProjectService>().tileManagerOf(
       widget.projectId,
     );
@@ -4760,7 +4780,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
 
   /// テキストツールで押した位置にある文字のレイヤー（上のレイヤーから探す）。
   /// 文字の描かれた範囲の少し外（指の太さ）まで当たりにする。
-  ({model.Layer layer, Rect bounds})? _textLayerAt(Offset canvasPos) {
+  ({model.Layer layer, Rect bounds})? _textLayerAt(Offset canvasPos) =>
+      _textHitAt(canvasPos, materials: false);
+
+  /// [canvasPos]にある文字のうち一番上のもの。レイヤーは0番が一番上
+  /// （以前は下から探し、重なった2つの文字で下の文字が開いた）。
+  /// [materials]が偽ならタイムラインの文字の素材は飛ばす（キャンバスの
+  /// テキストツールで動かすと、素材の位置の決まりと違う所へ描き直され、
+  /// 左上へ跳んだ）。
+  ({model.Layer layer, Rect bounds})? _textHitAt(
+    Offset canvasPos, {
+    required bool materials,
+  }) {
     final ps = context.read<ProjectService>();
     final tiles = ps.tileManagerOf(widget.projectId);
     final sceneId = _currentSceneId;
@@ -4768,8 +4799,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // 画面の約12px（指の太さの半分ほど）をキャンバスの画素へ。
     final reach =
         _canvasAreaKey.currentState?.canvasPixelsForScreen(12) ?? 12.0;
-    for (final layer in layers.reversed) {
+    for (final layer in layers) {
       if (layer.textObject == null || !layer.isVisible) continue;
+      if (!materials && model.isTimelineMaterialLayerType(layer.type)) continue;
       final bounds = tiles.contentBounds(
         ps.tileKeyFor(widget.projectId, sceneId, _currentFrame, layer.id),
       );
@@ -4788,6 +4820,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// 開き、OKでテキストレイヤーを作る。
   void onCanvasTapForText(Offset position) {
     if (_currentTool != DrawingTool.text) return;
+    final top = _textHitAt(position, materials: true);
+    if (top != null && model.isTimelineMaterialLayerType(top.layer.type)) {
+      // タイムラインの文字の素材はタイムラインで直す。
+      _showMaterialLayerNotice();
+      return;
+    }
     final hit = _textLayerAt(position);
     if (hit != null) {
       if (hit.layer.isLocked) {

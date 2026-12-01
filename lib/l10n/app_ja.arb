@@ -3092,6 +3092,10 @@
   },
   "timelineAutofillUpdateHelpBody": "このシーン・フレームには最新ではない自動塗りレイヤーが含まれています。レイヤーパネルで対象レイヤーをタップすると更新できます。",
   "timelineFrameTrackLabel": "フレーム",
+  "timelineFrameClipboardStale": "コピーした後でフレームが変わったため、貼り付けられません。もう一度コピーしてください。",
+  "@timelineFrameClipboardStale": {
+    "description": "タイムライン：フレームをコピー・切り取りした後でそのシーンのフレームが変わったため、貼り付けなかったときの知らせ"
+  },
   "timelineTrackRowRenameTitle": "行名を変更",
   "timelineCameraTrackLabel": "カメラ",
   "timelineTrackRowName": "{kind}{number}",

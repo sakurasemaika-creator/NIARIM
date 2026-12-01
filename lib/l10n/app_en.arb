@@ -2381,6 +2381,7 @@
   },
   "timelineAutofillUpdateHelpBody": "This scene/frame contains an autofill layer that isn’t up to date. Tap the layer in the layer panel to update it.",
   "timelineFrameTrackLabel": "Frame",
+  "timelineFrameClipboardStale": "The frames changed after you copied them, so they can’t be pasted. Copy them again.",
   "timelineTrackRowRenameTitle": "Rename row",
   "timelineCameraTrackLabel": "Camera",
   "timelineTrackRowName": "{kind} {number}",

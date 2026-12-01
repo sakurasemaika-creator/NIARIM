@@ -10395,6 +10395,12 @@ abstract class AppLocalizations {
   /// **'フレーム'**
   String get timelineFrameTrackLabel;
 
+  /// タイムライン：フレームをコピー・切り取りした後でそのシーンのフレームが変わったため、貼り付けなかったときの知らせ
+  ///
+  /// In ja, this message translates to:
+  /// **'コピーした後でフレームが変わったため、貼り付けられません。もう一度コピーしてください。'**
+  String get timelineFrameClipboardStale;
+
   /// No description provided for @timelineTrackRowRenameTitle.
   ///
   /// In ja, this message translates to:

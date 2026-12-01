@@ -2353,6 +2353,7 @@
   },
   "timelineAutofillUpdateHelpBody": "Esta escena/fotograma contiene una capa de relleno automático que no está actualizada. Toca la capa en el panel de capas para actualizarla.",
   "timelineFrameTrackLabel": "Fotograma",
+  "timelineFrameClipboardStale": "Los fotogramas cambiaron después de copiarlos, así que no se pueden pegar. Vuelve a copiarlos.",
   "timelineTrackRowRenameTitle": "Renombrar fila",
   "timelineCameraTrackLabel": "Cámara",
   "timelineTrackRowName": "{kind} {number}",

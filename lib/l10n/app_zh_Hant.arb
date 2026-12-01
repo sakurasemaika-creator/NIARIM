@@ -2353,6 +2353,7 @@
   },
   "timelineAutofillUpdateHelpBody": "此場景／影格中包含並非最新狀態的自動上色圖層。在圖層面板中點一下目標圖層即可更新。",
   "timelineFrameTrackLabel": "影格",
+  "timelineFrameClipboardStale": "複製後影格已變更，無法貼上。請重新複製。",
   "timelineTrackRowRenameTitle": "重新命名列",
   "timelineCameraTrackLabel": "相機",
   "timelineTrackRowName": "{kind}{number}",

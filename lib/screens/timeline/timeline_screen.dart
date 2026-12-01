@@ -827,7 +827,39 @@ class _TimelineScreenState extends State<TimelineScreen> {
   // 対応するため、貼り付け先とは別にコピー元のシーンIDを保持する。
   // 貼り付けは既存の移動モードと同じカーソル固定UIを再利用するため、
   // 専用のカーソル位置は持たず_frameMoveCursorPosを共用する。
-  ({String sceneId, List<int> indices, bool isCut})? _frameClipboard;
+  /// コピー・切り取りしたフレーム。番号で持つので、コピーした時のシーンの
+  /// コマの一覧（[frames]）も持ち、貼り付けるときに一覧が変わっていれば
+  /// 貼り付けない（コマを足す・消す・並べ替えた後に貼ると、別のコマを
+  /// 写し、切り取りでは別のコマを消していた）。
+  ({String sceneId, List<int> indices, bool isCut, List<Frame> frames})?
+  _frameClipboard;
+
+  List<Frame> _framesOfScene(String sceneId) =>
+      context
+          .read<ProjectService>()
+          .scenesOf(widget.projectId)
+          .where((s) => s.id == sceneId)
+          .firstOrNull
+          ?.frames ??
+      const [];
+
+  /// クリップボードのフレームが、コピーした時のまま貼り付けられるか。
+  /// 変わっていればクリップボードを空にして知らせる。
+  bool _frameClipboardStillValid() {
+    final clip = _frameClipboard;
+    if (clip == null) return false;
+    if (identical(_framesOfScene(clip.sceneId), clip.frames)) return true;
+    setState(() => _frameClipboard = null);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context)!.timelineFrameClipboardStale,
+        ),
+      ),
+    );
+    return false;
+  }
+
   bool _isFramePasteMode = false;
   // フレームのカーソルUI（移動または貼り付け）が表示中かどうか。
   bool get _isFrameCursorActive => _isFrameMoveMode || _isFramePasteMode;
@@ -1216,6 +1248,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           sceneId: sceneId,
           indices: _selectedFrameIndices.toList()..sort(),
           isCut: false,
+          frames: _framesOfScene(sceneId),
         );
         _sceneClipboard = null;
         _clipClipboard = null;
@@ -1248,6 +1281,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           sceneId: sceneId,
           indices: _selectedFrameIndices.toList()..sort(),
           isCut: true,
+          frames: _framesOfScene(sceneId),
         );
         _sceneClipboard = null;
         _clipClipboard = null;
@@ -6376,7 +6410,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   // 起動）。貼り付け先は現在表示中のシーン（コピー元と異なっていてよい）。
   void _startFramePasteMode() {
     final clip = _frameClipboard;
-    if (clip == null) return;
+    if (clip == null || !_frameClipboardStillValid()) return;
     setState(() {
       _isFramePasteMode = true;
     });
@@ -6391,6 +6425,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
   void _confirmFramePaste() {
     final clip = _frameClipboard;
     if (clip == null) return;
+    if (!_frameClipboardStillValid()) {
+      setState(() => _isFramePasteMode = false);
+      return;
+    }
     final targetSceneId = _selectedSceneId;
     if (targetSceneId == null) return;
     final sortedSourceIndices = List<int>.from(clip.indices)..sort();
