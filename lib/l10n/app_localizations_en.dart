@@ -5322,6 +5322,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This layer is timeline material, so you can’t edit it on the canvas. Edit the material in the timeline, and draw on another layer.';
 
   @override
+  String get canvasTextLayerNotice =>
+      'This layer is text placed with the Text Tool, so you can’t edit it with the pen or other tools. Tap the text with the Text Tool to change it, and draw on another layer.';
+
+  @override
   String brushPanelDeleteConfirmTitle(String name) {
     return 'Delete “$name”?';
   }

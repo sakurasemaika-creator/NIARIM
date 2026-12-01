@@ -5404,6 +5404,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta capa es material de la línea de tiempo y no se puede editar en el lienzo. Edita el material en la línea de tiempo y dibuja en otra capa.';
 
   @override
+  String get canvasTextLayerNotice =>
+      'Esta capa es un texto colocado con la herramienta de texto, así que no se puede editar con el lápiz ni otras herramientas. Toca el texto con la herramienta de texto para cambiarlo y dibuja en otra capa.';
+
+  @override
   String brushPanelDeleteConfirmTitle(String name) {
     return '¿Eliminar «$name»?';
   }

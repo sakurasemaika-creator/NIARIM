@@ -2697,6 +2697,10 @@
   "@canvasMaterialLayerNotice": {
     "description": "タイムラインの素材（文字・画像・動画）のレイヤーへキャンバスで描こうとしたときの通知"
   },
+  "canvasTextLayerNotice": "このレイヤーはテキストツールで置いた文字のため、ペンなどでは編集できません。文字はテキストツールで押して直し、絵はほかのレイヤーに描いてください。",
+  "@canvasTextLayerNotice": {
+    "description": "テキストツールで置いた文字のレイヤーへキャンバスで描こうとしたときの通知"
+  },
   "brushPanelDeleteConfirmTitle": "「{name}」を削除しますか？",
   "@brushPanelDeleteConfirmTitle": {
     "placeholders": {

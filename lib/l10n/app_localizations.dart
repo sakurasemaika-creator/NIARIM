@@ -9207,6 +9207,12 @@ abstract class AppLocalizations {
   /// **'このレイヤーはタイムラインの素材のため、キャンバスでは編集できません。素材はタイムラインで編集し、絵はほかのレイヤーに描いてください。'**
   String get canvasMaterialLayerNotice;
 
+  /// テキストツールで置いた文字のレイヤーへキャンバスで描こうとしたときの通知
+  ///
+  /// In ja, this message translates to:
+  /// **'このレイヤーはテキストツールで置いた文字のため、ペンなどでは編集できません。文字はテキストツールで押して直し、絵はほかのレイヤーに描いてください。'**
+  String get canvasTextLayerNotice;
+
   /// No description provided for @brushPanelDeleteConfirmTitle.
   ///
   /// In ja, this message translates to:

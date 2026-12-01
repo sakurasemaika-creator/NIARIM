@@ -5045,6 +5045,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '此图层是时间轴的素材，无法在画布上编辑。请在时间轴中编辑素材，并在其他图层上绘画。';
 
   @override
+  String get canvasTextLayerNotice =>
+      '此图层是用文字工具放置的文字，无法用画笔等工具编辑。请用文字工具点按文字进行修改，并在其他图层上绘画。';
+
+  @override
   String brushPanelDeleteConfirmTitle(String name) {
     return '要删除“$name”吗？';
   }
@@ -16417,6 +16421,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get canvasMaterialLayerNotice =>
       '此圖層是時間軸的素材，無法在畫布上編輯。請在時間軸中編輯素材，並在其他圖層上繪畫。';
+
+  @override
+  String get canvasTextLayerNotice =>
+      '此圖層是用文字工具放置的文字，無法用畫筆等工具編輯。請用文字工具點按文字進行修改，並在其他圖層上繪畫。';
 
   @override
   String brushPanelDeleteConfirmTitle(String name) {

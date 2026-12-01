@@ -860,12 +860,11 @@ class _TimelineMaterialEditPanelState extends State<TimelineMaterialEditPanel> {
         insetPadding: typingDialogInsetPadding(ctx),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520, maxHeight: 720),
+          // 動かしている間は色だけを変え、×で閉じる（変えるたびに閉じると、
+          // 色の面・スライダーを動かした最初の1回で閉じてしまった）。
           child: ColorPickerPanel(
             currentColor: Color(current),
-            onColorChanged: (picked) {
-              onPicked(picked.toARGB32());
-              Navigator.of(ctx).pop();
-            },
+            onColorChanged: (picked) => onPicked(picked.toARGB32()),
             onClose: () => Navigator.of(ctx).pop(),
           ),
         ),

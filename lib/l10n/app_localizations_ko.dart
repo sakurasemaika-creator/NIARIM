@@ -5113,6 +5113,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 레이어는 타임라인의 소재라서 캔버스에서 편집할 수 없습니다. 소재는 타임라인에서 편집하고, 그림은 다른 레이어에 그리세요.';
 
   @override
+  String get canvasTextLayerNotice =>
+      '이 레이어는 텍스트 도구로 넣은 글자라서 펜 등으로 편집할 수 없습니다. 글자는 텍스트 도구로 눌러서 고치고, 그림은 다른 레이어에 그리세요.';
+
+  @override
   String brushPanelDeleteConfirmTitle(String name) {
     return '“$name”을(를) 삭제할까요?';
   }

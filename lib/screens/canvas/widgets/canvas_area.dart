@@ -564,6 +564,10 @@ class CanvasArea extends StatefulWidget {
   /// ここを呼ぶ。素材の絵は素材から作り直すので、描いても素材を直すと消えた）。
   final VoidCallback? onMaterialLayerEdit;
 
+  /// テキストツールで置いた文字のレイヤーへ描こうとした（描かずにここを呼ぶ。
+  /// 文字のレイヤーの絵は文字から作り直すので、描いても文字を直すと消えた）。
+  final VoidCallback? onTextLayerEdit;
+
   const CanvasArea({
     super.key,
     this.onTapForText,
@@ -631,6 +635,7 @@ class CanvasArea extends StatefulWidget {
     this.navigatorViewport,
     this.onLockedLayerEdit,
     this.onMaterialLayerEdit,
+    this.onTextLayerEdit,
   });
 
   @override
@@ -693,7 +698,7 @@ class CanvasAreaState extends State<CanvasArea> {
   // 指が来たら描く操作ではないので出さない。
   int? _lockedNoticePointer;
   Offset? _lockedNoticeDownPosition;
-  bool _lockedNoticeForMaterial = false;
+  _LayerRefusal _lockedNoticeKind = _LayerRefusal.locked;
 
   // ─── 長押しスポイト（設定画面でON/OFF・保持秒数を設定可能、既定ON） ─────
   // ペン（トーン/スタンプサブツールを除く）・消しゴムで描画中、指を動かさず
@@ -3469,8 +3474,13 @@ class CanvasAreaState extends State<CanvasArea> {
       return true;
     }
     final material = isTimelineMaterialLayerType(layer.type);
-    if (!layer.isLocked && !material) return false;
-    _lockedNoticeForMaterial = material;
+    final text = layer.type == LayerType.text;
+    if (!layer.isLocked && !material && !text) return false;
+    _lockedNoticeKind = material
+        ? _LayerRefusal.material
+        : text
+        ? _LayerRefusal.text
+        : _LayerRefusal.locked;
     if (event != null) {
       _toolHandledPointers.remove(event.pointer);
       // 右クリック等、描くボタン以外のマウスの押下は描く操作ではない。
@@ -3500,9 +3510,11 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   void _notifyLockedLayer() {
-    final notify = _lockedNoticeForMaterial
-        ? widget.onMaterialLayerEdit
-        : widget.onLockedLayerEdit;
+    final notify = switch (_lockedNoticeKind) {
+      _LayerRefusal.locked => widget.onLockedLayerEdit,
+      _LayerRefusal.material => widget.onMaterialLayerEdit,
+      _LayerRefusal.text => widget.onTextLayerEdit,
+    };
     if (notify == null) return;
     // スライダーの変形はビルド中（didUpdateWidget）に来る。そこから親の
     // SnackBarを出すと例外になるので、フレームの後へ回す。
@@ -6604,4 +6616,16 @@ class _CanvasPainter extends CustomPainter {
       old.filterGizmo != filterGizmo ||
       old.filterGizmoReachAngle != filterGizmoReachAngle ||
       old.filterGizmoReachAngleFixed != filterGizmoReachAngleFixed;
+}
+
+/// Why a tool that rewrites a layer's pixels was refused on it.
+enum _LayerRefusal {
+  /// The layer is locked.
+  locked,
+
+  /// A timeline material's layer (made again from the material).
+  material,
+
+  /// A text placed with the text tool (made again from the text).
+  text,
 }

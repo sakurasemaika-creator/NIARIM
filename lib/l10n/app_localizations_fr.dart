@@ -5407,6 +5407,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce calque est un matériau de la timeline : impossible de le modifier sur le canevas. Modifiez le matériau dans la timeline et dessinez sur un autre calque.';
 
   @override
+  String get canvasTextLayerNotice =>
+      'Ce calque est un texte placé avec l’outil texte : impossible de le modifier avec le stylo ou d’autres outils. Touchez le texte avec l’outil texte pour le changer et dessinez sur un autre calque.';
+
+  @override
   String brushPanelDeleteConfirmTitle(String name) {
     return 'Supprimer « $name » ?';
   }

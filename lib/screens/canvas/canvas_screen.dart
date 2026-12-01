@@ -1611,6 +1611,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
     showLayerLockedNotice(context, material: true);
   }
 
+  void _showTextLayerNotice() {
+    if (!mounted) return;
+    showLayerLockedNotice(context, text: true);
+  }
+
   void _onPerfChanged() => _syncOnionFromPerf();
 
   void _syncOnionFromPerf() {
@@ -1678,11 +1683,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
       // The layer at the same place from the top as before (the owner's
       // choice, 2026-11-27): the first layer was picked, and drawing went
       // under the opaque layer above it. A timeline material (text, image,
-      // video) is edited in the timeline, so a layer to draw on is taken
-      // when there is one.
+      // video) is edited in the timeline, and a text placed with the text
+      // tool with the text tool, so a layer to draw on is taken when there
+      // is one.
       final drawable = [
         for (var i = 0; i < layers.length; i++)
           if (layers[i].type != model.LayerType.folder &&
+              layers[i].type != model.LayerType.text &&
               !model.isTimelineMaterialLayerType(layers[i].type))
             i,
       ];
@@ -1858,6 +1865,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         selectionTransformCancelToken: _selectionTransformCancelToken,
         onLockedLayerEdit: _showLockedLayerNotice,
         onMaterialLayerEdit: _showMaterialLayerNotice,
+        onTextLayerEdit: _showTextLayerNotice,
       ),
     );
 
@@ -4784,7 +4792,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
         _showLockedLayerNotice();
         return;
       }
-      setState(() => _currentLayerId = hit.layer.id);
+      // The text is edited by its own layer id. The layer to draw on stays
+      // the current one, so the pen after a text goes on the drawing.
       editTextLayer(hit.layer.id, hit.layer.textObject!);
       return;
     }
@@ -4831,7 +4840,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
       selection: selection,
       updatedLayer: layer.copyWith(textObject: moved),
     );
-    setState(() => _currentLayerId = layer.id);
   }
 
   /// テキストレイヤーの編集を開く（キャンバスで文字を押したとき・レイヤー
@@ -4869,7 +4877,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final controller = TextEditingController(text: existing?.text ?? '');
     // 新しい文字は、最後に確定した文字と同じ書式で始める。
     final format = existing ?? _lastTextFormat;
-    double fontSize = format?.fontSize ?? 24;
+    final canvasTiles = context.read<ProjectService>().tileManagerOf(
+      widget.projectId,
+    );
+    double fontSize =
+        format?.fontSize ??
+        defaultCanvasTextSize(
+          canvasTiles.canvasWidth,
+          canvasTiles.canvasHeight,
+        );
     int color = format?.color.toARGB32() ?? 0xFF000000;
     bool isBold = format?.isBold ?? false;
     bool isItalic = format?.isItalic ?? false;
@@ -4953,12 +4969,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
           insetPadding: typingDialogInsetPadding(pickerContext),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520, maxHeight: 720),
+            // 動かしている間は色だけを変え、×で閉じる（ほかの色選びと同じ）。
+            // 変えるたびに閉じると、色の面・スライダーを動かした最初の1回で
+            // 閉じてしまい、思った色に合わせられなかった。
             child: ColorPickerPanel(
               currentColor: Color(current),
-              onColorChanged: (picked) {
-                onChanged(picked.toARGB32());
-                Navigator.of(pickerContext).pop();
-              },
+              onColorChanged: (picked) => onChanged(picked.toARGB32()),
               onClose: () => Navigator.of(pickerContext).pop(),
             ),
           ),
@@ -5583,3 +5599,11 @@ class _TextColorRow extends StatelessWidget {
     );
   }
 }
+
+/// The size a first text starts at on a canvas of [width]×[height]: a
+/// twentieth of the short side (54 on 1920×1080, 24 on 640×480), so it reads
+/// at the size the canvas is shown at. A fixed 24 came out about 5 px high on
+/// a phone showing a Full HD canvas.
+@visibleForTesting
+double defaultCanvasTextSize(int width, int height) =>
+    (math.min(width, height) / 20).roundToDouble().clamp(8, 200).toDouble();

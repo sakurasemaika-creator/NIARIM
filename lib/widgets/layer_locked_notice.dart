@@ -11,8 +11,13 @@ class _LayerLockedNoticeKey extends UniqueKey {}
 /// alone.
 ///
 /// With [material] it says instead that a timeline material's layer is
-/// edited in the timeline.
-void showLayerLockedNotice(BuildContext context, {bool material = false}) {
+/// edited in the timeline, and with [text] that a text placed with the text
+/// tool is edited with the text tool.
+void showLayerLockedNotice(
+  BuildContext context, {
+  bool material = false,
+  bool text = false,
+}) {
   final messenger = ScaffoldMessenger.of(context);
   if (messenger is AppToastMessengerState) {
     messenger.withdrawSnackBars(
@@ -25,6 +30,8 @@ void showLayerLockedNotice(BuildContext context, {bool material = false}) {
       content: Text(
         material
             ? AppLocalizations.of(context)!.canvasMaterialLayerNotice
+            : text
+            ? AppLocalizations.of(context)!.canvasTextLayerNotice
             : AppLocalizations.of(context)!.canvasLayerLockedNotice,
       ),
       duration: const Duration(seconds: 3),
