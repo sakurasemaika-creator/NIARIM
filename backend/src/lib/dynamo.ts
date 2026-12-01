@@ -156,6 +156,11 @@ export const Keys = {
     pk: `USER#${blockerId}`,
     sk: `BLOCK#${blockedId}`,
   }),
+  /** YouTubeへ上げる前に取った投稿枠の予約（期限つき、TTLで消える）。 */
+  postReservation: (niarimUserId: string, reservationId: string) => ({
+    pk: `USER#${niarimUserId}`,
+    sk: `POST_RESERVATION#${reservationId}`,
+  }),
   /**
    * 11章・12章：投稿枠の日次カウンター。日はYouTubeのクォータの1日
    * （太平洋時間の日付、`youtubeQuotaDay`）。以前はUTCの日付で

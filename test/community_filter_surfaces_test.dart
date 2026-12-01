@@ -389,7 +389,9 @@ void main() {
     expect(recoveredPatch, greaterThan(recovered));
     expect(recoveredFinish, greaterThan(recoveredPatch));
     // …and so is a POST /works reply carrying an earlier attempt's flag.
-    final post = source.indexOf('await api.createWork(');
+    // (POST /works is sent through a small helper that adds the post
+    // reservation, owner's decision 2026-11-30.)
+    final post = source.indexOf('api.createWork(');
     final postPatch = source.indexOf(
       'await api.updateWorkAiImageVideoDisclosure(',
       post,

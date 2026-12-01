@@ -245,6 +245,17 @@ export async function getOwnChannelInfo(
   };
 }
 
+export type VideoOwnershipResult =
+  | { ok: true }
+  | { ok: false; reason: string; code?: string };
+
+function notOwnChannel(): VideoOwnershipResult {
+  return {
+    ok: false,
+    reason: "この動画は連携済みチャンネルの投稿ではありません",
+  };
+}
+
 /**
  * 投稿直後の動画ではない（`publishedAt`が`maxAgeMinutes`より前）ときのコード。
  * 同じ動画で何度送っても通らないので、アプリは再試行を出さずに登録を閉じる。
@@ -262,13 +273,8 @@ export function verifyVideoOwnership(
   expectedChannelId: string,
   now: Date = new Date(),
   maxAgeMinutes = 15,
-): { ok: true } | { ok: false; reason: string; code?: string } {
-  if (snippet.channelId !== expectedChannelId) {
-    return {
-      ok: false,
-      reason: "この動画は連携済みチャンネルの投稿ではありません",
-    };
-  }
+): VideoOwnershipResult {
+  if (snippet.channelId !== expectedChannelId) return notOwnChannel();
   const publishedAt = new Date(snippet.publishedAt).getTime();
   const ageMs = now.getTime() - publishedAt;
   if (
@@ -283,6 +289,42 @@ export function verifyVideoOwnership(
       ...(ageMs > maxAgeMinutes * 60 * 1000
         ? { code: VIDEO_NOT_RECENT_CODE }
         : {}),
+    };
+  }
+  return { ok: true };
+}
+
+/** 予約の時刻とYouTubeの時刻のずれとして許す長さ。 */
+export const RESERVED_VIDEO_CLOCK_SKEW_MS = 5 * 60 * 1000;
+
+/**
+ * 投稿枠を予約してから上げた動画の検証。`snippet.channelId`が連携済み
+ * チャンネルIDと一致し、`snippet.publishedAt`が予約した時刻より前ではない
+ * こと（時計のずれとして`RESERVED_VIDEO_CLOCK_SKEW_MS`だけ前まで許す）。
+ * アップロードにかかった時間は問わない。予約より前の動画は
+ * `VIDEO_NOT_RECENT_CODE`、今より先の時刻（ずれの分を越えるもの）はコードなし。
+ */
+export function verifyReservedVideoOwnership(
+  snippet: YoutubeVideoSnippet,
+  expectedChannelId: string,
+  reservedAt: Date,
+  now: Date = new Date(),
+): VideoOwnershipResult {
+  if (snippet.channelId !== expectedChannelId) return notOwnChannel();
+  const publishedAt = new Date(snippet.publishedAt).getTime();
+  if (Number.isNaN(publishedAt) ||
+      publishedAt > now.getTime() + RESERVED_VIDEO_CLOCK_SKEW_MS) {
+    return {
+      ok: false,
+      reason: "動画の投稿日時を確かめられないため登録できません",
+    };
+  }
+  if (publishedAt < reservedAt.getTime() - RESERVED_VIDEO_CLOCK_SKEW_MS) {
+    return {
+      ok: false,
+      reason:
+        "投稿を予約する前にアップロードした動画は登録できません（過去の動画の使い回しを防ぐため）",
+      code: VIDEO_NOT_RECENT_CODE,
     };
   }
   return { ok: true };

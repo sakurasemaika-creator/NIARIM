@@ -1,13 +1,27 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  ConditionalCheckFailedException,
+  TransactionCanceledException,
+} from "@aws-sdk/client-dynamodb";
+import {
+  GetCommand,
+  PutCommand,
+  TransactWriteCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { authenticate, cacheChannelInfo, getUser } from "../../lib/auth";
 import { postingMembershipTier } from "../../lib/postingTier";
 import { releasePostQuota, reservePostQuota } from "../../lib/quota";
 import {
+  consumePostReservation,
+  isPostReservationId,
+  readPostReservation,
+  usablePostReservation,
+} from "../../lib/postReservation";
+import {
   getVideoSnippet,
   getOwnChannelInfo,
+  verifyReservedVideoOwnership,
   verifyVideoOwnership,
 } from "../../lib/youtube";
 import { badRequest, conflict, created, forbidden } from "../../lib/response";
@@ -34,6 +48,8 @@ interface CreateWorkRequestBody {
   projectCreatedAt?: string;
   projectCanvasWidth?: number;
   projectCanvasHeight?: number;
+  /** アップロードの前に取った投稿枠の予約（`POST /me/post-reservations`）。 */
+  reservationId?: string;
 }
 
 function isYoutubeVisible(status: WorkItem["youtubePrivacyStatus"]) {
@@ -90,6 +106,15 @@ export async function createWork(event: APIGatewayProxyEventV2) {
   // YouTube call or quota reservation.
   assertPostingAllowed(user);
 
+  // 予約してから上げた動画は、予約のときにその日の投稿枠を取ってある。
+  // YouTubeを呼ぶ前に予約を確かめ、作品の登録と一緒に使う。
+  const postReservation = body.reservationId
+    ? usablePostReservation(
+        await readPostReservation(auth.niarimUserId, body.reservationId),
+        new Date(),
+      )
+    : undefined;
+
   let quotaReserved = false;
   // The YouTube quota day the reservation was made on: a release just after
   // Pacific midnight still gives back that day's counter, not the new day's.
@@ -126,7 +151,15 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       badRequest("指定されたYouTube動画が見つかりません", "VIDEO_NOT_FOUND");
     }
 
-    const verification = verifyVideoOwnership(snippet, linkedChannelId);
+    // 予約があれば、アップロードにかかった時間を問わず予約より後の動画を
+    // 受け付ける。無ければ今までどおり15分以内の動画だけ（以前の版のアプリ）。
+    const verification = postReservation
+      ? verifyReservedVideoOwnership(
+          snippet,
+          linkedChannelId,
+          new Date(postReservation.createdAtEpochMs),
+        )
+      : verifyVideoOwnership(snippet, linkedChannelId);
     if (!verification.ok) forbidden(verification.reason, verification.code);
 
     // A private video is only scheduled if YouTube confirms publishAt.
@@ -143,12 +176,15 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       snippet.privacyStatus === "private"
       ? new Date(youtubeSchedule).toISOString() : undefined;
 
-    const reservation = await reservePostQuota(
-      auth.niarimUserId,
-      postingMembershipTier(auth.membershipTier, user.membershipTier),
-    );
-    quotaDay = reservation.day;
-    quotaReserved = true;
+    // 予約で登録するときは、投稿枠を予約のときに取ってあるのでもう一度は取らない。
+    if (!postReservation) {
+      const reservation = await reservePostQuota(
+        auth.niarimUserId,
+        postingMembershipTier(auth.membershipTier, user.membershipTier),
+      );
+      quotaDay = reservation.day;
+      quotaReserved = true;
+    }
 
     if (channelInfo) {
       await cacheChannelInfo(auth.niarimUserId, {
@@ -212,20 +248,49 @@ export async function createWork(event: APIGatewayProxyEventV2) {
     };
 
     try {
-      await ddb.send(
-        new PutCommand({
-          TableName: tableName(),
-          Item: work,
-          ConditionExpression: "attribute_not_exists(pk)",
-        }),
-      );
+      if (postReservation) {
+        // 1つの予約で登録できる作品は1つ。作品の行と同じトランザクションで
+        // 予約を「使った」にする。
+        await ddb.send(
+          new TransactWriteCommand({
+            TransactItems: [
+              {
+                Put: {
+                  TableName: tableName(),
+                  Item: work,
+                  ConditionExpression: "attribute_not_exists(pk)",
+                },
+              },
+              consumePostReservation(
+                auth.niarimUserId,
+                postReservation.reservationId,
+                work.workId,
+                new Date(),
+              ),
+            ],
+          }),
+        );
+      } else {
+        await ddb.send(
+          new PutCommand({
+            TableName: tableName(),
+            Item: work,
+            ConditionExpression: "attribute_not_exists(pk)",
+          }),
+        );
+      }
     } catch (error) {
-      if (error instanceof ConditionalCheckFailedException) {
+      if (
+        error instanceof ConditionalCheckFailedException ||
+        error instanceof TransactionCanceledException
+      ) {
         // Another request may have completed between our initial read and conditional
         // put. Re-read strongly and treat the same author's winning write exactly like
         // any other idempotent retry instead of surfacing a false conflict. The losing
         // request already reserved quota, so release only that reservation before
         // returning the canonical stored work.
+        // 予約で登録するときはここで取った投稿枠が無いので、何も戻さない
+        // （予約はトランザクションが取り消されて元のまま）。
         const racedResult = await ddb.send(
           new GetCommand({
             TableName: tableName(),
@@ -237,8 +302,10 @@ export async function createWork(event: APIGatewayProxyEventV2) {
         if (racedRaw?.itemType === TABLE_ITEM_TYPE.Work) {
           const racedWork = racedRaw as WorkWithProjectMetadata;
           if (racedWork.authorId === auth.niarimUserId) {
-            await releasePostQuota(auth.niarimUserId, quotaDay);
-            quotaReserved = false;
+            if (quotaReserved) {
+              await releasePostQuota(auth.niarimUserId, quotaDay);
+              quotaReserved = false;
+            }
             await saveDescriptionOnce(body.youtubeVideoId, auth.niarimUserId, body.description);
             return created({ work: toPublicWork(racedWork) });
           }
@@ -251,6 +318,14 @@ export async function createWork(event: APIGatewayProxyEventV2) {
           conflict(
             "この動画はNIARIMから削除済みのため再登録できません",
             "WORK_DELETED",
+          );
+        }
+        if (postReservation) {
+          // 作品の行は空いているので、取り消しの理由は予約（同時に使われた・
+          // 取り消された・期限が切れた）。それを返す。
+          usablePostReservation(
+            await readPostReservation(auth.niarimUserId, postReservation.reservationId),
+            new Date(),
           );
         }
         conflict(
@@ -389,6 +464,10 @@ function parseBody(raw: string | undefined): CreateWorkRequestBody {
     projectCreatedAt = new Date(body.projectCreatedAt).toISOString();
   }
 
+  if (body.reservationId !== undefined && !isPostReservationId(body.reservationId)) {
+    badRequest("reservationIdの形式が不正です", "INVALID_RESERVATION_ID");
+  }
+
   return {
     youtubeVideoId: body.youtubeVideoId,
     youtubeAccessToken: body.youtubeAccessToken,
@@ -405,6 +484,7 @@ function parseBody(raw: string | undefined): CreateWorkRequestBody {
     projectCreatedAt,
     projectCanvasWidth,
     projectCanvasHeight,
+    reservationId: body.reservationId as string | undefined,
   };
 }
 

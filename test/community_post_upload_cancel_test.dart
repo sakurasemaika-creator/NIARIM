@@ -176,6 +176,7 @@ void main() {
         FilePicker.platform = _VideoPicker(_sampleVideo());
 
         final registrations = <Map<String, dynamic>>[];
+        final reservationsGivenBack = <String>[];
         final community = CommunityService(
           api: CommunityApi(
             NiarimApiClient(
@@ -189,6 +190,20 @@ void main() {
                     '{"limit":1,"used":0,"remaining":1}',
                     200,
                   );
+                }
+                // The post is reserved before the upload (owner's decision,
+                // 2026-11-30), and given back when no video was made.
+                if (request.url.path == '/me/post-reservations') {
+                  return http.Response(
+                    '{"reservationId":"r1",'
+                    '"createdAt":"2026-12-01T00:00:00.000Z",'
+                    '"expiresAt":"2026-12-02T00:00:00.000Z"}',
+                    201,
+                  );
+                }
+                if (request.method == 'DELETE') {
+                  reservationsGivenBack.add(request.url.path);
+                  return http.Response('', 204);
                 }
                 registrations.add(
                   jsonDecode(request.body) as Map<String, dynamic>,
@@ -373,6 +388,16 @@ void main() {
         expect(abortTriggered, isTrue);
         expect(requests, 2);
         expect(registrations, isEmpty);
+        // An aborted upload gives the reserved post back; a video finished
+        // during the question keeps it for its registration.
+        expect(
+          reservationsGivenBack,
+          completedBeforeCancel ? isEmpty : ['/me/post-reservations/r1'],
+        );
+        expect(
+          prefs.getString('community.pendingUpload.reservationId'),
+          completedBeforeCancel ? 'r1' : isNull,
+        );
         expect(
           prefs.getString('community.pendingUpload.videoId'),
           completedBeforeCancel ? 'test-video' : isNull,
@@ -401,6 +426,7 @@ void main() {
           expect(registrations.first, registrations.last);
           expect(registrations.first['youtubeVideoId'], 'test-video');
           expect(registrations.first['youtubeAccessToken'], 'read-only-token');
+          expect(registrations.first['reservationId'], 'r1');
           expect(
             registrations.first['containsGenerativeAiImageOrVideo'],
             isFalse,

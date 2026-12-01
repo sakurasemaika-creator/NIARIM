@@ -7,11 +7,17 @@ import {
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
+import type { TransactWriteCommandInput } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys, GLOBAL_COUNTER_USER_ID } from "./dynamo";
 import type { MembershipTier } from "./types";
 import { conflict } from "./response";
 import { resolvePostMembershipTier } from "./rewardEntitlement";
 import { nextYoutubeQuotaReset, youtubeQuotaDay } from "./youtubeQuotaDay";
+
+/** 投稿枠の予約と同じトランザクションで書く、ほかの書き込み。 */
+export type PostQuotaTransactItem = NonNullable<
+  TransactWriteCommandInput["TransactItems"]
+>[number];
 
 /** 11.1節の初期仕様。 */
 export const DAILY_POST_LIMIT_PER_USER: Record<MembershipTier, number> = {
@@ -73,11 +79,17 @@ function postQuotaExceeded(resetsAt: Date): never {
  * `resetsAt`つき）を投げる（アプリが「何時からまた投稿できるか」の文へ
  * 変える。11.3節）。予約した日（[PostQuotaReservation]）を返すので、
  * 解放するときは同じ日を`releasePostQuota`へ渡す。
+ *
+ * [extra]は2つのカウンターと同じトランザクションで書くほかの書き込み
+ * （アップロード前の投稿の予約の記録）。[extra]の条件で取り消されたときは、
+ * 受け取った`TransactionCanceledException`をそのまま投げる（呼び出し元が
+ * 理由を調べる）。
  */
 export async function reservePostQuota(
   niarimUserId: string,
   tier: MembershipTier,
   now: Date = new Date(),
+  extra: readonly PostQuotaTransactItem[] = [],
 ): Promise<PostQuotaReservation> {
   const date = youtubeQuotaDay(now);
   const resetsAt = nextYoutubeQuotaReset(now);
@@ -131,10 +143,19 @@ export async function reservePostQuota(
               },
             },
           },
+          ...extra,
         ],
       }),
     );
   } catch (err) {
+    if (
+      err instanceof TransactionCanceledException &&
+      (err.CancellationReasons ?? [])
+        .slice(2)
+        .some((reason) => reason?.Code === "ConditionalCheckFailed")
+    ) {
+      throw err;
+    }
     if (
       err instanceof TransactionCanceledException ||
       err instanceof ConditionalCheckFailedException

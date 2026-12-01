@@ -124,9 +124,14 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
     const userRows = Array.from({ length: 27 }, (_, index) => ({
       ...Keys.coinTransaction(owner, String(index)), itemType: "COIN_TX",
     }));
+    const postReservation = {
+      ...Keys.postReservation(owner, "0".repeat(32)), itemType: "POST_RESERVATION",
+      niarimUserId: owner, reservationId: "0".repeat(32), status: "open", quotaDay: "20261130",
+    };
     const rows = [
       profile(owner, sub), profile(other, otherSub), lookup(owner, sub), lookup(other, otherSub),
       ownWallet, otherWallet, ownerDevice, transferredDevice, ownReport, playBinding, rewardReceipt,
+      postReservation,
       { ...Keys.work(ownWork), workId: ownWork, authorId: owner, itemType: "WORK", title: "my title" },
       { ...Keys.workDetail(ownWork), authorId: owner, itemType: "WORK_DETAIL", description: "my details" },
       { ...Keys.work(otherWork), workId: otherWork, authorId: other, itemType: "WORK", bookmarkCount: 2, gsi2pk: "BOOKMARK_RANKING", gsi2sk: 2 },
@@ -169,6 +174,7 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
       Keys.user(owner), Keys.googleSubLookup(sub), Keys.workDetail(ownWork),
       Keys.bookmark(owner, otherWork), Keys.followerRecord(other, owner),
       Keys.followingRecord(owner, other), ownWallet, ownerDevice, ownReport, playBinding, key,
+      postReservation,
       ...userRows,
     ]) {
       expect(await read({ pk: item.pk, sk: item.sk })).toBeUndefined();

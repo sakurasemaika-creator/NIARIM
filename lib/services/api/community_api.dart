@@ -643,9 +643,43 @@ class CommunityApi {
     );
   }
 
+  /// Reserves one of today's posts before the video goes to YouTube
+  /// (`POST /me/post-reservations`), so the day's limit is decided before
+  /// uploading and the video uploaded afterwards is accepted however long
+  /// the upload takes. Sending the same [requestId] again returns the same
+  /// reservation without taking another post (a reply lost on the way, or
+  /// the app closed during the upload). A full day is refused with
+  /// `POST_QUOTA_EXCEEDED` (and `resetsAt`); a server without reservations
+  /// answers 404.
+  Future<ApiPostReservation> reservePost(String requestId) async {
+    final json = await _client.postJson(
+      '/me/post-reservations',
+      retries: 1,
+      body: {'requestId': requestId},
+    );
+    final id = json['reservationId'];
+    if (id is! String || id.isEmpty) {
+      throw const FormatException('Invalid post reservation response');
+    }
+    final expiresAt = json['expiresAt'];
+    return ApiPostReservation(
+      reservationId: id,
+      expiresAt: expiresAt is String ? DateTime.tryParse(expiresAt) : null,
+    );
+  }
+
+  /// Gives back the post reserved by [reservationId] when no video was
+  /// registered with it (the upload failed or was cancelled). A reservation
+  /// already used or given back is left as it is.
+  Future<void> cancelPostReservation(String reservationId) =>
+      _client.deleteJson(
+        '/me/post-reservations/${Uri.encodeComponent(reservationId)}',
+      );
+
   Future<ApiWork> createWork({
     required String youtubeVideoId,
     required String youtubeAccessToken,
+    String? reservationId,
     String? title,
     String description = '',
     bool isShort = false,
@@ -669,6 +703,7 @@ class CommunityApi {
       body: {
         'youtubeVideoId': youtubeVideoId,
         'youtubeAccessToken': youtubeAccessToken,
+        'reservationId': ?reservationId,
         'title': ?title,
         'description': description,
         'isShort': isShort,

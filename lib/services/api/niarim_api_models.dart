@@ -279,6 +279,18 @@ class ApiPostQuota {
       _nullableDateTime(json?['resetsAt']);
 }
 
+/// One of today's posts reserved before uploading to YouTube
+/// (`POST /me/post-reservations`). Registering the work with
+/// [reservationId] uses it instead of taking another post.
+class ApiPostReservation {
+  final String reservationId;
+
+  /// When the reservation lapses unused (a day after it was made).
+  final DateTime? expiresAt;
+
+  const ApiPostReservation({required this.reservationId, this.expiresAt});
+}
+
 List<ApiWork> _works(Object? raw) => (raw as List? ?? const [])
     .whereType<Map<String, dynamic>>()
     .map(ApiWork.fromJson)

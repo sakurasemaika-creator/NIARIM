@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -81,6 +82,13 @@ enum _PostFailureKind {
 /// The server only registers a video uploaded moments ago (no reuse of old
 /// videos), so a video refused for its age never gets in, and one refused
 /// for the day's post limit is too old by the time the limit resets.
+/// Replies saying a post reservation can no longer be used (it lapsed a day
+/// after it was made, or was already used or given back).
+const _unusableReservationCodes = {
+  'RESERVATION_EXPIRED',
+  'RESERVATION_INVALID',
+};
+
 const _closedRegistrationKinds = <String, _PostFailureKind>{
   'POST_QUOTA_EXCEEDED': _PostFailureKind.postQuotaUsedUp,
   'VIDEO_NOT_RECENT': _PostFailureKind.videoNotRecent,
@@ -175,6 +183,17 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   static const _pendingClosedResetsAtKey =
       'community.pendingUpload.closedResetsAt';
 
+  /// The post reserved before the upload (`POST /me/post-reservations`),
+  /// registered with the video. Kept with the uploaded video.
+  static const _pendingReservationIdKey =
+      'community.pendingUpload.reservationId';
+
+  /// The id of the reservation request. Saved before asking, so a reply lost
+  /// on the way or the app closed during the upload gets the same
+  /// reservation back instead of taking another post.
+  static const _pendingReservationRequestKey =
+      'community.pendingUpload.reservationRequestId';
+
   final _titleController = TextEditingController();
   final _youtubeTitleController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -184,6 +203,10 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   bool _thumbnailApplied = false;
   DateTime? _scheduledPublishAt;
   String? _youtubeVideoId;
+
+  /// The post reserved for this upload (null before reserving, and with a
+  /// server that does not reserve).
+  String? _reservationId;
   String? _uploadAccountId;
   String? _uploadAccountEmail;
   bool _isShort = false;
@@ -263,6 +286,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       final prefs = await SharedPreferences.getInstance();
       final videoId = prefs.readString(_pendingVideoIdKey);
       if (!mounted) return;
+      _reservationId = prefs.readString(_pendingReservationIdKey);
       if (videoId != null && videoId.isNotEmpty) {
         setState(() {
           _youtubeVideoId = videoId;
@@ -375,7 +399,10 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       prefs.remove(_pendingAiImageVideoKey),
       prefs.remove(_pendingClosedKey),
       prefs.remove(_pendingClosedResetsAtKey),
+      prefs.remove(_pendingReservationIdKey),
+      prefs.remove(_pendingReservationRequestKey),
     ]);
+    _reservationId = null;
   }
 
   /// 保留中のvideoIdがYouTubeから削除済み／取得不能と確定した場合は、
@@ -462,6 +489,9 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     }
     setState(() => _busy = true);
     try {
+      // The video is not registered: give the reserved post back.
+      final api = context.read<CommunityService>().api;
+      if (api != null) await _releaseReservation(api);
       await _clearPendingUpload();
     } catch (error, stack) {
       AppErrorReporter.record(error, stack);
@@ -959,6 +989,14 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         throw _PostFailure.accountChanged(uploadAccountEmail);
       }
 
+      // Reserve today's post before uploading (owner's decision,
+      // 2026-11-30): the day's limit is settled before the video goes to
+      // YouTube, and the video is accepted however long the upload takes.
+      if (videoId == null && !await _reservePost(api)) return;
+      if (auth.account?.id != uploadAccountId) {
+        throw _PostFailure.accountChanged(uploadAccountEmail);
+      }
+
       if (videoId == null) {
         if (!mounted) return;
         final uploader =
@@ -1059,9 +1097,10 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         throw _PostFailure.accountChanged(uploadAccountEmail);
       }
 
-      final registeredWork = await api.createWork(
+      Future<ApiWork> register(String? reservationId) => api.createWork(
         youtubeVideoId: registeredVideoId,
         youtubeAccessToken: youtubeToken,
+        reservationId: reservationId,
         title: title,
         description: description,
         isShort: _isShort,
@@ -1071,6 +1110,20 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         isNiarimPublished: _isNiarimPublished,
         containsGenerativeAiImageOrVideo: _containsGenerativeAiImageOrVideo,
       );
+      ApiWork registeredWork;
+      final reservationId = _reservationId;
+      try {
+        registeredWork = await register(reservationId);
+      } on NiarimApiException catch (error) {
+        // A reservation that lapsed (a day after it was made) or can no
+        // longer be used: register as before, taking today's post now.
+        if (reservationId == null ||
+            !_unusableReservationCodes.contains(error.code)) {
+          rethrow;
+        }
+        await _forgetReservation();
+        registeredWork = await register(null);
+      }
 
       // POST /works is idempotent: a work registered by an earlier attempt
       // comes back with its stored settings, not the ones chosen now.
@@ -1101,8 +1154,13 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         owner: registeredWork.authorId,
       );
     } on YoutubeUploadCancelled {
+      // No video was made: give the reserved post back.
+      await _releaseReservation(api);
       if (mounted) setState(() => _status = _PostStatus.uploadCancelled);
     } catch (error) {
+      // Nothing uploaded yet (the upload failed, or something before it):
+      // give the reserved post back. The next try reserves again.
+      if (_youtubeVideoId == null) await _releaseReservation(api);
       // 未登録の保留動画がYouTubeから消されている場合、バックエンドは
       // VIDEO_NOT_FOUNDを返す。この状態は時間や再認証では直らないため、
       // 「再試行できます」と表示し続けず、保留情報を破棄して終了する。
@@ -1169,6 +1227,90 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       }
       return false;
     }
+  }
+
+  /// Reserves today's post for the upload about to start. When the day's
+  /// posts are used up (or posting is suspended) the reason is shown and
+  /// false comes back. A server that does not reserve yet (404) leaves the
+  /// decision to `POST /works`, as before.
+  Future<bool> _reservePost(CommunityApi api) async {
+    final prefs = await SharedPreferences.getInstance();
+    var requestId = prefs.readString(_pendingReservationRequestKey);
+    if (requestId == null || requestId.isEmpty) {
+      requestId = _newRequestId();
+      await prefs.setString(_pendingReservationRequestKey, requestId);
+    }
+    ApiPostReservation reservation;
+    try {
+      try {
+        reservation = await api.reservePost(requestId);
+      } on NiarimApiException catch (error) {
+        // The saved request already made a reservation that was used, given
+        // back or let lapse: ask afresh.
+        if (!_unusableReservationCodes.contains(error.code)) rethrow;
+        requestId = _newRequestId();
+        await prefs.setString(_pendingReservationRequestKey, requestId);
+        reservation = await api.reservePost(requestId);
+      }
+    } on NiarimApiException catch (error) {
+      if (error.isNotFound) {
+        await prefs.remove(_pendingReservationRequestKey);
+        _reservationId = null;
+        return true;
+      }
+      if (error.code == 'POST_QUOTA_EXCEEDED') {
+        if (mounted) {
+          setState(() {
+            _status = null;
+            _error = _PostFailure.postQuotaUsedUp(
+              _postQuotaResetsAt(error.body),
+            );
+          });
+        }
+        return false;
+      }
+      if (error.code != 'POSTING_SUSPENDED') rethrow;
+      if (mounted) {
+        setState(() {
+          _status = null;
+          _error = error;
+        });
+      }
+      return false;
+    }
+    _reservationId = reservation.reservationId;
+    await prefs.setString(_pendingReservationIdKey, reservation.reservationId);
+    return true;
+  }
+
+  /// Gives the reserved post back when no video was made with it. Failing
+  /// to is only recorded: an unused reservation lapses on its own.
+  Future<void> _releaseReservation(CommunityApi api) async {
+    final reservationId = _reservationId;
+    if (reservationId == null) return;
+    try {
+      await api.cancelPostReservation(reservationId);
+    } catch (error, stack) {
+      AppErrorReporter.record(error, stack);
+    }
+    await _forgetReservation();
+  }
+
+  /// Forgets the reservation (and the request that made it), so the next
+  /// upload reserves afresh.
+  Future<void> _forgetReservation() async {
+    _reservationId = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pendingReservationIdKey);
+    await prefs.remove(_pendingReservationRequestKey);
+  }
+
+  static String _newRequestId() {
+    final random = Random.secure();
+    return List.generate(
+      32,
+      (_) => random.nextInt(16).toRadixString(16),
+    ).join();
   }
 
   /// When the day's posts come back, from the `resetsAt` of a reply; a

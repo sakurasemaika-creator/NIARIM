@@ -103,6 +103,8 @@ backend/
 | GET      | `/users/{id}/works`             | 8.4節                                                                                                | 任意（本人なら非公開作品も含む）                 |
 | POST     | `/works`                        | 6章・12章・17章                                                                                      | 必須                                             |
 | GET      | `/me/post-quota`                | 11章：今日あといくつ投稿できるか（読むだけ。アプリがYouTubeへ上げる前に見る）                        | 必須                                             |
+| POST     | `/me/post-reservations`         | 12.2節：YouTubeへ上げる前に投稿を予約し、その日の投稿枠を取る（下の「投稿の予約」）                  | 必須                                             |
+| DELETE   | `/me/post-reservations/{id}`    | 12.2節：上げるのをやめた予約を取り消し、投稿枠を戻す                                                 | 必須（本人のみ）                                 |
 | PATCH    | `/works/{id}`                   | 13章                                                                                                 | 必須（投稿者本人）                               |
 | DELETE   | `/works/{id}`                   | 13章                                                                                                 | 必須（投稿者本人）                               |
 | PATCH    | `/works/{id}/tags`              | 8.7節                                                                                                | 必須（追加/削除は誰でも、ロックは投稿者本人）    |
@@ -125,6 +127,32 @@ backend/
 投稿枠（`/me/post-quota`・`POST /works`）の1日は、YouTubeのクォータの1日（米国太平洋時間の0時で切り替わる。
 日本時間では冬は17時、米国の夏時間の間は16時）。`GET /me/post-quota`の`resetsAt`と、枠が尽きたときの409
 （`POST_QUOTA_EXCEEDED`）の`resetsAt`は、枠が戻る時刻（ISO 8601のUTC）。
+
+## 投稿の予約（アップロードの前に投稿枠を取る）
+
+- **予約**：`POST /me/post-reservations`、本文は任意で`{ "requestId": "…" }`（英数字とハイフン
+  8〜64字。同じ利用者が同じ`requestId`で送り直すと同じ予約を返し、投稿枠を2回取らない）。投稿を
+  停止しているアカウントは403 `POSTING_SUSPENDED`。予約の記録を`reservePostQuota`の2つの
+  カウンターと同じトランザクションで書く（日は上のYouTubeのクォータの1日）。応答は201
+  `{ reservationId, createdAt, expiresAt, resetsAt }`（`reservationId`は16進32字、使えるのは
+  24時間）。投稿枠が無ければ409 `POST_QUOTA_EXCEEDED`（`resetsAt`つき）。取り消し済み・使用済みの
+  予約の`requestId`を送り直すと409 `RESERVATION_INVALID`、期限切れなら409 `RESERVATION_EXPIRED`。
+- **登録**：`POST /works`に`reservationId`を添える。利用者自身の、使っていない期限内の予約で
+  なければ409 `RESERVATION_INVALID`／`RESERVATION_EXPIRED`（形式が違えば400
+  `INVALID_RESERVATION_ID`）。予約があれば投稿枠をもう一度は取らず、動画は「YouTubeの
+  `publishedAt`が予約した時刻の5分前（時計のずれ）より後」なら、アップロードにどれだけ
+  かかっても受け付ける（予約より前の動画は今までどおり403 `VIDEO_NOT_RECENT`）。予約は作品の
+  行と同じトランザクションで`used`になる（1つの予約で登録できる作品は1つ）。登録した後の再送は
+  今までどおり同じ作品を返す。`reservationId`を送らない登録（以前の版のアプリ）は今までどおり
+  登録のときに投稿枠を取り、15分以内の動画だけを受け付ける。
+- **取り消し**：`DELETE /me/post-reservations/{reservationId}`。使っていない予約を`cancelled`に
+  し、予約した日（`quotaDay`）の投稿枠を1つ戻す。無い・使用済み・取り消し済みの予約でも204
+  （戻すのは1回だけ）。期限を過ぎて使わなかった予約は、取り消さなければ投稿枠を戻さない。
+- 予約の記録：`pk=USER#{id}`, `sk=POST_RESERVATION#{reservationId}`、`itemType=POST_RESERVATION`、
+  `status`（`open`／`used`／`cancelled`）、`quotaDay`（投稿枠を取ったYouTubeのクォータの1日、
+  `reservePostQuota`の`day`）、`createdAt`・`expiresAt`（とミリ秒の値）、`requestId`、使ったら
+  `workId`・`usedAt`、取り消したら`cancelledAt`、`ttl`（作ってから3日で消える）。GSIは使わず、
+  容量も変えていない。アカウントの削除では利用者のパーティションの記録として一緒に消える。
 
 ## 未実装・既知の制約（デプロイ前に把握しておくべきこと）
 

@@ -21,6 +21,10 @@ import { getYoutubeComments } from "./routes/youtubeComments";
 import { getAuthorWorks, getMyWorks, getMyWork } from "./routes/userWorks";
 import { createWork } from "./routes/worksCreate";
 import { getMyPostQuota } from "./routes/postQuota";
+import {
+  cancelMyPostReservation,
+  createMyPostReservation,
+} from "./routes/postReservations";
 import { getMyRewardState, getMyCoinHistory } from "./routes/rewardState";
 import {
   startRewardedAdSession, receiveRewardedAdSsv, getRewardedAdStatus,
@@ -146,6 +150,8 @@ const routes: Route[] = [
   route("POST", "/account-deletion/status", (e) => getAccountDeletionStatus(e)),
   route("GET", "/me/works/{id}", (e, p) => getMyWork(e, p.id)),
   route("GET", "/me/post-quota", (e) => getMyPostQuota(e)),
+  route("POST", "/me/post-reservations", (e) => createMyPostReservation(e)),
+  route("DELETE", "/me/post-reservations/{id}", (e, p) => cancelMyPostReservation(e, p.id)),
   route("POST", "/me/youtube-channel/refresh", (e) => refreshMyYoutubeChannel(e)),
   route("GET", "/me/rewards", (e) => getMyRewardState(e)),
   route("POST", "/me/premium/play/verify", (e) => verifyMyPlayPremium(e)),

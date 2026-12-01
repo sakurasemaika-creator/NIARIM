@@ -96,6 +96,8 @@ const _videoId = 'abcdefghijk';
 const _pendingVideoIdKey = 'community.pendingUpload.videoId';
 const _closedReasonKey = 'community.pendingUpload.closedReason';
 const _closedResetsAtKey = 'community.pendingUpload.closedResetsAt';
+const _reservationIdKey = 'community.pendingUpload.reservationId';
+const _reservationRequestKey = 'community.pendingUpload.reservationRequestId';
 
 /// A reset time a few hours ahead, on a whole minute (UTC).
 DateTime _resetAhead() {
@@ -111,7 +113,12 @@ http.Response _json(int status, Map<String, Object?> body) => http.Response(
 
 /// One posting attempt against fake NIARIM and YouTube servers.
 class _Harness {
-  _Harness({required this.quota, required this.register});
+  _Harness({
+    required this.quota,
+    required this.register,
+    this.reserve,
+    this.uploadFails = false,
+  });
 
   /// The answer to GET /me/post-quota.
   final http.Response Function() quota;
@@ -119,7 +126,17 @@ class _Harness {
   /// The answer to POST /works.
   final http.Response Function() register;
 
+  /// The answer to POST /me/post-reservations (null: a server without
+  /// reservations, 404).
+  final http.Response Function(Map<String, dynamic> body)? reserve;
+
+  /// Whether the YouTube upload fails (before any video is made).
+  final bool uploadFails;
+
   final niarimCalls = <String>[];
+
+  /// The JSON bodies sent with each call, in order.
+  final niarimBodies = <String, List<Map<String, dynamic>>>{};
   final youtubeCalls = <String>[];
 
   late final community = CommunityService(
@@ -129,9 +146,19 @@ class _Harness {
         maxGetRetries: 0,
         tokenProvider: () async => 'id-token',
         httpClient: MockClient((request) async {
-          niarimCalls.add('${request.method} ${request.url.path}');
+          final call = '${request.method} ${request.url.path}';
+          niarimCalls.add(call);
+          final body = request.body.isEmpty
+              ? const <String, dynamic>{}
+              : jsonDecode(request.body) as Map<String, dynamic>;
+          (niarimBodies[call] ??= []).add(body);
+          if (request.method == 'DELETE' &&
+              request.url.path.startsWith('/me/post-reservations/')) {
+            return http.Response('', 204);
+          }
           return switch (request.url.path) {
             '/me/post-quota' => quota(),
+            '/me/post-reservations' when reserve != null => reserve!(body),
             '/me/works' => _json(200, {'authorId': 'Nposter', 'works': []}),
             '/works' => register(),
             _ => _json(404, {'error': 'no route'}),
@@ -144,6 +171,7 @@ class _Harness {
   YoutubeUploadService uploader() => YoutubeUploadService(
     httpClient: MockClient((request) async {
       youtubeCalls.add(request.method);
+      if (uploadFails) return http.Response('{"error":"backend"}', 500);
       if (request.method == 'POST') {
         return http.Response(
           '',
@@ -490,4 +518,138 @@ void main() {
       );
     });
   }
+
+  // Owner's decision, 2026-11-30: reserve today's post before uploading.
+  group('reserving the post before the upload', () {
+    final work = {
+      'work': {
+        'workId': _videoId,
+        'authorId': 'Nposter',
+        'title': 'My film',
+        'containsGenerativeAiImageOrVideo': false,
+        'isNiarimPublished': true,
+      },
+    };
+    http.Response reserved(Map<String, dynamic> _) => _json(201, {
+      'reservationId': 'r1',
+      'createdAt': '2026-12-01T00:00:00.000Z',
+      'expiresAt': '2026-12-02T00:00:00.000Z',
+    });
+
+    testWidgets('the post is reserved before the upload and the video is '
+        'registered with the reservation', (tester) async {
+      final harness = _Harness(
+        quota: () => _json(200, {'limit': 1, 'used': 0, 'remaining': 1}),
+        reserve: reserved,
+        register: () => _json(201, work),
+      );
+      await _open(tester, harness);
+      await _post(tester);
+
+      expect(harness.niarimCalls.take(2), [
+        'GET /me/post-quota',
+        'POST /me/post-reservations',
+      ]);
+      expect(harness.youtubeCalls, ['POST', 'PUT']);
+      final requestId = harness
+          .niarimBodies['POST /me/post-reservations']!
+          .single['requestId'];
+      expect(requestId, matches(RegExp(r'^[0-9a-f]{32}$')));
+      expect(
+        harness.niarimBodies['POST /works']!.single['reservationId'],
+        'r1',
+      );
+      expect(harness.niarimCalls.where((c) => c.startsWith('DELETE')), isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(_reservationIdKey), isNull);
+      expect(prefs.getString(_reservationRequestKey), isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a full day at the reservation uploads nothing and says when '
+        'posting comes back', (tester) async {
+      final resetsAt = _resetAhead();
+      final harness = _Harness(
+        // Another device took the last post after the look.
+        quota: () => _json(200, {'limit': 1, 'used': 0, 'remaining': 1}),
+        reserve: (_) => _json(409, {
+          'error': '上限',
+          'code': 'POST_QUOTA_EXCEEDED',
+          'resetsAt': resetsAt.toIso8601String(),
+        }),
+        register: () => fail('POST /works must not be called'),
+      );
+      await _open(tester, harness);
+      await _post(tester);
+
+      expect(harness.youtubeCalls, isEmpty);
+      expect(
+        _errorText(communityPostQuotaUsedUpText(_l10n, resetsAt)),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(_submit).onPressed, isNotNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a failed upload gives the reserved post back', (tester) async {
+      final harness = _Harness(
+        quota: () => _json(200, {'limit': 1, 'used': 0, 'remaining': 1}),
+        reserve: reserved,
+        uploadFails: true,
+        register: () => fail('POST /works must not be called'),
+      );
+      await _open(tester, harness);
+      await _post(tester);
+
+      expect(harness.niarimCalls, contains('DELETE /me/post-reservations/r1'));
+      expect(harness.niarimCalls, isNot(contains('POST /works')));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(_reservationIdKey), isNull);
+      expect(prefs.getString(_reservationRequestKey), isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a reservation request saved before the app closed is sent '
+        'again, so no second post is taken', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        kLegalConsentVersionKey: kLegalDocumentsVersion,
+        _reservationRequestKey: 'saved-request-1234',
+      });
+      final harness = _Harness(
+        quota: () => _json(200, {'limit': 1, 'used': 1, 'remaining': 1}),
+        reserve: reserved,
+        register: () => _json(201, work),
+      );
+      await _open(tester, harness);
+      await _post(tester);
+
+      expect(
+        harness.niarimBodies['POST /me/post-reservations']!.single['requestId'],
+        'saved-request-1234',
+      );
+      expect(harness.niarimCalls, contains('POST /works'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a lapsed reservation registers the video the old way', (
+      tester,
+    ) async {
+      var registrations = 0;
+      final harness = _Harness(
+        quota: () => _json(200, {'limit': 1, 'used': 0, 'remaining': 1}),
+        reserve: reserved,
+        register: () => registrations++ == 0
+            ? _json(409, {'error': '期限切れ', 'code': 'RESERVATION_EXPIRED'})
+            : _json(201, work),
+      );
+      await _open(tester, harness);
+      await _post(tester);
+
+      final sent = harness.niarimBodies['POST /works']!;
+      expect(sent, hasLength(2));
+      expect(sent.first['reservationId'], 'r1');
+      expect(sent.last.containsKey('reservationId'), isFalse);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

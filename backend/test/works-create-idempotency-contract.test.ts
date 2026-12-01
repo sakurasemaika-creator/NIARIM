@@ -78,9 +78,7 @@ describe("work registration idempotency contract", () => {
     const duplicateReturn = source.indexOf(
       "return created({ work: toPublicWork(existing) })",
     );
-    const ownershipCheck = source.indexOf(
-      "const verification = verifyVideoOwnership(",
-    );
+    const ownershipCheck = source.indexOf("const verification = ");
     expect(ownershipCheck).toBeGreaterThan(duplicateReturn);
   });
 

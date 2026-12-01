@@ -959,7 +959,10 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   ブックマーク・投稿者のページ）で「縦画面のみ」に絞っている間は、作品を押すとその作品から縦画面モードで開き、
   上下に送るとその一覧の前後の作品へ移る（`openCommunityVerticalMode`、`CommunityShortsScreen.initialWorkId`）。
   「縦画面モードで見る」の別のボタン・メニューの項目は置かない。（7）オパールの釣り合いは今のまま（クーポン・
-  プレゼントの配布で補う）。（8）投稿はYouTubeへのアップロードの前に予約し（投稿枠もそこで取る）、
+  プレゼントの配布で補う）。（8）投稿はYouTubeへのアップロードの前に予約し（投稿枠もそこで取る。
+  `POST /me/post-reservations`は`requestId`で何度送っても同じ予約、`POST /works`の`reservationId`で登録し、予約より後に
+  上げた動画ならアップロードの長さを問わない。アップロードの失敗・取りやめ・保留の破棄で`DELETE`して枠を返す。アプリは
+  予約の番号と`requestId`を`community.pendingUpload.`の保存に持ち、予約の道が無いサーバー〔404〕では今までどおり）、
   （9）1日の投稿枠はYouTubeの1日の上限と同じ太平洋時間の0時で切り替え、文もその時刻にする（`5fc70176`、
   サーバーの`youtubeQuotaDay`・アプリの`lib/utils/youtube_quota_day.dart`）。
 - **`shouldRepaint`を1行で無効化しないこと**：`_CanvasPainter.shouldRepaint`は
