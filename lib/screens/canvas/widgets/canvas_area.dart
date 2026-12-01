@@ -2424,22 +2424,74 @@ class CanvasAreaState extends State<CanvasArea> {
   /// [paints]は絵を描き加える操作か（移動・変形は偽）。描き加える操作は、
   /// レイヤーの不透明度ロックが入っていれば透明な所へ描かず、各画素の
   /// 不透明度を変えない（[TileManager.opacityLocked]）。
-  void _beginTileUndo({bool paints = true}) {
-    _undoRecordingLayerKey = _tileKeyFor(_layerId);
-    _undoRecordingFrame = (
-      sceneId: widget.sceneId,
-      frameIndex: widget.currentFrame,
-    );
-    _recordingLocksOpacity =
-        paints &&
-        (_layers.where((l) => l.id == _layerId).firstOrNull?.opacityLocked ??
-            false);
-    _recordingSelection = _selectionMask;
+  void _beginTileUndo({bool paints = true, _CommitTarget? target}) {
+    final into = target ?? _commitTarget(paints: paints);
+    _undoRecordingLayerKey = into.key;
+    _undoRecordingFrame = into.frame;
+    _recordingLocksOpacity = into.locksOpacity;
+    _recordingSelection = into.selection;
     _tileManager.beginUndoRecording(
       _undoRecordingLayerKey!,
       lockOpacity: _recordingLocksOpacity,
       selection: _recordingSelection,
     );
+  }
+
+  /// 今の描き込む先（レイヤー・コマ・選択範囲・不透明度ロック）。不透明度
+  /// ロックは作品のレイヤーから読む（画面の`_layers`はレイヤー・コマを
+  /// 切り替えた直後に空で、切り替えてすぐの線がロックを外れて描かれた）。
+  _CommitTarget _commitTarget({bool paints = true}) {
+    final project = widget.project;
+    final layers = project == null
+        ? _layers
+        : _projects.layersOf(project.id, widget.sceneId, widget.currentFrame);
+    return (
+      tiles: _tileManager,
+      key: _tileKeyFor(_layerId),
+      frame: (sceneId: widget.sceneId, frameIndex: widget.currentFrame),
+      selection: _selectionMask,
+      locksOpacity:
+          paints &&
+          (layers.where((l) => l.id == _layerId).firstOrNull?.opacityLocked ??
+              false),
+    );
+  }
+
+  /// 指を離した後に裏で仕上げる描き込み（投げ縄塗り・トーン・スタンプ・
+  /// 移動）。1つずつ順に行い、計算はその時のレイヤーの画素から始める
+  /// （前の描き込みが書き終える前に次の計算がレイヤーを読み、前の描き込みを
+  /// 上書きして消していた）。計算の間は取り消しの記録を開かず、書くときだけ
+  /// ほかの記録（描いている線）が終わってから、[target]の記録を1度に
+  /// 開いて閉じる。計算の間にほかの描き込みが変えた画素は残し、この描き込みが
+  /// 変えた画素だけを書く。
+  Future<void> _artworkCommits = Future<void>.value();
+
+  void _queueArtworkCommit(
+    _CommitTarget target,
+    Future<({Uint8List before, Uint8List after})?> Function() compute,
+  ) {
+    _artworkCommits = _artworkCommits.then((_) async {
+      try {
+        final pixels = await compute();
+        if (pixels == null || !mounted) return;
+        while (mounted &&
+            identical(target.tiles, _tileManager) &&
+            _tileManager.isRecordingUndo) {
+          await Future<void>.delayed(const Duration(milliseconds: 16));
+        }
+        if (!mounted || !identical(target.tiles, _tileManager)) return;
+        _beginTileUndo(target: target);
+        _tileManager.replaceLayerPixels(
+          target.key,
+          pixels.after,
+          base: pixels.before,
+        );
+        _scheduleComposite();
+        _finishTileUndo();
+      } catch (error, stack) {
+        AppErrorReporter.record(error, stack);
+      }
+    });
   }
 
   bool _recordingLocksOpacity = false;
@@ -2531,55 +2583,50 @@ class CanvasAreaState extends State<CanvasArea> {
 
   /// 投げ縄塗りを確定する。囲って塗るモードON/OFF・ベタ/トーン・透明色=消しゴム
   /// の判定は LassoFillEngine 側で行う。
-  Future<void> _commitLassoFill() async {
+  void _commitLassoFill() {
     final points = _lassoPoints.toList(growable: false);
     if (points.length < 3) return;
     _syncBrushAndColor();
-    _beginTileUndo();
-    final key = _tileKeyFor(_layerId);
+    final target = _commitTarget();
     final w = _tileManager.canvasWidth;
     final h = _tileManager.canvasHeight;
-    final img = await _tileManager.compositeLayerToImage(key);
-    final byteData = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
-    img.dispose();
-    if (byteData == null || !mounted) return;
-    final canvasData = byteData.buffer.asUint8List();
     final color = _drawingEngine.currentColor;
-
-    Uint8List? toneTexture;
-    var toneSize = defaultToneTileSize;
     final toneService = context.read<ToneService>();
-    if (toneService.lassoUseTone) {
-      final tone = toneService.lastLassoTone ?? toneService.currentTone;
+    final tone = toneService.lassoUseTone
+        ? toneService.lastLassoTone ?? toneService.currentTone
+        : null;
+    final enclosed = widget.lassoFillEnclosedMode;
+    final lassoSettings = context.read<SettingsService>();
+    final lineAlphaLimit = lassoSettings.lassoFillLineAlphaLimit;
+    final joinOpenStrokes = lassoSettings.lassoFillJoinOpenStrokes;
+    _queueArtworkCommit(target, () async {
+      Uint8List? toneTexture;
+      var toneSize = defaultToneTileSize;
       if (tone != null) {
         toneSize = toneTileSize(tone);
         await ensureToneTextureLoaded(tone, size: toneSize);
-        if (!mounted) return;
         toneTexture = generateBuiltInToneTexture(tone, size: toneSize);
       }
-    }
-
-    // 低スペック端末でのUIスレッドブロックを避けるため、フルキャンバスの
-    // 塗りつぶし処理はバックグラウンドisolateで実行する。
-    final lassoSettings = context.read<SettingsService>();
-    final result = await compute(runLassoFillInIsolate, (
-      enclosed: widget.lassoFillEnclosedMode,
-      points: points,
-      color: color,
-      canvasData: canvasData,
-      width: w,
-      height: h,
-      toneTexture: toneTexture,
-      toneTextureWidth: toneSize,
-      toneTextureHeight: toneSize,
-      selectionMask: _recordingSelection,
-      lineAlphaLimit: lassoSettings.lassoFillLineAlphaLimit,
-      joinOpenStrokes: lassoSettings.lassoFillJoinOpenStrokes,
-    ));
-    if (!mounted) return;
-    _tileManager.replaceLayerPixels(key, result);
-    _scheduleComposite();
-    _finishTileUndo();
+      final canvasData = await target.tiles.readLayerPixels(target.key);
+      if (canvasData == null) return null;
+      // 低スペック端末でのUIスレッドブロックを避けるため、フルキャンバスの
+      // 塗りつぶし処理はバックグラウンドisolateで実行する。
+      final result = await compute(runLassoFillInIsolate, (
+        enclosed: enclosed,
+        points: points,
+        color: color,
+        canvasData: canvasData,
+        width: w,
+        height: h,
+        toneTexture: toneTexture,
+        toneTextureWidth: toneSize,
+        toneTextureHeight: toneSize,
+        selectionMask: target.selection,
+        lineAlphaLimit: lineAlphaLimit,
+        joinOpenStrokes: joinOpenStrokes,
+      ));
+      return (before: canvasData, after: result);
+    });
   }
 
   // ─── ペンサブツール：トーン自由描画・スタンプ ─────────────────────────
@@ -2587,7 +2634,7 @@ class CanvasAreaState extends State<CanvasArea> {
   /// トーン自由描画を確定する（現在色で描画・サイズ一定・
   /// 回転なし・密度なし・散布なし）。ドラッグ中はプレビューのみで、
   /// 指を離した時点でまとめてタイルへ反映する。
-  Future<void> _commitToneStroke() async {
+  void _commitToneStroke() {
     final points = _subToolStrokePoints.toList(growable: false);
     if (points.isEmpty) return;
     final toneService = context.read<ToneService>();
@@ -2597,19 +2644,10 @@ class CanvasAreaState extends State<CanvasArea> {
     final brushSize = widget.toolBrushSize ?? bs.currentBrush?.size ?? 20;
     final brushOpacity =
         widget.toolBrushOpacity ?? bs.currentBrush?.opacity ?? 100;
-    _beginTileUndo();
-    final key = _tileKeyFor(_layerId);
+    final target = _commitTarget();
     final w = _tileManager.canvasWidth;
     final h = _tileManager.canvasHeight;
-    final img = await _tileManager.compositeLayerToImage(key);
-    final byteData = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
-    img.dispose();
-    if (byteData == null || !mounted) return;
-    final canvasData = byteData.buffer.asUint8List();
-    final toneSize = toneTileSize(tone);
-    await ensureToneTextureLoaded(tone, size: toneSize);
-    if (!mounted) return;
-    final texture = generateBuiltInToneTexture(tone, size: toneSize);
+    final erase = widget.isEraser;
     final c = bs.currentColor;
     final color = ui.Color.fromARGB(
       (c.a * 255).round().clamp(0, 255),
@@ -2617,30 +2655,34 @@ class CanvasAreaState extends State<CanvasArea> {
       (c.g * 255).round().clamp(0, 255),
       (c.b * 255).round().clamp(0, 255),
     );
-    // 低スペック端末でのUIスレッドブロックを避けるため、フルキャンバスの
-    // 描画処理はバックグラウンドisolateで実行する。
-    final result = await compute(runToneStrokeInIsolate, (
-      erase: widget.isEraser,
-      points: points,
-      brushSize: brushSize,
-      color: color,
-      canvasData: canvasData,
-      canvasWidth: w,
-      canvasHeight: h,
-      toneTexture: texture,
-      toneWidth: toneSize,
-      toneHeight: toneSize,
-      opacity: brushOpacity,
-    ));
-    if (!mounted) return;
-    _tileManager.replaceLayerPixels(key, result);
-    _scheduleComposite();
-    _finishTileUndo();
+    _queueArtworkCommit(target, () async {
+      final toneSize = toneTileSize(tone);
+      await ensureToneTextureLoaded(tone, size: toneSize);
+      final texture = generateBuiltInToneTexture(tone, size: toneSize);
+      final canvasData = await target.tiles.readLayerPixels(target.key);
+      if (canvasData == null) return null;
+      // 低スペック端末でのUIスレッドブロックを避けるため、フルキャンバスの
+      // 描画処理はバックグラウンドisolateで実行する。
+      final result = await compute(runToneStrokeInIsolate, (
+        erase: erase,
+        points: points,
+        brushSize: brushSize,
+        color: color,
+        canvasData: canvasData,
+        canvasWidth: w,
+        canvasHeight: h,
+        toneTexture: texture,
+        toneWidth: toneSize,
+        toneHeight: toneSize,
+        opacity: brushOpacity,
+      ));
+      return (before: canvasData, after: result);
+    });
   }
 
   /// スタンプ描画を確定する（ベタ塗りは描画色を使用・
   /// ブラシサイズ連動・回転／密度／散布対応）。
-  Future<void> _commitStampStroke() async {
+  void _commitStampStroke() {
     // Capture the input before pointer-up clears the live stroke preview.
     final stampPoints = _subToolStrokePoints.toList(growable: false);
     if (stampPoints.isEmpty) return;
@@ -2650,45 +2692,38 @@ class CanvasAreaState extends State<CanvasArea> {
     final bs = context.read<BrushService>();
     final stampSize = widget.toolBrushSize ?? bs.currentBrush?.size ?? 40;
     final color = bs.currentColor;
-    _beginTileUndo();
-    final key = _tileKeyFor(_layerId);
+    final target = _commitTarget();
     final w = _tileManager.canvasWidth;
     final h = _tileManager.canvasHeight;
-    final img = await _tileManager.compositeLayerToImage(key);
-    final byteData = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
-    img.dispose();
-    if (byteData == null || !mounted) return;
-    final canvasData = byteData.buffer.asUint8List();
-    // Enough texels for the drawn size: no enlarged, stair-stepped edges.
-    final texSize = stampTextureSizeFor(stamp, stampSize);
-    final texture = await generateBuiltInStampTexture(
-      stamp,
-      size: texSize,
-      renderedSize: stampSize,
-      color: color,
-    );
-    if (!mounted) return;
-
-    // 低スペック端末でのUIスレッドブロックを避けるため、フルキャンバスの
-    // スタンプ合成処理はバックグラウンドisolateで実行する。
-    final result = await compute(runStampStrokeInIsolate, (
-      canvasData: canvasData,
-      width: w,
-      height: h,
-      texture: texture,
-      texSize: texSize,
-      points: stampPoints,
-      stampSize: stampSize,
-      rotation: stamp.rotation,
-      scatter: stamp.scatter * stampSize,
-      density: stamp.density,
-      opacity: 100, // Already applied by generateBuiltInStampTexture.
-      smooth: !stamp.pixelMode,
-    ));
-    if (!mounted) return;
-    _tileManager.replaceLayerPixels(key, result);
-    _scheduleComposite();
-    _finishTileUndo();
+    _queueArtworkCommit(target, () async {
+      // Enough texels for the drawn size: no enlarged, stair-stepped edges.
+      final texSize = stampTextureSizeFor(stamp, stampSize);
+      final texture = await generateBuiltInStampTexture(
+        stamp,
+        size: texSize,
+        renderedSize: stampSize,
+        color: color,
+      );
+      final canvasData = await target.tiles.readLayerPixels(target.key);
+      if (canvasData == null) return null;
+      // 低スペック端末でのUIスレッドブロックを避けるため、フルキャンバスの
+      // スタンプ合成処理はバックグラウンドisolateで実行する。
+      final result = await compute(runStampStrokeInIsolate, (
+        canvasData: canvasData,
+        width: w,
+        height: h,
+        texture: texture,
+        texSize: texSize,
+        points: stampPoints,
+        stampSize: stampSize,
+        rotation: stamp.rotation,
+        scatter: stamp.scatter * stampSize,
+        density: stamp.density,
+        opacity: 100, // Already applied by generateBuiltInStampTexture.
+        smooth: !stamp.pixelMode,
+      ));
+      return (before: canvasData, after: result);
+    });
   }
 
   /// スポイトは表示中の全レイヤーを不透明度・ブレンドモード・クリッピングを
@@ -3002,13 +3037,14 @@ class CanvasAreaState extends State<CanvasArea> {
     });
     if (start == null) return;
     if (delta.dx.abs() < 0.5 && delta.dy.abs() < 0.5) return;
-    final key = _tileKeyFor(_layerId);
-    _beginTileUndo(paints: false);
-    _tileManager.translateLayer(key, delta.dx, delta.dy).then((_) {
-      if (!mounted) return;
-      _finishTileUndo();
-      _scheduleComposite();
-    });
+    final target = _commitTarget(paints: false);
+    _queueArtworkCommit(
+      target,
+      () => target.tiles.transformedLayerPixels(
+        target.key,
+        TileManager.translationMatrix(delta.dx, delta.dy),
+      ),
+    );
   }
 
   // ─── 選択範囲の変形行列 ───────────────────────────────────────────────
@@ -6729,6 +6765,15 @@ class _CanvasPainter extends CustomPainter {
 }
 
 /// Why a tool that rewrites a layer's pixels was refused on it.
+/// 描き込む先：タイル・レイヤーのキー・コマ・選択範囲・不透明度ロック。
+typedef _CommitTarget = ({
+  TileManager tiles,
+  String key,
+  app_undo.HistoryFrame frame,
+  Uint8List? selection,
+  bool locksOpacity,
+});
+
 enum _LayerRefusal {
   /// The layer is locked.
   locked,

@@ -1180,6 +1180,59 @@ class TileManager {
     _invalidateCache(targetLayerId);
   }
 
+  /// レイヤー全体の画素（乗算済みRGBA、キャンバスの大きさ）。
+  Future<Uint8List?> readLayerPixels(String layerId) async {
+    final composite = await compositeLayerToImage(layerId);
+    final byteData = await composite.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    );
+    composite.dispose();
+    return byteData?.buffer.asUint8List();
+  }
+
+  /// レイヤー全体を[matrix]で変換した画素と、変換に使った元の画素を返す
+  /// （タイルは書き換えない。書くのは[replaceLayerPixels]の`base:`で）。
+  Future<({Uint8List before, Uint8List after})?> transformedLayerPixels(
+    String layerId,
+    Float64List matrix,
+  ) async {
+    final composite = await compositeLayerToImage(layerId);
+    final beforeData = await composite.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    );
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.save();
+    canvas.transform(matrix);
+    canvas.drawImage(composite, ui.Offset.zero, ui.Paint());
+    canvas.restore();
+    composite.dispose();
+    final picture = recorder.endRecording();
+    final transformed = await picture.toImage(canvasWidth, canvasHeight);
+    picture.dispose();
+    final afterData = await transformed.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    );
+    transformed.dispose();
+    if (beforeData == null || afterData == null) return null;
+    return (
+      before: beforeData.buffer.asUint8List(),
+      after: afterData.buffer.asUint8List(),
+    );
+  }
+
+  /// [dx]・[dy]だけ平行移動する行列（[transformLayer]と同じ形）。
+  static Float64List translationMatrix(double dx, double dy) {
+    final m = Float64List(16);
+    m[0] = 1;
+    m[5] = 1;
+    m[10] = 1;
+    m[15] = 1;
+    m[12] = dx;
+    m[13] = dy;
+    return m;
+  }
+
   /// レイヤー全体を指定した4x4行列（Matrix4.storage形式・列優先）で変換し、
   /// 結果をタイルへ書き戻す（移動・変形ツール用）。
   Future<void> transformLayer(String layerId, Float64List matrix) async {
@@ -1293,40 +1346,60 @@ class TileManager {
 
   /// レイヤーの全ピクセルを、キャンバス全体サイズのRGBA8888バッファで置き換える。
   /// 自動塗りエンジンの結果書き戻しや transformLayer の内部実装で使用する。
+  ///
+  /// [base]を渡すと、[bytes]が[base]と同じ画素は今のタイルのまま残し、
+  /// 違う画素だけを書く（裏で計算している間に、ほかの描き込みが変えた
+  /// 画素を消さないため。[base]は計算に使ったレイヤーの画素）。
   void replaceLayerPixels(
     String layerId,
     Uint8List bytes, {
     Uint8List? selection,
+    Uint8List? base,
   }) {
     final recording = _recordingUndo && layerId == _recordingLayerId;
     final mask = selection ?? (recording ? _recordingSelection : null);
     if (mask != null && mask.length != canvasWidth * canvasHeight) return;
+    if (base != null && base.length != bytes.length) base = null;
     final oldLayerTiles = _tiles[layerId];
     final newLayerTiles = <String, StoredTile>{};
     for (int ty = 0; ty < tilesY; ty++) {
       for (int tx = 0; tx < tilesX; tx++) {
         final key = _tileKey(tx, ty);
         final oldStored = oldLayerTiles?[key];
-        // Read once: an unchanged tile keeps its stored form (expanded or not).
-        final oldTile = oldStored == null ? null : _peek(oldStored);
-        final tile = Uint8List(tileSize * tileSize * 4);
-        bool hasContent = false;
         final originY = ty * tileSize;
         final originX = tx * tileSize;
         final maxLocalY = (canvasHeight - originY).clamp(0, tileSize);
         final maxLocalX = (canvasWidth - originX).clamp(0, tileSize);
+        if (base != null &&
+            _sameRegion(bytes, base, originX, originY, maxLocalX, maxLocalY)) {
+          // The computed pixels change nothing here: keep the tile as it
+          // is now (including what was drawn while they were computed).
+          if (oldStored != null) newLayerTiles[key] = oldStored;
+          continue;
+        }
+        // Read once: an unchanged tile keeps its stored form (expanded or not).
+        final oldTile = oldStored == null ? null : _peek(oldStored);
+        final tile = Uint8List(tileSize * tileSize * 4);
+        bool hasContent = false;
         for (int y = 0; y < maxLocalY; y++) {
           final worldY = originY + y;
           final rowSrc = (worldY * canvasWidth + originX) * 4;
           final rowDst = (y * tileSize) * 4;
-          if (mask == null) {
+          if (mask == null && base == null) {
             tile.setRange(rowDst, rowDst + maxLocalX * 4, bytes, rowSrc);
             continue;
           }
           for (int x = 0; x < maxLocalX; x++) {
             final src = rowSrc + x * 4;
             final dst = rowDst + x * 4;
-            if (mask[src ~/ 4] != 0) {
+            final takes =
+                (mask == null || mask[src ~/ 4] != 0) &&
+                (base == null ||
+                    bytes[src] != base[src] ||
+                    bytes[src + 1] != base[src + 1] ||
+                    bytes[src + 2] != base[src + 2] ||
+                    bytes[src + 3] != base[src + 3]);
+            if (takes) {
               tile.setRange(dst, dst + 4, bytes, src);
             } else if (oldTile != null) {
               tile.setRange(dst, dst + 4, oldTile, dst);
@@ -1351,6 +1424,25 @@ class TileManager {
     }
     _tiles[layerId] = newLayerTiles;
     _invalidateCache(layerId);
+  }
+
+  /// [a]と[b]（キャンバス全体の画素）が、この矩形の中で同じか。
+  bool _sameRegion(
+    Uint8List a,
+    Uint8List b,
+    int originX,
+    int originY,
+    int width,
+    int height,
+  ) {
+    for (int y = 0; y < height; y++) {
+      final start = ((originY + y) * canvasWidth + originX) * 4;
+      final end = start + width * 4;
+      for (int i = start; i < end; i++) {
+        if (a[i] != b[i]) return false;
+      }
+    }
+    return true;
   }
 
   bool _tileBytesEqual(Uint8List a, Uint8List b) {
