@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -12,8 +13,10 @@ import '../helpers/fill_fixtures.dart';
 
 /// 「途切れた線をつないで塗る」: auto-fill, the bucket and the lasso's
 /// 「囲って塗る」 close the gaps left open in the lines before finding the
-/// area to fill, layer by layer, without drawing on any layer. Off (the
-/// default), every fill comes out as before, byte for byte.
+/// area to fill, layer by layer, without drawing on any layer: each stroke is
+/// carried on past its end at the angle and curve it ends with, until it
+/// meets the line it runs into. Off (the default), every fill comes out as
+/// before, byte for byte.
 
 /// The hashes of the fixture fills before joining open lines was added
 /// (dev_branch 57ab9d81).
@@ -168,6 +171,43 @@ List<(double, double)> get _c => arcPoints(100, 100, 60, 40, 320);
 
 const _part = AutofillPart(id: 'p', name: 'p', color: 0xFF3388CC);
 
+/// An arc round (100, 100) of radius 60 from [from]° to [to]°, drawn by a
+/// hand that wobbles: the radius waves by 1.5 px and each point is off by up
+/// to 0.6 px more.
+List<(double, double)> _jittered(int seed, double from, double to) {
+  final random = math.Random(seed);
+  final phase = random.nextDouble() * 6;
+  final points = <(double, double)>[];
+  final steps = ((to - from) / 3).ceil();
+  for (var i = 0; i <= steps; i++) {
+    final a = (from + (to - from) * i / steps) * math.pi / 180;
+    final r =
+        60 + 1.5 * math.sin(3 * a + phase) + (random.nextDouble() - 0.5) * 1.2;
+    points.add((100 + r * math.cos(a), 100 + r * math.sin(a)));
+  }
+  return points;
+}
+
+/// [lines] with the joins drawn straight across every gap, as they were
+/// before strokes were carried on along their curves.
+Uint8List? _straightJoins(Uint8List lines) {
+  debugStraightOpenStrokeJoins = true;
+  try {
+    return openStrokeJoins(lines, _w, _h);
+  } finally {
+    debugStraightOpenStrokeJoins = false;
+  }
+}
+
+/// How many pixels of [fill] are painted.
+int _painted(Uint8List fill) {
+  var n = 0;
+  for (var p = 0; p < _w * _h; p++) {
+    if (fill[p * 4 + 3] != 0) n++;
+  }
+  return n;
+}
+
 bool _filledAt(Uint8List fill, int x, int y) => fill[(y * _w + x) * 4 + 3] != 0;
 
 void main() {
@@ -244,6 +284,72 @@ void main() {
       expect(_enclosed(layer, null, 100, 150), isFalse);
       final joins = openStrokeJoins(_lines(layer), _w, _h);
       expect(_enclosed(layer, joins, 100, 150), isTrue);
+    });
+
+    test('two straight strokes that stop short of a corner meet at it, '
+        'sharp', () {
+      // A box whose lid stops 16 px short of its top-right corner, and whose
+      // right side stops 16 px below it.
+      final layer = _layer([
+        [(40, 40), (40, 160), (160, 160), (160, 56)],
+        [(40, 40), (144, 40)],
+      ], width: 6);
+      final lines = _lines(layer);
+      final paper = onPaper(layer);
+      Uint8List bucket(Uint8List? joins) => BucketFillEngine().fill(
+        canvasData: paper,
+        width: _w,
+        height: _h,
+        startX: 100,
+        startY: 100,
+        fillColor: const ui.Color(0xFFCC4411),
+        joins: joins,
+      );
+      bool painted(Uint8List fill, int x, int y) =>
+          fill[(y * _w + x) * 4 + 2] == 0x11;
+      final joins = openStrokeJoins(lines, _w, _h)!;
+      final sharp = bucket(joins);
+      // The innermost pixel of the corner is filled, and nothing outside it.
+      expect(painted(sharp, 156, 44), isTrue);
+      expect(painted(sharp, 100, 100), isTrue);
+      expect(painted(sharp, 166, 34), isFalse);
+      expect(painted(sharp, 5, 5), isFalse);
+      // The two strokes run on to the corner (where neither was drawn).
+      expect(joins[40 * _w + 160], isNonZero);
+      // A straight join across the gap bevels the corner off.
+      final bevel = bucket(_straightJoins(lines));
+      expect(painted(bevel, 100, 100), isTrue);
+      expect(painted(bevel, 156, 44), isFalse);
+    });
+
+    test('a U that stops short of the canvas edge runs on round to it', () {
+      // A circle round (100, 150) whose bottom is off the canvas, drawn to
+      // 11 px above the bottom edge.
+      final layer = _layer([arcPoints(100, 150, 60, 140, 400)]);
+      final lines = _lines(layer);
+      final joins = openStrokeJoins(lines, _w, _h)!;
+      expect(_enclosed(layer, joins, 100, 150), isTrue);
+      // Closed along the circle to the edge, and along the edge: the bottom
+      // of the circle inside the canvas is enclosed.
+      expect(_enclosed(layer, joins, 100, 196), isTrue);
+      expect(_enclosed(layer, joins, 75, 196), isTrue);
+      // Not out past the circle.
+      expect(_enclosed(layer, joins, 45, 196), isFalse);
+      // A straight join across the gap leaves the bottom open.
+      final straight = _straightJoins(lines);
+      expect(_enclosed(layer, straight, 100, 150), isTrue);
+      expect(_enclosed(layer, straight, 100, 196), isFalse);
+    });
+
+    test('the ends of a half circle are joined straight across', () {
+      // Carried on round, they would have to turn back to meet.
+      final layer = _layer([arcPoints(100, 100, 60, 95, 265)]);
+      final lines = _lines(layer);
+      final joins = openStrokeJoins(lines, _w, _h)!;
+      final straight = _straightJoins(lines)!;
+      for (var p = 0; p < _w * _h; p++) {
+        expect(joins[p], straight[p]);
+      }
     });
   });
 
@@ -345,8 +451,10 @@ void main() {
       expect(_filledAt(on, 5, 5), isFalse);
       // The gap's join is painted too (no unpainted line where none is
       // drawn), and nothing is drawn on the line art.
-      expect(_filledAt(on, 146, 100), isTrue);
-      expect(_filledAt(on, 152, 100), isFalse);
+      // Closed round, along the circle the C was drawn on (not by a straight
+      // cut across its gap at x ≈ 146).
+      expect(_filledAt(on, 156, 100), isTrue);
+      expect(_filledAt(on, 166, 100), isFalse);
       final run = runAutofillExecuteInIsolate((
         mode: AutofillMode.repaint,
         lineartData: layer,
@@ -361,6 +469,98 @@ void main() {
       final lines = run.lines ?? layer;
       for (var p = 0; p < _w * _h; p++) {
         expect(lines[p * 4 + 3], layer[p * 4 + 3]);
+      }
+    });
+
+    test('closes a C with a 60° gap into its circle', () {
+      // The C, and the whole circle it was drawn on.
+      final c = _layer([arcPoints(100, 100, 60, 30, 330)]);
+      final circle = _layer([arcPoints(100, 100, 60, 0, 360)]);
+      int filled(Uint8List fill) {
+        var n = 0;
+        for (var p = 0; p < _w * _h; p++) {
+          if (fill[p * 4 + 3] != 0) n++;
+        }
+        return n;
+      }
+
+      final whole = filled(
+        engine.repaint(lineartData: circle, width: _w, height: _h, part: _part),
+      );
+      final joined = filled(
+        engine.repaint(lineartData: c, width: _w, height: _h, part: joining),
+      );
+      // The circle's inside, and the join along the gap's 60° of its line.
+      expect(joined, greaterThanOrEqualTo(0.98 * whole));
+      expect(joined, lessThanOrEqualTo(1.03 * whole));
+      // A straight cut across the gap (drawn as a line, what the join used
+      // to be) fills less, and leaves the gap's side of the circle empty.
+      final ends = [
+        (100 + 60 * 0.8660, 100 + 60 * 0.5),
+        (100 + 60 * 0.8660, 100 - 60 * 0.5),
+      ];
+      final chord = _layer([arcPoints(100, 100, 60, 30, 330), ends]);
+      final cut = engine.repaint(
+        lineartData: chord,
+        width: _w,
+        height: _h,
+        part: _part,
+      );
+      expect(filled(cut), lessThan(joined));
+      final round = engine.repaint(
+        lineartData: c,
+        width: _w,
+        height: _h,
+        part: joining,
+      );
+      // Inside the circle, past where the straight cut would be.
+      expect(_filledAt(round, 156, 100), isTrue);
+      expect(_filledAt(cut, 156, 100), isFalse);
+    });
+
+    test('closes a face outline round across its gap', () {
+      // A face drawn with a 40° gap on the left.
+      final face = _layer([arcPoints(100, 100, 70, 200, 520)]);
+      final on = engine.repaint(
+        lineartData: face,
+        width: _w,
+        height: _h,
+        part: joining,
+      );
+      // The left of the circle (its line at x = 30) is filled out to where
+      // the circle runs, past the gap's straight chord (x ≈ 34); nothing
+      // outside it.
+      expect(_filledAt(on, 34, 100), isTrue);
+      expect(_filledAt(on, 31, 100), isTrue);
+      expect(_filledAt(on, 26, 100), isFalse);
+      expect(_filledAt(on, 5, 100), isFalse);
+    });
+
+    test('closes hand-drawn Cs round, though the hand wobbles', () {
+      final whole = _painted(
+        engine.repaint(
+          lineartData: _layer([arcPoints(100, 100, 60, 0, 360)]),
+          width: _w,
+          height: _h,
+          part: _part,
+        ),
+      );
+      for (var seed = 1; seed <= 8; seed++) {
+        final c = _layer([_jittered(seed, 30, 330)]);
+        final on = engine.repaint(
+          lineartData: c,
+          width: _w,
+          height: _h,
+          part: joining,
+        );
+        final reason = 'seed $seed';
+        expect(_filledAt(on, 100, 100), isTrue, reason: reason);
+        expect(_filledAt(on, 5, 5), isFalse, reason: reason);
+        // Round across the gap, past where a straight cut would be.
+        expect(_filledAt(on, 156, 100), isTrue, reason: reason);
+        expect(_filledAt(on, 168, 100), isFalse, reason: reason);
+        expect(_painted(on), greaterThanOrEqualTo(0.98 * whole));
+        expect(_painted(on), lessThanOrEqualTo(1.04 * whole));
       }
     });
 

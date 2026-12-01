@@ -15,21 +15,43 @@ const double _maxStrokeWidth = 32;
 /// S enclose (next to) nothing and are left open.
 const double _minWrap = 0.25;
 
+/// The most a stroke is turned as it is carried on past its end: a C whose
+/// gap is up to 120° wide closes round, along its circle; the ends of a half
+/// circle, which would have to turn back to meet, are joined straight across.
+const double _maxTurn = math.pi / 3;
+
+/// Joins every gap by a straight line, as the joins were before strokes were
+/// carried on along their curves (for tests and comparison pictures).
+bool debugStraightOpenStrokeJoins = false;
+
 /// The joins a fill uses to close the gaps left open in the line art [line]
 /// ([width] × [height], one byte a pixel, non-zero for a line pixel): a
 /// mask, one byte a pixel, set where a join runs over a pixel that is not a
 /// line, or null when nothing is joined.
 ///
 /// The lines are thinned to their centre lines (the short branches thinning
-/// sprouts at a bump or a square end taken off) and joined in two ways:
+/// sprouts at a bump or a square end taken off). At each loose end, the way
+/// the stroke runs and how much it curves are read off its last few line
+/// widths (the circle through the middles of three stretches of it, which
+/// evens out the pixel steps and a hand's jitter), and the stroke is carried
+/// on past the end at that angle and curve. Gaps are closed in two ways:
 ///
 /// * A loose end that stops just short of a line ahead of it (within three
 ///   line widths and a few pixels, and 60° of the way the stroke was going;
-///   the line may be the same stroke's other end): the end, to the nearest
-///   pixel of that line.
+///   the line may be the same stroke's other end): the stroke is carried on
+///   until it runs into that line, or, when the line is the end of another
+///   stroke, both strokes are carried on until they meet (two straight
+///   strokes meet at a sharp corner).
 /// * A stroke with two loose ends neither of which was joined so (a C, a U,
 ///   an outline cut off by the edge of the canvas) that wraps round the gap
-///   between its ends: the two ends, by a straight line.
+///   between its ends: both ends are carried on until they meet (a C closes
+///   into the circle it was drawn on), or, when both run off the canvas
+///   first, to the canvas's edge and along it.
+///
+/// A stroke is carried on no farther than the gap is wide (and a line width),
+/// and turned by no more than [_maxTurn]; where the carried-on strokes do not
+/// meet within that, or run over another line, the gap is joined by a
+/// straight line.
 ///
 /// [line] holds one layer's lines: strokes on different layers are never
 /// joined to each other (the caller joins each layer's lines on their own).
@@ -84,27 +106,210 @@ Uint8List? openStrokeJoins(Uint8List line, int width, int height) {
 
   final out = Uint8List(width * height);
   var joined = false;
-  void join(
-    int a,
-    double ax,
-    double ay,
-    int b,
-    double bx,
-    double by,
+  final straight = debugStraightOpenStrokeJoins;
+
+  /// [pixel] (of the window) in canvas pixels.
+  double xOf(int pixel) => (pixel % w - 1 + minX).toDouble();
+  double yOf(int pixel) => (pixel ~/ w - 1 + minY).toDouble();
+
+  /// The window pixel under the canvas point ([x], [y]), or -1 outside it.
+  int windowPixel(double x, double y) {
+    final px = x.round() + 1 - minX, py = y.round() + 1 - minY;
+    if (px < 0 || py < 0 || px >= w || py >= h) return -1;
+    return py * w + px;
+  }
+
+  /// Draws the join along the points [xs], [ys] (canvas pixels), [r] thick
+  /// on each side.
+  void drawPolyline(List<double> xs, List<double> ys, double r) {
+    // Long straight pieces where the points run within a quarter pixel of
+    // one line (fewer, longer capsules cover the same pixels).
+    var from = 0;
+    while (from + 1 < xs.length) {
+      var to = from + 1;
+      while (to + 1 < xs.length && _within(xs, ys, from, to + 1, 0.25)) {
+        to++;
+      }
+      _drawCapsule(
+        out,
+        line,
+        width,
+        height,
+        xs[from],
+        ys[from],
+        xs[to],
+        ys[to],
+        r,
+      );
+      from = to;
+    }
+    if (xs.length == 1) {
+      _drawCapsule(out, line, width, height, xs[0], ys[0], xs[0], ys[0], r);
+    }
+    joined = true;
+  }
+
+  /// The straight join from [a] to [b] (window pixels), [r] thick on each
+  /// side.
+  void joinStraight(int a, int b, double r) {
+    _drawCapsule(out, line, width, height, xOf(a), yOf(a), xOf(b), yOf(b), r);
+    joined = true;
+  }
+
+  /// Whether any of [paths] (canvas points) runs over a line away from the
+  /// points [ends] it starts from (within [clear] of them, it runs over the
+  /// strokes it carries on).
+  bool runsOverALine(
+    List<(List<double>, List<double>)> paths,
+    List<(double, double)> ends,
+    double clear,
+  ) {
+    final clear2 = clear * clear;
+    for (final (xs, ys) in paths) {
+      for (var k = 0; k + 1 < xs.length; k++) {
+        final dx = xs[k + 1] - xs[k], dy = ys[k + 1] - ys[k];
+        final steps = math.max(1, math.sqrt(dx * dx + dy * dy).ceil());
+        for (var t = 0; t <= steps; t++) {
+          final x = xs[k] + dx * t / steps, y = ys[k] + dy * t / steps;
+          final q = windowPixel(x, y);
+          if (q < 0 || mask[q] == 0) continue;
+          var nearEnd = false;
+          for (final (ex, ey) in ends) {
+            if ((x - ex) * (x - ex) + (y - ey) * (y - ey) <= clear2) {
+              nearEnd = true;
+              break;
+            }
+          }
+          if (!nearEnd) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Carries the strokes on past the loose ends [a] and [b] until they meet,
+  /// and draws them [r] thick on each side; false (nothing drawn) where they
+  /// do not meet within reach, or run over another line on the way.
+  bool joinRound(_End a, _End b, double r) {
+    if (straight) return false;
+    final ax = xOf(a.pixel), ay = yOf(a.pixel);
+    final bx = xOf(b.pixel), by = yOf(b.pixel);
+    final gap = math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+    if (gap < 3) return false;
+    final limit = gap + (a.width + b.width) / 2;
+    final step = (limit / 64).clamp(1.0, 3.0);
+    final runA = _Run.on(ax, ay, a.tx, a.ty, a.k, limit, step, width, height);
+    final runB = _Run.on(bx, by, b.tx, b.ty, b.k, limit, step, width, height);
+    final paths = <(List<double>, List<double>)>[];
+    final meeting = _meet(runA, runB, math.max(1.5, r), step);
+    var alongEdge = <double>[];
+    if (meeting != null) {
+      final (i, j, x, y) = meeting;
+      final pa = runA.upTo(i), pb = runB.upTo(j);
+      if (x != null && y != null) {
+        pa.$1.add(x);
+        pa.$2.add(y);
+        pb.$1.add(x);
+        pb.$2.add(y);
+      } else {
+        // The two runs come within reach of each other: the short step
+        // between them.
+        pa.$1.add(pb.$1.last);
+        pa.$2.add(pb.$2.last);
+      }
+      paths
+        ..add(pa)
+        ..add(pb);
+    } else if (runA.exited && runB.exited) {
+      // Both run off the canvas before they meet: closed along its edge.
+      final edge = _alongEdge(
+        runA.xs.last,
+        runA.ys.last,
+        runB.xs.last,
+        runB.ys.last,
+        width,
+        height,
+      );
+      if (edge == null) return false;
+      alongEdge = edge;
+      paths
+        ..add(runA.upTo(runA.xs.length - 1))
+        ..add(runB.upTo(runB.xs.length - 1));
+    } else {
+      return false;
+    }
+    if (runsOverALine(paths, [(ax, ay), (bx, by)], r + 1.5)) return false;
+    for (final (xs, ys) in paths) {
+      drawPolyline(xs, ys, r);
+    }
+    for (var k = 0; k + 3 < alongEdge.length; k += 2) {
+      _drawCapsule(
+        out,
+        line,
+        width,
+        height,
+        alongEdge[k],
+        alongEdge[k + 1],
+        alongEdge[k + 2],
+        alongEdge[k + 3],
+        r,
+      );
+    }
+    return true;
+  }
+
+  /// Carries the stroke on past the loose end [end] until it runs into a
+  /// line other than its own (the pixels marked [stamp] in [reached]),
+  /// within [reach], and draws it [r] thick on each side; false (nothing
+  /// drawn) where it runs into none.
+  bool joinOnward(
+    _End end,
+    Int32List reached,
+    int stamp,
+    double reach,
     double r,
   ) {
-    _drawCapsule(
-      out,
-      line,
+    if (straight) return false;
+    final x0 = xOf(end.pixel), y0 = yOf(end.pixel);
+    final run = _Run.on(
+      x0,
+      y0,
+      end.tx,
+      end.ty,
+      end.k,
+      reach,
+      0.5,
       width,
       height,
-      ax - 1 + minX,
-      ay - 1 + minY,
-      bx - 1 + minX,
-      by - 1 + minY,
-      r,
     );
-    joined = true;
+    for (var k = 1; k < run.xs.length; k++) {
+      final q = windowPixel(run.xs[k], run.ys[k]);
+      if (q < 0 || mask[q] == 0 || reached[q] == stamp) continue;
+      final path = run.upTo(k);
+      drawPolyline(path.$1, path.$2, r);
+      return true;
+    }
+    return false;
+  }
+
+  /// The loose end (other than [own]) whose tip [pixel] lies on, if any:
+  /// a stroke that stops just short of another stroke's end meets it end to
+  /// end, and the join runs between the two ends.
+  _End? endAt(int pixel, _End own) {
+    final px = pixel % w, py = pixel ~/ w;
+    _End? best;
+    var bestDistance = double.infinity;
+    for (final end in ends) {
+      if (identical(end, own) || !end.stroke) continue;
+      final dx = (end.pixel % w - px).toDouble();
+      final dy = (end.pixel ~/ w - py).toDouble();
+      final d2 = dx * dx + dy * dy;
+      final tip = end.width / 2 + 2.5;
+      if (d2 > tip * tip || d2 >= bestDistance) continue;
+      best = end;
+      bestDistance = d2;
+    }
+    return best;
   }
 
   // An end that stops just short of a line ahead of it, to that line.
@@ -115,6 +320,8 @@ Uint8List? openStrokeJoins(Uint8List line, int width, int height) {
     if (!end.stroke) continue;
     final dx = end.dx, dy = end.dy;
     if (dx == 0 && dy == 0) continue;
+    // Already joined from the other end of the same gap.
+    if (nearJoined.contains(end)) continue;
     final reach = (3 * end.width + 4).clamp(8.0, 48.0);
     final r = reach.floor();
     final r2 = reach * reach;
@@ -157,15 +364,21 @@ Uint8List? openStrokeJoins(Uint8List line, int width, int height) {
     }
     if (best < 0) continue;
     nearJoined.add(end);
-    join(
-      end.pixel,
-      ex.toDouble(),
-      ey.toDouble(),
-      best,
-      (best % w).toDouble(),
-      (best ~/ w).toDouble(),
-      math.max(1.0, end.width / 2),
-    );
+    final other = endAt(best, end);
+    if (other != null) {
+      // End to end: both strokes carried on until they meet, or a straight
+      // join between the two ends' centre lines.
+      nearJoined.add(other);
+      final thickness = math.max(1.0, (end.width + other.width) / 4);
+      if (!joinRound(end, other, thickness)) {
+        joinStraight(end.pixel, other.pixel, thickness);
+      }
+    } else {
+      final thickness = math.max(1.0, end.width / 2);
+      if (!joinOnward(end, reached, stamp, reach, thickness)) {
+        joinStraight(end.pixel, best, thickness);
+      }
+    }
   }
 
   // A stroke whose ends were not joined to anything near, its two ends to
@@ -193,15 +406,10 @@ Uint8List? openStrokeJoins(Uint8List line, int width, int height) {
       twice += (p % w) * (q ~/ w) - (q % w) * (p ~/ w);
     }
     if (twice.abs() / 2 < _minWrap * gap2) continue;
-    join(
-      a.pixel,
-      ax,
-      ay,
-      b.pixel,
-      bx,
-      by,
-      math.max(1.0, (a.width + b.width) / 4),
-    );
+    final thickness = math.max(1.0, (a.width + b.width) / 4);
+    if (!joinRound(a, b, thickness)) {
+      joinStraight(a.pixel, b.pixel, thickness);
+    }
   }
 
   return joined ? out : null;
@@ -285,16 +493,248 @@ void _drawCapsule(
   }
 }
 
+/// Whether the points between the [from]th and the [to]th of [xs], [ys]
+/// all lie within [tolerance] px of the line between those two.
+bool _within(
+  List<double> xs,
+  List<double> ys,
+  int from,
+  int to,
+  double tolerance,
+) {
+  final ax = xs[from], ay = ys[from];
+  final vx = xs[to] - ax, vy = ys[to] - ay;
+  final length2 = vx * vx + vy * vy;
+  if (length2 < 1e-12) return true;
+  final limit = tolerance * tolerance * length2;
+  for (var k = from + 1; k < to; k++) {
+    final cross = (xs[k] - ax) * vy - (ys[k] - ay) * vx;
+    if (cross * cross > limit) return false;
+  }
+  return true;
+}
+
+/// The way a stroke runs on past one of its loose ends, at the angle and
+/// curve it ends with: points (canvas pixels) a [step] apart, from the end
+/// on, as far as [limit] px, a turn of [_maxTurn], or the canvas's edge.
+class _Run {
+  final List<double> xs;
+  final List<double> ys;
+
+  /// Each point's distance from the end, along the run.
+  final List<double> along;
+
+  /// Whether the run left the canvas (its last point is where it crossed
+  /// the canvas's edge).
+  final bool exited;
+
+  _Run(this.xs, this.ys, this.along, this.exited);
+
+  /// The run from ([x0], [y0]) the unit way ([tx], [ty]), turning by [k]
+  /// radians a pixel (towards ([-ty], [tx]) when positive), on a canvas
+  /// [width] × [height].
+  factory _Run.on(
+    double x0,
+    double y0,
+    double tx,
+    double ty,
+    double k,
+    double limit,
+    double step,
+    int width,
+    int height,
+  ) {
+    final xs = <double>[x0], ys = <double>[y0], along = <double>[0];
+    final curved = k.abs() > 1e-6;
+    final length = curved ? math.min(limit, _maxTurn / k.abs()) : limit;
+    // On a curve, the points turn round the centre ([cx], [cy]).
+    final cx = curved ? x0 - ty / k : 0.0, cy = curved ? y0 + tx / k : 0.0;
+    final vx = x0 - cx, vy = y0 - cy;
+    final right = width - 1.0, bottom = height - 1.0;
+    var exited = false;
+    final steps = (length / step).floor();
+    // A step's turn, applied to the way from the centre one step at a time.
+    final c = math.cos(k * step), sn = math.sin(k * step);
+    var ux = vx, uy = vy;
+    for (var n = 1; n <= steps; n++) {
+      final s = n * step;
+      double x, y;
+      if (curved) {
+        final turned = ux * c - uy * sn;
+        uy = ux * sn + uy * c;
+        ux = turned;
+        x = cx + ux;
+        y = cy + uy;
+      } else {
+        x = x0 + tx * s;
+        y = y0 + ty * s;
+      }
+      if (x < 0 || y < 0 || x > right || y > bottom) {
+        // Where the run crosses the canvas's edge, between the last point
+        // and this one.
+        final px = xs.last, py = ys.last;
+        var t = 1.0;
+        if (x < 0) t = math.min(t, -px / (x - px));
+        if (x > right) t = math.min(t, (right - px) / (x - px));
+        if (y < 0) t = math.min(t, -py / (y - py));
+        if (y > bottom) t = math.min(t, (bottom - py) / (y - py));
+        xs.add(px + t * (x - px));
+        ys.add(py + t * (y - py));
+        along.add(s - step + t * step);
+        exited = true;
+        break;
+      }
+      xs.add(x);
+      ys.add(y);
+      along.add(s);
+    }
+    return _Run(xs, ys, along, exited);
+  }
+
+  /// The run's points up to the [n]th (a copy).
+  (List<double>, List<double>) upTo(int n) =>
+      (xs.sublist(0, n + 1), ys.sublist(0, n + 1));
+}
+
+/// Where the runs [a] and [b] meet: the points ([i] of [a], [j] of [b]) the
+/// two run to, and, where the runs cross, the point ([x], [y]) they cross
+/// at (the runs end there); null when they do not come near each other.
+///
+/// The runs are followed from their ends on together, and the first place
+/// either comes within reach of the other (within [base] px, and a little
+/// more the farther both have run: two curves read off one circle part a
+/// little where they meet) is where they meet. Just past that, a crossing is
+/// taken in its place (two straight strokes meet at a sharp corner), or else
+/// the nearest pair of points.
+(int, int, double?, double?)? _meet(_Run a, _Run b, double base, double step) {
+  final n = a.xs.length, m = b.xs.length;
+  var found = -1;
+  var window = 0;
+  (int, int, double, double, double)? crossing;
+  (int, int, double)? nearest;
+  // Two segments a step long cross only where their ends are within two
+  // steps of each other.
+  final crossReach2 = 4 * step * step + 1e-9;
+  void check(int i, int j) {
+    final dx = a.xs[i] - b.xs[j], dy = a.ys[i] - b.ys[j];
+    final d2 = dx * dx + dy * dy;
+    final reach = base + 0.08 * (a.along[i] + b.along[j]);
+    if (d2 <= reach * reach) {
+      if (found < 0) {
+        found = math.max(i, j);
+        window = (2 * reach / step).ceil() + 1;
+      }
+      final best = nearest;
+      if (best == null ||
+          d2 < best.$3 - 1e-9 ||
+          (d2 <= best.$3 + 1e-9 && i + j < best.$1 + best.$2)) {
+        nearest = (i, j, d2);
+      }
+    }
+    if (i == 0 || j == 0 || d2 > crossReach2) return;
+    // The segments into the two points.
+    final p0x = a.xs[i - 1], p0y = a.ys[i - 1];
+    final rx = a.xs[i] - p0x, ry = a.ys[i] - p0y;
+    final q0x = b.xs[j - 1], q0y = b.ys[j - 1];
+    final sx = b.xs[j] - q0x, sy = b.ys[j] - q0y;
+    final denominator = rx * sy - ry * sx;
+    if (denominator.abs() < 1e-12) return;
+    final ox = q0x - p0x, oy = q0y - p0y;
+    final t = (ox * sy - oy * sx) / denominator;
+    final u = (ox * ry - oy * rx) / denominator;
+    if (t < 0 || t > 1 || u < 0 || u > 1) return;
+    final along = math.max(
+      a.along[i - 1] + t * (a.along[i] - a.along[i - 1]),
+      b.along[j - 1] + u * (b.along[j] - b.along[j - 1]),
+    );
+    if (found < 0) {
+      found = math.max(i, j);
+      window = (2 * base / step).ceil() + 1;
+    }
+    final best = crossing;
+    if (best == null || along < best.$5) {
+      crossing = (i, j, p0x + t * rx, p0y + t * ry, along);
+    }
+  }
+
+  final levels = math.max(n, m);
+  for (var level = 0; level < levels; level++) {
+    if (found >= 0 && level > found + window) break;
+    if (level < n) {
+      for (var j = 0; j <= level && j < m; j++) {
+        check(level, j);
+      }
+    }
+    if (level < m) {
+      for (var i = 0; i < level && i < n; i++) {
+        check(i, level);
+      }
+    }
+  }
+  final cross = crossing;
+  if (cross != null) return (cross.$1 - 1, cross.$2 - 1, cross.$3, cross.$4);
+  final near = nearest;
+  if (near != null) return (near.$1, near.$2, null, null);
+  return null;
+}
+
+/// The way along the canvas's edge (x, y, x, y, …) between two points on
+/// it, ([ax], [ay]) and ([bx], [by]): straight along one side, or round the
+/// corner between two sides; null for points on opposite sides.
+List<double>? _alongEdge(
+  double ax,
+  double ay,
+  double bx,
+  double by,
+  int width,
+  int height,
+) {
+  final right = width - 1.0, bottom = height - 1.0;
+  const near = 0.01;
+  int sides(double x, double y) =>
+      (x <= near ? 1 : 0) |
+      (x >= right - near ? 2 : 0) |
+      (y <= near ? 4 : 0) |
+      (y >= bottom - near ? 8 : 0);
+  final sa = sides(ax, ay), sb = sides(bx, by);
+  if (sa == 0 || sb == 0) return null;
+  if (sa & sb != 0) return [ax, ay, bx, by];
+  // A corner both sides meet at.
+  final both = sa | sb;
+  final double? cx = both & 1 != 0
+      ? 0
+      : both & 2 != 0
+      ? right
+      : null;
+  final double? cy = both & 4 != 0
+      ? 0
+      : both & 8 != 0
+      ? bottom
+      : null;
+  if (cx == null || cy == null) return null;
+  if ((both & 3) == 3 || (both & 12) == 12) return null;
+  return [ax, ay, cx, cy, bx, by];
+}
+
 /// A loose end of a centre line: its [pixel], the [component] (connected
 /// centre line) it is on, the stroke's [width] near it, the unit way
-/// ([dx], [dy]) the stroke runs out of it, and whether it is the end of a
-/// [stroke] (not the corner of a filled shape).
+/// ([dx], [dy]) the stroke runs out of it seen from a little way back, the
+/// way ([tx], [ty]) and curve [k] it ends with, and whether it is the end of
+/// a [stroke] (not the corner of a filled shape).
 class _End {
   final int pixel;
   final int component;
   final double width;
   final double dx;
   final double dy;
+
+  /// The unit way the stroke runs out of the end, at the end itself.
+  final double tx;
+  final double ty;
+
+  /// How much the stroke turns as it runs out of the end, in radians a
+  /// pixel: positive towards ([-ty], [tx]), 0 for a straight stroke.
+  final double k;
   final bool stroke;
 
   const _End(
@@ -303,6 +743,9 @@ class _End {
     this.width,
     this.dx,
     this.dy,
+    this.tx,
+    this.ty,
+    this.k,
     this.stroke,
   );
 }
@@ -536,9 +979,10 @@ class _Skeleton {
     }
     for (final p in _all) {
       if (on[p] == 0 || degree(p) != 1) continue;
-      final walked = walk(p, 40);
+      var walked = walk(p, 40);
       var nearDepth = 0, farDepth = 0;
       for (var k = 0; k < walked.pixels.length; k++) {
+        if (walked.along[k] > 40) break;
         final d = depth[walked.pixels[k]];
         if (walked.along[k] <= 16 && d > nearDepth) nearDepth = d;
         if (d > farDepth) farDepth = d;
@@ -547,7 +991,7 @@ class _Skeleton {
       // A stroke is longer than it is wide: the centre line left of a dot
       // or a small filled patch (an eye) is not, and joining it would cut
       // the paper round it.
-      final run = walked.along.last;
+      final run = math.min(walked.along.last, 40.0);
       final stroke =
           2 * farDepth / 3 - 1 <= _maxStrokeWidth &&
           run >= math.min(2 * width + 2, 38);
@@ -566,9 +1010,82 @@ class _Skeleton {
         dx /= length;
         dy /= length;
       }
-      ends.add(_End(p, component[p], width, dx, dy, stroke));
+      // A wide stroke's curve is read off more of it.
+      final span = (10 * width + 10).clamp(24.0, 72.0);
+      if (span > 40 && !walked.junction && walked.along.last >= 40) {
+        walked = walk(p, span);
+      }
+      final (tx, ty, curve) = _endsWith(walked, p, span, dx, dy);
+      ends.add(_End(p, component[p], width, dx, dy, tx, ty, curve, stroke));
     }
     return ends;
+  }
+
+  /// The way (a unit vector) and curve (radians a pixel) a stroke ends
+  /// with at the loose end [p], from its centre line [walked] back from the
+  /// end: the circle through the middles of the three thirds of its last
+  /// [reach] px (a few line widths), which evens out the pixel steps and a
+  /// hand's jitter (a straight line where the three are in line). The way
+  /// ([dx], [dy]) seen from a little way back, and no curve, where too
+  /// little of the stroke is left to tell.
+  (double, double, double) _endsWith(
+    ({List<int> pixels, List<double> along, bool junction}) walked,
+    int p,
+    double reach,
+    double dx,
+    double dy,
+  ) {
+    final span = math.min(reach, walked.along.last);
+    if (span < 9) return (dx, dy, 0);
+    var sx1 = 0.0, sy1 = 0.0, sx2 = 0.0, sy2 = 0.0, sx3 = 0.0, sy3 = 0.0;
+    var n1 = 0, n2 = 0, n3 = 0;
+    final first = span / 3, second = 2 * span / 3;
+    for (var k = 0; k < walked.pixels.length; k++) {
+      final a = walked.along[k];
+      if (a > span) break;
+      final q = walked.pixels[k];
+      final x = (q % w).toDouble(), y = (q ~/ w).toDouble();
+      if (a < first) {
+        sx1 += x;
+        sy1 += y;
+        n1++;
+      } else if (a < second) {
+        sx2 += x;
+        sy2 += y;
+        n2++;
+      } else {
+        sx3 += x;
+        sy3 += y;
+        n3++;
+      }
+    }
+    if (n1 == 0 || n2 == 0 || n3 == 0) return (dx, dy, 0);
+    // From the farthest middle (3) to the nearest (1), the way the stroke
+    // runs out.
+    final x1 = sx1 / n1, y1 = sy1 / n1;
+    final x2 = sx2 / n2, y2 = sy2 / n2;
+    final x3 = sx3 / n3, y3 = sy3 / n3;
+    final chordX = x1 - x3, chordY = y1 - y3;
+    final chord = math.sqrt(chordX * chordX + chordY * chordY);
+    if (chord < 1e-6) return (dx, dy, 0);
+    final cross = (x2 - x3) * (y1 - y2) - (y2 - y3) * (x1 - x2);
+    // How far the middle one stands off the line through the other two: a
+    // fraction of a pixel is the pixel steps, not a curve.
+    if (cross.abs() / chord < 0.35) return (chordX / chord, chordY / chord, 0);
+    final l12 = math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+    final l23 = math.sqrt((x2 - x3) * (x2 - x3) + (y2 - y3) * (y2 - y3));
+    final curve = 2 * cross / (l12 * l23 * chord);
+    // The circle's centre, and the way round it at the end.
+    final d = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2));
+    if (d.abs() < 1e-9) return (chordX / chord, chordY / chord, 0);
+    final m1 = x1 * x1 + y1 * y1, m2 = x2 * x2 + y2 * y2;
+    final m3 = x3 * x3 + y3 * y3;
+    final cx = (m1 * (y2 - y3) + m2 * (y3 - y1) + m3 * (y1 - y2)) / d;
+    final cy = (m1 * (x3 - x2) + m2 * (x1 - x3) + m3 * (x2 - x1)) / d;
+    final rx = (p % w - cx) * curve, ry = (p ~/ w - cy) * curve;
+    final length = math.sqrt(rx * rx + ry * ry);
+    if (length < 1e-9) return (chordX / chord, chordY / chord, 0);
+    return (-ry / length, rx / length, curve);
   }
 
   /// The pixels along the line from [a] to [b] (the shortest way, both

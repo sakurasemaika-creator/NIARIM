@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../../../config/font_fallback.dart';
 import '../../../engine/autofill_engine.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../utils/line_break.dart' show japaneseWordParts;
+import '../../../widgets/autofill_choice_tile.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/typing_dialog_inset.dart';
 
@@ -159,60 +161,37 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.layerPanelAutofillNote1, style: note),
+              wordKeptText(context, l10n.layerPanelAutofillNote1, style: note),
               const SizedBox(height: 4),
-              Text(l10n.timelineAutofillNote2, style: note),
+              wordKeptText(context, l10n.timelineAutofillNote2, style: note),
               const SizedBox(height: 12),
               RadioGroup<AutofillMode>(
                 groupValue: _mode,
                 onChanged: (v) => setState(() => _mode = v!),
                 child: Column(
                   children: [
-                    RadioListTile<AutofillMode>(
-                      title: Text(l10n.layerPanelAutofillRepaintTitle),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.layerPanelAutofillRepaintHint,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                          Text(
-                            l10n.layerPanelAutofillRepaintNote,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                        ],
-                      ),
+                    AutofillChoiceTile<AutofillMode>(
                       value: AutofillMode.repaint,
-                      dense: true,
+                      title: l10n.layerPanelAutofillRepaintTitle,
+                      notes: [
+                        l10n.layerPanelAutofillRepaintHint,
+                        l10n.layerPanelAutofillRepaintNote,
+                      ],
                     ),
-                    RadioListTile<AutofillMode>(
-                      title: Text(l10n.layerPanelAutofillColorUpdateTitle),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.layerPanelAutofillColorUpdateHint,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                          Text(
-                            l10n.layerPanelAutofillColorUpdateNote,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                        ],
-                      ),
+                    AutofillChoiceTile<AutofillMode>(
                       value: AutofillMode.colorUpdate,
-                      dense: true,
+                      title: l10n.layerPanelAutofillColorUpdateTitle,
+                      notes: [
+                        l10n.layerPanelAutofillColorUpdateHint,
+                        l10n.layerPanelAutofillColorUpdateNote,
+                      ],
                     ),
                   ],
                 ),
               ),
               const Divider(),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text(
                   l10n.timelineAutofillTargetLabel,
                   style: localizedHeadingStyle(
@@ -226,26 +205,22 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
                 onChanged: (v) => setState(() => _scope = v!),
                 child: Column(
                   children: [
-                    RadioListTile<AutofillRunScope>(
-                      title: Text(l10n.timelineAutofillScopeCurrentFrame),
+                    AutofillChoiceTile<AutofillRunScope>(
                       value: AutofillRunScope.currentFrame,
-                      dense: true,
+                      title: l10n.timelineAutofillScopeCurrentFrame,
                     ),
-                    RadioListTile<AutofillRunScope>(
-                      title: Text(l10n.timelineAutofillScopeCurrentScene),
+                    AutofillChoiceTile<AutofillRunScope>(
                       value: AutofillRunScope.currentScene,
-                      dense: true,
+                      title: l10n.timelineAutofillScopeCurrentScene,
                     ),
-                    RadioListTile<AutofillRunScope>(
-                      title: Text(l10n.timelineAutofillScopeAllScenes),
+                    AutofillChoiceTile<AutofillRunScope>(
                       value: AutofillRunScope.allScenes,
-                      dense: true,
+                      title: l10n.timelineAutofillScopeAllScenes,
                     ),
-                    RadioListTile<AutofillRunScope>(
+                    AutofillChoiceTile<AutofillRunScope>(
                       key: const ValueKey('autofillScopeFrameRange'),
-                      title: Text(l10n.timelineAutofillScopeFrameRange),
                       value: AutofillRunScope.frameRange,
-                      dense: true,
+                      title: l10n.timelineAutofillScopeFrameRange,
                     ),
                   ],
                 ),
@@ -308,7 +283,7 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final hint = l10n.timelineAutofillRangeHint(_count);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 0),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 4, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -350,7 +325,11 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
           messageText(
             hint,
             key: const ValueKey('autofillRangeHint'),
-            keep: [?_bracketed.firstMatch(hint)?[0]],
+            keep: [
+              ?_bracketed.firstMatch(hint)?[0],
+              if (Localizations.localeOf(context).languageCode == 'ja')
+                ...japaneseWordParts(hint),
+            ],
             keepLineStarts: true,
             style: TextStyle(
               fontSize: 11,

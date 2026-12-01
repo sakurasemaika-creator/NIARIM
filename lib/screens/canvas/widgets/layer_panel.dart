@@ -48,6 +48,7 @@ import '../../../utils/blend_mode_label.dart';
 import '../../../utils/duplicate_name.dart';
 import '../../../config/accent_text_theme.dart';
 import '../../../widgets/typing_dialog_inset.dart';
+import '../../../widgets/autofill_choice_tile.dart';
 
 class LayerPanel extends StatefulWidget {
   final VoidCallback onClose;
@@ -2926,6 +2927,8 @@ class _LayerPanelState extends State<LayerPanel> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
+          // 大きな文字・狭い画面では選択肢が画面に入らないので、中をスクロールする。
+          scrollable: true,
           title: Text(l10n.layerPanelAutofillMethodTitle),
           // 選択状態と変更通知はRadioGroupがまとめて持つ
           // （groupValue/onChangedはFlutter 3.32で非推奨）。
@@ -2936,7 +2939,8 @@ class _LayerPanelState extends State<LayerPanel> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                wordKeptText(
+                  ctx,
                   l10n.layerPanelAutofillNote1,
                   style: TextStyle(
                     fontSize: 11,
@@ -2944,7 +2948,8 @@ class _LayerPanelState extends State<LayerPanel> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                wordKeptText(
+                  ctx,
                   l10n.layerPanelAutofillNote2,
                   style: TextStyle(
                     fontSize: 11,
@@ -2952,59 +2957,29 @@ class _LayerPanelState extends State<LayerPanel> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                RadioListTile<int>(
-                  title: Text(l10n.layerPanelAutofillSmartUpdateTitle),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.layerPanelAutofillSmartUpdateHint,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                      Text(
-                        l10n.layerPanelAutofillSmartUpdateNote,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ],
-                  ),
+                AutofillChoiceTile<int>(
                   value: 0,
-                  dense: true,
+                  title: l10n.layerPanelAutofillSmartUpdateTitle,
+                  notes: [
+                    l10n.layerPanelAutofillSmartUpdateHint,
+                    l10n.layerPanelAutofillSmartUpdateNote,
+                  ],
                 ),
-                RadioListTile<int>(
-                  title: Text(l10n.layerPanelAutofillRepaintTitle),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.layerPanelAutofillRepaintHint,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                      Text(
-                        l10n.layerPanelAutofillRepaintNote,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ],
-                  ),
+                AutofillChoiceTile<int>(
                   value: 1,
-                  dense: true,
+                  title: l10n.layerPanelAutofillRepaintTitle,
+                  notes: [
+                    l10n.layerPanelAutofillRepaintHint,
+                    l10n.layerPanelAutofillRepaintNote,
+                  ],
                 ),
-                RadioListTile<int>(
-                  title: Text(l10n.layerPanelAutofillColorUpdateTitle),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.layerPanelAutofillColorUpdateHint,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                      Text(
-                        l10n.layerPanelAutofillColorUpdateNote,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ],
-                  ),
+                AutofillChoiceTile<int>(
                   value: 2,
-                  dense: true,
+                  title: l10n.layerPanelAutofillColorUpdateTitle,
+                  notes: [
+                    l10n.layerPanelAutofillColorUpdateHint,
+                    l10n.layerPanelAutofillColorUpdateNote,
+                  ],
                 ),
               ],
             ),
