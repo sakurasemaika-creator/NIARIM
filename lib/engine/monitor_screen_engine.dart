@@ -175,7 +175,29 @@ class MonitorScreenEngine {
     // distance.
     final blur = 0.75 * far;
     final reach = 0.5 / pitch + blur / 2;
-    final masks = _MaskShapes(led: led, far: far, glow: g);
+    // The LCD's red, green and blue stripes show as colours only up close,
+    // as on a real screen: from a usual distance the eye cannot tell them
+    // apart, and they read as a white pixel inside a faint dark grid (the
+    // lines between the pixels). A pattern finer than the canvas can draw is
+    // drawn as its average: the stripes need a few canvas pixels to a screen
+    // pixel (each stripe a pixel or more), the grid lines a little less.
+    // Drawn finer, they beat against the canvas's pixels into broad rainbow
+    // bands (a camera's own moiré is added from afar on purpose, below).
+    final chroma =
+        _smoothstep(2.2, 4.2, pitch) * (1 - _smoothstep(0.05, 0.45, far));
+    final lineDetail = _smoothstep(1.6, 3.2, pitch);
+    // An LED dot's three dies show apart only up close; from a little
+    // further they read as one dot of the pixel's colour, as on a real
+    // panel (whose dies sit within a fraction of a millimetre).
+    final split = 1 - _smoothstep(0, 0.3, far);
+    final masks = _MaskShapes(
+      split: split,
+      led: led,
+      far: far,
+      glow: g,
+      chroma: chroma,
+      lineDetail: lineDetail,
+    );
     final colSR = Float64List(width), colSG = Float64List(width);
     final colSB = Float64List(width);
     final colDR = Float64List(width), colDG = Float64List(width);
@@ -183,12 +205,13 @@ class MonitorScreenEngine {
     for (var x = 0; x < width; x++) {
       final u = (x + 0.5 - ox) / pitch;
       final u0 = u - reach, u1 = u + reach;
-      colSR[x] = (1 - led) * _stripes[0].average(u0, u1);
-      colSG[x] = (1 - led) * _stripes[1].average(u0, u1);
-      colSB[x] = (1 - led) * _stripes[2].average(u0, u1);
-      colDR[x] = _dieLeft.average(u0, u1);
-      colDG[x] = _dieRight.average(u0, u1);
-      colDB[x] = _dieMiddle.average(u0, u1);
+      colSR[x] = (1 - led) * _lcdAcross(0, u0, u1, chroma, lineDetail);
+      colSG[x] = (1 - led) * _lcdAcross(1, u0, u1, chroma, lineDetail);
+      colSB[x] = (1 - led) * _lcdAcross(2, u0, u1, chroma, lineDetail);
+      final centred = _dieCentre.average(u0, u1);
+      colDR[x] = centred + (_dieLeft.average(u0, u1) - centred) * split;
+      colDG[x] = centred + (_dieRight.average(u0, u1) - centred) * split;
+      colDB[x] = centred + (_dieMiddle.average(u0, u1) - centred) * split;
       colHalo[x] = _haloAcross.average(u0, u1);
     }
     final rowS = Float64List(height), rowHalo = Float64List(height);
@@ -196,9 +219,10 @@ class MonitorScreenEngine {
     for (var y = 0; y < height; y++) {
       final u = (y + 0.5 - oy) / pitch;
       final u0 = u - reach, u1 = u + reach;
-      rowS[y] = _rowLine.average(u0, u1);
-      rowDTop[y] = _dieTop.average(u0, u1);
-      rowDBottom[y] = _dieBottom.average(u0, u1);
+      rowS[y] = _gridLine(u0, u1, lineDetail);
+      final centred = _dieCentre.average(u0, u1);
+      rowDTop[y] = centred + (_dieTop.average(u0, u1) - centred) * split;
+      rowDBottom[y] = centred + (_dieBottom.average(u0, u1) - centred) * split;
       rowHalo[y] = _haloDown.average(u0, u1);
     }
     // The mask lets [_MaskShapes.leak] through its dark parts and is
@@ -657,22 +681,52 @@ class MonitorScreenEngine {
       _Profile((u) => _pulse(u, (channel + 0.5) / 3, 1 / 6 - 0.035, 0.04)),
   ];
 
-  /// The LCD rows: lit but for a thin dark line between rows.
+  /// The LCD rows: lit but for a thin dark line between rows (and, as the
+  /// stripes' colours fade from afar, between the columns too).
   static final _Profile _rowLine = _Profile(
     (u) => 1 - _pulse(u, 0, 0.065, 0.05),
   );
 
+  /// The dark line between screen pixels, averaged over [u0] to [u1], drawn
+  /// as much as [detail] (0: its average, where it is finer than the canvas
+  /// can draw).
+  static double _gridLine(double u0, double u1, double detail) =>
+      _rowLine.mean + (_rowLine.average(u0, u1) - _rowLine.mean) * detail;
+
+  /// How much of [channel] the LCD lets through across a screen pixel,
+  /// averaged over [u0] to [u1]: its own stripe as much as [chroma], and
+  /// otherwise the same light for all three in a faint grid ([lineDetail]
+  /// as in [_gridLine]); its average across the pixel is the same either
+  /// way.
+  static double _lcdAcross(
+    int channel,
+    double u0,
+    double u1,
+    double chroma,
+    double lineDetail,
+  ) {
+    final mean = _stripes[channel].mean;
+    final neutral = mean * _gridLine(u0, u1, lineDetail) / _rowLine.mean;
+    if (chroma <= 0) return neutral;
+    return neutral + (_stripes[channel].average(u0, u1) - neutral) * chroma;
+  }
+
   /// The LED dies across and down a screen pixel: Gaussian, so that the
-  /// product of the two is round (cut at a radius by [_MaskShapes]). Three
-  /// overlapping discs make one rounded dot: red to the upper left, green to
-  /// the upper right, blue below, so the dot's middle mixes them and its
-  /// rim splits into the three colours.
-  static const double _dieSigma = 0.25;
+  /// product of the two is round (cut at a radius by [_MaskShapes]). Up
+  /// close, three overlapping discs make one rounded dot: red to the upper
+  /// left, green to the upper right, blue below, so the dot's middle mixes
+  /// them and its rim splits into the three colours; from further away the
+  /// three share one centre ([_dieCentre]). Cut where the Gaussian falls to
+  /// a fifth, a dot is about three quarters of the pixel wide (a lit LED
+  /// wall's dots, bright enough that the picture keeps its brightness with
+  /// dark gaps between them).
+  static const double _dieSigma = 0.3;
   static final _Profile _dieLeft = _gaussianProfile(0.44, _dieSigma);
   static final _Profile _dieRight = _gaussianProfile(0.56, _dieSigma);
   static final _Profile _dieMiddle = _gaussianProfile(0.50, _dieSigma);
   static final _Profile _dieTop = _gaussianProfile(0.45, _dieSigma);
   static final _Profile _dieBottom = _gaussianProfile(0.56, _dieSigma);
+  static final _Profile _dieCentre = _gaussianProfile(0.5, _dieSigma);
 
   /// The soft halo around a whole LED dot.
   static final _Profile _haloAcross = _gaussianProfile(0.5, 0.34);
@@ -819,14 +873,20 @@ class _MaskShapes {
   final double cutHigh;
   final double halo;
   final double leak;
+  final double chroma;
+  final double lineDetail;
+  final double split;
 
   factory _MaskShapes({
+    double split = 1,
     required double led,
     required double far,
     required double glow,
+    double chroma = 1,
+    double lineDetail = 1,
   }) {
     // A die's edge at the radius where its Gaussian falls to [edge].
-    const edge = 0.3;
+    const edge = 0.2;
     final soft = 0.1 + 0.25 * far;
     final open = MonitorScreenEngine._smoothstep(0.15, 0.9, far);
     return _MaskShapes._(
@@ -836,6 +896,9 @@ class _MaskShapes {
       edge + soft / 2,
       glow * (0.16 + 0.22 * far),
       0.05 + (0.008 - 0.05) * led,
+      chroma,
+      lineDetail,
+      split,
     );
   }
 
@@ -846,6 +909,9 @@ class _MaskShapes {
     this.cutHigh,
     this.halo,
     this.leak,
+    this.chroma,
+    this.lineDetail,
+    this.split,
   );
 
   /// The mask's average and brightest value over a screen pixel (green,
@@ -856,23 +922,36 @@ class _MaskShapes {
     final down = Float64List(steps * 4);
     for (var k = 0; k < steps; k++) {
       final u = (k + 0.5) / steps;
-      across[k * 4] = MonitorScreenEngine._stripes[1].average(
+      across[k * 4] = MonitorScreenEngine._lcdAcross(
+        1,
+        u - reach,
+        u + reach,
+        chroma,
+        lineDetail,
+      );
+      final centred = MonitorScreenEngine._dieCentre.average(
         u - reach,
         u + reach,
       );
-      across[k * 4 + 1] = MonitorScreenEngine._dieRight.average(
-        u - reach,
-        u + reach,
-      );
+      across[k * 4 + 1] =
+          centred +
+          (MonitorScreenEngine._dieRight.average(u - reach, u + reach) -
+                  centred) *
+              split;
       across[k * 4 + 2] = MonitorScreenEngine._haloAcross.average(
         u - reach,
         u + reach,
       );
-      down[k * 4] = MonitorScreenEngine._rowLine.average(u - reach, u + reach);
-      down[k * 4 + 1] = MonitorScreenEngine._dieTop.average(
+      down[k * 4] = MonitorScreenEngine._gridLine(
         u - reach,
         u + reach,
+        lineDetail,
       );
+      down[k * 4 + 1] =
+          centred +
+          (MonitorScreenEngine._dieTop.average(u - reach, u + reach) -
+                  centred) *
+              split;
       down[k * 4 + 2] = MonitorScreenEngine._haloDown.average(
         u - reach,
         u + reach,
