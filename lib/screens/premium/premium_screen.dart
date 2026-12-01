@@ -357,7 +357,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     )!.premiumManageSubscriptionFailed;
     final messenger = ScaffoldMessenger.of(context);
     final url = Uri.https('play.google.com', '/store/account/subscriptions', {
-      if (productId != null) 'sku': productId,
+      'sku': ?productId,
       'package': 'com.niarim.niarim',
     });
     var opened = false;
