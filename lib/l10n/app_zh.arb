@@ -2883,6 +2883,8 @@
   "communityVideoTypeFilterShortOnly": "仅竖屏",
   "communityVideoTypeFilterLongOnly": "仅横屏",
   "communityShortsModeExitTooltip": "退出竖屏模式",
+  "communityShortsPrevious": "上一个作品",
+  "communityShortsNext": "下一个作品",
   "pixelColorModeLabel": "配色方式",
   "pixelColorModeNone": "不限制颜色",
   "pixelColorModePalette": "从调色板选择",

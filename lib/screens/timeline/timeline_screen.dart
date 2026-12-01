@@ -105,6 +105,7 @@ import '../../widgets/keep_together_text.dart';
 import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/layer_range_dialog.dart';
+import '../../widgets/playback_controls.dart';
 import '../../widgets/stepped_slider.dart';
 import '../../widgets/first_use_tooltip.dart';
 import '../../widgets/frame_preview_background.dart';
@@ -3684,8 +3685,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   /// プレビュー欄の操作（フレーム数・全画面）の大きさと、欄の端からの距離。
-  static const double _previewControlSize = 48;
-  static const double _previewControlInset = 8;
+  /// 全画面（右上）とフレーム数（左下）は同じ大きさの枠・同じ下地で、欄の
+  /// 角から同じだけ離す（以前はフレーム数だけ欄の端から8pxに字を置き、
+  /// 全画面の印は角から約25pxで、対角の2つの空きがそろわなかった）。
+  static const double _previewControlSize = kPreviewCornerControlSize;
+  static const double _previewControlInset = kPreviewCornerControlInset;
 
   /// プロジェクトの縦横比（書き出しの大きさ。分からなければ16:9）。
   double _previewAspect(ProjectService ps) {
@@ -3706,7 +3710,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     required bool inFullscreen,
   }) {
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
     const edge = _previewControlInset;
     final sceneId = _selectedSceneId;
     return LayoutBuilder(
@@ -3738,27 +3741,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   child: _buildPreviewContent(),
                 ),
               ),
-              // 長いフレーム数は、絵との間（操作の大きさ）に収まるよう縮める。
+              // フレーム数は全画面ボタンと点対称の枠（左下）。
               Positioned(
                 left: edge,
                 bottom: edge,
-                width: _previewControlSize,
-                child: IgnorePointer(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.bottomLeft,
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: _currentFrameNotifier,
-                      builder: (_, frame, _) => Text(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _currentFrameNotifier,
+                  builder: (_, frame, _) => PreviewFrameCountBadge(
+                    text:
                         '${frame.clamp(0, _totalFrames > 0 ? _totalFrames - 1 : 0) + 1}/$_totalFrames',
-                        key: const Key('timelinePreviewFrameCount'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
+                    textKey: const Key('timelinePreviewFrameCount'),
                   ),
                 ),
               ),
@@ -3834,18 +3826,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     tooltipKey: 'timeline_preview_fullscreen',
                     message: l10n.timelinePreviewFullscreenTip,
                     toolbarGuide: false,
-                    child: IconButton(
+                    child: PreviewFullscreenButton(
                       key: const Key('timelinePreviewFullscreenButton'),
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.standard,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
-                      ),
-                      icon: Icon(
-                        Icons.fullscreen,
-                        color: scheme.onSurfaceVariant,
-                      ),
                       tooltip: l10n.timelinePreviewFullscreenTooltip,
                       onPressed: sceneId == null
                           ? null
@@ -3978,33 +3960,23 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   /// プレビューと再生バーの間のシークバー。ドラッグで任意のフレームへ
-  /// 直接移動できる。
+  /// 直接移動できる。作品詳細などと同じ共通の部品（[PlaybackSeekBar]）。
   Widget _buildSeekBar() {
     final maxFrame = (_totalFrames - 1).clamp(0, 1 << 30);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: SliderTheme(
-        data: SliderTheme.of(context).copyWith(
-          trackHeight: 2,
-          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-        ),
-        // コマ送りボタンは再生ボタンの左右に既にあるため、シークバー自体には
-        // ±ボタンを表示しない（役割が重複するため）。
-        // つまみの位置も再生位置に追従させる必要があるため、ここだけを
-        // 購読する（再生タイマーはsetStateを呼ばない）。
-        child: ValueListenableBuilder<int>(
-          valueListenable: _currentFrameNotifier,
-          builder: (context, frame, _) => SteppedSlider(
-            value: frame.clamp(0, maxFrame).toDouble(),
-            min: 0,
-            max: maxFrame.toDouble(),
-            divisions: maxFrame > 0 ? maxFrame : null,
-            showSteppers: false,
-            onChanged: (v) {
-              if (_isPlaying) _togglePlay();
-              setState(() => _currentFrame = v.round());
-            },
-          ),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      // つまみの位置も再生位置に追従させる必要があるため、ここだけを
+      // 購読する（再生タイマーはsetStateを呼ばない）。
+      child: ValueListenableBuilder<int>(
+        valueListenable: _currentFrameNotifier,
+        builder: (context, frame, _) => PlaybackSeekBar(
+          value: frame.clamp(0, maxFrame).toDouble(),
+          max: maxFrame.toDouble(),
+          divisions: maxFrame > 0 ? maxFrame : null,
+          onChanged: (v) {
+            if (_isPlaying) _togglePlay();
+            setState(() => _currentFrame = v.round());
+          },
         ),
       ),
     );
@@ -4018,94 +3990,36 @@ class _TimelineScreenState extends State<TimelineScreen> {
         .firstOrNull;
     final projectFps = project?.fps ?? 24;
     final fps = projectFps > 0 ? projectFps : 24;
-    final timeColor = Theme.of(context).colorScheme.onSurfaceVariant;
-    final timeStyle = TextStyle(fontSize: 12, color: timeColor);
-
+    final timeStyle = PlaybackTransportBar.timeStyle(context);
+    // 上はシークバーにそのまま続け、下だけ少し空ける。
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Five transport buttons and two time labels must fit at 320px.
-          // Labels scale down only when the actual duration grows too long.
-          final buttonWidth = math.min(
-            48.0,
-            math.max(36.0, constraints.maxWidth / 7.0),
-          );
-          final buttonConstraints = BoxConstraints.tightFor(
-            width: buttonWidth,
-            height: buttonWidth,
-          );
-          Widget transportButton(
-            IconData icon,
-            String tooltip,
-            VoidCallback onPressed,
-          ) => IconButton(
-            icon: Icon(icon),
-            tooltip: tooltip,
-            padding: EdgeInsets.zero,
-            constraints: buttonConstraints,
-            onPressed: onPressed,
-          );
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: _currentFrameNotifier,
-                      builder: (_, frame, _) => Text(
-                        '${(frame / fps).toStringAsFixed(1)}s',
-                        key: const Key('timelineCurrentSeconds'),
-                        style: timeStyle,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              transportButton(
-                Icons.skip_previous,
-                l10n.timelineSkipToStart,
-                () => setState(() => _currentFrame = 0),
-              ),
-              transportButton(
-                Icons.fast_rewind,
-                l10n.timelineStepBack,
-                _stepFramePrevious,
-              ),
-              transportButton(
-                _isPlaying ? Icons.pause : Icons.play_arrow,
-                _isPlaying ? l10n.commonPause : l10n.commonPlay,
-                _togglePlay,
-              ),
-              transportButton(
-                Icons.fast_forward,
-                l10n.timelineStepForward,
-                _stepFrameNext,
-              ),
-              transportButton(
-                Icons.skip_next,
-                l10n.timelineSkipToEnd,
-                () => setState(() => _currentFrame = _totalFrames - 1),
-              ),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '${(_totalFrames / fps).toStringAsFixed(1)}s',
-                      key: const Key('timelineTotalSeconds'),
-                      style: timeStyle,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+      child: PlaybackTransportBar(
+        playing: _isPlaying,
+        currentTime: ValueListenableBuilder<int>(
+          valueListenable: _currentFrameNotifier,
+          builder: (_, frame, _) => Text(
+            '${(frame / fps).toStringAsFixed(1)}s',
+            key: const Key('timelineCurrentSeconds'),
+            style: timeStyle,
+          ),
+        ),
+        totalTime: Text(
+          '${(_totalFrames / fps).toStringAsFixed(1)}s',
+          key: const Key('timelineTotalSeconds'),
+          style: timeStyle,
+        ),
+        startTooltip: l10n.timelineSkipToStart,
+        backTooltip: l10n.timelineStepBack,
+        playTooltip: l10n.commonPlay,
+        pauseTooltip: l10n.commonPause,
+        forwardTooltip: l10n.timelineStepForward,
+        endTooltip: l10n.timelineSkipToEnd,
+        onStart: () => setState(() => _currentFrame = 0),
+        onBack: _stepFramePrevious,
+        onPlayPause: _togglePlay,
+        onForward: _stepFrameNext,
+        onEnd: () => setState(() => _currentFrame = _totalFrames - 1),
       ),
     );
   }

@@ -12,13 +12,13 @@ import '../../services/home_widget_refresh.dart';
 import '../../services/home_widget_service.dart';
 import '../../services/project_service.dart';
 import '../../services/theme_service.dart';
+import '../../widgets/playback_controls.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/projects_load_failure_notice.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/sort_mode_control.dart';
-import '../../widgets/stepped_slider.dart';
 import '../home/home_screen.dart';
 import '../home/widgets/project_list_widget.dart';
 import '../../widgets/frame_preview_background.dart';
@@ -579,57 +579,27 @@ class _WidgetArtworkFramePickerScreenState
                     // 直接移動でき、再生中は選んだ作品の実際のfpsで
                     // パラパラと自動再生してから止めるフレームを選べる。
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 2,
-                          thumbShape: const RoundSliderThumbShape(
-                            enabledThumbRadius: 6,
-                          ),
-                        ),
-                        child: SteppedSlider(
-                          value: highlighted.toDouble(),
-                          min: 0,
-                          max: (total - 1).clamp(0, 1 << 30).toDouble(),
-                          divisions: total > 1 ? total - 1 : null,
-                          showSteppers: false,
-                          onChanged: (v) => _jumpTo(v.round(), total),
-                        ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: PlaybackSeekBar(
+                        value: highlighted.toDouble(),
+                        max: (total - 1).clamp(0, 1 << 30).toDouble(),
+                        divisions: total > 1 ? total - 1 : null,
+                        onChanged: (v) => _jumpTo(v.round(), total),
                       ),
                     ),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.skip_previous),
-                          tooltip: l10n.timelineSkipToStart,
-                          onPressed: () => _jumpTo(0, total),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.fast_rewind),
-                          tooltip: l10n.timelineStepBack,
-                          onPressed: () => _stepFrame(-1, total),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            _isPlaying ? Icons.pause : Icons.play_arrow,
-                          ),
-                          tooltip: _isPlaying
-                              ? l10n.commonPause
-                              : l10n.commonPlay,
-                          onPressed: () => _togglePlay(total, fps),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.fast_forward),
-                          tooltip: l10n.timelineStepForward,
-                          onPressed: () => _stepFrame(1, total),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.skip_next),
-                          tooltip: l10n.timelineSkipToEnd,
-                          onPressed: () => _jumpTo(total - 1, total),
-                        ),
-                      ],
+                    PlaybackTransportBar(
+                      playing: _isPlaying,
+                      startTooltip: l10n.timelineSkipToStart,
+                      backTooltip: l10n.timelineStepBack,
+                      playTooltip: l10n.commonPlay,
+                      pauseTooltip: l10n.commonPause,
+                      forwardTooltip: l10n.timelineStepForward,
+                      endTooltip: l10n.timelineSkipToEnd,
+                      onStart: () => _jumpTo(0, total),
+                      onBack: () => _stepFrame(-1, total),
+                      onPlayPause: () => _togglePlay(total, fps),
+                      onForward: () => _stepFrame(1, total),
+                      onEnd: () => _jumpTo(total - 1, total),
                     ),
                     const SizedBox(height: 4),
                     // 現在地（赤枠）表示つきのフレーム一覧。

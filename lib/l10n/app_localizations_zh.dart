@@ -6938,6 +6938,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityShortsModeExitTooltip => '退出竖屏模式';
 
   @override
+  String get communityShortsPrevious => '上一个作品';
+
+  @override
+  String get communityShortsNext => '下一个作品';
+
+  @override
   String get pixelColorModeLabel => '配色方式';
 
   @override
@@ -18315,6 +18321,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityShortsModeExitTooltip => '結束直向模式';
+
+  @override
+  String get communityShortsPrevious => '上一個作品';
+
+  @override
+  String get communityShortsNext => '下一個作品';
 
   @override
   String get pixelColorModeLabel => '配色方式';

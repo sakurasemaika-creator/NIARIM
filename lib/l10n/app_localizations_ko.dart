@@ -7047,6 +7047,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityShortsModeExitTooltip => '세로 화면 모드 종료';
 
   @override
+  String get communityShortsPrevious => '이전 작품';
+
+  @override
+  String get communityShortsNext => '다음 작품';
+
+  @override
   String get pixelColorModeLabel => '배색 방식';
 
   @override

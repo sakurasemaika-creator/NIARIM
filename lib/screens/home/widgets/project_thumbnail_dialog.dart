@@ -12,6 +12,7 @@ import '../../../models/project.dart';
 import '../../../models/scene.dart';
 import '../../../services/frame_thumbnail_renderer.dart';
 import '../../../services/project_service.dart';
+import '../../../widgets/playback_controls.dart';
 import '../../../widgets/menu_surface.dart';
 import '../../../widgets/icon_notice.dart';
 
@@ -254,10 +255,9 @@ class _ProjectThumbnailDialogState extends State<_ProjectThumbnailDialog> {
         key: const Key('projectThumbnailFrameCount'),
         textAlign: TextAlign.center,
       ),
-      Slider(
+      PlaybackSeekBar(
         key: const Key('projectThumbnailSeek'),
         value: total > 0 ? frameIndex.toDouble() : 0,
-        min: 0,
         max: (total > 1 ? total - 1 : 1).toDouble(),
         divisions: total > 1 ? total - 1 : 1,
         onChanged: total < 2 || saving
@@ -267,60 +267,44 @@ class _ProjectThumbnailDialogState extends State<_ProjectThumbnailDialog> {
                 _seek(value.round());
               },
       ),
-      Wrap(
-        alignment: WrapAlignment.center,
-        children: [
-          IconButton(
-            key: const Key('projectThumbnailFirstFrame'),
-            tooltip: l10n.projectDetailFirstFrameTooltip,
-            icon: const Icon(Icons.skip_previous),
-            onPressed: total == 0
-                ? null
-                : () {
-                    _stop();
-                    _seek(0);
-                  },
-          ),
-          IconButton(
-            key: const Key('projectThumbnailPreviousFrame'),
-            tooltip: l10n.projectDetailPrevFrameTooltip,
-            icon: const Icon(Icons.fast_rewind),
-            onPressed: total == 0
-                ? null
-                : () {
-                    _stop();
-                    _seek(frameIndex - 1);
-                  },
-          ),
-          IconButton(
-            key: const Key('projectThumbnailPlayPause'),
-            tooltip: playing ? l10n.commonPause : l10n.commonPlay,
-            icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-            onPressed: total < 2 ? null : _togglePlayback,
-          ),
-          IconButton(
-            key: const Key('projectThumbnailNextFrame'),
-            tooltip: l10n.projectDetailNextFrameTooltip,
-            icon: const Icon(Icons.fast_forward),
-            onPressed: total == 0
-                ? null
-                : () {
-                    _stop();
-                    _seek(frameIndex + 1);
-                  },
-          ),
-          IconButton(
-            key: const Key('projectThumbnailLastFrame'),
-            tooltip: l10n.projectDetailLastFrameTooltip,
-            icon: const Icon(Icons.skip_next),
-            onPressed: total == 0
-                ? null
-                : () {
-                    _stop();
-                    _seek(total - 1);
-                  },
-          ),
-        ],
+      PlaybackTransportBar(
+        playing: playing,
+        startKey: const Key('projectThumbnailFirstFrame'),
+        backKey: const Key('projectThumbnailPreviousFrame'),
+        playPauseKey: const Key('projectThumbnailPlayPause'),
+        forwardKey: const Key('projectThumbnailNextFrame'),
+        endKey: const Key('projectThumbnailLastFrame'),
+        startTooltip: l10n.projectDetailFirstFrameTooltip,
+        backTooltip: l10n.projectDetailPrevFrameTooltip,
+        playTooltip: l10n.commonPlay,
+        pauseTooltip: l10n.commonPause,
+        forwardTooltip: l10n.projectDetailNextFrameTooltip,
+        endTooltip: l10n.projectDetailLastFrameTooltip,
+        onStart: total == 0
+            ? null
+            : () {
+                _stop();
+                _seek(0);
+              },
+        onBack: total == 0
+            ? null
+            : () {
+                _stop();
+                _seek(frameIndex - 1);
+              },
+        onPlayPause: total < 2 ? null : _togglePlayback,
+        onForward: total == 0
+            ? null
+            : () {
+                _stop();
+                _seek(frameIndex + 1);
+              },
+        onEnd: total == 0
+            ? null
+            : () {
+                _stop();
+                _seek(total - 1);
+              },
       ),
     ],
   );

@@ -189,20 +189,22 @@ void main() {
     final fullscreenButton = tester.getRect(
       find.byKey(const Key('timelinePreviewFullscreenButton')),
     );
-    // Match timeline_screen.dart's current _previewControlInset (8px).
-    const controlInset = 8.0;
+    // The frame count (bottom-left) and the fullscreen button (top-right)
+    // sit in the same 48px corner box, the same 4px from their corners: their
+    // centres mirror each other across the preview viewport.
+    const corner = 4.0 + 24.0;
     expect(
-      frameCounter.left,
-      closeTo(viewport.left + controlInset, 1),
+      frameCounter.center.dx,
+      closeTo(viewport.left + corner, 1),
       reason: 'Counter must track the preview viewport, not artwork.',
     );
-    expect(frameCounter.bottom, closeTo(viewport.bottom - controlInset, 1));
+    expect(frameCounter.center.dy, closeTo(viewport.bottom - corner, 1));
     expect(
-      fullscreenButton.right,
-      closeTo(viewport.right - controlInset, 1),
+      fullscreenButton.center.dx,
+      closeTo(viewport.right - corner, 1),
       reason: 'Fullscreen control must track the preview viewport edge.',
     );
-    expect(fullscreenButton.top, closeTo(viewport.top + controlInset, 1));
+    expect(fullscreenButton.center.dy, closeTo(viewport.top + corner, 1));
     await shot('04b_timeline_portrait_artwork_controls_at_viewport_edges');
 
     await navigate('/canvas/${colored.id}');

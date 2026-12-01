@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../../widgets/stepped_slider.dart';
+import '../../../widgets/playback_controls.dart';
 
 /// The only YouTube media surface used by Community. Video files are never
 /// downloaded or played outside the official YouTube IFrame player.
@@ -244,21 +244,9 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
       }
     }
 
-    Widget control(IconData icon, String tooltip, VoidCallback? onPressed) =>
-        IconButton(
-          icon: Icon(icon),
-          tooltip: tooltip,
-          onPressed: onPressed,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 48),
-        );
-    Widget cell(Widget child) => Expanded(child: Center(child: child));
-    Widget time(double seconds) => FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(
-        '${seconds.toStringAsFixed(1)}s',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
+    Widget time(double seconds) => Text(
+      '${seconds.toStringAsFixed(1)}s',
+      style: PlaybackTransportBar.timeStyle(context),
     );
 
     return Column(
@@ -279,83 +267,48 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
             ),
           ),
         ),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackHeight: 2,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-          ),
-          child: SteppedSlider(
-            key: const Key('communityDetailSeekBar'),
-            value: position,
-            min: 0,
-            max: duration > 0 ? duration : 1,
-            showSteppers: false,
-            onChanged: available && duration > 0
-                ? (value) => setState(() => _dragPosition = value)
-                : null,
-            onChangeEnd: (value) async {
-              await seek(value);
-              if (mounted && identical(controller, _controller)) {
-                setState(() {
-                  _position = value;
-                  _dragPosition = null;
-                });
-              }
-            },
-          ),
+        // タイムライン・作品詳細と同じ共通の部品。線はプレーヤーの左右の端と
+        // 同じ所から同じ所まで。
+        PlaybackSeekBar(
+          key: const Key('communityDetailSeekBar'),
+          value: position,
+          max: duration > 0 ? duration : 1,
+          onChanged: available && duration > 0
+              ? (value) => setState(() => _dragPosition = value)
+              : null,
+          onChangeEnd: (value) async {
+            await seek(value);
+            if (mounted && identical(controller, _controller)) {
+              setState(() {
+                _position = value;
+                _dragPosition = null;
+              });
+            }
+          },
         ),
-        Row(
-          children: [
-            cell(time(position)),
-            cell(
-              control(
-                Icons.skip_previous,
-                l10n.communityPreviewStart,
-                available ? () => seek(0) : null,
-              ),
-            ),
-            cell(
-              control(
-                Icons.fast_rewind,
-                l10n.communityPreviewBackward,
-                available ? () => seek(position - step) : null,
-              ),
-            ),
-            cell(
-              control(
-                _nativePlaying
-                    ? Icons.pause_circle_filled
-                    : Icons.play_circle_fill,
-                _nativePlaying
-                    ? l10n.projectDetailPauseTooltip
-                    : l10n.projectDetailPlayTooltip,
-                available
-                    ? () {
-                        if (_nativePlaying) {
-                          unawaited(controller.pauseVideo());
-                        } else {
-                          unawaited(controller.playVideo());
-                        }
-                      }
-                    : null,
-              ),
-            ),
-            cell(
-              control(
-                Icons.fast_forward,
-                l10n.communityPreviewForward,
-                available ? () => seek(position + step) : null,
-              ),
-            ),
-            cell(
-              control(
-                Icons.skip_next,
-                l10n.communityPreviewEnd,
-                available ? () => seek(duration) : null,
-              ),
-            ),
-            cell(time(duration)),
-          ],
+        PlaybackTransportBar(
+          playing: _nativePlaying,
+          currentTime: time(position),
+          totalTime: time(duration),
+          startTooltip: l10n.communityPreviewStart,
+          backTooltip: l10n.communityPreviewBackward,
+          playTooltip: l10n.projectDetailPlayTooltip,
+          pauseTooltip: l10n.projectDetailPauseTooltip,
+          forwardTooltip: l10n.communityPreviewForward,
+          endTooltip: l10n.communityPreviewEnd,
+          onStart: available ? () => seek(0) : null,
+          onBack: available ? () => seek(position - step) : null,
+          onPlayPause: available
+              ? () {
+                  if (_nativePlaying) {
+                    unawaited(controller.pauseVideo());
+                  } else {
+                    unawaited(controller.playVideo());
+                  }
+                }
+              : null,
+          onForward: available ? () => seek(position + step) : null,
+          onEnd: available ? () => seek(duration) : null,
         ),
       ],
     );

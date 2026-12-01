@@ -17,6 +17,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../utils/tolerant_preferences.dart';
+import '../../../widgets/playback_controls.dart';
 import '../../../widgets/icon_notice.dart';
 
 /// Non-destructive display-only thumbnail metadata for exported media.
@@ -612,10 +613,9 @@ class _ExportedWorkThumbnailDialogState
           key: const Key('exportCoverFrameCount'),
           textAlign: TextAlign.center,
         ),
-        Slider(
+        PlaybackSeekBar(
           key: const Key('exportCoverSeek'),
           value: frameIndex.toDouble(),
-          min: 0,
           max: math.max(1, totalFrames - 1).toDouble(),
           onChanged: busy || totalFrames < 2
               ? null
@@ -624,60 +624,44 @@ class _ExportedWorkThumbnailDialogState
                   _seek(value.round());
                 },
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            IconButton(
-              key: const Key('exportCoverFirst'),
-              tooltip: l10n.projectDetailFirstFrameTooltip,
-              onPressed: busy
-                  ? null
-                  : () {
-                      _stop();
-                      _seek(0);
-                    },
-              icon: const Icon(Icons.skip_previous),
-            ),
-            IconButton(
-              key: const Key('exportCoverPrevious'),
-              tooltip: l10n.projectDetailPrevFrameTooltip,
-              onPressed: busy
-                  ? null
-                  : () {
-                      _stop();
-                      _seek(frameIndex - 1);
-                    },
-              icon: const Icon(Icons.fast_rewind),
-            ),
-            IconButton(
-              key: const Key('exportCoverPlayback'),
-              tooltip: (playing ? l10n.commonPause : l10n.commonPlay),
-              onPressed: player == null || totalFrames < 2 ? null : _playPause,
-              icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-            ),
-            IconButton(
-              key: const Key('exportCoverNext'),
-              tooltip: l10n.projectDetailNextFrameTooltip,
-              onPressed: busy
-                  ? null
-                  : () {
-                      _stop();
-                      _seek(frameIndex + 1);
-                    },
-              icon: const Icon(Icons.fast_forward),
-            ),
-            IconButton(
-              key: const Key('exportCoverLast'),
-              tooltip: l10n.projectDetailLastFrameTooltip,
-              onPressed: busy
-                  ? null
-                  : () {
-                      _stop();
-                      _seek(totalFrames - 1);
-                    },
-              icon: const Icon(Icons.skip_next),
-            ),
-          ],
+        PlaybackTransportBar(
+          playing: playing,
+          startKey: const Key('exportCoverFirst'),
+          backKey: const Key('exportCoverPrevious'),
+          playPauseKey: const Key('exportCoverPlayback'),
+          forwardKey: const Key('exportCoverNext'),
+          endKey: const Key('exportCoverLast'),
+          startTooltip: l10n.projectDetailFirstFrameTooltip,
+          backTooltip: l10n.projectDetailPrevFrameTooltip,
+          playTooltip: l10n.commonPlay,
+          pauseTooltip: l10n.commonPause,
+          forwardTooltip: l10n.projectDetailNextFrameTooltip,
+          endTooltip: l10n.projectDetailLastFrameTooltip,
+          onStart: busy
+              ? null
+              : () {
+                  _stop();
+                  _seek(0);
+                },
+          onBack: busy
+              ? null
+              : () {
+                  _stop();
+                  _seek(frameIndex - 1);
+                },
+          onPlayPause: player == null || totalFrames < 2 ? null : _playPause,
+          onForward: busy
+              ? null
+              : () {
+                  _stop();
+                  _seek(frameIndex + 1);
+                },
+          onEnd: busy
+              ? null
+              : () {
+                  _stop();
+                  _seek(totalFrames - 1);
+                },
         ),
         if (isImage) Text(l10n.thumbnailStillImageOneFrame),
       ],

@@ -7324,6 +7324,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityShortsModeExitTooltip => 'Exit portrait mode';
 
   @override
+  String get communityShortsPrevious => 'Previous work';
+
+  @override
+  String get communityShortsNext => 'Next work';
+
+  @override
   String get pixelColorModeLabel => 'Color mode';
 
   @override

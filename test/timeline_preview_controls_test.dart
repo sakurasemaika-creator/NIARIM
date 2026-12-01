@@ -666,25 +666,27 @@ void main() {
           findsOneWidget,
           reason: '$label touch target is reachable',
         );
+        // Both corner controls sit in a 48px box 4px from their corner, so
+        // their centres mirror each other across the band.
         expect(
-          (rect.top - band.top).abs(),
-          lessThanOrEqualTo(12),
+          rect.center.dy,
+          closeTo(band.top + 28, 1),
           reason: '$label header edge',
         );
         expect(
-          (rect.right - band.right).abs(),
-          lessThanOrEqualTo(12),
+          rect.center.dx,
+          closeTo(band.right - 28, 1),
           reason: '$label right edge',
         );
       } else {
         expect(
-          (rect.left - band.left).abs(),
-          lessThanOrEqualTo(12),
+          rect.center.dx,
+          closeTo(band.left + 28, 1),
           reason: '$label frame count left',
         );
         expect(
-          (rect.bottom - band.bottom).abs(),
-          lessThanOrEqualTo(12),
+          rect.center.dy,
+          closeTo(band.bottom - 28, 1),
           reason: '$label resize handle edge',
         );
       }
@@ -2572,8 +2574,18 @@ void main() {
           final band = tester.getRect(
             find.byKey(const Key('timelinePreviewArea')),
           );
-          expect(fullscreen.top, closeTo(band.top + 8, 12), reason: label);
-          expect(count.left, closeTo(band.left + 8, 12), reason: label);
+          expect(fullscreen.top, closeTo(band.top + 4, 1), reason: label);
+          // Mirrored corners: the same distance from the band's edges.
+          expect(
+            count.center.dx - band.left,
+            closeTo(band.right - fullscreen.center.dx, 1),
+            reason: label,
+          );
+          expect(
+            band.bottom - count.center.dy,
+            closeTo(fullscreen.center.dy - band.top, 1),
+            reason: label,
+          );
         }
       }
     }

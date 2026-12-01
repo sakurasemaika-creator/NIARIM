@@ -41,8 +41,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 詳細情報アイコンとNIARIM制作情報は動画外パネルに存在する。
-    expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+    // 概要欄（作品の詳細と同じ中身）・その他の操作と、NIARIMの制作情報は
+    // 動画の外にある。
+    expect(find.byKey(const Key('communityShortsAbout')), findsOneWidget);
+    expect(find.byKey(const Key('communityShortsMore')), findsOneWidget);
     expect(find.text('${work.projectFrameCount}f'), findsOneWidget);
     // The frame rate uses the language's unit (French: i/s), not a
     // hand-written "fps".
@@ -60,9 +62,9 @@ void main() {
     );
 
     // bookmark_outlineは制作情報の件数アイコンにも使われ、Flutterでは
-    // bookmark_borderと同じIconData alias。操作ボタンだけを対象にする。
+    // bookmark_borderと同じIconData alias。操作の列のボタンだけを対象にする。
     final bookmarkBorderButton = find.descendant(
-      of: find.byType(IconButton),
+      of: find.byKey(const Key('communityShortsBookmark')),
       matching: find.byIcon(Icons.bookmark_border),
     );
     expect(bookmarkBorderButton, findsOneWidget);
@@ -73,7 +75,7 @@ void main() {
 
     expect(service.isBookmarked(work.id), isTrue);
     final bookmarkedButton = find.descendant(
-      of: find.byType(IconButton),
+      of: find.byKey(const Key('communityShortsBookmark')),
       matching: find.byIcon(Icons.bookmark),
     );
     expect(bookmarkedButton, findsOneWidget);

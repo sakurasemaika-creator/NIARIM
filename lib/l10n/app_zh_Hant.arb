@@ -2882,6 +2882,8 @@
   "communityVideoTypeFilterShortOnly": "僅直向",
   "communityVideoTypeFilterLongOnly": "僅橫向",
   "communityShortsModeExitTooltip": "結束直向模式",
+  "communityShortsPrevious": "上一個作品",
+  "communityShortsNext": "下一個作品",
   "pixelColorModeLabel": "配色方式",
   "pixelColorModeNone": "不限制顏色",
   "pixelColorModePalette": "從調色盤選擇",

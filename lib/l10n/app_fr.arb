@@ -2883,6 +2883,8 @@
   "communityVideoTypeFilterShortOnly": "Vertical uniquement",
   "communityVideoTypeFilterLongOnly": "Horizontal uniquement",
   "communityShortsModeExitTooltip": "Quitter le mode vertical",
+  "communityShortsPrevious": "Œuvre précédente",
+  "communityShortsNext": "Œuvre suivante",
   "pixelColorModeLabel": "Mode de couleur",
   "pixelColorModeNone": "Ne pas limiter les couleurs",
   "pixelColorModePalette": "Choisir dans une palette",

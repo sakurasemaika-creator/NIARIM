@@ -41,7 +41,23 @@ enum _TagAction { search, edit, delete, toggleLock }
 
 class CommunityWorkDetailScreen extends StatefulWidget {
   final String workId;
-  const CommunityWorkDetailScreen({super.key, required this.workId});
+
+  /// The details without their own player, app bar and screen, scrolled by
+  /// [scrollController]: the portrait mode's "work description" sheet, so
+  /// portrait mode offers every piece of information and every action this
+  /// screen does (the video already plays above the sheet).
+  final bool embedded;
+  final ScrollController? scrollController;
+
+  const CommunityWorkDetailScreen({super.key, required this.workId})
+    : embedded = false,
+      scrollController = null;
+
+  const CommunityWorkDetailScreen.embedded({
+    super.key,
+    required this.workId,
+    required this.scrollController,
+  }) : embedded = true;
 
   @override
   State<CommunityWorkDetailScreen> createState() =>
@@ -551,6 +567,15 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         (!isOwner && !communityService.isDiscoverableForViewer(work))) {
       final hiddenByViewer =
           work != null && work.isNiarimPublished && !work.isUnavailable;
+      if (widget.embedded) {
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: CommunityPlaybackStatusView(
+            status: _playbackStatus,
+            onRetry: _checkPlaybackStatus,
+          ),
+        );
+      }
       return Scaffold(
         appBar: detailAppBar(),
         body: hiddenByViewer
@@ -600,6 +625,15 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     // description or thumbnail until a fresh server + YouTube check succeeds.
     // Owners can still manage their own private uploads.
     if (!isOwner && _playbackStatus != CommunityPlaybackStatus.available) {
+      if (widget.embedded) {
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: CommunityPlaybackStatusView(
+            status: _playbackStatus,
+            onRetry: _checkPlaybackStatus,
+          ),
+        );
+      }
       return Scaffold(
         appBar: detailAppBar(),
         body: Center(
@@ -633,341 +667,351 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       maxPreviewHeight,
     );
 
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!widget.embedded) ...[
+          if (!communityService.isBackendConnected)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                l10n.communitySampleBadge,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+          if (_playbackStatus == CommunityPlaybackStatus.available)
+            CommunityYoutubePlayer(
+              key: ValueKey('communityDetailYoutube-${work.id}'),
+              videoId: work.id,
+              playing: false,
+              detailPreviewHeight: previewHeight,
+              detailDurationSeconds: work.durationSeconds,
+              validatePlayback: () async {
+                final status = await context
+                    .read<CommunityService>()
+                    .playbackStatus(work.id);
+                if (mounted &&
+                    widget.workId == work.id &&
+                    status != CommunityPlaybackStatus.available) {
+                  setState(() => _playbackStatus = status);
+                }
+                return mounted &&
+                    widget.workId == work.id &&
+                    status == CommunityPlaybackStatus.available;
+              },
+            )
+          else
+            SizedBox(
+              height: previewHeight,
+              width: double.infinity,
+              child: CommunityPlaybackStatusView(
+                status: _playbackStatus,
+                onRetry: _checkPlaybackStatus,
+              ),
+            ),
+          Semantics(
+            label: l10n.communityFloatingPreviewResizeTooltip,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeUpDown,
+              child: Tooltip(
+                message: l10n.communityFloatingPreviewResizeTooltip,
+                child: GestureDetector(
+                  key: const Key('communityWorkDetailPreviewResizeHandle'),
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: (d) => setState(() {
+                    _previewHeight = (previewHeight + d.delta.dy).clamp(
+                      _minPreviewHeight,
+                      maxPreviewHeight,
+                    );
+                  }),
+                  child: Container(
+                    width: double.infinity,
+                    height: 48,
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 48,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: scheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+        Text(
+          work.title,
+          style: localizedUserNameStyle(
+            context,
+            work.title,
+            localizedHeadingStyle(
+              context,
+              const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
+        CommunityWorkDescription(
+          key: ValueKey('communityWorkDescription-${work.id}'),
+          workId: work.id,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => _openAuthorWorks(work),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircleAvatar(
+                      radius: 14,
+                      // 作者の頭文字の丸は中立の面の色（差し色の淡い
+                      // 丸は飾りで、名前のリンクの差し色と重なった）。
+                      backgroundColor: scheme.surfaceContainerHighest,
+                      child: Text(
+                        work.authorName.substring(0, 1),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        work.authorName,
+                        overflow: TextOverflow.ellipsis,
+                        style: localizedHeadingStyle(
+                          context,
+                          TextStyle(
+                            fontSize: 14,
+                            color: AccentTextTheme.of(context),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (!isAuthorSelf)
+              IconButton(
+                onPressed: () => _reportFailedEdit(
+                  communityService,
+                  communityService.toggleFavoriteAuthor(work.authorId),
+                ),
+                icon: Icon(
+                  communityService.isFavoriteAuthor(work.authorId)
+                      ? Icons.person_remove_alt_1
+                      : Icons.person_add_alt_1,
+                  color: communityService.isFavoriteAuthor(work.authorId)
+                      ? scheme.onSurfaceVariant
+                      : AccentTextTheme.of(context),
+                ),
+                tooltip: communityService.isFavoriteAuthor(work.authorId)
+                    ? l10n.communityFavoriteAuthorFollowing
+                    : l10n.communityFavoriteAuthorFollow,
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        CommunityWorkCounts(
+          work: work,
+          fontSize: 14,
+          postedLabel: l10n.communityWorkDetailPostedLabel(
+            DateFormat.yMd(
+              l10n.localeName,
+            ).add_Hm().format(work.postedAt.toLocal()),
+          ),
+        ),
+        if (_hasProjectMetadata(work) ||
+            work.containsGenerativeAiImageOrVideo) ...[
+          const SizedBox(height: 12),
+          _ProjectMetadataCard(work: work),
+        ],
+        // 自分の作品の2つの設定は、別々の色の箱にせず1枚の面に並べる。
+        if (isAuthorSelf) ...[
+          const SizedBox(height: 16),
+          GroupedSheet(
+            children: [
+              _NiarimVisibilitySwitch(
+                isPublished: work.isNiarimPublished,
+                onChanged: () => _reportFailedEdit(
+                  communityService,
+                  communityService.toggleNiarimVisibility(work.id),
+                ),
+              ),
+              _AiImageVideoSwitch(
+                value: work.containsGenerativeAiImageOrVideo,
+                onChanged: _aiDisclosureBusy
+                    ? null
+                    : (value) => _setAiImageVideoDisclosure(
+                        communityService,
+                        work.id,
+                        value,
+                      ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final tag in work.tags)
+              _TagChip(
+                label: tag,
+                isLocked: work.lockedTags.contains(tag),
+                onTap: () => _showTagActions(communityService, work, tag),
+              ),
+            ActionChip(
+              avatar: const Icon(Icons.add, size: 16),
+              label: Text(l10n.communityAddTagButton),
+              onPressed: canAddTag
+                  ? () => _showAddTagDialog(communityService, work.id)
+                  : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        CommunityYoutubeCommentsSection(
+          key: ValueKey('communityYoutubeComments-${work.id}'),
+          workId: work.id,
+          onOpenYouTube: () => _openYoutubeIfAvailable(work.id),
+        ),
+        const SizedBox(height: 20),
+        // 2つのボタンは、名前の幅のまま1行に入るなら並べ（「YouTubeで
+        // 見る」を広げる）、入らなければ1つずつの行に分ける（狭い幅・
+        // 大きな文字で「YouTubeで見る」が押しつぶされ、名前が語の途中で
+        // 折れた）。行の幅いっぱいでも名前が1行に入らなければアイコン
+        // （名前は吹き出しと読み上げ）。
+        ButtonRowOrStack(
+          children: [
+            FirstThatFits(
+              children: [
+                FilledButton.icon(
+                  onPressed: () => _openYoutubeIfAvailable(work.id),
+                  icon: const Icon(Icons.smart_display_outlined),
+                  label: Text(l10n.communityWorkDetailViewOnYoutube),
+                ),
+                Tooltip(
+                  message: l10n.communityWorkDetailViewOnYoutube,
+                  child: FilledButton(
+                    onPressed: () => _openYoutubeIfAvailable(work.id),
+                    child: const Icon(Icons.smart_display_outlined),
+                  ),
+                ),
+              ],
+            ),
+            FirstThatFits(
+              children: [
+                OutlinedButton.icon(
+                  style: isReposted
+                      ? OutlinedButton.styleFrom(
+                          foregroundColor: repostAccent,
+                          side: BorderSide(color: repostAccent!),
+                        )
+                      : null,
+                  onPressed: () => _reportFailedEdit(
+                    communityService,
+                    communityService.toggleRepost(work.id),
+                  ),
+                  icon: const Icon(Icons.repeat),
+                  label: Text(
+                    isReposted
+                        ? l10n.communityRepostedButton
+                        : l10n.communityRepostButton,
+                  ),
+                ),
+                IconButton.outlined(
+                  color: repostAccent,
+                  onPressed: () => _reportFailedEdit(
+                    communityService,
+                    communityService.toggleRepost(work.id),
+                  ),
+                  tooltip: isReposted
+                      ? l10n.communityRepostedButton
+                      : l10n.communityRepostButton,
+                  icon: const Icon(Icons.repeat),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FirstThatFits(
+            children: [
+              OutlinedButton.icon(
+                onPressed: toggleBookmark,
+                icon: Icon(bookmarkIcon),
+                label: Text(bookmarkLabel),
+              ),
+              IconButton.outlined(
+                onPressed: toggleBookmark,
+                tooltip: bookmarkLabel,
+                icon: Icon(bookmarkIcon),
+              ),
+            ],
+          ),
+        ),
+        if (!isOwner) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: () =>
+                    reportCommunityContent(context, workId: work.id),
+                icon: const Icon(Icons.flag_outlined, size: 18),
+                label: Text(l10n.communityWorkDetailReportButton),
+              ),
+              TextButton.icon(
+                onPressed: () => confirmCommunityAuthorMute(
+                  context,
+                  communityService,
+                  work.authorId,
+                  mute: true,
+                ),
+                icon: const Icon(Icons.visibility_off_outlined, size: 18),
+                label: Text(l10n.communityMuteConfirmAction),
+              ),
+              if (communityService.isBackendConnected)
+                TextButton.icon(
+                  onPressed: () => confirmCommunityBlock(
+                    context,
+                    work.authorId,
+                    blocked: true,
+                  ),
+                  icon: const Icon(Icons.block, size: 18),
+                  label: Text(l10n.communityBlockAuthor),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+    if (widget.embedded) {
+      return SingleChildScrollView(
+        controller: widget.scrollController,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        child: content,
+      );
+    }
     return Scaffold(
       appBar: detailAppBar(),
       body: desktopCentered(
         context,
         SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!communityService.isBackendConnected)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    l10n.communitySampleBadge,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                ),
-              if (_playbackStatus == CommunityPlaybackStatus.available)
-                CommunityYoutubePlayer(
-                  key: ValueKey('communityDetailYoutube-${work.id}'),
-                  videoId: work.id,
-                  playing: false,
-                  detailPreviewHeight: previewHeight,
-                  detailDurationSeconds: work.durationSeconds,
-                  validatePlayback: () async {
-                    final status = await context
-                        .read<CommunityService>()
-                        .playbackStatus(work.id);
-                    if (mounted &&
-                        widget.workId == work.id &&
-                        status != CommunityPlaybackStatus.available) {
-                      setState(() => _playbackStatus = status);
-                    }
-                    return mounted &&
-                        widget.workId == work.id &&
-                        status == CommunityPlaybackStatus.available;
-                  },
-                )
-              else
-                SizedBox(
-                  height: previewHeight,
-                  width: double.infinity,
-                  child: CommunityPlaybackStatusView(
-                    status: _playbackStatus,
-                    onRetry: _checkPlaybackStatus,
-                  ),
-                ),
-              Semantics(
-                label: l10n.communityFloatingPreviewResizeTooltip,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.resizeUpDown,
-                  child: Tooltip(
-                    message: l10n.communityFloatingPreviewResizeTooltip,
-                    child: GestureDetector(
-                      key: const Key('communityWorkDetailPreviewResizeHandle'),
-                      behavior: HitTestBehavior.opaque,
-                      onVerticalDragUpdate: (d) => setState(() {
-                        _previewHeight = (previewHeight + d.delta.dy).clamp(
-                          _minPreviewHeight,
-                          maxPreviewHeight,
-                        );
-                      }),
-                      child: Container(
-                        width: double.infinity,
-                        height: 48,
-                        alignment: Alignment.center,
-                        child: Container(
-                          width: 48,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: scheme.outlineVariant,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Text(
-                work.title,
-                style: localizedUserNameStyle(
-                  context,
-                  work.title,
-                  localizedHeadingStyle(
-                    context,
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-              CommunityWorkDescription(
-                key: ValueKey('communityWorkDescription-${work.id}'),
-                workId: work.id,
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => _openAuthorWorks(work),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircleAvatar(
-                            radius: 14,
-                            // 作者の頭文字の丸は中立の面の色（差し色の淡い
-                            // 丸は飾りで、名前のリンクの差し色と重なった）。
-                            backgroundColor: scheme.surfaceContainerHighest,
-                            child: Text(
-                              work.authorName.substring(0, 1),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              work.authorName,
-                              overflow: TextOverflow.ellipsis,
-                              style: localizedHeadingStyle(
-                                context,
-                                TextStyle(
-                                  fontSize: 14,
-                                  color: AccentTextTheme.of(context),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (!isAuthorSelf)
-                    IconButton(
-                      onPressed: () => _reportFailedEdit(
-                        communityService,
-                        communityService.toggleFavoriteAuthor(work.authorId),
-                      ),
-                      icon: Icon(
-                        communityService.isFavoriteAuthor(work.authorId)
-                            ? Icons.person_remove_alt_1
-                            : Icons.person_add_alt_1,
-                        color: communityService.isFavoriteAuthor(work.authorId)
-                            ? scheme.onSurfaceVariant
-                            : AccentTextTheme.of(context),
-                      ),
-                      tooltip: communityService.isFavoriteAuthor(work.authorId)
-                          ? l10n.communityFavoriteAuthorFollowing
-                          : l10n.communityFavoriteAuthorFollow,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              CommunityWorkCounts(
-                work: work,
-                fontSize: 14,
-                postedLabel: l10n.communityWorkDetailPostedLabel(
-                  DateFormat.yMd(
-                    l10n.localeName,
-                  ).add_Hm().format(work.postedAt.toLocal()),
-                ),
-              ),
-              if (_hasProjectMetadata(work) ||
-                  work.containsGenerativeAiImageOrVideo) ...[
-                const SizedBox(height: 12),
-                _ProjectMetadataCard(work: work),
-              ],
-              // 自分の作品の2つの設定は、別々の色の箱にせず1枚の面に並べる。
-              if (isAuthorSelf) ...[
-                const SizedBox(height: 16),
-                GroupedSheet(
-                  children: [
-                    _NiarimVisibilitySwitch(
-                      isPublished: work.isNiarimPublished,
-                      onChanged: () => _reportFailedEdit(
-                        communityService,
-                        communityService.toggleNiarimVisibility(work.id),
-                      ),
-                    ),
-                    _AiImageVideoSwitch(
-                      value: work.containsGenerativeAiImageOrVideo,
-                      onChanged: _aiDisclosureBusy
-                          ? null
-                          : (value) => _setAiImageVideoDisclosure(
-                              communityService,
-                              work.id,
-                              value,
-                            ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final tag in work.tags)
-                    _TagChip(
-                      label: tag,
-                      isLocked: work.lockedTags.contains(tag),
-                      onTap: () => _showTagActions(communityService, work, tag),
-                    ),
-                  ActionChip(
-                    avatar: const Icon(Icons.add, size: 16),
-                    label: Text(l10n.communityAddTagButton),
-                    onPressed: canAddTag
-                        ? () => _showAddTagDialog(communityService, work.id)
-                        : null,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              CommunityYoutubeCommentsSection(
-                key: ValueKey('communityYoutubeComments-${work.id}'),
-                workId: work.id,
-                onOpenYouTube: () => _openYoutubeIfAvailable(work.id),
-              ),
-              const SizedBox(height: 20),
-              // 2つのボタンは、名前の幅のまま1行に入るなら並べ（「YouTubeで
-              // 見る」を広げる）、入らなければ1つずつの行に分ける（狭い幅・
-              // 大きな文字で「YouTubeで見る」が押しつぶされ、名前が語の途中で
-              // 折れた）。行の幅いっぱいでも名前が1行に入らなければアイコン
-              // （名前は吹き出しと読み上げ）。
-              ButtonRowOrStack(
-                children: [
-                  FirstThatFits(
-                    children: [
-                      FilledButton.icon(
-                        onPressed: () => _openYoutubeIfAvailable(work.id),
-                        icon: const Icon(Icons.smart_display_outlined),
-                        label: Text(l10n.communityWorkDetailViewOnYoutube),
-                      ),
-                      Tooltip(
-                        message: l10n.communityWorkDetailViewOnYoutube,
-                        child: FilledButton(
-                          onPressed: () => _openYoutubeIfAvailable(work.id),
-                          child: const Icon(Icons.smart_display_outlined),
-                        ),
-                      ),
-                    ],
-                  ),
-                  FirstThatFits(
-                    children: [
-                      OutlinedButton.icon(
-                        style: isReposted
-                            ? OutlinedButton.styleFrom(
-                                foregroundColor: repostAccent,
-                                side: BorderSide(color: repostAccent!),
-                              )
-                            : null,
-                        onPressed: () => _reportFailedEdit(
-                          communityService,
-                          communityService.toggleRepost(work.id),
-                        ),
-                        icon: const Icon(Icons.repeat),
-                        label: Text(
-                          isReposted
-                              ? l10n.communityRepostedButton
-                              : l10n.communityRepostButton,
-                        ),
-                      ),
-                      IconButton.outlined(
-                        color: repostAccent,
-                        onPressed: () => _reportFailedEdit(
-                          communityService,
-                          communityService.toggleRepost(work.id),
-                        ),
-                        tooltip: isReposted
-                            ? l10n.communityRepostedButton
-                            : l10n.communityRepostButton,
-                        icon: const Icon(Icons.repeat),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FirstThatFits(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: toggleBookmark,
-                      icon: Icon(bookmarkIcon),
-                      label: Text(bookmarkLabel),
-                    ),
-                    IconButton.outlined(
-                      onPressed: toggleBookmark,
-                      tooltip: bookmarkLabel,
-                      icon: Icon(bookmarkIcon),
-                    ),
-                  ],
-                ),
-              ),
-              if (!isOwner) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () =>
-                          reportCommunityContent(context, workId: work.id),
-                      icon: const Icon(Icons.flag_outlined, size: 18),
-                      label: Text(l10n.communityWorkDetailReportButton),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => confirmCommunityAuthorMute(
-                        context,
-                        communityService,
-                        work.authorId,
-                        mute: true,
-                      ),
-                      icon: const Icon(Icons.visibility_off_outlined, size: 18),
-                      label: Text(l10n.communityMuteConfirmAction),
-                    ),
-                    if (communityService.isBackendConnected)
-                      TextButton.icon(
-                        onPressed: () => confirmCommunityBlock(
-                          context,
-                          work.authorId,
-                          blocked: true,
-                        ),
-                        icon: const Icon(Icons.block, size: 18),
-                        label: Text(l10n.communityBlockAuthor),
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
+          child: content,
         ),
       ),
     );

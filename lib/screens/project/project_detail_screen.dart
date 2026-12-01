@@ -19,6 +19,7 @@ import '../../services/export_share_service.dart';
 import '../../services/project_service.dart';
 import '../../services/save_tree_service.dart';
 import '../../services/theme_service.dart';
+import '../../widgets/playback_controls.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/autofill_preset_selection_sheet.dart';
 import '../../widgets/dispose_on_unmount.dart';
@@ -33,7 +34,6 @@ import '../../widgets/help_button.dart';
 import '../../widgets/menu_action_label.dart';
 import '../../widgets/project_duplicated_snack_bar.dart';
 import '../../widgets/project_trash_dialog.dart';
-import '../../widgets/stepped_slider.dart';
 import '../../utils/folder_persistence.dart';
 import '../../utils/duplicate_name.dart';
 import '../../utils/file_size_label.dart';
@@ -411,14 +411,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 aspectRatio: 16 / 9,
                 child: _buildPreviewImage(project, totalFrames: flat.length),
               ),
-              SizedBox(height: 48, child: _buildSeekBar(flat)),
+              _buildSeekBar(flat),
               // 再生の操作は絵のすぐ下の用紙の上に並べる（灰色の帯を敷くと、
               // 絵・情報の面とは別の3つ目の面ができ、どれがまとまりなのか
-              // 読みにくかった）。中央の再生ボタンだけ差し色の円で強調する。
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: _buildPlaybackBar(projectService, flat, project),
-              ),
+              // 読みにくかった）。中央の再生ボタンだけ差し色の円で強調する
+              // （タイムライン・作品広場の詳細と同じ共通の部品）。
+              _buildPlaybackBar(projectService, flat, project),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () => context.push('/canvas/${widget.projectId}'),
@@ -803,10 +801,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     final frame = totalFrames == 0
         ? 0
         : _frameIndex.clamp(0, totalFrames - 1) + 1;
+    // 全画面の上下の帯に出すフレーム数。プレビューの左下のもの
+    // （PreviewFrameCountBadge）と同じ丸い端の形。
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: theme.menuBgColor.withValues(alpha: .85),
-        borderRadius: BorderRadius.circular(6),
+        shape: const StadiumBorder(),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -861,34 +861,24 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       children: [
         Positioned.fill(child: image),
         if (!fullscreen) ...[
+          // フレーム数（左下）と全画面（右上）は同じ枠・同じ下地で、角から
+          // 同じだけ離す（タイムラインのプレビューと同じ共通の部品）。
           Positioned(
-            left: 8,
-            bottom: 8,
-            child: _buildFrameCounter(totalFrames),
+            left: kPreviewCornerControlInset,
+            bottom: kPreviewCornerControlInset,
+            child: PreviewFrameCountBadge(
+              text:
+                  '${totalFrames == 0 ? 0 : _frameIndex.clamp(0, totalFrames - 1) + 1}/$totalFrames',
+              textKey: const Key('projectDetailFrameCounter'),
+            ),
           ),
           Positioned(
-            right: 4,
-            top: 4,
-            child: Material(
-              color: theme.menuBgColor.withValues(alpha: 0.7),
-              shape: const CircleBorder(),
-              child: IconButton(
-                key: const Key('projectDetailFullscreenButton'),
-                padding: EdgeInsets.zero,
-                // Fullscreen is a frequent preview action: retain a 48dp hit
-                // target even though the glyph itself stays visually compact.
-                constraints: const BoxConstraints.tightFor(
-                  width: 48,
-                  height: 48,
-                ),
-                icon: Icon(
-                  Icons.fullscreen,
-                  color: theme.menuTextColor,
-                  size: 20,
-                ),
-                tooltip: l10n.projectDetailFullscreenTooltip,
-                onPressed: () => _setPreviewFullscreen(true),
-              ),
+            right: kPreviewCornerControlInset,
+            top: kPreviewCornerControlInset,
+            child: PreviewFullscreenButton(
+              key: const Key('projectDetailFullscreenButton'),
+              tooltip: l10n.projectDetailFullscreenTooltip,
+              onPressed: () => _setPreviewFullscreen(true),
             ),
           ),
         ],
@@ -931,33 +921,22 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   }
 
   /// プレビューと再生バーの間のシークバー。ドラッグで任意のフレームへ
-  /// 直接移動できる（タイムラインモードのプレビューと同等の機能）。
+  /// 直接移動できる（タイムラインと同じ共通の部品）。線はプレビューの左右の
+  /// 端と同じ所から同じ所まで。
   Widget _buildSeekBar(List<_FlatFrame> flat) {
     final maxFrame = (flat.length - 1).clamp(0, 1 << 30);
-    return SliderTheme(
-      data: SliderTheme.of(context).copyWith(
-        // Zero padding also overrides Slider's built-in horizontal track inset.
-        padding: EdgeInsets.zero,
-        trackHeight: 2,
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-      ),
-      // コマ送りボタンは再生ボタンの左右に既にあるため、シークバー自体には
-      // ±ボタンを表示しない（役割が重複するため）。
-      child: SteppedSlider(
-        key: const Key('projectDetailSeekBar'),
-        value: _frameIndex.clamp(0, maxFrame).toDouble(),
-        min: 0,
-        max: maxFrame.toDouble(),
-        divisions: maxFrame > 0 ? maxFrame : null,
-        showSteppers: false,
-        onChanged: flat.isEmpty
-            ? null
-            : (v) {
-                _timer?.cancel();
-                setState(() => _isPlaying = false);
-                _seekTo(context.read<ProjectService>(), flat, v.round());
-              },
-      ),
+    return PlaybackSeekBar(
+      key: const Key('projectDetailSeekBar'),
+      value: _frameIndex.clamp(0, maxFrame).toDouble(),
+      max: maxFrame.toDouble(),
+      divisions: maxFrame > 0 ? maxFrame : null,
+      onChanged: flat.isEmpty
+          ? null
+          : (v) {
+              _timer?.cancel();
+              setState(() => _isPlaying = false);
+              _seekTo(context.read<ProjectService>(), flat, v.round());
+            },
     );
   }
 
@@ -971,99 +950,40 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     final currentSeconds = flat.isEmpty
         ? 0.0
         : _frameIndex.clamp(0, flat.length - 1) / fps;
-    final currentLabel = '${currentSeconds.toStringAsFixed(1)}s';
-    final totalLabel = '${(flat.length / fps).toStringAsFixed(1)}s';
-    final timeStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      fontSize: 12,
-    );
-
-    // Seven *equal-width cells*: elapsed time, five transport controls,
-    // total time. Padding keeps the time labels away from the outer edges.
-    Widget cell(Widget child) => Expanded(child: Center(child: child));
-    Widget timeLabel(String label, Key key) => FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(label, key: key, maxLines: 1, style: timeStyle),
-    );
-    Widget control({
-      required IconData icon,
-      required String tooltip,
-      required VoidCallback? onPressed,
-      Color? iconColor,
-    }) => IconButton(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 23, color: iconColor),
-      tooltip: tooltip,
-      padding: EdgeInsets.zero,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(
-        children: [
-          cell(
-            timeLabel(currentLabel, const Key('projectDetailCurrentSeconds')),
-          ),
-          cell(
-            control(
-              icon: Icons.skip_previous,
-              tooltip: l10n.projectDetailFirstFrameTooltip,
-              onPressed: flat.isEmpty
-                  ? null
-                  : () => _seekTo(projectService, flat, 0),
-            ),
-          ),
-          cell(
-            control(
-              icon: Icons.fast_rewind,
-              tooltip: l10n.projectDetailPrevFrameTooltip,
-              onPressed: flat.isEmpty
-                  ? null
-                  : () => _seekTo(projectService, flat, _frameIndex - 1),
-            ),
-          ),
-          cell(
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                shape: BoxShape.circle,
-              ),
-              child: control(
-                icon: _isPlaying ? Icons.pause : Icons.play_arrow,
-                iconColor: Theme.of(context).colorScheme.onPrimary,
-                tooltip: _isPlaying
-                    ? l10n.projectDetailPauseTooltip
-                    : l10n.projectDetailPlayTooltip,
-                onPressed: flat.isEmpty
-                    ? null
-                    : () => _togglePlay(projectService, flat, project.fps),
-              ),
-            ),
-          ),
-          cell(
-            control(
-              icon: Icons.fast_forward,
-              tooltip: l10n.projectDetailNextFrameTooltip,
-              onPressed: flat.isEmpty
-                  ? null
-                  : () => _seekTo(projectService, flat, _frameIndex + 1),
-            ),
-          ),
-          cell(
-            control(
-              icon: Icons.skip_next,
-              tooltip: l10n.projectDetailLastFrameTooltip,
-              onPressed: flat.isEmpty
-                  ? null
-                  : () => _seekTo(projectService, flat, flat.length - 1),
-            ),
-          ),
-          cell(timeLabel(totalLabel, const Key('projectDetailTotalSeconds'))),
-        ],
+    final timeStyle = PlaybackTransportBar.timeStyle(context);
+    return PlaybackTransportBar(
+      playing: _isPlaying,
+      currentTime: Text(
+        '${currentSeconds.toStringAsFixed(1)}s',
+        key: const Key('projectDetailCurrentSeconds'),
+        maxLines: 1,
+        style: timeStyle,
       ),
+      totalTime: Text(
+        '${(flat.length / fps).toStringAsFixed(1)}s',
+        key: const Key('projectDetailTotalSeconds'),
+        maxLines: 1,
+        style: timeStyle,
+      ),
+      startTooltip: l10n.projectDetailFirstFrameTooltip,
+      backTooltip: l10n.projectDetailPrevFrameTooltip,
+      playTooltip: l10n.projectDetailPlayTooltip,
+      pauseTooltip: l10n.projectDetailPauseTooltip,
+      forwardTooltip: l10n.projectDetailNextFrameTooltip,
+      endTooltip: l10n.projectDetailLastFrameTooltip,
+      onStart: flat.isEmpty ? null : () => _seekTo(projectService, flat, 0),
+      onBack: flat.isEmpty
+          ? null
+          : () => _seekTo(projectService, flat, _frameIndex - 1),
+      onPlayPause: flat.isEmpty
+          ? null
+          : () => _togglePlay(projectService, flat, project.fps),
+      onForward: flat.isEmpty
+          ? null
+          : () => _seekTo(projectService, flat, _frameIndex + 1),
+      onEnd: flat.isEmpty
+          ? null
+          : () => _seekTo(projectService, flat, flat.length - 1),
     );
   }
 

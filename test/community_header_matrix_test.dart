@@ -194,6 +194,16 @@ void main() {
               );
               await tester.tapAt(const Offset(4, 4));
               await tester.pumpAndSettle();
+              // 縦画面のみ（＝縦画面モード）の入切が一覧の上の列にあり、
+              // 入っている。
+              expect(
+                tester
+                    .widget<IconButton>(
+                      find.byKey(const Key('communityShortsModeButton')),
+                    )
+                    .isSelected,
+                isTrue,
+              );
             } else if (state != 'new') {
               final tab = find.byKey(
                 Key('communityTab${state == 'ranking' ? 1 : 2}'),

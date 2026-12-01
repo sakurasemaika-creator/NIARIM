@@ -12651,6 +12651,18 @@ abstract class AppLocalizations {
   /// **'縦画面モードを終了'**
   String get communityShortsModeExitTooltip;
 
+  /// 縦画面モードの広い画面で、前の作品へ送るボタンの名前（吹き出し・読み上げ）。
+  ///
+  /// In ja, this message translates to:
+  /// **'前の作品'**
+  String get communityShortsPrevious;
+
+  /// 縦画面モードの広い画面で、次の作品へ送るボタンの名前（吹き出し・読み上げ）。
+  ///
+  /// In ja, this message translates to:
+  /// **'次の作品'**
+  String get communityShortsNext;
+
   /// No description provided for @pixelColorModeLabel.
   ///
   /// In ja, this message translates to:

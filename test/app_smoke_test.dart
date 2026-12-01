@@ -1894,13 +1894,18 @@ void main() {
     final shortsScreen = tester.widget<CommunityShortsScreen>(shorts);
     expect(shortsScreen.initialWorkId, firstShort.id);
     final work = firstShort;
+    // 作品の詳細の画面へは、操作の列の「その他」から移る。
     await tester.tap(
       find
           .descendant(
             of: shorts,
-            matching: find.byIcon(Icons.info_outline_rounded),
+            matching: find.byKey(const Key('communityShortsMore')),
           )
           .hitTestable(),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithIcon(PopupMenuItem<String>, Icons.info_outline_rounded),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: '作品詳細画面表示で例外');

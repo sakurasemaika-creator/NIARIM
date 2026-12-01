@@ -3480,8 +3480,12 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   ままだと余りが空白になりパネルが細い帯になった（実際に踏んだ）。
 - **タイムラインのプレビューの操作（フレーム数・全画面）は欄の端に固定する**：
   `timeline_screen.dart`の`_buildPreviewBand`が、プレビュー欄
-  （`timelinePreviewArea`）の中央に絵を置き、全画面をヘッダーの下の右端、
-  フレーム数を大きさを変えるつまみの上の左端（欄の端から8px、`_previewControlInset`）に置く。2026-11-11の`ddda945e`（別のセッション）から、絵の大きさは
+  （`timelinePreviewArea`）の中央に絵を置き、全画面を右上、フレーム数を左下に、
+  同じ48pxの枠・同じ下地で、それぞれの角から同じ4pxに置く（点対称。所有者の
+  指摘、2026-12-01「右上の全画面ボタンと左下のフレーム数が対照的ではなく
+  ばらばらの余白」。部品は`lib/widgets/playback_controls.dart`の
+  `PreviewFullscreenButton`・`PreviewFrameCountBadge`で、作品詳細のプレビューも
+  同じ）。2026-11-11の`ddda945e`（別のセッション）から、絵の大きさは
   欄と縦横比だけで決め、操作のために絵を縮めない（大きい絵には操作が
   重なってよい）。欄の高さもつまみで決め、縦横比で上限を掛けない。
   それ以前の「絵に重ねない（ユーザー指定）」決まり（操作の場所を絵の左右か
@@ -3492,6 +3496,31 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   プレビューに操作を足すときもこの欄の端へ置き、
   `test/timeline_preview_controls_test.dart`とdev_branchの
   `requested_ui_all_captures_test` に通すこと。
+- **再生欄（シークバーと再生の操作の列）は`lib/widgets/playback_controls.dart`の
+  `PlaybackSeekBar`・`PlaybackTransportBar`だけで作る**（所有者の依頼、2026-12-01
+  「アプリ内全体でこういう余計な余白は縮めたりばらばらのデザインをそろえたり」）：
+  タイムライン・作品詳細・作品広場の作品の詳細・サムネイルを選ぶ2つのダイアログ・
+  ホーム画面ウィジェットの絵を選ぶ画面が、以前は別々の作り（シークバーの高さ48px・
+  線の始まり・再生ボタンの形が3通り）だった。シークバーは高さ36px・線は欄の端から
+  端まで（外の余白は呼ぶ側）、再生ボタンだけ差し色で塗った丸（主な操作）。時間の
+  欄が無いときは`Wrap`（ダイアログは中身の固有の大きさを測るので`LayoutBuilder`を
+  使わない。使うと「LayoutBuilder does not support returning intrinsic dimensions」）。
+  新しく再生欄を作るときもこの部品を使うこと。
+- **作品広場の縦画面モード（`community_shorts_viewer.dart`）はYouTubeのプレーヤーの
+  上に何も重ねない**（YouTube API ServicesのRequired Minimum Functionality：
+  埋め込みのプレーヤーの前に重ねる表示は一時的なものも不可）。所有者の提案
+  （2026-12-01）で、動画を左上に寄せ、右に操作の列（作者・フォロー・ブックマーク・
+  リポスト・コメント・概要欄・その他）、下にタイトルと投稿者の2行が入る大きさに
+  する（低い画面・横に余る画面はタイトル以下を列の右）。「縦画面モードだからと
+  いって横画面の時よりも確認できる情報が減ったりできる操作が減ったりすることは
+  避けたい」（所有者）ので、概要欄は作品の詳細の画面の中身をそのまま出す
+  （`CommunityWorkDetailScreen.embedded`、プレーヤー・上部バーなし）。作品の詳細に
+  情報・操作を足したら縦画面でも見られる。地はテーマ・外観のパネルの背景色
+  （動画の枠だけYouTubeと同じ黒）。再生中の動画をぼかして背景に敷くことは
+  できない（プレーヤーの絵は読めず、重ねることも決まりで不可）。入口は
+  「縦画面のみ」の一覧で作品を押すこと（所有者の判断、2026-11-30）で、作品広場の
+  一覧の上の列（絞り込み・並び替え・表示サイズの右）の印が「縦画面のみ」の入切
+  （`communityShortsModeButton`、所有者の指定、2026-12-01。ボタンを2つにしない）。
 - **`dart format lib test tool`は他セッションの未整形ファイルまで書き換える**：
   別セッションがGitHub API経由で未整形のまま入れたファイル
   （`brush_texture_selector.dart`等）があり、全体にかけると無関係なファイルが

@@ -2911,6 +2911,8 @@
   "communityVideoTypeFilterShortOnly": "Portrait only",
   "communityVideoTypeFilterLongOnly": "Landscape only",
   "communityShortsModeExitTooltip": "Exit portrait mode",
+  "communityShortsPrevious": "Previous work",
+  "communityShortsNext": "Next work",
   "pixelColorModeLabel": "Color mode",
   "pixelColorModeNone": "Don’t limit colors",
   "pixelColorModePalette": "Choose from palette",

@@ -7011,6 +7011,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityShortsModeExitTooltip => '縦画面モードを終了';
 
   @override
+  String get communityShortsPrevious => '前の作品';
+
+  @override
+  String get communityShortsNext => '次の作品';
+
+  @override
   String get pixelColorModeLabel => '配色方式';
 
   @override

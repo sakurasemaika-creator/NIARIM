@@ -7448,6 +7448,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityShortsModeExitTooltip => 'Salir del modo vertical';
 
   @override
+  String get communityShortsPrevious => 'Obra anterior';
+
+  @override
+  String get communityShortsNext => 'Obra siguiente';
+
+  @override
   String get pixelColorModeLabel => 'Modo de color';
 
   @override

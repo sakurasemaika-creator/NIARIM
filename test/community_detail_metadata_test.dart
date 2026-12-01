@@ -212,7 +212,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.info_outline_rounded));
+    // 縦画面モードでは、操作の列の「その他」から作品の詳細の画面へ移る。
+    await tester.tap(find.byKey(const Key('communityShortsMore')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithIcon(PopupMenuItem<String>, Icons.info_outline_rounded),
+    );
     await tester.pumpAndSettle();
     expect(
       GoRouterState.of(
@@ -232,33 +237,27 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  test('縦画面の作品情報UIは動画領域の後ろにある別Material領域', () {
+  test('縦画面の作品情報と操作はYouTubeのプレーヤーの外（隣）に置く', () {
     final source = File(
       'lib/screens/community/widgets/community_shorts_viewer.dart',
     ).readAsStringSync();
-    // The YouTube player is now implemented. Protect the real production
-    // widget boundary instead of requiring a deleted placeholder comment.
-    final videoMarker = source.indexOf('child: CommunityYoutubePlayer(');
-    final outsideMarker = source.indexOf('// 作者・タグ・制作情報・詳細導線はすべて動画領域の外。');
-    final infoIcon = source.indexOf(
-      'Icons.info_outline_rounded',
-      outsideMarker,
+    // The YouTube player is the only child of its own box; the action column
+    // and the title/author caption are its siblings, never drawn over it
+    // (YouTube's embedded-player rules forbid anything in front of it).
+    final player = source.indexOf('final player = CommunityYoutubePlayer(');
+    final box = source.indexOf(
+      'child: ColoredBox(color: Colors.black, child: player)',
     );
-
+    final rail = source.indexOf('child: _ShortsRail(', box);
+    final caption = source.indexOf('_ShortsCaption(work: work', box);
+    expect(player, greaterThanOrEqualTo(0));
+    expect(box, greaterThan(player));
+    expect(rail, greaterThan(box), reason: 'actions beside the player');
+    expect(caption, greaterThan(box), reason: 'caption outside the player');
     expect(
-      videoMarker,
-      greaterThanOrEqualTo(0),
-      reason: 'A production YouTube player must own the video surface',
-    );
-    expect(
-      outsideMarker,
-      greaterThan(videoMarker),
-      reason: 'The information panel must come after the video surface',
-    );
-    expect(
-      infoIcon,
-      greaterThan(outsideMarker),
-      reason: 'Details must remain outside the YouTube player',
+      RegExp(r'Stack\([^)]*player').hasMatch(source),
+      isFalse,
+      reason: 'the player must not sit in a Stack under other widgets',
     );
   });
 }

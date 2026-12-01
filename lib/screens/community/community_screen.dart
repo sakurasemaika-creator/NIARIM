@@ -485,6 +485,29 @@ class _CommunityScreenState extends State<CommunityScreen>
     }
   }
 
+  /// 「縦画面のみ」の入切（所有者の指定、2026-12-01「縦画面モードは絞り込み
+  /// とか並び替えとか表示サイズとかおいてるところに並べたほうが」）。縦画面のみの
+  /// 表示と縦画面モードは1つの動き（所有者の判断、2026-11-30）なので、押すと
+  /// 縦画面の作品だけになり、作品を押すとそこから縦画面モードで開く。もう一度
+  /// 押すとすべての作品に戻る。並び替えのメニューの種類の項目と同じ値を変える。
+  Widget _portraitOnlyToggle(AppLocalizations l10n, int tab) {
+    final on = _videoTypeFilter == VideoTypeFilter.shortOnly;
+    return IconButton(
+      key: const Key('communityShortsModeButton'),
+      isSelected: on,
+      icon: const Icon(Icons.stay_current_portrait_outlined),
+      selectedIcon: Icon(
+        Icons.stay_current_portrait,
+        color: AccentTextTheme.of(context),
+      ),
+      tooltip: VideoTypeFilter.shortOnly.label(l10n),
+      onPressed: () => setState(() {
+        _videoTypeFilter = on ? VideoTypeFilter.all : VideoTypeFilter.shortOnly;
+        _resetPage(tab);
+      }),
+    );
+  }
+
   Widget _tileSizeButton(AppLocalizations l10n, {bool ranking = false}) =>
       CommunityWorkViewButton(
         key: Key(
@@ -1517,6 +1540,10 @@ class _CommunityScreenState extends State<CommunityScreen>
 
       final screenWidth = MediaQuery.sizeOf(context).width;
       final showDirectionButton = tab != 3 || screenWidth >= 338;
+      // 「縦画面のみ」（＝縦画面モード）の入切は絞り込み・並び替え・表示サイズと
+      // 同じ列に置く。検索のタブの狭い画面では出さない（検索の切り替えと
+      // ボタンが入らない。並び替えのメニューの種類の項目で同じことができる）。
+      final showPortraitButton = tab != 3 || screenWidth >= 386;
       final directionLabel = _plazaSortAscending
           ? l10n.homeSortDirectionAscTooltip
           : l10n.homeSortDirectionDescTooltip;
@@ -1527,7 +1554,7 @@ class _CommunityScreenState extends State<CommunityScreen>
       });
       return Padding(
         key: const Key('communitySearchRow'),
-        padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1691,6 +1718,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                     onPressed: toggleDirection,
                   ),
                 _tileSizeButton(l10n),
+                if (showPortraitButton) _portraitOnlyToggle(l10n, tab),
                 const Spacer(),
                 if (tab == 3) ...[
                   Tooltip(
@@ -1789,8 +1817,12 @@ class _CommunityScreenState extends State<CommunityScreen>
                   SizedBox(
                     // Long translations would otherwise expand the button
                     // beyond 132px on narrow 320px phones.
-                    width: (screenWidth - (showDirectionButton ? 258 : 210))
-                        .clamp(72.0, 132.0),
+                    width:
+                        (screenWidth -
+                                210 -
+                                (showDirectionButton ? 48 : 0) -
+                                (showPortraitButton ? 48 : 0))
+                            .clamp(72.0, 132.0),
                     child: FilledButton(
                       key: const Key('communitySearchButton'),
                       onPressed: _runSearch,

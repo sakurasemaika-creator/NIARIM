@@ -14,10 +14,15 @@ class CommunityYoutubeCommentsSection extends StatefulWidget {
     super.key,
     required this.workId,
     required this.onOpenYouTube,
+    this.initiallyExpanded = false,
   });
 
   final String workId;
   final VoidCallback onOpenYouTube;
+
+  /// Opened on purpose (the portrait mode's comments button): load at once
+  /// instead of waiting for the section to be expanded.
+  final bool initiallyExpanded;
 
   @override
   State<CommunityYoutubeCommentsSection> createState() =>
@@ -38,6 +43,16 @@ class _CommunityYoutubeCommentsSectionState
   List<Map<String, dynamic>> _comments = [];
 
   bool get _loading => _request != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initiallyExpanded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_loaded && !_loading) _load();
+      });
+    }
+  }
 
   @override
   void didUpdateWidget(covariant CommunityYoutubeCommentsSection oldWidget) {
@@ -164,6 +179,7 @@ class _CommunityYoutubeCommentsSectionState
       children: [
         ExpansionTile(
           key: const Key('communityYoutubeCommentsExpansion'),
+          initiallyExpanded: widget.initiallyExpanded,
           shape: const Border(),
           collapsedShape: const Border(),
           leading: Icon(

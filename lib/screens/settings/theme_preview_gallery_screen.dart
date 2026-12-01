@@ -1986,7 +1986,27 @@ class _ThemeSampleScreen extends StatelessWidget {
                     ),
                     transport(Icons.skip_previous, 'themePreviewSkipPrevious'),
                     transport(Icons.fast_rewind, 'themePreviewFastRewind'),
-                    transport(Icons.play_arrow, 'themePreviewPlay'),
+                    // 本物の再生の列と同じく、再生だけ差し色で塗った丸。
+                    SizedBox(
+                      key: const Key('themePreviewPlay'),
+                      width: buttonWidth,
+                      height: buttonWidth,
+                      child: Center(
+                        child: Container(
+                          width: buttonWidth * 0.8,
+                          height: buttonWidth * 0.8,
+                          decoration: BoxDecoration(
+                            color: c.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.play_arrow,
+                            color: c.onPrimary,
+                            size: buttonWidth * 0.5,
+                          ),
+                        ),
+                      ),
+                    ),
                     transport(Icons.fast_forward, 'themePreviewFastForward'),
                     transport(Icons.skip_next, 'themePreviewSkipNext'),
                     Expanded(

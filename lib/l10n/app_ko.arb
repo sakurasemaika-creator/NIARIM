@@ -2883,6 +2883,8 @@
   "communityVideoTypeFilterShortOnly": "세로 화면만",
   "communityVideoTypeFilterLongOnly": "가로 화면만",
   "communityShortsModeExitTooltip": "세로 화면 모드 종료",
+  "communityShortsPrevious": "이전 작품",
+  "communityShortsNext": "다음 작품",
   "pixelColorModeLabel": "배색 방식",
   "pixelColorModeNone": "색상 제한 없음",
   "pixelColorModePalette": "팔레트에서 선택",
