@@ -27,6 +27,7 @@ import 'package:niarim/models/timeline_row_kind.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/utils/scene_label.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -273,7 +274,10 @@ void main() {
     await settle();
     final secondChip = find.widgetWithText(
       ChoiceChip,
-      ps.scenesOf(projectId).singleWhere((s) => s.id == second).displayName,
+      sceneLabel(
+        l10n,
+        ps.scenesOf(projectId).singleWhere((s) => s.id == second),
+      ),
     );
     await tester.ensureVisible(secondChip);
     await tester.tap(secondChip);
@@ -305,7 +309,10 @@ void main() {
     // ── Back in the first scene, the timestamp moves from F2 to F6 ──
     final firstChip = find.widgetWithText(
       ChoiceChip,
-      ps.scenesOf(projectId).singleWhere((s) => s.id == first).displayName,
+      sceneLabel(
+        l10n,
+        ps.scenesOf(projectId).singleWhere((s) => s.id == first),
+      ),
     );
     await tester.ensureVisible(firstChip);
     await tester.tap(firstChip);

@@ -108,6 +108,8 @@ class Scene {
 
 const Object _sentinel = Object();
 
+final Expando<Object> _frameIdentities = Expando('frame identity');
+
 class Frame {
   final int index;
   final List<Layer> layers;
@@ -132,6 +134,12 @@ class Frame {
     this.hiddenCommon = const {},
   });
 
+  /// Which frame this is while the work is open. [copyWith] keeps it, so it
+  /// follows the frame when frames are inserted, removed or reordered (and
+  /// when its layers change); a frame made with the constructor (a new or a
+  /// duplicated frame, a frame read from a file) has its own. Not saved.
+  Object get identity => _frameIdentities[this] ??= Object();
+
   Frame copyWith({
     int? index,
     List<Layer>? layers,
@@ -139,12 +147,14 @@ class Frame {
     Map<String, int>? commonSlots,
     Set<String>? hiddenCommon,
   }) {
-    return Frame(
+    final copy = Frame(
       index: index ?? this.index,
       layers: layers ?? this.layers,
       hold: hold ?? this.hold,
       commonSlots: commonSlots ?? this.commonSlots,
       hiddenCommon: hiddenCommon ?? this.hiddenCommon,
     );
+    _frameIdentities[copy] = identity;
+    return copy;
   }
 }

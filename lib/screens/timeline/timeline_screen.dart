@@ -828,11 +828,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
   // 対応するため、貼り付け先とは別にコピー元のシーンIDを保持する。
   // 貼り付けは既存の移動モードと同じカーソル固定UIを再利用するため、
   // 専用のカーソル位置は持たず_frameMoveCursorPosを共用する。
-  /// コピー・切り取りしたフレーム。番号で持つので、コピーした時のシーンの
-  /// コマの一覧（[frames]）も持ち、貼り付けるときに一覧が変わっていれば
-  /// 貼り付けない（コマを足す・消す・並べ替えた後に貼ると、別のコマを
-  /// 写し、切り取りでは別のコマを消していた）。
-  ({String sceneId, List<int> indices, bool isCut, List<Frame> frames})?
+  /// コピー・切り取りしたフレーム。番号（[indices]）だけでなく、どのコマか
+  /// （[frames]、`Frame.identity`）も持ち、貼り付けるときは今のその
+  /// コマの番号で写す（コマを足す・消す・並べ替えた後に番号のまま貼ると、
+  /// 別のコマを写し、切り取りでは別のコマを消していた。シーンが少しでも
+  /// 変わったら貼り付けを断る形にしていたので、文字の素材を足しただけでも
+  /// 貼れなかった）。コピーしたコマが消えていれば貼り付けない。
+  ({String sceneId, List<int> indices, bool isCut, List<Object> frames})?
   _frameClipboard;
 
   List<Frame> _framesOfScene(String sceneId) =>
@@ -844,12 +846,40 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ?.frames ??
       const [];
 
-  /// クリップボードのフレームが、コピーした時のまま貼り付けられるか。
-  /// 変わっていればクリップボードを空にして知らせる。
+  /// The identities of the frames at [indices] of the scene, for the
+  /// clipboard.
+  List<Object> _frameIdentitiesOf(String sceneId, List<int> indices) {
+    final frames = _framesOfScene(sceneId);
+    return [
+      for (final index in indices)
+        if (index >= 0 && index < frames.length) frames[index].identity,
+    ];
+  }
+
+  /// クリップボードのフレームがまだあるか。あれば番号を今の位置に合わせ、
+  /// 1つでも消えていればクリップボードを空にして知らせる。
   bool _frameClipboardStillValid() {
     final clip = _frameClipboard;
     if (clip == null) return false;
-    if (identical(_framesOfScene(clip.sceneId), clip.frames)) return true;
+    final frames = _framesOfScene(clip.sceneId);
+    final positions = <int>[];
+    for (final identity in clip.frames) {
+      final at = frames.indexWhere((f) => identical(f.identity, identity));
+      if (at < 0) break;
+      positions.add(at);
+    }
+    if (positions.isNotEmpty && positions.length == clip.frames.length) {
+      positions.sort();
+      if (!listEquals(positions, clip.indices)) {
+        _frameClipboard = (
+          sceneId: clip.sceneId,
+          indices: positions,
+          isCut: clip.isCut,
+          frames: clip.frames,
+        );
+      }
+      return true;
+    }
     setState(() => _frameClipboard = null);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -1140,6 +1170,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
     return start;
   }
 
+  /// Stops playback from inside a setState (or with no rebuild of its own):
+  /// the timer as well as the flag. Only clearing the flag left the timer
+  /// running (the frame kept moving under an opened material panel), and
+  /// the next play started a second one that outlived the screen.
+  void _haltPlayback() {
+    if (!_isPlaying) return;
+    _playTimer?.cancel();
+    _isPlaying = false;
+    _pauseAllMedia();
+  }
+
   void _togglePlay() {
     if (_isPlaying) {
       _playTimer?.cancel();
@@ -1245,11 +1286,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
       final sceneId = _selectedSceneId;
       if (sceneId == null) return;
       setState(() {
+        final indices = _selectedFrameIndices.toList()..sort();
         _frameClipboard = (
           sceneId: sceneId,
-          indices: _selectedFrameIndices.toList()..sort(),
+          indices: indices,
           isCut: false,
-          frames: _framesOfScene(sceneId),
+          frames: _frameIdentitiesOf(sceneId, indices),
         );
         _sceneClipboard = null;
         _clipClipboard = null;
@@ -1278,11 +1320,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
       final sceneId = _selectedSceneId;
       if (sceneId == null) return;
       setState(() {
+        final indices = _selectedFrameIndices.toList()..sort();
         _frameClipboard = (
           sceneId: sceneId,
-          indices: _selectedFrameIndices.toList()..sort(),
+          indices: indices,
           isCut: true,
-          frames: _framesOfScene(sceneId),
+          frames: _frameIdentitiesOf(sceneId, indices),
         );
         _sceneClipboard = null;
         _clipClipboard = null;
@@ -1325,9 +1368,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
         scenes.where((item) => item.id == _selectedSceneId).firstOrNull ??
         scenes.firstOrNull;
     if (scene == null) return;
-    if (target != null) _playTimer?.cancel();
     setState(() {
-      if (target != null) _isPlaying = false;
+      if (target != null) _haltPlayback();
       _historyPreviewRevision++;
       if (scene.id != _selectedSceneId) _selectedFrameIndices.clear();
       _selectedSceneId = scene.id;
@@ -1791,6 +1833,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
     if (scenes.isNotEmpty &&
         (_selectedSceneId == null ||
             !scenes.any((s) => s.id == _selectedSceneId))) {
+      // A scene that was shown and is gone (deleted, cut) leaves its frame,
+      // selection and play behind: the frame was out of the new scene's
+      // range and edits went to frames it does not have.
+      if (_selectedSceneId != null) _leaveVanishedScene();
       _selectedSceneId = scenes.first.id;
     }
     // タイムライン素材クリップ（音声・画像・動画）を永続データから復元する。
@@ -2855,7 +2901,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     setState(() {
       _editingMaterialId = layerId;
       _showStackOrder = false;
-      _isPlaying = false;
+      _haltPlayback();
       if (layer != null && layer.rangeMode == LayerRangeMode.frameRange) {
         final start = (layer.rangeStart ?? 1) - 1;
         final end = (layer.rangeEnd ?? start + 1) - 1;
@@ -3089,7 +3135,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         sceneId: sceneId,
         currentFrame: _currentFrameNotifier,
         onSeek: (f) => setState(() {
-          _isPlaying = false;
+          _haltPlayback();
           _currentFrame = f;
         }),
         onClose: () {
@@ -3142,7 +3188,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ? null
           : (rate) => _applyVideoSpeed(clip, rate),
       onSeek: (f) => setState(() {
-        _isPlaying = false;
+        _haltPlayback();
         _currentFrame = f;
       }),
       onShowStackOrder: () => setState(() => _showStackOrder = true),
@@ -5281,23 +5327,46 @@ class _TimelineScreenState extends State<TimelineScreen> {
     _stopTimelineDrag(snap: false);
     setState(() {
       _selectedSceneId = scene.id;
-      _isFrameMoveMode = false;
-      _frameMoveCursorPos = 0;
-      _draggingClipId = null;
-      _clipDragMode = null;
-      _draggingCameraKfOriginalFrame = null;
-      _draggingCameraKfLiveFrame = null;
-      _commonDragRange = null;
-      _effectDrag = null;
-      _setTimelineSelection(null);
-      _clipsLoadedForSceneId = null;
-      _audioClips.clear();
-      _videoClips.clear();
-      _imageClips.clear();
-      _textClips.clear();
-      _currentFrame = 0;
+      _forgetSceneState();
     });
     _centerFrameInList();
+  }
+
+  /// What belongs to the scene that was shown: the frame, the frame/clip
+  /// selection, drags and the loaded clip rows.
+  void _forgetSceneState() {
+    _isFrameMoveMode = false;
+    _frameMoveCursorPos = 0;
+    _draggingClipId = null;
+    _clipDragMode = null;
+    _draggingCameraKfOriginalFrame = null;
+    _draggingCameraKfLiveFrame = null;
+    _commonDragRange = null;
+    _effectDrag = null;
+    _setTimelineSelection(null);
+    _clipsLoadedForSceneId = null;
+    _audioClips.clear();
+    _videoClips.clear();
+    _imageClips.clear();
+    _textClips.clear();
+    _currentFrame = 0;
+  }
+
+  /// The shown scene was deleted (or cut) from under the timeline: show
+  /// another one as choosing it would, from the build that notices.
+  void _leaveVanishedScene() {
+    _finishMaterialDrag(deferred: true);
+    if (_isPlaying) {
+      _playTimer?.cancel();
+      _isPlaying = false;
+    }
+    _stopTimelineDrag(snap: false);
+    _forgetSceneState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _pauseAllMedia();
+      _centerFrameInList();
+    });
   }
 
   String _sceneCopyName(
@@ -6424,8 +6493,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
   // フレーム貼り付けモード開始（クリップボードにフレームがある場合のみ
   // 起動）。貼り付け先は現在表示中のシーン（コピー元と異なっていてよい）。
   void _startFramePasteMode() {
-    final clip = _frameClipboard;
-    if (clip == null || !_frameClipboardStillValid()) return;
+    if (!_frameClipboardStillValid()) return;
+    final clip = _frameClipboard!;
     setState(() {
       _isFramePasteMode = true;
     });
@@ -6438,12 +6507,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
   // インデックスがずれていくため、挿入済み件数を加味した実効インデックスを
   // 都度計算しながら1件ずつinsertDuplicatedFrameを呼ぶ。
   void _confirmFramePaste() {
-    final clip = _frameClipboard;
-    if (clip == null) return;
+    if (_frameClipboard == null) return;
     if (!_frameClipboardStillValid()) {
       setState(() => _isFramePasteMode = false);
       return;
     }
+    final clip = _frameClipboard!;
     final targetSceneId = _selectedSceneId;
     if (targetSceneId == null) return;
     final sortedSourceIndices = List<int>.from(clip.indices)..sort();
@@ -6581,20 +6650,27 @@ class _TimelineScreenState extends State<TimelineScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // Keyed by row: each row has its own scroll controller, and when an
+        // upper row empties, an unkeyed lower row took over the upper row's
+        // place and attached its controller while the old place still held
+        // it ("attached to multiple scroll views").
         for (final row in visibleRows)
-          _buildClipTrackRow(
-            type: type,
-            rowIndex: row,
-            rowLabel:
-                rowNames[row] ??
-                AppLocalizations.of(
-                  context,
-                )!.timelineTrackRowName(defaultLabel, row + 1),
-            icon: icon,
-            clips: allClips.where((c) => c.trackRow == row).toList(),
-            scrollCtrl: _rowScrollCtrl(type, row),
-            addColor: addColor,
-            showAddButton: row == lastRow,
+          KeyedSubtree(
+            key: ValueKey('${type.name}-row-$row'),
+            child: _buildClipTrackRow(
+              type: type,
+              rowIndex: row,
+              rowLabel:
+                  rowNames[row] ??
+                  AppLocalizations.of(
+                    context,
+                  )!.timelineTrackRowName(defaultLabel, row + 1),
+              icon: icon,
+              clips: allClips.where((c) => c.trackRow == row).toList(),
+              scrollCtrl: _rowScrollCtrl(type, row),
+              addColor: addColor,
+              showAddButton: row == lastRow,
+            ),
           ),
       ],
     );
@@ -10627,9 +10703,44 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// 呼び出す（従来はここが存在せず、画面を開き直すたびにクリップが消えていた）。
   String? _clipsLoadedForSceneId;
 
+  // The frames the clips were read with (their identities, in order). Frames
+  // inserted, removed or reordered move the materials' ranges in the work,
+  // so the rows are read again; a change inside a frame (a material added
+  // or edited from here) keeps the frames and the rows as they are.
+  List<Frame>? _clipsReadFrames;
+  List<Object> _clipsReadFrameIds = const [];
+
+  bool _framesMovedSinceClipsRead(String sceneId) {
+    final frames = context
+        .read<ProjectService>()
+        .sceneOf(widget.projectId, sceneId)
+        ?.frames;
+    if (frames == null || identical(frames, _clipsReadFrames)) return false;
+    _clipsReadFrames = frames;
+    final ids = _clipsReadFrameIds;
+    final moved =
+        ids.length != frames.length ||
+        Iterable<int>.generate(
+          ids.length,
+        ).any((i) => !identical(ids[i], frames[i].identity));
+    if (moved) _clipsReadFrameIds = [for (final f in frames) f.identity];
+    return moved;
+  }
+
   void _ensureClipsLoaded(String sceneId) {
-    if (_clipsLoadedForSceneId == sceneId) return;
+    if (_clipsLoadedForSceneId == sceneId &&
+        !_framesMovedSinceClipsRead(sceneId)) {
+      return;
+    }
     _clipsLoadedForSceneId = sceneId;
+    final frames = context
+        .read<ProjectService>()
+        .sceneOf(widget.projectId, sceneId)
+        ?.frames;
+    _clipsReadFrames = frames;
+    _clipsReadFrameIds = [
+      for (final f in frames ?? const <Frame>[]) f.identity,
+    ];
     _loadClipsFromProject(sceneId);
   }
 

@@ -1973,6 +1973,7 @@ class ProjectService extends ChangeNotifier {
       ],
     );
     scenes.add(scene);
+    _syncDurationToFrameCount(projectId);
     notifyListeners();
     return scene;
   }
@@ -2081,6 +2082,7 @@ class ProjectService extends ChangeNotifier {
         .map((e) => e.value.copyWith(index: e.key))
         .toList();
     _scenes[projectId] = reindexed;
+    _syncDurationToFrameCount(projectId);
     notifyListeners();
     return newScene;
   }
@@ -2118,6 +2120,7 @@ class ProjectService extends ChangeNotifier {
     _layerHomes[projectId]?.removeWhere(
       (_, home) => idsToRemove.contains(home.sceneId),
     );
+    _syncDurationToFrameCount(projectId);
     notifyListeners();
   }
 
@@ -5540,7 +5543,14 @@ class ProjectService extends ChangeNotifier {
     editTimeline(id, 'Rename project', () {
       final idx = _projects.indexWhere((p) => p.id == id);
       if (idx >= 0 && _projects[idx].name != newName) {
-        _projects[idx] = _projects[idx].copyWith(name: newName);
+        // The save sets the time of the last save without telling anyone, so
+        // a list by update time moved the work at whatever rebuilt it next
+        // (opening another work's menu, whose button then went away with
+        // the choice made in it). The time moves with the name instead.
+        _projects[idx] = _projects[idx].copyWith(
+          name: newName,
+          updatedAt: DateTime.now(),
+        );
         _saveAsync(id);
         notifyListeners();
       }

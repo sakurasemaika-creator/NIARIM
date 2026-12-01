@@ -32,6 +32,7 @@ import 'package:niarim/router.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/screens/timeline/widgets/material_gizmo.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/utils/scene_label.dart';
 import 'package:niarim/widgets/editable_slider_value.dart';
 import 'package:niarim/widgets/stepped_slider.dart';
 import 'package:provider/provider.dart';
@@ -239,7 +240,7 @@ void main() {
     await tester.tap(find.text(l10n.timelineSelectionScenes).last);
     await settle();
     final first = ps.scenesOf(projectId).first;
-    final chip = find.widgetWithText(ChoiceChip, first.displayName);
+    final chip = find.widgetWithText(ChoiceChip, sceneLabel(l10n, first));
     await tester.ensureVisible(chip);
     await tester.tap(chip);
     await settle();
