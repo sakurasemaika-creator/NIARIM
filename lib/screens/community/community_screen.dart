@@ -1169,7 +1169,12 @@ class _CommunityScreenState extends State<CommunityScreen>
     context.read<CommunityPreviewService>().show(work);
   }
 
-  Future<void> _openRankingPreview(CommunityWork work) async {
+  /// ランキングの作品を押したとき。ランキングを「縦画面のみ」に絞っている
+  /// 間は、押した作品から[shown]（ランキングの順）の縦画面モードで開く。
+  Future<void> _openRankingPreview(
+    CommunityWork work,
+    List<CommunityWork> shown,
+  ) async {
     if (work.isUnavailable || !work.isNiarimPublished) return;
     final service = context.read<CommunityService>();
     // Fail closed when the privacy check cannot be completed.
@@ -1188,7 +1193,12 @@ class _CommunityScreenState extends State<CommunityScreen>
         return;
       }
     }
-    if (mounted) _openFloatingPreview(work);
+    if (!mounted) return;
+    if (_rankingFilter == VideoTypeFilter.shortOnly) {
+      openCommunityVerticalMode(context, works: shown, start: work);
+    } else {
+      _openFloatingPreview(work);
+    }
   }
 
   void _openAuthorWorks(CommunityWork work) {
@@ -1276,39 +1286,15 @@ class _CommunityScreenState extends State<CommunityScreen>
     );
   }
 
-  void _openShortsMode(List<CommunityWork> allWorks) {
-    context.read<CommunityService>().clearTemporaryUnmutes();
-    final base = switch (_tabController.index) {
-      0 => _newArrivals(allWorks),
-      1 => _rankingWorks(allWorks),
-      2 => _applySearch(context.read<CommunityService>().favoriteAuthorWorks),
-      4 => context.read<CommunityService>().bookmarkedWorksForViewer,
-      _ => _applySearch(allWorks, includeQuery: true),
-    };
-    if (base.isEmpty) {
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.communityShortsModeEmptySnackbar)),
-      );
-      return;
+  /// 一覧で作品を押したとき。「縦画面のみ」に絞っている間は、押した作品から
+  /// 縦画面モードで開き、上下に送ると[shown]（その一覧に出ている順）の前後の
+  /// 作品へ移る。そのほかは浮かぶプレビュー。
+  void _openWork(CommunityWork work, List<CommunityWork> shown) {
+    if (_videoTypeFilter == VideoTypeFilter.shortOnly) {
+      openCommunityVerticalMode(context, works: shown, start: work);
+    } else {
+      _openFloatingPreview(work);
     }
-    final shorts = base.where((w) => w.isShort).toList();
-    final target = shorts.isNotEmpty ? shorts : base;
-    final communityService = context.read<CommunityService>();
-    context.read<CommunityPreviewService?>()?.close();
-    Navigator.of(context).push(
-      adMockMaterialPageRoute(
-        builder: (_) => CommunityShortsScreen(
-          works: target,
-          bookmarkedIds: communityService.bookmarkedIds,
-          onToggleBookmark: (w) => reportFailedCommunityEdit(
-            context,
-            communityService,
-            communityService.toggleBookmark(w.id),
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -1636,10 +1622,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                       toggleDirection();
                       return;
                     }
-                    if (value == 'shorts') {
-                      _openShortsMode(allWorks);
-                      return;
-                    }
                     setState(() {
                       if (value.startsWith('type:')) {
                         final index = int.tryParse(value.substring(5)) ?? 0;
@@ -1694,11 +1676,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                         value: 'type:${type.index}',
                         checked: type == _videoTypeFilter,
                         child: Text(type.label(l10n)),
-                      ),
-                    if (_videoTypeFilter == VideoTypeFilter.shortOnly)
-                      PopupMenuItem(
-                        value: 'shorts',
-                        child: Text(l10n.communityShortsModeTooltip),
                       ),
                   ],
                 ),
@@ -2016,14 +1993,12 @@ class _CommunityScreenState extends State<CommunityScreen>
           children: [
             Builder(
               builder: (context) {
-                final works = _visible(
-                  _newArrivals(
-                    communityService.isBackendConnected
-                        ? communityService.latestPageWorks
-                        : allWorks,
-                  ),
-                  0,
+                final listed = _newArrivals(
+                  communityService.isBackendConnected
+                      ? communityService.latestPageWorks
+                      : allWorks,
                 );
+                final works = _visible(listed, 0);
                 if (works.isEmpty) {
                   return _pullToRefresh(
                     communityService,
@@ -2060,7 +2035,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                           detail: _showDetails,
                           works: works,
                           bookmarkedIds: bookmarkedIds,
-                          onTapWork: _openFloatingPreview,
+                          onTapWork: (w) => _openWork(w, listed),
                           onToggleBookmark: (w) => reportFailedCommunityEdit(
                             context,
                             communityService,
@@ -2254,7 +2229,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                             periodScores:
                                 communityService.periodRankingBookmarkCounts,
                             bookmarkedIds: bookmarkedIds,
-                            onTapWork: _openRankingPreview,
+                            onTapWork: (w) => _openRankingPreview(w, ranked),
                             onToggleBookmark: (work) =>
                                 reportFailedCommunityEdit(
                                   context,
@@ -2275,7 +2250,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                               communityService.periodRankingBookmarkCounts,
                           bookmarkedIds: bookmarkedIds,
                           onTapWork: (work) {
-                            _openRankingPreview(work);
+                            _openRankingPreview(work, ranked);
                           },
                           onToggleBookmark: (w) => reportFailedCommunityEdit(
                             context,
@@ -2299,10 +2274,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                 final filtered = _applySearch(
                   feed.map((item) => item.work).toList(),
                 );
-                final works = _visible(
-                  _plazaSortChosen ? _sortPlazaWorks(filtered) : filtered,
-                  2,
-                );
+                final listed = _plazaSortChosen
+                    ? _sortPlazaWorks(filtered)
+                    : filtered;
+                final works = _visible(listed, 2);
                 final repostedByNames = {
                   for (final e in feed)
                     if (e.repostedByAuthorName != null)
@@ -2351,7 +2326,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                           detail: _showDetails,
                           works: works,
                           bookmarkedIds: bookmarkedIds,
-                          onTapWork: _openFloatingPreview,
+                          onTapWork: (w) => _openWork(w, listed),
                           onToggleBookmark: (w) => reportFailedCommunityEdit(
                             context,
                             communityService,
@@ -2379,10 +2354,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                       : allWorks,
                   includeQuery: true,
                 );
-                final works = _visible(
-                  _plazaSortChosen ? _sortPlazaWorks(filtered) : filtered,
-                  3,
-                );
+                final listed = _plazaSortChosen
+                    ? _sortPlazaWorks(filtered)
+                    : filtered;
+                final works = _visible(listed, 3);
                 return _pullToRefresh(
                   communityService,
                   3,
@@ -2398,7 +2373,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                             detail: _showDetails,
                             works: works,
                             bookmarkedIds: bookmarkedIds,
-                            onTapWork: _openFloatingPreview,
+                            onTapWork: (w) => _openWork(w, listed),
                             onToggleBookmark: (w) => reportFailedCommunityEdit(
                               context,
                               communityService,

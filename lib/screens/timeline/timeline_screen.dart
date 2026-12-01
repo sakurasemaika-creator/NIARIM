@@ -10972,7 +10972,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // 一覧へ遷移する。
       final saves = context.read<SaveTreeService>();
       final before = saves.latestSaveOf(widget.projectId);
-      await context.push('/save-tree/${widget.projectId}?entry=timeline');
+      await context.push(
+        '/save-tree/${widget.projectId}?entry=timeline&then=back',
+      );
       if (!mounted) return;
       // 保存せずに戻った（取り消した・保存に失敗した・保存を消しただけ）
       // ときは一覧へ移らず、タイムラインに残る。

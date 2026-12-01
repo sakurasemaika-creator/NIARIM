@@ -390,6 +390,27 @@ String collectionTileDisplayName(
     maxWidth: kCollectionTileNameReferenceWidth,
   );
   final copy = copyMarkSplit(name);
+  if (copy != null && copy.head.trim().isNotEmpty) {
+    // 複製の印（「(コピー 2)」）は名前の上限に数えず、元の名前と同じ所まで
+    // 出して印を後ろに付ける（所有者の判断、2026-11-30。以前は印も上限に
+    // 数えたので、複製は「Kadai3…(コピー)」と元の名前より手前で切れ、どの
+    // 作品の複製か見分けにくかった）。カードの実際の幅で2行に入らない分は、
+    // [_captionText]が印を残して頭を縮める。
+    final extension = copyNameMark(name) == null
+        ? name.substring(name.lastIndexOf('.'))
+        : '';
+    final original = collectionTileDisplayName(
+      context,
+      '${copy.head}$extension',
+      keepFileSuffix: keepFileSuffix,
+    );
+    final head = extension.isNotEmpty && original.endsWith(extension)
+        ? original.substring(0, original.length - extension.length)
+        : original;
+    painter.dispose();
+    if (_displayNames.length > 512) _displayNames.clear();
+    return _displayNames[key] = '$head${copy.tail}';
+  }
   // 印と拡張子（「(コピー 12).mp4」）が上限の幅の1行に入らないときは、
   // カード（[_captionText]）と同じく、入る最初の段階（拡張子の前→番号の前→
   // 印の語の中）で折り返して測る。かたまりのまま測ると、頭をどれだけ
@@ -712,8 +733,14 @@ String? _shortenKeepingCopyMark(String name, bool Function(String) fits) {
       low < characters.length &&
       _inSpacedWord(characters[low - 1]) &&
       _inSpacedWord(characters[low])) {
+    // 語の切れ目まで戻すときも2行に入るかを確かめる。「…」が前の語に付くと
+    // その語が長くなり、1行目に入らずに3行になることがある（「Bravo /
+    // Charlie… (copy 3)」）。入らなければ語の途中で切ったまま。
     final space = text.lastIndexOf(RegExp(r'\s'));
-    if (space >= text.length ~/ 2) text = text.substring(0, space);
+    if (space >= text.length ~/ 2 &&
+        fits(candidate(text.substring(0, space)))) {
+      text = text.substring(0, space);
+    }
   }
   return candidate(text);
 }

@@ -81,10 +81,6 @@ void main() {
     await home.tester.ensureVisible(button);
     await home.tester.tap(button);
     await home.settle();
-    await home.tester.tap(
-      find.byKey(const Key('homeTrashRestoreConfirmButton')),
-    );
-    await home.settle();
     await waitForRestored(home, files);
   }
 
@@ -268,10 +264,6 @@ void main() {
         final button = find.byKey(ValueKey('trash-restore-${received.id}'));
         await tester.ensureVisible(button);
         await tester.tap(button);
-        await home.settle();
-        await tester.tap(
-          find.byKey(const Key('homeTrashRestoreConfirmButton')),
-        );
         await home.settle();
       }
       await home.waitFor(

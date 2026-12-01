@@ -414,7 +414,27 @@ class ProjectListWidget extends StatelessWidget {
       ];
     }
     if (showFavoritesOnly) {
-      entries = entries.where((e) => e.isFavorite).toList();
+      // お気に入りの作品・フォルダが中に（下の階層も含めて）あるフォルダは
+      // 残す（所有者の判断、2026-11-30。以前はフォルダそのものがお気に入りで
+      // ないと消え、中のお気に入りに一覧から行けなかった）。
+      final parents = {for (final f in allFolders) f.id: f.parentFolderId};
+      final holding = <String>{};
+      void markAncestors(String? folderId) {
+        var id = folderId;
+        while (id != null && folderIds.contains(id) && holding.add(id)) {
+          id = parents[id];
+        }
+      }
+
+      for (final p in source) {
+        if (p.isFavorite) markAncestors(p.folderId);
+      }
+      for (final f in allFolders) {
+        if (f.isFavorite) markAncestors(f.parentFolderId);
+      }
+      entries = entries
+          .where((e) => e.isFavorite || (e.isFolder && holding.contains(e.id)))
+          .toList();
     }
     return entries;
   }

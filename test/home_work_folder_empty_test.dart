@@ -539,7 +539,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(restore);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('homeTrashRestoreConfirmButton')));
     await waitFor(
       tester,
       () =>

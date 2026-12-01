@@ -185,9 +185,12 @@ void main() {
               await tester.pumpAndSettle();
               await tester.tap(find.byKey(const Key('communitySortButton')));
               await tester.pumpAndSettle();
+              // 縦画面モードは作品を押して開く（メニューに別の項目は無い）。
               expect(
-                find.text(l10n.communityShortsModeTooltip),
-                findsOneWidget,
+                find.byWidgetPredicate(
+                  (w) => w is PopupMenuItem<String> && w.value == 'shorts',
+                ),
+                findsNothing,
               );
               await tester.tapAt(const Offset(4, 4));
               await tester.pumpAndSettle();

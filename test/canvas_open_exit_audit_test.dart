@@ -769,6 +769,66 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // 「保存して戻る」で開いた保存の画面のダイアログには「保存」と「保存して
+  // 戻る」の2つがあり、「保存して戻る」は保存したら保存の画面を閉じて一覧へ
+  // 戻る（所有者の判断、2026-11-30）。キャンバスの保存ボタンから開いた保存の
+  // 画面は「保存」だけ。
+  testWidgets('the save dialog opened from save-and-return saves and goes '
+      'back to the list', (tester) async {
+    final s = await open(tester);
+    appRouter.push('/canvas/${s.id}');
+    await settleIo(tester, 10);
+    await change(tester, s.service, s.id);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(CanvasScreen)),
+    )!;
+
+    // キャンバスの保存ボタンから開いた保存の画面：「保存」だけ。
+    appRouter.push('/save-tree/${s.id}');
+    await settleIo(tester, 6);
+    await tester.tap(find.byTooltip(l10n.saveTreeSlotWriteTooltip).first);
+    await settleIo(tester, 3);
+    expect(find.byKey(const Key('saveDialogSaveAndReturn')), findsNothing);
+    await tester.tap(find.text(l10n.commonCancel).last);
+    await settleIo(tester, 3);
+    GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
+    await settleIo(tester, 6);
+
+    // 「保存して戻る」から開いた保存の画面：2つのボタン。
+    await tester.tap(find.byTooltip('プロジェクト一覧に戻る'));
+    await settleIo(tester, 3);
+    await tester.tap(find.widgetWithText(FilledButton, '保存して戻る'));
+    await settleIo(tester, 6);
+    expect(find.byType(SaveManagementScreen), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.saveTreeSlotWriteTooltip).first);
+    await settleIo(tester, 3);
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text(l10n.commonSave)),
+      findsOneWidget,
+    );
+    final saveAndReturn = find.byKey(const Key('saveDialogSaveAndReturn'));
+    expect(saveAndReturn, findsOneWidget);
+    await tester.tap(saveAndReturn);
+    for (
+      var i = 0;
+      i < 40 &&
+          (location() != '/home' ||
+              find.byType(SaveManagementScreen).evaluate().isNotEmpty);
+      i++
+    ) {
+      await settleIo(tester, 2);
+    }
+    expect(location(), '/home');
+    expect(find.byType(SaveManagementScreen), findsNothing);
+    expect(find.byType(CanvasScreen), findsNothing);
+    final saves = tester
+        .element(find.byType(HomeScreen))
+        .read<SaveTreeService>();
+    expect(saves.latestSaveOf(s.id), isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
   // タイムラインの「保存して戻る」も同じ：保存の画面から何も保存せずに
   // 戻ったら一覧へ移らず、タイムラインに残る（描きかけを保存したつもりで
   // 一覧へ移ってしまわない）。

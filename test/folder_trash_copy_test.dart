@@ -505,9 +505,8 @@ void main() {
       expect(find.text('子の作品'), findsNothing);
 
       final id = service.trashedFolders.single.folder.id;
+      // 復元は確かめずに戻す（所有者の判断、2026-11-30）。
       await tester.tap(find.byKey(ValueKey('trashedFolderRestore_$id')));
-      await settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, '復元'));
       await waitFor(tester, () => service.projects.length == 3);
       // 戻した作品をファイルから読み直し終わるまで待つ（次のフォルダの処理は
       // それを待ってから動く）。

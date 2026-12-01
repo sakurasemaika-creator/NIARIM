@@ -75,7 +75,7 @@ void main() {
     final language = tag.replaceAll('-', '_');
     final korean = locale.languageCode == 'ko';
 
-    testWidgets('the paste-to-trash and restore questions break only between '
+    testWidgets('the paste-to-trash question breaks only between '
         'words ($tag)', (tester) async {
       final home = await HomeClipboardHarness.open(
         tester,
@@ -86,7 +86,7 @@ void main() {
       final l10n = home.l10n;
       final moved = korean ? '애니메이션 연습' : 'Storyboard practice';
       final kept = korean ? '즐겨찾기 작품' : 'Favorite storyboard';
-      final work = await home.addWork(moved);
+      await home.addWork(moved);
       final favorite = await home.addWork(kept);
       await tester.runAsync(() => home.projects.setFavorite(favorite.id, true));
       await home.settleIo(2);
@@ -109,20 +109,7 @@ void main() {
       problems.addAll(await sweep(home, paste, 'paste to trash'));
       await cancel(home, paste);
 
-      // ゴミ箱のカードの「復元」で戻す確認。
-      await tester.runAsync(() => home.projects.deleteProject(work.id));
-      await home.settleIo(3);
-      await home.showTab(0);
-      await home.showTab(3);
-      final restoreButton = find.byKey(ValueKey('trash-restore-${work.id}'));
-      await tester.ensureVisible(restoreButton);
-      await home.settle();
-      await tester.tap(restoreButton);
-      await home.settle();
-      final restore = find.byKey(const Key('homeTrashRestoreConfirmation'));
-      expect(restore, findsOneWidget);
-      problems.addAll(await sweep(home, restore, 'restore'));
-      await cancel(home, restore);
+      // ゴミ箱のカードの「復元」は確かめずに戻す（所有者の判断、2026-11-30）。
 
       for (final problem in problems.take(12)) {
         debugPrint(problem);
@@ -146,17 +133,13 @@ void main() {
       realFonts: true,
     );
     final l10n = home.l10n;
-    final work = await home.addWork('애니메이션 연습');
-    await tester.runAsync(() => home.projects.deleteProject(work.id));
-    await home.settleIo(3);
+    await home.addWork('애니메이션 연습');
+    await home.copy(['애니메이션 연습']);
     await home.showTab(3);
-    final restoreButton = find.byKey(ValueKey('trash-restore-${work.id}'));
-    await tester.ensureVisible(restoreButton);
+    await tester.tap(home.pasteButton);
     await home.settle();
-    await tester.tap(restoreButton);
-    await home.settle();
-    final restore = find.byKey(const Key('homeTrashRestoreConfirmation'));
-    final question = l10n.homeRestoreFromTrashQuestion;
+    final restore = find.byKey(const Key('homePasteToTrashDialog'));
+    final question = l10n.homePasteToTrashQuestion;
     final body = textParagraphsIn(
       restore,
     ).firstWhere((p) => ParagraphLines(p).visible == question);

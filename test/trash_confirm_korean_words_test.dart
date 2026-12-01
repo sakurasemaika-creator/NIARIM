@@ -19,8 +19,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/widgets/confirm_delete.dart';
-import 'package:niarim/widgets/copy_name_text.dart';
-import 'package:niarim/widgets/keep_together_text.dart';
 import 'package:niarim/widgets/project_trash_dialog.dart';
 
 import 'helpers/load_app_fonts.dart';
@@ -160,39 +158,6 @@ void main() {
       confirmDelete(context);
       await tester.pumpAndSettle();
       await _sweep(tester, 'delete (no name)', problems);
-      await _close(tester);
-
-      // ゴミ箱から選んで戻す確認（件数の文）と、作品・フォルダの名前を並べた
-      // 戻す確認（ホーム）。
-      showDialog<void>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: Text(l10n.commonRestore),
-          content: countText(l10n.homeTrashRestoreSelectedConfirm(3)),
-          actions: [
-            TextButton(onPressed: () {}, child: Text(l10n.commonCancel)),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      await _sweep(tester, 'restore selected', problems);
-      await _close(tester);
-      showDialog<void>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: Text(l10n.commonRestore),
-          content: copyNameText(
-            '${l10n.homeRestoreFromTrashQuestion}\n'
-            '${l10n.commonBulletItem(name)}',
-            name: name,
-          ),
-          actions: [
-            TextButton(onPressed: () {}, child: Text(l10n.commonCancel)),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      await _sweep(tester, 'restore named', problems);
       await _close(tester);
 
       for (final problem in problems.take(12)) {

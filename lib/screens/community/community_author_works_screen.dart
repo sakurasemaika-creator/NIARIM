@@ -263,35 +263,6 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     super.dispose();
   }
 
-  void _openShortsMode(List<CommunityWork> works, Set<String> bookmarkedIds) {
-    if (works.isEmpty) {
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.communityShortsModeEmptySnackbar)),
-      );
-      return;
-    }
-    final shorts = works.where((w) => w.isShort).toList();
-    final target = shorts.isNotEmpty ? shorts : works;
-    context.read<CommunityPreviewService?>()?.close();
-    Navigator.of(context).push(
-      adMockMaterialPageRoute(
-        builder: (_) => CommunityShortsScreen(
-          works: target,
-          ownerView: context.read<CommunityService>().isOwnAuthor(
-            widget.authorId,
-          ),
-          bookmarkedIds: bookmarkedIds,
-          onToggleBookmark: (w) => reportFailedCommunityEdit(
-            context,
-            context.read<CommunityService>(),
-            context.read<CommunityService>().toggleBookmark(w.id),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -360,15 +331,27 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       communityService,
       communityService.toggleBookmark(work.id),
     );
-    void openWork(CommunityWork work) =>
-        context.read<CommunityPreviewService>().show(work);
+    // 「縦画面のみ」の間は、押した作品から縦画面モードで開き、上下に送ると
+    // その一覧の前後の作品へ移る（広場と同じ。別のボタンは置かない）。
+    void openWork(CommunityWork work, List<CommunityWork> shown) =>
+        _videoTypeFilter == VideoTypeFilter.shortOnly
+        ? openCommunityVerticalMode(
+            context,
+            works: shown,
+            start: work,
+            ownerView: isSelf,
+          )
+        : context.read<CommunityPreviewService>().show(work);
 
-    Widget workGrid(List<CommunityWork> visibleWorks) => CommunityWorkGrid(
+    Widget workGrid(
+      List<CommunityWork> visibleWorks, {
+      List<CommunityWork>? listed,
+    }) => CommunityWorkGrid(
       works: visibleWorks,
       viewSize: _viewSize,
       detail: _detail,
       bookmarkedIds: bookmarkedIds,
-      onTapWork: openWork,
+      onTapWork: (work) => openWork(work, listed ?? visibleWorks),
       onToggleBookmark: toggleBookmark,
     );
 
@@ -382,7 +365,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
-            if (!sorting && filteredWorks.isNotEmpty) workGrid(filteredWorks),
+            if (!sorting && filteredWorks.isNotEmpty)
+              workGrid(filteredWorks, listed: sortedWorks),
             if (!sorting &&
                 filteredWorks.isEmpty &&
                 !_loadingMoreWorks &&
@@ -474,16 +458,6 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
               if (_needsCompleteList) unawaited(_loadMoreAuthorWorks());
             },
           ),
-          if (_videoTypeFilter == VideoTypeFilter.shortOnly)
-            IconButton(
-              icon: const Icon(Icons.view_carousel_outlined),
-              tooltip: l10n.communityShortsModeTooltip,
-              // ショートモードは「作品」タブの一覧を対象にする
-              // （ブックマーク一覧は本来の投稿順ではないため対象外）。
-              onPressed: sorting
-                  ? null
-                  : () => _openShortsMode(filteredWorks, bookmarkedIds),
-            ),
         ],
         bottom: isSelf
             ? TabBar(

@@ -43,10 +43,6 @@ void main() {
     await home.tester.ensureVisible(button);
     await home.tester.tap(button);
     await home.settle();
-    await home.tester.tap(
-      find.byKey(const Key('homeTrashRestoreConfirmButton')),
-    );
-    await home.settle();
     // 戻している間は控えの記録を書き直すので、続けて空のときに終わりとする。
     var quiet = 0;
     for (var i = 0; i < 120 && quiet < 3; i++) {

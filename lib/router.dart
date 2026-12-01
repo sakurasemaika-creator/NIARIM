@@ -287,6 +287,9 @@ final appRouter = GoRouter(
           projectId: state.pathParameters['id']!,
           entryMode: parseSaveTreeEntryMode(state.uri.queryParameters['entry']),
           startWithAutosaves: state.uri.queryParameters['source'] == 'autosave',
+          // キャンバス・タイムラインの「保存して戻る」から開いた（保存の
+          // ダイアログに「保存して戻る」も出す）。
+          returnAfterSave: state.uri.queryParameters['then'] == 'back',
         ),
       ),
     ),

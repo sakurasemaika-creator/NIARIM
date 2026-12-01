@@ -14,6 +14,7 @@ import 'community_edit_feedback.dart';
 import 'community_error_text.dart';
 import 'widgets/community_work_card.dart';
 import 'widgets/community_list_controls.dart';
+import 'widgets/community_shorts_viewer.dart';
 import 'widgets/video_type_filter.dart';
 
 /// 閲覧フィルターとブックマーク日時順を反映する公開作品一覧。
@@ -286,8 +287,14 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                     detail: widget.detail,
                     works: works,
                     bookmarkedIds: service.bookmarkedIds,
-                    onTapWork: (work) =>
-                        context.read<CommunityPreviewService>().show(work),
+                    // 「縦画面のみ」の間は、押した作品から縦画面モード。
+                    onTapWork: (work) => _filter == VideoTypeFilter.shortOnly
+                        ? openCommunityVerticalMode(
+                            context,
+                            works: works,
+                            start: work,
+                          )
+                        : context.read<CommunityPreviewService>().show(work),
                     onToggleBookmark: (work) => reportFailedCommunityEdit(
                       context,
                       service,

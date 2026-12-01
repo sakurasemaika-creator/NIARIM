@@ -1749,19 +1749,57 @@ void main() {
     await tester.tap(verticalOnlyItemFinder);
     await tester.pumpAndSettle();
 
-    // ダミーデータは約35%がショート動画になるよう生成しているため、
-    // 24件中で1件も無いことは考えにくいが、念のためボタン自体は必ず
-    // 存在することを先に確認する。
+    // 縦画面のみの表示と縦画面モードは1つの動き：並び順のメニューに別の
+    // 項目は無く、作品を押すとその作品から縦画面モードで開く（所有者の
+    // 判断、2026-11-30）。
     await tester.tap(videoTypeFilterFinder);
     await tester.pumpAndSettle();
-    final shortsButtonFinder = find.byWidgetPredicate(
-      (w) => w is PopupMenuItem<String> && w.value == 'shorts',
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is PopupMenuItem<String> && w.value == 'shorts',
+      ),
+      findsNothing,
     );
-    expect(shortsButtonFinder, findsOneWidget);
-    await tester.tap(shortsButtonFinder);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    // ダミーデータは約35%がショート動画になるよう生成している。2つ目の
+    // 作品を押し、前の作品へも戻れることを確かめる。
+    final cards = find.byType(CommunityWorkCard);
+    expect(cards.evaluate().length, greaterThanOrEqualTo(2));
+    final tapped = tester.widget<CommunityWorkCard>(cards.at(1)).work;
+    expect(tapped.isShort, isTrue);
+    final thumbnail = find.byKey(ValueKey('community-thumbnail-${tapped.id}'));
+    await tester.ensureVisible(thumbnail);
+    await tester.pumpAndSettle();
+    await tester.tap(thumbnail);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: 'ショートモードを開く際に例外');
+    final opened = tester.widget<CommunityShortsScreen>(
+      find.byType(CommunityShortsScreen),
+    );
+    expect(opened.initialWorkId, tapped.id);
+    expect(opened.works.every((w) => w.isShort), isTrue);
+    final at = opened.works.indexWhere((w) => w.id == tapped.id);
+    expect(at, greaterThanOrEqualTo(1));
+    Finder page(int index) =>
+        find.byKey(ValueKey('shorts-verified-${opened.works[index].id}'));
+    expect(page(at), findsOneWidget, reason: '押した作品から始まる');
+    // 下へ送ると次の作品、上へ送ると前の作品（送り終わるまで次の送りは
+    // 受けないので、1回ずつ止まるまで進める）。
+    Future<void> step(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await step(LogicalKeyboardKey.arrowDown);
+    expect(page(at + 1), findsOneWidget, reason: '下へ送ると次の作品');
+    expect(page(at), findsNothing);
+    await step(LogicalKeyboardKey.arrowUp);
+    await step(LogicalKeyboardKey.arrowUp);
+    expect(page(at - 1), findsOneWidget, reason: '上へ送ると前の作品');
 
     // 全画面ビューア（CommunityShortsScreen）が開き、閉じるボタンが
     // 表示されていること。背後にはコミュニティ画面のTabBarView
@@ -1839,20 +1877,23 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(sortButton);
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(
-        PopupMenuItem<String>,
-        plazaLabels.communityShortsModeTooltip,
-      ),
+    // 縦画面のみの間は、作品を押すと縦画面モードで開く。
+    final firstShort = tester
+        .widget<CommunityWorkCard>(find.byType(CommunityWorkCard).first)
+        .work;
+    final firstThumbnail = find.byKey(
+      ValueKey('community-thumbnail-${firstShort.id}'),
     );
+    await tester.ensureVisible(firstThumbnail);
+    await tester.pumpAndSettle();
+    await tester.tap(firstThumbnail);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: '縦画面ビューア表示で例外');
     final shorts = find.byType(CommunityShortsScreen);
     expect(ModalRoute.of(tester.element(shorts))?.isCurrent, isTrue);
     final shortsScreen = tester.widget<CommunityShortsScreen>(shorts);
-    final work = shortsScreen.works[shortsScreen.initialIndex];
+    expect(shortsScreen.initialWorkId, firstShort.id);
+    final work = firstShort;
     await tester.tap(
       find
           .descendant(

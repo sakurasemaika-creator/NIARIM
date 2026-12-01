@@ -2830,7 +2830,6 @@ void main() {
     // フォルダの中に出る）。
     await tester.tap(find.byKey(ValueKey('trashedFolderRestore_${early.id}')));
     await _settleWithFiles(tester, rounds: 3);
-    await tester.tap(find.byKey(const Key('homeTrashRestoreConfirmButton')));
     for (var i = 0; i < 40 && projects.trashedFolders.length > 1; i++) {
       await _settleWithFiles(tester, rounds: 2);
     }
@@ -2874,7 +2873,6 @@ void main() {
     );
     await tester.tap(restore);
     await _settleWithFiles(tester, rounds: 3);
-    await tester.tap(find.byKey(const Key('homeTrashRestoreConfirmButton')));
     for (var i = 0; i < 40 && projects.trash.isNotEmpty; i++) {
       await _settleWithFiles(tester, rounds: 2);
     }

@@ -1732,7 +1732,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpCommunityDesc =>
-      'Post your animations and illustrations to the community as YouTube videos, and browse works by other users. Switch the list with five tabs: “New”, “Ranking”, “Following”, “Search” and “Bookmarked”. On the “Search” tab, search by work title or creator name, or switch to tag search mode to filter works by tag. Anyone (not just the creator) can add or remove tags, though a tag the creator has locked can only be removed by the creator. On a work’s detail screen, press a tag and choose “Search this tag” to find works with the same tag.\nTapping a work card opens a draggable, resizable floating preview window, so you can keep browsing other screens while it plays. The “Details” button opens the work’s detail screen (creator, post date, tag editing, bookmarking, reposting, and more). Tap the “Follow” button next to a creator’s name to follow them — the “Following” tab then gathers just that creator’s posts, newest first. Only you can view the lists of users you follow, your followers, and works you have bookmarked. Other users see only your following and follower counts. Following, bookmarking, or reposting does not send the other user an individual notification about that action. You can repost anyone else’s work (except your own) with the “Repost” button; when a creator you follow reposts someone else’s work, that work also appears in your “Following” tab, sorted by whichever is more recent — its original post date or its repost date (the card shows “Reposted by …”). Bookmarked works appear together under the “Bookmarked” tab of Work Plaza, and also under the “Bookmarks” tab on your own creator page. You can report posts and creators. Muting affects your view only. Blocking hides each person’s posts from the other while signed in. Portrait videos can be watched in “Portrait mode”, which plays them back-to-back like a short-form video feed.\nThere is a daily limit on how many works you can post: 1 per day for free members, 3 per day for Premium members. The “Display filters” button above the list lets you hide works marked “Contains generative-AI images or video”. With the “Visibility filters” button at the top right (the eye icon with a slash), you can add hidden-title keywords (matched against work titles only) and hidden tags (matched only against Work Plaza tags), one entry at a time using “Add new”. Edit with the pencil or delete with the trash icon; no commas or # needed. These filters apply to New, Ranking, Following (including reposts), portrait mode, creator pages, work details, and bookmarks. “Contains generative-AI images or video” is declared by the poster when posting, and only the poster can change it afterwards (from “My Posts” or the work’s detail screen).';
+      'Post your animations and illustrations to the community as YouTube videos, and browse works by other users. Switch the list with five tabs: “New”, “Ranking”, “Following”, “Search” and “Bookmarked”. On the “Search” tab, search by work title or creator name, or switch to tag search mode to filter works by tag. Anyone (not just the creator) can add or remove tags, though a tag the creator has locked can only be removed by the creator. On a work’s detail screen, press a tag and choose “Search this tag” to find works with the same tag.\nTapping a work card opens a draggable, resizable floating preview window, so you can keep browsing other screens while it plays. The “Details” button opens the work’s detail screen (creator, post date, tag editing, bookmarking, reposting, and more). Tap the “Follow” button next to a creator’s name to follow them — the “Following” tab then gathers just that creator’s posts, newest first. Only you can view the lists of users you follow, your followers, and works you have bookmarked. Other users see only your following and follower counts. Following, bookmarking, or reposting does not send the other user an individual notification about that action. You can repost anyone else’s work (except your own) with the “Repost” button; when a creator you follow reposts someone else’s work, that work also appears in your “Following” tab, sorted by whichever is more recent — its original post date or its repost date (the card shows “Reposted by …”). Bookmarked works appear together under the “Bookmarked” tab of Work Plaza, and also under the “Bookmarks” tab on your own creator page. You can report posts and creators. Muting affects your view only. Blocking hides each person’s posts from the other while signed in. Narrow the list to “Portrait only” in the sort menu and tap a work to watch it in “Portrait mode”: scroll up for the previous work and down for the next.\nThere is a daily limit on how many works you can post: 1 per day for free members, 3 per day for Premium members. The “Display filters” button above the list lets you hide works marked “Contains generative-AI images or video”. With the “Visibility filters” button at the top right (the eye icon with a slash), you can add hidden-title keywords (matched against work titles only) and hidden tags (matched only against Work Plaza tags), one entry at a time using “Add new”. Edit with the pencil or delete with the trash icon; no commas or # needed. These filters apply to New, Ranking, Following (including reposts), portrait mode, creator pages, work details, and bookmarks. “Contains generative-AI images or video” is declared by the poster when posting, and only the poster can change it afterwards (from “My Posts” or the work’s detail screen).';
 
   @override
   String get helpWatermarkEntryTitle => 'Watermark';
@@ -7317,12 +7317,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityVideoTypeFilterLongOnly => 'Landscape only';
 
   @override
-  String get communityShortsModeTooltip => 'Watch in portrait mode';
-
-  @override
-  String get communityShortsModeEmptySnackbar => 'No portrait videos available';
-
-  @override
   String get communityShortsModeExitTooltip => 'Exit portrait mode';
 
   @override
@@ -9498,6 +9492,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String homeRestoredFromTrashCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Restored $count items from the trash',
+      one: 'Restored $count item from the trash',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String homeMoveToTrashFolderContents(String contents) {
     return 'The $contents inside will be moved too.';
   }
@@ -11192,21 +11197,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeRestoreFromTrashTitle => 'Restore from Trash';
-
-  @override
-  String get homeRestoreFromTrashQuestion =>
-      'Restore the following works and folders from the Trash?';
-
-  @override
-  String homeTrashRestoreSelectedConfirm(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Restore $count items?',
-      one: 'Restore $count item?',
-    );
-    return '$_temp0';
-  }
 
   @override
   String commonBulletItem(String item) {

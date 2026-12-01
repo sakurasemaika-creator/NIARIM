@@ -9,8 +9,9 @@ import 'helpers/load_app_fonts.dart';
 /// 「お気に入りだけ」で一覧が空のとき、お気に入りがほかの場所にあるのに
 /// 「お気に入りの作品はありません」「メニューで『お気に入り登録』を選ぶと…」と
 /// 言わない（作品を登録済みの利用者に、登録するよう促していた）。
-/// 探している言葉に当たるお気に入りが無い・このフォルダに無い・フォルダの
-/// 外に無い、のどれかを言い、「すべて表示」を出す。登録の説明は、お気に入りが
+/// 探している言葉に当たるお気に入りが無い・このフォルダに無い、のどちらかを
+/// 言い、「すべて表示」を出す（お気に入りがフォルダの中にだけあるときは、
+/// そのフォルダが残るので空にならない）。登録の説明は、お気に入りが
 /// 1つも無いときだけ。
 void main() {
   final ja = lookupAppLocalizations(const Locale('ja'));
@@ -86,7 +87,10 @@ void main() {
     await home.close();
   });
 
-  testWidgets('favorites only inside folders are not called missing', (
+  // お気に入りがフォルダの中にだけあるときは、そのフォルダを残す（所有者の
+  // 判断、2026-11-30。以前は空の一覧に「フォルダの外にお気に入りはありません」と
+  // 出し、中のお気に入りへ一覧から行けなかった）。
+  testWidgets('favorites only inside folders keep their folder', (
     tester,
   ) async {
     final home = HomeAppHarness.prepare(tester);
@@ -103,8 +107,13 @@ void main() {
       },
     );
     await favoritesOnly(tester);
-    expectNoFalseClaim('top level');
-    expect(inList(find.text('フォルダの外にお気に入りはありません')), findsOneWidget);
+    expect(inList(find.text(ja.projectListNoFavoritesTitle)), findsNothing);
+    expect(inList(find.text('F')), findsWidgets);
+    expect(inList(find.text('banana')), findsNothing);
+    await tester.tap(inList(find.text('F')).first);
+    await tester.pumpAndSettle();
+    expect(inList(find.text('apple')), findsWidgets);
+    expect(tester.takeException(), isNull);
     await home.close();
   });
 
@@ -194,15 +203,14 @@ void main() {
         }
       }
 
-      // 一番上：お気に入りはフォルダの中にだけある。
+      // 一番上：お気に入りはフォルダの中にだけあり、そのフォルダ「F」だけが
+      // 残る（所有者の判断、2026-11-30）。
       await tester.tap(chip);
       await tester.pumpAndSettle();
-      await expectFits(
-        l10n.projectListNoFavoritesOutsideFoldersTitle,
-        'top level',
-      );
+      expect(inList(find.text('F')), findsWidgets);
+      expect(inList(find.text('G')), findsNothing);
       // お気に入りの無いフォルダの中。
-      await tester.tap(inList(find.text(l10n.projectListShowAll)));
+      await tester.tap(chip);
       await tester.pumpAndSettle();
       await tester.tap(inList(find.text('G')).first);
       await tester.pumpAndSettle();

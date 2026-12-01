@@ -163,7 +163,7 @@ void main() {
       );
       final korean = language == 'ko';
       final moved = korean ? '애니메이션 연습' : 'Storyboard practice';
-      final work = await home.addWork(moved);
+      await home.addWork(moved);
       final problems = <String>[];
 
       // ゴミ箱のタブへ貼り付ける確認。
@@ -175,21 +175,6 @@ void main() {
       expect(paste, findsOneWidget);
       problems.addAll(await sweep(home, paste, 'paste to trash'));
       await cancel(home, paste);
-
-      // ゴミ箱のカードの「復元」で戻す確認。
-      await tester.runAsync(() => home.projects.deleteProject(work.id));
-      await home.settleIo(3);
-      await home.showTab(0);
-      await home.showTab(3);
-      final restoreButton = find.byKey(ValueKey('trash-restore-${work.id}'));
-      await tester.ensureVisible(restoreButton);
-      await home.settle();
-      await tester.tap(restoreButton);
-      await home.settle();
-      final restore = find.byKey(const Key('homeTrashRestoreConfirmation'));
-      expect(restore, findsOneWidget);
-      problems.addAll(await sweep(home, restore, 'restore'));
-      await cancel(home, restore);
 
       for (final problem in problems.take(12)) {
         debugPrint(problem);

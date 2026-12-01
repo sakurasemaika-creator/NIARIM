@@ -500,20 +500,23 @@ void main() {
         'ゴミ箱の「コピー」と共有のメニューの「複製」が同じ文（${l10n.commonCopy}）',
       );
       await tester.tap(restore);
+      final notice = find.byKey(const ValueKey('homeRestoredFromTrashNotice'));
+      for (var i = 0; i < 40 && notice.evaluate().isEmpty; i++) {
+        await _settleIo(tester, 1);
+      }
       await _frames(tester);
+      // 確かめずに戻し、戻した知らせに「元に戻す」（所有者の判断、2026-11-30）。
       check(
         find
                 .descendant(
-                  of: find.byKey(const Key('homeTrashRestoreConfirmation')),
-                  matching: find.text(l10n.homeRestoreFromTrashTitle),
+                  of: find.byKey(const ValueKey('homeRestoredFromTrashNotice')),
+                  matching: find.text(l10n.homeUndoAction),
                 )
                 .evaluate()
                 .length ==
             1,
-        'ゴミ箱から復元のダイアログの見出し',
+        'ゴミ箱から戻した知らせの「元に戻す」',
       );
-      await tester.tap(find.text(l10n.commonCancel).last);
-      await _frames(tester);
       expect(problems, isEmpty, reason: '$language:\n${problems.join('\n')}');
       expect(tester.takeException(), isNull);
     });

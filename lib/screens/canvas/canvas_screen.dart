@@ -4417,7 +4417,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       // セーブツリー画面（手動セーブ）を経由させる。
       final saves = context.read<SaveTreeService>();
       final before = saves.latestSaveOf(widget.projectId);
-      await context.push('/save-tree/${widget.projectId}');
+      await context.push('/save-tree/${widget.projectId}?then=back');
       if (!mounted) return;
       // 保存せずに戻った（取り消した・保存に失敗した・保存を消しただけ）
       // ときは一覧へ移らず、キャンバスに残る。

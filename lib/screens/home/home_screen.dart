@@ -2119,39 +2119,32 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  // ゴミ箱から戻すときは確かめない（所有者の判断、2026-11-30。ゴミ箱へ移す
+  // ときと同じく、戻した後の知らせの「元に戻す」でゴミ箱へ戻せる）。
   Future<void> _restoreSelectedTrash() async {
     if (_selectedIds.isEmpty) return;
     final selected = _selectedIds.toList(growable: false);
     final l10n = AppLocalizations.of(context)!;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.commonRestore),
-        content: countText(
-          l10n.homeTrashRestoreSelectedConfirm(selected.length),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.commonRestore),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true || !mounted) return;
     final ps = context.read<ProjectService>();
     final ws = context.read<WorkFolderService>();
+    final restored = <_RestoredFromTrash>[];
     try {
       final local = await LocalFileTrashService.list();
       for (final id in selected) {
         if (id.startsWith('trash_project:')) {
-          await ps.restoreProject(id.substring('trash_project:'.length));
+          final projectId = id.substring('trash_project:'.length);
+          await ps.restoreProject(projectId);
+          restored.add(_RestoredFromTrash.project(projectId));
         } else if (id.startsWith('trash_folder:')) {
-          await ps.restoreTrashedFolder(id.substring('trash_folder:'.length));
+          final folderId = id.substring('trash_folder:'.length);
+          final shared =
+              ps.trashedFolders
+                  .where((t) => t.folder.id == folderId)
+                  .firstOrNull
+                  ?.isShared ??
+              false;
+          await ps.restoreTrashedFolder(folderId);
+          restored.add(_RestoredFromTrash.folder(folderId, shared: shared));
         } else if (id.startsWith('trash_local:')) {
           final key = id.substring('trash_local:'.length);
           final entry = local.where((e) => e.id == key).firstOrNull;
@@ -2161,6 +2154,7 @@ class _HomeScreenState extends State<HomeScreen>
           } else {
             await LocalFileTrashService.restore(entry);
           }
+          restored.add(_RestoredFromTrash.local(entry));
         }
       }
       StorageInfoService().invalidate();
@@ -2172,6 +2166,15 @@ class _HomeScreenState extends State<HomeScreen>
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.homeTrashOperationFailed)));
       }
+    }
+    if (restored.isNotEmpty && mounted) {
+      _announceRestoredFromTrash(
+        context,
+        restored,
+        restored.length == 1
+            ? null
+            : l10n.homeRestoredFromTrashCount(restored.length),
+      );
     }
   }
 
@@ -6717,49 +6720,11 @@ class _TrashTabState extends State<_TrashTab> {
     return '$label · ${l10n.homeTrashDaysUntilPermanentDelete(remaining)}';
   }
 
-  Future<bool> _confirmRestoreFromTrash(String name) async {
-    if (!mounted) return false;
-    final l10n = AppLocalizations.of(context)!;
-    return await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            key: const Key('homeTrashRestoreConfirmation'),
-            title: Text(l10n.homeRestoreFromTrashTitle),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 韓国語の語は、1行に入れば途中で折らない。
-                messageText(l10n.homeRestoreFromTrashQuestion),
-                const SizedBox(height: 8),
-                copyNameText(l10n.commonBulletItem(name), name: name),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(l10n.commonCancel),
-              ),
-              FilledButton(
-                key: const Key('homeTrashRestoreConfirmButton'),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(l10n.commonRestore),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-  }
-
   Future<void> _restoreProject(String id) async {
     if (_pending.contains(id)) return;
     final service = context.read<ProjectService>();
     final project = service.trash.where((p) => p.id == id).firstOrNull;
-    if (project == null ||
-        !await _confirmRestoreFromTrash(project.name) ||
-        !mounted) {
-      return;
-    }
+    if (project == null) return;
     setState(() {
       _pending.add(id);
       _restoring.add(id);
@@ -6769,7 +6734,7 @@ class _TrashTabState extends State<_TrashTab> {
         context,
         () => service.restoreProject(id),
       )) {
-        _announceRestored(project.name);
+        _announceRestored([_RestoredFromTrash.project(id)], null, project.name);
       }
     } finally {
       if (mounted) {
@@ -6785,7 +6750,6 @@ class _TrashTabState extends State<_TrashTab> {
     if (_pending.contains(entry.id)) return;
     setState(() => _pending.add(entry.id));
     try {
-      if (!await _confirmRestoreFromTrash(entry.fileName) || !mounted) return;
       if (entry.isFolder) {
         await LocalFileTrashService.restoreWorkFolder(
           entry,
@@ -6794,7 +6758,11 @@ class _TrashTabState extends State<_TrashTab> {
       } else {
         await LocalFileTrashService.restore(entry);
       }
-      _announceRestored(entry.fileName);
+      _announceRestored(
+        [_RestoredFromTrash.local(entry)],
+        null,
+        entry.fileName,
+      );
       // The exported-work list maintains a cached storage listing.
       StorageInfoService().invalidate();
       if (entry.kind == LocalTrashKind.outgoingShare && mounted) {
@@ -6822,36 +6790,31 @@ class _TrashTabState extends State<_TrashTab> {
     final folder = service.trashedFolders
         .where((record) => record.folder.id == id)
         .firstOrNull;
-    if (folder == null ||
-        !await _confirmRestoreFromTrash(folder.folder.name) ||
-        !mounted) {
-      return;
-    }
+    if (folder == null) return;
     setState(() => _pending.add(id));
     try {
       if (await runProjectTrashAction(
         context,
         () => service.restoreTrashedFolder(id),
       )) {
-        _announceRestored(folder.folder.name);
+        _announceRestored(
+          [_RestoredFromTrash.folder(id, shared: folder.isShared)],
+          null,
+          folder.folder.name,
+        );
       }
     } finally {
       if (mounted) setState(() => _pending.remove(id));
     }
   }
 
-  // 戻したことを知らせる（以前は一覧から黙って消え、戻ったのか分からなかった）。
-  void _announceRestored(String name) {
+  void _announceRestored(
+    List<_RestoredFromTrash> items,
+    String? countMessage, [
+    String? name,
+  ]) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        persist: false,
-        content: copyNameText(
-          AppLocalizations.of(context)!.homeRestoredFromTrashSnackbar(name),
-          name: name,
-        ),
-      ),
-    );
+    _announceRestoredFromTrash(context, items, countMessage, name);
   }
 
   Future<void> _permanentDeleteFolder(String id) async {
@@ -8900,3 +8863,114 @@ enum ProjectViewMode {
 }
 
 enum ProjectSortMode { nameAsc, nameDesc, updatedAsc, updatedDesc }
+
+// 戻したことを知らせる（以前は一覧から黙って消え、戻ったのか分からなかった）。
+// 「元に戻す」で、戻した物をまたゴミ箱へ移す（ゴミ箱へ移したときの知らせと
+// 同じ。戻すときに確かめを出さない代わり、所有者の判断 2026-11-30）。
+void _announceRestoredFromTrash(
+  BuildContext context,
+  List<_RestoredFromTrash> items,
+  String? countMessage, [
+  String? name,
+]) {
+  if (items.isEmpty) return;
+  final l10n = AppLocalizations.of(context)!;
+  final messenger = ScaffoldMessenger.of(context);
+  final ps = context.read<ProjectService>();
+  final ws = context.read<WorkFolderService>();
+  final label = name ?? '';
+  messenger.showSnackBar(
+    SnackBar(
+      key: const ValueKey('homeRestoredFromTrashNotice'),
+      persist: false,
+      content: countMessage != null
+          ? countText(countMessage)
+          : copyNameText(
+              l10n.homeRestoredFromTrashSnackbar(label),
+              name: label,
+            ),
+      action: SnackBarAction(
+        key: const ValueKey('homeRestoredFromTrashUndo'),
+        label: l10n.homeUndoAction,
+        onPressed: () =>
+            _moveRestoredBackToTrash(items, ps, ws, messenger, l10n),
+      ),
+    ),
+  );
+}
+
+Future<void> _moveRestoredBackToTrash(
+  List<_RestoredFromTrash> items,
+  ProjectService ps,
+  WorkFolderService ws,
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+) async {
+  try {
+    for (final item in items) {
+      switch (item) {
+        case _RestoredProject(:final id):
+          if (ps.projects.any((p) => p.id == id) ||
+              ps.shared.any((p) => p.id == id)) {
+            await ps.deleteProject(id);
+          }
+        case _RestoredFolder(:final id, :final shared):
+          await ps.moveFolderToTrash(id, shared: shared);
+        case _RestoredLocal(:final entry) when entry.isFolder:
+          final present = <File>[
+            for (final name in entry.fileNames)
+              if (await File('${entry.originalPath}/$name').exists())
+                File('${entry.originalPath}/$name'),
+          ];
+          if (present.isEmpty) continue;
+          final folderId = ws.folderIdOf(present.first.uri.pathSegments.last);
+          await LocalFileTrashService.moveWorkFolder(
+            folderName: entry.fileName,
+            files: present,
+            saveFolderRemoval: folderId == null
+                ? null
+                : () => ws.deleteFolder(folderId),
+          );
+        case _RestoredLocal(:final entry):
+          final file = File(entry.originalPath);
+          if (!await file.exists()) continue;
+          await LocalFileTrashService.move(file, entry.kind);
+          if (entry.kind == LocalTrashKind.outgoingShare) {
+            await ps.refreshOutgoingShares();
+          }
+      }
+    }
+    StorageInfoService().invalidate();
+  } catch (error, stackTrace) {
+    AppErrorReporter.record(error, stackTrace);
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.homeTrashOperationFailed)),
+    );
+  }
+}
+
+/// ゴミ箱から戻した1つ（戻した後の知らせの「元に戻す」で、またゴミ箱へ移す）。
+sealed class _RestoredFromTrash {
+  const _RestoredFromTrash();
+  const factory _RestoredFromTrash.project(String id) = _RestoredProject;
+  const factory _RestoredFromTrash.folder(String id, {required bool shared}) =
+      _RestoredFolder;
+  const factory _RestoredFromTrash.local(LocalTrashedFile entry) =
+      _RestoredLocal;
+}
+
+class _RestoredProject extends _RestoredFromTrash {
+  const _RestoredProject(this.id);
+  final String id;
+}
+
+class _RestoredFolder extends _RestoredFromTrash {
+  const _RestoredFolder(this.id, {required this.shared});
+  final String id;
+  final bool shared;
+}
+
+class _RestoredLocal extends _RestoredFromTrash {
+  const _RestoredLocal(this.entry);
+  final LocalTrashedFile entry;
+}

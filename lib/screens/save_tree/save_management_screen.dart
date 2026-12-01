@@ -24,6 +24,7 @@ import '../../widgets/projects_load_failure_notice.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import 'save_tree_screen.dart';
+import 'widgets/save_then_return.dart';
 import 'widgets/autosave_list.dart';
 import 'widgets/save_restore_dialog.dart';
 import 'widgets/save_thumbnail_capture.dart';
@@ -47,27 +48,32 @@ class SaveManagementScreen extends StatelessWidget {
   /// one) instead of the manual saves.
   final bool startWithAutosaves;
 
+  /// キャンバス・タイムラインの「保存して戻る」から開いた（保存のダイアログに
+  /// 「保存して戻る」も出し、保存したらこの画面を閉じる）。
+  final bool returnAfterSave;
+
   const SaveManagementScreen({
     super.key,
     required this.projectId,
     this.entryMode = SaveTreeEntryMode.quickSave,
     this.startWithAutosaves = false,
+    this.returnAfterSave = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final saveService = context.watch<SaveTreeService>();
-    if (saveService.isTreeMode) {
-      return SaveTreeScreen(
-        projectId: projectId,
-        entryMode: entryMode,
-        startWithAutosaves: startWithAutosaves,
-      );
-    }
-    return _GameStyleSlotScreen(
-      projectId: projectId,
-      startWithAutosaves: startWithAutosaves,
-    );
+    final Widget screen = saveService.isTreeMode
+        ? SaveTreeScreen(
+            projectId: projectId,
+            entryMode: entryMode,
+            startWithAutosaves: startWithAutosaves,
+          )
+        : _GameStyleSlotScreen(
+            projectId: projectId,
+            startWithAutosaves: startWithAutosaves,
+          );
+    return returnAfterSave ? SaveThenReturnScope(child: screen) : screen;
   }
 }
 
@@ -289,6 +295,9 @@ class _GameStyleSlotScreenState extends State<_GameStyleSlotScreen> {
     );
     var saving = false;
     String? failure;
+    // 「保存して戻る」から開いた画面では、保存した後にこの画面を閉じる。
+    final offerReturn = SaveThenReturnScope.of(context);
+    var andReturn = false;
     // メモの欄のEnterで押す「保存」ボタン（保存中は押せないので何もしない）。
     final saveButton = GlobalKey();
     showDialog<void>(
@@ -335,6 +344,8 @@ class _GameStyleSlotScreenState extends State<_GameStyleSlotScreen> {
                   // 保存を始めた後のEnter（次の画面を描く前の2回目も）は何もしない。
                   onSubmitted: (_) {
                     if (saving) return;
+                    // 主の操作（「保存して戻る」を出すときはそれ）を押す。
+                    if (offerReturn) andReturn = true;
                     (saveButton.currentWidget as FilledButton?)?.onPressed
                         ?.call();
                   },
@@ -368,6 +379,7 @@ class _GameStyleSlotScreenState extends State<_GameStyleSlotScreen> {
               ),
               FilledButton(
                 key: saveButton,
+                style: offerReturn ? quietSaveButtonStyle(ctx) : null,
                 // 保存はキャンバス全体の合成＋PNG化＋アーカイブ書き込みを伴い、
                 // 大きなキャンバスでは数秒かかる。その間ボタンを押せたままに
                 // すると同じスロットへの保存が二重に走り、同じファイルを
@@ -430,6 +442,11 @@ class _GameStyleSlotScreenState extends State<_GameStyleSlotScreen> {
                           if (ctx.mounted &&
                               (ModalRoute.of(ctx)?.isCurrent ?? false)) {
                             Navigator.pop(ctx);
+                            // 「保存して戻る」：保存の画面も閉じる（開いた
+                            // キャンバス・タイムラインが一覧へ戻る）。
+                            if (andReturn && context.mounted) {
+                              Navigator.of(context).maybePop();
+                            }
                           }
                           // 保存の一覧を読めていないので、メモ（打った
                           // コメント）は次の起動に残らないかもしれない
@@ -449,6 +466,7 @@ class _GameStyleSlotScreenState extends State<_GameStyleSlotScreen> {
                           }
                         } catch (e, st) {
                           AppErrorReporter.record(e, st);
+                          andReturn = false;
                           // 開いたまま失敗を出す（閉じると打ったコメントが
                           // 消え、もう一度試すには打ち直すしかなかった）。
                           if (ctx.mounted &&
@@ -484,6 +502,17 @@ class _GameStyleSlotScreenState extends State<_GameStyleSlotScreen> {
                       )
                     : Text(l10n.commonSave),
               ),
+              if (offerReturn)
+                saveAndReturnButton(
+                  ctx,
+                  onPressed: saving
+                      ? null
+                      : () {
+                          andReturn = true;
+                          (saveButton.currentWidget as FilledButton?)?.onPressed
+                              ?.call();
+                        },
+                ),
             ],
           ),
         ),

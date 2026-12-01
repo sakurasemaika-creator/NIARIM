@@ -946,6 +946,22 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   「判断カード」の各項、決まりはこのファイルの該当の段落）。「今のまま」と決まったもの：選択範囲の変形
   パネルの位置（窓を最小化・拡大縮小・移動できる）、横長の窓のキャンバスの大きさ、フレーム一覧の
   「削除」の確かめ（無しのまま）。
+- **所有者の判断（2026-11-30、利用者の動きで見つかった判断カード9件）**：（1）ゴミ箱の「復元」は確かめずに
+  戻し、戻した知らせ（`homeRestoredFromTrashNotice`）の「元に戻す」でまたゴミ箱へ移す（移すときと同じ形。
+  `_announceRestoredFromTrash`・`_moveRestoredBackToTrash`。testで「元に戻す」を押すときは、知らせが出切って
+  `hitTestable`になってから）。ゴミ箱から別の場所へ貼り付けるときの確かめ（`homeRestoreFromTrashTitle`）は別の物で
+  残す。（2）「お気に入りだけ」に絞っても、お気に入りが中に（下の階層も）あるフォルダは残す
+  （`ProjectListWidget._visibleEntries`）。（3）複製の印（「(コピー 2)」）はカードの名前の上限に数えず、元の名前と
+  同じ所まで出して印を後ろに付ける（`collectionTileDisplayName`）。（4）キャンバス・タイムラインの「保存して戻る」
+  から開いた保存の画面（`/save-tree/:id?then=back`、`SaveThenReturnScope`）では、保存のダイアログに「保存」と
+  「保存して戻る」（保存したら一覧へ）を並べる。（5）活用Tipsの図`endCardWatermark.webp`は今の画面から撮る
+  （タイムラインのウォーターマークとエンドマークのトラック、`763330ca`）。（6）作品広場（新着・フォロー中・検索・ランキング・
+  ブックマーク・投稿者のページ）で「縦画面のみ」に絞っている間は、作品を押すとその作品から縦画面モードで開き、
+  上下に送るとその一覧の前後の作品へ移る（`openCommunityVerticalMode`、`CommunityShortsScreen.initialWorkId`）。
+  「縦画面モードで見る」の別のボタン・メニューの項目は置かない。（7）オパールの釣り合いは今のまま（クーポン・
+  プレゼントの配布で補う）。（8）投稿はYouTubeへのアップロードの前に予約し（投稿枠もそこで取る）、
+  （9）1日の投稿枠はYouTubeの1日の上限と同じ太平洋時間の0時で切り替え、文もその時刻にする（`5fc70176`、
+  サーバーの`youtubeQuotaDay`・アプリの`lib/utils/youtube_quota_day.dart`）。
 - **`shouldRepaint`を1行で無効化しないこと**：`_CanvasPainter.shouldRepaint`は
   30項目を比較しているが、`build()`側で`Map.unmodifiable(...)`のように
   **毎回新しいオブジェクト**を作って渡すと、その1項目が常に不一致になり

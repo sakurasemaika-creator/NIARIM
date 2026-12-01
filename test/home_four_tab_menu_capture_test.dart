@@ -248,15 +248,32 @@ void main() {
     await tab(3);
     expect(find.text('削除した練習作品'), findsWidgets);
     await shot('07_trash');
+    // 復元は確かめずに戻し、知らせの「元に戻す」でゴミ箱へ戻せる（所有者の
+    // 判断、2026-11-30）。
     await tester.tap(find.text('復元').first);
+    for (
+      var i = 0;
+      i < 20 && !projects.projects.any((p) => p.id == deleted.id);
+      i++
+    ) {
+      await settle();
+    }
     await settle();
     expect(
-      find.byKey(const Key('homeTrashRestoreConfirmation')),
+      find.byKey(const ValueKey('homeRestoredFromTrashNotice')),
       findsOneWidget,
     );
-    await shot('08_trash_restore_confirmation');
-    await tester.tap(find.text('キャンセル').last);
-    await settle();
+    await shot('08_trash_restored_notice');
+    await tester.tap(find.byKey(const ValueKey('homeRestoredFromTrashUndo')));
+    for (
+      var i = 0;
+      i < 20 && !projects.trash.any((p) => p.id == deleted.id);
+      i++
+    ) {
+      await settle();
+    }
+    await tab(3);
+    expect(find.text('削除した練習作品'), findsWidgets);
 
     // Capture the actual long-press selection mode, not a simulated card.
     await tester.longPress(find.text('削除した練習作品').first);

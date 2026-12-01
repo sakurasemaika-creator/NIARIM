@@ -30,6 +30,7 @@ import '../../widgets/date_line_text.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../config/font_fallback.dart';
 import '../../config/accent_text_theme.dart';
+import 'widgets/save_then_return.dart';
 import 'widgets/save_delete_feedback.dart';
 import 'widgets/autosave_list.dart';
 import 'widgets/save_display_name.dart';
@@ -245,6 +246,9 @@ void _showTreeSaveDialog(
   final commentController = TextEditingController();
   var saving = false;
   String? failure;
+  // 「保存して戻る」から開いた画面では、保存した後にこの画面を閉じる。
+  final offerReturn = SaveThenReturnScope.of(context);
+  var andReturn = false;
   // メモの欄のEnterで押す「保存」ボタン（保存中は押せないので何もしない）。
   final saveButton = GlobalKey();
   showDialog(
@@ -285,6 +289,8 @@ void _showTreeSaveDialog(
                 // 保存を始めた後のEnter（次の画面を描く前の2回目も）は何もしない。
                 onSubmitted: (_) {
                   if (saving) return;
+                  // 主の操作（「保存して戻る」を出すときはそれ）を押す。
+                  if (offerReturn) andReturn = true;
                   (saveButton.currentWidget as FilledButton?)?.onPressed
                       ?.call();
                 },
@@ -317,6 +323,7 @@ void _showTreeSaveDialog(
             ),
             FilledButton(
               key: saveButton,
+              style: offerReturn ? quietSaveButtonStyle(ctx) : null,
               // スロット方式の保存ダイアログと同じ方針：保存中は二重実行を
               // 防ぐためボタンを無効化し、失敗は必ず画面へ出す（以前は
               // try/catchが無く、失敗しても何の表示も出ないまま
@@ -359,6 +366,11 @@ void _showTreeSaveDialog(
                         if (ctx.mounted &&
                             (ModalRoute.of(ctx)?.isCurrent ?? false)) {
                           Navigator.pop(ctx);
+                          // 「保存して戻る」：保存の画面も閉じる（開いた
+                          // キャンバス・タイムラインが一覧へ戻る）。
+                          if (andReturn && context.mounted) {
+                            Navigator.of(context).maybePop();
+                          }
                         }
                         // 保存はできたが、保存の一覧（メモ）を書けなかった。
                         if (service.saveListUnwritten(projectId)) {
@@ -368,11 +380,13 @@ void _showTreeSaveDialog(
                             ),
                           );
                         }
-                        if (context.mounted) {
+                        // 画面を閉じて戻るときは、大きさの知らせを出さない。
+                        if (context.mounted && !andReturn) {
                           await _warnIfSaveTreeSizeLarge(context, projectId);
                         }
                       } catch (e, st) {
                         AppErrorReporter.record(e, st);
+                        andReturn = false;
                         // 開いたまま失敗を出す（閉じると打ったコメントが
                         // 消え、もう一度試すには打ち直すしかなかった）。
                         if (ctx.mounted &&
@@ -406,6 +420,17 @@ void _showTreeSaveDialog(
                     )
                   : Text(l10n.commonSave),
             ),
+            if (offerReturn)
+              saveAndReturnButton(
+                ctx,
+                onPressed: saving
+                    ? null
+                    : () {
+                        andReturn = true;
+                        (saveButton.currentWidget as FilledButton?)?.onPressed
+                            ?.call();
+                      },
+              ),
           ],
         ),
       ),
@@ -626,6 +651,9 @@ class _SlotView extends StatelessWidget {
     // ときは押し直せるように戻す）。押したときに見せていたスロットの中身で
     // 保存する（保存している間に一覧を読めても、確かめていない保存は消さない）。
     var saving = false;
+    // 「保存して戻る」から開いた画面では、保存した後にこの画面を閉じる。
+    final offerReturn = SaveThenReturnScope.of(context);
+    var andReturn = false;
     SlotSave? slotSave;
     Future<void> once(Future<void> Function() save) async {
       if (saving) return;
@@ -642,6 +670,7 @@ class _SlotView extends StatelessWidget {
         // （打ったメモは欄に残る。以前は何も出なかった）。閉じた後なら
         // 画面に出す。
         AppErrorReporter.record(e, st);
+        andReturn = false;
         final message = l10n.saveTreeSaveFailedSnackbar(
           fileFailureReason(l10n, e),
         );
@@ -698,6 +727,8 @@ class _SlotView extends StatelessWidget {
                 // 保存を始めた後のEnter（次の画面を描く前の2回目も）は何もしない。
                 onSubmitted: (_) {
                   if (saving) return;
+                  // 主の操作（「保存して戻る」を出すときはそれ）を押す。
+                  if (offerReturn) andReturn = true;
                   (saveButton.currentWidget as FilledButton?)?.onPressed
                       ?.call();
                 },
@@ -721,6 +752,7 @@ class _SlotView extends StatelessWidget {
             ),
             FilledButton(
               key: saveButton,
+              style: offerReturn ? quietSaveButtonStyle(ctx) : null,
               onPressed: () => once(() async {
                 final ps = context.read<ProjectService>();
                 final project = ps.projects
@@ -750,6 +782,11 @@ class _SlotView extends StatelessWidget {
                   commentController.text,
                 );
                 if (ctx.mounted) Navigator.pop(ctx);
+                // 「保存して戻る」：保存の画面も閉じる（開いたキャンバス・
+                // タイムラインが一覧へ戻る）。
+                if (andReturn && context.mounted) {
+                  Navigator.of(context).maybePop();
+                }
                 // 保存の一覧を読めていないので、メモ（打ったコメント）は次の
                 // 起動に残らないかもしれない（メモの欄と同じく知らせる）。
                 if (!kept && context.mounted) {
@@ -764,6 +801,16 @@ class _SlotView extends StatelessWidget {
               }),
               child: Text(l10n.commonSave),
             ),
+            if (offerReturn)
+              saveAndReturnButton(
+                ctx,
+                onPressed: () {
+                  if (saving) return;
+                  andReturn = true;
+                  (saveButton.currentWidget as FilledButton?)?.onPressed
+                      ?.call();
+                },
+              ),
           ],
         ),
       ),

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/community_work.dart';
 import '../../../router.dart';
+import '../../../services/community_preview_service.dart';
 import '../../../services/community_service.dart';
 import '../../../widgets/ad_banner_mock_widget.dart';
 import '../community_author_works_screen.dart';
@@ -23,6 +24,37 @@ import 'package:intl/intl.dart';
 import 'community_work_counts.dart';
 
 enum CommunityShortsEndBehavior { loopCurrent, autoAdvance }
+
+/// 「縦画面のみ」に絞った一覧で作品を押したときに開く縦画面モード。
+///
+/// 縦画面のみの表示と縦画面モードは1つの動き：押した作品から始まり、上へ
+/// 送ると[works]の前の作品、下へ送ると次の作品（所有者の判断、2026-11-30。
+/// 以前は並び順のメニューの「縦画面モードで見る」から別に開き、いつも先頭の
+/// 作品から始まった）。[works]はその一覧に出ている順のまま渡す。
+void openCommunityVerticalMode(
+  BuildContext context, {
+  required List<CommunityWork> works,
+  required CommunityWork start,
+  bool ownerView = false,
+}) {
+  final communityService = context.read<CommunityService>();
+  context.read<CommunityPreviewService?>()?.close();
+  Navigator.of(context).push(
+    adMockMaterialPageRoute(
+      builder: (_) => CommunityShortsScreen(
+        works: works,
+        initialWorkId: start.id,
+        ownerView: ownerView,
+        bookmarkedIds: communityService.bookmarkedIds,
+        onToggleBookmark: (w) => reportFailedCommunityEdit(
+          context,
+          communityService,
+          communityService.toggleBookmark(w.id),
+        ),
+      ),
+    ),
+  );
+}
 
 /// 「縦画面モード」。YouTubeプレーヤー領域の上にはNIARIM独自UIを重ねず、
 /// 作者・タグ・制作情報・操作はすべて動画外の下部パネルへ分離する。
@@ -42,10 +74,16 @@ class CommunityShortsScreen extends StatefulWidget {
   /// even when hidden or filtered out, as on that page.
   final bool ownerView;
 
+  /// The work to start on (the one tapped in the list). It wins over
+  /// [initialIndex], and is found among the works the viewer shows, so a
+  /// work the viewer leaves out does not shift the start.
+  final String? initialWorkId;
+
   const CommunityShortsScreen({
     super.key,
     required this.works,
     this.initialIndex = 0,
+    this.initialWorkId,
     required this.bookmarkedIds,
     required this.onToggleBookmark,
     this.ownerView = false,
@@ -60,7 +98,7 @@ class _CommunityShortsScreenState extends State<CommunityShortsScreen> {
       'community_vertical_video_end_behavior';
 
   late final PageController _controller = PageController(
-    initialPage: widget.initialIndex,
+    initialPage: _currentIndex,
   );
   late int _currentIndex = widget.initialIndex;
   CommunityShortsEndBehavior _endBehavior =
@@ -69,8 +107,25 @@ class _CommunityShortsScreenState extends State<CommunityShortsScreen> {
   @override
   void initState() {
     super.initState();
+    final startId = widget.initialWorkId;
+    if (startId != null) {
+      final start = _shownWorks(
+        context.read<CommunityService>(),
+      ).indexWhere((work) => work.id == startId);
+      if (start >= 0) _currentIndex = start;
+    }
     _loadEndBehavior();
   }
+
+  /// The works it was opened with, as they are now: a flag, tag or title
+  /// changed meanwhile, or a filter set meanwhile, applies at once.
+  List<CommunityWork> _shownWorks(CommunityService communityService) => [
+    for (final opened in widget.works)
+      if (communityService.byId(opened.id) ?? opened case final work
+          when (widget.ownerView && communityService.isOwnWork(work)) ||
+              communityService.isDiscoverableForViewer(work))
+        work,
+  ];
 
   Future<void> _loadEndBehavior() async {
     final prefs = await SharedPreferences.getInstance();
@@ -170,15 +225,7 @@ class _CommunityShortsScreenState extends State<CommunityShortsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final communityService = context.watch<CommunityService>();
-    // The works it was opened with, as they are now: a flag, tag or title
-    // changed meanwhile, or a filter set meanwhile, applies at once.
-    final visibleWorks = [
-      for (final opened in widget.works)
-        if (communityService.byId(opened.id) ?? opened case final work
-            when (widget.ownerView && communityService.isOwnWork(work)) ||
-                communityService.isDiscoverableForViewer(work))
-          work,
-    ];
+    final visibleWorks = _shownWorks(communityService);
     if (_currentIndex >= visibleWorks.length && visibleWorks.isNotEmpty) {
       _currentIndex = visibleWorks.length - 1;
     }
