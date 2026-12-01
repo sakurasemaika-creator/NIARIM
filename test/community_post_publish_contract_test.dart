@@ -30,7 +30,8 @@ void main() {
   test(
     'successful NIARIM work registration precedes OS success notification',
     () {
-      final register = post.indexOf('await api.createWork(');
+      // POST /works goes through a helper that adds the post reservation.
+      final register = post.indexOf('api.createWork(');
       final finish = post.lastIndexOf('await _finishRegistration(');
       final notify = post.indexOf(
         'PostCompletionNotificationService.notifySuccess(',

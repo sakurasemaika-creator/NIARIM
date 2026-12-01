@@ -98,7 +98,8 @@ void main() {
           'needsUpload ? await auth.youtubeUploadAccessToken(promptIfNecessary: true) : await auth.youtubeReadAccessToken(promptIfNecessary: true)',
         ),
       );
-      expect(source, contains('await api.createWork('));
+      // POST /works goes through a helper that adds the post reservation.
+      expect(source, contains('api.createWork('));
     },
   );
 }
