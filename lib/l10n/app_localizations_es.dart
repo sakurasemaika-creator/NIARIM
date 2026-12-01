@@ -12637,6 +12637,19 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get makingExportSpeedOriginal => 'Velocidad original';
+
+  @override
+  String makingExportSpeedTimes(int times) {
+    return 'Velocidad ×$times';
+  }
+
+  @override
+  String makingExportLengthWithSpeed(String duration, String speed) {
+    return '$duration (velocidad ×$speed aprox.)';
+  }
+
+  @override
   String get makingFormatWebm => 'WebM';
 
   @override

@@ -11585,6 +11585,19 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get makingExportSpeedOriginal => '等倍';
+
+  @override
+  String makingExportSpeedTimes(int times) {
+    return '$times倍速';
+  }
+
+  @override
+  String makingExportLengthWithSpeed(String duration, String speed) {
+    return '$duration（約$speed倍速）';
+  }
+
+  @override
   String get makingFormatWebm => 'WebM';
 
   @override

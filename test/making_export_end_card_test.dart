@@ -473,10 +473,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // 縮めた長さには、元と比べたおよその速さを添える（130÷120＝約1.1倍）。
       expect(
         find.descendant(
           of: lengthSlider,
-          matching: find.text(clockDurationLabel(time, 15)),
+          matching: find.text(
+            l10n.makingExportLengthWithSpeed(
+              clockDurationLabel(time, 15),
+              '1.1',
+            ),
+          ),
         ),
         findsOneWidget,
       );
@@ -512,6 +518,97 @@ void main() {
       expect(recordOf(frames.first), lessThanOrEqualTo(3));
       expect(recordOf(frames[body - 1]), closeTo(count - 1, 3));
       expect(frames.skip(body).every(_looksLikeEndCard), isTrue);
+    });
+
+    testWidgets('the speed can be picked as one choice: each choice moves '
+        'the length, and only speeds that keep a second or more are '
+        'offered', (tester) async {
+      // 130 operations: 16 seconds at 8 frames a second.
+      final making = Directory(
+        '${documents.path}/niarim/projects/$_projectId/Making',
+      );
+      for (final file in making.listSync().whereType<File>()) {
+        file.deleteSync();
+      }
+      const count = 130;
+      for (var i = 0; i < count; i++) {
+        File(
+          '${making.path}/making_${(i + 1).toString().padLeft(6, '0')}.jpg',
+        ).writeAsBytesSync(_numberedJpeg(i));
+      }
+      final premium = PremiumService();
+      addTearDown(premium.dispose);
+      await pumpScreen(tester, premium);
+      final l10n = lookupAppLocalizations(const Locale('ja'));
+      final time = MaterialLocalizations.of(
+        tester.element(find.byType(MakingScreen)),
+      );
+      ChoiceChip chip(String key) =>
+          tester.widget<ChoiceChip>(find.byKey(Key(key)));
+      // 等倍・2倍（65枚）・4倍（33枚）・8倍（16枚）・16倍（8枚＝1秒）。
+      // 32倍は1秒（8枚）に満たない。
+      expect(chip('makingExportSpeedOriginal').selected, isTrue);
+      for (final times in [2, 4, 8, 16]) {
+        expect(find.byKey(Key('makingExportSpeed$times')), findsOneWidget);
+        expect(chip('makingExportSpeed$times').selected, isFalse);
+      }
+      expect(find.byKey(const Key('makingExportSpeed32')), findsNothing);
+
+      final four = find.byKey(const Key('makingExportSpeed4'));
+      await tester.ensureVisible(four);
+      await tester.tap(four);
+      await tester.pumpAndSettle();
+      expect(chip('makingExportSpeed4').selected, isTrue);
+      expect(chip('makingExportSpeedOriginal').selected, isFalse);
+      expect(
+        summary(tester),
+        l10n.exportOutputWithEndCard(clockDurationLabel(time, 4)),
+      );
+      final slider = tester.widget<Slider>(
+        find.descendant(
+          of: find.byKey(const Key('makingExportLength')),
+          matching: find.byType(Slider),
+        ),
+      );
+      expect(slider.value, 4.0);
+      // 秒ではなく記録の枚数で4分の1にする（130÷4≒33枚）。
+      expect(
+        MakingExport.exportedCount(
+          count,
+          MakingExportFormat.mp4,
+          null,
+          speedTimes: 4,
+        ),
+        33,
+      );
+      expect(
+        find.text(
+          l10n.makingExportLengthWithSpeed(clockDurationLabel(time, 4), '4'),
+        ),
+        findsOneWidget,
+      );
+
+      // A length between the choices selects none of them.
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('makingExportLength')),
+          matching: find.byIcon(Icons.add_circle_outline),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final times in [2, 4, 8, 16]) {
+        expect(chip('makingExportSpeed$times').selected, isFalse);
+      }
+      expect(chip('makingExportSpeedOriginal').selected, isFalse);
+
+      await tester.tap(find.byKey(const Key('makingExportSpeedOriginal')));
+      await tester.pumpAndSettle();
+      expect(chip('makingExportSpeedOriginal').selected, isTrue);
+      expect(
+        summary(tester),
+        l10n.exportOutputWithEndCard(clockDurationLabel(time, 16)),
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 }

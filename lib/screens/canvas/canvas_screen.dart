@@ -4860,17 +4860,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
     editTextLayer(layer.id, text);
   }
 
-  static const _textColorPalette = [
-    0xFF000000,
-    0xFFFFFFFF,
-    0xFFFF0000,
-    0xFF0066FF,
-    0xFFFFCC00,
-    0xFF00CC66,
-    0xFFFF66CC,
-    0xFF888888,
-  ];
-
   void _showTextInputDialog(
     Offset position, {
     String? existingLayerId,
@@ -5133,7 +5122,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     const SizedBox(height: 4),
                     _TextColorRow(
                       current: color,
-                      palette: _textColorPalette,
                       onPickColor: () => pickTextColor(
                         ctx,
                         color,
@@ -5143,7 +5131,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                         _TextColorEyedropperTarget.body,
                         ctx,
                       ),
-                      onPicked: (c) => setS(() => color = c),
                     ),
                     const SizedBox(height: 8),
                     // 揃えは縦書きでも効く（列の上・中央・下に読み替える）ので
@@ -5223,7 +5210,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     if (outlineEnabled) ...[
                       _TextColorRow(
                         current: outlineColor,
-                        palette: _textColorPalette,
                         onPickColor: () => pickTextColor(
                           ctx,
                           outlineColor,
@@ -5233,7 +5219,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           _TextColorEyedropperTarget.outline,
                           ctx,
                         ),
-                        onPicked: (c) => setS(() => outlineColor = c),
                       ),
                       LabeledSlider(
                         label: l10n.canvasOutlineWidthLabel,
@@ -5505,107 +5490,54 @@ enum DrawingTool {
 /// 図形ツールの種別（タップでポップアップ表示・OFF/線/四角形/円）
 enum ShapeKind { off, line, rect, circle }
 
-/// 文字の色の行：いまの色（押すとカラーピッカー）とスポイト、その下に
-/// よく使う色。よく使う色は欄の幅に収まる大きさで1行に並べ、両端を欄の端に
-/// そろえる（折り返すと最後の1色だけが次の行へ落ちた）。
+/// 文字の色の行：いまの色（押すとカラーピッカーで自由に選ぶ）とスポイト。
+/// 決まった色の見本は並べない（所有者の判断、2026-12-01）。最近使った色は
+/// カラーピッカーの中にある。
 class _TextColorRow extends StatelessWidget {
   const _TextColorRow({
     required this.current,
-    required this.palette,
     required this.onPickColor,
     required this.onEyedropper,
-    required this.onPicked,
   });
 
   final int current;
-  final List<int> palette;
   final VoidCallback onPickColor;
   final VoidCallback onEyedropper;
-  final ValueChanged<int> onPicked;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    Widget circle(int c, double size, {required bool selected}) => Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Color(c),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: selected ? scheme.primary : scheme.outline,
-          width: selected ? 2.5 : 1,
-        ),
-      ),
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
       children: [
-        Row(
-          children: [
-            Tooltip(
-              message: l10n.colorPickerTitle,
-              child: Semantics(
-                button: true,
-                label: l10n.colorPickerTitle,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onPickColor,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: circle(current, 36, selected: false),
+        Tooltip(
+          message: l10n.colorPickerTitle,
+          child: Semantics(
+            button: true,
+            label: l10n.colorPickerTitle,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onPickColor,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Color(current),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: scheme.outline),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 4),
-            IconButton(
-              icon: const Icon(Icons.colorize),
-              tooltip: l10n.toolbarItemEyedropper,
-              onPressed: onEyedropper,
-            ),
-          ],
+          ),
         ),
-        LayoutBuilder(
-          builder: (context, box) {
-            const gap = 8.0;
-            final count = palette.length;
-            final size = ((box.maxWidth - gap * (count - 1)) / count).clamp(
-              20.0,
-              30.0,
-            );
-            final natural = size * count + gap * (count - 1);
-            return Row(
-              // 広い欄では詰めて左から、狭い欄では両端をそろえて並べる。
-              mainAxisAlignment: natural < box.maxWidth
-                  ? MainAxisAlignment.start
-                  : MainAxisAlignment.spaceBetween,
-              children: [
-                for (var i = 0; i < count; i++) ...[
-                  if (i > 0 && natural < box.maxWidth)
-                    const SizedBox(width: gap),
-                  Semantics(
-                    button: true,
-                    selected: palette[i] == current,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onPicked(palette[i]),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: circle(
-                          palette[i],
-                          size,
-                          selected: palette[i] == current,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            );
-          },
+        const SizedBox(width: 4),
+        IconButton(
+          icon: const Icon(Icons.colorize),
+          tooltip: l10n.toolbarItemEyedropper,
+          onPressed: onEyedropper,
         ),
       ],
     );

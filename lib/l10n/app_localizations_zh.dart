@@ -11440,6 +11440,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get makingExportSpeedOriginal => '原速';
+
+  @override
+  String makingExportSpeedTimes(int times) {
+    return '$times倍速';
+  }
+
+  @override
+  String makingExportLengthWithSpeed(String duration, String speed) {
+    return '$duration（约$speed倍速）';
+  }
+
+  @override
   String get makingFormatWebm => 'WebM';
 
   @override
@@ -23038,6 +23051,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String makingExportLengthOriginal(String duration) {
     return '原始長度（$duration）';
+  }
+
+  @override
+  String get makingExportSpeedOriginal => '原速';
+
+  @override
+  String makingExportSpeedTimes(int times) {
+    return '$times倍速';
+  }
+
+  @override
+  String makingExportLengthWithSpeed(String duration, String speed) {
+    return '$duration（約$speed倍速）';
   }
 
   @override

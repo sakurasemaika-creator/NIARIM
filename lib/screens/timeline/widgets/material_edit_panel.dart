@@ -38,18 +38,6 @@ import '../../../widgets/responsive.dart';
 
 enum _Section { text, transform, duration, crop, region, mask, video }
 
-/// Colours offered with one tap for a timeline text and its outline.
-const List<int> _textColours = [
-  0xFFFFFFFF,
-  0xFF000000,
-  0xFFFF3B30,
-  0xFFFFCC00,
-  0xFF34C759,
-  0xFF0A84FF,
-  0xFFFF66CC,
-  0xFF8E8E93,
-];
-
 /// Records the result of a slider or preview drag as one edit.
 void recordTimelineMaterialEdit({
   required ProjectService projects,
@@ -872,42 +860,37 @@ class _TimelineMaterialEditPanelState extends State<TimelineMaterialEditPanel> {
     );
   }
 
+  /// 文字の色：いまの色（押すとカラーピッカーで自由に選ぶ）。決まった色の
+  /// 見本は並べない（所有者の判断、2026-12-01）。最近使った色はカラーピッカーの
+  /// 中にある。
   Widget _colourRow(int current, ValueChanged<int> onPicked) {
     final scheme = Theme.of(context).colorScheme;
-    Widget swatch(int c, double size, {VoidCallback? onTap}) => Semantics(
-      button: true,
-      selected: c == current,
-      child: GestureDetector(
-        onTap: onTap ?? () => onPicked(c),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: Color(c),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: c == current ? scheme.primary : scheme.outline,
-              width: c == current ? 2.5 : 1,
+    final label = AppLocalizations.of(context)!.colorPickerTitle;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Tooltip(
+        message: label,
+        child: Semantics(
+          button: true,
+          label: label,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _pickColour(current, onPicked),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Color(current),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: scheme.outline),
+                ),
+              ),
             ),
           ),
         ),
       ),
-    );
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Tooltip(
-          message: AppLocalizations.of(context)!.colorPickerTitle,
-          child: swatch(
-            current,
-            34,
-            onTap: () => _pickColour(current, onPicked),
-          ),
-        ),
-        for (final c in _textColours) swatch(c, 26),
-      ],
     );
   }
 

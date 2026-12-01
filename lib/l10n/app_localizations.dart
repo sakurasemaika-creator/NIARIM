@@ -20217,6 +20217,24 @@ abstract class AppLocalizations {
   /// **'元の長さ（{duration}）'**
   String makingExportLengthOriginal(String duration);
 
+  /// メイキング：書き出しの速さの選択肢。元の長さのまま（間引かない）
+  ///
+  /// In ja, this message translates to:
+  /// **'等倍'**
+  String get makingExportSpeedOriginal;
+
+  /// メイキング：書き出しの速さの選択肢。記録を間引いて{times}倍の速さで短くする
+  ///
+  /// In ja, this message translates to:
+  /// **'{times}倍速'**
+  String makingExportSpeedTimes(int times);
+
+  /// メイキング：短くした書き出しの長さと、元と比べたおよその速さ（durationは「分:秒」、speedは小数1桁までの数）
+  ///
+  /// In ja, this message translates to:
+  /// **'{duration}（約{speed}倍速）'**
+  String makingExportLengthWithSpeed(String duration, String speed);
+
   /// メイキング・読み上げ：WebM
   ///
   /// In ja, this message translates to:

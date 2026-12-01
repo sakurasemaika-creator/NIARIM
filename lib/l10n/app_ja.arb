@@ -7286,6 +7286,31 @@
       }
     }
   },
+  "makingExportSpeedOriginal": "等倍",
+  "@makingExportSpeedOriginal": {
+    "description": "メイキング：書き出しの速さの選択肢。元の長さのまま（間引かない）"
+  },
+  "makingExportSpeedTimes": "{times}倍速",
+  "@makingExportSpeedTimes": {
+    "description": "メイキング：書き出しの速さの選択肢。記録を間引いて{times}倍の速さで短くする",
+    "placeholders": {
+      "times": {
+        "type": "int"
+      }
+    }
+  },
+  "makingExportLengthWithSpeed": "{duration}（約{speed}倍速）",
+  "@makingExportLengthWithSpeed": {
+    "description": "メイキング：短くした書き出しの長さと、元と比べたおよその速さ（durationは「分:秒」、speedは小数1桁までの数）",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
   "makingFormatWebm": "WebM",
   "@makingFormatWebm": {
     "description": "メイキング・読み上げ：WebM"

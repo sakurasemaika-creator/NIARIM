@@ -202,16 +202,29 @@ abstract final class MakingExport {
 
   /// 本編の長さを[maxSeconds]秒（nullか[lengthLimitSeconds]以上なら元のまま）
   /// にしたとき書き出す記録の枚数。元の枚数より多くはならない。
+  /// [speedTimes]（2以上）を渡すと、秒ではなく記録の枚数をその分の1にする
+  /// （4倍速なら4枚に1枚。短い記録でも名前どおりの速さになる）。
   static int exportedCount(
     int count,
     MakingExportFormat format,
-    int? maxSeconds,
-  ) {
+    int? maxSeconds, {
+    int? speedTimes,
+  }) {
     final limit = lengthLimitSeconds(count, format);
-    if (maxSeconds == null || limit == null || maxSeconds >= limit) {
-      return count;
+    if (limit == null) return count;
+    if (speedTimes != null && speedTimes > 1) {
+      return speedFrames(count, speedTimes) ?? count;
     }
+    if (maxSeconds == null || maxSeconds >= limit) return count;
     return math.max(shortestSeconds, maxSeconds) * fps;
+  }
+
+  /// [count]枚の記録を[times]倍速にしたときの枚数。1秒（[shortestSeconds]）に
+  /// 満たない・元より短くならないときはnull（その倍速は選べない）。
+  static int? speedFrames(int count, int times) {
+    final frames = (count / times).round();
+    if (frames < shortestSeconds * fps || frames >= count) return null;
+    return frames;
   }
 
   /// GIFで使う記録の間隔（[count]枚から何枚ごとに1枚使うか）。
@@ -248,12 +261,18 @@ abstract final class MakingExport {
     void Function(int done, int total)? onProgress,
     MakingVideoTools? tools,
     int? maxSeconds,
+    int? speedTimes,
   }) async {
     if (frames == null && (snapshotPaths == null || snapshotPaths.isEmpty)) {
       throw ArgumentError.value(snapshotPaths, 'snapshotPaths');
     }
     var source = frames ?? await MakingPictureFrames.of(snapshotPaths!);
-    final count = exportedCount(source.length, format, maxSeconds);
+    final count = exportedCount(
+      source.length,
+      format,
+      maxSeconds,
+      speedTimes: speedTimes,
+    );
     if (count < source.length) {
       source = MakingFrameSelection.evenly(source, count);
     }

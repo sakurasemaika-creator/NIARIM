@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/signal_colors.dart';
@@ -65,6 +66,9 @@ class _MakingScreenState extends State<MakingScreen> {
 
   /// 書き出す本編の長さ（秒）。nullは元の長さのまま。
   int? _maxSeconds;
+
+  /// 倍速の選択肢で選んだ速さ（2以上）。選んでいる間は[_maxSeconds]を使わない。
+  int? _speedTimes;
   Timer? _playTimer;
 
   @override
@@ -295,6 +299,7 @@ class _MakingScreenState extends State<MakingScreen> {
     );
     final format = _format;
     final maxSeconds = _maxSeconds;
+    final speedTimes = _speedTimes;
     final projectName = _project(projects)?.name;
     final watermarkAreas = officialMark && format == MakingExportFormat.gif
         ? _watermarkAreas(projects)
@@ -326,6 +331,7 @@ class _MakingScreenState extends State<MakingScreen> {
         officialMark: officialMark,
         watermarkAreas: watermarkAreas,
         maxSeconds: maxSeconds,
+        speedTimes: speedTimes,
         onProgress: (done, total) {
           if (mounted) setState(() => _exportProgress = done / total);
         },
@@ -373,7 +379,12 @@ class _MakingScreenState extends State<MakingScreen> {
     final duration = clockDurationLabel(
       MaterialLocalizations.of(context),
       MakingExport.bodySeconds(
-        MakingExport.exportedCount(count, _format, _maxSeconds),
+        MakingExport.exportedCount(
+          count,
+          _format,
+          _maxSeconds,
+          speedTimes: _speedTimes,
+        ),
         _format,
       ),
     );
@@ -383,35 +394,109 @@ class _MakingScreenState extends State<MakingScreen> {
         : l10n.exportOutputWithCornerLogo(duration);
   }
 
-  /// 書き出す本編の長さのスライダー。[limit]（元の長さ）より長くはできず、
-  /// 右端を選ぶと元のまま書き出す。
-  Widget _lengthSlider(AppLocalizations l10n, int limit) {
+  /// 書き出す本編の長さ：倍速の選択肢（等倍・2倍速・4倍速…）と、1秒ごとの
+  /// スライダー。[limit]（元の長さ）より長くはできず、右端・「等倍」は元のまま
+  /// 書き出す。[count]は記録の枚数（1枚が1コマ）。
+  Widget _lengthSlider(AppLocalizations l10n, int limit, int count) {
     const shortest = MakingExport.shortestSeconds;
-    final seconds = (_maxSeconds ?? limit).clamp(shortest, limit);
+    const fps = MakingExport.fps;
     final time = MaterialLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final range = limit - shortest;
-    return LabeledSlider(
-      key: const Key('makingExportLength'),
-      label: l10n.makingExportLength,
-      value: seconds.toDouble(),
-      min: shortest.toDouble(),
-      max: limit.toDouble(),
-      // 目盛りが詰まりすぎない間だけ1秒ごとに止める（長い記録は打つか±で）。
-      divisions: range <= 120 ? range : null,
-      unit: l10n.newProjectDurationUnit,
-      valueText: seconds >= limit
-          ? l10n.makingExportLengthOriginal(clockDurationLabel(time, limit))
-          : clockDurationLabel(time, seconds),
-      sliderLabel: clockDurationLabel(time, seconds),
-      onChanged: _exporting
-          ? null
-          : (value) {
-              final next = value.round().clamp(shortest, limit);
-              final chosen = next >= limit ? null : next;
-              if (chosen != _maxSeconds) {
-                setState(() => _maxSeconds = chosen);
-              }
-            },
+    final speedTimes = _speedTimes;
+    final frames = MakingExport.exportedCount(
+      count,
+      _format,
+      _maxSeconds,
+      speedTimes: speedTimes,
+    );
+    final shortened = frames < count;
+    // スライダーは秒で動く。倍速で選んだ長さはいちばん近い秒に置く。
+    final seconds = (shortened ? (frames / fps).round() : limit).clamp(
+      shortest,
+      limit,
+    );
+    void chooseSeconds(int next) {
+      final chosen = next >= limit ? null : next;
+      if (chosen != _maxSeconds || _speedTimes != null) {
+        setState(() {
+          _maxSeconds = chosen;
+          _speedTimes = null;
+        });
+      }
+    }
+
+    void chooseSpeed(int? times) {
+      if (times != _speedTimes || _maxSeconds != null) {
+        setState(() {
+          _speedTimes = times;
+          _maxSeconds = null;
+        });
+      }
+    }
+
+    // 間引いて短くした長さが、元と比べて何倍の速さに見えるか（およそ）。
+    // 倍速を選んだときはその倍速（枚数の丸めの1枚分の差は見えない）。
+    final speed =
+        (NumberFormat.decimalPattern(locale)
+              ..minimumFractionDigits = 0
+              ..maximumFractionDigits = 1)
+            .format(speedTimes ?? count / frames);
+    // 選べる倍速：短くした長さが1秒以上で、元より短くなるものだけ。
+    final speeds = [
+      for (final times in const [2, 4, 8, 16, 32])
+        if (MakingExport.speedFrames(count, times) != null) times,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LabeledSlider(
+          key: const Key('makingExportLength'),
+          label: l10n.makingExportLength,
+          value: seconds.toDouble(),
+          min: shortest.toDouble(),
+          max: limit.toDouble(),
+          // 目盛りが詰まりすぎない間だけ1秒ごとに止める（長い記録は打つか±で）。
+          divisions: range <= 120 ? range : null,
+          unit: l10n.newProjectDurationUnit,
+          valueText: shortened
+              ? l10n.makingExportLengthWithSpeed(
+                  clockDurationLabel(
+                    time,
+                    MakingExport.bodySeconds(frames, _format),
+                  ),
+                  speed,
+                )
+              : l10n.makingExportLengthOriginal(
+                  clockDurationLabel(time, limit),
+                ),
+          sliderLabel: clockDurationLabel(time, seconds),
+          onChanged: _exporting
+              ? null
+              : (value) => chooseSeconds(value.round().clamp(shortest, limit)),
+        ),
+        const SizedBox(height: 4),
+        // 何倍速にするかを1つ選ぶ（選ぶとスライダーもその長さへ動く）。
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            ChoiceChip(
+              key: const Key('makingExportSpeedOriginal'),
+              label: Text(l10n.makingExportSpeedOriginal),
+              selected: !shortened,
+              onSelected: _exporting ? null : (_) => chooseSpeed(null),
+            ),
+            for (final times in speeds)
+              ChoiceChip(
+                key: Key('makingExportSpeed$times'),
+                label: Text(l10n.makingExportSpeedTimes(times)),
+                selected: speedTimes == times,
+                onSelected: _exporting ? null : (_) => chooseSpeed(times),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -617,7 +702,7 @@ class _MakingScreenState extends State<MakingScreen> {
                           case final limit?)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: _lengthSlider(l10n, limit),
+                          child: _lengthSlider(l10n, limit, length),
                         ),
                       Row(
                         children: [

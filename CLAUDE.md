@@ -1347,7 +1347,12 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   （`makingExportLength`、`LabeledSlider`）は1秒（`MakingExport.shortestSeconds`）から元の長さ（`lengthLimitSeconds`＝
   記録の枚数÷8、切り捨て）までを1秒ごとに選び、右端は「元の長さ（00:16）」で元のまま書き出す。値を押すと秒で打て、
   元の長さより長い数は範囲の文を出して受け付けない（`exportedCount`も上限以上は元の枚数）。目盛りは120秒以下の間だけ。
-  GIFはもともと約50コマに間引くので出さず、元の長さが1秒以下でも出さない。選ぶと`MakingFrameSelection.evenly`が
+  GIFはもともと約50コマに間引くので出さず、元の長さが1秒以下でも出さない。**スライダーの下に倍速の選択肢**
+  （等倍・2倍速・4倍速・8倍速・16倍速・32倍速を1つ選ぶChoiceChip。所有者の判断、2026-12-01「倍速の選択肢＋スライダー」）：
+  倍速は秒ではなく記録の枚数をその分の1にする（`MakingExport.exportedCount(speedTimes:)`・`speedFrames`。秒で丸めると
+  44枚の4倍速が1秒＝約5.5倍速になり名前と合わなかった）。1秒（8枚）に満たない・元より短くならない倍速は出さない。選ぶと
+  スライダーはいちばん近い秒へ動き、値は「00:04（約4倍速）」、スライダーで選んだ長さは元と比べた速さを小数1桁で添える
+  （`makingExportLengthWithSpeed`）。選ぶと`MakingFrameSelection.evenly`が
   最初と最後のコマを含めて均等にコマを選び、
   1秒8コマのまま書き出す（1コマを長く見せて伸ばすことはしない）。動画の区切りはそのまま写せないので選んだコマを
   エンコードし直し、区切りから選ぶコマは`MakingPlayer.writePickedFrames`がFFmpegの`select`で区切りごとにまとめて読む。

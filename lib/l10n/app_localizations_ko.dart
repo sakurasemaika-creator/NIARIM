@@ -11645,6 +11645,19 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get makingExportSpeedOriginal => '원래 속도';
+
+  @override
+  String makingExportSpeedTimes(int times) {
+    return '$times배속';
+  }
+
+  @override
+  String makingExportLengthWithSpeed(String duration, String speed) {
+    return '$duration (약 $speed배속)';
+  }
+
+  @override
   String get makingFormatWebm => 'WebM';
 
   @override
