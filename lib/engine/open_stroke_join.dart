@@ -59,7 +59,17 @@ bool debugStraightOpenStrokeJoins = false;
 /// A join is as thick as the stroke at the end it starts from. Ends of
 /// strokes far apart are never joined, and the line art itself is not
 /// changed: the fill treats the joins as lines.
-Uint8List? openStrokeJoins(Uint8List line, int width, int height) {
+///
+/// When [looseEndsLeft] is given, the stroke ends left without a join are
+/// added to it (the end of the centre line, as a canvas pixel, and the
+/// stroke's width there): the lasso's snap closes a small gap at such an end
+/// by its own tolerance.
+Uint8List? openStrokeJoins(
+  Uint8List line,
+  int width,
+  int height, {
+  List<({int pixel, double width})>? looseEndsLeft,
+}) {
   var minX = width, minY = height, maxX = -1, maxY = -1;
   for (var y = 0; y < height; y++) {
     final row = y * width;
@@ -398,6 +408,7 @@ Uint8List? openStrokeJoins(Uint8List line, int width, int height) {
   // A stroke whose ends were not joined to anything near, its two ends to
   // each other (a nearly closed shape was closed above, across its own gap
   // or to the line its end stops short of).
+  final wrapJoined = <_End>{};
   final endsOf = <int, List<_End>>{};
   for (final end in ends) {
     (endsOf[end.component] ??= []).add(end);
@@ -423,6 +434,19 @@ Uint8List? openStrokeJoins(Uint8List line, int width, int height) {
     final thickness = math.max(1.0, (a.width + b.width) / 4);
     if (!joinRound(a, b, thickness)) {
       joinStraight(a.pixel, b.pixel, thickness);
+    }
+    wrapJoined
+      ..add(a)
+      ..add(b);
+  }
+
+  if (looseEndsLeft != null) {
+    for (final end in ends) {
+      if (!end.stroke || nearJoined.contains(end) || wrapJoined.contains(end)) {
+        continue;
+      }
+      final x = end.pixel % w - 1 + minX, y = end.pixel ~/ w - 1 + minY;
+      looseEndsLeft.add((pixel: y * width + x, width: end.width));
     }
   }
 

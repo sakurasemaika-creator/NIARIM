@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:niarim/engine/bucket_fill_engine.dart';
 import 'package:niarim/engine/lasso_region_snap_engine.dart';
 
 /// Line art on a transparent layer, drawn with round-capped strokes.
@@ -323,10 +324,12 @@ void main() {
       isTrue,
       reason: 'the inner half of the break',
     );
-    // Too small a tolerance: the inside runs out through the break into the
-    // surroundings, which lie mostly outside the lasso, so there is nothing
-    // to snap to and the lasso is taken as drawn.
-    final open = withGap(2);
+    // The break is joined along the strokes, so even a small tolerance
+    // closes it; a tolerance of 0 closes no break: the inside runs out
+    // through it into the surroundings, which lie mostly outside the lasso,
+    // so there is nothing to snap to and the lasso is taken as drawn.
+    expect(_on(withGap(2)!, 70, 60, 140), isTrue);
+    final open = withGap(0);
     _writeEvidence('gap_open', art, lasso, open);
     expect(open, isNull);
   });
@@ -426,4 +429,202 @@ void main() {
       '00000000',
     ]);
   });
+
+  // Breaks are closed the way 「途切れた線をつないで塗る」 joins them: along
+  // the strokes' own angle and curve, the join taken as a line (the
+  // selection runs out to its far edge), without widening the lines.
+  group('breaks joined along the strokes', () {
+    /// How many pixels [selection] differs by from what the lasso selects
+    /// on [closed] (the same outline with no break).
+    int offIdeal(Uint8List? selection, _LineArt closed, List<Offset> lasso) {
+      final ideal = LassoRegionSnap.select(
+        lasso: lasso,
+        rgba: closed.rgba,
+        width: closed.width,
+        height: closed.height,
+        gapTolerancePx: 0,
+      )!;
+      var off = 0;
+      for (var p = 0; p < ideal.length; p++) {
+        if ((selection != null && selection[p] != 0) != (ideal[p] != 0)) off++;
+      }
+      return off;
+    }
+
+    void arc(_LineArt art, double a0, double a1) {
+      const c = Offset(100, 80);
+      final steps = ((a1 - a0).abs() * 25).ceil();
+      art.stroke([
+        for (var k = 0; k <= steps; k++)
+          c + Offset.fromDirection(a0 + (a1 - a0) * k / steps, 50),
+      ], 3);
+    }
+
+    final circleLasso = _roughLasso([
+      for (var k = 0; k < 24; k++)
+        const Offset(100, 80) + Offset.fromDirection(k * math.pi / 12, 62),
+    ]);
+    _LineArt circle() =>
+        _LineArt(200, 160)..also((a) => arc(a, 0, 2 * math.pi));
+
+    Uint8List? snap(_LineArt art, List<Offset> lasso, [int tolerance = 6]) =>
+        LassoRegionSnap.select(
+          lasso: lasso,
+          rgba: art.rgba,
+          width: art.width,
+          height: art.height,
+          gapTolerancePx: tolerance,
+        );
+
+    test('a break wider than the tolerance, along a circle', () {
+      final art = _LineArt(200, 160)
+        ..also((a) => arc(a, .11, 2 * math.pi - .11));
+      final s = snap(art, circleLasso);
+      _writeEvidence('join_circle_gap9', art, circleLasso, s);
+      expect(s, isNotNull);
+      expect(offIdeal(s, circle(), circleLasso), lessThan(40));
+      // Out to the far edge of the join, as of the line: no dent.
+      expect(_on(s!, 150, 80, 200), isTrue);
+      expect(_on(s, 156, 80, 200), isFalse);
+    });
+
+    test('an open C closes round its own circle', () {
+      final art = _LineArt(200, 160)
+        ..also((a) => arc(a, math.pi / 4, 2 * math.pi - math.pi / 4));
+      final s = snap(art, circleLasso);
+      _writeEvidence('join_open_c', art, circleLasso, s);
+      expect(s, isNotNull);
+      expect(offIdeal(s, circle(), circleLasso), lessThan(120));
+    });
+
+    test('a narrow space between two lines stays its own area', () {
+      // 5px of paper between two lines: widening the lines by the tolerance
+      // used to swallow it.
+      final art = _LineArt(200, 120)
+        ..stroke(
+          const [
+            Offset(40, 50),
+            Offset(160, 50),
+            Offset(160, 57),
+            Offset(40, 57),
+          ],
+          2,
+          closed: true,
+        );
+      final lasso = _roughLasso(const [
+        Offset(34, 44),
+        Offset(166, 44),
+        Offset(166, 63),
+        Offset(34, 63),
+      ], wobble: 1.5);
+      final s = snap(art, lasso);
+      _writeEvidence('join_narrow_strip', art, lasso, s);
+      expect(s, isNotNull);
+      expect(_on(s!, 100, 53, 200), isTrue);
+      expect(_on(s, 100, 46, 200), isFalse);
+    });
+
+    test('corners whose strokes stop short of each other fill out square', () {
+      final art = _LineArt(200, 160)
+        ..stroke(const [Offset(50, 30), Offset(150, 30)], 3)
+        ..stroke(const [Offset(156, 36), Offset(156, 130)], 3)
+        ..stroke(const [Offset(150, 136), Offset(50, 136)], 3)
+        ..stroke(const [Offset(44, 130), Offset(44, 36)], 3);
+      final closed = _LineArt(200, 160)
+        ..stroke(
+          const [
+            Offset(44, 30),
+            Offset(156, 30),
+            Offset(156, 136),
+            Offset(44, 136),
+          ],
+          3,
+          closed: true,
+        );
+      final lasso = _roughLasso(const [
+        Offset(32, 20),
+        Offset(168, 20),
+        Offset(168, 148),
+        Offset(32, 148),
+      ]);
+      final s = snap(art, lasso);
+      _writeEvidence('join_square_corners', art, lasso, s);
+      expect(offIdeal(s, closed, lasso), lessThan(40));
+      // The corner itself, out to the lines' outer edges.
+      expect(_on(s!, 45, 31, 200), isTrue);
+      expect(_on(s, 155, 135, 200), isTrue);
+    });
+
+    test('strokes on different layers are not joined to each other', () {
+      // Two L strokes that make a box, with 8 px gaps at its top-left and
+      // bottom-right corners (as the bucket's test of the same rule).
+      _LineArt l(List<Offset> points) => _LineArt(200, 200)..stroke(points, 4);
+      final top = l(const [Offset(48, 60), Offset(160, 60), Offset(160, 132)]);
+      final bottom = l(const [
+        Offset(152, 140),
+        Offset(40, 140),
+        Offset(40, 68),
+      ]);
+      final both = Uint8List(200 * 200 * 4);
+      for (var i = 0; i < both.length; i++) {
+        both[i] = math.max(top.rgba[i], bottom.rgba[i]);
+      }
+      final lasso = _roughLasso(const [
+        Offset(28, 48),
+        Offset(172, 48),
+        Offset(172, 152),
+        Offset(28, 152),
+      ]);
+      Uint8List? select(List<BucketLayerPixels>? layers) =>
+          LassoRegionSnap.select(
+            lasso: lasso,
+            rgba: both,
+            width: 200,
+            height: 200,
+            layers: layers,
+          );
+      // Drawn on one layer, the two Ls are joined into the box.
+      expect(_on(select(null)!, 100, 100, 200), isTrue);
+      // On two layers, each L is joined only with its own lines: the inside
+      // runs out through the corners and nothing is snapped to.
+      final layers = [
+        for (final art in [top, bottom])
+          BucketLayerPixels(
+            left: 0,
+            top: 0,
+            width: 200,
+            height: 200,
+            rgba: art.rgba,
+          ),
+      ];
+      final apart = select(layers);
+      expect(apart == null || !_on(apart, 100, 100, 200), isTrue);
+    });
+
+    test('joins found beforehand give the same selection', () {
+      final art = _LineArt(200, 160)
+        ..also((a) => arc(a, .11, 2 * math.pi - .11));
+      final joins = LassoRegionSnap.joinsFor(
+        rgba: art.rgba,
+        width: art.width,
+        height: art.height,
+      );
+      final inline = snap(art, circleLasso)!;
+      final ready = LassoRegionSnap.select(
+        lasso: circleLasso,
+        rgba: art.rgba,
+        width: art.width,
+        height: art.height,
+        joins: joins,
+      )!;
+      expect(ready, inline);
+    });
+  });
+}
+
+extension<T> on T {
+  T also(void Function(T) f) {
+    f(this);
+    return this;
+  }
 }

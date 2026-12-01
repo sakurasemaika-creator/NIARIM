@@ -811,7 +811,7 @@ class CanvasAreaState extends State<CanvasArea> {
   List<Offset> _lassoPoints = [];
 
   /// The reference image the current lasso snaps to, while it loads.
-  Future<Uint8List?>? _lassoSnapReference;
+  Future<_LassoSnapReference?>? _lassoSnapReference;
 
   /// Counts lassos, so a reference that arrives late is not used for a newer
   /// lasso than the one it was loaded for.
@@ -1427,23 +1427,41 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   /// The layer (or every visible layer) the lasso snaps to, as RGBA, or null
-  /// when snapping does not apply.
-  Future<Uint8List?> _loadLassoSnapReference() async {
+  /// when snapping does not apply. With every visible layer, each of them on
+  /// its own as well (when breaks are closed), so a stroke is joined only to
+  /// its own layer's lines, as the bucket's joins are.
+  Future<_LassoSnapReference?> _loadLassoSnapReference() async {
     if (!widget.lassoSnapToLines ||
         widget.currentTool != DrawingTool.selectLasso) {
       return null;
     }
     final w = _tileManager.canvasWidth;
     final h = _tileManager.canvasHeight;
+    final closesBreaks = widget.lassoGapTolerancePx > 0;
+    final Uint8List rgba;
+    List<BucketLayerPixels>? layers;
     if (widget.selectionReferenceAllVisible) {
-      return _flattenVisibleLayers();
+      rgba = await _flattenVisibleLayers();
+      if (closesBreaks) layers = await _visibleLayerPixels();
+    } else {
+      final image = await _tileManager.compositeLayerToImage(
+        _tileKeyFor(_layerId),
+      );
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      image.dispose();
+      rgba = bytes?.buffer.asUint8List() ?? Uint8List(w * h * 4);
     }
-    final image = await _tileManager.compositeLayerToImage(
-      _tileKeyFor(_layerId),
-    );
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    image.dispose();
-    return bytes?.buffer.asUint8List() ?? Uint8List(w * h * 4);
+    // The breaks in the strokes are joined in the background while the
+    // lasso is still being drawn: they depend on the picture only.
+    final joins = closesBreaks
+        ? compute(lassoSnapJoinsInIsolate, (
+            rgba: rgba,
+            width: w,
+            height: h,
+            layers: layers,
+          ))
+        : null;
+    return (rgba: rgba, layers: layers, joins: joins);
   }
 
   /// 「線に吸着」: selects the areas the line art divides the lasso into, the
@@ -1451,7 +1469,7 @@ class CanvasAreaState extends State<CanvasArea> {
   /// lines; where the line art gives nothing to snap to, the lasso as drawn.
   Future<void> _commitSnappedLasso(
     List<Offset> lasso,
-    Future<Uint8List?> pendingReference,
+    Future<_LassoSnapReference?> pendingReference,
   ) async {
     final generation = _lassoGeneration;
     final reference = await pendingReference;
@@ -1462,12 +1480,16 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     final w = _tileManager.canvasWidth;
     final h = _tileManager.canvasHeight;
+    final joins = await reference.joins;
+    if (!mounted || generation != _lassoGeneration) return;
     final mask = await compute(lassoRegionSnapInIsolate, (
       lasso: lasso,
-      rgba: reference,
+      rgba: reference.rgba,
       width: w,
       height: h,
       gapTolerancePx: widget.lassoGapTolerancePx,
+      layers: reference.layers,
+      joins: joins,
     ));
     if (!mounted || generation != _lassoGeneration) return;
     if (mask == null) {
@@ -6851,3 +6873,13 @@ enum _LayerRefusal {
   /// A text placed with the text tool (made again from the text).
   text,
 }
+
+/// What the lasso's 「線に吸着」 reads: the picture as RGBA, with every
+/// visible layer as the reference each of those layers on its own, and the
+/// breaks in its strokes being joined in the background (null when the gap
+/// tolerance is 0).
+typedef _LassoSnapReference = ({
+  Uint8List rgba,
+  List<BucketLayerPixels>? layers,
+  Future<LassoSnapJoins>? joins,
+});
