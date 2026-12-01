@@ -5448,10 +5448,34 @@ class _TimelineScreenState extends State<TimelineScreen> {
     });
   }
 
+  /// クリップボードのシーンがまだあるか。1つでも消えていればクリップボードを
+  /// 空にして知らせる（フレームのクリップボードと同じ決まり）。
+  bool _sceneClipboardStillValid() {
+    final clip = _sceneClipboard;
+    if (clip == null) return false;
+    final ids = context
+        .read<ProjectService>()
+        .scenesOf(widget.projectId)
+        .map((s) => s.id)
+        .toSet();
+    if (clip.ids.isNotEmpty && clip.ids.every(ids.contains)) return true;
+    setState(() {
+      _sceneClipboard = null;
+      _isScenePasteMode = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.timelineSceneClipboardGone),
+      ),
+    );
+    return false;
+  }
+
   // シーン貼り付けモード開始（クリップボードにシーンがある場合のみ起動）
   void _startScenePasteMode() {
     final clip = _sceneClipboard;
     if (clip == null) return;
+    if (!_sceneClipboardStillValid()) return;
     final scenes = context.read<ProjectService>().scenesOf(widget.projectId);
     setState(() {
       _isScenePasteMode = true;
@@ -5468,19 +5492,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
   void _confirmScenePaste() {
     final clip = _sceneClipboard;
     if (clip == null) return;
+    if (!_sceneClipboardStillValid()) return;
     final l10n = AppLocalizations.of(context)!;
     final ps = context.read<ProjectService>();
     final scenesBefore = ps.scenesOf(widget.projectId);
     final sourceScenes = scenesBefore
         .where((s) => clip.ids.contains(s.id))
         .toList();
-    if (sourceScenes.isEmpty) {
-      setState(() {
-        _isScenePasteMode = false;
-        _sceneClipboard = null;
-      });
-      return;
-    }
     final originalOrderIds = scenesBefore.map((s) => s.id).toList();
     final insertPos = _moveCursorPos.clamp(0, originalOrderIds.length);
     ps.editTimeline(widget.projectId, 'Paste scenes', () {

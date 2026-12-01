@@ -6057,7 +6057,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineFrameClipboardStale =>
-      'The frames changed after you copied them, so they can’t be pasted. Copy them again.';
+      'A copied frame has been deleted, so the copy can’t be pasted.';
+
+  @override
+  String get timelineSceneClipboardGone =>
+      'A copied scene has been deleted, so the copy can’t be pasted.';
 
   @override
   String get timelineTrackRowRenameTitle => 'Rename row';

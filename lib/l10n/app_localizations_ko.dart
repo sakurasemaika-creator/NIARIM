@@ -5819,8 +5819,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineFrameTrackLabel => '프레임';
 
   @override
-  String get timelineFrameClipboardStale =>
-      '복사한 뒤에 프레임이 바뀌어 붙여넣을 수 없습니다. 다시 복사해 주세요.';
+  String get timelineFrameClipboardStale => '복사한 프레임이 삭제되어 붙여넣을 수 없습니다.';
+
+  @override
+  String get timelineSceneClipboardGone => '복사한 씬이 삭제되어 붙여넣을 수 없습니다.';
 
   @override
   String get timelineTrackRowRenameTitle => '행 이름 변경';

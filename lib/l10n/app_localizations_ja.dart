@@ -5788,8 +5788,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineFrameTrackLabel => 'フレーム';
 
   @override
-  String get timelineFrameClipboardStale =>
-      'コピーした後でフレームが変わったため、貼り付けられません。もう一度コピーしてください。';
+  String get timelineFrameClipboardStale => 'コピーしたフレームが削除されたため、貼り付けられません。';
+
+  @override
+  String get timelineSceneClipboardGone => 'コピーしたシーンが削除されたため、貼り付けられません。';
 
   @override
   String get timelineTrackRowRenameTitle => '行名を変更';

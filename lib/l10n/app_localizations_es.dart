@@ -6151,7 +6151,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get timelineFrameClipboardStale =>
-      'Los fotogramas cambiaron después de copiarlos, así que no se pueden pegar. Vuelve a copiarlos.';
+      'Se eliminó un fotograma copiado, así que no se puede pegar la copia.';
+
+  @override
+  String get timelineSceneClipboardGone =>
+      'Se eliminó una escena copiada, así que no se puede pegar la copia.';
 
   @override
   String get timelineTrackRowRenameTitle => 'Renombrar fila';

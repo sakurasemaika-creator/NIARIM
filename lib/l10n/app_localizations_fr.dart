@@ -6152,7 +6152,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get timelineFrameClipboardStale =>
-      'Les images ont changé depuis la copie : impossible de les coller. Copiez-les de nouveau.';
+      'Une image copiée a été supprimée : impossible de coller la copie.';
+
+  @override
+  String get timelineSceneClipboardGone =>
+      'Une scène copiée a été supprimée : impossible de coller la copie.';
 
   @override
   String get timelineTrackRowRenameTitle => 'Renommer la ligne';
