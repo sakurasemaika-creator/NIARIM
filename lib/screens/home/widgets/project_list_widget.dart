@@ -19,6 +19,7 @@ import '../../../models/project.dart';
 import '../../../services/export_share_service.dart';
 import '../../../services/font_service.dart';
 import '../../../services/material_service.dart';
+import '../../../services/autofill_preset_service.dart';
 import '../../../services/project_service.dart';
 import '../home_screen.dart';
 import '../../../widgets/checked_menu_item.dart';
@@ -1855,8 +1856,12 @@ class ProjectListWidget extends StatelessWidget {
 /// `ExportShareService.isRunning(niashareKey(id))`が真になる。
 String niashareKey(String projectId) => 'niashare:$projectId';
 
-/// .niashare作成時の同梱の選択。
-typedef NiashareIncludeOptions = ({Set<MaterialType> materialTypes});
+/// .niashare作成時の同梱の選択。[includeAutofillPresets]は、作品が使う
+/// 自動塗り設定を同梱するか（作品が自動塗り設定を使うときだけ選べる）。
+typedef NiashareIncludeOptions = ({
+  Set<MaterialType> materialTypes,
+  bool includeAutofillPresets,
+});
 
 /// 同梱の確認→共有ファイルの作成（[build]）→共有を、作品ごとに一度に1つだけ
 /// 走らせる（ホームの一覧のメニュー・プロジェクト詳細・受け取った作品の
@@ -1899,10 +1904,22 @@ Future<void> runNiashareFlow(
     }
     if (!context.mounted) return;
   }
+  // 自動塗り設定の同梱を選べるのは、作品が自動塗り設定を使うときだけ。
+  final projects = context.read<ProjectService?>();
+  final autofillPresets = context.read<AutofillPresetService?>();
+  final autofillPresetCount = projects == null || autofillPresets == null
+      ? 0
+      : autofillPresets
+            .presetsUsedBy(project, projects.scenesOf(project.id))
+            .length;
   NiashareIncludeOptions? chosen;
   // 確認は一度に1つ（同じフレームの二度押しで2つ開かない）。
   await ExportShareService.runExclusive('$key:confirm', () async {
-    chosen = await showMaterialIncludeDialog(context, available: available);
+    chosen = await showMaterialIncludeDialog(
+      context,
+      available: available,
+      autofillPresetCount: autofillPresetCount,
+    );
   });
   final options = chosen;
   if (options == null) return; // 取り消した（または、確認がもう開いている）
@@ -1939,10 +1956,14 @@ const _allMaterialTypes = {
 /// 種類ごとに選択できる）。選べるのは[available]の種類（作品にある素材の
 /// 種類）だけで、どれも無ければ同梱の選択を出さず、作成の確認だけにする
 /// （以前は素材の無い作品でも「素材の同梱」の選択が出た）。
+/// [autofillPresetCount]は作品が使う自動塗り設定の数で、1以上なら
+/// 「自動塗り設定を含める」を出す（最初から選んである。分担して作業する
+/// 相手が、同じパーツの割り当てのまま色を決めて自動塗りできるように）。
 /// キャンセル時はnullを返す。
 Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
   BuildContext context, {
   Set<MaterialType> available = _allMaterialTypes,
+  int autofillPresetCount = 0,
 }) {
   final l10n = AppLocalizations.of(context)!;
   final choices = [
@@ -1954,6 +1975,8 @@ Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
       if (available.contains(type)) (type, label),
   ];
   final selected = <MaterialType>{for (final (type, _) in choices) type};
+  final offersAutofill = autofillPresetCount > 0;
+  var includeAutofill = offersAutofill;
   return showDialog<NiashareIncludeOptions>(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -1963,7 +1986,7 @@ Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
         // 題名と選択肢をスクロールさせ、ボタンは下に残す。
         scrollable: true,
         title: Text(
-          choices.isEmpty
+          choices.isEmpty || offersAutofill
               ? l10n.projectListCreateShareAction
               : l10n.projectListMaterialIncludeTitle,
         ),
@@ -1972,6 +1995,13 @@ Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (choices.isNotEmpty) ...[
+              // 自動塗り設定の選択も並ぶときは、題が「プロジェクトを共有」なので
+              // 素材の欄に見出しを付ける。
+              if (offersAutofill)
+                Text(
+                  l10n.projectListMaterialIncludeTitle,
+                  style: Theme.of(ctx).textTheme.titleSmall,
+                ),
               Text(
                 l10n.projectListMaterialIncludeHint,
                 style: const TextStyle(fontSize: 12),
@@ -1986,6 +2016,23 @@ Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
                         v == true ? selected.add(type) : selected.remove(type),
                   ),
                 ),
+              const Divider(),
+            ],
+            if (offersAutofill) ...[
+              CheckboxListTile(
+                key: const Key('niashareIncludeAutofillPresets'),
+                value: includeAutofill,
+                title: Text(l10n.projectListIncludeAutofillPresets),
+                subtitle: Text(
+                  l10n.projectListIncludeAutofillPresetsHint(
+                    autofillPresetCount,
+                  ),
+                ),
+                isThreeLine: true,
+                contentPadding: EdgeInsets.zero,
+                onChanged: (v) =>
+                    setDialogState(() => includeAutofill = v ?? false),
+              ),
               const Divider(),
             ],
             Row(
@@ -2004,7 +2051,10 @@ Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
             child: Text(l10n.commonCancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, (materialTypes: selected)),
+            onPressed: () => Navigator.pop(ctx, (
+              materialTypes: selected,
+              includeAutofillPresets: includeAutofill,
+            )),
             child: Text(l10n.commonCreate),
           ),
         ],

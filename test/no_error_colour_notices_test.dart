@@ -92,6 +92,9 @@ const _warningAllowed = <String, int>{
   'lib/screens/project/canvas_size_preset_manage_screen.dart': 1,
   // 自動塗りのプリセット：メニューの削除・プリセットとサムネイルの削除。
   'lib/screens/autofill/autofill_preset_screen.dart': 3,
+  // 受け取った自動塗り設定で、この端末の同じ設定を上書きして更新する
+  // （この端末の色が受け取った色に置き換わり、戻せない）。
+  'lib/widgets/autofill_share_import.dart': 1,
   // 素材の削除（1件・使っていない素材）・タイムラインのレイヤーの削除・
   // 共通レイヤーの削除（このフレームだけ／すべてのフレーム）。
   'lib/screens/materials/material_list_screen.dart': 2,

@@ -10,6 +10,7 @@ import 'package:image/image.dart' as thumbnail_image;
 import 'package:path_provider/path_provider.dart';
 
 import '../models/audio_clip.dart';
+import '../models/autofill_preset.dart';
 import '../models/video_track_display.dart';
 import 'clip_speed.dart';
 import '../models/camera_keyframe.dart';
@@ -30,6 +31,7 @@ import 'filter_engine.dart' show EffectFilterType;
 import 'tile_manager.dart';
 import 'archive_security.dart';
 import 'same_bytes.dart';
+import '../utils/app_error_reporter.dart';
 
 /// .niapro ファイルの保存・読み込み。
 /// 形式：ZIP アーカイブ
@@ -43,6 +45,9 @@ class NiaproSerializer {
   static const String _rootTilesDir = 'Tiles'; // 新形式：プロジェクト全体で1箇所のみ保存
   static const String _materialsArchiveDir = 'Materials'; // 同梱素材（.niashareのみ）
   static const String _fontsArchiveDir = 'Fonts'; // 同梱フォント（.niashareのみ）
+
+  /// 同梱の自動塗り設定（.niashareで「自動塗り設定を含める」を選んだときだけ）。
+  static const String autofillPresetsEntry = 'Autofill/presets.json';
 
   // アプリの.niaproフォーマットバージョン（内部データManifest）。
   // manifest.jsonへ書き込み、読み込み時は_migrateManifestJson()で過去バージョンとの
@@ -291,6 +296,7 @@ class NiaproSerializer {
     String? materialsManifest,
     Map<String, Uint8List>? fontFiles,
     String? fontsManifest,
+    List<AutofillPreset>? autofillPresets,
   }) async {
     final dir = outputDir ?? (await _projectDir(project.id)).path;
     final safeName = project.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
@@ -304,6 +310,7 @@ class NiaproSerializer {
       materialsManifest: materialsManifest,
       fontFiles: fontFiles,
       fontsManifest: fontsManifest,
+      autofillPresets: autofillPresets,
     );
   }
 
@@ -708,6 +715,7 @@ class NiaproSerializer {
     String? materialsManifest,
     Map<String, Uint8List>? fontFiles,
     String? fontsManifest,
+    List<AutofillPreset>? autofillPresets,
     DateTime? updatedAt,
   }) async {
     return _writeArchiveAtomically(filePath, modified: updatedAt, (encoder) {
@@ -785,6 +793,17 @@ class NiaproSerializer {
         final bytes = utf8.encode(fontsManifest);
         encoder.addArchiveFile(
           ArchiveFile('$_fontsArchiveDir/fonts.json', bytes.length, bytes),
+        );
+      }
+
+      // 同梱の自動塗り設定（IDのまま。受け取った端末で、レイヤーが同じIDの
+      // パーツを見つける）。
+      if (autofillPresets != null && autofillPresets.isNotEmpty) {
+        final bytes = utf8.encode(
+          jsonEncode([for (final p in autofillPresets) p.toSharedJson()]),
+        );
+        encoder.addArchiveFile(
+          ArchiveFile(autofillPresetsEntry, bytes.length, bytes),
         );
       }
     }, savedTiles: clearDirty ? tileManager : null);
@@ -1281,7 +1300,8 @@ class NiaproSerializer {
       name == _manifestFile ||
       (name.startsWith('Scene/') && name.endsWith('/$_framesFile')) ||
       name.startsWith('$_materialsArchiveDir/') ||
-      name.startsWith('$_fontsArchiveDir/');
+      name.startsWith('$_fontsArchiveDir/') ||
+      name == autofillPresetsEntry;
 
   /// Checks the entries [listWorkFile] left unread in [listed]: the whole
   /// file is read as when a work is opened ([ArchiveSecurity.decodeZip],
@@ -1596,7 +1616,33 @@ class NiaproSerializer {
       materialsManifest: materialsManifest,
       fontFiles: fontFiles,
       fontsManifest: fontsManifest,
+      autofillPresets: _bundledAutofillPresets(archive),
     );
+  }
+
+  /// 共有ファイルに同梱した自動塗り設定（[autofillPresetsEntry]）。無ければ
+  /// 空（以前の版の共有ファイル・「自動塗り設定を含める」を外した共有
+  /// ファイル）。読めない設定は記録して飛ばす（作品は読める。読めない1件の
+  /// ために作品を受け取れなくしない）。
+  static List<AutofillPreset> _bundledAutofillPresets(Archive archive) {
+    final entry = archive.findFile(autofillPresetsEntry);
+    if (entry == null) return const [];
+    try {
+      final list = jsonDecode(utf8.decode(entry.content as List<int>));
+      if (list is! List) throw const FormatException('自動塗り設定の形が不正です');
+      final presets = <AutofillPreset>[];
+      for (final json in list) {
+        try {
+          presets.add(AutofillPreset.fromJson(json as Map<String, dynamic>));
+        } catch (error, stackTrace) {
+          AppErrorReporter.record(error, stackTrace);
+        }
+      }
+      return presets;
+    } catch (error, stackTrace) {
+      AppErrorReporter.record(error, stackTrace);
+      return const [];
+    }
   }
 
   // ─── シリアライズ ─────────────────────────────────────────────────────
@@ -2269,6 +2315,10 @@ class NiaproData {
   final Map<String, Uint8List> fontFiles;
   final String? fontsManifest;
 
+  /// .niashareに同梱した自動塗り設定（IDのまま）。通常の.niapro・同梱しない
+  /// 共有ファイルでは空。
+  final List<AutofillPreset> autofillPresets;
+
   /// The file whose picture tiles were not read ([tileData] is empty then),
   /// or null when [tileData] holds the tiles.
   final String? tilesLeftIn;
@@ -2289,9 +2339,28 @@ class NiaproData {
     this.materialsManifest,
     this.fontFiles = const {},
     this.fontsManifest,
+    this.autofillPresets = const [],
     this.tilesLeftIn,
     this.tilesUnchecked,
   });
+
+  /// [project]・[scenes]・[autofillPresets]を替えた写し（ほかはそのまま）。
+  NiaproData copyWith({
+    Project? project,
+    List<Scene>? scenes,
+    List<AutofillPreset>? autofillPresets,
+  }) => NiaproData(
+    project: project ?? this.project,
+    scenes: scenes ?? this.scenes,
+    tileData: tileData,
+    materialFiles: materialFiles,
+    materialsManifest: materialsManifest,
+    fontFiles: fontFiles,
+    fontsManifest: fontsManifest,
+    autofillPresets: autofillPresets ?? this.autofillPresets,
+    tilesLeftIn: tilesLeftIn,
+    tilesUnchecked: tilesUnchecked,
+  );
 
   NiaproData withTilesLeftIn(String filePath, {UncheckedWorkFile? unchecked}) =>
       NiaproData(
@@ -2302,6 +2371,7 @@ class NiaproData {
         materialsManifest: materialsManifest,
         fontFiles: fontFiles,
         fontsManifest: fontsManifest,
+        autofillPresets: autofillPresets,
         tilesLeftIn: filePath,
         tilesUnchecked: unchecked,
       );

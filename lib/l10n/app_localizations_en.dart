@@ -136,6 +136,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSharedImportedSnackbar => 'Added to the Projects tab';
 
   @override
+  String get homeSharedImportedWithAutofillSnackbar =>
+      'Added to the Projects tab, along with its autofill settings';
+
+  @override
   String homeSharedImportFailedSnackbar(String error) {
     return 'Failed to load the shared file: $error';
   }
@@ -1569,7 +1573,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      'Automatically fills the areas you outline with lines, based on a pre-made “autofill setting” (a combination of colors and screentones per part). It greatly reduces coloring work in hand-drawn animation, where the same character is drawn over and over.\nAdd one “Autofill lineart layer” for each part (skin, hair, shadow, and so on), and assign its part with “Assign part” in the layer’s three-dot menu. On that layer, you only outline each area you want filled with closed lines that have no gaps; you don’t color anything yourself. An area whose outline has a gap isn’t filled. When you run autofill, the enclosed areas are filled with the part’s color. The fill goes on the “Autofill layer” created directly below the lineart layer.\nChoosing “Run autofill” from the timeline screen’s three-dot menu lets you pick the range of frames: “Current frame only”, “Current scene”, or “All frames”. Autofill then runs on every autofill lineart layer in that range, whether or not it has an update mark. After you change a part’s color in the autofill settings, running it again recolors all the fills and lineart in that range to the new settings. To run it on a single layer, choose “Run autofill” from that layer’s three-dot menu in the layer panel. When you redraw the lineart or change a part’s color, an update mark appears on the timeline and layer panel to let you know the autofill needs to be run again.\nEach part in an autofill setting has a setting for how to handle the lineart color — a specified color, matching the fill color, or color tracing. Every time autofill runs, the lineart is recolored to this setting’s color. Choosing color tracing shifts the lineart color’s HSL to match the fill color, so the line doesn’t stand out and blends in naturally.\nAs settings pile up, the list shown when assigning parts gets long and harder to browse. From project settings (or the part-assignment dialog in the layer panel), you can narrow it down to only the settings used in this project, keeping the list tidy and easy to pick from.\nRaising “Close the gap between lines and fill” fills further under the soft edge of the lines, narrowing the gap between line art and fill that shows with an outline or a line color matching the fill.';
+      'Automatically fills the areas you outline with lines, based on a pre-made “autofill setting” (a combination of colors and screentones per part). It greatly reduces coloring work in hand-drawn animation, where the same character is drawn over and over.\nAdd one “Autofill lineart layer” for each part (skin, hair, shadow, and so on), and assign its part with “Assign part” in the layer’s three-dot menu. On that layer, you only outline each area you want filled with closed lines that have no gaps; you don’t color anything yourself. An area whose outline has a gap isn’t filled. When you run autofill, the enclosed areas are filled with the part’s color. The fill goes on the “Autofill layer” created directly below the lineart layer.\nChoosing “Run autofill” from the timeline screen’s three-dot menu lets you pick the range of frames: “Current frame only”, “Current scene”, or “All frames”. Autofill then runs on every autofill lineart layer in that range, whether or not it has an update mark. After you change a part’s color in the autofill settings, running it again recolors all the fills and lineart in that range to the new settings. To run it on a single layer, choose “Run autofill” from that layer’s three-dot menu in the layer panel. When you redraw the lineart or change a part’s color, an update mark appears on the timeline and layer panel to let you know the autofill needs to be run again.\nEach part in an autofill setting has a setting for how to handle the lineart color — a specified color, matching the fill color, or color tracing. Every time autofill runs, the lineart is recolored to this setting’s color. Choosing color tracing shifts the lineart color’s HSL to match the fill color, so the line doesn’t stand out and blends in naturally.\nAs settings pile up, the list shown when assigning parts gets long and harder to browse. From project settings (or the part-assignment dialog in the layer panel), you can narrow it down to only the settings used in this project, keeping the list tidy and easy to pick from.\nRaising “Close the gap between lines and fill” fills further under the soft edge of the lines, narrowing the gap between line art and fill that shows with an outline or a line color matching the fill.\nYou can also split the work between the person who draws the lineart and the person who chooses the colors. The person drawing outlines the areas on each part’s Autofill lineart layer, then shares the project with “Include autofill settings” selected. The person choosing colors sets the part colors in the received project’s autofill settings, runs autofill, and shares the project back the same way. If this device already has the same setting with different content, you can choose “Overwrite and update” or “Add as a separate setting”. With “Overwrite and update”, part assignments stay as they are, and the next autofill uses the received colors. If the content is the same, it’s used as is without asking, so you never have to reassign parts, however many times the project goes back and forth. You can choose the same way when you import only autofill settings from a .niafill file.';
 
   @override
   String get helpOnionSkinTitle => 'Onion Skin';
@@ -1723,7 +1727,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpShareDesc =>
-      'A dedicated file format for handing a project to someone else (or to another device of your own). When the recipient opens this file, it’s duplicated and added to their own project list. The original .niashare file itself is not changed.';
+      'A dedicated file format for handing a project to someone else (or to another device of your own). When the recipient opens this file, it’s duplicated and added to their own project list. The original .niashare file itself is not changed. If the project uses autofill settings, select “Include autofill settings” when you create the file to hand them over too.';
 
   @override
   String get helpTransferTitle => 'Transfer (.niatra)';
@@ -4269,6 +4273,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only the names of added fonts used in this project are shared. Install them separately on the receiving device.';
 
   @override
+  String get projectListIncludeAutofillPresets => 'Include autofill settings';
+
+  @override
+  String projectListIncludeAutofillPresetsHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Also sends the $count autofill settings this project uses. The recipient can choose colors and run autofill without reassigning parts.',
+      one:
+          'Also sends the autofill setting this project uses. The recipient can choose colors and run autofill without reassigning parts.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get blendModeNormal => 'Normal';
 
   @override
@@ -4470,6 +4490,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String autofillPresetImportFailedSnackbar(String error) {
     return 'Import failed: $error';
   }
+
+  @override
+  String get autofillShareConflictTitle => 'Autofill setting differs';
+
+  @override
+  String autofillShareConflictBody(String name) {
+    return 'This device already has the same autofill setting as the “$name” you received, but its colors or other content differ. Choose what to do.';
+  }
+
+  @override
+  String get autofillShareConflictOverwrite => 'Overwrite and update';
+
+  @override
+  String get autofillShareConflictOverwriteHint =>
+      'Replaces the setting on this device with the content you received. Lineart layers keep their part assignments, and the next time you run autofill, they’re filled with the new colors. Parts missing from the received setting are kept if projects on this device use them.';
+
+  @override
+  String get autofillShareConflictAddNew => 'Add as a separate setting';
+
+  @override
+  String get autofillShareConflictAddNewHint =>
+      'Keeps the setting on this device as it is and adds the received content as a new setting.';
+
+  @override
+  String get autofillShareConflictAddNewWorkHint =>
+      'The lineart layers in the received project use the parts of the added setting.';
 
   @override
   String autofillPresetExportFailedSnackbar(String error) {

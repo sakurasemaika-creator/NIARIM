@@ -317,6 +317,12 @@ abstract class AppLocalizations {
   /// **'プロジェクトタブへ追加しました'**
   String get homeSharedImportedSnackbar;
 
+  /// No description provided for @homeSharedImportedWithAutofillSnackbar.
+  ///
+  /// In ja, this message translates to:
+  /// **'プロジェクトタブへ追加し、自動塗り設定も取り込みました'**
+  String get homeSharedImportedWithAutofillSnackbar;
+
   /// No description provided for @homeSharedImportFailedSnackbar.
   ///
   /// In ja, this message translates to:
@@ -2850,7 +2856,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpAutoFillDesc.
   ///
   /// In ja, this message translates to:
-  /// **'「自動塗り設定」（パーツごとの色・トーンの組み合わせ）に沿って、線で囲んだ範囲をアプリが自動で塗る機能です。同じキャラクターを何度も描く手描きアニメーションで、色塗りの手間を大きく減らせます。\nパーツ（肌・髪・影など）ごとに「自動塗り用線画レイヤー」を1枚ずつ追加し、レイヤーの三点メニューの「パーツ設定」でパーツを割り当てます。このレイヤーには塗りたい範囲を途切れのない線で囲むだけで、色を塗る必要はありません。線が途切れている範囲は塗られません。自動塗りを実行すると、囲まれた範囲がパーツの色で塗られます。塗りは線画レイヤーのすぐ下にできる「自動塗りレイヤー」に入ります。\nタイムライン画面の三点メニューから「自動塗り実行」を選ぶと、実行する範囲を「現在のフレームのみ」「シーン単位」「全フレーム」から選べます。選んだ範囲にあるすべての自動塗り用線画レイヤーで、更新マークの有無にかかわらず、まとめて自動塗りが実行されます。自動塗り設定でパーツの色を変えた後にもう一度実行すると、その範囲の塗りと線画がすべて新しい設定の色になります。1枚のレイヤーだけで実行するときは、レイヤーパネルでそのレイヤーの三点メニューから「自動塗り実行」を選びます。線画を描き直したときやパーツの色を変えたときは、タイムラインとレイヤーパネルに更新マークが表示され、自動塗りの再実行が必要なことを知らせます。\n自動塗り設定の各パーツには線画の色をどう扱うかの設定（指定色・塗り色と同じ・色トレス）があります。自動塗りを実行するたびに、線画はこの設定の色に塗り替えられます。色トレス（線画馴染ませ）を選ぶと、線画の色を塗り色に合わせてHSLシフトし、線が浮かずに馴染んだ仕上がりになります。\n設定が増えてくると、パーツを割り当てるときの一覧が長くなって選びにくくなります。プロジェクト設定（またはレイヤーパネルのパーツ割り当てダイアログ）から、このプロジェクトで使う設定だけに絞り込んでおくと、一覧がすっきりして選びやすくなります。\n「線画と塗りの隙間を埋める」を大きくすると、線の薄いふちの下まで塗り、縁取りや塗り色と同じ線画色のときに見える線画と塗りの間の隙間が小さくなります。'**
+  /// **'「自動塗り設定」（パーツごとの色・トーンの組み合わせ）に沿って、線で囲んだ範囲をアプリが自動で塗る機能です。同じキャラクターを何度も描く手描きアニメーションで、色塗りの手間を大きく減らせます。\nパーツ（肌・髪・影など）ごとに「自動塗り用線画レイヤー」を1枚ずつ追加し、レイヤーの三点メニューの「パーツ設定」でパーツを割り当てます。このレイヤーには塗りたい範囲を途切れのない線で囲むだけで、色を塗る必要はありません。線が途切れている範囲は塗られません。自動塗りを実行すると、囲まれた範囲がパーツの色で塗られます。塗りは線画レイヤーのすぐ下にできる「自動塗りレイヤー」に入ります。\nタイムライン画面の三点メニューから「自動塗り実行」を選ぶと、実行する範囲を「現在のフレームのみ」「シーン単位」「全フレーム」から選べます。選んだ範囲にあるすべての自動塗り用線画レイヤーで、更新マークの有無にかかわらず、まとめて自動塗りが実行されます。自動塗り設定でパーツの色を変えた後にもう一度実行すると、その範囲の塗りと線画がすべて新しい設定の色になります。1枚のレイヤーだけで実行するときは、レイヤーパネルでそのレイヤーの三点メニューから「自動塗り実行」を選びます。線画を描き直したときやパーツの色を変えたときは、タイムラインとレイヤーパネルに更新マークが表示され、自動塗りの再実行が必要なことを知らせます。\n自動塗り設定の各パーツには線画の色をどう扱うかの設定（指定色・塗り色と同じ・色トレス）があります。自動塗りを実行するたびに、線画はこの設定の色に塗り替えられます。色トレス（線画馴染ませ）を選ぶと、線画の色を塗り色に合わせてHSLシフトし、線が浮かずに馴染んだ仕上がりになります。\n設定が増えてくると、パーツを割り当てるときの一覧が長くなって選びにくくなります。プロジェクト設定（またはレイヤーパネルのパーツ割り当てダイアログ）から、このプロジェクトで使う設定だけに絞り込んでおくと、一覧がすっきりして選びやすくなります。\n「線画と塗りの隙間を埋める」を大きくすると、線の薄いふちの下まで塗り、縁取りや塗り色と同じ線画色のときに見える線画と塗りの間の隙間が小さくなります。\n線画を描く人と色を決める人で、作業を分けることもできます。線画を描く人はパーツごとの自動塗り用線画レイヤーに範囲を描き、「自動塗り設定を含める」を選んでプロジェクトを共有します。色を決める人は受け取った作品の自動塗り設定でパーツの色を決めて自動塗りを実行し、同じように共有して返します。受け取った設定と同じ設定がすでにあり、内容が違うときは、「上書きして更新」か「別の設定として追加」を選べます。「上書きして更新」を選ぶとパーツの割り当てはそのままで、次の自動塗りから受け取った色で塗られます。内容が同じなら、何も聞かずにそのまま使います。そのため、何度やり取りしてもパーツを割り当て直す必要はありません。.niafillファイルで自動塗り設定だけを読み込むときも、同じように選べます。'**
   String get helpAutoFillDesc;
 
   /// No description provided for @helpOnionSkinTitle.
@@ -3114,7 +3120,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpShareDesc.
   ///
   /// In ja, this message translates to:
-  /// **'プロジェクトを他の人（または自分の他の端末）へ渡すための共有専用ファイル形式です。受け取った側がこのファイルを開くと、複製されて自分のプロジェクト一覧に追加されます。共有元の.niashare自体は変更されません。'**
+  /// **'プロジェクトを他の人（または自分の他の端末）へ渡すための共有専用ファイル形式です。受け取った側がこのファイルを開くと、複製されて自分のプロジェクト一覧に追加されます。共有元の.niashare自体は変更されません。作品で自動塗り設定を使っているときは、作成時に「自動塗り設定を含める」を選ぶと、設定も一緒に渡せます。'**
   String get helpShareDesc;
 
   /// No description provided for @helpTransferTitle.
@@ -7419,6 +7425,18 @@ abstract class AppLocalizations {
   /// **'使用中の追加フォントは名前だけを共有します。受け取った端末では、フォントを別途追加してください。'**
   String get projectListShareFontNamesHint;
 
+  /// No description provided for @projectListIncludeAutofillPresets.
+  ///
+  /// In ja, this message translates to:
+  /// **'自動塗り設定を含める'**
+  String get projectListIncludeAutofillPresets;
+
+  /// No description provided for @projectListIncludeAutofillPresetsHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'{count, plural, other{この作品で使っている自動塗り設定（{count}件）も一緒に渡します。受け取った人はパーツの割り当てを付け直さずに色を決めて自動塗りできます。}}'**
+  String projectListIncludeAutofillPresetsHint(int count);
+
   /// No description provided for @blendModeNormal.
   ///
   /// In ja, this message translates to:
@@ -7784,6 +7802,48 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'読み込みに失敗しました: {error}'**
   String autofillPresetImportFailedSnackbar(String error);
+
+  /// No description provided for @autofillShareConflictTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'自動塗り設定の内容が違います'**
+  String get autofillShareConflictTitle;
+
+  /// No description provided for @autofillShareConflictBody.
+  ///
+  /// In ja, this message translates to:
+  /// **'受け取った「{name}」と同じ自動塗り設定がこの端末にありますが、色などの内容が違います。どちらにするか選んでください。'**
+  String autofillShareConflictBody(String name);
+
+  /// No description provided for @autofillShareConflictOverwrite.
+  ///
+  /// In ja, this message translates to:
+  /// **'上書きして更新'**
+  String get autofillShareConflictOverwrite;
+
+  /// No description provided for @autofillShareConflictOverwriteHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'この端末の設定を、受け取った内容に置き換えます。線画レイヤーのパーツの割り当てはそのままで、次に自動塗りを実行すると新しい色で塗られます。受け取った設定に無いパーツもこの端末の作品で使っていれば残します。'**
+  String get autofillShareConflictOverwriteHint;
+
+  /// No description provided for @autofillShareConflictAddNew.
+  ///
+  /// In ja, this message translates to:
+  /// **'別の設定として追加'**
+  String get autofillShareConflictAddNew;
+
+  /// No description provided for @autofillShareConflictAddNewHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'この端末の設定はそのまま残し、受け取った内容を新しい設定として追加します。'**
+  String get autofillShareConflictAddNewHint;
+
+  /// No description provided for @autofillShareConflictAddNewWorkHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'受け取った作品の線画レイヤーは追加した設定のパーツを使います。'**
+  String get autofillShareConflictAddNewWorkHint;
 
   /// No description provided for @autofillPresetExportFailedSnackbar.
   ///

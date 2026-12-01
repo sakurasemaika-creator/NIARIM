@@ -125,6 +125,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeSharedImportedSnackbar => '已添加到项目标签页';
 
   @override
+  String get homeSharedImportedWithAutofillSnackbar => '已添加到项目标签页，并导入了自动上色设置';
+
+  @override
   String homeSharedImportFailedSnackbar(String error) {
     return '读取共享文件失败：$error';
   }
@@ -1499,7 +1502,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      '根据预先制作的“自动上色设置”（各部位的颜色、网点组合），由应用自动为用线条围起来的区域上色的功能。能大幅减少需要反复绘制同一角色的手绘动画中的上色工作量。\n为每个部位（皮肤、头发、阴影等）各添加一个“自动上色用线稿图层”，并在图层三点菜单的“部件设置”中分配部位。在该图层上，只需用没有缺口的闭合线条围出想要上色的区域，无需自己上色。线条有缺口的区域不会被上色。执行自动上色后，被围起来的区域会以部位的颜色上色，颜色画在线稿图层正下方生成的“自动上色图层”上。\n在时间轴界面的三点菜单中选择“执行自动上色”，可以从“仅当前帧”“以场景为单位”“全部帧”中选择执行范围。所选范围内的所有自动上色用线稿图层，无论有没有更新标记，都会一次性执行自动上色。在自动上色设置中更改部位的颜色后再次执行，该范围内的填色和线稿都会变为新设置的颜色。如果只想对一个图层执行，请在图层面板中从该图层的三点菜单选择“执行自动上色”。重新绘制线稿或更改部位的颜色后，时间轴和图层面板会显示更新标记，提示需要重新执行自动上色。\n自动上色设置的每个部位都有关于如何处理线稿颜色的设置（指定颜色、与填色相同、颜色描线）。每次执行自动上色时，线稿都会改为此设置的颜色。选择“颜色描线、与线稿融合”后，线稿颜色会按HSL偏移以匹配填充色，使线条不显突兀、自然融合。\n设置越积越多，分配部位时显示的列表就会变长、难以浏览。可以在项目设置（或图层面板的部位分配对话框）中，将列表筛选为只显示本项目使用的设置，让列表更简洁、更易于挑选。\n“填补线稿与填色之间的缝隙”调大后，会填充到线条较淡的边缘下方，描边或线稿颜色与填充色相同时可见的线稿与填色之间的缝隙会变小。';
+      '根据预先制作的“自动上色设置”（各部位的颜色、网点组合），由应用自动为用线条围起来的区域上色的功能。能大幅减少需要反复绘制同一角色的手绘动画中的上色工作量。\n为每个部位（皮肤、头发、阴影等）各添加一个“自动上色用线稿图层”，并在图层三点菜单的“部件设置”中分配部位。在该图层上，只需用没有缺口的闭合线条围出想要上色的区域，无需自己上色。线条有缺口的区域不会被上色。执行自动上色后，被围起来的区域会以部位的颜色上色，颜色画在线稿图层正下方生成的“自动上色图层”上。\n在时间轴界面的三点菜单中选择“执行自动上色”，可以从“仅当前帧”“以场景为单位”“全部帧”中选择执行范围。所选范围内的所有自动上色用线稿图层，无论有没有更新标记，都会一次性执行自动上色。在自动上色设置中更改部位的颜色后再次执行，该范围内的填色和线稿都会变为新设置的颜色。如果只想对一个图层执行，请在图层面板中从该图层的三点菜单选择“执行自动上色”。重新绘制线稿或更改部位的颜色后，时间轴和图层面板会显示更新标记，提示需要重新执行自动上色。\n自动上色设置的每个部位都有关于如何处理线稿颜色的设置（指定颜色、与填色相同、颜色描线）。每次执行自动上色时，线稿都会改为此设置的颜色。选择“颜色描线、与线稿融合”后，线稿颜色会按HSL偏移以匹配填充色，使线条不显突兀、自然融合。\n设置越积越多，分配部位时显示的列表就会变长、难以浏览。可以在项目设置（或图层面板的部位分配对话框）中，将列表筛选为只显示本项目使用的设置，让列表更简洁、更易于挑选。\n“填补线稿与填色之间的缝隙”调大后，会填充到线条较淡的边缘下方，描边或线稿颜色与填充色相同时可见的线稿与填色之间的缝隙会变小。\n也可以由画线稿的人和决定颜色的人分工合作。画线稿的人在各部件的自动上色用线稿图层中画出范围，勾选“包含自动上色设置”后共享项目。决定颜色的人在收到的项目的自动上色设置中决定部件颜色，执行自动上色后，用同样的方式共享回去。如果此设备上已有相同但内容不同的设置，可以选择“覆盖并更新”或“作为另一个设置添加”。选择“覆盖并更新”后，部件分配保持不变，下次自动上色会使用收到的颜色。内容相同时会直接使用，不会询问，因此无论来回多少次，都无需重新分配部件。用.niafill文件只导入自动上色设置时，也可以同样选择。';
 
   @override
   String get helpOnionSkinTitle => '洋葱皮';
@@ -1652,7 +1655,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpShareDesc =>
-      '用于将项目传递给他人（或自己的其他设备）的专用共享文件格式。接收方打开此文件后，会复制并添加到自己的项目列表中。共享源的.niashare文件本身不会被更改。';
+      '用于将项目传递给他人（或自己的其他设备）的专用共享文件格式。接收方打开此文件后，会复制并添加到自己的项目列表中。共享源的.niashare文件本身不会被更改。如果项目使用了自动上色设置，创建文件时勾选“包含自动上色设置”，即可一并传递设置。';
 
   @override
   String get helpTransferTitle => '数据迁移（.niatra）';
@@ -4040,6 +4043,19 @@ class AppLocalizationsZh extends AppLocalizations {
       '只共享此项目所用的已添加字体名称。请在接收设备上另行安装这些字体。';
 
   @override
+  String get projectListIncludeAutofillPresets => '包含自动上色设置';
+
+  @override
+  String projectListIncludeAutofillPresetsHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '同时发送本项目使用的$count个自动上色设置。接收方无需重新分配部件，即可决定颜色并执行自动上色。',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get blendModeNormal => '正常';
 
   @override
@@ -4238,6 +4254,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String autofillPresetImportFailedSnackbar(String error) {
     return '导入失败：$error';
   }
+
+  @override
+  String get autofillShareConflictTitle => '自动上色设置的内容不同';
+
+  @override
+  String autofillShareConflictBody(String name) {
+    return '此设备上已有与收到的“$name”相同的自动上色设置，但颜色等内容不同。请选择处理方式。';
+  }
+
+  @override
+  String get autofillShareConflictOverwrite => '覆盖并更新';
+
+  @override
+  String get autofillShareConflictOverwriteHint =>
+      '将此设备上的设置替换为收到的内容。线稿图层的部件分配保持不变，下次执行自动上色时会用新颜色上色。收到的设置中没有的部件，如果此设备上的项目正在使用，也会保留。';
+
+  @override
+  String get autofillShareConflictAddNew => '作为另一个设置添加';
+
+  @override
+  String get autofillShareConflictAddNewHint => '保留此设备上的设置不变，将收到的内容作为新设置添加。';
+
+  @override
+  String get autofillShareConflictAddNewWorkHint => '收到的项目中的线稿图层会使用新添加的设置中的部件。';
 
   @override
   String autofillPresetExportFailedSnackbar(String error) {
@@ -11525,6 +11565,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get homeSharedImportedSnackbar => '已新增至專案分頁';
 
   @override
+  String get homeSharedImportedWithAutofillSnackbar => '已新增至專案分頁，並匯入了自動上色設定';
+
+  @override
   String homeSharedImportFailedSnackbar(String error) {
     return '讀取共享檔案失敗：$error';
   }
@@ -12900,7 +12943,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get helpAutoFillDesc =>
-      '依據預先製作的「自動上色設定」（各部件的顏色、網點組合），由應用程式自動為用線條圍起來的區域上色的功能。能大幅減少需要反覆繪製同一角色的手繪動畫中的上色工作量。\n為每個部件（皮膚、頭髮、陰影等）各新增一個「自動上色用線稿圖層」，並在圖層三點選單的「部件設定」中指定部件。在該圖層上，只需用沒有缺口的封閉線條圍出想要上色的區域，不必自己上色。線條有缺口的區域不會被上色。執行自動上色後，被圍起來的區域會以部件的顏色上色，顏色畫在線稿圖層正下方產生的「自動上色圖層」上。\n在時間軸畫面的三點選單中選擇「執行自動上色」，可以從「僅目前影格」「以場景為單位」「全部影格」中選擇執行範圍。所選範圍內的所有自動上色用線稿圖層，無論有沒有更新標記，都會一次性執行自動上色。在自動上色設定中變更部件的顏色後再次執行，該範圍內的填色和線稿都會變為新設定的顏色。如果只想對一個圖層執行，請在圖層面板中從該圖層的三點選單選擇「執行自動上色」。重新繪製線稿或變更部件的顏色後，時間軸和圖層面板會顯示更新標記，提示需要重新執行自動上色。\n自動上色設定的每個部件都有關於如何處理線稿顏色的設定（「指定顏色」「與填色相同」「顏色描線、與線稿融合」）。每次執行自動上色時，線稿都會改為此設定的顏色。選擇「顏色描線、與線稿融合」後，線稿顏色會按HSL偏移以符合填充色，使線條不顯突兀、自然融合。\n設定越積越多，分配部件時顯示的清單就會變長、難以瀏覽。可以在專案設定（或圖層面板的部件分配對話框）中，將清單篩選為只顯示本專案使用的設定，讓清單更簡潔、更易於挑選。\n「填補線稿與填色之間的縫隙」調大後，會填色到線條較淡的邊緣下方，描邊或線稿顏色與填充色相同時可見的線稿與填色之間的縫隙會變小。';
+      '依據預先製作的「自動上色設定」（各部件的顏色、網點組合），由應用程式自動為用線條圍起來的區域上色的功能。能大幅減少需要反覆繪製同一角色的手繪動畫中的上色工作量。\n為每個部件（皮膚、頭髮、陰影等）各新增一個「自動上色用線稿圖層」，並在圖層三點選單的「部件設定」中指定部件。在該圖層上，只需用沒有缺口的封閉線條圍出想要上色的區域，不必自己上色。線條有缺口的區域不會被上色。執行自動上色後，被圍起來的區域會以部件的顏色上色，顏色畫在線稿圖層正下方產生的「自動上色圖層」上。\n在時間軸畫面的三點選單中選擇「執行自動上色」，可以從「僅目前影格」「以場景為單位」「全部影格」中選擇執行範圍。所選範圍內的所有自動上色用線稿圖層，無論有沒有更新標記，都會一次性執行自動上色。在自動上色設定中變更部件的顏色後再次執行，該範圍內的填色和線稿都會變為新設定的顏色。如果只想對一個圖層執行，請在圖層面板中從該圖層的三點選單選擇「執行自動上色」。重新繪製線稿或變更部件的顏色後，時間軸和圖層面板會顯示更新標記，提示需要重新執行自動上色。\n自動上色設定的每個部件都有關於如何處理線稿顏色的設定（「指定顏色」「與填色相同」「顏色描線、與線稿融合」）。每次執行自動上色時，線稿都會改為此設定的顏色。選擇「顏色描線、與線稿融合」後，線稿顏色會按HSL偏移以符合填充色，使線條不顯突兀、自然融合。\n設定越積越多，分配部件時顯示的清單就會變長、難以瀏覽。可以在專案設定（或圖層面板的部件分配對話框）中，將清單篩選為只顯示本專案使用的設定，讓清單更簡潔、更易於挑選。\n「填補線稿與填色之間的縫隙」調大後，會填色到線條較淡的邊緣下方，描邊或線稿顏色與填充色相同時可見的線稿與填色之間的縫隙會變小。\n也可以由畫線稿的人和決定顏色的人分工合作。畫線稿的人在各部件的自動上色用線稿圖層中畫出範圍，勾選「包含自動上色設定」後共享專案。決定顏色的人在收到的專案的自動上色設定中決定部件顏色，執行自動上色後，以相同方式共享回去。如果此裝置上已有相同但內容不同的設定，可以選擇「覆寫並更新」或「新增為另一個設定」。選擇「覆寫並更新」後，部件指定維持不變，下次自動上色會使用收到的顏色。內容相同時會直接使用，不會詢問，因此無論來回多少次，都不必重新指定部件。以.niafill檔案只匯入自動上色設定時，也可以同樣選擇。';
 
   @override
   String get helpOnionSkinTitle => '洋蔥皮';
@@ -13053,7 +13096,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get helpShareDesc =>
-      '用於將專案傳遞給他人（或自己的其他裝置）的專用共享檔案格式。接收方開啟此檔案後，會複製並新增到自己的專案列表中。共享來源的.niashare檔案本身不會被變更。';
+      '用於將專案傳遞給他人（或自己的其他裝置）的專用共享檔案格式。接收方開啟此檔案後，會複製並新增到自己的專案列表中。共享來源的.niashare檔案本身不會被變更。如果專案使用了自動上色設定，建立檔案時勾選「包含自動上色設定」，即可一併傳遞設定。';
 
   @override
   String get helpTransferTitle => '資料轉移（.niatra）';
@@ -15440,6 +15483,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '只分享此專案所用的已新增字型名稱。請在接收裝置上另外安裝這些字型。';
 
   @override
+  String get projectListIncludeAutofillPresets => '包含自動上色設定';
+
+  @override
+  String projectListIncludeAutofillPresetsHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '同時傳送本專案使用的$count個自動上色設定。接收方不必重新指定部件，就能決定顏色並執行自動上色。',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get blendModeNormal => '正常';
 
   @override
@@ -15638,6 +15694,30 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String autofillPresetImportFailedSnackbar(String error) {
     return '匯入失敗：$error';
   }
+
+  @override
+  String get autofillShareConflictTitle => '自動上色設定的內容不同';
+
+  @override
+  String autofillShareConflictBody(String name) {
+    return '此裝置上已有與收到的「$name」相同的自動上色設定，但顏色等內容不同。請選擇處理方式。';
+  }
+
+  @override
+  String get autofillShareConflictOverwrite => '覆寫並更新';
+
+  @override
+  String get autofillShareConflictOverwriteHint =>
+      '將此裝置上的設定替換為收到的內容。線稿圖層的部件指定維持不變，下次執行自動上色時會以新顏色上色。收到的設定中沒有的部件，如果此裝置上的專案正在使用，也會保留。';
+
+  @override
+  String get autofillShareConflictAddNew => '新增為另一個設定';
+
+  @override
+  String get autofillShareConflictAddNewHint => '保留此裝置上的設定不變，將收到的內容新增為新的設定。';
+
+  @override
+  String get autofillShareConflictAddNewWorkHint => '收到的專案中的線稿圖層會使用新增的設定中的部件。';
 
   @override
   String autofillPresetExportFailedSnackbar(String error) {

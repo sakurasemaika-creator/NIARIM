@@ -22,7 +22,6 @@ import '../../models/project.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/api/community_api.dart';
-import '../../services/font_service.dart';
 import '../../services/export_share_service.dart';
 import '../../services/export_storage.dart';
 import '../../services/project_service.dart';
@@ -45,6 +44,7 @@ import '../../widgets/date_line_text.dart';
 import '../../widgets/korean_words_text.dart';
 import '../../widgets/sort_mode_control.dart';
 import '../../widgets/project_trash_dialog.dart';
+import '../../widgets/received_work_import.dart';
 import '../../widgets/collection_action_controls.dart';
 import '../../widgets/collection_card_keys.dart';
 import '../../widgets/collection_tile_layout.dart';
@@ -87,7 +87,6 @@ import '../../utils/file_size_label.dart';
 import '../../utils/folder_persistence.dart';
 import '../../utils/responsive_tile_defaults.dart';
 import '../../utils/tolerant_preferences.dart';
-import '../../utils/file_failure_reason.dart';
 
 /// 共有ファイルの名前を、すでにある共有ファイルと同じ名前に変えようとした。
 class _ShareNameTaken implements Exception {
@@ -1035,80 +1034,8 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  Future<void> _confirmSharedFileImport(NiaproData data) async {
-    final l10n = AppLocalizations.of(context)!;
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.homeShareFileDialogTitle),
-        content: Text(l10n.homeShareFileDialogContent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.commonSave),
-          ),
-        ],
-      ),
-    );
-    if (proceed != true || !mounted) return;
-    try {
-      final projectService = context.read<ProjectService>();
-      final project = await projectService.importSharedProject(data);
-      if (!mounted) return;
-      // 同梱フォント（「フォントを含める」選択時）を取り込み登録する。
-      final fontService = context.read<FontService>();
-      final bundledFonts = NiaproSerializer.bundledFonts(data);
-      for (final font in bundledFonts) {
-        await fontService.importBundledFont(
-          id: font.id,
-          displayName: font.displayName,
-          fileName: font.fileName,
-          bytes: font.bytes,
-          licenseNotice: font.licenseNotice,
-        );
-      }
-      // 不足フォント検出（「不足フォントがあります。○○」を表示）：
-      // プロジェクトが使用するユーザー追加フォントのうち、同梱もされておらず
-      // 端末側にも存在しないものを警告する。
-      if (!mounted) return;
-      final usedFamilies = projectService.usedFontFamiliesOf(project.id);
-      final installedFamilies = fontService.fonts
-          .map(fontService.familyNameOf)
-          .toSet();
-      final missing = usedFamilies.where(
-        (f) => f.startsWith('UserFont_') && !installedFamilies.contains(f),
-      );
-      if (missing.isNotEmpty) {
-        final sharedFontNames = NiaproSerializer.fontNames(data.fontsManifest);
-        final names = missing
-            .map((family) {
-              final id = family.replaceFirst('UserFont_', '');
-              return sharedFontNames[id] ?? id;
-            })
-            .join(l10n.commonListSeparator);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.homeMissingFontsSnackbar(names))),
-        );
-      }
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.homeSharedImportedSnackbar)));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.homeSharedImportFailedSnackbar(fileFailureReason(l10n, e)),
-          ),
-        ),
-      );
-    }
-  }
+  Future<void> _confirmSharedFileImport(NiaproData data) =>
+      importReceivedWork(context, data);
 
   void _checkFirstLaunch() {
     final settings = context.read<SettingsService>();

@@ -12,6 +12,20 @@ extension AutofillPresetDisplayName on AutofillPreset {
       _ => name,
     };
   }
+
+  /// 見本の名前（IDで見分けて表示の言語で出す名前）を、いま出している名前の
+  /// まま保存する形にした設定（複製・別の設定として足した設定は見本のIDを
+  /// 持たないので、IDで見分けられなくなる）。
+  AutofillPreset withShownNames(AppLocalizations l10n) => copyWith(
+    name: displayName(l10n),
+    parts: [
+      for (final part in parts)
+        if (AutofillPresetService.hasDefaultPartName(part))
+          part.copyWith(name: part.displayName(l10n), nameCustomized: true)
+        else
+          part,
+    ],
+  );
 }
 
 extension AutofillPartDisplayName on AutofillPart {

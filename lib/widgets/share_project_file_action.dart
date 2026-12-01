@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../engine/niapro_serializer.dart';
 import '../models/project.dart';
+import '../services/autofill_preset_service.dart';
 import '../services/export_share_service.dart';
 import '../services/font_service.dart';
 import '../services/material_service.dart';
@@ -69,6 +70,7 @@ Future<void> createAndShareProjectNiashare(
 ) {
   final materialService = context.read<MaterialService>();
   final fontService = context.read<FontService>();
+  final autofillPresets = context.read<AutofillPresetService?>();
   return runNiashareFlow(
     context,
     project,
@@ -86,6 +88,14 @@ Future<void> createAndShareProjectNiashare(
           fontService,
           project.id,
         ),
+        // 「自動塗り設定を含める」：作品のレイヤーが使う設定をIDのまま入れる
+        // （受け取った端末で、レイヤーが同じパーツを見つける）。
+        autofillPresets: options.includeAutofillPresets
+            ? autofillPresets?.presetsUsedBy(
+                project,
+                service.scenesOf(project.id),
+              )
+            : null,
       );
     },
     // 共有できない端末・共有の失敗でも、作ったファイルは「共有」の

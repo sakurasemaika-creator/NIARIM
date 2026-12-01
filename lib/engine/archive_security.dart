@@ -565,7 +565,8 @@ class ArchiveSecurity {
       name == 'data.json' ||
       name.endsWith('/frames.json') ||
       name.endsWith('/materials.json') ||
-      name.endsWith('/fonts.json');
+      name.endsWith('/fonts.json') ||
+      name == 'Autofill/presets.json';
 }
 
 /// 展開結果をメモリへ保持せず、書き込まれた実バイト数だけを数える。

@@ -143,6 +143,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get homeSharedImportedSnackbar => 'Ajouté à l’onglet Projets';
 
   @override
+  String get homeSharedImportedWithAutofillSnackbar =>
+      'Ajouté à l’onglet Projets avec ses réglages de remplissage automatique';
+
+  @override
   String homeSharedImportFailedSnackbar(String error) {
     return 'Échec du chargement du fichier partagé : $error';
   }
@@ -1598,7 +1602,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      'Remplit automatiquement les zones que vous entourez de traits, selon un « réglage de remplissage automatique » préétabli (une combinaison de couleurs et de trames par partie). Cela réduit considérablement l’effort de coloriage dans une animation dessinée à la main, où le même personnage est dessiné à répétition.\nAjoutez un « Calque de trait pour remplissage auto » pour chaque partie (peau, cheveux, ombre, etc.), puis attribuez-lui sa partie avec « Attribuer une partie » dans le menu à trois points du calque. Sur ce calque, il suffit d’entourer chaque zone à remplir de traits fermés, sans interruption, sans rien colorier vous-même. Une zone dont le contour présente une interruption n’est pas remplie. Lorsque vous exécutez le remplissage automatique, les zones fermées sont remplies avec la couleur de la partie. Le remplissage se place sur le « Calque de remplissage auto » créé juste sous le calque de trait.\nChoisir « Exécuter le remplissage automatique » dans le menu à trois points de l’écran timeline vous permet de choisir la plage d’images : « Image actuelle uniquement », « Par scène » ou « Toutes les images ». Le remplissage automatique s’exécute alors sur tous les calques de trait pour remplissage auto de cette plage, qu’ils portent ou non la marque de mise à jour. Si vous changez la couleur d’une partie dans les réglages de remplissage automatique puis relancez l’exécution, tous les aplats et les traits de cette plage prennent les couleurs des nouveaux réglages. Pour l’exécuter sur un seul calque, choisissez « Exécuter le remplissage automatique » dans le menu à trois points de ce calque, dans le panneau des calques. Lorsque vous redessinez le trait ou changez la couleur d’une partie, une marque de mise à jour apparaît sur la timeline et le panneau de calques pour vous indiquer que le remplissage automatique doit être relancé.\nChaque partie d’un réglage de remplissage automatique a un réglage pour la gestion de la couleur du trait — une couleur spécifiée, identique à la couleur de remplissage, ou trace de couleur. À chaque exécution du remplissage automatique, le trait est recoloré dans la couleur de ce réglage. Choisir la trace de couleur décale la teinte du trait pour correspondre à la couleur de remplissage, afin que le trait ne ressorte pas et se fonde naturellement.\nÀ mesure que les réglages s’accumulent, la liste affichée lors de l’attribution des parties s’allonge et devient difficile à parcourir. Depuis les réglages du projet (ou la boîte de dialogue d’attribution des parties dans le panneau des calques), vous pouvez la limiter aux seuls réglages utilisés dans ce projet, gardant la liste claire et facile à choisir.\nEn augmentant « Combler l’écart entre traits et aplat », l’aplat passe plus loin sous le bord adouci des traits et l’écart entre le trait et l’aplat, visible avec un contour ou une couleur de trait identique à l’aplat, se réduit.';
+      'Remplit automatiquement les zones que vous entourez de traits, selon un « réglage de remplissage automatique » préétabli (une combinaison de couleurs et de trames par partie). Cela réduit considérablement l’effort de coloriage dans une animation dessinée à la main, où le même personnage est dessiné à répétition.\nAjoutez un « Calque de trait pour remplissage auto » pour chaque partie (peau, cheveux, ombre, etc.), puis attribuez-lui sa partie avec « Attribuer une partie » dans le menu à trois points du calque. Sur ce calque, il suffit d’entourer chaque zone à remplir de traits fermés, sans interruption, sans rien colorier vous-même. Une zone dont le contour présente une interruption n’est pas remplie. Lorsque vous exécutez le remplissage automatique, les zones fermées sont remplies avec la couleur de la partie. Le remplissage se place sur le « Calque de remplissage auto » créé juste sous le calque de trait.\nChoisir « Exécuter le remplissage automatique » dans le menu à trois points de l’écran timeline vous permet de choisir la plage d’images : « Image actuelle uniquement », « Par scène » ou « Toutes les images ». Le remplissage automatique s’exécute alors sur tous les calques de trait pour remplissage auto de cette plage, qu’ils portent ou non la marque de mise à jour. Si vous changez la couleur d’une partie dans les réglages de remplissage automatique puis relancez l’exécution, tous les aplats et les traits de cette plage prennent les couleurs des nouveaux réglages. Pour l’exécuter sur un seul calque, choisissez « Exécuter le remplissage automatique » dans le menu à trois points de ce calque, dans le panneau des calques. Lorsque vous redessinez le trait ou changez la couleur d’une partie, une marque de mise à jour apparaît sur la timeline et le panneau de calques pour vous indiquer que le remplissage automatique doit être relancé.\nChaque partie d’un réglage de remplissage automatique a un réglage pour la gestion de la couleur du trait — une couleur spécifiée, identique à la couleur de remplissage, ou trace de couleur. À chaque exécution du remplissage automatique, le trait est recoloré dans la couleur de ce réglage. Choisir la trace de couleur décale la teinte du trait pour correspondre à la couleur de remplissage, afin que le trait ne ressorte pas et se fonde naturellement.\nÀ mesure que les réglages s’accumulent, la liste affichée lors de l’attribution des parties s’allonge et devient difficile à parcourir. Depuis les réglages du projet (ou la boîte de dialogue d’attribution des parties dans le panneau des calques), vous pouvez la limiter aux seuls réglages utilisés dans ce projet, gardant la liste claire et facile à choisir.\nEn augmentant « Combler l’écart entre traits et aplat », l’aplat passe plus loin sous le bord adouci des traits et l’écart entre le trait et l’aplat, visible avec un contour ou une couleur de trait identique à l’aplat, se réduit.\nVous pouvez aussi répartir le travail entre la personne qui dessine le trait et celle qui choisit les couleurs. La personne qui dessine entoure les zones sur le « Calque de trait pour remplissage auto » de chaque partie, puis partage le projet en cochant « Inclure les réglages de remplissage automatique ». La personne qui choisit les couleurs définit les couleurs des parties dans les réglages de remplissage automatique du projet reçu, lance le remplissage automatique et renvoie le projet en le partageant de la même façon. Si cet appareil possède déjà le même réglage avec un contenu différent, vous pouvez choisir « Écraser et mettre à jour » ou « Ajouter comme réglage distinct ». Avec « Écraser et mettre à jour », les parties attribuées restent les mêmes et le prochain remplissage automatique utilise les couleurs reçues. Si le contenu est identique, il est utilisé tel quel sans rien demander. Vous n’avez donc jamais à réattribuer les parties, quel que soit le nombre d’allers-retours. Vous pouvez choisir de la même façon lorsque vous importez uniquement des réglages de remplissage automatique depuis un fichier .niafill.';
 
   @override
   String get helpOnionSkinTitle => 'Papier calque';
@@ -1753,7 +1757,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpShareDesc =>
-      'Un format de fichier dédié pour remettre un projet à quelqu’un d’autre (ou à un autre de vos appareils). Lorsque le destinataire ouvre ce fichier, il est dupliqué et ajouté à sa propre liste de projets. Le fichier .niashare d’origine lui-même n’est pas modifié.';
+      'Un format de fichier dédié pour remettre un projet à quelqu’un d’autre (ou à un autre de vos appareils). Lorsque le destinataire ouvre ce fichier, il est dupliqué et ajouté à sa propre liste de projets. Le fichier .niashare d’origine lui-même n’est pas modifié. Si le projet utilise des réglages de remplissage automatique, cochez « Inclure les réglages de remplissage automatique » lors de la création du fichier pour les remettre aussi.';
 
   @override
   String get helpTransferTitle => 'Transfert (.niatra)';
@@ -4333,6 +4337,23 @@ class AppLocalizationsFr extends AppLocalizations {
       'Seuls les noms des polices ajoutées utilisées dans ce projet sont partagés. Installez-les séparément sur l’appareil destinataire.';
 
   @override
+  String get projectListIncludeAutofillPresets =>
+      'Inclure les réglages de remplissage automatique';
+
+  @override
+  String projectListIncludeAutofillPresetsHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Envoie aussi les $count réglages de remplissage automatique utilisés par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.',
+      one:
+          'Envoie aussi le réglage de remplissage automatique utilisé par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get blendModeNormal => 'Normal';
 
   @override
@@ -4536,6 +4557,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String autofillPresetImportFailedSnackbar(String error) {
     return 'Échec de l’importation : $error';
   }
+
+  @override
+  String get autofillShareConflictTitle =>
+      'Le réglage de remplissage automatique diffère';
+
+  @override
+  String autofillShareConflictBody(String name) {
+    return 'Cet appareil possède déjà le même réglage de remplissage automatique que « $name », celui que vous avez reçu, mais ses couleurs ou un autre contenu diffèrent. Choisissez quoi faire.';
+  }
+
+  @override
+  String get autofillShareConflictOverwrite => 'Écraser et mettre à jour';
+
+  @override
+  String get autofillShareConflictOverwriteHint =>
+      'Remplace le réglage de cet appareil par le contenu reçu. Les calques de tracé conservent leurs parties attribuées et, la prochaine fois que vous lancerez le remplissage automatique, ils seront remplis avec les nouvelles couleurs. Les parties absentes du réglage reçu sont conservées si des projets de cet appareil les utilisent.';
+
+  @override
+  String get autofillShareConflictAddNew => 'Ajouter comme réglage distinct';
+
+  @override
+  String get autofillShareConflictAddNewHint =>
+      'Conserve tel quel le réglage de cet appareil et ajoute le contenu reçu comme nouveau réglage.';
+
+  @override
+  String get autofillShareConflictAddNewWorkHint =>
+      'Les calques de tracé du projet reçu utilisent les parties du réglage ajouté.';
 
   @override
   String autofillPresetExportFailedSnackbar(String error) {

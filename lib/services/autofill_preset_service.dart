@@ -6,9 +6,49 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/autofill_preset.dart';
+import '../models/project.dart';
+import '../models/scene.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
+
+/// 受け取った自動塗り設定（.niashare・.niafill）と同じIDの設定がこの端末に
+/// あって、中身が違うときの選び方。
+enum AutofillConflictChoice {
+  /// IDはそのままで、受け取った中身に置き換える（作品のレイヤーのパーツの
+  /// 割り当てはそのままで、次の自動塗りから新しい色で塗る）。
+  overwrite,
+
+  /// この端末の設定はそのまま残し、受け取った中身を新しいIDの設定として
+  /// 足す。
+  addAsNew,
+}
+
+/// 受け取った自動塗り設定を、この端末のどの設定・パーツが持つことになったか
+/// （[AutofillPresetService.placeShared]の結果）。
+class AutofillPresetPlacement {
+  /// 受け取った設定のIDごとの、それを持つこの端末の設定のID（同じIDの
+  /// ときも入る）。
+  final Map<String, String> presetIds = {};
+
+  /// 受け取ったパーツのIDのうち、この端末では別のIDになったものの行き先。
+  final Map<String, String> partIds = {};
+
+  /// 足した設定（この端末のID）。
+  final List<String> added = [];
+
+  /// 上書きした設定。
+  final List<String> updated = [];
+
+  /// 中身が同じなので何も変えなかった設定。
+  final List<String> unchanged = [];
+
+  /// 上書きで中身が変わった・増えたパーツ（この端末のID）。
+  final Set<String> changedPartIds = {};
+
+  /// 受け取った設定の数（同じIDのものを1つと数える）。
+  int get count => presetIds.length;
+}
 
 /// 自動塗りプリセットの管理サービス。
 /// プロジェクト保存とは独立してプリセットを保持し、SharedPreferencesへ
@@ -339,6 +379,219 @@ class AutofillPresetService extends ChangeNotifier {
       }
     }
     return null;
+  }
+
+  /// [scenes]のレイヤーが割り当てているパーツのID。
+  static Set<String> partIdsIn(Iterable<Scene> scenes) => {
+    for (final scene in scenes)
+      for (final frame in scene.frames)
+        for (final layer in frame.layers) ?layer.partId,
+  };
+
+  /// [project]（シーンは[scenes]）が使う自動塗り設定（この端末の一覧の順）：
+  /// レイヤーが割り当てたパーツを持つ設定と、プロジェクトで使う設定を
+  /// 絞り込んでいればその設定（絞り込んでいない＝すべての設定は数えない）。
+  List<AutofillPreset> presetsUsedBy(Project project, Iterable<Scene> scenes) {
+    final partIds = partIdsIn(scenes);
+    final enabled = project.enabledAutofillPresetIds?.toSet() ?? const {};
+    return [
+      for (final preset in _presets)
+        if (enabled.contains(preset.id) ||
+            preset.parts.any((part) => partIds.contains(part.id)))
+          preset,
+    ];
+  }
+
+  /// この端末の[local]を、受け取った[received]で上書きしたときの中身。IDは
+  /// この端末のまま、名前とパーツ（パーツのIDも）は受け取ったもの。
+  /// 受け取った設定に無いパーツのうち、[partIdsInUse]（作品のレイヤーが
+  /// 割り当てているパーツ）は残して後ろに並べる（消すと、そのレイヤーが
+  /// どのパーツか分からなくなり塗れない）。お気に入りとサムネイルの画像は
+  /// この端末のまま（パーツのお気に入りも、同じIDのパーツのまま）。
+  static AutofillPreset overwritten(
+    AutofillPreset local,
+    AutofillPreset received,
+    Set<String> partIdsInUse,
+  ) {
+    final localParts = {for (final part in local.parts) part.id: part};
+    final receivedIds = {for (final part in received.parts) part.id};
+    return local.copyWith(
+      name: received.name,
+      nameCustomized: received.nameCustomized,
+      parts: [
+        for (final part in received.parts)
+          part.copyWith(isFavorite: localParts[part.id]?.isFavorite ?? false),
+        for (final part in local.parts)
+          if (!receivedIds.contains(part.id) && partIdsInUse.contains(part.id))
+            part,
+      ],
+    );
+  }
+
+  /// 受け取った設定のうち、同じIDの設定がこの端末にあり、上書きすると中身が
+  /// 変わるもの（[placeShared]の前に、どうするかを聞く設定）。受け取った順で、
+  /// 同じIDは最初の1つだけ。
+  List<({AutofillPreset local, AutofillPreset received})> sharedConflicts(
+    List<AutofillPreset> received, {
+    Set<String> partIdsInUse = const {},
+  }) {
+    final seen = <String>{};
+    final conflicts = <({AutofillPreset local, AutofillPreset received})>[];
+    for (final preset in received) {
+      if (!seen.add(preset.id)) continue;
+      final local = _presets.where((p) => p.id == preset.id).firstOrNull;
+      if (local == null) continue;
+      if (overwritten(local, preset, partIdsInUse).sameSharedContent(local)) {
+        continue;
+      }
+      conflicts.add((local: local, received: preset));
+    }
+    return conflicts;
+  }
+
+  /// 受け取った設定（.niashareに入れた設定・.niafill）をこの端末の一覧へ
+  /// 入れる。
+  ///
+  /// - 同じIDの設定がこの端末に無い：IDのまま足す（作品のレイヤーが、
+  ///   送った端末と同じIDでパーツを見つける）。
+  /// - 同じIDで、上書きしても中身が変わらない：何も変えない。
+  /// - 同じIDで中身が違う：[choices]の選び方で、上書き（[overwritten]）か
+  ///   別の設定として足す（新しい設定のIDとパーツのID。[asNew]が名前などを
+  ///   整える）。選び方が無ければ別の設定として足す（この端末の内容を
+  ///   黙って失わない）。
+  /// - 同じ読み込みの中で前に出てきたIDの設定は、別の設定として足す。
+  ///
+  /// 受け取ったパーツのIDが、この端末のほかの設定のパーツと同じなら、新しい
+  /// IDに変える（同じIDのパーツが2つあると、レイヤーがどちらのパーツを
+  /// 使うか決まらない）。IDを変えたパーツは結果の
+  /// [AutofillPresetPlacement.partIds]に入るので、一緒に受け取った作品の
+  /// レイヤーはそちらへ付け替えること。
+  Future<AutofillPresetPlacement> placeShared(
+    List<AutofillPreset> received, {
+    Map<String, AutofillConflictChoice> choices = const {},
+    Set<String> partIdsInUse = const {},
+    required AutofillPreset Function(AutofillPreset received) asNew,
+  }) async {
+    final placement = AutofillPresetPlacement();
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    var serial = 0;
+    String freshPresetId() {
+      while (true) {
+        final id = 'p_${stamp}_${serial++}';
+        if (_presets.every((p) => p.id != id)) return id;
+      }
+    }
+
+    // [preset]のパーツのうち、ほかの設定のパーツ（[ownerIndex]の設定は除く）
+    // と同じIDのものを新しいIDにする。[sources]は、パーツの受け取ったときの
+    // ID（[placement]の行き先を書くため）。
+    AutofillPreset withFreePartIds(
+      AutofillPreset preset,
+      int ownerIndex,
+      List<String?> sources,
+    ) {
+      final taken = <String>{
+        for (var i = 0; i < _presets.length; i++)
+          if (i != ownerIndex)
+            for (final part in _presets[i].parts) part.id,
+      };
+      final parts = <AutofillPart>[];
+      var changed = false;
+      for (var j = 0; j < preset.parts.length; j++) {
+        var part = preset.parts[j];
+        if (!taken.add(part.id)) {
+          var id = '${preset.id}_part_${stamp}_$j';
+          for (var n = 2; !taken.add(id); n++) {
+            id = '${preset.id}_part_${stamp}_${j}_$n';
+          }
+          part = part.copyWith(id: id);
+          changed = true;
+        }
+        final source = j < sources.length ? sources[j] : null;
+        if (source != null && source != part.id) {
+          placement.partIds[source] = part.id;
+        }
+        parts.add(part);
+      }
+      return changed ? preset.copyWith(parts: parts) : preset;
+    }
+
+    AutofillPreset unmarked(AutofillPreset preset) => preset.copyWith(
+      thumbnailPath: null,
+      isFavorite: false,
+      parts: [
+        for (final part in preset.parts) part.copyWith(isFavorite: false),
+      ],
+    );
+
+    String partContent(AutofillPart part) =>
+        jsonEncode(part.toJson()..remove('isFavorite'));
+
+    var changed = false;
+    final seen = <String>{};
+    for (final incoming in received) {
+      final firstTime = seen.add(incoming.id);
+      // 同じ読み込みで2つ目に出てきた設定のパーツは、作品のレイヤーの行き先に
+      // しない（レイヤーは1つ目の設定のパーツを使う）。
+      final receivedPartIds = firstTime
+          ? [for (final part in incoming.parts) part.id]
+          : const <String>[];
+      if (firstTime) {
+        final index = _presets.indexWhere((p) => p.id == incoming.id);
+        if (index < 0) {
+          final added = withFreePartIds(
+            unmarked(incoming),
+            _presets.length,
+            receivedPartIds,
+          );
+          _presets.add(added);
+          placement.presetIds[incoming.id] = added.id;
+          placement.added.add(added.id);
+          changed = true;
+          continue;
+        }
+        final local = _presets[index];
+        final merged = overwritten(local, incoming, partIdsInUse);
+        if (merged.sameSharedContent(local)) {
+          placement.presetIds[incoming.id] = local.id;
+          placement.unchanged.add(local.id);
+          continue;
+        }
+        if (choices[incoming.id] == AutofillConflictChoice.overwrite) {
+          final updated = withFreePartIds(merged, index, receivedPartIds);
+          final before = {
+            for (final part in local.parts) part.id: partContent(part),
+          };
+          for (final part in updated.parts) {
+            if (before[part.id] != partContent(part)) {
+              placement.changedPartIds.add(part.id);
+            }
+          }
+          _presets[index] = updated;
+          placement.presetIds[incoming.id] = local.id;
+          placement.updated.add(local.id);
+          changed = true;
+          continue;
+        }
+      }
+      // 別の設定として足す（新しい設定のIDと、それに合わせたパーツのID）。
+      final copy = withFreePartIds(
+        unmarked(
+          asNew(incoming),
+        ).copyWithNewId(id: freshPresetId(), isFavorite: false),
+        _presets.length,
+        receivedPartIds,
+      );
+      _presets.add(copy);
+      placement.presetIds.putIfAbsent(incoming.id, () => copy.id);
+      placement.added.add(copy.id);
+      changed = true;
+    }
+    if (changed) {
+      await _persist();
+      notifyListeners();
+    }
+    return placement;
   }
 
   Future<void> addPreset(AutofillPreset preset) async {

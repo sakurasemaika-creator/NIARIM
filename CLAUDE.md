@@ -580,6 +580,26 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   Linuxの実画面では共有に対応していないので、書き出しの中身はデバッグのVM serviceで取り出し、
   読み込みのファイル選択はD-Busのportal（`dbus-run-session`＋xdg-desktop-portal-gtk）の中で
   動かす（無いと「読み込み」が何も起こさず、例外はログにだけ出る）。
+- **自動塗り設定は作品と一緒にIDのまま行き来する（分担作業。所有者の依頼、2026-12-01「分担作業を行き来
+  できるようにしてください。自動塗り設定を含めるかどうかはチェックボックスで任意で選べるようにしてください。」）**：
+  レイヤーはパーツをIDだけで指し（`Layer.partId`）、作品の絞り込み（`enabledAutofillPresetIds`）は設定のIDなので、
+  設定のIDを変えて受け取ると作品のレイヤーは前の設定のパーツを指したままになる（以前の.niafillの読み込みは
+  いつも新しいIDで足し、色を決める人が直した設定を返しても線画のレイヤーを割り当て直す必要があった）。
+  .niashareを作るときの確認（`showMaterialIncludeDialog`）に「自動塗り設定を含める」（作品が使う設定があるときだけ
+  出し、既定はオン）。入れるのは`AutofillPresetService.presetsUsedBy`（レイヤーが割り当てたパーツを持つ設定と、
+  絞り込んだ設定）を`toSharedJson`（画像の場所・お気に入りは入れない）で`Autofill/presets.json`
+  （`NiaproSerializer.autofillPresetsEntry`、`NiaproData.autofillPresets`）。受け取るとき（.niashareは
+  `received_work_import.dart`の`importReceivedWork`、.niafill・設定のカードは自動塗り設定の画面の読み込み）は
+  `placeReceivedAutofillPresets`→`AutofillPresetService.placeShared`：この端末に無い設定はIDのまま足す、上書きしても
+  中身が変わらない設定は聞かずにそのまま使う、中身の違う設定は1つずつ「上書きして更新」（IDはそのまま。受け取った
+  設定に無いパーツも、この端末の作品〔ゴミ箱も〕か受け取った作品が使うなら後ろに残す。お気に入り・画像はこの端末の
+  まま。中身の変わったパーツの塗りに更新マーク）か「別の設定として追加」（新しいID。受け取った作品のレイヤーと
+  絞り込みは`withPlacedAutofillPresets`で足した設定へ付け替え、前からある設定を指さない）かを聞き、取り消したら設定も
+  作品も変えない。受け取ったパーツのIDがこの端末のほかの設定のパーツと同じなら新しいIDにして付け替える。
+  **.niatra（設定の引き継ぎ）はこの確認を出さない別の決まり**：自分の端末どうしの丸ごとの移し替えで、読み直しても
+  変わらないこと・この端末の内容を失わないことが先（同じIDで中身が違えば今までどおり複製を足し、移す作品はその複製を
+  指す＝「別の設定として追加」と同じ結果）。`autofill_share_round_trip_test`（2台の行き来）・
+  `autofill_preset_share_placement_test`・`autofill_niafill_import_conflict_test`が見張る。
 - **`backend/`のDynamoDB容量はAlways Free枠25 RCU/25 WCUちょうど**：
   `lib/niarim-backend-stack.ts`の`CAPACITY_PLAN`はテーブル本体15＋GSI 7本
   合計10＝25で上限いっぱい。GSIを足すときは必ずどこかを減らすこと。

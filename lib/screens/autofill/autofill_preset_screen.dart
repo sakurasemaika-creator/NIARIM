@@ -24,6 +24,7 @@ import '../../services/autofill_preset_service.dart';
 import '../../services/export_share_service.dart';
 import '../../services/project_service.dart';
 import '../../services/tone_service.dart';
+import '../../widgets/autofill_share_import.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/confirm_delete.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
@@ -506,16 +507,7 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
   AutofillPreset _materializePresetNames(
     AutofillPreset preset,
     AppLocalizations l10n,
-  ) => preset.copyWith(
-    name: preset.displayName(l10n),
-    parts: [
-      for (final part in preset.parts)
-        if (AutofillPresetService.hasDefaultPartName(part))
-          part.copyWith(name: part.displayName(l10n), nameCustomized: true)
-        else
-          part,
-    ],
-  );
+  ) => preset.withShownNames(l10n);
 
   /// クリップボードの内容を新しいIDで貼り付ける（何度でも繰り返せる）。
   void _bulkPaste() {
@@ -613,7 +605,10 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
             final fileName = uniqueNumberedName(safeName, names);
             names.add(fileName);
             final file = File('${dir.path}/$fileName.niafill');
-            await file.writeAsString(jsonEncode(preset.toJson()));
+            // IDのまま書く（読み込んだ端末で、同じ設定の作品のレイヤーが
+            // 同じパーツを見つける）。この端末の画像の場所とお気に入りは
+            // 入れない。
+            await file.writeAsString(jsonEncode(preset.toSharedJson()));
             files.add(XFile(file.path));
           }
         } catch (e) {
@@ -638,7 +633,14 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     return ran;
   }
 
-  /// .niafillファイルを複数選択して一括で読み込む。
+  /// .niafillファイル（と設定のカードの画像）を複数選択して一括で読み込む。
+  ///
+  /// 設定はIDのまま入れる（[placeReceivedAutofillPresets]）：この端末に無い
+  /// 設定はそのまま足し、同じ中身の設定は今の設定を使い、同じIDで中身の
+  /// 違う設定は「上書きして更新」か「別の設定として追加」かを聞く（以前は
+  /// いつも新しいIDで足したので、色を決める人が直した設定を返しても、作品の
+  /// レイヤーは前の設定のパーツを指したままだった）。カードの画像は、
+  /// 入れた先の設定に画像が無いときだけ付ける。
   Future<void> _importPresets() async {
     final l10n = AppLocalizations.of(context)!;
     final result = await FilePicker.platform.pickFiles(
@@ -650,7 +652,8 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     if (result == null || result.files.isEmpty) return;
     if (!mounted) return;
     final service = context.read<AutofillPresetService>();
-    var imported = 0;
+    final received = <AutofillPreset>[];
+    final thumbnails = <String, Uint8List>{};
     String? lastError;
     for (final picked in result.files) {
       try {
@@ -660,22 +663,27 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
             : (utf8.decode(bytes), null);
 
         final json = jsonDecode(content) as Map<String, dynamic>;
-        final preset =
-            _materializePresetNames(
-              AutofillPreset.fromJson(json),
-              l10n,
-            ).copyWith(
-              id: 'p_${DateTime.now().microsecondsSinceEpoch}_$imported',
-              thumbnailPath: null,
-              isFavorite: false,
-            );
-        await service.addPreset(preset);
+        final preset = AutofillPreset.fromJson(json);
+        received.add(preset);
         if (thumbnail != null) {
-          await service.setPresetThumbnailBytes(preset.id, thumbnail);
+          thumbnails.putIfAbsent(preset.id, () => thumbnail);
         }
-        imported++;
       } catch (e) {
         lastError = e.toString();
+      }
+    }
+    if (!mounted) return;
+    var imported = 0;
+    if (received.isNotEmpty) {
+      final placement = await placeReceivedAutofillPresets(context, received);
+      if (placement != null) {
+        imported = received.length;
+        for (final MapEntry(key: id, value: thumbnail) in thumbnails.entries) {
+          final here = placement.presetIds[id];
+          final preset = service.presets.where((p) => p.id == here).firstOrNull;
+          if (preset == null || preset.thumbnailPath != null) continue;
+          await service.setPresetThumbnailBytes(preset.id, thumbnail);
+        }
       }
     }
     if (!mounted) return;

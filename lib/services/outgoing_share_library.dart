@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../engine/niapro_serializer.dart';
 import '../engine/tile_manager.dart';
+import '../models/autofill_preset.dart';
 import '../models/project.dart';
 import '../models/scene.dart';
 import '../utils/app_error_reporter.dart';
@@ -39,6 +40,7 @@ abstract final class OutgoingShareLibrary {
     Map<String, Uint8List>? materialFiles,
     String? materialsManifest,
     String? fontsManifest,
+    List<AutofillPreset>? autofillPresets,
     Directory? libraryRoot,
   }) async {
     final root = libraryRoot ?? await _root();
@@ -61,6 +63,7 @@ abstract final class OutgoingShareLibrary {
         materialFiles: materialFiles,
         materialsManifest: materialsManifest,
         fontsManifest: fontsManifest,
+        autofillPresets: autofillPresets,
       );
     } catch (_) {
       try {

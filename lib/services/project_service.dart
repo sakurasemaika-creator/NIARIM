@@ -22,6 +22,7 @@ import '../engine/niapro_serializer.dart';
 import '../engine/timeline_stack.dart';
 import '../engine/tile_manager.dart';
 import '../models/audio_clip.dart';
+import '../models/autofill_preset.dart';
 import '../models/camera_keyframe.dart';
 import '../models/layer_keyframe.dart';
 import '../engine/layer_keyframe_engine.dart';
@@ -969,6 +970,7 @@ class ProjectService extends ChangeNotifier {
     Map<String, Uint8List>? materialFiles,
     String? materialsManifest,
     String? fontsManifest,
+    List<AutofillPreset>? autofillPresets,
   }) async {
     final archive = await OutgoingShareLibrary.save(
       project: project,
@@ -977,6 +979,7 @@ class ProjectService extends ChangeNotifier {
       materialFiles: materialFiles,
       materialsManifest: materialsManifest,
       fontsManifest: fontsManifest,
+      autofillPresets: autofillPresets,
     );
     StorageInfoService().invalidate();
     await refreshOutgoingShares();

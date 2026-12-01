@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'autofill_gradient.dart';
 import 'layer.dart' show LayerBlendMode;
 
@@ -66,6 +68,20 @@ class AutofillPreset {
     'parts': parts.map((p) => p.toJson()).toList(),
     'isFavorite': isFavorite,
   };
+
+  /// ほかの人へ渡すファイル（.niashare・.niafill）に入れる形。IDと名前と
+  /// すべてのパーツを入れ、この端末の画像の場所とお気に入りは入れない。
+  Map<String, dynamic> toSharedJson() => copyWith(
+    thumbnailPath: null,
+    isFavorite: false,
+    parts: [for (final part in parts) part.copyWith(isFavorite: false)],
+  ).toJson();
+
+  /// [other]が同じ名前と同じパーツ（パーツのIDも）を持つか。お気に入りと
+  /// サムネイルの画像は比べない（どちらも各端末の整理）。
+  bool sameSharedContent(AutofillPreset other) =>
+      jsonEncode(toSharedJson()..remove('id')) ==
+      jsonEncode(other.toSharedJson()..remove('id'));
 
   factory AutofillPreset.fromJson(Map<String, dynamic> j) => AutofillPreset(
     id: j['id'] as String,
