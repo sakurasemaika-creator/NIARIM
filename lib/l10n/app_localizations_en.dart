@@ -2612,7 +2612,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolbarPenFirstUseTip =>
-      'Long-press the pen to switch between brush, screentone, stamp, and lasso fill.';
+      'Long-press the pen to switch between brush, screentone, and stamp.';
 
   @override
   String get toolbarBucketTooltip =>
@@ -2641,7 +2641,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firstUseTipOperationGuideBody =>
-      'A single tap on a toolbar icon switches to that tool. Long-press the same icon, or swipe up on it, to open that tool’s detailed settings (brush type, fill mode, selection mode and so on). Double-tap an icon for a short description of the tool. You can read all of this again from the “?” button in the top right of each screen.';
+      'A single tap on a toolbar icon switches to that tool. Long-press the same icon, or swipe up on it, to open that tool’s detailed settings (brush type, fill mode, selection mode and so on). Double-tap an icon for a short description of the tool. You can read all of this again in Help.';
 
   @override
   String get helpBasicGestureTitle => 'Basic controls (tap, long-press, swipe)';
@@ -3184,7 +3184,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportSequenceButton =>
-      'Export every frame as numbered pictures (PNG)';
+      'Export the frames as numbered pictures (PNG)';
 
   @override
   String exportSequenceFolderName(String name) {
@@ -3479,7 +3479,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String newProjectDurationLabelWithPremiumHint(String max) {
-    return 'Length (max $max; up to 2 hours with Premium)';
+    return 'Length (max $max; up to 2 hours with Premium or the extended duration benefit)';
   }
 
   @override
@@ -5399,6 +5399,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This layer is locked, so you can’t edit it. Turn off “Lock” in the layer settings.';
 
   @override
+  String canvasHistoryMovedToScene(String scene, int frame) {
+    return 'Moved to frame $frame of “$scene”';
+  }
+
+  @override
   String get canvasMaterialLayerNotice =>
       'This layer is timeline material, so you can’t edit it on the canvas. Edit the material in the timeline, and draw on another layer.';
 
@@ -5666,6 +5671,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineAddSceneTooltip => 'Add scene';
+
+  @override
+  String sceneDefaultName(int number) {
+    return 'Scene $number';
+  }
 
   @override
   String get timelineMaterialRowLabel => 'Row';
@@ -7186,6 +7196,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communitySearchHint => 'Search by title or username';
+
+  @override
+  String get communitySearchClearTooltip => 'Clear search';
 
   @override
   String get communityEmptyState => 'No works to show';

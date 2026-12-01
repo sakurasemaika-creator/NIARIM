@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/layer.dart';
 import '../models/scene.dart';
+import '../utils/scene_label.dart';
 import 'list_ink_clip.dart';
 import 'typing_dialog_inset.dart';
 import 'menu_surface.dart';
@@ -162,7 +163,7 @@ class _LayerRangeDialogState extends State<LayerRangeDialog> {
                         for (final scene in widget.scenes)
                           DropdownMenuItem(
                             value: scene.id,
-                            child: Text(scene.displayName),
+                            child: Text(sceneLabel(l10n, scene)),
                           ),
                       ],
                       onChanged: (sceneId) =>

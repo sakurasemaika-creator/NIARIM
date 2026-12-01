@@ -1573,6 +1573,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                 key: const Key('communitySearchTrigger'),
                 color: searchFill,
                 borderRadius: BorderRadius.circular(20),
+                // 角の丸みの外へ入力欄の塗りを出さない（左の角が四角く
+                // 切れて見えた）。
+                clipBehavior: Clip.antiAlias,
                 child: SizedBox(
                   height: 48,
                   child: Row(
@@ -1587,8 +1590,12 @@ class _CommunityScreenState extends State<CommunityScreen>
                                 : l10n.communitySearchHint,
                             border: InputBorder.none,
                             isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 12,
+                            // 文字を丸い角から離す（以前は左の端に付いた）。
+                            contentPadding: const EdgeInsets.fromLTRB(
+                              16,
+                              12,
+                              0,
+                              12,
                             ),
                           ),
                           onChanged: (value) => _draftQuery = value,
@@ -1598,7 +1605,8 @@ class _CommunityScreenState extends State<CommunityScreen>
                       ),
                       IconButton(
                         icon: const Icon(Icons.close, size: 20),
-                        tooltip: l10n.commonClose,
+                        // 押すと検索語を消す（閉じるのではない）。
+                        tooltip: l10n.communitySearchClearTooltip,
                         onPressed: () {
                           setState(() {
                             _searchController.clear();
@@ -2216,13 +2224,16 @@ class _CommunityScreenState extends State<CommunityScreen>
                     Builder(
                       builder: (context) {
                         final allRanked = _rankingWorks(allWorks);
+                        // 順位は見ている側（横画面・縦画面）の中で数える
+                        // （両方を合わせた順位だと、縦画面の1位が「3」に
+                        // なった）。
+                        final filtered = _side.apply(allRanked);
                         final rankNumbers = _ascendingRankingScore
                             ? null
                             : {
-                                for (var i = 0; i < allRanked.length; i++)
-                                  allRanked[i].id: i + 1,
+                                for (var i = 0; i < filtered.length; i++)
+                                  filtered[i].id: i + 1,
                               };
-                        final filtered = _side.apply(allRanked);
                         final ranked = _visible(
                           _sort == _RankingSort.posted
                               ? sortCommunityWorks(

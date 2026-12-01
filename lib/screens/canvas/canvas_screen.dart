@@ -95,6 +95,7 @@ import '../../widgets/project_duration_limit_dialog.dart';
 import '../../widgets/typing_aware_shortcuts.dart';
 import '../../widgets/docked_panel_scope.dart';
 import '../../widgets/menu_surface.dart';
+import '../../utils/scene_label.dart';
 
 class CanvasScreen extends StatefulWidget {
   final String projectId;
@@ -119,6 +120,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // 文字の取り消しになる、またはどこにも届かない）。
   final FocusNode _screenFocus = FocusNode(debugLabel: 'Canvas');
   DrawingTool _tool = DrawingTool.pen;
+
+  /// 最後に使った選択ツール（ツールバーの選択のボタンが選ぶもの）。
+  DrawingTool _lastSelectTool = DrawingTool.selectLasso;
   DrawingTool get _currentTool => _tool;
 
   /// 投げ縄塗りの後にほかのツール（ツールバーのペン・ショートカット・
@@ -127,6 +131,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// 別の欄に覚えられ、ブラシを選び替えても太さが変わらなかった。
   set _currentTool(DrawingTool tool) {
     _tool = tool;
+    if (tool == DrawingTool.selectRect ||
+        tool == DrawingTool.selectLasso ||
+        tool == DrawingTool.selectMagicWand) {
+      _lastSelectTool = tool;
+    }
     if (tool != DrawingTool.lasso && _currentSubTool == PenSubTool.lassoFill) {
       _currentSubTool = PenSubTool.brush;
     }
@@ -1576,12 +1585,19 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // 非同期処理だがdispose()自体は同期のままfire-and-forgetで発火する
     // （ProjectService内部状態のみを参照するため、Widget破棄後も安全）。
     if (projectService != null) {
-      final scenesAtExit = projectService.scenesOf(widget.projectId);
+      // 見ていたシーンのコマ（以前はいつも最初のシーンの同じ番号のコマで、
+      // 2つ目のシーンで閉じると、最初のシーンの別のコマがカードに出た）。
+      final viewed = _historySceneId ?? widget.initialSceneId;
+      final sceneAtExit =
+          viewed != null &&
+              projectService.sceneOf(widget.projectId, viewed) != null
+          ? viewed
+          : projectService.scenesOf(widget.projectId).firstOrNull?.id;
       unawaited(
         projectService
             .generateAndSaveThumbnail(
               widget.projectId,
-              sceneId: scenesAtExit.firstOrNull?.id,
+              sceneId: sceneAtExit,
               frameIndex: _currentFrame,
             )
             .catchError(AppErrorReporter.record),
@@ -1887,7 +1903,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // DeXモード・マウス/キーボード入力・左手デバイス：設定画面
     // 「ショートカット設定」で割り当てたキーで、ツール切替やUndo/Redo
     // などの主要操作を行えるようにする。
-    return TypingAwareShortcuts(
+    final screen = TypingAwareShortcuts(
       bindings: _buildShortcutBindings(context),
       screenFocus: _screenFocus,
       child: Focus(
@@ -2550,6 +2566,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
       ),
     );
+    return _withSystemBack(context, screen);
   }
 
   /// いずれかのツールオプション系フローティングパネルが開いているか
@@ -2719,7 +2736,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.colorPicker => Icons.palette_outlined,
     CanvasDockPanel.layer => Icons.layers_outlined,
     CanvasDockPanel.tone => Icons.gradient_outlined,
-    CanvasDockPanel.stamp => Icons.auto_fix_high_outlined,
+    CanvasDockPanel.stamp => Icons.approval_outlined,
     CanvasDockPanel.penSubTool => Icons.draw_outlined,
     CanvasDockPanel.onionSkin => Icons.filter_none_outlined,
     CanvasDockPanel.ruler => Icons.straighten_outlined,
@@ -3142,6 +3159,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
     currentTool: _currentTool,
     currentColor: _currentColor,
     isStampSelected: _currentSubTool == PenSubTool.stamp,
+    lastSelectTool: _lastSelectTool,
+    isLassoFillActive:
+        _currentTool == DrawingTool.lasso &&
+        _currentSubTool == PenSubTool.lassoFill,
     onToolSelected: (tool) {
       setState(() => _currentTool = tool);
       _recordCanvasAutomation(
@@ -3342,9 +3363,28 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final history = context.read<UndoManager>();
     final id = widget.projectId;
     if (redo ? !history.canRedoFor(id) : !history.canUndoFor(id)) return;
+    final sceneBefore = _currentSceneId;
     final target = redo
         ? history.redo(projectId: id)
         : history.undo(projectId: id);
+    final movedScene = target == null || target.sceneId == sceneBefore
+        ? null
+        : projects.sceneOf(id, target.sceneId);
+    if (movedScene != null && movedScene.frames.isNotEmpty) {
+      // 別のシーンのコマへ移った：キャンバスにはシーンの名前が出ないので、
+      // どこへ移ったかを知らせる（知らせないと、絵が消えたように見えた）。
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.canvasHistoryMovedToScene(
+              sceneLabel(l10n, movedScene),
+              target!.frameIndex.clamp(0, movedScene.frames.length - 1) + 1,
+            ),
+          ),
+        ),
+      );
+    }
     setState(() {
       if (target != null) {
         final scene = projects.sceneOf(id, target.sceneId);
@@ -4244,6 +4284,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
   Widget _buildTopBar() {
     final l10n = AppLocalizations.of(context)!;
     final desktop = isWideScreen(context);
+    // 取り消し・やり直しができないときは押せない見た目にする（タイムライン・
+    // 作品詳細と同じ。以前はいつも押せる見た目だった）。
+    final (canUndo, canRedo) = context.select<UndoManager, (bool, bool)>(
+      (h) => (h.canUndoFor(widget.projectId), h.canRedoFor(widget.projectId)),
+    );
     final history = <Widget>[
       // プロジェクト一覧へ戻るボタンはタイムラインモード側へ移した。
       // キャンバスモードの画面左上（元は戻るボタンの
@@ -4251,13 +4296,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
       _topBarIconButton(
         context,
         Icons.undo,
-        onPressed: () => _applyArtworkHistory(redo: false),
+        onPressed: canUndo ? () => _applyArtworkHistory(redo: false) : null,
         tooltip: l10n.commonUndo,
       ),
       _topBarIconButton(
         context,
         Icons.redo,
-        onPressed: () => _applyArtworkHistory(redo: true),
+        onPressed: canRedo ? () => _applyArtworkHistory(redo: true) : null,
         tooltip: l10n.commonRedo,
       ),
     ];
@@ -4400,6 +4445,30 @@ class _CanvasScreenState extends State<CanvasScreen> {
           child: toolbar,
         );
       },
+    );
+  }
+
+  /// Androidの「戻る」。前の画面があればいつもどおり戻る。新規作成・
+  /// タイムラインから来たキャンバスは履歴がこの画面だけで、戻る操作が
+  /// 何にも届かずアプリが閉じていた：そのときはホームのボタンと同じく
+  /// プロジェクト一覧へ戻る（変えていれば保存するかを聞く）。
+  Widget _withSystemBack(BuildContext context, Widget child) {
+    // Routerの外（部品だけを載せたtest）では戻る操作を受ける所が無い。
+    if (Router.maybeOf(context) == null) return child;
+    final canPop = Navigator.of(context).canPop();
+    return BackButtonListener(
+      onBackButtonPressed: () async {
+        final route = ModalRoute.of(context);
+        if (route == null || !route.isCurrent) return false;
+        if (Navigator.of(context).canPop()) return false;
+        // 確かめのダイアログを待たずに戻る操作を受け取ったと答える（待つと、
+        // ダイアログの間の「戻る」がダイアログへ届かない）。
+        unawaited(_confirmBackToProjectList());
+        return true;
+      },
+      // 予測型「戻る」でOSがアプリを閉じないよう、戻る前の画面が無いときは
+      // 戻る操作をアプリが受ける。
+      child: PopScope<Object?>(canPop: canPop, child: child),
     );
   }
 

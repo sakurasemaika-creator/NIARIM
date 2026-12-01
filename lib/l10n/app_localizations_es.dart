@@ -2654,7 +2654,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get toolbarPenFirstUseTip =>
-      'Mantén pulsada la pluma para alternar entre pincel, trama, sello y relleno de lazo.';
+      'Mantén pulsada la pluma para alternar entre pincel, trama y sello.';
 
   @override
   String get toolbarBucketTooltip =>
@@ -2684,7 +2684,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get firstUseTipOperationGuideBody =>
-      'Un toque simple en un icono de la barra de herramientas cambia a esa herramienta. Mantén pulsado ese mismo icono, o deslízalo hacia arriba, para abrir sus ajustes detallados (tipo de pincel, modo de relleno, modo de selección, etc.). Toca dos veces un icono para ver una breve descripción de la herramienta. Puedes volver a leer todo esto desde el botón «?» de la esquina superior derecha de cada pantalla.';
+      'Un toque simple en un icono de la barra de herramientas cambia a esa herramienta. Mantén pulsado ese mismo icono, o deslízalo hacia arriba, para abrir sus ajustes detallados (tipo de pincel, modo de relleno, modo de selección, etc.). Toca dos veces un icono para ver una breve descripción de la herramienta. Puedes volver a leer todo esto en la Ayuda.';
 
   @override
   String get helpBasicGestureTitle =>
@@ -3232,7 +3232,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get exportSequenceButton =>
-      'Exportar todos los fotogramas como imágenes numeradas (PNG)';
+      'Exportar los fotogramas como imágenes numeradas (PNG)';
 
   @override
   String exportSequenceFolderName(String name) {
@@ -3534,7 +3534,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String newProjectDurationLabelWithPremiumHint(String max) {
-    return 'Duración (máx. $max; hasta 2 horas con Premium)';
+    return 'Duración (máx. $max; hasta 2 horas con Premium o la ventaja de duración ampliada)';
   }
 
   @override
@@ -5484,6 +5484,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta capa está bloqueada y no se puede editar. Desactiva «Bloquear» en los ajustes de la capa.';
 
   @override
+  String canvasHistoryMovedToScene(String scene, int frame) {
+    return 'Se pasó al fotograma $frame de «$scene»';
+  }
+
+  @override
   String get canvasMaterialLayerNotice =>
       'Esta capa es material de la línea de tiempo y no se puede editar en el lienzo. Edita el material en la línea de tiempo y dibuja en otra capa.';
 
@@ -5755,6 +5760,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get timelineAddSceneTooltip => 'Añadir escena';
+
+  @override
+  String sceneDefaultName(int number) {
+    return 'Escena $number';
+  }
 
   @override
   String get timelineMaterialRowLabel => 'Fila';
@@ -7309,6 +7319,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communitySearchHint => 'Buscar por título o nombre de usuario';
+
+  @override
+  String get communitySearchClearTooltip => 'Borrar búsqueda';
 
   @override
   String get communityEmptyState => 'No hay obras para mostrar';

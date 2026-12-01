@@ -2477,7 +2477,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolbarPenTooltip => '笔（长按打开子工具）';
 
   @override
-  String get toolbarPenFirstUseTip => '长按笔工具，可切换画笔、网点、图章、套索填色。';
+  String get toolbarPenFirstUseTip => '长按笔工具，可切换画笔、网点、图章。';
 
   @override
   String get toolbarBucketTooltip => '填充桶（长按切换纯色/网点填充）';
@@ -2502,7 +2502,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get firstUseTipOperationGuideBody =>
-      '单击工具栏图标即可切换到该工具。长按同一图标或向上滑动，可打开该工具的详细设置（画笔种类、填充方式、选择方式等）。双击图标会显示该工具的简短说明。关闭之后，也可以从各界面右上角的“?”按钮在帮助中重新阅读。';
+      '单击工具栏图标即可切换到该工具。长按同一图标或向上滑动，可打开该工具的详细设置（画笔种类、填充方式、选择方式等）。双击图标会显示该工具的简短说明。关闭之后，也可以在帮助中重新阅读。';
 
   @override
   String get helpBasicGestureTitle => '基本操作（点击、长按、上滑）';
@@ -3025,7 +3025,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportQualityHigh => '画面更清晰';
 
   @override
-  String get exportSequenceButton => '将所有帧导出为编号图片（PNG）';
+  String get exportSequenceButton => '将帧导出为编号图片（PNG）';
 
   @override
   String exportSequenceFolderName(String name) {
@@ -3293,7 +3293,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String newProjectDurationLabelWithPremiumHint(String max) {
-    return '时长（最大$max，升级Premium可达最长2小时）';
+    return '时长（最大$max，Premium 会员或时长延长权益可达最长2小时）';
   }
 
   @override
@@ -5114,6 +5114,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasLayerLockedNotice => '此图层已锁定，无法编辑。请在图层设置中关闭“锁定”。';
 
   @override
+  String canvasHistoryMovedToScene(String scene, int frame) {
+    return '已移至“$scene”的第$frame帧';
+  }
+
+  @override
   String get canvasMaterialLayerNotice =>
       '此图层是时间轴的素材，无法在画布上编辑。请在时间轴中编辑素材，并在其他图层上绘画。';
 
@@ -5352,6 +5357,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get timelineAddSceneTooltip => '添加场景';
+
+  @override
+  String sceneDefaultName(int number) {
+    return '场景$number';
+  }
 
   @override
   String get timelineMaterialRowLabel => '所在行';
@@ -6801,6 +6811,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communitySearchHint => '按作品标题、投稿者名搜索';
+
+  @override
+  String get communitySearchClearTooltip => '清除搜索内容';
 
   @override
   String get communityEmptyState => '暂无作品';
@@ -14066,7 +14079,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get toolbarPenTooltip => '筆（長按開啟子工具）';
 
   @override
-  String get toolbarPenFirstUseTip => '長按筆工具，可切換筆刷、網點、印章、套索填色。';
+  String get toolbarPenFirstUseTip => '長按筆工具，可切換筆刷、網點、印章。';
 
   @override
   String get toolbarBucketTooltip => '油漆桶（長按切換純色/網點填滿）';
@@ -14091,7 +14104,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get firstUseTipOperationGuideBody =>
-      '單擊工具列圖示即可切換到該工具。長按同一圖示或向上滑動，可開啟該工具的詳細設定（筆刷種類、填色方式、選取方式等）。雙擊圖示會顯示該工具的簡短說明。關閉之後，也可以從各畫面右上角的「?」按鈕在說明中重新閱讀。';
+      '單擊工具列圖示即可切換到該工具。長按同一圖示或向上滑動，可開啟該工具的詳細設定（筆刷種類、填色方式、選取方式等）。雙擊圖示會顯示該工具的簡短說明。關閉之後，也可以在說明中重新閱讀。';
 
   @override
   String get helpBasicGestureTitle => '基本操作（點擊、長按、上滑）';
@@ -14614,7 +14627,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get exportQualityHigh => '畫面更清晰';
 
   @override
-  String get exportSequenceButton => '將所有影格匯出為編號圖片（PNG）';
+  String get exportSequenceButton => '將影格匯出為編號圖片（PNG）';
 
   @override
   String exportSequenceFolderName(String name) {
@@ -14881,7 +14894,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String newProjectDurationLabelWithPremiumHint(String max) {
-    return '長度（最大$max，使用延長片長權益最長可達2小時）';
+    return '長度（最大$max，Premium 或延長片長權益最長可達2小時）';
   }
 
   @override
@@ -16702,6 +16715,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get canvasLayerLockedNotice => '此圖層已鎖定，無法編輯。請在圖層設定中關閉「鎖定」。';
 
   @override
+  String canvasHistoryMovedToScene(String scene, int frame) {
+    return '已移至「$scene」的第$frame個影格';
+  }
+
+  @override
   String get canvasMaterialLayerNotice =>
       '此圖層是時間軸的素材，無法在畫布上編輯。請在時間軸中編輯素材，並在其他圖層上繪畫。';
 
@@ -16941,6 +16959,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get timelineAddSceneTooltip => '新增場景';
+
+  @override
+  String sceneDefaultName(int number) {
+    return '場景$number';
+  }
 
   @override
   String get timelineMaterialRowLabel => '所在列';
@@ -18390,6 +18413,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communitySearchHint => '依作品標題、投稿者名稱搜尋';
+
+  @override
+  String get communitySearchClearTooltip => '清除搜尋內容';
 
   @override
   String get communityEmptyState => '目前沒有作品';

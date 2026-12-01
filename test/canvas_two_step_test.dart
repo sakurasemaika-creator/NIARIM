@@ -27,6 +27,7 @@ import 'package:niarim/screens/canvas/canvas_screen.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/screens/canvas/widgets/pen_sub_tool_panel.dart';
 import 'package:niarim/screens/home/home_screen.dart';
+import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -324,6 +325,68 @@ void main() {
     await tapCanvas(tester, onCanvas(c.area, 150, 90));
     expect(find.textContaining('タイムラインの素材'), findsOneWidget);
     expect(find.byType(EditableText), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the selection button keeps the selection tool chosen last', (
+    tester,
+  ) async {
+    await open(tester);
+    final select = find.byTooltip('選択（長押しで種別変更）').first;
+    await tester.ensureVisible(select);
+    await tester.pump();
+    await tester.longPress(select);
+    await settleIo(tester, 3);
+    await tester.tap(find.text('矩形選択').last);
+    await settleIo(tester, 3);
+    expect(area(tester).currentTool, DrawingTool.selectRect);
+    // The selection's window has the screen: close it to go back to the
+    // toolbar.
+    final close = find.byKey(const ValueKey('focus-mode-menu-close'));
+    if (close.evaluate().isNotEmpty) {
+      await tester.tap(close.first);
+      await settleIo(tester, 3);
+    }
+    final pen = find.byTooltip('ペン（長押しでサブツール）').first;
+    await tester.ensureVisible(pen);
+    await tester.pump();
+    await tester.tap(pen);
+    await tester.pump(const Duration(milliseconds: 400));
+    await settleIo(tester, 2);
+    expect(area(tester).currentTool, DrawingTool.pen);
+    await tester.ensureVisible(select);
+    await tester.pump();
+    await tester.tap(select);
+    await tester.pump(const Duration(milliseconds: 400));
+    await settleIo(tester, 2);
+    expect(
+      area(tester).currentTool,
+      DrawingTool.selectRect,
+      reason: 'a tap used to always pick the lasso',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('system back on a canvas or timeline reached with go() does '
+      'not close the app', (tester) async {
+    final c = await open(tester);
+    // As after creating a work, or coming back from the timeline: the canvas
+    // is the only page.
+    appRouter.go('/timeline/${c.id}');
+    await settleIo(tester, 10);
+    expect(find.byType(TimelineScreen), findsOneWidget);
+    final leftTimeline = await tester.binding.handlePopRoute();
+    await settleIo(tester, 10);
+    expect(leftTimeline, isTrue, reason: 'the app must not be closed');
+    expect(find.byType(CanvasScreen), findsOneWidget);
+    expect(find.byType(TimelineScreen), findsNothing);
+
+    // Nothing changed: back goes to the work list without asking.
+    final leftCanvas = await tester.binding.handlePopRoute();
+    await settleIo(tester, 10);
+    expect(leftCanvas, isTrue, reason: 'the app must not be closed');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CanvasScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

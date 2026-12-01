@@ -28,7 +28,7 @@ const Map<String, Object> _topicIcons = {
   'テキストツール': Icons.text_fields,
   '早替えツール管理': Icons.loop,
   '早替えツール': Icons.loop,
-  'スタンプツール': Icons.auto_fix_high_outlined,
+  'スタンプツール': Icons.approval_outlined,
   'ペンサブツール': Icons.brush_outlined,
   '選択範囲の変形': Icons.transform,
   '自由変形・メッシュ変形': Icons.crop_free,

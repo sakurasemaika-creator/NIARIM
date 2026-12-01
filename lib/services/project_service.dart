@@ -4775,23 +4775,27 @@ class ProjectService extends ChangeNotifier {
   ///   レイヤーの設定を引き継ぐ。
   /// - タイル内容は選択レイヤーを表示順で合成した結果になる。
   /// 2枚未満、または結合不可の種別が含まれる場合は何もしない。
-  Future<void> mergeLayers({
+  ///
+  /// ロックしたレイヤーを含むときは結合せず偽を返す（ロックは編集を禁じる。
+  /// 以前は下のロックしたレイヤーへそのまま結合した）。
+  Future<bool> mergeLayers({
     required String projectId,
     required String sceneId,
     required int frameIndex,
     required List<String> layerIds,
   }) async {
-    if (layerIds.length < 2) return;
+    if (layerIds.length < 2) return false;
     final layers = layersOf(projectId, sceneId, frameIndex);
     final indices = <int>[];
     for (final id in layerIds) {
       final idx = layers.indexWhere((l) => l.id == id);
-      if (idx < 0) return;
+      if (idx < 0) return false;
       indices.add(idx);
     }
     if (indices.any((i) => !_mergeableLayerTypes.contains(layers[i].type))) {
-      return;
+      return false;
     }
+    if (indices.any((i) => layers[i].isLocked)) return false;
 
     indices.sort();
     final bottomIndex = indices.last;
@@ -4802,10 +4806,19 @@ class ProjectService extends ChangeNotifier {
     Uint8List? mergedPixels;
     if (tm != null) {
       // 各レイヤーのキーフレーム（倍率・回転等）は結果の画素へ焼き込み、
-      // 結合後のレイヤーからは外す（外さないと2回かかる）。
+      // 結合後のレイヤーからは外す（外さないと2回かかる）。一番下の
+      // レイヤーの不透明度も結果の画素へ焼き込み、結合したレイヤーは100%に
+      // する（焼き込んだうえに同じ不透明度を残すと2回かかり、50%のレイヤーへ
+      // 結合すると下の絵が25%に、上の絵も50%に薄くなった）。合成モードは
+      // 結合したレイヤーに残すので、ここでは通常で重ねる。
       final mergedImage = await LayerCompositor.composite(
         tm,
-        selectedLayers,
+        [
+          for (final layer in selectedLayers)
+            layer.id == bottomLayer.id
+                ? layer.copyWith(blendMode: LayerBlendMode.normal)
+                : layer,
+        ],
         (layer) => frameLayerKey(sceneId, frameIndex, layer.id),
         tm.canvasWidth,
         tm.canvasHeight,
@@ -4815,7 +4828,7 @@ class ProjectService extends ChangeNotifier {
         final data = await mergedImage.toByteData(
           format: ui.ImageByteFormat.rawRgba,
         );
-        if (data == null) return;
+        if (data == null) return false;
         mergedPixels = Uint8List.sublistView(data);
       } finally {
         mergedImage.dispose();
@@ -4825,13 +4838,13 @@ class ProjectService extends ChangeNotifier {
     // 合成が非同期で完了するまでの間に他の変更が入っている可能性があるため、
     // 反映直前に最新のレイヤーリストを取得し直す。
     final scenes = _scenes[projectId];
-    if (scenes == null) return;
+    if (scenes == null) return false;
     final sceneIdx = scenes.indexWhere((s) => s.id == sceneId);
-    if (sceneIdx < 0) return;
+    if (sceneIdx < 0) return false;
     final scene = scenes[sceneIdx];
-    if (frameIndex >= scene.frames.length) return;
+    if (frameIndex >= scene.frames.length) return false;
     final current = scene.frames[frameIndex].layers;
-    if (!selectedLayers.every(current.contains)) return;
+    if (!selectedLayers.every(current.contains)) return false;
     editTimeline(projectId, 'Merge layers', () {
       if (tm != null && mergedPixels != null) {
         tm.replaceLayerPixels(
@@ -4857,9 +4870,11 @@ class ProjectService extends ChangeNotifier {
         partId: null,
         needsAutofillUpdate: false,
         keyframes: mergedPixels == null ? null : const [],
+        opacity: mergedPixels == null ? null : 100,
       );
       _applyFrameUpdate(projectId, sceneIdx, frameIndex, latestLayers);
     });
+    return true;
   }
 
   /// 通常レイヤーを共通レイヤーへ変換する（共通レイヤー化ダイアログ

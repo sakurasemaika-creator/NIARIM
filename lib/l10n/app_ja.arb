@@ -1067,7 +1067,7 @@
     }
   },
   "toolbarPenTooltip": "ペン（長押しでサブツール）",
-  "toolbarPenFirstUseTip": "ペンを長押しすると、ブラシ・トーン・スタンプ・投げ縄塗りを切り替えられます。",
+  "toolbarPenFirstUseTip": "ペンを長押しすると、ブラシ・トーン・スタンプを切り替えられます。",
   "toolbarBucketTooltip": "バケツ（長押しでベタ/トーン切替）",
   "toolbarBucketFirstUseTip": "バケツを長押しすると、ベタ塗りとトーン塗りを切り替えられます。",
   "toolbarSelectTooltip": "選択（長押しで種別変更）",
@@ -1078,7 +1078,7 @@
   "@firstUseTipOperationGuideTitle": {
     "description": "Heading of the shared operation guide shown in every first-use tutorial card"
   },
-  "firstUseTipOperationGuideBody": "ツールバーのアイコンは、シングルタップでそのツールに切り替わります。同じアイコンを長押し、または上にスワイプすると、そのツールの詳細設定（ブラシの種類・塗り方・選択方法など）が開きます。アイコンをダブルタップすると、そのツールの短い説明が出ます。ここで閉じたあとも、各画面右上の「？」ボタンからヘルプで読み直せます。",
+  "firstUseTipOperationGuideBody": "ツールバーのアイコンは、シングルタップでそのツールに切り替わります。同じアイコンを長押し、または上にスワイプすると、そのツールの詳細設定（ブラシの種類・塗り方・選択方法など）が開きます。アイコンをダブルタップすると、そのツールの短い説明が出ます。ここで閉じたあとも、ヘルプで読み直せます。",
   "@firstUseTipOperationGuideBody": {
     "description": "Shared operation guide shown in every first-use tutorial card"
   },
@@ -1392,7 +1392,7 @@
   "exportSizeQualitySection": "大きさ・画質",
   "exportQualitySmall": "ファイルを小さく",
   "exportQualityHigh": "きれいに",
-  "exportSequenceButton": "全部のフレームを連番の画像（PNG）で書き出す",
+  "exportSequenceButton": "フレームを連番の画像（PNG）で書き出す",
   "exportSequenceFolderName": "{name}（連番）",
   "@exportSequenceFolderName": {
     "description": "連番の画像を入れる作品一覧のフォルダの名前",
@@ -1544,7 +1544,7 @@
       }
     }
   },
-  "newProjectDurationLabelWithPremiumHint": "長さ（最大{max}・最大尺の特典で2時間）",
+  "newProjectDurationLabelWithPremiumHint": "長さ（最大{max}・プレミアムか最大尺の特典で2時間）",
   "@newProjectDurationLabelWithPremiumHint": {
     "placeholders": {
       "max": {
@@ -2733,6 +2733,18 @@
   "@canvasLayerLockedNotice": {
     "description": "ロックしたレイヤーへ描こうとしたときのキャンバスの通知"
   },
+  "canvasHistoryMovedToScene": "「{scene}」の{frame}コマ目に移りました",
+  "@canvasHistoryMovedToScene": {
+    "description": "キャンバスで取り消し・やり直しをして、別のシーンのコマへ移ったときの知らせ（{scene}はシーンの名前、{frame}は1から数えたコマの番号）",
+    "placeholders": {
+      "scene": {
+        "type": "String"
+      },
+      "frame": {
+        "type": "int"
+      }
+    }
+  },
   "canvasMaterialLayerNotice": "このレイヤーはタイムラインの素材のため、キャンバスでは編集できません。素材はタイムラインで編集し、絵はほかのレイヤーに描いてください。",
   "@canvasMaterialLayerNotice": {
     "description": "タイムラインの素材（文字・画像・動画）のレイヤーへキャンバスで描こうとしたときの通知"
@@ -2881,6 +2893,15 @@
   "timelineAddSceneTooltip": "シーンを追加",
   "@timelineAddSceneTooltip": {
     "description": "タイムラインのシーンの並びの最後の、シーンを足すボタンの吹き出しと読み上げ"
+  },
+  "sceneDefaultName": "シーン{number}",
+  "@sceneDefaultName": {
+    "description": "名前を付けていないシーンの名前（{number}は1から数えたシーンの番号）",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   },
   "timelineMaterialRowLabel": "置く列",
   "timelineMaterialNewRow": "新しい列",
@@ -3636,6 +3657,10 @@
   "communityTabRanking": "ランキング",
   "communityTabFavoriteAuthors": "フォロー中",
   "communitySearchHint": "作品タイトル・投稿者名で検索",
+  "communitySearchClearTooltip": "検索語を消す",
+  "@communitySearchClearTooltip": {
+    "description": "作品広場の検索欄の×（打った検索語を消す）の吹き出し・読み上げ"
+  },
   "communityEmptyState": "作品がありません",
   "communityFilterNoResults": "絞り込みに合う作品がありません",
   "@communityFilterNoResults": {

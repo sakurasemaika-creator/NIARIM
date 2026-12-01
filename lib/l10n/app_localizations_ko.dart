@@ -2512,7 +2512,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get toolbarPenFirstUseTip =>
-      '펜을 길게 누르면 브러시·스크린톤·스탬프·올가미 채우기를 전환할 수 있습니다.';
+      '펜을 길게 누르면 브러시·스크린톤·스탬프를 전환할 수 있습니다.';
 
   @override
   String get toolbarBucketTooltip => '페인트통(길게 눌러 단색/스크린톤 전환)';
@@ -2540,7 +2540,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get firstUseTipOperationGuideBody =>
-      '도구 모음의 아이콘을 한 번 탭하면 해당 도구로 전환됩니다. 같은 아이콘을 길게 누르거나 위로 쓸어올리면 그 도구의 세부 설정(브러시 종류, 채우기 방식, 선택 방식 등)이 열립니다. 아이콘을 두 번 탭하면 그 도구의 간단한 설명이 표시됩니다. 여기서 닫은 뒤에도 각 화면 오른쪽 위의 “?” 버튼에서 도움말로 다시 읽을 수 있습니다.';
+      '도구 모음의 아이콘을 한 번 탭하면 해당 도구로 전환됩니다. 같은 아이콘을 길게 누르거나 위로 쓸어올리면 그 도구의 세부 설정(브러시 종류, 채우기 방식, 선택 방식 등)이 열립니다. 아이콘을 두 번 탭하면 그 도구의 간단한 설명이 표시됩니다. 여기서 닫은 뒤에도 도움말에서 다시 읽을 수 있습니다.';
 
   @override
   String get helpBasicGestureTitle => '기본 조작(탭·길게 누르기·쓸어올리기)';
@@ -3069,7 +3069,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportQualityHigh => '더 선명하게';
 
   @override
-  String get exportSequenceButton => '모든 프레임을 번호 붙은 이미지(PNG)로 내보내기';
+  String get exportSequenceButton => '프레임을 번호 붙은 이미지(PNG)로 내보내기';
 
   @override
   String exportSequenceFolderName(String name) {
@@ -3343,7 +3343,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String newProjectDurationLabelWithPremiumHint(String max) {
-    return '길이(최대 $max, 최대 길이 혜택 이용 시 2시간)';
+    return '길이(최대 $max, 프리미엄이나 최대 길이 혜택 이용 시 2시간)';
   }
 
   @override
@@ -5189,6 +5189,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 레이어는 잠겨 있어 편집할 수 없습니다. 레이어 설정에서 “잠금”을 끄세요.';
 
   @override
+  String canvasHistoryMovedToScene(String scene, int frame) {
+    return '“$scene”의 $frame번째 프레임으로 이동했습니다';
+  }
+
+  @override
   String get canvasMaterialLayerNotice =>
       '이 레이어는 타임라인의 소재라서 캔버스에서 편집할 수 없습니다. 소재는 타임라인에서 편집하고, 그림은 다른 레이어에 그리세요.';
 
@@ -5443,6 +5448,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get timelineAddSceneTooltip => '씬 추가';
+
+  @override
+  String sceneDefaultName(int number) {
+    return '씬 $number';
+  }
 
   @override
   String get timelineMaterialRowLabel => '배치할 줄';
@@ -6913,6 +6923,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communitySearchHint => '작품 제목·게시자 이름으로 검색';
+
+  @override
+  String get communitySearchClearTooltip => '검색어 지우기';
 
   @override
   String get communityEmptyState => '표시할 작품이 없습니다';

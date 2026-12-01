@@ -798,7 +798,7 @@
   "licenseFfmpegNote": "WebM、AVI导出以及混合放入MP4的声音时，使用了FFmpeg（LGPL 3.0，通过ffmpeg_kit_flutter_new_video调用）。修改版源代码获取地址：https://github.com/sk3llo/ffmpeg_kit_flutter\nMP4的视频和声音（AAC）由设备内置的编码器生成，不由FFmpeg生成。",
   "licenseFontCreditMeta": "作者：{author}　许可：{license}",
   "toolbarPenTooltip": "笔（长按打开子工具）",
-  "toolbarPenFirstUseTip": "长按笔工具，可切换画笔、网点、图章、套索填色。",
+  "toolbarPenFirstUseTip": "长按笔工具，可切换画笔、网点、图章。",
   "toolbarBucketTooltip": "填充桶（长按切换纯色/网点填充）",
   "toolbarBucketFirstUseTip": "长按填充桶，可在纯色填充和网点填充之间切换。",
   "toolbarSelectTooltip": "选择（长按变更类型）",
@@ -806,7 +806,7 @@
   "toolbarTextFirstUseTip": "可自由放置文字，也能更改字体、颜色和描边。",
   "toolbarQuickToolFirstUseTip": "点击可依次切换已注册的工具。长按或向上滑动可编辑已注册的内容。",
   "firstUseTipOperationGuideTitle": "基本操作",
-  "firstUseTipOperationGuideBody": "单击工具栏图标即可切换到该工具。长按同一图标或向上滑动，可打开该工具的详细设置（画笔种类、填充方式、选择方式等）。双击图标会显示该工具的简短说明。关闭之后，也可以从各界面右上角的“?”按钮在帮助中重新阅读。",
+  "firstUseTipOperationGuideBody": "单击工具栏图标即可切换到该工具。长按同一图标或向上滑动，可打开该工具的详细设置（画笔种类、填充方式、选择方式等）。双击图标会显示该工具的简短说明。关闭之后，也可以在帮助中重新阅读。",
   "helpBasicGestureTitle": "基本操作（点击、长按、上滑）",
   "helpBasicGestureDesc": "单击工具栏图标即可切换到该工具。长按同一图标或向上滑动，可打开详细设置。笔工具可切换画笔、网点、图章、套索填充，填充桶可切换纯色填充与网点填充，选择工具可切换矩形、套索、自动选择，手指工具可切换模糊与马赛克，快捷工具可编辑已登记的内容，这些都在长按或上滑之后。双击图标时，界面下方会显示该工具的简短说明。\n在画布上，双指捏合可缩放，双指拖动可平移，双指点击撤销，三指点击重做。双击画面左右边缘可移动到前后一帧。\n连接鼠标或数位板时，可用滚轮缩放、按住中键拖动平移。",
   "toolbarStampColorLockedSnackbar": "图章保留了自身的颜色信息，因此无法更改颜色",
@@ -978,7 +978,7 @@
   "exportSizeQualitySection": "尺寸与画质",
   "exportQualitySmall": "文件更小",
   "exportQualityHigh": "画面更清晰",
-  "exportSequenceButton": "将所有帧导出为编号图片（PNG）",
+  "exportSequenceButton": "将帧导出为编号图片（PNG）",
   "exportSequenceFolderName": "{name}（序列）",
   "exportSequenceDone": "已导出 {count} 张编号图片（作品列表的“{folder}”）。",
   "exportFormatMp4": "MP4",
@@ -1062,7 +1062,7 @@
       }
     }
   },
-  "newProjectDurationLabelWithPremiumHint": "时长（最大{max}，升级Premium可达最长2小时）",
+  "newProjectDurationLabelWithPremiumHint": "时长（最大{max}，Premium 会员或时长延长权益可达最长2小时）",
   "@newProjectDurationLabelWithPremiumHint": {
     "placeholders": {
       "max": {
@@ -2067,6 +2067,7 @@
   "layerPanelLockLabel": "锁定",
   "layerPanelOpacityLockLabel": "锁定不透明度",
   "canvasLayerLockedNotice": "此图层已锁定，无法编辑。请在图层设置中关闭“锁定”。",
+  "canvasHistoryMovedToScene": "已移至“{scene}”的第{frame}帧",
   "canvasMaterialLayerNotice": "此图层是时间轴的素材，无法在画布上编辑。请在时间轴中编辑素材，并在其他图层上绘画。",
   "canvasTextLayerNotice": "此图层是用文字工具放置的文字，无法用画笔等工具编辑。请用文字工具点按文字进行修改，并在其他图层上绘画。",
   "brushPanelDeleteConfirmTitle": "要删除“{name}”吗？",
@@ -2184,6 +2185,7 @@
   "timelineStackRangeDelete": "删除此范围",
   "timelineAddMaterialTooltip": "添加素材",
   "timelineAddSceneTooltip": "添加场景",
+  "sceneDefaultName": "场景{number}",
   "timelineMaterialRowLabel": "所在行",
   "timelineMaterialNewRow": "新行",
   "timelineAddTextTooltip": "+ 文字",
@@ -2803,6 +2805,7 @@
   "communityTabRanking": "排行榜",
   "communityTabFavoriteAuthors": "关注",
   "communitySearchHint": "按作品标题、投稿者名搜索",
+  "communitySearchClearTooltip": "清除搜索内容",
   "communityEmptyState": "暂无作品",
   "communityFilterNoResults": "没有符合筛选条件的作品",
   "communityClearFilters": "清除筛选",

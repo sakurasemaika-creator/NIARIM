@@ -34,6 +34,7 @@ import '../../../services/project_service.dart';
 import '../../../services/theme_service.dart';
 import '../../../utils/blend_mode_label.dart';
 import '../../../utils/filter_display_name.dart';
+import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/layer_locked_notice.dart';
 import '../../../widgets/filter_sample_preview.dart';
 import '../../../widgets/confirm_delete.dart';
@@ -1888,7 +1889,12 @@ class _FilterPanelState extends State<FilterPanel> {
           onPressed: _applying
               ? null
               : () => _saveSettingsPreset(l10n, service, current),
-          child: Text(l10n.filterSaveSettings, textAlign: TextAlign.center),
+          // 日本語の最後の語（「…適用する」）を1字だけの行に折らない。
+          child: messageText(
+            l10n.filterSaveSettings,
+            textAlign: TextAlign.center,
+            keepLastPhrase: true,
+          ),
         ),
       ),
       Expanded(
@@ -1897,7 +1903,12 @@ class _FilterPanelState extends State<FilterPanel> {
           onPressed: _applying
               ? null
               : () => _showSavedSettings(l10n, service, current),
-          child: Text(l10n.filterLoadSettings, textAlign: TextAlign.center),
+          // 日本語の最後の語（「…適用する」）を1字だけの行に折らない。
+          child: messageText(
+            l10n.filterLoadSettings,
+            textAlign: TextAlign.center,
+            keepLastPhrase: true,
+          ),
         ),
       ),
     ],

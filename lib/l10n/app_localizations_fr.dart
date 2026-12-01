@@ -2649,7 +2649,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get toolbarPenFirstUseTip =>
-      'Appuyez longuement sur la plume pour basculer entre pinceau, trame, tampon et remplissage au lasso.';
+      'Appuyez longuement sur la plume pour basculer entre pinceau, trame et tampon.';
 
   @override
   String get toolbarBucketTooltip =>
@@ -2679,7 +2679,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get firstUseTipOperationGuideBody =>
-      'Une simple pression sur une icône de la barre d’outils bascule vers cet outil. Appuyez longuement sur cette même icône, ou faites-la glisser vers le haut, pour ouvrir ses réglages détaillés (type de pinceau, mode de remplissage, mode de sélection, etc.). Appuyez deux fois sur une icône pour afficher une brève description de l’outil. Vous pouvez relire tout cela depuis le bouton « ? » en haut à droite de chaque écran.';
+      'Une simple pression sur une icône de la barre d’outils bascule vers cet outil. Appuyez longuement sur cette même icône, ou faites-la glisser vers le haut, pour ouvrir ses réglages détaillés (type de pinceau, mode de remplissage, mode de sélection, etc.). Appuyez deux fois sur une icône pour afficher une brève description de l’outil. Vous pouvez relire tout cela dans l’Aide.';
 
   @override
   String get helpBasicGestureTitle =>
@@ -3230,7 +3230,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get exportSequenceButton =>
-      'Exporter toutes les images en fichiers numérotés (PNG)';
+      'Exporter les images en fichiers numérotés (PNG)';
 
   @override
   String exportSequenceFolderName(String name) {
@@ -3530,7 +3530,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String newProjectDurationLabelWithPremiumHint(String max) {
-    return 'Durée (max $max ; jusqu’à 2 heures avec Premium)';
+    return 'Durée (max $max ; jusqu’à 2 heures avec Premium ou l’avantage de durée étendue)';
   }
 
   @override
@@ -5486,6 +5486,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce calque est verrouillé : impossible de le modifier. Désactivez « Verrouiller » dans les réglages du calque.';
 
   @override
+  String canvasHistoryMovedToScene(String scene, int frame) {
+    return 'Passage à l’image $frame de « $scene »';
+  }
+
+  @override
   String get canvasMaterialLayerNotice =>
       'Ce calque est un matériau de la timeline : impossible de le modifier sur le canevas. Modifiez le matériau dans la timeline et dessinez sur un autre calque.';
 
@@ -5757,6 +5762,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get timelineAddSceneTooltip => 'Ajouter une scène';
+
+  @override
+  String sceneDefaultName(int number) {
+    return 'Scène $number';
+  }
 
   @override
   String get timelineMaterialRowLabel => 'Piste';
@@ -7310,6 +7320,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communitySearchHint => 'Rechercher par titre ou nom d’utilisateur';
+
+  @override
+  String get communitySearchClearTooltip => 'Effacer la recherche';
 
   @override
   String get communityEmptyState => 'Aucune œuvre à afficher';

@@ -805,7 +805,7 @@
   "licenseFfmpegNote": "WebM and AVI export, and mixing the sound put into MP4, use FFmpeg (LGPL 3.0, via ffmpeg_kit_flutter_new_video). Source for the modified version: https://github.com/sk3llo/ffmpeg_kit_flutter\nMP4 video and its AAC sound are made by the device’s built-in encoders, not by FFmpeg.",
   "licenseFontCreditMeta": "Author: {author}   License: {license}",
   "toolbarPenTooltip": "Pen (long-press for sub-tools)",
-  "toolbarPenFirstUseTip": "Long-press the pen to switch between brush, screentone, stamp, and lasso fill.",
+  "toolbarPenFirstUseTip": "Long-press the pen to switch between brush, screentone, and stamp.",
   "toolbarBucketTooltip": "Bucket (long-press to switch flat/screentone fill)",
   "toolbarBucketFirstUseTip": "Long-press the bucket to switch between flat fill and screentone fill.",
   "toolbarSelectTooltip": "Select (long-press to change type)",
@@ -813,7 +813,7 @@
   "toolbarTextFirstUseTip": "Freely place text. You can also change the font, color, and outline.",
   "toolbarQuickToolFirstUseTip": "Tap to cycle through your registered tools in order. Long-press or swipe up to edit your registered tools.",
   "firstUseTipOperationGuideTitle": "Basic controls",
-  "firstUseTipOperationGuideBody": "A single tap on a toolbar icon switches to that tool. Long-press the same icon, or swipe up on it, to open that tool’s detailed settings (brush type, fill mode, selection mode and so on). Double-tap an icon for a short description of the tool. You can read all of this again from the “?” button in the top right of each screen.",
+  "firstUseTipOperationGuideBody": "A single tap on a toolbar icon switches to that tool. Long-press the same icon, or swipe up on it, to open that tool’s detailed settings (brush type, fill mode, selection mode and so on). Double-tap an icon for a short description of the tool. You can read all of this again in Help.",
   "helpBasicGestureTitle": "Basic controls (tap, long-press, swipe)",
   "helpBasicGestureDesc": "A single tap on a toolbar icon switches to that tool. Long-press the same icon, or swipe up on it, to open its detailed settings. Behind that long-press or swipe you will find: brush / screentone / stamp / lasso fill for the pen, solid vs. screentone for the bucket, rectangle / lasso / magic wand for the selection tool, blur vs. mosaic for the finger tool, and the registered tool list for the quick-swap tool. Double-tapping an icon shows a short description at the bottom of the screen.\nOn the canvas, pinch with two fingers to zoom, drag with two fingers to pan, tap with two fingers to undo and with three fingers to redo. Double-tap the left or right edge of the screen to move to the previous or next frame.\nWith a mouse or pen tablet connected, the wheel zooms and dragging with the middle button pans.",
   "toolbarStampColorLockedSnackbar": "Stamps carry their own color, so the color can’t be changed",
@@ -985,7 +985,7 @@
   "exportSizeQualitySection": "Size and quality",
   "exportQualitySmall": "Smaller file",
   "exportQualityHigh": "Cleaner picture",
-  "exportSequenceButton": "Export every frame as numbered pictures (PNG)",
+  "exportSequenceButton": "Export the frames as numbered pictures (PNG)",
   "exportSequenceFolderName": "{name} (frames)",
   "exportSequenceDone": "{count, plural, one{Exported 1 numbered picture} other{Exported {count} numbered pictures}} (in “{folder}” in Works).",
   "exportFormatMp4": "MP4",
@@ -1069,7 +1069,7 @@
       }
     }
   },
-  "newProjectDurationLabelWithPremiumHint": "Length (max {max}; up to 2 hours with Premium)",
+  "newProjectDurationLabelWithPremiumHint": "Length (max {max}; up to 2 hours with Premium or the extended duration benefit)",
   "@newProjectDurationLabelWithPremiumHint": {
     "placeholders": {
       "max": {
@@ -2095,6 +2095,7 @@
   "layerPanelLockLabel": "Lock",
   "layerPanelOpacityLockLabel": "Lock opacity",
   "canvasLayerLockedNotice": "This layer is locked, so you can’t edit it. Turn off “Lock” in the layer settings.",
+  "canvasHistoryMovedToScene": "Moved to frame {frame} of “{scene}”",
   "canvasMaterialLayerNotice": "This layer is timeline material, so you can’t edit it on the canvas. Edit the material in the timeline, and draw on another layer.",
   "canvasTextLayerNotice": "This layer is text placed with the Text Tool, so you can’t edit it with the pen or other tools. Tap the text with the Text Tool to change it, and draw on another layer.",
   "brushPanelDeleteConfirmTitle": "Delete “{name}”?",
@@ -2212,6 +2213,7 @@
   "timelineStackRangeDelete": "Delete this range",
   "timelineAddMaterialTooltip": "Add material",
   "timelineAddSceneTooltip": "Add scene",
+  "sceneDefaultName": "Scene {number}",
   "timelineMaterialRowLabel": "Row",
   "timelineMaterialNewRow": "New row",
   "timelineAddTextTooltip": "+ Text",
@@ -2831,6 +2833,7 @@
   "communityTabRanking": "Ranking",
   "communityTabFavoriteAuthors": "Following",
   "communitySearchHint": "Search by title or username",
+  "communitySearchClearTooltip": "Clear search",
   "communityEmptyState": "No works to show",
   "communityFilterNoResults": "No works match your filters",
   "communityClearFilters": "Clear filters",

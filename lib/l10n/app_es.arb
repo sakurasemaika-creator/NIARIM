@@ -798,7 +798,7 @@
   "licenseFfmpegNote": "Las exportaciones WebM y AVI, y la mezcla del sonido que se incluye en MP4, usan FFmpeg (LGPL 3.0, a través de ffmpeg_kit_flutter_new_video). Origen del código fuente modificado: https://github.com/sk3llo/ffmpeg_kit_flutter\nEl vídeo MP4 y su sonido AAC los crean los codificadores integrados del dispositivo, no FFmpeg.",
   "licenseFontCreditMeta": "Autor: {author}   Licencia: {license}",
   "toolbarPenTooltip": "Pluma (mantén pulsado para subherramientas)",
-  "toolbarPenFirstUseTip": "Mantén pulsada la pluma para alternar entre pincel, trama, sello y relleno de lazo.",
+  "toolbarPenFirstUseTip": "Mantén pulsada la pluma para alternar entre pincel, trama y sello.",
   "toolbarBucketTooltip": "Bote de pintura (mantén pulsado para alternar relleno plano/trama)",
   "toolbarBucketFirstUseTip": "Mantén pulsado el bote de pintura para alternar entre relleno plano y relleno de trama.",
   "toolbarSelectTooltip": "Selección (mantén pulsado para cambiar el tipo)",
@@ -806,7 +806,7 @@
   "toolbarTextFirstUseTip": "Coloca texto libremente. También puedes cambiar la fuente, el color y el contorno.",
   "toolbarQuickToolFirstUseTip": "Toca para recorrer tus herramientas registradas en orden. Mantén pulsado o desliza hacia arriba para editar tus herramientas registradas.",
   "firstUseTipOperationGuideTitle": "Controles básicos",
-  "firstUseTipOperationGuideBody": "Un toque simple en un icono de la barra de herramientas cambia a esa herramienta. Mantén pulsado ese mismo icono, o deslízalo hacia arriba, para abrir sus ajustes detallados (tipo de pincel, modo de relleno, modo de selección, etc.). Toca dos veces un icono para ver una breve descripción de la herramienta. Puedes volver a leer todo esto desde el botón «?» de la esquina superior derecha de cada pantalla.",
+  "firstUseTipOperationGuideBody": "Un toque simple en un icono de la barra de herramientas cambia a esa herramienta. Mantén pulsado ese mismo icono, o deslízalo hacia arriba, para abrir sus ajustes detallados (tipo de pincel, modo de relleno, modo de selección, etc.). Toca dos veces un icono para ver una breve descripción de la herramienta. Puedes volver a leer todo esto en la Ayuda.",
   "helpBasicGestureTitle": "Controles básicos (toque, pulsación larga, deslizamiento)",
   "helpBasicGestureDesc": "Un toque simple en un icono de la barra de herramientas cambia a esa herramienta. Mantén pulsado ese icono, o deslízalo hacia arriba, para abrir sus ajustes detallados. Tras esa pulsación larga o ese deslizamiento encontrarás: pincel, trama, sello o relleno con lazo para la pluma; relleno plano o con trama para el bote de pintura; rectángulo, lazo o selección automática para la herramienta de selección; desenfoque o mosaico para la herramienta de dedo; y la edición de lo registrado en la herramienta rápida. Al tocar dos veces un icono aparece una breve descripción en la parte inferior de la pantalla.\nEn el lienzo, pellizca con dos dedos para ampliar o reducir, arrastra con dos dedos para desplazar, toca con dos dedos para deshacer y con tres para rehacer. Toca dos veces el borde izquierdo o derecho de la pantalla para ir al fotograma anterior o siguiente.\nSi tienes conectado un ratón o una tableta gráfica, la rueda amplía o reduce y el arrastre con el botón central desplaza.",
   "toolbarStampColorLockedSnackbar": "Los sellos conservan su propio color, por lo que no se puede cambiar",
@@ -978,7 +978,7 @@
   "exportSizeQualitySection": "Tamaño y calidad",
   "exportQualitySmall": "Archivo más pequeño",
   "exportQualityHigh": "Imagen más nítida",
-  "exportSequenceButton": "Exportar todos los fotogramas como imágenes numeradas (PNG)",
+  "exportSequenceButton": "Exportar los fotogramas como imágenes numeradas (PNG)",
   "exportSequenceFolderName": "{name} (fotogramas)",
   "exportSequenceDone": "{count, plural, one{Se exportó 1 imagen numerada} other{Se exportaron {count} imágenes numeradas}} (en «{folder}», en Obras).",
   "exportFormatMp4": "MP4",
@@ -1062,7 +1062,7 @@
       }
     }
   },
-  "newProjectDurationLabelWithPremiumHint": "Duración (máx. {max}; hasta 2 horas con Premium)",
+  "newProjectDurationLabelWithPremiumHint": "Duración (máx. {max}; hasta 2 horas con Premium o la ventaja de duración ampliada)",
   "@newProjectDurationLabelWithPremiumHint": {
     "placeholders": {
       "max": {
@@ -2067,6 +2067,7 @@
   "layerPanelLockLabel": "Bloquear",
   "layerPanelOpacityLockLabel": "Bloquear opacidad",
   "canvasLayerLockedNotice": "Esta capa está bloqueada y no se puede editar. Desactiva «Bloquear» en los ajustes de la capa.",
+  "canvasHistoryMovedToScene": "Se pasó al fotograma {frame} de «{scene}»",
   "canvasMaterialLayerNotice": "Esta capa es material de la línea de tiempo y no se puede editar en el lienzo. Edita el material en la línea de tiempo y dibuja en otra capa.",
   "canvasTextLayerNotice": "Esta capa es un texto colocado con la herramienta de texto, así que no se puede editar con el lápiz ni otras herramientas. Toca el texto con la herramienta de texto para cambiarlo y dibuja en otra capa.",
   "brushPanelDeleteConfirmTitle": "¿Eliminar «{name}»?",
@@ -2184,6 +2185,7 @@
   "timelineStackRangeDelete": "Eliminar este rango",
   "timelineAddMaterialTooltip": "Añadir material",
   "timelineAddSceneTooltip": "Añadir escena",
+  "sceneDefaultName": "Escena {number}",
   "timelineMaterialRowLabel": "Fila",
   "timelineMaterialNewRow": "Nueva fila",
   "timelineAddTextTooltip": "+ Texto",
@@ -2803,6 +2805,7 @@
   "communityTabRanking": "Ranking",
   "communityTabFavoriteAuthors": "Siguiendo",
   "communitySearchHint": "Buscar por título o nombre de usuario",
+  "communitySearchClearTooltip": "Borrar búsqueda",
   "communityEmptyState": "No hay obras para mostrar",
   "communityFilterNoResults": "Ninguna obra coincide con los filtros",
   "communityClearFilters": "Quitar los filtros",

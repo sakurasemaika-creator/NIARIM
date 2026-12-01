@@ -32,6 +32,7 @@ import '../../widgets/grouped_sheet.dart';
 import '../../utils/clock_duration_label.dart';
 import '../../utils/file_failure_reason.dart';
 import '../../widgets/icon_notice.dart';
+import '../../utils/scene_label.dart';
 export '../../models/export_preset.dart';
 
 class ExportScreen extends StatefulWidget {
@@ -214,7 +215,12 @@ class _ExportScreenState extends State<ExportScreen> {
       maxSeconds: needsLongExport ? 90 : null,
       window: window,
     );
-    final wholeSeconds = timing.outputFrames(scenes) ~/ _fps;
+    // 四捨五入した秒（切り捨てると0.5秒の書き出しが「00:00」と出た）。
+    // 1コマでもあれば1秒以上にする。
+    final outputFrames = timing.outputFrames(scenes);
+    final wholeSeconds = outputFrames <= 0
+        ? 0
+        : math.max(1, (outputFrames / _fps).round());
     final duration = clockDurationLabel(
       MaterialLocalizations.of(context),
       wholeSeconds,
@@ -402,7 +408,7 @@ class _ExportScreenState extends State<ExportScreen> {
                     for (final scene in scenes)
                       (
                         scene.id,
-                        scene.displayName,
+                        sceneLabel(l10n, scene),
                         ValueKey('exportRangeScene-${scene.id}'),
                       ),
                   ],

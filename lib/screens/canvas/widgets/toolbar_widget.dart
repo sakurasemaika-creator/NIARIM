@@ -39,6 +39,14 @@ class ToolbarWidget extends StatelessWidget {
   final bool isStampSelected;
   final bool vertical;
 
+  /// 選択ツールのボタンを押したときに選ぶ選択ツール（最後に使った矩形・
+  /// 投げ縄・自動選択）。以前は押すといつも投げ縄になり、長押しで矩形を
+  /// 選んだ後でも、次に押すと投げ縄に戻った（印は矩形のまま）。
+  final DrawingTool lastSelectTool;
+
+  /// 投げ縄塗りを使っている間か（バケツのボタンを選んだ印にする）。
+  final bool isLassoFillActive;
+
   const ToolbarWidget({
     super.key,
     required this.currentTool,
@@ -56,6 +64,8 @@ class ToolbarWidget extends StatelessWidget {
     required this.onSaveTap,
     required this.onLassoFillSelected,
     required this.onRulerTap,
+    this.lastSelectTool = DrawingTool.selectLasso,
+    this.isLassoFillActive = false,
     this.isStampSelected = false,
     this.vertical = false,
   });
@@ -112,14 +122,21 @@ class ToolbarWidget extends StatelessWidget {
           },
           // トーンで塗る間は印もトーンにする（以前はベタ塗りと同じ印のままで、
           // 気づかずにトーンで塗った）。
+          // 投げ縄塗り（バケツの長押しから選ぶ）の間は、バケツのボタンを
+          // 投げ縄塗りの印で選んだ形にする（以前はどのボタンも選んだ形に
+          // ならなかった）。
           child: Builder(
             builder: (context) => _toolButton(
               context,
-              context.select<ToneService, bool>((t) => t.bucketUseTone)
+              isLassoFillActive
+                  ? Icons.gesture
+                  : context.select<ToneService, bool>((t) => t.bucketUseTone)
                   ? Icons.texture
                   : Icons.format_color_fill,
               DrawingTool.bucket,
               l10n.toolbarBucketTooltip,
+              isSelected:
+                  currentTool == DrawingTool.bucket || isLassoFillActive,
               longPressTooltip: false,
             ),
           ),
@@ -412,7 +429,8 @@ class ToolbarWidget extends StatelessWidget {
       child: _borderedIconButton(
         context,
         icon,
-        onPressed: () => onToolSelected(DrawingTool.selectLasso),
+        onPressed: () =>
+            onToolSelected(isSelected ? currentTool : lastSelectTool),
         tooltip: l10n.toolbarSelectTooltip,
         selected: isSelected,
         longPressTooltip: false,

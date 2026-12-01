@@ -102,9 +102,20 @@ class ShortcutBinding {
       if (shift) 'Shift',
       if (alt) 'Alt',
       if (meta) 'Meta',
-      key.keyLabel,
+      _keyName(key),
     ];
     return parts.join('+');
+  }
+
+  /// キーの名前。スペースのように見える字の無いキーは名前で出す（以前は
+  /// keyLabelの「 」のままで、再生・一時停止のキーの欄が空に見えた）。
+  static String _keyName(LogicalKeyboardKey key) {
+    final label = key.keyLabel;
+    if (label.trim().isNotEmpty) return label;
+    if (key == LogicalKeyboardKey.space) return 'Space';
+    final debug = key.debugName;
+    if (debug != null && debug.isNotEmpty) return debug;
+    return label;
   }
 
   Map<String, dynamic> toJson() => {

@@ -49,6 +49,7 @@ import '../../../utils/duplicate_name.dart';
 import '../../../config/accent_text_theme.dart';
 import '../../../widgets/typing_dialog_inset.dart';
 import '../../../widgets/autofill_choice_tile.dart';
+import '../../../utils/scene_label.dart';
 
 class LayerPanel extends StatefulWidget {
   final VoidCallback onClose;
@@ -1226,6 +1227,15 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   /// このレイヤーとすぐ下のレイヤーをワンタップで結合する。
+  /// ロックしたレイヤーは結合しない（ロックは編集を禁じる）。
+  void _showLockedNotice(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.canvasLayerLockedNotice),
+      ),
+    );
+  }
+
   Future<void> _mergeWithLayerBelow(
     BuildContext context,
     model.Layer layer,
@@ -1233,6 +1243,10 @@ class _LayerPanelState extends State<LayerPanel> {
   ) async {
     final below = _layerBelow(layer, layers);
     if (below == null) return;
+    if (layer.isLocked || below.isLocked) {
+      _showLockedNotice(context);
+      return;
+    }
     await context.read<ProjectService>().mergeLayers(
       projectId: widget.projectId,
       sceneId: widget.sceneId,
@@ -1276,6 +1290,10 @@ class _LayerPanelState extends State<LayerPanel> {
         .map((l) => l.id)
         .toList();
     if (ids.length < 2) return;
+    if (layers.any((l) => ids.contains(l.id) && l.isLocked)) {
+      _showLockedNotice(context);
+      return;
+    }
     await context.read<ProjectService>().mergeLayers(
       projectId: widget.projectId,
       sceneId: widget.sceneId,
@@ -1686,7 +1704,7 @@ class _LayerPanelState extends State<LayerPanel> {
             .where((s) => s.id == layer.rangeSceneId)
             .firstOrNull;
         return scene != null
-            ? scene.displayName
+            ? sceneLabel(l10n, scene)
             : l10n.layerPanelRangeSceneSpecified;
       case model.LayerRangeMode.frameRange:
         final s = layer.rangeStart ?? 1;

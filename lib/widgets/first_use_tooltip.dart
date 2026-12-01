@@ -24,6 +24,9 @@ import '../services/first_use_tooltip_service.dart';
 /// （シングルタップで切り替え／長押し・上スワイプで詳細設定）を必ず載せる。
 /// これはツールバーの操作体系そのものが分かっていないと個別の説明も
 /// 効かないため、どのチュートリアルからでも辿り着けるようにする狙い。
+/// 「基本の操作」（ツールバーの使い方）を出したことの印。
+const operationGuideSeenKey = 'operation_guide';
+
 class FirstUseTooltip extends StatefulWidget {
   /// この吹き出しを一意に識別するキー（例：'ruler_tool'）。
   final String tooltipKey;
@@ -94,7 +97,11 @@ class _FirstUseTooltipState extends State<FirstUseTooltip> {
     // ボタン等）このウィジェットは無くなるが、説明はそれでも出す
     // （以前は出せずに終わり、表示済みにもならなかった）。
     final message = widget.message;
-    final toolbarGuide = widget.toolbarGuide;
+    // 「基本の操作」は最初の1枚だけに付ける（以前はペン・トーン・スタンプの
+    // ように続けて出るカードのどれにも付き、同じ文を何度も読ませた）。
+    final toolbarGuide =
+        widget.toolbarGuide && !service.hasSeen(operationGuideSeenKey);
+    if (toolbarGuide) service.markSeen(operationGuideSeenKey);
     final barrierColor = Theme.of(
       context,
     ).colorScheme.scrim.withValues(alpha: 0.45);

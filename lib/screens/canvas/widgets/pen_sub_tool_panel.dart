@@ -131,7 +131,7 @@ class _PenSubToolPanelState extends State<PenSubToolPanel>
                       ),
                     ),
                     FitOrIconTab(
-                      icon: Icons.auto_fix_high_outlined,
+                      icon: Icons.approval_outlined,
                       label: l10n.penSubToolTabStamp,
                       wrap: (tab) => FirstUseTooltip(
                         tooltipKey: 'pen_subtool_stamp',

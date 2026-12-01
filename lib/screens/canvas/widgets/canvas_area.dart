@@ -2744,16 +2744,22 @@ class CanvasAreaState extends State<CanvasArea> {
     final px = canvasPos.dx.round();
     final py = canvasPos.dy.round();
     if (px < 0 || py < 0 || px >= w || py >= h) return;
-    final buffer = await _flattenVisibleLayers();
+    final paperValue = widget.background == CanvasBackground.white
+        ? widget.project?.backgroundColor
+        : null;
+    final paper = paperValue != null && (paperValue >>> 24) == 0xFF
+        ? paperValue
+        : null;
+    final buffer = await _flattenVisibleLayers(paper: paper);
     if (!mounted) return;
     final idx = (py * w + px) * 4;
     if (idx + 3 >= buffer.length) return;
     widget.onEyedropper?.call(
-      Color.fromARGB(
-        buffer[idx + 3],
+      eyedropperColor(
         buffer[idx],
         buffer[idx + 1],
         buffer[idx + 2],
+        buffer[idx + 3],
       ),
     );
   }
@@ -3794,7 +3800,9 @@ class CanvasAreaState extends State<CanvasArea> {
 
   /// バケツ塗りの参照用に、表示中の全レイヤーを不透明度・ブレンドモード・
   /// クリッピングを反映して合成する（バケツは表示中の全レイヤーの線を参照）。
-  Future<Uint8List> _flattenVisibleLayers() async {
+  /// [paper]（不透明な紙の色）を渡すと、紙を一番下に敷いて合成する
+  /// （合成モードの見え方も画面と同じになる。スポイト用）。
+  Future<Uint8List> _flattenVisibleLayers({int? paper}) async {
     final w = _tileManager.canvasWidth;
     final h = _tileManager.canvasHeight;
     final project = widget.project;
@@ -3819,6 +3827,7 @@ class CanvasAreaState extends State<CanvasArea> {
       h,
       keyframeOf: keyframes.keyframeOf,
       groupKeyframeOf: keyframes.groupKeyframeOf,
+      paperColor: paper,
     );
     final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     image.dispose();
@@ -6812,6 +6821,17 @@ class _CanvasPainter extends CustomPainter {
 }
 
 /// Why a tool that rewrites a layer's pixels was refused on it.
+/// スポイトで拾う色：重ねたレイヤーの画素（乗算済みのRGBA。不透明な紙が
+/// あれば紙ごと合成したもの）を、見えている色にする（乗算を戻した色と
+/// その不透明度）。以前は乗算済みの値をそのまま色にしていて、薄い線を
+/// 拾うとほとんど黒になった（不透明度25%の赤が#3E0202）。
+Color eyedropperColor(int r, int g, int b, int a) {
+  if (a == 0) return const Color(0x00000000);
+  int straight(int premultiplied) =>
+      ((premultiplied * 255 + a ~/ 2) ~/ a).clamp(0, 255);
+  return Color.fromARGB(a, straight(r), straight(g), straight(b));
+}
+
 /// 描き込む先：タイル・レイヤーのキー・コマ・選択範囲・不透明度ロック。
 typedef _CommitTarget = ({
   TileManager tiles,

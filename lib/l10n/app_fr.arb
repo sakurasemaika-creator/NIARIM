@@ -798,7 +798,7 @@
   "licenseFfmpegNote": "Les exports WebM et AVI, ainsi que le mixage du son ajouté au MP4, utilisent FFmpeg (LGPL 3.0, via ffmpeg_kit_flutter_new_video). Source de la version modifiée : https://github.com/sk3llo/ffmpeg_kit_flutter\nLa vidéo MP4 et son son AAC sont créés par les encodeurs intégrés de l’appareil, et non par FFmpeg.",
   "licenseFontCreditMeta": "Auteur : {author}   Licence : {license}",
   "toolbarPenTooltip": "Plume (appui long pour les sous-outils)",
-  "toolbarPenFirstUseTip": "Appuyez longuement sur la plume pour basculer entre pinceau, trame, tampon et remplissage au lasso.",
+  "toolbarPenFirstUseTip": "Appuyez longuement sur la plume pour basculer entre pinceau, trame et tampon.",
   "toolbarBucketTooltip": "Pot de peinture (appui long pour alterner remplissage uni/trame)",
   "toolbarBucketFirstUseTip": "Appuyez longuement sur le pot de peinture pour basculer entre remplissage uni et remplissage en trame.",
   "toolbarSelectTooltip": "Sélection (appui long pour changer de type)",
@@ -806,7 +806,7 @@
   "toolbarTextFirstUseTip": "Placez du texte librement. Vous pouvez aussi changer la police, la couleur et le contour.",
   "toolbarQuickToolFirstUseTip": "Appuyez pour parcourir vos outils enregistrés dans l’ordre. Appui long ou balayage vers le haut pour modifier vos outils enregistrés.",
   "firstUseTipOperationGuideTitle": "Commandes de base",
-  "firstUseTipOperationGuideBody": "Une simple pression sur une icône de la barre d’outils bascule vers cet outil. Appuyez longuement sur cette même icône, ou faites-la glisser vers le haut, pour ouvrir ses réglages détaillés (type de pinceau, mode de remplissage, mode de sélection, etc.). Appuyez deux fois sur une icône pour afficher une brève description de l’outil. Vous pouvez relire tout cela depuis le bouton « ? » en haut à droite de chaque écran.",
+  "firstUseTipOperationGuideBody": "Une simple pression sur une icône de la barre d’outils bascule vers cet outil. Appuyez longuement sur cette même icône, ou faites-la glisser vers le haut, pour ouvrir ses réglages détaillés (type de pinceau, mode de remplissage, mode de sélection, etc.). Appuyez deux fois sur une icône pour afficher une brève description de l’outil. Vous pouvez relire tout cela dans l’Aide.",
   "helpBasicGestureTitle": "Commandes de base (appui, appui long, balayage)",
   "helpBasicGestureDesc": "Une simple pression sur une icône de la barre d’outils bascule vers cet outil. Appuyez longuement sur cette icône, ou faites-la glisser vers le haut, pour ouvrir ses réglages détaillés. Derrière cet appui long ou ce balayage se trouvent : pinceau, trame, tampon ou remplissage au lasso pour la plume ; remplissage uni ou tramé pour le pot ; rectangle, lasso ou sélection automatique pour l’outil de sélection ; flou ou mosaïque pour l’outil doigt ; et la modification des outils enregistrés pour l’outil rapide. Un double appui sur une icône affiche une brève description en bas de l’écran.\nSur le canevas, pincez à deux doigts pour zoomer, faites glisser à deux doigts pour vous déplacer, touchez à deux doigts pour annuler et à trois doigts pour rétablir. Appuyez deux fois sur le bord gauche ou droit de l’écran pour passer à l’image précédente ou suivante.\nAvec une souris ou une tablette graphique, la molette zoome et le glissement avec le bouton central déplace la vue.",
   "toolbarStampColorLockedSnackbar": "Les tampons ont leur propre couleur, celle-ci ne peut donc pas être modifiée",
@@ -978,7 +978,7 @@
   "exportSizeQualitySection": "Taille et qualité",
   "exportQualitySmall": "Fichier plus léger",
   "exportQualityHigh": "Image plus nette",
-  "exportSequenceButton": "Exporter toutes les images en fichiers numérotés (PNG)",
+  "exportSequenceButton": "Exporter les images en fichiers numérotés (PNG)",
   "exportSequenceFolderName": "{name} (images)",
   "exportSequenceDone": "{count, plural, one{{count} image numérotée exportée} other{{count} images numérotées exportées}} (dans « {folder} », dans Œuvres).",
   "exportFormatMp4": "MP4",
@@ -1062,7 +1062,7 @@
       }
     }
   },
-  "newProjectDurationLabelWithPremiumHint": "Durée (max {max} ; jusqu’à 2 heures avec Premium)",
+  "newProjectDurationLabelWithPremiumHint": "Durée (max {max} ; jusqu’à 2 heures avec Premium ou l’avantage de durée étendue)",
   "@newProjectDurationLabelWithPremiumHint": {
     "placeholders": {
       "max": {
@@ -2067,6 +2067,7 @@
   "layerPanelLockLabel": "Verrouiller",
   "layerPanelOpacityLockLabel": "Verrouiller l’opacité",
   "canvasLayerLockedNotice": "Ce calque est verrouillé : impossible de le modifier. Désactivez « Verrouiller » dans les réglages du calque.",
+  "canvasHistoryMovedToScene": "Passage à l’image {frame} de « {scene} »",
   "canvasMaterialLayerNotice": "Ce calque est un matériau de la timeline : impossible de le modifier sur le canevas. Modifiez le matériau dans la timeline et dessinez sur un autre calque.",
   "canvasTextLayerNotice": "Ce calque est un texte placé avec l’outil texte : impossible de le modifier avec le stylo ou d’autres outils. Touchez le texte avec l’outil texte pour le changer et dessinez sur un autre calque.",
   "brushPanelDeleteConfirmTitle": "Supprimer « {name} » ?",
@@ -2184,6 +2185,7 @@
   "timelineStackRangeDelete": "Supprimer cette plage",
   "timelineAddMaterialTooltip": "Ajouter un matériau",
   "timelineAddSceneTooltip": "Ajouter une scène",
+  "sceneDefaultName": "Scène {number}",
   "timelineMaterialRowLabel": "Piste",
   "timelineMaterialNewRow": "Nouvelle piste",
   "timelineAddTextTooltip": "+ Texte",
@@ -2803,6 +2805,7 @@
   "communityTabRanking": "Classement",
   "communityTabFavoriteAuthors": "Abonnements",
   "communitySearchHint": "Rechercher par titre ou nom d’utilisateur",
+  "communitySearchClearTooltip": "Effacer la recherche",
   "communityEmptyState": "Aucune œuvre à afficher",
   "communityFilterNoResults": "Aucune œuvre ne correspond aux filtres",
   "communityClearFilters": "Effacer les filtres",

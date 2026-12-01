@@ -135,6 +135,7 @@ import 'widgets/track_label.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/drag_handle_bar.dart';
+import '../../utils/scene_label.dart';
 
 // タイムライントラッククリップ
 enum _ClipTrackType { audio, video, image, text }
@@ -1860,7 +1861,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // 操作を行えるようにする。
     // 入力欄にフォーカスがある間は画面のショートカットを止め、入力を
     // 終えたら画面のフォーカスへ戻す（TypingAwareShortcuts）。
-    return TypingAwareShortcuts(
+    final screen = TypingAwareShortcuts(
       bindings: _buildShortcutBindings(context),
       screenFocus: _screenFocus,
       child: Focus(
@@ -1941,6 +1942,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         ),
       ),
     );
+    return _withSystemBack(context, screen);
   }
 
   List<Widget> _buildTimelineTracks(AppLocalizations l10n) => [
@@ -2397,7 +2399,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             selectedTileColor: colors.selectedOn(colors.pane),
             leading: const Icon(Icons.movie_outlined, size: 18),
             title: Text(
-              scene.displayName,
+              sceneLabel(l10n, scene),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -2556,7 +2558,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         if (scene != null) ...[
           const SizedBox(height: 10),
           Text(
-            scene.displayName,
+            sceneLabel(l10n, scene),
             key: const ValueKey('pcInspectorSceneName'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -2792,7 +2794,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       items: [
         PcStatusItem(
           icon: Icons.movie_outlined,
-          text: scene?.displayName ?? '-',
+          text: (scene == null ? null : sceneLabel(l10n, scene)) ?? '-',
         ),
         ValueListenableBuilder<int>(
           valueListenable: _currentFrameNotifier,
@@ -5094,7 +5096,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 2),
                             child: Chip(
                               label: Text(
-                                scene.displayName,
+                                sceneLabel(
+                                  AppLocalizations.of(context)!,
+                                  scene,
+                                ),
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: isMoving
@@ -5179,7 +5184,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                           ),
                                         ),
                                       Text(
-                                        scene.displayName,
+                                        sceneLabel(
+                                          AppLocalizations.of(context)!,
+                                          scene,
+                                        ),
                                         style: localizedHeadingStyle(
                                           context,
                                           const TextStyle(fontSize: 11),
@@ -5291,8 +5299,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     AppLocalizations l10n,
     ProjectService ps,
     Scene scene,
-  ) => numberedEditorCopyName(l10n, scene.displayName, {
-    for (final other in ps.scenesOf(widget.projectId)) other.displayName,
+  ) => numberedEditorCopyName(l10n, sceneLabel(l10n, scene), {
+    for (final other in ps.scenesOf(widget.projectId)) sceneLabel(l10n, other),
   });
 
   /// 選択中シーンを複製する（シーンのコピー。素材タイムラインの
@@ -5672,7 +5680,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(l10n.timelineSceneDeleteConfirmTitle(scene.displayName)),
+        title: Text(
+          l10n.timelineSceneDeleteConfirmTitle(sceneLabel(l10n, scene)),
+        ),
         content: messageText(l10n.timelineSceneDeleteConfirmBody),
         actions: [
           TextButton(
@@ -5736,7 +5746,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       context: context,
       builder: (_) => NameEntryDialog(
         title: l10n.timelineSceneRenameTitle,
-        initialName: scene.displayName,
+        initialName: sceneLabel(l10n, scene),
         confirmLabel: l10n.commonChange,
         cancelLabel: l10n.commonCancel,
         onSubmit: (name) async =>
@@ -10826,6 +10836,30 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// それらは他の項目（セーブツリー・自動塗り実行）と役割が被っていた
   /// ため削除し、代わりに画面を離れるタイミングで自動的に保存されるよう
   /// にした。
+  /// Androidの「戻る」。前の画面があればいつもどおり戻る。キャンバスから
+  /// 来たタイムラインは履歴がこの画面だけで、戻る操作が何にも届かず
+  /// アプリが閉じていた：そのときは左上の「キャンバスへ」と同じく、保存して
+  /// キャンバスへ戻る。
+  Widget _withSystemBack(BuildContext context, Widget child) {
+    // Routerの外（部品だけを載せたtest）では戻る操作を受ける所が無い。
+    if (Router.maybeOf(context) == null) return child;
+    final canPop = Navigator.of(context).canPop();
+    return BackButtonListener(
+      onBackButtonPressed: () async {
+        final route = ModalRoute.of(context);
+        if (route == null || !route.isCurrent) return false;
+        if (Navigator.of(context).canPop()) return false;
+        // 確かめのダイアログを待たずに戻る操作を受け取ったと答える（待つと、
+        // ダイアログの間の「戻る」がダイアログへ届かない）。
+        unawaited(_saveAndGoToCanvas());
+        return true;
+      },
+      // 予測型「戻る」でOSがアプリを閉じないよう、戻る前の画面が無いときは
+      // 戻る操作をアプリが受ける。
+      child: PopScope<Object?>(canPop: canPop, child: child),
+    );
+  }
+
   Future<void> _saveAndGoToCanvas() async {
     if (_isPlaying) _togglePlay();
     // 保存に失敗した場合は無理に画面遷移せず、保存データを失わないよう

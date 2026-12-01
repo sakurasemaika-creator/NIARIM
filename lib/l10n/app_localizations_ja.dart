@@ -2505,7 +2505,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toolbarPenTooltip => 'ペン（長押しでサブツール）';
 
   @override
-  String get toolbarPenFirstUseTip => 'ペンを長押しすると、ブラシ・トーン・スタンプ・投げ縄塗りを切り替えられます。';
+  String get toolbarPenFirstUseTip => 'ペンを長押しすると、ブラシ・トーン・スタンプを切り替えられます。';
 
   @override
   String get toolbarBucketTooltip => 'バケツ（長押しでベタ/トーン切替）';
@@ -2531,7 +2531,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get firstUseTipOperationGuideBody =>
-      'ツールバーのアイコンは、シングルタップでそのツールに切り替わります。同じアイコンを長押し、または上にスワイプすると、そのツールの詳細設定（ブラシの種類・塗り方・選択方法など）が開きます。アイコンをダブルタップすると、そのツールの短い説明が出ます。ここで閉じたあとも、各画面右上の「？」ボタンからヘルプで読み直せます。';
+      'ツールバーのアイコンは、シングルタップでそのツールに切り替わります。同じアイコンを長押し、または上にスワイプすると、そのツールの詳細設定（ブラシの種類・塗り方・選択方法など）が開きます。アイコンをダブルタップすると、そのツールの短い説明が出ます。ここで閉じたあとも、ヘルプで読み直せます。';
 
   @override
   String get helpBasicGestureTitle => '基本の操作（タップ・長押し・スワイプ）';
@@ -3057,7 +3057,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportQualityHigh => 'きれいに';
 
   @override
-  String get exportSequenceButton => '全部のフレームを連番の画像（PNG）で書き出す';
+  String get exportSequenceButton => 'フレームを連番の画像（PNG）で書き出す';
 
   @override
   String exportSequenceFolderName(String name) {
@@ -3328,7 +3328,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String newProjectDurationLabelWithPremiumHint(String max) {
-    return '長さ（最大$max・最大尺の特典で2時間）';
+    return '長さ（最大$max・プレミアムか最大尺の特典で2時間）';
   }
 
   @override
@@ -5164,6 +5164,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'このレイヤーはロック中のため編集できません。レイヤーの設定で「ロック」をオフにしてください。';
 
   @override
+  String canvasHistoryMovedToScene(String scene, int frame) {
+    return '「$scene」の$frameコマ目に移りました';
+  }
+
+  @override
   String get canvasMaterialLayerNotice =>
       'このレイヤーはタイムラインの素材のため、キャンバスでは編集できません。素材はタイムラインで編集し、絵はほかのレイヤーに描いてください。';
 
@@ -5415,6 +5420,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get timelineAddSceneTooltip => 'シーンを追加';
+
+  @override
+  String sceneDefaultName(int number) {
+    return 'シーン$number';
+  }
 
   @override
   String get timelineMaterialRowLabel => '置く列';
@@ -6877,6 +6887,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communitySearchHint => '作品タイトル・投稿者名で検索';
+
+  @override
+  String get communitySearchClearTooltip => '検索語を消す';
 
   @override
   String get communityEmptyState => '作品がありません';

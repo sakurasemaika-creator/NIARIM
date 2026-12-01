@@ -731,17 +731,21 @@ class _TipDetailDialogState extends State<_TipDetailDialog> {
     }
 
     if (segments.length < pageCount) {
+      // 中国語の「、」は並べた語の区切りで、文の区切りではない（「，」の
+      // ある文は中国語として、「、」では分けない）。括弧・ダッシュで挟んだ
+      // 挿入の中でも分けない（以前は英語の「— skin, hair, clothes —」の
+      // 途中でページが替わった）。
       final clauses = <String>[
         for (final segment in segments)
-          ..._splitAt(segment, const <int>{
-            0x3001,
+          ..._splitAt(segment, <int>{
+            if (!text.contains('\uFF0C')) 0x3001,
             0xFF0C,
             0x2C,
             0x3B,
             0xFF1B,
             0x3A,
             0xFF1A,
-          }),
+          }, keepAsidesWhole: true),
       ];
       if (clauses.length > segments.length) segments = clauses;
     }
@@ -802,16 +806,34 @@ class _TipDetailDialogState extends State<_TipDetailDialog> {
           break;
         }
       }
-      pages.add(parts.join());
+      // ページの頭の空白・改行は付けない（「 clothes …」と空白で始まった）。
+      pages.add(parts.join().trimLeft());
     }
     return pages;
   }
 
-  static List<String> _splitAt(String text, Set<int> delimiters) {
+  static List<String> _splitAt(
+    String text,
+    Set<int> delimiters, {
+    bool keepAsidesWhole = false,
+  }) {
     final runes = text.runes.toList();
     final parts = <String>[];
     var start = 0;
+    var depth = 0;
+    var inDash = false;
     for (var index = 0; index < runes.length; index++) {
+      if (keepAsidesWhole) {
+        switch (runes[index]) {
+          case 0x28 || 0xFF08 || 0xAB || 0x201C || 0x300C || 0x2018:
+            depth++;
+          case 0x29 || 0xFF09 || 0xBB || 0x201D || 0x300D || 0x2019:
+            if (depth > 0) depth--;
+          case 0x2014:
+            inDash = !inDash;
+        }
+        if (depth > 0 || inDash) continue;
+      }
       if (!delimiters.contains(runes[index])) continue;
       final part = String.fromCharCodes(runes.sublist(start, index + 1));
       if (part.trim().isNotEmpty) parts.add(part);

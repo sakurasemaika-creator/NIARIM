@@ -4548,7 +4548,7 @@ abstract class AppLocalizations {
   /// No description provided for @toolbarPenFirstUseTip.
   ///
   /// In ja, this message translates to:
-  /// **'ペンを長押しすると、ブラシ・トーン・スタンプ・投げ縄塗りを切り替えられます。'**
+  /// **'ペンを長押しすると、ブラシ・トーン・スタンプを切り替えられます。'**
   String get toolbarPenFirstUseTip;
 
   /// No description provided for @toolbarBucketTooltip.
@@ -4596,7 +4596,7 @@ abstract class AppLocalizations {
   /// Shared operation guide shown in every first-use tutorial card
   ///
   /// In ja, this message translates to:
-  /// **'ツールバーのアイコンは、シングルタップでそのツールに切り替わります。同じアイコンを長押し、または上にスワイプすると、そのツールの詳細設定（ブラシの種類・塗り方・選択方法など）が開きます。アイコンをダブルタップすると、そのツールの短い説明が出ます。ここで閉じたあとも、各画面右上の「？」ボタンからヘルプで読み直せます。'**
+  /// **'ツールバーのアイコンは、シングルタップでそのツールに切り替わります。同じアイコンを長押し、または上にスワイプすると、そのツールの詳細設定（ブラシの種類・塗り方・選択方法など）が開きます。アイコンをダブルタップすると、そのツールの短い説明が出ます。ここで閉じたあとも、ヘルプで読み直せます。'**
   String get firstUseTipOperationGuideBody;
 
   /// Help entry title for basic tap / long-press / swipe controls
@@ -5586,7 +5586,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportSequenceButton.
   ///
   /// In ja, this message translates to:
-  /// **'全部のフレームを連番の画像（PNG）で書き出す'**
+  /// **'フレームを連番の画像（PNG）で書き出す'**
   String get exportSequenceButton;
 
   /// 連番の画像を入れる作品一覧のフォルダの名前
@@ -6048,7 +6048,7 @@ abstract class AppLocalizations {
   /// No description provided for @newProjectDurationLabelWithPremiumHint.
   ///
   /// In ja, this message translates to:
-  /// **'長さ（最大{max}・最大尺の特典で2時間）'**
+  /// **'長さ（最大{max}・プレミアムか最大尺の特典で2時間）'**
   String newProjectDurationLabelWithPremiumHint(String max);
 
   /// No description provided for @newProjectDurationSeconds.
@@ -9321,6 +9321,12 @@ abstract class AppLocalizations {
   /// **'このレイヤーはロック中のため編集できません。レイヤーの設定で「ロック」をオフにしてください。'**
   String get canvasLayerLockedNotice;
 
+  /// キャンバスで取り消し・やり直しをして、別のシーンのコマへ移ったときの知らせ（{scene}はシーンの名前、{frame}は1から数えたコマの番号）
+  ///
+  /// In ja, this message translates to:
+  /// **'「{scene}」の{frame}コマ目に移りました'**
+  String canvasHistoryMovedToScene(String scene, int frame);
+
   /// タイムラインの素材（文字・画像・動画）のレイヤーへキャンバスで描こうとしたときの通知
   ///
   /// In ja, this message translates to:
@@ -9752,6 +9758,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'シーンを追加'**
   String get timelineAddSceneTooltip;
+
+  /// 名前を付けていないシーンの名前（{number}は1から数えたシーンの番号）
+  ///
+  /// In ja, this message translates to:
+  /// **'シーン{number}'**
+  String sceneDefaultName(int number);
 
   /// No description provided for @timelineMaterialRowLabel.
   ///
@@ -12380,6 +12392,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'作品タイトル・投稿者名で検索'**
   String get communitySearchHint;
+
+  /// 作品広場の検索欄の×（打った検索語を消す）の吹き出し・読み上げ
+  ///
+  /// In ja, this message translates to:
+  /// **'検索語を消す'**
+  String get communitySearchClearTooltip;
 
   /// No description provided for @communityEmptyState.
   ///
