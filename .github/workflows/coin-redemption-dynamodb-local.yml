@@ -13,8 +13,11 @@ on:
       - 'backend/src/lib/coinRedemption.ts'
       - 'backend/src/lib/coinRedemptionCatalog.ts'
       - 'backend/src/lib/coinBenefitProposal.ts'
+      - 'backend/src/lib/entitlementSchedule.ts'
+      - 'backend/src/api/routes/playPremium.ts'
       - 'backend/test/coin-redemption-dynamodb-local.test.ts'
       - 'backend/test/admob-ssv-dynamodb-local.test.ts'
+      - 'backend/test/play-shift-dynamodb-local.test.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,4 +56,4 @@ jobs:
         run: |
           set -euo pipefail
           sleep 5
-          npx vitest run test/coin-redemption-dynamodb-local.test.ts test/admob-ssv-dynamodb-local.test.ts --reporter verbose
+          npx vitest run test/coin-redemption-dynamodb-local.test.ts test/admob-ssv-dynamodb-local.test.ts test/play-shift-dynamodb-local.test.ts --reporter verbose

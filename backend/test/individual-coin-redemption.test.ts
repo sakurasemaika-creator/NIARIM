@@ -1,5 +1,5 @@
 import {beforeEach,describe,expect,it,vi} from "vitest";
-import {GetCommand,TransactWriteCommand} from "@aws-sdk/lib-dynamodb";
+import {GetCommand,QueryCommand,TransactWriteCommand} from "@aws-sdk/lib-dynamodb";
 const {send}=vi.hoisted(()=>({send:vi.fn()}));
 vi.mock("../src/lib/dynamo",async original=>({
   ...(await original<typeof import("../src/lib/dynamo")>()),
@@ -103,12 +103,13 @@ describe("fail closed individual benefit redemption",()=>{
     })).rejects.toMatchObject({code:"REDEMPTION_INVALID_SELECTION"});
     expect(send.mock.calls.map(([command])=>command.constructor))
       .toEqual([GetCommand]);
+    expect(QueryCommand).toBeDefined();
   });
   it.each([
-    ["canvasAds", ["allAds"]],
-    ["allAds", ["projectListAds", "canvasAds", "timelineAds", "processingAds"]],
-  ] as const)("checks existing ad coverage in the %s debit transaction", async (
-    target, overlapping,
+    ["canvasAds", ["allAds", "fullPremium"]],
+    ["allAds", ["fullPremium"]],
+  ] as const)("checks what covers %s, unchanged, in the debit transaction", async (
+    target, covering,
   ) => {
     enable();
     await redeemIndividualCoins("Naccount", { ...input(), targets: [target] });
@@ -118,12 +119,11 @@ describe("fail closed individual benefit redemption",()=>{
     const checks = transaction.input.TransactItems!
       .map(item => item.ConditionCheck)
       .filter(check => check?.Key?.sk?.startsWith("ENTITLEMENT#"));
-    expect(checks.map(check => check?.Key?.sk)).toEqual([
-      "ENTITLEMENT#fullPremium",
-      ...overlapping.map(name => `ENTITLEMENT#${name}`),
-    ]);
+    expect(checks.map(check => check?.Key?.sk)).toEqual(
+      covering.map(name => `ENTITLEMENT#${name}`),
+    );
     for (const check of checks) {
-      expect(check?.ConditionExpression).toContain("expiresAtEpochMs <= :now");
+      expect(check?.ConditionExpression).toBe("attribute_not_exists(itemType)");
     }
   });
   it("refuses to charge an account with an active verified Play Premium term",async()=>{

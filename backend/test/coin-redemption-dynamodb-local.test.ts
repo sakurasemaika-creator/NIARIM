@@ -299,31 +299,76 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
         total += expected;
       }
 
-      const allAds = individualInput(randomUUID(), ["allAds"]);
-      await expect(redeemIndividualCoins(individualOwner, allAds))
-        .rejects.toMatchObject({ code: "REDEMPTION_STATE_CHANGED" });
-      expect(await get(Keys.coinTransaction(individualOwner, "redeem-" + allAds.requestId)))
-        .toBeUndefined();
-      expect((await get(Keys.coinWallet(individualOwner)))?.balanceCoins)
-        .toBe(initialBalance - total);
-
+      // All Ads over the running placement benefits: each keeps the time it
+      // had left, moved past All Ads (the owner's decision, 2026-12-01).
+      const week = 7 * 86_400_000;
+      const before = new Map<string, number>();
       for (const target of AD_PLACEMENT_BENEFITS) {
-        await localDdb.send(new UpdateCommand({
-          TableName: table, Key: Keys.rewardEntitlement(individualOwner, target),
-          UpdateExpression: "SET expiresAtEpochMs = :expired",
-          ExpressionAttributeValues: { ":expired": Date.now() - 1000 },
-        }));
+        before.set(target, (await get(
+          Keys.rewardEntitlement(individualOwner, target)))?.expiresAtEpochMs as number);
       }
+      const allAds = individualInput(randomUUID(), ["allAds"]);
       const reply = await redeemIndividualCoins(individualOwner, allAds);
       const allAdsPrice = finalBenefitCostCoins("allAds", "week", 1);
-      expect(JSON.parse(reply.body ?? "{}")).toMatchObject({
+      const result = JSON.parse(reply.body ?? "{}");
+      expect(result).toMatchObject({
         redeemed: true, costCoins: allAdsPrice, targets: ["allAds"],
       });
-      await expect(redeemIndividualCoins(
-        individualOwner, individualInput(randomUUID(), ["canvasAds"]),
-      )).rejects.toMatchObject({ code: "REDEMPTION_STATE_CHANGED" });
+      expect(result.expiresAtByTarget.allAds - result.activeSinceByTarget.allAds)
+        .toBe(week);
+      for (const target of AD_PLACEMENT_BENEFITS) {
+        const row = await get(Keys.rewardEntitlement(individualOwner, target));
+        expect(row?.expiresAtEpochMs).toBe(before.get(target)! + week);
+        expect(result.movedByTarget[target]).toBe(before.get(target)! + week);
+      }
+
+      // More Canvas Ads adds to its (moved) end.
+      const canvasBefore = (await get(
+        Keys.rewardEntitlement(individualOwner, "canvasAds")))?.expiresAtEpochMs as number;
+      const canvas = individualInput(randomUUID(), ["canvasAds"]);
+      const canvasReply = JSON.parse((await redeemIndividualCoins(
+        individualOwner, canvas)).body ?? "{}");
+      const canvasPrice = finalBenefitCostCoins("canvasAds", "week", 1);
+      expect(canvasReply.expiresAtByTarget.canvasAds).toBe(canvasBefore + week);
       expect((await get(Keys.coinWallet(individualOwner)))?.balanceCoins)
-        .toBe(initialBalance - total - allAdsPrice);
+        .toBe(initialBalance - total - allAdsPrice - canvasPrice);
+    }, 30_000);
+
+    it("Opal Premium moves the single benefits still running past its time", async () => {
+      // The owner's decision (2026-12-01): the time they had left is kept.
+      await localDdb.send(new UpdateCommand({
+        TableName: table, Key: Keys.coinWallet(owner),
+        UpdateExpression: "SET balanceCoins = :balance",
+        ExpressionAttributeValues: { ":balance": 500000 },
+      }));
+      const before = new Map<string, number>();
+      for (const [target, days] of [["toneCurve", 3], ["levelAdjustment", 5]] as const) {
+        const end = Date.now() + days * 86_400_000;
+        await localDdb.send(new PutCommand({ TableName: table, Item: {
+          ...Keys.rewardEntitlement(owner, target),
+          itemType: "REWARD_ENTITLEMENT", entitlement: target, status: "active",
+          expiresAtEpochMs: end,
+        } }));
+        before.set(target, end);
+      }
+      const reply = await redeemCoins(event("owner", {
+        target: "fullPremium", duration: "week", quantity: 1,
+        priceVersion: COIN_BENEFIT_PRICE_VERSION, requestId: randomUUID(),
+        utcOffsetMinutes: 540,
+      }));
+      const result = JSON.parse(reply.body ?? "{}");
+      expect(result.redeemed).toBe(true);
+      const week = 7 * 86_400_000;
+      expect(result.expiresAtEpochMs - result.activeSinceEpochMs).toBe(week);
+      for (const [target, end] of before) {
+        expect((await get(Keys.rewardEntitlement(owner, target)))?.expiresAtEpochMs)
+          .toBe(end + week);
+        expect(result.movedByTarget[target]).toBe(end + week);
+      }
+      const premium = await get(Keys.rewardEntitlement(owner, "fullPremium"));
+      expect(premium?.activeSinceEpochMs).toBe(result.activeSinceEpochMs);
+      expect((await get(Keys.user(owner)))?.coinPremiumExpiresAtEpochMs)
+        .toBe(result.expiresAtEpochMs);
     }, 30_000);
 
   },

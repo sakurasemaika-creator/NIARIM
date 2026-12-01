@@ -73,6 +73,10 @@ export async function getMyRewardState(event: APIGatewayProxyEventV2) {
       feature: row.entitlement as string,
       status: row.status as string,
       expiresAtEpochMs: row.expiresAtEpochMs as number,
+      // Start of the current run (later than now while it waits for what
+      // covers it). Rows written before 2026-12-01 do not have it.
+      activeSinceEpochMs: Number.isSafeInteger(row.activeSinceEpochMs)
+        ? row.activeSinceEpochMs as number : null,
       pausedRemainingSeconds: row.status === "paused" &&
         Number.isSafeInteger(row.pausedRemainingSeconds) &&
         row.pausedRemainingSeconds >= 0

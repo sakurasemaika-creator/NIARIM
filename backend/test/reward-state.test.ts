@@ -116,11 +116,14 @@ describe("authenticated reward state", () => {
     expect(body.balanceCoins).toBe(900);
     expect(body.entitlements).toEqual(expect.arrayContaining([
       { feature: "fullPremium", status: "active",
-        expiresAtEpochMs: now + 3600_000, pausedRemainingSeconds: null },
+        expiresAtEpochMs: now + 3600_000, activeSinceEpochMs: null,
+        pausedRemainingSeconds: null },
       { feature: "toneCurve", status: "active",
-        expiresAtEpochMs: now + 3600_000, pausedRemainingSeconds: null },
+        expiresAtEpochMs: now + 3600_000, activeSinceEpochMs: null,
+        pausedRemainingSeconds: null },
       { feature: "canvasAds", status: "paused",
-        expiresAtEpochMs: now + 3600_000, pausedRemainingSeconds: 120 },
+        expiresAtEpochMs: now + 3600_000, activeSinceEpochMs: null,
+        pausedRemainingSeconds: 120 },
     ]));
     expect(body.entitlements).toHaveLength(3);
     const query = send.mock.calls

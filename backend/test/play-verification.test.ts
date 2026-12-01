@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 const { send, googleLookup } = vi.hoisted(() => ({
   send: vi.fn(), googleLookup: vi.fn(),
@@ -88,13 +88,79 @@ describe("Google Play purchase verification", () => {
     expect(body.verified).toBe(true);
     expect(body.expiresAtEpochMs).toBe(Date.parse("2028-01-01T00:00:00Z"));
     expect(body.verifiedUntilEpochMs).toBeLessThan(Date.now()+16*60_000);
-    const tx = send.mock.calls[0][0] as TransactWriteCommand;
+    // The app measures the lease from the server's clock.
+    expect(Math.abs(body.serverTimeEpochMs - Date.now())).toBeLessThan(5000);
+    expect(body.autoRenewing).toBe(false);
+    const tx = send.mock.calls.find(
+      ([command]) => command instanceof TransactWriteCommand,
+    )?.[0] as TransactWriteCommand;
     expect(tx).toBeInstanceOf(TransactWriteCommand);
     expect(tx.input.TransactItems).toHaveLength(2);
     const tokenUpdate = tx.input.TransactItems![0].Update;
     expect(tokenUpdate?.Key?.pk).toMatch(/^PLAY_PURCHASE#[a-f0-9]{64}$/);
     expect(tokenUpdate?.ConditionExpression).toContain("niarimUserId = :owner");
     expect(JSON.stringify(tx.input)).not.toContain(purchaseToken);
+  });
+  it("moves the Opal time left past the subscription, once per period", async () => {
+    // The owner's decision (2026-12-01): while the Google Play subscription
+    // runs, Opal Premium and single benefits do not run down.
+    process.env.PLAY_PURCHASE_VERIFICATION_ENABLED = "true";
+    const now = Date.now();
+    const playEnd = Date.parse("2028-01-01T00:00:00Z");
+    googleLookup.mockResolvedValue({
+      ...valid,
+      lineItems: [{ productId, expiryTime: "2028-01-01T00:00:00Z",
+        autoRenewingPlan: { autoRenewEnabled: true } }],
+    });
+    let shiftedUntil: number | undefined;
+    send.mockImplementation(async (command: unknown) => {
+      if (command instanceof GetCommand) {
+        return { Item: { itemType: "USER", membershipTier: "free",
+          ...(shiftedUntil === undefined ? {} : { playShiftedUntilEpochMs: shiftedUntil }) } };
+      }
+      if (command instanceof QueryCommand) {
+        return { Items: [
+          { pk: "USER#Nverified-account", sk: "ENTITLEMENT#fullPremium",
+            itemType: "REWARD_ENTITLEMENT", status: "active",
+            expiresAtEpochMs: now + 10 * 86_400_000, activeSinceEpochMs: now - 86_400_000 },
+          { pk: "USER#Nverified-account", sk: "ENTITLEMENT#canvasAds",
+            itemType: "REWARD_ENTITLEMENT", status: "active",
+            expiresAtEpochMs: now - 1000 },
+        ] };
+      }
+      if (command instanceof TransactWriteCommand) {
+        const user = command.input.TransactItems![1].Update!;
+        if (user.UpdateExpression!.includes("playShiftedUntilEpochMs")) {
+          shiftedUntil = user.ExpressionAttributeValues![":expires"] as number;
+        }
+      }
+      return {};
+    });
+    const result = await verifyMyPlayPremium(request({productId,purchaseToken}));
+    expect(JSON.parse(result.body ?? "{}").autoRenewing).toBe(true);
+    const tx = send.mock.calls.find(
+      ([command]) => command instanceof TransactWriteCommand,
+    )?.[0] as TransactWriteCommand;
+    const moves = tx.input.TransactItems!.slice(2).map(item => item.Update!);
+    expect(moves.map(m => m.Key!.sk)).toEqual(["ENTITLEMENT#fullPremium"]);
+    const moved = moves[0].ExpressionAttributeValues![":expiry"] as number;
+    // Ten days left, kept past the subscription's end.
+    expect(Math.abs(moved - (playEnd + 10 * 86_400_000))).toBeLessThan(5000);
+    const user = tx.input.TransactItems![1].Update!;
+    expect(user.ExpressionAttributeValues![":coinExpiry"]).toBe(moved);
+    expect(user.ConditionExpression).toContain(
+      "attribute_not_exists(playShiftedUntilEpochMs)");
+    expect(shiftedUntil).toBe(playEnd);
+
+    // The next check of the same period moves nothing again.
+    send.mockClear();
+    await verifyMyPlayPremium(request({productId,purchaseToken}));
+    const again = send.mock.calls.find(
+      ([command]) => command instanceof TransactWriteCommand,
+    )?.[0] as TransactWriteCommand;
+    expect(again.input.TransactItems).toHaveLength(2);
+    expect(again.input.TransactItems![1].Update!.ConditionExpression)
+      .toContain("playShiftedUntilEpochMs = :shiftedUntil");
   });
   it("denies invalid IDs before Google", async () => {
     process.env.PLAY_PURCHASE_VERIFICATION_ENABLED = "true";

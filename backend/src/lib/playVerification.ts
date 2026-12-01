@@ -13,7 +13,7 @@ export type PlayProductId = (typeof PLAY_SUBSCRIPTION_PRODUCTS)[number];
  */
 export function evaluatePlaySubscription(
   raw: unknown, productId: PlayProductId, nowMs: number,
-): { active: boolean; expiresAtEpochMs: number | null } {
+): { active: boolean; expiresAtEpochMs: number | null; autoRenewing: boolean } {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new Error("Invalid Play response");
   }
@@ -22,18 +22,31 @@ export function evaluatePlaySubscription(
     throw new Error("Invalid Play subscription items");
   }
   let expiry = 0;
+  let autoRenewing = false;
   for (const value of data.lineItems) {
     if (value === null || typeof value !== "object") continue;
-    const item = value as {productId?: unknown; expiryTime?: unknown};
+    const item = value as {
+      productId?: unknown; expiryTime?: unknown; autoRenewingPlan?: unknown;
+    };
     if (item.productId !== productId || typeof item.expiryTime !== "string") continue;
     const ms = Date.parse(item.expiryTime);
-    if (Number.isSafeInteger(ms) && ms > expiry) expiry = ms;
+    if (Number.isSafeInteger(ms) && ms > expiry) {
+      expiry = ms;
+      const plan = item.autoRenewingPlan as { autoRenewEnabled?: unknown } | undefined;
+      autoRenewing = plan !== null && typeof plan === "object" &&
+        plan.autoRenewEnabled === true;
+    }
   }
   const active = (data.subscriptionState === "SUBSCRIPTION_STATE_ACTIVE" ||
     data.subscriptionState === "SUBSCRIPTION_STATE_CANCELED" ||
     data.subscriptionState === "SUBSCRIPTION_STATE_IN_GRACE_PERIOD") &&
     expiry > nowMs;
-  return { active, expiresAtEpochMs: expiry > 0 ? expiry : null };
+  // A cancelled subscription runs to its end but does not renew.
+  return {
+    active, expiresAtEpochMs: expiry > 0 ? expiry : null,
+    autoRenewing: active && autoRenewing &&
+      data.subscriptionState === "SUBSCRIPTION_STATE_ACTIVE",
+  };
 }
 
 /** Separate, keyless Google Play credentials. FCM's sender account must

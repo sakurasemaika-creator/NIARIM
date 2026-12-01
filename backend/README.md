@@ -331,6 +331,20 @@ curl -X POST "$API/admin/gifts/presents" -H "Authorization: Bearer $ID_TOKEN" -H
 `PRESENT_ENDED`（409）。アカウントを削除して作り直すと別のアカウントになるので、新しいアカウント向けの
 クーポンはもう一度使える（削除で残高も消える）。
 
+## オパールの権利の重なり（2026-12-01）
+
+権利が重なったときは、覆われている間の残りを後ろへ移す（`src/lib/entitlementSchedule.ts`。決まりの全文は
+`docs/AI設計書/13A_リワード広告・コイン期間限定解放仕様.md`の3章「実装」）。
+
+- 覆う関係：オパールのプレミアム ⊃ 個別の特典、全広告なし ⊃ 4つの場所の広告なし、Google Playのプレミアム ⊃ オパールの全部。
+- 交換（`POST /me/rewards/redeem`）は1つのトランザクションで、買った権利・後ろへ移す権利（期限が読んだ値のままのときだけ）・
+  覆う権利（読んだ値のまま）・ウォレット・受領・履歴を書く。要求の`utcOffsetMinutes`（-720〜840、無ければ0）で月を数える。
+- `POST /me/premium/play/verify`は、前に覆った所（`playShiftedUntilEpochMs`）から今の期間の終わりまでの分だけオパールの
+  権利を移す。応答の`serverTimeEpochMs`（アプリは確かめの期限をこの時刻から測る）と`autoRenewing`（解約済みならfalse）。
+- 権利の行の`activeSinceEpochMs`（今の期間の始まり）を`GET /me/rewards/state`が返す。
+- DynamoDB Localのtest：`test/coin-redemption-dynamodb-local.test.ts`・`test/play-shift-dynamodb-local.test.ts`
+  （CIは`coin-redemption-dynamodb-local.yml`）。
+
 ## Firebase Cloud Messaging（AWSからの鍵なし送信）
 
 FCMはFirestoreとは無関係です。Flutter端末がFCMトークンを取得し、認証済み

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import {GetCommand, TransactWriteCommand, QueryCommand} from "@aws-sdk/lib-dynamodb";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 
@@ -158,13 +158,15 @@ describe("fail-closed one-month full Premium coin redemption", () => {
       itemType: "USER", membershipTier: "free",
       coinPremiumExpiresAtEpochMs: priorExpiry,
     } as Awaited<ReturnType<typeof getUser>>);
+    // The entitlement rows are read together (Full Premium and the single
+    // benefits it would move past its time).
     send.mockImplementation(async (command: unknown) => {
-      if (command instanceof GetCommand &&
-          command.input.Key?.sk === "ENTITLEMENT#fullPremium") {
-        return {Item: {
+      if (command instanceof QueryCommand) {
+        return {Items: [{
+          pk: "USER#Naccount", sk: "ENTITLEMENT#fullPremium",
           itemType: "REWARD_ENTITLEMENT", status: "active",
           expiresAtEpochMs: priorExpiry,
-        }};
+        }]};
       }
       return {};
     });

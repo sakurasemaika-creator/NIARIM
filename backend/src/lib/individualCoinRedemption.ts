@@ -1,4 +1,4 @@
-import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import {
   ConditionalCheckFailedException,TransactionCanceledException,
 } from "@aws-sdk/client-dynamodb";
@@ -6,9 +6,11 @@ import { ddb,Keys,tableName } from "./dynamo";
 import { getUser } from "./auth";
 import { badRequest,conflict,forbidden,ok } from "./response";
 import { catalogSelectionQuote } from "./coinRedemptionCatalog";
+import { COIN_BENEFIT_PRICE_VERSION } from "./coinBenefitProposal";
 import {
-  AD_PLACEMENT_BENEFITS, COIN_BENEFIT_PRICE_VERSION,
-} from "./coinBenefitProposal";
+  coveredBy, coveringOf, movedPast, parseUtcOffsetMinutes, plannedSpan,
+  type EntitlementSpan, type ScheduledEntitlement,
+} from "./entitlementSchedule";
 
 /**
  * Atomic redemption pipeline for selected individual benefits.
@@ -30,37 +32,14 @@ export function individualCoinRedemptionEnabled(): boolean {
 const requestIdPattern =
   /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-function expiryAfter(startMs: number, duration: string, count: number) {
-  if (!Number.isSafeInteger(startMs) || startMs < 0 ||
-      !Number.isSafeInteger(count) || count < 1 || count > 120) {
-    throw new Error("Invalid entitlement time");
-  }
-  if (duration !== "month") {
-    const unitMs = duration === "hour" ? 3_600_000
-      : duration === "day" ? 86_400_000
-      : duration === "week" ? 604_800_000 : 0;
-    if (!unitMs) throw new Error("Invalid duration");
-    const expiry = startMs + count * unitMs;
-    if (!Number.isSafeInteger(expiry)) throw new Error("Expiry overflow");
-    return expiry;
-  }
-  const d = new Date(startMs);
-  const n = d.getUTCFullYear() * 12 + d.getUTCMonth() + count;
-  const year = Math.floor(n / 12),month = n % 12;
-  const lastDay = new Date(Date.UTC(year,month+1,0)).getUTCDate();
-  const expiry = Date.UTC(year,month,Math.min(d.getUTCDate(),lastDay),
-    d.getUTCHours(),d.getUTCMinutes(),
-    d.getUTCSeconds(),d.getUTCMilliseconds());
-  if (!Number.isSafeInteger(expiry)) throw new Error("Expiry overflow");
-  return expiry;
-}
-
 export interface IndividualCoinRedemptionBody {
   targets?: unknown;
   duration?: unknown;
   quantity?: unknown;
   priceVersion?: unknown;
   requestId?: unknown;
+  /** The buyer's UTC offset in minutes (months are counted on their clock). */
+  utcOffsetMinutes?: unknown;
 }
 
 export async function redeemIndividualCoins(
@@ -119,6 +98,8 @@ export async function redeemIndividualCoins(
       redeemed:true,duplicate:true,targets:quote.targets,
       costCoins:existing.Item.costCoins,
       expiresAtByTarget:existing.Item.expiresAtByTarget,
+      activeSinceByTarget:existing.Item.activeSinceByTarget ?? {},
+      movedByTarget:existing.Item.movedByTarget ?? {},
     });
   }
   if (body.priceVersion !== COIN_BENEFIT_PRICE_VERSION) {
@@ -135,95 +116,143 @@ export async function redeemIndividualCoins(
       "REDEMPTION_SUBSCRIPTION_CONFLICT");
   }
 
-  // A fullPremium coin entitlement already includes every individual right.
-  const full=await ddb.send(new GetCommand({
+  // Every entitlement row of this account (at most a dozen), read once: the
+  // bought ones, the ones covering them and the ones they cover.
+  const page=await ddb.send(new QueryCommand({
     TableName:tableName(),
-    Key:Keys.rewardEntitlement(niarimUserId,"fullPremium"),
+    KeyConditionExpression:"pk = :owner AND begins_with(sk, :prefix)",
+    ExpressionAttributeValues:{
+      ":owner":`USER#${niarimUserId}`,":prefix":"ENTITLEMENT#",
+    },
     ConsistentRead:true,
   }));
-  if (full.Item?.itemType==="REWARD_ENTITLEMENT" &&
-      full.Item.status==="active" &&
-      typeof full.Item.expiresAtEpochMs==="number" &&
-      full.Item.expiresAtEpochMs>now) {
-    forbidden("同じ機能を含むPremium特典が有効です",
-      "REDEMPTION_OVERLAPPING_BUNDLE");
+  const rows=new Map<string,Record<string,unknown>>();
+  for (const item of page.Items ?? []) {
+    if (typeof item.sk==="string") {
+      rows.set(item.sk.slice("ENTITLEMENT#".length),item);
+    }
   }
-  if (full.Item?.status==="paused") {
-    conflict("停止中の特典を確認してください",
-      "REDEMPTION_PAUSED_ENTITLEMENT");
-  }
-
-  const prior=await Promise.all(quote.targets.map(target=>
-    ddb.send(new GetCommand({
-      TableName:tableName(),
-      Key:Keys.rewardEntitlement(niarimUserId,target),
-      ConsistentRead:true,
-    })),
-  ));
-  const expiresAtByTarget:Record<string,number>={};
-  const coveredAdTargets = quote.targets.includes("allAds")
-    ? AD_PLACEMENT_BENEFITS
-    : AD_PLACEMENT_BENEFITS.some(target => quote.targets.includes(target))
-      ? ["allAds"] as const
-      : [];
-  const exclusiveEntitlementChecks = ["fullPremium", ...coveredAdTargets]
-    .map(target => ({
-      ConditionCheck: {
-        TableName: tableName(),
-        Key: Keys.rewardEntitlement(niarimUserId, target),
-        ConditionExpression:
-          "attribute_not_exists(itemType) OR " +
-          "(itemType = :type AND (#status = :active AND " +
-          "expiresAtEpochMs <= :now))",
-        ExpressionAttributeNames: { "#status": "status" },
-        ExpressionAttributeValues: {
-          ":type": "REWARD_ENTITLEMENT",
-          ":active": "active",
-          ":now": now,
-        },
-      },
-    }));
-  const entitlementWrites=quote.targets.map((target,index)=>{
-    const previous=prior[index].Item;
-    if (previous?.status==="paused") {
+  const spanOf=(target:string):EntitlementSpan|undefined=>{
+    const row=rows.get(target);
+    if (!row) return undefined;
+    if (row.itemType!=="REWARD_ENTITLEMENT") {
+      forbidden("特典データに不整合があります","ENTITLEMENT_TYPE_CONFLICT");
+    }
+    if (row.status==="paused") {
       conflict("停止中の特典を確認してください",
         "REDEMPTION_PAUSED_ENTITLEMENT");
     }
-    if (previous?.itemType && previous.itemType!=="REWARD_ENTITLEMENT") {
-      forbidden("特典データに不整合があります",
-        "ENTITLEMENT_TYPE_CONFLICT");
-    }
-    const expiry=previous?.expiresAtEpochMs;
-    if (expiry!==undefined && (!Number.isSafeInteger(expiry)||expiry<0)) {
+    const expiry=row.expiresAtEpochMs;
+    if (typeof expiry!=="number"||!Number.isSafeInteger(expiry)||expiry<0) {
       forbidden("特典期限の再検証が必要です","ENTITLEMENT_INVALID");
     }
-    const from=Math.max(now,typeof expiry==="number"?expiry:0);
-    const next=expiryAfter(from,quote.duration,quote.quantity);
-    expiresAtByTarget[target]=next;
+    const since=row.activeSinceEpochMs;
+    const anchor=row.monthAnchorDay;
     return {
-      Update:{
-        TableName:tableName(),
-        Key:Keys.rewardEntitlement(niarimUserId,target),
-        UpdateExpression:
-          "SET itemType = :type, entitlement = :entitlement, " +
-          "#status = :active, expiresAtEpochMs = :expiry, " +
-          "#source = :source, lastRedemptionId = :requestId",
-        ConditionExpression:
-          "(attribute_not_exists(itemType) OR itemType = :type) AND " +
-          "(attribute_not_exists(#status) OR #status = :active) AND " +
-          (expiry===undefined
-            ? "attribute_not_exists(expiresAtEpochMs)"
-            : "expiresAtEpochMs = :oldExpiry"),
-        ExpressionAttributeNames: { "#status": "status", "#source": "source" },
-        ExpressionAttributeValues:{
-          ":type":"REWARD_ENTITLEMENT",":entitlement":target,
-          ":active":"active",":expiry":next,":source":"coin-redemption",
-          ":requestId":requestId,
-          ...(expiry===undefined?{}:{":oldExpiry":expiry}),
-        },
-      },
+      expiresAtEpochMs:expiry as number,
+      ...(Number.isSafeInteger(since)?{activeSinceEpochMs:since as number}:{}),
+      ...(Number.isSafeInteger(anchor)?{monthAnchorDay:anchor as number}:{}),
     };
-  });
+  };
+  const offsetMinutes=parseUtcOffsetMinutes(body.utcOffsetMinutes);
+  if (offsetMinutes===null) {
+    badRequest("時間帯が不正です","REDEMPTION_INVALID_OFFSET");
+  }
+
+  const expiresAtByTarget:Record<string,number>={};
+  const activeSinceByTarget:Record<string,number>={};
+  const movedByTarget:Record<string,number>={};
+  const entitlementWrites:object[]=[];
+  // What covers a bought benefit must be as read when the debit commits.
+  const coverChecks:object[]=[];
+  const guardedKeys=new Set<string>();
+  const guard=(target:string)=>{
+    if (guardedKeys.has(target)) return;
+    guardedKeys.add(target);
+    const row=rows.get(target);
+    coverChecks.push({ConditionCheck:{
+      TableName:tableName(),
+      Key:Keys.rewardEntitlement(niarimUserId,target),
+      ConditionExpression:row===undefined
+        ?"attribute_not_exists(itemType)"
+        :"expiresAtEpochMs = :expiry",
+      ...(row===undefined?{}:{ExpressionAttributeValues:{
+        ":expiry":row.expiresAtEpochMs,
+      }}),
+    }});
+  };
+  const update=(target:string,next:EntitlementSpan,previous:EntitlementSpan|undefined,
+    bought:boolean)=>{
+    guardedKeys.add(target);
+    // DynamoDB refuses a name the expression does not use.
+    const names:Record<string,string>={"#status":"status",
+      ...(bought?{"#source":"source"}:{})};
+    const values:Record<string,unknown>={
+      ":type":"REWARD_ENTITLEMENT",":entitlement":target,":active":"active",
+      ":expiry":next.expiresAtEpochMs,
+      ...(previous===undefined?{}:{":oldExpiry":previous.expiresAtEpochMs}),
+    };
+    let set="SET itemType = :type, entitlement = :entitlement, " +
+      "#status = :active, expiresAtEpochMs = :expiry";
+    if (bought) {
+      set+=", #source = :source, lastRedemptionId = :requestId";
+      values[":source"]="coin-redemption";
+      values[":requestId"]=requestId;
+    }
+    if (next.activeSinceEpochMs!==undefined) {
+      set+=", activeSinceEpochMs = :since";
+      values[":since"]=next.activeSinceEpochMs;
+    }
+    if (next.monthAnchorDay!==undefined) {
+      set+=", monthAnchorDay = :anchor";
+      values[":anchor"]=next.monthAnchorDay;
+    }
+    entitlementWrites.push({Update:{
+      TableName:tableName(),
+      Key:Keys.rewardEntitlement(niarimUserId,target),
+      UpdateExpression:set,
+      ConditionExpression:
+        "(attribute_not_exists(itemType) OR itemType = :type) AND " +
+        "(attribute_not_exists(#status) OR #status = :active) AND " +
+        (previous===undefined
+          ? "attribute_not_exists(expiresAtEpochMs)"
+          : "expiresAtEpochMs = :oldExpiry"),
+      ExpressionAttributeNames:names,
+      ExpressionAttributeValues:values,
+    }});
+  };
+  for (const target of quote.targets) {
+    const current=spanOf(target);
+    // What covers this benefit and is still running: the bought time starts
+    // when it ends (the owner's decision, 2026-12-01).
+    const coveringEnds:number[]=[];
+    for (const covering of coveringOf(target as ScheduledEntitlement)) {
+      const span=spanOf(covering);
+      if (span!==undefined && rows.get(covering)?.status==="active") {
+        coveringEnds.push(span.expiresAtEpochMs);
+      }
+      guard(covering);
+    }
+    const planned=plannedSpan({
+      now,current,coveringEnds,duration:quote.duration,
+      quantity:quote.quantity,offsetMinutes:offsetMinutes as number,
+    });
+    expiresAtByTarget[target]=planned.expiresAtEpochMs;
+    if (planned.activeSinceEpochMs!==undefined) {
+      activeSinceByTarget[target]=planned.activeSinceEpochMs;
+    }
+    update(target,planned,current,true);
+    // What this benefit covers keeps the time it had left after this one.
+    for (const covered of coveredBy(target as ScheduledEntitlement)) {
+      const span=spanOf(covered);
+      if (span===undefined||rows.get(covered)?.status!=="active") continue;
+      const moved=movedPast(span,planned.start,
+        planned.expiresAtEpochMs-planned.start);
+      if (moved===null) continue;
+      movedByTarget[covered]=moved.expiresAtEpochMs;
+      update(covered,moved,span,false);
+    }
+  }
 
   try {
     await ddb.send(new TransactWriteCommand({
@@ -234,7 +263,8 @@ export async function redeemIndividualCoins(
             requestId,target:"individualBenefits",selectionKey:signature,
             duration:quote.duration,quantity:quote.quantity,
             priceVersion:quote.priceVersion,costCoins:quote.catalogPriceCoins,
-            redeemedAtMs:now,expiresAtByTarget},
+            redeemedAtMs:now,expiresAtByTarget,activeSinceByTarget,
+            movedByTarget},
           ConditionExpression:"attribute_not_exists(pk)",
         }},
         {Update:{
@@ -263,7 +293,7 @@ export async function redeemIndividualCoins(
           },
         }},
         // Check covering rights in the same transaction as the debit.
-        ...exclusiveEntitlementChecks,
+        ...coverChecks,
         {Put:{
           TableName:tableName(),
           Item:{
@@ -285,7 +315,9 @@ export async function redeemIndividualCoins(
       if (matches(after.Item)) {
         return ok({redeemed:true,duplicate:true,targets:quote.targets,
           costCoins:after.Item?.costCoins,
-          expiresAtByTarget:after.Item?.expiresAtByTarget});
+          expiresAtByTarget:after.Item?.expiresAtByTarget,
+          activeSinceByTarget:after.Item?.activeSinceByTarget ?? {},
+          movedByTarget:after.Item?.movedByTarget ?? {}});
       }
       conflict("残高または特典状態が更新されました",
         "REDEMPTION_STATE_CHANGED");
@@ -295,5 +327,6 @@ export async function redeemIndividualCoins(
   return ok({
     redeemed:true,duplicate:false,targets:quote.targets,
     costCoins:quote.catalogPriceCoins,expiresAtByTarget,
+    activeSinceByTarget,movedByTarget,
   });
 }

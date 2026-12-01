@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
-import { TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { authenticate } from "../../lib/auth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { ApiError, badRequest, conflict, forbidden, ok } from "../../lib/response";
@@ -10,6 +10,8 @@ import {
   PLAY_PACKAGE_NAME, PLAY_SUBSCRIPTION_PRODUCTS, evaluatePlaySubscription,
   queryGooglePlaySubscription, playWorkloadIdentityConfig, type PlayProductId,
 } from "../../lib/playVerification";
+import { INDIVIDUAL_BENEFITS } from "../../lib/coinBenefitProposal";
+import { movedPast } from "../../lib/entitlementSchedule";
 
 const VALIDATION_LEASE_MS = 15 * 60_000;
 /** The production purchase-verification path is disabled by default. */
@@ -57,13 +59,99 @@ export async function verifyMyPlayPremium(event: APIGatewayProxyEventV2) {
     throw new ApiError(503, "Google Playで購入状態を確認できません",
       "PLAY_VERIFICATION_UNAVAILABLE");
   }
+  const hash = createHash("sha256").update(token, "utf8").digest("hex");
+  // Two tries: an Opal exchange committing at the same moment changes the
+  // entitlement rows read here, and the second try reads them again.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await recordVerification(
+        auth.niarimUserId, productId, purchase, hash);
+    } catch (error) {
+      if (attempt === 0 && error instanceof TransactionCanceledException) {
+        continue;
+      }
+      if (error instanceof TransactionCanceledException) {
+        conflict("購入トークンの所有者または購入状態を確認できません",
+          "PLAY_PURCHASE_CONFLICT");
+      }
+      throw error;
+    }
+  }
+}
+
+/**
+ * Records one verification. While the subscription runs, the Opal
+ * entitlements it covers do not run down: each time its known end moves
+ * later, the time they had left past the part not yet covered is moved past
+ * the new end (the owner's decision, 2026-12-01).
+ */
+async function recordVerification(
+  niarimUserId: string, productId: PlayProductId, purchase: unknown,
+  hash: string,
+) {
   const now = Date.now();
   const inspected = evaluatePlaySubscription(purchase, productId, now);
   const expiry = inspected.active ? inspected.expiresAtEpochMs! : 0;
   const validatedUntil = inspected.active
     ? Math.min(expiry, now + VALIDATION_LEASE_MS) : 0;
-  const hash = createHash("sha256").update(token, "utf8").digest("hex");
-  try {
+  const user = await ddb.send(new GetCommand({
+    TableName: tableName(), Key: Keys.user(niarimUserId), ConsistentRead: true,
+  }));
+  const shiftedUntil = user.Item?.playShiftedUntilEpochMs;
+  const coveredFrom = Math.max(now,
+    Number.isSafeInteger(shiftedUntil) ? shiftedUntil as number : 0);
+  const gained = inspected.active ? expiry - coveredFrom : 0;
+  const moves: object[] = [];
+  let coinPremiumExpiry: number | null = null;
+  if (gained > 0) {
+    const page = await ddb.send(new QueryCommand({
+      TableName: tableName(),
+      KeyConditionExpression: "pk = :owner AND begins_with(sk, :prefix)",
+      ExpressionAttributeValues: {
+        ":owner": `USER#${niarimUserId}`, ":prefix": "ENTITLEMENT#",
+      },
+      ConsistentRead: true,
+    }));
+    for (const row of page.Items ?? []) {
+      const target = typeof row.sk === "string"
+        ? row.sk.slice("ENTITLEMENT#".length) : "";
+      if (row.itemType !== "REWARD_ENTITLEMENT" || row.status !== "active" ||
+          !(target === "fullPremium" ||
+            (INDIVIDUAL_BENEFITS as readonly string[]).includes(target)) ||
+          !Number.isSafeInteger(row.expiresAtEpochMs)) {
+        continue;
+      }
+      const since = row.activeSinceEpochMs;
+      const moved = movedPast({
+        expiresAtEpochMs: row.expiresAtEpochMs as number,
+        ...(Number.isSafeInteger(since)
+          ? { activeSinceEpochMs: since as number } : {}),
+      }, coveredFrom, gained);
+      if (moved === null) continue;
+      if (target === "fullPremium") coinPremiumExpiry = moved.expiresAtEpochMs;
+      moves.push({
+        Update: {
+          TableName: tableName(),
+          Key: Keys.rewardEntitlement(niarimUserId, target),
+          UpdateExpression: "SET expiresAtEpochMs = :expiry" +
+            (moved.activeSinceEpochMs === undefined
+              ? "" : ", activeSinceEpochMs = :since"),
+          ConditionExpression:
+            "itemType = :type AND #status = :active AND " +
+            "expiresAtEpochMs = :oldExpiry",
+          ExpressionAttributeNames: { "#status": "status" },
+          ExpressionAttributeValues: {
+            ":type": "REWARD_ENTITLEMENT", ":active": "active",
+            ":expiry": moved.expiresAtEpochMs,
+            ":oldExpiry": row.expiresAtEpochMs,
+            ...(moved.activeSinceEpochMs === undefined
+              ? {} : { ":since": moved.activeSinceEpochMs }),
+          },
+        },
+      });
+    }
+  }
+  {
     await ddb.send(new TransactWriteCommand({
       TransactItems: [
         {
@@ -79,7 +167,7 @@ export async function verifyMyPlayPremium(event: APIGatewayProxyEventV2) {
               "(attribute_not_exists(niarimUserId) OR niarimUserId = :owner)",
             ExpressionAttributeValues: {
               ":type": "PLAY_PURCHASE_TOKEN",
-              ":owner": auth.niarimUserId,
+              ":owner": niarimUserId,
               ":now": now,
             },
           },
@@ -87,38 +175,47 @@ export async function verifyMyPlayPremium(event: APIGatewayProxyEventV2) {
         {
           Update: {
             TableName: tableName(),
-            Key: Keys.user(auth.niarimUserId),
+            Key: Keys.user(niarimUserId),
             UpdateExpression:
               "SET playPremiumTokenHash = :hash, " +
               "playPremiumProductId = :product, " +
               "playPremiumExpiresAtEpochMs = :expires, " +
               "playPremiumVerifiedUntilEpochMs = :until, " +
-              "playPremiumCheckedAtMs = :now",
+              "playPremiumCheckedAtMs = :now" +
+              (gained > 0 ? ", playShiftedUntilEpochMs = :expires" : "") +
+              (coinPremiumExpiry !== null
+                ? ", coinPremiumExpiresAtEpochMs = :coinExpiry" : ""),
             ConditionExpression:
               "itemType = :user AND " +
               "(attribute_not_exists(playPremiumCheckedAtMs) OR " +
-              "playPremiumCheckedAtMs <= :now)" +
+              "playPremiumCheckedAtMs <= :now) AND " +
+              (Number.isSafeInteger(shiftedUntil)
+                ? "playShiftedUntilEpochMs = :shiftedUntil"
+                : "attribute_not_exists(playShiftedUntilEpochMs)") +
               (inspected.active ? "" :
                 " AND (attribute_not_exists(playPremiumTokenHash) OR " +
                 "playPremiumTokenHash = :hash)"),
             ExpressionAttributeValues: {
               ":user": "USER", ":hash": hash, ":product": productId,
               ":expires": expiry, ":until": validatedUntil, ":now": now,
+              ...(Number.isSafeInteger(shiftedUntil)
+                ? { ":shiftedUntil": shiftedUntil } : {}),
+              ...(coinPremiumExpiry !== null
+                ? { ":coinExpiry": coinPremiumExpiry } : {}),
             },
           },
         },
+        ...moves,
       ],
     }));
-  } catch (error) {
-    if (error instanceof TransactionCanceledException) {
-      conflict("購入トークンの所有者または購入状態を確認できません",
-        "PLAY_PURCHASE_CONFLICT");
-    }
-    throw error;
   }
   return ok({
     verified: inspected.active, productId,
     expiresAtEpochMs: inspected.active ? expiry : null,
     verifiedUntilEpochMs: inspected.active ? validatedUntil : null,
+    // The app measures the lease from this time, so a phone clock a few
+    // minutes off does not refuse a paid subscription.
+    serverTimeEpochMs: now,
+    autoRenewing: inspected.active ? inspected.autoRenewing : null,
   });
 }
