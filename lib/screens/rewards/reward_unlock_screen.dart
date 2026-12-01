@@ -32,6 +32,7 @@ import '../../widgets/grouped_sheet.dart';
 import '../../widgets/icon_notice.dart';
 import 'opal_gifts.dart';
 import 'rewards_sign_in_button.dart';
+import '../../widgets/drag_handle_bar.dart';
 
 enum RewardPageMode { exchange, earnCoins }
 
@@ -885,13 +886,14 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) {
         return SafeArea(
           child: SizedBox(
             height: MediaQuery.sizeOf(sheetContext).height * 0.75,
             child: ListView(
               children: [
+                // アプリ共通の詰めたつまみ（シートの既定のつまみは上下48px）。
+                const DragHandleBar(),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,

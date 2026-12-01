@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:niarim/services/theme_service.dart';
 import 'package:flutter/material.dart';
 
 import '../../../engine/layer_keyframe_engine.dart';
@@ -11,6 +10,7 @@ import '../../../services/project_service.dart';
 import '../../../widgets/keyframe_preview.dart';
 import '../../../widgets/labeled_slider.dart';
 import '../../../config/font_fallback.dart';
+import '../../../widgets/drag_handle_bar.dart';
 
 /// イージング種別の表示名（一覧の行・編集シートの選択チップの両方で使う）。
 String layerKeyframeEasingLabel(
@@ -246,15 +246,7 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
       maxChildSize: 0.9,
       builder: (ctx, scrollCtrl) => Column(
         children: [
-          Container(
-            margin: EdgeInsets.symmetric(vertical: 8),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: ThemeService.activeColorScheme.onSurfaceVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const DragHandleBar(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
@@ -433,15 +425,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
       maxChildSize: 0.96,
       builder: (ctx, scrollCtrl) => Column(
         children: [
-          Container(
-            margin: EdgeInsets.symmetric(vertical: 8),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: ThemeService.activeColorScheme.onSurfaceVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const DragHandleBar(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(

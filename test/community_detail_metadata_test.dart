@@ -48,7 +48,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('${work.projectFrameCount}f'), findsOneWidget);
-    expect(find.byKey(const Key('communityDetailSeekBar')), findsOneWidget);
+    // 再生・シークバー・全画面はYouTubeのプレーヤー自身の操作だけ
+    // （NIARIMのシークバー・再生の列は重ねて出さない）。
+    expect(find.byKey(const Key('communityDetailPlayer')), findsOneWidget);
+    expect(find.byKey(const Key('communityDetailSeekBar')), findsNothing);
+    expect(find.byIcon(Icons.play_arrow), findsNothing);
     expect(find.byKey(const Key('communityDetailFrameCounter')), findsNothing);
     expect(find.byIcon(Icons.fullscreen), findsNothing);
     // The frame rate uses the language's unit (French: i/s), not a
@@ -248,12 +252,16 @@ void main() {
     final box = source.indexOf(
       'child: ColoredBox(color: Colors.black, child: player)',
     );
-    final rail = source.indexOf('child: _ShortsRail(', box);
-    final caption = source.indexOf('_ShortsCaption(work: work', box);
+    // The action column and the caption/panel are laid out in Rows and
+    // Columns next to the player's box, never as its children.
+    final rail = source.indexOf('final rail = _ShortsRail(');
+    final caption = source.indexOf('_ShortsCaption(work: work');
+    final besideRow = source.indexOf('videoBox(videoWidth),', box);
     expect(player, greaterThanOrEqualTo(0));
     expect(box, greaterThan(player));
-    expect(rail, greaterThan(box), reason: 'actions beside the player');
-    expect(caption, greaterThan(box), reason: 'caption outside the player');
+    expect(rail, greaterThan(player), reason: 'actions beside the player');
+    expect(caption, greaterThan(player), reason: 'caption outside the player');
+    expect(besideRow, greaterThan(box));
     expect(
       RegExp(r'Stack\([^)]*player').hasMatch(source),
       isFalse,

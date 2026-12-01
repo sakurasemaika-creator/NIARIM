@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../../widgets/playback_controls.dart';
 
 /// The only YouTube media surface used by Community. Video files are never
 /// downloaded or played outside the official YouTube IFrame player.
@@ -19,14 +18,12 @@ class CommunityYoutubePlayer extends StatefulWidget {
     this.validatePlayback,
     this.onPlayingChanged,
     this.detailPreviewHeight,
-    this.detailDurationSeconds = 0,
   });
 
   final String videoId;
   final bool playing;
   final bool active;
   final double? detailPreviewHeight;
-  final int detailDurationSeconds;
 
   /// Allows Shorts to either replay the current video or advance a page.
   final void Function(VoidCallback replay)? onEnded;
@@ -53,11 +50,6 @@ class CommunityYoutubePlayer extends StatefulWidget {
 class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
   YoutubePlayerController? _controller;
   StreamSubscription<YoutubePlayerValue>? _events;
-  StreamSubscription<YoutubeVideoState>? _progressEvents;
-  double _position = 0;
-  double? _dragPosition;
-  double _videoDuration = 0;
-  bool _nativePlaying = false;
   bool _endedReported = false;
   bool _playerFailed = false;
   bool _verifyingPlayback = false;
@@ -91,33 +83,8 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
     _playerFailed = false;
     _endedReported = false;
     _lastNativeState = PlayerState.unknown;
-    _position = 0;
-    _dragPosition = null;
-    _videoDuration = 0;
-    _nativePlaying = false;
-    if (widget.detailPreviewHeight != null) {
-      _progressEvents = controller.videoStateStream.listen((state) {
-        if (!mounted || !identical(controller, _controller)) return;
-        final position = state.position.inMilliseconds / 1000;
-        if ((position - _position).abs() >= .025) {
-          setState(() => _position = position);
-        }
-      });
-    }
     _events = controller.listen((value) {
       if (!mounted) return;
-      if (widget.detailPreviewHeight != null) {
-        final duration = value.metaData.duration.inMilliseconds / 1000;
-        final playing =
-            value.playerState == PlayerState.playing ||
-            (value.playerState == PlayerState.buffering && _nativePlaying);
-        if (duration != _videoDuration || playing != _nativePlaying) {
-          setState(() {
-            _videoDuration = duration;
-            _nativePlaying = playing;
-          });
-        }
-      }
       if (value.hasError && !_playerFailed) {
         setState(() => _playerFailed = true);
       }
@@ -171,9 +138,6 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
     final subscription = _events;
     _events = null;
     if (subscription != null) unawaited(subscription.cancel());
-    final progress = _progressEvents;
-    _progressEvents = null;
-    if (progress != null) unawaited(progress.cancel());
     if (old != null) unawaited(old.close());
   }
 
@@ -219,98 +183,26 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
     return _buildPlayerSurface(context);
   }
 
+  /// 作品広場の作品の詳細の再生欄：YouTubeのプレーヤーだけ。再生・一時停止・
+  /// シークバー・全画面はYouTubeのプレーヤー自身の操作を使う（所有者の判断、
+  /// 2026-12-01「横画面も含めてシークバーや再生停止ボタンも不要」。以前は
+  /// NIARIMのシークバーと再生の列も下に並べていて、同じ操作が2つあった）。
+  /// プレーヤーの角は切らない（YouTubeの決まりで、プレーヤーを覆う・隠す
+  /// ことはしない）。
   Widget _buildDetailPreview(BuildContext context, double height) {
-    final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final controller = _controller;
-    final available = controller != null && !_playerFailed;
-    final duration = _videoDuration > 0
-        ? _videoDuration
-        : widget.detailDurationSeconds.clamp(0, double.infinity).toDouble();
-    final position = (_dragPosition ?? _position).clamp(0.0, duration);
-    const step = 5.0;
-
-    Future<void> seek(double seconds) async {
-      if (controller == null || duration <= 0) return;
-      try {
-        await controller.seekTo(
-          seconds: seconds.clamp(0.0, duration),
-          allowSeekAhead: true,
-        );
-      } catch (_) {
-        if (mounted && identical(controller, _controller)) {
-          setState(() => _playerFailed = true);
-        }
-      }
-    }
-
-    Widget time(double seconds) => Text(
-      '${seconds.toStringAsFixed(1)}s',
-      style: PlaybackTransportBar.timeStyle(context),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SizedBox(
-            height: height,
-            child: ColoredBox(
-              color: scheme.surfaceContainerHighest,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: height * (16 / 9)),
-                  child: _buildPlayerSurface(context),
-                ),
-              ),
-            ),
+    return SizedBox(
+      key: const Key('communityDetailPlayer'),
+      height: height,
+      child: ColoredBox(
+        color: scheme.surfaceContainerHighest,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: height * (16 / 9)),
+            child: _buildPlayerSurface(context),
           ),
         ),
-        // タイムライン・作品詳細と同じ共通の部品。線はプレーヤーの左右の端と
-        // 同じ所から同じ所まで。
-        PlaybackSeekBar(
-          key: const Key('communityDetailSeekBar'),
-          value: position,
-          max: duration > 0 ? duration : 1,
-          onChanged: available && duration > 0
-              ? (value) => setState(() => _dragPosition = value)
-              : null,
-          onChangeEnd: (value) async {
-            await seek(value);
-            if (mounted && identical(controller, _controller)) {
-              setState(() {
-                _position = value;
-                _dragPosition = null;
-              });
-            }
-          },
-        ),
-        PlaybackTransportBar(
-          playing: _nativePlaying,
-          currentTime: time(position),
-          totalTime: time(duration),
-          startTooltip: l10n.communityPreviewStart,
-          backTooltip: l10n.communityPreviewBackward,
-          playTooltip: l10n.projectDetailPlayTooltip,
-          pauseTooltip: l10n.projectDetailPauseTooltip,
-          forwardTooltip: l10n.communityPreviewForward,
-          endTooltip: l10n.communityPreviewEnd,
-          onStart: available ? () => seek(0) : null,
-          onBack: available ? () => seek(position - step) : null,
-          onPlayPause: available
-              ? () {
-                  if (_nativePlaying) {
-                    unawaited(controller.pauseVideo());
-                  } else {
-                    unawaited(controller.playVideo());
-                  }
-                }
-              : null,
-          onForward: available ? () => seek(position + step) : null,
-          onEnd: available ? () => seek(duration) : null,
-        ),
-      ],
+      ),
     );
   }
 

@@ -1936,15 +1936,15 @@ class _ThemeSampleScreen extends StatelessWidget {
           ),
           // The resize grip has no time labels beside it.
           SizedBox(
-            height: 22,
+            height: 20,
             child: Center(
               child: Container(
                 key: const Key('themePreviewResizeGrip'),
                 width: 40,
-                height: 5,
+                height: 4,
                 decoration: BoxDecoration(
                   color: c.outlineVariant,
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),

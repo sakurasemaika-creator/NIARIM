@@ -31,6 +31,7 @@ import '../../widgets/button_row_or_stack.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import 'widgets/community_work_counts.dart';
+import '../../widgets/drag_handle_bar.dart';
 
 /// 作品詳細画面（別ルート、`/community/work/:id`）。
 /// 横画面フローティングプレビューの「詳細へ」と縦画面の詳細情報アイコンは
@@ -685,7 +686,6 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
               videoId: work.id,
               playing: false,
               detailPreviewHeight: previewHeight,
-              detailDurationSeconds: work.durationSeconds,
               validatePlayback: () async {
                 final status = await context
                     .read<CommunityService>()
@@ -724,18 +724,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                       maxPreviewHeight,
                     );
                   }),
-                  child: Container(
+                  child: const SizedBox(
                     width: double.infinity,
-                    height: 48,
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: 48,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: scheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
+                    child: DragHandleBar(gap: DragHandleBar.resizeGap),
                   ),
                 ),
               ),
@@ -1001,7 +992,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     if (widget.embedded) {
       return SingleChildScrollView(
         controller: widget.scrollController,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: content,
       );
     }

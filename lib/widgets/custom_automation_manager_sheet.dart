@@ -15,6 +15,7 @@ import 'premium_lock_widget.dart';
 import '../utils/custom_automation_labels.dart';
 import 'scrollable_sheet_body.dart';
 import 'typing_dialog_inset.dart';
+import 'drag_handle_bar.dart';
 
 class CustomAutomationManagerSheet extends StatelessWidget {
   final CustomAutomationSurface surface;
@@ -353,11 +354,12 @@ class CustomAutomationManagerSheet extends StatelessWidget {
     final service = context.read<CustomAutomationService>();
     await showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => ScrollableSheetBody(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // アプリ共通の詰めたつまみ（シートの既定のつまみは上下48px）。
+            const DragHandleBar(),
             ListTile(
               title: Text(customAutomationDisplayName(l10n, item.name)),
               subtitle: Text(l10n.customAutomationStepCount(item.steps.length)),

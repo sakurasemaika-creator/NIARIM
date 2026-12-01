@@ -134,6 +134,7 @@ import 'widgets/stack_order_panel.dart';
 import 'widgets/track_label.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/menu_surface.dart';
+import '../../widgets/drag_handle_bar.dart';
 
 // タイムライントラッククリップ
 enum _ClipTrackType { audio, video, image, text }
@@ -3883,7 +3884,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        final gripHeight = math.min(22.0, constraints.maxHeight);
+        final gripHeight = math.min(
+          DragHandleBar.heightFor(DragHandleBar.resizeGap),
+          constraints.maxHeight,
+        );
         final allocatedPreviewHeight = constraints.hasBoundedHeight
             ? constraints.maxHeight - gripHeight
             : maxPreviewHeight;
@@ -3936,19 +3940,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           .setTimelinePreviewHeightFraction(h / maxH);
                     }
                   },
-                  child: SizedBox(
-                    width: 80,
-                    height: 22,
-                    child: Center(
-                      child: Container(
-                        width: 40,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ),
+                  child: const SizedBox(
+                    width: 120,
+                    child: DragHandleBar(gap: DragHandleBar.resizeGap),
                   ),
                 ),
               ),
@@ -12225,15 +12219,7 @@ class _EffectFilterSheet extends StatelessWidget {
       maxChildSize: 0.9,
       builder: (ctx, scrollCtrl) => Column(
         children: [
-          Container(
-            margin: EdgeInsets.symmetric(vertical: 8),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: ThemeService.activeColorScheme.onSurfaceVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const DragHandleBar(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             // 見出しと「追加」は入れば横に並べ、入らなければ「追加」を下へ
@@ -13740,15 +13726,7 @@ class _ClipDetailSheetState extends State<_ClipDetailSheet> {
       maxChildSize: 0.9,
       builder: (ctx, scrollCtrl) => Column(
         children: [
-          Container(
-            margin: EdgeInsets.symmetric(vertical: 8),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: ThemeService.activeColorScheme.onSurfaceVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const DragHandleBar(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
@@ -14053,15 +14031,7 @@ class _CameraKfSheetState extends State<_CameraKfSheet> {
       maxChildSize: 0.96,
       builder: (ctx, scrollCtrl) => Column(
         children: [
-          Container(
-            margin: EdgeInsets.symmetric(vertical: 8),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: ThemeService.activeColorScheme.onSurfaceVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const DragHandleBar(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
