@@ -7701,7 +7701,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpWidgetSettingsDesc =>
-      'Settings for the three widget types you can place on your phone’s home screen: a single frame from a work, the Create an Animation widget, and the Work Plaza widget. Widgets themselves are added by long-pressing the home screen, not from inside the app. “Choose a work” uses the same sort, display mode, search, and favorites filter as the project list tab, then lets you pick the exact frame to show in a preview with playback controls. The Create an Animation and Work Plaza widgets let you choose whether the background follows the app theme or uses a color you set.';
+      'Settings for the three widget types you can place on your phone’s home screen: Launch screen, Create an Animation, and Work Plaza. Widgets themselves are added by long-pressing the home screen, not from inside the app. For each widget, choose its look: “Match the app theme”, “Pick a color”, or “Choose a work”. “Pick a color” lets you set the background color and the text and icon color. “Choose a work” uses the same sort, display mode, search, and favorites filter as the project list tab, then lets you pick the exact frame to show in a preview with playback controls.';
 
   @override
   String get colorPickerImportPaletteTooltip => 'Import palette';

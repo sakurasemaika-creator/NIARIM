@@ -7835,7 +7835,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpWidgetSettingsDesc =>
-      'Ajustes de los tres tipos de widget que puedes colocar en la pantalla de inicio del teléfono: un fotograma de una obra, el widget «Crear una animación» y el widget «Plaza de Obras». Los widgets en sí se añaden manteniendo pulsada la pantalla de inicio, no desde dentro de la app. «Elegir una obra» usa el mismo orden, modo de visualización, búsqueda y filtro de favoritos que la pestaña de proyectos, y luego te deja elegir el fotograma exacto en una vista previa con controles de reproducción. Los widgets «Crear una animación» y «Plaza de Obras» permiten elegir si el fondo sigue el tema de la app o usa un color que tú especifiques.';
+      'Ajustes de los tres tipos de widget que puedes colocar en la pantalla de inicio del teléfono: «Arranque», «Crear una animación» y «Plaza de Obras». Los widgets en sí se añaden manteniendo pulsada la pantalla de inicio, no desde dentro de la app. En cada widget puedes elegir el aspecto entre «Seguir el tema de la app», «Elegir un color» y «Elegir una obra». «Elegir un color» te deja indicar el color de fondo y el color de texto e iconos. «Elegir una obra» usa el mismo orden, modo de visualización, búsqueda y filtro de favoritos que la pestaña de proyectos, y luego te deja elegir el fotograma exacto en una vista previa con controles de reproducción.';
 
   @override
   String get colorPickerImportPaletteTooltip => 'Importar paleta';

@@ -7836,7 +7836,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpWidgetSettingsDesc =>
-      'Réglages des trois types de widgets à placer sur l’écran d’accueil du téléphone : une image d’une œuvre, le widget « Créer une animation » et le widget « Place des œuvres ». Les widgets eux-mêmes s’ajoutent par appui long sur l’écran d’accueil, pas depuis l’application. « Choisir une œuvre » reprend le même tri, mode d’affichage, recherche et filtre des favoris que l’onglet des projets, puis permet de choisir l’image exacte à afficher dans un aperçu doté de commandes de lecture. Les widgets « Créer une animation » et « Place des œuvres » permettent de choisir si le fond suit le thème de l’application ou utilise une couleur définie par vous.';
+      'Réglages des trois types de widgets à placer sur l’écran d’accueil du téléphone : « Écran de démarrage », « Créer une animation » et « Place des œuvres ». Les widgets eux-mêmes s’ajoutent par appui long sur l’écran d’accueil, pas depuis l’application. Pour chacun, choisissez l’apparence parmi « Suivre le thème de l’application », « Choisir une couleur » et « Choisir une œuvre ». « Choisir une couleur » permet de définir la couleur de fond ainsi que la couleur du texte et des icônes. « Choisir une œuvre » reprend le même tri, mode d’affichage, recherche et filtre des favoris que l’onglet des projets, puis permet de choisir l’image exacte à afficher dans un aperçu doté de commandes de lecture.';
 
   @override
   String get colorPickerImportPaletteTooltip => 'Importer une palette';
