@@ -289,38 +289,108 @@ class HomeClipboardToolbar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       visualDensity: VisualDensity.standard,
     );
+    final buttonText =
+        (theme.textButtonTheme.style?.textStyle?.resolve({}) ??
+                theme.textTheme.labelLarge!)
+            .copyWith(color: foreground);
+    double widthOf(String label) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: buttonText),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.localeOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    // A labelled button: its label, the icon (20), the gap (8) and the
+    // padding (6 + 6).
+    const buttonChrome = 20.0 + 8 + 12;
+    final labelled =
+        widthOf(clearLabel) +
+        buttonChrome +
+        (onPaste == null ? 0 : widthOf(l10n.commonPaste) + buttonChrome);
+    // The status keeps at least a few letters beside the buttons.
+    final statusRoom = MediaQuery.textScalerOf(context).scale(64);
+
+    Widget action({
+      required Key key,
+      required String label,
+      required IconData icon,
+      required VoidCallback? onPressed,
+      required bool compact,
+    }) {
+      if (!compact) {
+        return TextButton.icon(
+          key: key,
+          onPressed: onPressed,
+          icon: Icon(icon, size: 20),
+          label: Text(label, maxLines: 1),
+          style: style,
+        );
+      }
+      // Too narrow for the words (a long language, large text): the icon,
+      // with the word as its tooltip and spoken label.
+      return SizedBox.square(
+        dimension: 48,
+        child: IconButton(
+          key: key,
+          tooltip: label,
+          onPressed: onPressed,
+          icon: Icon(icon, size: 20),
+          style: IconButton.styleFrom(
+            foregroundColor: foreground,
+            disabledForegroundColor: foreground.withValues(alpha: 0.38),
+            minimumSize: const Size(48, 48),
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ),
+      );
+    }
+
     return Container(
       key: const Key('homeClipboardToolbar'),
       width: double.infinity,
       padding: const EdgeInsets.all(8),
       color: theme.appBarTheme.backgroundColor ?? theme.colorScheme.surface,
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              pasteUnavailableStatus ?? status,
-              key: const Key('homeClipboardStatusLabel'),
-              style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
-              maxLines: pasteUnavailableStatus == null ? 1 : null,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          TextButton.icon(
-            key: const Key('homeClearClipboardButton'),
-            onPressed: isPasting ? null : onClear,
-            icon: const Icon(Icons.clear_all, size: 20),
-            label: Text(clearLabel, maxLines: 1),
-            style: style,
-          ),
-          if (onPaste != null)
-            TextButton.icon(
-              key: const Key('homeCrossTabPasteButton'),
-              onPressed: isPasting ? null : onPaste,
-              icon: const Icon(Icons.content_paste, size: 20),
-              label: Text(l10n.commonPaste, maxLines: 1),
-              style: style,
-            ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < labelled + statusRoom;
+          return Row(
+            children: [
+              Expanded(
+                child: Text(
+                  pasteUnavailableStatus ?? status,
+                  key: const Key('homeClipboardStatusLabel'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: foreground,
+                  ),
+                  maxLines: pasteUnavailableStatus == null ? 1 : null,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              action(
+                key: const Key('homeClearClipboardButton'),
+                label: clearLabel,
+                icon: Icons.clear_all,
+                onPressed: isPasting ? null : onClear,
+                compact: compact,
+              ),
+              if (onPaste != null)
+                action(
+                  key: const Key('homeCrossTabPasteButton'),
+                  label: l10n.commonPaste,
+                  icon: Icons.content_paste,
+                  onPressed: isPasting ? null : onPaste,
+                  compact: compact,
+                ),
+            ],
+          );
+        },
       ),
     );
   }

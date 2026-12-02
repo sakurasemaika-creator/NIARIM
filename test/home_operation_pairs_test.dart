@@ -175,9 +175,20 @@ void main() {
 
   Future<void> settle(_HCtx c, [int rounds = 4]) => c.home.settleIo(rounds);
 
+  /// Waits (as a user would) until nothing lies over [f]: with large text
+  /// on a narrow screen a notice can cover the button for a few seconds.
+  Future<void> waitHittable(_HCtx c, Finder f) async {
+    for (var i = 0; i < 30; i++) {
+      if (f.hitTestable().evaluate().isNotEmpty) return;
+      await c.tester.pump(const Duration(milliseconds: 250));
+    }
+    c.log.add('(still covered after 7.5s: $f)');
+  }
+
   Future<void> tapF(_HCtx c, Finder f, {int rounds = 4}) async {
     await c.tester.ensureVisible(f.first);
     await c.tester.pump();
+    await waitHittable(c, f.first);
     await c.tester.tap(f.first);
     await settle(c, rounds);
   }
@@ -211,6 +222,7 @@ void main() {
     }
     await c.tester.ensureVisible(menu.first);
     await c.tester.pump();
+    await waitHittable(c, menu.first);
     await c.tester.tap(menu.first);
     // The menu grows in for 300 ms; its last items show last.
     await settle(c, 3);
@@ -262,13 +274,6 @@ void main() {
     await c.tester.pump(kDoubleTapTimeout);
     await settle(c, 3);
     return true;
-  }
-
-  Future<void> waitHittable(_HCtx c, Finder f) async {
-    for (var i = 0; i < 20; i++) {
-      if (f.hitTestable().evaluate().isNotEmpty) return;
-      await c.tester.pump(const Duration(milliseconds: 100));
-    }
   }
 
   /// Copies [name] (select it, コピー) as a user would.
