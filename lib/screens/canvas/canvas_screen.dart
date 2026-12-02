@@ -3918,6 +3918,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
   static const double _topBarGap = 10;
 
   Widget _buildSelectionControls(BuildContext context) {
+    // 窓に入らない高さ（低い画面・大きな文字）では窓の中でスクロールする
+    // （以前は下の段がはみ出し、「変形適用」を押せなかった）。
+    return SingleChildScrollView(
+      primary: false,
+      child: _selectionControlsColumn(context),
+    );
+  }
+
+  Widget _selectionControlsColumn(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3979,9 +3988,20 @@ class _CanvasScreenState extends State<CanvasScreen> {
 
     // 1段目・2段目とも同じ形・同じ大きさのボタンを3つずつ並べる。
     // 役割の違いは色で示す（既定＝地色、強調＝差し色、無効＝薄く）。
+    //
+    // ボタンは窓の幅を3列に分けた格子に置き、どの段も同じ列にそろえる
+    // （以前は72pxの固定幅で、窓の右3分の1が空き、段ごとに端がずれた）。
+    // 1段目の4列目は「選択範囲を反転」の場所で、選択範囲が無い間も空けて
+    // おく（出たときに他のボタンが縮んで名前が折れ、下の段が動かないよう）。
+    // 2段目の「変形適用」はその列まで広げ、主な操作を大きくする。
+    // 名前は12px（以前は10pxで読みにくかった）。文字の大きさの設定で3列に
+    // 入らないときは2列で折り返す。
+    final scaler = MediaQuery.textScalerOf(context);
+    const gap = 4.0;
+    const invertWidth = 48.0;
     Widget chip({
       required IconData icon,
-      required String label,
+      String? label,
       required VoidCallback? onTap,
       String? tooltip,
       bool emphasized = false,
@@ -3990,22 +4010,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
       final fg = emphasized
           ? scheme.onPrimary
           : scheme.onSurface.withValues(alpha: enabled ? 1.0 : 0.38);
-      // 押せる所は48×48以上（以前は高さ44）。名前は9pxでは読みにくく、
-      // 1行で「…」と切れた（仏語「Tout désélection…」）ので、10pxで
-      // 2行まで折る。文字の大きさの設定に合わせてボタンも大きくし（以前は
-      // 72×44のままで、文字2倍では名前が欄からはみ出した）、どのボタンも
-      // 名前2行ぶんの同じ高さにそろえる。
-      final scaler = MediaQuery.textScalerOf(context);
       return Tooltip(
-        message: tooltip ?? label,
+        message: tooltip ?? label ?? '',
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: onTap,
-          child: Container(
-            width: math.min(scaler.scale(72), 132),
-            height: math.max(48, 26 + scaler.scale(10) * 1.1 * 2),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 3),
+          // Inkで地を描く（Containerの色の下に隠れていた押した波紋を出す）。
+          child: Ink(
             decoration: BoxDecoration(
               color: emphasized
                   ? scheme.primary
@@ -4015,24 +4026,159 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   ? null
                   : Border.all(color: scheme.outlineVariant),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 16, color: fg),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10, height: 1.1, color: fg),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 18, color: fg),
+                    if (label != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, height: 1.2, color: fg),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
       );
     }
+
+    final transformRow = [
+      // 自由変形とメッシュ変形は同じ仕組みの分割数違い
+      // （4隅だけか、格子状に細かく分けるか）。選択範囲があれば
+      // その中、無ければレイヤー全体（メニューの項目と同じ）を
+      // 変形する（以前は選択範囲が無いと何も出なかった）。
+      chip(
+        icon: Icons.crop_free,
+        label: l10n.canvasSelectionFreeTransform,
+        onTap: () =>
+            _openMeshTransformPanel(selectionOnly: _hasActiveSelection),
+      ),
+      chip(
+        icon: Icons.grid_on,
+        label: l10n.canvasSelectionMeshTransform,
+        onTap: () => _openMeshTransformPanel(
+          density: 3,
+          selectionOnly: _hasActiveSelection,
+        ),
+      ),
+      // 変形を取り消して選択ツールごと抜ける。アイコンは、
+      // 隣の「適用」がチェックなのと対になるよう×にしている。
+      chip(
+        icon: Icons.close,
+        label: l10n.canvasSelectionRevertButton,
+        tooltip: l10n.canvasSelectionRevertTooltip,
+        onTap: _cancelSelectionTransformAndExit,
+      ),
+    ];
+    final invert = _hasActiveSelection
+        ? chip(
+            icon: Icons.invert_colors_outlined,
+            tooltip: l10n.canvasInvertSelectionTooltip,
+            onTap: () => setState(() => _invertSelectionToken++),
+          )
+        : null;
+    final selectRow = [
+      chip(
+        icon: Icons.select_all,
+        label: l10n.canvasSelectAllButton,
+        onTap: () => setState(() => _selectAllSelectionToken++),
+      ),
+      chip(
+        icon: Icons.deselect,
+        label: l10n.canvasDeselectAllButton,
+        onTap: _hasActiveSelection
+            ? () => setState(() => _clearSelectionToken++)
+            : null,
+      ),
+    ];
+    // 変形をそのまま確定して選択ツールごと抜ける。
+    // 変形は操作のたびに実画素へ焼かれているので、ここでは
+    // 選択範囲を解除してツールを戻すだけでよい。
+    final apply = chip(
+      icon: Icons.check,
+      label: l10n.canvasSelectionApplyButton,
+      tooltip: l10n.canvasSelectionApplyTooltip,
+      emphasized: true,
+      onTap: _exitSelectionTool,
+    );
+
+    List<ButtonSegment<bool>> referenceSegments({required bool labelled}) => [
+      for (final allVisible in [false, true])
+        ButtonSegment<bool>(
+          value: allVisible,
+          // 名前を出すときは名前だけ（印を足すとSegmentedButtonが左右に
+          // 28pxの余白を取り、320pxの窓で名前が折れた）。
+          icon: labelled
+              ? null
+              : Icon(
+                  allVisible ? Icons.layers : Icons.layers_outlined,
+                  size: 20,
+                ),
+          tooltip: labelled
+              ? null
+              : allVisible
+              ? l10n.canvasSelectionReferenceVisibleLayers
+              : l10n.canvasSelectionReferenceWorkingLayer,
+          label: labelled
+              ? Text(
+                  allVisible
+                      ? l10n.canvasSelectionReferenceVisibleLayers
+                      : l10n.canvasSelectionReferenceWorkingLayer,
+                  style: const TextStyle(fontSize: 12),
+                )
+              : null,
+        ),
+    ];
+    // 横に並べたときの幅（名前の1行の幅＋左右の余白8pxずつ・枠）。
+    double referenceSourceWidth() {
+      final style =
+          (Theme.of(
+                    context,
+                  ).segmentedButtonTheme.style?.textStyle?.resolve(const {}) ??
+                  const TextStyle())
+              .merge(const TextStyle(fontSize: 12));
+      var total = 2.0;
+      for (final name in [
+        l10n.canvasSelectionReferenceWorkingLayer,
+        l10n.canvasSelectionReferenceVisibleLayers,
+      ]) {
+        final painter = TextPainter(
+          text: TextSpan(text: name, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        total += painter.width + 20;
+        painter.dispose();
+      }
+      return total;
+    }
+
+    Widget referenceSource({required bool labelled}) => SegmentedButton<bool>(
+      key: const ValueKey('selection-reference-source'),
+      segments: referenceSegments(labelled: labelled),
+      selected: {settings.selectionReferenceAllVisible},
+      onSelectionChanged: (value) =>
+          settings.setSelectionReferenceAllVisible(value.first),
+      showSelectedIcon: false,
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+      ),
+    );
 
     // Selection controls have no outer panel decoration. Only the individual
     // theme-colored buttons are visible over the canvas.
@@ -4041,205 +4187,158 @@ class _CanvasScreenState extends State<CanvasScreen> {
       type: MaterialType.transparency,
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                // 自由変形とメッシュ変形は同じ仕組みの分割数違い
-                // （4隅だけか、格子状に細かく分けるか）。選択範囲があれば
-                // その中、無ければレイヤー全体（メニューの項目と同じ）を
-                // 変形する（以前は選択範囲が無いと何も出なかった）。
-                chip(
-                  icon: Icons.crop_free,
-                  label: l10n.canvasSelectionFreeTransform,
-                  onTap: () => _openMeshTransformPanel(
-                    selectionOnly: _hasActiveSelection,
-                  ),
-                ),
-                chip(
-                  icon: Icons.grid_on,
-                  label: l10n.canvasSelectionMeshTransform,
-                  onTap: () => _openMeshTransformPanel(
-                    density: 3,
-                    selectionOnly: _hasActiveSelection,
-                  ),
-                ),
-                // 変形を取り消して選択ツールごと抜ける。アイコンは、
-                // 隣の「適用」がチェックなのと対になるよう×にしている。
-                chip(
-                  icon: Icons.close,
-                  label: l10n.canvasSelectionRevertButton,
-                  tooltip: l10n.canvasSelectionRevertTooltip,
-                  onTap: _cancelSelectionTransformAndExit,
-                ),
-                if (_hasActiveSelection)
-                  IconButton.filledTonal(
-                    icon: const Icon(Icons.invert_colors_outlined, size: 20),
-                    tooltip: l10n.canvasInvertSelectionTooltip,
-                    onPressed: () => setState(() => _invertSelectionToken++),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                SegmentedButton<bool>(
-                  key: const ValueKey('selection-reference-source'),
-                  segments: [
-                    ButtonSegment<bool>(
-                      value: false,
-                      icon: const Icon(Icons.layers_outlined, size: 14),
-                      label: Text(
-                        l10n.canvasSelectionReferenceWorkingLayer,
-                        style: const TextStyle(fontSize: 10),
-                      ),
-                    ),
-                    ButtonSegment<bool>(
-                      value: true,
-                      icon: const Icon(Icons.layers, size: 14),
-                      label: Text(
-                        l10n.canvasSelectionReferenceVisibleLayers,
-                        style: const TextStyle(fontSize: 10),
-                      ),
-                    ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth.isFinite
+                ? constraints.maxWidth
+                : 328.0;
+            final column = (width - invertWidth - gap * 3) / 3;
+            final grid = column >= scaler.scale(76);
+            Widget cell(Widget child, double cellWidth) =>
+                SizedBox(width: cellWidth, child: child);
+            Widget gridRow(List<Widget> cells) => IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < cells.length; i++) ...[
+                    if (i > 0) const SizedBox(width: gap),
+                    cells[i],
                   ],
-                  selected: {settings.selectionReferenceAllVisible},
-                  onSelectionChanged: (value) =>
-                      settings.setSelectionReferenceAllVisible(value.first),
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-                if (_currentTool == DrawingTool.selectLasso)
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                ],
+              ),
+            );
+            // 大きな文字では2列で折り返す（名前は2行まで語の切れ目で折る）。
+            final wrapWidth = (width - gap) / 2;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (grid)
+                  gridRow([
+                    for (final c in transformRow) cell(c, column),
+                    cell(invert ?? const SizedBox.shrink(), invertWidth),
+                  ])
+                else
+                  Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
                     children: [
-                      InkWell(
-                        key: const ValueKey('lasso-snap-to-lines'),
-                        onTap: () => settings.setLassoSnapToLines(
-                          !settings.lassoSnapToLines,
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Checkbox(
-                                value: settings.lassoSnapToLines,
-                                onChanged: (value) => settings
-                                    .setLassoSnapToLines(value ?? false),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              Text(
-                                l10n.canvasLassoSnapToLines,
-                                style: const TextStyle(fontSize: 10),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      // 1行目に項目名と値、2行目にスライダーだけを置き、
-                      // スライダーを横幅いっぱいに広げる。幅の上限は「線に
-                      // 吸着」を切っているときの2段目（参照レイヤーの切替＋
-                      // チェックボックス）と同じくらいにし、バーがキャンバスへ
-                      // 広がりすぎないようにする。
-                      if (settings.lassoSnapToLines)
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 288),
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 8, right: 2),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 10),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          l10n.canvasLassoGapTolerance,
-                                          style: const TextStyle(fontSize: 10),
-                                        ),
-                                      ),
-                                      EditableSliderValue(
-                                        text: '${settings.lassoGapTolerancePx}',
-                                        style: const TextStyle(fontSize: 10),
-                                        value: settings.lassoGapTolerancePx
-                                            .toDouble(),
-                                        min: 0,
-                                        max: 12,
-                                        title: l10n.canvasLassoGapTolerance,
-                                        onChanged: (value) =>
-                                            settings.setLassoGapTolerancePx(
-                                              value.round(),
-                                            ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      const Text(
-                                        'px',
-                                        style: TextStyle(fontSize: 10),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                SteppedSlider(
-                                  key: const ValueKey('lasso-gap-tolerance'),
-                                  value: settings.lassoGapTolerancePx
-                                      .toDouble(),
-                                  min: 0,
-                                  max: 12,
-                                  divisions: 12,
-                                  showSteppers: false,
-                                  compact: true,
-                                  onChanged: (value) => settings
-                                      .setLassoGapTolerancePx(value.round()),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      for (final c in transformRow) cell(c, wrapWidth),
+                      if (invert != null) cell(invert, invertWidth),
                     ],
                   ),
-                const SizedBox(height: 4),
-                chip(
-                  icon: Icons.select_all,
-                  label: l10n.canvasSelectAllButton,
-                  onTap: () => setState(() => _selectAllSelectionToken++),
+                const SizedBox(height: gap),
+                // 2つの名前が1行ずつで並ばない幅（長い言語・大きな文字）では、
+                // 印だけにして名前は長押し・ホバーの吹き出しと読み上げに回す
+                // （文字は縮めない。狭い区画に名前を入れると、仏語の
+                // 「uniquement」が語の途中で折れた）。
+                referenceSource(labelled: referenceSourceWidth() <= width),
+                if (_currentTool == DrawingTool.selectLasso)
+                  _lassoSnapControls(context, l10n, settings),
+                const SizedBox(height: gap),
+                if (grid)
+                  gridRow([
+                    for (final c in selectRow) cell(c, column),
+                    cell(apply, column + gap + invertWidth),
+                  ])
+                else
+                  Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final c in [...selectRow, apply]) cell(c, wrapWidth),
+                    ],
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// 投げ縄選択の「線に吸着」と線画の隙間許容。
+  Widget _lassoSnapControls(
+    BuildContext context,
+    AppLocalizations l10n,
+    SettingsService settings,
+  ) {
+    const labelStyle = TextStyle(fontSize: 12);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          key: const ValueKey('lasso-snap-to-lines'),
+          onTap: () => settings.setLassoSnapToLines(!settings.lassoSnapToLines),
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Checkbox(
+                  value: settings.lassoSnapToLines,
+                  onChanged: (value) =>
+                      settings.setLassoSnapToLines(value ?? false),
+                  visualDensity: VisualDensity.compact,
                 ),
-                chip(
-                  icon: Icons.deselect,
-                  label: l10n.canvasDeselectAllButton,
-                  onTap: _hasActiveSelection
-                      ? () => setState(() => _clearSelectionToken++)
-                      : null,
-                ),
-                // 変形をそのまま確定して選択ツールごと抜ける。
-                // 変形は操作のたびに実画素へ焼かれているので、ここでは
-                // 選択範囲を解除してツールを戻すだけでよい。
-                chip(
-                  icon: Icons.check,
-                  label: l10n.canvasSelectionApplyButton,
-                  tooltip: l10n.canvasSelectionApplyTooltip,
-                  emphasized: true,
-                  onTap: _exitSelectionTool,
+                Flexible(
+                  child: Text(l10n.canvasLassoSnapToLines, style: labelStyle),
                 ),
               ],
             ),
-          ],
+          ),
         ),
-      ),
+        // 1行目に項目名と値、2行目にスライダーだけを置き、
+        // スライダーを横幅いっぱいに広げる。
+        if (settings.lassoSnapToLines)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 12, end: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.canvasLassoGapTolerance,
+                          style: labelStyle,
+                        ),
+                      ),
+                      EditableSliderValue(
+                        text: '${settings.lassoGapTolerancePx}',
+                        style: labelStyle,
+                        value: settings.lassoGapTolerancePx.toDouble(),
+                        min: 0,
+                        max: 12,
+                        title: l10n.canvasLassoGapTolerance,
+                        onChanged: (value) =>
+                            settings.setLassoGapTolerancePx(value.round()),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text('px', style: labelStyle),
+                    ],
+                  ),
+                ),
+                SteppedSlider(
+                  key: const ValueKey('lasso-gap-tolerance'),
+                  value: settings.lassoGapTolerancePx.toDouble(),
+                  min: 0,
+                  max: 12,
+                  divisions: 12,
+                  showSteppers: false,
+                  compact: true,
+                  onChanged: (value) =>
+                      settings.setLassoGapTolerancePx(value.round()),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
