@@ -34,10 +34,10 @@ final _widgetUpdates = Expando<Future<void>>();
 /// `ThemeService`が変わったタイミングでも呼ぶ想定（テーマ追従設定の種類
 /// だけ色が変わるが、追従していない種類でも作品名・サムネイルの更新は
 /// 要るので常に書き出す）。起動画面ウィジェットの
-/// [HomeWidgetService.projectId]が選ばれていれば、選んだフレームを実際に
-/// 合成したPNGを都度焼き直して渡す（`saveArtworkWidgetThumbnail`。
-/// プロジェクトの既定サムネイルではなく、ユーザーが選んだそのフレームを
-/// 出すため）。
+/// 作品のフレームを表示している種類は、選んだフレームを実際に合成し、
+/// 意匠と同じ角丸のタイルに置いたPNGを都度焼き直して渡す
+/// （`saveArtworkWidgetImage`。プロジェクトの既定サムネイルではなく、
+/// ユーザーが選んだそのフレームを出すため）。
 ///
 /// あわせて「作品をつくる」「作品広場」ウィジェットの意匠も、起動画面の
 /// 2つの導線ボタンと同じデザインでPNGへ焼き直す
@@ -70,8 +70,9 @@ Future<void> _writeWidgetContent(
   ThemeService theme,
   AppLocalizations l10n,
 ) async {
-  final artworkImagePaths = <HomeWidgetKind, String>{};
-  final captions = <HomeWidgetKind, String>{};
+  final artworkImagePaths =
+      <HomeWidgetKind, Map<ShortcutWidgetShape, String>>{};
+  final locale = Locale(l10n.localeName.split('_').first);
   for (final kind in HomeWidgetKind.values) {
     final selected = widgets.artworkOf(kind);
     final artwork = homeWidgetArtworkState(projects, selected?.projectId);
@@ -79,19 +80,42 @@ Future<void> _writeWidgetContent(
     // 作品は選んだまま残し、戻したらまた表示する。
     if (artwork.removed) await widgets.selectArtwork(kind: kind);
     if (!widgets.showsArtwork(kind) || artwork.name == null) continue;
-    final path = await saveArtworkWidgetThumbnail(
+    final frame = await compositeFrameThumbnail(
       projects,
       projectId: selected!.projectId,
       sceneId: selected.sceneId,
       frameIndex: selected.frameIndex,
-      kind: kind,
+      // 横長・縦長のタイルの長い辺（論理約276px）を3倍で焼くので、
+      // 引き伸ばさずに済む大きさで合成する。
+      maxSize: 840,
+      // The widget shows this picture by itself: without the background
+      // the work's paper was transparent.
+      bakeBackground: true,
     );
-    if (path == null) continue;
-    artworkImagePaths[kind] = path;
-    // 起動画面ウィジェットは作品名、ほかはタップで開くものの名前を出す。
-    captions[kind] = kind == HomeWidgetKind.artwork
-        ? artwork.name!
-        : shortcutWidgetLabel(l10n, kind);
+    if (frame == null) continue;
+    try {
+      // 意匠と同じ角丸のタイル（テーマの色）に、フレームと文を置く。
+      // 起動画面は作品名、ほかはタップで開くものの印と名前。
+      for (final shape in ShortcutWidgetShape.values) {
+        final path = await saveArtworkWidgetImage(
+          kind: kind,
+          frame: frame,
+          caption: kind == HomeWidgetKind.artwork
+              ? artwork.name!
+              : shortcutWidgetLabel(l10n, kind),
+          icon: kind == HomeWidgetKind.artwork
+              ? null
+              : shortcutWidgetIcon(kind),
+          locale: locale,
+          colors: shortcutWidgetColors(widgets, kind, themeOnly: true),
+          foreground: theme.current.buttonTextColor,
+          shape: shape,
+        );
+        if (path != null) (artworkImagePaths[kind] ??= {})[shape] = path;
+      }
+    } finally {
+      frame.dispose();
+    }
   }
 
   // 置かれたマスの縦横比はユーザーが自由に変えられるので、3通りを焼いて
@@ -116,7 +140,7 @@ Future<void> _writeWidgetContent(
           logo: kind == HomeWidgetKind.artwork ? logo : null,
           label: shortcutWidgetLabel(l10n, kind),
           subLabel: shortcutWidgetSubLabel(l10n, kind),
-          locale: Locale(l10n.localeName.split('_').first),
+          locale: locale,
           colors: shortcutWidgetColors(widgets, kind),
           foreground: shortcutWidgetForeground(widgets, theme, kind),
           shape: shape,
@@ -133,7 +157,6 @@ Future<void> _writeWidgetContent(
     themeColor: theme.current.accentColor.toARGB32(),
     themeForegroundColor: theme.current.buttonTextColor.toARGB32(),
     artworkImagePaths: artworkImagePaths,
-    captions: captions,
     shortcutImagePaths: shortcutImagePaths,
   );
 }
@@ -166,11 +189,15 @@ String? shortcutWidgetSubLabel(AppLocalizations l10n, HomeWidgetKind kind) =>
 /// （作品をつくる・起動画面＝primary→primaryContainer〔起動画面のアプリ
 /// アイコンの下地と同じ差し色〕、作品広場＝secondary→secondaryContainer）。ユーザーが色を指定しているときは、その色を起点に
 /// 白へ寄せた色を終点にして、同じグラデーションの見え方を保つ。
+///
+/// [themeOnly]は選んだ色を見ずにテーマの組み合わせを返す（作品のフレームを
+/// 表示するウィジェットのタイル）。
 List<Color> shortcutWidgetColors(
   HomeWidgetService widgets,
-  HomeWidgetKind kind,
-) {
-  final custom = widgets.backgroundColorOf(kind);
+  HomeWidgetKind kind, {
+  bool themeOnly = false,
+}) {
+  final custom = themeOnly ? null : widgets.backgroundColorOf(kind);
   if (custom != null) {
     final base = Color(custom);
     return [base, Color.lerp(base, Colors.white, 0.35)!];

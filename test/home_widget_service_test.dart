@@ -197,22 +197,27 @@ void main() {
       final payload = service.widgetPayload(
         themeColor: 0xFF000001,
         themeForegroundColor: 0xFF000002,
-        artworkImagePaths: {HomeWidgetKind.create: '/tmp/create.png'},
-        captions: {HomeWidgetKind.create: '作品をつくる'},
+        artworkImagePaths: {
+          HomeWidgetKind.create: {
+            for (final shape in ShortcutWidgetShape.values)
+              shape: '/tmp/create_${shape.name}.png',
+          },
+        },
       );
-      String key(String Function(HomeWidgetKind) f, HomeWidgetKind k) => f(k);
       expect(
-        payload[key(HomeWidgetService.lookKey, HomeWidgetKind.create)],
+        payload[HomeWidgetService.lookKey(HomeWidgetKind.create)],
         'artwork',
       );
-      expect(
-        payload[key(HomeWidgetService.artworkImageKey, HomeWidgetKind.create)],
-        '/tmp/create.png',
-      );
-      expect(
-        payload[key(HomeWidgetService.captionKey, HomeWidgetKind.create)],
-        '作品をつくる',
-      );
+      // 意匠と同じく縦横比ごとの画像を渡す。
+      for (final shape in ShortcutWidgetShape.values) {
+        expect(
+          payload[HomeWidgetService.artworkImageKey(
+            HomeWidgetKind.create,
+            shape,
+          )],
+          '/tmp/create_${shape.name}.png',
+        );
+      }
       for (final kind in [HomeWidgetKind.artwork, HomeWidgetKind.plaza]) {
         expect(payload[HomeWidgetService.lookKey(kind)], 'design');
         expect(payload[HomeWidgetService.artworkImageKey(kind)], '');
@@ -248,7 +253,9 @@ void main() {
       final payload = service.widgetPayload(
         themeColor: 0xFFABCDEF,
         themeForegroundColor: 0xFFFEDCBA,
-        artworkImagePaths: {HomeWidgetKind.create: '/tmp/c.png'},
+        artworkImagePaths: {
+          HomeWidgetKind.create: {ShortcutWidgetShape.square: '/tmp/c.png'},
+        },
       );
       expect(
         payload[HomeWidgetService.backgroundColorKey(HomeWidgetKind.create)],

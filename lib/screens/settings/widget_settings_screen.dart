@@ -395,8 +395,8 @@ class WidgetSettingsScreen extends StatelessWidget {
 /// 見本の大きさ（ホーム画面のウィジェットを縮めて出す）。
 const double _previewSize = 96;
 
-/// ウィジェットの見本。ホーム画面へ焼く画像（`renderShortcutWidgetImage`の
-/// 正方形、作品のフレームは`widget_artwork.xml`）と同じ寸法・色・文言で組み、
+/// ウィジェットの見本。ホーム画面へ焼く画像（`renderShortcutWidgetImage`・
+/// `renderArtworkWidgetImage`の正方形）と同じ寸法・色・文言で組み、
 /// [_previewSize]へ縮めて出す。
 class _WidgetPreview extends StatelessWidget {
   const _WidgetPreview({required this.kind, required this.widgets});
@@ -423,7 +423,11 @@ class _WidgetPreview extends StatelessWidget {
             dimension: ShortcutWidgetDesign.tileSize,
             child: MediaQuery.withNoTextScaling(
               child: framed
-                  ? _ArtworkLook(kind: kind, artwork: selected)
+                  ? _ArtworkLook(
+                      kind: kind,
+                      widgets: widgets,
+                      artwork: selected,
+                    )
                   : _DesignLook(kind: kind, widgets: widgets),
             ),
           ),
@@ -433,54 +437,90 @@ class _WidgetPreview extends StatelessWidget {
   }
 }
 
-/// 作品のフレームを表示するときの見本（`widget_artwork.xml`と同じ並び：
-/// テーマの色の上にフレーム、その下に作品名、またはタップで開くものの
-/// 印と名前）。
+/// 作品のフレームを表示するときの見本（`renderArtworkWidgetImage`と同じ
+/// 並び：意匠と同じ角丸のタイル〔テーマの色〕に、角丸のフレームと、その
+/// 下の作品名、またはタップで開くものの印と名前）。
 class _ArtworkLook extends StatelessWidget {
-  const _ArtworkLook({required this.kind, required this.artwork});
+  const _ArtworkLook({
+    required this.kind,
+    required this.widgets,
+    required this.artwork,
+  });
 
   final HomeWidgetKind kind;
+  final HomeWidgetService widgets;
   final HomeWidgetArtwork artwork;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = context.watch<ThemeService>();
+    final projects = context.watch<ProjectService>();
     final foreground = theme.current.buttonTextColor;
-    final name = homeWidgetArtworkState(
-      context.watch<ProjectService>(),
-      artwork.projectId,
-    ).name;
+    final colors = shortcutWidgetColors(widgets, kind, themeOnly: true);
+    final project = projects.projects
+        .where((p) => p.id == artwork.projectId)
+        .firstOrNull;
+    final aspect = project == null || project.exportHeight <= 0
+        ? 1.0
+        : project.exportWidth / project.exportHeight;
     final caption = kind == HomeWidgetKind.artwork
-        ? name ?? ''
+        ? project?.name ?? ''
         : shortcutWidgetLabel(l10n, kind);
-    return ColoredBox(
-      color: theme.current.accentColor,
+    final locale = Localizations.localeOf(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(ShortcutWidgetDesign.cornerRadius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colors.first, colors.last],
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(ArtworkWidgetDesign.padding),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: ArtworkFrameThumbnail(
-                projectId: artwork.projectId,
-                sceneId: artwork.sceneId,
-                frameIndex: artwork.frameIndex,
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: aspect,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      ArtworkWidgetDesign.frameRadius,
+                    ),
+                    child: ArtworkFrameThumbnail(
+                      projectId: artwork.projectId,
+                      sceneId: artwork.sceneId,
+                      frameIndex: artwork.frameIndex,
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: ArtworkWidgetDesign.gap),
             Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (kind != HomeWidgetKind.artwork) ...[
-                  Icon(shortcutWidgetIcon(kind), size: 16, color: foreground),
-                  const SizedBox(width: 4),
+                  Icon(
+                    shortcutWidgetIcon(kind),
+                    size: ArtworkWidgetDesign.iconSize,
+                    color: foreground,
+                  ),
+                  const SizedBox(width: ArtworkWidgetDesign.iconGap),
                 ],
-                Expanded(
+                Flexible(
                   child: Text(
                     caption,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: foreground),
+                    style: shortcutWidgetTextStyle(
+                      locale: locale,
+                      color: foreground,
+                      size: ArtworkWidgetDesign.captionSize,
+                      bold: true,
+                    ),
                   ),
                 ),
               ],

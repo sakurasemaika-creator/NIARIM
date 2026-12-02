@@ -6,7 +6,7 @@ import 'home_widget_service.dart';
 
 /// ホーム画面ウィジェットとアプリの橋渡し。
 ///
-/// - ウィジェットへ表示内容（見た目・背景色・作品のフレームと文・意匠の
+/// - ウィジェットへ表示内容（見た目・背景色・作品のフレームと意匠の
 ///   画像のパス・タップ先のルート）を書き出し、再描画を要求する
 /// - ウィジェットのタップで指定されたルートを受け取る
 ///
@@ -54,15 +54,13 @@ class HomeWidgetBridge {
     HomeWidgetService service, {
     required int themeColor,
     required int themeForegroundColor,
-    Map<HomeWidgetKind, String>? artworkImagePaths,
-    Map<HomeWidgetKind, String>? captions,
+    Map<HomeWidgetKind, Map<ShortcutWidgetShape, String>>? artworkImagePaths,
     Map<HomeWidgetKind, Map<ShortcutWidgetShape, String>>? shortcutImagePaths,
   }) async {
     final payload = service.widgetPayload(
       themeColor: themeColor,
       themeForegroundColor: themeForegroundColor,
       artworkImagePaths: artworkImagePaths,
-      captions: captions,
       shortcutImagePaths: shortcutImagePaths,
     );
     try {

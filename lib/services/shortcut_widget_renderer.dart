@@ -376,28 +376,7 @@ Future<ui.Image> renderShortcutWidgetImage({
   canvas.scale(scale);
 
   final tile = Rect.fromLTWH(margin, margin, size.width, size.height);
-  final rrect = RRect.fromRectAndRadius(
-    tile,
-    const Radius.circular(ShortcutWidgetDesign.cornerRadius),
-  );
-
-  // Material elevation 4相当の影（`_SplashActionButton`の
-  // `Material(elevation: 4, shadowColor: colors.first * 0.5)`に相当）。
-  canvas.drawRRect(
-    rrect.shift(const Offset(0, 2)),
-    Paint()
-      ..color = colors.first.withValues(alpha: 0.5)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-  );
-
-  canvas.drawRRect(
-    rrect,
-    Paint()
-      ..shader = ui.Gradient.linear(tile.topLeft, tile.bottomRight, [
-        colors.first,
-        colors.last,
-      ]),
-  );
+  _paintTile(canvas, tile, colors);
 
   if (logo != null) {
     _paintLogo(canvas, tile, logo, foreground, horizontal: horizontal);
@@ -557,6 +536,225 @@ void _paintLogo(
     nameTopLeft & const Size(nameWidth, nameHeight),
     logo.wordmark,
     color,
+  );
+}
+
+/// 作品のフレームを表示するウィジェット（「作品を選ぶ」）の並び。意匠の
+/// 画像と同じ角丸・影・グラデーションのタイルに、フレームと文を置く
+/// （所有者の依頼、2026-12-02「ウィジェットように作品とサムネを選んだ時にも
+/// 他の選択肢と同じく角丸にしてください」）。
+class ArtworkWidgetDesign {
+  /// タイルの内側の余白。
+  static const double padding = 12;
+
+  /// フレームの角の丸み（タイルの角に沿う大きさ）。
+  static const double frameRadius = ShortcutWidgetDesign.cornerRadius - padding;
+
+  /// フレームと文の間。
+  static const double gap = 8;
+
+  /// 文の大きさ。入らないときは[minCaptionScale]まで小さくする。
+  static const double captionSize = 13;
+  static const double minCaptionScale = 0.7;
+
+  /// 文の前の印（作品をつくる・作品広場）の大きさと間。
+  static const double iconSize = 16;
+  static const double iconGap = 4;
+
+  const ArtworkWidgetDesign._();
+
+  /// [tile]の中で、[frameSize]のフレームを縦横比のまま全体が入るように
+  /// 置く場所（文の上の場所の真ん中）。文の高さは[captionHeight]。
+  static Rect frameRect(Rect tile, Size frameSize, double captionHeight) {
+    final area = Rect.fromLTRB(
+      tile.left + padding,
+      tile.top + padding,
+      tile.right - padding,
+      tile.bottom - padding - captionHeight - gap,
+    );
+    if (frameSize.isEmpty || area.isEmpty) return area;
+    final fitted = applyBoxFit(BoxFit.contain, frameSize, area.size);
+    return Alignment.center.inscribe(fitted.destination, area);
+  }
+}
+
+/// 作品のフレームのウィジェットの下の文（文が入らなければ字を小さくし、
+/// それでも入らない作品名だけ「…」で切る）。
+TextPainter _captionPainter(
+  String caption,
+  Locale? locale,
+  Color color,
+  double maxWidth,
+) {
+  TextPainter make(double size) => TextPainter(
+    text: TextSpan(
+      text: caption,
+      style: shortcutWidgetTextStyle(
+        locale: locale,
+        color: color,
+        size: size,
+        bold: true,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+    ellipsis: '…',
+  )..layout(maxWidth: maxWidth);
+  for (
+    var scale = 1.0;
+    scale > ArtworkWidgetDesign.minCaptionScale - 0.001;
+    scale -= 0.05
+  ) {
+    final painter = make(ArtworkWidgetDesign.captionSize * scale);
+    if (!painter.didExceedMaxLines) return painter;
+    painter.dispose();
+  }
+  return make(
+    ArtworkWidgetDesign.captionSize * ArtworkWidgetDesign.minCaptionScale,
+  );
+}
+
+/// 作品のフレームのウィジェットを描く。[frame]は選んだフレームを合成した
+/// 絵（作品の紙の色を敷いたもの）。[icon]は文の前の印（起動画面は無し）。
+Future<ui.Image> renderArtworkWidgetImage({
+  required ui.Image frame,
+  required String caption,
+  IconData? icon,
+  Locale? locale,
+  required List<Color> colors,
+  required Color foreground,
+  ShortcutWidgetShape shape = ShortcutWidgetShape.square,
+  double scale = 3,
+}) async {
+  const margin = ShortcutWidgetDesign.shadowMargin;
+  final size = ShortcutWidgetDesign.tileSizeOf(shape);
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.scale(scale);
+  final tile = Rect.fromLTWH(margin, margin, size.width, size.height);
+  _paintTile(canvas, tile, colors);
+
+  const pad = ArtworkWidgetDesign.padding;
+  final iconRoom = icon == null
+      ? 0.0
+      : ArtworkWidgetDesign.iconSize + ArtworkWidgetDesign.iconGap;
+  final captionPainter = _captionPainter(
+    caption,
+    locale,
+    foreground,
+    size.width - pad * 2 - iconRoom,
+  );
+  final captionHeight = math.max(
+    captionPainter.height,
+    icon == null ? 0.0 : ArtworkWidgetDesign.iconSize,
+  );
+  final frameRect = ArtworkWidgetDesign.frameRect(
+    tile,
+    Size(frame.width.toDouble(), frame.height.toDouble()),
+    captionHeight,
+  );
+  canvas.save();
+  canvas.clipRRect(
+    RRect.fromRectAndRadius(
+      frameRect,
+      const Radius.circular(ArtworkWidgetDesign.frameRadius),
+    ),
+  );
+  canvas.drawImageRect(
+    frame,
+    Rect.fromLTWH(0, 0, frame.width.toDouble(), frame.height.toDouble()),
+    frameRect,
+    Paint()..filterQuality = FilterQuality.medium,
+  );
+  canvas.restore();
+
+  // 文（と印）はまとめてタイルの左右の真ん中、下の余白の上に置く。
+  final rowWidth = iconRoom + _inkWidth(captionPainter);
+  var x = tile.left + (size.width - rowWidth) / 2;
+  final rowTop = tile.bottom - pad - captionHeight;
+  if (icon != null) {
+    final iconPainter = _painter(
+      String.fromCharCode(icon.codePoint),
+      TextStyle(
+        fontSize: ArtworkWidgetDesign.iconSize,
+        fontFamily: icon.fontFamily,
+        package: icon.fontPackage,
+        color: foreground,
+        height: 1,
+      ),
+    );
+    iconPainter.paint(
+      canvas,
+      Offset(x, rowTop + (captionHeight - iconPainter.height) / 2),
+    );
+    iconPainter.dispose();
+    x += iconRoom;
+  }
+  captionPainter.paint(
+    canvas,
+    Offset(x, rowTop + (captionHeight - captionPainter.height) / 2),
+  );
+  captionPainter.dispose();
+  return _finish(recorder, size, scale);
+}
+
+/// [renderArtworkWidgetImage]で描いてPNGのパスを返す（種類・縦横比ごとに
+/// 固定のファイル名）。
+Future<String?> saveArtworkWidgetImage({
+  required HomeWidgetKind kind,
+  required ui.Image frame,
+  required String caption,
+  IconData? icon,
+  Locale? locale,
+  required List<Color> colors,
+  required Color foreground,
+  ShortcutWidgetShape shape = ShortcutWidgetShape.square,
+  double scale = 3,
+}) async {
+  final image = await renderArtworkWidgetImage(
+    frame: frame,
+    caption: caption,
+    icon: icon,
+    locale: locale,
+    colors: colors,
+    foreground: foreground,
+    shape: shape,
+    scale: scale,
+  );
+  final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  final bytes = byteData?.buffer.asUint8List();
+  if (bytes == null) return null;
+  final dir = await getTemporaryDirectory();
+  final file = File(
+    '${dir.path}/home_widget_artwork_${kind.name}_${shape.name}.png',
+  );
+  await file.writeAsBytes(bytes, flush: true);
+  return file.path;
+}
+
+/// 意匠と作品のフレームのウィジェットに共通のタイル（影・角丸・
+/// グラデーション。起動画面のボタンと同じ）。
+void _paintTile(Canvas canvas, Rect tile, List<Color> colors) {
+  final rrect = RRect.fromRectAndRadius(
+    tile,
+    const Radius.circular(ShortcutWidgetDesign.cornerRadius),
+  );
+  // Material elevation 4相当の影（`_SplashActionButton`の
+  // `Material(elevation: 4, shadowColor: colors.first * 0.5)`に相当）。
+  canvas.drawRRect(
+    rrect.shift(const Offset(0, 2)),
+    Paint()
+      ..color = colors.first.withValues(alpha: 0.5)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+  );
+  canvas.drawRRect(
+    rrect,
+    Paint()
+      ..shader = ui.Gradient.linear(tile.topLeft, tile.bottomRight, [
+        colors.first,
+        colors.last,
+      ]),
   );
 }
 

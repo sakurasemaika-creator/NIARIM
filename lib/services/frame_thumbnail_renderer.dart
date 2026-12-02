@@ -5,7 +5,6 @@ import 'package:path_provider/path_provider.dart';
 
 import '../engine/layer_compositor.dart';
 import '../models/layer.dart';
-import 'home_widget_service.dart';
 import 'project_service.dart';
 
 /// プロジェクト内の1フレームを合成し、指定した最大辺までダウンスケールした
@@ -116,7 +115,6 @@ Future<String?> saveArtworkWidgetThumbnail(
   required String projectId,
   String? sceneId,
   int? frameIndex,
-  HomeWidgetKind kind = HomeWidgetKind.artwork,
 }) async {
   // ホーム画面ウィジェットは端末やランチャーによって数百px四方まで
   // 大きく置かれうるため、設定画面内のリスト用サムネイルより大きめに
@@ -140,12 +138,7 @@ Future<String?> saveArtworkWidgetThumbnail(
   if (bytes == null) return null;
 
   final dir = await getTemporaryDirectory();
-  // 種類ごとに別のファイル（3種類とも別の作品を表示できる）。
-  final file = File(
-    kind == HomeWidgetKind.artwork
-        ? '${dir.path}/home_widget_artwork_thumb.png'
-        : '${dir.path}/home_widget_${kind.name}_artwork_thumb.png',
-  );
+  final file = File('${dir.path}/home_widget_artwork_thumb.png');
   await file.writeAsBytes(bytes, flush: true);
   return file.path;
 }

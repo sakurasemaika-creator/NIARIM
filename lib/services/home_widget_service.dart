@@ -403,13 +403,17 @@ class HomeWidgetService extends ChangeNotifier {
   /// （`design`）を渡すキー（Kotlin側と一致させること）。
   static String lookKey(HomeWidgetKind kind) => 'look_${kind.name}';
 
-  /// 作品のフレームを焼いたPNGのパスを渡すキー（Kotlin側と一致させること）。
-  static String artworkImageKey(HomeWidgetKind kind) =>
-      'artworkImage_${kind.name}';
-
-  /// 作品のフレームの下に出す文（起動画面は作品名、ほかはウィジェットの
-  /// 名前）を渡すキー（Kotlin側と一致させること）。
-  static String captionKey(HomeWidgetKind kind) => 'caption_${kind.name}';
+  /// 作品のフレームのウィジェット（意匠と同じ角丸のタイルにフレームと文を
+  /// 置いたもの）を焼いたPNGのパスを渡すキー（Kotlin側と一致させること）。
+  /// 意匠と同じく縦横比ごとに別のキー。
+  static String artworkImageKey(
+    HomeWidgetKind kind, [
+    ShortcutWidgetShape shape = ShortcutWidgetShape.square,
+  ]) => switch (shape) {
+    ShortcutWidgetShape.square => 'artworkImage_${kind.name}',
+    ShortcutWidgetShape.wide => 'artworkImageWide_${kind.name}',
+    ShortcutWidgetShape.tall => 'artworkImageTall_${kind.name}',
+  };
 
   /// ネイティブ側へ渡す値をまとめる。
   ///
@@ -418,10 +422,10 @@ class HomeWidgetService extends ChangeNotifier {
   /// 同じくそのときのアイコン・文字色（テーマの「ボタン内の文字・アイコン色」）。
   ///
   /// [artworkImagePaths]は作品のフレームを表示している種類の、選んだ
-  /// フレームを実際に描画したPNGのパス（呼び出し側で
-  /// `frame_thumbnail_renderer.dart`を使って用意する。このサービス自体は
+  /// フレームを角丸のタイルに置いて焼いたPNGのパス（呼び出し側で
+  /// `shortcut_widget_renderer.dart`を使って用意する。このサービス自体は
   /// Dartの`dart:ui`合成処理へ依存させたくないため関与しない）。
-  /// [captions]はその下に出す文。
+  /// 意匠と同じく[ShortcutWidgetShape]の3通り。
   ///
   /// [shortcutImagePaths]は意匠（起動画面のボタンと同じデザイン）を焼いた
   /// PNGのパス（`shortcut_widget_renderer.dart`が用意する）。種類ごとに
@@ -430,14 +434,15 @@ class HomeWidgetService extends ChangeNotifier {
   Map<String, Object?> widgetPayload({
     required int themeColor,
     required int themeForegroundColor,
-    Map<HomeWidgetKind, String>? artworkImagePaths,
-    Map<HomeWidgetKind, String>? captions,
+    Map<HomeWidgetKind, Map<ShortcutWidgetShape, String>>? artworkImagePaths,
     Map<HomeWidgetKind, Map<ShortcutWidgetShape, String>>? shortcutImagePaths,
   }) {
     // フレームを焼けなかった種類（作品がゴミ箱にある等）は、選んだ作品を
     // 覚えたまま色の意匠で表示する。
     bool framed(HomeWidgetKind kind) =>
-        showsArtwork(kind) && (artworkImagePaths?[kind]?.isNotEmpty ?? false);
+        showsArtwork(kind) &&
+        (artworkImagePaths?[kind]?[ShortcutWidgetShape.square]?.isNotEmpty ??
+            false);
     return {
       for (final kind in HomeWidgetKind.values)
         backgroundColorKey(kind): framed(kind)
@@ -454,9 +459,10 @@ class HomeWidgetService extends ChangeNotifier {
       for (final kind in HomeWidgetKind.values)
         lookKey(kind): framed(kind) ? 'artwork' : 'design',
       for (final kind in HomeWidgetKind.values)
-        artworkImageKey(kind): framed(kind) ? artworkImagePaths![kind]! : '',
-      for (final kind in HomeWidgetKind.values)
-        captionKey(kind): framed(kind) ? (captions?[kind] ?? '') : '',
+        for (final shape in ShortcutWidgetShape.values)
+          artworkImageKey(kind, shape): framed(kind)
+              ? artworkImagePaths![kind]![shape] ?? ''
+              : '',
       'routeArtwork': homeWidgetRoute(HomeWidgetKind.artwork),
       'routeCreate': homeWidgetRoute(HomeWidgetKind.create),
       'routePlaza': homeWidgetRoute(HomeWidgetKind.plaza),

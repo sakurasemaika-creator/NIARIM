@@ -112,8 +112,8 @@ internal fun decodeWidgetBitmap(path: String): Bitmap? {
  *
  * ## 作品のフレーム
  *
- * 選んだフレームを焼いたPNG（`artworkImage_<種類>`）と、その下の文 （`caption_<種類>`：起動画面は作品名、ほかはタップで開くものの名前）を
- * `widget_artwork`で出す。
+ * 作品のフレームも、意匠と同じ角丸のタイルにフレームと文（起動画面は作品名、ほかはタップで開くものの印と名前）を置いて アプリが焼く
+ * （`artworkImage_<種類>`、縦横比ごとに3通り）。以前の版が書いた値（フレームの絵と作品名）だけがある間は `widget_artwork`で出す。
  *
  * **privateにしないこと**。サブクラスはマニフェストの`<receiver>`から クラス名で参照されるため必ずpublicで、Kotlinは「publicなサブクラスが
  * private/internalな親クラスを露出する」ことを禁じている （`'public' subclass exposes its 'private-in-file'
@@ -130,9 +130,6 @@ abstract class NiarimWidgetProvider : AppWidgetProvider() {
     /** 簡易表示のアイコンを文字色で塗るか（アプリアイコンは塗らない）。 */
     open val tintFallbackIcon = true
 
-    /** 作品のフレームの下の文の前に、タップで開くものの印を出すか。 */
-    open val captionIconResId: Int? = null
-
     /** 以前の版が書いた値（起動画面ウィジェットだけが作品を表示できた頃）。 */
     open fun legacyLook(context: Context): String = "design"
 
@@ -148,30 +145,57 @@ abstract class NiarimWidgetProvider : AppWidgetProvider() {
         val background = prefColor(context, "backgroundColor_$kind", FALLBACK_BACKGROUND)
         val foreground = prefColor(context, "foregroundColor_$kind", FALLBACK_FOREGROUND)
         val route = prefString(context, routeKey, fallbackRoute)
-        val look =
-            if (prefs(context).contains("look_$kind")) prefString(context, "look_$kind")
-            else legacyLook(context)
-        val artwork =
-            if (look == "artwork") {
-                decodeWidgetBitmap(
-                    prefString(context, "artworkImage_$kind").ifEmpty {
-                        legacyArtworkImage(context)
-                    }
-                )
-            } else null
-        val caption = prefString(context, "caption_$kind").ifEmpty { legacyCaption(context) }
+        val hasLook = prefs(context).contains("look_$kind")
+        val look = if (hasLook) prefString(context, "look_$kind") else legacyLook(context)
         for (id in appWidgetIds) {
+            // 作品のフレームも意匠と同じ角丸のタイルとしてアプリが焼く
+            // （`artworkImage…`）。無ければ意匠へ倒す。
+            val framed =
+                if (look == "artwork") {
+                    decodeWidgetBitmap(
+                        prefString(
+                            context,
+                            imageKeyFor(context, appWidgetManager, id, "artworkImage"),
+                        )
+                    )
+                } else null
+            // 以前の版が書いた値（フレームの絵と作品名）だけがある間は、
+            // 以前の並びで出す（アプリを開けば書き直される）。
+            val legacy =
+                if (look == "artwork" && !hasLook) {
+                    decodeWidgetBitmap(legacyArtworkImage(context))
+                } else null
             val views =
-                if (artwork != null) {
-                    artworkViews(context, artwork, caption, background, foreground)
-                } else {
-                    designViews(context, appWidgetManager, id, background, foreground)
+                when {
+                    framed != null -> imageViews(context, framed)
+                    legacy != null ->
+                        artworkViews(
+                            context,
+                            legacy,
+                            legacyCaption(context),
+                            background,
+                            foreground,
+                        )
+                    else -> designViews(context, appWidgetManager, id, background, foreground)
                 }
             views.setOnClickPendingIntent(R.id.widget_root, launchIntent(context, route))
             appWidgetManager.updateAppWidget(id, views)
         }
     }
 
+    /** アプリが焼いた画像（角丸・グラデーション・影を持つ）を出す。 */
+    private fun imageViews(context: Context, image: Bitmap): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_shortcut)
+        // 画像自体が角丸・グラデーション・影を持つので、土台は
+        // 透明にしないと画像の外側に四角い色板が残ってしまう。
+        views.setInt(R.id.widget_root, "setBackgroundColor", Color.TRANSPARENT)
+        views.setImageViewBitmap(R.id.widget_image, image)
+        views.setViewVisibility(R.id.widget_image, View.VISIBLE)
+        views.setViewVisibility(R.id.widget_fallback, View.GONE)
+        return views
+    }
+
+    /** 以前の版が書いたフレームの絵と作品名を、以前の並び（`widget_artwork`）で出す。 */
     private fun artworkViews(
         context: Context,
         artwork: Bitmap,
@@ -184,14 +208,6 @@ abstract class NiarimWidgetProvider : AppWidgetProvider() {
         views.setImageViewBitmap(R.id.widget_image, artwork)
         views.setTextViewText(R.id.widget_title, caption)
         views.setTextColor(R.id.widget_title, foreground)
-        val icon = captionIconResId
-        if (icon != null) {
-            views.setImageViewResource(R.id.widget_caption_icon, icon)
-            views.setInt(R.id.widget_caption_icon, "setColorFilter", foreground)
-            views.setViewVisibility(R.id.widget_caption_icon, View.VISIBLE)
-        } else {
-            views.setViewVisibility(R.id.widget_caption_icon, View.GONE)
-        }
         return views
     }
 
@@ -206,26 +222,21 @@ abstract class NiarimWidgetProvider : AppWidgetProvider() {
         // マスの縦横比に近いものを選ぶと、fitCenterでも余白が最小になる。
         val design =
             decodeWidgetBitmap(
-                prefString(context, imageKeyFor(context, appWidgetManager, appWidgetId))
+                prefString(
+                    context,
+                    imageKeyFor(context, appWidgetManager, appWidgetId, "shortcutImage"),
+                )
             )
+        if (design != null) return imageViews(context, design)
         val views = RemoteViews(context.packageName, R.layout.widget_shortcut)
-        if (design != null) {
-            // 画像自体が角丸・グラデーション・影を持つので、土台は
-            // 透明にしないと画像の外側に四角い色板が残ってしまう。
-            views.setInt(R.id.widget_root, "setBackgroundColor", Color.TRANSPARENT)
-            views.setImageViewBitmap(R.id.widget_image, design)
-            views.setViewVisibility(R.id.widget_image, View.VISIBLE)
-            views.setViewVisibility(R.id.widget_fallback, View.GONE)
-        } else {
-            views.setInt(R.id.widget_root, "setBackgroundColor", background)
-            views.setViewVisibility(R.id.widget_image, View.GONE)
-            views.setViewVisibility(R.id.widget_fallback, View.VISIBLE)
-            views.setTextViewText(R.id.widget_label, context.getString(labelResId))
-            views.setTextColor(R.id.widget_label, foreground)
-            views.setImageViewResource(R.id.widget_icon, iconResId)
-            if (tintFallbackIcon) {
-                views.setInt(R.id.widget_icon, "setColorFilter", foreground)
-            }
+        views.setInt(R.id.widget_root, "setBackgroundColor", background)
+        views.setViewVisibility(R.id.widget_image, View.GONE)
+        views.setViewVisibility(R.id.widget_fallback, View.VISIBLE)
+        views.setTextViewText(R.id.widget_label, context.getString(labelResId))
+        views.setTextColor(R.id.widget_label, foreground)
+        views.setImageViewResource(R.id.widget_icon, iconResId)
+        if (tintFallbackIcon) {
+            views.setInt(R.id.widget_icon, "setColorFilter", foreground)
         }
         return views
     }
@@ -247,7 +258,8 @@ abstract class NiarimWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * このウィジェットが今どのくらいの縦横比で置かれているかから、読むべき 画像のキーを決める。
+     * このウィジェットが今どのくらいの縦横比で置かれているかから、読むべき 画像のキー（[prefix]は意匠の`shortcutImage`か作品のフレームの
+     * `artworkImage`）を決める。
      *
      * `getAppWidgetOptions()`は縦向き・横向きそれぞれの想定サイズを返す
      * （縦向きでは幅がMIN_WIDTH・高さがMAX_HEIGHT、横向きでは幅がMAX_WIDTH・ 高さがMIN_HEIGHT）ので、今の画面の向きに合う組を使う。値が取れない
@@ -257,10 +269,11 @@ abstract class NiarimWidgetProvider : AppWidgetProvider() {
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
+        prefix: String,
     ): String {
-        val imageKey = "shortcutImage_$kind"
-        val wideImageKey = "shortcutImageWide_$kind"
-        val tallImageKey = "shortcutImageTall_$kind"
+        val imageKey = "${prefix}_$kind"
+        val wideImageKey = "${prefix}Wide_$kind"
+        val tallImageKey = "${prefix}Tall_$kind"
         val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
         val landscape =
             context.resources.configuration.orientation ==
@@ -312,7 +325,6 @@ class NiarimCreateWidgetProvider : NiarimWidgetProvider() {
     override val fallbackRoute = "/new-project"
     override val labelResId = R.string.widget_create_label
     override val iconResId = R.drawable.ic_widget_create
-    override val captionIconResId = R.drawable.ic_widget_create
 }
 
 /** ワンタップで「作品広場」へ。 */
@@ -322,5 +334,4 @@ class NiarimPlazaWidgetProvider : NiarimWidgetProvider() {
     override val fallbackRoute = "/community"
     override val labelResId = R.string.widget_plaza_label
     override val iconResId = R.drawable.ic_widget_plaza
-    override val captionIconResId = R.drawable.ic_widget_plaza
 }

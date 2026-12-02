@@ -122,11 +122,16 @@ void main() {
         frameIndex: 0,
       );
       const kind = HomeWidgetKind.artwork;
+      // 作品のフレームも意匠と同じ角丸のタイルに焼き、縦横比ごとに渡す。
       bool showingArtwork() =>
           payload[HomeWidgetService.lookKey(kind)] == 'artwork' &&
-          payload[HomeWidgetService.captionKey(kind)] == project.name &&
-          (payload[HomeWidgetService.artworkImageKey(kind)] as String? ?? '')
-              .isNotEmpty;
+          ShortcutWidgetShape.values.every(
+            (shape) =>
+                (payload[HomeWidgetService.artworkImageKey(kind, shape)]
+                            as String? ??
+                        '')
+                    .isNotEmpty,
+          );
       // 作品がゴミ箱にある・消えたときは、アプリアイコンの意匠で表示する。
       bool showingPlaceholder() =>
           payload[HomeWidgetService.lookKey(kind)] == 'design' &&
@@ -134,12 +139,14 @@ void main() {
           (payload[HomeWidgetService.shortcutImageKey(kind)] as String? ?? '')
               .isNotEmpty;
       await waitFor(showingArtwork);
-      expect(
-        File(
-          payload[HomeWidgetService.artworkImageKey(kind)] as String,
-        ).existsSync(),
-        isTrue,
-      );
+      for (final shape in ShortcutWidgetShape.values) {
+        expect(
+          File(
+            payload[HomeWidgetService.artworkImageKey(kind, shape)] as String,
+          ).existsSync(),
+          isTrue,
+        );
+      }
       expect(find.text(l10n.widgetArtworkFrameNumberLabel(1)), findsOneWidget);
 
       await tester.runAsync(() => projects.deleteProject(project.id));
