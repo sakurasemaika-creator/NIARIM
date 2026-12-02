@@ -435,6 +435,26 @@ class TileManager {
     return tile;
   }
 
+  /// Takes into this isolate's count the tiles [readTile] made in another
+  /// isolate (a save read in the background): the expanded ones count
+  /// towards [expandedTileBudget] here, and the tiles are now the most
+  /// recently used, in the order they were read.
+  static void adoptReadTiles(Map<String, Map<String, StoredTile>> layers) {
+    final seen = HashSet<StoredTile>.identity();
+    final base = _useClock;
+    var last = 0;
+    for (final tiles in layers.values) {
+      for (final tile in tiles.values) {
+        if (!seen.add(tile)) continue;
+        if (tile._lastUse > last) last = tile._lastUse;
+        tile._lastUse += base;
+        if (tile._deflated != null) _anyDeflated = true;
+        if (tile._pixels != null) _countExpanded();
+      }
+    }
+    _useClock = base + last;
+  }
+
   /// The pixels of [tile] (from [readTile]) to read once.
   static Uint8List readTilePixels(StoredTile tile) => _peek(tile);
 

@@ -92,6 +92,13 @@ class ArchiveSecurity {
   @visibleForTesting
   static bool debugDartInflateOnly = false;
 
+  /// This isolate's [debugDartInflateOnly], for a background isolate that
+  /// reads archives for it to take with [useInflateSetting].
+  static bool get inflateSetting => debugDartInflateOnly;
+
+  /// Takes the [inflateSetting] of the isolate that asked.
+  static void useInflateSetting(bool setting) => debugDartInflateOnly = setting;
+
   /// The largest [receivedWorkBudget].
   static const int maxReceivedWorkBudget = 4 * 1024 * 1024 * 1024;
 

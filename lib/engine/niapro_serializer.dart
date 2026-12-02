@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Color, Offset, TextAlign;
@@ -1181,6 +1182,9 @@ class NiaproSerializer {
     ArchiveLimits limits = ArchiveLimits.received,
     bool storeTiles = false,
   }) async {
+    if (storeTiles && withTiles) {
+      return _loadStoredInBackground(filePath, limits);
+    }
     final source = File(filePath);
     ArchiveSecurity.validateFileSize(await source.length(), limits: limits);
     final data = loadFromBytes(
@@ -1190,6 +1194,71 @@ class NiaproSerializer {
       storeTiles: storeTiles,
     );
     return withTiles ? data : data.withTilesLeftIn(filePath);
+  }
+
+  /// [load] with `storeTiles` in a background isolate: reading a save checks
+  /// and expands every tile (about 2 seconds for 2400 tiles), which stopped
+  /// the screen. The tiles kept expanded are decided here, by the room left
+  /// in this isolate's budget ([TileManager.expandedTileRoom]); the background
+  /// isolate only reads. Its result is the same as reading here.
+  static Future<NiaproData> _loadStoredInBackground(
+    String filePath,
+    ArchiveLimits limits,
+  ) async {
+    final room = TileManager.expandedTileRoom();
+    final share = debugShareIdenticalTiles;
+    final dartOnly = ArchiveSecurity.inflateSetting;
+    final read = await Isolate.run(
+      () => _readStoredTiles(filePath, limits, room, share, dartOnly),
+    );
+    TileManager.adoptReadTiles(read.tiles);
+    AppErrorReporter.addRecorded(read.errors);
+    final data = read.data;
+    return NiaproData(
+      project: data.project,
+      scenes: data.scenes,
+      tileData: StoredTileData(read.tiles),
+      materialFiles: data.materialFiles,
+      materialsManifest: data.materialsManifest,
+      fontFiles: data.fontFiles,
+      fontsManifest: data.fontsManifest,
+      autofillPresets: data.autofillPresets,
+    );
+  }
+
+  /// The work file at [filePath] read in a background isolate for
+  /// [_loadStoredInBackground]: the work without its tiles, its tiles as
+  /// [StoredTile]s (at most [room] of them expanded), and the errors
+  /// [AppErrorReporter] recorded while reading.
+  static ({
+    NiaproData data,
+    Map<String, Map<String, StoredTile>> tiles,
+    List<String> errors,
+  })
+  _readStoredTiles(
+    String filePath,
+    ArchiveLimits limits,
+    int room,
+    bool shareIdenticalTiles,
+    bool dartInflateOnly,
+  ) {
+    // The flags of the isolate that asked (tests compare the ways of reading).
+    debugShareIdenticalTiles = shareIdenticalTiles;
+    ArchiveSecurity.useInflateSetting(dartInflateOnly);
+    final source = File(filePath);
+    ArchiveSecurity.validateFileSize(source.lengthSync(), limits: limits);
+    final tiles = <String, Map<String, StoredTile>>{};
+    final data = _dataFrom(
+      ArchiveSecurity.decodeZip(source.readAsBytesSync(), limits: limits),
+      shareIdenticalTiles: shareIdenticalTiles,
+      storedTiles: tiles,
+      expandedRoom: room,
+    );
+    return (
+      data: data,
+      tiles: tiles,
+      errors: AppErrorReporter.recentErrors.toList(),
+    );
   }
 
   /// The picture tiles of the work file at [filePath], read at once (a work
@@ -1374,6 +1443,7 @@ class NiaproSerializer {
     Map<String, int>? tileCrcs,
     bool shareIdenticalTiles = false,
     Map<String, Map<String, StoredTile>>? storedTiles,
+    int? expandedRoom,
   }) {
     final manifestFile = archive.findFile(_manifestFile);
     if (manifestFile == null) {
@@ -1469,7 +1539,7 @@ class NiaproSerializer {
       var fits = true;
       Uint8List? scratch;
       if (storedTiles != null) {
-        room = TileManager.expandedTileRoom();
+        room = expandedRoom ?? TileManager.expandedTileRoom();
         var entries = 0;
         for (final file in archive.files) {
           if (file.name.startsWith('$_rootTilesDir/') ||

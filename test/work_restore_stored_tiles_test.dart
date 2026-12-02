@@ -25,6 +25,7 @@ import 'package:niarim/engine/undo_manager.dart';
 import 'package:niarim/models/layer.dart';
 import 'package:niarim/services/autosave_service.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/utils/app_error_reporter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _size = TileManager.tileSize;
@@ -489,4 +490,62 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 5)),
   );
+
+  test('a save is read in a background isolate: the screen\'s isolate '
+      'compresses none of its tiles, counts the ones kept expanded, gets the '
+      'same pixels and the errors recorded while reading', () async {
+    final work = await savedWork(temp, keepService: true);
+    final path = '${temp.path}/save.niapro';
+    final expanded = NiaproSerializer.loadFromBytes(
+      File(path).readAsBytesSync(),
+      limits: ArchiveLimits.ownWork,
+    ).tileData;
+    TileManager.debugExpandedTileBudget = 1 << 20;
+    final held = (1 << 20) - TileManager.expandedTileRoom();
+    TileManager.debugExpandedTileBudget = held + 3;
+    final compressions = TileManager.debugCompressions;
+
+    final data = await NiaproSerializer.load(
+      path,
+      limits: ArchiveLimits.ownWork,
+      storeTiles: true,
+    );
+    // Reading it in place compressed every tile past the room here (one per
+    // tile, while the screen waited): now none is compressed in this isolate.
+    expect(TileManager.debugCompressions, compressions);
+    // The 3 tiles kept expanded in the background count here.
+    expect(TileManager.expandedTileRoom(), 0);
+    final tiles = TileManager(canvasWidth: 1024, canvasHeight: 512)
+      ..importAll(data.tileData);
+    expect(_expandedIn([tiles]), 3);
+    expect(_copy(data.tileData), _copy(expanded));
+    expect(_copy(tiles.exportAll()), _copy(expanded));
+
+    // A bundled autofill setting that cannot be read is recorded, as when
+    // the file was read in place.
+    final source = ZipDecoder().decodeBytes(File(path).readAsBytesSync());
+    final out = Archive();
+    for (final f in source.files) {
+      if (!f.isFile) continue;
+      final bytes = f.content as List<int>;
+      out.addFile(ArchiveFile(f.name, bytes.length, bytes));
+    }
+    const broken = 'not json';
+    out.addFile(
+      ArchiveFile(
+        NiaproSerializer.autofillPresetsEntry,
+        broken.length,
+        broken.codeUnits,
+      ),
+    );
+    final share = '${temp.path}/broken.niashare';
+    File(share).writeAsBytesSync(ZipEncoder().encode(out)!);
+    AppErrorReporter.recentErrors.clear();
+    final received = await NiaproSerializer.loadShare(share);
+    expect(received.autofillPresets, isEmpty);
+    expect(AppErrorReporter.recentErrors, hasLength(1));
+    expect(AppErrorReporter.recentErrors.single, contains('FormatException'));
+    AppErrorReporter.recentErrors.clear();
+    work.service!.dispose();
+  });
 }

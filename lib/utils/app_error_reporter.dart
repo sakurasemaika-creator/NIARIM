@@ -51,6 +51,16 @@ class AppErrorReporter {
     }
   }
 
+  /// Adds [entries] (newest first) that [record] made in a background
+  /// isolate, which has a [recentErrors] of its own.
+  static void addRecorded(List<String> entries) {
+    if (entries.isEmpty) return;
+    recentErrors.insertAll(0, entries);
+    if (recentErrors.length > maxRecent) {
+      recentErrors.removeRange(maxRecent, recentErrors.length);
+    }
+  }
+
   static const int _maxLength = 2000;
 
   static String displayMessage(String text) {
