@@ -213,6 +213,21 @@ void main() {
       reason: '選択ツールのバー表示中はフレーム一覧を畳むこと',
     );
 
+    // 選択範囲が無い間も「選択範囲を反転」は押せない形でそこにある（空いた
+    // 場所にしない）。
+    bool invertEnabled() =>
+        tester
+            .widget<InkWell>(
+              find.descendant(
+                of: find.byKey(selectionInvertKey),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .onTap !=
+        null;
+    expect(find.byKey(selectionInvertKey), findsOneWidget);
+    expect(invertEnabled(), isFalse);
+
     await tester.tap(find.text(l10n.canvasSelectAllButton));
     // 選択範囲のオーバーレイ画像生成は本物の非同期処理なので実時間で待つ。
     for (var i = 0; i < 10; i++) {
@@ -227,6 +242,7 @@ void main() {
 
     final invert = find.byTooltip(l10n.canvasInvertSelectionTooltip);
     expect(invert, findsOneWidget);
+    expect(invertEnabled(), isTrue);
     expect(
       tester.getCenter(invert).dy,
       closeTo(
@@ -266,9 +282,7 @@ void main() {
     expect(find.byType(SelectionTransformSliders), findsNothing);
     expect(find.text(l10n.canvasSelectAllButton), findsNothing);
     expect(
-      tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-surface')),
-      ).top,
+      tester.getRect(find.byKey(const ValueKey('focus-mode-menu-surface'))).top,
       greaterThan(sliderTop.top),
       reason: 'minimizing the menu uncovers the paper above it',
     );

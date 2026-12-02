@@ -94,6 +94,16 @@ const _lassoFillPoint = Offset(225, 30);
 final _bucketButton = find.byTooltip('バケツ（長押しでベタ/トーン切替）');
 const _shapeDrag = [Offset(262, 12), Offset(308, 50)];
 const _blobRect = Rect.fromLTRB(10, 70, 40, 100); // green blob (move)
+/// Whether the selection window's 選択範囲を反転 can be pressed (it is shown,
+/// greyed out, while nothing is selected).
+bool _invertEnabled({bool skipOffstage = true}) => find
+    .descendant(
+      of: find.byKey(selectionInvertKey, skipOffstage: skipOffstage),
+      matching: find.byType(InkWell, skipOffstage: skipOffstage),
+    )
+    .evaluate()
+    .any((e) => (e.widget as InkWell).onTap != null);
+
 /// Whether the canvas shows a selection now.
 bool _selectionShown(_Ctx c) {
   final dynamic painter = c.tester
@@ -1029,7 +1039,7 @@ void main() {
         if (a.differences(b).isNotEmpty) {
           c.problem('a lasso selection changed the work: ${a.differences(b)}');
         }
-        if (find.byIcon(Icons.invert_colors_outlined).evaluate().isEmpty) {
+        if (!_invertEnabled()) {
           c.problem('no selection after drawing a lasso');
         }
       },
@@ -1052,7 +1062,7 @@ void main() {
         if (a.differences(b).isNotEmpty) {
           c.problem('select all changed the work: ${a.differences(b)}');
         }
-        if (find.byIcon(Icons.invert_colors_outlined).evaluate().isEmpty) {
+        if (!_invertEnabled()) {
           c.problem('no selection after 全選択');
         }
       },
@@ -1667,10 +1677,7 @@ void main() {
       (c) async {
         noteTarget(c, 'filterApply');
         // A selection keeps the filter inside it (it may hold nothing).
-        c.notes['filterApply.inSelection'] = find
-            .byIcon(Icons.invert_colors_outlined)
-            .evaluate()
-            .isNotEmpty;
+        c.notes['filterApply.inSelection'] = _invertEnabled();
         await openEditMenuItem(c, Icons.blur_on);
         if (find.byType(FilterPanel).evaluate().isEmpty) {
           c.problem('the filter panel did not open');
@@ -2086,10 +2093,7 @@ void main() {
     if (area.onionSkinSettings.enabled || area.currentLayerPreview != null) {
       return;
     }
-    if (find
-            .byIcon(Icons.invert_colors_outlined, skipOffstage: false)
-            .evaluate()
-            .isNotEmpty ||
+    if (_invertEnabled(skipOffstage: false) ||
         c.notes['selectionKept'] == true) {
       return; // the selection is tinted on the canvas
     }

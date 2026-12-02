@@ -98,6 +98,10 @@ import '../../widgets/docked_panel_scope.dart';
 import '../../widgets/menu_surface.dart';
 import '../../utils/scene_label.dart';
 
+/// 選択ツールの窓の「選択範囲を反転」。選択範囲が無い間は押せない形で出る
+/// （testは押せるかどうかで選択範囲があるかを見る）。
+const Key selectionInvertKey = ValueKey('selection-invert');
+
 class CanvasScreen extends StatefulWidget {
   final String projectId;
   final String? initialSceneId;
@@ -4086,12 +4090,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
       required VoidCallback? onTap,
       String? tooltip,
       bool emphasized = false,
+      Key? key,
     }) {
       final enabled = onTap != null;
       final fg = emphasized
           ? scheme.onPrimary
           : scheme.onSurface.withValues(alpha: enabled ? 1.0 : 0.38);
       return Tooltip(
+        key: key,
         message: tooltip ?? label ?? '',
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
@@ -4171,13 +4177,17 @@ class _CanvasScreenState extends State<CanvasScreen> {
         onTap: _cancelSelectionTransformAndExit,
       ),
     ];
-    final invert = _hasActiveSelection
-        ? chip(
-            icon: Icons.invert_colors_outlined,
-            tooltip: l10n.canvasInvertSelectionTooltip,
-            onTap: () => setState(() => _invertSelectionToken++),
-          )
-        : null;
+    // 選択範囲が無い間も押せない形で出しておく（空いた場所にしない。
+    // 全解除と同じく、何ができるかが先に分かる）。選択範囲があるかどうかは
+    // 押せるかどうか（`selectionInvertKey`の`InkWell.onTap`）で分かる。
+    final invert = chip(
+      key: selectionInvertKey,
+      icon: Icons.invert_colors_outlined,
+      tooltip: l10n.canvasInvertSelectionTooltip,
+      onTap: _hasActiveSelection
+          ? () => setState(() => _invertSelectionToken++)
+          : null,
+    );
     final selectRow = [
       chip(
         icon: Icons.select_all,
@@ -4349,7 +4359,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 if (grid)
                   gridRow([
                     for (final c in transformRow) cell(c, column),
-                    cell(invert ?? const SizedBox.shrink(), invertWidth),
+                    cell(invert, invertWidth),
                   ])
                 else
                   Wrap(
@@ -4357,7 +4367,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     runSpacing: gap,
                     children: [
                       for (final c in transformRow) cell(c, wrapWidth),
-                      if (invert != null) cell(invert, invertWidth),
+                      cell(invert, invertWidth),
                     ],
                   ),
                 const SizedBox(height: gap),
