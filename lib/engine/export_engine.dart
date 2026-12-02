@@ -8,7 +8,7 @@ import 'dart:ui' as ui;
 import 'package:ffmpeg_kit_flutter_new_video/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_video/ffmpeg_session.dart';
 import 'package:ffmpeg_kit_flutter_new_video/return_code.dart';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
@@ -735,6 +735,38 @@ class ExportEngine {
     }
   }
 
+  /// Puts frame [index] of the image sequence FFmpeg reads from [dir]
+  /// (`frame_%06d.png`): [bytes] written as a file, or, when [sameAs] is the
+  /// name of an earlier frame of [dir] that holds exactly these bytes, a
+  /// symbolic link to it. FFmpeg reads the file a link points to, so the
+  /// video is the same; a work slower than the output and the end card
+  /// repeat a frame many times, and each repeat wrote the whole picture
+  /// again (up to a few MB at 1920×1080). A file system without links gets
+  /// the bytes. Returns the name of the file that holds the bytes.
+  static Future<String> _putSequenceFrame(
+    Directory dir,
+    int index,
+    Uint8List bytes, {
+    String? sameAs,
+  }) async {
+    final name = 'frame_${index.toString().padLeft(6, '0')}.png';
+    if (sameAs != null && !debugWriteEveryFrame) {
+      try {
+        await Link('${dir.path}/$name').create(sameAs);
+        return sameAs;
+      } on FileSystemException {
+        // Written below.
+      }
+    }
+    await File('${dir.path}/$name').writeAsBytes(bytes);
+    return name;
+  }
+
+  /// True writes every frame of an image sequence as a file of its own (as
+  /// before the repeated frames were links), to compare the two in tests.
+  @visibleForTesting
+  static bool debugWriteEveryFrame = false;
+
   /// Remove an export’s temporary frame folder, whether
   /// the export finished, failed or was cancelled. A folder that cannot be
   /// removed is cleared when the next export of the same kind starts; it must
@@ -1313,6 +1345,7 @@ class ExportEngine {
           Scene? lastScene;
           Frame? lastFrame;
           Uint8List? lastPng;
+          String? lastName;
           for (final (:scene, :frame) in timing.samples(scenes)) {
             if (cancelToken?.isCancelled == true) {
               throw const ExportCancelledException();
@@ -1346,11 +1379,14 @@ class ExportEngine {
               lastPng = encodeFramePng(rgba, width, height);
               lastScene = scene;
               lastFrame = frame;
+              lastName = null;
             }
-            final file = File(
-              '${framesDir.path}/frame_${globalIndex.toString().padLeft(6, '0')}.png',
+            lastName = await _putSequenceFrame(
+              framesDir,
+              globalIndex,
+              lastPng,
+              sameAs: lastName,
             );
-            await file.writeAsBytes(lastPng);
             onProgress?.call(globalIndex + 1, totalFrames);
             globalIndex++;
           }
@@ -1360,11 +1396,14 @@ class ExportEngine {
               width: width,
               height: height,
             );
+            String? endCardName;
             for (int i = 0; i < fps * officialEndCardSeconds; i++) {
-              final file = File(
-                '${framesDir.path}/frame_${globalIndex.toString().padLeft(6, '0')}.png',
+              endCardName = await _putSequenceFrame(
+                framesDir,
+                globalIndex,
+                endCardBytes,
+                sameAs: endCardName,
               );
-              await file.writeAsBytes(endCardBytes);
               globalIndex++;
             }
           }
@@ -1473,6 +1512,7 @@ class ExportEngine {
           Scene? lastScene;
           Frame? lastFrame;
           Uint8List? lastPng;
+          String? lastName;
           for (final (:scene, :frame) in timing.samples(scenes)) {
             if (cancelToken?.isCancelled == true) {
               throw const ExportCancelledException();
@@ -1506,11 +1546,14 @@ class ExportEngine {
               lastPng = encodeFramePng(rgba, width, height);
               lastScene = scene;
               lastFrame = frame;
+              lastName = null;
             }
-            final file = File(
-              '${framesDir.path}/frame_${globalIndex.toString().padLeft(6, '0')}.png',
+            lastName = await _putSequenceFrame(
+              framesDir,
+              globalIndex,
+              lastPng,
+              sameAs: lastName,
             );
-            await file.writeAsBytes(lastPng);
             onProgress?.call(globalIndex + 1, totalFrames);
             globalIndex++;
           }
@@ -1520,11 +1563,14 @@ class ExportEngine {
               width: width,
               height: height,
             );
+            String? endCardName;
             for (int i = 0; i < fps * officialEndCardSeconds; i++) {
-              final file = File(
-                '${framesDir.path}/frame_${globalIndex.toString().padLeft(6, '0')}.png',
+              endCardName = await _putSequenceFrame(
+                framesDir,
+                globalIndex,
+                endCardBytes,
+                sameAs: endCardName,
               );
-              await file.writeAsBytes(endCardBytes);
               globalIndex++;
             }
           }

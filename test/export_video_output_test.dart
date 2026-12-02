@@ -46,12 +46,16 @@ void main() {
   late Directory temporary;
   late List<List<String>> ffmpegRuns;
   late List<Map<Object?, Object?>> encoderCalls;
+  // For each FFmpeg run that reads an image sequence: how many of its
+  // frames are files and how many are links.
+  late List<({int files, int links})> sequences;
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('niarim-video-output-');
     documents = Directory('${root.path}/documents')..createSync();
     temporary = Directory('${root.path}/temporary')..createSync();
     ffmpegRuns = [];
+    sequences = [];
     encoderCalls = [];
     ExportStorage.invalidate();
     messenger.setMockMethodCallHandler(_pathChannel, (call) async {
@@ -86,6 +90,21 @@ void main() {
             'command': arguments.join(' '),
           };
         case 'ffmpegSessionExecute':
+          final input = arguments.indexOf('-i');
+          if (input >= 0 && arguments[input + 1].endsWith('frame_%06d.png')) {
+            var files = 0, links = 0;
+            for (final entity in File(
+              arguments[input + 1],
+            ).parent.listSync(followLinks: false)) {
+              if (!entity.path.endsWith('.png')) continue;
+              if (entity is Link) {
+                links++;
+              } else {
+                files++;
+              }
+            }
+            sequences.add((files: files, links: links));
+          }
           final run = Process.runSync('ffmpeg', [
             '-hide_banner',
             '-loglevel',
@@ -302,5 +321,80 @@ void main() {
       expect(mid(frames[2]), _red);
       expect(temporary.listSync().whereType<Directory>(), isEmpty);
     });
+  }
+
+  for (final (name, ext) in [('WebM', '.webm'), ('AVI', '.avi')]) {
+    test('$name: the repeated frames and the end card are links to the '
+        'frame written first, and the video is the same as writing every '
+        'frame', () async {
+      const w = 64, h = 36;
+      final engine = ExportEngine();
+      final tiles = paintedTiles(w, h);
+      Future<String> run() => name == 'WebM'
+          ? engine.exportWebm(
+              projectName: 'Clip',
+              scenes: scenes,
+              tileManager: tiles,
+              fps: 4,
+              sourceFps: 2,
+              drawingWidth: w,
+              drawingHeight: h,
+              width: w,
+              height: h,
+              backgroundColor: 0xFFFFFFFF,
+              appendEndCard: true,
+            )
+          : engine.exportAvi(
+              projectName: 'Clip',
+              scenes: scenes,
+              tileManager: tiles,
+              fps: 4,
+              sourceFps: 2,
+              drawingWidth: w,
+              drawingHeight: h,
+              width: w,
+              height: h,
+              backgroundColor: 0xFFFFFFFF,
+              appendEndCard: true,
+            );
+      // The decoded frames (WebM files differ in a random id of the file).
+      String decoded(String path) {
+        final run = Process.runSync('ffmpeg', [
+          '-v',
+          'error',
+          '-i',
+          path,
+          '-f',
+          'framemd5',
+          '-',
+        ]);
+        expect(run.exitCode, 0, reason: '${run.stderr}');
+        return run.stdout as String;
+      }
+
+      final linked = await run();
+      expect(linked, endsWith(ext));
+      ExportEngine.debugWriteEveryFrame = true;
+      final String written;
+      try {
+        written = await run();
+      } finally {
+        ExportEngine.debugWriteEveryFrame = false;
+      }
+      // 3 frames at 2 fps shown at 4 fps (6 frames), then 5 seconds of the
+      // end card (20 frames): 3 pictures and the end card are written.
+      expect(sequences, [(files: 4, links: 22), (files: 26, links: 0)]);
+      expect(decoded(linked), decoded(written));
+      if (name == 'AVI') {
+        expect(File(linked).readAsBytesSync(), File(written).readAsBytesSync());
+      }
+      expect(int.parse(probe(linked)['nb_read_frames'] as String), 26);
+      final colours = frameColours(linked, w, h);
+      expectNear(colours[0], _red, 'frame 0');
+      expectNear(colours[1], _red, 'frame 1');
+      expectNear(colours[2], _blue, 'frame 2');
+      expectNear(colours[4], _red, 'frame 4');
+      expect(temporary.listSync().whereType<Directory>(), isEmpty);
+    }, skip: tools ? false : 'ffmpeg and ffprobe are not installed');
   }
 }
