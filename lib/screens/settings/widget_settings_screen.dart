@@ -168,7 +168,8 @@ class WidgetSettingsScreen extends StatelessWidget {
     final isCustom = !widgets.followsTheme(kind);
     final mode = isCustom ? _ColorMode.custom : _ColorMode.theme;
 
-    final radios = RadioGroup<_ColorMode>(
+    // 見本を横に並べるときは、選択肢の間の線を見本の16px手前で止める。
+    Widget radios({required double dividerEnd}) => RadioGroup<_ColorMode>(
       groupValue: mode,
       onChanged: (value) async {
         if (value == _ColorMode.theme) {
@@ -190,6 +191,13 @@ class WidgetSettingsScreen extends StatelessWidget {
             value: _ColorMode.theme,
             title: Text(l10n.widgetColorFollowTheme),
           ),
+          // 選択肢の間にも、ほかの設定の面と同じ線を名前の書き始めから引く。
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: _tileTextStart,
+            endIndent: dividerEnd,
+          ),
           RadioListTile<_ColorMode>(
             value: _ColorMode.custom,
             title: Text(l10n.widgetColorCustom),
@@ -201,6 +209,7 @@ class WidgetSettingsScreen extends StatelessWidget {
     return GroupedSheet(
       title: title,
       footer: description,
+      dividerIndent: _tileTextStart,
       children: [
         // 選択肢の横に、ホーム画面に置いたときの見た目をその場で出す
         // （色を選んでも、ホーム画面へ戻るまで結果が分からなかった）。
@@ -211,7 +220,7 @@ class WidgetSettingsScreen extends StatelessWidget {
             if (box.maxWidth - _previewSize - 16 >= 200 * scale) {
               return Row(
                 children: [
-                  Expanded(child: radios),
+                  Expanded(child: radios(dividerEnd: 16)),
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 16),
                     child: preview,
@@ -222,7 +231,7 @@ class WidgetSettingsScreen extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                radios,
+                radios(dividerEnd: 0),
                 Padding(
                   padding: const EdgeInsets.only(top: 4, bottom: 12),
                   child: Center(child: preview),
@@ -265,13 +274,20 @@ class WidgetSettingsScreen extends StatelessWidget {
   }) {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
-      leading: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: scheme.outlineVariant),
+      // 見本はラジオの丸と同じ40pxの幅の真ん中に置き、名前の書き始めを
+      // 上の選択肢の名前とそろえる。
+      leading: SizedBox(
+        width: _leadingWidth,
+        child: Center(
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+          ),
         ),
       ),
       title: Text(label),
@@ -289,6 +305,14 @@ class WidgetSettingsScreen extends StatelessWidget {
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     ),
   );
+
+  /// 面の中の行（ラジオ・色見本）の先頭の部品の幅。
+  static const double _leadingWidth = 40;
+
+  /// 面の中の行の名前の書き始め（行の余白16px＋先頭の部品40px＋間16px）。
+  /// 区切りの線はここから引く。
+  static const double _tileTextStart =
+      GroupedSheet.rowInset + _leadingWidth + 16;
 
   static int _themeColor(BuildContext context) =>
       Theme.of(context).colorScheme.primary.toARGB32();
