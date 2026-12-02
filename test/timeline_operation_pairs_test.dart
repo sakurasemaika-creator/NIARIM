@@ -28,6 +28,7 @@
 //   PAIRS_ONLY=play>editText     … その組だけ
 //   PAIRS_EXTRA=1                … 追加のtestだけ
 //   PAIRS_HELD=1                 … シーン1の2コマ目を2セル保持した作品で流す
+//   PAIRS_LANG=en・PAIRS_WIDTH=320・PAIRS_SCALE=2 … 表示の言語・画面の幅・文字の倍率
 //   PAIRS_SEQ=20                 … ランダムな操作の並び（既定6手、PAIRS_SEQ_LEN・
 //                                  PAIRS_SEEDで変える。落ちた並びはPAIRS_CHAIN=a,b,cで）
 // 全部の組は1つの処理で流すとメモリが増え続けるので、PAIRS_AでAを3つ
@@ -244,7 +245,9 @@ class _TCtx {
       final list = <String>[];
       for (var f = 0; f < scene.frames.length; f++) {
         final parts = <String>[];
-        for (final l in scene.frames[f].layers) {
+        // What the frame shows: a held cell (保持セル) shows the drawing it
+        // holds.
+        for (final l in service.layersOf(id, scene.id, f)) {
           final key = service.tileKeyFor(id, scene.id, f, l.id);
           inWork.add(key);
           if (l.type == LayerType.normal) {
@@ -384,7 +387,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
       'first_launch': false,
-      'language': 'ja',
+      'language': Platform.environment['PAIRS_LANG'] ?? 'ja',
       'timeline_preview_height_fraction': 0.28,
     });
   });
@@ -1510,7 +1513,9 @@ void main() {
         return;
       }
       final area = c.tester.widget<CanvasArea>(find.byType(CanvasArea));
-      if (area.sceneId != s || area.currentFrame != f) {
+      // A held cell (保持セル): the canvas edits the drawing it holds.
+      if (area.sceneId != s ||
+          area.currentFrame != c.service.drawnFrameIndex(c.id, s, f)) {
         c.problem(
           'the canvas opened on ${area.sceneId} frame '
           '${area.currentFrame + 1}, the timeline showed $s frame ${f + 1}',
@@ -1957,8 +1962,18 @@ void main() {
 
   // ─── The fixture ──────────────────────────────────────────────────────
 
-  Future<_TCtx> open(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+  Future<_TCtx> open(WidgetTester tester, {bool held = false}) async {
+    tester.view.physicalSize = Size(
+      double.tryParse(Platform.environment['PAIRS_WIDTH'] ?? '') ?? 390,
+      844,
+    );
+    final textScale = double.tryParse(
+      Platform.environment['PAIRS_SCALE'] ?? '',
+    );
+    if (textScale != null) {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -2016,7 +2031,7 @@ void main() {
     // PAIRS_HELD=1: frame 2 of scene 1 is held for 2 cells (a held cell at
     // frame 3, which also keeps the text material below), so every pair also
     // runs over a held cell (保持セル).
-    if (Platform.environment['PAIRS_HELD'] != null) {
+    if (held || Platform.environment['PAIRS_HELD'] != null) {
       ps.setFrameHold(c.id, c.scene1, 1, 2);
       // It saves at once; that save runs on in the test's clock, so let it
       // end before the fixture's own save (which waits for it) starts.
@@ -2478,6 +2493,27 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await settle(c, 2);
       debugPrint('NOTES extra rows: ${c.log.join(' | ')}');
+      if (c.problems.isNotEmpty) fail(c.log.join('\n'));
+    });
+
+    testWidgets('extra: a held cell > canvasTrip: the canvas edits the '
+        'drawing it holds, and the timeline comes back to the held cell', (
+      tester,
+    ) async {
+      final c = await open(tester, held: true);
+      final scene = c.sceneOf(c.scene1)!;
+      final heldCell = scene.frames.indexWhere((f) => f.held);
+      expect(heldCell, 2);
+      // From frame 1, selectFrame chooses frame 3: the held cell.
+      await drive(c, ops.firstWhere((o) => o.name == 'selectFrame'));
+      await settle(c, 2);
+      if (c.shownFrame != heldCell) {
+        c.problem('frame ${heldCell + 1} was not chosen: ${c.shownFrame}');
+      }
+      await ops.firstWhere((o) => o.name == 'canvasTrip').run(c);
+      await tester.pumpWidget(const SizedBox());
+      await settle(c, 2);
+      debugPrint('NOTES extra held canvasTrip: ${c.log.join(' | ')}');
       if (c.problems.isNotEmpty) fail(c.log.join('\n'));
     });
 

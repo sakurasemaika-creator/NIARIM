@@ -20,6 +20,7 @@
 // 絞れ、PAIRS_EXTRA=1は追加のtestだけ。全部はPAIRS_AでAを5つずつに分けて
 // 流す（1つの束で約12分、-j 1）。PAIRS_SEQ=20でランダムな操作の並び（既定
 // 6手、PAIRS_SEQ_LEN・PAIRS_SEEDで変える。落ちた並びはPAIRS_CHAIN=a,b,c）。
+// PAIRS_LANG=en・PAIRS_WIDTH=360・PAIRS_SCALE=2で表示の言語・画面の幅・文字の倍率。
 // 検索欄にフォーカスがある間のCtrl+Zは欄の取り消し（決まりどおり）なので、
 // 確かめのCtrl+Zの前にEnterで欄を抜ける。
 import 'dart:io';
@@ -1064,7 +1065,14 @@ void main() {
 
   Future<_HCtx> open(WidgetTester tester) async {
     appRouter.go('/home');
-    final home = await HomeClipboardHarness.open(tester);
+    final width = double.tryParse(Platform.environment['PAIRS_WIDTH'] ?? '');
+    final home = await HomeClipboardHarness.open(
+      tester,
+      language: Platform.environment['PAIRS_LANG'] ?? 'ja',
+      size: Size(width ?? 800, 900),
+      textScale:
+          double.tryParse(Platform.environment['PAIRS_SCALE'] ?? '') ?? 1,
+    );
     final c = _HCtx(home);
     // The fixture in one go (real file work), as addWork/addFolder do.
     final made = <String, String>{};

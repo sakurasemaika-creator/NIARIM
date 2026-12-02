@@ -1521,6 +1521,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     if (total > 0 &&
         (widget.initialSceneId == null || widget.initialSceneId == sceneId)) {
       _currentFrame = widget.initialFrame.clamp(0, total - 1);
+      if (projects.isHeldCell(widget.projectId, sceneId, _currentFrame)) {
+        _openedAtHeldCell = (sceneId: sceneId, frame: _currentFrame);
+      }
     }
     // 描画に作業領域を広く使えるよう、既定でAndroid標準の
     // ナビゲーションバーを最小化する。
@@ -4448,7 +4451,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
               path: '/timeline/${widget.projectId}',
               queryParameters: {
                 'scene': _currentSceneId,
-                'frame': '$_currentFrame',
+                'frame': '${_frameForTimeline()}',
               },
             ).toString(),
           ),
@@ -4897,6 +4900,23 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
       ),
     );
+  }
+
+  /// The held cell (保持セル) the timeline opened the canvas at: the canvas
+  /// edits the drawing it holds, and going back returns to that cell while
+  /// the canvas is still on that drawing.
+  ({String sceneId, int frame})? _openedAtHeldCell;
+
+  /// The frame the timeline opens at when going back.
+  int _frameForTimeline() {
+    final at = _openedAtHeldCell;
+    if (at == null || at.sceneId != _currentSceneId) return _currentFrame;
+    final projects = context.read<ProjectService>();
+    final stillHolds =
+        projects.isHeldCell(widget.projectId, at.sceneId, at.frame) &&
+        projects.drawnFrameIndex(widget.projectId, at.sceneId, at.frame) ==
+            _currentFrame;
+    return stillHolds ? at.frame : _currentFrame;
   }
 
   String get _currentSceneId {

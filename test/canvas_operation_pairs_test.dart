@@ -24,6 +24,8 @@
 //   PAIRS_B=undo         … 2つ目の操作を絞る（全部の組から）
 //   PAIRS_ONLY=pen>undo,eraser>pen … その組だけ
 //   PAIRS_PC=all         … PCの画面の組（選択範囲を残して文字を扱う）
+//   PAIRS_WIDTH=320      … 画面の幅（既定390）
+//   PAIRS_SCALE=2        … 文字の倍率（既定1）
 //   PAIRS_EXTRA=1        … 文字が重なったときの確かめ
 //   PAIRS_SEQ=20         … ランダムな操作の並び（既定6手、PAIRS_SEQ_LEN・
 //                          PAIRS_SEEDで変える。落ちた並びはPAIRS_CHAIN=a,b,cで）
@@ -355,6 +357,14 @@ const _guardPairs = {
   'addLayer>switchFrame',
   'timeline>pen',
 };
+
+/// Variants of the screen (PAIRS_WIDTH, PAIRS_SCALE).
+final double? _variantWidth = double.tryParse(
+  Platform.environment['PAIRS_WIDTH'] ?? '',
+);
+final double? _variantTextScale = double.tryParse(
+  Platform.environment['PAIRS_SCALE'] ?? '',
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -2329,10 +2339,14 @@ void main() {
     }
     tester.view.physicalSize = desktop
         ? const Size(1280, 800)
-        : const Size(390, 844);
+        : Size(_variantWidth ?? 390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    if (_variantTextScale != null) {
+      tester.platformDispatcher.textScaleFactorTestValue = _variantTextScale!;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
     final c = _Ctx(tester)..desktop = desktop;
     final providers = (await tester.runAsync(buildAppProviders))!;
     await tester.pumpWidget(
