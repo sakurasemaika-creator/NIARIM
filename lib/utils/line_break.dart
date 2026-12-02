@@ -418,3 +418,84 @@ List<String> japaneseWordParts(String text) {
   }
   return parts;
 }
+
+/// 語の後ろのひらがなの始めに付いたとき、その後で行を変えてよい助詞。
+const String _particles = 'がをにはでともへやの';
+
+/// ひらがなの続きの始めにあるとき、その後で行を変えてよい副詞。
+const List<String> _leadingAdverbs = [
+  'いつでも',
+  'すべて',
+  'あとで',
+  'まだ',
+  'もう',
+  'すぐ',
+  'また',
+  'まず',
+];
+
+/// [japaneseWordParts]の語を、欄の1行に入らないときに折ってよい所（文節の
+/// 切れ目に近い所）で分けたかたまり（2字以上で、語より小さいもの）。
+///
+/// 折ってよい所は、語の前の漢字・カタカナ・英数字の続きのすぐ後の助詞の後
+/// （「色が / まだありません」「作品を / つくる」。「保存で / きません」のような
+/// 「でき」「です」「でし」は助詞ではない）、助詞が無ければ2字以上の漢字だけの
+/// 続きとその後のひらがなの間（「表示 / します」「保存 / できません」。1字の
+/// 漢字の送り仮名〔「書 / きます」〕では折らない）、ひらがなの続きの始めの副詞の
+/// 後（「まだ / ありません」）。
+///
+/// `KeepTogetherText`の`keep`に語と一緒に渡すと、語が欄の1行に入るときは語の
+/// まま、入らないときはこのかたまりの間で折り、かたまりも入らないときだけ字の
+/// 間で折る（「色がまだありませ / ん。」と語の終わりの字だけが次の行へ落ちた）。
+List<String> japaneseWordPieces(String text) => [
+  for (final word in japaneseWordParts(text)) ..._piecesOf(word),
+];
+
+/// [japaneseWordParts]の語と、その語を折ってよい所で分けたかたまり
+/// （[japaneseWordPieces]）。`KeepTogetherText`の`keep`に渡すもの。
+List<String> japaneseKeepParts(String text) => [
+  ...japaneseWordParts(text),
+  ...japaneseWordPieces(text),
+];
+
+List<String> _piecesOf(String word) {
+  final chars = [for (final rune in word.runes) String.fromCharCode(rune)];
+  bool hiragana(int at) => _hiragana.hasMatch(chars[at]);
+  // 語の後ろのひらがなの続きの始まり。
+  var tail = chars.length;
+  while (tail > 0 && hiragana(tail - 1)) {
+    tail--;
+  }
+  final breaks = <int>{};
+  var rest = tail;
+  if (tail > 0 && tail < chars.length) {
+    final next = tail + 1 < chars.length ? chars[tail + 1] : '';
+    final particle =
+        _particles.contains(chars[tail]) &&
+        !(chars[tail] == 'で' && 'きすし'.contains(next));
+    if (particle) {
+      rest = tail + 1;
+      breaks.add(rest);
+    } else if (tail >= 2 &&
+        chars.sublist(0, tail).every((c) => _kanji.hasMatch(c))) {
+      breaks.add(tail);
+    }
+  }
+  if (rest < chars.length) {
+    final remainder = chars.sublist(rest).join();
+    for (final adverb in _leadingAdverbs) {
+      if (remainder.startsWith(adverb) &&
+          remainder.length - adverb.length >= 2) {
+        breaks.add(rest + adverb.length);
+        break;
+      }
+    }
+  }
+  breaks.removeWhere((at) => at <= 0 || at >= chars.length);
+  if (breaks.isEmpty) return const [];
+  final cuts = [0, ...breaks.toList()..sort(), chars.length];
+  return [
+    for (var i = 0; i + 1 < cuts.length; i++)
+      if (cuts[i + 1] - cuts[i] > 1) chars.sublist(cuts[i], cuts[i + 1]).join(),
+  ];
+}

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../utils/line_break.dart' show japaneseWordParts;
+import '../utils/line_break.dart' show japaneseKeepParts;
 import 'keep_together_text.dart';
 
 /// [text] for a label or note in a dialog, broken only between words: in
@@ -22,7 +22,7 @@ Widget wordKeptText(
   keep: Localizations.localeOf(context).languageCode == 'ja'
       ? [
           for (final m in _prefixedKatakana.allMatches(text)) m[0]!,
-          ...japaneseWordParts(text),
+          ...japaneseKeepParts(text),
         ]
       : const [],
 );

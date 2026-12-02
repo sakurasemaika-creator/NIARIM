@@ -1702,7 +1702,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                     label: messageText(
                       l10n.rewardUnlockRestoreLast,
                       keep: Localizations.localeOf(context).languageCode == 'ja'
-                          ? japaneseWordParts(l10n.rewardUnlockRestoreLast)
+                          ? japaneseKeepParts(l10n.rewardUnlockRestoreLast)
                           : const [],
                     ),
                   ),
@@ -1796,7 +1796,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                 l10n.premiumPackHalfPrice,
                 // 日本語の語を途中で折らない（文字2倍で「単 / 品合計」）。
                 keep: Localizations.localeOf(context).languageCode == 'ja'
-                    ? japaneseWordParts(l10n.premiumPackHalfPrice)
+                    ? japaneseKeepParts(l10n.premiumPackHalfPrice)
                     : const [],
                 style: Theme.of(context).textTheme.titleSmall,
               ),

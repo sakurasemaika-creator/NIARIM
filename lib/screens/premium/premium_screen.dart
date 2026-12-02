@@ -444,7 +444,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
               // 句が1行に入らない大きな文字でも、句の中の日本語の語は途中で
               // 折らない（文字2倍で「プレミアムで、も / っと自由な制作を」）。
               if (Localizations.localeOf(context).languageCode == 'ja')
-                ...japaneseWordParts(l10n.premiumHeroTitle),
+                ...japaneseKeepParts(l10n.premiumHeroTitle),
             ],
             style: localizedHeadingStyle(
               context,
@@ -825,7 +825,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           // 日本語の語も途中で折らない（「追加・編 / 集」）。
                           if (Localizations.localeOf(context).languageCode ==
                               'ja')
-                            ...japaneseWordParts(item.$1),
+                            ...japaneseKeepParts(item.$1),
                         ],
                         semanticsLabel: rowLabel(item),
                         style: TextStyle(

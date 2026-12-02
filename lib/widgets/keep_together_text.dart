@@ -8,6 +8,7 @@ import '../utils/line_break.dart'
     show
         containsHangul,
         japaneseLastPhraseParts,
+        japaneseKeepParts,
         japaneseWordParts,
         lineStartKeepParts;
 import 'action_beside_or_below.dart'
@@ -143,8 +144,12 @@ class KeepTogetherText extends Text {
     // つなぐ部分等）も残す。大きな部分が欄の1行に入らずつながないときも、
     // 小さな部分はつないだままにする（「…レイヤー」の最後の語が入らない
     // 欄で、「レイヤ／ー」と長音符から行が始まった）。
+    // 小さな部分の中のさらに小さな部分も残す（日本語の語の中の、折ってよい
+    // 所で分けたかたまり〔japaneseWordPieces〕の中の長音符・小さいかな等）。
     final inner = <(int, int)>[];
-    for (final (outerStart, outerEnd) in List.of(ranges)) {
+    final outers = List.of(ranges);
+    for (var o = 0; o < outers.length; o++) {
+      final (outerStart, outerEnd) = outers[o];
       var from = outerStart;
       while (from < outerEnd) {
         (int, int)? next;
@@ -182,7 +187,10 @@ class KeepTogetherText extends Text {
           consider(unit.start, unit.group(0)!);
         }
         if (next == null) break;
-        inner.add(next!);
+        if (!inner.contains(next!) && !ranges.contains(next!)) {
+          inner.add(next!);
+          outers.add(next!);
+        }
         from = next!.$2;
       }
     }
@@ -319,7 +327,7 @@ Widget messageText(
     ...keep,
     for (final m in _spacedCount.allMatches(text)) m[0]!,
     ...koreanWordParts(text, except: keep),
-    if (japaneseWords) ...japaneseWordParts(text),
+    if (japaneseWords) ...japaneseKeepParts(text),
     if (keepLineStarts) ...lineStartKeepParts(text),
     // 前にひらがなの境目が無く、3字の語に広げられないとき（「プライバシー
     // ポリシーを読む」）は、2字の最後の語（「読む」）だけでもつなぐ。
@@ -393,7 +401,7 @@ KeepTogetherText keepTogetherWords(
   keep: [
     ...keep,
     ...koreanWordParts(text, except: keep),
-    if (japaneseWords) ...japaneseWordParts(text),
+    if (japaneseWords) ...japaneseKeepParts(text),
   ],
   style: style,
   textAlign: textAlign,

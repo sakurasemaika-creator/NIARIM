@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../config/font_fallback.dart';
 import '../../../engine/autofill_engine.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../utils/line_break.dart' show japaneseWordParts;
+import '../../../utils/line_break.dart' show japaneseKeepParts;
 import '../../../widgets/autofill_choice_tile.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/typing_dialog_inset.dart';
@@ -313,7 +313,7 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
             keep: [
               ?_bracketed.firstMatch(hint)?[0],
               if (Localizations.localeOf(context).languageCode == 'ja')
-                ...japaneseWordParts(hint),
+                ...japaneseKeepParts(hint),
             ],
             keepLineStarts: true,
             style: TextStyle(
