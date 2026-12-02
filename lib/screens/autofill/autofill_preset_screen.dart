@@ -5,10 +5,10 @@ import 'package:niarim/services/theme_service.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -31,6 +31,7 @@ import '../../widgets/ad_banner_mock_widget.dart';
 import '../../widgets/editable_slider_value.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/name_entry_dialog.dart';
+import '../../widgets/typing_aware_shortcuts.dart';
 import '../../widgets/export_share_feedback.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/empty_state_placeholder.dart';
@@ -144,10 +145,7 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
   Widget _selectionBar(AppLocalizations l10n, List<AutofillPreset> filtered) {
     void selectAll() =>
         setState(() => _selectedIds.addAll(filtered.map((p) => p.id)));
-    void deselectAll() => setState(() {
-      _selectedIds.clear();
-      _isSelectionMode = false;
-    });
+    void deselectAll() => _endSelection();
     final textButtons = [
       TextButton(
         onPressed: selectAll,
@@ -265,8 +263,62 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     );
   }
 
+  /// The screen's own focus, so Esc reaches the screen while presets are
+  /// chosen. It is not given to [TypingAwareShortcuts.screenFocus]: that
+  /// takes focus back when a focused control is hidden, and the choosing
+  /// bar's [FirstThatFits] moves focus to the same control in its new form
+  /// when the width changes.
+  final _screenFocus = FocusNode(debugLabel: 'autofillPresetScreen');
+
+  /// Gives the screen keyboard focus when no control inside it has it (a
+  /// long press with a finger or the mouse, the search field closed).
+  void _holdKeys() {
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == _screenFocus ||
+        (primary?.ancestors.contains(_screenFocus) ?? false)) {
+      return;
+    }
+    _screenFocus.requestFocus();
+  }
+
+  /// Stops choosing presets (the same as deselect all).
+  void _endSelection() => setState(() {
+    _selectedIds.clear();
+    _isSelectionMode = false;
+  });
+
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    _screenFocus.dispose();
+    super.dispose();
+  }
+
+  // While presets are chosen, the system back, the app bar's back and Esc
+  // end choosing and stay on the screen, as on Home. Before, back left the
+  // screen (and Esc did nothing) with the choosing bar still up.
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_isSelectionMode,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && _isSelectionMode) _endSelection();
+    },
+    child: TypingAwareShortcuts(
+      bindings: {
+        if (_isSelectionMode)
+          const SingleActivator(
+            LogicalKeyboardKey.escape,
+            includeRepeats: false,
+          ): _endSelection,
+      },
+      child: Focus(
+        focusNode: _screenFocus,
+        autofocus: true,
+        child: _buildScreen(context),
+      ),
+    ),
+  );
+
+  Widget _buildScreen(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     const gutter = 16.0;
     final filtered = _filter(
@@ -290,10 +342,13 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
           IconButton(
             icon: Icon(_isSearching ? Icons.close : Icons.search),
             tooltip: _isSearching ? l10n.commonClose : l10n.commonSearch,
-            onPressed: () => setState(() {
-              _isSearching = !_isSearching;
-              if (!_isSearching) _searchQuery = '';
-            }),
+            onPressed: () {
+              setState(() {
+                _isSearching = !_isSearching;
+                if (!_isSearching) _searchQuery = '';
+              });
+              if (!_isSearching) _holdKeys();
+            },
           ),
         ],
       ),
@@ -393,10 +448,13 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
                                         },
                                         sourceImagePath: preset.thumbnailPath,
                                       ),
-                                  onLongPress: () => setState(() {
-                                    _isSelectionMode = true;
-                                    _selectedIds.add(preset.id);
-                                  }),
+                                  onLongPress: () {
+                                    setState(() {
+                                      _isSelectionMode = true;
+                                      _selectedIds.add(preset.id);
+                                    });
+                                    _holdKeys();
+                                  },
                                   onTap: () {
                                     if (_isSelectionMode) {
                                       setState(() {
