@@ -4680,7 +4680,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fillJoinOpenStrokesHint =>
-      'Cuando el inicio y el final de un trazo no se tocan, o una línea se detiene justo antes de otra, el extremo de la línea se prolonga con su mismo ángulo y curvatura hasta chocar con una línea o con el otro extremo prolongado, y así se cierra el hueco antes de rellenar. Un círculo interrumpido se cierra como un círculo, y dos líneas rectas se cierran en una esquina. Si los extremos prolongados no chocan con nada, el hueco se cierra con una línea recta. Las uniones tienen el mismo grosor que las líneas que dibujaste. Las líneas alejadas entre sí no se unen. Las uniones solo sirven para decidir la zona que se rellena; las líneas que dibujaste no cambian.';
+      'Cuando el inicio y el final de un trazo no se tocan, o una línea se detiene justo antes de otra, el extremo de la línea se prolonga con su mismo ángulo y curvatura hasta chocar con una línea o con el otro extremo prolongado, y así se cierra el hueco antes de rellenar. Si los extremos prolongados no chocan con nada, el hueco se cierra con una línea recta. Las líneas alejadas entre sí no se unen. Las uniones solo sirven para decidir la zona que se rellena; las líneas que dibujaste no cambian.';
 
   @override
   String get lassoFillLineGapLabel => 'Cerrar el hueco entre líneas y relleno';

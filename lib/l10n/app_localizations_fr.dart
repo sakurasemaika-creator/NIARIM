@@ -4678,7 +4678,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fillJoinOpenStrokesHint =>
-      'Lorsque le début et la fin d’un trait ne se rejoignent pas, ou qu’un trait s’arrête juste avant un autre, l’extrémité du trait est prolongée avec le même angle et la même courbure jusqu’à rencontrer un trait ou l’autre extrémité prolongée, ce qui ferme l’écart avant le remplissage. Un cercle interrompu se referme en cercle, et deux traits droits se rejoignent en un angle net. Si les extrémités prolongées ne rencontrent rien, l’écart est fermé par une ligne droite. Les liaisons ont la même épaisseur que les traits dessinés. Les traits éloignés les uns des autres ne sont jamais reliés. Ces liaisons servent seulement à déterminer la zone à remplir ; les traits que vous avez dessinés restent inchangés.';
+      'Lorsque le début et la fin d’un trait ne se rejoignent pas, ou qu’un trait s’arrête juste avant un autre, l’extrémité du trait est prolongée avec le même angle et la même courbure jusqu’à rencontrer un trait ou l’autre extrémité prolongée, ce qui ferme l’écart avant le remplissage. Si les extrémités prolongées ne rencontrent rien, l’écart est fermé par une ligne droite. Les traits éloignés les uns des autres ne sont jamais reliés. Ces liaisons servent seulement à déterminer la zone à remplir ; les traits que vous avez dessinés restent inchangés.';
 
   @override
   String get lassoFillLineGapLabel => 'Combler l’écart entre traits et aplat';

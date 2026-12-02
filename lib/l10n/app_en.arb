@@ -1645,7 +1645,7 @@
   "autofillPartLineGapLabel": "Close the gap between lines and fill: {value}",
   "autofillPartLineGapHint": "Higher values fill further under the soft edge of the lines, narrowing the gap between line art and fill (useful when an outline, or a line color matching the fill, makes the gap visible).",
   "fillJoinOpenStrokesTitle": "Join open lines and fill",
-  "fillJoinOpenStrokesHint": "When a stroke’s start and end don’t meet, or a line stops just short of another line, the line’s end is extended at its own angle and curve until it runs into a line or the other extended end, and the gap is closed there before filling. A broken circle closes as a circle, and two straight lines close at a sharp corner. Where the extended ends run into nothing, the gap is closed with a straight line. The joins are as thick as the lines you drew. Lines far apart are never joined. The joins only decide the area to fill; the lines you drew stay as they are.",
+  "fillJoinOpenStrokesHint": "When a stroke’s start and end don’t meet, or a line stops just short of another line, the line’s end is extended at its own angle and curve until it runs into a line or the other extended end, and the gap is closed there before filling. Where the extended ends run into nothing, the gap is closed with a straight line. Lines far apart are never joined. The joins only decide the area to fill; the lines you drew stay as they are.",
   "lassoFillLineGapLabel": "Close the gap between lines and fill",
   "lassoFillLineGapHint": "Higher values fill further under the soft edge of the lines. At 0, anything with a trace of color counts as a line.",
   "autofillEyedropperFromThumbnailButton": "Pick from image",

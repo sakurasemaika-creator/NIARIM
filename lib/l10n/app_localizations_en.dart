@@ -4609,7 +4609,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fillJoinOpenStrokesHint =>
-      'When a stroke’s start and end don’t meet, or a line stops just short of another line, the line’s end is extended at its own angle and curve until it runs into a line or the other extended end, and the gap is closed there before filling. A broken circle closes as a circle, and two straight lines close at a sharp corner. Where the extended ends run into nothing, the gap is closed with a straight line. The joins are as thick as the lines you drew. Lines far apart are never joined. The joins only decide the area to fill; the lines you drew stay as they are.';
+      'When a stroke’s start and end don’t meet, or a line stops just short of another line, the line’s end is extended at its own angle and curve until it runs into a line or the other extended end, and the gap is closed there before filling. Where the extended ends run into nothing, the gap is closed with a straight line. Lines far apart are never joined. The joins only decide the area to fill; the lines you drew stay as they are.';
 
   @override
   String get lassoFillLineGapLabel => 'Close the gap between lines and fill';
