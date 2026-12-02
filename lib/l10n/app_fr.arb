@@ -835,7 +835,6 @@
   "widgetSettingsTitle": "Widgets de l’écran d’accueil",
   "widgetSettingsDescription": "Placez trois widgets sur votre écran d’accueil : « Écran de démarrage », « Créer une animation » et « Place des œuvres ». Pour chacun, choisissez les couleurs du thème de l’app, des couleurs de votre choix ou une image d’une de vos œuvres. Ajoutez-les par un appui long sur l’écran d’accueil.",
   "widgetSettingsSubtitle": "Œuvre à afficher, couleur du widget",
-  "widgetArtworkSection": "Œuvre à afficher",
   "widgetArtworkPickButton": "Choisir une œuvre",
   "widgetSectionArtwork": "Widget d’écran de démarrage",
   "widgetSectionArtworkDesc": "Un appui ouvre NIARIM.",

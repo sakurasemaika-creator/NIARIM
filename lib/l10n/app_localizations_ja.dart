@@ -2623,9 +2623,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get widgetSettingsSubtitle => '表示する作品・ウィジェットの色';
 
   @override
-  String get widgetArtworkSection => '表示する作品';
-
-  @override
   String get widgetArtworkPickButton => '作品を選ぶ';
 
   @override

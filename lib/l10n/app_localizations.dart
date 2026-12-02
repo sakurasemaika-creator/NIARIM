@@ -4767,12 +4767,6 @@ abstract class AppLocalizations {
   /// **'表示する作品・ウィジェットの色'**
   String get widgetSettingsSubtitle;
 
-  /// No description provided for @widgetArtworkSection.
-  ///
-  /// In ja, this message translates to:
-  /// **'表示する作品'**
-  String get widgetArtworkSection;
-
   /// No description provided for @widgetArtworkPickButton.
   ///
   /// In ja, this message translates to:

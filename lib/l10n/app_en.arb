@@ -842,7 +842,6 @@
   "widgetSettingsTitle": "Home screen widgets",
   "widgetSettingsDescription": "Place three widgets on your home screen: “Launch screen”, “Create an Animation”, and “Work Plaza”. For each one, choose the app’s theme colors, colors you pick, or a single frame from one of your works. Add them by long-pressing your home screen.",
   "widgetSettingsSubtitle": "Work to display, widget color",
-  "widgetArtworkSection": "Work to display",
   "widgetArtworkPickButton": "Choose a work",
   "widgetSectionArtwork": "Launch screen widget",
   "widgetSectionArtworkDesc": "Tapping it opens NIARIM.",

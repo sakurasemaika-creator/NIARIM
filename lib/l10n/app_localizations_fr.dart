@@ -2780,9 +2780,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get widgetSettingsSubtitle => 'Œuvre à afficher, couleur du widget';
 
   @override
-  String get widgetArtworkSection => 'Œuvre à afficher';
-
-  @override
   String get widgetArtworkPickButton => 'Choisir une œuvre';
 
   @override

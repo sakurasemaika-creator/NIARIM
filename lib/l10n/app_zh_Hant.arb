@@ -835,7 +835,6 @@
   "widgetSettingsTitle": "主畫面小工具",
   "widgetSettingsDescription": "可在手機主畫面放置三種小工具：「啟動頁」「創作作品」與「作品廣場」。每種小工具都可以從應用程式主題色、自選顏色或所選作品的一格畫面中選擇外觀。新增小工具請長按主畫面。",
   "widgetSettingsSubtitle": "要顯示的作品、小工具顏色",
-  "widgetArtworkSection": "要顯示的作品",
   "widgetArtworkPickButton": "選擇作品",
   "widgetSectionArtwork": "啟動頁小工具",
   "widgetSectionArtworkDesc": "點按即可開啟 NIARIM。",

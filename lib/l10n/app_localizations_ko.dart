@@ -2632,9 +2632,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get widgetSettingsSubtitle => '표시할 작품 · 위젯 색상';
 
   @override
-  String get widgetArtworkSection => '표시할 작품';
-
-  @override
   String get widgetArtworkPickButton => '작품 선택';
 
   @override

@@ -835,7 +835,6 @@
   "widgetSettingsTitle": "主屏幕小组件",
   "widgetSettingsDescription": "可在手机主屏幕放置三种小组件：“启动页”“创作作品”和“作品广场”。每种小组件都可以从应用主题色、自选颜色或所选作品的一帧画面中选择外观。添加小组件请长按主屏幕。",
   "widgetSettingsSubtitle": "要显示的作品、小组件颜色",
-  "widgetArtworkSection": "要显示的作品",
   "widgetArtworkPickButton": "选择作品",
   "widgetSectionArtwork": "启动页小组件",
   "widgetSectionArtworkDesc": "点按即可打开 NIARIM。",

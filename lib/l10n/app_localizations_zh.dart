@@ -2594,9 +2594,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widgetSettingsSubtitle => '要显示的作品、小组件颜色';
 
   @override
-  String get widgetArtworkSection => '要显示的作品';
-
-  @override
   String get widgetArtworkPickButton => '选择作品';
 
   @override
@@ -14348,9 +14345,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get widgetSettingsSubtitle => '要顯示的作品、小工具顏色';
-
-  @override
-  String get widgetArtworkSection => '要顯示的作品';
 
   @override
   String get widgetArtworkPickButton => '選擇作品';

@@ -2738,9 +2738,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgetSettingsSubtitle => 'Work to display, widget color';
 
   @override
-  String get widgetArtworkSection => 'Work to display';
-
-  @override
   String get widgetArtworkPickButton => 'Choose a work';
 
   @override
