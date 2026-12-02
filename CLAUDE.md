@@ -2314,6 +2314,16 @@ onTap: ...)`だったために
   「自分の投稿」からログインした直後、作って1時間以内のアカウントには1度だけクーポンの入力を案内する
   （この端末の記録`opal.couponOffer.v1.<NIARIM User ID>`、引き継ぎでは移さない）。`test/opal_gifts_test.dart`・
   `backend/test/opal-gifts.test.ts`が見張る。
+- **プレミアムの年額プランのカードに、1か月あたりの額と、月額プランの12か月分より安い額を出す
+  （所有者の依頼、2026-12-02「月あたりの額とお得になる額を出してください」）**：
+  `lib/utils/yearly_plan_value.dart`の`YearlyPlanValue.of`が店（Google Play）の価格
+  （`rawPrice`・`currencyCode`）から計算し、表示言語の通貨の書き方（記号の位置・桁区切り・
+  その通貨の小数の桁）で、記号は店の価格の文と同じもの（「US$」「￥」）で書く。価格を
+  読めていない・月額と通貨が違う・安くならないときはその行を出さない（数を作らない、
+  額を手で書かない）。価格がカードの題の横に入らない幅・大きな文字では、価格を題の下へ
+  回す（`ActionBesideOrBelow`。半分ずつの列では「₩48,00 / 0」と数の途中で折れた）。
+  通貨の記号（¢£¤¥€₩₫￥￡￠）は中国語・韓国語の部分フォントにも入れてある
+  （`tool/build_fallback_fonts.py`。白光明朝と同じ記号）。`test/premium_yearly_value_test.dart`。
 - **有料の権利（Google Playのプレミアム・オパールの権利）は、最後にサーバーで確かめた結果を期限まで端末に残す（所有者の判断、2026-12-01「期限まで使える…常に最後にネットにつないだ時の最新の契約情報を端末に保持しておく」）**：
   `PremiumService`は確かめた結果を`premium.verifiedRights.v1`（この端末の記録。引き継ぎでは移さない）に残し、起動の
   ときに戻す。Google Playの15分の確かめの期限（`verifiedUntilEpochMs`）は確かめ直す時刻にだけ使い、プレミアムは

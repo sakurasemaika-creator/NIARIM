@@ -1180,6 +1180,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get premiumMonthlyTitle => '月額プラン';
 
   @override
+  String premiumYearlyPerMonth(String price) {
+    return '1か月あたり$price';
+  }
+
+  @override
+  String premiumYearlySaving(String price) {
+    return '月額プランの12か月分より$priceお得';
+  }
+
+  @override
   String get premiumRestorePurchases => '購入を復元';
 
   @override

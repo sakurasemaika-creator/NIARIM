@@ -1157,6 +1157,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get premiumMonthlyTitle => '月付套餐';
 
   @override
+  String premiumYearlyPerMonth(String price) {
+    return '每月$price';
+  }
+
+  @override
+  String premiumYearlySaving(String price) {
+    return '比月付套餐12个月省$price';
+  }
+
+  @override
   String get premiumRestorePurchases => '恢复购买';
 
   @override
@@ -12791,6 +12801,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get premiumMonthlyTitle => '月繳方案';
+
+  @override
+  String premiumYearlyPerMonth(String price) {
+    return '每月$price';
+  }
+
+  @override
+  String premiumYearlySaving(String price) {
+    return '比月繳方案12個月省$price';
+  }
 
   @override
   String get premiumRestorePurchases => '恢復購買';

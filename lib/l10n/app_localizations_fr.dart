@@ -1243,6 +1243,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get premiumMonthlyTitle => 'Formule mensuelle';
 
   @override
+  String premiumYearlyPerMonth(String price) {
+    return '$price par mois';
+  }
+
+  @override
+  String premiumYearlySaving(String price) {
+    return 'Économisez $price par rapport à 12 mois de la formule mensuelle';
+  }
+
+  @override
   String get premiumRestorePurchases => 'Restaurer les achats';
 
   @override

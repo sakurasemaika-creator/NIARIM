@@ -129,6 +129,10 @@ def required_chars() -> set:
             chars.update(text)
     chars.update(chr(c) for c in range(0x20, 0x7F))
     chars.update("、。「」『』（）〜・…—‐±×÷％＋－／：；！？　")
+    # ストアの価格と、その価格から計算した額（年額プランの1か月あたり・
+    # お得な額）の通貨記号。どの言語の表示でも、店の国の通貨で出る。
+    # 白光明朝と元のNotoの両方にある記号だけ（₹₽などは両方に無い）。
+    chars.update("¢£¤¥€₩₫￥￡￠")
     return {c for c in chars if c.strip()}
 
 

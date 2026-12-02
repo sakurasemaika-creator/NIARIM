@@ -408,6 +408,8 @@
   "premiumYearlyPrice": "5,500日圓/年",
   "premiumYearlyOriginalPrice": "6,600日圓",
   "premiumMonthlyTitle": "月繳方案",
+  "premiumYearlyPerMonth": "每月{price}",
+  "premiumYearlySaving": "比月繳方案12個月省{price}",
   "premiumRestorePurchases": "恢復購買",
   "premiumManageSubscription": "在Google Play中管理訂閱",
   "premiumManageSubscriptionFailed": "無法開啟Google Play的訂閱頁面。",

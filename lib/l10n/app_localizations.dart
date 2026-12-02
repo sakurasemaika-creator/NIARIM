@@ -2205,6 +2205,18 @@ abstract class AppLocalizations {
   /// **'月額プラン'**
   String get premiumMonthlyTitle;
 
+  /// プレミアム：年額プランのカードに出す、年額の1か月あたりの額（店の価格から計算し、表示言語の通貨の書き方で書く）
+  ///
+  /// In ja, this message translates to:
+  /// **'1か月あたり{price}'**
+  String premiumYearlyPerMonth(String price);
+
+  /// プレミアム：年額プランのカードに出す、月額プランを12か月払うより安くなる額（店の価格から計算）
+  ///
+  /// In ja, this message translates to:
+  /// **'月額プランの12か月分より{price}お得'**
+  String premiumYearlySaving(String price);
+
   /// No description provided for @premiumRestorePurchases.
   ///
   /// In ja, this message translates to:

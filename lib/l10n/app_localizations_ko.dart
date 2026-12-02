@@ -1183,6 +1183,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get premiumMonthlyTitle => '월간 플랜';
 
   @override
+  String premiumYearlyPerMonth(String price) {
+    return '월 $price';
+  }
+
+  @override
+  String premiumYearlySaving(String price) {
+    return '월간 플랜 12개월보다 $price 절약';
+  }
+
+  @override
   String get premiumRestorePurchases => '구매 복원';
 
   @override

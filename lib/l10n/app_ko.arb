@@ -408,6 +408,8 @@
   "premiumYearlyPrice": "¥5,500/년",
   "premiumYearlyOriginalPrice": "¥6,600",
   "premiumMonthlyTitle": "월간 플랜",
+  "premiumYearlyPerMonth": "월 {price}",
+  "premiumYearlySaving": "월간 플랜 12개월보다 {price} 절약",
   "premiumRestorePurchases": "구매 복원",
   "premiumManageSubscription": "Google Play에서 정기 결제 관리",
   "premiumManageSubscriptionFailed": "Google Play의 정기 결제 페이지를 열 수 없습니다.",

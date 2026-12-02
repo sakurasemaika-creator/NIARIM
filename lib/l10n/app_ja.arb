@@ -625,6 +625,24 @@
   "premiumYearlyPrice": "¥5,500/年",
   "premiumYearlyOriginalPrice": "¥6,600",
   "premiumMonthlyTitle": "月額プラン",
+  "premiumYearlyPerMonth": "1か月あたり{price}",
+  "@premiumYearlyPerMonth": {
+    "description": "プレミアム：年額プランのカードに出す、年額の1か月あたりの額（店の価格から計算し、表示言語の通貨の書き方で書く）",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumYearlySaving": "月額プランの12か月分より{price}お得",
+  "@premiumYearlySaving": {
+    "description": "プレミアム：年額プランのカードに出す、月額プランを12か月払うより安くなる額（店の価格から計算）",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "premiumRestorePurchases": "購入を復元",
   "premiumManageSubscription": "Google Playで定期購入を管理",
   "premiumManageSubscriptionFailed": "Google Playの定期購入のページを開けませんでした。",

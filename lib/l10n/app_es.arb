@@ -408,6 +408,8 @@
   "premiumYearlyPrice": "¥5.500/año",
   "premiumYearlyOriginalPrice": "¥6.600",
   "premiumMonthlyTitle": "Plan mensual",
+  "premiumYearlyPerMonth": "{price} al mes",
+  "premiumYearlySaving": "Ahorras {price} frente a 12 meses del plan mensual",
   "premiumRestorePurchases": "Restaurar compras",
   "premiumManageSubscription": "Gestionar la suscripción en Google Play",
   "premiumManageSubscriptionFailed": "No se pudo abrir la página de suscripciones de Google Play.",

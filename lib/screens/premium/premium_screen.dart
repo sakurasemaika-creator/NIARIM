@@ -18,6 +18,7 @@ import '../../widgets/legal_consent.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../utils/line_break.dart';
+import '../../utils/yearly_plan_value.dart';
 
 /// プレミアム画面。ユーザー作品そのものを除くUI色はColorSchemeへ集約する。
 class PremiumScreen extends StatefulWidget {
@@ -44,18 +45,25 @@ class _PremiumScreenState extends State<PremiumScreen> {
     // The words on the sheets (the menu background).
     final sheet = menuSurfaceScheme(context);
 
-    final monthlyPrice = premium.storeAvailable
+    final monthlyProduct = premium.storeAvailable
         ? premium.products
               .where((product) => product.id == PremiumService.monthlyProductId)
               .firstOrNull
-              ?.price
         : null;
-    final yearlyPrice = premium.storeAvailable
+    final yearlyProduct = premium.storeAvailable
         ? premium.products
               .where((product) => product.id == PremiumService.yearlyProductId)
               .firstOrNull
-              ?.price
         : null;
+    final monthlyPrice = monthlyProduct?.price;
+    final yearlyPrice = yearlyProduct?.price;
+    // 年額プランの1か月あたりの額と、月額プランの12か月分より安い額。
+    // 店の価格から計算し、読めていなければ出さない。
+    final yearlyValue = YearlyPlanValue.of(
+      yearly: yearlyProduct,
+      monthly: monthlyProduct,
+      locale: Localizations.localeOf(context),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -295,6 +303,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   true,
                   premium,
                   PremiumService.yearlyProductId,
+                  perMonth: yearlyValue == null
+                      ? null
+                      : l10n.premiumYearlyPerMonth(yearlyValue.perMonth),
+                  saving: yearlyValue?.saving == null
+                      ? null
+                      : l10n.premiumYearlySaving(yearlyValue!.saving!),
                 ),
                 const SizedBox(height: 12),
                 _planCard(
@@ -961,9 +975,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
     String? price,
     bool isRecommended,
     PremiumService premium,
-    String productId,
-  ) {
+    String productId, {
+    String? perMonth,
+    String? saving,
+  }) {
     final scheme = Theme.of(context).colorScheme;
+    // The words on the card (the menu background).
+    final sheet = menuSurfaceScheme(context);
     final busy = premium.purchasePending;
     final available = price != null;
     final featured = isRecommended && available;
@@ -999,11 +1017,15 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 },
           child: Container(
             padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
+                // 価格が入らない幅・大きな文字では、題の下の行の終わりへ回す
+                // （題と価格を半分ずつの列にすると「Recomenda / do」「₩48,00 / 0」と
+                // 語・数の途中で折れた）。
+                ActionBesideOrBelow(
+                  text: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (featured)
@@ -1051,25 +1073,48 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
-                            color: scheme.onSurface,
+                            color: sheet.onSurface,
                           ),
                         ),
                       ),
                     ],
                   ),
+                  action: price == null
+                      ? const SizedBox.shrink()
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              price,
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: sheet.onSurface,
+                              ),
+                            ),
+                            if (perMonth != null)
+                              messageText(
+                                perMonth,
+                                key: Key('premiumPerMonth.$productId'),
+                                textAlign: TextAlign.end,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: sheet.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
                 ),
-                if (price != null)
-                  Expanded(
-                    child: Text(
-                      price,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: scheme.onSurface,
-                      ),
-                    ),
+                if (saving != null) ...[
+                  const SizedBox(height: 8),
+                  messageText(
+                    saving,
+                    key: Key('premiumSaving.$productId'),
+                    style: TextStyle(fontSize: 13, color: sheet.onSurface),
                   ),
+                ],
               ],
             ),
           ),

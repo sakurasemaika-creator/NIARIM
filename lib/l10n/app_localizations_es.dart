@@ -1245,6 +1245,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get premiumMonthlyTitle => 'Plan mensual';
 
   @override
+  String premiumYearlyPerMonth(String price) {
+    return '$price al mes';
+  }
+
+  @override
+  String premiumYearlySaving(String price) {
+    return 'Ahorras $price frente a 12 meses del plan mensual';
+  }
+
+  @override
   String get premiumRestorePurchases => 'Restaurar compras';
 
   @override
