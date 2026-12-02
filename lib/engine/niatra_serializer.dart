@@ -160,6 +160,9 @@ class NiatraSerializer {
     'creator_edit_unverified_seconds_v1_',
     'pending_coin_redemption_',
     'pending_coin_individual_redemption_',
+    // The benefits and period last chosen on the exchange tab, for each
+    // account on this device (RewardExchangeCombinationStore).
+    'rewards.lastExchangeCombination.v1.',
     'push_notice_',
     'noticeHistory.',
   ];

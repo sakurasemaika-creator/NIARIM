@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../config/accent_text_theme.dart';
 import '../../config/font_fallback.dart';
 
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../l10n/reward_unlock_labels.dart';
@@ -21,6 +23,8 @@ import '../../services/individual_coin_redemption_attempt_store.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/premium_service.dart';
+import '../../services/reward_exchange_combination_store.dart';
+import '../../utils/app_error_reporter.dart';
 import '../../utils/coin_duration_label.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/action_beside_or_below.dart';
@@ -46,6 +50,7 @@ class RewardUnlockScreen extends StatefulWidget {
     this.fullPremiumMinimumCoins,
     this.mode = RewardPageMode.exchange,
     this.embedded = false,
+    this.tabIndex,
   });
 
   /// Server-verified price catalog. Missing entries are NOT free.
@@ -54,16 +59,29 @@ class RewardUnlockScreen extends StatefulWidget {
   final RewardPageMode mode;
   final bool embedded;
 
+  /// The tab of the surrounding [DefaultTabController] that shows this page.
+  /// Leaving that tab keeps what is chosen as the last combination and
+  /// clears the choice, so the exchange starts with nothing chosen each
+  /// time it is opened.
+  final int? tabIndex;
+
   @override
   State<RewardUnlockScreen> createState() => _RewardUnlockScreenState();
 }
 
-class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
-  CoinUnlockDuration _duration = const CoinUnlockDuration(
-    1,
-    CoinDurationUnit.hour,
-  );
+class _RewardUnlockScreenState extends State<RewardUnlockScreen>
+    with WidgetsBindingObserver {
+  static const _defaultDuration = CoinUnlockDuration(1, CoinDurationUnit.hour);
+  CoinUnlockDuration _duration = _defaultDuration;
   final Set<CoinUnlockTarget> _selected = {};
+
+  /// The last combination chosen on this tab by the signed-in account
+  /// (null while it is read, signed out or when there is none).
+  RewardExchangeCombination? _lastCombination;
+  SharedPreferences? _prefs;
+  TabController? _tabs;
+  final _restoreFocus = FocusNode(debugLabel: 'rewardRestoreLastCombination');
+  final _durationFocus = FocusNode(debugLabel: 'rewardDuration');
   GoogleAuthService? _authService;
   String? _lastAccountId;
   Map<String, dynamic>? _rewardState;
@@ -119,6 +137,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _authService = context.read<GoogleAuthService>();
@@ -128,9 +147,36 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     });
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tabs =
+        widget.mode == RewardPageMode.exchange && widget.tabIndex != null
+        ? DefaultTabController.maybeOf(context)
+        : null;
+    if (!identical(tabs, _tabs)) {
+      _tabs?.removeListener(_onTabChanged);
+      _tabs = tabs?..addListener(_onTabChanged);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The app may be closed in the background: keep what is chosen as the
+    // last combination (the choice stays on the screen).
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _rememberChoice();
+    }
+  }
+
   void _onAccountChanged() {
     final id = _authService?.account?.id;
     if (_lastAccountId == id) return;
+    // What was chosen while signed in to the account before is that
+    // account's last combination.
+    _rememberChoice();
     _lastAccountId = id;
     _walletRequest++;
     // 会員・特典の権利はここでは消さない。アカウントが替わったときはアプリ全体
@@ -142,8 +188,138 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
       _walletLoading = false;
       _officialPremiumQuote = null;
       _officialAnnualPremiumQuote = null;
+      _lastCombination = null;
     });
-    if (id != null) _loadWallet(id);
+    if (id != null) {
+      _loadWallet(id);
+      if (widget.mode == RewardPageMode.exchange) _loadLastCombination(id);
+    }
+  }
+
+  Future<void> _loadLastCombination(String accountId) async {
+    SharedPreferences prefs;
+    try {
+      prefs = _prefs ??= await SharedPreferences.getInstance();
+    } catch (error, stack) {
+      AppErrorReporter.record(error, stack);
+      return;
+    }
+    // A combination chosen while this was read is newer than the saved one.
+    if (!mounted || _lastAccountId != accountId || _lastCombination != null) {
+      return;
+    }
+    final last = const RewardExchangeCombinationStore().read(prefs, accountId);
+    if (last != null) setState(() => _lastCombination = last);
+  }
+
+  /// Keeps what is chosen now as the last combination of the signed-in
+  /// account. Nothing chosen keeps the one before.
+  void _rememberChoice() {
+    final accountId = _lastAccountId;
+    if (accountId == null || _selected.isEmpty) return;
+    _rememberCombination(accountId, _selected, _duration);
+  }
+
+  void _rememberCombination(
+    String accountId,
+    Iterable<CoinUnlockTarget> chosen,
+    CoinUnlockDuration duration,
+  ) {
+    final targets = Set<CoinUnlockTarget>.of(chosen);
+    if (targets.isEmpty) return;
+    if (accountId == _lastAccountId) {
+      _lastCombination = RewardExchangeCombination([
+        for (final target in CoinUnlockTarget.values)
+          if (targets.contains(target)) target.name,
+      ], duration);
+    }
+    Future<void> save(SharedPreferences prefs) =>
+        const RewardExchangeCombinationStore().write(
+          prefs,
+          accountId,
+          targets,
+          duration,
+        );
+    final prefs = _prefs;
+    unawaited(
+      (prefs != null ? save(prefs) : SharedPreferences.getInstance().then(save))
+          .catchError(
+            (Object error, StackTrace stack) =>
+                AppErrorReporter.record(error, stack),
+          ),
+    );
+  }
+
+  /// Another tab of the Opals screen is shown: the exchange starts again
+  /// with nothing chosen (what was chosen stays as the last combination).
+  void _onTabChanged() {
+    final tabs = _tabs;
+    if (!mounted || tabs == null || tabs.index == widget.tabIndex) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _onTabChanged());
+      return;
+    }
+    _rememberChoice();
+    if (_selected.isEmpty && _sameDuration(_duration, _defaultDuration)) {
+      return;
+    }
+    setState(() {
+      _selected.clear();
+      _duration = _defaultDuration;
+    });
+  }
+
+  static bool _sameDuration(CoinUnlockDuration a, CoinUnlockDuration b) =>
+      a.unit == b.unit && a.amount == b.amount;
+
+  /// The benefits of [combination] that can be chosen on this tab now.
+  Set<CoinUnlockTarget> _restorable(RewardExchangeCombination combination) => {
+    for (final target in _offeredTargets)
+      if (target.isRedeemableNow && combination.targets.contains(target.name))
+        target,
+  };
+
+  /// Whether choosing the last combination again would change the choice.
+  bool get _canRestoreLastCombination {
+    final last = _lastCombination;
+    if (last == null) return false;
+    final restorable = _restorable(last);
+    return restorable.isNotEmpty &&
+        (restorable.length != _selected.length ||
+            !restorable.containsAll(_selected) ||
+            !_sameDuration(last.duration, _duration));
+  }
+
+  void _restoreLastCombination() {
+    final last = _lastCombination;
+    if (last == null) return;
+    final restorable = _restorable(last);
+    if (restorable.isEmpty) return;
+    // The button goes away once the combination is chosen: keyboard focus
+    // moves to the period row under it.
+    if (_restoreFocus.hasFocus) _durationFocus.requestFocus();
+    // The same steps as choosing the period and ticking the boxes, so the
+    // prices, the total and the review follow as they do then.
+    _setDuration(last.duration);
+    for (final target in CoinUnlockTarget.values) {
+      if (_selected.contains(target) != restorable.contains(target)) {
+        _toggle(target);
+      }
+    }
+    if (restorable.length < last.targets.length) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: messageText(
+            AppLocalizations.of(context)!.rewardUnlockRestorePartial,
+          ),
+        ),
+      );
+    }
+  }
+
+  void _setDuration(CoinUnlockDuration duration) {
+    setState(() => _duration = duration);
   }
 
   Future<void> _loadWallet(String accountId) async {
@@ -345,6 +521,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     if (_redeemBusy) return;
     final accountId = context.read<GoogleAuthService>().account?.id;
     final api = context.read<CommunityService>().api;
+    final chosenDuration = _duration;
     final months = _duration.unit == CoinDurationUnit.month
         ? _duration.amount
         : 0;
@@ -416,7 +593,12 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
         context.read<GoogleAuthService>().account?.id != accountId) {
       return;
     }
-    setState(() => _redeemBusy = true);
+    setState(() {
+      _redeemBusy = true;
+      _rememberCombination(accountId, const [
+        CoinUnlockTarget.fullPremium,
+      ], chosenDuration);
+    });
     try {
       final result = await const CoinRedemptionAttemptStore().redeem(
         api: api,
@@ -533,6 +715,11 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
           context.read<GoogleAuthService>().account?.id != accountId) {
         return;
       }
+      setState(
+        () => _rememberCombination(accountId, const [
+          CoinUnlockTarget.fullPremium,
+        ], currentDuration),
+      );
       final response = await const CoinRedemptionAttemptStore().redeem(
         api: api,
         accountId: accountId,
@@ -574,6 +761,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     if (accountId == null || api == null || premium.hasVerifiedPlayPremium) {
       return;
     }
+    final chosen = Set<CoinUnlockTarget>.of(_selected);
     final targets = CoinUnlockTarget.values
         .where((target) => _selected.contains(target))
         .map((target) => target.name)
@@ -646,6 +834,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
           context.read<GoogleAuthService>().account?.id != accountId) {
         return;
       }
+      setState(() => _rememberCombination(accountId, chosen, selectedDuration));
       final result = await const IndividualCoinRedemptionAttemptStore().redeem(
         api: api,
         accountId: accountId,
@@ -679,8 +868,15 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
 
   @override
   void dispose() {
+    // Leaving the screen with something chosen keeps it as the last
+    // combination.
+    _rememberChoice();
+    WidgetsBinding.instance.removeObserver(this);
+    _tabs?.removeListener(_onTabChanged);
     _authService?.removeListener(_onAccountChanged);
     opalWalletRevision.removeListener(_onWalletCredited);
+    _restoreFocus.dispose();
+    _durationFocus.dispose();
     super.dispose();
   }
 
@@ -708,6 +904,14 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     CoinUnlockTarget.processingAds,
   ];
   static const _bundles = <CoinUnlockTarget>[CoinUnlockTarget.allAds];
+
+  /// Every benefit listed on the tab, in the order of the list.
+  static const _offeredTargets = <CoinUnlockTarget>[
+    CoinUnlockTarget.fullPremium,
+    ..._standardTargets,
+    ..._placementTargets,
+    ..._bundles,
+  ];
 
   CoinUnlockQuote? _quote() {
     if (_selected.isEmpty) return null;
@@ -1071,7 +1275,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
                                   )
                                 : null,
                             onTap: () {
-                              setState(() => _duration = option);
+                              _setDuration(option);
                               Navigator.of(sheetContext).pop();
                             },
                           ),
@@ -1483,6 +1687,28 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
               ),
             if (!earn) ...[
               const SizedBox(height: 16),
+              // The exchange starts with nothing chosen each time it is
+              // opened; this chooses the last combination (the benefits and
+              // the period) again. Only while that would change the choice.
+              if (_canRestoreLastCombination) ...[
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const Key('rewardRestoreLastCombination'),
+                    focusNode: _restoreFocus,
+                    icon: const Icon(Icons.history),
+                    onPressed: _restoreLastCombination,
+                    // 日本語の語を途中で折らない（狭い幅・大きな文字）。
+                    label: messageText(
+                      l10n.rewardUnlockRestoreLast,
+                      keep: Localizations.localeOf(context).languageCode == 'ja'
+                          ? japaneseWordParts(l10n.rewardUnlockRestoreLast)
+                          : const [],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               // Shared duration goes BEFORE the list of checkboxes.
               // 期間は「利用期間」の行に今の値を出し、押すと選ぶシートを開く
               // （以前は見出しの下に差し色の枠のピル「1時間」があり、
@@ -1492,6 +1718,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
                   // 名前と今の値を並べ、名前が語の途中で折れる幅（大きな文字・
                   // 長い言語）では値を名前の下へ回す。
                   InkWell(
+                    focusNode: _durationFocus,
                     onTap: () => _chooseDuration(t),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 56),

@@ -3988,6 +3988,8 @@
   "premiumEndsDateLabel": "Disponible jusqu’au : {date} (renouvellement automatique désactivé)",
   "premiumCoinPremiumPausesNotice": "Votre Premium obtenu avec des opales dure jusqu’au {expiry}. Si vous vous abonnez sur Google Play, il est suspendu pendant l’abonnement et reprend ensuite pour le temps qu’il lui restait.",
   "rewardUnlockReviewFixedTotal": "Total selon les prix unitaires définitifs\u00a0: {coins}. Le serveur confirme le devis officiel et l’expiration juste avant l’échange.",
+  "rewardUnlockRestoreLast": "Rétablir la dernière combinaison",
+  "rewardUnlockRestorePartial": "Dernière combinaison rétablie, sauf les avantages qui ne peuvent pas être échangés pour le moment.",
   "homeTrashKindCreatedProject": "Projet créé",
   "homeTrashKindReceivedShare": "Partagé avec vous",
   "homeTrashKindCreatedShare": "Partagé par vous",

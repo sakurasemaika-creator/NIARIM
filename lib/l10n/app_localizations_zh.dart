@@ -10515,6 +10515,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get rewardUnlockRestoreLast => '恢复上次的组合';
+
+  @override
+  String get rewardUnlockRestorePartial => '已恢复上次的组合，当前无法兑换的权益除外。';
+
+  @override
   String get homeTrashKindCreatedProject => '创建的项目';
 
   @override
@@ -22145,6 +22151,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String rewardUnlockReviewFixedTotal(String coins) {
     return '按最終單價計算的合計：$coins。兌換前，伺服器會確認正式報價與有效期限。';
   }
+
+  @override
+  String get rewardUnlockRestoreLast => '還原上次的組合';
+
+  @override
+  String get rewardUnlockRestorePartial => '已還原上次的組合，目前無法兌換的權益除外。';
 
   @override
   String get homeTrashKindCreatedProject => '建立的專案';

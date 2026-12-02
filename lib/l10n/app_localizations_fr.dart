@@ -11593,6 +11593,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get rewardUnlockRestoreLast => 'Rétablir la dernière combinaison';
+
+  @override
+  String get rewardUnlockRestorePartial =>
+      'Dernière combinaison rétablie, sauf les avantages qui ne peuvent pas être échangés pour le moment.';
+
+  @override
   String get homeTrashKindCreatedProject => 'Projet créé';
 
   @override

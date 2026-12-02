@@ -46,7 +46,7 @@ class CoinBenefitsScreen extends StatelessWidget {
               embedded: true,
               mode: RewardPageMode.earnCoins,
             ),
-            const RewardUnlockScreen(embedded: true),
+            const RewardUnlockScreen(embedded: true, tabIndex: 2),
           ],
         ),
       ),

@@ -4023,6 +4023,8 @@
   "premiumEndsDateLabel": "Available until: {date} (auto-renewal is off)",
   "premiumCoinPremiumPausesNotice": "Your Premium from Opals lasts until {expiry}. If you subscribe on Google Play, your Opal Premium pauses while you are subscribed and continues for the time it had left afterwards.",
   "rewardUnlockReviewFixedTotal": "Total at the fixed prices: {coins}. The server confirms the official quote and expiry just before you redeem.",
+  "rewardUnlockRestoreLast": "Restore last combination",
+  "rewardUnlockRestorePartial": "Restored your last combination, except benefits that can’t be redeemed now.",
   "homeTrashKindCreatedProject": "Created project",
   "homeTrashKindReceivedShare": "Received shared file",
   "homeTrashKindCreatedShare": "Shared file you created",

@@ -18603,6 +18603,18 @@ abstract class AppLocalizations {
   /// **'確定単価による合計：{coins}。交換の直前に、サーバーが正式な見積もりと有効期限を確かめます。'**
   String rewardUnlockReviewFixedTotal(String coins);
 
+  /// 特典交換：前回選んだ特典と利用期間の組み合わせを、もう一度チェックした状態にするボタン（交換のタブは開くたびに何も選んでいない状態から始まる）
+  ///
+  /// In ja, this message translates to:
+  /// **'前回の組み合わせを復元'**
+  String get rewardUnlockRestoreLast;
+
+  /// 特典交換：前回の組み合わせを復元したとき、今は交換できない特典があり、その特典にはチェックを付けなかったことの知らせ
+  ///
+  /// In ja, this message translates to:
+  /// **'前回の組み合わせのうち、今は交換できない特典を除いて復元しました。'**
+  String get rewardUnlockRestorePartial;
+
   /// ゴミ箱の種類：自分で作ったプロジェクト（フィルターのチップと各行の補足。ゴミ箱の検索でもこの文で探す）
   ///
   /// In ja, this message translates to:

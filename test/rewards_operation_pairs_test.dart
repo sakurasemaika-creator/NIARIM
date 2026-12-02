@@ -16,6 +16,9 @@
 //     受け取りに行かない
 //   - Aがしたこと（受け取り・交換・クーポン）が、Bで消えたり変わったり
 //     しない（サーバーの記録と画面が食い違わない）
+//   - 特典交換のタブは、ほかのタブから戻ると何も選んでいない状態（期間も
+//     最初の1時間）から始まり、「前回の組み合わせを復元」で離れる前に
+//     選んでいた組み合わせがそのまま戻る
 //
 // 何も指定しないと見張りの組（[_guardPairs]）だけを流す。全部の組は
 // PAIRS_ALL=1。PAIRS_A・PAIRS_B・PAIRS_ONLY（a>b,…）で絞れる（-j 1）。
@@ -43,6 +46,7 @@ import 'package:niarim/services/api/niarim_api_exception.dart';
 import 'package:niarim/services/api/niarim_api_models.dart';
 import 'package:niarim/services/google_auth_service.dart';
 import 'package:niarim/services/premium_service.dart';
+import 'package:niarim/utils/coin_duration_label.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,6 +63,11 @@ const _guardPairs = {
   'loginBonus>claimAll',
   'claimAll>tabExchange',
   'premium>tabMissions',
+  // The exchange starts with nothing chosen each time it is opened, and the
+  // last combination can be chosen again (the owner's request, 2026-12-02).
+  'exchange>restoreCombo',
+  'restoreCombo>tabEarn',
+  'restoreCombo>membership',
 };
 
 const _couponCode = 'WELCOME2026';
@@ -706,6 +715,70 @@ void main() {
     }
   }
 
+  // ─── The exchange tab's choice ─────────────────────────────────────────
+
+  /// The benefits listed on the exchange tab, from the top.
+  const exchangeRows = [
+    'fullPremium',
+    'endCardEdit',
+    'watermark',
+    'toneCurve',
+    'levelAdjustment',
+    'unlimitedDuration',
+    'customAutomation',
+    'projectListAds',
+    'canvasAds',
+    'timelineAds',
+    'processingAds',
+    'allAds',
+  ];
+
+  Future<void> exchangeTop(_RCtx c) =>
+      reveal(c, find.byKey(const Key('rewardWalletCard')), step: -400);
+
+  /// What is ticked on the exchange tab (the list is scrolled through and
+  /// back to the top).
+  Future<Set<String>> ticked(_RCtx c) async {
+    if (c.tab != 2) await showTab(c, 2);
+    await exchangeTop(c);
+    final out = <String>{};
+    for (final name in exchangeRows) {
+      final tile = find.byKey(ValueKey('rewardFeature_$name'));
+      await c.tester.scrollUntilVisible(tile, 250, scrollable: pageList());
+      await c.tester.pump();
+      final box = c.tester.widget<Checkbox>(
+        find.descendant(of: onPage(tile), matching: find.byType(Checkbox)),
+      );
+      if (box.value == true) out.add(name);
+    }
+    await exchangeTop(c);
+    return out;
+  }
+
+  /// The exchange tab, just shown again from another tab, has nothing
+  /// chosen and the first period.
+  Future<void> expectFreshExchange(_RCtx c, String when) async {
+    final chosen = await ticked(c);
+    if (chosen.isNotEmpty) {
+      c.problem('$when: the exchange tab opened with $chosen ticked');
+    }
+    final period = find.descendant(
+      of: onPage(find.byKey(const Key('rewardDurationButton'))),
+      matching: find.byType(Text),
+    );
+    final first = coinUnlockDurationLabel(
+      c.l10n,
+      const CoinUnlockDuration(1, CoinDurationUnit.hour),
+    );
+    if (period.evaluate().isNotEmpty &&
+        c.tester.widget<Text>(period.first).data != first) {
+      c.problem(
+        '$when: the exchange tab opened with the period '
+        '${c.tester.widget<Text>(period.first).data}',
+      );
+    }
+  }
+
   // ─── The operations ───────────────────────────────────────────────────
 
   Future<void> openCoupon(_RCtx c) async {
@@ -857,6 +930,40 @@ void main() {
         await settle(c, 2);
         await tapF(c, onPage(any));
       }),
+    // Leave the exchange tab with something chosen (two ad places when
+    // nothing is), come back to nothing chosen, and choose the last
+    // combination again. What it chose stays ticked.
+    _Op('restoreCombo', (c) async {
+      var chosen = await ticked(c);
+      if (chosen.isEmpty) {
+        for (final name in const ['canvasAds', 'timelineAds']) {
+          final tile = find.byKey(ValueKey('rewardFeature_$name'));
+          await c.tester.scrollUntilVisible(tile, 250, scrollable: pageList());
+          await tapF(c, onPage(tile), rounds: 2);
+        }
+        chosen = await ticked(c);
+      }
+      await showTab(c, 1);
+      await showTab(c, 2);
+      await expectFreshExchange(c, 'restoreCombo, back on the exchange tab');
+      final button = onPage(
+        find.byKey(const Key('rewardRestoreLastCombination')),
+      );
+      if (button.evaluate().isEmpty) {
+        c.problem('restoreCombo: no way to choose $chosen again');
+        return;
+      }
+      await tapF(c, button, rounds: 2);
+      final restored = await ticked(c);
+      if (restored.length != chosen.length || !restored.containsAll(chosen)) {
+        c.problem('restoreCombo: $chosen was chosen, $restored came back');
+      }
+      if (onPage(
+        find.byKey(const Key('rewardRestoreLastCombination')),
+      ).evaluate().isNotEmpty) {
+        c.problem('restoreCombo: the button stays after choosing it');
+      }
+    }),
     _Op('missionClaim', (c) async {
       await missionsTab(c);
       await reveal(
@@ -1030,8 +1137,10 @@ void main() {
       step: 300,
     );
     expectConsistent(c, '$when, at the mission row');
-    // A present received now shows on the balance at once.
+    // Back from another tab, the exchange starts with nothing chosen.
     await showTab(c, 2);
+    await expectFreshExchange(c, '$when, back on the exchange tab');
+    // A present received now shows on the balance at once.
     final before = c.server.balance;
     await tapF(
       c,

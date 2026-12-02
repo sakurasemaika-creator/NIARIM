@@ -3988,6 +3988,8 @@
   "premiumEndsDateLabel": "Disponible hasta: {date} (la renovación automática está desactivada)",
   "premiumCoinPremiumPausesNotice": "Tu Premium canjeado con ópalos dura hasta el {expiry}. Si te suscribes en Google Play, tu Premium de ópalos se detiene mientras estés suscrito y continúa después con el tiempo que le quedaba.",
   "rewardUnlockReviewFixedTotal": "Total según los precios unitarios definitivos: {coins}. El servidor confirma la cotización oficial y la vigencia justo antes del canje.",
+  "rewardUnlockRestoreLast": "Restaurar la última combinación",
+  "rewardUnlockRestorePartial": "Se restauró la última combinación, salvo las ventajas que ahora no se pueden canjear.",
   "homeTrashKindCreatedProject": "Proyecto creado",
   "homeTrashKindReceivedShare": "Compartido contigo",
   "homeTrashKindCreatedShare": "Compartido por ti",

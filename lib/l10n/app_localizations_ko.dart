@@ -10698,6 +10698,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get rewardUnlockRestoreLast => '지난 조합 복원';
+
+  @override
+  String get rewardUnlockRestorePartial =>
+      '지난 조합을 복원했습니다. 지금 교환할 수 없는 혜택은 제외했습니다.';
+
+  @override
   String get homeTrashKindCreatedProject => '내 프로젝트';
 
   @override

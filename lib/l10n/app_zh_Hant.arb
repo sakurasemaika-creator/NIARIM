@@ -3988,6 +3988,8 @@
   "premiumEndsDateLabel": "有效期至：{date}（已關閉自動續訂）",
   "premiumCoinPremiumPausesNotice": "用歐泊兌換的Premium有效期至{expiry}。在Google Play訂閱Premium後，訂閱期間歐泊的Premium不會減少，結束後繼續剩餘的時間。",
   "rewardUnlockReviewFixedTotal": "按最終單價計算的合計：{coins}。兌換前，伺服器會確認正式報價與有效期限。",
+  "rewardUnlockRestoreLast": "還原上次的組合",
+  "rewardUnlockRestorePartial": "已還原上次的組合，目前無法兌換的權益除外。",
   "homeTrashKindCreatedProject": "建立的專案",
   "homeTrashKindReceivedShare": "收到的共享檔案",
   "homeTrashKindCreatedShare": "我建立的共享檔案",

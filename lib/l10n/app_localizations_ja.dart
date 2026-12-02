@@ -10645,6 +10645,12 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get rewardUnlockRestoreLast => '前回の組み合わせを復元';
+
+  @override
+  String get rewardUnlockRestorePartial => '前回の組み合わせのうち、今は交換できない特典を除いて復元しました。';
+
+  @override
   String get homeTrashKindCreatedProject => '作成したプロジェクト';
 
   @override

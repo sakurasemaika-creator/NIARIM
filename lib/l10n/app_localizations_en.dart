@@ -11424,6 +11424,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get rewardUnlockRestoreLast => 'Restore last combination';
+
+  @override
+  String get rewardUnlockRestorePartial =>
+      'Restored your last combination, except benefits that can’t be redeemed now.';
+
+  @override
   String get homeTrashKindCreatedProject => 'Created project';
 
   @override

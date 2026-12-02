@@ -3988,6 +3988,8 @@
   "premiumEndsDateLabel": "이용 기한: {date}(자동 갱신이 중지되었습니다)",
   "premiumCoinPremiumPausesNotice": "오팔로 교환한 Premium이 {expiry}까지 유효합니다. Google Play에서 Premium에 가입하면 가입 중에는 오팔의 Premium이 줄어들지 않고, 끝난 뒤에 남은 기간이 이어집니다.",
   "rewardUnlockReviewFixedTotal": "확정 단가 기준 합계: {coins}. 교환 직전에 서버가 정식 견적과 만료일을 확인합니다.",
+  "rewardUnlockRestoreLast": "지난 조합 복원",
+  "rewardUnlockRestorePartial": "지난 조합을 복원했습니다. 지금 교환할 수 없는 혜택은 제외했습니다.",
   "homeTrashKindCreatedProject": "내 프로젝트",
   "homeTrashKindReceivedShare": "받은 공유 파일",
   "homeTrashKindCreatedShare": "내가 만든 공유 파일",
