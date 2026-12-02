@@ -51,9 +51,9 @@ void main() {
         final output = Directory('build/monitor-filter-captures')
           ..createSync(recursive: true);
         await File('${output.path}/monitor-original.png').writeAsBytes(
-          (await sourceImage.toByteData(format: ui.ImageByteFormat.png))!
-              .buffer
-              .asUint8List(),
+          (await sourceImage.toByteData(
+            format: ui.ImageByteFormat.png,
+          ))!.buffer.asUint8List(),
         );
 
         const controls = <_Control>[
@@ -124,13 +124,9 @@ void main() {
                   'Could not encode ${control.key}-${value.toInt()}.png',
                 );
               }
-              final filename =
-                  'monitor-${control.key}-${value.toInt()}.png';
+              final filename = 'monitor-${control.key}-${value.toInt()}.png';
               await File('${output.path}/$filename').writeAsBytes(
-                png.buffer.asUint8List(
-                  png.offsetInBytes,
-                  png.lengthInBytes,
-                ),
+                png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
               );
               (manifest['comparisons']! as List<Map<String, Object?>>).add({
                 'control': control.key,
@@ -147,14 +143,18 @@ void main() {
           }
         }
 
-        await File('${output.path}/manifest.json').writeAsString(
-          const JsonEncoder.withIndent('  ').convert(manifest),
-        );
+        await File(
+          '${output.path}/manifest.json',
+        ).writeAsString(const JsonEncoder.withIndent('  ').convert(manifest));
         sourceImage.dispose();
         codec.dispose();
       });
     },
     timeout: const Timeout(Duration(minutes: 5)),
+    // Webサイトの元の絵を--dart-define=MONITOR_SOURCE_PATH=<画像の場所>で
+    // 渡したときだけ撮る（ほかの撮影のtestと同じく、渡さない全件のtestでは
+    // 流さない）。
+    skip: _sourcePath.isEmpty,
   );
 }
 
