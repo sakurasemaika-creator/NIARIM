@@ -215,42 +215,49 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
               widget.header!,
               const SizedBox(height: 8),
             ] else if (!docked) ...[
-              Row(
-                children: [
-                  Text(
-                    l10n.colorPickerTitle,
-                    style: localizedHeadingStyle(
-                      context,
-                      const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    fit: FlexFit.loose,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 200),
-                      child: Semantics(
-                        label: l10n.colorPickerCurrentColorSemanticsLabel(
-                          '#${_colorToHex(_currentColor)}',
+              // 題の右に今の色。大きな文字・長い言語で題が広いときは、題を
+              // 折り返し、色の帯は残りの幅（少なくとも48px）に縮める（以前は
+              // 色の帯が200pxのまま題の右へはみ出した）。
+              LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(0, constraints.maxWidth - 56),
+                      ),
+                      child: Text(
+                        l10n.colorPickerTitle,
+                        style: localizedHeadingStyle(
+                          context,
+                          const TextStyle(fontWeight: FontWeight.bold),
                         ),
-                        child: SizedBox(
-                          key: const ValueKey('selected-color-preview-chip'),
-                          // A height-only box inside Flexible can collapse to
-                          // zero width, hiding the preview entirely on phones.
-                          width: 200,
-                          height: 20,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(3),
-                            child: CustomPaint(
-                              painter: _CheckerboardPainter(),
-                              child: ColoredBox(color: _currentColor),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Semantics(
+                          label: l10n.colorPickerCurrentColorSemanticsLabel(
+                            '#${_colorToHex(_currentColor)}',
+                          ),
+                          child: SizedBox(
+                            key: const ValueKey('selected-color-preview-chip'),
+                            width: 200,
+                            height: 20,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: CustomPaint(
+                                painter: _CheckerboardPainter(),
+                                child: ColoredBox(color: _currentColor),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
             ],
@@ -347,16 +354,11 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       LabeledSlider(
                         padding: EdgeInsets.zero,
                         label: l10n.colorPickerOpacityLabel,
-                        labelStyle: TextStyle(
-                          fontSize: 10,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
                         value: _alpha * 100,
                         min: 0,
                         max: 100,
                         sliderLabel: '${(_alpha * 100).round()}%',
                         valueText: '${(_alpha * 100).round()}%',
-                        valueStyle: const TextStyle(fontSize: 11),
                         onChanged: (v) {
                           _alpha = v / 100;
                           _applyAlpha();
@@ -366,8 +368,15 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Text('#'),
-                        const SizedBox(width: 4),
+                        Text(
+                          '#',
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: TextField(
                             controller: _hexController,
@@ -377,12 +386,12 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                               ),
                               LengthLimitingTextInputFormatter(9),
                             ],
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: 14),
                             decoration: const InputDecoration(
                               isDense: true,
                               contentPadding: EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 6,
+                                horizontal: 10,
+                                vertical: 8,
                               ),
                               border: OutlineInputBorder(),
                             ),
@@ -401,7 +410,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         ),
                         // HEXコピー・貼り付け（入力・コピー・貼り付けすべて対応）
                         IconButton(
-                          icon: const Icon(Icons.copy, size: 16),
+                          icon: const Icon(Icons.copy, size: 20),
                           tooltip: l10n.commonCopy,
                           onPressed: () {
                             Clipboard.setData(
@@ -419,7 +428,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           },
                         ),
                         IconButton(
-                          icon: const Icon(Icons.paste, size: 16),
+                          icon: const Icon(Icons.paste, size: 20),
                           tooltip: l10n.commonPaste,
                           onPressed: () async {
                             final data = await Clipboard.getData(
@@ -437,27 +446,21 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Text(
                       l10n.colorPickerRecentColorsLabel,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                      style: _sectionLabelStyle(context),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
                     if (paletteService.recentColors.isEmpty)
                       Text(
                         l10n.colorPickerRecentColorsEmpty,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
+                        style: _hintStyle(context),
                       )
                     else
                       Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: paletteService.recentColors.map((argb) {
                           final color = Color(argb);
                           return GestureDetector(
@@ -467,8 +470,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                               _commitToRecent();
                             },
                             child: Container(
-                              width: 24,
-                              height: 24,
+                              width: 28,
+                              height: 28,
                               decoration: BoxDecoration(
                                 color: color,
                                 shape: BoxShape.circle,
@@ -482,7 +485,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           );
                         }).toList(),
                       ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     const Divider(height: 1),
                     const SizedBox(height: 8),
                     _paletteSection(context, l10n, paletteService),
@@ -515,26 +518,23 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                 l10n.colorPickerPaletteLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                style: _sectionLabelStyle(context),
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.add, size: 16),
+              icon: const Icon(Icons.add, size: 20),
               tooltip: l10n.colorPickerNewPaletteTooltip,
               onPressed: () =>
                   _showCreatePaletteDialog(context, l10n, paletteService),
             ),
             IconButton(
-              icon: const Icon(Icons.download_outlined, size: 16),
+              icon: const Icon(Icons.download_outlined, size: 20),
               tooltip: l10n.colorPickerImportPaletteTooltip,
               onPressed: () =>
                   _showImportPaletteSheet(context, l10n, paletteService),
             ),
             IconButton(
-              icon: const Icon(Icons.more_horiz, size: 16),
+              icon: const Icon(Icons.more_horiz, size: 20),
               tooltip: l10n.colorPickerManagePaletteTooltip,
               onPressed: active == null
                   ? null
@@ -565,14 +565,14 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                     if (p.isFavorite)
                       Icon(
                         Icons.star,
-                        size: 10,
+                        size: 12,
                         color: ThemeService.activeColorScheme.tertiary,
                       ),
                     Text(
                       p.name,
                       style: localizedHeadingStyle(
                         context,
-                        const TextStyle(fontSize: 10),
+                        const TextStyle(fontSize: 12),
                       ),
                     ),
                   ],
@@ -587,17 +587,11 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
         if (active == null)
           const SizedBox.shrink()
         else if (active.colors.isEmpty)
-          Text(
-            l10n.colorPickerPaletteEmptyHint,
-            style: TextStyle(
-              fontSize: 10,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-          )
+          Text(l10n.colorPickerPaletteEmptyHint, style: _hintStyle(context))
         else
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (int i = 0; i < active.colors.length; i++)
                 GestureDetector(
@@ -605,8 +599,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                   onLongPress: () =>
                       paletteService.removeColorFromPalette(active.id, i),
                   child: Container(
-                    width: 24,
-                    height: 24,
+                    width: 28,
+                    height: 28,
                     decoration: BoxDecoration(
                       color: Color(active.colors[i]),
                       shape: BoxShape.circle,
@@ -620,13 +614,10 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           ),
         if (active != null && active.colors.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.only(top: 6),
             child: Text(
               l10n.colorPickerPaletteLongPressHint,
-              style: TextStyle(
-                fontSize: 9,
-                color: Theme.of(context).colorScheme.outline,
-              ),
+              style: _hintStyle(context),
             ),
           ),
         const SizedBox(height: 4),
@@ -638,11 +629,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                 _currentColor.toARGB32(),
               );
             },
-            icon: const Icon(Icons.add, size: 14),
-            label: Text(
-              l10n.colorPickerAddCurrentColorButton,
-              style: const TextStyle(fontSize: 11),
-            ),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l10n.colorPickerAddCurrentColorButton),
           ),
       ],
     );
@@ -916,6 +904,23 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     );
   }
 
+  /// 欄の名前（最近使った色・パレット）：見出しの書体の13px、補助の文字色。
+  TextStyle _sectionLabelStyle(BuildContext context) => localizedHeadingStyle(
+    context,
+    TextStyle(
+      fontSize: 13,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  );
+
+  /// 空の欄・操作の説明：本文の12px、補助の文字色（線の色の`outline`は
+  /// 文字には薄すぎた）。
+  TextStyle _hintStyle(BuildContext context) => TextStyle(
+    fontSize: 12,
+    height: 1.4,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+
   Widget _slider(
     String label,
     double value,
@@ -932,7 +937,6 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
       min: min,
       max: max,
       valueText: value.round().toString(),
-      valueStyle: const TextStyle(fontSize: 11),
       divisions: (max - min).round(),
       step: 1,
       onChanged: onChanged,

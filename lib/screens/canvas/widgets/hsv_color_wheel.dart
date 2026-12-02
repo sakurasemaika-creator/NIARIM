@@ -395,7 +395,7 @@ class _SliderModePill extends StatelessWidget {
 
   static const _labels = ['HSV', 'RGB'];
   static const _labelStyle = TextStyle(
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: FontWeight.bold,
   );
 
