@@ -10,11 +10,11 @@ import '../../config/font_fallback.dart';
 import '../../utils/duplicate_name.dart';
 import '../../utils/reorder_index.dart';
 import '../../widgets/name_entry_dialog.dart';
-import '../../config/accent_text_theme.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../widgets/menu_action_label.dart';
 import 'widgets/canvas_size_fields.dart';
+import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/menu_card.dart';
 
 /// 保存済みカスタムキャンバスサイズプリセットの一覧管理画面。
@@ -33,48 +33,12 @@ class CanvasSizePresetManageScreen extends StatelessWidget {
       ),
       body: SafeArea(
         child: presets.isEmpty
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 88,
-                        height: 88,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.aspect_ratio,
-                          size: 40,
-                          color: AccentTextTheme.of(context),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        l10n.canvasSizePresetEmpty,
-                        style: localizedHeadingStyle(
-                          context,
-                          TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.canvasSizePresetEmptyHint,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            // ほかの一覧と同じ空の表示（一覧の物の印・題・案内。差し色の
+            // 丸い台を敷かない）。
+            ? EmptyStatePlaceholder(
+                icon: Icons.aspect_ratio,
+                title: l10n.canvasSizePresetEmpty,
+                hint: l10n.canvasSizePresetEmptyHint,
               )
             : ReorderableListView.builder(
                 // 他の並べ替え可能な一覧と操作方法を揃えるため、既定の

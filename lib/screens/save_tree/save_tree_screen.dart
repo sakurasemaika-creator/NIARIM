@@ -29,7 +29,7 @@ import '../../widgets/keep_together_text.dart';
 import '../../widgets/date_line_text.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../config/font_fallback.dart';
-import '../../config/accent_text_theme.dart';
+import '../../widgets/empty_state_placeholder.dart';
 import 'widgets/save_then_return.dart';
 import 'widgets/save_delete_feedback.dart';
 import 'widgets/autosave_list.dart';
@@ -1193,26 +1193,18 @@ class _TreeView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 88,
-                height: 88,
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.account_tree_outlined,
-                  size: 40,
-                  color: AccentTextTheme.of(context),
-                ),
-              ),
-              const SizedBox(height: 20),
+              // ほかの一覧の空の表示（EmptyStatePlaceholder）と同じ形：
+              // 一覧の物の印だけ（差し色の丸い台を敷かない）・16pxの題・
+              // 14pxの案内。
+              const EmptyStateIcon(icon: Icons.account_tree_outlined),
+              const SizedBox(height: 16),
               Text(
                 l10n.saveTreeEmptyTitle,
                 textAlign: TextAlign.center,
                 style: localizedHeadingStyle(
                   context,
                   TextStyle(
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: scheme.onSurface,
                   ),
@@ -1228,7 +1220,7 @@ class _TreeView extends StatelessWidget {
                       alignment: PlaceholderAlignment.middle,
                       child: Icon(
                         Icons.save,
-                        size: 14,
+                        size: 16,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
@@ -1236,7 +1228,7 @@ class _TreeView extends StatelessWidget {
                     TextSpan(text: l10n.saveTreeEmptyHint),
                   ],
                 ),
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
             ],
