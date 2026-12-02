@@ -35,6 +35,7 @@ import 'services/first_use_tooltip_service.dart';
 import 'services/palette_service.dart';
 import 'services/pixel_art_palette_service.dart';
 import 'services/work_folder_service.dart';
+import 'services/api/community_api.dart';
 import 'services/api/niarim_api_config.dart';
 import 'services/community_service.dart';
 import 'services/community_preview_service.dart';
@@ -89,6 +90,10 @@ Future<List<SingleChildWidget>> buildAppProviders({
   StartupStepHook? beforeStep,
   @visibleForTesting void Function(ChangeNotifier service)? debugOnCreated,
   void Function(Future<void> Function() stop)? onStarted,
+  // テストだけ：ログインした状態とバックエンドを偽物にして、本物の起動処理で
+  // つなぐ（オパール・ミッション・作品広場の画面を本物のアプリで動かす）。
+  @visibleForTesting GoogleAuthService Function()? debugGoogleAuth,
+  @visibleForTesting CommunityApi Function()? debugCommunityApi,
 }) async {
   final disposers = <void Function()>[];
   final settlers = <Future<void> Function()>[];
@@ -115,6 +120,8 @@ Future<List<SingleChildWidget>> buildAppProviders({
       (code) {
         languageCode = code;
       },
+      debugGoogleAuth: debugGoogleAuth,
+      debugCommunityApi: debugCommunityApi,
     );
     onStarted?.call(() async {
       for (final settle in settlers) {
@@ -167,8 +174,10 @@ Future<List<SingleChildWidget>> _buildAppProviders(
   Future<void> Function(String step) enter,
   List<void Function()> disposers,
   List<Future<void> Function()> settlers,
-  void Function(String languageCode) languageLoaded,
-) async {
+  void Function(String languageCode) languageLoaded, {
+  GoogleAuthService Function()? debugGoogleAuth,
+  CommunityApi Function()? debugCommunityApi,
+}) async {
   await enter('settings');
   final settingsService = own(SettingsService());
   await settingsService.init();
@@ -299,7 +308,7 @@ Future<List<SingleChildWidget>> _buildAppProviders(
   await homeWidgetService.init();
 
   await enter('google_auth');
-  final googleAuthService = own(GoogleAuthService());
+  final googleAuthService = own(debugGoogleAuth?.call() ?? GoogleAuthService());
   await googleAuthService.init();
   // Drop coin Premium on account change across the entire application.
   premiumService.bindGoogleAuth(googleAuthService);
@@ -307,11 +316,13 @@ Future<List<SingleChildWidget>> _buildAppProviders(
   await enter('community');
   final communityService = own(
     CommunityService(
-      api: NiarimApiConfig.createApi(
-        tokenProvider: googleAuthService.backendIdToken,
-        refreshToken: googleAuthService.refreshRejectedBackendIdToken,
-        onAccountErased: googleAuthService.signOutDeletedAccount,
-      ),
+      api:
+          debugCommunityApi?.call() ??
+          NiarimApiConfig.createApi(
+            tokenProvider: googleAuthService.backendIdToken,
+            refreshToken: googleAuthService.refreshRejectedBackendIdToken,
+            onAccountErased: googleAuthService.signOutDeletedAccount,
+          ),
     ),
   );
   // The purchase token is verified through Google Play on the NIARIM backend.
