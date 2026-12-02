@@ -65,11 +65,30 @@ void _check(Element row, Set<String> problems) {
     final vertical =
         list.axisDirection == AxisDirection.down ||
         list.axisDirection == AxisDirection.up;
-    final outside = vertical
-        ? (rect.top - hostRect.top > 0.5 || hostRect.bottom - rect.bottom > 0.5)
-        : (rect.left - hostRect.left > 0.5 ||
-              hostRect.right - rect.right > 0.5);
-    if (!outside) continue;
+    // The parts of the host outside the list along the list's axis.
+    final strips = [
+      if (vertical) ...[
+        Rect.fromLTRB(hostRect.left, hostRect.top, hostRect.right, rect.top),
+        Rect.fromLTRB(
+          hostRect.left,
+          rect.bottom,
+          hostRect.right,
+          hostRect.bottom,
+        ),
+      ] else ...[
+        Rect.fromLTRB(hostRect.left, hostRect.top, rect.left, hostRect.bottom),
+        Rect.fromLTRB(
+          rect.right,
+          hostRect.top,
+          hostRect.right,
+          hostRect.bottom,
+        ),
+      ],
+    ].where((strip) => strip.width > 0.5 && strip.height > 0.5);
+    // Ink is painted under the host's children: a strip covered by an opaque
+    // surface painted over it (a page's app bar) hides the leak.
+    final open = strips.where((strip) => !_covered(material, list, strip));
+    if (open.isEmpty) continue;
     // Rows of one list leak the same way: the list is named once.
     problems.add(
       'list ${list.widget.runtimeType} in '
@@ -81,6 +100,40 @@ void _check(Element row, Set<String> problems) {
       '${hostRect.size.height.toStringAsFixed(0)})',
     );
   }
+}
+
+/// Whether an opaque Material inside [host] but outside [list] covers
+/// [strip].
+bool _covered(Element host, ScrollableState list, Rect strip) {
+  final listElement = list.context as Element;
+  var covered = false;
+  void visit(Element element) {
+    if (covered || identical(element, listElement)) return;
+    final w = element.widget;
+    final opaque = switch (w) {
+      Material(type: MaterialType.transparency) => false,
+      Material(:final color?) => color.a >= 1,
+      Material(type: MaterialType.canvas || MaterialType.card) => true,
+      ColoredBox(:final color) => color.a >= 1,
+      DecoratedBox(decoration: BoxDecoration(:final color?)) => color.a >= 1,
+      _ => false,
+    };
+    if (opaque) {
+      final box = element.findRenderObject();
+      if (box is RenderBox && box.attached && box.hasSize) {
+        final rect = box.localToGlobal(Offset.zero) & box.size;
+        if (rect.inflate(0.5).contains(strip.topLeft) &&
+            rect.inflate(0.5).contains(strip.bottomRight)) {
+          covered = true;
+          return;
+        }
+      }
+    }
+    element.visitChildren(visit);
+  }
+
+  host.visitChildren(visit);
+  return covered;
 }
 
 /// The nearest ancestors' widget types (where the element sits).

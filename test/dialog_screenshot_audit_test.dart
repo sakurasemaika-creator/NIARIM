@@ -24,6 +24,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/cut_controls.dart';
+import 'helpers/list_ink_leaks.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
@@ -296,6 +297,11 @@ void main() {
           // 開いたダイアログ・シート・メニューのボタン・チップが切れていない。
           for (final cut in cutControls(tester)) {
             failures.add('$name: cut: $cut');
+          }
+          // 開いたものの一覧の行の色が、一覧の外（題・ボタン）へはみ出さない
+          // （DISC117）。
+          for (final leak in listInkLeaks(tester)) {
+            failures.add('$name: ink: $leak');
           }
           if (await capture(name)) {
             index.add('$routeName\t$label\t$name.png');
