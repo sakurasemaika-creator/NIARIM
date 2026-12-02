@@ -2519,8 +2519,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     bottom: 0,
                     // 280（ペン・トーン・スタンプのパネルと同じ幅）。250では
                     // 見出しの題・操作・×を1行に置くと題が「レイ…」と切れ、
-                    // レイヤー名の欄も狭かった。
-                    width: 280,
+                    // レイヤー名の欄も狭かった。タブレット・大きな文字では
+                    // ほかの浮かぶパネルと同じく広げる（名前が「…」で切れた）。
+                    width: floatingPanelWidth(context, 280),
                     child: LayerPanel(
                       onClose: () => setState(() => _showLayerPanel = false),
                       projectId: widget.projectId,

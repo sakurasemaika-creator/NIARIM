@@ -86,7 +86,9 @@ void main() {
     await loadAppFonts(tester);
     final p = await _name(tester, const Locale('zh'), '三角形', 200, 2.0);
     expect(p.didExceedMaxLines, isFalse, reason: '「…」で切れた');
-    expect(_lines(p), 2);
+    // 操作が名前の横に入らない行では操作を名前の下へ回すので、名前は行の
+    // 幅を使える（以前は操作の横の狭い欄で2行に折り返していた）。
+    expect(_lines(p), lessThanOrEqualTo(2));
   });
 
   testWidgets('行に入らない語がある名前は、語の途中で折らず1行で「…」にする', (tester) async {
@@ -95,7 +97,8 @@ void main() {
       tester,
       const Locale('fr'),
       'Aquarelle humide',
-      200,
+      // 操作を名前の下へ回しても「Aquarelle」が1行に入らない幅。
+      120,
       2.0,
     );
     expect(
@@ -131,7 +134,7 @@ void main() {
       (Locale('zh', 'Hant'), '柔和噴槍筆刷大'),
     ]) {
       final p = await _name(tester, locale, name, 200, 2.0);
-      if (_lines(p) != 2) {
+      if (p.didExceedMaxLines || _lines(p) > 2) {
         problems.add('${locale.toLanguageTag()} «$name»: ${_lines(p)}行');
       }
     }

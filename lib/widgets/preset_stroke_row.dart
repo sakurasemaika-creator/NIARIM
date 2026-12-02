@@ -8,7 +8,6 @@ import '../models/stamp.dart';
 import '../models/tone.dart';
 import '../utils/line_break.dart';
 import 'action_beside_or_below.dart';
-import 'docked_panel_scope.dart';
 import 'keep_together_text.dart';
 import 'stroke_sample_preview.dart';
 
@@ -114,7 +113,12 @@ class PresetStrokeRow extends StatelessWidget {
     final label = semanticsLabel == null
         ? title
         : Semantics(label: semanticsLabel, child: title);
-    final dockActions = DockedPanelScope.of(context) ? trailing : null;
+    // 操作（お気に入り・メニュー・並べ替え）は名前の右に置き、線の見本は
+    // 行の幅いっぱいに描く（スマホの浮かぶパネルもドックと同じ形）。以前の
+    // スマホの形（操作を2行の右に縦の真ん中で置く）では、名前の欄が操作の
+    // 幅だけ狭く、文字2倍の320pxで「Calligraphi / e」と語の途中で折れた。
+    // 名前のいちばん広い語が横に入らない行だけ、操作を名前の下へ回す。
+    final rowActions = trailing;
     return ListTile(
       dense: true,
       contentPadding: const EdgeInsetsDirectional.fromSTEB(6, 2, 6, 2),
@@ -122,11 +126,11 @@ class PresetStrokeRow extends StatelessWidget {
       title: Padding(
         // Shift names slightly higher and separate all three asset samples.
         padding: const EdgeInsets.only(bottom: 6),
-        child: dockActions == null
+        child: rowActions == null
             ? label
             : ActionBesideOrBelow(
                 text: label,
-                action: dockActions,
+                action: rowActions,
                 // 名前のいちばん広い語が横の幅に入らない行だけ、操作を名前の
                 // 下へ回す（狭いドックで「Cuadrado redondeado」が1行の「…」に
                 // 切れた）。
@@ -143,7 +147,7 @@ class PresetStrokeRow extends StatelessWidget {
         stamp: stamp,
         color: color,
       ),
-      trailing: dockActions == null ? trailing : null,
+
       onTap: onTap,
       onLongPress: onLongPress,
     );

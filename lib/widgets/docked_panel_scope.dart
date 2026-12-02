@@ -1,6 +1,22 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'menu_surface.dart';
+
+/// 浮かぶパネルの幅。[base]はスマホ（幅360px・文字1倍）での幅で、そこでは
+/// そのまま。文字を大きくした分（文字2倍で2倍）と、画面が360pxより広い分の
+/// 4分の1（最大120px）のうち大きい方まで広げ、画面の左右に16pxずつ残す
+/// （以前はタブレットでも文字2倍でも280pxのままで、レイヤー・ブラシ・
+/// スタンプの名前が「…」で切れた）。
+double floatingPanelWidth(BuildContext context, double base) {
+  final screen = MediaQuery.sizeOf(context).width;
+  final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+  final forText = base * scale;
+  final forRoom = base + ((screen - 360) / 4).clamp(0.0, 120.0);
+  final desired = math.max(forText, forRoom);
+  return math.min(desired, math.max(base, screen - 32));
+}
 
 /// パネルがPC/DeXモードの作業画面のドックに入っていることを伝える。
 /// ドックのペインは自分で見出し・閉じるボタンを持つので、パネルは
@@ -86,7 +102,7 @@ class PanelSurface extends StatelessWidget {
     }
     final sized = ConstrainedBox(
       constraints: BoxConstraints.tightFor(
-        width: width,
+        width: floatingPanelWidth(context, width),
         height: height,
       ).copyWith(maxHeight: height ?? maxHeight),
       child: child,

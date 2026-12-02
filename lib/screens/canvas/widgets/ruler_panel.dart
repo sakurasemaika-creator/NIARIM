@@ -31,12 +31,9 @@ class RulerPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     // 文字を大きくしたときは幅も広げる（200pxのままでは文字2倍で
-    // 「One-Point Pe / rspectiv / e」と語の途中で折れた）。画面の幅は超えない。
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final width = math.min(
-      math.max(200.0, MediaQuery.textScalerOf(context).scale(200)),
-      math.max(200.0, screenWidth - 32),
-    );
+    // 「One-Point Pe / rspectiv / e」と語の途中で折れた）。広げ方は
+    // [PanelSurface]がほかの浮かぶパネルと同じ決まりで行う。
+    const width = 200.0;
     // 下地・角は他の浮かぶパネル（ペン・オニオンスキン・早替えツール）と
     // 同じカード（以前はこのパネルだけ灰色の面・角8で、別の部品に見えた）。
     return PanelSurface(
