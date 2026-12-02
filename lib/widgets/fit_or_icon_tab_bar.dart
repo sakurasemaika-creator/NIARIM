@@ -32,6 +32,7 @@ class FitOrIconTabBar extends StatelessWidget implements PreferredSizeWidget {
     this.labelStyle,
     this.isScrollable = false,
     this.tabAlignment,
+    this.labelPadding = kTabLabelPadding,
   });
 
   final List<FitOrIconTab> tabs;
@@ -46,6 +47,9 @@ class FitOrIconTabBar extends StatelessWidget implements PreferredSizeWidget {
   /// 名前の幅のまま並べるときの[TabBar.tabAlignment]。
   final TabAlignment? tabAlignment;
 
+  /// タブの左右の余白（[TabBar.labelPadding]）。名前が入るかもこの余白で測る。
+  final EdgeInsets labelPadding;
+
   @override
   Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
 
@@ -58,7 +62,7 @@ class FitOrIconTabBar extends StatelessWidget implements PreferredSizeWidget {
     final style = DefaultTextStyle.of(context).style
         .merge(theme.textTheme.titleSmall)
         .merge(labelStyle ?? TabBarTheme.of(context).labelStyle);
-    final cell = width / tabs.length - kTabLabelPadding.horizontal;
+    final cell = width / tabs.length - labelPadding.horizontal;
     var total = 0.0;
     for (final tab in tabs) {
       final painter = TextPainter(
@@ -70,7 +74,7 @@ class FitOrIconTabBar extends StatelessWidget implements PreferredSizeWidget {
       )..layout();
       final labelWidth = painter.width;
       painter.dispose();
-      total += labelWidth + kTabLabelPadding.horizontal;
+      total += labelWidth + labelPadding.horizontal;
       if (!isScrollable && labelWidth > cell) return false;
     }
     return !isScrollable || total <= width;
@@ -86,6 +90,7 @@ class FitOrIconTabBar extends StatelessWidget implements PreferredSizeWidget {
         return TabBar(
           controller: controller,
           labelStyle: labelStyle,
+          labelPadding: labelPadding,
           isScrollable: natural,
           tabAlignment: natural ? tabAlignment : null,
           tabs: [

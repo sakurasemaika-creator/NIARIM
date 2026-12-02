@@ -115,7 +115,12 @@ class _PenSubToolPanelState extends State<PenSubToolPanel>
                 // 読み上げ。文字は縮めず、切らない）。
                 child: FitOrIconTabBar(
                   controller: _tabs,
-                  labelStyle: const TextStyle(fontSize: 11),
+                  // 12px（パネルのほかの名前・チップと同じ）。タブの左右の
+                  // 余白を8pxにして、360pxのスマホの幅280pxのパネルでも
+                  // 日本語の名前が入るようにする（16pxの既定の余白では
+                  // 「スタンプ」が入らず、どのタブも印だけになった）。
+                  labelStyle: const TextStyle(fontSize: 12),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 8),
                   tabs: [
                     FitOrIconTab(
                       icon: Icons.brush_outlined,
