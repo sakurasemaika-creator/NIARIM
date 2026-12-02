@@ -32,6 +32,9 @@ class SaveSourcePicker extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Wrap(
         alignment: WrapAlignment.center,
+        // 横に並べた保存の方式のメニューもチップの真ん中の高さにそろえる
+        // （上にそろえると、メニューだけ4px上に浮いた）。
+        crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
         children: [
           ChoiceChip(

@@ -532,6 +532,8 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
 
                     _followChosenPreset(settings);
                     return GroupedSheet(
+                      // 線は丸い印の列の後、大きさの名前の書き始めから。
+                      dividerIndent: CanvasSizeOptionRow.leadingWidth,
                       children: [
                         ...sizePresets.map((preset) {
                           final (w, h, kind) = preset;

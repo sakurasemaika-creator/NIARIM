@@ -313,6 +313,8 @@ class _ExportScreenState extends State<ExportScreen> {
         },
         child: GroupedSheet(
           title: l10n.exportFormatSection,
+          // 線は形式の名前の書き始めから（行の余白8px＋丸い印の40px＋間16px）。
+          dividerIndent: 64,
           children: [
             for (final (format, title, description) in formats)
               RadioListTile<ExportFormat>(

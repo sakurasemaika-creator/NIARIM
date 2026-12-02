@@ -407,11 +407,11 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
                             decoration: _presetSheetDecoration(context),
                             sliver: SliverList.separated(
                               itemCount: filtered.length,
+                              // 線は面の右の端まで（ほかの面と同じ）。
                               separatorBuilder: (context, _) => const Divider(
                                 height: 1,
                                 thickness: 1,
                                 indent: GroupedSheet.rowInset,
-                                endIndent: GroupedSheet.rowInset,
                               ),
                               itemBuilder: (context, index) {
                                 final preset = filtered[index];

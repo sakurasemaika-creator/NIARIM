@@ -83,7 +83,10 @@ class PenSettingsScreen extends StatelessWidget {
                   max: 100,
                   divisions: 100,
                   valueText: '${settings.strokeStabilization}',
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  // 左右は面の中のほかのスライダー（ジェスチャーの長押しの
+                  // 時間）と同じ12px：名前がまとまりの名前・補足の書き始めに
+                  // そろう（16pxでは4px右へずれた）。
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                   onChanged: (v) =>
                       settings.setStrokeStabilization(v.round(), save: false),
                   onChangeEnd: (v) =>

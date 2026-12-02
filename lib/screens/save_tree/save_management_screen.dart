@@ -151,11 +151,11 @@ class _GameStyleSlotScreenState extends State<_GameStyleSlotScreen> {
                             decoration: _slotSheetDecoration(context),
                             sliver: SliverList.separated(
                               itemCount: saveService.slotMax,
+                              // 線は面の右の端まで（ほかの面と同じ）。
                               separatorBuilder: (context, _) => const Divider(
                                 height: 1,
                                 thickness: 1,
                                 indent: GroupedSheet.rowInset,
-                                endIndent: GroupedSheet.rowInset,
                               ),
                               itemBuilder: (context, slotIndex) {
                                 final node = bySlot[slotIndex];

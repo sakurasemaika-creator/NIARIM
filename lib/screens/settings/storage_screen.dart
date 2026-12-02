@@ -1067,6 +1067,8 @@ class _StorageScreenState extends State<StorageScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         GroupedSheet(
+          // 行の間の線は名前の書き始めから（先頭の印24px＋間16px）。
+          dividerIndent: GroupedSheet.rowInset + 24 + 16,
           children: [
             _actionTile(
               icon: Icons.cleaning_services_outlined,
