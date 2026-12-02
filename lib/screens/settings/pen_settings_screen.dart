@@ -205,7 +205,8 @@ class PenSettingsScreen extends StatelessWidget {
   // The colour is read where the note is placed (on the sheet, the menu
   // background), not from the screen's context (the paper).
   Widget _note(BuildContext context, String text) => Builder(
-    builder: (context) => messageText(
+    builder: (context) => wordsText(
+      context,
       text,
       style: TextStyle(
         fontSize: 13,

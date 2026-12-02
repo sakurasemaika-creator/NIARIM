@@ -177,6 +177,7 @@ class PremiumFeatureIntro extends StatelessWidget {
             header: true,
             child: messageText(
               title,
+              japaneseWords: showsJapanese(context),
               keepLineStarts: true,
               textAlign: TextAlign.center,
               style: localizedHeadingStyle(
@@ -194,6 +195,7 @@ class PremiumFeatureIntro extends StatelessWidget {
           // 長音符・小さいかなで行を始めない（「ウォータ / ーマーク」と折れた）。
           messageText(
             body,
+            japaneseWords: showsJapanese(context),
             keepLineStarts: true,
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -207,8 +209,10 @@ class PremiumFeatureIntro extends StatelessWidget {
             key: const Key('premiumFeatureIntroPremium'),
             icon: const Icon(Icons.workspace_premium_outlined),
             onPressed: () => context.push('/premium'),
-            label: Text(
+            label: messageText(
               labels.premiumBannerMembershipDetails,
+              japaneseWords: showsJapanese(context),
+              keepLastPhrase: true,
               textAlign: TextAlign.center,
             ),
           ),
@@ -218,8 +222,10 @@ class PremiumFeatureIntro extends StatelessWidget {
             key: const Key('premiumFeatureIntroRewards'),
             icon: const Icon(Icons.diamond_outlined),
             onPressed: () => context.push('/rewards'),
-            label: Text(
+            label: messageText(
               labels.premiumBannerBenefitDetails,
+              japaneseWords: showsJapanese(context),
+              keepLastPhrase: true,
               textAlign: TextAlign.center,
             ),
           ),
@@ -433,13 +439,14 @@ class _PremiumBannerDialog extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // 韓国語の語を途中で折らない（「그리 / 기」と折れた）。
-                  messageText(body),
+                  messageText(body, japaneseWords: showsJapanese(context)),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     icon: const Icon(Icons.workspace_premium_outlined),
                     onPressed: () => onChoose('premium'),
                     label: messageText(
                       labels.premiumBannerMembershipDetails,
+                      japaneseWords: showsJapanese(context),
                       keepLastPhrase: true,
                       textAlign: TextAlign.center,
                     ),
@@ -453,6 +460,7 @@ class _PremiumBannerDialog extends StatelessWidget {
                         Flexible(
                           child: messageText(
                             labels.premiumBannerBenefitDetails,
+                            japaneseWords: showsJapanese(context),
                             keepLastPhrase: true,
                             textAlign: TextAlign.center,
                           ),

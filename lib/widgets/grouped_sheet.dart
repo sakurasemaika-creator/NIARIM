@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../config/font_fallback.dart';
@@ -88,6 +90,7 @@ class GroupedSheet extends StatelessWidget {
               child: messageText(
                 title!,
                 keepLineStarts: true,
+                japaneseWords: showsJapanese(context),
                 style: localizedHeadingStyle(
                   context,
                   TextStyle(
@@ -137,6 +140,7 @@ class GroupedSheet extends StatelessWidget {
             child: messageText(
               footer!,
               keepLineStarts: true,
+              japaneseWords: showsJapanese(context),
               style: TextStyle(
                 fontSize: 12,
                 height: 1.5,
@@ -310,6 +314,7 @@ class SheetRow extends StatelessWidget {
                           title,
                           keepLineStarts: true,
                           keepLastPhrase: true,
+                          japaneseWords: showsJapanese(context),
                           style: titleStyle,
                         ),
                         if (subtitle != null) ...[
@@ -318,6 +323,7 @@ class SheetRow extends StatelessWidget {
                             subtitle!,
                             keepLineStarts: true,
                             keepLastPhrase: true,
+                            japaneseWords: showsJapanese(context),
                             style: subtitleStyleOf(context),
                           ),
                         ],
@@ -393,20 +399,38 @@ class SheetSwitchRow extends StatelessWidget {
             constraints.maxWidth -
             2 * GroupedSheet.rowInset -
             (secondary == null ? 0 : _secondaryRoom);
+        // 名前と補足のいちばん広い語（日本語の表示では日本語の語と、後ろに
+        // 付く句読点・閉じ括弧まで。描くときにつなぐかたまりと同じ）。補足の
+        // 語がスイッチの横に入らないときも下へ回す（文字2倍の320pxで、補足が
+        // 「ジェスチャーは引き続 / き使用できます。」と語の途中で折れた）。
+        double widestOf(String text, TextStyle style) {
+          final shown = wordsText(context, text, style: style);
+          final painter = TextPainter(
+            text: shown is KeepTogetherText
+                ? shown.joinedSpan(style)
+                : TextSpan(text: text, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            locale: Localizations.maybeLocaleOf(context),
+          )..layout();
+          final widest = widestUnbreakableWidth(
+            painter,
+            reported: painter.minIntrinsicWidth,
+          );
+          painter.dispose();
+          return widest;
+        }
+
         final style =
             ListTileTheme.of(context).titleTextStyle ??
             SheetRow.titleStyleOf(context, fontSize: 14);
-        final painter = TextPainter(
-          text: TextSpan(text: title, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          locale: Localizations.maybeLocaleOf(context),
-        )..layout();
-        final widest = widestUnbreakableWidth(
-          painter,
-          reported: painter.minIntrinsicWidth,
+        final subtitleStyle =
+            ListTileTheme.of(context).subtitleTextStyle ??
+            SheetRow.subtitleStyleOf(context);
+        final widest = math.max(
+          widestOf(title, style),
+          subtitle == null ? 0.0 : widestOf(subtitle!, subtitleStyle),
         );
-        painter.dispose();
         // 下へ回しても入らない語（欄より広い語）も、横に並べるより折れる所が
         // 少ない。
         final below = widest > textWidth - _switchRoom;
@@ -414,8 +438,8 @@ class SheetSwitchRow extends StatelessWidget {
           return SwitchListTile(
             key: tileKey,
             secondary: secondary,
-            title: Text(title),
-            subtitle: subtitle == null ? null : Text(subtitle!),
+            title: wordsText(context, title),
+            subtitle: subtitle == null ? null : wordsText(context, subtitle!),
             value: value,
             onChanged: onChanged,
           );
@@ -426,11 +450,11 @@ class SheetSwitchRow extends StatelessWidget {
             leading: secondary,
             enabled: onChanged != null,
             onTap: onChanged == null ? null : () => onChanged!(!value),
-            title: Text(title),
+            title: wordsText(context, title),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (subtitle != null) Text(subtitle!),
+                if (subtitle != null) wordsText(context, subtitle!),
                 // キーボードでは行の1か所にだけ止まる（SwitchListTileと同じ。
                 // スイッチにも止まると2か所になる）。
                 Align(

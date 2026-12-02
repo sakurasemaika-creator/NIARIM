@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../services/theme_service.dart';
 import '../../../utils/app_error_reporter.dart';
 import '../../../widgets/docked_panel_scope.dart';
+import '../../../widgets/fit_or_hide_title.dart';
 import '../../../widgets/icon_notice.dart';
 
 /// Owns the image for the canvas session. Dock moves and folds may rebuild the
@@ -193,9 +194,11 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
                             color: theme.menuTextColor,
                           ),
                           const SizedBox(width: 6),
+                          // 窓の名前は入らなければ出さない（「資料ウィン…」と
+                          // 省略記号で切らない。画面名と同じ決まり）。印と
+                          // 読み上げ・吹き出しで何の窓か分かる。
                           Expanded(
-                            child: Text(
-                              l10n.referenceWindowTitle,
+                            child: DefaultTextStyle.merge(
                               style: localizedHeadingStyle(
                                 context,
                                 TextStyle(
@@ -204,7 +207,20 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              // 出さないときの空きも名前の行より高くしない。
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxHeight:
+                                      MediaQuery.textScalerOf(
+                                        context,
+                                      ).scale(11) *
+                                      1.6,
+                                ),
+                                child: FitOrHideTitle(
+                                  l10n.referenceWindowTitle,
+                                ),
+                              ),
                             ),
                           ),
                           InkWell(

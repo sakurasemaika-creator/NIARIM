@@ -33,6 +33,7 @@ import '../../../services/tone_service.dart';
 import '../../../widgets/first_that_fits.dart';
 import '../../../widgets/blend_mode_preview.dart';
 import '../../../widgets/confirm_delete.dart';
+import '../../../widgets/action_beside_or_below.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/autofill_preset_selection_sheet.dart';
 import '../../../widgets/dispose_on_unmount.dart';
@@ -1446,7 +1447,7 @@ class _LayerPanelState extends State<LayerPanel> {
         controller: nameCtrl,
         builder: (ctx) => AlertDialog(
           insetPadding: typingDialogInsetPadding(ctx),
-          title: Text(l10n.layerPanelGroupTooltip),
+          title: wordsText(context, l10n.layerPanelGroupTooltip),
           content: TextField(controller: nameCtrl, autofocus: true),
           actions: [
             TextButton(
@@ -1686,7 +1687,7 @@ class _LayerPanelState extends State<LayerPanel> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialog) => AlertDialog(
           insetPadding: dialogInsetPadding(ctx),
-          title: Text(l10n.themeDuplicateAction),
+          title: wordsText(context, l10n.themeDuplicateAction),
           content: CheckboxListTile(
             key: const ValueKey('commonDuplicateThisFrameOnly'),
             contentPadding: EdgeInsets.zero,
@@ -1889,7 +1890,7 @@ class _LayerPanelState extends State<LayerPanel> {
             if (isLineart)
               ListTile(
                 leading: const Icon(Icons.category),
-                title: Text(l10n.layerPanelMenuPartAssign),
+                title: wordsText(context, l10n.layerPanelMenuPartAssign),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showPartAssignDialog(context, layer);
@@ -1898,7 +1899,7 @@ class _LayerPanelState extends State<LayerPanel> {
             if (isLineart)
               ListTile(
                 leading: const Icon(Icons.auto_fix_high),
-                title: Text(l10n.layerPanelMenuRunAutofill),
+                title: wordsText(context, l10n.layerPanelMenuRunAutofill),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showAutofillDialog(context, layer, isLineartLayer: true);
@@ -1909,8 +1910,11 @@ class _LayerPanelState extends State<LayerPanel> {
             if (isOrphanedAutofill)
               ListTile(
                 leading: const Icon(Icons.format_color_fill),
-                title: Text(l10n.layerPanelMenuOrphanFill),
-                subtitle: Text(l10n.layerPanelMenuOrphanFillSubtitle),
+                title: wordsText(context, l10n.layerPanelMenuOrphanFill),
+                subtitle: wordsText(
+                  context,
+                  l10n.layerPanelMenuOrphanFillSubtitle,
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   _runOrphanedAutofill(context, layer);
@@ -1919,7 +1923,7 @@ class _LayerPanelState extends State<LayerPanel> {
             if (!isCommon && !isLineart)
               ListTile(
                 leading: const Icon(Icons.swap_horiz),
-                title: Text(l10n.layerPanelMenuReplaceMaterial),
+                title: wordsText(context, l10n.layerPanelMenuReplaceMaterial),
                 onTap: () {
                   Navigator.pop(ctx);
                   _replaceMaterial(context, layer);
@@ -1929,7 +1933,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ListTile(
                 key: const ValueKey('commonLayerDuplicate'),
                 leading: const Icon(Icons.copy),
-                title: Text(l10n.themeDuplicateAction),
+                title: wordsText(context, l10n.themeDuplicateAction),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showCommonDuplicateDialog(context, layer);
@@ -1938,7 +1942,7 @@ class _LayerPanelState extends State<LayerPanel> {
             if (isCommon)
               ListTile(
                 leading: const Icon(Icons.edit),
-                title: Text(l10n.commonRename),
+                title: wordsText(context, l10n.commonRename),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showRenameDialog(context, layer);
@@ -1951,7 +1955,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ListTile(
                 key: const ValueKey('commonLayerKeyframes'),
                 leading: const Icon(Icons.animation_outlined),
-                title: Text(l10n.layerPanelKeyframeLabel),
+                title: wordsText(context, l10n.layerPanelKeyframeLabel),
                 trailing: layer.keyframes.isEmpty
                     ? null
                     : Icon(
@@ -2001,7 +2005,7 @@ class _LayerPanelState extends State<LayerPanel> {
             if (onMergeDown != null)
               ListTile(
                 leading: const Icon(Icons.merge_type),
-                title: Text(l10n.layerPanelMergeDownTooltip),
+                title: wordsText(context, l10n.layerPanelMergeDownTooltip),
                 onTap: () {
                   Navigator.pop(ctx);
                   onMergeDown();
@@ -2009,7 +2013,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: Text(l10n.commonDelete),
+              title: wordsText(context, l10n.commonDelete),
               onTap: () {
                 Navigator.pop(ctx);
                 if (isCommon) {
@@ -2105,7 +2109,7 @@ class _LayerPanelState extends State<LayerPanel> {
           children: [
             ListTile(
               leading: const Icon(Icons.layers),
-              title: Text(l10n.layerPanelMenuNormalLayer),
+              title: wordsText(context, l10n.layerPanelMenuNormalLayer),
               onTap: () {
                 Navigator.pop(ctx);
                 _addLayer(
@@ -2117,7 +2121,7 @@ class _LayerPanelState extends State<LayerPanel> {
             ),
             ListTile(
               leading: Icon(Icons.link, color: ThemeService.activeAccentText),
-              title: Text(l10n.layerPanelMenuCommonLayer),
+              title: wordsText(context, l10n.layerPanelMenuCommonLayer),
               onTap: () {
                 Navigator.pop(ctx);
                 _addCommonLayer(context);
@@ -2125,7 +2129,7 @@ class _LayerPanelState extends State<LayerPanel> {
             ),
             ListTile(
               leading: const Icon(Icons.folder),
-              title: Text(l10n.creativePanelFolderButton),
+              title: wordsText(context, l10n.creativePanelFolderButton),
               onTap: () {
                 Navigator.pop(ctx);
                 _addLayer(
@@ -2141,7 +2145,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 Icons.edit,
                 color: ThemeService.activeColorScheme.tertiary,
               ),
-              title: Text(l10n.layerPanelMenuLineartLayer),
+              title: wordsText(context, l10n.layerPanelMenuLineartLayer),
               onTap: () {
                 Navigator.pop(ctx);
                 _addLayer(
@@ -2156,7 +2160,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 Icons.palette,
                 color: ThemeService.activeColorScheme.secondary,
               ),
-              title: Text(l10n.layerPanelMenuAutofillLayer),
+              title: wordsText(context, l10n.layerPanelMenuAutofillLayer),
               onTap: () {
                 Navigator.pop(ctx);
                 _addLayer(
@@ -2174,7 +2178,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 Icons.highlight_alt,
                 color: Theme.of(context).colorScheme.secondary,
               ),
-              title: Text(l10n.layerPanelMenuSelectionLayer),
+              title: wordsText(context, l10n.layerPanelMenuSelectionLayer),
               onTap: () {
                 Navigator.pop(ctx);
                 _addLayer(
@@ -2310,7 +2314,7 @@ class _LayerPanelState extends State<LayerPanel> {
     final selected = await showDialog<({String? folderId})>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text(l10n.folderMoveToTitle),
+        title: wordsText(context, l10n.folderMoveToTitle),
         children: [
           if (layer.parentFolderId != null)
             SimpleDialogOption(
@@ -2433,7 +2437,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ListTile(
                 key: const ValueKey('layerOptionsRename'),
                 leading: const Icon(Icons.edit),
-                title: Text(l10n.commonRename),
+                title: wordsText(context, l10n.commonRename),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showRenameDialog(context, latest);
@@ -2442,7 +2446,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ListTile(
                 key: const ValueKey('layerOptionsDuplicate'),
                 leading: const Icon(Icons.copy),
-                title: Text(l10n.themeDuplicateAction),
+                title: wordsText(context, l10n.themeDuplicateAction),
                 onTap: () {
                   Navigator.pop(ctx);
                   final projects = context.read<ProjectService>();
@@ -2470,7 +2474,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 ListTile(
                   key: const ValueKey('layerOptionsMergeDown'),
                   leading: const Icon(Icons.merge_type),
-                  title: Text(l10n.layerPanelMergeDownTooltip),
+                  title: wordsText(context, l10n.layerPanelMergeDownTooltip),
                   onTap: () {
                     Navigator.pop(ctx);
                     onMergeDown();
@@ -2480,7 +2484,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 ListTile(
                   key: const ValueKey('layerOptionsDelete'),
                   leading: const Icon(Icons.delete_outline),
-                  title: Text(l10n.commonDelete),
+                  title: wordsText(context, l10n.commonDelete),
                   onTap: () {
                     Navigator.pop(ctx);
                     onDelete();
@@ -2490,7 +2494,7 @@ class _LayerPanelState extends State<LayerPanel> {
                   _layerFolderChoices(layer).isNotEmpty)
                 ListTile(
                   leading: const Icon(Icons.drive_file_move_outline),
-                  title: Text(l10n.folderMoveToTitle),
+                  title: wordsText(context, l10n.folderMoveToTitle),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showLayerFolderPicker(layer);
@@ -2510,8 +2514,11 @@ class _LayerPanelState extends State<LayerPanel> {
                 ListTile(
                   key: const ValueKey('layerOptionsOrphanFill'),
                   leading: const Icon(Icons.format_color_fill),
-                  title: Text(l10n.layerPanelMenuOrphanFill),
-                  subtitle: Text(l10n.layerPanelMenuOrphanFillSubtitle),
+                  title: wordsText(context, l10n.layerPanelMenuOrphanFill),
+                  subtitle: wordsText(
+                    context,
+                    l10n.layerPanelMenuOrphanFillSubtitle,
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     _runOrphanedAutofill(context, layer);
@@ -2615,7 +2622,8 @@ class _LayerPanelState extends State<LayerPanel> {
               StatefulBuilder(
                 builder: (ctx, setS) => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(
+                  child: wordsText(
+                    ctx,
                     latest.keyframes.length >= 2
                         ? l10n.timelineKeyframeAnimHint(
                             latest.keyframes.length,
@@ -2634,7 +2642,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ),
               // ブレンドモード
               ListTile(
-                title: Text(l10n.autofillPartBlendModeLabel),
+                title: wordsText(context, l10n.autofillPartBlendModeLabel),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -2657,7 +2665,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 },
               ),
               SwitchListTile(
-                title: Text(l10n.layerPanelLockLabel),
+                title: wordsText(context, l10n.layerPanelLockLabel),
                 value: latest.isLocked,
                 onChanged: (v) {
                   update((l) => l.copyWith(isLocked: v));
@@ -2665,7 +2673,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 },
               ),
               SwitchListTile(
-                title: Text(l10n.layerPanelOpacityLockLabel),
+                title: wordsText(context, l10n.layerPanelOpacityLockLabel),
                 value: latest.opacityLocked,
                 onChanged: (v) {
                   update((l) => l.copyWith(opacityLocked: v));
@@ -2673,8 +2681,11 @@ class _LayerPanelState extends State<LayerPanel> {
                 },
               ),
               SwitchListTile(
-                title: Text(l10n.layerPanelClippingBadge),
-                subtitle: Text(l10n.layerPanelClippingDescription),
+                title: wordsText(context, l10n.layerPanelClippingBadge),
+                subtitle: wordsText(
+                  context,
+                  l10n.layerPanelClippingDescription,
+                ),
                 value: latest.hasClipping,
                 onChanged: (v) {
                   update((l) => l.copyWith(hasClipping: v));
@@ -2683,7 +2694,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ),
               ListTile(
                 leading: const Icon(Icons.animation_outlined),
-                title: Text(l10n.layerPanelKeyframeLabel),
+                title: wordsText(context, l10n.layerPanelKeyframeLabel),
                 trailing: layer.keyframes.isEmpty
                     ? null
                     : Icon(
@@ -2795,7 +2806,10 @@ class _LayerPanelState extends State<LayerPanel> {
                     Icons.link,
                     color: ThemeService.activeAccentText,
                   ),
-                  title: Text(l10n.layerPanelConvertToCommonLabel),
+                  title: wordsText(
+                    context,
+                    l10n.layerPanelConvertToCommonLabel,
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showConvertToCommonDialog(context, layer);
@@ -2808,36 +2822,55 @@ class _LayerPanelState extends State<LayerPanel> {
               if (layer.type == model.LayerType.normal)
                 ListTile(
                   leading: const Icon(Icons.opacity),
-                  title: Text(l10n.layerPanelBrightnessToAlphaLabel),
-                  subtitle: Text(l10n.layerPanelBrightnessToAlphaHint),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _applyBrightnessToAlpha(
-                            context,
-                            layer,
-                            grayMode: false,
-                          );
-                        },
-                        child: Text(
-                          l10n.layerPanelBrightnessToAlphaColorButton,
-                        ),
+                  title: wordsText(
+                    context,
+                    l10n.layerPanelBrightnessToAlphaLabel,
+                  ),
+                  // 説明の横にボタンを並べると、スマホでは説明の欄が64〜130pxしか
+                  // 残らず「色 / はそのまま」と細切れに折れた。説明の欄が12字分
+                  // より狭くなるときは、ボタンを説明の下（行の終わりの側）へ回す。
+                  subtitle: ActionBesideOrBelow(
+                    minTextWidth:
+                        MediaQuery.textScalerOf(context).scale(12) * 12,
+                    text: wordsText(
+                      context,
+                      l10n.layerPanelBrightnessToAlphaHint,
+                    ),
+                    action: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      widthFactor: 1,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _applyBrightnessToAlpha(
+                                context,
+                                layer,
+                                grayMode: false,
+                              );
+                            },
+                            child: Text(
+                              l10n.layerPanelBrightnessToAlphaColorButton,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _applyBrightnessToAlpha(
+                                context,
+                                layer,
+                                grayMode: true,
+                              );
+                            },
+                            child: Text(
+                              l10n.layerPanelBrightnessToAlphaGrayButton,
+                            ),
+                          ),
+                        ],
                       ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _applyBrightnessToAlpha(
-                            context,
-                            layer,
-                            grayMode: true,
-                          );
-                        },
-                        child: Text(l10n.layerPanelBrightnessToAlphaGrayButton),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
             ],
@@ -2886,7 +2919,7 @@ class _LayerPanelState extends State<LayerPanel> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(l10n.layerPanelConvertToCommonLabel),
+          title: wordsText(context, l10n.layerPanelConvertToCommonLabel),
           // 選択状態と変更通知はRadioGroupがまとめて持つ
           // （groupValue/onChangedはFlutter 3.32で非推奨）。
           content: RadioGroup<int>(
@@ -2896,13 +2929,19 @@ class _LayerPanelState extends State<LayerPanel> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 RadioListTile<int>(
-                  title: Text(l10n.layerPanelConvertOption1Title),
-                  subtitle: Text(l10n.layerPanelConvertOption1Subtitle),
+                  title: wordsText(context, l10n.layerPanelConvertOption1Title),
+                  subtitle: wordsText(
+                    context,
+                    l10n.layerPanelConvertOption1Subtitle,
+                  ),
                   value: 0,
                 ),
                 RadioListTile<int>(
-                  title: Text(l10n.layerPanelConvertOption2Title),
-                  subtitle: Text(l10n.layerPanelConvertOption2Subtitle),
+                  title: wordsText(context, l10n.layerPanelConvertOption2Title),
+                  subtitle: wordsText(
+                    context,
+                    l10n.layerPanelConvertOption2Subtitle,
+                  ),
                   value: 1,
                 ),
               ],
@@ -3109,7 +3148,7 @@ class _LayerPanelState extends State<LayerPanel> {
         builder: (ctx, setS) => AlertDialog(
           // 大きな文字・狭い画面では選択肢が画面に入らないので、中をスクロールする。
           scrollable: true,
-          title: Text(l10n.layerPanelAutofillMethodTitle),
+          title: wordsText(context, l10n.layerPanelAutofillMethodTitle),
           // 選択状態と変更通知はRadioGroupがまとめて持つ
           // （groupValue/onChangedはFlutter 3.32で非推奨）。
           content: RadioGroup<int>(
@@ -3468,13 +3507,13 @@ class _LayerPanelState extends State<LayerPanel> {
                   key: const ValueKey('layerImportReplace'),
                   value: replace,
                   onChanged: (v) => setSheet(() => replace = v ?? false),
-                  title: Text(l10n.layerImportReplace),
+                  title: wordsText(context, l10n.layerImportReplace),
                   subtitle: messageText(l10n.layerImportReplaceDesc),
                 ),
               ListTile(
                 key: const ValueKey('layerImportFit'),
                 leading: const Icon(Icons.fit_screen_outlined),
-                title: Text(l10n.layerImportFit),
+                title: wordsText(context, l10n.layerImportFit),
                 subtitle: messageText(l10n.layerImportFitDesc),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -3488,7 +3527,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ListTile(
                 key: const ValueKey('layerImportFill'),
                 leading: const Icon(Icons.crop_free),
-                title: Text(l10n.layerImportFill),
+                title: wordsText(context, l10n.layerImportFill),
                 subtitle: messageText(l10n.layerImportFillDesc),
                 onTap: () {
                   Navigator.pop(ctx);

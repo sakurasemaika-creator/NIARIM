@@ -35,6 +35,7 @@ import '../../utils/clock_duration_label.dart';
 import '../../utils/file_failure_reason.dart';
 import '../../widgets/icon_notice.dart';
 import '../../utils/scene_label.dart';
+import '../../widgets/keep_together_text.dart';
 export '../../models/export_preset.dart';
 
 class ExportScreen extends StatefulWidget {
@@ -338,7 +339,8 @@ class _ExportScreenState extends State<ExportScreen> {
                     fontFamilyFallback: headingFontFallbackFor(locale),
                   ),
                 ),
-                subtitle: Text(
+                subtitle: wordsText(
+                  context,
                   description,
                   style: TextStyle(
                     fontSize: 13,
@@ -495,7 +497,7 @@ class _ExportScreenState extends State<ExportScreen> {
               ? null
               : () => _exportFrameSequence(project),
           icon: const Icon(Icons.burst_mode_outlined),
-          label: Text(l10n.exportSequenceButton),
+          label: wordsText(context, l10n.exportSequenceButton),
         ),
       ),
     ];
@@ -517,7 +519,8 @@ class _ExportScreenState extends State<ExportScreen> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-            Text(
+            wordsText(
+              context,
               !officialMark
                   ? l10n.exportOutputWithoutEndCard(duration)
                   : _format == ExportFormat.gif
@@ -525,11 +528,12 @@ class _ExportScreenState extends State<ExportScreen> {
                   : l10n.exportOutputWithEndCard(duration),
               key: const ValueKey('exportOutputSummary'),
             ),
-            Text(l10n.exportKeepsPlaybackTime),
+            wordsText(context, l10n.exportKeepsPlaybackTime),
             // The output frame rate is not applied silently: the preview
             // plays at the work's own rate, or at this one when asked.
             if (project != null && project.fps != _fps) ...[
-              Text(
+              wordsText(
+                context,
                 l10n.exportFpsDiffersNote(project.fps, _fps),
                 key: const ValueKey('exportFpsDiffersNote'),
               ),
@@ -544,7 +548,10 @@ class _ExportScreenState extends State<ExportScreen> {
                             _preset = ExportPreset.custom;
                             _customFps = project.fps;
                           }),
-                    child: Text(l10n.exportUseWorkFps(project.fps)),
+                    child: wordsText(
+                      context,
+                      l10n.exportUseWorkFps(project.fps),
+                    ),
                   ),
                 ),
               // Or see the export's frames at its rate: back on the
@@ -557,7 +564,7 @@ class _ExportScreenState extends State<ExportScreen> {
                     onPressed: _isExporting
                         ? null
                         : () => context.pop<int>(_fps),
-                    child: Text(l10n.exportPreviewAtFps(_fps)),
+                    child: wordsText(context, l10n.exportPreviewAtFps(_fps)),
                   ),
                 ),
             ],
@@ -565,7 +572,7 @@ class _ExportScreenState extends State<ExportScreen> {
         ),
       ),
       if (needsLongExport) ...[
-        Text(l10n.exportLongProjectNote),
+        wordsText(context, l10n.exportLongProjectNote),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton(

@@ -15,11 +15,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/router.dart';
+import 'package:niarim/screens/canvas/canvas_screen.dart';
 import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
+import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/screens/canvas/widgets/onion_skin_panel.dart';
 import 'package:niarim/screens/canvas/widgets/quick_tool_panel.dart';
+import 'package:niarim/screens/canvas/widgets/reference_window.dart';
 import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
+import 'package:niarim/screens/export/export_screen.dart';
 import 'package:niarim/screens/home/home_screen.dart';
+import 'package:niarim/screens/settings/pen_settings_screen.dart';
+import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/utils/line_break.dart';
 import 'package:provider/provider.dart';
@@ -56,7 +62,26 @@ List<String> _problems(WidgetTester tester, Finder scope, String where) {
       final width = p
           .getBoxesForSelection(lines.sourceSelection(i, i + word.length))
           .fold<double>(0, (s, b) => s + b.right - b.left);
-      if (width > p.constraints.maxWidth + 0.5) continue;
+      if (width > p.constraints.maxWidth + 0.5) {
+        // 1行に入らない語は、入るかたまり（助詞の後・漢字とひらがなの間で
+        // 分けたもの）の途中では折らない。
+        var pf = i;
+        for (final piece in japaneseWordPieces(word)) {
+          final j = text.indexOf(piece, pf);
+          if (j < 0) continue;
+          pf = j + piece.length;
+          if (lines.breaksWithin(j, j + piece.length).isEmpty) continue;
+          final pw = p
+              .getBoxesForSelection(lines.sourceSelection(j, j + piece.length))
+              .fold<double>(0, (s, b) => s + b.right - b.left);
+          if (pw > p.constraints.maxWidth + 0.5) continue;
+          out.add(
+            '$where: 「$piece」 of 「$word」 split in '
+            '${lines.lines.join(' / ')}',
+          );
+        }
+        continue;
+      }
       out.add('$where: 「$word」 split in ${lines.lines.join(' / ')}');
     }
     final shown = lines.lines;
@@ -234,6 +259,198 @@ void main() {
           _problems(tester, find.byType(OnionSkinPanel), 'onion skin'),
         );
         await closePanels(tester);
+
+        expect(problems, isEmpty, reason: problems.join('\n'));
+        expect(tester.takeException(), isNull);
+      }, timeout: const Timeout(Duration(minutes: 6)));
+    }
+  }
+
+  // 全部を送って見る：[scope]の問題を集め、中のスクロールを下へ送るたびに
+  // また集める。
+  Future<List<String>> scrolledProblems(
+    WidgetTester tester,
+    Finder scope,
+    String where,
+  ) async {
+    final out = _problems(tester, scope, where);
+    final scroll = find.descendant(
+      of: scope,
+      matching: find.byType(Scrollable),
+    );
+    if (scroll.evaluate().isEmpty) return out;
+    final position = tester.state<ScrollableState>(scroll.first).position;
+    for (var i = 0; i < 10; i++) {
+      final before = position.pixels;
+      await tester.drag(scroll.first, const Offset(0, -240));
+      await settle(tester, 2);
+      if (position.pixels == before) break;
+      out.addAll(
+        _problems(tester, scope, '$where (+${position.pixels.round()})'),
+      );
+    }
+    return out;
+  }
+
+  Future<String> openCanvas(
+    WidgetTester tester,
+    Size size,
+    double scale,
+  ) async {
+    final tempDir = Directory.systemTemp.createTempSync('niarim_cpjw_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathChannel, (call) async => tempDir.path);
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(pathChannel, null);
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+    appRouter.go('/home');
+    SharedPreferences.setMockInitialValues({
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+      'first_launch': false,
+      'language': 'ja',
+      'force_pc_mode': 0,
+    });
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    if (!fontsLoaded) {
+      await loadAppFonts(tester);
+      fontsLoaded = true;
+    }
+    final providers = (await tester.runAsync(buildAppProviders))!;
+    await tester.pumpWidget(
+      MultiProvider(providers: providers, child: const NiarimApp()),
+    );
+    await settle(tester, 4);
+    final service = tester
+        .element(find.byType(HomeScreen))
+        .read<ProjectService>();
+    late String id;
+    await tester.runAsync(() async {
+      final p = await service.createProject(
+        name: 'words',
+        fps: 8,
+        durationSeconds: 1,
+        backgroundColor: 0xFFFFFFFF,
+        exportWidth: 480,
+        exportHeight: 270,
+      );
+      id = p.id;
+    });
+    appRouter.push('/canvas/$id');
+    await settle(tester, 10);
+    return id;
+  }
+
+  // シート・ダイアログ・キャンバスとタイムラインから開く画面（2026-12-02）。
+  // 直す前は、レイヤーの詳細のシートの「アニメーション（キーフレー / ム）」
+  // 「色 / はそのまま」、筆圧カーブ・手ぶれ補正の「ジェスチャーは引き続 /
+  // き使用できます。」、書き出しの「コマを繰り返した / り」、キャンバスサイズ
+  // 変更の「四隅をドラッグし / て」、自動操作のプレミアムの案内の「実行 / は」
+  // と折れ、資料ウィンドウの名前は「資料ウィン…」と切れた。
+  for (final size in const [Size(320, 640), Size(412, 915)]) {
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('canvas and timeline sheets keep Japanese words whole '
+          '(${size.width.toInt()}×${size.height.toInt()}, ×$scale)', (
+        tester,
+      ) async {
+        final id = await openCanvas(tester, size, scale);
+        final problems = <String>[];
+        Future<void> leaveTo(Type screen) async {
+          bool onTop() => ModalRoute.of(
+            tester.element(find.byType(screen, skipOffstage: false).first),
+          )!.isCurrent;
+          for (var i = 0; i < 4 && !onTop(); i++) {
+            await tester.binding.handlePopRoute();
+            await settle(tester, 3);
+          }
+        }
+
+        Future<void> menuItem(String label) async {
+          await tester.tap(find.byIcon(Icons.settings).hitTestable().first);
+          await settle(tester, 4);
+          final entry = find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(label),
+          );
+          await tester.ensureVisible(entry);
+          await tester.pump();
+          await tester.tap(entry);
+          await settle(tester, 8);
+        }
+
+        // レイヤーの詳細のシート（行の︙）。
+        final layers = inToolbar(Icons.layers);
+        await reveal(tester, layers);
+        await tester.tap(layers.first);
+        await settle(tester, 4);
+        final rowMenu = find.descendant(
+          of: find.byType(LayerPanel),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith(
+                  'canvasLayerMenu_',
+                ),
+          ),
+        );
+        await tester.tap(rowMenu.first);
+        await settle(tester, 4);
+        problems.addAll(
+          await scrolledProblems(
+            tester,
+            find.byType(BottomSheet),
+            'layer options',
+          ),
+        );
+        await tester.binding.handlePopRoute();
+        await settle(tester, 3);
+        await closePanels(tester);
+
+        // 筆圧カーブ・手ぶれ補正（設定/編集メニューから）。
+        await menuItem('筆圧カーブ・手ぶれ補正');
+        problems.addAll(
+          await scrolledProblems(
+            tester,
+            find.byType(PenSettingsScreen),
+            'pen settings',
+          ),
+        );
+        await leaveTo(CanvasScreen);
+
+        // 資料ウィンドウ（名前を「…」で切らない）。
+        await menuItem('資料ウィンドウ');
+        problems.addAll(
+          _problems(tester, find.byType(ReferenceWindow), 'reference window'),
+        );
+
+        // タイムライン：︙のキャンバスサイズ変更・自動操作・書き出し。
+        appRouter.go('/timeline/$id');
+        await settle(tester, 12);
+        final more = find.byKey(const ValueKey('timelineMoreMenu'));
+        for (final (label, scope) in [
+          ('キャンバスサイズ変更', find.byType(AlertDialog)),
+          // プレミアムでなければプレミアムの案内（ダイアログ）。
+          (
+            '自動操作',
+            find.byWidgetPredicate(
+              (w) => w is Dialog || w is AlertDialog || w is BottomSheet,
+            ),
+          ),
+          ('書き出し', find.byType(ExportScreen)),
+        ]) {
+          await tester.tap(more.hitTestable().first);
+          await settle(tester, 3);
+          await tester.tap(find.text(label).hitTestable().last);
+          await settle(tester, 8);
+          problems.addAll(await scrolledProblems(tester, scope, label));
+          await leaveTo(TimelineScreen);
+        }
 
         expect(problems, isEmpty, reason: problems.join('\n'));
         expect(tester.takeException(), isNull);

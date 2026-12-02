@@ -6,6 +6,7 @@ import '../../../engine/drawing_engine.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/settings_service.dart';
 import '../../../widgets/action_beside_or_below.dart';
+import '../../../widgets/keep_together_text.dart';
 
 /// 筆圧カーブの「試し書きコーナー」：適用前に
 /// 実際にこの設定で描いてみて、太さの変化を確認できる小さな描画エリア。
@@ -71,7 +72,8 @@ class _PressureCurveTryDrawState extends State<PressureCurveTryDraw> {
         ActionBesideOrBelow(
           gap: 10,
           spacing: 2,
-          text: Text(
+          text: wordsText(
+            context,
             l10n.pressureTryDrawHint,
             style: TextStyle(
               fontSize: 13,

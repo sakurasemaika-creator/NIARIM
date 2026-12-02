@@ -11848,14 +11848,15 @@ class _CanvasSizeChangeDialogState extends State<_CanvasSizeChangeDialog> {
 
     return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      title: Text(l10n.timelineCanvasSizeChangeMenuItem),
+      title: wordsText(context, l10n.timelineCanvasSizeChangeMenuItem),
       content: SizedBox(
         width: 480,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              wordsText(
+                context,
                 l10n.timelineCanvasSizeDragHint,
                 style: const TextStyle(fontSize: 11),
                 textAlign: TextAlign.center,
