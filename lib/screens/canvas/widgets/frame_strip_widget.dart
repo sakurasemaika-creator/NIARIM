@@ -16,8 +16,8 @@ import '../../../models/layer.dart';
 import '../../../models/scene.dart';
 import '../../../services/premium_service.dart';
 import '../../../services/project_service.dart';
-import '../../../services/theme_service.dart';
 import '../../../widgets/dispose_on_unmount.dart';
+import '../../../widgets/frame_hold_marks.dart';
 import '../../../widgets/frame_preview_background.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/menu_action_label.dart';
@@ -524,6 +524,9 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     final project = service.projects
         .where((p) => p.id == widget.projectId)
         .firstOrNull;
+    final runs = HoldRuns.of(
+      service.sceneOf(widget.projectId, widget.sceneId)?.frames ?? const [],
+    );
     return Container(
       height: 64,
       color: scheme.surface.withValues(alpha: 0),
@@ -559,13 +562,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                       final heldCell = drawn != index;
                       final isChecked = widget.selectedFrames.contains(drawn);
                       final isSelected = widget.multiSelectMode && isChecked;
-                      final hold = heldCell
-                          ? 1
-                          : service.frameHold(
-                              widget.projectId,
-                              widget.sceneId,
-                              index,
-                            );
+                      final hold = heldCell ? 1 : runs.holdOf(index);
                       return GestureDetector(
                         key: ValueKey('frameStripCell$index'),
                         onTap: widget.multiSelectMode
@@ -623,41 +620,13 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                                         : project?.backgroundColor,
                                   ),
                                 ),
-                                if (heldCell)
-                                  _HeldCellMark(
-                                    label: AppLocalizations.of(
-                                      context,
-                                    )!.frameStripHeldCellLabel(drawn + 1),
-                                  ),
+                                if (heldCell) HeldCellVeil(drawnFrame: drawn),
                                 if (hold > 1)
-                                  Center(
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 3,
-                                        vertical: 1,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: context
-                                            .watch<ThemeService>()
-                                            .current
-                                            .menuBgColor
-                                            .withValues(alpha: 0.7),
-                                        borderRadius: BorderRadius.circular(3),
-                                      ),
-                                      // コマの長さの数はふつうの情報なので、
-                                      // 下地（メニューの背景色）の上の文字色。
-                                      child: Text(
-                                        '$hold',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: context
-                                              .watch<ThemeService>()
-                                              .current
-                                              .menuTextColor,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
+                                  Positioned(
+                                    top: 2,
+                                    // Beside the check box while choosing.
+                                    right: widget.multiSelectMode ? 18 : 2,
+                                    child: HoldCountBadge(count: hold),
                                   ),
                                 if (widget.multiSelectMode)
                                   Positioned(
@@ -680,6 +649,20 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                       );
                     },
                   ),
+                ),
+                // The held ranges: one line from each drawn cell across the
+                // cells it is held for, and the current frame's range.
+                HoldRangeOverlay(
+                  key: const Key('frameStripHoldRanges'),
+                  runs: runs,
+                  geometry: HoldCellGeometry(
+                    lead: sidePadding,
+                    extent: _itemExtent,
+                    boxTop: (constraints.maxHeight - 50) / 2,
+                    boxHeight: 50,
+                  ),
+                  scroll: _scrollController,
+                  current: widget.currentFrame,
                 ),
                 AnimatedBuilder(
                   animation: Listenable.merge([
@@ -756,33 +739,6 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
 }
 
 enum _FrameMenuAction { duplicate, delete, hold }
-
-/// Covers a held cell: the drawing it holds shows through faintly, with a
-/// line along the strip (the drawing goes on through this cell).
-class _HeldCellMark extends StatelessWidget {
-  final String label;
-  const _HeldCellMark({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.watch<ThemeService>().current;
-    return Semantics(
-      label: label,
-      child: ColoredBox(
-        color: theme.menuBgColor.withValues(alpha: 0.6),
-        child: Center(
-          child: Container(
-            height: 3,
-            decoration: BoxDecoration(
-              color: theme.menuTextColor,
-              borderRadius: BorderRadius.circular(1.5),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _FrameThumbnail extends StatefulWidget {
   final String projectId;

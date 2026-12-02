@@ -108,6 +108,7 @@ import '../../widgets/layer_range_dialog.dart';
 import '../../widgets/playback_controls.dart';
 import '../../widgets/stepped_slider.dart';
 import '../../widgets/first_use_tooltip.dart';
+import '../../widgets/frame_hold_marks.dart';
 import '../../widgets/frame_preview_background.dart';
 import '../../widgets/pixel_color_mode_selector.dart';
 import '../../widgets/premium_lock_widget.dart';
@@ -5920,6 +5921,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
       }
     }
     final markerHeight = timestamps.isEmpty ? 0.0 : 22.0;
+    // 保持セル：絵を何セル見せるか（線と「×3」で範囲を示す）。
+    final runs = frameListSceneId == null
+        ? HoldRuns.none
+        : HoldRuns.of(
+            projectService
+                    .sceneOf(widget.projectId, frameListSceneId)
+                    ?.frames ??
+                const [],
+          );
 
     // 中央寄せは_currentFrameNotifierのリスナー（_onCurrentFrameChanged）で
     // 行う。以前はここで呼んでいたが、buildの中でスクロールという副作用を
@@ -5979,6 +5989,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                   // ここで色分けする）。
                                   final isChecked = _selectedFrameIndices
                                       .contains(index);
+                                  // A held cell shows the drawing before it;
+                                  // the drawn cell shows how many cells.
+                                  final holdRun = runs.runAt(index);
+                                  final drawnIndex = holdRun < 0
+                                      ? index
+                                      : runs.startOf(holdRun);
+                                  final heldCell = drawnIndex != index;
+                                  final hold = holdRun < 0 || heldCell
+                                      ? 1
+                                      : runs.lengthOf(holdRun);
                                   // このフレームに自動塗り未更新のレイヤーがある場合の警告アイコン
                                   // （更新マークはレイヤー・タイムライン両方に表示）
                                   final hasOutdatedAutofill =
@@ -6079,6 +6099,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                                       backgroundColor,
                                                 ),
                                               ),
+                                            if (heldCell)
+                                              Positioned.fill(
+                                                child: HeldCellVeil(
+                                                  drawnFrame: drawnIndex,
+                                                ),
+                                              ),
                                             if (isChecked)
                                               Positioned.fill(
                                                 child: ColoredBox(
@@ -6112,6 +6138,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                                 ),
                                               ),
                                             ),
+                                            if (hold > 1)
+                                              Positioned(
+                                                top: 1,
+                                                // Beside the check mark while
+                                                // choosing frames.
+                                                right:
+                                                    _isFrameMultiSelect &&
+                                                        !_isFrameCursorActive
+                                                    ? 12
+                                                    : 1,
+                                                child: HoldCountBadge(
+                                                  count: hold,
+                                                ),
+                                              ),
                                             if (hasOutdatedAutofill)
                                               Positioned(
                                                 left: 1,
@@ -6171,6 +6211,26 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                     ],
                                   );
                                 },
+                              ),
+                              // The held ranges: one line from each drawn
+                              // cell across the cells it is held for, and
+                              // the current frame's range.
+                              HoldRangeOverlay(
+                                key: const Key('timelineFrameHoldRanges'),
+                                runs: runs,
+                                geometry: HoldCellGeometry(
+                                  lead: sidePadding,
+                                  extent: _cellW,
+                                  boxInset: _frameMargin,
+                                  boxTop: markerHeight + 4,
+                                  boxHeight:
+                                      constraints.maxHeight - markerHeight - 8,
+                                ),
+                                scroll: _frameScrollCtrl,
+                                currentListenable: _currentFrameNotifier,
+                                // While choosing where frames go, the centre
+                                // shows the place, not the current frame.
+                                showRange: !_isFrameCursorActive,
                               ),
                               _buildFrameEndButton(
                                 total,
