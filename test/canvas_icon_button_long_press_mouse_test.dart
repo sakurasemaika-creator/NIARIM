@@ -62,4 +62,60 @@ void main() {
     expect(opens, 3, reason: 'right click');
     expect(taps, 1);
   });
+
+  // 押した色の輪はボタンの形（48×48なら円）の中だけ。以前は輪がボタンより
+  // 5px大きく、ツールバーの面で上下が平らに切れて四角く見えた（2026-12-02）。
+  testWidgets('the pressed ink is clipped to the button shape', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final providers = (await tester.runAsync(buildAppProviders))!;
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: providers,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 300,
+                height: 48,
+                child: Material(
+                  child: Center(
+                    child: CanvasIconButton(
+                      icon: Icons.straighten,
+                      onPressed: () {},
+                      tooltip: 'ruler',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final ink = tester.widget<InkResponse>(
+      find.descendant(
+        of: find.byType(CanvasIconButton),
+        matching: find.byType(InkResponse),
+      ),
+    );
+    expect(ink.containedInkWell, isTrue);
+    expect(ink.customBorder, isA<StadiumBorder>());
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(CanvasIconButton)),
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    final material =
+        Material.of(tester.element(find.byType(CanvasIconButton)))
+            as RenderObject;
+    expect(
+      material,
+      paints
+        ..clipPath()
+        ..circle(),
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
 }

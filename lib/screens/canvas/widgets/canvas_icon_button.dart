@@ -213,17 +213,16 @@ class CanvasIconButton extends StatelessWidget {
       triggerMode: longPressTooltip && longPress == null
           ? TooltipTriggerMode.longPress
           : TooltipTriggerMode.manual,
+      // 押した波紋・重ねた色はボタンの形（正方形のボタンは円、横長のボタンは
+      // 角の丸い長方形）の中に描く。以前は円の半径（24）より5px大きく広がる
+      // 波紋を、ツールバーの面（高さ48px）が上下で切り、キャンバスの紙の上に
+      // 四角い形で出ていた（ツールバーが一覧の面に描くようになってから）。
       child: InkResponse(
         onTap: onPressed,
         onLongPress: longPress,
         onSecondaryTap: longPress,
-        radius: toolbarTarget != null
-            ? toolbarTarget / 2
-            : padding > 6
-            ? iconSize / 2 + padding + 2
-            : 22,
-        containedInkWell: false,
-        highlightShape: BoxShape.circle,
+        containedInkWell: true,
+        customBorder: const StadiumBorder(),
         child: buttonChild,
       ),
     );
