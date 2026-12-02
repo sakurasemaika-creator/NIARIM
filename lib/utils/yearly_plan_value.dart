@@ -64,7 +64,7 @@ class YearlyPlanValue {
     );
   }
 
-  /// 店の価格の文（「US$39.99」「4.800 ₫」「￥4,800」）から、数・空白・
+  /// 店の価格の文（「US$49.90」「4.800 ₫」「￥5,500」）から、数・空白・
   /// 区切りを除いた通貨の記号。記号らしい短さ（4字まで）でなければnull。
   @visibleForTesting
   static String? storeSymbolOf(String price) {

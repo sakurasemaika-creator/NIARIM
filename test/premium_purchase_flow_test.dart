@@ -54,8 +54,9 @@ class _Store extends Fake implements InAppPurchase {
               id: id,
               title: id,
               description: '',
-              price: '¥500',
-              rawPrice: 500,
+              // 実際の価格（月額550円・年額5,500円、税込）。
+              price: id == PremiumService.yearlyProductId ? '¥5,500' : '¥550',
+              rawPrice: id == PremiumService.yearlyProductId ? 5500 : 550,
               currencyCode: 'JPY',
             ),
         ],

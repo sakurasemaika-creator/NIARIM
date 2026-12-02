@@ -102,12 +102,12 @@ void main() {
       storeAvailable: true,
       products: [
         product(PremiumService.monthlyProductId, '4,49 €', 4.49),
-        product(PremiumService.yearlyProductId, '45,99 €', 45.99),
+        product(PremiumService.yearlyProductId, '44,90 €', 44.90),
       ],
     );
     final words = await show(tester, store);
     expect(find.text('4,49 €'), findsOneWidget);
-    expect(find.text('45,99 €'), findsOneWidget);
+    expect(find.text('44,90 €'), findsOneWidget);
     expect(find.text(words.premiumYearlyOriginalPrice), findsNothing);
     expect(find.text(words.premiumStoreUnavailable), findsNothing);
     expect(find.text('Show or hide the official end mark'), findsOneWidget);
@@ -140,7 +140,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    for (final price in ['4,49 €', '45,99 €']) {
+    for (final price in ['4,49 €', '44,90 €']) {
       final card = find.ancestor(
         of: find.text(price),
         matching: find.byType(InkWell),

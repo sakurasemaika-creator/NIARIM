@@ -12,6 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 // 年額プランのカードに、1か月あたりの額と、月額プランの12か月分より安い額を
 // 出す（所有者の依頼、2026-12-02「月あたりの額とお得になる額を出してください」）。
 // 額は店の価格から計算し、表示言語の通貨の書き方で書く。
+// 円の値は実際の価格（月額550円・年額5,500円、税込）。ほかの通貨は年額を月額の
+// 10倍にした例で、実際の価格ではない。
 
 ProductDetails _product(String id, String price, double raw, String currency) =>
     ProductDetails(
@@ -42,54 +44,54 @@ void main() {
   group('YearlyPlanValue', () {
     test('divides the yearly price by 12 and compares with 12 months', () {
       final yen = YearlyPlanValue.of(
-        yearly: _yearly('￥4,800', 4800, 'JPY'),
-        monthly: _monthly('￥480', 480, 'JPY'),
+        yearly: _yearly('￥5,500', 5500, 'JPY'),
+        monthly: _monthly('￥550', 550, 'JPY'),
         locale: const Locale('ja'),
       )!;
-      expect(yen.perMonth, '￥400');
-      expect(yen.saving, '￥960');
+      expect(yen.perMonth, '￥458');
+      expect(yen.saving, '￥1,100');
 
       final dollars = YearlyPlanValue.of(
-        yearly: _yearly(r'$39.99', 39.99, 'USD'),
+        yearly: _yearly(r'$49.90', 49.90, 'USD'),
         monthly: _monthly(r'$4.99', 4.99, 'USD'),
         locale: const Locale('en'),
       )!;
-      expect(dollars.perMonth, r'$3.33');
-      expect(dollars.saving, r'$19.89');
+      expect(dollars.perMonth, r'$4.16');
+      expect(dollars.saving, r'$9.98');
 
       final won = YearlyPlanValue.of(
-        yearly: _yearly('₩48,000', 48000, 'KRW'),
-        monthly: _monthly('₩4,800', 4800, 'KRW'),
+        yearly: _yearly('₩55,000', 55000, 'KRW'),
+        monthly: _monthly('₩5,500', 5500, 'KRW'),
         locale: const Locale('ko'),
       )!;
-      expect(won.perMonth, '₩4,000');
-      expect(won.saving, '₩9,600');
+      expect(won.perMonth, '₩4,583');
+      expect(won.saving, '₩11,000');
     });
 
     test('writes the amount the way the display language writes money', () {
       final euros = YearlyPlanValue.of(
-        yearly: _yearly('45,99 €', 45.99, 'EUR'),
+        yearly: _yearly('44,90 €', 44.90, 'EUR'),
         monthly: _monthly('4,49 €', 4.49, 'EUR'),
         locale: const Locale('fr'),
       )!;
-      expect(euros.perMonth, '3,83 €');
-      expect(euros.saving, '7,89 €');
+      expect(euros.perMonth, '3,74 €');
+      expect(euros.saving, '8,98 €');
 
       // 記号は店の価格の文と同じもの（並んで出る価格と食い違わない）。
       final storeDollars = YearlyPlanValue.of(
-        yearly: _yearly(r'US$39.99', 39.99, 'USD'),
+        yearly: _yearly(r'US$49.90', 49.90, 'USD'),
         monthly: _monthly(r'US$4.99', 4.99, 'USD'),
         locale: const Locale('ja'),
       )!;
-      expect(storeDollars.perMonth, r'US$3.33');
-      expect(storeDollars.saving, r'US$19.89');
+      expect(storeDollars.perMonth, r'US$4.16');
+      expect(storeDollars.saving, r'US$9.98');
     });
 
     test('shows nothing it cannot work out from the store', () {
       expect(
         YearlyPlanValue.of(
           yearly: null,
-          monthly: _monthly('￥480', 480, 'JPY'),
+          monthly: _monthly('￥550', 550, 'JPY'),
           locale: const Locale('ja'),
         ),
         isNull,
@@ -106,25 +108,25 @@ void main() {
       for (final monthly in [
         null,
         _monthly(r'$4.99', 4.99, 'USD'),
+        _monthly('￥458', 458, 'JPY'),
         _monthly('￥400', 400, 'JPY'),
-        _monthly('￥300', 300, 'JPY'),
       ]) {
         final value = YearlyPlanValue.of(
-          yearly: _yearly('￥4,800', 4800, 'JPY'),
+          yearly: _yearly('￥5,500', 5500, 'JPY'),
           monthly: monthly,
           locale: const Locale('ja'),
         )!;
-        expect(value.perMonth, '￥400');
+        expect(value.perMonth, '￥458');
         expect(value.saving, isNull, reason: '${monthly?.price}');
       }
     });
 
     test('reads the currency mark out of the store price', () {
-      expect(YearlyPlanValue.storeSymbolOf(r'US$39.99'), r'US$');
+      expect(YearlyPlanValue.storeSymbolOf(r'US$49.90'), r'US$');
       expect(YearlyPlanValue.storeSymbolOf('4.800 ₫'), '₫');
       expect(YearlyPlanValue.storeSymbolOf('1 234,50 zł'), 'zł');
-      expect(YearlyPlanValue.storeSymbolOf('39.99'), isNull);
-      expect(YearlyPlanValue.storeSymbolOf('39.99 dollars'), isNull);
+      expect(YearlyPlanValue.storeSymbolOf('49.90'), isNull);
+      expect(YearlyPlanValue.storeSymbolOf('49.90 dollars'), isNull);
     });
   });
 
@@ -164,13 +166,13 @@ void main() {
     tester,
   ) async {
     final words = await show(tester, [
-      _monthly('￥480', 480, 'JPY'),
-      _yearly('￥4,800', 4800, 'JPY'),
+      _monthly('￥550', 550, 'JPY'),
+      _yearly('￥5,500', 5500, 'JPY'),
     ]);
     await tester.ensureVisible(saving);
     await tester.pump();
-    expect(find.text(words.premiumYearlyPerMonth('￥400')), findsOneWidget);
-    expect(find.text(words.premiumYearlySaving('￥960')), findsOneWidget);
+    expect(find.text(words.premiumYearlyPerMonth('￥458')), findsOneWidget);
+    expect(find.text(words.premiumYearlySaving('￥1,100')), findsOneWidget);
     // 月額プランのカードには出さない。
     expect(
       find.byKey(
@@ -180,7 +182,7 @@ void main() {
     );
     // 2つとも年額プランのカードの中。
     final card = find.ancestor(
-      of: find.text('￥4,800'),
+      of: find.text('￥5,500'),
       matching: find.byType(InkWell),
     );
     for (final line in [perMonth, saving]) {
@@ -189,18 +191,18 @@ void main() {
     // 1か月あたりの額は価格の下で右にそろえる。
     expect(
       tester.getRect(perMonth).right,
-      closeTo(tester.getRect(find.text('￥4,800')).right, 1),
+      closeTo(tester.getRect(find.text('￥5,500')).right, 1),
     );
     expect(
       tester.getRect(perMonth).top,
-      greaterThanOrEqualTo(tester.getRect(find.text('￥4,800')).bottom - 1),
+      greaterThanOrEqualTo(tester.getRect(find.text('￥5,500')).bottom - 1),
     );
   });
 
   testWidgets('without the store prices the lines are not shown', (
     tester,
   ) async {
-    await show(tester, [_monthly('￥480', 480, 'JPY')]);
+    await show(tester, [_monthly('￥550', 550, 'JPY')]);
     expect(perMonth, findsNothing);
     expect(saving, findsNothing);
   });
@@ -225,7 +227,7 @@ void main() {
     ]) {
       await show(tester, [
         _monthly('4,49 €', 4.49, 'EUR'),
-        _yearly('45,99 €', 45.99, 'EUR'),
+        _yearly('44,90 €', 44.90, 'EUR'),
       ], locale: locale);
       await tester.ensureVisible(saving);
       await tester.pump();
