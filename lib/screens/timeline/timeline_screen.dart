@@ -2567,7 +2567,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
         OutlinedButton.icon(
           onPressed: onPressed,
           icon: Icon(icon, size: 16),
-          label: Text(label, overflow: TextOverflow.ellipsis),
+          // 欄より広い名前は語の切れ目で折る（以前は「…」で切り、仏語の
+          // 文字2倍で「Modifier la taille du ca…」になった）。
+          label: wordsText(context, label),
           style: OutlinedButton.styleFrom(
             visualDensity: VisualDensity.compact,
             minimumSize: const Size(0, 34),

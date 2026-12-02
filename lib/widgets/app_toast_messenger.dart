@@ -4,11 +4,15 @@ import 'dart:collection';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import 'keep_together_text.dart';
+
 /// Shows an action label when its long press also opens a menu or dialog.
 void showIconActionDescription(BuildContext context, String label) {
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(
     SnackBar(
-      content: Text(label, textAlign: TextAlign.center),
+      // 220pxの幅で折れるので、語の途中・小さいかなで行を変えない
+      // （「ペン（長押しでサブツ / ール）」と折れた）。
+      content: wordsText(context, label, textAlign: TextAlign.center),
       duration: const Duration(seconds: 2),
       behavior: SnackBarBehavior.floating,
       width: 220,

@@ -1038,8 +1038,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.layers_outlined),
-                title: messageText(l10n.onionSkinTitle),
-                subtitle: messageText(l10n.canvasEditMenuOnionSkinSubtitle),
+                title: wordsText(context, l10n.onionSkinTitle),
+                subtitle: wordsText(
+                  context,
+                  l10n.canvasEditMenuOnionSkinSubtitle,
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   _toggleOnionSkinPanel();
@@ -1051,10 +1054,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       ? Icons.dashboard_customize
                       : Icons.dashboard_customize_outlined,
                 ),
-                title: messageText(l10n.canvasEditMenuReferenceWindow),
+                title: wordsText(context, l10n.canvasEditMenuReferenceWindow),
                 subtitle: isWideScreen(context)
                     ? null
-                    : messageText(l10n.canvasEditMenuReferenceWindowSubtitle),
+                    : wordsText(
+                        context,
+                        l10n.canvasEditMenuReferenceWindowSubtitle,
+                      ),
                 onTap: () {
                   Navigator.pop(ctx);
                   _setDesktopPanelVisible(
@@ -1070,8 +1076,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 leading: Icon(
                   _showCanvasPreviewPanel ? Icons.map : Icons.map_outlined,
                 ),
-                title: messageText(l10n.canvasEditMenuPreviewNavigator),
-                subtitle: messageText(
+                title: wordsText(context, l10n.canvasEditMenuPreviewNavigator),
+                subtitle: wordsText(
+                  context,
                   l10n.canvasEditMenuPreviewNavigatorSubtitle,
                 ),
                 onTap: () {
@@ -1088,8 +1095,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       ? Icons.check_box_outline_blank
                       : Icons.grid_4x4,
                 ),
-                title: messageText(l10n.canvasEditMenuBackgroundToggle),
-                subtitle: messageText(
+                title: wordsText(context, l10n.canvasEditMenuBackgroundToggle),
+                subtitle: wordsText(
+                  context,
                   _canvasBackground == CanvasBackground.white
                       ? l10n.canvasEditMenuBackgroundCurrentColor
                       : l10n.canvasEditMenuBackgroundCurrentTransparent,
@@ -1120,10 +1128,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     ),
                   ),
                 ),
-                title: messageText(l10n.newProjectBackgroundColorLabel),
+                title: wordsText(context, l10n.newProjectBackgroundColorLabel),
                 // While the canvas shows transparency the colour does not
                 // show on it (U24): say so, and that the export uses it.
-                subtitle: messageText(
+                subtitle: wordsText(
+                  context,
                   _canvasBackground == CanvasBackground.transparent
                       ? l10n.canvasBackgroundColorHiddenWhileTransparent
                       : l10n.canvasBackgroundColorChoices,
@@ -1158,7 +1167,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
                         ? Icons.palette_outlined
                         : Icons.contrast,
                   );
-                  final title = messageText(l10n.canvasAutofillCheckView);
+                  final title = wordsText(
+                    context,
+                    l10n.canvasAutofillCheckView,
+                  );
                   return LayoutBuilder(
                     builder: (ctx, constraints) {
                       // 選択肢は、項目名の右に入るときだけ右のドロップダウンに
@@ -1212,7 +1224,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                               for (final entry in labels.entries)
                                 DropdownMenuItem(
                                   value: entry.key,
-                                  child: messageText(entry.value),
+                                  child: wordsText(context, entry.value),
                                 ),
                             ],
                             onChanged: choose,
@@ -1235,7 +1247,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                 for (final entry in labels.entries)
                                   RadioListTile<AutofillCheckMode>(
                                     value: entry.key,
-                                    title: messageText(entry.value),
+                                    title: wordsText(context, entry.value),
                                     contentPadding:
                                         const EdgeInsetsDirectional.only(
                                           start: 56,
@@ -1258,8 +1270,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.blur_on),
-                title: messageText(l10n.filterPanelTitle),
-                subtitle: messageText(l10n.canvasEditMenuFilterSubtitle),
+                title: wordsText(context, l10n.filterPanelTitle),
+                subtitle: wordsText(context, l10n.canvasEditMenuFilterSubtitle),
                 onTap: () {
                   Navigator.pop(ctx);
                   _toggleFilterPanel();
@@ -1272,7 +1284,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
               // 「色調整」の窓と同じ印にする。
               ListTile(
                 leading: const Icon(Icons.color_lens_outlined),
-                title: messageText(l10n.canvasColorAdjustMenuTitle),
+                title: wordsText(context, l10n.canvasColorAdjustMenuTitle),
                 onTap: () {
                   Navigator.pop(ctx);
                   _toggleDesktopOrMobileDockPanel(CanvasDockPanel.colorAdjust);
@@ -1283,8 +1295,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
               // 自由に動かせる。
               ListTile(
                 leading: const Icon(Icons.crop_free),
-                title: messageText(l10n.canvasEditMenuMeshTransform),
-                subtitle: messageText(l10n.canvasEditMenuMeshTransformSubtitle),
+                title: wordsText(context, l10n.canvasEditMenuMeshTransform),
+                subtitle: wordsText(
+                  context,
+                  l10n.canvasEditMenuMeshTransformSubtitle,
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   _openMeshTransformPanel(chooseDensity: true);
@@ -1294,8 +1309,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 leading: Icon(
                   _frameMultiSelectMode ? Icons.checklist_rtl : Icons.checklist,
                 ),
-                title: messageText(l10n.canvasEditMenuFrameMultiSelect),
-                subtitle: messageText(
+                title: wordsText(context, l10n.canvasEditMenuFrameMultiSelect),
+                subtitle: wordsText(
+                  context,
                   l10n.canvasEditMenuFrameMultiSelectSubtitle,
                 ),
                 onTap: () {
@@ -1310,8 +1326,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.auto_fix_high_outlined),
-                title: messageText(l10n.canvasEditMenuAutofillPresets),
-                subtitle: messageText(
+                title: wordsText(context, l10n.canvasEditMenuAutofillPresets),
+                subtitle: wordsText(
+                  context,
                   l10n.canvasEditMenuAutofillPresetsSubtitle,
                 ),
                 onTap: () {
@@ -1338,10 +1355,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     context.read<PremiumService>().isFeatureAvailable(
                       PremiumFeature.customAutomation,
                     )
-                    ? messageText(l10n.customAutomationTitle)
+                    ? wordsText(context, l10n.customAutomationTitle)
                     : ActionBesideOrBelow(
                         gap: 16,
-                        text: messageText(l10n.customAutomationTitle),
+                        text: wordsText(context, l10n.customAutomationTitle),
                         action: Icon(
                           Icons.lock_outline,
                           size: 18,
@@ -1358,8 +1375,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
               // ため、どちらから開いても同じ値を編集することになる）。
               ListTile(
                 leading: const Icon(Icons.gesture),
-                title: messageText(l10n.canvasEditMenuPressureCurve),
-                subtitle: messageText(l10n.canvasEditMenuPressureCurveSubtitle),
+                title: wordsText(context, l10n.canvasEditMenuPressureCurve),
+                subtitle: wordsText(
+                  context,
+                  l10n.canvasEditMenuPressureCurveSubtitle,
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   _runAutomationBlockedAction(
@@ -1382,7 +1402,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   return SwitchListTile(
                     key: const Key('canvasEditMenuMakingSwitch'),
                     secondary: const Icon(Icons.movie_outlined),
-                    title: messageText(MakingStrings.recordProject(ctx)),
+                    title: wordsText(context, MakingStrings.recordProject(ctx)),
                     value: recording,
                     onChanged: (value) => ctx
                         .read<ProjectService>()
@@ -4051,12 +4071,20 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     Icon(icon, size: 18, color: fg),
                     if (label != null) ...[
                       const SizedBox(height: 2),
-                      Text(
-                        label,
+                      // 語の途中・小さいかなで折らない（「メッシ / ュ変形」）。
+                      DefaultTextStyle.merge(
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, height: 1.2, color: fg),
+                        child: wordsText(
+                          context,
+                          label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.2,
+                            color: fg,
+                          ),
+                        ),
                       ),
                     ],
                   ],
@@ -4155,7 +4183,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
               : null,
         ),
     ];
-    // 横に並べたときの幅（名前の1行の幅＋左右の余白8pxずつ・枠）。
+    // 横に並べたときの幅（区画は同じ幅に分けるので、長い方の名前の1行の幅
+    // ＋左右の余白8pxずつ・枠の2つ分）。
     double referenceSourceWidth() {
       final style =
           (Theme.of(
@@ -4163,7 +4192,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   ).segmentedButtonTheme.style?.textStyle?.resolve(const {}) ??
                   const TextStyle())
               .merge(const TextStyle(fontSize: 12));
-      var total = 2.0;
+      var widest = 0.0;
       for (final name in [
         l10n.canvasSelectionReferenceWorkingLayer,
         l10n.canvasSelectionReferenceVisibleLayers,
@@ -4174,10 +4203,39 @@ class _CanvasScreenState extends State<CanvasScreen> {
           textScaler: scaler,
           maxLines: 1,
         )..layout();
-        total += painter.width + 20;
+        widest = math.max(widest, painter.width + 20);
         painter.dispose();
       }
-      return total;
+      return 2 + widest * 2;
+    }
+
+    // ボタンの名前（12px）のうち、いちばん広い語の幅。
+    double selectionLabelWidestWord() {
+      final style =
+          (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).merge(
+            const TextStyle(fontSize: 12, height: 1.2),
+          );
+      var widest = 0.0;
+      for (final label in [
+        l10n.canvasSelectionFreeTransform,
+        l10n.canvasSelectionMeshTransform,
+        l10n.canvasSelectionRevertButton,
+        l10n.canvasSelectAllButton,
+        l10n.canvasDeselectAllButton,
+        l10n.canvasSelectionApplyButton,
+      ]) {
+        final painter = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+        )..layout();
+        widest = math.max(
+          widest,
+          widestUnbreakableWidth(painter, reported: painter.minIntrinsicWidth),
+        );
+        painter.dispose();
+      }
+      return widest;
     }
 
     Widget referenceSource({required bool labelled}) => SegmentedButton<bool>(
@@ -4187,6 +4245,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
       onSelectionChanged: (value) =>
           settings.setSelectionReferenceAllVisible(value.first),
       showSelectedIcon: false,
+      // 窓の幅いっぱいに広げ、上下のボタンの格子と左右の端をそろえる
+      // （名前の幅のままだと、右の端がボタンの列と関係ない所で止まった）。
+      expandedInsets: EdgeInsets.zero,
       style: const ButtonStyle(
         visualDensity: VisualDensity.compact,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -4207,7 +4268,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 ? constraints.maxWidth
                 : 328.0;
             final column = (width - invertWidth - gap * 3) / 3;
-            final grid = column >= scaler.scale(76);
+            // 名前のいちばん広い語がボタンの中（左右の余白4pxずつと枠）に
+            // 入る列の数だけを使う（決まった幅だけで決めると、仏語の
+            // 「désélectionner」が2列の区画に入らず「Tout désélection…」と
+            // 切れた）。
+            final widestWord = selectionLabelWidestWord();
+            bool fitsLabels(double cellWidth) => cellWidth - 10 >= widestWord;
+            final grid = column >= scaler.scale(76) && fitsLabels(column);
             Widget cell(Widget child, double cellWidth) =>
                 SizedBox(width: cellWidth, child: child);
             Widget gridRow(List<Widget> cells) => IntrinsicHeight(
@@ -4222,7 +4289,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
               ),
             );
             // 大きな文字では2列で折り返す（名前は2行まで語の切れ目で折る）。
-            final wrapWidth = (width - gap) / 2;
+            // 2列でも名前が入らない狭い所（PCの作業画面の幅600pxの窓の
+            // キャンバス、文字2倍）では1列にする（「変形キャン…」と切れた）。
+            final half = (width - gap) / 2;
+            final wrapWidth = half >= scaler.scale(56) && fitsLabels(half)
+                ? half
+                : width;
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

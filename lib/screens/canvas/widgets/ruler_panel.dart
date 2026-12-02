@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/ruler.dart';
 import '../../../widgets/docked_panel_scope.dart';
+import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/list_ink_clip.dart';
 import 'panel_close_bar.dart';
 import '../../../config/font_fallback.dart';
@@ -48,7 +49,8 @@ class RulerPanel extends StatelessWidget {
         children: [
           PanelHeaderRow(
             onClose: onClose,
-            title: Text(
+            title: wordsText(
+              context,
               l10n.rulerPanelTitle,
               style: localizedHeadingStyle(
                 context,

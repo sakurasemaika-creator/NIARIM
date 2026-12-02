@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../widgets/action_beside_or_below.dart';
 import 'docked_panel_close_scope.dart';
 
 /// ツール詳細設定ポップアップ（ブラシ・カラーピッカー・フィルター・
@@ -73,17 +74,34 @@ class PanelHeaderRow extends StatelessWidget {
     final docked = DockedPanelCloseScope.isDocked(context);
     final showTitle = !docked || showTitleWhenDocked;
     if (!showTitle && actions.isEmpty) return const SizedBox.shrink();
+    final trailing = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ...actions,
+        PanelCenterCloseBar(onClose: onClose),
+      ],
+    );
     return Padding(
       padding: padding,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
-        child: Row(
-          children: [
-            Expanded(child: showTitle ? title : const SizedBox.shrink()),
-            ...actions,
-            PanelCenterCloseBar(onClose: onClose),
-          ],
-        ),
+        child: showTitle
+            // 題が操作の横で語の途中で折れる幅（狭いパネル・大きな文字）では、
+            // 操作と×を上の行の右端に置き、題をその下に行の幅いっぱいで出す
+            // （「オニオンス / キン」と折れた）。題は語をつなぐ文
+            // 〔wordsText〕で渡すこと。
+            ? ActionBesideOrBelow(
+                text: title,
+                action: trailing,
+                gap: 0,
+                spacing: 0,
+                minTextFraction: 0,
+                actionAboveAtEnd: true,
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [trailing],
+              ),
       ),
     );
   }

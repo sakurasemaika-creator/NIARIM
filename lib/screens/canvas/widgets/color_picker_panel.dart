@@ -17,6 +17,8 @@ import '../../../services/export_share_service.dart';
 import '../../../services/palette_service.dart';
 import '../../../widgets/confirm_delete.dart';
 import '../../../widgets/export_share_feedback.dart';
+import '../../../widgets/first_that_fits.dart';
+import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/name_entry_dialog.dart';
 import '../../../widgets/qr_import_dialog.dart';
@@ -511,35 +513,26 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        // 欄の名前と操作が1行に入らない幅（狭い画面・大きな文字）では、
+        // 操作を名前の下の右端へ回す（名前を「パレ…」と切らない）。
+        FirstThatFits(
           children: [
-            Expanded(
-              child: Text(
-                l10n.colorPickerPaletteLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _sectionLabelStyle(context),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _paletteLabel(context, l10n),
+                _paletteActions(context, l10n, paletteService, active),
+              ],
             ),
-            IconButton(
-              icon: const Icon(Icons.add, size: 20),
-              tooltip: l10n.colorPickerNewPaletteTooltip,
-              onPressed: () =>
-                  _showCreatePaletteDialog(context, l10n, paletteService),
-            ),
-            IconButton(
-              icon: const Icon(Icons.download_outlined, size: 20),
-              tooltip: l10n.colorPickerImportPaletteTooltip,
-              onPressed: () =>
-                  _showImportPaletteSheet(context, l10n, paletteService),
-            ),
-            IconButton(
-              icon: const Icon(Icons.more_horiz, size: 20),
-              tooltip: l10n.colorPickerManagePaletteTooltip,
-              onPressed: active == null
-                  ? null
-                  : () =>
-                        _showPaletteMenu(context, l10n, paletteService, active),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _paletteLabel(context, l10n),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: _paletteActions(context, l10n, paletteService, active),
+                ),
+              ],
             ),
           ],
         ),
@@ -587,7 +580,11 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
         if (active == null)
           const SizedBox.shrink()
         else if (active.colors.isEmpty)
-          Text(l10n.colorPickerPaletteEmptyHint, style: _hintStyle(context))
+          wordsText(
+            context,
+            l10n.colorPickerPaletteEmptyHint,
+            style: _hintStyle(context),
+          )
         else
           Wrap(
             spacing: 8,
@@ -615,7 +612,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
         if (active != null && active.colors.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
+            child: wordsText(
+              context,
               l10n.colorPickerPaletteLongPressHint,
               style: _hintStyle(context),
             ),
@@ -630,11 +628,43 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
               );
             },
             icon: const Icon(Icons.add, size: 18),
-            label: Text(l10n.colorPickerAddCurrentColorButton),
+            label: wordsText(context, l10n.colorPickerAddCurrentColorButton),
           ),
       ],
     );
   }
+
+  Widget _paletteLabel(BuildContext context, AppLocalizations l10n) =>
+      Text(l10n.colorPickerPaletteLabel, style: _sectionLabelStyle(context));
+
+  Widget _paletteActions(
+    BuildContext context,
+    AppLocalizations l10n,
+    PaletteService paletteService,
+    ColorPalette? active,
+  ) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      IconButton(
+        icon: const Icon(Icons.add, size: 20),
+        tooltip: l10n.colorPickerNewPaletteTooltip,
+        onPressed: () =>
+            _showCreatePaletteDialog(context, l10n, paletteService),
+      ),
+      IconButton(
+        icon: const Icon(Icons.download_outlined, size: 20),
+        tooltip: l10n.colorPickerImportPaletteTooltip,
+        onPressed: () => _showImportPaletteSheet(context, l10n, paletteService),
+      ),
+      IconButton(
+        icon: const Icon(Icons.more_horiz, size: 20),
+        tooltip: l10n.colorPickerManagePaletteTooltip,
+        onPressed: active == null
+            ? null
+            : () => _showPaletteMenu(context, l10n, paletteService, active),
+      ),
+    ],
+  );
 
   void _showCreatePaletteDialog(
     BuildContext context,

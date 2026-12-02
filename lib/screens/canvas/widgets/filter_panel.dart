@@ -34,6 +34,7 @@ import '../../../services/project_service.dart';
 import '../../../services/theme_service.dart';
 import '../../../utils/blend_mode_label.dart';
 import '../../../utils/filter_display_name.dart';
+import '../../../utils/line_break.dart' show japaneseWordParts;
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/layer_locked_notice.dart';
 import '../../../widgets/filter_sample_preview.dart';
@@ -1128,6 +1129,54 @@ class _FilterPanelState extends State<FilterPanel> {
     // ドックでは窓の見出しが「フィルター」を出すので、同じ題を重ねない
     // （一括適用の件数の題は窓の見出しに無いので出す）。
     final hideTitle = bulk == null && DockedPanelScope.of(context);
+    final buttons = [
+      IconButton(
+        visualDensity: VisualDensity.compact,
+        tooltip: l10n.creativePanelFavoritesOnlyTooltip,
+        icon: Icon(
+          _showFavoritesOnly ? Icons.star : Icons.star_outline,
+          size: 18,
+        ),
+        onPressed: () =>
+            setState(() => _showFavoritesOnly = !_showFavoritesOnly),
+      ),
+      IconButton(
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.search, size: 18),
+        tooltip: l10n.creativePanelSearchTooltip,
+        onPressed: () => _setSearchShown(!_showSearch),
+      ),
+      IconButton(
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.file_open_outlined, size: 18),
+        tooltip: l10n.creativePanelImportButton,
+        onPressed: _importFilterCard,
+      ),
+      IconButton(
+        key: const ValueKey('filter-folders'),
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.folder_outlined, size: 18),
+        tooltip: l10n.creativePanelFolderButton,
+        onPressed: () => _openFolderManagement(context.read<FilterService>()),
+      ),
+      IconButton(
+        key: const ValueKey('filter-reorder'),
+        visualDensity: VisualDensity.compact,
+        isSelected: _reordering,
+        icon: const Icon(Icons.swap_vert, size: 18),
+        tooltip: _reordering ? l10n.filterReorderDone : l10n.filterReorder,
+        onPressed: () => setState(() => _reordering = !_reordering),
+      ),
+    ];
+    if (hideTitle && !withClose) {
+      // ドックの窓では題を出さないので、操作だけを行の終わりにそろえ、
+      // 窓の幅に入らなければ次の行へ回す（PCの作業画面の幅600pxの窓で、
+      // 5つの操作が窓の外へ54pxはみ出した）。
+      return SizedBox(
+        width: double.infinity,
+        child: Wrap(alignment: WrapAlignment.end, children: buttons),
+      );
+    }
     return Row(
       children: [
         Expanded(
@@ -1145,43 +1194,7 @@ class _FilterPanelState extends State<FilterPanel> {
                   ),
                 ),
         ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          tooltip: l10n.creativePanelFavoritesOnlyTooltip,
-          icon: Icon(
-            _showFavoritesOnly ? Icons.star : Icons.star_outline,
-            size: 18,
-          ),
-          onPressed: () =>
-              setState(() => _showFavoritesOnly = !_showFavoritesOnly),
-        ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.search, size: 18),
-          tooltip: l10n.creativePanelSearchTooltip,
-          onPressed: () => _setSearchShown(!_showSearch),
-        ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.file_open_outlined, size: 18),
-          tooltip: l10n.creativePanelImportButton,
-          onPressed: _importFilterCard,
-        ),
-        IconButton(
-          key: const ValueKey('filter-folders'),
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.folder_outlined, size: 18),
-          tooltip: l10n.creativePanelFolderButton,
-          onPressed: () => _openFolderManagement(context.read<FilterService>()),
-        ),
-        IconButton(
-          key: const ValueKey('filter-reorder'),
-          visualDensity: VisualDensity.compact,
-          isSelected: _reordering,
-          icon: const Icon(Icons.swap_vert, size: 18),
-          tooltip: _reordering ? l10n.filterReorderDone : l10n.filterReorder,
-          onPressed: () => setState(() => _reordering = !_reordering),
-        ),
+        ...buttons,
         if (withClose) PanelCenterCloseBar(onClose: widget.onClose),
       ],
     );
@@ -1902,38 +1915,101 @@ class _FilterPanelState extends State<FilterPanel> {
     AppLocalizations l10n,
     FilterService service,
     FilterDef current,
-  ) => Row(
-    children: [
-      Expanded(
-        child: TextButton(
-          key: const ValueKey('filter-save-settings'),
-          onPressed: _applying
-              ? null
-              : () => _saveSettingsPreset(l10n, service, current),
-          // 日本語の最後の語（「…適用する」）を1字だけの行に折らない。
-          child: messageText(
-            l10n.filterSaveSettings,
-            textAlign: TextAlign.center,
-            keepLastPhrase: true,
-          ),
-        ),
+  ) {
+    final save = TextButton(
+      key: const ValueKey('filter-save-settings'),
+      onPressed: _applying
+          ? null
+          : () => _saveSettingsPreset(l10n, service, current),
+      // 語の途中（「この設定 / を / 保存する」）で折らない。
+      child: wordsText(
+        context,
+        l10n.filterSaveSettings,
+        textAlign: TextAlign.center,
+        keepLastPhrase: true,
       ),
-      Expanded(
-        child: TextButton(
-          key: const ValueKey('filter-load-settings'),
-          onPressed: _applying
-              ? null
-              : () => _showSavedSettings(l10n, service, current),
-          // 日本語の最後の語（「…適用する」）を1字だけの行に折らない。
-          child: messageText(
-            l10n.filterLoadSettings,
-            textAlign: TextAlign.center,
-            keepLastPhrase: true,
-          ),
-        ),
+    );
+    final load = TextButton(
+      key: const ValueKey('filter-load-settings'),
+      onPressed: _applying
+          ? null
+          : () => _showSavedSettings(l10n, service, current),
+      child: wordsText(
+        context,
+        l10n.filterLoadSettings,
+        textAlign: TextAlign.center,
+        keepLastPhrase: true,
       ),
-    ],
-  );
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 2つを半分ずつの幅に並べると名前の1語が入らない幅（長い言語・大きな
+        // 文字）では、1つずつの行に分ける（仏語の文字2倍で「Enregistr / er」
+        // 「Applique / r」と語の途中で折れた）。
+        final half = constraints.maxWidth / 2;
+        final widest = math.max(
+          _widestLabelWord(context, l10n.filterSaveSettings),
+          _widestLabelWord(context, l10n.filterLoadSettings),
+        );
+        // 文字のボタンの左右の余白（テーマの指定か、Material 3の既定と同じく
+        // 文字の大きさで12→8→4px）。
+        final padding =
+            Theme.of(
+              context,
+            ).textButtonTheme.style?.padding?.resolve(const {}) ??
+            ButtonStyleButton.scaledPadding(
+              const EdgeInsets.symmetric(horizontal: 12),
+              const EdgeInsets.symmetric(horizontal: 8),
+              const EdgeInsets.symmetric(horizontal: 4),
+              MediaQuery.textScalerOf(context).scale(14) / 14,
+            );
+        if (!constraints.maxWidth.isFinite ||
+            widest + padding.horizontal <= half) {
+          return Row(
+            children: [
+              Expanded(child: save),
+              Expanded(child: load),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [save, load],
+        );
+      },
+    );
+  }
+
+  /// 文字のボタンの名前[label]の、途中で折らない語のうちいちばん広い幅
+  /// （空白で区切った語。日本語は[japaneseWordParts]、韓国語は空白の語）。
+  double _widestLabelWord(BuildContext context, String label) {
+    final style = DefaultTextStyle.of(context).style.merge(
+      Theme.of(context).textButtonTheme.style?.textStyle?.resolve(const {}),
+    );
+    final cjk = RegExp(r'[\u3040-\u30FF\u3400-\u9FFF]');
+    // 日本語は語（[japaneseWordParts]）、中国語は字、ほかは空白で区切った語。
+    final words = showsJapanese(context)
+        ? japaneseWordParts(label)
+        : [
+            for (final word in label.split(RegExp(r'\s+')))
+              if (cjk.hasMatch(word)) ...word.characters else word,
+          ];
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    );
+    var widest = 0.0;
+    for (final word in words) {
+      if (word.isEmpty) continue;
+      painter
+        ..text = TextSpan(text: word, style: style)
+        ..layout();
+      widest = math.max(widest, painter.width);
+    }
+    painter.dispose();
+    return widest;
+  }
 
   Future<void> _saveSettingsPreset(
     AppLocalizations l10n,

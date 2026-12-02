@@ -125,22 +125,28 @@ class _LayerPanelState extends State<LayerPanel> {
     Widget button(
       ({IconData icon, String label, VoidCallback onPressed}) item, {
       required bool labelled,
+      bool shared = false,
     }) => Tooltip(
       message: item.label,
       // 名前つきのボタンは名前を読み上げる（吹き出しの文を重ねて読まない）。
       excludeFromSemantics: labelled,
       child: TextButton(
         // 追加の操作は中立の色（差し色は選んでいるレイヤーと主な操作のため）。
-        style: (labelled ? _shortcutButtonStyle : _shortcutIconButtonStyle)
-            .copyWith(
-              // パネルの面の配色（スマホはメニューの面、ドックは用紙）。
-              foregroundColor: WidgetStatePropertyAll(
-                (widget.dockedMode
-                        ? Theme.of(context).colorScheme
-                        : menuSurfaceScheme(context))
-                    .onSurfaceVariant,
-              ),
-            ),
+        style:
+            (labelled
+                    ? _shortcutButtonStyle
+                    : shared
+                    ? _shortcutSharedIconButtonStyle
+                    : _shortcutIconButtonStyle)
+                .copyWith(
+                  // パネルの面の配色（スマホはメニューの面、ドックは用紙）。
+                  foregroundColor: WidgetStatePropertyAll(
+                    (widget.dockedMode
+                            ? Theme.of(context).colorScheme
+                            : menuSurfaceScheme(context))
+                        .onSurfaceVariant,
+                  ),
+                ),
         onPressed: item.onPressed,
         child: labelled
             ? Row(
@@ -168,6 +174,14 @@ class _LayerPanelState extends State<LayerPanel> {
               for (final item in items) button(item, labelled: labelled),
             ],
           ),
+        // 印だけでも並ばない狭い窓（PCの作業画面の幅600pxの窓のドック）では、
+        // 幅を等しく分けて並べる（以前は右の印が窓の外へはみ出した）。
+        Row(
+          children: [
+            for (final item in items)
+              Expanded(child: button(item, labelled: false, shared: true)),
+          ],
+        ),
       ],
     );
   }
@@ -178,6 +192,14 @@ class _LayerPanelState extends State<LayerPanel> {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
+
+  /// 幅を等しく分けて並べるときのアイコンだけのボタン（左右の余白なし）。
+  static final ButtonStyle _shortcutSharedIconButtonStyle =
+      TextButton.styleFrom(
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
 
   int _selectedIndex = 0;
   String? _selectedFolderId;

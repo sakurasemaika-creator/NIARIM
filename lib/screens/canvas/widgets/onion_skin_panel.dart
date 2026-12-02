@@ -6,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../models/onion_skin_settings.dart';
 import '../../../services/performance_service.dart';
 import '../../../widgets/labeled_slider.dart';
+import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/docked_panel_scope.dart';
 import '../../../widgets/list_ink_clip.dart';
 import '../../../widgets/typing_dialog_inset.dart';
@@ -107,7 +108,8 @@ class _OnionSkinPanelState extends State<OnionSkinPanel> {
               padding: DockedPanelScope.of(context)
                   ? const EdgeInsetsDirectional.only(end: 12)
                   : EdgeInsets.zero,
-              title: Text(
+              title: wordsText(
+                context,
                 l10n.onionSkinTitle,
                 style: localizedHeadingStyle(
                   context,
