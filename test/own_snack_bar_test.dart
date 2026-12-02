@@ -66,12 +66,21 @@ void main() {
     expect(find.text('Tips will show again 0'), findsNothing);
   });
 
-  test('these screens close only their own notices', () {
-    for (final path in [
-      'lib/screens/settings/settings_screen.dart',
-      'lib/screens/settings/error_log_screen.dart',
-      'lib/widgets/startup_failure_app.dart',
-    ]) {
+  // Every screen (DISC092): closing the notice on show closed the notices of
+  // other features (the Trash's "Undo"). Only the messenger itself, which
+  // implements them, may call them.
+  test('no screen closes notices it did not show', () {
+    final paths = [
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File &&
+            file.path.endsWith('.dart') &&
+            !file.path
+                .replaceAll('\\', '/')
+                .endsWith('lib/widgets/app_toast_messenger.dart'))
+          file.path,
+    ];
+    expect(paths, contains(endsWith('settings_screen.dart')));
+    for (final path in paths) {
       final source = File(path).readAsStringSync();
       expect(
         source.contains('hideCurrentSnackBar()') ||
