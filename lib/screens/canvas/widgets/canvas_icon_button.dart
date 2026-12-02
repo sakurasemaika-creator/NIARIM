@@ -163,10 +163,18 @@ class CanvasIconButton extends StatelessWidget {
     // PC/DeXモードのツールパレットはパネルの面の上なので、選択中は
     // 背景の上の差し色（案A）の文字・アイコン色と淡い下地で示す。
     final inPalette = PcPaletteScope.of(context);
-    final iconColor = selected
+    final activeColor = selected
         ? (inPalette ? AccentTextTheme.of(context) : scheme.primary)
         : scheme.onSurface;
-    final outline = outlineColor(iconColor, scheme);
+    final outline = outlineColor(activeColor, scheme);
+    // 押せないとき（取り消す物が無い取り消し等）は、印を縁取りの色へ6割
+    // 寄せた不透明な色で描く（以前は押せるときと同じ濃さで、何も起きない
+    // ボタンが押せるように見えた）。半透明にすると縁取りが印の中に透けて
+    // 濁るので、不透明な中間の色にする。
+    final enabled = onPressed != null || onTooltipLongPress != null;
+    final iconColor = enabled
+        ? activeColor
+        : Color.lerp(activeColor, outline, 0.6)!;
     final toolbarMetrics = CanvasToolbarMetrics.maybeOf(context);
     final toolbarTarget = toolbarMetrics?.targetSize;
     final icon = _renderIcon(iconColor, outline);
