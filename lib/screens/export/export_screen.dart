@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/premium_lock_widget.dart';
 import '../../engine/export_audio.dart';
@@ -150,44 +151,20 @@ class _ExportScreenState extends State<ExportScreen> {
         actions: const [HelpButton(topic: '動画書き出し（MP4）')],
       ),
       body: _buildSettings(l10n, premium),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          border: Border(
-            top: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
+      bottomNavigationBar: BottomActionBar(
+        child: FilledButton.icon(
+          onPressed:
+              _isExporting || _startingExport || premium.isCheckingBenefits
+              ? null
+              : _startExport,
+          icon: const Icon(Icons.file_download),
+          label: Text(
+            premium.benefitsVerificationUnavailable
+                ? l10n.exportCurrentConditions
+                : l10n.exportStartButton,
+            textAlign: TextAlign.center,
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Align(
-            heightFactor: 1,
-            child: SizedBox(
-              width: 720,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: FilledButton.icon(
-                  onPressed:
-                      _isExporting ||
-                          _startingExport ||
-                          premium.isCheckingBenefits
-                      ? null
-                      : _startExport,
-                  icon: const Icon(Icons.file_download),
-                  label: Text(
-                    premium.benefitsVerificationUnavailable
-                        ? l10n.exportCurrentConditions
-                        : l10n.exportStartButton,
-                    textAlign: TextAlign.center,
-                  ),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
       ),
     );

@@ -40,6 +40,7 @@ import '../../services/watermark_service.dart';
 import '../../services/workspace_preset_service.dart';
 import '../../utils/app_error_reporter.dart';
 import '../../utils/transfer_merge.dart';
+import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/export_share_feedback.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -257,56 +258,31 @@ class _TransferScreenState extends State<TransferScreen> {
       // 本文の列の最後に置いていた頃は、浮かぶ知らせ（読み込みの結果等）が
       // 段の上に重なり、出ている間「書き出し」等を押せなかった。Scaffoldは
       // 知らせをこの段の上へ浮かべる。
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          border: Border(
-            top: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
+      bottomNavigationBar: BottomActionBar(
+        child: Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TextButton.icon(
+              onPressed: _isBusy ? null : _import,
+              icon: _importing ? _busyMark : const Icon(Icons.file_download),
+              label: Text(l10n.transferImport),
             ),
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Align(
-            heightFactor: 1,
-            child: SizedBox(
-              width: 720,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    TextButton.icon(
-                      onPressed: _isBusy ? null : _import,
-                      icon: _importing
-                          ? _busyMark
-                          : const Icon(Icons.file_download),
-                      label: Text(l10n.transferImport),
-                    ),
-                    FilledButton.icon(
-                      onPressed:
-                          (!_isBusy &&
-                              (_items.values.any((v) => v) ||
-                                  selectedProjectIds.isNotEmpty))
-                          ? _export
-                          : null,
-                      icon: _isBusy && !_importing
-                          ? _busyMark
-                          : const Icon(Icons.file_upload),
-                      label: Text(l10n.transferExport),
-                    ),
-                  ],
-                ),
-              ),
+            FilledButton.icon(
+              onPressed:
+                  (!_isBusy &&
+                      (_items.values.any((v) => v) ||
+                          selectedProjectIds.isNotEmpty))
+                  ? _export
+                  : null,
+              icon: _isBusy && !_importing
+                  ? _busyMark
+                  : const Icon(Icons.file_upload),
+              label: Text(l10n.transferExport),
             ),
-          ),
+          ],
         ),
       ),
       body: desktopCentered(

@@ -16,6 +16,7 @@ import '../../services/project_service.dart';
 import '../../services/settings_service.dart';
 import '../../widgets/autofill_preset_selection_sheet.dart';
 import '../../widgets/background_color_picker.dart';
+import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/frame_preview_background.dart';
 import '../../widgets/name_entry_dialog.dart';
@@ -376,6 +377,26 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     // Narrow phones benefit from slightly tighter section rhythm without
     // changing the established spacing on regular phones, tablets, or desktop.
     final sectionSpacing = MediaQuery.sizeOf(context).width < 360 ? 20.0 : 24.0;
+    // 用紙の上の見出しは、面（GroupedSheet）のまとまりの名前と同じ書式・
+    // 位置（書き出しの画面と同じ。以前は15pxの太字で用紙の端から書き始め、
+    // 選ぶものより目立っていた）。
+    Widget sectionLabel(String text) => Padding(
+      padding: const EdgeInsetsDirectional.only(start: GroupedSheet.rowInset),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: localizedHeadingStyle(
+            context,
+            TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
     return Scaffold(
       appBar: AppBar(
         title: FitOrHideTitle(l10n.newProjectScreenTitle),
@@ -399,34 +420,40 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                 key: const ValueKey('new-project-section-gap-1'),
                 height: sectionSpacing,
               ),
-              Text(
+              // チップは面の上に並べる（書き出しの範囲・大きさと同じ。用紙の
+              // 上に浮いていた）。
+              GroupedSheet(
                 // 書き出し・設定と同じ呼び名（仏語は「i/s」）。
-                AppLocalizations.of(context)!.exportFpsLabel,
-                style: localizedHeadingStyle(
-                  context,
-                  const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
+                title: l10n.exportFpsLabel,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      GroupedSheet.rowInset,
+                      8,
+                      GroupedSheet.rowInset,
+                      8,
+                    ),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: fpsOptions
+                          .map(
+                            (fps) => ChoiceChip(
+                              label: Text('$fps'),
+                              selected: _fps == fps,
+                              onSelected: (selected) {
+                                if (selected) setState(() => _fps = fps);
+                              },
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: fpsOptions
-                    .map(
-                      (fps) => ChoiceChip(
-                        label: Text('$fps'),
-                        selected: _fps == fps,
-                        onSelected: (selected) {
-                          if (selected) setState(() => _fps = fps);
-                        },
-                      ),
-                    )
-                    .toList(),
-              ),
-              // 上のFPSのチップの押せる所（48px）の下の空き（8px）と、
               // 「サイズ設定」のボタンの高さ（48px）に合わせて見出しの上に
               // できる空きのぶん詰める。詰めないと、見えている間がほかの
-              // 区切り（名前の欄→FPS）の約2倍（51px）に開いた。
+              // 区切り（名前の欄→FPS）より約16px開いた。
               SizedBox(
                 key: const ValueKey('new-project-section-gap-2'),
                 height: sectionSpacing - 16,
@@ -438,16 +465,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                 spacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    l10n.newProjectSizeLabel,
-                    style: localizedHeadingStyle(
-                      context,
-                      const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+                  sectionLabel(l10n.newProjectSizeLabel),
                   TextButton.icon(
                     onPressed: () => Navigator.push(
                       context,
@@ -816,13 +834,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                 key: const ValueKey('new-project-section-gap-4'),
                 height: sectionSpacing,
               ),
-              Text(
-                l10n.newProjectBackgroundColorLabel,
-                style: localizedHeadingStyle(
-                  context,
-                  const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
+              sectionLabel(l10n.newProjectBackgroundColorLabel),
               const SizedBox(height: 8),
               BackgroundColorSwatchPicker(
                 selectedColor: _backgroundColor,
@@ -983,32 +995,42 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 32),
-              if (_creationFailed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: IconNotice.caution(
-                    l10n.newProjectCreateFailed,
-                    liveRegion: true,
-                  ),
-                ),
-              FilledButton.icon(
-                onPressed: _creating ? null : _createProject,
-                icon: _creating
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.add),
-                label: Text(
-                  _creating ? l10n.newProjectCreating : l10n.commonCreate,
-                ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-              ),
             ],
           ),
+        ),
+      ),
+      // 「作成」は画面の下の段に置く（書き出し・設定の引き継ぎと同じ。本文の
+      // 最後に置いていた頃は、スマホでは一番下までスクロールしないと
+      // 押せなかった）。
+      bottomNavigationBar: BottomActionBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_creationFailed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: IconNotice.caution(
+                  l10n.newProjectCreateFailed,
+                  liveRegion: true,
+                ),
+              ),
+            FilledButton.icon(
+              onPressed: _creating ? null : _createProject,
+              icon: _creating
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.add),
+              label: Text(
+                _creating ? l10n.newProjectCreating : l10n.commonCreate,
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+            ),
+          ],
         ),
       ),
     );
