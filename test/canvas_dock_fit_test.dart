@@ -144,15 +144,43 @@ void main() {
         reason: 'the canvas keeps room beside the docks',
       );
       expect(canvas.right, lessThanOrEqualTo(width));
-      // 左のドックはブラシの名前が1行に収まる幅より狭くしない（狭いと
-      // 1文字ずつ縦に並んだ）。
-      final pen = find.descendant(
-        of: find.byType(BrushPanel),
-        matching: find.text('ペン'),
-      );
-      expect(tester.getSize(pen).height, lessThan(24));
-      // 色・レイヤーのドックは右利きでは右、左利きでは左（鏡映し）。
       final layers = tester.getRect(find.byType(LayerPanel));
+      if (find.byType(BrushPanel).evaluate().isEmpty) {
+        // 2つの列が200pxを保てない窓では、ツールの設定の列を帯（52px）に
+        // たたみ、色・レイヤーの列をその幅で開く（以前は両方を約167pxへ
+        // 詰め、レイヤーの名前の欄が無くなった）。帯から窓を開ける。
+        expect(width, lessThan(1000), reason: 'only narrow windows fold');
+        expect(
+          find
+              .byWidgetPredicate(
+                (w) =>
+                    w.key is ValueKey<String> &&
+                    (w.key! as ValueKey<String>).value.startsWith(
+                      'dockExpand-',
+                    ),
+              )
+              .hitTestable(),
+          findsWidgets,
+        );
+        // たたむのはツールの設定の列（左利きでは鏡映しで右）。
+        final strip = tester.getRect(
+          find.byKey(const ValueKey('dockExpand-penSubTool')),
+        );
+        expect(
+          leftHanded ? strip.left : strip.right,
+          leftHanded ? greaterThan(width / 2) : lessThan(width / 2),
+        );
+        expect(layers.width, greaterThanOrEqualTo(200));
+      } else {
+        // 左のドックはブラシの名前が1行に収まる幅より狭くしない（狭いと
+        // 1文字ずつ縦に並んだ）。
+        final pen = find.descendant(
+          of: find.byType(BrushPanel),
+          matching: find.text('ペン'),
+        );
+        expect(tester.getSize(pen).height, lessThan(24));
+      }
+      // 色・レイヤーのドックは右利きでは右、左利きでは左（鏡映し）。
       if (leftHanded) {
         expect(layers.right, lessThanOrEqualTo(canvas.left));
       } else {

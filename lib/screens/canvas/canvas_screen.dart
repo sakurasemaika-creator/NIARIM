@@ -396,21 +396,42 @@ class _CanvasScreenState extends State<CanvasScreen> {
     required double availableHeight,
   }) {
     final settings = context.watch<SettingsService>();
-    final left = _preferredDockColumnWidth(
+    var left = _preferredDockColumnWidth(
       settings,
       right: false,
       availableHeight: availableHeight,
     );
-    final rightWidth = _preferredDockColumnWidth(
+    var rightWidth = _preferredDockColumnWidth(
       settings,
       right: true,
       availableHeight: availableHeight,
     );
+    final canvasWidth = DesktopDockColumnFit.minimumCanvasWidth(
+      MediaQuery.sizeOf(context).width,
+    );
+    // 2つの列を200px未満まで縮めないと入らない窓（幅600pxのPCの作業画面）
+    // では、使っていない方の列を細い帯にたたむ（両方を約167pxへ縮めると、
+    // レイヤーの名前の欄が無くなり、フィルターの名前が語の途中で折れた）。
+    int lastUsed(bool side) => _physicalDockOrder(settings, right: side)
+        .where((panel) => _visibleInDock(settings, panel))
+        .fold(
+          0,
+          (latest, panel) => math.max(latest, _dockLastUsed[panel] ?? 0),
+        );
+    _dockColumnFoldedForWidth = DesktopDockColumnFit.columnToFoldForWidth(
+      availableWidth: availableWidth,
+      canvasWidth: canvasWidth,
+      leftDesired: left,
+      rightDesired: rightWidth,
+      leftLastUsed: lastUsed(false),
+      rightLastUsed: lastUsed(true),
+      tieFoldsRight: settings.isLeftHanded,
+    );
+    if (_dockColumnFoldedForWidth == true) rightWidth = 52;
+    if (_dockColumnFoldedForWidth == false) left = 52;
     final sizes = DesktopDockColumnFit.columnWidths(
       availableWidth: availableWidth,
-      canvasWidth: DesktopDockColumnFit.minimumCanvasWidth(
-        MediaQuery.sizeOf(context).width,
-      ),
+      canvasWidth: canvasWidth,
       leftDesired: left,
       rightDesired: rightWidth,
       leftVisible: left > 0,
@@ -418,6 +439,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
     );
     return right ? sizes.right : sizes.left;
   }
+
+  /// 窓の幅が足りないため細い帯にたたんでいる列（true＝右、false＝左、
+  /// null＝どちらもたたまない）。[_desktopDockColumnWidth]が決め、列の中身
+  /// （[_dockedPanelStack]）がその列の窓をすべてたたんで描く。窓を開くと
+  /// その窓が最後に使った窓になり、もう片方の列がたたまれる。
+  bool? _dockColumnFoldedForWidth;
 
   double? _panelWidthDragOverride;
   // 左側ツールオプション系ドッキング領域の横幅（ドラッグ中のローカル反映用）。
@@ -3319,7 +3346,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
         settings,
         right: right,
       ).where((panel) => _visibleInDock(settings, panel)).toList();
-      final fitted = _fitDesktopDock(settings, visible, constraints.maxHeight);
+      final fitted = _dockColumnFoldedForWidth == right
+          ? DesktopDockLayout(
+              automaticallyCollapsed: visible.toSet(),
+              bodyHeights: const {},
+            )
+          : _fitDesktopDock(settings, visible, constraints.maxHeight);
       final heights = fitted.bodyHeights;
       return ClipRect(
         child: Scrollbar(

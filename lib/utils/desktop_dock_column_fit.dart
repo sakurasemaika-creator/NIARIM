@@ -138,6 +138,46 @@ class DesktopDockColumnFit {
     return (left: left, right: right);
   }
 
+  /// The narrowest a dock column is drawn with its windows open (the same
+  /// lower bound as the saved column widths).
+  static const double minimumOpenColumnWidth = 200;
+
+  /// When both columns are open but squeezing them to share the row would
+  /// leave either narrower than [minimumOpenColumnWidth], one column folds
+  /// into its 52px strip instead (its windows stay one tap away), and the
+  /// other keeps a usable width. Returns `true` to fold the right column,
+  /// `false` to fold the left one, `null` when nothing needs to fold.
+  ///
+  /// The column used less recently folds ([leftLastUsed]/[rightLastUsed] are
+  /// the latest use of any of its windows). On a tie (nothing used yet) the
+  /// tool options column folds — the left one, or the right one when
+  /// [tieFoldsRight] (left-handed mode mirrors the columns) — so the colour
+  /// and layer column stays in view.
+  static bool? columnToFoldForWidth({
+    required double availableWidth,
+    required double leftDesired,
+    required double rightDesired,
+    double toolbarWidth = 60,
+    double? canvasWidth,
+    int leftLastUsed = 0,
+    int rightLastUsed = 0,
+    bool tieFoldsRight = false,
+  }) {
+    if (leftDesired <= 52 || rightDesired <= 52) return null;
+    final canvasBudget = canvasWidth ?? minimumCanvasWidth(availableWidth);
+    final available = (availableWidth - toolbarWidth - canvasBudget - 18 - 18)
+        .clamp(0.0, double.infinity);
+    final total = leftDesired + rightDesired;
+    if (total <= available) return null;
+    final fraction = available / total;
+    if (leftDesired * fraction >= minimumOpenColumnWidth &&
+        rightDesired * fraction >= minimumOpenColumnWidth) {
+      return null;
+    }
+    if (leftLastUsed == rightLastUsed) return tieFoldsRight;
+    return leftLastUsed > rightLastUsed;
+  }
+
   static Map<CanvasDockPanel, double> bodyHeights({
     required double availableHeight,
     required List<CanvasDockPanel> visible,

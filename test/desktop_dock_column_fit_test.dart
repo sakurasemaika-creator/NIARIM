@@ -239,4 +239,57 @@ void main() {
       reason: 'full windows stay inside the clipped scrollable dock viewport',
     );
   });
+
+  test('a window too narrow for two 200px docks folds the less recently used '
+      'column instead of squeezing both', () {
+    // PC 600px: 600 − 60 (toolbar) − 160 (canvas) − 36 (handles) = 344px for
+    // two 240px columns; both would get ~172px.
+    expect(
+      DesktopDockColumnFit.columnToFoldForWidth(
+        availableWidth: 600,
+        leftDesired: 240,
+        rightDesired: 240,
+      ),
+      isFalse,
+      reason: 'a tie folds the tool options column',
+    );
+    expect(
+      DesktopDockColumnFit.columnToFoldForWidth(
+        availableWidth: 600,
+        leftDesired: 240,
+        rightDesired: 240,
+        leftLastUsed: 3,
+        rightLastUsed: 1,
+      ),
+      isTrue,
+      reason: 'the column used last stays open',
+    );
+    expect(
+      DesktopDockColumnFit.columnToFoldForWidth(
+        availableWidth: 600,
+        leftDesired: 240,
+        rightDesired: 240,
+        tieFoldsRight: true,
+      ),
+      isTrue,
+      reason: 'left-handed mode mirrors the tool options column to the right',
+    );
+    // Wide windows and already folded / closed columns never fold.
+    for (final (width, left, right) in [
+      (1280.0, 240.0, 240.0),
+      (800.0, 200.0, 200.0),
+      (600.0, 52.0, 240.0),
+      (600.0, 240.0, 0.0),
+    ]) {
+      expect(
+        DesktopDockColumnFit.columnToFoldForWidth(
+          availableWidth: width,
+          leftDesired: left,
+          rightDesired: right,
+        ),
+        isNull,
+        reason: '$width $left $right',
+      );
+    }
+  });
 }
