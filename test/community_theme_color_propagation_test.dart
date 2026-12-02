@@ -115,12 +115,10 @@ void main() {
           preset.menuTextColor.withValues(alpha: 0.7),
         );
         // The floating preview can cover the plaza's expanded search header.
-        // Move it through its drag gesture before operating the underlying menu.
+        // Move it by its grip before operating the underlying menu.
         final drag = find.descendant(
           of: root,
-          matching: find.byWidgetPredicate(
-            (widget) => widget is GestureDetector && widget.onPanUpdate != null,
-          ),
+          matching: find.byKey(const Key('communityPreviewGrip')),
         );
         await tester.drag(drag, const Offset(600, 250));
         await tester.pumpAndSettle();

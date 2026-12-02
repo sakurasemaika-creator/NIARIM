@@ -12,6 +12,7 @@ import '../../../services/community_service.dart';
 import '../../../services/api/community_api.dart';
 import 'community_playback_status_view.dart';
 import '../../../widgets/ad_banner_mock_widget.dart';
+import '../../../widgets/drag_handle_bar.dart';
 import 'community_youtube_player.dart';
 import 'community_work_counts.dart';
 
@@ -28,6 +29,10 @@ class CommunityFloatingPreview extends StatefulWidget {
 }
 
 class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
+  /// The space above and below the grip's bar: a strip about as tall as the
+  /// close and resize buttons' icons, easy to take with a finger.
+  static const double _gripGap = 10;
+
   bool _isPlaying = true;
   CommunityPlaybackStatus _playbackStatus = CommunityPlaybackStatus.checking;
   String? _lastWorkId;
@@ -189,6 +194,9 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     final countsHeight = showCounts
         ? media.textScaler.scale(12) * 1.5 + 8
         : 0.0;
+    // The grip along the top edge that moves the preview (above the player,
+    // never over it).
+    final gripHeight = DragHandleBar.heightFor(_gripGap);
     // Reserve every control outside the media rectangle, including the resize
     // handle. Never overlay a handle on top of Details or the player.
     final playerSplitRows = width < detailsWidth + 3 * 48 + 3 * 8 + 16;
@@ -197,7 +205,8 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         : detailsHeight;
     final showPlayer =
         width >= CommunityPreviewService.minWidth &&
-        playerHeight + playerControlsHeight + countsHeight <= availableHeight;
+        gripHeight + playerHeight + playerControlsHeight + countsHeight <=
+            availableHeight;
     final splitRows = showPlayer
         ? playerSplitRows
         : width < detailsWidth + 48 + 16;
@@ -239,7 +248,8 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     )..layout(maxWidth: math.max(1, width - 24));
     final height = math.min(
       availableHeight,
-      controlsHeight +
+      gripHeight +
+          controlsHeight +
           countsHeight +
           (showPlayer ? playerHeight : hint.height + 24),
     );
@@ -488,6 +498,22 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            // The visible grip: drag it to move the preview
+                            // (the control row below moves it too).
+                            MouseRegion(
+                              cursor: SystemMouseCursors.move,
+                              child: GestureDetector(
+                                key: const Key('communityPreviewGrip'),
+                                behavior: HitTestBehavior.opaque,
+                                onPanStart: (_) =>
+                                    service.updatePosition(position),
+                                onPanUpdate: (event) => moveBy(event.delta),
+                                child: Semantics(
+                                  hint: l10n.communityFloatingPreviewMoveHint,
+                                  child: const DragHandleBar(gap: _gripGap),
+                                ),
+                              ),
+                            ),
                             if (showPlayer)
                               Semantics(
                                 hint: l10n.communityFloatingPreviewMoveHint,

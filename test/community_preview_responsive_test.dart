@@ -314,6 +314,56 @@ void main() {
     expect(failures, isEmpty);
   });
 
+  // 所有者の依頼（2026-12-02）：「フローティングプレビューって位置動かすドラッグ
+  // ハンドルないんですか？それ付けることで今のまま重なってても動かせるように」。
+  // 上辺のつまみ（プレーヤーの外）をつかんで動かすと、プレビューが動く。
+  testWidgets('the grip along the top edge moves the preview', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final theme = ThemeService();
+    await theme.init();
+    final community = CommunityService();
+    final preview = CommunityPreviewService();
+    addTearDown(theme.dispose);
+    addTearDown(community.dispose);
+    addTearDown(preview.dispose);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    preview.show(community.discoverableWorks.first);
+    await tester.pumpWidget(
+      previewHost(
+        theme,
+        community,
+        preview,
+        locale: const Locale('ja'),
+        scale: 1,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final panel = find.byKey(const Key('communityPreviewSurface'));
+    final grip = find.byKey(const Key('communityPreviewGrip'));
+    expect(grip, findsOneWidget);
+    final before = tester.getRect(panel);
+    final gripRect = tester.getRect(grip);
+    // The grip spans the top of the preview, above the player.
+    expect(gripRect.top, before.top);
+    expect(gripRect.width, before.width);
+    final player = find.byKey(const Key('communityPreviewPlayer'));
+    if (player.evaluate().isNotEmpty) {
+      expect(gripRect.bottom, lessThanOrEqualTo(tester.getRect(player).top));
+    }
+    // The preview stays inside the screen (bottom 16px as before).
+    expect(before.bottom, 915 - 16);
+    await tester.drag(grip, const Offset(-30, -300));
+    await tester.pumpAndSettle();
+    final after = tester.getRect(panel);
+    expect(after.top, lessThan(before.top - 200));
+    expect(after.left, lessThan(before.left));
+    expect(after.right, lessThanOrEqualTo(412));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('preview keyboard, resize and drag use current visible bounds', (
     tester,
   ) async {
