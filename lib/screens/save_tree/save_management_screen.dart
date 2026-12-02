@@ -542,6 +542,10 @@ class _GameStyleSlotScreenState extends State<_GameStyleSlotScreen> {
     if (!context.mounted || data == null) return;
 
     context.read<ProjectService>().useSavedVersion(projectId, data);
+    // 今の作品はこの保存から続く（ツリー方式へ替えたとき、次の保存はこの
+    // 保存の続きになる。以前は最後に保存したスロットのままで、読み込んだ
+    // 保存とは別の保存の下に付いた）。
+    saveService.markCurrentNode(projectId, node.id);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

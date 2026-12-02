@@ -996,12 +996,16 @@ class _ExportScreenState extends State<ExportScreen> {
         _exportingSequence = false;
         _cancelToken = null;
       });
+      // 知らせは次の画面まで残るので、この画面を閉じた後に押されても開ける
+      // ように、移る先は先に取っておく（この画面のcontextで移ると、閉じた
+      // 後は例外になり何も起きなかった）。
+      final router = GoRouter.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.exportSequenceDone(paths.length, folder.name)),
           action: SnackBarAction(
             label: l10n.exportOpenWorks,
-            onPressed: () => context.go('/home?tab=works'),
+            onPressed: () => router.go('/home?tab=works'),
           ),
           persist: false,
         ),

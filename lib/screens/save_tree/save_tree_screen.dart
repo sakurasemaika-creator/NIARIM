@@ -830,6 +830,8 @@ class _SlotView extends StatelessWidget {
   void _doRestore(BuildContext context, SaveNode node, NiaproData data) {
     final l10n = AppLocalizations.of(context)!;
     context.read<ProjectService>().useSavedVersion(projectId, data);
+    // 今の作品はこの保存から続く（ツリー方式と同じ）。
+    saveService.markCurrentNode(projectId, node.id);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

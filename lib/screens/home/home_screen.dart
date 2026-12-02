@@ -746,6 +746,8 @@ class _HomeScreenState extends State<HomeScreen>
     if (count == 0) return;
     _unreadableSavedItemsAnnounced = true;
     final l10n = AppLocalizations.of(context)!;
+    // ホームを離れた後に押されても開けるように、移る先は先に取っておく。
+    final router = GoRouter.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         key: const Key('homeUnreadableSavedItemsNotice'),
@@ -753,7 +755,7 @@ class _HomeScreenState extends State<HomeScreen>
         content: Text(l10n.savedListUnreadableNotice(count)),
         action: SnackBarAction(
           label: l10n.settingsErrorLogTitle,
-          onPressed: () => context.push('/settings/error-log'),
+          onPressed: () => router.push('/settings/error-log'),
         ),
       ),
     );
@@ -763,9 +765,21 @@ class _HomeScreenState extends State<HomeScreen>
   void didUpdateWidget(covariant HomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.openWorks != oldWidget.openWorks) {
-      _tabController.index = widget.openWorks ? 1 : 0;
+      // ほかの画面から「作品一覧を開く」で戻った：上の画面は閉じる途中で、
+      // フォーカスはまだその画面の（もう使えない）要素にある。一覧にフォーカスは
+      // 無いので調べない（調べると、閉じる途中の要素の祖先をたどって例外に
+      // なった。書き出しの連番の知らせの「作品一覧を開く」）。
+      _tabChangedByRoute = true;
+      try {
+        _tabController.index = widget.openWorks ? 1 : 0;
+      } finally {
+        _tabChangedByRoute = false;
+      }
     }
   }
+
+  /// [didUpdateWidget]が画面の移りでタブを替えている間。
+  bool _tabChangedByRoute = false;
 
   @override
   void initState() {
@@ -834,6 +848,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   /// キーボードのフォーカスがタブの中身（一覧・その見出し）にあるか。
   bool _focusIsInListArea() {
+    if (_tabChangedByRoute) return false;
     final area = _listAreaKey.currentContext;
     final focused = FocusManager.instance.primaryFocus?.context;
     if (area == null || focused == null) return false;

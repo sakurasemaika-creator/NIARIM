@@ -3350,6 +3350,10 @@ class ProjectService extends ChangeNotifier {
       thumbnailLastFrameIndex: live.thumbnailLastFrameIndex,
       isFavorite: live.isFavorite,
       tags: live.tags,
+      // メイキングを記録するかも今の作品のまま（記録は保存に入っていない。
+      // 記録を切った後に前の保存を読み込むと、黙って記録が入り直った〔逆も〕。
+      // 読み込みを取り消しても戻らなかった）。
+      makingEnabled: live.makingEnabled,
     );
     _scenes[projectId] = List.of(data.scenes);
     _layerHomes[projectId] = buildLayerHomeIndex(data.scenes);
