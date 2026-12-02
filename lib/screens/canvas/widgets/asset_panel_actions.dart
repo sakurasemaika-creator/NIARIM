@@ -51,7 +51,7 @@ class AssetPanelActions extends StatelessWidget {
   static Widget labelled(BuildContext context, List<AssetPanelAction> actions) {
     final labelStyle = localizedHeadingStyle(
       context,
-      const TextStyle(fontSize: 11),
+      const TextStyle(fontSize: 12),
     );
     final ink = Theme.of(context).colorScheme.onSurfaceVariant;
     return Row(
@@ -60,7 +60,7 @@ class AssetPanelActions extends StatelessWidget {
         for (final action in actions)
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: ink),
-            icon: Icon(action.icon, size: 15),
+            icon: Icon(action.icon, size: 18),
             label: Text(action.name, style: labelStyle),
             onPressed: action.onPressed,
           ),

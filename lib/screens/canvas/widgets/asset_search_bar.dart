@@ -128,7 +128,7 @@ class _AssetSearchBarState extends State<AssetSearchBar> {
                 // お気に入り・検索・フォルダのボタンで既に埋まっており、
                 // 幅280pxのドッキングパネルではこれ以上ボタンを足せないため。
                 prefixIcon: IconButton(
-                  icon: Icon(isTag ? Icons.sell : Icons.search, size: 16),
+                  icon: Icon(isTag ? Icons.sell : Icons.search, size: 18),
                   color: isTag ? AccentTextTheme.of(context) : null,
                   visualDensity: VisualDensity.compact,
                   onPressed: () => widget.onModeChanged(

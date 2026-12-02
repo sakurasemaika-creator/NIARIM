@@ -508,12 +508,10 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
     return LabeledSlider(
       padding: const EdgeInsets.symmetric(vertical: 2),
       label: label,
-      labelStyle: const TextStyle(fontSize: 11),
       value: value,
       min: -100,
       max: 100,
       valueText: '${value.round()}',
-      valueStyle: const TextStyle(fontSize: 11),
       onChanged: onChanged,
     );
   }

@@ -60,8 +60,8 @@ class SelectionTransformSliders extends StatelessWidget {
       max: max,
       isInt: isInt,
       step: step,
-      labelStyle: TextStyle(fontSize: 11, color: scheme.onSurface),
-      valueStyle: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+      labelStyle: TextStyle(fontSize: 13, color: scheme.onSurface),
+      valueStyle: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
       padding: EdgeInsets.zero,
       onChanged: onSlide,
       onChangeEnd: (value) {

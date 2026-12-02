@@ -181,7 +181,7 @@ class _OnionSkinPanelState extends State<OnionSkinPanel> {
                           l10n.onionSkinFrameCountHint,
                           key: const ValueKey('onionSkinFrameCountHint'),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: Theme.of(
                               context,
                             ).colorScheme.onSurfaceVariant,
@@ -389,7 +389,7 @@ class _OnionSideSection extends StatelessWidget {
                 child: Text(
                   l10n.onionSkinOnFixed,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -402,13 +402,11 @@ class _OnionSideSection extends StatelessWidget {
           if (isCustom)
             LabeledSlider(
               label: l10n.onionSkinFrameCount,
-              labelStyle: const TextStyle(fontSize: 11),
               value: frames.toDouble(),
               min: 1,
               max: 10,
               divisions: 9,
               valueText: '$frames',
-              valueStyle: const TextStyle(fontSize: 11),
               onChanged: (v) => onFramesChanged?.call(v.round()),
             )
           else
@@ -418,14 +416,14 @@ class _OnionSideSection extends StatelessWidget {
                   width: 56,
                   child: Text(
                     l10n.onionSkinFrameCount,
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(fontSize: 13),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   l10n.onionSkinFrameCountFixed(frames),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -443,7 +441,7 @@ class _OnionSideSection extends StatelessWidget {
                     width: 56,
                     child: Text(
                       l10n.onionSkinColorLabel,
-                      style: const TextStyle(fontSize: 11),
+                      style: const TextStyle(fontSize: 13),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -466,12 +464,10 @@ class _OnionSideSection extends StatelessWidget {
           // 透明度（0〜1で持つが、直接入力と同じく百分率で動かす）
           LabeledSlider(
             label: l10n.onionSkinOpacityLabel,
-            labelStyle: const TextStyle(fontSize: 11),
             value: opacity * 100,
             min: 0,
             max: 100,
             valueText: '${(opacity * 100).round()}%',
-            valueStyle: const TextStyle(fontSize: 11),
             onChanged: (v) => onOpacityChanged(v / 100.0),
           ),
         ],

@@ -388,7 +388,7 @@ class _StampPanelState extends State<StampPanel> {
             label,
             style: localizedHeadingStyle(
               context,
-              const TextStyle(fontSize: 11),
+              const TextStyle(fontSize: 12),
             ),
           ),
           selected: selected,
@@ -625,7 +625,7 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
             title: Text(l10n.stampPixelModeLabel),
             subtitle: Text(
               l10n.stampPixelModeHint,
-              style: const TextStyle(fontSize: 11),
+              style: const TextStyle(fontSize: 12),
             ),
             value: _stamp.pixelMode,
             onChanged: (v) =>

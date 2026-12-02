@@ -100,11 +100,12 @@ class LayerPanel extends StatefulWidget {
 class _LayerPanelState extends State<LayerPanel> {
   /// レイヤーパネル上部のショートカットボタン用スタイル。
   /// 既定の`TextButton`は最小高さ40dp・タップ判定48dpを確保するため、
-  /// この段だけでレイヤー1行ぶん近い高さを取ってしまう。中身
-  /// （アイコン14px＋11ptラベル）の実寸まで詰めて段を半分にする。
+  /// この段だけでレイヤー1行ぶん近い高さを取ってしまう。高さは40dpに
+  /// 抑え（以前は中身の実寸の約22dpまで詰めていて、指で押しにくかった）、
+  /// 印は他のパネルの操作と同じ大きさにする。
   static final ButtonStyle _shortcutButtonStyle = TextButton.styleFrom(
-    minimumSize: Size.zero,
-    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+    minimumSize: const Size(0, 40),
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
@@ -141,17 +142,17 @@ class _LayerPanelState extends State<LayerPanel> {
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(item.icon, size: 13),
-                  const SizedBox(width: 3),
+                  Icon(item.icon, size: 16),
+                  const SizedBox(width: 4),
                   Text(
                     item.label,
-                    style: const TextStyle(fontSize: 10),
+                    style: const TextStyle(fontSize: 12),
                     maxLines: 1,
                     softWrap: false,
                   ),
                 ],
               )
-            : Icon(item.icon, size: 16),
+            : Icon(item.icon, size: 20),
       ),
     );
     return FirstThatFits(
@@ -169,8 +170,8 @@ class _LayerPanelState extends State<LayerPanel> {
 
   /// アイコンだけのショートカットボタン（押せる所を名前つきより少し広く）。
   static final ButtonStyle _shortcutIconButtonStyle = TextButton.styleFrom(
-    minimumSize: Size.zero,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    minimumSize: const Size(40, 40),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
@@ -940,7 +941,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                 softWrap: false,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 9,
+                                  fontSize: 11,
                                   color: ThemeService.activeAccentText,
                                 ),
                               )
@@ -951,7 +952,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                 softWrap: false,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 9,
+                                  fontSize: 11,
                                   color: AccentTextTheme.of(context),
                                 ),
                               )
@@ -1799,10 +1800,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ListTile(
                 leading: const Icon(Icons.format_color_fill),
                 title: Text(l10n.layerPanelMenuOrphanFill),
-                subtitle: Text(
-                  l10n.layerPanelMenuOrphanFillSubtitle,
-                  style: const TextStyle(fontSize: 11),
-                ),
+                subtitle: Text(l10n.layerPanelMenuOrphanFillSubtitle),
                 onTap: () {
                   Navigator.pop(ctx);
                   _runOrphanedAutofill(context, layer);
@@ -2364,10 +2362,7 @@ class _LayerPanelState extends State<LayerPanel> {
                   key: const ValueKey('layerOptionsOrphanFill'),
                   leading: const Icon(Icons.format_color_fill),
                   title: Text(l10n.layerPanelMenuOrphanFill),
-                  subtitle: Text(
-                    l10n.layerPanelMenuOrphanFillSubtitle,
-                    style: const TextStyle(fontSize: 11),
-                  ),
+                  subtitle: Text(l10n.layerPanelMenuOrphanFillSubtitle),
                   onTap: () {
                     Navigator.pop(ctx);
                     _runOrphanedAutofill(context, layer);
@@ -2530,10 +2525,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ),
               SwitchListTile(
                 title: Text(l10n.layerPanelClippingBadge),
-                subtitle: Text(
-                  l10n.layerPanelClippingDescription,
-                  style: const TextStyle(fontSize: 11),
-                ),
+                subtitle: Text(l10n.layerPanelClippingDescription),
                 value: latest.hasClipping,
                 onChanged: (v) {
                   update((l) => l.copyWith(hasClipping: v));
@@ -2668,10 +2660,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 ListTile(
                   leading: const Icon(Icons.opacity),
                   title: Text(l10n.layerPanelBrightnessToAlphaLabel),
-                  subtitle: Text(
-                    l10n.layerPanelBrightnessToAlphaHint,
-                    style: const TextStyle(fontSize: 11),
-                  ),
+                  subtitle: Text(l10n.layerPanelBrightnessToAlphaHint),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2759,18 +2748,12 @@ class _LayerPanelState extends State<LayerPanel> {
               children: [
                 RadioListTile<int>(
                   title: Text(l10n.layerPanelConvertOption1Title),
-                  subtitle: Text(
-                    l10n.layerPanelConvertOption1Subtitle,
-                    style: const TextStyle(fontSize: 11),
-                  ),
+                  subtitle: Text(l10n.layerPanelConvertOption1Subtitle),
                   value: 0,
                 ),
                 RadioListTile<int>(
                   title: Text(l10n.layerPanelConvertOption2Title),
-                  subtitle: Text(
-                    l10n.layerPanelConvertOption2Subtitle,
-                    style: const TextStyle(fontSize: 11),
-                  ),
+                  subtitle: Text(l10n.layerPanelConvertOption2Subtitle),
                   value: 1,
                 ),
               ],
@@ -2991,7 +2974,7 @@ class _LayerPanelState extends State<LayerPanel> {
                   ctx,
                   l10n.layerPanelAutofillNote1,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -3000,7 +2983,7 @@ class _LayerPanelState extends State<LayerPanel> {
                   ctx,
                   l10n.layerPanelAutofillNote2,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                   ),
                 ),

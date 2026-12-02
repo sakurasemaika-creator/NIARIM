@@ -382,7 +382,7 @@ class _TonePanelState extends State<TonePanel> {
             label,
             style: localizedHeadingStyle(
               context,
-              const TextStyle(fontSize: 11),
+              const TextStyle(fontSize: 12),
             ),
           ),
           selected: selected,

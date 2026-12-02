@@ -432,7 +432,7 @@ class _BrushPanelState extends State<BrushPanel> {
       child: ChoiceChip(
         label: Text(
           label,
-          style: localizedHeadingStyle(context, const TextStyle(fontSize: 11)),
+          style: localizedHeadingStyle(context, const TextStyle(fontSize: 12)),
         ),
         selected: selected,
         onSelected: (_) => onTap(),

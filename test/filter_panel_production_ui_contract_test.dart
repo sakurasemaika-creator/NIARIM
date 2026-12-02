@@ -558,6 +558,10 @@ void main() {
       );
       expect(find.byKey(const ValueKey('tone-curve-editor-0')), findsOneWidget);
       final editor = find.byKey(const ValueKey('tone-curve-editor-0'));
+      // パネルの名前・値の文字を読みやすい大きさにしてから、800×600の画面では
+      // グラフがパネルの下へ出るので、押す前に見える所へ送る。
+      await tester.ensureVisible(editor);
+      await tester.pump();
       final box = tester.getRect(editor);
       await tester.tapAt(
         Offset(box.left + box.width * .5, box.top + box.height * .35),

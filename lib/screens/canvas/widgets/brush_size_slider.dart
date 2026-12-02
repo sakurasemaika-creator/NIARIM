@@ -66,27 +66,27 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
               child: Row(
                 children: [
                   Icon(Icons.circle, size: 8, color: fgColor, shadows: shadows),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Text(
                     '${widget.brushSize.round()}',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       color: fgColor,
                       shadows: shadows,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Icon(
                     Icons.opacity,
-                    size: 12,
+                    size: 14,
                     color: fgColor,
                     shadows: shadows,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 3),
                   Text(
                     '${widget.opacity}%',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       color: fgColor,
                       shadows: shadows,
                     ),
@@ -97,18 +97,18 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                       l10n.canvasBrushSliderToggleLabel,
                       textAlign: TextAlign.end,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: fgColorVariant,
                         shadows: variantShadows,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 3),
+                  const SizedBox(width: 2),
                   Icon(
                     _expanded
                         ? Icons.keyboard_arrow_up
                         : Icons.keyboard_arrow_down,
-                    size: 16,
+                    size: 18,
                     color: fgColor,
                     shadows: shadows,
                   ),
@@ -146,7 +146,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                             title: l10n.brushSettingsSizeLabel,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: fgColor,
                               shadows: shadows,
                             ),
@@ -183,7 +183,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                             title: l10n.brushSettingsOpacityLabel,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: fgColor,
                               shadows: shadows,
                             ),

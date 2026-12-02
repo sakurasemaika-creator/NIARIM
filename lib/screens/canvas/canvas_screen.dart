@@ -2759,7 +2759,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
   ) {
     final colorPicker = panel == CanvasDockPanel.colorPicker;
     if (_dockTitleFits(context, title, width - (colorPicker ? 8 + 24 : 0))) {
-      return Text(title, maxLines: 1, softWrap: false);
+      return Text(
+        title,
+        maxLines: 1,
+        softWrap: false,
+        style: _dockTitleStyle(context),
+      );
     }
     const iconSize = 18.0;
     if (width < iconSize + (colorPicker ? 8 : 0)) return null;
@@ -2777,11 +2782,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
     );
   }
 
-  /// ドックの窓の題[title]が、幅[width]に1行で入るか（見出しの文の書式・
+  /// ドックの窓の題の書式：見出しの書体の13px（題は見出しの書体の決まり。
+  /// 以前は本文の書体で、タイムラインのPCの窓の題と書体が違った）。
+  TextStyle _dockTitleStyle(BuildContext context) => localizedHeadingStyle(
+    context,
+    DefaultTextStyle.of(context).style.merge(const TextStyle(fontSize: 13)),
+  );
+
+  /// ドックの窓の題[title]が、幅[width]に1行で入るか（題の書式・
   /// 文字の大きさで測る）。
   bool _dockTitleFits(BuildContext context, String title, double width) {
     final painter = TextPainter(
-      text: TextSpan(text: title, style: DefaultTextStyle.of(context).style),
+      text: TextSpan(text: title, style: _dockTitleStyle(context)),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       locale: Localizations.maybeLocaleOf(context),
@@ -4408,8 +4420,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
       divisions: 9,
       editable: false,
       valueText: '$_meshDensity×$_meshDensity',
-      labelStyle: TextStyle(fontSize: 11, color: scheme.onSurface),
-      valueStyle: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+      labelStyle: TextStyle(fontSize: 13, color: scheme.onSurface),
+      valueStyle: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       onChanged: (v) => setState(() => _meshDensity = v.round()),
     );

@@ -1395,7 +1395,7 @@ class _FilterPanelState extends State<FilterPanel> {
         key: key,
         label: Text(
           label,
-          style: localizedHeadingStyle(context, const TextStyle(fontSize: 11)),
+          style: localizedHeadingStyle(context, const TextStyle(fontSize: 12)),
         ),
         selected: selected == value,
         onSelected: (_) => setState(() => _folderFilter = value),
@@ -1529,11 +1529,20 @@ class _FilterPanelState extends State<FilterPanel> {
   ) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 390 ? 3 : 2;
-        // 名前は11pxで2行まで（以前は9pxで、見本の下で読みにくかった）。
+        // 名前は12pxで2行まで（以前は9px・11pxで、見本の下で読みにくかった）。
         // 名前の行は文字の大きさに合わせて高くし、見本の高さは今までどおり。
+        // 名前の欄（カードの幅から星の欄と余白を引いた幅）が、12pxの
+        // 7.5文字ぶんより狭くなる列の数は使わない（大きな文字の2列で、
+        // 仏語の「Encrage」が「Encra / ge」と語の途中で折れた）。
         final scaler = MediaQuery.textScalerOf(context);
-        final nameRowHeight = math.max(40.0, scaler.scale(11) * 1.25 * 2 + 4);
+        final minNameWidth = scaler.scale(12) * 7.5;
+        double nameWidth(int n) =>
+            (constraints.maxWidth - 6 * (n - 1)) / n - 10 - 32 - 6;
+        var columns = constraints.maxWidth >= 390 ? 3 : 2;
+        while (columns > 1 && nameWidth(columns) < minNameWidth) {
+          columns--;
+        }
+        final nameRowHeight = math.max(40.0, scaler.scale(12) * 1.25 * 2 + 4);
         final previewHeight = 81 + scaler.scale(18) - 18;
         // カードを押したときの色を一覧の中に限る（パネルの面へ描くと、
         // スクロールで半分隠れたカードの色が一覧の上下へはみ出す）。
@@ -1603,7 +1612,7 @@ class _FilterPanelState extends State<FilterPanel> {
                                   // 見出しの書体。
                                   style: localizedHeadingStyle(
                                     context,
-                                    const TextStyle(fontSize: 11, height: 1.25),
+                                    const TextStyle(fontSize: 12, height: 1.25),
                                   ),
                                 ),
                               ),
@@ -1784,7 +1793,7 @@ class _FilterPanelState extends State<FilterPanel> {
             Expanded(
               child: Text(
                 l10n.filterSelectionOnlyHint,
-                style: const TextStyle(fontSize: 10),
+                style: const TextStyle(fontSize: 12),
               ),
             ),
           ],
@@ -2172,7 +2181,7 @@ class _FilterPanelState extends State<FilterPanel> {
         children: [
           Text(
             l10n.filterPrismDescription,
-            style: const TextStyle(fontSize: 10),
+            style: const TextStyle(fontSize: 12),
           ),
           const SizedBox(height: 6),
           _integerStepperSlider(
@@ -2416,11 +2425,11 @@ class _FilterPanelState extends State<FilterPanel> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   l10n.filterPixelateDither,
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(fontSize: 13),
                 ),
                 subtitle: Text(
                   l10n.filterPixelateDitherHint,
-                  style: const TextStyle(fontSize: 10),
+                  style: const TextStyle(fontSize: 12),
                 ),
                 value: current.pixelDither,
                 onChanged: (v) {
@@ -2464,7 +2473,7 @@ class _FilterPanelState extends State<FilterPanel> {
                     (preset) => ChoiceChip(
                       label: Text(
                         _auroraPresetLabel(l10n, preset),
-                        style: const TextStyle(fontSize: 9),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       selected: current.hologramPreset == preset,
                       onSelected: (selected) {
@@ -2485,11 +2494,11 @@ class _FilterPanelState extends State<FilterPanel> {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 l10n.filterHologramKeepLines,
-                style: const TextStyle(fontSize: 11),
+                style: const TextStyle(fontSize: 13),
               ),
               subtitle: Text(
                 l10n.filterHologramKeepLinesHint,
-                style: const TextStyle(fontSize: 10),
+                style: const TextStyle(fontSize: 12),
               ),
               value: current.hologramKeepLines,
               onChanged: (v) {
@@ -2612,7 +2621,7 @@ class _FilterPanelState extends State<FilterPanel> {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 l10n.filterAutoLineartTaper,
-                style: const TextStyle(fontSize: 11),
+                style: const TextStyle(fontSize: 13),
               ),
               value: current.autoLineartTaper,
               onChanged: (v) {
@@ -2706,7 +2715,7 @@ class _FilterPanelState extends State<FilterPanel> {
                     (preset) => ChoiceChip(
                       label: Text(
                         _toneCurveLabel(l10n, preset),
-                        style: const TextStyle(fontSize: 9),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       selected:
                           current.toneCurvePoints.isEmpty &&
@@ -2958,7 +2967,7 @@ class _FilterPanelState extends State<FilterPanel> {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 l10n.filterWatercolorBorderColorEdges,
-                style: const TextStyle(fontSize: 11),
+                style: const TextStyle(fontSize: 13),
               ),
               value: current.watercolorBorderColorEdges,
               onChanged: (v) {
@@ -3185,7 +3194,7 @@ class _FilterPanelState extends State<FilterPanel> {
               IconNotice(
                 l10n.filterLensDistortionNoMaskHint,
                 icon: Icons.info_outline,
-                fontSize: 10,
+                fontSize: 12,
               ),
             _paramSlider(
               l10n.filterLensDistortionStrength,
@@ -3242,7 +3251,7 @@ class _FilterPanelState extends State<FilterPanel> {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 l10n.filterBgBlendAutoLight,
-                style: const TextStyle(fontSize: 11),
+                style: const TextStyle(fontSize: 13),
               ),
               value: current.bgBlendAutoLight,
               onChanged: (v) {
@@ -3398,7 +3407,7 @@ class _FilterPanelState extends State<FilterPanel> {
       children: [
         Text(
           l10n.filterLensMaskTitle,
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
         Row(
@@ -3466,7 +3475,8 @@ class _FilterPanelState extends State<FilterPanel> {
     child: Text(
       text,
       style: TextStyle(
-        fontSize: 10,
+        fontSize: 12,
+        height: 1.4,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
@@ -3645,10 +3655,10 @@ class _FilterPanelState extends State<FilterPanel> {
           if (widget.bottomBar)
             SizedBox(
               width: _kBottomLabelWidth,
-              child: Text(label, style: const TextStyle(fontSize: 11)),
+              child: Text(label, style: const TextStyle(fontSize: 13)),
             )
           else
-            Expanded(child: Text(label, style: const TextStyle(fontSize: 11))),
+            Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
           InkWell(
             // Everything changed in one visit to the colour picker is one
             // step of the filter's Undo (not one per tick of a drag).
@@ -3741,7 +3751,7 @@ class _FilterPanelState extends State<FilterPanel> {
               context,
             )!.commonLabelWithValue(label, valueLabel),
             title: label,
-            style: const TextStyle(fontSize: 11),
+            style: const TextStyle(fontSize: 13),
             value: safeValue,
             min: min,
             max: max,
@@ -3801,7 +3811,7 @@ class _FilterPanelState extends State<FilterPanel> {
             AppLocalizations.of(
               context,
             )!.commonLabelWithValue(label, '$shown$suffix'),
-            style: const TextStyle(fontSize: 11),
+            style: const TextStyle(fontSize: 13),
           ),
           Row(
             children: [

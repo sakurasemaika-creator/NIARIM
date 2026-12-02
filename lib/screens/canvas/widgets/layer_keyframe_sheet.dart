@@ -57,7 +57,7 @@ class KeyframeEasingChoices extends StatelessWidget {
                 key: ValueKey('keyframeEasing-${choice.name}'),
                 label: Text(
                   layerKeyframeEasingLabel(l10n, choice),
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(fontSize: 12),
                 ),
                 selected: easing == choice,
                 onSelected: (_) => onChanged(choice),
@@ -271,7 +271,7 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
             child: Text(
               l10n.layerKeyframeSheetDesc,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
@@ -315,7 +315,7 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
                           '${l10n.layerKeyframeScaleShort}:${kf.scale.toStringAsFixed(2)} '
                           '${l10n.layerKeyframeRotationShort}:${kf.rotation.round()}° '
                           '${layerKeyframeEasingLabel(l10n, kf.easing)}',
-                          style: const TextStyle(fontSize: 11),
+                          style: const TextStyle(fontSize: 12),
                         ),
                         onTap: () => _editKeyframe(kf, isNew: false),
                         trailing: IconButton(

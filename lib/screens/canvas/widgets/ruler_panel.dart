@@ -73,7 +73,7 @@ class RulerPanel extends StatelessWidget {
                   ),
                   child: Text(
                     l10n.commonDelete,
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(fontSize: 12),
                   ),
                 ),
             ],

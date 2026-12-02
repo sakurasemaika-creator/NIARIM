@@ -48,9 +48,11 @@ class AssetListHeaderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final name = l10n.customAutomationFavoritesOnly;
+    // 印の大きさは隣の検索・管理の操作の印（20px）とそろえる（以前は
+    // 星と検索だけ16pxで、同じ行の中で細く小さく見えた）。
     Widget star() => Icon(
       favoritesOnly ? Icons.star : Icons.star_outline,
-      size: 16,
+      size: 18,
       color: favoritesOnly
           ? ThemeService.activeColorScheme.tertiary
           : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -58,7 +60,7 @@ class AssetListHeaderRow extends StatelessWidget {
     final labelled = FilterChip(
       key: favoritesKey,
       avatar: star(),
-      label: Text(name, style: const TextStyle(fontSize: 11)),
+      label: Text(name, style: const TextStyle(fontSize: 12)),
       selected: favoritesOnly,
       tooltip: l10n.creativePanelFavoritesOnlyTooltip,
       visualDensity: VisualDensity.compact,
@@ -69,7 +71,7 @@ class AssetListHeaderRow extends StatelessWidget {
       key: favoritesKey,
       label: Icon(
         favoritesOnly ? Icons.star : Icons.star_outline,
-        size: 16,
+        size: 18,
         semanticLabel: name,
         color: favoritesOnly
             ? ThemeService.activeColorScheme.tertiary
@@ -84,7 +86,8 @@ class AssetListHeaderRow extends StatelessWidget {
       onSelected: onFavoritesOnlyChanged,
     );
     final search = IconButton(
-      icon: Icon(searching ? Icons.search_off : Icons.search, size: 16),
+      icon: Icon(searching ? Icons.search_off : Icons.search, size: 20),
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
       onPressed: onSearchPressed,
       tooltip: l10n.creativePanelSearchTooltip,
     );

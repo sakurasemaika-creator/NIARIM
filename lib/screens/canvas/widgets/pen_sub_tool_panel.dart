@@ -249,7 +249,7 @@ class LassoFillToneSheet extends StatelessWidget {
                 child: Text(
                   l10n.lassoFillLineGapHint,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: ThemeService.activeColorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -263,7 +263,7 @@ class LassoFillToneSheet extends StatelessWidget {
                 ),
                 subtitle: Text(
                   l10n.fillJoinOpenStrokesHint,
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(fontSize: 12),
                 ),
                 value: settings.lassoFillJoinOpenStrokes,
                 onChanged: settings.setLassoFillJoinOpenStrokes,
@@ -291,7 +291,7 @@ class LassoFillToneSheet extends StatelessWidget {
               child: Text(
                 l10n.toolbarBucketToneListLabel,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   color: ThemeService.activeColorScheme.onSurfaceVariant,
                 ),
               ),
