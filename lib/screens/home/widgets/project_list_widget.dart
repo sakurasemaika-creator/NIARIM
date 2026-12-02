@@ -40,6 +40,7 @@ import '../../../widgets/date_line_text.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/menu_action_label.dart';
 import '../../../widgets/secondary_click_menu.dart';
+import '../../../widgets/whole_picture.dart';
 import '../../../utils/work_length_label.dart';
 import '../../../utils/app_error_reporter.dart';
 import '../../../utils/duplicate_name.dart';
@@ -707,10 +708,17 @@ class ProjectListWidget extends StatelessWidget {
   /// （[projectThumbnailDecodeWidth]）でデコードする（一覧行の48px表示で、
   /// 保存されている長辺200pxのまま画像キャッシュへ載せないため）。カード表示のように表示側の方が
   /// 大きくなる場合は指定しない。
+  ///
+  /// 絵は枠の中に全体を出し（所有者の判断、2026-12-02「そのサムネイルを
+  /// 表示する範囲内にサムネイルとなる画像の全体が表示されるように」）、
+  /// 作品の用紙は絵の矩形の後ろにだけ敷く。枠の余りは一覧の面のまま。
+  /// 詳細の行の絵は角を[pictureCorner]で丸める（タイルの絵はカードの形で
+  /// 切る）。
   Widget _thumbnail(
     BuildContext context,
     Project project, {
     double? displayWidth,
+    double pictureCorner = 0,
   }) {
     final placeholder = ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
@@ -728,23 +736,26 @@ class ProjectListWidget extends StatelessWidget {
     );
     final path = project.thumbnailPath;
     if (path == null) return placeholder;
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-      child: FramePreviewBackground(
+    // 起動画面の先読み（[projectListThumbnailImage]）と同じキーで読む。
+    return WholePicture(
+      image: ResizeImage.resizeIfNeeded(
+        displayWidth == null
+            ? null
+            : projectThumbnailDecodeWidth(
+                displayWidth,
+                MediaQuery.devicePixelRatioOf(context),
+              ),
+        null,
+        FileImage(File(path)),
+      ),
+      // 読み終えるまでは作品の描く範囲の形の用紙。
+      aspectRatio: project.drawingWidth / project.drawingHeight,
+      paper: FramePreviewBackground(
         backgroundColor: project.backgroundColor,
         checkerSize: 8,
-        child: Image.file(
-          File(path),
-          fit: BoxFit.cover,
-          cacheWidth: displayWidth == null
-              ? null
-              : projectThumbnailDecodeWidth(
-                  displayWidth,
-                  MediaQuery.devicePixelRatioOf(context),
-                ),
-          errorBuilder: (context, error, stackTrace) => placeholder,
-        ),
       ),
+      cornerRadius: pictureCorner,
+      errorBuilder: (_) => placeholder,
     );
   }
 
@@ -895,7 +906,12 @@ class ProjectListWidget extends StatelessWidget {
               height: thumb,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: _thumbnail(context, project, displayWidth: thumb),
+                child: _thumbnail(
+                  context,
+                  project,
+                  displayWidth: thumb,
+                  pictureCorner: 10,
+                ),
               ),
             ),
       // 韓国語の名前は語の途中で、複製の名前の印（「(コピー 2)」）は印の

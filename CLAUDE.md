@@ -2032,6 +2032,19 @@ onTap: ...)`だったために
   今の`duplicateProject`は素材（`Materials/`）とサムネイルを複製先のフォルダへ
   写し終えてから一覧に出し、`permanentDelete`は消す前に、共有している作品へ
   サムネイルを写す）。
+- **ホームの一覧の表紙は枠の中に絵の全体を出す（所有者の判断、2026-12-02
+  「そのサムネイルを表示する範囲内にサムネイルとなる画像の全体が表示されるように
+  してください」）**：作品一覧（書き出した作品・動画の最初のコマ・作品のフォルダ）・
+  プロジェクト・共有・ゴミ箱の行とタイル、フォルダの表紙は`BoxFit.cover`で枠を
+  埋めない（横長の絵の左右・縦長の絵の上下が切れていた）。枠の余りはカードの面の
+  まま（飾りを足さない）。作品の用紙を敷く表紙（プロジェクト・ゴミ箱）は
+  `lib/widgets/whole_picture.dart`の`WholePicture`：用紙は絵の矩形の後ろにだけ、
+  読み終えるまでは作品の描く範囲の形。渡す`ImageProvider`は先読みと同じキー
+  （`ResizeImage.resizeIfNeeded(幅, null, FileImage(...))`＝`Image.file`の
+  `cacheWidth`と同じ）にすること。書き出した作品の表紙は`FolderCoverMedia`
+  （既定が`contain`、読めないときは`placeholder`）。フォルダの表紙を選ぶ
+  ダイアログの候補だけは選んだ色で塗る枠なので`cover`のまま
+  （`test/visual/home_thumbnail_contain_capture_test.dart`・`whole_picture_test`）。
 - **手動の保存（セーブスロット・セーブツリー）の一覧は`SaveTree/index.json`に
   残す**：以前は一覧をメモリにしか持たず、保存のファイルは残るのに起動し直すと
   どのスロットも「保存データなし」になった（A010の実操作で発見）。

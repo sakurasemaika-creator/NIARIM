@@ -58,6 +58,7 @@ import '../../widgets/copy_name_text.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/project_duplicated_snack_bar.dart';
 import '../../widgets/typing_aware_shortcuts.dart';
+import '../../widgets/whole_picture.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/frame_preview_background.dart';
 import '../../widgets/menu_action_label.dart';
@@ -5417,12 +5418,15 @@ Widget _receivedShareProjectTile(
       ),
     ),
   );
+  // 絵は枠の中に全体を出す（所有者の判断、2026-12-02「そのサムネイルを
+  // 表示する範囲内にサムネイルとなる画像の全体が表示されるように」）。
+  // 枠の余りはカードの面のまま。
   Widget cover() {
     final thumbnailPath = project.thumbnailPath;
     if (thumbnailPath == null || thumbnailPath.isEmpty) return paper();
     return Image.file(
       File(thumbnailPath),
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
       cacheWidth: kSharedCoverCacheWidth,
       errorBuilder: (context, error, stack) => paper(),
     );
@@ -7379,36 +7383,46 @@ class _TrashTabState extends State<_TrashTab> {
   /// ゴミ箱の作品の表紙。一覧のカードと同じく、作品の用紙（透明なら市松
   /// 模様）の上に最後に保存した絵を出す。用紙の色だけの四角では、どの作品
   /// だったか見分けられず、透明な用紙の作品は何も描かれなかった。
+  /// 絵は枠の中に全体を出し（所有者の判断、2026-12-02）、用紙は絵の矩形の
+  /// 後ろにだけ敷く。
   Widget _trashProjectCover(Project project) {
-    final placeholder = Center(
-      child: Icon(
-        Icons.image,
-        size: 20,
-        color: paperMarkColor(project.backgroundColor),
+    final placeholder = ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: FramePreviewBackground(
+        backgroundColor: project.backgroundColor,
+        checkerSize: 6,
+        child: Center(
+          child: Icon(
+            Icons.image,
+            size: 20,
+            color: paperMarkColor(project.backgroundColor),
+          ),
+        ),
       ),
     );
     final path = project.thumbnailPath;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox.square(
-        dimension: 48,
-        child: FramePreviewBackground(
-          backgroundColor: project.backgroundColor,
-          checkerSize: 6,
-          child: path == null
-              ? placeholder
-              : Image.file(
-                  File(path),
-                  fit: BoxFit.cover,
-                  // 細い線が点線にならない幅で読む（一覧の詳細の行と同じ）。
-                  cacheWidth: projectThumbnailDecodeWidth(
-                    48,
-                    MediaQuery.devicePixelRatioOf(context),
-                  ),
-                  errorBuilder: (context, error, stackTrace) => placeholder,
+    return SizedBox.square(
+      dimension: 48,
+      child: path == null
+          ? placeholder
+          : WholePicture(
+              // 細い線が点線にならない幅で読む（一覧の詳細の行と同じ）。
+              image: ResizeImage.resizeIfNeeded(
+                projectThumbnailDecodeWidth(
+                  48,
+                  MediaQuery.devicePixelRatioOf(context),
                 ),
-        ),
-      ),
+                null,
+                FileImage(File(path)),
+              ),
+              aspectRatio: project.drawingWidth / project.drawingHeight,
+              paper: FramePreviewBackground(
+                backgroundColor: project.backgroundColor,
+                checkerSize: 6,
+              ),
+              cornerRadius: 10,
+              errorBuilder: (_) => placeholder,
+            ),
     );
   }
 

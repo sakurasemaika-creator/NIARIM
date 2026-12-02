@@ -181,17 +181,26 @@ String? folderThumbnailPath(
 /// Creates a small preview for exported video files only when the UI
 /// actually needs one. This is Android-only; desktop widget tests do not
 /// invoke native codecs and simply retain the folder icon fallback.
+///
+/// The whole picture is shown inside the box by default (the owner's
+/// decision, 2026-12-02: a thumbnail's box shows the entire picture, nothing
+/// cut off); the rest of the box is left as it is.
 class FolderCoverMedia extends StatelessWidget {
   const FolderCoverMedia({
     super.key,
     required this.path,
-    this.fit = BoxFit.cover,
+    this.fit = BoxFit.contain,
     this.cacheWidth = 320,
+    this.placeholder,
   });
 
   final String path;
   final BoxFit fit;
   final int cacheWidth;
+
+  /// Shown when there is no picture to draw: the file cannot be read, or a
+  /// video's first frame is not (yet) available. Null: nothing.
+  final Widget? placeholder;
 
   static final Map<String, Future<String?>> _videoPreviews = {};
 
@@ -260,7 +269,7 @@ class FolderCoverMedia extends StatelessWidget {
     key: ValueKey('folderCoverMedia_$filePath'),
     fit: fit,
     cacheWidth: cacheWidth,
-    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    errorBuilder: (_, _, _) => placeholder ?? const SizedBox.shrink(),
   );
 
   @override
@@ -269,7 +278,7 @@ class FolderCoverMedia extends StatelessWidget {
     return FutureBuilder<String?>(
       future: _videoFuture(path),
       builder: (context, snapshot) => snapshot.data == null
-          ? const SizedBox.shrink()
+          ? placeholder ?? const SizedBox.shrink()
           : _image(snapshot.data!),
     );
   }
@@ -524,6 +533,9 @@ Future<void> showFolderThumbnailDialog(
                                                         null)
                                                       FolderCoverMedia(
                                                         path: choice.imagePath!,
+                                                        // 選ぶ枠は選んだ色で塗る
+                                                        // ので、絵で埋める。
+                                                        fit: BoxFit.cover,
                                                         cacheWidth: 220,
                                                       )
                                                     else

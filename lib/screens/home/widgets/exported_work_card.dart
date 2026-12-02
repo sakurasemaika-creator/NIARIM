@@ -254,14 +254,27 @@ class ExportedWorkCard extends StatelessWidget {
     // カードの面（メニューの背景色）の上なのでメニューの文字色のまま
     // （印までメニューの文字色にすると、メニューを暗く・メニューの文字を
     // 明るくしたテーマで見えなかった）。
+    // 絵は枠の中に全体を出す（所有者の判断、2026-12-02「そのサムネイルを
+    // 表示する範囲内にサムネイルとなる画像の全体が表示されるように」）。
+    // 枠と縦横の比が違う絵の余りはカードの面のまま（以前は枠いっぱいに
+    // 拡大して、横長の絵の左右・縦長の絵の上下を切っていた）。
     Widget thumbnail() {
       final path = thumbnailPath ?? originalMediaPath;
-      return ColoredBox(
-        key: const Key('exportedWorkThumbnailArea'),
+      Widget placeholder({Key? key}) => ColoredBox(
+        key: key,
         color: theme.colorScheme.surfaceContainerHighest,
-        child: thumbnailHidden || path == null
-            ? Center(child: Icon(icon, color: theme.colorScheme.onSurface))
-            : FolderCoverMedia(path: path, cacheWidth: 256),
+        child: Center(child: Icon(icon, color: theme.colorScheme.onSurface)),
+      );
+      if (thumbnailHidden || path == null) {
+        return placeholder(key: const Key('exportedWorkThumbnailArea'));
+      }
+      return SizedBox.expand(
+        key: const Key('exportedWorkThumbnailArea'),
+        child: FolderCoverMedia(
+          path: path,
+          cacheWidth: 256,
+          placeholder: placeholder(),
+        ),
       );
     }
 
