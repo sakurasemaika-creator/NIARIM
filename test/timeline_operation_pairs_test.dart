@@ -2274,15 +2274,21 @@ void main() {
         for (final op in chain) {
           c.log.add('step: ${op.name}');
           final whilePlaying = c.shownPlaying;
-          final withModeOpen =
-              (previous?.leavesOpen ?? false) &&
-              find
-                  .byKey(const Key('timelineContextToolbar'))
-                  .evaluate()
-                  .isNotEmpty;
+          // A selection or placement left open by any earlier step (one
+          // that could not be driven in it does not close it).
+          final withModeOpen = find
+              .byKey(const Key('timelineContextToolbar'))
+              .evaluate()
+              .isNotEmpty;
+          final clipBefore = c.notes['clip.frames'];
           final problemsBefore = c.problems.length;
           await drive(c, op);
           await settle(c, 2);
+          if (withModeOpen && !identical(c.notes['clip.frames'], clipBefore)) {
+            // Copied in an open selection: the clipboard holds the frames
+            // chosen there too, not just the one the step noted.
+            c.notes.remove('clip.frames');
+          }
           if (!c.onTimeline) {
             fail('${c.log.join('\n')}\n(not on the timeline after $name)');
           }
@@ -2300,7 +2306,7 @@ void main() {
           expectClean(
             c,
             'after ${op.name}',
-            barMayStay: op.leavesOpen || (previous?.leavesOpen ?? false),
+            barMayStay: op.leavesOpen || withModeOpen,
           );
           final after = c.snap();
           if (whilePlaying) {
