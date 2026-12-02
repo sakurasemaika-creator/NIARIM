@@ -108,6 +108,9 @@ class _CCtx {
 
   /// The muted words (null: not set by the operations).
   Set<String>? mutedWords;
+
+  /// The side the viewer set on their own works (work id → portrait).
+  final Map<String, bool> ownSides = {};
   CommunityOrientation side = CommunityOrientation.landscape;
 
   /// The post-date filter set in the dialog (null: not narrowed).
@@ -210,6 +213,18 @@ void main() {
         .evaluate()
         .isNotEmpty;
     if (!inPreview) await uncover(c, c.tester.getCenter(f.first));
+    // A notice (SnackBar) over the button: wait for it to go, as a user
+    // would (it goes within 5 seconds).
+    for (
+      var i = 0;
+      i < 12 &&
+          f.first.hitTestable().evaluate().isEmpty &&
+          find.byType(SnackBar).evaluate().isNotEmpty;
+      i++
+    ) {
+      if (i == 0) c.log.add('(a notice covers the button: wait)');
+      await c.tester.pump(const Duration(milliseconds: 500));
+    }
     await c.tester.tap(f.first);
     await settle(c, rounds);
   }
@@ -383,6 +398,14 @@ void main() {
     c.mutedAuthors.forEach((id, on) {
       if (s.isAuthorMuted(id) != on) {
         c.problem('$when: the author $id is ${on ? 'not ' : ''}muted');
+      }
+    });
+    c.ownSides.forEach((id, portrait) {
+      if (s.byId(id)?.isShort != portrait) {
+        c.problem(
+          '$when: the own work $id is portrait=${s.byId(id)?.isShort}, '
+          'set to $portrait',
+        );
       }
     });
     final words = c.mutedWords;
@@ -627,11 +650,24 @@ void main() {
     final tile = find.byKey(key);
     await c.tester.ensureVisible(tile);
     await c.tester.pump();
-    final expanded = find
+    // Open when its contents are built: the header is a ListTile, and the
+    // contents are entries, an empty note or the save button.
+    final header = find
         .descendant(of: tile, matching: find.byType(ListTile))
-        .evaluate()
-        .length;
-    if (expanded <= 1) {
+        .first;
+    final contents = find.descendant(
+      of: tile,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            (w is ListTile ||
+                w.key == const Key('communitySaveCurrentSearchButton') ||
+                (w is Text &&
+                    (w.data == c.l10n.communitySavedSearchEmpty ||
+                        w.data == c.l10n.communitySearchHistoryEmpty))) &&
+            w != c.tester.widget(header),
+      ),
+    );
+    if (contents.evaluate().isEmpty) {
       await c.tester.tap(
         find.descendant(of: tile, matching: find.byType(ListTile)).first,
       );
@@ -948,13 +984,13 @@ void main() {
       await closeDetail(c);
     }),
     _Op('filter', (c) async {
-      var button = find.byKey(const Key('communityContentFilterButton'));
-      if (button.hitTestable().evaluate().isEmpty) {
+      // The button may be scrolled under the bar: tapF brings it back.
+      final button = find.byKey(const Key('communityContentFilterButton'));
+      if (button.evaluate().isEmpty) {
         c.log.add('filter: no filter button on tab ${c.tab}; to the new tab');
         await showTab(c, 0);
-        button = find.byKey(const Key('communityContentFilterButton'));
       }
-      await tapF(c, button.hitTestable());
+      await tapF(c, button);
       final to = !c.filtered;
       await chooseDropdown(
         c,
@@ -1091,20 +1127,20 @@ void main() {
     }),
     _Op('sort', (c) async {
       final button = find.byKey(const Key('communitySortButton'));
-      if (button.hitTestable().evaluate().isEmpty) {
+      if (button.evaluate().isEmpty) {
         c.log.add('sort: no sort button on tab ${c.tab}');
         return;
       }
-      await tapF(c, button.hitTestable());
+      await tapF(c, button);
       await tapF(c, find.text(c.l10n.communityRankingSortBookmarks).last);
     }),
     _Op('viewSize', (c) async {
       final button = find.byKey(const Key('communityTileSizeButton'));
-      if (button.hitTestable().evaluate().isEmpty) {
+      if (button.evaluate().isEmpty) {
         c.log.add('viewSize: no view button on tab ${c.tab}');
         return;
       }
-      await tapF(c, button.hitTestable());
+      await tapF(c, button);
       final items = find.byType(PopupMenuItem<CommunityWorkView>);
       if (items.evaluate().isEmpty) {
         c.log.add('viewSize: no menu');
@@ -1256,6 +1292,38 @@ void main() {
       }
       await c.tester.binding.handlePopRoute();
       await settle(c, 8);
+    }),
+    _Op('ownSide', (c) async {
+      await tapF(c, find.byKey(const Key('communityMyWorksButton')), rounds: 8);
+      final settings = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith(
+              'communityMyWorksSettings-',
+            ),
+      );
+      if (settings.evaluate().isEmpty) {
+        c.log.add('ownSide: no own work listed');
+        await backToPlaza(c);
+        return;
+      }
+      final id = (c.tester.widget(settings.first).key! as ValueKey<String>)
+          .value
+          .substring('communityMyWorksSettings-'.length);
+      await tapF(c, settings.first, rounds: 8);
+      final was = c.service.byId(id)?.isShort ?? false;
+      final to = was ? 'landscape' : 'portrait';
+      final side = find.byKey(Key('communityWorkOrientation-$to'));
+      if (side.evaluate().isEmpty) {
+        c.problem('no side switch in the settings of $id');
+      } else {
+        await tapF(c, side, rounds: 8);
+        c.ownSides[id] = !was;
+        if (c.service.byId(id)?.isShort != !was) {
+          c.problem('choosing the $to side did not move $id');
+        }
+      }
+      await backToPlaza(c);
     }),
     _Op('backKey', (c) async {
       // The system back on the plaza (it was opened from the launch screen).
