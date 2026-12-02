@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/models/layer.dart' show LayerType;
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/theme_service.dart';
@@ -156,5 +157,145 @@ void main() {
           'レイヤー名の表示幅が${nameSize.width.toStringAsFixed(0)}pxしかない'
           '（アイコン群に押し出されて名前がほぼ省略記号になる）',
     );
+
+    // 行の操作の押せる所は40×40以上（以前は22×40で、指では隣を押した）。
+    // 名前の欄を残すため、幅250の行では結合・削除を三点のメニューへ移し、
+    // 広い行（タブレットの浮かぶパネル等）では行に並べる。
+    final layerId = service.layersOf(project.id, sceneId, 0).first.id;
+    Size sizeOf(Finder finder) => tester.getSize(finder);
+    for (final target in [
+      find.byKey(ValueKey('canvasLayerMenu_$layerId')),
+      find
+          .ancestor(
+            of: find.byIcon(Icons.visibility),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+      find.byType(ReorderableDragStartListener).first,
+    ]) {
+      final size = sizeOf(target);
+      expect(size.width, greaterThanOrEqualTo(40), reason: '$target');
+      expect(size.height, greaterThanOrEqualTo(40), reason: '$target');
+    }
+    expect(find.byKey(ValueKey('canvasLayerMerge_$layerId')), findsNothing);
+    expect(find.byKey(ValueKey('canvasLayerDelete_$layerId')), findsNothing);
+
+    tester.view.physicalSize = const Size(1500, 2280);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: providers,
+        child: Builder(
+          builder: (context) => MaterialApp(
+            theme: context.watch<ThemeService>().themeData,
+            locale: const Locale('ja'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SizedBox(
+                width: 420,
+                height: 700,
+                child: LayerPanel(
+                  onClose: () {},
+                  projectId: project.id,
+                  sceneId: sceneId,
+                  frameIndex: 0,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final key in [
+      'canvasLayerMerge_$layerId',
+      'canvasLayerDelete_$layerId',
+    ]) {
+      final size = sizeOf(find.byKey(ValueKey(key)));
+      expect(size.width, greaterThanOrEqualTo(40), reason: key);
+      expect(size.height, greaterThanOrEqualTo(40), reason: key);
+    }
+  });
+
+  // 行が狭く、結合・削除を行に置かないときは、その行の三点のメニューの
+  // 始め（名前の変更・複製の下）から同じように結合・削除できる。
+  testWidgets('narrow rows merge and delete from the row menu', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1080, 2280);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final providers = (await tester.runAsync(buildAppProviders))!;
+    Widget app(Widget home) => MultiProvider(
+      providers: providers,
+      child: Builder(
+        builder: (context) => MaterialApp(
+          theme: context.watch<ThemeService>().themeData,
+          locale: const Locale('ja'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: home,
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(const Scaffold(body: SizedBox())));
+    await tester.pumpAndSettle();
+    final service = tester
+        .element(find.byType(Scaffold))
+        .read<ProjectService>();
+    final project = (await tester.runAsync(
+      () => service.createProject(
+        name: 'layer-row-menu',
+        fps: 12,
+        durationSeconds: 1,
+        backgroundColor: 0xFFFFFFFF,
+        exportWidth: 320,
+        exportHeight: 180,
+      ),
+    ))!;
+    final sceneId = service.scenesOf(project.id).first.id;
+    final top = service.addLayer(
+      projectId: project.id,
+      sceneId: sceneId,
+      frameIndex: 0,
+      type: LayerType.normal,
+      name: 'top',
+    );
+    int count() => service.layersOf(project.id, sceneId, 0).length;
+    final before = count();
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: SizedBox(
+            width: 280,
+            height: 700,
+            child: LayerPanel(
+              onClose: () {},
+              projectId: project.id,
+              sceneId: sceneId,
+              frameIndex: 0,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('canvasLayerMerge_${top.id}')), findsNothing);
+    await tester.tap(find.byKey(ValueKey('canvasLayerMenu_${top.id}')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('layerOptionsDelete')), findsOneWidget);
+    final merge = find.byKey(const ValueKey('layerOptionsMergeDown'));
+    expect(merge.hitTestable(), findsOneWidget);
+    await tester.tap(merge);
+    // 結合は画素を本当に合成する（偽の時計では進まない）。
+    for (var i = 0; i < 20 && count() == before; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(count(), before - 1);
+    expect(tester.takeException(), isNull);
   });
 }
