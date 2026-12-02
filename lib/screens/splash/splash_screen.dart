@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../engine/export_engine.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/community_preview_service.dart';
+import '../../services/community_service.dart';
 import '../../services/project_service.dart';
 import '../../config/font_fallback.dart';
 import '../../utils/line_break.dart';
@@ -56,8 +59,33 @@ class _SplashScreenState extends State<SplashScreen> {
   void _handleRouteChanged() {
     if (!mounted) return;
     final top = _router?.routerDelegate.currentConfiguration.lastOrNull;
-    if (top?.matchedLocation == '/') {
+    final onTop = top?.matchedLocation == '/';
+    if (onTop) {
       _openingDestination = false;
+      if (!_onTop) _cameBack();
+    }
+    _onTop = onTop;
+  }
+
+  bool _onTop = true;
+
+  /// 起動画面へ戻ったとき（作品広場の「←」でも端末の「戻る」でも）、浮かぶ
+  /// プレビューを起動画面の上に残さず、一度だけ再表示した作品はまた隠す
+  /// （「←」と同じ。以前は端末の「戻る」で戻るとプレビューが起動画面の
+  /// 導線の上に残った）。
+  void _cameBack() {
+    void close() {
+      if (!mounted) return;
+      final preview = context.read<CommunityPreviewService?>();
+      if (preview?.work != null) preview!.close();
+      context.read<CommunityService?>()?.clearTemporaryUnmutes();
+    }
+
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => close());
+    } else {
+      close();
     }
   }
 

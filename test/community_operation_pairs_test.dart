@@ -58,6 +58,11 @@ const _guardPairs = {
   'search>history',
   'search>savedSearch',
   'searchClear>history',
+  // Going back to the launch screen with the system back left the floating
+  // preview over the launch actions (the plaza's ← closed it; fixed
+  // 2026-12-02).
+  'preview>backKey',
+  'detailMini>backKey',
   // The ordinary flow.
   'side>tabBookmarks',
   'bookmark>tabBookmarks',
@@ -181,11 +186,41 @@ void main() {
     }
   }
 
+  /// The floating preview floats over the plaza: a user closes it to reach
+  /// what is under it. Closes it when [at] is under it (logged).
+  Future<void> uncover(_CCtx c, Offset at) async {
+    final surface = find.byKey(const Key('communityPreviewSurface'));
+    if (surface.evaluate().isEmpty) return;
+    if (!c.tester.getRect(surface.first).inflate(4).contains(at)) return;
+    c.log.add('(under the preview: close it first)');
+    await c.tester.tap(find.byKey(const Key('communityPreviewClose')).first);
+    for (var i = 0; i < 4; i++) {
+      await c.tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   Future<void> tapF(_CCtx c, Finder f, {int rounds = 6}) async {
     await c.tester.ensureVisible(f.first);
     await c.tester.pump();
+    final inPreview = find
+        .descendant(
+          of: find.byKey(const Key('communityPreviewSurface')),
+          matching: f.first,
+        )
+        .evaluate()
+        .isNotEmpty;
+    if (!inPreview) await uncover(c, c.tester.getCenter(f.first));
     await c.tester.tap(f.first);
     await settle(c, rounds);
+  }
+
+  /// Taps a card where it opens (its picture), from under the preview too.
+  Future<void> tapCard(_CCtx c, Finder card) async {
+    await c.tester.ensureVisible(card);
+    await c.tester.pump();
+    final at = c.tester.getTopLeft(card) + const Offset(24, 24);
+    await uncover(c, at);
+    await c.tester.tapAt(at);
   }
 
   /// A tap without scrolling first: in the vertical mode, scrolling the
@@ -217,7 +252,17 @@ void main() {
             .descendant(of: plaza, matching: find.byType(CommunityWorkCard))
             .evaluate()) {
       final w = e.widget as CommunityWorkCard;
-      final f = find.byWidget(w);
+      // By the work, not the widget: the card is rebuilt (a new widget)
+      // between finding it and tapping it.
+      final id = w.work.id;
+      final f = find
+          .descendant(
+            of: plaza,
+            matching: find.byWidgetPredicate(
+              (x) => x is CommunityWorkCard && x.work.id == id,
+            ),
+          )
+          .first;
       if (!onPage(f)) continue;
       result.add((
         work: w.work,
@@ -234,7 +279,15 @@ void main() {
             )
             .evaluate()) {
       final w = e.widget as CommunityRankingWorkCard;
-      final f = find.byWidget(w);
+      final id = w.work.id;
+      final f = find
+          .descendant(
+            of: plaza,
+            matching: find.byWidgetPredicate(
+              (x) => x is CommunityRankingWorkCard && x.work.id == id,
+            ),
+          )
+          .first;
       if (!onPage(f)) continue;
       result.add((
         work: w.work,
@@ -455,9 +508,7 @@ void main() {
       c.log.add('(no portrait card to open)');
       return null;
     }
-    await c.tester.ensureVisible(card.at);
-    await c.tester.pump();
-    await c.tester.tapAt(c.tester.getTopLeft(card.at) + const Offset(24, 24));
+    await tapCard(c, card.at);
     await settle(c, 8);
     if (find.byType(CommunityShortsScreen).evaluate().isEmpty) {
       c.problem('tapping "${card.work.title}" did not open the vertical mode');
@@ -506,9 +557,7 @@ void main() {
       return null;
     }
     if (c.service.plazaOrientation == CommunityOrientation.landscape) {
-      await c.tester.ensureVisible(card.at);
-      await c.tester.pump();
-      await c.tester.tapAt(c.tester.getTopLeft(card.at) + const Offset(24, 24));
+      await tapCard(c, card.at);
       await settle(c, 6);
       if (c.preview.work?.id != card.work.id) {
         c.problem('tapping "${card.work.title}" did not open its preview');
@@ -619,6 +668,7 @@ void main() {
         c.log.add('scroll: nothing to scroll');
         return;
       }
+      await uncover(c, c.tester.getCenter(find.byType(TabBarView)));
       await c.tester.drag(
         find.byType(TabBarView),
         const Offset(0, -500),
@@ -629,6 +679,7 @@ void main() {
     _Op('toTop', (c) async {
       final up = find.byKey(const Key('communityScrollToTopButton'));
       if (up.evaluate().isEmpty) {
+        await uncover(c, c.tester.getCenter(find.byType(TabBarView)));
         await c.tester.drag(
           find.byType(TabBarView),
           const Offset(0, -500),
@@ -654,9 +705,7 @@ void main() {
         c.log.add('preview: no card');
         return;
       }
-      await c.tester.ensureVisible(card.at);
-      await c.tester.pump();
-      await c.tester.tapAt(c.tester.getTopLeft(card.at) + const Offset(24, 24));
+      await tapCard(c, card.at);
       await settle(c, 8);
       if (c.service.plazaOrientation.isPortrait) {
         if (find.byType(CommunityShortsScreen).evaluate().isEmpty) {
@@ -1208,6 +1257,25 @@ void main() {
       await c.tester.binding.handlePopRoute();
       await settle(c, 8);
     }),
+    _Op('backKey', (c) async {
+      // The system back on the plaza (it was opened from the launch screen).
+      await c.tester.binding.handlePopRoute();
+      await settle(c, 8);
+      if (find.byType(SplashScreen).evaluate().isEmpty ||
+          find.byType(CommunityScreen).evaluate().isNotEmpty) {
+        c.problem('back on the plaza did not return to the launch screen');
+        return;
+      }
+      if (c.preview.work != null || previewShown()) {
+        c.problem('the preview stayed over the launch screen after back');
+      }
+      await tapF(
+        c,
+        find.byKey(const Key('splashCommunityActionButton')),
+        rounds: 8,
+      );
+      c.query = '';
+    }),
     _Op('leave', (c) async {
       await tapF(
         c,
@@ -1306,9 +1374,7 @@ void main() {
     // Open the first card and come back.
     final card = firstCard(c);
     if (card != null) {
-      await c.tester.ensureVisible(card.at);
-      await c.tester.pump();
-      await c.tester.tapAt(c.tester.getTopLeft(card.at) + const Offset(24, 24));
+      await tapCard(c, card.at);
       await settle(c, 8);
       if (c.service.plazaOrientation.isPortrait) {
         if (find.byType(CommunityShortsScreen).evaluate().isEmpty) {
