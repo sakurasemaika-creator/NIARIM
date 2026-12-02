@@ -87,6 +87,7 @@ import '../../models/ruler.dart';
 import '../../widgets/responsive.dart';
 import '../../config/font_fallback.dart';
 import '../../widgets/list_ink_clip.dart';
+import '../../widgets/pc_workspace.dart';
 import '../../widgets/scrollable_sheet_body.dart';
 import '../../widgets/custom_automation_manager_sheet.dart';
 import '../../widgets/custom_automation_draft_sheet.dart';
@@ -4573,6 +4574,114 @@ class _CanvasScreenState extends State<CanvasScreen> {
     setState(_applyDesktopDockVisibilityPreferences);
   }
 
+  /// タイムラインへ移るボタン（スマホとPCの上部バーのどちらか1つだけに出る）。
+  static const Key _timelineModeButtonKey = Key('canvasTimelineModeButton');
+
+  void _openTimelineMode() => _runAutomationBlockedAction(
+    () => context.go(
+      Uri(
+        path: '/timeline/${widget.projectId}',
+        queryParameters: {
+          'scene': _currentSceneId,
+          'frame': '${_frameForTimeline()}',
+        },
+      ).toString(),
+    ),
+  );
+
+  /// PCの作業画面の上部バー：タイムラインのPCの上部バーと同じ面・30pxの
+  /// ボタン・18pxの印（`PcCommandBar`・`PcToolButton`）。並べるボタンは
+  /// スマホの上部バーと同じ（取り消し・やり直しを左、表示・窓・設定/編集・
+  /// ホーム・タイムラインへを右）。以前はスマホと同じ26pxの浮かぶ印で、
+  /// タイムラインのPCの上部バー（18px）と大きさも面も違った。
+  Widget _buildPcTopBar(
+    AppLocalizations l10n, {
+    required bool canUndo,
+    required bool canRedo,
+  }) {
+    final barStyle = pcBarButtonStyle(context);
+    return PcCommandBar(
+      key: const ValueKey('pcCanvasTopBar'),
+      leading: [
+        PcToolButton(
+          key: const ValueKey('pcCanvasUndo'),
+          icon: Icons.undo,
+          tooltip: l10n.commonUndo,
+          longPressTooltip: false,
+          onPressed: canUndo ? () => _applyArtworkHistory(redo: false) : null,
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasRedo'),
+          icon: Icons.redo,
+          tooltip: l10n.commonRedo,
+          onPressed: canRedo ? () => _applyArtworkHistory(redo: true) : null,
+        ),
+      ],
+      trailing: [
+        PopupMenuButton<CanvasViewAction>(
+          tooltip: l10n.canvasViewActions,
+          style: barStyle,
+          icon: const Icon(Icons.fit_screen_outlined, size: 18),
+          onSelected: _requestCanvasView,
+          itemBuilder: (_) => [
+            for (final item in [
+              (CanvasViewAction.fit, l10n.pcViewFit),
+              (CanvasViewAction.actualPixels, l10n.canvasViewActualPixels),
+              (CanvasViewAction.zoomIn, l10n.canvasViewZoomIn),
+              (CanvasViewAction.zoomOut, l10n.canvasViewZoomOut),
+              (CanvasViewAction.rotateLeft, l10n.canvasViewRotateLeft),
+              (CanvasViewAction.rotateRight, l10n.canvasViewRotateRight),
+              (CanvasViewAction.resetRotation, l10n.canvasViewResetRotation),
+            ])
+              PopupMenuItem(value: item.$1, child: Text(item.$2)),
+          ],
+        ),
+        PopupMenuButton<CanvasDockPanel>(
+          key: const Key('desktopWindowVisibilityMenu'),
+          tooltip: l10n.pcWorkspaceLayoutScreenTitle,
+          style: barStyle,
+          icon: const Icon(Icons.view_sidebar_outlined, size: 18),
+          onSelected: (panel) =>
+              _setDesktopPanelVisible(panel, !_desktopPanelVisible(panel)),
+          itemBuilder: (_) => [
+            for (final p in CanvasDockPanel.values)
+              CheckedPopupMenuItem<CanvasDockPanel>(
+                value: p,
+                checked: _desktopPanelVisible(p),
+                child: Text(_dockTitle(p)),
+              ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              onTap: _openDesktopWorkspaceSettings,
+              child: Text(l10n.workspacePcLayoutButton),
+            ),
+          ],
+        ),
+        const PcCommandDivider(),
+        PcToolButton(
+          icon: Icons.settings,
+          tooltip: l10n.canvasSettingsMenuTooltip,
+          onPressed: () => _showEditMenu(context),
+        ),
+        PcToolButton(
+          icon: Icons.home_outlined,
+          tooltip: l10n.timelineBackToProjectListTooltip,
+          // ペンで長めに押しても戻る（以前のPCの上部バーと同じ）。
+          longPressTooltip: false,
+          onPressed: _confirmBackToProjectList,
+        ),
+        PcToolButton(
+          key: _timelineModeButtonKey,
+          icon: Icons.movie_filter_outlined,
+          trailingIcon: Icons.arrow_forward,
+          tooltip: l10n.canvasTimelineModeTooltip,
+          longPressTooltip: false,
+          onPressed: _openTimelineMode,
+        ),
+      ],
+    );
+  }
+
   Widget _buildTopBar() {
     final l10n = AppLocalizations.of(context)!;
     final desktop = isWideScreen(context);
@@ -4581,6 +4690,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final (canUndo, canRedo) = context.select<UndoManager, (bool, bool)>(
       (h) => (h.canUndoFor(widget.projectId), h.canRedoFor(widget.projectId)),
     );
+    if (desktop) {
+      return _buildPcTopBar(l10n, canUndo: canUndo, canRedo: canRedo);
+    }
     final history = <Widget>[
       // プロジェクト一覧へ戻るボタンはタイムラインモード側へ移した。
       // キャンバスモードの画面左上（元は戻るボタンの
@@ -4599,48 +4711,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
       ),
     ];
     final tools = <Widget>[
-      if (desktop)
-        PopupMenuButton<CanvasViewAction>(
-          tooltip: l10n.canvasViewActions,
-          icon: const Icon(Icons.fit_screen_outlined, size: 22),
-          // 上部バーはキャンバスの上（用紙の色の帯）で、隣のボタンと同じ色。
-          iconColor: paperMenuButtonInk(context),
-          onSelected: _requestCanvasView,
-          itemBuilder: (_) => [
-            for (final item in [
-              (CanvasViewAction.fit, l10n.pcViewFit),
-              (CanvasViewAction.actualPixels, l10n.canvasViewActualPixels),
-              (CanvasViewAction.zoomIn, l10n.canvasViewZoomIn),
-              (CanvasViewAction.zoomOut, l10n.canvasViewZoomOut),
-              (CanvasViewAction.rotateLeft, l10n.canvasViewRotateLeft),
-              (CanvasViewAction.rotateRight, l10n.canvasViewRotateRight),
-              (CanvasViewAction.resetRotation, l10n.canvasViewResetRotation),
-            ])
-              PopupMenuItem(value: item.$1, child: Text(item.$2)),
-          ],
-        ),
-      if (desktop)
-        PopupMenuButton<CanvasDockPanel>(
-          key: const Key('desktopWindowVisibilityMenu'),
-          tooltip: AppLocalizations.of(context)!.pcWorkspaceLayoutScreenTitle,
-          icon: const Icon(Icons.view_sidebar_outlined, size: 22),
-          iconColor: paperMenuButtonInk(context),
-          onSelected: (panel) =>
-              _setDesktopPanelVisible(panel, !_desktopPanelVisible(panel)),
-          itemBuilder: (_) => [
-            for (final p in CanvasDockPanel.values)
-              CheckedPopupMenuItem<CanvasDockPanel>(
-                value: p,
-                checked: _desktopPanelVisible(p),
-                child: Text(_dockTitle(p)),
-              ),
-            const PopupMenuDivider(),
-            PopupMenuItem(
-              onTap: _openDesktopWorkspaceSettings,
-              child: Text(l10n.workspacePcLayoutButton),
-            ),
-          ],
-        ),
       // 設定/編集メニュー（背景色・オニオンスキン・
       // フィルター・フレーム範囲選択を集約）。
       _topBarIconButton(
@@ -4657,14 +4727,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
         context,
         Icons.home_outlined,
         iconSize: 27,
-        longPressTooltip: !desktop,
         onPressed: _confirmBackToProjectList,
         tooltip: l10n.timelineBackToProjectListTooltip,
       ),
       // Direction cue beside the timeline symbol, sharing one hit target.
       // CanvasIconButton keeps both glyphs transparent and theme-colored.
       CanvasIconButton(
-        key: const Key('canvasTimelineModeButton'),
+        key: _timelineModeButtonKey,
         iconSize: 26,
         iconWidth: 46,
         padding: 11,
@@ -4686,17 +4755,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             ),
           ],
         ),
-        onPressed: () => _runAutomationBlockedAction(
-          () => context.go(
-            Uri(
-              path: '/timeline/${widget.projectId}',
-              queryParameters: {
-                'scene': _currentSceneId,
-                'frame': '${_frameForTimeline()}',
-              },
-            ).toString(),
-          ),
-        ),
+        onPressed: _openTimelineMode,
         tooltip: l10n.canvasTimelineModeTooltip,
         longPressTooltip: false,
       ),
@@ -4704,7 +4763,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Four 48px action targets and the 68px mode-switch target.
-        final controlsWidth = 4 * 48.0 + 68 + (desktop ? 2 * 48 : 0);
+        final controlsWidth = 4 * 48.0 + 68;
         if (constraints.maxWidth < controlsWidth + 8) {
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
