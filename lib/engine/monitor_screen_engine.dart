@@ -67,9 +67,18 @@ class MonitorScreenEngine {
     final shortSide = math.min(width, height).toDouble();
     final rows =
         _finestRows * math.pow(_coarsestRows / _finestRows, s).toDouble();
-    final pitch = math.max(1.0, shortSide / rows);
     // How far the screen's pixels are LED dots rather than LCD stripes.
     final led = _smoothstep(0.35, 0.8, s);
+    // A screen pixel spans a whole number of canvas pixels, at least three:
+    // a pattern that does not repeat on the canvas's own pixel grid beats
+    // against it into broad colour bands. While the LCD's stripes show,
+    // every stripe spans whole canvas pixels (a pixel a multiple of three
+    // wide): a canvas pixel shared by two stripes would be rounded off by
+    // the brighter one and tint the picture.
+    final exact = math.max(3.0, shortSide / rows);
+    final pitch = led < 1
+        ? math.max(3.0, (exact / 3).roundToDouble() * 3)
+        : exact.roundToDouble();
 
     // The screen's pixel grid, centred on the canvas.
     final nx = (width / pitch).ceil();
@@ -175,29 +184,11 @@ class MonitorScreenEngine {
     // distance.
     final blur = 0.75 * far;
     final reach = 0.5 / pitch + blur / 2;
-    // The LCD's red, green and blue stripes show as colours only up close,
-    // as on a real screen: from a usual distance the eye cannot tell them
-    // apart, and they read as a white pixel inside a faint dark grid (the
-    // lines between the pixels). A pattern finer than the canvas can draw is
-    // drawn as its average: the stripes need a few canvas pixels to a screen
-    // pixel (each stripe a pixel or more), the grid lines a little less.
-    // Drawn finer, they beat against the canvas's pixels into broad rainbow
-    // bands (a camera's own moiré is added from afar on purpose, below).
-    final chroma =
-        _smoothstep(2.2, 4.2, pitch) * (1 - _smoothstep(0.05, 0.45, far));
-    final lineDetail = _smoothstep(1.6, 3.2, pitch);
     // An LED dot's three dies show apart only up close; from a little
     // further they read as one dot of the pixel's colour, as on a real
     // panel (whose dies sit within a fraction of a millimetre).
     final split = 1 - _smoothstep(0, 0.3, far);
-    final masks = _MaskShapes(
-      split: split,
-      led: led,
-      far: far,
-      glow: g,
-      chroma: chroma,
-      lineDetail: lineDetail,
-    );
+    final masks = _MaskShapes(split: split, far: far, glow: g);
     final colSR = Float64List(width), colSG = Float64List(width);
     final colSB = Float64List(width);
     final colDR = Float64List(width), colDG = Float64List(width);
@@ -205,9 +196,9 @@ class MonitorScreenEngine {
     for (var x = 0; x < width; x++) {
       final u = (x + 0.5 - ox) / pitch;
       final u0 = u - reach, u1 = u + reach;
-      colSR[x] = (1 - led) * _lcdAcross(0, u0, u1, chroma, lineDetail);
-      colSG[x] = (1 - led) * _lcdAcross(1, u0, u1, chroma, lineDetail);
-      colSB[x] = (1 - led) * _lcdAcross(2, u0, u1, chroma, lineDetail);
+      colSR[x] = _stripes[0].average(u0, u1);
+      colSG[x] = _stripes[1].average(u0, u1);
+      colSB[x] = _stripes[2].average(u0, u1);
       final centred = _dieCentre.average(u0, u1);
       colDR[x] = centred + (_dieLeft.average(u0, u1) - centred) * split;
       colDG[x] = centred + (_dieRight.average(u0, u1) - centred) * split;
@@ -219,28 +210,41 @@ class MonitorScreenEngine {
     for (var y = 0; y < height; y++) {
       final u = (y + 0.5 - oy) / pitch;
       final u0 = u - reach, u1 = u + reach;
-      rowS[y] = _gridLine(u0, u1, lineDetail);
+      rowS[y] = _rowLine.average(u0, u1);
       final centred = _dieCentre.average(u0, u1);
       rowDTop[y] = centred + (_dieTop.average(u0, u1) - centred) * split;
       rowDBottom[y] = centred + (_dieBottom.average(u0, u1) - centred) * split;
       rowHalo[y] = _haloDown.average(u0, u1);
     }
-    // The mask lets [_MaskShapes.leak] through its dark parts and is
+    // Each mask lets a little light through its dark parts and is
     // brightened like a camera exposing for the screen: up close for the lit
     // stripes or dots (which may go a little over, rounded off), from afar,
-    // where the mask has blurred even, for the whole picture.
-    final (:mean, :peak) = masks.statistics(reach);
-    final leak = masks.leak;
-    final exposure = math.min(
-      1 / (leak + (1 - leak) * mean),
-      (2.8 - 0.8 * led) / (leak + (1 - leak) * peak),
+    // where the mask has blurred even, for the whole picture. Between the
+    // LCD and the LED, the two are each exposed and rounded off on their
+    // own, then blended (stacked into one mask, a dot over a green stripe
+    // would round off the green more than the red and blue, and tint the
+    // picture).
+    final stats = masks.statistics(reach);
+    const lcdLeak = 0.05, ledLeak = 0.008;
+    final lcdExposure = math.min(
+      1 / (lcdLeak + (1 - lcdLeak) * stats.lcdMean),
+      2.8 / (lcdLeak + (1 - lcdLeak) * stats.lcdPeak),
     );
-    final maskBase = exposure * leak;
-    final maskSpan = exposure * (1 - leak);
-    final ledSpan = maskSpan * led;
-    final haloSpan = maskSpan * led * masks.halo;
+    final ledExposure = math.min(
+      1 / (ledLeak + (1 - ledLeak) * stats.ledMean),
+      2.0 / (ledLeak + (1 - ledLeak) * stats.ledPeak),
+    );
+    final lcdBase = lcdExposure * lcdLeak;
+    final lcdSpan = lcdExposure * (1 - lcdLeak);
+    final ledBase = ledExposure * ledLeak;
+    final ledSpan = ledExposure * (1 - ledLeak);
+    final haloSpan = ledSpan * masks.halo;
     final dieLow = masks.cutLow, dieHigh = masks.cutHigh;
     final dieOpen = masks.open;
+    final lcdShare = 1 - led;
+    // From a little way off the three dies share one centre: one cut serves
+    // all three colours.
+    final concentric = split == 0;
 
     // Where on the screen each canvas pixel looks: the nearest screen pixel
     // up close, blending smoothly into its neighbours from afar. Red and
@@ -445,45 +449,15 @@ class MonitorScreenEngine {
           blue *= inverse;
         }
 
-        // Through the screen's mask, rounded off above [_knee].
-        var maskR = maskBase + maskSpan * colSR[x] * sRow;
-        var maskG = maskBase + maskSpan * colSG[x] * sRow;
-        var maskB = maskBase + maskSpan * colSB[x] * sRow;
-        if (led > 0) {
-          final halo = haloSpan * colHalo[x] * hRow;
-          maskR +=
-              ledSpan * _cut(colDR[x] * dTop, dieLow, dieHigh, dieOpen) + halo;
-          maskG +=
-              ledSpan * _cut(colDG[x] * dTop, dieLow, dieHigh, dieOpen) + halo;
-          maskB +=
-              ledSpan * _cut(colDB[x] * dBottom, dieLow, dieHigh, dieOpen) +
-              halo;
-        }
-        red *= maskR;
-        green *= maskG;
-        blue *= maskB;
-        final brightest = red > green
-            ? (red > blue ? red : blue)
-            : (green > blue ? green : blue);
-        if (brightest > _knee) {
-          final scale = _rollOffScale(brightest);
-          red *= scale;
-          green *= scale;
-          blue *= scale;
-        }
-
-        // The glow and the lifted black.
+        // The glow and the lifted black, and what the panel and the camera
+        // keep of the light: modules, seams, bands, vignette and moiré.
+        var addR = liftR, addG = liftG, addB = liftB;
         if (glowAmount > 0) {
           final bx = gB[x];
-          red += glowR[g0] + (glowR[g0 + 1] - glowR[g0]) * bx;
-          green += glowG[g0] + (glowG[g0 + 1] - glowG[g0]) * bx;
-          blue += glowB[g0] + (glowB[g0 + 1] - glowB[g0]) * bx;
+          addR += glowR[g0] + (glowR[g0 + 1] - glowR[g0]) * bx;
+          addG += glowG[g0] + (glowG[g0 + 1] - glowG[g0]) * bx;
+          addB += glowB[g0] + (glowB[g0 + 1] - glowB[g0]) * bx;
         }
-        red += liftR;
-        green += liftG;
-        blue += liftB;
-
-        // Modules, seams, bands, vignette and moiré.
         final r2 = vignetteX[x] + vy;
         final shade = 1 - (vigNear * r2 + vigFar * r2 * r2);
         var keepR = bandR * shade, keepG = bandG * shade;
@@ -500,9 +474,64 @@ class MonitorScreenEngine {
           keepG *= 1 + moireXG[x] * my;
           keepB *= 1 + moireXB[x] * my;
         }
-        red *= keepR;
-        green *= keepG;
-        blue *= keepB;
+
+        // Through the screen's mask, rounded off above [_knee], with the
+        // glow, and clipped at full light: the LCD's stripes and the LED's
+        // dots each on their own, then blended. Stacked into one picture, a
+        // dot over a green stripe would be cut off more in the green than in
+        // the red and blue, and tint the picture.
+        var outR = 0.0, outG = 0.0, outB = 0.0;
+        if (lcdShare > 0) {
+          final lit = lcdSpan * sRow;
+          final r = red * (lcdBase + lit * colSR[x]);
+          final gg = green * (lcdBase + lit * colSG[x]);
+          final b = blue * (lcdBase + lit * colSB[x]);
+          final brightest = r > gg ? (r > b ? r : b) : (gg > b ? gg : b);
+          final scale = brightest > _knee ? _rollOffScale(brightest) : 1.0;
+          final vr = (r * scale + addR) * keepR;
+          final vg = (gg * scale + addG) * keepG;
+          final vb = (b * scale + addB) * keepB;
+          outR = lcdShare * (vr < 1 ? vr : 1.0);
+          outG = lcdShare * (vg < 1 ? vg : 1.0);
+          outB = lcdShare * (vb < 1 ? vb : 1.0);
+        }
+        if (led > 0) {
+          final halo = ledBase + haloSpan * colHalo[x] * hRow;
+          final double r, gg, b;
+          if (concentric) {
+            final lit =
+                halo +
+                ledSpan * _cut(colDR[x] * dTop, dieLow, dieHigh, dieOpen);
+            r = red * lit;
+            gg = green * lit;
+            b = blue * lit;
+          } else {
+            r =
+                red *
+                (halo +
+                    ledSpan * _cut(colDR[x] * dTop, dieLow, dieHigh, dieOpen));
+            gg =
+                green *
+                (halo +
+                    ledSpan * _cut(colDG[x] * dTop, dieLow, dieHigh, dieOpen));
+            b =
+                blue *
+                (halo +
+                    ledSpan *
+                        _cut(colDB[x] * dBottom, dieLow, dieHigh, dieOpen));
+          }
+          final brightest = r > gg ? (r > b ? r : b) : (gg > b ? gg : b);
+          final scale = brightest > _knee ? _rollOffScale(brightest) : 1.0;
+          final vr = (r * scale + addR) * keepR;
+          final vg = (gg * scale + addG) * keepG;
+          final vb = (b * scale + addB) * keepB;
+          outR += led * (vr < 1 ? vr : 1.0);
+          outG += led * (vg < 1 ? vg : 1.0);
+          outB += led * (vb < 1 ? vb : 1.0);
+        }
+        red = outR;
+        green = outG;
+        blue = outB;
 
         var sr = toSrgb[_lutIndex(red)];
         var sg = toSrgb[_lutIndex(green)];
@@ -681,35 +710,10 @@ class MonitorScreenEngine {
       _Profile((u) => _pulse(u, (channel + 0.5) / 3, 1 / 6 - 0.035, 0.04)),
   ];
 
-  /// The LCD rows: lit but for a thin dark line between rows (and, as the
-  /// stripes' colours fade from afar, between the columns too).
+  /// The LCD rows: lit but for a thin dark line between rows.
   static final _Profile _rowLine = _Profile(
     (u) => 1 - _pulse(u, 0, 0.065, 0.05),
   );
-
-  /// The dark line between screen pixels, averaged over [u0] to [u1], drawn
-  /// as much as [detail] (0: its average, where it is finer than the canvas
-  /// can draw).
-  static double _gridLine(double u0, double u1, double detail) =>
-      _rowLine.mean + (_rowLine.average(u0, u1) - _rowLine.mean) * detail;
-
-  /// How much of [channel] the LCD lets through across a screen pixel,
-  /// averaged over [u0] to [u1]: its own stripe as much as [chroma], and
-  /// otherwise the same light for all three in a faint grid ([lineDetail]
-  /// as in [_gridLine]); its average across the pixel is the same either
-  /// way.
-  static double _lcdAcross(
-    int channel,
-    double u0,
-    double u1,
-    double chroma,
-    double lineDetail,
-  ) {
-    final mean = _stripes[channel].mean;
-    final neutral = mean * _gridLine(u0, u1, lineDetail) / _rowLine.mean;
-    if (chroma <= 0) return neutral;
-    return neutral + (_stripes[channel].average(u0, u1) - neutral) * chroma;
-  }
 
   /// The LED dies across and down a screen pixel: Gaussian, so that the
   /// product of the two is round (cut at a radius by [_MaskShapes]). Up
@@ -864,118 +868,83 @@ class _Lookup {
   }
 }
 
-/// The LED dies' cut and halo at a distance, and the mask's average and
-/// brightest light (for the exposure).
+/// The LED dies' cut and halo at a distance, and the LCD's and the LED's
+/// average and brightest light (for their exposures).
 class _MaskShapes {
-  final double led;
+  final double split;
   final double open;
   final double cutLow;
   final double cutHigh;
   final double halo;
-  final double leak;
-  final double chroma;
-  final double lineDetail;
-  final double split;
 
   factory _MaskShapes({
-    double split = 1,
-    required double led,
+    required double split,
     required double far,
     required double glow,
-    double chroma = 1,
-    double lineDetail = 1,
   }) {
     // A die's edge at the radius where its Gaussian falls to [edge].
     const edge = 0.2;
     final soft = 0.1 + 0.25 * far;
     final open = MonitorScreenEngine._smoothstep(0.15, 0.9, far);
     return _MaskShapes._(
-      led,
+      split,
       open,
       edge - soft / 2,
       edge + soft / 2,
       glow * (0.16 + 0.22 * far),
-      0.05 + (0.008 - 0.05) * led,
-      chroma,
-      lineDetail,
-      split,
     );
   }
 
-  _MaskShapes._(
-    this.led,
-    this.open,
-    this.cutLow,
-    this.cutHigh,
-    this.halo,
-    this.leak,
-    this.chroma,
-    this.lineDetail,
-    this.split,
-  );
+  _MaskShapes._(this.split, this.open, this.cutLow, this.cutHigh, this.halo);
 
-  /// The mask's average and brightest value over a screen pixel (green,
-  /// before the leak), each place averaged over [reach] either way.
-  ({double mean, double peak}) statistics(double reach) {
+  /// The LCD's and the LED's average and brightest value over a screen
+  /// pixel (green, before the leak), each place averaged over [reach]
+  /// either way.
+  ({double lcdMean, double lcdPeak, double ledMean, double ledPeak}) statistics(
+    double reach,
+  ) {
     const steps = 48;
-    final across = Float64List(steps * 4);
-    final down = Float64List(steps * 4);
+    final across = Float64List(steps * 3);
+    final down = Float64List(steps * 3);
     for (var k = 0; k < steps; k++) {
       final u = (k + 0.5) / steps;
-      across[k * 4] = MonitorScreenEngine._lcdAcross(
-        1,
-        u - reach,
-        u + reach,
-        chroma,
-        lineDetail,
-      );
-      final centred = MonitorScreenEngine._dieCentre.average(
-        u - reach,
-        u + reach,
-      );
-      across[k * 4 + 1] =
+      final u0 = u - reach, u1 = u + reach;
+      final centred = MonitorScreenEngine._dieCentre.average(u0, u1);
+      across[k * 3] = MonitorScreenEngine._stripes[1].average(u0, u1);
+      across[k * 3 + 1] =
           centred +
-          (MonitorScreenEngine._dieRight.average(u - reach, u + reach) -
-                  centred) *
-              split;
-      across[k * 4 + 2] = MonitorScreenEngine._haloAcross.average(
-        u - reach,
-        u + reach,
-      );
-      down[k * 4] = MonitorScreenEngine._gridLine(
-        u - reach,
-        u + reach,
-        lineDetail,
-      );
-      down[k * 4 + 1] =
+          (MonitorScreenEngine._dieRight.average(u0, u1) - centred) * split;
+      across[k * 3 + 2] = MonitorScreenEngine._haloAcross.average(u0, u1);
+      down[k * 3] = MonitorScreenEngine._rowLine.average(u0, u1);
+      down[k * 3 + 1] =
           centred +
-          (MonitorScreenEngine._dieTop.average(u - reach, u + reach) -
-                  centred) *
-              split;
-      down[k * 4 + 2] = MonitorScreenEngine._haloDown.average(
-        u - reach,
-        u + reach,
-      );
+          (MonitorScreenEngine._dieTop.average(u0, u1) - centred) * split;
+      down[k * 3 + 2] = MonitorScreenEngine._haloDown.average(u0, u1);
     }
-    var sum = 0.0, peak = 0.0;
+    var lcdSum = 0.0, lcdPeak = 0.0, ledSum = 0.0, ledPeak = 0.0;
     for (var j = 0; j < steps; j++) {
       for (var k = 0; k < steps; k++) {
-        var v = (1 - led) * across[k * 4] * down[j * 4];
-        if (led > 0) {
-          v +=
-              led *
-              (MonitorScreenEngine._cut(
-                    across[k * 4 + 1] * down[j * 4 + 1],
-                    cutLow,
-                    cutHigh,
-                    open,
-                  ) +
-                  halo * across[k * 4 + 2] * down[j * 4 + 2]);
-        }
-        sum += v;
-        if (v > peak) peak = v;
+        final lcd = across[k * 3] * down[j * 3];
+        final led =
+            MonitorScreenEngine._cut(
+              across[k * 3 + 1] * down[j * 3 + 1],
+              cutLow,
+              cutHigh,
+              open,
+            ) +
+            halo * across[k * 3 + 2] * down[j * 3 + 2];
+        lcdSum += lcd;
+        ledSum += led;
+        if (lcd > lcdPeak) lcdPeak = lcd;
+        if (led > ledPeak) ledPeak = led;
       }
     }
-    return (mean: sum / (steps * steps), peak: peak);
+    const count = steps * steps;
+    return (
+      lcdMean: lcdSum / count,
+      lcdPeak: lcdPeak,
+      ledMean: ledSum / count,
+      ledPeak: ledPeak,
+    );
   }
 }

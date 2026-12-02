@@ -184,6 +184,51 @@ void main() {
     expect(spread(100), lessThan(spread(0) / 9));
   });
 
+  // 所有者の指摘（2026-12-01「画素が30の時虹色に見えて画素が大きいと暗く見える」）
+  // と判断（2026-12-02、縞を残して虹色だけ消す案B）。
+  test('white stays white everywhere: the stripes neither beat against the '
+      "canvas's pixels into colour bands nor tint the picture", () {
+    for (final (w, h) in [(960, 540), (400, 400)]) {
+      final white = _flat(w, h, 255, 255, 255);
+      for (final size in [0.0, 15.0, 30.0, 45.0, 60.0, 80.0, 100.0]) {
+        for (final distance in [kMonitorDefaultDistance, 60.0]) {
+          final out = MonitorScreenEngine.apply(
+            white,
+            w,
+            h,
+            size: size,
+            distance: distance,
+          );
+          // Each block spans whole screen pixels of any stripe width.
+          const k = 72;
+          for (var by = 0; by + k <= h; by += k) {
+            for (var bx = 0; bx + k <= w; bx += k) {
+              final sum = [0, 0, 0];
+              for (var y = by; y < by + k; y++) {
+                for (var x = bx; x < bx + k; x++) {
+                  final i = (y * w + x) * 4;
+                  for (var c = 0; c < 3; c++) {
+                    sum[c] += out[i + c];
+                  }
+                }
+              }
+              final mean = (sum[0] + sum[1] + sum[2]) / 3;
+              final spread =
+                  (sum.reduce((a, b) => a > b ? a : b) -
+                      sum.reduce((a, b) => a < b ? a : b)) /
+                  mean;
+              expect(
+                spread,
+                lessThan(0.025),
+                reason: '${w}x$h size $size distance $distance at $bx,$by',
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+
   test('the screen pixels are measured against the canvas: the same setting '
       'has as many across a 1080p-shaped canvas as a small one', () {
     for (final size in [80.0, 100.0]) {
