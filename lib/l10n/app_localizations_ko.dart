@@ -1626,7 +1626,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      '씬이나 프레임에 적용할 수 있는 영상 효과(흐림·색조 보정·글로우·픽셀 아트 등)입니다. 손그림 자체는 바꾸지 않고, 연출로서 화면 전체의 느낌을 조정하고 싶을 때 사용합니다. 그리기 필터 중 톤 커브(프리셋과 강도)·레벨 보정·선명하게·언샤프 마스크·비네트(색·범위·농도)·수채 경계·모니터 화면도 여러 프레임에 같은 효과를 한 번에 줄 수 있도록 연출 필터에 들어 있습니다. 모니터 화면의 “깜빡임”을 올리면 밝은 띠가 화면을 천천히 흘러가고 밝기가 살짝 흔들립니다(같은 프레임은 항상 같은 모습입니다). 픽셀 아트는 배색 방식(색을 지정하지 않음·색을 지정함·색 수를 지정함·팔레트에서 선택)도 고를 수 있습니다. 색을 제한하면, 한 가지 색으로는 원래 색과 먼 곳을 사용할 수 있는 색 중 두세 가지를 규칙적으로 배치해(디더링) 원래 색에 가깝게 하며, 이 배치는 프레임이 바뀌어도 움직이지 않습니다. 윤곽 부분은 또렷하게 유지합니다. 디더링은 스위치로 켜고 끌 수 있으며, 끄면 가장 가까운 한 가지 색으로 칠합니다. 연출 필터는 여러 개를 겹쳐서 적용할 수 있으며, 그 적용 순서는 타임라인상의 배열 순서를 따릅니다. 필터 목록을 드래그로 재배열하면 실제로 화면에 반영되는 순서도 바뀝니다. 필름의 입자감 같은 노이즈를 프레임마다 변화시키며 적용하는 연출 필터입니다. 강도·양(노이즈가 올라가는 밀도)·입자 크기를 슬라이더로 조정할 수 있습니다. 같은 프레임으로 돌아오면 같은 입자 모양이 되므로 스크러빙 중에는 깜빡이지 않고, 재생하면 입자가 움직이는 것처럼 보입니다. 화면에 내리는 비를 표현하는 연출 필터입니다. 내리는 정도(빗방울 수)·속도·빗방울 크기·바람 방향 각도를 슬라이더로 조정할 수 있습니다. 각 빗방울은 프레임이 진행될수록 일정한 속도로 계속 내리므로 자연스러운 비의 움직임이 됩니다.';
+      '씬이나 프레임에 적용할 수 있는 영상 효과(흐림·색조 보정·글로우·픽셀 아트 등)입니다. 손그림 자체는 바꾸지 않고, 연출로서 화면 전체의 느낌을 조정하고 싶을 때 사용합니다. 그리기 필터 중 톤 커브(프리셋과 강도)·레벨 보정·선명하게·언샤프 마스크·비네트(색·범위·농도)·수채 경계·모니터 화면도 여러 프레임에 같은 효과를 한 번에 줄 수 있도록 연출 필터에 들어 있습니다. 모니터 화면의 “깜빡임”을 올리면 밝은 띠가 화면을 천천히 흘러가고 밝기가 살짝 흔들립니다(같은 프레임은 항상 같은 모습입니다). 픽셀 아트는 배색 방식(색을 지정하지 않음·색을 지정함·색 수를 지정함·팔레트에서 선택)도 고를 수 있습니다. 색을 제한하면, 한 가지 색으로는 원래 색과 먼 곳을 사용할 수 있는 색 중 두세 가지를 규칙적으로 배치해(디더링) 원래 색에 가깝게 하며, 이 배치는 프레임이 바뀌어도 움직이지 않습니다. 윤곽 부분은 또렷하게 유지합니다. 디더링은 스위치로 켜고 끌 수 있으며, 끄면 가장 가까운 한 가지 색으로 칠합니다. 연출 필터는 여러 개를 겹쳐서 적용할 수 있으며, 그 적용 순서는 타임라인상의 배열 순서를 따릅니다. 필터 목록을 드래그로 재배열하면 실제로 화면에 반영되는 순서도 바뀝니다. 필름의 입자감 같은 노이즈를 프레임마다 변화시키며 적용하는 연출 필터입니다. 강도·양(노이즈가 올라가는 밀도)·입자 크기를 슬라이더로 조정할 수 있습니다. 같은 프레임으로 돌아오면 같은 입자 모양이 되므로 스크러빙 중에는 깜빡이지 않고, 재생하면 입자가 움직이는 것처럼 보입니다. 화면에 내리는 비를 표현하는 연출 필터입니다. 내리는 정도(빗방울 수)·속도·빗방울 크기·바람 방향 각도를 슬라이더로 조정할 수 있습니다. 각 빗방울은 프레임이 진행될수록 일정한 속도로 계속 내리므로 자연스러운 비의 움직임이 됩니다. 움직이는 노이즈는 종류(필름 입자·TV 잡음·컬러 노이즈·오래된 필름·글리치)를 고를 수 있습니다. 그 밖에도 모양을 바꾸며 흐르는 안개, 깊이감 있게 흩날리는 눈·꽃잎·색종이, 떠오르며 반짝이는 빛 입자, 그림을 일렁이게 하는 아지랑이가 있습니다. 움직임은 프레임 번호로 정해지므로 같은 프레임은 항상 같은 모습입니다.';
 
   @override
   String get helpEndCardTitle => '엔드마크';
@@ -5993,6 +5993,100 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get timelineEffectWindAngleLabel => '바람 방향';
+
+  @override
+  String get timelineEffectTypeFog => '안개';
+
+  @override
+  String get timelineEffectTypeSnow => '눈·꽃잎';
+
+  @override
+  String get timelineEffectTypeSparkle => '빛 입자';
+
+  @override
+  String get timelineEffectTypeHeatHaze => '아지랑이';
+
+  @override
+  String get timelineEffectNoiseKindFilmGrain => '필름 입자';
+
+  @override
+  String get timelineEffectNoiseKindStatic => 'TV 잡음';
+
+  @override
+  String get timelineEffectNoiseKindColor => '컬러 노이즈';
+
+  @override
+  String get timelineEffectNoiseKindOldFilm => '오래된 필름';
+
+  @override
+  String get timelineEffectNoiseKindGlitch => '글리치';
+
+  @override
+  String get timelineEffectNoiseHintFilmGrain => '필름 같은 고운 입자가 프레임마다 바뀝니다.';
+
+  @override
+  String get timelineEffectNoiseHintStatic =>
+      '신호가 없는 TV처럼 흑백 잡음이 그림 위에 겹치고, 밝은 띠가 천천히 아래로 흐릅니다.';
+
+  @override
+  String get timelineEffectNoiseHintColor => '빨강·초록·파랑의 색 입자가 프레임마다 바뀝니다.';
+
+  @override
+  String get timelineEffectNoiseHintOldFilm =>
+      '오래된 영화처럼 먼지와 털, 세로 흠집이 나타나고 밝기가 살짝 흔들립니다.';
+
+  @override
+  String get timelineEffectNoiseHintGlitch =>
+      '신호가 흐트러진 것처럼 그림의 가로 띠가 옆으로 밀리고 색이 갈라집니다. 흐트러지지 않는 프레임도 섞입니다.';
+
+  @override
+  String get timelineEffectFogDensityLabel => '농도';
+
+  @override
+  String get timelineEffectFogSizeLabel => '안개 크기';
+
+  @override
+  String get timelineEffectFlowDirectionLabel => '흐르는 방향';
+
+  @override
+  String get timelineEffectFogGroundLabel => '아래에 모으기';
+
+  @override
+  String get timelineEffectFogHint =>
+      '안개가 모양을 바꾸며 그림 위를 천천히 흘러갑니다. “아래에 모으기”를 올리면 안개가 화면 아래쪽에 모입니다.';
+
+  @override
+  String get timelineEffectFallingSnow => '눈';
+
+  @override
+  String get timelineEffectFallingPetals => '꽃잎';
+
+  @override
+  String get timelineEffectFallingConfetti => '색종이';
+
+  @override
+  String get timelineEffectFallingAmountLabel => '내리는 양';
+
+  @override
+  String get timelineEffectSnowHint =>
+      '눈·꽃잎·색종이가 깊이감 있게 흩날리며 떨어집니다. 가까운 것일수록 크고 빠르게 떨어집니다. 색종이의 색은 자동으로 정해집니다.';
+
+  @override
+  String get timelineEffectTwinkleLabel => '반짝임';
+
+  @override
+  String get timelineEffectSparkleHint =>
+      '빛 입자가 천천히 떠오르며 반짝입니다. 반딧불이나 마법, 빛 속을 떠다니는 먼지 표현에 쓸 수 있습니다.';
+
+  @override
+  String get timelineEffectHazeFinenessLabel => '물결의 촘촘함';
+
+  @override
+  String get timelineEffectHazeRangeLabel => '아래부터의 높이';
+
+  @override
+  String get timelineEffectHeatHazeHint =>
+      '뜨거운 공기 너머로 보는 것처럼 그림이 일렁입니다. “아래부터의 높이”를 낮추면 화면 아래쪽만 일렁입니다. 물속의 일렁임에도 쓸 수 있습니다.';
 
   @override
   String get timelineColorLabel => '색상';

@@ -1596,7 +1596,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      '可应用于场景或帧的画面效果（模糊、色调校正、辉光、像素画等）。在不改变手绘画面本身的前提下，作为演出手段调整整个画面观感时使用。绘图滤镜中的色调曲线（预设与强度）、色阶、锐化、USM锐化、暗角（颜色、范围、浓度）、水彩边界、显示器风格也收录在演出滤镜中，可以一次对多个帧施加相同的效果。显示器风格的“闪烁”会让明亮的光带缓缓流过画面，亮度轻微闪动（同一帧的画面始终相同）。像素画也可以选择配色方式（不指定颜色、指定颜色、指定颜色数、从调色板选择）。限制颜色时，单用一种颜色与原色相差较远的地方，会用可用颜色中的两到三种按规则排列（抖动）来接近原色；轮廓处不混色，保持清晰。指定颜色数时，会从占画面大部分的颜色中选取。抖动可以用开关打开或关闭，关闭后用最接近的一种颜色填充。 演出滤镜可以叠加应用多个，其应用顺序依照时间轴上的排列顺序。拖动滤镜列表重新排序后，实际反映到画面上的顺序也会随之改变。 一种演出滤镜，会逐帧改变类似胶片颗粒感的噪点。可以用滑块调整强度、数量（噪点出现的密度）和颗粒大小。回到同一帧时噪点形态相同（拖动时不会闪烁），播放时颗粒则会呈现出跳动的效果。 用来表现画面中降雨的演出滤镜。可以用滑块调整降雨强度（雨滴数量）、速度、雨滴大小和风向角度。每滴雨都会随着帧数推进以恒定速度持续下落，呈现自然的降雨效果。';
+      '可应用于场景或帧的画面效果（模糊、色调校正、辉光、像素画等）。在不改变手绘画面本身的前提下，作为演出手段调整整个画面观感时使用。绘图滤镜中的色调曲线（预设与强度）、色阶、锐化、USM锐化、暗角（颜色、范围、浓度）、水彩边界、显示器风格也收录在演出滤镜中，可以一次对多个帧施加相同的效果。显示器风格的“闪烁”会让明亮的光带缓缓流过画面，亮度轻微闪动（同一帧的画面始终相同）。像素画也可以选择配色方式（不指定颜色、指定颜色、指定颜色数、从调色板选择）。限制颜色时，单用一种颜色与原色相差较远的地方，会用可用颜色中的两到三种按规则排列（抖动）来接近原色；轮廓处不混色，保持清晰。指定颜色数时，会从占画面大部分的颜色中选取。抖动可以用开关打开或关闭，关闭后用最接近的一种颜色填充。 演出滤镜可以叠加应用多个，其应用顺序依照时间轴上的排列顺序。拖动滤镜列表重新排序后，实际反映到画面上的顺序也会随之改变。 一种演出滤镜，会逐帧改变类似胶片颗粒感的噪点。可以用滑块调整强度、数量（噪点出现的密度）和颗粒大小。回到同一帧时噪点形态相同（拖动时不会闪烁），播放时颗粒则会呈现出跳动的效果。 用来表现画面中降雨的演出滤镜。可以用滑块调整降雨强度（雨滴数量）、速度、雨滴大小和风向角度。每滴雨都会随着帧数推进以恒定速度持续下落，呈现自然的降雨效果。 动态噪点可以选择种类（胶片颗粒、电视雪花、彩色噪点、老电影、故障风）。此外还有一边变化形状一边流动的雾、带着纵深感飘落的雪·花瓣·彩纸、缓缓上升并闪烁的光点，以及让画面摇曳的热浪。它们的动作由帧编号决定，因此同一帧的画面始终相同。';
 
   @override
   String get helpEndCardTitle => '片尾标记';
@@ -5893,6 +5893,96 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get timelineEffectWindAngleLabel => '风向角度';
+
+  @override
+  String get timelineEffectTypeFog => '雾';
+
+  @override
+  String get timelineEffectTypeSnow => '雪·花瓣';
+
+  @override
+  String get timelineEffectTypeSparkle => '光点';
+
+  @override
+  String get timelineEffectTypeHeatHaze => '热浪';
+
+  @override
+  String get timelineEffectNoiseKindFilmGrain => '胶片颗粒';
+
+  @override
+  String get timelineEffectNoiseKindStatic => '电视雪花';
+
+  @override
+  String get timelineEffectNoiseKindColor => '彩色噪点';
+
+  @override
+  String get timelineEffectNoiseKindOldFilm => '老电影';
+
+  @override
+  String get timelineEffectNoiseKindGlitch => '故障风';
+
+  @override
+  String get timelineEffectNoiseHintFilmGrain => '像胶片一样的细小颗粒，每一帧都会变化。';
+
+  @override
+  String get timelineEffectNoiseHintStatic =>
+      '像没有信号的电视一样，黑白雪花覆盖在画面上，同时一条明亮的光带缓缓向下移动。';
+
+  @override
+  String get timelineEffectNoiseHintColor => '红、绿、蓝三色颗粒，每一帧都会变化。';
+
+  @override
+  String get timelineEffectNoiseHintOldFilm => '像老电影一样出现灰尘、毛发和竖直划痕，亮度会轻微闪动。';
+
+  @override
+  String get timelineEffectNoiseHintGlitch =>
+      '画面中的横条向两侧错开、颜色分离，就像信号出了故障。有些帧保持平静。';
+
+  @override
+  String get timelineEffectFogDensityLabel => '浓度';
+
+  @override
+  String get timelineEffectFogSizeLabel => '雾的大小';
+
+  @override
+  String get timelineEffectFlowDirectionLabel => '流动方向';
+
+  @override
+  String get timelineEffectFogGroundLabel => '向下聚集';
+
+  @override
+  String get timelineEffectFogHint => '雾一边变化形状，一边在画面上缓缓流动。调高“向下聚集”，雾会聚到画面下方。';
+
+  @override
+  String get timelineEffectFallingSnow => '雪';
+
+  @override
+  String get timelineEffectFallingPetals => '花瓣';
+
+  @override
+  String get timelineEffectFallingConfetti => '彩纸';
+
+  @override
+  String get timelineEffectFallingAmountLabel => '飘落数量';
+
+  @override
+  String get timelineEffectSnowHint => '雪、花瓣或彩纸带着纵深感飘落：越近的越大、落得越快。彩纸的颜色会自动决定。';
+
+  @override
+  String get timelineEffectTwinkleLabel => '闪烁';
+
+  @override
+  String get timelineEffectSparkleHint => '光点一边缓缓上升一边闪烁，可用于表现萤火虫、魔法或光中飞舞的尘埃。';
+
+  @override
+  String get timelineEffectHazeFinenessLabel => '波纹细密度';
+
+  @override
+  String get timelineEffectHazeRangeLabel => '从下往上的高度';
+
+  @override
+  String get timelineEffectHeatHazeHint =>
+      '画面像隔着热空气看到的一样摇曳。调低“从下往上的高度”，只有画面下方会摇曳。也可用于表现水中的晃动。';
 
   @override
   String get timelineColorLabel => '颜色';
@@ -13262,7 +13352,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get helpEffectFilterDesc =>
-      '可套用於場景或影格的畫面效果（模糊、色調校正、光暈、像素畫等）。在不改變手繪畫面本身的前提下，想以特效調整整個畫面的觀感時使用。繪圖濾鏡中的色調曲線（預設集與強度）、色階、銳化、USM銳化、暗角（顏色、範圍、濃度）、水彩邊界、螢幕風格也收錄在特效濾鏡中，可以一次對多個影格套用相同的效果。螢幕風格的「閃爍」會讓明亮的光帶緩緩流過畫面，亮度輕微閃動（同一影格的畫面始終相同）。像素畫也可以選擇配色方式（不指定顏色、指定顏色、指定顏色數、從調色盤選擇）。限制顏色時，單用一種顏色與原色相差較遠的地方，會用可用顏色中的兩到三種按規則排列（混色抖動）來接近原色；輪廓處不混色，保持清晰。指定顏色數時，會從佔畫面大部分的顏色中選取。混色抖動可以用開關開啟或關閉，關閉後用最接近的一種顏色填色。 特效濾鏡可以疊加套用多個，其套用順序依照時間軸上的排列順序。拖曳濾鏡清單重新排序後，實際反映到畫面上的順序也會隨之改變。 一種特效濾鏡，會逐影格改變類似膠片顆粒感的雜訊。可以用滑桿調整強度、數量（雜訊出現的密度）和顆粒大小。回到同一影格時雜訊形態相同（拖曳時不會閃爍），播放時顆粒則會呈現出跳動的效果。 用來表現畫面中降雨的特效濾鏡。可以用滑桿調整降雨強度（雨滴數量）、速度、雨滴大小和風向角度。每滴雨都會隨著影格數推進以固定速度持續落下，呈現自然的降雨效果。';
+      '可套用於場景或影格的畫面效果（模糊、色調校正、光暈、像素畫等）。在不改變手繪畫面本身的前提下，想以特效調整整個畫面的觀感時使用。繪圖濾鏡中的色調曲線（預設集與強度）、色階、銳化、USM銳化、暗角（顏色、範圍、濃度）、水彩邊界、螢幕風格也收錄在特效濾鏡中，可以一次對多個影格套用相同的效果。螢幕風格的「閃爍」會讓明亮的光帶緩緩流過畫面，亮度輕微閃動（同一影格的畫面始終相同）。像素畫也可以選擇配色方式（不指定顏色、指定顏色、指定顏色數、從調色盤選擇）。限制顏色時，單用一種顏色與原色相差較遠的地方，會用可用顏色中的兩到三種按規則排列（混色抖動）來接近原色；輪廓處不混色，保持清晰。指定顏色數時，會從佔畫面大部分的顏色中選取。混色抖動可以用開關開啟或關閉，關閉後用最接近的一種顏色填色。 特效濾鏡可以疊加套用多個，其套用順序依照時間軸上的排列順序。拖曳濾鏡清單重新排序後，實際反映到畫面上的順序也會隨之改變。 一種特效濾鏡，會逐影格改變類似膠片顆粒感的雜訊。可以用滑桿調整強度、數量（雜訊出現的密度）和顆粒大小。回到同一影格時雜訊形態相同（拖曳時不會閃爍），播放時顆粒則會呈現出跳動的效果。 用來表現畫面中降雨的特效濾鏡。可以用滑桿調整降雨強度（雨滴數量）、速度、雨滴大小和風向角度。每滴雨都會隨著影格數推進以固定速度持續落下，呈現自然的降雨效果。 動態雜訊可以選擇種類（膠片顆粒、電視雪花、彩色雜訊、老電影、故障風）。此外還有一邊變化形狀一邊流動的霧、帶著縱深感飄落的雪·花瓣·彩紙、緩緩上升並閃爍的光點，以及讓畫面搖曳的熱浪。它們的動作由影格編號決定，因此同一影格的畫面始終相同。';
 
   @override
   String get helpEndCardTitle => '片尾標記';
@@ -17559,6 +17649,96 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get timelineEffectWindAngleLabel => '風向角度';
+
+  @override
+  String get timelineEffectTypeFog => '霧';
+
+  @override
+  String get timelineEffectTypeSnow => '雪·花瓣';
+
+  @override
+  String get timelineEffectTypeSparkle => '光點';
+
+  @override
+  String get timelineEffectTypeHeatHaze => '熱浪';
+
+  @override
+  String get timelineEffectNoiseKindFilmGrain => '膠片顆粒';
+
+  @override
+  String get timelineEffectNoiseKindStatic => '電視雪花';
+
+  @override
+  String get timelineEffectNoiseKindColor => '彩色雜訊';
+
+  @override
+  String get timelineEffectNoiseKindOldFilm => '老電影';
+
+  @override
+  String get timelineEffectNoiseKindGlitch => '故障風';
+
+  @override
+  String get timelineEffectNoiseHintFilmGrain => '像膠片一樣的細小顆粒，每個影格都會變化。';
+
+  @override
+  String get timelineEffectNoiseHintStatic =>
+      '像沒有訊號的電視一樣，黑白雪花覆蓋在畫面上，同時一條明亮的光帶緩緩向下移動。';
+
+  @override
+  String get timelineEffectNoiseHintColor => '紅、綠、藍三色顆粒，每個影格都會變化。';
+
+  @override
+  String get timelineEffectNoiseHintOldFilm => '像老電影一樣出現灰塵、毛髮和垂直刮痕，亮度會輕微閃動。';
+
+  @override
+  String get timelineEffectNoiseHintGlitch =>
+      '畫面中的橫條向兩側錯開、顏色分離，就像訊號出了故障。有些影格保持平靜。';
+
+  @override
+  String get timelineEffectFogDensityLabel => '濃度';
+
+  @override
+  String get timelineEffectFogSizeLabel => '霧的大小';
+
+  @override
+  String get timelineEffectFlowDirectionLabel => '流動方向';
+
+  @override
+  String get timelineEffectFogGroundLabel => '向下聚集';
+
+  @override
+  String get timelineEffectFogHint => '霧一邊變化形狀，一邊在畫面上緩緩流動。調高「向下聚集」，霧會聚到畫面下方。';
+
+  @override
+  String get timelineEffectFallingSnow => '雪';
+
+  @override
+  String get timelineEffectFallingPetals => '花瓣';
+
+  @override
+  String get timelineEffectFallingConfetti => '彩紙';
+
+  @override
+  String get timelineEffectFallingAmountLabel => '飄落數量';
+
+  @override
+  String get timelineEffectSnowHint => '雪、花瓣或彩紙帶著縱深感飄落：越近的越大、落得越快。彩紙的顏色會自動決定。';
+
+  @override
+  String get timelineEffectTwinkleLabel => '閃爍';
+
+  @override
+  String get timelineEffectSparkleHint => '光點一邊緩緩上升一邊閃爍，可用於表現螢火蟲、魔法或光中飛舞的塵埃。';
+
+  @override
+  String get timelineEffectHazeFinenessLabel => '波紋細密度';
+
+  @override
+  String get timelineEffectHazeRangeLabel => '從下往上的高度';
+
+  @override
+  String get timelineEffectHeatHazeHint =>
+      '畫面像隔著熱空氣看到的一樣搖曳。調低「從下往上的高度」，只有畫面下方會搖曳。也可用於表現水中的晃動。';
 
   @override
   String get timelineColorLabel => '顏色';

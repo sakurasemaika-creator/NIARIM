@@ -1696,7 +1696,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'Un effet visuel (flou, correction des couleurs, lueur, pixellisation, etc.) que vous pouvez appliquer à une scène ou une image. Utilisez-le lorsque vous voulez ajuster l’apparence globale de l’écran comme une touche de mise en scène, sans changer le dessin fait main lui-même. Parmi les filtres de dessin, Courbe de tons (un préréglage et son intensité), Niveaux, Netteté, Masque flou, Vignettage (couleur, étendue et densité), Bord aquarelle et Écran de moniteur existent aussi en filtres d’effet, pour appliquer le même effet à plusieurs images d’un coup. Avec le « Scintillement » d’Écran de moniteur, une bande lumineuse descend lentement sur l’écran et la luminosité vacille légèrement (une même image a toujours le même aspect). Le filtre pixel art permet aussi de choisir un mode de couleur (sans limite, couleurs spécifiées, nombre de couleurs spécifié, ou choix depuis une palette). Quand les couleurs sont limitées, les zones dont aucune couleur permise n’est proche sont faites de deux ou trois couleurs permises selon un motif régulier (tramage) qui reste en place d’une image à l’autre ; les contours restent nets. Le tramage peut être désactivé pour remplir chaque point de la couleur la plus proche. Plusieurs filtres d’effet peuvent être superposés, et ils s’appliquent dans l’ordre où ils apparaissent sur la timeline. Glisser pour réorganiser la liste des filtres change aussi l’ordre réellement appliqué à l’écran. Un filtre d’effet qui applique un bruit façon grain de pellicule, en le faisant changer image par image. Intensité, quantité (densité du bruit) et taille du grain se règlent avec des curseurs. Revenir à la même image reproduit le même grain (pas de scintillement en scrubbing), tandis que la lecture donne l’impression que le grain bouge. Un filtre d’effet qui fait tomber de la pluie à l’écran. Intensité (nombre de gouttes), vitesse, taille des gouttes et angle du vent se règlent avec des curseurs. Chaque goutte continue de tomber à une vitesse constante à mesure que l’image avance, pour un mouvement de pluie naturel.';
+      'Un effet visuel (flou, correction des couleurs, lueur, pixellisation, etc.) que vous pouvez appliquer à une scène ou une image. Utilisez-le lorsque vous voulez ajuster l’apparence globale de l’écran comme une touche de mise en scène, sans changer le dessin fait main lui-même. Parmi les filtres de dessin, Courbe de tons (un préréglage et son intensité), Niveaux, Netteté, Masque flou, Vignettage (couleur, étendue et densité), Bord aquarelle et Écran de moniteur existent aussi en filtres d’effet, pour appliquer le même effet à plusieurs images d’un coup. Avec le « Scintillement » d’Écran de moniteur, une bande lumineuse descend lentement sur l’écran et la luminosité vacille légèrement (une même image a toujours le même aspect). Le filtre pixel art permet aussi de choisir un mode de couleur (sans limite, couleurs spécifiées, nombre de couleurs spécifié, ou choix depuis une palette). Quand les couleurs sont limitées, les zones dont aucune couleur permise n’est proche sont faites de deux ou trois couleurs permises selon un motif régulier (tramage) qui reste en place d’une image à l’autre ; les contours restent nets. Le tramage peut être désactivé pour remplir chaque point de la couleur la plus proche. Plusieurs filtres d’effet peuvent être superposés, et ils s’appliquent dans l’ordre où ils apparaissent sur la timeline. Glisser pour réorganiser la liste des filtres change aussi l’ordre réellement appliqué à l’écran. Un filtre d’effet qui applique un bruit façon grain de pellicule, en le faisant changer image par image. Intensité, quantité (densité du bruit) et taille du grain se règlent avec des curseurs. Revenir à la même image reproduit le même grain (pas de scintillement en scrubbing), tandis que la lecture donne l’impression que le grain bouge. Un filtre d’effet qui fait tomber de la pluie à l’écran. Intensité (nombre de gouttes), vitesse, taille des gouttes et angle du vent se règlent avec des curseurs. Chaque goutte continue de tomber à une vitesse constante à mesure que l’image avance, pour un mouvement de pluie naturel. Le bruit animé existe en plusieurs types (grain de pellicule, neige télé, bruit coloré, vieux film et glitch numérique). Il y a aussi un brouillard qui dérive en changeant de forme, de la neige, des pétales ou des confettis qui tombent avec de la profondeur, des scintillements qui montent en clignotant et une brume de chaleur qui fait onduler l’image. Leur mouvement dépend du numéro de l’image, donc une même image a toujours le même aspect.';
 
   @override
   String get helpEndCardTitle => 'Marque de fin';
@@ -6335,6 +6335,102 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get timelineEffectWindAngleLabel => 'Angle du vent';
+
+  @override
+  String get timelineEffectTypeFog => 'Brouillard';
+
+  @override
+  String get timelineEffectTypeSnow => 'Neige et pétales';
+
+  @override
+  String get timelineEffectTypeSparkle => 'Scintillements';
+
+  @override
+  String get timelineEffectTypeHeatHaze => 'Brume de chaleur';
+
+  @override
+  String get timelineEffectNoiseKindFilmGrain => 'Grain de pellicule';
+
+  @override
+  String get timelineEffectNoiseKindStatic => 'Neige télé';
+
+  @override
+  String get timelineEffectNoiseKindColor => 'Bruit coloré';
+
+  @override
+  String get timelineEffectNoiseKindOldFilm => 'Vieux film';
+
+  @override
+  String get timelineEffectNoiseKindGlitch => 'Glitch numérique';
+
+  @override
+  String get timelineEffectNoiseHintFilmGrain =>
+      'Un grain fin comme celui de la pellicule, qui change à chaque image.';
+
+  @override
+  String get timelineEffectNoiseHintStatic =>
+      'Une neige noir et blanc, comme sur un téléviseur sans signal, recouvre l’image pendant qu’une bande claire descend lentement.';
+
+  @override
+  String get timelineEffectNoiseHintColor =>
+      'Des grains rouges, verts et bleus qui changent à chaque image.';
+
+  @override
+  String get timelineEffectNoiseHintOldFilm =>
+      'Poussières, poils et rayures verticales apparaissent comme sur un vieux film, et la luminosité vacille légèrement.';
+
+  @override
+  String get timelineEffectNoiseHintGlitch =>
+      'Des bandes horizontales de l’image glissent sur le côté et les couleurs se séparent, comme si le signal se brouillait. Certaines images restent calmes.';
+
+  @override
+  String get timelineEffectFogDensityLabel => 'Densité';
+
+  @override
+  String get timelineEffectFogSizeLabel => 'Taille du brouillard';
+
+  @override
+  String get timelineEffectFlowDirectionLabel => 'Direction du courant';
+
+  @override
+  String get timelineEffectFogGroundLabel => 'Accumuler en bas';
+
+  @override
+  String get timelineEffectFogHint =>
+      'Le brouillard dérive lentement sur l’image en changeant de forme. Augmentez « Accumuler en bas » pour le rassembler en bas de l’image.';
+
+  @override
+  String get timelineEffectFallingSnow => 'Neige';
+
+  @override
+  String get timelineEffectFallingPetals => 'Pétales';
+
+  @override
+  String get timelineEffectFallingConfetti => 'Confettis';
+
+  @override
+  String get timelineEffectFallingAmountLabel => 'Quantité';
+
+  @override
+  String get timelineEffectSnowHint =>
+      'La neige, les pétales ou les confettis tombent avec de la profondeur : les plus proches sont plus grands et tombent plus vite. Les confettis choisissent leurs propres couleurs.';
+
+  @override
+  String get timelineEffectTwinkleLabel => 'Scintillement';
+
+  @override
+  String get timelineEffectSparkleHint =>
+      'Des points de lumière montent lentement en scintillant. Idéal pour des lucioles, de la magie ou de la poussière dans la lumière.';
+
+  @override
+  String get timelineEffectHazeFinenessLabel => 'Finesse des ondulations';
+
+  @override
+  String get timelineEffectHazeRangeLabel => 'Hauteur depuis le bas';
+
+  @override
+  String get timelineEffectHeatHazeHint =>
+      'L’image ondule comme vue à travers l’air chaud. Baissez « Hauteur depuis le bas » pour ne faire onduler que le bas de l’image. Fonctionne aussi pour les reflets sous l’eau.';
 
   @override
   String get timelineColorLabel => 'Couleur';

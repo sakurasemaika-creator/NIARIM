@@ -10,6 +10,7 @@ import 'background_acclimation_engine.dart';
 import 'auto_lineart_engine.dart';
 import 'ink_pool_engine.dart';
 import 'monitor_screen_engine.dart';
+import 'motion_effects_engine.dart';
 import 'prism_filter_engine.dart';
 import 'pixel_art_engine.dart';
 import 'sphere_shading_engine.dart';
@@ -798,15 +799,33 @@ class FilterEngine {
           height,
           (e.param1 / 20 * 100).clamp(0.0, 100.0),
         ),
-        EffectFilterType.animatedNoise => applyAnimatedNoise(
-          result,
-          width,
-          height,
-          frameIndex,
-          strength: (e.param1 / 20).clamp(0.0, 1.0),
-          amount: (e.param2 / 100).clamp(0.0, 1.0),
-          size: e.param3.round().clamp(1, 8),
-        ),
+        // 動くノイズ：param1=強度（1〜20）、param2=量（1〜100%）、param3=粒の
+        // 大きさ（1〜8）、param4=種類（AnimatedNoiseKind。0＝フィルムの粒で、
+        // 種類を足す前に保存した効果と同じ絵）。
+        EffectFilterType.animatedNoise => switch (AnimatedNoiseKind.fromParam(
+          e.param4,
+        )) {
+          AnimatedNoiseKind.filmGrain => applyAnimatedNoise(
+            result,
+            width,
+            height,
+            frameIndex,
+            strength: (e.param1 / 20).clamp(0.0, 1.0),
+            amount: (e.param2 / 100).clamp(0.0, 1.0),
+            size: e.param3.round().clamp(1, 8),
+          ),
+          final kind => MotionEffects.noise(
+            result,
+            width,
+            height,
+            frameIndex,
+            kind: kind,
+            strength: (e.param1 / 20).clamp(0.0, 1.0),
+            amount: (e.param2 / 100).clamp(0.0, 1.0),
+            size: e.param3.round().clamp(1, 8),
+            seed: VhsNoiseEngine.seedFromString(e.id),
+          ),
+        },
         EffectFilterType.rain => applyRain(
           result,
           width,
@@ -816,6 +835,65 @@ class FilterEngine {
           speed: e.param2,
           size: e.param3,
           windAngleDeg: e.param4,
+        ),
+        // 霧：param1=濃さ、param2=速さ、param3=霧の大きさ、param5=下に溜める
+        // （いずれも0〜100）、param4=流れる向き（度、0＝右・90＝下）、
+        // fadeColor=霧の色。
+        EffectFilterType.fog => MotionEffects.fog(
+          result,
+          width,
+          height,
+          frameIndex,
+          density: e.param1,
+          speed: e.param2,
+          size: e.param3,
+          direction: e.param4,
+          ground: e.param5,
+          color: e.fadeColor.toARGB32(),
+          seed: VhsNoiseEngine.seedFromString(e.id),
+        ),
+        // 雪・花びら・紙吹雪：param1=降る量（1〜20）、param2=速さ（1〜40）、
+        // param3=粒の大きさ（1〜10）、param4=風向き（-60〜60度）、
+        // param5=降るもの（FallingKind）、fadeColor=雪・花びらの色。
+        EffectFilterType.snow => MotionEffects.falling(
+          result,
+          width,
+          height,
+          frameIndex,
+          kind: FallingKind.fromParam(e.param5),
+          amount: e.param1,
+          speed: e.param2,
+          size: e.param3,
+          windDeg: e.param4,
+          color: e.fadeColor.toARGB32(),
+          seed: VhsNoiseEngine.seedFromString(e.id),
+        ),
+        // 光の粒：param1=量（1〜20）、param2=速さ（0〜100）、param3=粒の大きさ
+        // （1〜20）、param4=きらめき（0〜100）、fadeColor=光の色。
+        EffectFilterType.sparkle => MotionEffects.sparkle(
+          result,
+          width,
+          height,
+          frameIndex,
+          amount: e.param1,
+          speed: e.param2,
+          size: e.param3,
+          twinkle: e.param4,
+          color: e.fadeColor.toARGB32(),
+          seed: VhsNoiseEngine.seedFromString(e.id),
+        ),
+        // 陽炎：param1=強度、param2=速さ、param3=揺れの細かさ、param4=かかる
+        // 高さ（下から、いずれも0〜100）。
+        EffectFilterType.heatHaze => MotionEffects.heatHaze(
+          result,
+          width,
+          height,
+          frameIndex,
+          strength: e.param1,
+          speed: e.param2,
+          fineness: e.param3,
+          range: e.param4,
+          seed: VhsNoiseEngine.seedFromString(e.id),
         ),
         EffectFilterType.fisheye => applyFisheye(
           result,
@@ -1759,10 +1837,13 @@ class FilterEngine {
         for (int y = by; y < y1; y++) {
           for (int x = bx; x < x1; x++) {
             final i = (y * width + x) * 4;
-            if (result[i + 3] == 0) continue;
-            result[i] = (result[i] + n).clamp(0, 255);
-            result[i + 1] = (result[i + 1] + n).clamp(0, 255);
-            result[i + 2] = (result[i + 2] + n).clamp(0, 255);
+            final a = result[i + 3];
+            if (a == 0) continue;
+            // Premultiplied: no channel above the pixel's alpha (opaque
+            // pixels, the usual frame, are as before).
+            result[i] = (result[i] + n).clamp(0, a);
+            result[i + 1] = (result[i + 1] + n).clamp(0, a);
+            result[i + 2] = (result[i + 2] + n).clamp(0, a);
           }
         }
       }
@@ -3427,6 +3508,11 @@ enum EffectFilterType {
   crt,
   animatedNoise,
   rain,
+  // Moving effects with no drawing-filter counterpart (motion_effects_engine).
+  fog,
+  snow,
+  sparkle,
+  heatHaze,
   monochrome,
   colorAdjust,
   threshold,

@@ -3012,7 +3012,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpEffectFilterDesc.
   ///
   /// In ja, this message translates to:
-  /// **'シーンやフレームに適用できる映像効果（ぼかし・色調補正・グロー・ドット絵等）です。手描きの絵そのものを変えずに、演出として画面全体の見た目を調整したい時に使います。描画フィルターのうち、トーンカーブ（プリセットと強さ）・レベル補正・シャープ・アンシャープマスク・周辺減光（色・範囲・濃さ）・水彩境界・モニター風も、複数のフレームへ同じ効果を一度にかけられるよう演出フィルターに入っています。モニター風の「ちらつき」では、明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます（同じフレームはいつも同じ見え方です）。ドット絵は配色方式（色を指定しない・色を指定する・色数を指定する・パレットから選ぶ）も選べます。色を限るときは、1色では元の色から遠い所を、使える色のうち2〜3色を規則正しく並べて（ディザリング）元の色に近づけます。輪郭の所は混ぜずにくっきり保ちます。色数を指定すると、絵の多くを占める色から選ばれます。ディザリングはスイッチでオン・オフでき、オフにすると最も近い1色で塗ります。 演出フィルターは複数重ねて適用でき、その適用順はタイムライン上での並び順に従います。フィルター一覧をドラッグで並び替えると、実際に画面へ反映される順序も変わります。 フィルムの粒状感のようなノイズをフレームごとに変化させながら適用する演出フィルターです。強度・量（ノイズが乗る密度）・粒の大きさをスライダーで調整できます。同じフレームに戻ると同じ粒状になるため、スクラブ中にちらつかず、再生すると粒が動いて見えます。 画面に降る雨を表現する演出フィルターです。降り方（本数）・速さ・粒の大きさ・風向きの角度をスライダーで調整できます。各雨粒はフレームが進むごとに一定の速度で降り続けるため、自然な雨の動きになります。'**
+  /// **'シーンやフレームに適用できる映像効果（ぼかし・色調補正・グロー・ドット絵等）です。手描きの絵そのものを変えずに、演出として画面全体の見た目を調整したい時に使います。描画フィルターのうち、トーンカーブ（プリセットと強さ）・レベル補正・シャープ・アンシャープマスク・周辺減光（色・範囲・濃さ）・水彩境界・モニター風も、複数のフレームへ同じ効果を一度にかけられるよう演出フィルターに入っています。モニター風の「ちらつき」では、明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます（同じフレームはいつも同じ見え方です）。ドット絵は配色方式（色を指定しない・色を指定する・色数を指定する・パレットから選ぶ）も選べます。色を限るときは、1色では元の色から遠い所を、使える色のうち2〜3色を規則正しく並べて（ディザリング）元の色に近づけます。輪郭の所は混ぜずにくっきり保ちます。色数を指定すると、絵の多くを占める色から選ばれます。ディザリングはスイッチでオン・オフでき、オフにすると最も近い1色で塗ります。 演出フィルターは複数重ねて適用でき、その適用順はタイムライン上での並び順に従います。フィルター一覧をドラッグで並び替えると、実際に画面へ反映される順序も変わります。 フィルムの粒状感のようなノイズをフレームごとに変化させながら適用する演出フィルターです。強度・量（ノイズが乗る密度）・粒の大きさをスライダーで調整できます。同じフレームに戻ると同じ粒状になるため、スクラブ中にちらつかず、再生すると粒が動いて見えます。 画面に降る雨を表現する演出フィルターです。降り方（本数）・速さ・粒の大きさ・風向きの角度をスライダーで調整できます。各雨粒はフレームが進むごとに一定の速度で降り続けるため、自然な雨の動きになります。 動くノイズは種類（フィルムの粒・砂嵐・カラーノイズ・古いフィルム・グリッチ）を選べます。ほかに、形を変えながら流れる霧、奥行きを持って舞い落ちる雪・花びら・紙吹雪、浮かび上がってまたたく光の粒、絵をゆらゆら揺らす陽炎もあります。どれもフレームの番号で動きが決まるので、同じフレームはいつも同じ見え方です。'**
   String get helpEffectFilterDesc;
 
   /// No description provided for @helpEndCardTitle.
@@ -10724,6 +10724,180 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'風向き'**
   String get timelineEffectWindAngleLabel;
+
+  /// No description provided for @timelineEffectTypeFog.
+  ///
+  /// In ja, this message translates to:
+  /// **'霧'**
+  String get timelineEffectTypeFog;
+
+  /// No description provided for @timelineEffectTypeSnow.
+  ///
+  /// In ja, this message translates to:
+  /// **'雪・花びら'**
+  String get timelineEffectTypeSnow;
+
+  /// No description provided for @timelineEffectTypeSparkle.
+  ///
+  /// In ja, this message translates to:
+  /// **'光の粒'**
+  String get timelineEffectTypeSparkle;
+
+  /// No description provided for @timelineEffectTypeHeatHaze.
+  ///
+  /// In ja, this message translates to:
+  /// **'陽炎'**
+  String get timelineEffectTypeHeatHaze;
+
+  /// No description provided for @timelineEffectNoiseKindFilmGrain.
+  ///
+  /// In ja, this message translates to:
+  /// **'フィルムの粒'**
+  String get timelineEffectNoiseKindFilmGrain;
+
+  /// No description provided for @timelineEffectNoiseKindStatic.
+  ///
+  /// In ja, this message translates to:
+  /// **'砂嵐'**
+  String get timelineEffectNoiseKindStatic;
+
+  /// No description provided for @timelineEffectNoiseKindColor.
+  ///
+  /// In ja, this message translates to:
+  /// **'カラーノイズ'**
+  String get timelineEffectNoiseKindColor;
+
+  /// No description provided for @timelineEffectNoiseKindOldFilm.
+  ///
+  /// In ja, this message translates to:
+  /// **'古いフィルム'**
+  String get timelineEffectNoiseKindOldFilm;
+
+  /// No description provided for @timelineEffectNoiseKindGlitch.
+  ///
+  /// In ja, this message translates to:
+  /// **'グリッチ'**
+  String get timelineEffectNoiseKindGlitch;
+
+  /// No description provided for @timelineEffectNoiseHintFilmGrain.
+  ///
+  /// In ja, this message translates to:
+  /// **'フィルムのような細かい粒が、フレームごとに変わります。'**
+  String get timelineEffectNoiseHintFilmGrain;
+
+  /// No description provided for @timelineEffectNoiseHintStatic.
+  ///
+  /// In ja, this message translates to:
+  /// **'電波の届かないテレビのような白黒の砂嵐が絵に重なり、明るい帯がゆっくり下へ流れます。'**
+  String get timelineEffectNoiseHintStatic;
+
+  /// No description provided for @timelineEffectNoiseHintColor.
+  ///
+  /// In ja, this message translates to:
+  /// **'赤・緑・青の色の粒が、フレームごとに変わります。'**
+  String get timelineEffectNoiseHintColor;
+
+  /// No description provided for @timelineEffectNoiseHintOldFilm.
+  ///
+  /// In ja, this message translates to:
+  /// **'古い映画のように、ほこりや毛、縦の傷が現れ、明るさが少し揺れます。'**
+  String get timelineEffectNoiseHintOldFilm;
+
+  /// No description provided for @timelineEffectNoiseHintGlitch.
+  ///
+  /// In ja, this message translates to:
+  /// **'信号が乱れたように、絵の横の帯が左右にずれて色が分かれます。乱れないフレームもまじります。'**
+  String get timelineEffectNoiseHintGlitch;
+
+  /// No description provided for @timelineEffectFogDensityLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'濃さ'**
+  String get timelineEffectFogDensityLabel;
+
+  /// No description provided for @timelineEffectFogSizeLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'霧の大きさ'**
+  String get timelineEffectFogSizeLabel;
+
+  /// No description provided for @timelineEffectFlowDirectionLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'流れる向き'**
+  String get timelineEffectFlowDirectionLabel;
+
+  /// No description provided for @timelineEffectFogGroundLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'下に溜める'**
+  String get timelineEffectFogGroundLabel;
+
+  /// No description provided for @timelineEffectFogHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'霧が形を変えながら、絵の上をゆっくり流れます。「下に溜める」を上げると、霧が画面の下の方に集まります。'**
+  String get timelineEffectFogHint;
+
+  /// No description provided for @timelineEffectFallingSnow.
+  ///
+  /// In ja, this message translates to:
+  /// **'雪'**
+  String get timelineEffectFallingSnow;
+
+  /// No description provided for @timelineEffectFallingPetals.
+  ///
+  /// In ja, this message translates to:
+  /// **'花びら'**
+  String get timelineEffectFallingPetals;
+
+  /// No description provided for @timelineEffectFallingConfetti.
+  ///
+  /// In ja, this message translates to:
+  /// **'紙吹雪'**
+  String get timelineEffectFallingConfetti;
+
+  /// No description provided for @timelineEffectFallingAmountLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'降る量'**
+  String get timelineEffectFallingAmountLabel;
+
+  /// No description provided for @timelineEffectSnowHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'雪・花びら・紙吹雪が、奥行きを持って舞い落ちます。手前のものほど大きく、速く落ちます。紙吹雪の色は自動で決まります。'**
+  String get timelineEffectSnowHint;
+
+  /// No description provided for @timelineEffectTwinkleLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'きらめき'**
+  String get timelineEffectTwinkleLabel;
+
+  /// No description provided for @timelineEffectSparkleHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'光の粒がゆっくり浮かび上がりながら、またたきます。蛍や魔法の光、光の中に舞うちりの表現に使えます。'**
+  String get timelineEffectSparkleHint;
+
+  /// No description provided for @timelineEffectHazeFinenessLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'揺れの細かさ'**
+  String get timelineEffectHazeFinenessLabel;
+
+  /// No description provided for @timelineEffectHazeRangeLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'かかる高さ'**
+  String get timelineEffectHazeRangeLabel;
+
+  /// No description provided for @timelineEffectHeatHazeHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'熱い空気越しに見たように、絵がゆらゆら揺れます。「かかる高さ」を下げると、画面の下の方だけが揺れます。水の中の揺らめきにも使えます。'**
+  String get timelineEffectHeatHazeHint;
 
   /// No description provided for @timelineColorLabel.
   ///

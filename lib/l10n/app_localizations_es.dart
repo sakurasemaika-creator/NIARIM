@@ -1701,7 +1701,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'Un efecto visual (desenfoque, corrección de color, resplandor, pixelado, etc.) que puedes aplicar a una escena o fotograma. Úsalo cuando quieras ajustar el aspecto general de la pantalla como un toque de dirección, sin cambiar el dibujo hecho a mano en sí. De los filtros de dibujo, Curva de tonos (un ajuste predefinido y su fuerza), Niveles, Enfoque, Máscara de enfoque, Viñeta (color, alcance y densidad), Borde de acuarela y Pantalla de monitor también son filtros de efecto, para aplicar el mismo efecto a muchos fotogramas a la vez. Con el «Parpadeo» de Pantalla de monitor, una franja brillante baja lentamente por la pantalla y el brillo vacila un poco (el mismo fotograma siempre se ve igual). El filtro de pixel art también permite elegir un modo de color (sin límite, especificar colores, especificar el número de colores o elegir desde una paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos en un patrón regular (tramado) que no se mueve de un fotograma a otro; los bordes se mantienen nítidos. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Se pueden apilar varios filtros de efecto, y se aplican en el orden en que aparecen en la línea de tiempo. Arrastrar para reordenar la lista de filtros también cambia el orden en que se aplican realmente en pantalla. Un filtro de efecto que aplica un ruido tipo grano de película, cambiándolo fotograma a fotograma. La intensidad, la cantidad (densidad del ruido) y el tamaño del grano se pueden ajustar con controles deslizantes. Volver al mismo fotograma reproduce el mismo grano (sin parpadeo al desplazarte), mientras que al reproducir el grano parece moverse. Un filtro de efecto que muestra lluvia cayendo por la pantalla. La intensidad (número de gotas), la velocidad, el tamaño de gota y el ángulo del viento se pueden ajustar con controles deslizantes. Cada gota sigue cayendo a velocidad constante conforme avanza el fotograma, dando un movimiento de lluvia natural.';
+      'Un efecto visual (desenfoque, corrección de color, resplandor, pixelado, etc.) que puedes aplicar a una escena o fotograma. Úsalo cuando quieras ajustar el aspecto general de la pantalla como un toque de dirección, sin cambiar el dibujo hecho a mano en sí. De los filtros de dibujo, Curva de tonos (un ajuste predefinido y su fuerza), Niveles, Enfoque, Máscara de enfoque, Viñeta (color, alcance y densidad), Borde de acuarela y Pantalla de monitor también son filtros de efecto, para aplicar el mismo efecto a muchos fotogramas a la vez. Con el «Parpadeo» de Pantalla de monitor, una franja brillante baja lentamente por la pantalla y el brillo vacila un poco (el mismo fotograma siempre se ve igual). El filtro de pixel art también permite elegir un modo de color (sin límite, especificar colores, especificar el número de colores o elegir desde una paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos en un patrón regular (tramado) que no se mueve de un fotograma a otro; los bordes se mantienen nítidos. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Se pueden apilar varios filtros de efecto, y se aplican en el orden en que aparecen en la línea de tiempo. Arrastrar para reordenar la lista de filtros también cambia el orden en que se aplican realmente en pantalla. Un filtro de efecto que aplica un ruido tipo grano de película, cambiándolo fotograma a fotograma. La intensidad, la cantidad (densidad del ruido) y el tamaño del grano se pueden ajustar con controles deslizantes. Volver al mismo fotograma reproduce el mismo grano (sin parpadeo al desplazarte), mientras que al reproducir el grano parece moverse. Un filtro de efecto que muestra lluvia cayendo por la pantalla. La intensidad (número de gotas), la velocidad, el tamaño de gota y el ángulo del viento se pueden ajustar con controles deslizantes. Cada gota sigue cayendo a velocidad constante conforme avanza el fotograma, dando un movimiento de lluvia natural. El ruido animado tiene varios tipos (grano de película, estática de TV, ruido de color, película antigua y fallo digital). También hay niebla que avanza cambiando de forma, nieve, pétalos o confeti que caen con profundidad, destellos que suben y parpadean, y ondas de calor que hacen temblar la imagen. Su movimiento depende del número de fotograma, así que el mismo fotograma siempre se ve igual.';
 
   @override
   String get helpEndCardTitle => 'Marca final';
@@ -6333,6 +6333,102 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get timelineEffectWindAngleLabel => 'Ángulo del viento';
+
+  @override
+  String get timelineEffectTypeFog => 'Niebla';
+
+  @override
+  String get timelineEffectTypeSnow => 'Nieve y pétalos';
+
+  @override
+  String get timelineEffectTypeSparkle => 'Destellos';
+
+  @override
+  String get timelineEffectTypeHeatHaze => 'Ondas de calor';
+
+  @override
+  String get timelineEffectNoiseKindFilmGrain => 'Grano de película';
+
+  @override
+  String get timelineEffectNoiseKindStatic => 'Estática de TV';
+
+  @override
+  String get timelineEffectNoiseKindColor => 'Ruido de color';
+
+  @override
+  String get timelineEffectNoiseKindOldFilm => 'Película antigua';
+
+  @override
+  String get timelineEffectNoiseKindGlitch => 'Fallo digital';
+
+  @override
+  String get timelineEffectNoiseHintFilmGrain =>
+      'Grano fino como el de la película, que cambia en cada fotograma.';
+
+  @override
+  String get timelineEffectNoiseHintStatic =>
+      'Una estática en blanco y negro, como la de un televisor sin señal, cubre la imagen mientras una franja clara baja lentamente.';
+
+  @override
+  String get timelineEffectNoiseHintColor =>
+      'Granos rojos, verdes y azules que cambian en cada fotograma.';
+
+  @override
+  String get timelineEffectNoiseHintOldFilm =>
+      'Aparecen polvo, pelos y rayas verticales como en una película antigua, y el brillo parpadea un poco.';
+
+  @override
+  String get timelineEffectNoiseHintGlitch =>
+      'Franjas horizontales de la imagen se desplazan hacia los lados y los colores se separan, como si la señal fallara. Algunos fotogramas quedan en calma.';
+
+  @override
+  String get timelineEffectFogDensityLabel => 'Densidad';
+
+  @override
+  String get timelineEffectFogSizeLabel => 'Tamaño de la niebla';
+
+  @override
+  String get timelineEffectFlowDirectionLabel => 'Dirección del flujo';
+
+  @override
+  String get timelineEffectFogGroundLabel => 'Acumular abajo';
+
+  @override
+  String get timelineEffectFogHint =>
+      'La niebla avanza lentamente sobre la imagen mientras cambia de forma. Sube «Acumular abajo» para reunir la niebla en la parte inferior de la imagen.';
+
+  @override
+  String get timelineEffectFallingSnow => 'Nieve';
+
+  @override
+  String get timelineEffectFallingPetals => 'Pétalos';
+
+  @override
+  String get timelineEffectFallingConfetti => 'Confeti';
+
+  @override
+  String get timelineEffectFallingAmountLabel => 'Cantidad';
+
+  @override
+  String get timelineEffectSnowHint =>
+      'La nieve, los pétalos o el confeti caen con profundidad: las piezas más cercanas son más grandes y caen más rápido. El confeti elige sus propios colores.';
+
+  @override
+  String get timelineEffectTwinkleLabel => 'Parpadeo';
+
+  @override
+  String get timelineEffectSparkleHint =>
+      'Puntos de luz suben lentamente y parpadean. Sirven para luciérnagas, magia o polvo que flota en la luz.';
+
+  @override
+  String get timelineEffectHazeFinenessLabel => 'Finura de las ondas';
+
+  @override
+  String get timelineEffectHazeRangeLabel => 'Altura desde abajo';
+
+  @override
+  String get timelineEffectHeatHazeHint =>
+      'La imagen tiembla como si se viera a través del aire caliente. Baja «Altura desde abajo» para que solo tiemble la parte inferior. También sirve para la ondulación bajo el agua.';
 
   @override
   String get timelineColorLabel => 'Color';

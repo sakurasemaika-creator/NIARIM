@@ -1622,7 +1622,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'シーンやフレームに適用できる映像効果（ぼかし・色調補正・グロー・ドット絵等）です。手描きの絵そのものを変えずに、演出として画面全体の見た目を調整したい時に使います。描画フィルターのうち、トーンカーブ（プリセットと強さ）・レベル補正・シャープ・アンシャープマスク・周辺減光（色・範囲・濃さ）・水彩境界・モニター風も、複数のフレームへ同じ効果を一度にかけられるよう演出フィルターに入っています。モニター風の「ちらつき」では、明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます（同じフレームはいつも同じ見え方です）。ドット絵は配色方式（色を指定しない・色を指定する・色数を指定する・パレットから選ぶ）も選べます。色を限るときは、1色では元の色から遠い所を、使える色のうち2〜3色を規則正しく並べて（ディザリング）元の色に近づけます。輪郭の所は混ぜずにくっきり保ちます。色数を指定すると、絵の多くを占める色から選ばれます。ディザリングはスイッチでオン・オフでき、オフにすると最も近い1色で塗ります。 演出フィルターは複数重ねて適用でき、その適用順はタイムライン上での並び順に従います。フィルター一覧をドラッグで並び替えると、実際に画面へ反映される順序も変わります。 フィルムの粒状感のようなノイズをフレームごとに変化させながら適用する演出フィルターです。強度・量（ノイズが乗る密度）・粒の大きさをスライダーで調整できます。同じフレームに戻ると同じ粒状になるため、スクラブ中にちらつかず、再生すると粒が動いて見えます。 画面に降る雨を表現する演出フィルターです。降り方（本数）・速さ・粒の大きさ・風向きの角度をスライダーで調整できます。各雨粒はフレームが進むごとに一定の速度で降り続けるため、自然な雨の動きになります。';
+      'シーンやフレームに適用できる映像効果（ぼかし・色調補正・グロー・ドット絵等）です。手描きの絵そのものを変えずに、演出として画面全体の見た目を調整したい時に使います。描画フィルターのうち、トーンカーブ（プリセットと強さ）・レベル補正・シャープ・アンシャープマスク・周辺減光（色・範囲・濃さ）・水彩境界・モニター風も、複数のフレームへ同じ効果を一度にかけられるよう演出フィルターに入っています。モニター風の「ちらつき」では、明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます（同じフレームはいつも同じ見え方です）。ドット絵は配色方式（色を指定しない・色を指定する・色数を指定する・パレットから選ぶ）も選べます。色を限るときは、1色では元の色から遠い所を、使える色のうち2〜3色を規則正しく並べて（ディザリング）元の色に近づけます。輪郭の所は混ぜずにくっきり保ちます。色数を指定すると、絵の多くを占める色から選ばれます。ディザリングはスイッチでオン・オフでき、オフにすると最も近い1色で塗ります。 演出フィルターは複数重ねて適用でき、その適用順はタイムライン上での並び順に従います。フィルター一覧をドラッグで並び替えると、実際に画面へ反映される順序も変わります。 フィルムの粒状感のようなノイズをフレームごとに変化させながら適用する演出フィルターです。強度・量（ノイズが乗る密度）・粒の大きさをスライダーで調整できます。同じフレームに戻ると同じ粒状になるため、スクラブ中にちらつかず、再生すると粒が動いて見えます。 画面に降る雨を表現する演出フィルターです。降り方（本数）・速さ・粒の大きさ・風向きの角度をスライダーで調整できます。各雨粒はフレームが進むごとに一定の速度で降り続けるため、自然な雨の動きになります。 動くノイズは種類（フィルムの粒・砂嵐・カラーノイズ・古いフィルム・グリッチ）を選べます。ほかに、形を変えながら流れる霧、奥行きを持って舞い落ちる雪・花びら・紙吹雪、浮かび上がってまたたく光の粒、絵をゆらゆら揺らす陽炎もあります。どれもフレームの番号で動きが決まるので、同じフレームはいつも同じ見え方です。';
 
   @override
   String get helpEndCardTitle => 'エンドマーク';
@@ -5962,6 +5962,100 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get timelineEffectWindAngleLabel => '風向き';
+
+  @override
+  String get timelineEffectTypeFog => '霧';
+
+  @override
+  String get timelineEffectTypeSnow => '雪・花びら';
+
+  @override
+  String get timelineEffectTypeSparkle => '光の粒';
+
+  @override
+  String get timelineEffectTypeHeatHaze => '陽炎';
+
+  @override
+  String get timelineEffectNoiseKindFilmGrain => 'フィルムの粒';
+
+  @override
+  String get timelineEffectNoiseKindStatic => '砂嵐';
+
+  @override
+  String get timelineEffectNoiseKindColor => 'カラーノイズ';
+
+  @override
+  String get timelineEffectNoiseKindOldFilm => '古いフィルム';
+
+  @override
+  String get timelineEffectNoiseKindGlitch => 'グリッチ';
+
+  @override
+  String get timelineEffectNoiseHintFilmGrain => 'フィルムのような細かい粒が、フレームごとに変わります。';
+
+  @override
+  String get timelineEffectNoiseHintStatic =>
+      '電波の届かないテレビのような白黒の砂嵐が絵に重なり、明るい帯がゆっくり下へ流れます。';
+
+  @override
+  String get timelineEffectNoiseHintColor => '赤・緑・青の色の粒が、フレームごとに変わります。';
+
+  @override
+  String get timelineEffectNoiseHintOldFilm =>
+      '古い映画のように、ほこりや毛、縦の傷が現れ、明るさが少し揺れます。';
+
+  @override
+  String get timelineEffectNoiseHintGlitch =>
+      '信号が乱れたように、絵の横の帯が左右にずれて色が分かれます。乱れないフレームもまじります。';
+
+  @override
+  String get timelineEffectFogDensityLabel => '濃さ';
+
+  @override
+  String get timelineEffectFogSizeLabel => '霧の大きさ';
+
+  @override
+  String get timelineEffectFlowDirectionLabel => '流れる向き';
+
+  @override
+  String get timelineEffectFogGroundLabel => '下に溜める';
+
+  @override
+  String get timelineEffectFogHint =>
+      '霧が形を変えながら、絵の上をゆっくり流れます。「下に溜める」を上げると、霧が画面の下の方に集まります。';
+
+  @override
+  String get timelineEffectFallingSnow => '雪';
+
+  @override
+  String get timelineEffectFallingPetals => '花びら';
+
+  @override
+  String get timelineEffectFallingConfetti => '紙吹雪';
+
+  @override
+  String get timelineEffectFallingAmountLabel => '降る量';
+
+  @override
+  String get timelineEffectSnowHint =>
+      '雪・花びら・紙吹雪が、奥行きを持って舞い落ちます。手前のものほど大きく、速く落ちます。紙吹雪の色は自動で決まります。';
+
+  @override
+  String get timelineEffectTwinkleLabel => 'きらめき';
+
+  @override
+  String get timelineEffectSparkleHint =>
+      '光の粒がゆっくり浮かび上がりながら、またたきます。蛍や魔法の光、光の中に舞うちりの表現に使えます。';
+
+  @override
+  String get timelineEffectHazeFinenessLabel => '揺れの細かさ';
+
+  @override
+  String get timelineEffectHazeRangeLabel => 'かかる高さ';
+
+  @override
+  String get timelineEffectHeatHazeHint =>
+      '熱い空気越しに見たように、絵がゆらゆら揺れます。「かかる高さ」を下げると、画面の下の方だけが揺れます。水の中の揺らめきにも使えます。';
 
   @override
   String get timelineColorLabel => '色';

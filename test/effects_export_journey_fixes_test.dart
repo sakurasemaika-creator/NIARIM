@@ -389,6 +389,10 @@ void main() {
         findsOneWidget,
         reason: name,
       );
+      // The list builds every row, so scrolling "until visible" may not move
+      // it: bring the row itself into the dialog's view.
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
       await tester.tap(row);
       await tester.pumpAndSettle();
       expect(ps.effectFiltersOf(projectId, sceneId), isEmpty, reason: name);

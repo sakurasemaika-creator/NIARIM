@@ -44,6 +44,7 @@ import '../../engine/crop_frame.dart';
 import '../../engine/export_engine.dart';
 import '../../engine/filter_engine.dart';
 import '../../engine/layer_compositor.dart';
+import '../../engine/motion_effects_engine.dart';
 import '../../engine/layer_keyframe_engine.dart';
 import '../../engine/monitor_screen_engine.dart'
     show
@@ -12380,6 +12381,10 @@ class _EffectFilterSheet extends StatelessWidget {
         EffectFilterType.crt => l10n.timelineEffectTypeCrt,
         EffectFilterType.animatedNoise => l10n.timelineEffectTypeAnimatedNoise,
         EffectFilterType.rain => l10n.timelineEffectTypeRain,
+        EffectFilterType.fog => l10n.timelineEffectTypeFog,
+        EffectFilterType.snow => l10n.timelineEffectTypeSnow,
+        EffectFilterType.sparkle => l10n.timelineEffectTypeSparkle,
+        EffectFilterType.heatHaze => l10n.timelineEffectTypeHeatHaze,
         EffectFilterType.monochrome => l10n.timelineEffectTypeMonochrome,
         EffectFilterType.colorAdjust => l10n.filterNameColorAdjust,
         EffectFilterType.threshold => l10n.filterNameThreshold,
@@ -12410,6 +12415,10 @@ class _EffectFilterSheet extends StatelessWidget {
     EffectFilterType.crt: Icons.tv,
     EffectFilterType.animatedNoise: Icons.blur_on,
     EffectFilterType.rain: Icons.water_drop,
+    EffectFilterType.fog: Icons.cloud_outlined,
+    EffectFilterType.snow: Icons.ac_unit,
+    EffectFilterType.sparkle: Icons.flare,
+    EffectFilterType.heatHaze: Icons.waves,
     EffectFilterType.monochrome: Icons.filter_b_and_w,
     EffectFilterType.colorAdjust: Icons.tune,
     EffectFilterType.threshold: Icons.contrast,
@@ -12717,6 +12726,14 @@ class _EffectFilterSheet extends StatelessWidget {
                   ..._animatedNoiseParams(context, l10n, e)
                 else if (e.type == EffectFilterType.rain)
                   ..._rainParams(context, l10n, e)
+                else if (e.type == EffectFilterType.fog)
+                  ..._fogParams(context, l10n, e)
+                else if (e.type == EffectFilterType.snow)
+                  ..._fallingParams(context, l10n, e)
+                else if (e.type == EffectFilterType.sparkle)
+                  ..._sparkleParams(context, l10n, e)
+                else if (e.type == EffectFilterType.heatHaze)
+                  ..._heatHazeParams(context, l10n, e)
                 else if (e.type == EffectFilterType.colorAdjust)
                   ..._colorAdjustParams(context, l10n, e)
                 else if (e.type == EffectFilterType.monochrome)
@@ -12893,13 +12910,33 @@ class _EffectFilterSheet extends StatelessWidget {
     ];
   }
 
-  /// 動くノイズのパラメータ（強度・量・粒の大きさ）。
+  /// 動くノイズのパラメータ（種類・強度・量・粒の大きさ）。
   List<Widget> _animatedNoiseParams(
     BuildContext context,
     AppLocalizations l10n,
     EffectFilterInstance e,
   ) {
+    final kind = AnimatedNoiseKind.fromParam(e.param4);
     return [
+      _kindChips<AnimatedNoiseKind>(
+        AnimatedNoiseKind.values,
+        kind,
+        (k) => switch (k) {
+          AnimatedNoiseKind.filmGrain => l10n.timelineEffectNoiseKindFilmGrain,
+          AnimatedNoiseKind.staticSnow => l10n.timelineEffectNoiseKindStatic,
+          AnimatedNoiseKind.colorNoise => l10n.timelineEffectNoiseKindColor,
+          AnimatedNoiseKind.oldFilm => l10n.timelineEffectNoiseKindOldFilm,
+          AnimatedNoiseKind.glitch => l10n.timelineEffectNoiseKindGlitch,
+        },
+        (k) => _update(context, e.copyWith(param4: k.index.toDouble())),
+      ),
+      _effectHint(context, switch (kind) {
+        AnimatedNoiseKind.filmGrain => l10n.timelineEffectNoiseHintFilmGrain,
+        AnimatedNoiseKind.staticSnow => l10n.timelineEffectNoiseHintStatic,
+        AnimatedNoiseKind.colorNoise => l10n.timelineEffectNoiseHintColor,
+        AnimatedNoiseKind.oldFilm => l10n.timelineEffectNoiseHintOldFilm,
+        AnimatedNoiseKind.glitch => l10n.timelineEffectNoiseHintGlitch,
+      }),
       _paramRow(
         l10n.timelineEffectStrengthLabel,
         e.param1,
@@ -12968,6 +13005,294 @@ class _EffectFilterSheet extends StatelessWidget {
         (v) => _update(context, e.copyWith(param4: v)),
         format: (v) => '${v.round()}°',
       ),
+    ];
+  }
+
+  /// A row of chips choosing one of [values] (the effect's kind).
+  Widget _kindChips<T extends Enum>(
+    List<T> values,
+    T selected,
+    String Function(T) label,
+    ValueChanged<T> onSelected,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 2),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          for (final value in values)
+            ChoiceChip(
+              key: ValueKey('effectKind.${value.name}'),
+              label: Text(label(value), style: const TextStyle(fontSize: 12)),
+              selected: value == selected,
+              onSelected: (on) {
+                if (on && value != selected) onSelected(value);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// A short explanation under an effect's choices (the body's 12px in the
+  /// secondary text colour).
+  Widget _effectHint(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: wordsText(
+      context,
+      text,
+      style: TextStyle(
+        fontSize: 12,
+        height: 1.45,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+
+  /// The colour of an effect (the shared fadeColor slot): a swatch that
+  /// opens the colour picker.
+  Widget _effectColorRow(
+    BuildContext context,
+    String label,
+    EffectFilterInstance e,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      key: const ValueKey('effectColorRow'),
+      onTap: () => _pickMonochromeColor(context, e),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+            const SizedBox(width: 8),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: e.fadeColor,
+                border: Border.all(color: scheme.onSurfaceVariant),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 霧：濃さ・速さ・霧の大きさ・流れる向き・下に溜める・色。
+  List<Widget> _fogParams(
+    BuildContext context,
+    AppLocalizations l10n,
+    EffectFilterInstance e,
+  ) {
+    return [
+      _effectHint(context, l10n.timelineEffectFogHint),
+      _paramRow(
+        l10n.timelineEffectFogDensityLabel,
+        e.param1.clamp(0.0, 100.0),
+        0,
+        100,
+        100,
+        (v) => _update(context, e.copyWith(param1: v)),
+      ),
+      _paramRow(
+        l10n.timelineEffectRainSpeedLabel,
+        e.param2.clamp(0.0, 100.0),
+        0,
+        100,
+        100,
+        (v) => _update(context, e.copyWith(param2: v)),
+      ),
+      _paramRow(
+        l10n.timelineEffectFogSizeLabel,
+        e.param3.clamp(0.0, 100.0),
+        0,
+        100,
+        100,
+        (v) => _update(context, e.copyWith(param3: v)),
+      ),
+      _paramRow(
+        l10n.timelineEffectFlowDirectionLabel,
+        e.param4.clamp(-180.0, 180.0),
+        -180,
+        180,
+        72,
+        (v) => _update(context, e.copyWith(param4: v)),
+        format: (v) => '${v.round()}°',
+      ),
+      _paramRow(
+        l10n.timelineEffectFogGroundLabel,
+        e.param5.clamp(0.0, 100.0),
+        0,
+        100,
+        100,
+        (v) => _update(context, e.copyWith(param5: v)),
+      ),
+      _effectColorRow(context, l10n.timelineColorLabel, e),
+    ];
+  }
+
+  /// The colour snow, petals and confetti start with when their kind is
+  /// chosen (confetti takes its own colours).
+  static const _fallingColours = {
+    FallingKind.snow: Color(0xFFFFFFFF),
+    FallingKind.petals: Color(0xFFF7B6C8),
+    FallingKind.confetti: Color(0xFFFFFFFF),
+  };
+
+  /// 雪・花びら・紙吹雪：降るもの・降る量・速さ・大きさ・風向き・色。
+  List<Widget> _fallingParams(
+    BuildContext context,
+    AppLocalizations l10n,
+    EffectFilterInstance e,
+  ) {
+    final kind = FallingKind.fromParam(e.param5);
+    return [
+      _kindChips<FallingKind>(
+        FallingKind.values,
+        kind,
+        (k) => switch (k) {
+          FallingKind.snow => l10n.timelineEffectFallingSnow,
+          FallingKind.petals => l10n.timelineEffectFallingPetals,
+          FallingKind.confetti => l10n.timelineEffectFallingConfetti,
+        },
+        (k) => _update(
+          context,
+          e.copyWith(
+            param5: k.index.toDouble(),
+            // The colour follows the kind while it is the kind's own colour
+            // (white snow turns into pink petals); a chosen colour stays.
+            fadeColor: e.fadeColor == _fallingColours[kind]
+                ? _fallingColours[k]
+                : null,
+          ),
+        ),
+      ),
+      _effectHint(context, l10n.timelineEffectSnowHint),
+      _paramRow(
+        l10n.timelineEffectFallingAmountLabel,
+        e.param1.clamp(1.0, 20.0),
+        1,
+        20,
+        19,
+        (v) => _update(context, e.copyWith(param1: v)),
+      ),
+      _paramRow(
+        l10n.timelineEffectRainSpeedLabel,
+        e.param2.clamp(1.0, 40.0),
+        1,
+        40,
+        39,
+        (v) => _update(context, e.copyWith(param2: v)),
+      ),
+      _paramRow(
+        l10n.timelineEffectSizeLabel,
+        e.param3.clamp(1.0, 10.0),
+        1,
+        10,
+        9,
+        (v) => _update(context, e.copyWith(param3: v)),
+      ),
+      _paramRow(
+        l10n.timelineEffectWindAngleLabel,
+        e.param4.clamp(-60.0, 60.0),
+        -60,
+        60,
+        0,
+        (v) => _update(context, e.copyWith(param4: v)),
+        format: (v) => '${v.round()}°',
+      ),
+      if (kind != FallingKind.confetti)
+        _effectColorRow(context, l10n.timelineColorLabel, e),
+    ];
+  }
+
+  /// 光の粒：量・速さ・大きさ・きらめき・色。
+  List<Widget> _sparkleParams(
+    BuildContext context,
+    AppLocalizations l10n,
+    EffectFilterInstance e,
+  ) {
+    return [
+      _effectHint(context, l10n.timelineEffectSparkleHint),
+      _paramRow(
+        l10n.timelineEffectAmountLabel,
+        e.param1.clamp(1.0, 20.0),
+        1,
+        20,
+        19,
+        (v) => _update(context, e.copyWith(param1: v)),
+      ),
+      _paramRow(
+        l10n.timelineEffectRainSpeedLabel,
+        e.param2.clamp(0.0, 100.0),
+        0,
+        100,
+        100,
+        (v) => _update(context, e.copyWith(param2: v)),
+      ),
+      _paramRow(
+        l10n.timelineEffectSizeLabel,
+        e.param3.clamp(1.0, 20.0),
+        1,
+        20,
+        19,
+        (v) => _update(context, e.copyWith(param3: v)),
+      ),
+      _paramRow(
+        l10n.timelineEffectTwinkleLabel,
+        e.param4.clamp(0.0, 100.0),
+        0,
+        100,
+        100,
+        (v) => _update(context, e.copyWith(param4: v)),
+      ),
+      _effectColorRow(context, l10n.timelineColorLabel, e),
+    ];
+  }
+
+  /// 陽炎：強度・速さ・揺れの細かさ・かかる高さ。
+  List<Widget> _heatHazeParams(
+    BuildContext context,
+    AppLocalizations l10n,
+    EffectFilterInstance e,
+  ) {
+    return [
+      _effectHint(context, l10n.timelineEffectHeatHazeHint),
+      for (final (label, value, update)
+          in <(String, double, EffectFilterInstance Function(double))>[
+            (
+              l10n.timelineEffectStrengthLabel,
+              e.param1,
+              (v) => e.copyWith(param1: v),
+            ),
+            (
+              l10n.timelineEffectRainSpeedLabel,
+              e.param2,
+              (v) => e.copyWith(param2: v),
+            ),
+            (
+              l10n.timelineEffectHazeFinenessLabel,
+              e.param3,
+              (v) => e.copyWith(param3: v),
+            ),
+            (
+              l10n.timelineEffectHazeRangeLabel,
+              e.param4,
+              (v) => e.copyWith(param4: v),
+            ),
+          ])
+        _paramRow(
+          label,
+          value.clamp(0.0, 100.0),
+          0,
+          100,
+          100,
+          (v) => _update(context, update(v)),
+        ),
     ];
   }
 
@@ -13733,6 +14058,42 @@ class _EffectFilterSheet extends StatelessWidget {
     );
   }
 
+  /// Where the moving effects (fog, snow, sparkles, heat haze) start: a
+  /// gentle, clearly visible look.
+  static EffectFilterInstance _withMotionDefaults(EffectFilterInstance e) =>
+      switch (e.type) {
+        EffectFilterType.fog => e.copyWith(
+          param1: 45,
+          param2: 30,
+          param3: 50,
+          param4: 0,
+          param5: 40,
+          fadeColor: const Color(0xFFEEF2F5),
+        ),
+        EffectFilterType.snow => e.copyWith(
+          param1: 8,
+          param2: 8,
+          param3: 4,
+          param4: 0,
+          param5: FallingKind.snow.index.toDouble(),
+          fadeColor: _fallingColours[FallingKind.snow],
+        ),
+        EffectFilterType.sparkle => e.copyWith(
+          param1: 6,
+          param2: 30,
+          param3: 8,
+          param4: 60,
+          fadeColor: const Color(0xFFFFE7A0),
+        ),
+        EffectFilterType.heatHaze => e.copyWith(
+          param1: 30,
+          param2: 40,
+          param3: 50,
+          param4: 100,
+        ),
+        _ => e,
+      };
+
   void _showAddEffectDialog(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final ps = context.read<ProjectService>();
@@ -13762,103 +14123,105 @@ class _EffectFilterSheet extends StatelessWidget {
                       ps.addEffectFilter(
                         projectId,
                         sceneId,
-                        EffectFilterInstance(
-                          id: 'effect_${DateTime.now().microsecondsSinceEpoch}',
-                          type: type,
-                          startFrame: currentFrame,
-                          endFrame: (currentFrame + 11).clamp(
-                            0,
-                            totalFrames - 1,
+                        _withMotionDefaults(
+                          EffectFilterInstance(
+                            id: 'effect_${DateTime.now().microsecondsSinceEpoch}',
+                            type: type,
+                            startFrame: currentFrame,
+                            endFrame: (currentFrame + 11).clamp(
+                              0,
+                              totalFrames - 1,
+                            ),
+                            // 雨の「速さ」は既定値50だとスライダー上限(40)を超えるため上書きする。
+                            // 色調調整は彩度・明度・コントラストとも既定値0（変化なし）から
+                            // 始める（他のフィルターと違い既定値5.0/50.0のままだと追加直後に
+                            // 見た目が変わってしまうため）。二値化のparam1は閾値（0〜255）
+                            // なので既定128（中間）から始める。ドット絵のparam1は
+                            // モザイクブロックサイズ（px）なので既定8から始める。
+                            param1: switch (type) {
+                              EffectFilterType.colorAdjust => 0.0,
+                              EffectFilterType.threshold => 128.0,
+                              EffectFilterType.pixelate => 8.0,
+                              // オーロラホログラムのparam1はフィルター強度
+                              // （0〜100）なので、効果がはっきり見える60から始める。
+                              EffectFilterType.auroraHologram => 60.0,
+                              EffectFilterType.inkPool => 12.0,
+                              EffectFilterType.vhsNoise => 35.0,
+                              // トーンカーブは「明暗を強く」、レベル補正は
+                              // 入力の黒16から、シャープは強さ50、アンシャープ
+                              // マスクは半径4、周辺減光は範囲40%から始める。
+                              EffectFilterType.toneCurve =>
+                                ToneCurvePreset.highContrast.index.toDouble(),
+                              EffectFilterType.levels => 16.0,
+                              EffectFilterType.sharpen => 50.0,
+                              EffectFilterType.unsharpMask => 4.0,
+                              EffectFilterType.vignette => 40.0,
+                              // 水彩境界は範囲10pxから。
+                              EffectFilterType.watercolorBorder => 10.0,
+                              EffectFilterType.monitor => kMonitorDefaultSize,
+                              _ => 5.0,
+                            },
+                            // ドット絵のparam2は色数（2〜32）なので既定8から始める。
+                            // オーロラホログラムのparam2は明度（-100〜100）なので
+                            // 既定0（変化なし）から始める。
+                            param2: type == EffectFilterType.rain
+                                ? 10.0
+                                : type == EffectFilterType.colorAdjust
+                                ? 0.0
+                                : type == EffectFilterType.pixelate
+                                ? 8.0
+                                : type == EffectFilterType.auroraHologram
+                                ? 0.0
+                                : type == EffectFilterType.inkPool
+                                ? 6.0
+                                : type == EffectFilterType.vhsNoise
+                                ? 35.0
+                                // トーンカーブの強さ100%、レベル補正の入力の白
+                                // 240、アンシャープマスクの量1.0、周辺減光の
+                                // 濃さ50。
+                                : type == EffectFilterType.toneCurve
+                                ? 100.0
+                                : type == EffectFilterType.levels
+                                ? 240.0
+                                : type == EffectFilterType.unsharpMask
+                                ? 1.0
+                                // 水彩境界の縁の濃さ40。
+                                : type == EffectFilterType.watercolorBorder
+                                ? 40.0
+                                : type == EffectFilterType.monitor
+                                ? kMonitorDefaultDistance
+                                : 50.0,
+                            // オーロラホログラムのparam3は彩度（-100〜100）なので
+                            // 既定0（変化なし）から始める。
+                            param3: type == EffectFilterType.vhsNoise
+                                ? 35.0
+                                : type == EffectFilterType.monitor
+                                ? kMonitorDefaultGlow
+                                // レベル補正のガンマは1.0（変化なし）から。
+                                : type == EffectFilterType.levels
+                                ? 1.0
+                                : type == EffectFilterType.colorAdjust ||
+                                      type == EffectFilterType.auroraHologram
+                                ? 0.0
+                                : 2.0,
+                            // 水彩境界のぼかし幅2px。
+                            param4: type == EffectFilterType.vhsNoise
+                                ? 25.0
+                                : type == EffectFilterType.watercolorBorder
+                                ? 2.0
+                                : type == EffectFilterType.monitor
+                                ? kMonitorDefaultVignette
+                                : 0.0,
+                            // モニター風のparam5はちらつき（0〜100）。
+                            param5: type == EffectFilterType.monitor
+                                ? kMonitorDefaultFlicker
+                                : 255.0,
+                            // 単色化の色（fadeColorスロットを流用）：既定は白＝通常の
+                            // グレースケール。fadeフィルター自体の既定色は黒のままにする。
+                            fadeColor: type == EffectFilterType.monochrome
+                                ? const Color(0xFFFFFFFF)
+                                : const Color(0xFF000000),
                           ),
-                          // 雨の「速さ」は既定値50だとスライダー上限(40)を超えるため上書きする。
-                          // 色調調整は彩度・明度・コントラストとも既定値0（変化なし）から
-                          // 始める（他のフィルターと違い既定値5.0/50.0のままだと追加直後に
-                          // 見た目が変わってしまうため）。二値化のparam1は閾値（0〜255）
-                          // なので既定128（中間）から始める。ドット絵のparam1は
-                          // モザイクブロックサイズ（px）なので既定8から始める。
-                          param1: switch (type) {
-                            EffectFilterType.colorAdjust => 0.0,
-                            EffectFilterType.threshold => 128.0,
-                            EffectFilterType.pixelate => 8.0,
-                            // オーロラホログラムのparam1はフィルター強度
-                            // （0〜100）なので、効果がはっきり見える60から始める。
-                            EffectFilterType.auroraHologram => 60.0,
-                            EffectFilterType.inkPool => 12.0,
-                            EffectFilterType.vhsNoise => 35.0,
-                            // トーンカーブは「明暗を強く」、レベル補正は
-                            // 入力の黒16から、シャープは強さ50、アンシャープ
-                            // マスクは半径4、周辺減光は範囲40%から始める。
-                            EffectFilterType.toneCurve =>
-                              ToneCurvePreset.highContrast.index.toDouble(),
-                            EffectFilterType.levels => 16.0,
-                            EffectFilterType.sharpen => 50.0,
-                            EffectFilterType.unsharpMask => 4.0,
-                            EffectFilterType.vignette => 40.0,
-                            // 水彩境界は範囲10pxから。
-                            EffectFilterType.watercolorBorder => 10.0,
-                            EffectFilterType.monitor => kMonitorDefaultSize,
-                            _ => 5.0,
-                          },
-                          // ドット絵のparam2は色数（2〜32）なので既定8から始める。
-                          // オーロラホログラムのparam2は明度（-100〜100）なので
-                          // 既定0（変化なし）から始める。
-                          param2: type == EffectFilterType.rain
-                              ? 10.0
-                              : type == EffectFilterType.colorAdjust
-                              ? 0.0
-                              : type == EffectFilterType.pixelate
-                              ? 8.0
-                              : type == EffectFilterType.auroraHologram
-                              ? 0.0
-                              : type == EffectFilterType.inkPool
-                              ? 6.0
-                              : type == EffectFilterType.vhsNoise
-                              ? 35.0
-                              // トーンカーブの強さ100%、レベル補正の入力の白
-                              // 240、アンシャープマスクの量1.0、周辺減光の
-                              // 濃さ50。
-                              : type == EffectFilterType.toneCurve
-                              ? 100.0
-                              : type == EffectFilterType.levels
-                              ? 240.0
-                              : type == EffectFilterType.unsharpMask
-                              ? 1.0
-                              // 水彩境界の縁の濃さ40。
-                              : type == EffectFilterType.watercolorBorder
-                              ? 40.0
-                              : type == EffectFilterType.monitor
-                              ? kMonitorDefaultDistance
-                              : 50.0,
-                          // オーロラホログラムのparam3は彩度（-100〜100）なので
-                          // 既定0（変化なし）から始める。
-                          param3: type == EffectFilterType.vhsNoise
-                              ? 35.0
-                              : type == EffectFilterType.monitor
-                              ? kMonitorDefaultGlow
-                              // レベル補正のガンマは1.0（変化なし）から。
-                              : type == EffectFilterType.levels
-                              ? 1.0
-                              : type == EffectFilterType.colorAdjust ||
-                                    type == EffectFilterType.auroraHologram
-                              ? 0.0
-                              : 2.0,
-                          // 水彩境界のぼかし幅2px。
-                          param4: type == EffectFilterType.vhsNoise
-                              ? 25.0
-                              : type == EffectFilterType.watercolorBorder
-                              ? 2.0
-                              : type == EffectFilterType.monitor
-                              ? kMonitorDefaultVignette
-                              : 0.0,
-                          // モニター風のparam5はちらつき（0〜100）。
-                          param5: type == EffectFilterType.monitor
-                              ? kMonitorDefaultFlicker
-                              : 255.0,
-                          // 単色化の色（fadeColorスロットを流用）：既定は白＝通常の
-                          // グレースケール。fadeフィルター自体の既定色は黒のままにする。
-                          fadeColor: type == EffectFilterType.monochrome
-                              ? const Color(0xFFFFFFFF)
-                              : const Color(0xFF000000),
                         ),
                       );
                       Navigator.pop(ctx);
