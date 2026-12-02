@@ -11,6 +11,7 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/keep_together_text.dart';
+import '../../widgets/menu_surface.dart';
 
 /// ヘルプ（機能の説明）とは別に、「こうすると便利」という活用方法を
 /// 紹介するTipsページ。ホーム画面のハンバーガーメニューから開く。
@@ -115,12 +116,15 @@ class _TipsScreenState extends State<TipsScreen>
                 controller: _searchController,
                 focusNode: _searchFocus,
                 textInputAction: TextInputAction.search,
-                // 画面の色で塗る欄なので、打った字・ヒント・アイコンは本文の
-                // 文字色（テーマの入力欄はメニューの色で塗りメニューの文字色）。
-                style: TextStyle(color: scheme.onSurface),
+                // 欄はカードの色（メニューの背景色）で塗るので、打った字・ヒント・
+                // アイコンもメニューの文字色（用紙の文字色だと、メニューだけ暗い
+                // テーマで読めなかった）。
+                style: TextStyle(color: menuSurfaceScheme(context).onSurface),
                 decoration: InputDecoration(
                   hintText: l10n.tipsSearchHint,
-                  hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+                  hintStyle: TextStyle(
+                    color: menuSurfaceScheme(context).onSurfaceVariant,
+                  ),
                   // 入らないヒントは行を増やして全部出す（1行の欄のままだと、
                   // 仏語・文字2倍で「Rechercher une a…」と切れた）。
                   hintMaxLines: 4,
@@ -132,7 +136,7 @@ class _TipsScreenState extends State<TipsScreen>
                           icon: const Icon(Icons.clear),
                           onPressed: _clearSearch,
                         ),
-                  prefixIconColor: scheme.onSurfaceVariant,
+                  prefixIconColor: menuSurfaceScheme(context).onSurfaceVariant,
                   filled: true,
                   // 検索欄も面と同じ色・細い縁（面の色は2種類だけ）。
                   fillColor:

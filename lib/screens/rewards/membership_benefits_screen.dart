@@ -10,6 +10,7 @@ import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/premium_service.dart';
 import '../../utils/app_locale.dart';
+import '../../widgets/menu_surface.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -117,7 +118,10 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                       children: [
                         Text(
                           tier,
-                          style: Theme.of(context).textTheme.titleLarge,
+                          // On the sheet (the menu background).
+                          style: menuSurfaceThemeData(
+                            context,
+                          ).textTheme.titleLarge,
                         ),
                         if (isPlayMember && premium.verifiedExpiryDate != null)
                           Text(

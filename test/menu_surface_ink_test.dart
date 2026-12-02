@@ -308,7 +308,7 @@ void main() {
     expect(wrong, isEmpty, reason: 'filled field not in menuTextColor $ink');
   });
 
-  testWidgets('画面の色で塗った検索欄（ヘルプ・活用Tips）は本文の文字色のまま', (tester) async {
+  testWidgets('カードの色で塗った検索欄（ヘルプ・活用Tips）はメニューの文字色', (tester) async {
     final themes = await _themes(_darkMenu);
     addTearDown(themes.dispose);
     for (final screen in const [HelpScreen(), TipsScreen()]) {
@@ -316,31 +316,42 @@ void main() {
       final field = find.byType(TextField).first;
       final decoration = tester.widget<TextField>(field).decoration!;
       final hint = decoration.labelText ?? decoration.hintText!;
+      // 欄はカードの色（メニューの背景色）で塗る。以前は用紙の色で塗り、
+      // 字は本文の文字色だった（塗りだけがカードの色に変わり、字が用紙の
+      // 色のまま残って読めなかった）。
+      final card = Theme.of(tester.element(field)).cardTheme.color;
       final wrong = <String>[
-        if (!_sameInk(_painted(tester, find.text(hint)), _darkMenu.textColor))
+        if (decoration.fillColor != card) 'fill ${decoration.fillColor}',
+        if (!_sameInk(
+          _painted(tester, find.text(hint)),
+          _darkMenu.menuTextColor,
+        ))
           'hint ${_painted(tester, find.text(hint))}',
         if (!_sameInk(
           _painted(
             tester,
             find.descendant(of: field, matching: find.byIcon(Icons.search)),
           ),
-          _darkMenu.textColor,
+          _darkMenu.menuTextColor,
         ))
           'search icon',
       ];
       await tester.enterText(field, 'abc');
       await tester.pump();
       if (decoration.labelText != null &&
-          !_sameInk(_painted(tester, find.text(hint)), _darkMenu.textColor)) {
+          !_sameInk(
+            _painted(tester, find.text(hint)),
+            _darkMenu.menuTextColor,
+          )) {
         wrong.add('floating label ${_painted(tester, find.text(hint))}');
       }
-      if (_fieldInk(tester, field) != _darkMenu.textColor) {
+      if (_fieldInk(tester, field) != _darkMenu.menuTextColor) {
         wrong.add('typed ${_fieldInk(tester, field)}');
       }
       expect(
         wrong,
         isEmpty,
-        reason: '${screen.runtimeType}: panel-filled search field',
+        reason: '${screen.runtimeType}: card-filled search field',
       );
     }
   });

@@ -108,9 +108,11 @@ void main() {
         final bookmark = tester.widget<IconButton>(
           find.descendant(of: card, matching: find.byType(IconButton)).first,
         );
+        // The card is the menu background: its marks take the menu text
+        // (the body text colour was nearly invisible on it, DISC193).
         expect(
           (bookmark.icon as Icon).color,
-          preset.textColor.withValues(alpha: 0.7),
+          preset.menuTextColor.withValues(alpha: 0.7),
         );
         // The floating preview can cover the plaza's expanded search header.
         // Move it through its drag gesture before operating the underlying menu.

@@ -8,6 +8,7 @@ import '../../services/shortcut_widget_renderer.dart';
 import '../../services/home_widget_service.dart';
 import '../../services/project_service.dart';
 import '../../services/theme_service.dart';
+import '../../widgets/menu_surface.dart';
 import '../../widgets/responsive.dart';
 import '../canvas/widgets/color_picker_panel.dart';
 import 'widget_artwork_picker_screen.dart';
@@ -104,7 +105,8 @@ class WidgetSettingsScreen extends StatelessWidget {
   /// 出す。どちらもタップで作品→フレームの選択フローへ進む。
   Widget _artworkSummaryTile(BuildContext context, HomeWidgetService widgets) {
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
+    // A row on the sheet (the menu background).
+    final scheme = menuSurfaceScheme(context);
     final projectId = widgets.projectId;
     final artwork = projectId == null
         ? null

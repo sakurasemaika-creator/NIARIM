@@ -1050,7 +1050,7 @@ class _PresetCard extends StatelessWidget {
             preset.isFavorite ? Icons.star : Icons.star_border,
             color: preset.isFavorite
                 ? ThemeService.activeColorScheme.tertiary
-                : Theme.of(context).colorScheme.onSurfaceVariant,
+                : menuSurfaceScheme(context).onSurfaceVariant,
           ),
           onPressed: onToggleFavorite,
           tooltip: preset.isFavorite
@@ -1058,7 +1058,8 @@ class _PresetCard extends StatelessWidget {
               : l10n.colorPickerFavoriteAdd,
         ),
         PopupMenuButton<String>(
-          iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+          // On the sheet (the menu background).
+          iconColor: menuSurfaceScheme(context).onSurfaceVariant,
           onSelected: (v) {
             if (v == 'edit') onEdit();
             if (v == 'duplicate') onDuplicate();

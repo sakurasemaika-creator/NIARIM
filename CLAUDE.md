@@ -2236,13 +2236,38 @@ onTap: ...)`だったために
   しなくてよい（画面より上の`MaterialApp.router`の`builder`層から開くと包まれ
   ない。ページを`MaterialPage`以外で作るときも印が入らない）。ポップアップ
   メニュー・ドロップダウンは包まない。入力欄の打った字は`textTheme.bodyLarge`
-  （メニューの文字色）なので、**画面の色で塗った入力欄は本文の文字色を自分で
-  渡す**（ヘルプ・活用Tips・フォントの検索欄が実例）。危ない操作のメニューの
+  （メニューの文字色）なので、**画面（用紙）の色で塗った入力欄は本文の文字色を
+  自分で渡す**（ヘルプ・活用Tips・フォントの検索欄は今はカードの色で塗るので、
+  逆にメニューの文字色〔`menuSurfaceScheme`〕を渡している）。危ない操作のメニューの
   項目は`MenuActionLabel`（`lib/widgets/menu_action_label.dart`、印のアイコン＋
   メニューの文字色。取り消せない項目だけ`destructive: true`で警告色）。メニューの項目を`Text`として読むテストは
-  `MenuActionLabel`も読むこと。カード・浮いた名前・ドロップダウンの値・
-  メニューの中のアイコン・タブ・ほかの画面の危ない操作・救済ボタンの判定は
-  まだ（DISC193〜199）。
+  `MenuActionLabel`も読むこと。**どの字・印も、その下の面の文字色で描く**
+  （DISC193〜199、2026-12-02に全画面で閉じた）：面（カード・`GroupedSheet`・
+  `MenuCard`・`SheetListSegment`・チップ）の外の`context`で面の上の色を決めるときは
+  `menuSurfaceScheme(context)`（書式ごとなら`menuSurfaceThemeData`）。静的な
+  `ThemeService.activeColorScheme`は用紙の配色なので、カード・シート・パネルの上の
+  字・印に使わない（ブラシ・トーン・スタンプの一覧の星・並べ替えの印が実例）。
+  ドックのパネル（`PanelSurface`）は用紙の面なのに`MenuSurfaceTheme`を持ったままの
+  テーマの中にあるので、パネルの中では`menuSurfaceScheme`ではなく行の`context`の
+  `Theme.of`（スマホの浮かぶパネルではメニューの面、ドックでは用紙）を使う。
+  メニューを開くボタン（`PopupMenuButton`）の印はテーマでメニューの文字色
+  （`popupMenuTheme.iconColor`：上部バー・カードの丸・行の上のボタンの色）なので、
+  **用紙の上に置くボタンは`iconColor: paperMenuButtonInk(context)`を渡す**（作品広場の
+  並び順・表示・ブックマークの見出し、スマホのタイムラインの︙・素材を追加・選ぶ、
+  PCのキャンバスの上部バーと窓の見出しの︙）。浮いた名前・ドロップダウンの値・
+  メニューの中のアイコン・タブ（DISC194〜197）・ほかの画面の危ない操作
+  （`no_error_colour_notices_test`）・救済ボタンの判定（メニューの文字色×メニューの
+  背景色も`readabilityCriticalPairs`に入っている）は前に済んでいた。
+  `test/surface_ink_split_theme_test.dart`が、本文とメニューの文字色を入れ替えた
+  2つの自作テーマ（暗いメニュー＋明るい用紙・その逆）×スマホ360・PC1280×全ルート
+  （スマホのキャンバスはブラシ・レイヤーのパネルも開く）で、見えている全部の字・
+  印をその下の面の色と比べる（APCAの|Lc|30未満で落ちる。正しい色は90前後、
+  もう一方の面の色は0〜10。道具は`test/helpers/surface_ink_contrast.dart`）。
+  数えないのは、選んだ行（選択色）の上の印とキャンバスに浮かぶボタン。選んだ行の
+  ☆・並べ替え・︙の印は組み込みのテーマでも本文の文字色のまま（選択色の上の
+  文字色にしない）で、変えると組み込みの28テーマの見た目が変わるので所有者の判断待ち。
+  入力欄の浮いた名前は欄の上の縁の上（半分が欄の外の用紙）に描かれるので、
+  2つの文字色が違うテーマでは半分が読みにくい（これも組み込みの見た目に関わる）。
 - **購入・Googleログイン・作品広場への投稿の前は`ensureLegalConsent`（所有者の判断、2026-11-23、DISC489）**：
   `lib/widgets/legal_consent.dart`。絵を描くだけなら聞かない。同意した版（`kLegalDocumentsVersion`）と
   日時をこの端末に保存し（`legal.consent.`、設定の引き継ぎでは移さない）、版が変わったら次の購入・

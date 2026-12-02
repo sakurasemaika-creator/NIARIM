@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/settings_service.dart';
+import '../../widgets/menu_surface.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/help_button.dart';
@@ -142,9 +143,10 @@ class PenSettingsScreen extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12,
                               height: 1.4,
-                              color: Theme.of(
+                              // On the sheet (the menu background).
+                              color: menuSurfaceScheme(
                                 context,
-                              ).colorScheme.onSurfaceVariant,
+                              ).onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -197,12 +199,16 @@ class PenSettingsScreen extends StatelessWidget {
   }
 
   /// 節の説明（本文の書体・13px・薄い文字色）。
-  Widget _note(BuildContext context, String text) => messageText(
-    text,
-    style: TextStyle(
-      fontSize: 13,
-      height: 1.4,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
+  // The colour is read where the note is placed (on the sheet, the menu
+  // background), not from the screen's context (the paper).
+  Widget _note(BuildContext context, String text) => Builder(
+    builder: (context) => messageText(
+      text,
+      style: TextStyle(
+        fontSize: 13,
+        height: 1.4,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
     ),
   );
 

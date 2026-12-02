@@ -2711,7 +2711,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
         if (!_isSceneCursorActive &&
             !_isFrameCursorActive &&
             _timelineSelection == null)
-          ..._timelineSelectionControls(l10n, showLabels: false),
+          ..._timelineSelectionControls(
+            l10n,
+            showLabels: false,
+            onChrome: true,
+          ),
         _addMaterialMenu(l10n, style: barStyle),
         PcToolButton(
           icon: Icons.movie_filter,
@@ -3533,6 +3537,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
         key: const ValueKey('timelineMoreMenu'),
         style: style,
         icon: Icon(Icons.more_vert, size: style == null ? null : 18),
+        // スマホの上部バーは用紙の上（PCの上部バーは style の色）。
+        iconColor: style == null ? paperMenuButtonInk(context) : null,
         onSelected: (action) {
           if (action == 'autofill') _showAutofillDialog();
           if (action == 'automation') _showCustomAutomationManager();
@@ -4128,6 +4134,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // PCの上部バーでは隣のボタン（PcToolButton）と同じ18px、スマホの
       // ツールバーでは隣のボタンと同じ20px。
       icon: Icon(Icons.add_circle_outline, size: style == null ? 20 : 18),
+      iconColor: style == null ? paperMenuButtonInk(context) : null,
       tooltip: l10n.timelineAddMaterialTooltip,
       onSelected: (action) {
         if (action is _ClipTrackType) {
@@ -4231,10 +4238,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
   List<Widget> _timelineSelectionControls(
     AppLocalizations l10n, {
     required bool showLabels,
+    bool onChrome = false,
   }) => [
     PopupMenuButton<_TimelineSelection>(
       key: const Key('timelineSelectionMenu'),
       icon: showLabels ? null : const Icon(Icons.checklist, size: 20),
+      // スマホのツールバーは用紙の上、PCの上部バーはメニューの背景色の上。
+      iconColor: onChrome ? null : paperMenuButtonInk(context),
       tooltip: l10n.toolbarItemSelect,
       onSelected: (target) => setState(() => _setTimelineSelection(target)),
       itemBuilder: (_) => [
@@ -7595,6 +7605,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         PopupMenuButton<int>(
           key: const Key('timelineSelectionActions'),
           icon: const Icon(Icons.more_horiz),
+          iconColor: paperMenuButtonInk(context),
           onSelected: (index) => actions[index].run?.call(),
           itemBuilder: (_) => [
             for (final (index, action) in actions.indexed)

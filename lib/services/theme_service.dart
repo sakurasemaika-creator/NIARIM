@@ -1077,8 +1077,9 @@ class ThemeService extends ChangeNotifier {
     // 文字色で書く。本文の文字色のままだと、メニューを暗く・本文の文字を
     // 暗くしたテーマで打った字が読めなかった。lib配下で bodyLarge を画面の
     // 文に使っている所は無い（一覧の行の名前は listTileTheme の titleMedium）。
-    // 画面の色で塗った入力欄（ヘルプ・活用Tips・フォントの検索）は、欄の
-    // 側で本文の文字色を渡している。
+    // 画面（用紙）の色で塗る入力欄を作るときは、欄の側で本文の文字色を渡す
+    // （ヘルプ・活用Tips・フォントの検索欄はカードの色で塗るので、メニューの
+    // 面の文字色〔menuSurfaceScheme〕を渡している）。
     final textTheme = headingTextTheme.copyWith(
       bodyLarge: headingTextTheme.bodyLarge?.copyWith(color: menuForeground),
     );

@@ -22,6 +22,7 @@ import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/premium_service.dart';
 import '../../utils/coin_duration_label.dart';
+import '../../widgets/menu_surface.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/button_row_or_stack.dart';
 import '../../widgets/coin_history_sheet.dart';
@@ -1123,7 +1124,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
         : _individualRedemptionAvailable;
     final hasSubscription = context.read<PremiumService>().hasPurchasedPremium;
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
+    // The row sits on the sheet (the menu background): its text takes the
+    // sheet's text colour, not the paper's.
+    final theme = menuSurfaceThemeData(context);
     final bodySmall = theme.textTheme.bodySmall;
     final Widget price;
     if (!enabled) {
@@ -1152,7 +1155,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     // 使わせる（CheckboxListTileは題の列をチェックボックスの右に固定する
     // ので、文字2倍のフランス語・スペイン語で「personnalisée|s」
     // 「Publication|s」と単語の途中で切れた）。
-    final tileTheme = ListTileTheme.of(context);
+    final tileTheme = theme.listTileTheme;
     var priceStyle =
         tileTheme.subtitleTextStyle ??
         theme.textTheme.bodyMedium!.copyWith(
@@ -1239,7 +1242,8 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
     AppLocalizations l10n, {
     required bool earn,
   }) {
-    final theme = Theme.of(context);
+    // The wallet is a sheet (the menu background).
+    final theme = menuSurfaceThemeData(context);
     final balance = _rewardState?['balanceCoins'];
     return GroupedSheet(
       key: const Key('rewardWalletCard'),

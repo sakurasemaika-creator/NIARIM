@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/settings_service.dart';
+import '../../widgets/menu_surface.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/editable_slider_value.dart';
 import '../../widgets/responsive.dart';
@@ -130,7 +131,8 @@ class BucketFillSettingsScreen extends StatelessWidget {
     required Widget value,
     required Widget slider,
   }) {
-    final theme = Theme.of(context);
+    // The block sits on the sheet (the menu background).
+    final theme = menuSurfaceThemeData(context);
     // 左右の空きはLabeledSliderを欄に置いたとき（12px＋項目名の4px）と
     // そろえ、ジェスチャー・パフォーマンスのスライダーと同じ位置に－・＋を置く。
     return Padding(

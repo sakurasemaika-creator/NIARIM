@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../widgets/menu_surface.dart';
 import '../../widgets/premium_lock_widget.dart';
 import '../../engine/export_audio.dart';
 import '../../engine/export_engine.dart';
@@ -233,6 +234,8 @@ class _ExportScreenState extends State<ExportScreen> {
     final verificationUnavailable = premium.benefitsVerificationUnavailable;
     final locale = Localizations.localeOf(context);
     final colors = Theme.of(context).colorScheme;
+    // Rows on a sheet (the menu background) take the sheet's text colours.
+    final sheetColors = menuSurfaceScheme(context);
     final formats = [
       (ExportFormat.mp4, l10n.exportFormatMp4, l10n.exportFormatMp4Subtitle),
       (ExportFormat.gif, l10n.exportFormatGif, l10n.exportFormatGifSubtitle),
@@ -349,7 +352,9 @@ class _ExportScreenState extends State<ExportScreen> {
                   style: TextStyle(
                     fontSize: 15,
                     height: 1.3,
-                    color: _format == format ? accentText : colors.onSurface,
+                    color: _format == format
+                        ? accentText
+                        : sheetColors.onSurface,
                     fontFamily: headingFontFamilyFor(locale),
                     fontFamilyFallback: headingFontFallbackFor(locale),
                   ),
@@ -359,7 +364,7 @@ class _ExportScreenState extends State<ExportScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.45,
-                    color: colors.onSurfaceVariant,
+                    color: sheetColors.onSurfaceVariant,
                     fontFamily: bodyFontFamilyFor(locale),
                     fontFamilyFallback: bodyFontFallbackFor(locale),
                   ),

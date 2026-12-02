@@ -9,6 +9,7 @@ import '../../services/font_service.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/scrollable_sheet_body.dart';
+import '../../widgets/menu_surface.dart';
 
 /// 「探してDL」タブの中身。Google Fontsの全ファミリー
 /// （約2000書体）を検索・カテゴリ絞り込みで探し、ダウンロードボタンで
@@ -59,24 +60,23 @@ class _FontCatalogTabState extends State<FontCatalogTab>
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: TextField(
-                  // 画面の色で塗る欄なので、打った字・ヒント・アイコンは本文の
-                  // 文字色（テーマの入力欄はメニューの色で塗りメニューの文字色）。
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
+                  // 欄はカードの色（メニューの背景色）で塗るので、打った字・ヒント・
+                  // アイコンもメニューの文字色（用紙の文字色だと、メニューだけ暗い
+                  // テーマで読めなかった）。
+                  style: TextStyle(color: menuSurfaceScheme(context).onSurface),
                   decoration: InputDecoration(
                     hintText: compact
                         ? l10n.commonSearch
                         : l10n.fontCatalogSearchHint(catalog.length),
                     hintStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: menuSurfaceScheme(context).onSurfaceVariant,
                     ),
                     // 入らないヒントは行を増やして全部出す（「…」で切らない）。
                     hintMaxLines: compact ? 1 : 4,
                     prefixIcon: const Icon(Icons.search),
-                    prefixIconColor: Theme.of(
+                    prefixIconColor: menuSurfaceScheme(
                       context,
-                    ).colorScheme.onSurfaceVariant,
+                    ).onSurfaceVariant,
                     filled: true,
                     // 検索欄も面と同じ色・細い縁（面の色は2種類だけ）。
                     fillColor:

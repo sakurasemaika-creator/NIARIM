@@ -5,6 +5,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/first_that_fits.dart';
 import 'asset_panel_actions.dart';
+import '../../../widgets/menu_surface.dart';
 
 /// The heading row of the brush, screentone and stamp lists: the list's name
 /// (when the panel shows one), the "favorites only" filter and the search
@@ -50,12 +51,14 @@ class AssetListHeaderRow extends StatelessWidget {
     final name = l10n.customAutomationFavoritesOnly;
     // 印の大きさは隣の検索・管理の操作の印（20px）とそろえる（以前は
     // 星と検索だけ16pxで、同じ行の中で細く小さく見えた）。
+    // チップの地はメニューの背景色なので、選んでいない星はメニューの補助の
+    // 文字色（チップの名前と同じ面の色。用紙の色だと、メニューだけ暗い
+    // テーマで見えなかった）。
+    final chipInk = menuSurfaceScheme(context).onSurfaceVariant;
     Widget star() => Icon(
       favoritesOnly ? Icons.star : Icons.star_outline,
       size: 18,
-      color: favoritesOnly
-          ? ThemeService.activeColorScheme.tertiary
-          : Theme.of(context).colorScheme.onSurfaceVariant,
+      color: favoritesOnly ? ThemeService.activeColorScheme.tertiary : chipInk,
     );
     final labelled = FilterChip(
       key: favoritesKey,
@@ -75,7 +78,7 @@ class AssetListHeaderRow extends StatelessWidget {
         semanticLabel: name,
         color: favoritesOnly
             ? ThemeService.activeColorScheme.tertiary
-            : Theme.of(context).colorScheme.onSurfaceVariant,
+            : chipInk,
       ),
       labelPadding: const EdgeInsets.symmetric(horizontal: 2),
       showCheckmark: false,

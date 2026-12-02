@@ -3141,6 +3141,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                               PopupMenuButton<String>(
                                 key: ValueKey('dockMenu-${p.name}'),
                                 icon: const Icon(Icons.more_vert, size: 18),
+                                // 窓の見出しは用紙の上。
+                                iconColor: paperMenuButtonInk(context),
                                 onSelected: (action) {
                                   if (action == 'hide') {
                                     _setDesktopPanelVisible(p, false);
@@ -4483,6 +4485,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
         PopupMenuButton<CanvasViewAction>(
           tooltip: l10n.canvasViewActions,
           icon: const Icon(Icons.fit_screen_outlined, size: 22),
+          // 上部バーはキャンバスの上（用紙の色の帯）で、隣のボタンと同じ色。
+          iconColor: paperMenuButtonInk(context),
           onSelected: _requestCanvasView,
           itemBuilder: (_) => [
             for (final item in [
@@ -4502,6 +4506,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           key: const Key('desktopWindowVisibilityMenu'),
           tooltip: AppLocalizations.of(context)!.pcWorkspaceLayoutScreenTitle,
           icon: const Icon(Icons.view_sidebar_outlined, size: 22),
+          iconColor: paperMenuButtonInk(context),
           onSelected: (panel) =>
               _setDesktopPanelVisible(panel, !_desktopPanelVisible(panel)),
           itemBuilder: (_) => [

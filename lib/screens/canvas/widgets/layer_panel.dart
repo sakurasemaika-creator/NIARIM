@@ -133,8 +133,12 @@ class _LayerPanelState extends State<LayerPanel> {
         // 追加の操作は中立の色（差し色は選んでいるレイヤーと主な操作のため）。
         style: (labelled ? _shortcutButtonStyle : _shortcutIconButtonStyle)
             .copyWith(
+              // パネルの面の配色（スマホはメニューの面、ドックは用紙）。
               foregroundColor: WidgetStatePropertyAll(
-                Theme.of(context).colorScheme.onSurfaceVariant,
+                (widget.dockedMode
+                        ? Theme.of(context).colorScheme
+                        : menuSurfaceScheme(context))
+                    .onSurfaceVariant,
               ),
             ),
         onPressed: item.onPressed,

@@ -322,14 +322,19 @@ class _BrushPanelState extends State<BrushPanel> {
                                         ? ThemeService
                                               .activeColorScheme
                                               .tertiary
-                                        : ThemeService
-                                              .activeColorScheme
-                                              .onSurfaceVariant,
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ),
                               PopupMenuButton<String>(
                                 icon: const Icon(Icons.more_vert, size: 14),
+                                // 行の面の文字色（スマホはパネルの面、ドックは
+                                // 用紙。テーマのボタンの色はメニューの文字色）。
+                                iconColor: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface,
                                 onSelected: (action) =>
                                     _handleBrushAction(context, action, brush),
                                 itemBuilder: (_) => [
@@ -396,9 +401,9 @@ class _BrushPanelState extends State<BrushPanel> {
                                     child: Icon(
                                       Icons.drag_indicator,
                                       size: 16,
-                                      color: ThemeService
-                                          .activeColorScheme
-                                          .onSurfaceVariant,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                 ),

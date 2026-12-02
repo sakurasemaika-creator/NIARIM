@@ -528,6 +528,8 @@ class _CommunityScreenState extends State<CommunityScreen>
               : 'communityTileSizeButton',
         ),
         tooltip: l10n.communityTileSize,
+        // 見出しの行は用紙の上。
+        iconColor: paperMenuButtonInk(context),
         detail: !ranking && _showDetails,
         allowDetail: !ranking,
         size: _tileSize,
@@ -1665,6 +1667,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                   key: const Key('communitySortButton'),
                   tooltip: l10n.communitySortLabel,
                   icon: const Icon(Icons.sort),
+                  iconColor: paperMenuButtonInk(context),
                   onSelected: (value) {
                     if (value == 'direction') {
                       toggleDirection();
@@ -2134,6 +2137,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                               alignment: AlignmentDirectional.centerStart,
                               child: PopupMenuButton<_RankingSort>(
                                 tooltip: l10n.communitySortLabel,
+                                iconColor: paperMenuButtonInk(context),
                                 icon: Icon(
                                   _sort == _RankingSort.bookmarks
                                       ? Icons.bookmark_outline
@@ -2186,6 +2190,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                           ),
                           PopupMenuButton<CommunityRankingLayout>(
                             key: const Key('communityRankingLayoutButton'),
+                            iconColor: paperMenuButtonInk(context),
                             tooltip: CommunityRankingLayoutLabels.of(
                               context,
                             ).title,

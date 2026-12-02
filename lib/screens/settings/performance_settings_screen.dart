@@ -1,4 +1,5 @@
 import '../../config/signal_colors.dart';
+import '../../widgets/menu_surface.dart';
 import '../../widgets/grouped_sheet.dart';
 import 'widgets/settings_value_tile.dart';
 import 'package:flutter/material.dart';
@@ -779,11 +780,10 @@ class _PerformanceSettingsScreenState extends State<PerformanceSettingsScreen> {
       child: ActionBesideOrBelow(
         minTextFraction: 0,
         spacing: 2,
+        // On the sheet (the menu background).
         text: Text(
           label,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: TextStyle(color: menuSurfaceScheme(context).onSurfaceVariant),
         ),
         action: Text(
           value,

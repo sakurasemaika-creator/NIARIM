@@ -25,6 +25,7 @@ class CommunityWorkViewButton extends StatelessWidget {
     required this.onChanged,
     this.allowDetail = true,
     this.tooltip,
+    this.iconColor,
   });
 
   final bool detail;
@@ -33,6 +34,11 @@ class CommunityWorkViewButton extends StatelessWidget {
   final bool allowDetail;
   final String? tooltip;
 
+  /// The button's icon colour. Null: the theme's menu-button colour (the menu
+  /// text, for a button on the top bar). A button on the paper passes
+  /// `paperMenuButtonInk`.
+  final Color? iconColor;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -40,6 +46,7 @@ class CommunityWorkViewButton extends StatelessWidget {
       tooltip: tooltip ?? l10n.homeViewModeTooltip,
       position: PopupMenuPosition.under,
       icon: Icon(detail ? Icons.view_agenda_outlined : Icons.grid_view_rounded),
+      iconColor: iconColor,
       onSelected: onChanged,
       itemBuilder: (_) => [
         if (allowDetail)

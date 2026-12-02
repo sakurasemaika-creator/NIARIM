@@ -292,14 +292,19 @@ class _StampPanelState extends State<StampPanel> {
                                         ? ThemeService
                                               .activeColorScheme
                                               .tertiary
-                                        : ThemeService
-                                              .activeColorScheme
-                                              .onSurfaceVariant,
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ),
                               PopupMenuButton<String>(
                                 icon: const Icon(Icons.more_vert, size: 14),
+                                // 行の面の文字色（スマホはパネルの面、ドックは
+                                // 用紙。テーマのボタンの色はメニューの文字色）。
+                                iconColor: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface,
                                 onSelected: (action) =>
                                     _handleAction(context, action, stamp),
                                 itemBuilder: (_) => [
@@ -355,9 +360,9 @@ class _StampPanelState extends State<StampPanel> {
                                     child: Icon(
                                       Icons.drag_indicator,
                                       size: 16,
-                                      color: ThemeService
-                                          .activeColorScheme
-                                          .onSurfaceVariant,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                 ),

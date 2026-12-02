@@ -12,6 +12,7 @@ import '../../l10n/theme_preset_labels.dart';
 import '../../services/export_share_service.dart';
 import '../../services/theme_service.dart';
 import '../../models/app_theme_preset.dart';
+import '../../widgets/menu_surface.dart';
 import '../../widgets/export_share_feedback.dart';
 import '../../widgets/responsive.dart';
 import '../canvas/widgets/color_picker_panel.dart';
@@ -118,9 +119,10 @@ class ThemeSettingsScreen extends StatelessWidget {
                                   )!.themePreviewCardSubtitle,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Theme.of(
+                                    // On the sheet (the menu background).
+                                    color: menuSurfaceScheme(
                                       context,
-                                    ).colorScheme.onSurfaceVariant,
+                                    ).onSurfaceVariant,
                                   ),
                                 ),
                                 const SizedBox(height: 12),

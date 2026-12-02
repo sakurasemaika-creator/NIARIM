@@ -4,6 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../config/font_fallback.dart';
+import '../../widgets/menu_surface.dart';
 import '../../widgets/app_tutorial.dart';
 import '../../utils/name_collation.dart';
 import '../../widgets/responsive.dart';
@@ -706,8 +707,10 @@ class _HelpScreenState extends State<HelpScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final l10n = AppLocalizations.of(context)!;
+    // 検索欄はカードの色（メニューの背景色）で塗るので、名前もメニューの
+    // 文字色（浮いた名前もテーマの入力欄と同じ色）。
     final searchLabelStyle = TextStyle(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      color: menuSurfaceScheme(context).onSurfaceVariant,
     );
     final entries = _buildEntries(l10n);
     final query = foldName(_searchQuery).trim();
@@ -790,11 +793,10 @@ class _HelpScreenState extends State<HelpScreen>
                   controller: _searchController,
                   focusNode: _searchFocus,
                   textInputAction: TextInputAction.search,
-                  // 画面の色で塗る欄なので、打った字・ヒント・アイコンは本文の
-                  // 文字色（テーマの入力欄はメニューの色で塗りメニューの文字色）。
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
+                  // 欄はカードの色（メニューの背景色）で塗るので、打った字・ヒント・
+                  // アイコンもメニューの文字色（用紙の文字色だと、メニューだけ暗い
+                  // テーマで読めなかった）。
+                  style: TextStyle(color: menuSurfaceScheme(context).onSurface),
                   decoration: InputDecoration(
                     labelText: l10n.helpSearchHint,
                     labelStyle: searchLabelStyle,
@@ -807,9 +809,9 @@ class _HelpScreenState extends State<HelpScreen>
                             onPressed: _clearSearch,
                             icon: const Icon(Icons.clear),
                           ),
-                    prefixIconColor: Theme.of(
+                    prefixIconColor: menuSurfaceScheme(
                       context,
-                    ).colorScheme.onSurfaceVariant,
+                    ).onSurfaceVariant,
                     filled: true,
                     // 検索欄も面と同じ色・細い縁（面の色は2種類だけ）。
                     fillColor:
@@ -852,6 +854,8 @@ class _HelpScreenState extends State<HelpScreen>
                       itemCount: rows.length + (showHeader ? 1 : 0),
                       itemBuilder: (context, index) {
                         final scheme = Theme.of(context).colorScheme;
+                        // The entries are on the sheet (the menu background).
+                        final sheet = menuSurfaceScheme(context);
                         if (showHeader) {
                           if (index == 0) {
                             if (showTutorial) return const _TutorialEntry();
@@ -947,12 +951,12 @@ class _HelpScreenState extends State<HelpScreen>
                                             child: switch (icon) {
                                               final FaIconData fa => FaIcon(
                                                 fa,
-                                                color: scheme.onSurfaceVariant,
+                                                color: sheet.onSurfaceVariant,
                                                 size: 18,
                                               ),
                                               final IconData icon => Icon(
                                                 icon,
-                                                color: scheme.onSurfaceVariant,
+                                                color: sheet.onSurfaceVariant,
                                                 size: 22,
                                               ),
                                               _ => null,
@@ -979,7 +983,7 @@ class _HelpScreenState extends State<HelpScreen>
                                           entry.category,
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: scheme.onSurfaceVariant,
+                                            color: sheet.onSurfaceVariant,
                                           ),
                                         )
                                       : null,

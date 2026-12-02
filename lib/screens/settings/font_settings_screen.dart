@@ -20,6 +20,7 @@ import '../../widgets/fit_or_icon_tab_bar.dart';
 import '../../widgets/help_button.dart';
 import 'font_catalog_tab.dart';
 import '../../widgets/sheet_list_segment.dart';
+import '../../widgets/menu_surface.dart';
 import '../../config/font_fallback.dart';
 import '../../config/accent_text_theme.dart';
 
@@ -134,24 +135,25 @@ class _DownloadedFontsTabState extends State<_DownloadedFontsTab>
                 children: [
                   Expanded(
                     child: TextField(
-                      // 画面の色で塗る欄なので、打った字・ヒント・アイコンは本文の
-                      // 文字色（テーマの入力欄はメニューの色で塗りメニューの文字色）。
+                      // 欄はカードの色（メニューの背景色）で塗るので、打った字・ヒント・
+                      // アイコンもメニューの文字色（用紙の文字色だと、メニューだけ暗い
+                      // テーマで読めなかった）。
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
+                        color: menuSurfaceScheme(context).onSurface,
                       ),
                       decoration: InputDecoration(
                         hintText: compact
                             ? l10n.commonSearch
                             : l10n.fontDownloadedSearchHint,
                         hintStyle: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: menuSurfaceScheme(context).onSurfaceVariant,
                         ),
                         // 入らないヒントは行を増やして全部出す（「…」で切らない）。
                         hintMaxLines: compact ? 1 : 4,
                         prefixIcon: const Icon(Icons.search),
-                        prefixIconColor: Theme.of(
+                        prefixIconColor: menuSurfaceScheme(
                           context,
-                        ).colorScheme.onSurfaceVariant,
+                        ).onSurfaceVariant,
                         filled: true,
                         // 検索欄も面と同じ色・細い縁（面の色は2種類だけ）。
                         fillColor: _sheetColor(context),

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/premium_service.dart';
+import '../../widgets/menu_surface.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/help_button.dart';
 import '../../config/font_fallback.dart';
@@ -40,6 +41,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
     final l10n = AppLocalizations.of(context)!;
     final premium = context.watch<PremiumService>();
     final scheme = Theme.of(context).colorScheme;
+    // The words on the sheets (the menu background).
+    final sheet = menuSurfaceScheme(context);
 
     final monthlyPrice = premium.storeAvailable
         ? premium.products
@@ -89,7 +92,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                                   style: localizedHeadingStyle(
                                     context,
                                     TextStyle(
-                                      color: scheme.onSurface,
+                                      color: sheet.onSurface,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -105,7 +108,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                                 _formatDate(l10n, premium.purchaseDate!),
                               ),
                               style: TextStyle(
-                                color: scheme.onSurfaceVariant,
+                                color: sheet.onSurfaceVariant,
                                 fontSize: 13,
                               ),
                             ),
@@ -121,7 +124,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                                 _formatDate(l10n, premium.nextRenewalDate!),
                               ),
                               style: TextStyle(
-                                color: scheme.onSurfaceVariant,
+                                color: sheet.onSurfaceVariant,
                                 fontSize: 13,
                               ),
                             ),
@@ -132,7 +135,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           const SizedBox(height: 12),
                           messageText(
                             l10n.premiumAutoRenewNote,
-                            style: Theme.of(context).textTheme.bodySmall,
+                            style: menuSurfaceThemeData(
+                              context,
+                            ).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
@@ -407,6 +412,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
   /// 淡い面・丸い札・行ごとの枠は使わない（差し色は下の「プランを見る」だけ）。
   Widget _heroSection(BuildContext context, AppLocalizations l10n) {
     final scheme = Theme.of(context).colorScheme;
+    final sheet = menuSurfaceScheme(context);
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 6,
@@ -463,12 +469,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 child: Row(
                   spacing: 16,
                   children: [
+                    // On the sheet (the menu background).
                     SizedBox.square(
                       dimension: 24,
                       child: Icon(
                         icon,
                         size: 22,
-                        color: scheme.onSurfaceVariant,
+                        color: sheet.onSurfaceVariant,
                       ),
                     ),
                     Expanded(
@@ -477,7 +484,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                         style: TextStyle(
                           fontSize: 14,
                           height: 1.4,
-                          color: scheme.onSurface,
+                          color: sheet.onSurface,
                         ),
                       ),
                     ),
@@ -495,7 +502,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
     String value, {
     bool premiumColumn = false,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    // Drawn on the comparison card (the menu background).
+    final scheme = menuSurfaceScheme(context);
     // プレミアムで使えるものの印だけ差し色（意味のある小さな印）。列を
     // 差し色の面で塗らない。
     final foreground = scheme.onSurface;
@@ -530,7 +538,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
     String value, {
     bool premiumColumn = false,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    // Drawn on the comparison card (the menu background).
+    final scheme = menuSurfaceScheme(context);
     // 札は塗らず細い縁だけ（面の色は2種類だけ）。
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(10, 5, 10, 5),
@@ -570,7 +579,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
   }
 
   Widget _comparisonTable(BuildContext context, AppLocalizations l10n) {
-    final scheme = Theme.of(context).colorScheme;
+    // Drawn on the comparison card (the menu background).
+    final scheme = menuSurfaceScheme(context);
     final items = [
       (l10n.premiumFeatureDrawing, '○', '○'),
       (l10n.premiumFeatureTimeline, '○', '○'),

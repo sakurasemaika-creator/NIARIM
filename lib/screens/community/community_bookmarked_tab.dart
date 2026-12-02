@@ -17,6 +17,7 @@ import 'widgets/community_work_card.dart';
 import 'widgets/community_list_controls.dart';
 import 'widgets/community_shorts_viewer.dart';
 import 'widgets/community_orientation_switch.dart';
+import '../../widgets/menu_surface.dart';
 
 /// 閲覧フィルターとブックマーク日時順を反映する公開作品一覧。
 class CommunityBookmarkedTab extends StatefulWidget {
@@ -241,6 +242,7 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                         PopupMenuButton<_BookmarkOrder>(
                           tooltip: l10n.communitySortLabel,
                           icon: const Icon(Icons.sort),
+                          iconColor: paperMenuButtonInk(context),
                           onSelected: (order) => setState(() {
                             _order = order;
                             _ascending = order == _BookmarkOrder.name;
@@ -275,6 +277,7 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                         CommunityWorkViewButton(
                           key: const Key('communityBookmarksTileSizeButton'),
                           tooltip: l10n.communityTileSize,
+                          iconColor: paperMenuButtonInk(context),
                           detail: widget.detail,
                           size: widget.viewSize,
                           onChanged: widget.onViewChanged,

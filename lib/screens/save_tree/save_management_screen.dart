@@ -678,7 +678,9 @@ class _GameSaveSlotTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
+    // The row is on the sheet: the colours are the menu surface's (this
+    // context is outside the MenuSurface below).
+    final scheme = menuSurfaceScheme(context);
     final hasData = node != null;
 
     final actions = Row(

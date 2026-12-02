@@ -40,10 +40,26 @@ class MenuSurfaceTheme extends ThemeExtension<MenuSurfaceTheme> {
 /// 同じテーマ（組み込みのテーマ）では画面の配色。面の外の`context`から
 /// 面の上の色を決めるときに使う（画面の`colorScheme`をそのまま使うと、
 /// 用紙の上の文字色で面の上に描き、メニューの背景だけ暗いテーマで読めない）。
-ColorScheme menuSurfaceScheme(BuildContext context) {
+ColorScheme menuSurfaceScheme(BuildContext context) =>
+    menuSurfaceThemeData(context).colorScheme;
+
+/// メニューの背景色の面の上で使うテーマ（[menuSurfaceScheme]の書式も含む形）。
+/// 面（`GroupedSheet`・`MenuCard`・ダイアログ）の外の`context`から、面の中に
+/// 置く文の書式（`textTheme`・`listTileTheme`）を決めるときに使う（画面の
+/// `Theme.of`の書式は本文の文字色を持つので、面の上では読めなかった）。
+ThemeData menuSurfaceThemeData(BuildContext context) {
   final theme = Theme.of(context);
-  return (theme.extension<MenuSurfaceTheme>()?.data ?? theme).colorScheme;
+  return theme.extension<MenuSurfaceTheme>()?.data ?? theme;
 }
+
+/// 用紙（パネルの背景色）の上に置く、メニューを開くボタン（`PopupMenuButton`の
+/// ︙・並び順・追加など）の印の色。テーマのボタンの色（`popupMenuTheme.iconColor`）
+/// はメニューの文字色で、上部バー・カード・行の丸の上に置くボタンのための色
+/// なので、用紙の上に置くボタンはこれを`iconColor`に渡す（渡さないと、本文と
+/// メニューの文字色が違うテーマで、用紙の上の印が用紙と同じ色になって見え
+/// なかった）。2つが同じテーマ（組み込みのテーマ）では今までと同じ色。
+Color paperMenuButtonInk(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface;
 
 /// [child]をメニューの面のテーマ（[MenuSurfaceTheme]）で描く。テーマに
 /// 無ければ（組み込みのテーマ・テストの素のテーマ）何もしない。
