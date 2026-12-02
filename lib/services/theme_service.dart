@@ -1071,6 +1071,7 @@ class ThemeService extends ChangeNotifier {
       bodyTextTheme,
       headingFont,
       headingFallback,
+      locale,
     );
     // 入力欄に打った文字（Material 3 の TextField は bodyLarge で書く）。
     // 入力欄はメニューの背景色で塗る（inputDecorationTheme）ので、メニューの
@@ -1583,13 +1584,16 @@ class ThemeService extends ChangeNotifier {
     TextTheme textTheme,
     String fontFamily,
     List<String> fontFamilyFallback,
+    Locale? locale,
   ) {
     // 見出し用フォント（くらむぼん）は本文用より収録文字が少ないため、
     // 代替フォント列は消さずに引き継ぐ（以前はnullで消しており、
-    // くらむぼんに無い文字が豆腐（□）になっていた）。
+    // くらむぼんに無い文字が豆腐（□）になっていた）。中国語・韓国語の
+    // 見出しは本文と同じ書体なので太字で分ける（headingWeightFor）。
     TextStyle? heading(TextStyle? style) => style?.copyWith(
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamilyFallback,
+      fontWeight: headingWeightFor(locale, style.fontWeight),
     );
     return textTheme.copyWith(
       displayLarge: heading(textTheme.displayLarge),

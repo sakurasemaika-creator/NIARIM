@@ -75,8 +75,10 @@ void main() {
   for (final (code, family, fallback) in [
     ('ja', 'Kuramubon', kHeadingFontFallback),
     ('fr', 'Kuramubon', kHeadingFontFallback),
-    ('ko', 'NotoSerifKRSubset', bodyFontFallbackFor(const Locale('ko'))),
-    ('zh', 'NotoSerifSCSubset', bodyFontFallbackFor(const Locale('zh'))),
+    // 中国語・韓国語の見出し（ボタン）は本文と同じ書体を太字で描き、代替の
+    // 列はもう一方の言語のNoto Serif（同じ太さ400）を先にした見出しの列。
+    ('ko', 'NotoSerifKRSubset', headingFontFallbackFor(const Locale('ko'))),
+    ('zh', 'NotoSerifSCSubset', headingFontFallbackFor(const Locale('zh'))),
   ]) {
     testWidgets('the rescue button label uses the button face ($code)', (
       tester,

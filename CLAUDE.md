@@ -306,6 +306,17 @@
   読む書体）では白光明朝も太字で太く描かれ、実画面（Linuxで測った）と違うので、
   太さの食い違いは画素のテストでは見つからない。混ざらないこと（字の収録）で
   見張ること。
+  **中国語・韓国語の見出しは太字で本文と分ける（所有者の判断、2026-12-02「太さが
+  混ざるのは避けましょう。対応している字が多いフォントを探すか単純にboldとかで区別に
+  対応してください」）**：くらむぼんにハングル・漢字が無いので、ko・zh・zh_Hantの見出しは
+  本文と同じNoto Serif KR/SCで描かれ、見出しと本文を見分けられなかった。
+  `font_fallback.dart`の`headingWeightFor`が見出し（テーマのdisplay・headline・title、
+  `headingStyleFor`・`localizedHeadingStyle`）をw700以上にする（UIの字はどれも太さ400の
+  部分フォントにあるので、どの字も同じだけ太く描かれる）。見出しの代替列
+  （`headingFontFallbackFor`）は、もう一方の言語の400の部分フォントを白光明朝（600で
+  太くならない）より前に置く（利用者が付けた名前の中で太さが混ざりにくい）。字の多い
+  別の書体（Noto Serif JP等）は、起動のたびに読む大きさのため採らなかった。
+  `test/heading_weight_cjk_test.dart`が見張る。
 - **ボタンのラベルが折り返したときの上下の余白はテーマが取る**
   （`lib/widgets/button_label_room.dart`の`buttonLabelRoomBuilder`、塗り・枠・
   文字・浮きのボタンの`foregroundBuilder`。DISC128〜135、2026-11-15）：1行の

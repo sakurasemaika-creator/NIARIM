@@ -311,13 +311,19 @@ class ShortcutSettingsScreen extends StatelessWidget {
                                                 column,
                                               );
                                       return ListTile(
+                                        // 欄の幅より狭くしない（測った幅と描いた
+                                        // 幅が違っても、チップを折り返さない）。
                                         leading: beside
-                                            ? SizedBox(
-                                                width: column,
+                                            ? ConstrainedBox(
+                                                constraints: BoxConstraints(
+                                                  minWidth: column,
+                                                ),
                                                 child: Align(
                                                   alignment:
                                                       AlignmentDirectional
                                                           .centerStart,
+                                                  widthFactor: 1,
+                                                  heightFactor: 1,
                                                   child: chip,
                                                 ),
                                               )
@@ -1037,8 +1043,10 @@ class _KeyChip extends StatelessWidget {
 
   /// [label]のチップを1行で描いたときの幅。
   static double widthOf(BuildContext context, String label) {
+    // 描く文（[_breakable]：折り返せる所の幅の無い空白・語結合子入り）で
+    // 測る。書体によってはそれらの字にも幅がある（中国語のサブセット）。
     final painter = TextPainter(
-      text: TextSpan(text: label, style: _style(context)),
+      text: TextSpan(text: _breakable(label), style: _style(context)),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       locale: Localizations.maybeLocaleOf(context),

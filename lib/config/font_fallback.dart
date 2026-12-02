@@ -174,15 +174,47 @@ bool _usesUnifiedHeadingFont(Locale? locale) =>
 String headingFontFamilyFor(Locale? locale) =>
     _usesUnifiedHeadingFont(locale) ? bodyFontFamilyFor(locale) : 'Kuramubon';
 
+/// 中国語・韓国語の見出しの代替フォント列。見出しは本文と同じ書体（Noto Serif
+/// SC/KR、太さ400）を[headingWeightFor]の太字で描くので、部分フォントに無い字
+/// も同じ太さ400の書体（もう一方の言語のNoto Serif）から先に取り、太さを
+/// 同じ足し方で太らせる。白光明朝（太さ600の1書体で、太字にしても太さを
+/// 足さない）はその後ろ（利用者が打つ作品名のかな・漢字のうち、両方の
+/// 部分フォントに無い字だけ）。
+const List<String> _chineseHeadingFallback = <String>[
+  'NotoSerifKRSubset',
+  'HakkouMincho',
+  'DelaGothicOne',
+];
+
+const List<String> _koreanHeadingFallback = <String>[
+  'NotoSerifSCSubset',
+  'HakkouMincho',
+  'DelaGothicOne',
+];
+
 List<String> headingFontFallbackFor(Locale? locale) =>
-    _usesUnifiedHeadingFont(locale)
-    ? bodyFontFallbackFor(locale)
-    : kHeadingFontFallback;
+    switch (locale?.languageCode) {
+      'zh' => _chineseHeadingFallback,
+      'ko' => _koreanHeadingFallback,
+      _ => kHeadingFontFallback,
+    };
+
+/// 見出しの太さ。日本語・欧文の見出しは太い見出しの書体（くらむぼん）なので
+/// [weight]のまま。中国語・韓国語の見出しは本文と同じ書体なので、太字（700
+/// 以上）で本文と分ける（所有者の判断、2026-12-02「太さが混ざるのは避け
+/// ましょう。対応している字が多いフォントを探すか単純にboldとかで区別に
+/// 対応してください」。1つの文の字はどれも同じ書体・同じ太さ）。
+FontWeight? headingWeightFor(Locale? locale, FontWeight? weight) {
+  if (!_usesUnifiedHeadingFont(locale)) return weight;
+  if (weight != null && weight.value >= FontWeight.w700.value) return weight;
+  return FontWeight.w700;
+}
 
 /// Keeps the visual settings of a heading and applies the supplied locale.
 TextStyle headingStyleFor(Locale? locale, TextStyle style) => style.copyWith(
   fontFamily: headingFontFamilyFor(locale),
   fontFamilyFallback: headingFontFallbackFor(locale),
+  fontWeight: headingWeightFor(locale, style.fontWeight),
 );
 
 TextStyle localizedHeadingStyle(BuildContext context, TextStyle style) =>
