@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/services/local_file_trash_service.dart';
+import 'package:niarim/services/work_folder_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 同じファイルを同時に2回ゴミ箱へ移しても、ゴミ箱に項目は1つだけ。
@@ -18,15 +19,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 遅らせ、2つの移動が確かめ・写しの間で重なるようにする（実機では大きな
 /// 動画の写しに時間がかかる間の二度押し・別の画面からの同時の移動）。
 final class _SlowCopy extends IOOverrides {
-  _SlowCopy(this.sourceDirectory);
+  _SlowCopy(this.sourceDirectory, {this.waitAfterCopy = false});
 
   final String sourceDirectory;
+
+  /// Whether the copy waits after copying (the copy is already in place)
+  /// rather than before.
+  final bool waitAfterCopy;
   int copies = 0;
 
   @override
   File createFile(String path) {
     final real = super.createFile(path);
-    return path.startsWith('$sourceDirectory/') ? _SlowFile(real, this) : real;
+    // The records of the Trash are read and written as they are.
+    return path.startsWith('$sourceDirectory/') && !path.contains('/meta.json')
+        ? _SlowFile(real, this)
+        : real;
   }
 }
 
@@ -39,6 +47,11 @@ class _SlowFile implements File {
   @override
   Future<File> copy(String newPath) async {
     _probe.copies++;
+    if (_probe.waitAfterCopy) {
+      final copy = await _real.copy(newPath);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      return copy;
+    }
     await Future<void>.delayed(const Duration(milliseconds: 150));
     return _real.copy(newPath);
   }
@@ -245,6 +258,118 @@ void main() {
     );
     expect(trashContents().keys, [items.single.id]);
     expect(a.existsSync(), isFalse);
+  });
+
+  // Restores take the same claim as moves (「戻す処理はまだ入らない」、
+  // 2026-12-02). Two Trash items with the same original place both found
+  // the place free and both copied into it: the second copy replaced the
+  // first and both items left the Trash.
+  test('two Trash items with the same original place restored at once: one '
+      'is restored and the other stays in the Trash', () async {
+    final source = File('${exports.path}/clip.mp4');
+    source.writeAsBytesSync(clipBytes(7));
+    final first = await LocalFileTrashService.move(
+      File(source.path),
+      LocalTrashKind.exportedWork,
+    );
+    source.writeAsBytesSync(clipBytes(8));
+    final second = await LocalFileTrashService.move(
+      File(source.path),
+      LocalTrashKind.exportedWork,
+    );
+    expect(first.originalPath, second.originalPath);
+
+    final probe = _SlowCopy(trashRoot.path);
+    IOOverrides.global = probe;
+    final restored = <LocalTrashedFile>[];
+    final failed = <Object>[];
+    await Future.wait([
+      for (final entry in [first, second])
+        LocalFileTrashService.restore(entry).then(
+          (_) => restored.add(entry),
+          onError: (Object e) => failed.add(e),
+        ),
+    ]);
+    IOOverrides.global = null;
+
+    expect(restored, hasLength(1), reason: 'both restores reported success');
+    expect(failed.single, isA<FileSystemException>());
+    expect(probe.copies, 1, reason: 'both restores copied into the place');
+    final kept = restored.single == first ? second : first;
+    expect(
+      source.readAsBytesSync(),
+      clipBytes(restored.single == first ? 7 : 8),
+    );
+    expect((await LocalFileTrashService.list()).map((e) => e.id), [
+      kept.id,
+    ], reason: 'the item that was not restored left the Trash (lost)');
+    expect(
+      File(kept.archivedPath).readAsBytesSync(),
+      clipBytes(kept == first ? 7 : 8),
+      reason: 'the item left in the Trash lost its file',
+    );
+  });
+
+  test('a file cannot be moved to the Trash while a restore writes it, and '
+      'the restore finishes', () async {
+    final source = File('${exports.path}/clip.mp4')
+      ..writeAsBytesSync(clipBytes(9));
+    final entry = await LocalFileTrashService.move(
+      File(source.path),
+      LocalTrashKind.exportedWork,
+    );
+    IOOverrides.global = _SlowCopy(trashRoot.path, waitAfterCopy: true);
+    final restoring = LocalFileTrashService.restore(entry);
+    // The restore has copied the file into its place and not finished.
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    IOOverrides.global = null;
+    await expectLater(
+      LocalFileTrashService.move(
+        File(source.path),
+        LocalTrashKind.exportedWork,
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    await restoring;
+    expect(source.readAsBytesSync(), clipBytes(9));
+    expect(await LocalFileTrashService.list(), isEmpty);
+    expect(trashContents(), isEmpty);
+  });
+
+  test('two works folders with the same file restored at once: one is '
+      'restored and the other stays in the Trash', () async {
+    final workFolders = WorkFolderService();
+    await workFolders.init();
+    File('${exports.path}/a.mp4').writeAsBytesSync(clipBytes(10));
+    final first = await LocalFileTrashService.moveWorkFolder(
+      folderName: 'Clips',
+      files: [File('${exports.path}/a.mp4')],
+    );
+    File('${exports.path}/a.mp4').writeAsBytesSync(clipBytes(11));
+    final second = await LocalFileTrashService.moveWorkFolder(
+      folderName: 'Clips',
+      files: [File('${exports.path}/a.mp4')],
+    );
+
+    IOOverrides.global = _SlowCopy(trashRoot.path);
+    final failed = <Object>[];
+    var restored = 0;
+    await Future.wait([
+      for (final entry in [first, second])
+        LocalFileTrashService.restoreWorkFolder(entry, workFolders).then<void>(
+          (_) {
+            restored++;
+          },
+          onError: (Object e) {
+            failed.add(e);
+          },
+        ),
+    ]);
+    IOOverrides.global = null;
+
+    expect(restored, 1, reason: '$failed');
+    expect(failed.single, isA<FileSystemException>());
+    expect(await LocalFileTrashService.list(), hasLength(1));
   });
 
   test('two different files moved at once both reach the Trash', () async {

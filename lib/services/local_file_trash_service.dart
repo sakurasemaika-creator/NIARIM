@@ -262,7 +262,7 @@ abstract final class LocalFileTrashService {
     if (kind == LocalTrashKind.exportedWorkFolder) {
       throw ArgumentError('Use moveWorkFolder for a folder');
     }
-    final path = source.absolute.uri.normalizePath().toFilePath();
+    final path = _claimKey(source.path);
     if (!_movingPaths.add(path)) {
       throw FileSystemException('File is already being moved', path);
     }
@@ -329,8 +329,42 @@ abstract final class LocalFileTrashService {
     }
   }
 
-  static Future<void> restore(LocalTrashedFile entry) =>
-      _restoreOnce(entry, () => _restoreFile(entry));
+  static Future<void> restore(LocalTrashedFile entry) => _restoreOnce(
+    entry,
+    () => _claiming([entry.originalPath], () => _restoreFile(entry)),
+  );
+
+  /// The path [move] and [moveWorkFolder] claim for [file] (one spelling for
+  /// one file).
+  static String _claimKey(String file) =>
+      File(file).absolute.uri.normalizePath().toFilePath();
+
+  /// Runs [body] while holding [files] (paths a restore writes) in the same
+  /// claim as [move]: a restore and a move, or two restores, of the same file
+  /// never run at once. Two Trash items with the same original place (a file
+  /// moved to the Trash, made again and moved again) restored together both
+  /// found the place free and both copied into it: the second copy replaced
+  /// the first, and both items left the Trash, so one file was lost. A move
+  /// of the file a restore was writing copied it half-written.
+  static Future<T> _claiming<T>(
+    Iterable<String> files,
+    Future<T> Function() body,
+  ) async {
+    final paths = {
+      for (final file in files)
+        if (file.isNotEmpty) _claimKey(file),
+    };
+    final busy = paths.where(_movingPaths.contains).firstOrNull;
+    if (busy != null) {
+      throw FileSystemException('File is already being moved', busy);
+    }
+    _movingPaths.addAll(paths);
+    try {
+      return await body();
+    } finally {
+      _movingPaths.removeAll(paths);
+    }
+  }
 
   static Future<void> _restoreFile(LocalTrashedFile entry) async {
     if (entry.isFolder) throw ArgumentError('Use restoreWorkFolder');
@@ -369,20 +403,9 @@ abstract final class LocalFileTrashService {
     // folder was being moved (or the reverse) was copied by both; the move
     // that removed the file second could not, kept its recorded copy because
     // the file was gone, and the Trash showed the file twice.
-    final paths = {
-      for (final file in sources)
-        file.absolute.uri.normalizePath().toFilePath(),
-    };
-    final busy = paths.where(_movingPaths.contains).firstOrNull;
-    if (busy != null) {
-      throw FileSystemException('File is already being moved', busy);
-    }
-    _movingPaths.addAll(paths);
-    try {
-      return await _moveWorkFolder(folderName, sources, saveFolderRemoval);
-    } finally {
-      _movingPaths.removeAll(paths);
-    }
+    return _claiming([
+      for (final file in sources) file.path,
+    ], () => _moveWorkFolder(folderName, sources, saveFolderRemoval));
   }
 
   static Future<LocalTrashedFile> _moveWorkFolder(
@@ -527,7 +550,15 @@ abstract final class LocalFileTrashService {
   static Future<void> restoreWorkFolder(
     LocalTrashedFile entry,
     WorkFolderService workFolders,
-  ) => _restoreOnce(entry, () => _restoreWorkFolder(entry, workFolders));
+  ) => _restoreOnce(
+    entry,
+    () => _claiming(
+      entry.originalPath.isEmpty
+          ? const <String>[]
+          : [for (final name in entry.fileNames) '${entry.originalPath}/$name'],
+      () => _restoreWorkFolder(entry, workFolders),
+    ),
+  );
 
   static Future<void> _restoreWorkFolder(
     LocalTrashedFile entry,

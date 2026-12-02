@@ -2556,7 +2556,10 @@ onTap: ...)`だったために
   `copyMarkLineText`、`KoreanWordsText(keepJapaneseLineStarts:)`）。
   ゴミ箱の控えの一覧（`LocalFileTrashService.list`）は記録を`Isolate.run`の中で同期に読む
   （画面のisolateで1件ずつ非同期に読むと2万件で十数秒かかった）。同じファイルを移している間は
-  `_movingPaths`で2回目を断る（`moveFile`・`moveWorkFolder`の両方。戻す処理はまだ入らない）。
+  `_movingPaths`で2回目を断る（`move`・`moveWorkFolder`・`restore`・`restoreWorkFolder`の全部が
+  `_claiming`で同じ印を取る。戻す処理が印を取らなかった頃は、元の場所が同じ2つの項目〔消して、同じ名前で
+  作り直して、また消した〕を同時に戻すと、どちらも空いていると見て同じ場所へ写し、後の写しが先の写しを
+  消して両方ともゴミ箱から消えた。`local_file_trash_double_move_test`）。
   容量削減の「ゴミ箱」はゴミ箱の作品と、ゴミ箱に出る控えだけ（`listedSize`）を数え、空にすれば0
   （所有者の判断、2026-11-16。写しの途中・記録の読めないフォルダは数えない）。共有で作った
   ファイルは「書き出し済みファイル」。
