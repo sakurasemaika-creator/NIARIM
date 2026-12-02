@@ -2332,7 +2332,9 @@ void main() {
     await expectShownAsStored(c, 'after undoing everything');
     await expectTextsAsWritten(c, 'after undoing everything');
     var redone = 0;
-    while (c.undo.canRedo && redone < 30) {
+    // Only the steps taken back here: an undo done before (left to redo
+    // when the probe was refused on a locked layer) stays undone.
+    while (c.undo.canRedo && redone < steps) {
       await c.tester.tap(redoButton);
       await settle(c, 3);
       redone++;
