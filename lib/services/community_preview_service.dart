@@ -21,9 +21,15 @@ class CommunityPreviewService extends ChangeNotifier {
   Offset? _position;
   Offset? get position => _position;
 
+  /// 最初に開く幅（所有者の依頼、2026-12-02「フローティングプレビューの
+  /// デフォルトサイズもっと小さくしてください」）。動画エリアの高さは
+  /// YouTubeの要件の200pxより低くできないので、16:9がちょうど収まる幅
+  /// （356）より狭い分は、動画の上下に帯が出る。
+  static const double defaultWidth = 240;
+
   // Desired width survives viewport changes. The view resolves the actual
   // bounds without mutating this state during layout.
-  double _width = 356;
+  double _width = defaultWidth;
   double get width => _width;
 
   /// Preferred aspect ratio; narrow viewports retain a 200px player height.

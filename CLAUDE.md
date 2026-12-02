@@ -3993,7 +3993,9 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   する）、作品広場の浮かぶプレビュー（題の代わりに「詳細へ」を置き、つまみはその真上。押しても
   つまみは「詳細へ」を開かない〔`AbsorbPointer`〕。「詳細へ」が入らない幅では印。再生・一時停止は
   YouTubeのプレーヤーの操作で、上の行には置かない〔所有者の判断、2026-12-02〕。最初は右下の、
-  作品広場の浮かぶボタンの16px上〔下から88px〕に開く）。PCのドックの窓（`PcPane`）は窓ではなく
+  作品広場の浮かぶボタンの16px上〔下から88px〕に、幅240で開く〔`CommunityPreviewService.defaultWidth`。
+  動画エリアの高さはYouTubeの要件の200pxより低くできないので、16:9がちょうど収まる356より狭い分は
+  動画の上下に帯が出る。所有者の依頼「デフォルトサイズもっと小さく」、2026-12-02〕）。PCのドックの窓（`PcPane`）は窓ではなく
   列の区画なので別の作り。新しく浮かぶ窓を作るときは`FloatingWindowHeader`を使うこと
   （`floating_window_header_test`・`canvas_card_j16_test`・`community_preview_responsive_test`）。
 - **`dart format lib test tool`は他セッションの未整形ファイルまで書き換える**：

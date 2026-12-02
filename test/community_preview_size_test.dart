@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/services/community_preview_service.dart';
 
@@ -9,6 +10,10 @@ void main() {
 
   test('既定サイズで動画エリアが200×200を満たす', () {
     final s = CommunityPreviewService();
+    // 所有者の依頼（2026-12-02）：既定の大きさを小さく（幅240）。
+    expect(s.width, CommunityPreviewService.defaultWidth);
+    expect(s.width, 240);
+    expect(s.size, const Size(240, 248));
     expect(s.playerSize.width, greaterThanOrEqualTo(minPlayerSide));
     expect(s.playerSize.height, greaterThanOrEqualTo(minPlayerSide));
   });
