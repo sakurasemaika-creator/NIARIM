@@ -65,11 +65,15 @@
    `debugPrint`を使う。以前はdev_branchの
    `lib/screens/settings/theme_preview_gallery_screen.dart`に7件あったが、
    2026-10-30にdev_branch `4751cbe`を取り込んだ時点で無くなり、例外なしの0件）
-3. `flutter test`（ベースライン：2026-11-28、dev_branch `4608388b`で
-   **成功7012・スキップ45・失敗3**（1116ファイル、`-j 4`で約2時間半）。失敗の3件は書き込みを権限（chmod）で
+3. `flutter test`（ベースライン：2026-12-02、dev_branch `f13538f4`で
+   **成功7349・スキップ46・失敗3**（1170ファイル、`-j 4`で約1時間40分）。失敗の3件は書き込みを権限（chmod）で
    断るtest（`project_favorite_delete_guard_test`の2件・
    `storage_cache_isolation_test`の1件）で、rootで流すと権限が効かず落ちる
-   （このリモート実行環境はroot。CIは一般ユーザーで流す）。
+   （このリモート実行環境はroot。CIは一般ユーザーで流す）。この2ファイルは
+   一般ユーザーで流すと通る：Flutter SDK・pubのキャッシュ・作業ツリーを
+   `nobody`が書ける場所へ写し、`runuser -u nobody -- env HOME=<書ける場所>
+   PUB_CACHE=<写したキャッシュ> PATH=<写したSDK>/bin:/usr/bin:/bin flutter test …`
+   （2026-12-02に17件とも成功）。
    スキップのうち3件は
    `test/google_auth_init_once_test.dart`で、
    `--dart-define=NIARIM_GOOGLE_CLIENT_ID=test`を付けたときだけ動く。
