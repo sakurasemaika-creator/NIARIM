@@ -3246,10 +3246,23 @@ class _CanvasScreenState extends State<CanvasScreen> {
     );
   }
 
+  /// The toolbar last built for each orientation: kept while its settings
+  /// stay the same, so that a rebuild of this screen for anything else (a
+  /// frame change while the frame strip is scrubbed) does not rebuild every
+  /// toolbar button. Its callbacks read this state when they are called.
+  final Map<bool, ToolbarWidget> _toolbars = {};
+
   /// 常設ツールバー本体。[vertical]がtrueの場合は左側（左利きモードでは
   /// 右側）の縦レールとして、falseの場合は画面下部の横並びバーとして
   /// 表示する。
-  Widget _buildToolbarWidget({required bool vertical}) => ToolbarWidget(
+  Widget _buildToolbarWidget({required bool vertical}) {
+    final built = _newToolbarWidget(vertical: vertical);
+    final kept = _toolbars[vertical];
+    if (kept != null && kept.sameSettingsAs(built)) return kept;
+    return _toolbars[vertical] = built;
+  }
+
+  ToolbarWidget _newToolbarWidget({required bool vertical}) => ToolbarWidget(
     vertical: vertical,
     currentTool: _currentTool,
     currentColor: _currentColor,

@@ -70,6 +70,22 @@ class ToolbarWidget extends StatelessWidget {
     this.vertical = false,
   });
 
+  /// Whether this toolbar shows what [other] shows: every setting but the
+  /// callbacks is the same. The callbacks a screen passes must read its
+  /// state when they are called (not values taken while building), so that
+  /// the screen can keep [other] instead of this one and spare rebuilding
+  /// the whole toolbar when something else changed (the canvas screen
+  /// rebuilds on every frame change while the frame strip is scrubbed).
+  /// A new setting must be compared here too.
+  bool sameSettingsAs(ToolbarWidget other) =>
+      key == other.key &&
+      currentTool == other.currentTool &&
+      currentColor == other.currentColor &&
+      isStampSelected == other.isStampSelected &&
+      vertical == other.vertical &&
+      lastSelectTool == other.lastSelectTool &&
+      isLassoFillActive == other.isLassoFillActive;
+
   Widget _buildToolItem(
     BuildContext context,
     AppLocalizations l10n,
