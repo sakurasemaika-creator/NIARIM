@@ -255,6 +255,21 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     expect(await ids("-whale")).not.toContain(posted.workId);
   });
 
+  it("YouTube comments and the playback check follow the work's visibility", async () => {
+    const posted = await post(author, { title: "Comments Here" });
+    expect((await plaza.call("GET", `/works/${posted.workId}/youtube-comments?limit=100`)).status).toBe(200);
+    expect((await plaza.call("GET", `/works/${posted.workId}/playback-status`)).json.status).toBe("available");
+    await author.patch(`/works/${posted.workId}`, { isNiarimPublished: false });
+    expect((await plaza.call("GET", `/works/${posted.workId}/youtube-comments?limit=100`)).status).toBe(404);
+    expect((await bob.get(`/works/${posted.workId}/youtube-comments?limit=100`)).status).toBe(404);
+    expect((await plaza.call("GET", `/works/${posted.workId}/playback-status`)).json.status).not.toBe("available");
+    await author.patch(`/works/${posted.workId}`, { isNiarimPublished: true });
+    expect((await plaza.call("GET", `/works/${posted.workId}/youtube-comments?limit=100`)).status).toBe(200);
+    // YouTube makes it private: NIARIM's check notices without the owner doing anything.
+    plaza.youtube.videos.get(posted.workId)!.privacyStatus = "private";
+    expect((await plaza.call("GET", `/works/${posted.workId}/playback-status`)).json.status).not.toBe("available");
+  });
+
   it("the bookmark ranking score stays equal to the bookmark count across moderation hiding", async () => {
     const posted = await post(author, { title: "Counted Right" });
     const carol = await signIn(plaza, "carol2");

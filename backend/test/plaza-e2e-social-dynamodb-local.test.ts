@@ -1,0 +1,165 @@
+// Work Plaza end to end over HTTP on DynamoDB Local: bookmarks (all-time and
+// period rankings), reposts (the following feed), follows, blocks, and the
+// milestone notifications the stream sends for them.
+// Run with NIARIM_PLAZA_E2E_DYNAMODB (see test/e2e/README.md).
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { LocalPlaza, localDynamoEndpoint } from "./e2e/localPlaza";
+import { type Actor, getItem, post, presence, setAttributes, signIn } from "./e2e/plazaActors";
+
+const endpoint = localDynamoEndpoint();
+
+describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (local stack)", () => {
+  let plaza: LocalPlaza;
+  beforeAll(async () => { plaza = await new LocalPlaza({ dynamoEndpoint: endpoint! }).start(); }, 120_000);
+  afterAll(async () => { await plaza?.stop(); });
+
+  const rankOf = async (path: string, workId: string, reader?: Actor) => {
+    const r = await plaza.call("GET", path, reader ? { auth: reader.auth() } : {});
+    expect(r.status).toBe(200);
+    return r.json.works.find((w: any) => w.workId === workId);
+  };
+
+  it("bookmarks count once per account, rank the work, show in the bookmarker's own list only, and undo cleanly", async () => {
+    const a = await signIn(plaza, "bmauthor");
+    const posted = await post(a, { title: "Bookmark Me" });
+    const fans = [await signIn(plaza, "fan1"), await signIn(plaza, "fan2")];
+    for (const f of fans) expect((await f.post(`/works/${posted.workId}/bookmark`)).json).toEqual({ bookmarked: true });
+    expect((await rankOf("/ranking/all", posted.workId)).bookmarkCount).toBe(2);
+    for (const p of ["daily", "weekly", "monthly", "yearly"]) {
+      expect((await rankOf(`/ranking/${p}`, posted.workId)).periodBookmarkCount, p).toBe(2);
+    }
+    // Only the owner of a bookmark list may read it.
+    expect((await fans[0].get(`/users/${fans[0].id}/bookmarks`)).json.works.map((w: any) => w.workId)).toContain(posted.workId);
+    expect([401, 403]).toContain((await fans[1].get(`/users/${fans[0].id}/bookmarks`)).status);
+    expect([401, 403]).toContain((await plaza.call("GET", `/users/${fans[0].id}/bookmarks`)).status);
+    // Undo.
+    expect((await fans[0].post(`/works/${posted.workId}/bookmark`)).json).toEqual({ bookmarked: false });
+    expect((await rankOf("/ranking/all", posted.workId)).bookmarkCount).toBe(1);
+    expect((await rankOf("/ranking/daily", posted.workId)).periodBookmarkCount).toBe(1);
+    expect(await getItem(plaza, { pk: `WORK#${posted.workId}`, sk: "META" }))
+      .toMatchObject({ bookmarkCount: 1, gsi2sk: 1 });
+    // The author may bookmark their own work too; signed out may not.
+    expect((await a.post(`/works/${posted.workId}/bookmark`)).status).toBe(200);
+    expect((await plaza.call("POST", `/works/${posted.workId}/bookmark`)).status).toBe(401);
+    expect((await fans[1].post("/works/AAAAAAAAAAA/bookmark")).status).toBe(404);
+  });
+
+  it("the bookmark ranking orders by bookmarks and, ascending, from the fewest", async () => {
+    const authors = [await signIn(plaza, "r1"), await signIn(plaza, "r2"), await signIn(plaza, "r3")];
+    const works: string[] = [];
+    for (const [i, a] of authors.entries()) works.push((await post(a, { title: `Ranked ${i}` })).workId);
+    const fans: Actor[] = [];
+    for (let i = 0; i < 3; i++) fans.push(await signIn(plaza, `rf${i}`));
+    // works[2] gets 3, works[0] gets 2, works[1] gets 1.
+    for (const f of fans) await f.post(`/works/${works[2]}/bookmark`);
+    for (const f of fans.slice(0, 2)) await f.post(`/works/${works[0]}/bookmark`);
+    await fans[0].post(`/works/${works[1]}/bookmark`);
+    const order = (r: any) => r.json.works.map((w: any) => w.workId).filter((id: string) => works.includes(id));
+    expect(order(await plaza.call("GET", "/ranking/all"))).toEqual([works[2], works[0], works[1]]);
+    expect(order(await plaza.call("GET", "/ranking/weekly"))).toEqual([works[2], works[0], works[1]]);
+    const asc = order(await plaza.call("GET", "/ranking/all?ascending=true"));
+    expect(asc.indexOf(works[1])).toBeLessThan(asc.indexOf(works[2]));
+    expect((await plaza.call("GET", "/ranking/hourly")).status).toBe(400);
+    expect((await plaza.call("GET", "/ranking/all?cursor=7")).status).toBe(400);
+  });
+
+  it("reposts are public, feed the following tab, disappear when the work is hidden and come back", async () => {
+    const a = await signIn(plaza, "rpauthor");
+    const posted = await post(a, { title: "Pass It On" });
+    const r = await signIn(plaza, "reposter");
+    expect((await r.post(`/works/${posted.workId}/repost`)).json).toEqual({ reposted: true });
+    const feed = async () => (await plaza.call("GET", `/users/${r.id}/reposts`)).json.reposts.map((x: any) => x.work.workId);
+    expect(await feed()).toContain(posted.workId);
+    expect((await rankOf("/works/latest", posted.workId)).repostCount).toBe(1);
+    await a.patch(`/works/${posted.workId}`, { isNiarimPublished: false });
+    expect(await feed()).not.toContain(posted.workId);
+    await a.patch(`/works/${posted.workId}`, { isNiarimPublished: true });
+    expect(await feed()).toContain(posted.workId);
+    expect((await r.post(`/works/${posted.workId}/repost`)).json).toEqual({ reposted: false });
+    expect(await feed()).not.toContain(posted.workId);
+    expect((await rankOf("/works/latest", posted.workId)).repostCount).toBe(0);
+    expect((await plaza.call("GET", `/users/${r.id}/reposts?cursor=3`)).status).toBe(400);
+  });
+
+  it("follow and unfollow update both counters and the owner-only lists; following yourself is refused", async () => {
+    const a = await signIn(plaza, "star");
+    const b = await signIn(plaza, "follower");
+    expect((await b.post(`/users/${a.id}/follow`)).json).toEqual({ following: true });
+    expect((await plaza.call("GET", `/users/${a.id}/social-counts`)).json).toMatchObject({ followerCount: 1 });
+    expect((await plaza.call("GET", `/users/${b.id}/social-counts`)).json).toMatchObject({ followingCount: 1 });
+    expect((await b.get(`/users/${b.id}/following`)).json.following.map((u: any) => u.id ?? u.niarimUserId ?? u.userId ?? u))
+      .toEqual(expect.arrayContaining([expect.anything()]));
+    expect(JSON.stringify((await b.get(`/users/${b.id}/following`)).json)).toContain(a.id);
+    expect(JSON.stringify((await a.get(`/users/${a.id}/followers`)).json)).toContain(b.id);
+    expect((await a.get(`/users/${b.id}/following`)).status).toBe(403);
+    expect((await b.get(`/users/${a.id}/followers`)).status).toBe(403);
+    expect((await a.post(`/users/${a.id}/follow`)).status).toBe(400);
+    expect((await b.post(`/users/${a.id}/follow`)).json).toEqual({ following: false });
+    expect((await plaza.call("GET", `/users/${a.id}/social-counts`)).json).toMatchObject({ followerCount: 0 });
+  });
+
+  it("blocking hides each other's works and actions both ways, and unblocking restores them", async () => {
+    const a = await signIn(plaza, "blocker");
+    const b = await signIn(plaza, "blocked");
+    const bw = await post(b, { title: "Blocked Work", });
+    const aw = await post(a, { title: "Blocker Work" });
+    await b.post(`/users/${a.id}/follow`);
+    expect((await a.post("/blocks", { blockedUserId: b.id })).status).toBe(201);
+    expect((await a.get("/me/blocks")).json.blockedUserIds).toEqual([b.id]);
+    const wb = { workId: bw.workId, authorId: b.id, title: "Blocked Work" };
+    const wa = { workId: aw.workId, authorId: a.id, title: "Blocker Work" };
+    // Neither sees the other's work; signed-out readers still see both.
+    for (const [reader, w] of [[a, wb], [b, wa]] as const) {
+      const p = await presence(plaza, w, reader);
+      expect(p, reader.name).toMatchObject({ latest: false, searchTitle: false, authorPage: false, rankingAll: false });
+      expect(p.metadata).toBe(404);
+    }
+    expect(await presence(plaza, wb)).toMatchObject({ latest: true, authorPage: true });
+    // No new bookmarks, reposts, tags, follows or reports across the block.
+    expect((await b.post(`/works/${aw.workId}/bookmark`)).status).toBe(404);
+    expect((await b.post(`/works/${aw.workId}/repost`)).status).toBe(404);
+    expect((await b.patch(`/works/${aw.workId}/tags`, { action: "add", tag: "x" })).status).toBe(404);
+    expect((await a.post(`/users/${b.id}/follow`)).status).toBe(403);
+    // Unblock.
+    expect((await a.del(`/blocks/${b.id}`)).status).toBe(200);
+    expect(await presence(plaza, wb, a)).toMatchObject({ latest: true, authorPage: true, rankingAll: true });
+    expect((await b.post(`/works/${aw.workId}/bookmark`)).status).toBe(200);
+    // Self block and unknown accounts.
+    expect((await a.post("/blocks", { blockedUserId: a.id })).status).toBe(400);
+    expect((await a.post("/blocks", { blockedUserId: "N" + "0".repeat(32) })).status).toBe(404);
+  });
+
+  it("bookmark, repost and follower milestones are recorded by the stream and pushed to the author", async () => {
+    const a = await signIn(plaza, "milestone");
+    await a.put(`/users/${a.id}/push-token`, { token: "fcm-milestone", platform: "android",
+      enabled: true, localizedNotifications: true, deviceHandledNotices: true });
+    const posted = await post(a, { title: "Milestone Work" });
+    await plaza.drain();
+    // 19 bookmarks, 19 reposts and 9 followers already (the first milestones are 20 and 10).
+    await setAttributes(plaza, { pk: `WORK#${posted.workId}`, sk: "META" },
+      { bookmarkCount: 19, gsi2sk: 19, repostCount: 19 });
+    await setAttributes(plaza, { pk: `USER#${a.id}`, sk: "META" }, { followerCount: 9 });
+    await plaza.drain();
+    const fan = await signIn(plaza, "mfan");
+    await fan.post(`/works/${posted.workId}/bookmark`);
+    await fan.post(`/works/${posted.workId}/repost`);
+    await fan.post(`/users/${a.id}/follow`);
+    await plaza.drain();
+    const missions = (await a.get("/me/missions/activity")).json.events.map((e: any) => e.missionId);
+    expect(missions).toEqual(expect.arrayContaining(
+      ["work_posted", "work_bookmarks_20", "work_reposts_20", "followers_10"]));
+    const pushes = plaza.fcm.messages.filter((m) => m.message.token === "fcm-milestone")
+      .map((m) => m.message.data.eventId as string);
+    for (const id of ["work_bookmarks_20", "work_reposts_20", "followers_10"]) {
+      expect(pushes.some((e) => e.includes(id)), id).toBe(true);
+    }
+    // Taking the bookmark back and giving it again does not notify twice.
+    const before = plaza.fcm.messages.length;
+    await fan.post(`/works/${posted.workId}/bookmark`);
+    await fan.post(`/works/${posted.workId}/bookmark`);
+    await plaza.drain();
+    expect(plaza.fcm.messages.slice(before).filter((m) => String(m.message.data?.eventId).includes("work_bookmarks_20")))
+      .toEqual([]);
+    expect(plaza.streamFailures).toEqual([]);
+  });
+});
