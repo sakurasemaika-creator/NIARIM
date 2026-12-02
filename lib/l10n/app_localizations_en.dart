@@ -7360,12 +7360,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityFloatingPreviewDetailButton => 'Details';
 
   @override
-  String get communityFloatingPreviewPlayTooltip => 'Play';
-
-  @override
-  String get communityFloatingPreviewPauseTooltip => 'Pause';
-
-  @override
   String get communityFloatingPreviewResizeTooltip => 'Resize preview';
 
   @override

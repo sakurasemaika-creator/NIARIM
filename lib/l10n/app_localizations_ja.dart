@@ -7045,12 +7045,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityFloatingPreviewDetailButton => '詳細へ';
 
   @override
-  String get communityFloatingPreviewPlayTooltip => '再生';
-
-  @override
-  String get communityFloatingPreviewPauseTooltip => '一時停止';
-
-  @override
   String get communityFloatingPreviewResizeTooltip => 'プレビューのサイズを変更';
 
   @override

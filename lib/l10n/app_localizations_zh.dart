@@ -6966,12 +6966,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityFloatingPreviewDetailButton => '详情';
 
   @override
-  String get communityFloatingPreviewPlayTooltip => '播放';
-
-  @override
-  String get communityFloatingPreviewPauseTooltip => '暂停';
-
-  @override
   String get communityFloatingPreviewResizeTooltip => '调整预览大小';
 
   @override
@@ -18636,12 +18630,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityFloatingPreviewDetailButton => '詳情';
-
-  @override
-  String get communityFloatingPreviewPlayTooltip => '播放';
-
-  @override
-  String get communityFloatingPreviewPauseTooltip => '暫停';
 
   @override
   String get communityFloatingPreviewResizeTooltip => '調整預覽大小';

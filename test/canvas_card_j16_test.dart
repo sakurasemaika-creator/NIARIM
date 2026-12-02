@@ -136,6 +136,25 @@ void main() {
     final after = tester.getTopLeft(window);
     expect(after.dx, lessThan(before.dx));
     expect(after.dy, greaterThan(before.dy));
+    // The same header as the other floating windows (所有者の依頼、
+    // 2026-12-02「右上に閉じるボタン左上にリサイズ中央にドラッグハンドル」):
+    // resize at the top-left (drag left or up to grow; the bottom-right corner
+    // stays), close at the top-right.
+    final resize = find.byKey(const ValueKey('canvasPreviewNavigatorResize'));
+    final frame = tester.getRect(window);
+    expect(tester.getRect(resize).topLeft, frame.topLeft);
+    expect(
+      tester
+          .getRect(find.byKey(const ValueKey('canvasPreviewNavigatorClose')))
+          .topRight,
+      frame.topRight,
+    );
+    await tester.drag(resize, const Offset(-40, -30));
+    await tester.pump();
+    final larger = tester.getRect(window);
+    expect(larger.width, closeTo(frame.width + 40, .01));
+    expect(larger.height, closeTo(frame.height + 30, .01));
+    expect(larger.bottomRight, frame.bottomRight);
     // It stays on the screen.
     await tester.drag(
       find.byKey(const ValueKey('canvasPreviewNavigatorTitle')),

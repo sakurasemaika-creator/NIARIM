@@ -88,7 +88,6 @@ const _sameInLocale = <String, Set<String>>{
     'colorPickerPaletteLabel',
     'commonOk',
     'commonPause',
-    'communityFloatingPreviewPauseTooltip',
     'communityFollowNotificationsTooltip',
 
     'communityVisibilityPublishedBadge',

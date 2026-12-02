@@ -2865,8 +2865,6 @@
   "communityEditFailed": "無法儲存變更。請檢查網路連線後再試一次。",
   "communityEditSignInRequired": "請使用Google帳號登入後再進行變更",
   "communityFloatingPreviewDetailButton": "詳情",
-  "communityFloatingPreviewPlayTooltip": "播放",
-  "communityFloatingPreviewPauseTooltip": "暫停",
   "communityFloatingPreviewResizeTooltip": "調整預覽大小",
   "communityFloatingPreviewMoveHint": "拖曳可移動預覽，也可以使用 Alt + 方向鍵。",
   "communityFloatingPreviewCompactHint": "開啟詳情即可查看此作品。",

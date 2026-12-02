@@ -137,7 +137,11 @@ void main() {
     );
   }
 
-  testWidgets('resuming a paused preview rechecks visibility', (tester) async {
+  // 浮かぶプレビューの再生・一時停止はYouTubeのプレーヤーの操作で行う（所有者の
+  // 判断、2026-12-02）。プレーヤーで再生し直すときも公開の状態を確かめ直す。
+  testWidgets('playing again in the YouTube player rechecks visibility', (
+    tester,
+  ) async {
     var state = 'available';
     var checks = 0;
     final client = MockClient((request) async {
@@ -172,19 +176,25 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final play = find.byKey(const Key('communityPreviewPlay'));
-    await tester.tap(play); // Pause should remain possible without an API call.
-    await tester.pump();
+    // No play/pause of its own: the player's controls do it.
+    expect(find.byKey(const Key('communityPreviewPlay')), findsNothing);
+    final player = tester.widget<CommunityYoutubePlayer>(
+      find.byType(CommunityYoutubePlayer),
+    );
     final before = checks;
     state = 'private';
-    await tester.tap(play); // Resume must revalidate now.
+    // The player asks this when the viewer plays it again.
+    late bool allowed;
+    await tester.runAsync(() async {
+      allowed = await player.validatePlayback!();
+    });
     await tester.pumpAndSettle();
+    expect(allowed, isFalse);
     expect(checks, greaterThan(before));
     expect(
       find.byKey(const Key('communityPlaybackStatusPanel')),
       findsOneWidget,
     );
-    expect(find.byKey(const Key('communityPreviewPlay')), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     preview.dispose();

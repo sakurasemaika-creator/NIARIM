@@ -7080,12 +7080,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityFloatingPreviewDetailButton => '상세보기';
 
   @override
-  String get communityFloatingPreviewPlayTooltip => '재생';
-
-  @override
-  String get communityFloatingPreviewPauseTooltip => '일시정지';
-
-  @override
   String get communityFloatingPreviewResizeTooltip => '미리보기 크기 조절';
 
   @override

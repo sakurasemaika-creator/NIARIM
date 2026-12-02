@@ -2894,8 +2894,6 @@
   "communityEditFailed": "Couldn’t save the change. Check your connection and try again.",
   "communityEditSignInRequired": "Sign in with your Google account to make this change",
   "communityFloatingPreviewDetailButton": "Details",
-  "communityFloatingPreviewPlayTooltip": "Play",
-  "communityFloatingPreviewPauseTooltip": "Pause",
   "communityFloatingPreviewResizeTooltip": "Resize preview",
   "communityFloatingPreviewMoveHint": "Drag to move. Alt + arrow keys also move the preview.",
   "communityFloatingPreviewCompactHint": "Open Details to view this work.",

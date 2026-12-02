@@ -3982,15 +3982,20 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
 - **浮かぶ窓の見出しは1行で、キャンバスの集中モードの窓と同じ並び（所有者の依頼、2026-12-02
   「閉じると大きさを入れ替えて、詳細への上にドラッグハンドルを付けるようにして欲しいです。
   行を増やすのではなく1行の中に立てに積んでおさめる」「可能な限りこういうUI、デザイン、操作は
-  揃えておきたい」）**：左端に大きさ（`lib/widgets/resize_corner_glyph.dart`の
-  `ResizeCornerGlyph`、左上をつかんで左・上へ引くと大きくなり、右下の角は動かない。つかんだ所から
-  指に付いてくる`DragStartBehavior.down`）、真ん中に題と共通のつまみ（`DragHandleBar`、真ん中を
-  つかんで動かす。カーソルは`grab`）、右端に閉じる（印は18px）。集中モードの窓（`FocusModeMenu`、
-  題の下につまみ）・キャンバスの参照画像の窓（`ReferenceWindow`のスマホの形、高さ48px。以前は
-  16pxの印・右下の大きさの印だった）・作品広場の浮かぶプレビュー（題の代わりに「詳細へ」を置き、
-  つまみはその真上。押してもつまみは「詳細へ」を開かない〔`AbsorbPointer`〕。大きさの隣に再生。
-  「詳細へ」が入らない幅では印）がこの形。新しく浮かぶ窓を作るときもこの形にすること
-  （`floating_window_header_test`・`community_preview_responsive_test`）。
+  揃えておきたい」「右上に閉じるボタン左上にリサイズ中央にドラッグハンドル」）**：左上に大きさ
+  （`lib/widgets/resize_corner_glyph.dart`の`ResizeCornerGlyph`、左・上へ引くと大きくなり、右下の
+  角は動かない。つかんだ所から指に付いてくる`DragStartBehavior.down`）、真ん中に題と共通のつまみ
+  （`DragHandleBar`、真ん中をつかんで動かす。カーソルは`grab`）、右上に閉じる（印は18px）。
+  アプリの浮かぶ窓は4つで、どれもこの形：集中モードの窓（`FocusModeMenu`、最小化と見出しの
+  メニューも持つ）、キャンバスの資料ウィンドウ（`ReferenceWindow`のスマホの形）とキャンバス
+  プレビュー（`FloatingCanvasPreview`、160×140〜480×480）は共通の`lib/widgets/
+  floating_window_header.dart`の`FloatingWindowHeader`（高さ48px、狭い窓では操作を36・42pxに
+  する）、作品広場の浮かぶプレビュー（題の代わりに「詳細へ」を置き、つまみはその真上。押しても
+  つまみは「詳細へ」を開かない〔`AbsorbPointer`〕。「詳細へ」が入らない幅では印。再生・一時停止は
+  YouTubeのプレーヤーの操作で、上の行には置かない〔所有者の判断、2026-12-02〕。最初は右下の、
+  作品広場の浮かぶボタンの16px上〔下から88px〕に開く）。PCのドックの窓（`PcPane`）は窓ではなく
+  列の区画なので別の作り。新しく浮かぶ窓を作るときは`FloatingWindowHeader`を使うこと
+  （`floating_window_header_test`・`canvas_card_j16_test`・`community_preview_responsive_test`）。
 - **`dart format lib test tool`は他セッションの未整形ファイルまで書き換える**：
   別セッションがGitHub API経由で未整形のまま入れたファイル
   （`brush_texture_selector.dart`等）があり、全体にかけると無関係なファイルが

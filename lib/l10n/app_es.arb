@@ -2866,8 +2866,6 @@
   "communityEditFailed": "No se pudo guardar el cambio. Comprueba la conexión e inténtalo de nuevo.",
   "communityEditSignInRequired": "Inicia sesión con tu cuenta de Google para hacer este cambio",
   "communityFloatingPreviewDetailButton": "Detalles",
-  "communityFloatingPreviewPlayTooltip": "Reproducir",
-  "communityFloatingPreviewPauseTooltip": "Pausar",
   "communityFloatingPreviewResizeTooltip": "Cambiar el tamaño de la vista previa",
   "communityFloatingPreviewMoveHint": "Arrastra para mover. También puedes usar Alt + las flechas.",
   "communityFloatingPreviewCompactHint": "Abre Detalles para ver esta obra.",

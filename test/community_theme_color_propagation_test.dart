@@ -141,28 +141,15 @@ void main() {
         );
         await tester.tap(item);
         await tester.pumpAndSettle();
-        final wasPlaying = find
-            .descendant(of: bar, matching: find.byIcon(Icons.pause))
-            .evaluate()
-            .isNotEmpty;
-        await tester.tap(
-          find.ancestor(
-            of: find.descendant(
-              of: bar,
-              matching: find.byIcon(
-                wasPlaying ? Icons.pause : Icons.play_arrow,
-              ),
-            ),
-            matching: find.byType(IconButton),
-          ),
-        );
-        await tester.pump();
+        // Play and pause are the YouTube player's own controls: the bar has
+        // no play button of its own.
         expect(
-          find.descendant(
-            of: bar,
-            matching: find.byIcon(wasPlaying ? Icons.play_arrow : Icons.pause),
-          ),
-          findsOneWidget,
+          find.descendant(of: bar, matching: find.byIcon(Icons.pause)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: bar, matching: find.byIcon(Icons.play_arrow)),
+          findsNothing,
         );
         expect(preview.work?.id, work.id);
         expect(themes.current.toJson(), preset.toJson());

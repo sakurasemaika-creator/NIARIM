@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -10,8 +11,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../models/layer.dart';
 import '../../../services/project_service.dart';
 import '../../../services/theme_service.dart';
-import '../../../config/font_fallback.dart';
 import '../../../widgets/docked_panel_scope.dart';
+import '../../../widgets/floating_window_header.dart';
 import '../../../widgets/frame_preview_background.dart';
 
 /// A small view of the drawing area with the current canvas viewport.
@@ -27,6 +28,11 @@ class CanvasPreviewNavigator extends StatefulWidget {
   /// Dragging the title moves the window (the phone's floating window).
   final ValueChanged<Offset>? onTitleDrag;
 
+  /// The phone's floating window: a resize drag started, then how far the
+  /// pointer has moved since (see [FloatingWindowHeader]).
+  final VoidCallback? onResizeStart;
+  final ValueChanged<Offset>? onResize;
+
   const CanvasPreviewNavigator({
     super.key,
     required this.projectId,
@@ -37,6 +43,8 @@ class CanvasPreviewNavigator extends StatefulWidget {
     required this.onClose,
     this.showCloseButton = true,
     this.onTitleDrag,
+    this.onResizeStart,
+    this.onResize,
   });
 
   @override
@@ -179,59 +187,28 @@ class _CanvasPreviewNavigatorState extends State<CanvasPreviewNavigator> {
       color: theme.panelBgColor,
       borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.max,
-        children: [
-          GestureDetector(
-            key: const ValueKey('canvasPreviewNavigatorTitle'),
-            behavior: HitTestBehavior.opaque,
-            onPanUpdate: widget.onTitleDrag == null
-                ? null
-                : (details) => widget.onTitleDrag!(details.delta),
-            child: Container(
-              color: theme.menuBgColor,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.map_outlined,
-                    size: 14,
-                    color: theme.menuTextColor,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.canvasPreviewNavigatorTitle,
-                      style: localizedHeadingStyle(
-                        context,
-                        TextStyle(
-                          fontSize: 11,
-                          color: theme.menuTextColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (widget.showCloseButton)
-                    Tooltip(
-                      message: l10n.commonClose,
-                      child: InkWell(
-                        key: const ValueKey('canvasPreviewNavigatorClose'),
-                        onTap: widget.onClose,
-                        child: Icon(
-                          Icons.close,
-                          size: 16,
-                          color: theme.menuTextColor,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
+          mainAxisSize: MainAxisSize.max,
+          children: [
+            // The same header as the other floating windows.
+            FloatingWindowHeader(
+              title: l10n.canvasPreviewNavigatorTitle,
+              width: box.maxWidth,
+              background: theme.menuBgColor,
+              foreground: theme.menuTextColor,
+              resizeKey: const ValueKey('canvasPreviewNavigatorResize'),
+              moveKey: const ValueKey('canvasPreviewNavigatorTitle'),
+              closeKey: const ValueKey('canvasPreviewNavigatorClose'),
+              onMove: (delta) => widget.onTitleDrag?.call(delta),
+              onResizeStart: () => widget.onResizeStart?.call(),
+              onResize: (moved) => widget.onResize?.call(moved),
+              closeTooltip: l10n.commonClose,
+              onClose: widget.showCloseButton ? widget.onClose : null,
             ),
-          ),
-          Expanded(child: Center(child: preview)),
-        ],
+            Expanded(child: Center(child: preview)),
+          ],
+        ),
       ),
     );
   }
@@ -328,9 +305,10 @@ class _ViewportBorder extends CustomPainter {
       viewport != old.viewport || color != old.color;
 }
 
-/// The canvas preview as a small window over the phone's canvas: drag its
-/// title to move it (like the reference window). It starts at the top right
-/// and stays on the screen.
+/// The canvas preview as a small window over the phone's canvas, with the
+/// same header as the other floating windows: drag the title to move it,
+/// drag the mark at the top-left to resize it (the bottom-right corner
+/// stays). It starts at the top right and stays on the screen.
 class FloatingCanvasPreview extends StatefulWidget {
   const FloatingCanvasPreview({
     super.key,
@@ -349,7 +327,9 @@ class FloatingCanvasPreview extends StatefulWidget {
   final ValueChanged<Offset> onNavigate;
   final VoidCallback onClose;
 
-  static const Size size = Size(180, 170);
+  static const Size defaultSize = Size(200, 200);
+  static const Size minSize = Size(160, 140);
+  static const Size maxSize = Size(480, 480);
 
   @override
   State<FloatingCanvasPreview> createState() => _FloatingCanvasPreviewState();
@@ -357,22 +337,39 @@ class FloatingCanvasPreview extends StatefulWidget {
 
 class _FloatingCanvasPreviewState extends State<FloatingCanvasPreview> {
   Offset? _position;
+  Size _size = FloatingCanvasPreview.defaultSize;
+  Size? _resizeStartSize;
+  Offset? _resizeCorner;
 
   @override
   Widget build(BuildContext context) {
-    const size = FloatingCanvasPreview.size;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final maxX = (constraints.maxWidth - size.width).clamp(
-          0.0,
-          double.infinity,
+        Size fitted(Size wanted) => Size(
+          wanted.width.clamp(
+            math.min(FloatingCanvasPreview.minSize.width, constraints.maxWidth),
+            math.min(FloatingCanvasPreview.maxSize.width, constraints.maxWidth),
+          ),
+          wanted.height.clamp(
+            math.min(
+              FloatingCanvasPreview.minSize.height,
+              constraints.maxHeight,
+            ),
+            math.min(
+              FloatingCanvasPreview.maxSize.height,
+              constraints.maxHeight,
+            ),
+          ),
         );
-        final maxY = (constraints.maxHeight - size.height).clamp(
-          0.0,
-          double.infinity,
+        final size = fitted(_size);
+        Offset bounded(Offset at, Size size) => Offset(
+          at.dx.clamp(0.0, math.max(0.0, constraints.maxWidth - size.width)),
+          at.dy.clamp(0.0, math.max(0.0, constraints.maxHeight - size.height)),
         );
-        final at = _position ?? Offset(maxX - 16, 72);
-        final position = Offset(at.dx.clamp(0.0, maxX), at.dy.clamp(0.0, maxY));
+        final position = bounded(
+          _position ?? Offset(constraints.maxWidth - size.width - 16, 72),
+          size,
+        );
         return Stack(
           children: [
             Positioned(
@@ -390,6 +387,24 @@ class _FloatingCanvasPreviewState extends State<FloatingCanvasPreview> {
                 onClose: widget.onClose,
                 onTitleDrag: (delta) =>
                     setState(() => _position = position + delta),
+                onResizeStart: () {
+                  _resizeStartSize = size;
+                  _resizeCorner = position + size.bottomRight(Offset.zero);
+                },
+                onResize: (moved) {
+                  final start = _resizeStartSize;
+                  final corner = _resizeCorner;
+                  if (start == null || corner == null) return;
+                  setState(() {
+                    _size = fitted(
+                      Size(start.width - moved.dx, start.height - moved.dy),
+                    );
+                    _position = bounded(
+                      corner - _size.bottomRight(Offset.zero),
+                      _size,
+                    );
+                  });
+                },
               ),
             ),
           ],

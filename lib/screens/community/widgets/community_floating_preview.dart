@@ -30,6 +30,10 @@ class CommunityFloatingPreview extends StatefulWidget {
 }
 
 class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
+  /// Where the preview first opens: at the bottom right, just above the
+  /// plaza's floating buttons (16px margin, a 56px button and 16px).
+  static const double _defaultBottomGap = 88;
+
   /// The drag handle above Details and the space below it.
   static const double _gripBlock = DragHandleBar.barHeight + 4;
 
@@ -54,9 +58,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
   int _playbackCheckEpoch = 0;
   final _resizeFocusKey = GlobalKey();
   final _closeFocusKey = GlobalKey();
-  final _playFocusKey = GlobalKey();
   final _detailsFocusKey = GlobalKey();
-  final _playFocus = FocusNode(debugLabel: 'Community preview play');
   final _resizeFocus = FocusNode(debugLabel: 'Community preview resize');
   final _detailsFocus = FocusNode(debugLabel: 'Community preview details');
   final _closeFocus = FocusNode(debugLabel: 'Community preview close');
@@ -103,17 +105,6 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     appRouter.push('/community/work/$workId');
   }
 
-  Future<void> _resumeIfAvailable(String workId) async {
-    if (_lastWorkId != workId || _isPlaying) return;
-    setState(() => _playbackStatus = CommunityPlaybackStatus.checking);
-    final status = await _checkPlayback(workId);
-    if (status == CommunityPlaybackStatus.available &&
-        mounted &&
-        _lastWorkId == workId) {
-      setState(() => _isPlaying = true);
-    }
-  }
-
   void _retryPlayback() {
     final workId = _lastWorkId;
     if (workId == null) return;
@@ -123,7 +114,6 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
 
   @override
   void dispose() {
-    _playFocus.dispose();
     _resizeFocus.dispose();
     _detailsFocus.dispose();
     _closeFocus.dispose();
@@ -160,9 +150,6 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context)!;
-    final hasVideo = CommunityYoutubePlayer.isValidVideoId(work.id);
-    final canPlay =
-        hasVideo && _playbackStatus == CommunityPlaybackStatus.available;
     final theme = Theme.of(context);
     final barColor = theme.cardTheme.color ?? theme.colorScheme.surface;
     final controlColor =
@@ -208,9 +195,10 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     final hintStyle = theme.textTheme.bodySmall;
     // Every control is on one row along the top edge, above the player (never
     // over it), laid out like the focus window's header: resize at the left
-    // end with play beside it, the drag handle stacked above Details in the
-    // middle, and close at the right end. The whole row moves the preview.
-    // Details is words where they fit there, else an icon.
+    // end, the drag handle stacked above Details in the middle, and close at
+    // the right end. The whole row moves the preview. Details is words where
+    // they fit there, else an icon. Play and pause are YouTube's own controls
+    // in the player.
     double rowHeightFor({required bool detailsAsText}) => math.max(
       48.0,
       _gripBlock + (detailsAsText ? detailsTextHeight : _detailsIconSize) + 16,
@@ -221,8 +209,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       final showPlayer =
           w >= CommunityPreviewService.minWidth &&
           playerHeight + textRowHeight <= availableHeight;
-      final iconButtons =
-          1 + (showPlayer ? 1 : 0) + (showPlayer && canPlay ? 1 : 0);
+      final iconButtons = 1 + (showPlayer ? 1 : 0);
       final detailsAsText = w - iconButtons * 48 >= detailsWidth;
       final rowHeight = rowHeightFor(detailsAsText: detailsAsText);
       var below = playerHeight;
@@ -258,7 +245,6 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       final shouldFocus =
           _showingPlayer == null ||
           [
-            _playFocus,
             _resizeFocus,
             _detailsFocus,
             _closeFocus,
@@ -271,7 +257,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
           if (mounted &&
               service.work?.id == work.id &&
               _showingPlayer == showPlayer) {
-            final target = showPlayer && hasVideo ? _playFocus : _detailsFocus;
+            final target = _detailsFocus;
             target.requestFocus();
             if (!showPlayer && target.context != null) {
               Scrollable.ensureVisible(target.context!, alignment: 1);
@@ -289,7 +275,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       service.position ??
           Offset(
             leftLimit + availableWidth - width - 16,
-            topLimit + availableHeight - height - 16,
+            topLimit + availableHeight - height - _defaultBottomGap,
           ),
     );
 
@@ -416,31 +402,6 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         onPressed: service.close,
       ),
     );
-    final play = KeyedSubtree(
-      key: _playFocusKey,
-      child: IconButton(
-        key: const Key('communityPreviewPlay'),
-        focusNode: _playFocus,
-        tooltip: _isPlaying
-            ? l10n.communityFloatingPreviewPauseTooltip
-            : l10n.communityFloatingPreviewPlayTooltip,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        visualDensity: VisualDensity.standard,
-        icon: Icon(
-          _isPlaying ? Icons.pause : Icons.play_arrow,
-          size: 20,
-          color: controlColor,
-        ),
-        onPressed: () {
-          _playFocus.requestFocus();
-          if (_isPlaying) {
-            setState(() => _isPlaying = false);
-          } else {
-            _resumeIfAvailable(work.id);
-          }
-        },
-      ),
-    );
     final detailButton = KeyedSubtree(
       key: _detailsFocusKey,
       child: detailsAsText
@@ -540,12 +501,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
           child: SizedBox(
             height: rowHeight,
             child: Row(
-              children: [
-                if (showPlayer) resizeControl,
-                if (showPlayer && canPlay) play,
-                middle,
-                close,
-              ],
+              children: [if (showPlayer) resizeControl, middle, close],
             ),
           ),
         ),

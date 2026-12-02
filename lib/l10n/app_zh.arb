@@ -2866,8 +2866,6 @@
   "communityEditFailed": "无法保存更改。请检查连接后重试。",
   "communityEditSignInRequired": "请使用Google账号登录后再进行更改",
   "communityFloatingPreviewDetailButton": "详情",
-  "communityFloatingPreviewPlayTooltip": "播放",
-  "communityFloatingPreviewPauseTooltip": "暂停",
   "communityFloatingPreviewResizeTooltip": "调整预览大小",
   "communityFloatingPreviewMoveHint": "拖动可移动预览，也可以使用 Alt + 方向键。",
   "communityFloatingPreviewCompactHint": "打开详情即可查看此作品。",

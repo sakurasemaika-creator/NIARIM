@@ -12675,18 +12675,6 @@ abstract class AppLocalizations {
   /// **'詳細へ'**
   String get communityFloatingPreviewDetailButton;
 
-  /// No description provided for @communityFloatingPreviewPlayTooltip.
-  ///
-  /// In ja, this message translates to:
-  /// **'再生'**
-  String get communityFloatingPreviewPlayTooltip;
-
-  /// No description provided for @communityFloatingPreviewPauseTooltip.
-  ///
-  /// In ja, this message translates to:
-  /// **'一時停止'**
-  String get communityFloatingPreviewPauseTooltip;
-
   /// No description provided for @communityFloatingPreviewResizeTooltip.
   ///
   /// In ja, this message translates to:

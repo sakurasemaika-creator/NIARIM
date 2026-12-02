@@ -2866,8 +2866,6 @@
   "communityEditFailed": "변경 사항을 저장하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.",
   "communityEditSignInRequired": "변경하려면 Google 계정으로 로그인해 주세요",
   "communityFloatingPreviewDetailButton": "상세보기",
-  "communityFloatingPreviewPlayTooltip": "재생",
-  "communityFloatingPreviewPauseTooltip": "일시정지",
   "communityFloatingPreviewResizeTooltip": "미리보기 크기 조절",
   "communityFloatingPreviewMoveHint": "드래그하거나 Alt + 방향키로 미리보기를 이동할 수 있습니다.",
   "communityFloatingPreviewCompactHint": "이 작품은 상세 화면에서 볼 수 있습니다.",

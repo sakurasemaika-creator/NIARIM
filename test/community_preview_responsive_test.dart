@@ -71,7 +71,8 @@ void main() {
       final panel = find.byKey(const Key('communityPreviewSurface'));
       final rect = tester.getRect(panel);
       expect(rect.right, lessThanOrEqualTo(320));
-      expect(rect.bottom, 844 - 16);
+      // Just above the plaza's floating buttons (16 + 56 + 16).
+      expect(rect.bottom, 844 - 88);
       expect(find.byKey(const Key('communityPreviewPlay')), findsNothing);
       for (final button
           in find
@@ -413,8 +414,15 @@ void main() {
     if (player.evaluate().isNotEmpty) {
       expect(gripRect.bottom, lessThanOrEqualTo(tester.getRect(player).top));
     }
-    // The preview stays inside the screen (bottom 16px as before).
-    expect(before.bottom, 915 - 16);
+    // 所有者の依頼（2026-12-02）：「フローティングプレビューは画面内右下に…
+    // 一番下ではなく投稿ボタンに被らない程度に少しだけ上にずらして」。
+    // 右下で、作品広場の浮かぶボタン（下から16px＋56px）の16px上。
+    expect(before.right, 412 - 16);
+    expect(before.bottom, 915 - 88);
+    // 「再生停止ボタンって要るんですか？YouTubeから動画埋め込んでたらそこで
+    // できるんじゃないんですか？」：再生と一時停止はYouTubeのプレーヤーの
+    // 操作で行い、上の行には置かない。
+    expect(find.byKey(const Key('communityPreviewPlay')), findsNothing);
     await tester.drag(grip, const Offset(-30, -300));
     await tester.pumpAndSettle();
     final after = tester.getRect(panel);
@@ -464,7 +472,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
-      'Community preview play',
+      'Community preview details',
       reason: 'opening must focus the preview',
     );
     tester.view.physicalSize = const Size(320, 844);
@@ -517,9 +525,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         FocusManager.instance.primaryFocus?.debugLabel,
-        size.height == 280
-            ? 'Community preview details'
-            : 'Community preview play',
+        'Community preview details',
       );
     }
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -527,23 +533,8 @@ void main() {
     expect(preview.work, isNull);
     preview.show(video);
     await tester.pumpAndSettle();
-    final play = find.byKey(const Key('communityPreviewPlay'));
-    expect(
-      find.descendant(of: play, matching: find.byIcon(Icons.pause)),
-      findsOneWidget,
-    );
-    Focus.of(
-      tester.element(
-        find.descendant(of: play, matching: find.byIcon(Icons.pause)),
-      ),
-    ).requestFocus();
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: play, matching: find.byIcon(Icons.play_arrow)),
-      findsOneWidget,
-    );
+    // Play and pause are the YouTube player's own controls.
+    expect(find.byKey(const Key('communityPreviewPlay')), findsNothing);
     final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     await mouse.moveTo(
