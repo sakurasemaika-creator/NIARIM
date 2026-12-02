@@ -2305,8 +2305,12 @@ onTap: ...)`だったために
   レイヤーのパネルがこの形で、選んだ行に印を置くときは色を直に渡さず`selectedRowInk`を通すこと
   （`test/selected_row_ink_test.dart`が組み込みの28テーマと2つの自作テーマで、スマホの4つの
   パネルとPCのキャンバスの選んだ行の字・印を地と比べる）。
-  入力欄の浮いた名前は欄の上の縁の上（半分が欄の外の用紙）に描かれるので、
-  2つの文字色が違うテーマでは半分が読みにくい（これも組み込みの見た目に関わる）。
+  入力欄の浮いた名前は欄の上の縁にまたがり（上の半分は欄の外の用紙）、2つの文字色が
+  違うテーマでは外の半分が読めなかったので、そのテーマだけ名前を欄の色で縁取る
+  （`theme_service.dart`の`fieldLabelHalo`、`floatingLabelStyle`の`shadows`。2026-12-02。
+  組み込みの28テーマは2つの文字色が同じなので付けず、見た目は変わらない）。欄ごとに
+  `floatingLabelStyle`を渡すときは、本文とメニューの文字色が違うテーマで同じ縁取りを
+  付けること（`test/floating_label_halo_test.dart`）。
 - **購入・Googleログイン・作品広場への投稿の前は`ensureLegalConsent`（所有者の判断、2026-11-23、DISC489）**：
   `lib/widgets/legal_consent.dart`。絵を描くだけなら聞かない。同意した版（`kLegalDocumentsVersion`）と
   日時をこの端末に保存し（`legal.consent.`、設定の引き継ぎでは移さない）、版が変わったら次の購入・

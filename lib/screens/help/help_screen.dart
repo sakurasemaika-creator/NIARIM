@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../services/theme_service.dart' show themeFieldLabelHalo;
 import '../../l10n/app_localizations.dart';
 import '../../config/font_fallback.dart';
 import '../../widgets/menu_surface.dart';
@@ -800,7 +801,9 @@ class _HelpScreenState extends State<HelpScreen>
                   decoration: InputDecoration(
                     labelText: l10n.helpSearchHint,
                     labelStyle: searchLabelStyle,
-                    floatingLabelStyle: searchLabelStyle,
+                    floatingLabelStyle: searchLabelStyle.copyWith(
+                      shadows: themeFieldLabelHalo(context),
+                    ),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchQuery.isEmpty
                         ? null

@@ -3,6 +3,7 @@ import '../config/font_fallback.dart';
 import '../config/signal_colors.dart';
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1093,6 +1094,9 @@ class ThemeService extends ChangeNotifier {
           fontWeight: FontWeight.w700,
           height: 1.4,
         );
+    final labelHalo = preset.textColor == preset.menuTextColor
+        ? null
+        : fieldLabelHalo(popupColor);
     // メニューの背景色で塗る入力欄の中の薄い文字・アイコン（Material 3 の
     // onSurfaceVariant と、押せないときの onSurface の38%に当たる色）。
     Color fieldInk(Set<WidgetState> states) =>
@@ -1298,13 +1302,17 @@ class ThemeService extends ChangeNotifier {
         // （本文の文字色70%）で描かれ、メニューを暗く・本文の文字を暗くした
         // テーマで読めなかった。欄ごとに labelStyle を渡すときは
         // floatingLabelStyle も渡すこと（テーマのこちらが先に使われる）。
+        // 浮いた名前は欄の上の縁にまたがり、上の半分は欄の外（用紙のことが
+        // ある）に描かれる。本文とメニューの文字色が違うテーマでは、欄の色の
+        // 縁取り（[fieldLabelHalo]）を付けて、外の半分も欄の上と同じ見え方に
+        // する（組み込みのテーマは2つの文字色が同じなので付けない）。
         floatingLabelStyle: WidgetStateTextStyle.resolveWith(
           (states) =>
               !states.contains(WidgetState.disabled) &&
                   (states.contains(WidgetState.focused) ||
                       states.contains(WidgetState.error))
-              ? const TextStyle()
-              : TextStyle(color: fieldInk(states)),
+              ? TextStyle(shadows: labelHalo)
+              : TextStyle(color: fieldInk(states), shadows: labelHalo),
         ),
         prefixIconColor: WidgetStateColor.resolveWith(fieldInk),
         suffixIconColor: WidgetStateColor.resolveWith(
@@ -1639,3 +1647,24 @@ class ThemeService extends ChangeNotifier {
     );
   }
 }
+
+/// 入力欄の上の縁にまたがって浮く名前の縁取り：欄の色（[fill]）を字の周り
+/// 1pxに置き、その外を3pxのぼかしで用紙へなじませる。名前の上の半分が欄の外の
+/// 別の色の面にかかっても、字は欄の色に囲まれて欄の上と同じ見え方になる。
+List<Shadow> fieldLabelHalo(Color fill) => [
+  for (var i = 0; i < 8; i++)
+    Shadow(
+      color: fill,
+      offset: Offset(math.cos(i * math.pi / 4), math.sin(i * math.pi / 4)),
+    ),
+  Shadow(color: fill, blurRadius: 3),
+  Shadow(color: fill, blurRadius: 3),
+];
+
+/// テーマの入力欄の浮いた名前の縁取り（[fieldLabelHalo]。本文とメニューの文字色が
+/// 同じテーマではnull）。欄ごとに`floatingLabelStyle`を渡す所で同じ縁取りを付ける。
+List<Shadow>? themeFieldLabelHalo(BuildContext context) =>
+    WidgetStateProperty.resolveAs<TextStyle?>(
+      Theme.of(context).inputDecorationTheme.floatingLabelStyle,
+      const <WidgetState>{},
+    )?.shadows;
