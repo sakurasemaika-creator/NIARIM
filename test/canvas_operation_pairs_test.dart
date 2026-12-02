@@ -1873,10 +1873,19 @@ void main() {
         }
         final rect = c.tester.getRect(bar.first);
         // Another size than the one it has (a second change is a change too).
-        final share =
+        var share =
             ((c.notes['brushSize.before'] as double? ?? 5) - 5).abs() < 0.01
             ? 0.03
             : 0.07;
+        // In a chain the same brush may already have the size this place
+        // gives (an earlier brushSize): take the other place.
+        final lastShare = c.notes['brushSize.share'] as double?;
+        if (lastShare != null &&
+            c.notes['brushSize.after'] == before &&
+            lastShare == share) {
+          share = share == 0.07 ? 0.03 : 0.07;
+        }
+        c.notes['brushSize.share'] = share;
         await c.tester.tapAt(
           Offset(rect.left + rect.width * share, rect.center.dy),
         );
