@@ -587,7 +587,7 @@ void main() {
             in find
                 .descendant(
                   of: find.byWidget(e.widget),
-                  matching: find.byType(Text),
+                  matching: find.bySubtype<Text>(),
                 )
                 .evaluate())
           (t.widget as Text).data ?? '',
