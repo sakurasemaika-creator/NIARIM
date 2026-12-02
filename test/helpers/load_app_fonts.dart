@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// スクリーンショットを撮るテストで、同梱フォント・パッケージ同梱の
-/// アイコンフォント・Materialアイコンをまとめて読み込む。
+/// スクリーンショットを撮るテストで、同梱フォント（ツールバーの印の書体
+/// NiarimToolGlyphsを含む）・Materialアイコンをまとめて読み込む。
 ///
 /// `flutter test`は既定でフォントを一切読み込まないため、撮ったPNGは
 /// 文字もアイコンも豆腐（□）になり、**文字が読めない＝目視監査にならない**。
@@ -55,30 +55,10 @@ Future<void> loadAppFonts(WidgetTester tester) async {
       for (final entry in familyOf.entries) loadFamily(entry.key, entry.value),
     ];
 
-    // パッケージ同梱のフォントは、実行時のファミリー名が
-    // `packages/<パッケージ名>/<ファミリー名>`になる。素のファミリー名で
-    // 登録しても当たらず、そのアイコンだけ豆腐で焼かれてしまう
-    // （ワークスペース設定のツールバー見本で消しゴム・バケツ等が
-    // これになっていた）。ファイル名もパッケージの更新で変わるため、
-    // マニフェストから拾って両方の名前で登録する。
-    Future<void> loadPackageIconFont(String family, String needle) async {
-      final match = assets.where((a) => a.contains(needle));
-      if (match.isEmpty) return;
-      final path = match.first;
-      final package = RegExp(r'^packages/([^/]+)/').firstMatch(path)?.group(1);
-      for (final name in [
-        family,
-        if (package != null) 'packages/$package/$family',
-      ]) {
-        await loadFamily(name, [path]);
-      }
-    }
-
-    futures.addAll([
-      loadPackageIconFont('FontAwesomeSolid', 'Free-Solid-900'),
-      loadPackageIconFont('FontAwesomeRegular', 'Free-Regular-400'),
-      loadPackageIconFont('FontAwesomeBrands', 'Brands-Regular-400'),
-    ]);
+    // ツールバーの消しゴム・バケツ塗り・図形の印（NiarimToolGlyphs）も
+    // pubspec.yamlの同梱フォントなので、上で読まれる（以前はパッケージの
+    // Font Awesomeで、`packages/<パッケージ名>/<ファミリー名>`の名前でも
+    // 登録しないと豆腐で焼かれた）。
 
     // Materialアイコンは同梱フォントではなくSDKのキャッシュから読む。
     final flutterRoot = Platform.environment['FLUTTER_ROOT'];

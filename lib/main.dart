@@ -90,6 +90,7 @@ void _registerBundledFontLicenses() {
       'Dela Gothic One',
       'Noto Serif KR / SC',
       'Noto Sans KR / SC',
+      'Font Awesome Free (NiarimToolGlyphs)',
     ], text);
   });
 }

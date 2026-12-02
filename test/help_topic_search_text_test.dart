@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/screens/help/help_screen.dart';
 import 'package:niarim/screens/help/guide_hub_screen.dart';
 import 'package:niarim/screens/tips/tips_screen.dart';
+import 'package:niarim/widgets/tool_glyph.dart';
 
 /// A screen's help button opens Help on its own topic. The topic is an
 /// internal Japanese key, so it is not put in the search box: the box stays
@@ -53,7 +53,7 @@ void main() {
         find.descendant(
           of: find.byWidget(first),
           matching: find.byWidgetPredicate(
-            (w) => w is FaIcon && w.icon == FontAwesomeIcons.eraser.data,
+            (w) => w is ToolGlyph && w.icon == ToolGlyphs.eraser.data,
           ),
         ),
         findsOneWidget,

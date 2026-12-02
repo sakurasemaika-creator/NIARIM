@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../../widgets/app_toast_messenger.dart';
@@ -16,6 +15,7 @@ import '../canvas_screen.dart';
 import 'canvas_icon_button.dart';
 import '../../../config/font_fallback.dart';
 import '../../../widgets/list_ink_clip.dart';
+import '../../../widgets/tool_glyph.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import 'tone_fill_grid.dart';
 import 'pen_sub_tool_panel.dart' show LassoFillToneSheet;
@@ -101,7 +101,7 @@ class ToolbarWidget extends StatelessWidget {
             showIconActionDescription(context, l10n.toolbarItemEraser),
         child: CanvasIconButton(
           iconBuilder: (color) =>
-              FaIcon(FontAwesomeIcons.eraser, size: 18, color: color),
+              ToolGlyph(ToolGlyphs.eraser, size: 18, color: color),
           onPressed: () => onToolSelected(DrawingTool.eraser),
           tooltip: l10n.toolbarItemEraser,
           selected: currentTool == DrawingTool.eraser,

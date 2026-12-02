@@ -90,7 +90,6 @@ dependencies:
   # android/app/build.gradle.ktsはR8有効（isMinifyEnabled = true）が正）。
   # 詳細はdocs/AI設計書/12_実装チェックリスト.mdの追記を参照。
   ffmpeg_kit_flutter_new_video: ^2.5.2
-  font_awesome_flutter: ^11.0.0
   flutter_svg: ^2.3.0
   # QRコード共有（設定共有画面：パレット・ドット絵専用パレット等、バイナリ
   # 資産を持たない小さなJSON設定のみを対象とする。詳細は12章の変更履歴・
@@ -204,3 +203,10 @@ flutter:
     - family: NotoSansSCBlackSubset
       fonts:
         - asset: assets/fonts/NotoSansSCBlackSubset.ttf
+    # ツールバーの消しゴム・バケツ塗り・図形の印（Font Awesome Free 7 Solidの
+    # 3字だけを残した改変版。SIL Open Font License 1.1、印の絵はCC BY 4.0。
+    # tool/build_tool_glyphs_font.pyで作る。lib/widgets/tool_glyph.dart）。
+    - family: NiarimToolGlyphs
+      fonts:
+        - asset: assets/fonts/NiarimToolGlyphs.otf
+          weight: 900

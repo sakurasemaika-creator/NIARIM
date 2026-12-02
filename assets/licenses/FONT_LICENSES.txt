@@ -101,6 +101,24 @@ License URL : https://scripts.sil.org/OFL
    NotoSansSCBlackSubset）はこれを含みません。
 
 
+--- assets/fonts/NiarimToolGlyphs.otf（ツールバーの消しゴム・バケツ塗り・図形の印）---
+Family      : NiarimToolGlyphs（改変元：Font Awesome 7 Free Solid, Version 7.2.0）
+Copyright   : Copyright (c) Font Awesome
+              （Fonticons, Inc. https://fontawesome.com）
+License     : Font Awesome Free License（https://fontawesome.com/license/free）
+              書体：SIL Open Font License 1.1（本文は下記）
+              印の絵：Creative Commons Attribution 4.0 International
+              （CC BY 4.0、https://creativecommons.org/licenses/by/4.0/）
+License URL : https://fontawesome.com/license/free
+Modified    : 改変版。Font Awesome Free 7.2.0 の Solid の書体
+              （Font-Awesome-7-Free-Solid-900.otf、font_awesome_flutter 11.0.0 に同梱、
+              SHA-256 c1091147299a846195bbca8b26528de6c9af842f236e7db44a1c2e8c9df52372）から、
+              eraser（U+F12D）・fill-drip（U+F576）・shapes（U+F61F）の3字だけを残し、
+              書体の名前（name 表のファミリー名）を NiarimToolGlyphs にした
+              （tool/build_tool_glyphs_font.py、fontTools 4.69.1）。残した字の輪郭・
+              字の幅・行の高さの値と著作権表示は元のまま。
+
+
 以下は SIL Open Font License 1.1 の本文（全文）です。
 ========================================================
 

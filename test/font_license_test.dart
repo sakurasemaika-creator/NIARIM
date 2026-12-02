@@ -68,6 +68,12 @@ void main() {
     expect(text, contains('DelaGothicOne-Regular.ttf'));
     expect(text, contains('NotoSerifKRSubset.ttf'));
     expect(text, contains('NotoSansKRBlackSubset.ttf'));
+    // ツールバーの印の書体（Font Awesome Freeの3字の改変版）と、その
+    // 著作権表示・印の絵のライセンス（CC BY 4.0）が含まれていること。
+    expect(text, contains('NiarimToolGlyphs.otf'));
+    expect(text, contains('Copyright (c) Font Awesome'));
+    expect(text, contains('CC BY 4.0'));
+    expect(text, contains('tool/build_tool_glyphs_font.py'));
     // OFL第3条（改変版はReserved Font Nameを使えない）への言及があること
     expect(text, contains("Reserved Font Name 'Source'"));
     expect(text, contains('The Dela Gothic Project Authors'));
@@ -93,6 +99,7 @@ void main() {
         'Dela Gothic One',
         'Noto Serif KR / SC',
         'Noto Sans KR / SC',
+        'Font Awesome Free (NiarimToolGlyphs)',
       ], text);
     });
     final entries = await LicenseRegistry.licenses.toList();
@@ -106,6 +113,7 @@ void main() {
         'Dela Gothic One',
         'Noto Serif KR / SC',
         'Noto Sans KR / SC',
+        'Font Awesome Free (NiarimToolGlyphs)',
       ]),
     );
   });

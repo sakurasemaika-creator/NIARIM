@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:niarim/services/theme_service.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -22,6 +21,7 @@ import '../../../config/font_fallback.dart';
 import '../../../utils/reorder_index.dart';
 import '../../../widgets/scrollable_sheet_body.dart';
 import '../../../widgets/list_ink_clip.dart';
+import '../../../widgets/tool_glyph.dart';
 
 /// 早替えツールの一覧に出す名前。
 ///
@@ -304,7 +304,7 @@ class QuickToolPanel extends StatelessWidget {
             ListTile(
               // ツールバーの消しゴムと同じ印（魔法の杖の印は自動選択と
               // 見分けられなかった）。
-              leading: const FaIcon(FontAwesomeIcons.eraser, size: 20),
+              leading: const ToolGlyph(ToolGlyphs.eraser, size: 20),
               title: Text(l10n.quickToolEraser),
               onTap: () {
                 _addSimple(service, 'eraser', l10n.quickToolEraser);

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../config/accent_text_theme.dart';
 import '../config/font_fallback.dart';
@@ -10,6 +9,7 @@ import '../utils/app_error_reporter.dart';
 import '../utils/line_break.dart';
 import 'export_share_feedback.dart';
 import 'keep_together_text.dart';
+import 'tool_glyph.dart';
 
 /// アプリの使い方（はじめのガイド）。初回起動のホームと、ホームのメニュー・
 /// ヘルプの「使い方」から開く。図（アプリの画面を簡略化した絵に、操作する場所の
@@ -1004,8 +1004,8 @@ class _CanvasFigure extends StatelessWidget {
                         circle: true,
                         child: Icon(Icons.brush, size: 18, color: accentText),
                       ),
-                      FaIcon(FontAwesomeIcons.eraser, size: 15, color: ink),
-                      FaIcon(FontAwesomeIcons.fillDrip, size: 15, color: ink),
+                      ToolGlyph(ToolGlyphs.eraser, size: 15, color: ink),
+                      ToolGlyph(ToolGlyphs.fillDrip, size: 15, color: ink),
                       Icon(Icons.colorize, size: 18, color: ink),
                       Icon(Icons.highlight_alt, size: 18, color: ink),
                       Icon(Icons.text_fields, size: 18, color: ink),

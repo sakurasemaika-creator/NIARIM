@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../config/font_fallback.dart';
@@ -12,14 +11,15 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/sheet_list_segment.dart';
+import '../../widgets/tool_glyph.dart';
 
 /// ツールの項目は、キャンバスのツールバーのボタンと同じ印で出す（分類の
 /// 印〔鉛筆〕だけでは17項目が同じに見え、どのボタンの説明か分からなかった）。
-/// 値は[IconData]か、消しゴムの[FaIconData]。
+/// 値は[IconData]か、消しゴムの[ToolGlyphData]。
 const Map<String, Object> _topicIcons = {
   '基本操作': Icons.touch_app,
   'ペンツール': Icons.brush,
-  '消しゴムツール': FontAwesomeIcons.eraser,
+  '消しゴムツール': ToolGlyphs.eraser,
   'バケツツール': Icons.format_color_fill,
   '投げ縄塗り': Icons.gesture,
   'スポイトツール': Icons.colorize,
@@ -949,11 +949,12 @@ class _HelpScreenState extends State<HelpScreen>
                                           dimension: 24,
                                           child: Center(
                                             child: switch (icon) {
-                                              final FaIconData fa => FaIcon(
-                                                fa,
-                                                color: sheet.onSurfaceVariant,
-                                                size: 18,
-                                              ),
+                                              final ToolGlyphData fa =>
+                                                ToolGlyph(
+                                                  fa,
+                                                  color: sheet.onSurfaceVariant,
+                                                  size: 18,
+                                                ),
                                               final IconData icon => Icon(
                                                 icon,
                                                 color: sheet.onSurfaceVariant,
