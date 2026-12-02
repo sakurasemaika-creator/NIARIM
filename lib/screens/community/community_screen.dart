@@ -799,6 +799,9 @@ class _CommunityScreenState extends State<CommunityScreen>
     setState(() {
       _draftQuery = saved['query'] as String? ?? '';
       _searchController.text = _draftQuery;
+      // 欄の語で一覧も探す（以前は欄に入れるだけで、一覧は前に探した語の
+      // まま絞られていた）。
+      _searchQuery = _draftQuery.trim();
       _tagSearchMode = saved['tagMode'] == true;
       _tagExactMatch = saved['exactTag'] == true;
       _applyDisplayFilters(saved);
