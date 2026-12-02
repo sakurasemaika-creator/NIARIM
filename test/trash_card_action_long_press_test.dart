@@ -77,7 +77,9 @@ void main() {
         .read<ProjectService>();
     late final String workId;
     late final String folderId;
-    late final String fileId;
+    // 書き出したファイルは、戻して「元に戻す」でゴミ箱へ移し直すと別の控えに
+    // なる（IDが変わる）。
+    late String fileId;
     await tester.runAsync(() async {
       final work = await service.createProject(
         name: '海辺のスケッチ',
@@ -110,23 +112,37 @@ void main() {
     await settle(tester, rounds: 8);
 
     // カードの種類ごとの選択の印とボタン（コピー・復元・完全削除）。
-    final cards = <String, List<String>>{
-      'trash_project:$workId': [
-        'trashCopyProject_$workId',
-        'trash-restore-$workId',
-        'trash-delete-$workId',
-      ],
-      'trash_folder:$folderId': [
-        'trashCopyFolder_$folderId',
-        'trashedFolderRestore_$folderId',
-        'trashedFolderDelete_$folderId',
-      ],
-      'trash_local:$fileId': [
-        'trashCopyLocal_$fileId',
-        'trash-restore-local-$fileId',
-        'trash-delete-local-$fileId',
-      ],
+    // 書き出したファイルのIDは途中で変わるので、使うたびに作る。
+    (String, List<String>) cardOf(String card) => switch (card) {
+      'project' => (
+        'trash_project:$workId',
+        [
+          'trashCopyProject_$workId',
+          'trash-restore-$workId',
+          'trash-delete-$workId',
+        ],
+      ),
+      'folder' => (
+        'trash_folder:$folderId',
+        [
+          'trashCopyFolder_$folderId',
+          'trashedFolderRestore_$folderId',
+          'trashedFolderDelete_$folderId',
+        ],
+      ),
+      _ => (
+        'trash_local:$fileId',
+        [
+          'trashCopyLocal_$fileId',
+          'trash-restore-local-$fileId',
+          'trash-delete-local-$fileId',
+        ],
+      ),
     };
+    final restoreNotice = find.byKey(
+      const ValueKey('homeRestoredFromTrashNotice'),
+    );
+    final restoreUndo = find.byKey(const ValueKey('homeRestoredFromTrashUndo'));
 
     final problems = <String>[];
     for (final (size, kind) in const [
@@ -135,8 +151,10 @@ void main() {
     ]) {
       tester.view.physicalSize = size;
       await settle(tester, rounds: 3);
-      for (final MapEntry(key: selectionId, value: keys) in cards.entries) {
-        for (final (index, key) in keys.indexed) {
+      for (final card in const ['project', 'folder', 'local']) {
+        for (var index = 0; index < 3; index++) {
+          final (selectionId, keys) = cardOf(card);
+          final key = keys[index];
           final where = '${size.width.toInt()} ${kind.name} $key';
           final button = find.byKey(ValueKey(key), skipOffstage: false);
           if (button.evaluate().isEmpty) {
@@ -149,6 +167,16 @@ void main() {
             scrollable: find.byType(Scrollable).last,
           );
           await settle(tester, rounds: 1);
+          // 前の操作の知らせが消えるまで待つ（知らせは順に出るので、残って
+          // いると戻した知らせが後ろで待ち、その「元に戻す」が前の知らせの
+          // ものになる）。
+          for (
+            var i = 0;
+            i < 40 && find.byType(SnackBar).evaluate().isNotEmpty;
+            i++
+          ) {
+            await tester.pump(const Duration(milliseconds: 250));
+          }
           final gesture = await tester.startGesture(
             tester.getCenter(button),
             kind: kind,
@@ -157,20 +185,76 @@ void main() {
           await gesture.up();
           if (kind == PointerDeviceKind.mouse) await gesture.removePointer();
           await settle(tester, rounds: 3);
+          // 復元は作品を確かめて戻し終えてから知らせる（ファイルの読み書きの
+          // 間、少し待つ）。
+          for (
+            var i = 0;
+            index == 1 && i < 30 && restoreNotice.evaluate().isEmpty;
+            i++
+          ) {
+            await settle(tester, rounds: 1);
+          }
 
           final selected = find
               .byKey(ValueKey('homeSelectedMarker_$selectionId'))
               .evaluate()
               .isNotEmpty;
           if (selected) problems.add('$where: the hold selected the card');
-          if (find.byKey(ValueKey(key)).evaluate().isEmpty) {
+          // 復元はその場で戻すので、ボタンはカードごと一覧から消える
+          // （所有者の判断 2026-11-30、1a2735aa：確かめを出さずに戻し、
+          // 知らせの「元に戻す」でゴミ箱へ移し直す）。
+          if (index != 1 && find.byKey(ValueKey(key)).evaluate().isEmpty) {
             problems.add('$where: the buttons went away');
           }
-          // コピーは操作バー、復元・完全削除は確認ダイアログに反映される。
-          final ran = index == 0
-              ? find.text(l10n.homeTrashPasteElsewhere).evaluate().isNotEmpty
-              : find.byType(AlertDialog).evaluate().isNotEmpty;
+          // コピーは操作バー、復元は戻した知らせ、完全削除は確認ダイアログに
+          // 反映される。
+          final ran = switch (index) {
+            0 => find.text(l10n.homeTrashPasteElsewhere).evaluate().isNotEmpty,
+            1 => restoreNotice.evaluate().isNotEmpty,
+            _ => find.byType(AlertDialog).evaluate().isNotEmpty,
+          };
           if (!ran) problems.add('$where: the button did not run');
+          if (index == 1 && ran) {
+            // 戻した物を「元に戻す」でゴミ箱へ移し直す（知らせが出切って
+            // 押せるようになってから）。
+            for (
+              var i = 0;
+              i < 20 && restoreUndo.hitTestable().evaluate().isEmpty;
+              i++
+            ) {
+              await settle(tester, rounds: 1);
+            }
+            await tester.tap(restoreUndo);
+            await settle(tester, rounds: 6);
+            if (card == 'local') {
+              // 移し直しはファイルを写してから一覧に出る。
+              var entries = const <LocalTrashedFile>[];
+              for (var i = 0; i < 30 && entries.isEmpty; i++) {
+                entries = (await tester.runAsync(LocalFileTrashService.list))!;
+                if (entries.isEmpty) await settle(tester, rounds: 1);
+              }
+              if (entries.length == 1) {
+                fileId = entries.single.id;
+              } else {
+                problems.add(
+                  '$where: undo left ${entries.length} files in the trash',
+                );
+              }
+            }
+            // ゴミ箱の一覧は読み直して（書き出したファイルは別のisolateで
+            // 読む）カードを出し直す。
+            final (_, again) = cardOf(card);
+            final back = find.byKey(
+              ValueKey(again[index]),
+              skipOffstage: false,
+            );
+            for (var i = 0; i < 30 && back.evaluate().isEmpty; i++) {
+              await settle(tester, rounds: 1);
+            }
+            if (back.evaluate().isEmpty) {
+              problems.add('$where: undo did not put the card back');
+            }
+          }
 
           // 後片付け：ダイアログは「キャンセル」で閉じ、選択は終える。
           final cancel = find.descendant(
