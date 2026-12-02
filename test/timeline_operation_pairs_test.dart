@@ -2018,6 +2018,14 @@ void main() {
     // runs over a held cell (保持セル).
     if (Platform.environment['PAIRS_HELD'] != null) {
       ps.setFrameHold(c.id, c.scene1, 1, 2);
+      // It saves at once; that save runs on in the test's clock, so let it
+      // end before the fixture's own save (which waits for it) starts.
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
     }
     // Scene 2: 3 frames.
     final s2 = ps.addScene(c.id);

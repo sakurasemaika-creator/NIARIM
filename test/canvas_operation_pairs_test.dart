@@ -2570,14 +2570,38 @@ void main() {
         var before = start;
         _Op? previous;
         _Snap? beforePrevious;
+        List<Object> frameIds() => [
+          for (final f
+              in c.service
+                  .scenesOf(c.id)
+                  .firstWhere((s) => s.id == c.sceneId)
+                  .frames)
+            f.identity,
+        ];
         for (final op in chain) {
           c.notes['shown.${_barRect.center}'] = await shownColour(
             c,
             _barRect.center,
           );
+          // The frames earlier steps wrote down move when a frame is added
+          // or held before them: follow each by its identity.
+          final framesBefore = frameIds();
+          final noted = <String, Object>{
+            for (final e in c.notes.entries)
+              if (e.key.endsWith('.frame') &&
+                  e.value is int &&
+                  (e.value as int) < framesBefore.length)
+                e.key: framesBefore[e.value as int],
+          };
           c.log.add('step: ${op.name}');
           await op.run(c);
           await settle(c, 2);
+          final framesAfter = frameIds();
+          for (final e in noted.entries) {
+            if (c.notes[e.key] is! int) continue;
+            final moved = framesAfter.indexOf(e.value);
+            if (moved >= 0) c.notes[e.key] = moved;
+          }
           expectClean(c, op.name);
           if (!c.onCanvas) fail(c.log.join('\n'));
           final after = c.snap();
@@ -2598,7 +2622,28 @@ void main() {
           beforePrevious = before;
           before = after;
         }
-        await undoAll(c, start, before);
+        // As the pairs: a fresh operation (which also clears what the last
+        // steps left to redo), one 取り消し and やり直し of it, then all.
+        c.log.add('probe');
+        final probed = await probe(c);
+        if (probed != null) {
+          final (beforeProbe, afterProbe) = probed;
+          if (!c.currentRefuses) {
+            await c.tester.tap(find.byTooltip('取り消し').first);
+            await settle(c, 3);
+            final d = c.snap().differences(beforeProbe);
+            if (d.isNotEmpty) {
+              c.problem('one 取り消し after the probe left: $d');
+            }
+            await c.tester.tap(find.byTooltip('やり直し').first);
+            await settle(c, 3);
+            final again = c.snap().differences(afterProbe);
+            if (again.isNotEmpty) {
+              c.problem('one やり直し of the probe left: $again');
+            }
+          }
+          await undoAll(c, start, afterProbe);
+        }
         final e = tester.takeException();
         if (e != null) c.problem('exception at the end: $e');
         await tester.pumpWidget(const SizedBox());
