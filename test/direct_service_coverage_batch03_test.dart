@@ -25,21 +25,24 @@ void main() {
       service.updatePosition(const Offset(31, 47));
       expect(service.position, const Offset(31, 47));
 
-      // サイズは幅だけを持ち、高さは16:9＋コントロールバーから導出する
+      // サイズは動画の形のいちばん小さい動画エリアに対する倍率で持つ
       // （YouTubeの埋め込みプレーヤーの最小200×200を構造的に守るため。
       // 詳細はCommunityPreviewServiceのコメント参照）。
-      service.updateWidth(20);
-      expect(service.width, CommunityPreviewService.minWidth);
+      service.updateScale(0.2);
+      expect(service.scale, 1);
 
-      service.updateWidth(9999);
-      expect(service.width, CommunityPreviewService.maxWidth);
-
-      service.updateWidth(400);
-      expect(service.width, 400);
+      service.updateScale(9999);
       expect(
-        service.size.height,
+        service.playerSizeFor(16 / 9).width,
+        closeTo(CommunityPreviewService.maxSide, 0.001),
+      );
+
+      service.updateScale(1.5);
+      expect(service.scale, 1.5);
+      expect(
+        service.sizeFor(16 / 9).height,
         closeTo(
-          400 / CommunityPreviewService.playerAspect +
+          CommunityPreviewService.minSide * 1.5 +
               CommunityPreviewService.controlBarHeight,
           0.001,
         ),

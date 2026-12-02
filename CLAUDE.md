@@ -2559,9 +2559,9 @@ onTap: ...)`だったために
   検索のタブ・保存した検索条件・ミュート等へ作り直した（見張りは
   `test/community_header_*`ほか）。Opusのブランチの2段のツールバー
   （2026-10-24、ユーザー指定）と、プレビューの`sizeFor`・`show(top:)`は
-  2026-10-30の取り込みでdev_branchのもの（`CommunityPreviewService.minWidth`
-  ＝YouTubeの要件の200、`playerHeightFor`。プレーヤーを置けない幅・高さでは
-  操作と「詳細へ」だけを出す）に置き換えた。作品広場を触るときはdev_branchの
+  2026-10-30の取り込みでdev_branchのもの（YouTubeの要件の200、プレーヤーを置けない
+  幅・高さでは操作と「詳細へ」だけを出す。今の大きさの決め方は`CommunityPreviewService.minSide`・
+  `smallestPlayerFor`・`scale`、上の「浮かぶ窓の見出し」の段落）に置き換えた。作品広場を触るときはdev_branchの
   最新を先に確かめること。
 - **ホームの表示サイズ（大・中・小）はどの幅でも列数を変えること**：
   基準の幅（`maxCrossAxisExtent`）だけで列数を決めると、スマホの幅では
@@ -4007,9 +4007,14 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   する）、作品広場の浮かぶプレビュー（題の代わりに「詳細へ」を置き、つまみはその真上。押しても
   つまみは「詳細へ」を開かない〔`AbsorbPointer`〕。「詳細へ」が入らない幅では印。再生・一時停止は
   YouTubeのプレーヤーの操作で、上の行には置かない〔所有者の判断、2026-12-02〕。最初は右下の、
-  作品広場の浮かぶボタンの16px上〔下から88px〕に、幅240で開く〔`CommunityPreviewService.defaultWidth`。
-  動画エリアの高さはYouTubeの要件の200pxより低くできないので、16:9がちょうど収まる356より狭い分は
-  動画の上下に帯が出る。所有者の依頼「デフォルトサイズもっと小さく」、2026-12-02〕）。PCのドックの窓（`PcPane`）は窓ではなく
+  作品広場の浮かぶボタンの16px上〔下から88px〕に開く。**窓は再生する動画と同じ形**〔所有者の依頼、
+  2026-12-02「フローティングプレビューの縦横比は再生する動画に比例するようにしてほしい」〕：動画の形は
+  作品を作ったキャンバスの大きさ〔`projectCanvasWidth/Height`〕、無ければ縦画面の作品は9:16・横画面は16:9
+  〔`CommunityPreviewService.aspectOf`〕。大きさは「その形でいちばん小さい動画エリア〔短い辺がYouTubeの要件の
+  200px、16:9は356×200・9:16は200×356、`smallestPlayerFor`〕」に対する倍率〔`scale`、最初は1＝いちばん小さい形。
+  所有者の依頼「デフォルトサイズもっと小さく」〕で持ち、長い辺は640まで。形の違う動画へ移っても同じ倍率。
+  画面にその形が入らないときは形を保って縮め、それでも200より短い辺ができるときだけ200にする〔その分は
+  YouTubeが動画の上下・左右に帯を出す〕。窓は整数のpxにそろえる〔小数の位置だと48pxの操作が47.99pxに測れた〕）。PCのドックの窓（`PcPane`）は窓ではなく
   列の区画なので別の作り。新しく浮かぶ窓を作るときは`FloatingWindowHeader`を使うこと
   （`floating_window_header_test`・`canvas_card_j16_test`・`community_preview_responsive_test`）。
 - **`dart format lib test tool`は他セッションの未整形ファイルまで書き換える**：

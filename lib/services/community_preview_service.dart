@@ -21,39 +21,60 @@ class CommunityPreviewService extends ChangeNotifier {
   Offset? _position;
   Offset? get position => _position;
 
-  /// 最初に開く幅（所有者の依頼、2026-12-02「フローティングプレビューの
-  /// デフォルトサイズもっと小さくしてください」）。動画エリアの高さは
-  /// YouTubeの要件の200pxより低くできないので、16:9がちょうど収まる幅
-  /// （356）より狭い分は、動画の上下に帯が出る。
-  static const double defaultWidth = 240;
+  /// YouTube requires a player viewport of at least 200 × 200.
+  /// https://developers.google.com/youtube/iframe_api_reference#Requirements
+  static const double minSide = 200;
 
-  // Desired width survives viewport changes. The view resolves the actual
-  // bounds without mutating this state during layout.
-  double _width = defaultWidth;
-  double get width => _width;
-
-  /// Preferred aspect ratio; narrow viewports retain a 200px player height.
-  static const double playerAspect = 16 / 9;
+  /// 動画エリアの長い辺の上限。画面に入らないときは、呼び出し側でさらに絞る。
+  static const double maxSide = 640;
 
   /// Minimum height of one controls row, outside the player rectangle.
   /// The view may use taller or multiple rows for localized, scaled text.
   static const double controlBarHeight = 48;
 
-  /// YouTube requires a player viewport of at least 200 × 200.
-  /// https://developers.google.com/youtube/iframe_api_reference#Requirements
-  static const double minWidth = 200;
+  /// 動画の形（幅÷高さ）。浮かぶプレビューは動画と同じ形にする（所有者の
+  /// 依頼、2026-12-02「フローティングプレビューの縦横比は再生する動画に
+  /// 比例するようにしてほしい」）。作品を作ったキャンバスの大きさから求め、
+  /// 分からなければ縦画面の作品は9:16、横画面は16:9。
+  static double aspectOf(CommunityWork work) {
+    final w = work.projectCanvasWidth;
+    final h = work.projectCanvasHeight;
+    final aspect = w > 0 && h > 0 ? w / h : (work.isShort ? 9 / 16 : 16 / 9);
+    return aspect.clamp(1 / 4, 4).toDouble();
+  }
 
-  /// 最大幅。画面幅を超えないよう、呼び出し側でさらに絞る。
-  static const double maxWidth = 640;
+  /// 動画と同じ形でいちばん小さい動画エリア（短い辺がYouTubeの要件の200）。
+  /// 横長の16:9は356×200、縦長の9:16は200×356。
+  static Size smallestPlayerFor(double aspect) => aspect >= 1
+      ? Size(minSide * aspect, minSide)
+      : Size(minSide, minSide / aspect);
+
+  /// その形で、長い辺が[maxSide]になる倍率（いちばん小さい形より狭くはしない）。
+  static double largestScaleFor(double aspect) =>
+      math.max(1, maxSide / smallestPlayerFor(aspect).longestSide);
+
+  /// 倍率[scale]のときの動画エリア（画面に収める前）。
+  static Size playerSizeAt(double aspect, double scale) =>
+      smallestPlayerFor(aspect) *
+      scale.clamp(1.0, largestScaleFor(aspect)).toDouble();
+
+  // The desired size survives viewport changes and videos of another shape:
+  // it is a scale over the smallest player of the video's shape. The view
+  // fits it on the screen without mutating this state during layout.
+  double _scale = 1;
+
+  /// 利用者が選んだ大きさ（いちばん小さい形に対する倍率、1以上）。
+  /// 最初はいちばん小さい形（所有者の依頼「デフォルトサイズもっと小さく」）。
+  double get scale => _scale;
 
   /// 動画エリアの大きさ（この矩形の上には何も重ねてはいけない）。
-  Size get playerSize => Size(_width, playerHeightFor(_width));
-
-  static double playerHeightFor(double width) =>
-      math.max(minWidth, width / playerAspect);
+  Size playerSizeFor(double aspect) => playerSizeAt(aspect, _scale);
 
   /// ウィンドウ全体の大きさ（動画エリア＋コントロールバー）。
-  Size get size => Size(_width, playerSize.height + controlBarHeight);
+  Size sizeFor(double aspect) {
+    final player = playerSizeFor(aspect);
+    return Size(player.width, player.height + controlBarHeight);
+  }
 
   double? _startSeconds;
 
@@ -83,14 +104,11 @@ class CommunityPreviewService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Resize within player limits. When even 200px is unavailable, the view
-  /// presents controls and a details link without mounting a player.
-  void updateWidth(double width, {double? availableWidth}) {
-    var upper = maxWidth;
-    if (availableWidth != null && availableWidth < upper) {
-      upper = math.max(minWidth, availableWidth);
-    }
-    _width = width.clamp(minWidth, upper);
+  /// Resize within player limits. The view never shows a player under
+  /// 200 × 200; where that does not fit it presents controls and a details
+  /// link without mounting a player.
+  void updateScale(double scale) {
+    _scale = scale.clamp(1.0, maxSide / minSide).toDouble();
     notifyListeners();
   }
 }

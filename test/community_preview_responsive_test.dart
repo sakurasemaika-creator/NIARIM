@@ -87,248 +87,306 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('preview geometry covers all languages, widths and preset roles', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final theme = ThemeService();
-    await theme.init();
-    final community = CommunityService();
-    final preview = CommunityPreviewService();
-    addTearDown(theme.dispose);
-    addTearDown(community.dispose);
-    addTearDown(preview.dispose);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.devicePixelRatio = 1;
-    await loadAppFonts(tester);
-    preview.show(community.discoverableWorks.first);
-    final boundary = GlobalKey();
-    final captureDir = Platform.environment['NIARIM_PREVIEW_CAPTURE_DIR'];
-    final failures = <String>[];
-    final manifest = <Map<String, Object>>[];
-    var cases = 0;
-    const widths = <double>[
-      320,
-      360,
-      375,
-      390,
-      430,
-      480,
-      520,
-      559,
-      560,
-      600,
-      640,
-      641,
-      700,
-      759,
-      760,
-      834,
-      900,
-      1024,
-      1180,
-      1280,
-      1366,
-      1440,
-      1600,
-      1920,
-    ];
-    Future<void> inspect(
-      Locale locale,
-      Size size,
-      double scale,
-      double desiredWidth,
-      AppThemePreset preset, {
-      bool capture = false,
-    }) async {
-      tester.view.physicalSize = size;
-      theme.previewCurrent(preset);
-      preview.updateWidth(desiredWidth);
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: boundary,
-          child: previewHost(
-            theme,
-            community,
-            preview,
-            locale: locale,
-            scale: scale,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      cases++;
-      final tag =
-          '${locale.toLanguageTag()}/${size.width}x${size.height}/'
-          '$scale/$desiredWidth/${preset.id}';
-      final panel = find.byKey(const Key('communityPreviewSurface'));
-      final rect = tester.getRect(panel);
-      if (rect.left < 0 ||
-          rect.right > size.width + .01 ||
-          rect.top < 74 ||
-          rect.bottom > size.height + .01) {
-        failures.add('$tag panel $rect');
+  testWidgets(
+    'preview geometry covers all languages, widths and preset roles',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final theme = ThemeService();
+      await theme.init();
+      final community = CommunityService();
+      final preview = CommunityPreviewService();
+      addTearDown(theme.dispose);
+      addTearDown(community.dispose);
+      addTearDown(preview.dispose);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.devicePixelRatio = 1;
+      await loadAppFonts(tester);
+      CommunityYoutubePlayer.debugPlayerBuilder = (_, _, _) =>
+          const SizedBox.expand();
+      addTearDown(() => CommunityYoutubePlayer.debugPlayerBuilder = null);
+      CommunityWork shaped(String id, int width, int height) {
+        final work = CommunityWork(
+          id: id,
+          title: 'Preview $id',
+          authorId: 'preview-author',
+          authorName: 'Creator',
+          viewCount: 0,
+          likeCount: 0,
+          bookmarkCount: 0,
+          postedAt: DateTime.utc(2026),
+          durationSeconds: 30,
+          thumbnailColorIndex: 0,
+          projectCanvasWidth: width,
+          projectCanvasHeight: height,
+        );
+        community.applyServerWork(work);
+        return work;
       }
-      final player = find.byKey(const Key('communityPreviewPlayer'));
-      if (player.evaluate().isNotEmpty) {
-        final media = tester.getRect(player);
-        if (media.width < 200 || media.height < 200) {
-          failures.add('$tag small player');
+
+      final landscape = shaped('landscape01', 1920, 1080);
+      final portrait = shaped('portrait001', 1080, 1920);
+      final square = shaped('square00001', 1080, 1080);
+      final boundary = GlobalKey();
+      final captureDir = Platform.environment['NIARIM_PREVIEW_CAPTURE_DIR'];
+      final failures = <String>[];
+      final manifest = <Map<String, Object>>[];
+      var cases = 0;
+      const widths = <double>[
+        320,
+        360,
+        375,
+        390,
+        430,
+        480,
+        520,
+        559,
+        560,
+        600,
+        640,
+        641,
+        700,
+        759,
+        760,
+        834,
+        900,
+        1024,
+        1180,
+        1280,
+        1366,
+        1440,
+        1600,
+        1920,
+      ];
+      Future<void> inspect(
+        Locale locale,
+        Size size,
+        double scale,
+        double desiredScale,
+        AppThemePreset preset, {
+        bool capture = false,
+        CommunityWork? work,
+      }) async {
+        tester.view.physicalSize = size;
+        theme.previewCurrent(preset);
+        final shown = work ?? landscape;
+        preview.show(shown);
+        preview.updateScale(desiredScale);
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundary,
+            child: previewHost(
+              theme,
+              community,
+              preview,
+              locale: locale,
+              scale: scale,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        cases++;
+        final tag =
+            '${locale.toLanguageTag()}/${size.width}x${size.height}/'
+            '$scale/$desiredScale/${shown.projectCanvasWidth}x'
+            '${shown.projectCanvasHeight}/${preset.id}';
+        final panel = find.byKey(const Key('communityPreviewSurface'));
+        final rect = tester.getRect(panel);
+        if (rect.left < 0 ||
+            rect.right > size.width + .01 ||
+            rect.top < 74 ||
+            rect.bottom > size.height + .01) {
+          failures.add('$tag panel $rect');
         }
-        final controls = tester.getRect(
+        final player = find.byKey(const Key('communityPreviewPlayer'));
+        if (player.evaluate().isNotEmpty) {
+          final media = tester.getRect(player);
+          if (media.width < 200 || media.height < 200) {
+            failures.add('$tag small player');
+          }
+          // The player takes the video's shape wherever the smallest window
+          // of that shape fits on the screen.
+          final aspect = CommunityPreviewService.aspectOf(shown);
+          final smallest = CommunityPreviewService.smallestPlayerFor(aspect);
+          if (smallest.width <= size.width &&
+              smallest.height + 120 <= size.height &&
+              (media.width / media.height - aspect).abs() > .02) {
+            failures.add('$tag shape ${media.size} vs $aspect');
+          }
+          final controls = tester.getRect(
+            find.byKey(const Key('communityPreviewControls')),
+          );
+          // All the controls are on one row above the player, never over it.
+          if (controls.bottom > media.top + .01) {
+            failures.add('$tag controls overlap player');
+          }
+        }
+        final targets = <Finder>[
+          if (find
+              .byKey(const Key('communityPreviewPlay'))
+              .evaluate()
+              .isNotEmpty)
+            find.byKey(const Key('communityPreviewPlay')),
+          find.byKey(const Key('communityPreviewClose')),
+          find.byKey(const Key('communityPreviewDetails')),
+          if (player.evaluate().isNotEmpty)
+            find.byKey(const Key('communityPreviewResize')),
+        ];
+        for (final target in targets) {
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          final hit = tester.getRect(target);
+          if (hit.width < 48 ||
+              hit.height < 48 ||
+              hit.left < -.01 ||
+              hit.right > size.width + .01 ||
+              hit.top < 74 - .01 ||
+              hit.bottom > size.height + .01) {
+            failures.add('$tag target $hit');
+          }
+        }
+        // Details is words where they fit under the grip, else an icon (the
+        // words in its tooltip and screen-reader label).
+        final detailsText = find.descendant(
+          of: find.byKey(const Key('communityPreviewDetails')),
+          matching: find.bySubtype<Text>(),
+        );
+        if (detailsText.evaluate().isNotEmpty) {
+          final label = tester.renderObject<RenderParagraph>(detailsText);
+          if (label.didExceedMaxLines ||
+              label.size.width + .01 <
+                  label.getMaxIntrinsicWidth(double.infinity)) {
+            failures.add('$tag clipped Details');
+          }
+        }
+        // One row: every control has the same top.
+        final rowTop = tester.getRect(
           find.byKey(const Key('communityPreviewControls')),
         );
-        // All the controls are on one row above the player, never over it.
-        if (controls.bottom > media.top + .01) {
-          failures.add('$tag controls overlap player');
+        for (final target in targets) {
+          final hit = tester.getRect(target);
+          if (hit.top < rowTop.top - .01 || hit.bottom > rowTop.bottom + .01) {
+            failures.add('$tag control off the row');
+          }
+        }
+        final bar = tester.widget<Container>(
+          find.byKey(const Key('communityPreviewControls')),
+        );
+        if (bar.color != preset.menuBgColor) {
+          failures.add('$tag wrong menu background');
+        }
+        for (final button in tester.widgetList<IconButton>(
+          find.descendant(of: panel, matching: find.byType(IconButton)),
+        )) {
+          if (iconButtonColor(button) != preset.menuTextColor) {
+            failures.add('$tag wrong menu foreground');
+          }
+        }
+        final exception = tester.takeException();
+        if (exception != null) failures.add('$tag $exception');
+        if (capture && captureDir != null) {
+          final name =
+              '${locale.toLanguageTag()}-${size.width.toInt()}x'
+              '${size.height.toInt()}-$scale-$desiredScale-${preset.id}.png';
+          await tester.runAsync(() async {
+            final image =
+                await (boundary.currentContext!.findRenderObject()
+                        as RenderRepaintBoundary)
+                    .toImage(pixelRatio: 1);
+            final bytes = await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            final file = File('$captureDir/$name');
+            await file.parent.create(recursive: true);
+            await file.writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
+          manifest.add({
+            'file': name,
+            'condition': tag,
+            'player': player.evaluate().isNotEmpty,
+          });
         }
       }
-      final targets = <Finder>[
-        if (find.byKey(const Key('communityPreviewPlay')).evaluate().isNotEmpty)
-          find.byKey(const Key('communityPreviewPlay')),
-        find.byKey(const Key('communityPreviewClose')),
-        find.byKey(const Key('communityPreviewDetails')),
-        if (player.evaluate().isNotEmpty)
-          find.byKey(const Key('communityPreviewResize')),
-      ];
-      for (final target in targets) {
-        await tester.ensureVisible(target);
-        await tester.pumpAndSettle();
-        final hit = tester.getRect(target);
-        if (hit.width < 48 ||
-            hit.height < 48 ||
-            hit.left < -.01 ||
-            hit.right > size.width + .01 ||
-            hit.top < 74 - .01 ||
-            hit.bottom > size.height + .01) {
-          failures.add('$tag target $hit');
-        }
-      }
-      // Details is words where they fit under the grip, else an icon (the
-      // words in its tooltip and screen-reader label).
-      final detailsText = find.descendant(
-        of: find.byKey(const Key('communityPreviewDetails')),
-        matching: find.bySubtype<Text>(),
-      );
-      if (detailsText.evaluate().isNotEmpty) {
-        final label = tester.renderObject<RenderParagraph>(detailsText);
-        if (label.didExceedMaxLines ||
-            label.size.width + .01 <
-                label.getMaxIntrinsicWidth(double.infinity)) {
-          failures.add('$tag clipped Details');
-        }
-      }
-      // One row: every control has the same top.
-      final rowTop = tester.getRect(
-        find.byKey(const Key('communityPreviewControls')),
-      );
-      for (final target in targets) {
-        final hit = tester.getRect(target);
-        if (hit.top < rowTop.top - .01 || hit.bottom > rowTop.bottom + .01) {
-          failures.add('$tag control off the row');
-        }
-      }
-      final bar = tester.widget<Container>(
-        find.byKey(const Key('communityPreviewControls')),
-      );
-      if (bar.color != preset.menuBgColor) {
-        failures.add('$tag wrong menu background');
-      }
-      for (final button in tester.widgetList<IconButton>(
-        find.descendant(of: panel, matching: find.byType(IconButton)),
-      )) {
-        if (iconButtonColor(button) != preset.menuTextColor) {
-          failures.add('$tag wrong menu foreground');
-        }
-      }
-      final exception = tester.takeException();
-      if (exception != null) failures.add('$tag $exception');
-      if (capture && captureDir != null) {
-        final name =
-            '${locale.toLanguageTag()}-${size.width.toInt()}x'
-            '${size.height.toInt()}-$scale-${desiredWidth.toInt()}-${preset.id}.png';
-        await tester.runAsync(() async {
-          final image =
-              await (boundary.currentContext!.findRenderObject()
-                      as RenderRepaintBoundary)
-                  .toImage(pixelRatio: 1);
-          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          final file = File('$captureDir/$name');
-          await file.parent.create(recursive: true);
-          await file.writeAsBytes(bytes!.buffer.asUint8List());
-          image.dispose();
-        });
-        manifest.add({
-          'file': name,
-          'condition': tag,
-          'player': player.evaluate().isNotEmpty,
-        });
-      }
-    }
 
-    for (final locale in AppLocalizations.supportedLocales) {
-      for (final preset in [
-        AppThemePreset.defaultLight,
-        AppThemePreset.defaultDark,
-      ]) {
-        for (final width in widths) {
-          for (final scale in [1.0, 2.0]) {
-            for (final desired in [200.0, 356.0, 640.0]) {
+      for (final locale in AppLocalizations.supportedLocales) {
+        for (final preset in [
+          AppThemePreset.defaultLight,
+          AppThemePreset.defaultDark,
+        ]) {
+          for (final width in widths) {
+            for (final scale in [1.0, 2.0]) {
+              for (final desired in [1.0, 1.4, 3.2]) {
+                await inspect(
+                  locale,
+                  Size(width, 844),
+                  scale,
+                  desired,
+                  preset,
+                  capture:
+                      preset == AppThemePreset.defaultDark &&
+                      scale == 2 &&
+                      ((width == 320 && desired == 1) ||
+                          (locale.languageCode == 'fr' && desired == 3.2)),
+                );
+              }
+            }
+          }
+        }
+        for (final size in [
+          const Size(640, 220),
+          const Size(640, 360),
+          const Size(320, 280),
+          const Size(180, 844),
+          const Size(400, 160),
+        ]) {
+          await inspect(
+            locale,
+            size,
+            2,
+            1,
+            AppThemePreset.defaultDark,
+            capture: true,
+          );
+        }
+        for (final preset in theme.presets) {
+          await inspect(locale, const Size(320, 844), 2, 1, preset);
+        }
+        // A vertical and a square video take their own shape.
+        for (final shaped in [portrait, square]) {
+          for (final width in widths) {
+            for (final desired in [1.0, 1.4, 3.2]) {
               await inspect(
                 locale,
                 Size(width, 844),
-                scale,
+                1,
                 desired,
-                preset,
-                capture:
-                    preset == AppThemePreset.defaultDark &&
-                    scale == 2 &&
-                    ((width == 320 && desired == 356) ||
-                        (locale.languageCode == 'fr' && desired == 640)),
+                AppThemePreset.defaultLight,
+                work: shaped,
               );
             }
           }
         }
       }
-      for (final size in [
-        const Size(640, 220),
-        const Size(640, 360),
-        const Size(320, 280),
-        const Size(180, 844),
-        const Size(400, 160),
-      ]) {
-        await inspect(
-          locale,
-          size,
-          2,
-          356,
-          AppThemePreset.defaultDark,
-          capture: true,
+      if (captureDir != null) {
+        await tester.runAsync(
+          () => File('$captureDir/manifest.json').writeAsString(
+            jsonEncode({
+              'cases': cases,
+              'captures': manifest,
+              'failures': failures,
+            }),
+          ),
         );
       }
-      for (final preset in theme.presets) {
-        await inspect(locale, const Size(320, 844), 2, 356, preset);
-      }
-    }
-    if (captureDir != null) {
-      await tester.runAsync(
-        () => File('$captureDir/manifest.json').writeAsString(
-          jsonEncode({
-            'cases': cases,
-            'captures': manifest,
-            'failures': failures,
-          }),
-        ),
+      // ignore: avoid_print
+      print(
+        'Preview matrix: $cases cases, ${manifest.length} captures, '
+        '${failures.length} failures',
       );
-    }
-    // ignore: avoid_print
-    print(
-      'Preview matrix: $cases cases, ${manifest.length} captures, '
-      '${failures.length} failures',
-    );
-    expect(failures, isEmpty);
-  });
+      expect(failures, isEmpty);
+    },
+  );
 
   // 所有者の依頼（2026-12-02）：「フローティングプレビューって位置動かすドラッグ
   // ハンドルないんですか？それ付けることで今のまま重なってても動かせるように」。
@@ -451,6 +509,8 @@ void main() {
       postedAt: DateTime.utc(2026),
       durationSeconds: 30,
       thumbnailColorIndex: 0,
+      projectCanvasWidth: 1080,
+      projectCanvasHeight: 1920,
     );
     community.applyServerWork(video);
     CommunityYoutubePlayer.debugPlayerBuilder = (_, _, _) =>
@@ -463,7 +523,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1440, 900);
-    preview.updateWidth(640);
+    preview.updateScale(1.8);
     preview.updatePosition(const Offset(1100, 600));
     await tester.pumpWidget(previewHost(theme, community, preview, scale: 1));
     await tester.pumpAndSettle();
@@ -478,9 +538,9 @@ void main() {
     tester.view.physicalSize = const Size(320, 844);
     await tester.pumpAndSettle();
     expect(
-      preview.width,
-      640,
-      reason: 'temporary resize must retain desired width',
+      preview.scale,
+      1.8,
+      reason: 'temporary resize must retain the desired size',
     );
     final resize = find.byKey(const Key('communityPreviewResize'));
     final surface = find.byKey(const Key('communityPreviewSurface'));
@@ -490,9 +550,14 @@ void main() {
     // corner stays.
     await tester.drag(resize, const Offset(60, 0));
     await tester.pumpAndSettle();
-    expect(preview.width, lessThan(320));
-    expect(preview.width, greaterThanOrEqualTo(200));
     final afterResize = tester.getRect(surface);
+    expect(afterResize.width, lessThan(320));
+    expect(afterResize.width, greaterThanOrEqualTo(200));
+    // The vertical video keeps its 9:16 shape.
+    final shrunk = tester.getRect(
+      find.byKey(const Key('communityPreviewPlayer')),
+    );
+    expect(shrunk.width / shrunk.height, closeTo(9 / 16, .01));
     expect(afterResize.right, closeTo(beforeResize.right, .01));
     expect(afterResize.bottom, closeTo(beforeResize.bottom, .01));
     expect(
@@ -502,10 +567,11 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.home);
     await tester.pumpAndSettle();
-    expect(preview.width, 200);
+    expect(tester.getRect(surface).width, 200);
+    expect(preview.scale, 1);
     await tester.sendKeyEvent(LogicalKeyboardKey.end);
     await tester.pumpAndSettle();
-    expect(preview.width, 320);
+    expect(tester.getRect(surface).width, 320);
     await tester.sendKeyEvent(LogicalKeyboardKey.home);
     await tester.pumpAndSettle();
     final panel = find.byKey(const Key('communityPreviewSurface'));
@@ -560,7 +626,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(640, 900);
-      preview.updateWidth(300);
+      preview.updateScale(1.5);
       preview.updatePosition(const Offset(16, 100));
       await tester.pumpWidget(previewHost(theme, community, preview, scale: 1));
       await tester.pumpAndSettle();
@@ -591,15 +657,17 @@ void main() {
       );
       await resize.moveBy(const Offset(40, 0));
       await tester.pump();
-      final width = preview.width;
+      final panel = find.byKey(const Key('communityPreviewSurface'));
+      final width = tester.getRect(panel).width;
       for (var i = 0; i < 20; i++) {
         await resize.moveBy(const Offset(2, 0));
       }
       await resize.up();
       await tester.pumpAndSettle();
       // Dragging the top-left resize control to the right shrinks it.
-      if ((preview.width - width + 40).abs() > .01) {
-        failures.add('lost resize: ${preview.width - width}, expected-40');
+      final shrunk = tester.getRect(panel).width - width;
+      if ((shrunk + 40).abs() > .01) {
+        failures.add('lost resize: $shrunk, expected-40');
       }
       expect(failures, isEmpty);
       expect(tester.takeException(), isNull);

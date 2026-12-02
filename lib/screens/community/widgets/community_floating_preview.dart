@@ -40,15 +40,15 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
   /// The size of Details where it is an icon.
   static const double _detailsIconSize = 20;
 
-  /// The bottom-right corner and pointer where a resize drag started.
+  /// The bottom-right corner, pointer and scale where a resize drag started.
   Offset? _resizeCorner;
   Offset? _resizeStartPointer;
-  double? _resizeStartWidth;
+  double? _resizeStartScale;
 
   void _endResizeDrag() {
     _resizeCorner = null;
     _resizeStartPointer = null;
-    _resizeStartWidth = null;
+    _resizeStartScale = null;
   }
 
   bool _isPlaying = true;
@@ -170,7 +170,9 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     if (availableWidth == 0 || availableHeight == 0) {
       return const SizedBox.shrink();
     }
-    final width = math.min(service.width, availableWidth);
+    // The preview takes the video's shape (the canvas the work was made on).
+    final aspect = CommunityPreviewService.aspectOf(work);
+    final smallest = CommunityPreviewService.smallestPlayerFor(aspect);
     const labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.bold);
     final detailStyle =
         theme.textButtonTheme.style?.textStyle
@@ -204,15 +206,42 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       _gripBlock + (detailsAsText ? detailsTextHeight : _detailsIconSize) + 16,
     );
     final textRowHeight = rowHeightFor(detailsAsText: true);
-    _PreviewLayout layoutFor(double w) {
-      final playerHeight = CommunityPreviewService.playerHeightFor(w);
+    const minSide = CommunityPreviewService.minSide;
+    // The largest scale whose player and row still fit on the screen.
+    final fittingScale = math.min(
+      availableWidth / smallest.width,
+      (availableHeight - textRowHeight) / smallest.height,
+    );
+    final largestScale = math.max(
+      1.0,
+      math.min(CommunityPreviewService.largestScaleFor(aspect), fittingScale),
+    );
+    _PreviewLayout layoutFor(double scale) {
+      var player = CommunityPreviewService.playerSizeAt(aspect, scale);
+      // Shrink to the screen keeping the shape; never under YouTube's
+      // 200 × 200 (where the shape does not fit, YouTube shows the video
+      // inside the 200px side with bars).
+      final fit = math.min(1.0, fittingScale / (player.width / smallest.width));
+      if (fit < 1) {
+        player = Size(
+          math.max(minSide, player.width * fit),
+          math.max(minSide, player.height * fit),
+        );
+      }
+      // Whole pixels keep the window and its controls crisp.
+      player = Size(
+        math.min(availableWidth, player.width.roundToDouble()),
+        player.height.roundToDouble(),
+      );
       final showPlayer =
-          w >= CommunityPreviewService.minWidth &&
-          playerHeight + textRowHeight <= availableHeight;
+          player.width >= minSide &&
+          player.width <= availableWidth &&
+          player.height + textRowHeight <= availableHeight;
+      final w = math.min(player.width, availableWidth);
       final iconButtons = 1 + (showPlayer ? 1 : 0);
       final detailsAsText = w - iconButtons * 48 >= detailsWidth;
       final rowHeight = rowHeightFor(detailsAsText: detailsAsText);
-      var below = playerHeight;
+      var below = player.height;
       if (!showPlayer) {
         final hint = TextPainter(
           text: TextSpan(
@@ -230,12 +259,13 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         showPlayer: showPlayer,
         detailsAsText: detailsAsText,
         rowHeight: rowHeight,
-        playerHeight: playerHeight,
+        playerHeight: player.height,
         size: Size(w, math.min(availableHeight, rowHeight + below)),
       );
     }
 
-    final layout = layoutFor(width);
+    final layout = layoutFor(service.scale);
+    final width = layout.size.width;
     final showPlayer = layout.showPlayer;
     final detailsAsText = layout.detailsAsText;
     final rowHeight = layout.rowHeight;
@@ -282,33 +312,33 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     void moveBy(Offset delta) => service.updatePosition(
       boundedPosition(boundedPosition(service.position ?? position) + delta),
     );
-    double currentWidth() => math.min(service.width, availableWidth);
+    // The scale on the screen now (under the desired one where the screen
+    // is small).
+    final shownScale = math.max(1.0, math.min(service.scale, largestScale));
 
     // As in the focus window, the resize control is at the top-left and the
-    // bottom-right corner stays where it is: drag left or up to grow.
+    // bottom-right corner stays where it is: drag left or up to grow. The
+    // window keeps the video's shape.
     Offset bottomRight() => position + Offset(width, height);
-    void resizeFrom(Offset corner, double next) {
-      final widest = math.max(
-        CommunityPreviewService.minWidth,
-        corner.dx - leftLimit,
+    void resizeFrom(Offset corner, double scale) {
+      final widest = (corner.dx - leftLimit) / smallest.width;
+      service.updateScale(
+        math.max(1.0, math.min(scale, math.min(largestScale, widest))),
       );
-      service.updateWidth(
-        math.min(next, widest),
-        availableWidth: availableWidth,
-      );
-      final size = layoutFor(math.min(service.width, availableWidth)).size;
+      final size = layoutFor(service.scale).size;
       service.updatePosition(
         boundedFor(corner - Offset(size.width, size.height), size),
       );
     }
 
-    void resize(double next) => resizeFrom(bottomRight(), next);
-    void cycleWidth() => resize(
-      currentWidth() >=
-              math.min(availableWidth, CommunityPreviewService.maxWidth) - .1
-          ? CommunityPreviewService.minWidth
-          : currentWidth() + 80,
+    void resize(double scale) => resizeFrom(bottomRight(), scale);
+    // A key press or a read-out step moves the window's width by 24px.
+    final step = 24 / smallest.width;
+    void cycleSize() => resize(
+      shownScale >= largestScale - .001 ? 1 : shownScale + 80 / smallest.width,
     );
+    String widthAt(double scale) =>
+        '${layoutFor(math.max(1.0, math.min(scale, largestScale))).size.width.round()} px';
 
     final resizeControl = Focus(
       key: _resizeFocusKey,
@@ -323,14 +353,14 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         final key = event.logicalKey;
         if (key == LogicalKeyboardKey.arrowLeft ||
             key == LogicalKeyboardKey.arrowDown) {
-          resize(currentWidth() - 24);
+          resize(shownScale - step);
         } else if (key == LogicalKeyboardKey.arrowRight ||
             key == LogicalKeyboardKey.arrowUp) {
-          resize(currentWidth() + 24);
+          resize(shownScale + step);
         } else if (key == LogicalKeyboardKey.home) {
-          resize(CommunityPreviewService.minWidth);
+          resize(1);
         } else if (key == LogicalKeyboardKey.end) {
-          resize(availableWidth);
+          resize(largestScale);
         } else {
           return KeyEventResult.ignored;
         }
@@ -338,17 +368,12 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       },
       child: Semantics(
         value: '${width.round()} px',
-        increasedValue:
-            '${(width + 24).clamp(CommunityPreviewService.minWidth, math.max(CommunityPreviewService.minWidth, math.min(availableWidth, CommunityPreviewService.maxWidth))).round()} px',
-        decreasedValue:
-            '${(width - 24).clamp(CommunityPreviewService.minWidth, CommunityPreviewService.maxWidth).round()} px',
-        onIncrease:
-            width < math.min(availableWidth, CommunityPreviewService.maxWidth)
-            ? () => resize(currentWidth() + 24)
+        increasedValue: widthAt(shownScale + step),
+        decreasedValue: widthAt(shownScale - step),
+        onIncrease: shownScale < largestScale - .001
+            ? () => resize(shownScale + step)
             : null,
-        onDecrease: width > CommunityPreviewService.minWidth
-            ? () => resize(currentWidth() - 24)
-            : null,
+        onDecrease: shownScale > 1.001 ? () => resize(shownScale - step) : null,
         child: GestureDetector(
           // The control follows the finger from where it was pressed.
           dragStartBehavior: DragStartBehavior.down,
@@ -356,20 +381,25 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
             _resizeFocus.requestFocus();
             _resizeCorner = bottomRight();
             _resizeStartPointer = event.globalPosition;
-            _resizeStartWidth = width;
+            _resizeStartScale = shownScale;
           },
           onPanUpdate: (event) {
             final corner = _resizeCorner;
             final start = _resizeStartPointer;
-            final startWidth = _resizeStartWidth;
-            if (corner == null || start == null || startWidth == null) return;
+            final startScale = _resizeStartScale;
+            if (corner == null || start == null || startScale == null) return;
             final moved = event.globalPosition - start;
-            // The player keeps its shape, so up grows it as much as left.
-            final byX = -moved.dx;
-            final byY = -moved.dy * CommunityPreviewService.playerAspect;
+            // The window keeps the video's shape: follow whichever way the
+            // pointer went further (left or up grows it).
+            final player = CommunityPreviewService.playerSizeAt(
+              aspect,
+              startScale,
+            );
+            final byX = -moved.dx / player.width;
+            final byY = -moved.dy / player.height;
             resizeFrom(
               corner,
-              startWidth + (byX.abs() >= byY.abs() ? byX : byY),
+              startScale * (1 + (byX.abs() >= byY.abs() ? byX : byY)),
             );
           },
           onPanEnd: (_) => _endResizeDrag(),
@@ -384,7 +414,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
             icon: ResizeCornerGlyph(color: controlColor),
             onPressed: () {
               _resizeFocus.requestFocus();
-              cycleWidth();
+              cycleSize();
             },
           ),
         ),
