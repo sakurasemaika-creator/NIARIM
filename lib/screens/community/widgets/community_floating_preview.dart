@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,7 @@ import '../../../services/api/community_api.dart';
 import 'community_playback_status_view.dart';
 import '../../../widgets/ad_banner_mock_widget.dart';
 import '../../../widgets/drag_handle_bar.dart';
+import '../../../widgets/resize_corner_glyph.dart';
 import 'community_youtube_player.dart';
 
 /// App-wide preview state survives navigation. The YouTube IFrame player is
@@ -28,11 +30,22 @@ class CommunityFloatingPreview extends StatefulWidget {
 }
 
 class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
-  /// The room the grip keeps in the row before Details becomes an icon.
-  static const double _gripMinWidth = 56;
+  /// The drag handle above Details and the space below it.
+  static const double _gripBlock = DragHandleBar.barHeight + 4;
 
-  /// The space at both ends of the row.
-  static const double _rowPadding = 8;
+  /// The size of Details where it is an icon.
+  static const double _detailsIconSize = 20;
+
+  /// The bottom-right corner and pointer where a resize drag started.
+  Offset? _resizeCorner;
+  Offset? _resizeStartPointer;
+  double? _resizeStartWidth;
+
+  void _endResizeDrag() {
+    _resizeCorner = null;
+    _resizeStartPointer = null;
+    _resizeStartWidth = null;
+  }
 
   bool _isPlaying = true;
   CommunityPlaybackStatus _playbackStatus = CommunityPlaybackStatus.checking;
@@ -177,35 +190,70 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
             ?.resolve({})
             ?.merge(labelStyle) ??
         localizedHeadingStyle(context, labelStyle);
+    final scaler = media.textScaler;
+    final locale = Localizations.localeOf(context);
+    final direction = Directionality.of(context);
     final text = TextPainter(
       text: TextSpan(
         text: l10n.communityFloatingPreviewDetailButton,
         style: detailStyle,
       ),
-      textScaler: media.textScaler,
-      locale: Localizations.localeOf(context),
-      textDirection: Directionality.of(context),
-    )..layout(maxWidth: math.max(1, width - 40));
+      textScaler: scaler,
+      locale: locale,
+      textDirection: direction,
+    )..layout();
     final detailsWidth = math.max(64.0, text.width + 24);
-    final detailsHeight = math.max(48.0, text.height + 24);
-    final playerHeight = CommunityPreviewService.playerHeightFor(width);
+    final detailsTextHeight = text.height;
+    text.dispose();
+    final hintStyle = theme.textTheme.bodySmall;
     // Every control is on one row along the top edge, above the player (never
-    // over it): close, play, the grip, Details and resize. The whole row moves
-    // the preview; Details becomes an icon where its words leave the grip
-    // less than [_gripMinWidth].
-    final showPlayer =
-        width >= CommunityPreviewService.minWidth &&
-        playerHeight + detailsHeight <= availableHeight;
-    final iconButtons =
-        1 + (showPlayer && canPlay ? 1 : 0) + (showPlayer ? 1 : 0);
-    final rowSpare = width - 2 * _rowPadding - iconButtons * 48;
-    final detailsAsText = rowSpare - detailsWidth >= _gripMinWidth;
-    final controlsHeight = detailsAsText ? detailsHeight : 48.0;
-    // At the narrowest preview (200px with play and resize) the four 48px
-    // buttons take the ends' space too.
-    final rowPadding = detailsAsText
-        ? _rowPadding
-        : ((width - (iconButtons + 1) * 48) / 2).clamp(0.0, _rowPadding);
+    // over it), laid out like the focus window's header: resize at the left
+    // end with play beside it, the drag handle stacked above Details in the
+    // middle, and close at the right end. The whole row moves the preview.
+    // Details is words where they fit there, else an icon.
+    double rowHeightFor({required bool detailsAsText}) => math.max(
+      48.0,
+      _gripBlock + (detailsAsText ? detailsTextHeight : _detailsIconSize) + 16,
+    );
+    final textRowHeight = rowHeightFor(detailsAsText: true);
+    _PreviewLayout layoutFor(double w) {
+      final playerHeight = CommunityPreviewService.playerHeightFor(w);
+      final showPlayer =
+          w >= CommunityPreviewService.minWidth &&
+          playerHeight + textRowHeight <= availableHeight;
+      final iconButtons =
+          1 + (showPlayer ? 1 : 0) + (showPlayer && canPlay ? 1 : 0);
+      final detailsAsText = w - iconButtons * 48 >= detailsWidth;
+      final rowHeight = rowHeightFor(detailsAsText: detailsAsText);
+      var below = playerHeight;
+      if (!showPlayer) {
+        final hint = TextPainter(
+          text: TextSpan(
+            text: l10n.communityFloatingPreviewCompactHint,
+            style: hintStyle,
+          ),
+          textScaler: scaler,
+          locale: locale,
+          textDirection: direction,
+        )..layout(maxWidth: math.max(1, w - 24));
+        below = hint.height + 24;
+        hint.dispose();
+      }
+      return _PreviewLayout(
+        showPlayer: showPlayer,
+        detailsAsText: detailsAsText,
+        rowHeight: rowHeight,
+        playerHeight: playerHeight,
+        size: Size(w, math.min(availableHeight, rowHeight + below)),
+      );
+    }
+
+    final layout = layoutFor(width);
+    final showPlayer = layout.showPlayer;
+    final detailsAsText = layout.detailsAsText;
+    final rowHeight = layout.rowHeight;
+    final playerHeight = layout.playerHeight;
+    final height = layout.size.height;
     if (_showingPlayer != showPlayer) {
       final shouldFocus =
           _showingPlayer == null ||
@@ -232,25 +280,11 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         });
       }
     }
-    final hint = TextPainter(
-      text: TextSpan(
-        text: l10n.communityFloatingPreviewCompactHint,
-        style: theme.textTheme.bodySmall,
-      ),
-      textScaler: media.textScaler,
-      locale: Localizations.localeOf(context),
-      textDirection: Directionality.of(context),
-    )..layout(maxWidth: math.max(1, width - 24));
-    final height = math.min(
-      availableHeight,
-      controlsHeight + (showPlayer ? playerHeight : hint.height + 24),
+    Offset boundedFor(Offset value, Size size) => Offset(
+      value.dx.clamp(leftLimit, leftLimit + availableWidth - size.width),
+      value.dy.clamp(topLimit, topLimit + availableHeight - size.height),
     );
-    text.dispose();
-    hint.dispose();
-    Offset boundedPosition(Offset value) => Offset(
-      value.dx.clamp(leftLimit, leftLimit + availableWidth - width),
-      value.dy.clamp(topLimit, topLimit + availableHeight - height),
-    );
+    Offset boundedPosition(Offset value) => boundedFor(value, layout.size);
     final position = boundedPosition(
       service.position ??
           Offset(
@@ -264,8 +298,25 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     );
     double currentWidth() => math.min(service.width, availableWidth);
 
-    void resize(double next) =>
-        service.updateWidth(next, availableWidth: availableWidth);
+    // As in the focus window, the resize control is at the top-left and the
+    // bottom-right corner stays where it is: drag left or up to grow.
+    Offset bottomRight() => position + Offset(width, height);
+    void resizeFrom(Offset corner, double next) {
+      final widest = math.max(
+        CommunityPreviewService.minWidth,
+        corner.dx - leftLimit,
+      );
+      service.updateWidth(
+        math.min(next, widest),
+        availableWidth: availableWidth,
+      );
+      final size = layoutFor(math.min(service.width, availableWidth)).size;
+      service.updatePosition(
+        boundedFor(corner - Offset(size.width, size.height), size),
+      );
+    }
+
+    void resize(double next) => resizeFrom(bottomRight(), next);
     void cycleWidth() => resize(
       currentWidth() >=
               math.min(availableWidth, CommunityPreviewService.maxWidth) - .1
@@ -313,19 +364,38 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
             ? () => resize(currentWidth() - 24)
             : null,
         child: GestureDetector(
-          onHorizontalDragStart: (_) {
+          // The control follows the finger from where it was pressed.
+          dragStartBehavior: DragStartBehavior.down,
+          onPanStart: (event) {
             _resizeFocus.requestFocus();
-            resize(width);
+            _resizeCorner = bottomRight();
+            _resizeStartPointer = event.globalPosition;
+            _resizeStartWidth = width;
           },
-          onHorizontalDragUpdate: (event) =>
-              resize(service.width + event.delta.dx),
+          onPanUpdate: (event) {
+            final corner = _resizeCorner;
+            final start = _resizeStartPointer;
+            final startWidth = _resizeStartWidth;
+            if (corner == null || start == null || startWidth == null) return;
+            final moved = event.globalPosition - start;
+            // The player keeps its shape, so up grows it as much as left.
+            final byX = -moved.dx;
+            final byY = -moved.dy * CommunityPreviewService.playerAspect;
+            resizeFrom(
+              corner,
+              startWidth + (byX.abs() >= byY.abs() ? byX : byY),
+            );
+          },
+          onPanEnd: (_) => _endResizeDrag(),
+          onPanCancel: _endResizeDrag,
           child: IconButton(
             key: const Key('communityPreviewResize'),
             focusNode: _resizeFocus,
             tooltip: l10n.communityFloatingPreviewResizeTooltip,
             constraints: const BoxConstraints.tightFor(width: 48, height: 48),
             visualDensity: VisualDensity.standard,
-            icon: Icon(Icons.open_in_full, color: controlColor),
+            mouseCursor: SystemMouseCursors.resizeUpLeft,
+            icon: ResizeCornerGlyph(color: controlColor),
             onPressed: () {
               _resizeFocus.requestFocus();
               cycleWidth();
@@ -342,7 +412,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         tooltip: l10n.commonClose,
         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
         visualDensity: VisualDensity.standard,
-        icon: Icon(Icons.close, color: controlColor),
+        icon: Icon(Icons.close, size: 18, color: controlColor),
         onPressed: service.close,
       ),
     );
@@ -358,6 +428,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         visualDensity: VisualDensity.standard,
         icon: Icon(
           _isPlaying ? Icons.pause : Icons.play_arrow,
+          size: 20,
           color: controlColor,
         ),
         onPressed: () {
@@ -379,11 +450,9 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
               style: TextButton.styleFrom(
                 foregroundColor: controlColor,
                 textStyle: detailStyle,
-                minimumSize: const Size(64, 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
-                ),
+                minimumSize: Size(64, rowHeight),
+                // The words sit below the drag handle.
+                padding: const EdgeInsets.fromLTRB(12, _gripBlock, 12, 0),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 visualDensity: VisualDensity.standard,
               ),
@@ -394,16 +463,72 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
               key: const Key('communityPreviewDetails'),
               focusNode: _detailsFocus,
               tooltip: l10n.communityFloatingPreviewDetailButton,
-              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              constraints: BoxConstraints.tightFor(
+                width: 48,
+                height: rowHeight,
+              ),
+              padding: const EdgeInsets.only(top: _gripBlock),
               visualDensity: VisualDensity.standard,
-              icon: Icon(Icons.article_outlined, color: controlColor),
+              icon: Icon(
+                Icons.article_outlined,
+                size: _detailsIconSize,
+                color: controlColor,
+              ),
               onPressed: () => _openDetailsIfAvailable(work.id),
             ),
     );
+    // The drag handle and Details are one group centred in the row, the
+    // handle just above the words (or the icon).
+    final gripTop =
+        (rowHeight -
+            _gripBlock -
+            (detailsAsText ? detailsTextHeight : _detailsIconSize)) /
+        2;
+    final gripStripTop = math.max(0.0, gripTop - 4);
+    final middle = Expanded(
+      child: SizedBox(
+        height: rowHeight,
+        child: Stack(
+          children: [
+            Center(child: detailButton),
+            // Pressing the handle moves the preview and never opens Details.
+            Positioned(
+              top: gripStripTop,
+              left: 0,
+              right: 0,
+              height: gripTop - gripStripTop + DragHandleBar.barHeight + 2,
+              child: Center(
+                child: AbsorbPointer(
+                  child: Semantics(
+                    hint: l10n.communityFloatingPreviewMoveHint,
+                    child: SizedBox(
+                      width: DragHandleBar.barWidth + 16,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(height: gripTop - gripStripTop),
+                          const SizedBox(
+                            height: DragHandleBar.barHeight,
+                            child: DragHandleBar(
+                              gap: 0,
+                              barKey: Key('communityPreviewGripBar'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     // The row is the grip: drag it (anywhere but on a button) to move the
-    // preview. The bar in its free middle shows where to take it.
+    // preview.
     final controls = MouseRegion(
-      cursor: SystemMouseCursors.move,
+      cursor: SystemMouseCursors.grab,
       child: GestureDetector(
         key: const Key('communityPreviewGrip'),
         behavior: HitTestBehavior.opaque,
@@ -412,33 +537,20 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         child: Container(
           key: const Key('communityPreviewControls'),
           color: barColor,
-          padding: EdgeInsets.symmetric(horizontal: rowPadding),
           child: SizedBox(
-            height: controlsHeight,
+            height: rowHeight,
             child: Row(
               children: [
-                close,
-                if (showPlayer && canPlay) play,
-                Expanded(
-                  child: Semantics(
-                    hint: l10n.communityFloatingPreviewMoveHint,
-                    child: LayoutBuilder(
-                      builder: (context, box) =>
-                          box.maxWidth >= DragHandleBar.barWidth + 8
-                          ? const DragHandleBar(gap: 0)
-                          : const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-                detailButton,
                 if (showPlayer) resizeControl,
+                if (showPlayer && canPlay) play,
+                middle,
+                close,
               ],
             ),
           ),
         ),
       ),
     );
-
     return Positioned(
       left: position.dx,
       top: position.dy,
@@ -568,4 +680,21 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       ),
     );
   }
+}
+
+/// The size of the floating preview for one width.
+class _PreviewLayout {
+  const _PreviewLayout({
+    required this.showPlayer,
+    required this.detailsAsText,
+    required this.rowHeight,
+    required this.playerHeight,
+    required this.size,
+  });
+
+  final bool showPlayer;
+  final bool detailsAsText;
+  final double rowHeight;
+  final double playerHeight;
+  final Size size;
 }

@@ -15,6 +15,7 @@ import 'package:niarim/utils/color_contrast.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/icon_button_color.dart';
 import 'helpers/load_app_fonts.dart';
 
 Widget host(
@@ -210,7 +211,7 @@ void main() {
         for (final button in tester.widgetList<IconButton>(
           find.descendant(of: bar, matching: find.byType(IconButton)),
         )) {
-          final fg = opaqueOver((button.icon as Icon).color!, bg);
+          final fg = opaqueOver(iconButtonColor(button)!, bg);
           if (contrastRatio(fg, bg) < 3) {
             failures.add('${preset.id} icon ${contrastRatio(fg, bg)}');
           }

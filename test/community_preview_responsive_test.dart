@@ -17,6 +17,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niarim/models/app_theme_preset.dart';
 
+import 'helpers/icon_button_color.dart';
 import 'helpers/load_app_fonts.dart';
 
 Widget previewHost(
@@ -203,7 +204,7 @@ void main() {
           failures.add('$tag target $hit');
         }
       }
-      // Details is words where they fit beside the grip, else an icon (the
+      // Details is words where they fit under the grip, else an icon (the
       // words in its tooltip and screen-reader label).
       final detailsText = find.descendant(
         of: find.byKey(const Key('communityPreviewDetails')),
@@ -236,7 +237,7 @@ void main() {
       for (final button in tester.widgetList<IconButton>(
         find.descendant(of: panel, matching: find.byType(IconButton)),
       )) {
-        if ((button.icon as Icon).color != preset.menuTextColor) {
+        if (iconButtonColor(button) != preset.menuTextColor) {
           failures.add('$tag wrong menu foreground');
         }
       }
@@ -373,6 +374,36 @@ void main() {
       expect(control.top, greaterThanOrEqualTo(gripRect.top));
       expect(control.bottom, lessThanOrEqualTo(gripRect.bottom));
     }
+    // 所有者の依頼（2026-12-02）：「閉じると大きさを入れ替えて、詳細への上に
+    // ドラッグハンドルを付ける…行を増やすのではなく1行の中に立てに積んで」
+    // （集中モードの窓と同じ並び）。大きさは左端、閉じるは右端、つまみは
+    // 「詳細へ」の真上で、行は1行（48px）のまま。
+    expect(gripRect.height, 48);
+    final resizeRect = tester.getRect(
+      find.byKey(const Key('communityPreviewResize')),
+    );
+    final closeRect = tester.getRect(
+      find.byKey(const Key('communityPreviewClose')),
+    );
+    expect(resizeRect.left, before.left);
+    expect(closeRect.right, before.right);
+    final bar = tester.getRect(
+      find.byKey(const Key('communityPreviewGripBar')),
+    );
+    final detailsWords = tester.getRect(
+      find.descendant(
+        of: find.byKey(const Key('communityPreviewDetails')),
+        matching: find.text('詳細へ'),
+      ),
+    );
+    expect(bar.center.dx, closeTo(detailsWords.center.dx, .5));
+    expect(bar.bottom, lessThanOrEqualTo(detailsWords.top));
+    expect(detailsWords.top - bar.bottom, lessThanOrEqualTo(8));
+    expect(bar.top, greaterThanOrEqualTo(gripRect.top));
+    // Pressing the handle without moving does not open Details.
+    await tester.tapAt(bar.center);
+    await tester.pumpAndSettle();
+    expect(preview.work, isNotNull);
     // Bookmarks and reposts are not shown in the preview.
     expect(
       find.descendant(of: panel, matching: find.byIcon(Icons.repeat)),
@@ -444,10 +475,18 @@ void main() {
       reason: 'temporary resize must retain desired width',
     );
     final resize = find.byKey(const Key('communityPreviewResize'));
-    await tester.drag(resize, const Offset(-60, 0));
+    final surface = find.byKey(const Key('communityPreviewSurface'));
+    final beforeResize = tester.getRect(surface);
+    // The resize control is at the top-left, as in the focus window: drag
+    // right (or down) to shrink, left (or up) to grow; the bottom-right
+    // corner stays.
+    await tester.drag(resize, const Offset(60, 0));
     await tester.pumpAndSettle();
     expect(preview.width, lessThan(320));
     expect(preview.width, greaterThanOrEqualTo(200));
+    final afterResize = tester.getRect(surface);
+    expect(afterResize.right, closeTo(beforeResize.right, .01));
+    expect(afterResize.bottom, closeTo(beforeResize.bottom, .01));
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       'Community preview resize',
@@ -537,9 +576,10 @@ void main() {
       preview.show(community.discoverableWorks.first);
       await tester.pumpAndSettle();
       final failures = <String>[];
+      // Take the preview by its drag handle (the resize control is at the
+      // row's left end).
       final drag = await tester.startGesture(
-        tester.getTopLeft(find.byKey(const Key('communityPreviewControls'))) +
-            const Offset(4, 24),
+        tester.getCenter(find.byKey(const Key('communityPreviewGripBar'))),
       );
       await drag.moveBy(const Offset(40, 0));
       await tester.pump();
@@ -566,8 +606,9 @@ void main() {
       }
       await resize.up();
       await tester.pumpAndSettle();
-      if ((preview.width - width - 40).abs() > .01) {
-        failures.add('lost resize: ${preview.width - width}, expected40');
+      // Dragging the top-left resize control to the right shrinks it.
+      if ((preview.width - width + 40).abs() > .01) {
+        failures.add('lost resize: ${preview.width - width}, expected-40');
       }
       expect(failures, isEmpty);
       expect(tester.takeException(), isNull);

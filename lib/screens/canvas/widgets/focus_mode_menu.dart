@@ -1,10 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../config/font_fallback.dart';
+import '../../../widgets/drag_handle_bar.dart';
 import '../../../widgets/fit_or_hide_title.dart';
+import '../../../widgets/resize_corner_glyph.dart';
 
 /// The current focus-window header can host an action supplied by its child.
 /// The child registers a builder so its action can live in the shared header
@@ -449,18 +450,12 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
                                             _resizeStartBottom = null;
                                           },
                                           child: Center(
-                                            child: SvgPicture.string(
-                                              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 19h6v-6"/><path d="M11 5H5v6"/><path d="M5 5 19 19"/></svg>',
+                                            child: ResizeCornerGlyph(
                                               key: const ValueKey(
                                                 'focus-mode-menu-resize-handle-icon',
                                               ),
-                                              width: 18,
-                                              height: 18,
-                                              colorFilter: ColorFilter.mode(
-                                                scheme.onSurfaceVariant
-                                                    .withValues(alpha: 0.62),
-                                                BlendMode.srcIn,
-                                              ),
+                                              color: scheme.onSurfaceVariant
+                                                  .withValues(alpha: 0.62),
                                             ),
                                           ),
                                         ),
@@ -535,31 +530,20 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
                                                   ),
                                                 ),
                                                 const SizedBox(height: 2),
-                                                Center(
+                                                // The app's drag handle (the same bar
+                                                // as sheets and the floating preview).
+                                                const Center(
                                                   child: SizedBox(
-                                                    key: const ValueKey(
+                                                    key: ValueKey(
                                                       'focus-mode-menu-move-grip-handle',
                                                     ),
-                                                    width: 32,
+                                                    width:
+                                                        DragHandleBar.barWidth,
                                                     height: 6,
-                                                    child: Center(
-                                                      child: Container(
-                                                        key: const ValueKey(
-                                                          'focus-mode-menu-move-grip',
-                                                        ),
-                                                        width: 32,
-                                                        height: 4,
-                                                        decoration: BoxDecoration(
-                                                          color: scheme
-                                                              .onSurfaceVariant
-                                                              .withValues(
-                                                                alpha: 0.48,
-                                                              ),
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                8,
-                                                              ),
-                                                        ),
+                                                    child: DragHandleBar(
+                                                      gap: 1,
+                                                      barKey: ValueKey(
+                                                        'focus-mode-menu-move-grip',
                                                       ),
                                                     ),
                                                   ),

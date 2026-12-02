@@ -13,6 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'community_header_quality_test.dart' as quality;
 
+import 'helpers/icon_button_color.dart';
+
 void main() {
   testWidgets(
     'configured colors reach cards and preview without neutral replacement',
@@ -90,7 +92,7 @@ void main() {
         for (final button in tester.widgetList<IconButton>(
           find.descendant(of: bar, matching: find.byType(IconButton)),
         )) {
-          expect((button.icon as Icon).color, preset.menuTextColor);
+          expect(iconButtonColor(button), preset.menuTextColor);
         }
         final details = tester.renderObject<RenderParagraph>(
           find.descendant(of: bar, matching: find.text('Details')),

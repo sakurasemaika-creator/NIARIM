@@ -3979,6 +3979,18 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   幅40・高さ4の棒、上下の空きはシート（中身のどこでも動かせる）が6px、つまみをつかんで
   大きさを変える所が8px（横いっぱいがつかめる）。`showModalBottomSheet(showDragHandle:
   true)`の既定のつまみ（上下48px）は使わず、中身の一番上にこの部品を置く。
+- **浮かぶ窓の見出しは1行で、キャンバスの集中モードの窓と同じ並び（所有者の依頼、2026-12-02
+  「閉じると大きさを入れ替えて、詳細への上にドラッグハンドルを付けるようにして欲しいです。
+  行を増やすのではなく1行の中に立てに積んでおさめる」「可能な限りこういうUI、デザイン、操作は
+  揃えておきたい」）**：左端に大きさ（`lib/widgets/resize_corner_glyph.dart`の
+  `ResizeCornerGlyph`、左上をつかんで左・上へ引くと大きくなり、右下の角は動かない。つかんだ所から
+  指に付いてくる`DragStartBehavior.down`）、真ん中に題と共通のつまみ（`DragHandleBar`、真ん中を
+  つかんで動かす。カーソルは`grab`）、右端に閉じる（印は18px）。集中モードの窓（`FocusModeMenu`、
+  題の下につまみ）・キャンバスの参照画像の窓（`ReferenceWindow`のスマホの形、高さ48px。以前は
+  16pxの印・右下の大きさの印だった）・作品広場の浮かぶプレビュー（題の代わりに「詳細へ」を置き、
+  つまみはその真上。押してもつまみは「詳細へ」を開かない〔`AbsorbPointer`〕。大きさの隣に再生。
+  「詳細へ」が入らない幅では印）がこの形。新しく浮かぶ窓を作るときもこの形にすること
+  （`floating_window_header_test`・`community_preview_responsive_test`）。
 - **`dart format lib test tool`は他セッションの未整形ファイルまで書き換える**：
   別セッションがGitHub API経由で未整形のまま入れたファイル
   （`brush_texture_selector.dart`等）があり、全体にかけると無関係なファイルが
