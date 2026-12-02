@@ -2257,10 +2257,14 @@ void main() {
       final was = before.tiles[key]?[t.key];
       for (var y = 0; y < 256; y++) {
         for (var x = 0; x < 256; x++) {
-          final i = (y * 256 + x) * 4 + 3;
-          final now = t.value[i];
-          final old = was == null ? 0 : was[i];
-          if (now == old) continue;
+          // Any channel: over paint already opaque (a bucket fill) a new
+          // colour changes the colour, not the opacity.
+          final i = (y * 256 + x) * 4;
+          var same = true;
+          for (var k = 0; k < 4 && same; k++) {
+            same = t.value[i + k] == (was == null ? 0 : was[i + k]);
+          }
+          if (same) continue;
           final cx = ox + x;
           final cy = oy + y;
           if ((cy - 150).abs() <= reach &&
@@ -2607,6 +2611,20 @@ void main() {
                   (e.value as int) < framesBefore.length)
                 e.key: framesBefore[e.value as int],
           };
+          // Tile keys written down ('<scene>#<frame>#<layer>') too.
+          final keyPattern = RegExp(r'^(.+)#(\d+)#(.+)$');
+          final notedKeys = <String, (Object, String, String)>{
+            for (final e in c.notes.entries)
+              if (e.key.endsWith('.key') && e.value is String)
+                if (keyPattern.firstMatch(e.value as String) case final m?)
+                  if (m.group(1) == c.sceneId &&
+                      int.parse(m.group(2)!) < framesBefore.length)
+                    e.key: (
+                      framesBefore[int.parse(m.group(2)!)],
+                      m.group(1)!,
+                      m.group(3)!,
+                    ),
+          };
           c.log.add('step: ${op.name}');
           await op.run(c);
           await settle(c, 2);
@@ -2615,6 +2633,13 @@ void main() {
             if (c.notes[e.key] is! int) continue;
             final moved = framesAfter.indexOf(e.value);
             if (moved >= 0) c.notes[e.key] = moved;
+          }
+          for (final e in notedKeys.entries) {
+            if (c.notes[e.key] is! String) continue;
+            final moved = framesAfter.indexOf(e.value.$1);
+            if (moved >= 0) {
+              c.notes[e.key] = '${e.value.$2}#$moved#${e.value.$3}';
+            }
           }
           expectClean(c, op.name);
           if (!c.onCanvas) fail(c.log.join('\n'));
