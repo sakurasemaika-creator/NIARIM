@@ -48,7 +48,7 @@ jobs:
           names = [
               '01_projects', '02_projects_menu', '03_works', '04_works_menu',
               '05_shared', '06_shared_menu', '07_trash',
-              '08_trash_restore_confirmation', '09_projects_selected',
+              '08_trash_restored_notice', '09_projects_selected',
               '10_works_selected', '11_shared_selected', '12_trash_selected',
               '13_projects_folder_selected', '14_works_folder_selected',
               '15_shared_folder_selected', '16_trash_folder_selected',

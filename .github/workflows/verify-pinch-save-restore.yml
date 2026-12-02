@@ -55,6 +55,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # The export/save operation pairs run the system ffmpeg in place of the
+      # app's FFmpegKit (making and video exports); the runner has none.
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version | head -n 1
       - name: Save and restore regressions
         shell: bash
         run: |

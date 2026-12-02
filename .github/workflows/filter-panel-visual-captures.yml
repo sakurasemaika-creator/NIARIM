@@ -39,14 +39,16 @@ jobs:
           CI: 'true'
         run: |
           flutter test test/visual/feature_operation_capture_test.dart --reporter expanded --dart-define=CAPTURE_GROUP=filters
-      - name: Verify 26 filter tiles and three noise styles have screenshots
+      - name: Verify 27 filter tiles and three noise styles have screenshots
         run: |
           python3 - <<'PY'
           from pathlib import Path
           captures = Path('build/feature-captures/filters')
           screenshots = sorted(captures.glob('Filter????_*-settings.png'))
           ids = {path.name.split('_', 1)[0] for path in screenshots}
-          assert len(ids) == 26, f'Expected 26 named filters, captured {len(ids)}: {sorted(ids)}'
+          # 27 since the monitor filter (Filter0030, モニター風) was added.
+          assert len(ids) == 27, f'Expected 27 named filters, captured {len(ids)}: {sorted(ids)}'
+          assert (captures / 'Filter0030_default-settings.png').is_file()
           assert (captures / 'Filter0025_default-settings.png').is_file()
           assert (captures / 'Filter0027_filmGrain-settings.png').is_file()
           assert (captures / 'Filter0027_color-settings.png').is_file()

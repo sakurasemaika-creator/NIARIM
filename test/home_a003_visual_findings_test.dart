@@ -723,12 +723,21 @@ void main() {
         (3, l10n.homeTrashEmpty),
       ]) {
         await home.showTab(tab);
-        // 描いた段落（Text.richの読み上げの名前でも探せる）のうち、画面の中の
-        // もの（タブを送る前の隣のタブは画面の外）。
+        // 描いた段落のうち、画面の中のもの（タブを送る前の隣のタブは画面の
+        // 外）。語を途中で折らない文（KeepTogetherText、韓国語の空の表示）は
+        // 字の間に語結合子（U+2060）・幅の無い空白（U+200B）を入れた段落を描く
+        // ので、それを除いて比べる。
         final shown = find
-            .text(title, findRichText: true)
+            .byWidgetPredicate(
+              (w) =>
+                  w is RichText &&
+                  w.text.toPlainText().replaceAll(
+                        RegExp('[\u2060\u200B]'),
+                        '',
+                      ) ==
+                      title,
+            )
             .evaluate()
-            .where((e) => e.widget is RichText)
             .where((e) {
               final rect = tester.getRect(find.byWidget(e.widget));
               return rect.left >= 0 && rect.right <= 640;
