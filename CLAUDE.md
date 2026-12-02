@@ -499,6 +499,11 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   監視）。太さ固定やサブセット化はOFL上の「改変版」にあたるので、その旨と
   取得元も書く。Noto Sans KR/SCは予約フォント名（Reserved Font Name）
   `Source`を持つため、採用するファミリー名にこの語を含めてはならない。
+  ツールバーの消しゴム・バケツ塗り・図形の印は同梱の`NiarimToolGlyphs`（`assets/fonts/NiarimToolGlyphs.otf`、
+  Font Awesome Free 7 Solidの3字だけ、2.2KB。`lib/widgets/tool_glyph.dart`の`ToolGlyph`で描く）。
+  font_awesome_flutterのパッケージは入れない（使わないBrands・Regularの書体約0.3MBもアプリに入っていた、
+  2026-12-02）。印を足すときは`tool/build_tool_glyphs_font.py`の`CODEPOINTS`に足して作り直す
+  （`test/tool_glyph_font_test.dart`）。
 - **SVGレンダリングエンジンごとの`<mask>`対応差**：`cairosvg`（Python）は
   `assets/logo/app_logo.svg`が使う`<mask>`要素（ペンとフィルムコマ交差部の
   斜め切り欠き等）を正しく解釈できず、切り欠きが消えて塗りつぶし帯になる
@@ -1670,11 +1675,23 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   数えないと予算の2倍まで展開した）。**作品のファイル・保存を丸ごと読んで作品へ入れる処理を足すときも
   `storeTiles: true`で読むこと**。ゴミ箱から戻した作品は`load(withTiles: false)`で全部の項目を確かめるだけで、絵は
   一覧の作品と同じく開くまでファイルに残す（`_tilesLeftInFile`。以前は全部を展開して写した）。
+  **`load(storeTiles: true)`（自動保存・手動の保存・.niashareの読み込み）は裏のisolateで読む**（2026-12-02。
+  2400枚の保存で画面が約2秒止まっていた。今は止まるのは最長でも約0.2秒）：展開して持てる数は画面のisolateで
+  `TileManager.expandedTileRoom()`から決めて渡し、読んだタイルは`TileManager.adoptReadTiles`で画面のisolateの数に
+  入れる（読んだ順のまま一番新しく使ったものにする）。読む間に`AppErrorReporter`へ記録したエラーも画面のisolateの
+  記録へ移す（`addRecorded`）。予算はisolateごとの数なので、裏で数えた分を移さないと予算を越えて展開する。
+  同期の`loadFromBytes(storeTiles: true)`（`latestReadableNow`・.niatra）はそのまま。
   `test/work_restore_stored_tiles_test.dart`が、予算3枚と以前の読み方で、戻す・描く・取り消す・保存・自動保存・
   書き出し・.niashare・取り込み・ゴミ箱から戻すの結果が1バイトも変わらないこと、描いても読んだ保存が変わらない
   こと、作品へ入れる前の保存のタイルを数えることを見張る。大きな作品の、圧縮していたコマを初めて開く・
   書き出すときはタイルを展開する分だけ遅い（1920×1080の1コマ40枚で約10〜20ms、JIT）。予算を越えた分は
-  作品ファイルの項目の圧縮を写してメモリに持つ（1枚約30KB。作品ファイルから読み直す作りにはしていない）。
+  作品ファイルの項目の圧縮を写してメモリに持つ（作品ファイルから読み直す作りにはしていない）。持つ量は作品ファイルの
+  タイルの大きさを越えない（測った1枚：線画約3KB・ベタ塗り約0.3KB・粒の多い水彩約60KB。2400枚の線画の作品で
+  7.5MB）。展開して持つ予算（256MiB〜2GiB）より1桁以上小さく、ファイルから読み直す作りは、保存のたびに
+  作品ファイルが新しいファイルへ置き換わる（項目の位置が変わる）ので、前のファイルを開いたまま持つ（その分の
+  ディスクを作品を閉じるまで使い、空きの少ない端末では次の保存が失敗しうる）か、保存のたびに新しいファイルの
+  位置へつなぎ直す（取り消しの履歴にだけあるタイルは移せない）必要があり、描く・合成するたびの展開に読み込みの
+  失敗が入る。軽くなる量に比べて危ないので採らなかった（2026-12-02）。
   `test/work_open_compressed_tiles_test.dart`が、予算3枚で開く・描く（ブラシの線も）・取り消す・コマの
   複製と削除・自動保存・保存・書き出し・.niashare・メイキング・作品の複製・開き直しの結果が全部を展開して
   持ったときと1バイトも変わらないことを、`test/engine/tile_compressed_budget_test.dart`が書いた画素が
@@ -1821,7 +1838,12 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   （`test/hidden_route_project_gate_test.dart`）。（3）スクロールで変わる小さな表示（ホーム・
   作品広場の「↑」）は`ValueNotifier`と`ValueListenableBuilder`で、画面の`setState`にしない
   （一番上から送り出すたびにホームは約2600、作品広場は約3700の部品を作り直していた。
-  `test/scroll_to_top_rebuild_scope_test.dart`）。数は`debugOnRebuildDirtyWidget`で数える
+  `test/scroll_to_top_rebuild_scope_test.dart`）。（4）キャンバスのツールバーは、設定（今のツール・色・
+  サブツール・向き等）が前と同じなら前に作った`ToolbarWidget`をそのまま使う（`canvas_screen.dart`の
+  `_buildToolbarWidget`・`ToolbarWidget.sameSettingsAs`。フレーム一覧を送ってコマが替わるたびに、
+  ツールバーの中の約310の部品を毎回作り直していた）。**`ToolbarWidget`にコールバック以外の項目を足したら
+  `sameSettingsAs`でも比べること**（比べないと古い表示が残る。`test/canvas_frame_scrub_rebuild_test.dart`が
+  ソースを走査して見張る）。数は`debugOnRebuildDirtyWidget`で数える
   （`builtOnce`は`debugPrintRebuildDirtyWidgets`を入れないと常にfalse）。
 - **キャンバス周りの実描画テストは`tester.runAsync`が要る（最重要）**：
   `flutter_test`は既定でFakeAsync（偽装時間）の下で走るため、次のような
