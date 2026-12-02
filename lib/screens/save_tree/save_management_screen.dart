@@ -604,7 +604,9 @@ class _SlotConfirmationSummary extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 4),
-            Text(
+            // スロットの行の日時と同じく、韓国語の語（「오전」）を途中で
+            // 折らない（320px・文字2倍で「오 / 전」と折れた）。
+            messageText(
               formatSaveTime(
                 node.savedAt,
                 AppLocalizations.of(context)!.localeName,
