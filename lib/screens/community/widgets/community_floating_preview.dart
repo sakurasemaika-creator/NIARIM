@@ -14,7 +14,6 @@ import 'community_playback_status_view.dart';
 import '../../../widgets/ad_banner_mock_widget.dart';
 import '../../../widgets/drag_handle_bar.dart';
 import 'community_youtube_player.dart';
-import 'community_work_counts.dart';
 
 /// App-wide preview state survives navigation. The YouTube IFrame player is
 /// mounted only after a fresh backend visibility check succeeds.
@@ -29,9 +28,11 @@ class CommunityFloatingPreview extends StatefulWidget {
 }
 
 class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
-  /// The space above and below the grip's bar: a strip about as tall as the
-  /// close and resize buttons' icons, easy to take with a finger.
-  static const double _gripGap = 10;
+  /// The room the grip keeps in the row before Details becomes an icon.
+  static const double _gripMinWidth = 56;
+
+  /// The space at both ends of the row.
+  static const double _rowPadding = 8;
 
   bool _isPlaying = true;
   CommunityPlaybackStatus _playbackStatus = CommunityPlaybackStatus.checking;
@@ -188,29 +189,23 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     final detailsWidth = math.max(64.0, text.width + 24);
     final detailsHeight = math.max(48.0, text.height + 24);
     final playerHeight = CommunityPreviewService.playerHeightFor(width);
-    final showCounts =
-        !work.isUnavailable &&
-        (work.isNiarimPublished || community.isOwnWork(work));
-    final countsHeight = showCounts
-        ? media.textScaler.scale(12) * 1.5 + 8
-        : 0.0;
-    // The grip along the top edge that moves the preview (above the player,
-    // never over it).
-    final gripHeight = DragHandleBar.heightFor(_gripGap);
-    // Reserve every control outside the media rectangle, including the resize
-    // handle. Never overlay a handle on top of Details or the player.
-    final playerSplitRows = width < detailsWidth + 3 * 48 + 3 * 8 + 16;
-    final playerControlsHeight = playerSplitRows
-        ? 48 + detailsHeight
-        : detailsHeight;
+    // Every control is on one row along the top edge, above the player (never
+    // over it): close, play, the grip, Details and resize. The whole row moves
+    // the preview; Details becomes an icon where its words leave the grip
+    // less than [_gripMinWidth].
     final showPlayer =
         width >= CommunityPreviewService.minWidth &&
-        gripHeight + playerHeight + playerControlsHeight + countsHeight <=
-            availableHeight;
-    final splitRows = showPlayer
-        ? playerSplitRows
-        : width < detailsWidth + 48 + 16;
-    final controlsHeight = splitRows ? 48 + detailsHeight : detailsHeight;
+        playerHeight + detailsHeight <= availableHeight;
+    final iconButtons =
+        1 + (showPlayer && canPlay ? 1 : 0) + (showPlayer ? 1 : 0);
+    final rowSpare = width - 2 * _rowPadding - iconButtons * 48;
+    final detailsAsText = rowSpare - detailsWidth >= _gripMinWidth;
+    final controlsHeight = detailsAsText ? detailsHeight : 48.0;
+    // At the narrowest preview (200px with play and resize) the four 48px
+    // buttons take the ends' space too.
+    final rowPadding = detailsAsText
+        ? _rowPadding
+        : ((width - (iconButtons + 1) * 48) / 2).clamp(0.0, _rowPadding);
     if (_showingPlayer != showPlayer) {
       final shouldFocus =
           _showingPlayer == null ||
@@ -248,10 +243,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     )..layout(maxWidth: math.max(1, width - 24));
     final height = math.min(
       availableHeight,
-      gripHeight +
-          controlsHeight +
-          countsHeight +
-          (showPlayer ? playerHeight : hint.height + 24),
+      controlsHeight + (showPlayer ? playerHeight : hint.height + 24),
     );
     text.dispose();
     hint.dispose();
@@ -380,55 +372,70 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     );
     final detailButton = KeyedSubtree(
       key: _detailsFocusKey,
-      child: TextButton(
-        key: const Key('communityPreviewDetails'),
-        focusNode: _detailsFocus,
-        style: TextButton.styleFrom(
-          foregroundColor: controlColor,
-          textStyle: detailStyle,
-          minimumSize: const Size(64, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.standard,
-        ),
-        onPressed: () => _openDetailsIfAvailable(work.id),
-        child: Text(l10n.communityFloatingPreviewDetailButton),
-      ),
-    );
-    final controls = GestureDetector(
-      onPanStart: (_) => service.updatePosition(position),
-      onPanUpdate: (event) => moveBy(event.delta),
-      child: Container(
-        key: const Key('communityPreviewControls'),
-        color: barColor,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: splitRows
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (showPlayer && canPlay) play,
-                      close,
-                      if (showPlayer) resizeControl,
-                    ],
-                  ),
-                  detailButton,
-                ],
-              )
-            : SizedBox(
-                height: detailsHeight,
-                child: Row(
-                  children: [
-                    if (showPlayer && canPlay) play,
-                    close,
-                    Expanded(child: detailButton),
-                    if (showPlayer) resizeControl,
-                  ],
+      child: detailsAsText
+          ? TextButton(
+              key: const Key('communityPreviewDetails'),
+              focusNode: _detailsFocus,
+              style: TextButton.styleFrom(
+                foregroundColor: controlColor,
+                textStyle: detailStyle,
+                minimumSize: const Size(64, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
                 ),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.standard,
               ),
+              onPressed: () => _openDetailsIfAvailable(work.id),
+              child: Text(l10n.communityFloatingPreviewDetailButton),
+            )
+          : IconButton(
+              key: const Key('communityPreviewDetails'),
+              focusNode: _detailsFocus,
+              tooltip: l10n.communityFloatingPreviewDetailButton,
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              visualDensity: VisualDensity.standard,
+              icon: Icon(Icons.article_outlined, color: controlColor),
+              onPressed: () => _openDetailsIfAvailable(work.id),
+            ),
+    );
+    // The row is the grip: drag it (anywhere but on a button) to move the
+    // preview. The bar in its free middle shows where to take it.
+    final controls = MouseRegion(
+      cursor: SystemMouseCursors.move,
+      child: GestureDetector(
+        key: const Key('communityPreviewGrip'),
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (_) => service.updatePosition(position),
+        onPanUpdate: (event) => moveBy(event.delta),
+        child: Container(
+          key: const Key('communityPreviewControls'),
+          color: barColor,
+          padding: EdgeInsets.symmetric(horizontal: rowPadding),
+          child: SizedBox(
+            height: controlsHeight,
+            child: Row(
+              children: [
+                close,
+                if (showPlayer && canPlay) play,
+                Expanded(
+                  child: Semantics(
+                    hint: l10n.communityFloatingPreviewMoveHint,
+                    child: LayoutBuilder(
+                      builder: (context, box) =>
+                          box.maxWidth >= DragHandleBar.barWidth + 8
+                          ? const DragHandleBar(gap: 0)
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+                detailButton,
+                if (showPlayer) resizeControl,
+              ],
+            ),
+          ),
+        ),
       ),
     );
 
@@ -498,22 +505,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // The visible grip: drag it to move the preview
-                            // (the control row below moves it too).
-                            MouseRegion(
-                              cursor: SystemMouseCursors.move,
-                              child: GestureDetector(
-                                key: const Key('communityPreviewGrip'),
-                                behavior: HitTestBehavior.opaque,
-                                onPanStart: (_) =>
-                                    service.updatePosition(position),
-                                onPanUpdate: (event) => moveBy(event.delta),
-                                child: Semantics(
-                                  hint: l10n.communityFloatingPreviewMoveHint,
-                                  child: const DragHandleBar(gap: _gripGap),
-                                ),
-                              ),
-                            ),
+                            controls,
                             if (showPlayer)
                               Semantics(
                                 hint: l10n.communityFloatingPreviewMoveHint,
@@ -560,22 +552,6 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
                                   key: const Key('communityPreviewCompactHint'),
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: controlColor,
-                                  ),
-                                ),
-                              ),
-                            controls,
-                            if (showCounts)
-                              SizedBox(
-                                height: countsHeight,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 4,
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: CommunityWorkCounts(work: work),
                                   ),
                                 ),
                               ),

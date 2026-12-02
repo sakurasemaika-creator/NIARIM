@@ -177,7 +177,8 @@ void main() {
         final controls = tester.getRect(
           find.byKey(const Key('communityPreviewControls')),
         );
-        if (controls.top < media.bottom - .01) {
+        // All the controls are on one row above the player, never over it.
+        if (controls.bottom > media.top + .01) {
           failures.add('$tag controls overlap player');
         }
       }
@@ -202,16 +203,29 @@ void main() {
           failures.add('$tag target $hit');
         }
       }
-      final label = tester.renderObject<RenderParagraph>(
-        find.descendant(
-          of: find.byKey(const Key('communityPreviewDetails')),
-          matching: find.bySubtype<Text>(),
-        ),
+      // Details is words where they fit beside the grip, else an icon (the
+      // words in its tooltip and screen-reader label).
+      final detailsText = find.descendant(
+        of: find.byKey(const Key('communityPreviewDetails')),
+        matching: find.bySubtype<Text>(),
       );
-      if (label.didExceedMaxLines ||
-          label.size.width + .01 <
-              label.getMaxIntrinsicWidth(double.infinity)) {
-        failures.add('$tag clipped Details');
+      if (detailsText.evaluate().isNotEmpty) {
+        final label = tester.renderObject<RenderParagraph>(detailsText);
+        if (label.didExceedMaxLines ||
+            label.size.width + .01 <
+                label.getMaxIntrinsicWidth(double.infinity)) {
+          failures.add('$tag clipped Details');
+        }
+      }
+      // One row: every control has the same top.
+      final rowTop = tester.getRect(
+        find.byKey(const Key('communityPreviewControls')),
+      );
+      for (final target in targets) {
+        final hit = tester.getRect(target);
+        if (hit.top < rowTop.top - .01 || hit.bottom > rowTop.bottom + .01) {
+          failures.add('$tag control off the row');
+        }
       }
       final bar = tester.widget<Container>(
         find.byKey(const Key('communityPreviewControls')),
@@ -346,9 +360,24 @@ void main() {
     expect(grip, findsOneWidget);
     final before = tester.getRect(panel);
     final gripRect = tester.getRect(grip);
-    // The grip spans the top of the preview, above the player.
+    // The grip is the row along the top of the preview, above the player,
+    // holding close, Details and resize on one line.
     expect(gripRect.top, before.top);
     expect(gripRect.width, before.width);
+    for (final key in [
+      'communityPreviewClose',
+      'communityPreviewDetails',
+      'communityPreviewResize',
+    ]) {
+      final control = tester.getRect(find.byKey(Key(key)));
+      expect(control.top, greaterThanOrEqualTo(gripRect.top));
+      expect(control.bottom, lessThanOrEqualTo(gripRect.bottom));
+    }
+    // Bookmarks and reposts are not shown in the preview.
+    expect(
+      find.descendant(of: panel, matching: find.byIcon(Icons.repeat)),
+      findsNothing,
+    );
     final player = find.byKey(const Key('communityPreviewPlayer'));
     if (player.evaluate().isNotEmpty) {
       expect(gripRect.bottom, lessThanOrEqualTo(tester.getRect(player).top));
