@@ -124,6 +124,49 @@ void main() {
     for (final frame in service.sceneOf(id, sceneId)!.frames) frame.held,
   ];
 
+  test(
+    'copying cells on the timeline adds one cell each: a held cell holds '
+    'one cell longer, a held drawing is copied after its held cells',
+    () async {
+      final (service, project, scene) = await work(3);
+      service.setFrameHold(project.id, scene, 1, 2);
+      expect(greys(service, project.id, scene), [10, 20, 20, 30]);
+
+      // The drawing (cell 2): its copy comes after the held cell, which keeps
+      // holding cell 2.
+      service.duplicateCell(project.id, scene, 1);
+      expect(greys(service, project.id, scene), [10, 20, 20, 20, 30]);
+      expect(held(service, project.id, scene), [
+        false,
+        false,
+        true,
+        false,
+        false,
+      ]);
+      expect(service.drawnFrameIndex(project.id, scene, 2), 1);
+
+      // The held cell (cell 3): cell 2 is held one cell longer.
+      service.duplicateCell(project.id, scene, 2);
+      expect(greys(service, project.id, scene), [10, 20, 20, 20, 20, 30]);
+      expect(held(service, project.id, scene), [
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+      ]);
+      expect(service.frameHold(project.id, scene, 1), 3);
+
+      // One step each.
+      undoOf[service]!.undo(projectId: project.id);
+      expect(greys(service, project.id, scene), [10, 20, 20, 20, 30]);
+      undoOf[service]!.undo(projectId: project.id);
+      expect(greys(service, project.id, scene), [10, 20, 20, 30]);
+      expect(held(service, project.id, scene), [false, false, true, false]);
+    },
+  );
+
   test('shifting holds a drawing for more cells and moves the rest later; '
       'one undo step', () async {
     final (service, project, scene) = await work(3);

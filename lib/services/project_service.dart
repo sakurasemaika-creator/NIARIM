@@ -3727,6 +3727,40 @@ class ProjectService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Copies one cell of the timeline: one cell more that shows the same
+  /// drawing. A held cell holds the drawing one cell longer; a frame held
+  /// for several cells gets its copy after those cells (they keep holding
+  /// the frame they held). The timeline shows each cell, so copying the
+  /// cells chosen there adds one cell each ([duplicateFrame] copies a
+  /// drawing with its hold, as the frame strip shows one cell per drawing).
+  void duplicateCell(String projectId, String sceneId, int frameIndex) {
+    if (!_recordingTimelineEdits.contains(projectId) && _undoManager != null) {
+      editTimeline(
+        projectId,
+        'duplicateCell',
+        () => duplicateCell(projectId, sceneId, frameIndex),
+      );
+      return;
+    }
+    final scene = sceneOf(projectId, sceneId);
+    if (scene == null || frameIndex < 0 || frameIndex >= scene.frames.length) {
+      return;
+    }
+    if (scene.frames[frameIndex].held) {
+      _insertHeldCell(projectId, sceneId, frameIndex + 1);
+    } else {
+      insertDuplicatedFrame(
+        projectId: projectId,
+        sourceSceneId: sceneId,
+        sourceFrameIndex: frameIndex,
+        targetSceneId: sceneId,
+        insertAt: frameIndex + holdLengthIn(scene.frames, frameIndex),
+      );
+    }
+    _syncDurationToFrameCount(projectId);
+    notifyListeners();
+  }
+
   /// How many frames [duplicateFrame] adds for the frame [frameIndex].
   int framesAddedByDuplicate(String projectId, String sceneId, int frameIndex) {
     if (isHeldCell(projectId, sceneId, frameIndex)) return 1;

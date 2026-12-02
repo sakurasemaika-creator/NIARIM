@@ -6438,7 +6438,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final sorted = _selectedFrameIndices.toList()..sort();
     ps.editTimeline(widget.projectId, 'Duplicate frames', () {
       for (final idx in sorted.reversed) {
-        ps.duplicateFrame(widget.projectId, sceneId, idx);
+        ps.duplicateCell(widget.projectId, sceneId, idx);
       }
     });
     unawaited(_saveFrameEdit());
