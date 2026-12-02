@@ -632,9 +632,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   /// 動画・音源トラック1行の高さ（px）。ワークスペース設定の
   /// 「タイムライン表示」（1〜5段階）から決まる。
-  double get _materialTrackHeight => SettingsService.trackHeightForLevel(
-    context.watch<SettingsService>().timelineTrackHeightLevel,
+  /// 文字の大きさの設定で、帯の中の名前（12px、上下3pxずつの空きと帯の
+  /// 上下6pxずつの余白）が入る高さまで広げる。
+  double get _materialTrackHeight => math.max(
+    SettingsService.trackHeightForLevel(
+      context.watch<SettingsService>().timelineTrackHeightLevel,
+    ),
+    MediaQuery.textScalerOf(context).scale(12) * 1.2 + 18,
   );
+
+  /// 1本の帯だけを置く行（共通レイヤー・カメラ・演出フィルター・エンド
+  /// マーク）の高さ。32px、文字の大きさの設定で帯の中の名前（12px）が入る
+  /// 高さまで広げる（以前は32pxのまま、名前は9〜10pxだった）。
+  double get _denseRowHeight =>
+      math.max(32.0, MediaQuery.textScalerOf(context).scale(12) * 1.2 + 16);
 
   // 横スクロール連動
   late final ScrollController _frameScrollCtrl;
@@ -7243,7 +7254,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       overflow: TextOverflow.ellipsis,
       style: localizedHeadingStyle(
         context,
-        TextStyle(fontSize: 10, height: 1.2, color: ink),
+        TextStyle(fontSize: 12, height: 1.2, color: ink),
       ),
     );
     // On a picture (a sound's waveform, or a video row's frames or
@@ -7742,7 +7753,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             children: [
               for (final r in rows)
                 Container(
-                  height: 32,
+                  height: _denseRowHeight,
                   foregroundDecoration: _trackRowDivider,
                   child: _buildTrackLabel(
                     r.layer.type == LayerType.watermark
@@ -7776,7 +7787,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           children: [
                             for (final r in rows)
                               Container(
-                                height: 32,
+                                height: _denseRowHeight,
                                 foregroundDecoration: _trackRowDivider,
                                 child: Stack(
                                   children: [
@@ -7939,7 +7950,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       left: left,
       top: 3,
       width: width.clamp(8.0, double.infinity),
-      height: 26,
+      height: _denseRowHeight - 6,
       child: GestureDetector(
         onTap: () => layer.type == LayerType.watermark
             ? _showWatermarkEditDialog(layer)
@@ -7978,7 +7989,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     style: localizedHeadingStyle(
                       context,
                       TextStyle(
-                        fontSize: 9,
+                        fontSize: 12,
                         color: ThemeService.activeColorScheme.onSurface,
                       ),
                     ),
@@ -8204,7 +8215,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // ツールバーのカメラアイコンから追加できる。
     if (cameraKfs.isEmpty) return const SizedBox.shrink();
     return Container(
-      height: 32,
+      height: _denseRowHeight,
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       foregroundDecoration: _trackRowDivider,
       child: Row(
@@ -8219,10 +8230,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     _buildTrackGrid(_cameraScrollCtrl, total, padding),
                     // キーフレームマーカー
                     ...cameraKfs.map((kf) => _buildCameraKfMarker(kf, padding)),
-                    // ＋ボタン
+                    // ＋ボタン（大きな文字で行が高くなっても行の真ん中）
                     Positioned(
                       right: 4,
-                      top: 4,
+                      top: 4 + (_denseRowHeight - 32) / 2,
                       child: Tooltip(
                         message: AppLocalizations.of(
                           context,
@@ -8336,7 +8347,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         final cx = padding + displayFrame * _cellW + _cellW / 2 - scrollOffset;
         return Positioned(
           left: cx - 7,
-          top: 9,
+          top: 9 + (_denseRowHeight - 32) / 2,
           child: GestureDetector(
             // 自律テスト（Task#128）が長押し無しでドラッグハンドルを一意に
             // 特定できるようキーを付与。kf.frameIndexはドラッグ中も
@@ -8969,7 +8980,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             GestureDetector(
               onTap: _showEffectFilterDialog,
               child: Container(
-                height: 32,
+                height: _denseRowHeight,
                 foregroundDecoration: _trackRowDivider,
                 child: Row(
                   children: [
@@ -9171,7 +9182,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       left: origin + start * _cellW,
       top: 5,
       width: math.max(width, handleW * 2 + 4),
-      height: 22,
+      height: _denseRowHeight - 10,
       child: Listener(
         onPointerCancel: (_) => finish(commit: false),
         child: GestureDetector(
@@ -9202,7 +9213,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: localizedHeadingStyle(
                       context,
-                      TextStyle(fontSize: 10, height: 1.2, color: ink),
+                      TextStyle(fontSize: 12, height: 1.2, color: ink),
                     ),
                   ),
                 ),
@@ -9242,7 +9253,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   feature: PremiumFeature.endCardEdit,
                 ),
           child: Container(
-            height: 32,
+            height: _denseRowHeight,
             color: Theme.of(context).colorScheme.surfaceContainerLow,
             foregroundDecoration: _trackRowDivider,
             padding: const EdgeInsets.symmetric(horizontal: 8),
