@@ -81,6 +81,17 @@ Future<void> importReceivedWork(BuildContext context, NiaproData data) async {
     final missing = usedFamilies.where(
       (f) => f.startsWith('UserFont_') && !installedFamilies.contains(f),
     );
+    final presetsChanged =
+        placement != null &&
+        (placement.added.isNotEmpty || placement.updated.isNotEmpty);
+    // 不足フォントは取り込んだ知らせに続けて書く（新しい知らせは出ている
+    // 知らせとすぐ入れ替わるので、2つに分けると不足フォントの知らせが
+    // 見えない）。
+    final lines = [
+      presetsChanged
+          ? l10n.homeSharedImportedWithAutofillSnackbar
+          : l10n.homeSharedImportedSnackbar,
+    ];
     if (missing.isNotEmpty) {
       final sharedFontNames = NiaproSerializer.fontNames(data.fontsManifest);
       final names = missing
@@ -89,22 +100,9 @@ Future<void> importReceivedWork(BuildContext context, NiaproData data) async {
             return sharedFontNames[id] ?? id;
           })
           .join(l10n.commonListSeparator);
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.homeMissingFontsSnackbar(names))),
-      );
+      lines.add(l10n.homeMissingFontsSnackbar(names));
     }
-    final presetsChanged =
-        placement != null &&
-        (placement.added.isNotEmpty || placement.updated.isNotEmpty);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          presetsChanged
-              ? l10n.homeSharedImportedWithAutofillSnackbar
-              : l10n.homeSharedImportedSnackbar,
-        ),
-      ),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(lines.join('\n'))));
   } catch (e) {
     if (!context.mounted) return;
     messenger.showSnackBar(

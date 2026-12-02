@@ -257,10 +257,13 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
-  testWidgets('refusing a favourite folder from its menu keeps the undo '
-      'notice of a work just moved to Trash (only its own notices close)', (
+  testWidgets('refusing a favourite folder from its menu shows the refusal at '
+      'once; Ctrl+Z still brings back the work just moved to Trash', (
     tester,
   ) async {
+    // 所有者の判断（2026-12-02「お知らせとかトーストは前のものを消えるまで
+    // 待たないで最新のやつ表示しちゃっていいですよ。」）：断りの知らせは
+    // ゴミ箱へ移した知らせの後ろに並ばず、すぐ出る。
     final service = await boot(tester);
     final empty = service.folders.firstWhere((f) => f.name == '空');
     await tester.runAsync(() => service.toggleFolderFavorite(empty.id));
@@ -278,34 +281,23 @@ void main() {
     await tester.tap(find.text(l10n.projectDetailTrashMenuItem).last);
     await waitFor(tester, () => service.trash.isNotEmpty);
     final moved = find.text(l10n.homeMovedToTrashSnackbar(1));
-    final undo = find.descendant(
-      of: find.byType(SnackBar),
-      matching: find.text(l10n.homeUndoAction),
-    );
     expect(moved, findsOneWidget);
 
     // 知らせが出ている間に、お気に入りのフォルダをメニューからゴミ箱へ
-    // （断られる）。断りの知らせは、ゴミ箱へ移した知らせを閉じずに後に並ぶ。
+    // （断られる）。断りの知らせがすぐ出る（入れ替える0.3秒＋出てくる
+    // 0.25秒）。
     await trashFromMenu(tester, '空');
-    // 知らせを閉じる・入れ替えるなら、もう済んでいる時間（薄くなる0.3〜
-    // 0.4秒＋次の知らせが出てくる0.25秒）を待つ。ゴミ箱へ移した知らせは
-    // まだ5秒の中。
     await settle(tester, rounds: 3);
     expect(find.byKey(const Key('trash-dialog-confirm')), findsNothing);
-    expect(moved, findsOneWidget, reason: 'the undo notice was closed');
-    expect(undo, findsOneWidget);
+    expect(find.text(l10n.commonFavoriteDeleteBlocked), findsOneWidget);
+    expect(moved, findsNothing);
 
-    // 「元に戻す」で作品が戻る。
-    await tester.tap(undo);
+    // 入れ替わった「元に戻す」の代わりに、Ctrl+Zで作品が戻る。
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await waitFor(tester, () => service.trash.isEmpty);
     expect(service.projects.map((p) => p.name), contains('上の作品'));
-
-    // 断りの知らせはその後に出る（黙って下げない）。
-    final blocked = find.text(l10n.commonFavoriteDeleteBlocked);
-    for (var i = 0; i < 60 && blocked.evaluate().isEmpty; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(blocked, findsOneWidget);
     expect(service.folders.map((f) => f.name), contains('空'));
     expect(service.trashedFolders, isEmpty);
     expect(tester.takeException(), isNull);

@@ -41,9 +41,10 @@ void main() {
       ..showSnackBar(const SnackBar(content: Text('waiting notice')));
   }
 
-  testWidgets('pasting into the Trash closes the copy notice that waited', (
-    tester,
-  ) async {
+  testWidgets('pasting into the Trash replaces the copy notice with the '
+      'result', (tester) async {
+    // 所有者の判断（2026-12-02）：新しい知らせは前の知らせを待たずにすぐ
+    // 出る（以前はコピーの知らせが前の知らせの後ろで待っていた）。
     final home = await HomeClipboardHarness.open(tester);
     await home.addWork('apple');
     await home.addWork('banana');
@@ -51,6 +52,7 @@ void main() {
     await home.settle();
     await home.copy(['apple']);
     final copied = home.l10n.homeCopiedSnackbar(1);
+    expect(home.snackText(), copied);
     await home.showTab(3);
     await tester.tap(home.pasteButton);
     await home.settle();
@@ -59,11 +61,11 @@ void main() {
     final seen = await watchUntilGone(tester, home);
     debugPrint('notices after pasting into the Trash: $seen');
     expect(home.pasteButton, findsNothing);
-    expect(
-      seen,
-      isNot(contains(copied)),
-      reason: 'the copy notice still told to press Paste',
-    );
+    // 「貼り付けを押してください」は、貼り付けの結果の後に出ない（出ていた
+    // ものが薄くなって消える途中だけ）。
+    expect(seen.whereType<String>().skipWhile((text) => text == copied), [
+      home.l10n.homePastedSnackbar(1),
+    ], reason: 'the copy notice still told to press Paste');
     expect(tester.takeException(), isNull);
     await home.close();
   });
@@ -105,8 +107,10 @@ void main() {
       await home.close();
     });
 
-    testWidgets('a $kind notice waiting behind others does not show after '
-        'leaving Home', (tester) async {
+    testWidgets('a $kind notice shown over others is closed on leaving Home '
+        'and the others do not come back', (tester) async {
+      // 所有者の判断（2026-12-02）：新しい知らせは前の知らせを待たずにすぐ
+      // 出るので、コピー・切り取りの知らせは前の知らせと入れ替わって出る。
       final home = await HomeClipboardHarness.open(tester);
       await home.addWork('apple');
       showTwoNotices(tester);
@@ -119,15 +123,14 @@ void main() {
       final text = cut
           ? home.l10n.homeCutSnackbar(1)
           : home.l10n.homeCopiedSnackbar(1);
+      expect(home.snackText(), text);
       appRouter.push('/help');
       final seen = await watchUntilGone(tester, home);
       debugPrint('notices after leaving Home: $seen');
-      expect(seen, isNot(contains(text)));
       // 画面の切り替えの間は、知らせが一瞬どちらの画面にも描かれない。
-      expect(seen.whereType<String>().toSet(), {
-        'first notice',
-        'waiting notice',
-      });
+      // 出ていたコピー・切り取りの知らせが薄くなって消えるだけ。
+      expect(seen.whereType<String>(), everyElement(text));
+      expect(find.byType(SnackBar), findsNothing);
       expect(tester.takeException(), isNull);
       await home.close();
     });

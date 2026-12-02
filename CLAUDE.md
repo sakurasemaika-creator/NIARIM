@@ -2455,6 +2455,22 @@ onTap: ...)`だったために
   ゴミ箱からの貼り付けも覚える。所有者の依頼、2026-12-02。切り取ったものを同じ
   タブへ貼り付けたときは何も動かないので覚えない。貼り付けを足すときは、変えた所で
   `_PasteUndo.steps`に取り消しの手順を足すこと。`home_library_paste_undo_test`）。
+  **新しい知らせは前の知らせを待たずにすぐ出す**（所有者の判断、2026-12-02「お知らせとか
+  トーストは前のものを消えるまで待たないで最新のやつ表示しちゃっていいですよ。」。以前は
+  1つずつ順に出し、ホームでコピーした直後にゴミ箱へ移すと「元に戻す」が4〜5秒遅れた）：
+  出ている知らせは`kToastFadeOutWhenReplaced`（300ms）で薄くして下げ（閉じた理由はhide、
+  まだ見えていなければその場で）、待っていた古い知らせは出さずに下げる（remove）。
+  例外は、知らせを指・ペン・マウスで押さえている間とキーボードのフォーカスが中にある間で、
+  入れ替えず、離した・フォーカスが出たらすぐ入れ替える（その間に来た最後の知らせだけ。
+  「元に戻す」を押して離したならその知らせの理由はaction）。マウスを載せているだけでは
+  待たない。入れ替えで薄くなる途中に押さえると元の濃さに戻す。下げた知らせの`closed`は
+  どれも終わる（`clearSnackBars`・`withdrawSnackBars`でも）。部品の組み立て中（画面を積む
+  ときのNavigatorの組み立ての中の聞き手等）に、その場で下げる知らせ（まだ見えていない・
+  動きを減らす設定）を取り下げると、フレームの終わりに下げる（`_removeSoon`。組み立て中の
+  setStateは例外）。2つの知らせを続けて出して両方を読ませる作りにしないこと（後の方だけが
+  出る。1つの知らせに2行で書く）。見張りは`app_toast_messenger_test`の
+  「the newest toast is shown at once」と`app_toast_hold_test`の「a newer toast waits only
+  while …」。
   `test/toast_contract_test.dart`が、lib配下の`SnackBar`の`duration`（5秒以下の
   定数、`c ? a : b`は長い方で判定）・`Timer`/`Future.delayed`/`Stream.periodic`を
   使うファイルの一覧・`MaterialApp.new`/`ScaffoldMessenger.new`が無いことを見張る。
@@ -2476,8 +2492,9 @@ onTap: ...)`だったために
   自分の知らせだけを取り下げる（出ているものは薄くして閉じ、待っているものは出さずに
   下げる。知らせに印のキーを付けて`test`で見分ける。`runProjectAction`の前の失敗の
   知らせが実例：以前は`hideCurrentSnackBar()`で、ゴミ箱へ移した直後に別の作品の星を
-  押すと「元に戻す」が消えた。知らせを一覧で覚えると、`clearSnackBars`で下げられた
-  知らせは`closed`が終わらず一覧に残り続ける）。同じ自分の知らせを出し直すだけなら
+  押すと「元に戻す」が消えた。素のScaffoldMessengerの`clearSnackBars`で下げられた
+  知らせは`closed`が終わらないので、知らせを一覧で覚えると残り続ける。`AppToastMessenger`
+  では終わる）。同じ自分の知らせを出し直すだけなら
   `showOwnSnackBar(context, SnackBar(key: ValueKey('…'), …))`（設定・エラーの記録・
   起動失敗の画面）。`SnackBarAction`は押された後に自分で`hideCurrentSnackBar`するので、
   `onPressed`の中で同じ知らせを閉じないこと（読み上げ使用中は閉じた知らせがすぐ取り除かれ、

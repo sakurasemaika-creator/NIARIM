@@ -8,8 +8,11 @@ import 'package:niarim/widgets/project_trash_dialog.dart';
 import 'helpers/home_clipboard_harness.dart';
 
 // コピー・切り取り・貼り付けの知らせは、ホーム自身の前の知らせだけを
-// 入れ替え、他の機能の知らせ（ゴミ箱へ移した知らせとその「元に戻す」、
-// 保存の失敗の知らせ等）は消さない（DISC092）。
+// 取り下げ、他の機能の知らせ（ゴミ箱へ移した知らせとその「元に戻す」、
+// 保存の失敗の知らせ等）を自分では閉じない（DISC092）。2026-12-02からは、
+// 新しい知らせは前の知らせを待たずにすぐ出る（所有者の判断「お知らせとか
+// トーストは前のものを消えるまで待たないで最新のやつ表示しちゃっていい
+// ですよ。」）。ゴミ箱へ移したものは、知らせが入れ替わった後もCtrl+Zで戻せる。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -51,7 +54,8 @@ void main() {
   for (final talkBack in [false, true]) {
     for (final cut in [false, true]) {
       final kind = cut ? 'cut' : 'copy';
-      testWidgets('a $kind leaves the moved-to-Trash notice and its Undo '
+      testWidgets('a $kind notice replaces the moved-to-Trash notice at once; '
+          'Ctrl+Z still brings the work back '
           '(TalkBack ${talkBack ? 'on' : 'off'})', (tester) async {
         setTalkBack(tester, talkBack);
         final home = await HomeClipboardHarness.open(tester);
@@ -59,6 +63,9 @@ void main() {
         await home.addWork('banana');
         await trashFromMenu(home, 'banana');
         final moved = home.l10n.homeMovedToTrashSnackbar(1);
+        final text = cut
+            ? home.l10n.homeCutSnackbar(1)
+            : home.l10n.homeCopiedSnackbar(1);
         if (cut) {
           await home.cut(['apple']);
         } else {
@@ -67,24 +74,18 @@ void main() {
         await home.settle();
         expect(
           home.snackText(),
-          moved,
-          reason: 'the $kind took away the moved-to-Trash notice',
+          text,
+          reason: 'the $kind notice waited behind the moved-to-Trash notice',
         );
-        // 残った「元に戻す」は効く。
-        await tester.tap(find.text(home.l10n.homeUndoAction).first);
+        // 入れ替わった「元に戻す」の代わりに、Ctrl+Zで戻せる。
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
         await home.waitFor(() => home.projects.projects.length == 2);
         expect(home.projects.trash, isEmpty);
-        // コピー・切り取りの知らせは、その後で出る。
         final seen = await watchUntilGone(tester, home);
-        debugPrint('notices after Undo: $seen');
-        expect(
-          seen,
-          contains(
-            cut
-                ? home.l10n.homeCutSnackbar(1)
-                : home.l10n.homeCopiedSnackbar(1),
-          ),
-        );
+        debugPrint('notices after Ctrl+Z: $seen');
+        expect(seen, isNot(contains(moved)));
         expect(find.byType(SnackBar), findsNothing);
         expect(tester.takeException(), isNull);
         await home.close();
@@ -92,12 +93,12 @@ void main() {
     }
   }
 
-  // お気に入り等の保存に失敗した知らせが順番を待っているときに切り取っても、
-  // 失敗の知らせを黙って下げない（失敗が伝わらなくなる）。
+  // お気に入り等の保存に失敗した知らせは、出てから入れ替わる（黙って下げ
+  // ない）。
   for (final cut in [false, true]) {
     final kind = cut ? 'cut' : 'copy';
     testWidgets(
-      'a $kind leaves the notice on screen and a waiting failure notice',
+      'a failure notice shows at once, then the $kind notice replaces it',
       (tester) async {
         final home = await HomeClipboardHarness.open(tester);
         await home.addWork('apple');
@@ -107,28 +108,21 @@ void main() {
         messenger.showSnackBar(const SnackBar(content: Text('first notice')));
         showProjectActionFailure(messenger, home.l10n, StateError('save'));
         await home.settle();
-        expect(home.snackText(), 'first notice');
+        expect(home.snackText(), home.l10n.homeTrashOperationFailed);
         if (cut) {
           await home.cut(['apple']);
         } else {
           await home.copy(['apple']);
         }
-        expect(
-          home.snackText(),
-          'first notice',
-          reason: 'the $kind took away the notice on screen',
-        );
+        await home.settle();
+        final text = cut
+            ? home.l10n.homeCutSnackbar(1)
+            : home.l10n.homeCopiedSnackbar(1);
+        expect(home.snackText(), text);
         final seen = await watchUntilGone(tester, home);
         debugPrint('notices after the $kind: $seen');
-        expect(seen, contains(home.l10n.homeTrashOperationFailed));
-        expect(
-          seen,
-          contains(
-            cut
-                ? home.l10n.homeCutSnackbar(1)
-                : home.l10n.homeCopiedSnackbar(1),
-          ),
-        );
+        expect(seen, isNot(contains('first notice')));
+        expect(seen, isNot(contains(home.l10n.homeTrashOperationFailed)));
         expect(tester.takeException(), isNull);
         await home.close();
       },
@@ -162,10 +156,9 @@ void main() {
     await home.close();
   });
 
-  // Escで切り取りをやめると、順番を待っている切り取りの知らせだけを下げる。
-  testWidgets('Esc on a cut whose notice waits behind others closes only it', (
-    tester,
-  ) async {
+  // Escで切り取りをやめると、切り取りの知らせだけを下げる（入れ替わった
+  // 前の知らせは戻らない）。
+  testWidgets('Esc on a cut closes only its notice', (tester) async {
     final home = await HomeClipboardHarness.open(tester);
     await home.addWork('apple');
     final messenger = ScaffoldMessenger.of(
@@ -175,13 +168,18 @@ void main() {
       ..showSnackBar(const SnackBar(content: Text('first notice')))
       ..showSnackBar(const SnackBar(content: Text('waiting notice')));
     await home.settle();
+    expect(home.snackText(), 'waiting notice');
     await home.cut(['apple']);
+    await home.settle();
+    final text = home.l10n.homeCutSnackbar(1);
+    expect(home.snackText(), text);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await home.settle();
     expect(home.pasteButton, findsNothing);
     final seen = await watchUntilGone(tester, home);
     debugPrint('notices after Esc: $seen');
-    expect(seen.whereType<String>(), ['first notice', 'waiting notice']);
+    expect(seen.whereType<String>(), everyElement(text));
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
     await home.close();
   });

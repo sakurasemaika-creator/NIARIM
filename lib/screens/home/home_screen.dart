@@ -2512,8 +2512,8 @@ class _HomeScreenState extends State<HomeScreen>
         );
     if (includesFavorite()) {
       // 選んだもの自身がお気に入りならその断り、選んだフォルダの中の作品
-      // だけがお気に入りなら、中のお気に入りが理由だと言う。出ているゴミ箱の
-      // 知らせの「元に戻す」等を閉じずに、後ろに並べる。
+      // だけがお気に入りなら、中のお気に入りが理由だと言う（出ている知らせは
+      // アプリの出し先がこの知らせへすぐ入れ替える）。
       final selectedFavorite =
           service.folders.any(
             (f) => rootFolderIds.contains(f.id) && f.isFavorite,
@@ -2935,9 +2935,10 @@ class _HomeScreenState extends State<HomeScreen>
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     // 前のコピー・切り取り・貼り付けの知らせだけを取り下げて入れ替える。
-    // 出ている・待っている他の機能の知らせ（ゴミ箱へ移した知らせとその
-    // 「元に戻す」・保存の失敗の知らせ等）は消さず、その後ろに並ぶ
-    // （切り取りをやめたときは、印で自分の知らせだけを閉じる）。
+    // 出ている他の機能の知らせ（ゴミ箱へ移した知らせとその「元に戻す」・
+    // 保存の失敗の知らせ等）は、アプリの出し先がこの知らせへすぐ入れ替える
+    // （所有者の判断、2026-12-02。切り取りをやめたときは、印で自分の知らせ
+    // だけを閉じる）。
     _withdrawClipboardNotices(messenger);
     final tracked = describesClipboard || allowUndoCut;
     final noticeKey = _ClipboardNoticeKey(describesClipboard: tracked);

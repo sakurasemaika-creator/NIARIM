@@ -846,12 +846,12 @@ void main() {
       await step(tester, watched);
     }
 
-    // 失敗の知らせが前の知らせの後ろで待っている間に次の操作が始まったら、
-    // 前の知らせはそのまま出し、失敗の知らせは出さずに下げる（押し直して
-    // 保存できた後で、前の失敗を出さない）。
-    testWidgets('ホーム：待っている失敗の知らせは、押し直して保存できたら出さずに下げる。前に出ている知らせは閉じない', (
-      tester,
-    ) async {
+    // 失敗の知らせは前の知らせ（コピーの知らせ）を待たずにすぐ出る（所有者の
+    // 判断、2026-12-02「お知らせとかトーストは前のものを消えるまで待たないで
+    // 最新のやつ表示しちゃっていいですよ。」）。次の操作が始まったら、出ている
+    // 失敗の知らせは閉じる（押し直して保存できた後で、前の失敗を出したままに
+    // しない）。
+    testWidgets('ホーム：失敗の知らせは前の知らせと入れ替わってすぐ出て、押し直して保存できたら閉じる', (tester) async {
       final service = await boot(tester, names: ['apple', 'banana']);
       final bananaId = service.projects
           .firstWhere((p) => p.name == 'banana')
@@ -863,24 +863,39 @@ void main() {
       final failed = l10n.homeTrashOperationFailed;
       final restore = await breakSave(tester, bananaId);
 
-      // 押し直さなければ、失敗の知らせはコピーの知らせの後に出る（並んで
-      // いることの確かめ）。
+      // 押し直さなければ、失敗の知らせはコピーの知らせと入れ替わり、自分の
+      // 時間だけ出る。
       var watched = {failed: _Noticed()};
       var copied = await copyApple(tester, watched);
       await failingStar(tester, bananaId, watched);
       await follow(tester, watched);
       expect(
         watched[failed]!.fullyShown,
-        greaterThan(Duration.zero),
-        reason: '失敗の知らせが並ばなかった',
+        greaterThanOrEqualTo(const Duration(milliseconds: 3900)),
+        reason: '失敗の知らせが出なかった',
+      );
+      expect(
+        watched[copied]!.fullyShown,
+        lessThan(const Duration(seconds: 3)),
+        reason: '失敗の知らせがコピーの知らせの後ろで待った',
       );
       expect(favorite(), isFalse);
 
-      // 並んでいる間に押し直して保存できたら、失敗の知らせは出さない。
+      // 失敗の知らせが出ている間に押し直して保存できたら、失敗の知らせは
+      // すぐ閉じる。
       watched = {failed: _Noticed()};
       copied = await copyApple(tester, watched);
       await failingStar(tester, bananaId, watched);
+      for (
+        var i = 0;
+        i < 100 && watched[failed]!.fullyShown == Duration.zero;
+        i++
+      ) {
+        await step(tester, watched);
+      }
+      expect(watched[failed]!.fullyShown, greaterThan(Duration.zero));
       restore();
+      final before = watched[failed]!.inTree;
       await tester.tap(star(bananaId));
       for (var i = 0; i < 400 && !favorite(); i++) {
         await step(tester, watched);
@@ -888,21 +903,16 @@ void main() {
       expect(favorite(), isTrue);
       await follow(tester, watched);
       expect(
-        watched[copied]!.fullyShown,
-        greaterThanOrEqualTo(const Duration(milliseconds: 3900)),
-        reason: 'お気に入りを押したらコピーの知らせが消えた',
-      );
-      expect(
-        watched[failed]!.inTree,
-        Duration.zero,
-        reason: '押し直して保存できたのに、前の失敗の知らせが出た',
+        watched[failed]!.inTree - before,
+        lessThanOrEqualTo(const Duration(milliseconds: 800)),
+        reason: '押し直して保存できたのに、前の失敗の知らせが残った',
       );
       expect(toast(), findsNothing);
     });
 
-    // 読み上げ（TalkBack）の利用者にも、押し直して保存できた後で前の失敗を
-    // 読み上げない。
-    testWidgets('ホーム（読み上げ）：「元に戻す」の後ろで待っている失敗の知らせは、押し直して保存できたら読み上げない', (
+    // 読み上げ（TalkBack）の利用者にも、失敗はすぐ読み上げ、押し直して保存
+    // できた後で前の失敗を残さない。
+    testWidgets('ホーム（読み上げ）：失敗の知らせは「元に戻す」と入れ替わってすぐ読み上げ、押し直して保存できたら閉じる', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -943,6 +953,15 @@ void main() {
         return watched;
       }
 
+      /// 失敗の知らせを読み上げるまで（長くても1秒）進め、読み上げたか。
+      /// 失敗の知らせは保存の失敗を記録した後で出る。
+      Future<bool> untilFailureHeard(Map<String, _Noticed> watched) async {
+        for (var i = 0; i < 60 && !announced(failed); i++) {
+          await step(tester, watched);
+        }
+        return announced(failed);
+      }
+
       /// 知らせが全部消えるまで進め、その間に[failed]を読み上げたか。
       Future<bool> untilQuiet(Map<String, _Noticed> watched) async {
         var heard = announced(failed);
@@ -958,30 +977,29 @@ void main() {
         return heard;
       }
 
-      // 押し直さなければ、「元に戻す」の後に失敗の知らせを読み上げる（並んで
-      // いることの確かめ）。
+      // 押し直さなければ、失敗の知らせは「元に戻す」と入れ替わってすぐ
+      // 読み上げる。
       var watched = await trash('apple');
       await failingStar(tester, bananaId, watched);
-      expect(await untilQuiet(watched), isTrue, reason: '失敗の知らせが並ばなかった');
+      expect(await untilFailureHeard(watched), isTrue, reason: '失敗の知らせが後ろで待った');
+      expect(await untilQuiet(watched), isTrue);
 
-      // 並んでいる間に押し直して保存できたら、失敗の知らせは読み上げない。
+      // 押し直して保存できたら、前の失敗の知らせはその場で閉じ、もう読み
+      // 上げない。
       watched = await trash('cherry');
       await failingStar(tester, bananaId, watched);
+      expect(await untilFailureHeard(watched), isTrue, reason: '失敗の知らせが後ろで待った');
       restore();
       await tester.tap(star(bananaId));
-      var heard = false;
       for (var i = 0; i < 400 && !favorite(); i++) {
         await step(tester, watched);
-        heard |= announced(failed);
       }
       expect(favorite(), isTrue);
-      heard |= await untilQuiet(watched);
-      expect(heard, isFalse, reason: '押し直して保存できたのに、前の失敗を読み上げた');
-      expect(watched[failed]!.inTree, Duration.zero);
+      await step(tester, watched);
       expect(
-        watched[moved]!.fullyShown,
-        greaterThanOrEqualTo(const Duration(milliseconds: 3900)),
-        reason: 'お気に入りを押したら「元に戻す」が消えた',
+        await untilQuiet(watched),
+        isFalse,
+        reason: '押し直して保存できたのに、前の失敗を読み上げ続けた',
       );
       semantics.dispose();
     });

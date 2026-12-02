@@ -1,9 +1,10 @@
-// 自分の知らせだけを置き換える（`showOwnSnackBar`）。
+// 自分の知らせを、同じキーの前の知らせと置き換えて出す（`showOwnSnackBar`）。
 //
 // 設定の「機能の説明をもう一度表示」・エラーの記録の「コピー」は、前の知らせを
-// `hideCurrentSnackBar`で閉じてから出していた。知らせはアプリ全体の
-// メッセンジャーが画面をまたいで出すので、ホームでゴミ箱へ移した直後に
-// 設定でこれを押すと、ゴミ箱の「元に戻す」の知らせが消えた。
+// `hideCurrentSnackBar`で閉じてから出していた（ゴミ箱の「元に戻す」の知らせ
+// まで閉じた、DISC092）。2026-12-02からは新しい知らせがいつもすぐ出る
+// （所有者の判断）ので、画面は前の知らせを閉じない（押さえている知らせを
+// 指の下で閉じない・閉じた理由を変えない）。
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -19,51 +20,56 @@ void main() {
 
   BuildContext page(WidgetTester tester) => tester.element(find.text('page'));
 
-  testWidgets('another feature’s notice stays; the own notice is replaced', (
+  testWidgets('the own notice shows at once; only the last one is shown', (
     tester,
   ) async {
+    // 所有者の判断（2026-12-02）：前の知らせが消えるまで待たずに最新の知らせを
+    // 出す。以前はゴミ箱の知らせが消えるまで待ってから出していた。
     final messengerKey = GlobalKey<ScaffoldMessengerState>();
     await tester.pumpWidget(app(messengerKey));
 
     // ホームでゴミ箱へ移した知らせ（元に戻す）。
-    messengerKey.currentState!.showSnackBar(
-      SnackBar(
-        content: const Text('Moved to the trash'),
-        action: SnackBarAction(label: 'Undo', onPressed: () {}),
-        persist: false,
-      ),
-    );
+    SnackBarClosedReason? trash;
+    messengerKey.currentState!
+        .showSnackBar(
+          SnackBar(
+            content: const Text('Moved to the trash'),
+            action: SnackBarAction(label: 'Undo', onPressed: () {}),
+            persist: false,
+          ),
+        )
+        .closed
+        .then((reason) => trash = reason);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     // 設定で2回押す。
+    final visible = <int>[];
     for (var i = 0; i < 2; i++) {
+      final shown = i;
       showOwnSnackBar(
         page(tester),
         SnackBar(
           key: const ValueKey('settingsTipsResetNotice'),
           content: Text('Tips will show again $i'),
+          onVisible: () => visible.add(shown),
         ),
       );
       await tester.pump();
     }
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(
-      find.text('Moved to the trash'),
-      findsOneWidget,
-      reason: 'the settings notice closed the trash notice and its Undo',
-    );
-    expect(find.text('Undo'), findsOneWidget);
-
-    // ゴミ箱の知らせが消えた後は、2回目の自分の知らせだけが出る
+    // ゴミ箱の知らせの時間切れを待たずに、2回目の自分の知らせが出る
     // （1回目は取り下げられて重ならない）。
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.text('Moved to the trash'), findsNothing);
     expect(find.text('Tips will show again 1'), findsOneWidget);
     expect(find.text('Tips will show again 0'), findsNothing);
+    expect(trash, SnackBarClosedReason.hide);
     await tester.pump(const Duration(seconds: 7));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Tips will show again 0'), findsNothing);
+    expect(visible, [1]);
   });
 
   // Every screen (DISC092): closing the notice on show closed the notices of

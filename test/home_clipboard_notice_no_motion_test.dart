@@ -6,7 +6,8 @@ import 'helpers/home_clipboard_harness.dart';
 
 // 読み上げ（TalkBack）・「動きを減らす」を使っているとき、役目を終えた
 // コピー・切り取りの知らせを閉じても、貼り付けの結果や他の機能の知らせを
-// 閉じない（DISC093・DISC092）。この設定では、入れ替えで取り下げた知らせは
+// 閉じない（DISC093・DISC092）。2026-12-02からは新しい知らせが前の知らせを
+// 待たずにすぐ出る（所有者の判断）。この設定では、入れ替えで取り下げた知らせは
 // その場で取り除かれる。取り除いた知らせのScaffoldFeatureController.closeは、
 // 次に出た別の知らせを閉じる（デバッグでは「_snackBars.first == controller」の
 // アサーションで落ちる）。
@@ -71,8 +72,10 @@ void main() {
       await home.close();
     });
 
-    testWidgets('${mode.key}: pasting a copy into the Trash keeps the notice '
-        'that waited behind the copy notice', (tester) async {
+    testWidgets('${mode.key}: a notice shown over the copy notice replaces '
+        'it at once, and the paste result is not closed', (tester) async {
+      // 所有者の判断（2026-12-02）：新しい知らせは前の知らせを待たずにすぐ出す
+      // （以前は他の機能の知らせがコピーの知らせの後ろで待っていた）。
       tester.platformDispatcher.accessibilityFeaturesTestValue = mode.value;
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
@@ -81,12 +84,11 @@ void main() {
       await home.addWork('apple');
       await home.addWork('banana');
       await home.copy(['apple']);
-      // 他の機能の知らせが、コピーの知らせの後ろで待つ。
       ScaffoldMessenger.of(
         tester.element(find.byType(HomeScreen)),
       ).showSnackBar(const SnackBar(content: Text('other feature notice')));
       await home.settle();
-      expect(home.snackText(), home.l10n.homeCopiedSnackbar(1));
+      expect(home.snackText(), 'other feature notice');
       await home.showTab(3);
       await tester.tap(home.pasteButton);
       await home.settle();
@@ -95,15 +97,15 @@ void main() {
       final pasted = home.l10n.homePastedSnackbar(1);
       final seen = await watchUntilGone(tester, home);
       debugPrint('${mode.key}: notices after pasting into the Trash: $seen');
-      // 待っていた知らせが出切ってから、貼り付けの結果が出る（どちらも
-      // 閉じられない）。
-      expect(seen.where((t) => t != null), ['other feature notice', pasted]);
+      // 貼り付けの結果が出て、役目を終えたコピーの知らせを閉じても閉じられ
+      // ない。
+      expect(seen.where((t) => t != null), [pasted]);
       expect(tester.takeException(), isNull);
       await home.close();
     });
   }
 
-  testWidgets('TalkBack: the waiting notice is shown for its whole time', (
+  testWidgets('TalkBack: the paste result is shown for its whole time', (
     tester,
   ) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -125,10 +127,11 @@ void main() {
     await home.settle();
     await tester.tap(find.byKey(const Key('homePasteTrashConfirmButton')));
     await home.waitFor(() => home.projects.trash.length == 1);
-    // 待っていた知らせは、貼り付けの後も（3秒の途中で）出ている。
-    expect(home.snackText(), 'other feature notice');
+    // 最新の知らせ（貼り付けの結果）が出て、時間の途中で閉じられない。
+    final pasted = home.l10n.homePastedSnackbar(1);
+    expect(home.snackText(), pasted);
     await tester.pump(const Duration(milliseconds: 1500));
-    expect(home.snackText(), 'other feature notice');
+    expect(home.snackText(), pasted);
     expect(tester.takeException(), isNull);
     await home.close();
   });

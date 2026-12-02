@@ -3,6 +3,7 @@ import 'dart:collection';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'keep_together_text.dart';
 
@@ -20,14 +21,13 @@ void showIconActionDescription(BuildContext context, String label) {
   );
 }
 
-/// 自分が出した知らせ（[SnackBar.key]で見分ける）だけを置き換えて出す。
+/// 自分が出した知らせ（[SnackBar.key]で見分ける）を、同じキーの前の知らせと
+/// 置き換えて出す。
 ///
-/// `hideCurrentSnackBar`で前の知らせを閉じてから出すと、そのとき出ている
-/// 他の機能の知らせ（ゴミ箱へ移した「元に戻す」等）まで閉じる。知らせは
-/// アプリ全体のメッセンジャーが画面をまたいで出すので、ホームでゴミ箱へ
-/// 移した直後に設定でボタンを押しただけで「元に戻す」が消えた。同じキーの
-/// 前の知らせだけを取り下げ（出ているものは薄くして閉じ、待っているものは
-/// 出さない）、他の知らせの後ろに並べる。
+/// 出ている知らせは新しい知らせへすぐ入れ替わる（[AppToastMessenger]）ので、
+/// 前の知らせを`hideCurrentSnackBar`で閉じる必要はない（閉じると、そのとき
+/// 出ている他の機能の知らせの閉じた理由まで変える）。同じキーの前の知らせを
+/// 取り下げてから出すので、待っている間に同じキーの知らせが重ならない。
 void showOwnSnackBar(BuildContext context, SnackBar snackBar) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
@@ -52,8 +52,8 @@ const Duration kToastEntrance = Duration(milliseconds: 250);
 /// 5秒の中で読める時間を削り、次の知らせも待たせる。
 const Duration kToastFadeOut = Duration(milliseconds: 400);
 
-/// 次の知らせが待っているときに薄くなる時間（待たせる時間を既定の250msに
-/// 近づける）。
+/// 新しい知らせへ入れ替えるときに、前の知らせが薄くなる時間（新しい知らせを
+/// 待たせる時間を、素のメッセンジャーの入れ替えの250msに近づける）。
 const Duration kToastFadeOutWhenReplaced = Duration(milliseconds: 300);
 
 /// 出切ったまま見せておく時間の上限。出てくる250ms＋この時間＋薄くなる
@@ -81,39 +81,53 @@ Widget toastContentOf(SnackBar snackBar) {
 /// グローバルキーも、awaitの前に取っておいたメッセンジャーも、すべてこれを
 /// 指すので、呼び出し側が何も書かなくても次の決まりで動く。
 ///
+/// * 新しい知らせはすぐ出す（所有者の判断、2026-12-02「お知らせとかトースト
+///   は前のものを消えるまで待たないで最新のやつ表示しちゃっていいですよ。」）。
+///   出ている知らせは[kToastFadeOutWhenReplaced]かけて薄くして下げ（閉じた
+///   理由はhide。まだ見えていなければその場で下げる）、その後に新しい知らせが
+///   出てくる。順番を待っていた古い知らせは出さずに下げる（閉じた理由は
+///   remove）。素のメッセンジャーのように前の知らせの時間が切れるまで待た
+///   せない（ホームでコピーした直後にゴミ箱へ移すと、「元に戻す」が4〜5秒
+///   遅れて出ていた）。
+/// * ただし出ている知らせを指・ペン・マウスで押さえている間と、キーボードの
+///   フォーカスが知らせの中（「元に戻す」等）にある間は、指の下で入れ替え
+///   ない。離した・フォーカスが出たらすぐ入れ替える（その間に来た知らせの
+///   うち、最後のものだけを出す）。押していた「元に戻す」が押されたなら、
+///   その知らせは「押された」理由で閉じる。マウスを載せているだけなら待た
+///   ない。入れ替えで薄くなっている途中に押さえる・フォーカスを入れると、
+///   元の濃さに戻して離すまで待つ。
 /// * 初めて描かれてから[kToastMaxLifetime]以内に自分で消える。ただし、
 ///   マウスを載せている・指やペンで押さえている・キーボードのフォーカスが
-///   知らせの中（「元に戻す」等）にある間は時間を数えず、薄くなり始めて
-///   いても元の濃さに戻す（所有者の判断、2026-11-22）。離したら残りの時間
-///   （短くても[kToastResumeAfterHold]）で消える。操作ボタンが
-///   あっても（[SnackBar.persist]の既定は「操作ボタンがあれば消えない」）、
-///   長い[SnackBar.duration]・`persist: true`を渡しても同じ。短い指定は
-///   そのまま。時間は出切ったときから数えるので、出てくる前・出てくる
-///   途中にアプリが裏へ回ったり描画が止まったりしても、見ないうちには
-///   消えない（戻って出切ってから数える）。
-/// * 消えるときは[kToastFadeOut]かけて少しずつ薄くなる（時間切れ・操作
+///   知らせの中にある間は時間を数えず、時間切れで薄くなり始めていても元の
+///   濃さに戻す（所有者の判断、2026-11-22）。離したら残りの時間（短くても
+///   [kToastResumeAfterHold]）で消える。操作ボタンがあっても
+///   （[SnackBar.persist]の既定は「操作ボタンがあれば消えない」）、長い
+///   [SnackBar.duration]・`persist: true`を渡しても同じ。短い指定はその
+///   まま。時間は出切ったときから数えるので、出てくる前・出てくる途中に
+///   アプリが裏へ回ったり描画が止まったりしても、見ないうちには消えない
+///   （戻って出切ってから数える）。
+/// * 消えるときは[kToastFadeOut]（新しい知らせへの入れ替えは
+///   [kToastFadeOutWhenReplaced]）かけて少しずつ薄くなる（時間切れ・操作
 ///   ボタン・`hideCurrentSnackBar`・`removeCurrentSnackBar`・
-///   `clearSnackBars`・次の知らせへの入れ替え）。スワイプで払ったときは、
-///   指の動きで画面の外へ出ているのでその場で消える。
-/// * 「隠して出す」「すぐ消して出す」（`hideCurrentSnackBar`・
-///   `removeCurrentSnackBar`の直後に`showSnackBar`）を、前の知らせが薄く
-///   なっている途中でもう一度行うと、その途中で入れ替えとして並んだだけで
-///   まだ出ていない知らせは出さずに下げる（押した数だけ順に出し直さず、
-///   最後のものだけが出る。素の`removeCurrentSnackBar`がその場で入れ替える
-///   のと同じ結果）。隠す・すぐ消すだけで後に何も出さないとき、入れ替え
-///   ではなく後ろに並んだ知らせ（失敗の知らせ等）、薄くなる前から並んで
-///   いた知らせは下げない。
+///   `clearSnackBars`・入れ替え）。スワイプで払ったときは、指の動きで画面の
+///   外へ出ているのでその場で消える。
 /// * [withdrawSnackBars]で、自分が出した知らせだけを取り下げられる（出て
 ///   いるものは薄くして閉じ、順番を待っているものは出さずに下げる）。
-/// * 「動きを減らす」設定ではアニメーションなしで消える。読み上げ・
-///   スイッチ操作（accessibleNavigation）でもアニメーションなしで、Flutterが
-///   残す知らせ（操作ボタン付きで`persist`を指定していないもの）だけは、
-///   押す・閉じる・次の知らせが来るまで残す（ボタンへたどり着くのに時間が
-///   かかるため。5秒を超えるのはこのときだけ）。`persist: false`を付けた
-///   知らせは、素のメッセンジャーと同じく時間で消える。
+///   入れ替える先の知らせを出る前に取り下げたら、入れ替えで薄くなっていた
+///   知らせは元の濃さへ戻す。
+///   `clearSnackBars`で下げた知らせも、取り下げた知らせも、入れ替えで出さず
+///   に下げた知らせも、`closed`は必ず終わる（素の`clearSnackBars`は、下げた
+///   知らせの`closed`を終わらせない）。
+/// * 「動きを減らす」設定ではアニメーションなしで消える（入れ替えもその場
+///   で）。読み上げ・スイッチ操作（accessibleNavigation）でもアニメーション
+///   なしで、Flutterが残す知らせ（操作ボタン付きで`persist`を指定していない
+///   もの）だけは、押す・閉じる・次の知らせが来るまで残す（ボタンへたどり
+///   着くのに時間がかかるため。5秒を超えるのはこのときだけ）。
+///   `persist: false`を付けた知らせは、素のメッセンジャーと同じく時間で
+///   消える。
 ///
-/// 文・書体・色・位置・操作ボタン・読み上げ・1つずつ順に出す並びは、
-/// 素の[ScaffoldMessenger]のまま。
+/// 文・書体・色・位置・操作ボタン・読み上げは、素の[ScaffoldMessenger]の
+/// まま。
 class AppToastMessenger extends ScaffoldMessenger {
   const AppToastMessenger({super.key, required super.child});
 
@@ -130,19 +144,23 @@ class AppToastMessengerState extends ScaffoldMessengerState {
   /// 受け取る）。値が0で止まっている＝画面に知らせが無い。
   Animation<double>? _entrance;
 
-  /// 基底クラスの待ち行列と同じ並び（先頭が出ている知らせ）。
+  /// 基底クラスの待ち行列と同じ並び（先頭が出ている知らせ）。基底クラスの
+  /// 待ち行列からは先頭しか下げられない（下げると`closed`が終わる）ので、
+  /// 出さずに下げる知らせは[_Queued.dropped]の印を付けて残し、前の知らせを
+  /// 下げた所でその場で下げる（[_removeNow]）。
   final Queue<_Queued> _toasts = Queue<_Queued>();
 
   /// 消えている途中の知らせの、消える理由。
   SnackBarClosedReason? _leaving;
 
-  /// いま薄くなっている知らせの番号（薄くなり始めるたびに増やす）。その
-  /// 途中で入れ替えとして並んだ知らせに付ける。
-  int _fade = 0;
+  /// 消えている途中の知らせが、新しい知らせへの入れ替えで下がっている
+  /// （押さえる・フォーカスを入れると元に戻す。アプリが閉じた知らせは
+  /// 戻さない）。
+  bool _yielding = false;
 
-  /// いま走っている処理の中で、アプリのコードが知らせを隠した・すぐ消した
-  /// （この後に出す知らせは、その入れ替え）。次のマイクロタスクで戻す。
-  bool _replacing = false;
+  /// 新しい知らせへの入れ替えを、次のマイクロタスクで行う予定がある
+  /// （[_scheduleYield]）。
+  bool _yieldScheduled = false;
 
   /// 読み上げの利用者のために、時間が来ても残しているか。
   bool _heldForAssistiveUse = false;
@@ -173,6 +191,10 @@ class AppToastMessengerState extends ScaffoldMessengerState {
 
   /// 知らせに触れていて、期限を数えていないか。
   bool _held = false;
+
+  /// 知らせを押さえている・フォーカスが中にあり、新しい知らせへ入れ替えない
+  /// か（マウスを載せているだけなら入れ替える）。
+  bool _blocking = false;
 
   /// 描かれている知らせの中身（どの知らせのものかは[_ToastProbeState.snackBar]）。
   final Set<_ToastProbeState> _probes = <_ToastProbeState>{};
@@ -207,6 +229,9 @@ class AppToastMessengerState extends ScaffoldMessengerState {
     return super.build(context);
   }
 
+  /// 新しい知らせを出す。出ている知らせはすぐ入れ替え、順番を待っていた古い
+  /// 知らせは出さずに下げる（[AppToastMessenger]）。
+  ///
   /// [snackBarAnimationStyle]は使わない（基底クラスは、指定が前と違うと
   /// 出ている知らせのアニメーションごと作り直し、その知らせが消えなくなる）。
   @override
@@ -226,23 +251,14 @@ class AppToastMessengerState extends ScaffoldMessengerState {
       }
       rethrow;
     }
-    if (_toasts.last.replacesIn != null) {
-      // いま薄くなっている知らせの入れ替えとして先に並んだ知らせを
-      // 追い越した。それらは出る前に下げる（[_removeNow]）。
-      for (final waiting in _toasts.take(queued).skip(1)) {
-        if (waiting.replacesIn == _fade) waiting.overtaken = true;
+    if (queued > 0) {
+      // 出ている知らせと新しい知らせの間で待っていた知らせは出さない。
+      for (final waiting in _toasts.skip(1).take(queued - 1)) {
+        waiting.dropped = true;
       }
+      _yieldToNewest();
     }
     // 先頭に出す知らせなら、期限は出切ってから数える（[_onEntranceStatus]）。
-    if (_toasts.length > 1) {
-      if (_heldForAssistiveUse) {
-        // 残していた知らせの後ろで、次の知らせを待たせ続けない。
-        hideCurrentSnackBar();
-      } else if (_exit.isAnimating) {
-        // 薄くなっている途中の知らせを急がせる。
-        _startExit();
-      }
-    }
     return controller;
   }
 
@@ -253,45 +269,13 @@ class AppToastMessengerState extends ScaffoldMessengerState {
     // 時間切れは自分の期限（[_deadline]）だけで決める。基底クラスのタイマー
     // は、知らせに触れている間も止まらない。
     if (reason == SnackBarClosedReason.timeout && !_timingOut) return;
-    if (reason == SnackBarClosedReason.hide ||
-        reason == SnackBarClosedReason.remove) {
-      // 時間切れ・操作ボタン・閉じるボタンは入れ替えではない。
-      _noteReplacing();
+    if (_yielding && reason != SnackBarClosedReason.timeout) {
+      // 入れ替えで薄くなっている途中に、アプリ・操作ボタンが閉じた。閉じた
+      // 理由はそちらにし、押さえても戻さない。
+      _yielding = false;
+      if (_leaving != null) _leaving = reason;
     }
-    if (!_onScreen) return;
-    // もう薄くなっている。待っている知らせはそのまま出す（後に出す知らせが
-    // 入れ替えなら、[showSnackBar]が追い越した分だけを下げる）。
-    if (_leaving != null) return;
-    if (reason == SnackBarClosedReason.timeout &&
-        _assistiveUse &&
-        !_othersWaiting &&
-        _toasts.first.toast.keptForAssistiveUse) {
-      _heldForAssistiveUse = true;
-      return;
-    }
-    if (_noMotion) {
-      _removeNow(reason);
-      return;
-    }
-    final entrance = _entrance!;
-    final shown = _ToastAnimation.drawnOpacity.transform(entrance.value);
-    if (shown <= 0.0) {
-      // まだ見えていない。
-      _removeNow(reason);
-      return;
-    }
-    _leaving = reason;
-    _fade++;
-    if (shown < 1.0) {
-      // 出てくる途中。いま見えている濃さから薄くする（出切るのを待つと、
-      // すぐ消すはずの知らせが一度はっきり見える）。
-      _exit.value = shown;
-      _startExit();
-    } else if (entrance.isCompleted) {
-      _startExit();
-    }
-    // 濃さは出切っていて高さだけ伸びている途中（100ms以内）は、伸び切って
-    // から薄くする（[_onEntranceStatus]）。途中で薄くし始めると高さが跳ぶ。
+    _leave(reason);
   }
 
   /// アプリのコードからの「すぐ消す」も、薄くして消す。スワイプと読み上げの
@@ -307,13 +291,16 @@ class AppToastMessengerState extends ScaffoldMessengerState {
     }
   }
 
+  /// 出ている知らせを薄くして閉じ、待っている知らせは出さずに下げる（閉じた
+  /// 理由はremove）。素の`clearSnackBars`は待っている知らせを捨て、その
+  /// `closed`を終わらせない。
   @override
   void clearSnackBars() {
     if (!_onScreen) return;
-    while (_toasts.length > 1) {
-      _toasts.removeLast();
+    for (final waiting in _toasts.skip(1)) {
+      waiting.dropped = true;
     }
-    super.clearSnackBars();
+    hideCurrentSnackBar();
   }
 
   /// [test]に合う知らせを取り下げる。出ている（出てくる途中も）ものは
@@ -328,23 +315,122 @@ class AppToastMessengerState extends ScaffoldMessengerState {
     // 先に印を付ける（出ている知らせがその場で消えると、次の知らせが
     // 出始めるので）。
     for (final waiting in _toasts.skip(1)) {
-      if (test(waiting.toast)) waiting.withdrawn = true;
+      if (test(waiting.toast)) waiting.dropped = true;
     }
-    if (_toasts.isNotEmpty && test(_toasts.first.toast)) {
+    if (_toasts.isEmpty) return;
+    if (test(_toasts.first.toast)) {
       hideCurrentSnackBar();
+    } else if (_yielding && !_othersWaiting) {
+      // 入れ替える先の知らせが、出る前に取り下げられた。出ている知らせは
+      // 下げずに元の濃さへ戻す（両方とも消えないように）。
+      _comeBack();
+      if (_deadline == null && !_held && (_entrance?.isCompleted ?? false)) {
+        if (_remaining < kToastResumeAfterHold) {
+          _remaining = kToastResumeAfterHold;
+        }
+        _countDown();
+      }
     }
   }
 
-  /// 出ている知らせの後に出す知らせがあるか（取り下げた・追い越された
-  /// 知らせは出さないので数えない）。
-  bool get _othersWaiting => _toasts
-      .skip(1)
-      .any((waiting) => !waiting.withdrawn && !waiting.overtaken);
+  /// 薄くなり始めた知らせを、薄くなった分だけかけて元の濃さへ戻す。
+  void _comeBack() {
+    _leaving = null;
+    _yielding = false;
+    if (_noMotion) {
+      _exit.value = 1.0;
+    } else {
+      _exit.animateTo(1.0, duration: kToastFadeOut * (1.0 - _exit.value));
+    }
+  }
 
-  void _noteReplacing() {
-    if (_replacing) return;
-    _replacing = true;
-    scheduleMicrotask(() => _replacing = false);
+  /// 出ている知らせの後に出す知らせがあるか（出さずに下げる知らせは
+  /// 数えない）。
+  bool get _othersWaiting => _toasts.skip(1).any((waiting) => !waiting.dropped);
+
+  /// 待っている新しい知らせがあれば、出ている知らせを下げて入れ替える。
+  /// 押さえている・フォーカスが中にある間は待つ（離したときに
+  /// [_updateHold]がもう一度呼ぶ）。
+  void _yieldToNewest() {
+    if (!mounted || !_onScreen || !_othersWaiting) return;
+    if (_leaving != null) {
+      // もう薄くなっている：入れ替えの速さに急がせる。
+      if (_exit.isAnimating) _startExit();
+      return;
+    }
+    if (_blocking) return;
+    _leave(SnackBarClosedReason.hide);
+    if (_leaving != null) _yielding = true;
+  }
+
+  /// 押さえていた指を離した・フォーカスが出たときに、[_yieldToNewest]を
+  /// 次のマイクロタスクで行う。同じ指で「元に戻す」を押したなら、その
+  /// 押した処理（`hideCurrentSnackBar(reason: action)`）が先に動き、閉じた
+  /// 理由が「押された」になる。
+  void _scheduleYield() {
+    if (_yieldScheduled) return;
+    _yieldScheduled = true;
+    scheduleMicrotask(() {
+      _yieldScheduled = false;
+      if (mounted && !_blocking) _yieldToNewest();
+    });
+  }
+
+  /// 出ている知らせを[reason]で下げ始める（見えていればそこから薄くし、
+  /// まだ見えていなければその場で下げる）。
+  void _leave(SnackBarClosedReason reason) {
+    if (!_onScreen) return;
+    // もう薄くなっている。
+    if (_leaving != null) return;
+    if (reason == SnackBarClosedReason.timeout &&
+        _assistiveUse &&
+        !_othersWaiting &&
+        _toasts.first.toast.keptForAssistiveUse) {
+      _heldForAssistiveUse = true;
+      return;
+    }
+    if (_noMotion) {
+      _removeSoon(reason);
+      return;
+    }
+    final entrance = _entrance!;
+    final shown = _ToastAnimation.drawnOpacity.transform(entrance.value);
+    if (shown <= 0.0) {
+      // まだ見えていない。
+      _removeSoon(reason);
+      return;
+    }
+    _leaving = reason;
+    if (shown < 1.0) {
+      // 出てくる途中。いま見えている濃さから薄くする（出切るのを待つと、
+      // すぐ消すはずの知らせが一度はっきり見える）。
+      _exit.value = shown;
+      _startExit();
+    } else if (entrance.isCompleted) {
+      _startExit();
+    }
+    // 濃さは出切っていて高さだけ伸びている途中（100ms以内）は、伸び切って
+    // から薄くする（[_onEntranceStatus]）。途中で薄くし始めると高さが跳ぶ。
+  }
+
+  /// 出ている知らせをその場で下げる。ただし部品を組み立てている最中（画面の
+  /// 切り替えで、Navigatorの組み立ての中から呼ばれた画面の後ろの動きの
+  /// 聞き手が知らせを取り下げる等）は、このフレームの終わりに下げる（組み
+  /// 立て中のsetStateは例外になる。アニメーションの値を変えても、知らせの
+  /// 中の部品が組み立て直しを求める）。
+  void _removeSoon(SnackBarClosedReason reason) {
+    if (SchedulerBinding.instance.schedulerPhase !=
+        SchedulerPhase.persistentCallbacks) {
+      _removeNow(reason);
+      return;
+    }
+    final toast = _toasts.first;
+    _leaving = reason;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final leaving = _leaving;
+      if (!mounted || leaving == null || _toasts.isEmpty) return;
+      if (identical(_toasts.first, toast)) _removeNow(leaving);
+    });
   }
 
   void _startExit() {
@@ -368,6 +454,7 @@ class AppToastMessengerState extends ScaffoldMessengerState {
 
   void _removeNow(SnackBarClosedReason reason) {
     _leaving = null;
+    _yielding = false;
     _heldForAssistiveUse = false;
     _exit.value = 1.0;
     // 消した知らせは、画面の切り替え（Hero）の途中で残っている絵も含めて、
@@ -375,11 +462,10 @@ class AppToastMessengerState extends ScaffoldMessengerState {
     if (_toasts.isNotEmpty) _toasts.removeFirst().animation.retire();
     // 基底クラスは、ここで待っていた次の知らせを出し始める。
     super.removeCurrentSnackBar(reason: reason);
-    // 追い越された入れ替え・取り下げた知らせは、見える前にその場で下げる
-    // （素のremoveCurrentSnackBarで入れ替えたときと同じく、閉じた理由は
-    // remove）。
-    while (_toasts.isNotEmpty &&
-        (_toasts.first.overtaken || _toasts.first.withdrawn)) {
+    // 新しい知らせに追い越された・取り下げた・clearSnackBarsで下げた知らせ
+    // は、見える前にその場で下げる（素のremoveCurrentSnackBarで入れ替えた
+    // ときと同じく、閉じた理由はremove）。
+    while (_toasts.isNotEmpty && _toasts.first.dropped) {
       _toasts.removeFirst().animation.retire();
       super.removeCurrentSnackBar();
     }
@@ -388,6 +474,7 @@ class AppToastMessengerState extends ScaffoldMessengerState {
     _deadline = null;
     _pressing.clear();
     _held = false;
+    _blocking = false;
   }
 
   /// 出切った先頭の知らせの期限を数え始める（触れている間は数えない）。
@@ -474,36 +561,51 @@ class AppToastMessengerState extends ScaffoldMessengerState {
   }
 
   /// 知らせに触れているか（マウスが上にある・押さえている・フォーカスが
-  /// 中にある）を確かめ、触れ始めたら期限を止め、離したら数え直す。
+  /// 中にある）を確かめ、触れ始めたら期限を止め、離したら数え直す。押さえる・
+  /// フォーカスを入れるのをやめたとき、新しい知らせが待っていれば入れ替える。
   void _updateHold() {
     if (!mounted) return;
+    var blocking = false;
     var held = false;
     if (_onScreen && _toasts.isNotEmpty) {
-      if (_pressing.isNotEmpty || _focusInside) {
+      blocking = _pressing.isNotEmpty || _focusInside;
+      if (blocking) {
         held = true;
       } else if (_hoverPositions.isNotEmpty) {
         final rect = _toastRect();
         held = rect != null && _hoverPositions.values.any(rect.contains);
       }
     }
-    if (held == _held) return;
-    _held = held;
+    _blocking = blocking;
+    if (!blocking && _leaving == null && _othersWaiting) {
+      // 押さえていた知らせを離した・フォーカスが出た（離した指の「元に
+      // 戻す」を先に動かす）。
+      _scheduleYield();
+    }
     if (held) {
-      _deadline?.cancel();
-      _deadline = null;
-      // 時間切れで薄くなり始めていたら、元の濃さに戻す（次の知らせが
-      // 待っているとき・隠す途中は戻さない）。
-      if (_leaving == SnackBarClosedReason.timeout &&
-          !_othersWaiting &&
-          !_noMotion) {
-        _leaving = null;
+      if (!_held) {
+        _held = true;
+        _deadline?.cancel();
+        _deadline = null;
+      }
+      // 薄くなり始めていたら元の濃さに戻す：時間切れ（次の知らせが待って
+      // いるときは、押さえている・フォーカスが中にあるときだけ）と、新しい
+      // 知らせへの入れ替え（押さえている・フォーカスが中にあるときだけ）。
+      // アプリ・操作ボタンが閉じた知らせは戻さない。
+      final restore = blocking
+          ? _leaving == SnackBarClosedReason.timeout || _yielding
+          : _leaving == SnackBarClosedReason.timeout && !_othersWaiting;
+      if (_leaving != null && restore && !_noMotion) {
         _remaining = Duration.zero;
-        _exit.animateTo(1.0, duration: kToastFadeOut * (1.0 - _exit.value));
+        _comeBack();
       }
       return;
     }
-    // 離した。出切っていて、消える途中でなければ数え直す（出切る前なら
-    // 出切ったときに数え始める）。
+    if (!_held) return;
+    _held = false;
+    // 離した。待っている知らせがあれば入れ替える（上）。出切っていて、
+    // 消える途中でなければ数え直す（出切る前なら出切ったときに数え始める）。
+    if (_othersWaiting) return;
     if (_leaving != null || !(_entrance?.isCompleted ?? false)) return;
     if (_remaining < kToastResumeAfterHold) {
       _remaining = kToastResumeAfterHold;
@@ -518,13 +620,7 @@ class AppToastMessengerState extends ScaffoldMessengerState {
       _entrance = entrance..addStatusListener(_onEntranceStatus);
     }
     final animation = _ToastAnimation(entrance, _exit);
-    _toasts.addLast(
-      _Queued(
-        toast,
-        animation,
-        replacesIn: _replacing && _leaving != null ? _fade : null,
-      ),
-    );
+    _toasts.addLast(_Queued(toast, animation));
     return animation;
   }
 
@@ -708,21 +804,15 @@ class _ToastAnimation extends Animation<double>
 
 /// 待ち行列の1件：知らせと、それを描くアニメーション。
 class _Queued {
-  _Queued(this.toast, this.animation, {required this.replacesIn});
+  _Queued(this.toast, this.animation);
 
   final _Toast toast;
   final _ToastAnimation animation;
 
-  /// 薄くなっている知らせの入れ替え（隠す・すぐ消すの直後に出した）として
-  /// 並んだなら、その薄くなる番号（[AppToastMessengerState._fade]）。
-  final int? replacesIn;
-
-  /// 同じ薄くなる途中の、後の入れ替えに追い越された（出さずに下げる）。
-  bool overtaken = false;
-
-  /// 順番を待っている間に取り下げられた（出さずに下げる、
-  /// [AppToastMessengerState.withdrawSnackBars]）。
-  bool withdrawn = false;
+  /// 出さずに下げる：新しい知らせに追い越された・取り下げられた
+  /// （[AppToastMessengerState.withdrawSnackBars]）・`clearSnackBars`で
+  /// 下げた。前の知らせを下げた所で、閉じた理由removeで下げる。
+  bool dropped = false;
 }
 
 /// 知らせの中身を包み、知らせの面の位置を[AppToastMessengerState]へ

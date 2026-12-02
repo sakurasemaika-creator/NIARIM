@@ -246,6 +246,242 @@ void main() {
     expect(gone, greaterThan(kToastLongestShown));
   });
 
+  group('a newer toast waits only while the toast is pressed or focused', () {
+    // 所有者の判断（2026-12-02）：新しい知らせは前の知らせを待たずにすぐ出す。
+    // ただし押さえている・フォーカスが中にある知らせは、指の下で入れ替えず、
+    // 離したらすぐ入れ替える。マウスを載せているだけなら待たない。
+
+    /// [text]がツリーに入るまでの時間（[limit]を過ぎたらnull）。
+    Future<Duration?> timeUntilInTree(
+      WidgetTester tester,
+      String text, {
+      Duration limit = const Duration(seconds: 2),
+    }) async {
+      var elapsed = Duration.zero;
+      while (find.text(text).evaluate().isEmpty) {
+        if (elapsed >= limit) return null;
+        await tester.pump(frame);
+        elapsed += frame;
+      }
+      return elapsed;
+    }
+
+    testWidgets('a finger on the toast: the newest shows once it is lifted', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app());
+      final reasons = <String, SnackBarClosedReason>{};
+      final visible = <String>[];
+      void showNamed(String name, {bool action = false}) {
+        messengerKey.currentState!
+            .showSnackBar(
+              SnackBar(
+                content: Text(name),
+                onVisible: () => visible.add(name),
+                action: action
+                    ? SnackBarAction(label: 'Undo', onPressed: () => undone++)
+                    : null,
+              ),
+            )
+            .closed
+            .then((reason) => reasons[name] = reason);
+      }
+
+      showNamed('pressed', action: true);
+      await untilShown(tester, 'pressed');
+      visible.clear();
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('pressed')),
+      );
+      showNamed('older');
+      await tester.pump(frame);
+      showNamed('newest');
+      // 押さえている間は入れ替えない（時間も数えない）。
+      await staysShown(tester, 'pressed', const Duration(seconds: 6));
+      expect(find.text('older'), findsNothing);
+      expect(find.text('newest'), findsNothing);
+      await finger.up();
+      final waited = await timeUntilInTree(tester, 'newest');
+      debugPrint('lifted: the newest after ${waited?.inMilliseconds} ms');
+      expect(
+        waited,
+        lessThanOrEqualTo(
+          kToastFadeOutWhenReplaced + const Duration(milliseconds: 64),
+        ),
+      );
+      await untilShown(tester, 'newest');
+      expect(await timeUntilGone(tester, 'newest'), isNotNull);
+      expect(visible, ['newest']);
+      expect(reasons, {
+        'pressed': SnackBarClosedReason.hide,
+        'older': SnackBarClosedReason.remove,
+        'newest': SnackBarClosedReason.timeout,
+      });
+      expect(undone, 0);
+    });
+
+    testWidgets('a finger on Undo: lifting presses it, then the newest shows', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app());
+      SnackBarClosedReason? pressed;
+      messengerKey.currentState!
+          .showSnackBar(toast('undo me'))
+          .closed
+          .then((reason) => pressed = reason);
+      await untilShown(tester, 'undo me');
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Undo')),
+      );
+      messengerKey.currentState!.showSnackBar(
+        const SnackBar(content: Text('newest')),
+      );
+      await staysShown(tester, 'undo me', const Duration(seconds: 2));
+      await finger.up();
+      expect(
+        await timeUntilInTree(tester, 'newest'),
+        lessThanOrEqualTo(
+          kToastFadeOutWhenReplaced + const Duration(milliseconds: 64),
+        ),
+      );
+      await tester.pump(frame);
+      expect(undone, 1);
+      expect(pressed, SnackBarClosedReason.action);
+    });
+
+    testWidgets('keyboard focus on Undo: the newest shows once focus leaves', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app());
+      SnackBarClosedReason? focused;
+      messengerKey.currentState!
+          .showSnackBar(toast('keys'))
+          .closed
+          .then((reason) => focused = reason);
+      await untilShown(tester, 'keys');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<SnackBar>(),
+        isNotNull,
+        reason: 'Tab reaches the Undo button',
+      );
+      messengerKey.currentState!.showSnackBar(
+        const SnackBar(content: Text('newest')),
+      );
+      await staysShown(tester, 'keys', const Duration(seconds: 6));
+      expect(find.text('newest'), findsNothing);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      expect(
+        await timeUntilInTree(tester, 'newest'),
+        lessThanOrEqualTo(
+          kToastFadeOutWhenReplaced + const Duration(milliseconds: 64),
+        ),
+      );
+      expect(focused, SnackBarClosedReason.hide);
+      expect(undone, 0);
+
+      // Enterで「元に戻す」を押しても、待っていた知らせがすぐ出る。
+      await untilShown(tester, 'newest');
+      FocusManager.instance.primaryFocus?.unfocus();
+      messengerKey.currentState!.showSnackBar(toast('keys 2'));
+      await untilShown(tester, 'keys 2');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      messengerKey.currentState!.showSnackBar(
+        const SnackBar(content: Text('after keys')),
+      );
+      await staysShown(tester, 'keys 2', const Duration(seconds: 1));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(
+        await timeUntilInTree(tester, 'after keys'),
+        lessThanOrEqualTo(
+          kToastFadeOutWhenReplaced + const Duration(milliseconds: 64),
+        ),
+      );
+      expect(undone, 1);
+    });
+
+    testWidgets('a mouse resting on the toast does not hold the newest back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app());
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(5, 5));
+      addTearDown(mouse.removePointer);
+      messengerKey.currentState!.showSnackBar(toast('hover'));
+      await untilShown(tester, 'hover');
+      await mouse.moveTo(toastCenter(tester));
+      await tester.pump(frame);
+      messengerKey.currentState!.showSnackBar(
+        const SnackBar(content: Text('newest')),
+      );
+      expect(
+        await timeUntilInTree(tester, 'newest'),
+        lessThanOrEqualTo(
+          kToastFadeOutWhenReplaced + const Duration(milliseconds: 64),
+        ),
+      );
+    });
+
+    testWidgets('pressing a toast that is being replaced brings it back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app());
+      messengerKey.currentState!.showSnackBar(toast('caught'));
+      await untilShown(tester, 'caught');
+      messengerKey.currentState!.showSnackBar(
+        const SnackBar(content: Text('newest')),
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(frame);
+      }
+      final fading = opacityOf('caught')!;
+      expect(fading, inExclusiveRange(0.0, 1.0));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('caught')),
+      );
+      // 薄くなっていた分だけかけて濃さが戻り、それ以上は薄くならない。
+      var previous = fading;
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(frame);
+        final now = opacityOf('caught')!;
+        expect(now, greaterThanOrEqualTo(previous - 1e-9));
+        previous = now;
+      }
+      expect(opacityOf('caught'), 1.0);
+      await staysShown(tester, 'caught', const Duration(seconds: 3));
+      expect(find.text('newest'), findsNothing);
+      await finger.up();
+      expect(
+        await timeUntilInTree(tester, 'newest'),
+        lessThanOrEqualTo(
+          kToastFadeOutWhenReplaced + const Duration(milliseconds: 64),
+        ),
+      );
+      expect(undone, 0);
+    });
+
+    testWidgets('a toast the app closed is not brought back by a press', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app());
+      messengerKey.currentState!.showSnackBar(toast('closed'));
+      await untilShown(tester, 'closed');
+      messengerKey.currentState!.hideCurrentSnackBar();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(frame);
+      }
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('closed')),
+      );
+      expect(await timeUntilGone(tester, 'closed'), isNotNull);
+      await finger.up();
+    });
+  });
+
   testWidgets('toastContentOf returns the content the app passed', (
     tester,
   ) async {

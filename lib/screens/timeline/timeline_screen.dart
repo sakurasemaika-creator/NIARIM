@@ -11269,21 +11269,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
         videoMaterials: videoMaterials,
       );
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.showSnackBar(
+      // 入らなかった動画の知らせは同じ知らせに続けて書く（新しい知らせは
+      // 出ている知らせとすぐ入れ替わるので、2つに分けると保存の知らせが
+      // 見えない）。
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            l10n.timelineExportFrameSuccessSnackbar(path.split('/').last),
+            [
+              l10n.timelineExportFrameSuccessSnackbar(path.split('/').last),
+              if (engine.videoLeftOut > 0)
+                l10n.exportVideosLeftOut(engine.videoLeftOut),
+            ].join('\n'),
           ),
         ),
       );
-      if (engine.videoLeftOut > 0) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(l10n.exportVideosLeftOut(engine.videoLeftOut)),
-          ),
-        );
-      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

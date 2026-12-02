@@ -180,6 +180,43 @@ void main() {
     action: SnackBarAction(label: 'UNDO', onPressed: onPressed ?? () {}),
   );
 
+  /// 知らせが無くなるまで1フレームずつ進め、出た順と、それぞれが出切って
+  /// いた時間・ツリーにあった時間を返す。
+  Future<
+    ({
+      List<String> appeared,
+      Map<String, Duration> fullyShown,
+      Map<String, Duration> inTree,
+    })
+  >
+  watchUntilAllGone(WidgetTester tester) async {
+    final appeared = <String>[];
+    final fullyShown = <String, Duration>{};
+    final inTree = <String, Duration>{};
+    for (var i = 0; i < 1500; i++) {
+      await tester.pump(frame);
+      final found = find.byType(SnackBar).evaluate();
+      if (found.isEmpty) break;
+      for (final element in found) {
+        final text = (toastContentOf(element.widget as SnackBar) as Text).data!;
+        if (!appeared.contains(text)) appeared.add(text);
+        inTree[text] = (inTree[text] ?? Duration.zero) + frame;
+        if (opacityOf(text) == 1.0) {
+          fullyShown[text] = (fullyShown[text] ?? Duration.zero) + frame;
+        }
+      }
+    }
+    String ms(Map<String, Duration> times) => {
+      for (final MapEntry(key: text, value: time) in times.entries)
+        text: time.inMilliseconds,
+    }.toString();
+    debugPrint(
+      '  appeared $appeared, fully shown ${ms(fullyShown)} ms, '
+      'in the tree ${ms(inTree)} ms',
+    );
+    return (appeared: appeared, fullyShown: fullyShown, inTree: inTree);
+  }
+
   group('one place for every toast', () {
     testWidgets('key, page, dialog, sheet and navigator contexts agree', (
       tester,
@@ -423,20 +460,26 @@ void main() {
       expect(gone, lessThan(kToastMaxLifetime));
     });
 
-    testWidgets('a queue shows one at a time, in order, each within 5 s', (
+    testWidgets('toasts shown together: only the newest appears, within 5 s', (
       tester,
     ) async {
+      // 所有者の判断（2026-12-02）：前の知らせを待たずに最新の知らせを出す。
+      // 以前は1つずつ順に出し、3つ目は約9秒後に出ていた。
       await tester.pumpWidget(app());
       const names = ['one', 'two', 'three'];
       final visible = <String>[];
+      final reasons = <String, SnackBarClosedReason>{};
       for (final name in names) {
-        messenger(tester).showSnackBar(
-          SnackBar(
-            content: Text(name),
-            duration: const Duration(seconds: 9),
-            onVisible: () => visible.add(name),
-          ),
-        );
+        messenger(tester)
+            .showSnackBar(
+              SnackBar(
+                content: Text(name),
+                duration: const Duration(seconds: 9),
+                onVisible: () => visible.add(name),
+              ),
+            )
+            .closed
+            .then((reason) => reasons[name] = reason);
       }
       final seen = <String>[];
       var longest = Duration.zero;
@@ -462,10 +505,16 @@ void main() {
           longest = now - since;
         }
       }
-      debugPrint('queue: $seen, longest in the tree $longest');
-      expect(seen, names);
-      expect(visible, names);
+      debugPrint('shown together: $seen, longest in the tree $longest');
+      expect(seen, ['three']);
+      expect(visible, ['three']);
       expect(longest, lessThanOrEqualTo(kToastMaxLifetime));
+      // 出なかった知らせも閉じたことが伝わる（まだ見えていないうちに下げた）。
+      expect(reasons, {
+        'one': SnackBarClosedReason.hide,
+        'two': SnackBarClosedReason.hide,
+        'three': SnackBarClosedReason.timeout,
+      });
     });
   });
 
@@ -483,12 +532,6 @@ void main() {
           ),
         );
         controller.closed.then(reasons.add);
-        // 後ろで待っている知らせは、clearで捨てられる。
-        if (way == 'clear') {
-          messenger(
-            tester,
-          ).showSnackBar(const SnackBar(content: Text('waiting')));
-        }
         await untilShown(tester, 'bye');
         final height = heightOf(tester);
         switch (way) {
@@ -597,6 +640,149 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('moving'), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('the newest toast is shown at once (owner, 2026-12-02)', () {
+    // 所有者の判断（2026-12-02）「お知らせとかトーストは前のものを消えるまで
+    // 待たないで最新のやつ表示しちゃっていいですよ。」
+
+    /// 素のメッセンジャーで「隠して出す」ときに、次の知らせがツリーに入る
+    /// までの時間。
+    Future<Duration> plainReplacement(WidgetTester tester) async {
+      await tester.pumpWidget(app(central: false));
+      messenger(tester).showSnackBar(const SnackBar(content: Text('old')));
+      await untilShown(tester, 'old');
+      messenger(tester)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('new')));
+      final before = await timeUntilInTree(tester, 'new');
+      await tester.pumpWidget(const SizedBox());
+      return before;
+    }
+
+    testWidgets('a toast shown over another does not wait for its time', (
+      tester,
+    ) async {
+      // ホームで「コピーしました」が出ている間にゴミ箱へ移すと、「ゴミ箱へ
+      // 移しました［元に戻す］」が4〜5秒遅れて出ていた。
+      final before = await plainReplacement(tester);
+      await tester.pumpWidget(app());
+      final reasons = <String, SnackBarClosedReason>{};
+      var undone = 0;
+      messenger(tester)
+          .showSnackBar(const SnackBar(content: Text('copied')))
+          .closed
+          .then((reason) => reasons['copied'] = reason);
+      await untilShown(tester, 'copied');
+      await tester.pump(const Duration(milliseconds: 500));
+      messenger(tester)
+          .showSnackBar(actionToast('moved', onPressed: () => undone++))
+          .closed
+          .then((reason) => reasons['moved'] = reason);
+      final old = <double?>[];
+      var waited = Duration.zero;
+      while (find.text('moved').evaluate().isEmpty) {
+        await tester.pump(frame);
+        old.add(opacityOf('copied'));
+        waited += frame;
+        expect(waited, lessThan(const Duration(seconds: 1)));
+      }
+      debugPrint(
+        'show over a toast: next after ${waited.inMilliseconds} ms '
+        '(plain hide→show ${before.inMilliseconds} ms); '
+        'old: ${old.map(show).join(' ')}',
+      );
+      // 素のメッセンジャーで「隠して出す」ときと同じほどで出る。
+      expect(
+        waited - before,
+        lessThanOrEqualTo(const Duration(milliseconds: 64)),
+      );
+      expectGradual(old, atLeast: 15, maxStep: 0.09);
+      expect(reasons['copied'], SnackBarClosedReason.hide);
+      await untilShown(tester, 'moved');
+      await tester.tap(find.text('UNDO'));
+      await tester.pumpAndSettle();
+      expect(undone, 1);
+      expect(reasons['moved'], SnackBarClosedReason.action);
+    });
+
+    testWidgets('a toast still coming in fades from where it is', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app());
+      messenger(tester).showSnackBar(const SnackBar(content: Text('coming')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 130));
+      final at = opacityOf('coming')!;
+      expect(at, inExclusiveRange(0.0, 1.0));
+      messenger(tester).showSnackBar(const SnackBar(content: Text('next')));
+      var gone = Duration.zero;
+      while (find.text('coming').evaluate().isNotEmpty) {
+        expect(opacityOf('coming'), lessThanOrEqualTo(at + 1e-9));
+        expect(gone, lessThan(const Duration(milliseconds: 400)));
+        await tester.pump(frame);
+        gone += frame;
+      }
+      await untilShown(tester, 'next');
+      final next = await timeUntilGone(tester, 'next');
+      expect(next!.inMilliseconds, inInclusiveRange(4000, 4450));
+    });
+
+    testWidgets('only the last of quick notices shows, each one is closed', (
+      tester,
+    ) async {
+      // 押すたびに知らせを出す操作を続けたとき（隠さずに出す）。
+      await tester.pumpWidget(app());
+      final reasons = <String, SnackBarClosedReason>{};
+      final visible = <String>[];
+      SnackBar named(String name) =>
+          SnackBar(content: Text(name), onVisible: () => visible.add(name));
+      messenger(tester)
+          .showSnackBar(named('t0'))
+          .closed
+          .then((reason) => reasons['t0'] = reason);
+      await untilShown(tester, 't0');
+      for (var press = 1; press <= 4; press++) {
+        messenger(tester)
+            .showSnackBar(named('t$press'))
+            .closed
+            .then((reason) => reasons['t$press'] = reason);
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      final watched = await watchUntilAllGone(tester);
+      expect(watched.appeared, ['t0', 't4']);
+      expect(visible, ['t0', 't4']);
+      expect(
+        watched.fullyShown['t4'] ?? Duration.zero,
+        greaterThanOrEqualTo(const Duration(milliseconds: 3500)),
+      );
+      expect(reasons, {
+        't0': SnackBarClosedReason.hide,
+        't1': SnackBarClosedReason.remove,
+        't2': SnackBarClosedReason.remove,
+        't3': SnackBarClosedReason.remove,
+        't4': SnackBarClosedReason.timeout,
+      });
+    });
+
+    testWidgets('reduced motion: the newest replaces the toast at once', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(reduceMotion: true));
+      SnackBarClosedReason? old;
+      messenger(
+        tester,
+      ).showSnackBar(actionToast('old')).closed.then((r) => old = r);
+      await untilShown(tester, 'old');
+      messenger(tester).showSnackBar(const SnackBar(content: Text('new')));
+      await tester.pump();
+      expect(find.text('old'), findsNothing);
+      expect(find.text('new'), findsOneWidget);
+      expect(old, SnackBarClosedReason.hide);
+      await untilShown(tester, 'new');
+      final gone = await timeUntilGone(tester, 'new');
+      expect(gone!.inMilliseconds, inInclusiveRange(3900, 4300));
     });
   });
 
@@ -831,20 +1017,20 @@ void main() {
       );
     });
 
-    testWidgets('a toast queued before the fade is not dropped', (
+    testWidgets('a toast shown during the fade is overtaken by a newer one', (
       tester,
     ) async {
-      // 出ている間に（入れ替えではなく）後ろに並んだ知らせは、入れ替えが
-      // 続いても捨てずに順に出す。
+      // 所有者の判断（2026-12-02）：待っている古い知らせは出さない。以前は
+      // 入れ替えではなく後ろに並んだ知らせ（'waiting'）を順に出していた。
       await tester.pumpWidget(app());
-      messenger(tester)
-        ..showSnackBar(const SnackBar(content: Text('first')))
-        ..showSnackBar(const SnackBar(content: Text('waiting')));
+      messenger(tester).showSnackBar(const SnackBar(content: Text('first')));
       await untilShown(tester, 'first');
-      for (var press = 1; press <= 2; press++) {
+      final reasons = <String, SnackBarClosedReason>{};
+      for (final name in ['waiting', 'again 1', 'again 2']) {
         messenger(tester)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('again $press')));
+            .showSnackBar(SnackBar(content: Text(name)))
+            .closed
+            .then((reason) => reasons[name] = reason);
         await tester.pump(const Duration(milliseconds: 100));
       }
       final appeared = <String>[];
@@ -856,48 +1042,15 @@ void main() {
             (toastContentOf(found.single.widget as SnackBar) as Text).data!;
         if (appeared.isEmpty || appeared.last != text) appeared.add(text);
       }
-      debugPrint('queued before the fade: $appeared');
+      debugPrint('shown during the fade: $appeared');
       expect(find.byType(SnackBar), findsNothing);
-      expect(appeared, containsAllInOrder(['waiting', 'again 2']));
+      expect(appeared, ['first', 'again 2']);
+      expect(reasons, {
+        'waiting': SnackBarClosedReason.remove,
+        'again 1': SnackBarClosedReason.remove,
+        'again 2': SnackBarClosedReason.timeout,
+      });
     });
-
-    /// 知らせが無くなるまで1フレームずつ進め、出た順と、それぞれが出切って
-    /// いた時間・ツリーにあった時間を返す。
-    Future<
-      ({
-        List<String> appeared,
-        Map<String, Duration> fullyShown,
-        Map<String, Duration> inTree,
-      })
-    >
-    watchUntilAllGone(WidgetTester tester) async {
-      final appeared = <String>[];
-      final fullyShown = <String, Duration>{};
-      final inTree = <String, Duration>{};
-      for (var i = 0; i < 1500; i++) {
-        await tester.pump(frame);
-        final found = find.byType(SnackBar).evaluate();
-        if (found.isEmpty) break;
-        for (final element in found) {
-          final text =
-              (toastContentOf(element.widget as SnackBar) as Text).data!;
-          if (!appeared.contains(text)) appeared.add(text);
-          inTree[text] = (inTree[text] ?? Duration.zero) + frame;
-          if (opacityOf(text) == 1.0) {
-            fullyShown[text] = (fullyShown[text] ?? Duration.zero) + frame;
-          }
-        }
-      }
-      String ms(Map<String, Duration> times) => {
-        for (final MapEntry(key: text, value: time) in times.entries)
-          text: time.inMilliseconds,
-      }.toString();
-      debugPrint(
-        '  appeared $appeared, fully shown ${ms(fullyShown)} ms, '
-        'in the tree ${ms(inTree)} ms',
-      );
-      return (appeared: appeared, fullyShown: fullyShown, inTree: inTree);
-    }
 
     SnackBar movedToTrash(String text) => SnackBar(
       content: Text(text),
@@ -943,18 +1096,21 @@ void main() {
       });
     }
 
-    testWidgets('a notice shown after a lone hide waits its turn', (
+    testWidgets('a notice shown after a lone hide is the one that shows', (
       tester,
     ) async {
       // runProjectActionが隠してから保存に失敗し、awaitの後で失敗の知らせを
-      // 出す。待っていた「元に戻す」も失敗の知らせも捨てない（素の
-      // メッセンジャーと同じ順）。
+      // 出す。所有者の判断（2026-12-02）で、待っていた「元に戻す」は出さずに
+      // 最新の失敗の知らせを出す（以前は両方を順に出した）。
       await tester.pumpWidget(app());
       messenger(tester).showSnackBar(const SnackBar(content: Text('earlier')));
       await untilShown(tester, 'earlier');
+      SnackBarClosedReason? moved;
       messenger(tester)
         ..hideCurrentSnackBar()
-        ..showSnackBar(movedToTrash('moved'));
+        ..showSnackBar(
+          movedToTrash('moved'),
+        ).closed.then((reason) => moved = reason);
       for (var i = 0; i < 6; i++) {
         await tester.pump(frame);
       }
@@ -963,23 +1119,21 @@ void main() {
       messenger(tester).showSnackBar(const SnackBar(content: Text('failed')));
       debugPrint('lone hide, then a failure notice one frame later:');
       final watched = await watchUntilAllGone(tester);
-      expect(watched.appeared, ['earlier', 'moved', 'failed']);
-      for (final text in ['moved', 'failed']) {
-        expect(
-          watched.fullyShown[text] ?? Duration.zero,
-          greaterThanOrEqualTo(const Duration(milliseconds: 3500)),
-          reason: text,
-        );
-        expect(watched.inTree[text], lessThanOrEqualTo(kToastMaxLifetime));
-      }
+      expect(watched.appeared, ['earlier', 'failed']);
+      expect(
+        watched.fullyShown['failed'] ?? Duration.zero,
+        greaterThanOrEqualTo(const Duration(milliseconds: 3500)),
+      );
+      expect(watched.inTree['failed'], lessThanOrEqualTo(kToastMaxLifetime));
+      expect(moved, SnackBarClosedReason.remove);
     });
 
-    testWidgets('a replacement drops only the replacement it overtakes', (
+    testWidgets('every waiting notice is overtaken by the newest', (
       tester,
     ) async {
       // 入れ替えの途中に、入れ替えではない知らせ（失敗の知らせ等）が並び、
-      // さらに入れ替えが来た。追い越された入れ替えだけを下げ、失敗の
-      // 知らせは出す。
+      // さらに入れ替えが来た。最新のものだけを出す（以前は失敗の知らせも
+      // 順に出した）。
       await tester.pumpWidget(app());
       messenger(tester).showSnackBar(const SnackBar(content: Text('earlier')));
       await untilShown(tester, 'earlier');
@@ -998,15 +1152,15 @@ void main() {
         ..showSnackBar(movedToTrash('replaced 2'));
       debugPrint('replacement, plain notice, replacement within one fade:');
       final watched = await watchUntilAllGone(tester);
-      expect(watched.appeared, ['earlier', 'failed', 'replaced 2']);
-      for (final text in ['failed', 'replaced 2']) {
-        expect(
-          watched.fullyShown[text] ?? Duration.zero,
-          greaterThanOrEqualTo(const Duration(milliseconds: 3500)),
-          reason: text,
-        );
-        expect(watched.inTree[text], lessThanOrEqualTo(kToastMaxLifetime));
-      }
+      expect(watched.appeared, ['earlier', 'replaced 2']);
+      expect(
+        watched.fullyShown['replaced 2'] ?? Duration.zero,
+        greaterThanOrEqualTo(const Duration(milliseconds: 3500)),
+      );
+      expect(
+        watched.inTree['replaced 2'],
+        lessThanOrEqualTo(kToastMaxLifetime),
+      );
     });
   });
 
@@ -1180,19 +1334,29 @@ void main() {
       expect(await timeUntilGone(tester, 'next'), lessThan(kToastMaxLifetime));
     });
 
-    testWidgets('screen reader: an action toast with others waiting leaves', (
+    testWidgets('screen reader: a new toast replaces an action toast at once', (
       tester,
     ) async {
+      // 所有者の判断（2026-12-02）：読み上げ中も最新の知らせをすぐ出す
+      // （アニメーションなしでその場で入れ替える）。
       screenReader.value = true;
       await tester.pumpWidget(app());
-      messenger(tester)
-        ..showSnackBar(actionToast('first'))
-        ..showSnackBar(const SnackBar(content: Text('second')));
+      SnackBarClosedReason? first;
+      messenger(
+        tester,
+      ).showSnackBar(actionToast('first')).closed.then((r) => first = r);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(await timeUntilGone(tester, 'first'), lessThan(kToastMaxLifetime));
-      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('first'), findsOneWidget);
+      messenger(tester).showSnackBar(const SnackBar(content: Text('second')));
+      await tester.pump();
+      expect(find.text('first'), findsNothing);
       expect(find.text('second'), findsOneWidget);
+      expect(first, SnackBarClosedReason.hide);
+      expect(
+        await timeUntilGone(tester, 'second'),
+        lessThan(kToastMaxLifetime),
+      );
     });
 
     testWidgets('turning the screen reader off releases a held toast', (
@@ -1223,20 +1387,26 @@ void main() {
     testWidgets('a waiting toast of mine never shows; others keep their turn', (
       tester,
     ) async {
+      // 知らせが待つのは、出ている知らせを押さえている間だけ（所有者の判断、
+      // 2026-12-02）。
       await tester.pumpWidget(app());
       final reasons = <String, SnackBarClosedReason>{};
-      for (final toast in [
-        const SnackBar(content: Text('front')),
-        mine('mine'),
-        const SnackBar(content: Text('other')),
-      ]) {
+      void showToast(SnackBar toast) {
         final text = (toastContentOf(toast) as Text).data!;
         messenger(
           tester,
         ).showSnackBar(toast).closed.then((reason) => reasons[text] = reason);
       }
+
+      showToast(const SnackBar(content: Text('front')));
       await untilShown(tester, 'front');
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('front')),
+      );
+      showToast(mine('mine'));
+      await tester.pump(const Duration(seconds: 1));
       central(tester).withdrawSnackBars(isMine);
+      await finger.up();
       final fullyShown = <String, Duration>{};
       var mineInTree = Duration.zero;
       for (
@@ -1247,37 +1417,129 @@ void main() {
       ) {
         await tester.pump(frame);
         if (find.text('mine').evaluate().isNotEmpty) mineInTree += frame;
-        for (final text in ['front', 'other']) {
-          if (opacityOf(text) == 1.0) {
-            fullyShown[text] = (fullyShown[text] ?? Duration.zero) + frame;
-          }
+        if (opacityOf('front') == 1.0) {
+          fullyShown['front'] = (fullyShown['front'] ?? Duration.zero) + frame;
         }
       }
       expect(mineInTree, Duration.zero, reason: 'the waiting toast showed');
+      // 離した後は、待っている知らせが無いので自分の時間で消える。
       expect(fullyShown['front'], greaterThan(const Duration(seconds: 3)));
-      expect(fullyShown['other'], greaterThan(const Duration(seconds: 3)));
       expect(reasons, {
         'front': SnackBarClosedReason.timeout,
         'mine': SnackBarClosedReason.remove,
-        'other': SnackBarClosedReason.timeout,
       });
     });
+
+    testWidgets(
+      'a toast giving way to one of mine stays if mine is taken back',
+      (tester) async {
+        // 新しい知らせへ入れ替える途中に、その知らせが出る前に取り下げられた
+        // （ホームでクリップボードを空にした等）。両方とも消さない。
+        await tester.pumpWidget(app());
+        final reasons = <String, SnackBarClosedReason>{};
+        messenger(tester)
+            .showSnackBar(const SnackBar(content: Text('front')))
+            .closed
+            .then((reason) => reasons['front'] = reason);
+        await untilShown(tester, 'front');
+        messenger(tester)
+            .showSnackBar(mine('mine'))
+            .closed
+            .then((reason) => reasons['mine'] = reason);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(frame);
+        }
+        final fading = opacityOf('front')!;
+        expect(fading, inExclusiveRange(0.0, 1.0));
+        central(tester).withdrawSnackBars(isMine);
+        var previous = fading;
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(frame);
+          final now = opacityOf('front')!;
+          expect(now, greaterThanOrEqualTo(previous - 1e-9));
+          previous = now;
+        }
+        expect(opacityOf('front'), 1.0);
+        final gone = await timeUntilGone(tester, 'front');
+        debugPrint('kept after the follower was taken back: gone after $gone');
+        expect(gone, isNotNull);
+        expect(gone!, greaterThan(const Duration(seconds: 2)));
+        expect(find.text('mine'), findsNothing);
+        expect(reasons, {
+          'mine': SnackBarClosedReason.remove,
+          'front': SnackBarClosedReason.timeout,
+        });
+      },
+    );
+
+    for (final reduceMotion in [false, true]) {
+      testWidgets('taken back while widgets are being built '
+          '(${reduceMotion ? 'reduced motion' : 'not yet visible'})', (
+        tester,
+      ) async {
+        // ホームは画面を積んだとき（Navigatorの組み立ての中の聞き手）にコピー
+        // の知らせを取り下げる。その場で下げる知らせ（まだ見えていない・
+        // 動きを減らす設定）は、組み立て中にsetStateできないのでフレームの
+        // 終わりに下げる。
+        final key = GlobalKey<ScaffoldMessengerState>();
+        var withdrawInBuild = false;
+        late StateSetter rebuild;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(disableAnimations: reduceMotion),
+              child: AppToastMessenger(key: key, child: child!),
+            ),
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) {
+                  rebuild = setState;
+                  if (withdrawInBuild) {
+                    withdrawInBuild = false;
+                    (key.currentState! as AppToastMessengerState)
+                        .withdrawSnackBars(isMine);
+                  }
+                  return const Text('page');
+                },
+              ),
+            ),
+          ),
+        );
+        SnackBarClosedReason? reason;
+        key.currentState!
+            .showSnackBar(mine('mine'))
+            .closed
+            .then((closed) => reason = closed);
+        await tester.pump();
+        if (reduceMotion) await untilShown(tester, 'mine');
+        withdrawInBuild = true;
+        rebuild(() {});
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(reason, SnackBarClosedReason.hide);
+        await tester.pump(frame);
+        expect(find.text('mine'), findsNothing);
+        expect(reason, SnackBarClosedReason.hide);
+        // 次の知らせは普通に出る。
+        key.currentState!.showSnackBar(const SnackBar(content: Text('next')));
+        await untilShown(tester, 'next');
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('a toast of mine on screen fades from where it is', (
       tester,
     ) async {
       await tester.pumpWidget(app());
       messenger(tester).showSnackBar(mine('shown'));
-      messenger(tester).showSnackBar(const SnackBar(content: Text('other')));
       await untilShown(tester, 'shown');
       central(tester).withdrawSnackBars(isMine);
-      expect(find.text('other'), findsNothing);
       final samples = await sample(tester, 'shown');
-      // 次の知らせが待っているので300ms（19フレーム）かけて薄くなる。
-      expectGradual(samples, atLeast: 15, maxStep: 0.09);
-      await tester.pump(frame);
-      expect(find.text('other'), findsOneWidget);
-      messenger(tester).removeCurrentSnackBar();
+      // 次の知らせが待っていないので400ms（25フレーム）かけて薄くなる。
+      expectGradual(samples, atLeast: 20);
       await tester.pumpAndSettle();
 
       // 出てくる途中なら、そのときの濃さから薄くなる（一度はっきり見せない）。
@@ -1306,9 +1568,15 @@ void main() {
             duration: Duration(seconds: 1),
           ),
         );
-        messenger(tester).showSnackBar(mine('mine'));
         await untilShown(tester, 'front');
+        // 押さえている間は、新しい知らせは待つ。
+        final finger = await tester.startGesture(
+          tester.getCenter(find.text('front')),
+        );
+        messenger(tester).showSnackBar(mine('mine'));
+        await tester.pump(frame);
         if (withdraw) central(tester).withdrawSnackBars(isMine);
+        await finger.up();
         var fading = 0;
         while (find.text('front').evaluate().isNotEmpty) {
           await tester.pump(frame);
@@ -1336,10 +1604,16 @@ void main() {
       messenger(
         tester,
       ).showSnackBar(actionToast('undo me', onPressed: () => pressed++));
-      messenger(tester).showSnackBar(mine('mine'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      // 押さえている間は、新しい知らせは待つ。
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('undo me')),
+      );
+      messenger(tester).showSnackBar(mine('mine'));
+      await tester.pump(frame);
       central(tester).withdrawSnackBars(isMine);
+      await finger.up();
       await tester.pump(const Duration(seconds: 10));
       await tester.pump(const Duration(seconds: 10));
       expect(find.text('undo me'), findsOneWidget);
@@ -1356,11 +1630,22 @@ void main() {
     ) async {
       await tester.pumpWidget(app());
       messenger(tester).showSnackBar(const SnackBar(content: Text('front')));
-      messenger(tester).showSnackBar(mine('dropped'));
       await untilShown(tester, 'front');
+      // 押さえている間に出した知らせは待ち、clearSnackBarsで出さずに下がる。
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('front')),
+      );
+      SnackBarClosedReason? dropped;
+      messenger(
+        tester,
+      ).showSnackBar(mine('dropped')).closed.then((reason) => dropped = reason);
+      await tester.pump(frame);
       messenger(tester).clearSnackBars();
+      await finger.up();
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsNothing);
+      // 素のclearSnackBarsと違い、下げた知らせのclosedも終わる。
+      expect(dropped, SnackBarClosedReason.remove);
       messenger(tester).showSnackBar(const SnackBar(content: Text('next')));
       await untilShown(tester, 'next');
       central(tester).withdrawSnackBars(isMine);

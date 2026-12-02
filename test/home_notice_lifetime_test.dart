@@ -11,8 +11,7 @@ import 'package:niarim/router.dart';
 import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/screens/home/widgets/project_list_widget.dart';
 import 'package:niarim/services/project_service.dart';
-import 'package:niarim/widgets/app_toast_messenger.dart'
-    show kToastEntrance, kToastFadeOut, kToastMaxLifetime;
+import 'package:niarim/widgets/app_toast_messenger.dart' show kToastFadeOut;
 import 'package:niarim/widgets/moved_to_trash_snack_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -602,56 +601,65 @@ void main() {
       await close(tester);
     });
 
-    // ほかの機能の知らせが出ていて、その後ろでもう1つ待っているときに
-    // ゴミ箱へ移しても、出ている知らせを途中で閉じず、待っている知らせも
-    // 下げない。ゴミ箱の知らせはその後ろに出る。
-    testWidgets('leaves another feature\'s shown and waiting notices', (
-      tester,
-    ) async {
+    // ほかの機能の知らせが出ているときにゴミ箱へ移すと、ゴミ箱の知らせが
+    // すぐ出る（以前は出ている・待っている知らせの後ろに並び、数秒後に出た）。
+    // 所有者の判断（2026-12-02「お知らせとかトーストは前のものを消えるまで待たないで
+    // 最新のやつ表示しちゃっていいですよ。」）：新しい知らせは前の知らせを待たずに
+    // すぐ出る。
+    testWidgets('the moved-to-Trash notice replaces another feature\'s notice '
+        'at once', (tester) async {
       await openHome(tester, names: ['apple', 'banana']);
       final l10n = l10nOf(tester);
       ScaffoldMessenger.of(tester.element(find.byType(HomeScreen)))
         ..showSnackBar(const SnackBar(content: Text('first notice')))
         ..showSnackBar(const SnackBar(content: Text('waiting notice')));
       await settle(tester);
-      expect(snackText(tester), 'first notice');
+      expect(snackText(tester), 'waiting notice');
       await tester.tap(card('apple'), buttons: kSecondaryMouseButton);
       await settle(tester);
       await tester.tap(find.text(l10n.projectDetailTrashMenuItem));
       await settleIo(tester);
       const frame = Duration(milliseconds: 16);
-      final seen = <String?>[];
+      final moved = l10n.homeMovedToTrashSnackbar(1);
+      final seen = <String?>[snackText(tester)];
       var elapsed = Duration.zero;
-      var firstShownFor = Duration.zero;
+      var movedShownFor = Duration.zero;
+      var waitingStayed = Duration.zero;
       while (elapsed < const Duration(seconds: 16) &&
-          (seen.isEmpty || find.byType(SnackBar).evaluate().isNotEmpty)) {
+          find.byType(SnackBar).evaluate().isNotEmpty) {
         await tester.pump(frame);
         elapsed += frame;
         final text = snackText(tester);
-        if (text == 'first notice') firstShownFor += frame;
-        if (seen.isEmpty || seen.last != text) seen.add(text);
+        if (text == moved) movedShownFor += frame;
+        if (text == 'waiting notice') waitingStayed += frame;
+        if (seen.last != text) seen.add(text);
       }
       debugPrint(
-        'notices in order $seen; first notice ${firstShownFor.inMilliseconds} ms more',
+        'notices in order $seen; the earlier notice stayed '
+        '${waitingStayed.inMilliseconds} ms, moved '
+        '${movedShownFor.inMilliseconds} ms',
       );
-      expect(seen, [
-        'first notice',
-        'waiting notice',
-        l10n.homeMovedToTrashSnackbar(1),
-        null,
-      ]);
+      // 前の知らせは、ゴミ箱へ移し終えた所で薄くなって消える（以前は自分の
+      // 時間が切れるまで残り、ゴミ箱の知らせはその後に出た）。
       expect(
-        firstShownFor,
-        greaterThan(const Duration(seconds: 2)),
-        reason: 'the trash move closed the notice that was on screen',
+        waitingStayed,
+        lessThanOrEqualTo(const Duration(milliseconds: 400)),
+        reason: 'the trash notice waited its turn',
       );
+      expect(seen, isNot(contains('first notice')));
+      expect(seen.whereType<String>().last, moved);
+      expect(movedShownFor, greaterThan(const Duration(seconds: 3)));
       expect(tester.takeException(), isNull);
       await close(tester);
     });
 
-    // お気に入りを含む選択をゴミ箱へ移そうとして断られても、出ている
-    // ゴミ箱の知らせの「元に戻す」は消さない（断りの知らせは後ろに並ぶ）。
-    testWidgets('a refused bulk move keeps the earlier Undo', (tester) async {
+    // お気に入りを含む選択をゴミ箱へ移そうとして断られたら、断りの知らせが
+    // すぐ出る。前に移したものは、知らせが入れ替わった後もCtrl+Zで戻せる。
+    // 所有者の判断（2026-12-02「お知らせとかトーストは前のものを消えるまで待たないで
+    // 最新のやつ表示しちゃっていいですよ。」）：新しい知らせは前の知らせを待たずに
+    // すぐ出る。
+    testWidgets('a refused bulk move shows its refusal at once; Ctrl+Z still '
+        'brings back the earlier move', (tester) async {
       final service = await openHome(
         tester,
         names: ['apple', 'banana', 'cherry'],
@@ -661,14 +669,15 @@ void main() {
       await tester.runAsync(() => service.setFavorite(banana.id, true));
       await settleIo(tester);
       await trashFromMenu(tester, 'apple');
-      final moved = l10n.homeMovedToTrashSnackbar(1);
       await tester.longPress(card('banana'));
       await settle(tester);
       await tester.tap(find.byTooltip(l10n.homeMoveToTrash));
       await settle(tester);
-      expect(snackText(tester), moved);
-      expect(find.text(l10n.homeUndoAction), findsOneWidget);
-      await tester.tap(find.text(l10n.homeUndoAction));
+      expect(snackText(tester), l10n.commonFavoriteDeleteBlocked);
+      expect(service.trash, hasLength(1));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await waitFor(tester, () => service.trash.isEmpty);
       expect(service.projects.length, 3);
       expect(tester.takeException(), isNull);
@@ -728,10 +737,12 @@ void main() {
       await close(tester);
     });
 
-    // 切り取りの知らせの後ろで別の知らせが待っているときに「元に戻す」で
-    // 切り取りをやめても、待っている知らせは消さずに出す。読み上げ（TalkBack）
-    // を使っていると、閉じた知らせはすぐ取り除かれ次の知らせが出るので、
-    // 切り取りの知らせを二度閉じると、待っていた知らせまで出ないまま消えた。
+    // 切り取りの知らせの「元に戻す」を押さえている間に別の知らせが出ると、
+    // その知らせは指を離すまで待ち、「元に戻す」で切り取りをやめた後に出る
+    // （押さえている知らせは指の下で入れ替えない。所有者の判断、2026-12-02）。
+    // 読み上げ（TalkBack）を使っていると、閉じた知らせはすぐ取り除かれ次の
+    // 知らせが出るので、切り取りの知らせを二度閉じると、待っていた知らせまで
+    // 出ないまま消えた。
     for (final talkBack in [false, true]) {
       testWidgets('Undo on the cut notice leaves a waiting notice '
           '(TalkBack ${talkBack ? 'on' : 'off'})', (tester) async {
@@ -744,12 +755,15 @@ void main() {
         }
         await openHome(tester, names: ['apple', 'banana']);
         await cut(tester, 'apple');
+        final finger = await tester.startGesture(
+          tester.getCenter(find.text(l10nOf(tester).homeUndoAction)),
+        );
         ScaffoldMessenger.of(
           tester.element(find.byType(HomeScreen)),
         ).showSnackBar(const SnackBar(content: Text('waiting notice')));
         await settle(tester);
         expect(snackText(tester), l10nOf(tester).homeCutSnackbar(1));
-        await tester.tap(find.text(l10nOf(tester).homeUndoAction));
+        await finger.up();
         await settle(tester);
         expect(find.byKey(const Key('homeCrossTabPasteButton')), findsNothing);
         expect(snackText(tester), 'waiting notice');
@@ -780,14 +794,15 @@ void main() {
       await close(tester);
     });
 
-    // 他の知らせが出ていて、その後ろでもう1つ待っているときに切り取ると、
-    // 切り取りの知らせはその後ろに並ぶ（出ている・待っている他の機能の
-    // 知らせを消さない。以前は待っている知らせを黙って下げていた、DISC092）。
-    // Escで切り取りをやめると、順番を待っている切り取りの知らせだけを
-    // 印で下げ、出ている知らせ・待っている知らせは閉じない。1フレーム
-    // （16ms）ずつ描いて、出た知らせの順と時間を見る。
-    testWidgets('a cut made while other notices are waiting queues its notice '
-        'behind them, and Esc withdraws only it', (tester) async {
+    // 他の知らせが出ているときに切り取ると、切り取りの知らせがすぐ出る
+    // （以前は出ている・待っている知らせの後ろに並んだ）。Escで切り取りを
+    // やめると、切り取りの知らせだけを印で下げ、入れ替わった前の知らせは
+    // 戻らない。1フレーム（16ms）ずつ描いて、出た知らせの順と時間を見る。
+    // 所有者の判断（2026-12-02「お知らせとかトーストは前のものを消えるまで待たないで
+    // 最新のやつ表示しちゃっていいですよ。」）：新しい知らせは前の知らせを待たずに
+    // すぐ出る。
+    testWidgets('a cut made while another notice is up shows its notice at '
+        'once, and Esc withdraws only it', (tester) async {
       await openHome(tester, names: ['apple', 'banana']);
       final l10n = l10nOf(tester);
       final cutText = l10n.homeCutSnackbar(1);
@@ -795,21 +810,19 @@ void main() {
         ..showSnackBar(const SnackBar(content: Text('first notice')))
         ..showSnackBar(const SnackBar(content: Text('waiting notice')));
       await settle(tester);
-      expect(snackText(tester), 'first notice');
+      expect(snackText(tester), 'waiting notice');
       await tester.longPress(card('apple'));
       await settle(tester);
       await tester.tap(find.byTooltip(l10n.commonCut));
       const frame = Duration(milliseconds: 16);
-      final seen = <String?>[];
+      final seen = <String?>[snackText(tester)];
       void note() {
         final text = snackText(tester);
-        if (seen.isEmpty || seen.last != text) seen.add(text);
+        if (seen.last != text) seen.add(text);
       }
 
       var sinceCut = Duration.zero;
       Duration? cutShownAt;
-      // 切り取ってから600ms後にEscで切り取りをやめる（切り取りの知らせは
-      // まだ順番を待っている）。
       while (sinceCut < const Duration(milliseconds: 600)) {
         await tester.pump(frame);
         sinceCut += frame;
@@ -832,17 +845,12 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('homeCrossTabPasteButton')), findsNothing);
-      expect(seen, ['first notice', 'waiting notice', null]);
-      expect(
-        cutShownAt,
-        isNull,
-        reason: 'the cut notice was shown after the cut was cancelled',
-      );
-      // 出ていた知らせと待っていた知らせは、それぞれ5秒以内に消える。
+      expect(seen, ['waiting notice', cutText, null]);
+      expect(cutShownAt, lessThanOrEqualTo(const Duration(milliseconds: 450)));
       expect(
         sinceEsc,
-        lessThanOrEqualTo(kToastMaxLifetime * 2),
-        reason: 'the other notices stayed too long',
+        lessThanOrEqualTo(kToastFadeOut + const Duration(milliseconds: 200)),
+        reason: 'the cut notice stayed after Esc',
       );
       await close(tester);
     });
@@ -939,13 +947,14 @@ void main() {
       await close(tester);
     });
 
-    // コピーの知らせは、出ている・待っている他の知らせの後ろで順番を待つ
-    // （他の機能の知らせを消さない、DISC092）。そこで空にしても、出ている
-    // 知らせ・待っている知らせは閉じない。順番を待っていたコピーの知らせは、
-    // 空のクリップボードを伝えたまま残らない。
+    // コピーの知らせは、出ている他の知らせとすぐ入れ替わって出る（所有者の
+    // 判断、2026-12-02。以前は後ろで順番を待った）。そこで空にすると、
+    // コピーの知らせを閉じ、入れ替わった前の知らせは戻らない。
     for (final talkBack in [false, true]) {
-      testWidgets('Clear while the copy notice waits leaves the shown notice '
-          '(TalkBack ${talkBack ? 'on' : 'off'})', (tester) async {
+      testWidgets('Clear right after a copy shown over other notices closes '
+          'only the copy notice (TalkBack ${talkBack ? 'on' : 'off'})', (
+        tester,
+      ) async {
         setTalkBack(tester, talkBack);
         await openHome(tester, names: ['apple', 'banana']);
         final copied = l10nOf(tester).homeCopiedSnackbar(1);
@@ -953,32 +962,18 @@ void main() {
           ..showSnackBar(const SnackBar(content: Text('first notice')))
           ..showSnackBar(const SnackBar(content: Text('waiting notice')));
         await settle(tester);
-        expect(snackText(tester), 'first notice');
+        expect(snackText(tester), 'waiting notice');
         await copy(tester, 'apple');
-        expect(snackText(tester), 'first notice');
+        expect(snackText(tester), copied);
         await tester.tap(clearButton);
         await settle(tester);
         expect(clearButton, findsNothing);
-        expect(snackText(tester), 'first notice');
-        // 出ていた知らせと待っていた知らせが時間で閉じた後、コピーの知らせは
-        // 出てもすぐ閉じる（自分の4秒は残らない）。出てくる（250ms）のと薄く
-        // なって消える（400ms）のは見える：100msのフレームで8回まで。
-        var copiedFrames = 0;
-        var waitingShown = false;
+        expect(find.byType(SnackBar), findsNothing);
+        // 前の知らせが出直したり、コピーの知らせが残ったりしない。
         for (var i = 0; i < 110; i++) {
           await tester.pump(const Duration(milliseconds: 100));
-          if (snackText(tester) == copied) copiedFrames++;
-          if (snackText(tester) == 'waiting notice') waitingShown = true;
+          expect(find.byType(SnackBar), findsNothing);
         }
-        expect(waitingShown, isTrue, reason: 'the waiting notice was dropped');
-        final enterAndFade = (kToastEntrance + kToastFadeOut).inMilliseconds;
-        debugPrint('the copy notice was on screen for $copiedFrames frames');
-        expect(find.byType(SnackBar), findsNothing);
-        expect(
-          copiedFrames,
-          lessThanOrEqualTo((enterAndFade / 100).ceil() + 2),
-          reason: 'the copy notice stayed after the clipboard was cleared',
-        );
         expect(tester.takeException(), isNull);
         await close(tester);
       });

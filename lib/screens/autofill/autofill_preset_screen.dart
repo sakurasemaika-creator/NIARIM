@@ -747,20 +747,16 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
       }
     }
     if (!mounted) return;
-    if (imported > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.autofillPresetImportSuccessSnackbar(imported)),
-        ),
-      );
-    }
-    if (lastError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.autofillPresetImportFailedSnackbar(lastError)),
-        ),
-      );
-    }
+    // 読み込めた数と読み込めなかった理由は1つの知らせに書く（新しい知らせは
+    // 出ている知らせとすぐ入れ替わるので、2つに分けると片方が見えない）。
+    final lines = [
+      if (imported > 0) l10n.autofillPresetImportSuccessSnackbar(imported),
+      if (lastError != null) l10n.autofillPresetImportFailedSnackbar(lastError),
+    ];
+    if (lines.isEmpty) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(lines.join('\n'))));
   }
 
   void _showAddDialog() => _showPresetNameDialog();
