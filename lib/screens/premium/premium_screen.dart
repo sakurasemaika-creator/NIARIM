@@ -1095,7 +1095,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
                               ),
                             ),
                             if (perMonth != null)
-                              messageText(
+                              wordsText(
+                                context,
                                 perMonth,
                                 key: Key('premiumPerMonth.$productId'),
                                 textAlign: TextAlign.end,
@@ -1109,7 +1110,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 ),
                 if (saving != null) ...[
                   const SizedBox(height: 8),
-                  messageText(
+                  wordsText(
+                    context,
                     saving,
                     key: Key('premiumSaving.$productId'),
                     style: TextStyle(fontSize: 13, color: sheet.onSurface),
