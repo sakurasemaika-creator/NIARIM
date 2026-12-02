@@ -352,12 +352,14 @@ class ToolbarWidget extends StatelessWidget {
       child: CanvasToolbarMetrics(
         iconScale: iconScale,
         targetSize: 48,
+        // The buttons' hover and press colours stay inside the bar when it
+        // is scrolled (they were painted on the screen behind it).
         child: SingleChildScrollView(
           scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
           child: vertical
               ? Column(children: scaledItems)
               : Row(children: scaledItems),
-        ),
+        ).clipListInk(),
       ),
     );
   }

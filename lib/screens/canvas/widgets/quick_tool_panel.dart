@@ -21,6 +21,7 @@ import 'panel_close_bar.dart';
 import '../../../config/font_fallback.dart';
 import '../../../utils/reorder_index.dart';
 import '../../../widgets/scrollable_sheet_body.dart';
+import '../../../widgets/list_ink_clip.dart';
 
 /// 早替えツールの一覧に出す名前。
 ///
@@ -151,7 +152,7 @@ class QuickToolPanel extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.only(end: 12),
                 child: entries.isEmpty
                     ? compact
-                          ? ListView(children: [heading, empty])
+                          ? ListView(children: [heading, empty]).clipListInk()
                           : Center(child: empty)
                     // 行の幅（一覧の幅）で、名前を番号と操作の間に置くか、番号と
                     // 操作の行の下に置くかを決める（[_QuickToolRows]）。
@@ -196,7 +197,7 @@ class QuickToolPanel extends StatelessWidget {
                                 onDelete: () => service.removeEntry(e.id),
                               );
                             },
-                          );
+                          ).clipListInk();
                         },
                       ),
               ),
@@ -374,8 +375,9 @@ class QuickToolPanel extends StatelessWidget {
                     padding: const EdgeInsetsDirectional.only(end: 14),
                     child: EditableSliderValue(
                       text: '${size.round()}px',
-                      title: AppLocalizations.of(context)!
-                          .brushSettingsSizeLabel,
+                      title: AppLocalizations.of(
+                        context,
+                      )!.brushSettingsSizeLabel,
                       textAlign: TextAlign.right,
                       value: size,
                       min: 1,

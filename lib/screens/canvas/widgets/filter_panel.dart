@@ -2001,7 +2001,7 @@ class _FilterPanelState extends State<FilterPanel> {
                       onTap: () => Navigator.pop(dialog, preset),
                     );
                   },
-                ),
+                ).clipListInk(),
               ),
         actions: [
           TextButton(
