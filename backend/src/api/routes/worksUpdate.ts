@@ -190,13 +190,15 @@ function parseBody(raw: string | undefined): UpdateWorkRequestBody {
   if (body.isShort !== undefined && typeof body.isShort !== "boolean") {
     badRequest("isShortは真偽値である必要があります");
   }
+  // The same limit as posting (POST /works) and the metadata edit: a longer
+  // title here would make every later metadata edit of the work fail.
   if (
     body.title !== undefined &&
     (typeof body.title !== "string" ||
       !body.title.trim() ||
-      body.title.trim().length > 200)
+      body.title.trim().length > 100)
   ) {
-    badRequest("titleは1〜200文字である必要があります");
+    badRequest("作品タイトルは1〜100文字で入力してください", "INVALID_TITLE");
   }
   return {
     isNiarimPublished: body.isNiarimPublished as boolean | undefined,

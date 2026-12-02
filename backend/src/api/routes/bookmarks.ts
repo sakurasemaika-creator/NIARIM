@@ -78,7 +78,11 @@ export async function toggleBookmark(
   if (!isPublic && work.authorId !== auth.niarimUserId && !isBookmarked) {
     notFound("作品が見つかりません");
   }
-  const isVisible = isPublic && Boolean(work.gsi2pk);
+  // The bookmark ranking score (gsi2sk) follows bookmarkCount whenever the work
+  // is in that index, also while it is hidden from readers (moderation, a
+  // private YouTube video). Republishing and unhiding read the work again
+  // from the index, so a score left behind would rank it on stale bookmarks.
+  const isVisible = work.gsi2pk === "BOOKMARK_RANKING";
 
   const actionAt = new Date();
   const now = actionAt.toISOString();
