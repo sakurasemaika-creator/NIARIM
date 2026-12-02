@@ -318,8 +318,18 @@ void main() {
             await tester.ensureVisible(message);
             await tester.pumpAndSettle();
             expect(find.text(env.l10n.folderManagementEmpty), findsNothing);
+            // 語をつなぐ文（KeepTogetherText）は段落を中に持つ。
             expect(
-              tester.renderObject<RenderParagraph>(message).didExceedMaxLines,
+              tester
+                  .renderObject<RenderParagraph>(
+                    find
+                        .descendant(
+                          of: message,
+                          matching: find.byType(RichText),
+                        )
+                        .first,
+                  )
+                  .didExceedMaxLines,
               isFalse,
             );
             // 低い画面では空の表示がアイコンを省いて見出しを残す。

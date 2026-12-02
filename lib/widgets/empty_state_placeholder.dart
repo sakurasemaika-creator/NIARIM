@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../config/font_fallback.dart';
 import '../utils/line_break.dart';
+import 'keep_together_text.dart';
 
 /// Centers an empty state in the space after its header. When the contents
 /// need more room than is left, the list scrolls past the header by just the
@@ -101,20 +102,12 @@ class EmptyStatePlaceholder extends StatelessWidget {
 
   static const double _maxTextWidth = 432;
 
-  /// 中央にそろえた文。韓国語は語（空白で区切った単位）の途中で折り返さない
-  /// （「프로젝트가 없습니／다」と切れていた）。描く文にだけ語結合子を入れ、
-  /// 読み上げと文での検索には元の文を渡す。ハングルの無い文は普通の[Text]。
-  static Widget _centredText(String text, TextStyle style) {
-    final shown = keepKoreanWordsTogether(text);
-    if (shown == text) {
-      return Text(text, textAlign: TextAlign.center, style: style);
-    }
-    return Text.rich(
-      TextSpan(text: shown, semanticsLabel: text),
-      textAlign: TextAlign.center,
-      style: style,
-    );
-  }
+  /// 中央にそろえた文（[emptyStateText]）。
+  static Widget _centredText(
+    BuildContext context,
+    String text,
+    TextStyle style,
+  ) => emptyStateText(context, text, style: style);
 
   /// 低い画面（横向きのスマホ・小さな窓、大きな文字）か。画面の高さを文字の
   /// 倍率で割った高さで見る。低い画面では丸い印を小さくし、上下の余白を
@@ -201,11 +194,12 @@ class EmptyStatePlaceholder extends StatelessWidget {
       locale: Localizations.maybeLocaleOf(context),
     );
     double heightOf(String text, TextStyle style) {
+      // 描く文と同じく、語をつないだ文で測る。
+      final shown = _centredText(context, text, style);
       painter
-        ..text = TextSpan(
-          text: keepKoreanWordsTogether(text),
-          style: base.merge(style),
-        )
+        ..text = shown is KeepTogetherText
+            ? shown.joinedSpan(base.merge(style))
+            : TextSpan(text: text, style: base.merge(style))
         ..layout(maxWidth: math.min(_maxTextWidth, math.max(0, maxWidth - 48)));
       return painter.height;
     }
@@ -249,7 +243,7 @@ class EmptyStatePlaceholder extends StatelessWidget {
           header: true,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxTextWidth),
-            child: _centredText(title, _titleStyle(context, scheme)),
+            child: _centredText(context, title, _titleStyle(context, scheme)),
           ),
         ),
         if (actionFirst && action != null) ...[
@@ -260,7 +254,7 @@ class EmptyStatePlaceholder extends StatelessWidget {
           SizedBox(height: actionFirst ? 16 : 8),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxTextWidth),
-            child: _centredText(hint!, _hintStyle(scheme)),
+            child: _centredText(context, hint!, _hintStyle(scheme)),
           ),
         ],
         if (!actionFirst && action != null) ...[
@@ -339,6 +333,72 @@ class EmptyStatePlaceholder extends StatelessWidget {
       },
     );
   }
+}
+
+/// 空の表示の見出し・案内の文[text]を、中央にそろえて描く（[EmptyStatePlaceholder]
+/// と、自分で並べる空の表示〔作品広場・特典の受け取り・メイキング〕）。
+///
+/// 語（日本語の語〔日本語の表示のときだけ、[japaneseWordParts]〕・韓国語の語・
+/// 欧文の語）と数と単位を行の途中で切らず、長音符・小さいかな・閉じ括弧で
+/// 行を始めない（[wordsText]）。日本語は字の間のどこでも行を変えるので、
+/// 保存したサイズの空の表示が「「このサイズを保存す / る」から…」、お気に入りの
+/// 空の表示が「お気 / に入りの…」と語の途中で折れた。欄の1行に入らない語
+/// だけは字の間で折る。`Text.data`・読み上げは元の文のまま。
+///
+/// [keepLastPhrase]・[keep]は[messageText]と同じ。
+Widget emptyStateText(
+  BuildContext context,
+  String text, {
+  Key? key,
+  TextStyle? style,
+  bool keepLastPhrase = false,
+  List<String> keep = const [],
+}) => wordsText(
+  context,
+  text,
+  key: key,
+  style: style,
+  textAlign: TextAlign.center,
+  keepLastPhrase: keepLastPhrase,
+  keep: keep,
+);
+
+/// [emptyStateText]と同じ決まりで語をつないだ文（文の前に印を並べる
+/// `Text.rich`のように、[emptyStateText]を使えない所のためのもの）。幅
+/// [maxWidth]の欄の1行に入る語だけをつなぐ（入らない語は字の間で折る）。
+/// 表示する`TextSpan`には元の文を`semanticsLabel`に添えること。
+String emptyStateLineText(
+  BuildContext context,
+  String text, {
+  required TextStyle? style,
+  required double maxWidth,
+}) {
+  var drawn = DefaultTextStyle.of(context).style.merge(style);
+  if (MediaQuery.boldTextOf(context)) {
+    drawn = drawn.merge(const TextStyle(fontWeight: FontWeight.bold));
+  }
+  final painter = TextPainter(
+    textScaler: MediaQuery.textScalerOf(context),
+    textDirection: Directionality.of(context),
+    locale: Localizations.maybeLocaleOf(context),
+  );
+  final kept = keepPartsTogether(
+    text,
+    [
+      ...koreanWordParts(text),
+      if (showsJapanese(context)) ...japaneseWordParts(text),
+      ...numberUnitParts(text),
+      ...lineStartKeepParts(text),
+    ],
+    fits: (part) {
+      painter
+        ..text = TextSpan(text: part, style: drawn)
+        ..layout();
+      return painter.width <= maxWidth;
+    },
+  );
+  painter.dispose();
+  return kept;
 }
 
 /// 空の一覧の印：その一覧の物の印（ゴミ箱・フォント・探して見つからない等）を、

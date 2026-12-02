@@ -556,11 +556,11 @@ class _MakingScreenState extends State<MakingScreen> {
                     // 空の表示の印は補助の文字色・台や枠なし（ほかの一覧と同じ）。
                     const EmptyStateIcon(icon: Icons.movie_outlined),
                     const SizedBox(height: 16),
-                    Text(
+                    emptyStateText(
+                      context,
                       project?.makingEnabled == true
                           ? MakingStrings.makingEmptyRecordingOn(context)
                           : MakingStrings.makingEmpty(context),
-                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
                     if (project != null)

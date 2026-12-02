@@ -10,7 +10,6 @@ import '../../services/community_service.dart';
 import '../../utils/color_contrast.dart';
 import '../../widgets/collection_tile_layout.dart';
 import '../../widgets/empty_state_placeholder.dart';
-import '../../widgets/keep_together_text.dart';
 import 'community_edit_feedback.dart';
 import 'community_error_text.dart';
 import 'widgets/community_work_card.dart';
@@ -146,9 +145,9 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                     liveRegion: true,
                     header: true,
                     // 最後の語だけの行（「…ありま / せん」）を作らない。
-                    child: messageText(
+                    child: emptyStateText(
+                      context,
                       title,
-                      textAlign: TextAlign.center,
                       keepLastPhrase: true,
                       style: localizedHeadingStyle(
                         context,
@@ -162,9 +161,9 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                   ),
                   if (body != null) ...[
                     const SizedBox(height: 8),
-                    messageText(
+                    emptyStateText(
+                      context,
                       body,
-                      textAlign: TextAlign.center,
                       keepLastPhrase: true,
                       style: TextStyle(color: bodyForeground),
                     ),

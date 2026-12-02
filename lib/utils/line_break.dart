@@ -319,11 +319,29 @@ final RegExp _latinOrDigit = RegExp(
   r'[A-Za-z0-9\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]',
 );
 
+/// 漢字の続きの後に1字だけ挟まって、前後の漢字を1つの語にするひらがな
+/// （動詞の連用形の終わり：「読み込み」「書き出し」「切り替え」「受け取り」）。
+/// 助詞になる字（に・で・て・へ・を・は・が・の・と・も）は含めない（「作品を
+/// 保存」は2つの語）。
+const String _compoundJoint = 'いきぎしじちひびみりえけげせぜべめれ';
+
+/// 数字（全角を含む）。
+final RegExp _digit = RegExp(r'[0-9\uFF10-\uFF19]');
+
+/// 後ろの漢字の語に付く接頭の字（「お気に入り」「ご利用」）。
+const String _honorificPrefix = 'おご';
+
 /// 日本語の文[text]の語（漢字の続き・カタカナの続き・英数字の続きに、すぐ
 /// 後のひらがな〔送り仮名・助詞〕を足したもの。ひらがなで始まる語はひらがなの
 /// 続き）。2字以上の語だけを返す。`KeepTogetherText`の`keep`に渡すと、語の
 /// 途中では行を変えず、語と語の間（ひらがなの後・漢字とカタカナの境目・
 /// 記号や括弧の所）で行を変える（欄の1行に入らない語だけは字の間で折る）。
+///
+/// 漢字の語の前の「お」「ご」は後ろの語に付け（「お / 気に入り」と折らない）、
+/// 漢字の間に動詞の連用形の終わりが1字だけ挟まる複合語（「読み込み」
+/// 「書き出し」「切り替え」）と「気に入」、数とすぐ後の漢字の語（「20件表示
+/// します」）は1つの語にする（空の表示が「読み / 込む」「お気に / 入りの」
+/// 「20件表示しま / す」と語の途中で折れた）。
 ///
 /// 日本語は字と字の間のどこでも行を変えるので、特典の名前が360pxの幅で
 /// 「…（メイキング動 / 画を含む）」と語の途中で折れた。ひらがなの無い漢字
@@ -340,21 +358,60 @@ List<String> japaneseWordParts(String text) {
 
   final parts = <String>[];
   final chars = [for (final rune in text.runes) String.fromCharCode(rune)];
+  // [at]の字が、すぐ後の漢字の語に付く「お」「ご」か。
+  bool prefixAt(int at) =>
+      at + 1 < chars.length &&
+      _honorificPrefix.contains(chars[at]) &&
+      kind(chars[at + 1]) == 1;
+  // ひらがなの続きを[from]から伸ばした終わり（「お」「ご」の前で止める）。
+  int hiraganaEnd(int from) {
+    var end = from;
+    while (end < chars.length && kind(chars[end]) == 4 && !prefixAt(end)) {
+      end++;
+    }
+    return end;
+  }
+
   var i = 0;
   while (i < chars.length) {
-    final head = kind(chars[i]);
+    final prefixed = prefixAt(i);
+    final head = prefixed ? 1 : kind(chars[i]);
     if (head == 0) {
       i++;
       continue;
     }
-    var end = i + 1;
-    while (end < chars.length && kind(chars[end]) == head) {
-      end++;
-    }
-    if (head != 4) {
-      while (end < chars.length && kind(chars[end]) == 4) {
+    var end = prefixed ? i + 1 : i;
+    if (head == 4) {
+      end = hiraganaEnd(i);
+    } else {
+      var run = head;
+      while (end < chars.length && kind(chars[end]) == run) {
         end++;
       }
+      // 数のすぐ後の漢字（「20件表示します」）は数と同じ語。
+      if (run == 3 &&
+          end < chars.length &&
+          kind(chars[end]) == 1 &&
+          _digit.hasMatch(chars[end - 1])) {
+        run = 1;
+      }
+      while (true) {
+        while (end < chars.length && kind(chars[end]) == run) {
+          end++;
+        }
+        // 漢字の間に連用形の終わりが1字（「読み込み」）、または「気に入」。
+        final bridges =
+            run == 1 &&
+            end + 1 < chars.length &&
+            kind(chars[end + 1]) == 1 &&
+            (_compoundJoint.contains(chars[end]) ||
+                (chars[end] == 'に' &&
+                    chars[end - 1] == '気' &&
+                    chars[end + 1] == '入'));
+        if (!bridges) break;
+        end++;
+      }
+      end = hiraganaEnd(end);
     }
     if (end - i > 1) parts.add(chars.sublist(i, end).join());
     i = end;

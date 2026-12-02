@@ -1200,9 +1200,9 @@ class _TreeView extends StatelessWidget {
               // 14pxの案内。
               const EmptyStateIcon(icon: Icons.account_tree_outlined),
               const SizedBox(height: 16),
-              Text(
+              emptyStateText(
+                context,
                 l10n.saveTreeEmptyTitle,
-                textAlign: TextAlign.center,
                 style: localizedHeadingStyle(
                   context,
                   TextStyle(
@@ -1213,25 +1213,42 @@ class _TreeView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    // 上部の「保存」は、入らない幅ではアイコンだけになるので、
-                    // 案内にもそのアイコンを添える。
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Icon(
-                        Icons.save,
-                        size: 16,
-                        color: scheme.onSurfaceVariant,
-                      ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final style = TextStyle(
+                    fontSize: 14,
+                    color: scheme.onSurfaceVariant,
+                  );
+                  return Text.rich(
+                    TextSpan(
+                      children: [
+                        // 上部の「保存」は、入らない幅ではアイコンだけになるので、
+                        // 案内にもそのアイコンを添える。
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Icon(
+                            Icons.save,
+                            size: 16,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const TextSpan(text: ' '),
+                        // 語の途中で行を変えない（ほかの空の表示と同じ）。
+                        TextSpan(
+                          text: emptyStateLineText(
+                            context,
+                            l10n.saveTreeEmptyHint,
+                            style: style,
+                            maxWidth: constraints.maxWidth,
+                          ),
+                          semanticsLabel: l10n.saveTreeEmptyHint,
+                        ),
+                      ],
                     ),
-                    const TextSpan(text: ' '),
-                    TextSpan(text: l10n.saveTreeEmptyHint),
-                  ],
-                ),
-                style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
-                textAlign: TextAlign.center,
+                    style: style,
+                    textAlign: TextAlign.center,
+                  );
+                },
               ),
             ],
           ),

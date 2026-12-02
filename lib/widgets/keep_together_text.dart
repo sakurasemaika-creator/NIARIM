@@ -302,6 +302,9 @@ Widget countText(String text, {Key? key, TextStyle? style}) =>
 /// [keep]は、ほかに途中で切らない部分（[KeepTogetherText.keep]と同じ。
 /// 「2時間」「1,500オパール」など、組み立てた文の中の数と単位）。韓国語の語は
 /// それと重ならない所だけをつなぐ。
+///
+/// [japaneseWords]が真なら、日本語の語（[japaneseWordParts]）も途中で切らない
+/// （[keepTogetherWords]と同じ。日本語で表示するときだけ真にすること）。
 Widget messageText(
   String text, {
   Key? key,
@@ -309,12 +312,14 @@ Widget messageText(
   bool keepLineStarts = false,
   TextAlign? textAlign,
   bool keepLastPhrase = false,
+  bool japaneseWords = false,
   List<String> keep = const [],
 }) {
   final parts = [
     ...keep,
     for (final m in _spacedCount.allMatches(text)) m[0]!,
     ...koreanWordParts(text, except: keep),
+    if (japaneseWords) ...japaneseWordParts(text),
     if (keepLineStarts) ...lineStartKeepParts(text),
     // 前にひらがなの境目が無く、3字の語に広げられないとき（「プライバシー
     // ポリシーを読む」）は、2字の最後の語（「読む」）だけでもつなぐ。
@@ -335,6 +340,36 @@ Widget messageText(
     textAlign: textAlign,
   );
 }
+
+/// [context]の言語が日本語か（[japaneseWordParts]で日本語の語をつなぐか。
+/// 中国語の文は漢字の続きが文全体になるので、日本語の表示のときだけ）。
+bool showsJapanese(BuildContext context) =>
+    Localizations.maybeLocaleOf(context)?.languageCode == 'ja';
+
+/// 画面の文[text]を、語の途中で行を変えずに描く（[messageText]に、日本語の
+/// 表示のときの日本語の語〔[japaneseWordParts]〕と行頭の禁則〔長音符・小さい
+/// かな・閉じ括弧〕を足したもの）。パネルの案内・ボタンの名前・一覧の補足の
+/// ように、欄の幅と文字の大きさで折れ方が変わる文に使う（日本語は字の間の
+/// どこでも行を変えるので、「現在の色をパレ / ットに追加」「ナビゲー / ター」と
+/// 語の途中・小さいかなで折れた）。欄の1行に入らない語だけは字の間で折る。
+Widget wordsText(
+  BuildContext context,
+  String text, {
+  Key? key,
+  TextStyle? style,
+  TextAlign? textAlign,
+  bool keepLastPhrase = false,
+  List<String> keep = const [],
+}) => messageText(
+  text,
+  key: key,
+  style: style,
+  textAlign: textAlign,
+  keepLineStarts: true,
+  keepLastPhrase: keepLastPhrase,
+  japaneseWords: showsJapanese(context),
+  keep: keep,
+);
 
 /// [KeepTogetherText]と同じく[text]を描き、[keep]に加えて韓国語の語
 /// （[keep]と重ならないもの）も途中で切らない（[messageText]と同じ決まり）。

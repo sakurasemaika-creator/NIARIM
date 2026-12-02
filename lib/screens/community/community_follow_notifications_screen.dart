@@ -11,7 +11,6 @@ import '../../services/community_service.dart';
 import '../../services/community_notice.dart';
 import '../../services/google_auth_service.dart';
 import '../../widgets/empty_state_placeholder.dart';
-import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../rewards/rewards_sign_in_button.dart';
@@ -250,11 +249,7 @@ class _CommunityFollowNotificationsScreenState
             const EmptyStateIcon(icon: Icons.notifications_none_outlined),
             const SizedBox(height: 16),
           ],
-          messageText(
-            message,
-            textAlign: TextAlign.center,
-            keepLastPhrase: true,
-          ),
+          emptyStateText(context, message, keepLastPhrase: true),
           if (action != null) ...[const SizedBox(height: 16), action],
         ],
       ),

@@ -517,16 +517,13 @@ class _OpalPresentBoxScreenState extends State<OpalPresentBoxScreen> {
             children: [
               const EmptyStateIcon(icon: Icons.card_giftcard_outlined),
               const SizedBox(height: 12),
-              Text(
+              emptyStateText(
+                context,
                 l10n.opalGiftPresentEmpty,
                 style: text.titleMedium,
-                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              messageText(
-                l10n.opalGiftPresentEmptyHint,
-                textAlign: TextAlign.center,
-              ),
+              emptyStateText(context, l10n.opalGiftPresentEmptyHint),
             ],
           ),
         ),

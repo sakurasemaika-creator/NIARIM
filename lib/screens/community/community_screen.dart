@@ -2489,9 +2489,9 @@ class _CommunityScreenState extends State<CommunityScreen>
           children: [
             const EmptyStateIcon(icon: Icons.person_add_alt_1),
             const SizedBox(height: 16),
-            messageText(
+            emptyStateText(
+              context,
               l10n.communityFavoriteAuthorsEmptyTitle,
-              textAlign: TextAlign.center,
               keepLastPhrase: true,
               style: localizedHeadingStyle(
                 context,
@@ -2503,9 +2503,9 @@ class _CommunityScreenState extends State<CommunityScreen>
               ),
             ),
             const SizedBox(height: 8),
-            messageText(
+            emptyStateText(
+              context,
               l10n.communityFavoriteAuthorsEmptyBody,
-              textAlign: TextAlign.center,
               keepLastPhrase: true,
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
@@ -2580,9 +2580,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                       : Icons.video_library_outlined,
                 ),
                 const SizedBox(height: 16),
-                messageText(
+                emptyStateText(
+                  context,
                   title,
-                  textAlign: TextAlign.center,
                   keepLastPhrase: true,
                   style: localizedHeadingStyle(
                     context,
@@ -2595,9 +2595,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                 ),
                 if (body != null) ...[
                   const SizedBox(height: 8),
-                  messageText(
+                  emptyStateText(
+                    context,
                     body,
-                    textAlign: TextAlign.center,
                     keepLastPhrase: true,
                     keep: _lastChineseClause(body),
                     style: TextStyle(color: scheme.onSurfaceVariant),
@@ -2668,7 +2668,8 @@ class _CommunityScreenState extends State<CommunityScreen>
                   : Icons.search_off,
             ),
             const SizedBox(height: 12),
-            messageText(
+            emptyStateText(
+              context,
               query.isNotEmpty
                   ? l10n.communitySearchNoResults(query)
                   : onlyOtherSide
@@ -2676,7 +2677,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                   : filtered
                   ? l10n.communityFilterNoResults
                   : l10n.communityEmptyState,
-              textAlign: TextAlign.center,
               keepLastPhrase: true,
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
