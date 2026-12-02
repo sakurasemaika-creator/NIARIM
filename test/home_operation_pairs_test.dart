@@ -18,10 +18,12 @@
 // 変えた後に別のカードのメニューを選ぶ）の追加のtestだけを流す（数分）。
 // 全部の組（29×29）はPAIRS_ALL=1。PAIRS_A・PAIRS_B・PAIRS_ONLY（a>b,…）で
 // 絞れ、PAIRS_EXTRA=1は追加のtestだけ。全部はPAIRS_AでAを5つずつに分けて
-// 流す（1つの束で約12分、-j 1）。
+// 流す（1つの束で約12分、-j 1）。PAIRS_SEQ=20でランダムな操作の並び（既定
+// 6手、PAIRS_SEQ_LEN・PAIRS_SEEDで変える。落ちた並びはPAIRS_CHAIN=a,b,c）。
 // 検索欄にフォーカスがある間のCtrl+Zは欄の取り消し（決まりどおり）なので、
 // 確かめのCtrl+Zの前にEnterで欄を抜ける。
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
@@ -1144,6 +1146,65 @@ void main() {
         debugPrint('NOTES ${a.name} > ${b.name}: ${c.log.join(' | ')}');
         if (c.problems.isNotEmpty) {
           fail('${a.name} > ${b.name}:\n${c.log.join('\n')}');
+        }
+      });
+    }
+  }
+
+  // ─── Longer chains ────────────────────────────────────────────────────
+  // PAIRS_SEQ=<count>: <count> chains of PAIRS_SEQ_LEN (default 6) random
+  // operations (seed PAIRS_SEED, default 1); PAIRS_CHAIN=a,b,c runs one
+  // chain. Each step is checked as the B of a pair whose A is the step
+  // before, then the probe of the pairs runs at the end.
+  final seqCount = int.tryParse(Platform.environment['PAIRS_SEQ'] ?? '');
+  final chainEnv = listFrom('PAIRS_CHAIN');
+  if (seqCount != null || chainEnv != null) {
+    final byName = {for (final op in ops) op.name: op};
+    final seqLength =
+        int.tryParse(Platform.environment['PAIRS_SEQ_LEN'] ?? '') ?? 6;
+    final random = math.Random(
+      int.tryParse(Platform.environment['PAIRS_SEED'] ?? '') ?? 1,
+    );
+    final chains = <List<_Op>>[
+      if (chainEnv != null) [for (final name in chainEnv) byName[name]!],
+      for (var i = 0; i < (seqCount ?? 0); i++)
+        [for (var j = 0; j < seqLength; j++) ops[random.nextInt(ops.length)]],
+    ];
+    for (final chain in chains) {
+      final name = chain.map((op) => op.name).join(' > ');
+      testWidgets('chain: $name', (tester) async {
+        final c = await open(tester);
+        final start = c.snap();
+        var before = start;
+        _Op? previous;
+        Map<String, String>? beforePrevious;
+        for (final op in chain) {
+          c.log.add('step: ${op.name}');
+          await drive(c, op);
+          await settle(c, 2);
+          if (!c.onHome) fail('${c.log.join('\n')}\n(not home after $name)');
+          final after = c.snap();
+          op.check?.call(c, before, after);
+          if (previous != null && !previous.lostBy.contains(op.name)) {
+            previous.lastingCheck?.call(c, beforePrevious!, after);
+          }
+          expectShownAsData(c, 'after ${op.name}');
+          expectNothingLost(c, start, 'after ${op.name}');
+          previous = op;
+          beforePrevious = before;
+          before = after;
+        }
+        c.log.add('probe');
+        await probe(c, 'after $name');
+        expectNothingLost(c, start, 'after the probe');
+        final e = tester.takeException();
+        if (e != null) c.problem('exception at the end: $e');
+        await c.home.close();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        if (c.problems.isNotEmpty) {
+          fail('chain $name:\n${c.log.join('\n')}');
         }
       });
     }

@@ -25,6 +25,8 @@
 //   PAIRS_ONLY=pen>undo,eraser>pen … その組だけ
 //   PAIRS_PC=all         … PCの画面の組（選択範囲を残して文字を扱う）
 //   PAIRS_EXTRA=1        … 文字が重なったときの確かめ
+//   PAIRS_SEQ=20         … ランダムな操作の並び（既定6手、PAIRS_SEQ_LEN・
+//                          PAIRS_SEEDで変える。落ちた並びはPAIRS_CHAIN=a,b,cで）
 // 全部を流すときは、PAIRS_Aで分けて別々に流すとよい（1つ30分ほど）。
 import 'dart:io';
 import 'dart:math' as math;
@@ -2540,6 +2542,73 @@ void main() {
     }
   }
   assert(byName.isNotEmpty);
+
+  // ─── Longer chains ────────────────────────────────────────────────────
+  // PAIRS_SEQ=<count>: <count> chains of PAIRS_SEQ_LEN (default 6)
+  // operations drawn at random (seeded by PAIRS_SEED, default 1). The test
+  // name lists the chain, so a failing one runs again with
+  // PAIRS_CHAIN=a,b,c. After each operation the same checks as the pairs
+  // (and the previous one's lasting check); at the end everything is undone
+  // and redone.
+  final seqCount = int.tryParse(Platform.environment['PAIRS_SEQ'] ?? '');
+  final chainEnv = listFrom('PAIRS_CHAIN');
+  if (seqCount != null || chainEnv != null) {
+    final seqLength =
+        int.tryParse(Platform.environment['PAIRS_SEQ_LEN'] ?? '') ?? 6;
+    final seed = int.tryParse(Platform.environment['PAIRS_SEED'] ?? '') ?? 1;
+    final random = math.Random(seed);
+    final chains = <List<_Op>>[
+      if (chainEnv != null) [for (final name in chainEnv) byName[name]!],
+      for (var i = 0; i < (seqCount ?? 0); i++)
+        [for (var j = 0; j < seqLength; j++) ops[random.nextInt(ops.length)]],
+    ];
+    for (final chain in chains) {
+      final name = chain.map((op) => op.name).join(' > ');
+      testWidgets('chain: $name', (tester) async {
+        final c = await open(tester);
+        final start = c.snap();
+        var before = start;
+        _Op? previous;
+        _Snap? beforePrevious;
+        for (final op in chain) {
+          c.notes['shown.${_barRect.center}'] = await shownColour(
+            c,
+            _barRect.center,
+          );
+          c.log.add('step: ${op.name}');
+          await op.run(c);
+          await settle(c, 2);
+          expectClean(c, op.name);
+          if (!c.onCanvas) fail(c.log.join('\n'));
+          final after = c.snap();
+          op.check?.call(c, before, after);
+          if (previous != null) {
+            final lost =
+                previous.lostBy.contains(op.name) ||
+                ((op.name == 'undo' || op.name == 'twoFingerUndo') &&
+                    previous.undoable) ||
+                (op.name == 'redo' &&
+                    (previous.name == 'undo' ||
+                        previous.name == 'twoFingerUndo'));
+            if (!lost) previous.lastingCheck?.call(c, beforePrevious!, after);
+          }
+          await expectShownAsStored(c, 'after ${op.name}');
+          await expectTextsAsWritten(c, 'after ${op.name}');
+          previous = op;
+          beforePrevious = before;
+          before = after;
+        }
+        await undoAll(c, start, before);
+        final e = tester.takeException();
+        if (e != null) c.problem('exception at the end: $e');
+        await tester.pumpWidget(const SizedBox());
+        await settle(c, 2);
+        if (c.problems.isNotEmpty) {
+          fail('chain $name:\n${c.log.join('\n')}');
+        }
+      });
+    }
+  }
 
   // ─── Two texts on top of each other ───────────────────────────────────
   // Placing a text next to another one, then pressing where the two

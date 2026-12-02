@@ -27,10 +27,14 @@
 //   PAIRS_B=undo                 … 2つ目の操作を絞る（全部の組から）
 //   PAIRS_ONLY=play>editText     … その組だけ
 //   PAIRS_EXTRA=1                … 追加のtestだけ
+//   PAIRS_HELD=1                 … シーン1の2コマ目を2セル保持した作品で流す
+//   PAIRS_SEQ=20                 … ランダムな操作の並び（既定6手、PAIRS_SEQ_LEN・
+//                                  PAIRS_SEEDで変える。落ちた並びはPAIRS_CHAIN=a,b,cで）
 // 全部の組は1つの処理で流すとメモリが増え続けるので、PAIRS_AでAを3つ
 // ずつに分けて流す（1つの束で約12分、-j 1）。
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide MaterialType;
@@ -2009,6 +2013,12 @@ void main() {
         block(8 + 22 * f, 10, 0xFF000000 | (0x30 * f + 0x20) << 16 | 0x40),
       );
     }
+    // PAIRS_HELD=1: frame 2 of scene 1 is held for 2 cells (a held cell at
+    // frame 3, which also keeps the text material below), so every pair also
+    // runs over a held cell (保持セル).
+    if (Platform.environment['PAIRS_HELD'] != null) {
+      ps.setFrameHold(c.id, c.scene1, 1, 2);
+    }
     // Scene 2: 3 frames.
     final s2 = ps.addScene(c.id);
     c.scene2 = s2.id;
@@ -2206,6 +2216,118 @@ void main() {
         debugPrint('NOTES ${a.name} > ${b.name}: ${c.log.join(' | ')}');
         if (c.problems.isNotEmpty) {
           fail('${a.name} > ${b.name}:\n${c.log.join('\n')}');
+        }
+      });
+    }
+  }
+
+  // ─── Longer chains ────────────────────────────────────────────────────
+  // PAIRS_SEQ=<count>: <count> chains of PAIRS_SEQ_LEN (default 6) random
+  // operations (seed PAIRS_SEED, default 1); PAIRS_CHAIN=a,b,c runs one
+  // chain. Each step is checked as the B of a pair whose A is the step
+  // before, then the probe of the pairs runs at the end.
+  final seqCount = int.tryParse(Platform.environment['PAIRS_SEQ'] ?? '');
+  final chainEnv = listFrom('PAIRS_CHAIN');
+  if (seqCount != null || chainEnv != null) {
+    final byName = {for (final op in ops) op.name: op};
+    final seqLength =
+        int.tryParse(Platform.environment['PAIRS_SEQ_LEN'] ?? '') ?? 6;
+    final random = math.Random(
+      int.tryParse(Platform.environment['PAIRS_SEED'] ?? '') ?? 1,
+    );
+    final chains = <List<_Op>>[
+      if (chainEnv != null) [for (final name in chainEnv) byName[name]!],
+      for (var i = 0; i < (seqCount ?? 0); i++)
+        [for (var j = 0; j < seqLength; j++) ops[random.nextInt(ops.length)]],
+    ];
+    for (final chain in chains) {
+      final name = chain.map((op) => op.name).join(' > ');
+      testWidgets('chain: $name', (tester) async {
+        final c = await open(tester);
+        final start = c.snap();
+        var before = start;
+        _Op? previous;
+        _TSnap? beforePrevious;
+        for (final op in chain) {
+          c.log.add('step: ${op.name}');
+          final whilePlaying = c.shownPlaying;
+          final withModeOpen =
+              (previous?.leavesOpen ?? false) &&
+              find
+                  .byKey(const Key('timelineContextToolbar'))
+                  .evaluate()
+                  .isNotEmpty;
+          final problemsBefore = c.problems.length;
+          await drive(c, op);
+          await settle(c, 2);
+          if (!c.onTimeline) {
+            fail('${c.log.join('\n')}\n(not on the timeline after $name)');
+          }
+          if (withModeOpen) {
+            while (c.problems.length > problemsBefore) {
+              final p = c.problems.removeLast();
+              c.log.add('(in the open selection: $p)');
+            }
+            if (anyMenu.evaluate().isNotEmpty) {
+              await c.tester.binding.handlePopRoute();
+              await settle(c, 3);
+              await c.tester.pump(const Duration(milliseconds: 400));
+            }
+          }
+          expectClean(
+            c,
+            'after ${op.name}',
+            barMayStay: op.leavesOpen || (previous?.leavesOpen ?? false),
+          );
+          final after = c.snap();
+          if (whilePlaying) {
+            c.log.add('(ran while playing: its own check skipped)');
+          } else if (withModeOpen || c.notes['undriven.${op.name}'] == true) {
+            c.log.add('(selection open or not driven: own check skipped)');
+            if (anyMenu.evaluate().isNotEmpty) {
+              await c.tester.sendKeyEvent(LogicalKeyboardKey.escape);
+              await settle(c, 3);
+            }
+          } else {
+            op.check?.call(c, before, after);
+          }
+          if (previous != null) {
+            final lost =
+                previous.lostBy.contains(op.name) ||
+                (op.name == 'undo' && previous.undoable) ||
+                op.name == 'deleteScene';
+            if (!lost) previous.lastingCheck?.call(c, beforePrevious!, after);
+          }
+          expectShownAsData(c, 'after ${op.name}');
+          previous = op;
+          beforePrevious = before;
+          before = after;
+        }
+        c.log.add('probe');
+        if (c.shownPlaying) {
+          await tapTooltip(c, c.l10n.commonPause, rounds: 2);
+        }
+        await finishOpenSelection(c, 'after $name');
+        await expectStillWhenPaused(c, 'after $name');
+        await expectKeysWork(c, 'after $name');
+        await pasteLeftover(c, 'after $name');
+        expectClean(c, 'after pasting what was left');
+        final beforeTrip = c.snap();
+        await byName['canvasTrip']!.run(c);
+        if (c.onTimeline) {
+          final tripDiff = c.snap().differences(beforeTrip);
+          if (tripDiff.isNotEmpty) {
+            c.problem('the canvas round trip changed the work: $tripDiff');
+          }
+          expectShownAsData(c, 'after the canvas round trip');
+          await undoAll(c, start, c.snap());
+        }
+        final e = tester.takeException();
+        if (e != null) c.problem('exception at the end: $e');
+        await tester.pumpWidget(const SizedBox());
+        await settle(c, 2);
+        if (c.problems.isNotEmpty) {
+          fail('chain $name:\n${c.log.join('\n')}');
         }
       });
     }
