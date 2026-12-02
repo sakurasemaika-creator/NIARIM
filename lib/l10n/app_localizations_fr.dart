@@ -4354,7 +4354,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           'Envoie aussi les $count réglages de remplissage automatique utilisés par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.',
-      one: 'Envoie aussi le réglage de remplissage automatique utilisé par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.',
+      one: 'Envoie aussi $count réglage de remplissage automatique utilisé par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.',
     );
     return '$_temp0';
   }

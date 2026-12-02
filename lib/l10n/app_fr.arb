@@ -1497,7 +1497,7 @@
   "projectListMaterialAudio": "Audio",
   "projectListShareFontNamesHint": "Seuls les noms des polices ajoutées utilisées dans ce projet sont partagés. Installez-les séparément sur l’appareil destinataire.",
   "projectListIncludeAutofillPresets": "Inclure les réglages de remplissage automatique",
-  "projectListIncludeAutofillPresetsHint": "{count, plural, one{Envoie aussi le réglage de remplissage automatique utilisé par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.} other{Envoie aussi les {count} réglages de remplissage automatique utilisés par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.}}",
+  "projectListIncludeAutofillPresetsHint": "{count, plural, one{Envoie aussi {count} réglage de remplissage automatique utilisé par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.} other{Envoie aussi les {count} réglages de remplissage automatique utilisés par ce projet. Le destinataire peut choisir les couleurs et lancer le remplissage automatique sans réattribuer les parties.}}",
   "blendModeNormal": "Normal",
   "blendModeMultiply": "Produit",
   "blendModeScreen": "Écran",
