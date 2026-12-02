@@ -17,9 +17,11 @@
 //   - 確かめ：クリップボードに残ったものを今のタブへ貼り付け（断りのダイ
 //     アログは閉じる）、4つのタブを順に開いて、どのタブも一覧がデータどおり
 //
-// 何も指定しないと、見張りの組（[_guardPairs]）だけを流す（数分）。全部の組は
-// PAIRS_ALL=1（PAIRS_A・PAIRS_B・PAIRS_ONLY＝a>b,…で絞れる。全部はPAIRS_Aで
-// Aを分けて流す。1組5秒ほど、-j 1）。
+// 何も指定しないと、見張りの組（[_guardPairs]）と、もう少し長い操作の並び
+// （chains：ゴミ箱・クリップボード・お気に入りをタブの間で受け渡す）を流す
+// （数分。並びだけはPAIRS_CHAIN=1）。全部の組はPAIRS_ALL=1（PAIRS_A・PAIRS_B・
+// PAIRS_ONLY＝a>b,…で絞れる。全部はPAIRS_AでAを6つずつに分け、1つずつ順に
+// 流す。1束216組で約30分、-j 1）。
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -1075,7 +1077,7 @@ void main() {
           c.problem('Clips or gamma came back from the trash');
         }
       },
-      lostBy: _undoers,
+      lostBy: {..._undoers, 'trash.restoreWorkFolder'},
     ),
     _Op('works.copy', (c) => copyWork(c, cut: false)),
     _Op('works.cut', (c) => copyWork(c, cut: true)),
@@ -1400,6 +1402,11 @@ void main() {
     // ── Any tab ──
     _Op('undoToast', (c) async {
       final undo = find.widgetWithText(SnackBarAction, c.l10n.homeUndoAction);
+      // A notice shown before it (copied…) goes first.
+      for (var i = 0; i < 60 && undo.evaluate().isEmpty; i++) {
+        if (find.byType(SnackBar).evaluate().isEmpty && i > 10) break;
+        await c.tester.pump(const Duration(milliseconds: 100));
+      }
       if (undo.evaluate().isEmpty) {
         c.log.add('undoToast: no 元に戻す shown');
         return;
@@ -1415,6 +1422,13 @@ void main() {
       await sendKey(c, LogicalKeyboardKey.keyZ, ctrl: true);
       await c.waitUntil(() => !_mapEq(c.snap(), before), rounds: 15);
       await settle(c, 2);
+      final after = c.snap();
+      c.log.add(
+        '(Ctrl+Z changed: ${[
+          for (final k in {...before.keys, ...after.keys})
+            if (before[k] != after[k]) '$k ${before[k]} → ${after[k]}',
+        ]})',
+      );
     }),
     _Op('search', (c) async {
       if (find.byKey(const Key('homeSearchInput')).evaluate().isEmpty) {
@@ -1587,7 +1601,12 @@ void main() {
   final onlyB = listFrom('PAIRS_B');
   final only = listFrom('PAIRS_ONLY');
   final runAll = Platform.environment['PAIRS_ALL'] != null;
-  final guard = !runAll && onlyA == null && onlyB == null && only == null;
+  final guard =
+      !runAll &&
+      onlyA == null &&
+      onlyB == null &&
+      only == null &&
+      Platform.environment['PAIRS_CHAIN'] == null;
   final names = {for (final op in ops) op.name};
   for (final pair in _guardPairs) {
     if (!pair.split('>').every(names.contains)) {
@@ -1673,6 +1692,137 @@ void main() {
     return c;
   }
 
+  // ─── Chains (by default and PAIRS_CHAIN=1) ─────────────────────────────
+  // A few longer runs of operations that pass a thing from one tab to
+  // another and back (the trash, the clipboard, the favourite). The last
+  // three found a bug (fixed on 2026-12-02): a works folder back from the
+  // trash was a new folder (a new id: not a favourite, its cover gone, and a
+  // copy of it on the clipboard no longer found it).
+  final chainOps = <_Op>[
+    _Op(
+      'works.favFolder',
+      (c) async {
+        await showTab(c, 1);
+        final id = c.ids['Clips']!;
+        final star = find.byKey(ValueKey('collectionFavorite_$id'));
+        if (c.workFolder(id) == null || star.hitTestable().evaluate().isEmpty) {
+          c.log.add('works.favFolder: no star for Clips here');
+          return;
+        }
+        final was = c.workFolder(id)!.isFavorite;
+        await tapF(c, star.hitTestable());
+        await c.waitUntil(() => c.workFolder(id)?.isFavorite != was);
+        c.notes['wffav'] = !was;
+      },
+      lastingCheck: (c) async {
+        final want = c.notes['wffav'] as bool?;
+        // By its name: a folder back from the trash may have a new id.
+        final folder =
+            c.workFolder(c.ids['Clips']!) ??
+            c.works.folders.where((f) => f.name == 'Clips').firstOrNull;
+        if (want != null && folder != null && folder.isFavorite != want) {
+          c.problem(
+            'Clips is ${want ? 'no longer' : 'again'} a favourite '
+            '(${folder.id == c.ids['Clips'] ? 'same' : 'new'} folder id)',
+          );
+        }
+      },
+    ),
+    _Op('trash.restoreWorkFolder', (c) async {
+      await showTab(c, 3);
+      final entry = (await c.trashedFiles())
+          .where((e) => e.isFolder)
+          .firstOrNull;
+      final button = find.byKey(ValueKey('trash-restore-local-${entry?.id}'));
+      if (entry == null || button.evaluate().isEmpty) {
+        c.log.add('trash.restoreWorkFolder: no works folder in the trash');
+        return;
+      }
+      final inside = [...entry.fileNames];
+      await tapF(c, button, rounds: 6);
+      // The folder comes back first, then each file into it.
+      await c.waitUntil(() {
+        final folder = c.works.folders
+            .where((f) => f.name == entry.fileName)
+            .firstOrNull;
+        return folder != null &&
+            inside.every((name) => c.works.folderIdOf(name) == folder.id);
+      }, rounds: 60);
+      await settle(c, 2);
+      final folder = c.works.folders
+          .where((f) => f.name == entry.fileName)
+          .firstOrNull;
+      if (folder == null) {
+        c.problem('復元 did not bring the folder ${entry.fileName} back');
+        return;
+      }
+      for (final name in inside) {
+        if (!c.exportFiles().containsKey(name) ||
+            c.works.folderIdOf(name) != folder.id) {
+          c.problem(
+            'the restored folder ${folder.name} does not hold $name '
+            '(in ${c.works.folderIdOf(name)})',
+          );
+        }
+      }
+    }),
+  ];
+  const chains = [
+    ['works.copy', 'works.rename', 'works.trash', 'paste'],
+    ['works.move', 'works.trashFolder', 'trash.restoreWorkFolder'],
+    ['works.fav', 'works.rename', 'works.trash', 'undoToast'],
+    ['works.cut', 'works.trash', 'undoToast', 'paste'],
+    ['works.copyFolder', 'works.trashFolder', 'paste'],
+    ['works.fav', 'search', 'works.trash', 'undoToast'],
+    ['works.fav', 'favFilter', 'works.rename', 'works.fav'],
+    ['recv.rename', 'recv.copy', 'recv.trash', 'undoToast', 'paste'],
+    ['works.move', 'works.renameFolder', 'works.openFolder', 'works.copy'],
+    ['recv.trash', 'works.copy', 'paste', 'ctrlZ'],
+    ['works.copyFolder', 'works.trashFolder', 'undoToast', 'paste'],
+    ['works.favFolder', 'works.trashFolder', 'undoToast'],
+    ['works.favFolder', 'works.trashFolder', 'trash.restoreWorkFolder'],
+  ];
+  final chainOnly = Platform.environment['PAIRS_CHAIN'] != null;
+  if (guard || chainOnly) {
+    final byName = {
+      for (final op in [...ops, ...chainOps]) op.name: op,
+    };
+    for (final chain in chains) {
+      testWidgets('chain: ${chain.join(' > ')}', (tester) async {
+        final c = await open(tester);
+        final start = c.snap();
+        final done = <_Op>[];
+        for (final name in chain) {
+          final op = byName[name]!;
+          c.log.add('step: $name');
+          await drive(c, op);
+          await settle(c, 2);
+          for (final (i, earlier) in done.indexed) {
+            final later = [...chain.skip(i + 1)];
+            if (!later.any(earlier.lostBy.contains)) {
+              await earlier.lastingCheck?.call(c);
+            }
+          }
+          done.add(op);
+          await expectShownAsData(c, 'after $name');
+          expectNothingLost(c, start, 'after $name');
+        }
+        c.log.add('probe');
+        await probe(c, 'after the chain', start);
+        expectNothingLost(c, start, 'after the probe');
+        final e = tester.takeException();
+        if (e != null) c.problem('exception at the end: $e');
+        await c.home.close();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        debugPrint('NOTES chain ${chain.join(' > ')}: ${c.log.join(' | ')}');
+        if (c.problems.isNotEmpty) fail(c.log.join('\n'));
+      });
+    }
+  }
+  if (chainOnly) return;
+
   for (final a in ops) {
     if (onlyA != null && !onlyA.contains(a.name)) continue;
     for (final b in ops) {
@@ -1748,7 +1898,10 @@ Future<void> _pasteHere(_TCtx c) async {
   final clip = cut ? null : c.notes['clip'] as String?;
   final alphaFiles = c.markers()['alpha']?.where(c.inExports).length ?? 0;
   final received = c.service.shared.length;
-  final clips = c.workFolder(c.ids['Clips']!);
+  // The folder copied (by its name when it came back from the trash).
+  final clips =
+      c.workFolder(c.ids['Clips']!) ??
+      c.works.folders.where((f) => f.name == 'Clips').firstOrNull;
   final folderCount = c.works.folders.length;
   final deltaInTrash =
       (c.markers()['delta'] ?? const []).any((p) => !c.inExports(p)) &&

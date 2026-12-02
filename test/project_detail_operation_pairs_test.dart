@@ -357,8 +357,9 @@ void main() {
         await c.waitUntil(() => c.work?.name == want);
         await settle(c, 2);
         c.notes['renamed'] = want;
-        if (c.work?.name != want)
+        if (c.work?.name != want) {
           c.problem('the rename left "${c.work?.name}"');
+        }
       },
       lastingCheck: (c) async {
         if (c.notes['renamed'] != null && c.work?.name == 'work') {
@@ -499,8 +500,9 @@ void main() {
         await tapF(c, quickAction(label));
         await c.waitUntil(() => c.work!.isFavorite != was);
         c.notes['fav'] = !was;
-        if (c.work!.isFavorite == was)
+        if (c.work!.isFavorite == was) {
           c.problem('the favourite did not change');
+        }
       },
       lastingCheck: (c) async {
         final want = c.notes['fav'] as bool?;
@@ -751,15 +753,18 @@ void main() {
         }
         await tapF(c, button);
         c.notes['undone'] = true;
-        if (!c.undo.canRedoFor(c.workId))
+        if (!c.undo.canRedoFor(c.workId)) {
           c.problem('undo left nothing to redo');
+        }
       },
       lastingCheck: (c) async {
         if (c.notes['undone'] == true && !c.undo.canRedoFor(c.workId)) {
           c.problem('the undone step can no longer be redone');
         }
       },
-      lostBy: {'redo', 'canvas', 'timeline'},
+      // A new step of the history (a rename, the tags) clears what could be
+      // redone, as everywhere.
+      lostBy: {'redo', 'canvas', 'timeline', 'rename', 'tags', 'untag'},
     ),
     _Op('redo', (c) async {
       final button = inDetail(find.byTooltip(c.l10n.commonRedo));

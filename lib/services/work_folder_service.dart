@@ -222,6 +222,25 @@ class WorkFolderService extends ChangeNotifier {
     return folder;
   });
 
+  /// Puts [folder] (moved to the Trash) back as it was: its id, favourite
+  /// and cover. When its id is in use again, a new folder of its name.
+  Future<ProjectFolder> restoreFolder(ProjectFolder folder) =>
+      _enqueue(() async {
+        final restored = _folders.any((f) => f.id == folder.id)
+            ? ProjectFolder(
+                id: 'work_folder_${DateTime.now().microsecondsSinceEpoch}',
+                name: folder.name,
+              )
+            : folder;
+        final next = [..._folders, restored];
+        await _save({
+          _foldersPrefsKey: jsonEncode(next.map((f) => f.toJson()).toList()),
+        });
+        _folders.add(restored);
+        _notify();
+        return restored;
+      });
+
   Future<void> renameFolder(String folderId, String name) => _enqueue(() async {
     final idx = _folders.indexWhere((f) => f.id == folderId);
     if (idx < 0 || _folders[idx].name == name) return;

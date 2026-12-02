@@ -2043,6 +2043,7 @@ class _HomeScreenState extends State<HomeScreen>
             folderName: folder.name,
             files: files,
             saveFolderRemoval: () => ws.deleteFolder(folderId),
+            folder: folder,
           ),
         );
       } else if (id.startsWith('shared_file:')) {
@@ -3472,6 +3473,7 @@ class _HomeScreenState extends State<HomeScreen>
             folderName: entry.name,
             files: members,
             saveFolderRemoval: () => ws.deleteFolder(entry.id),
+            folder: ws.folders.where((f) => f.id == entry.id).firstOrNull,
           );
           StorageInfoService().invalidate();
         } else if (entry.source == HomePasteArea.received) {
@@ -8072,6 +8074,7 @@ class _WorksTabState extends State<_WorksTab>
                 folderName: folder.name,
                 files: members,
                 saveFolderRemoval: () => workFolders.deleteFolder(id),
+                folder: folder,
               );
               StorageInfoService().invalidate();
               // 作品のフォルダと同じく、フォルダの名前で知らせて戻せる。
@@ -8960,6 +8963,7 @@ Future<void> _moveRestoredBackToTrash(
             saveFolderRemoval: folderId == null
                 ? null
                 : () => ws.deleteFolder(folderId),
+            folder: ws.folders.where((f) => f.id == folderId).firstOrNull,
           );
         case _RestoredLocal(:final entry):
           final file = File(entry.originalPath);

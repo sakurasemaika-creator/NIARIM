@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../utils/app_error_reporter.dart';
 import 'export_storage.dart';
+import 'project_service.dart' show ProjectFolder;
 import 'storage_info_service.dart';
 import 'work_folder_service.dart';
 
@@ -393,10 +394,14 @@ abstract final class LocalFileTrashService {
   /// Archive all actual export files before removing any source.
   /// Save folder metadata after verifying the archive and before exposing it
   /// in Trash or removing originals. A rejected save leaves the bytes in Works.
+  /// [folder] is the folder itself: kept with the item, a restore puts it
+  /// back as it was (its id, favourite and cover) instead of a new folder of
+  /// the same name.
   static Future<LocalTrashedFile> moveWorkFolder({
     required String folderName,
     required List<File> files,
     Future<void> Function()? saveFolderRemoval,
+    ProjectFolder? folder,
   }) async {
     final sources = files.map((f) => File(f.absolute.path)).toList();
     // Claim the files like [move]. A file moved on its own while its works
@@ -405,13 +410,14 @@ abstract final class LocalFileTrashService {
     // the file was gone, and the Trash showed the file twice.
     return _claiming([
       for (final file in sources) file.path,
-    ], () => _moveWorkFolder(folderName, sources, saveFolderRemoval));
+    ], () => _moveWorkFolder(folderName, sources, saveFolderRemoval, folder));
   }
 
   static Future<LocalTrashedFile> _moveWorkFolder(
     String folderName,
     List<File> sources,
     Future<void> Function()? saveFolderRemoval,
+    ProjectFolder? folder,
   ) async {
     final names = <String>[];
     for (final file in sources) {
@@ -460,7 +466,10 @@ abstract final class LocalFileTrashService {
       if (saveFolderRemoval != null) await saveFolderRemoval();
       // Commit the manifest only after all bytes have been verified.
       // A crash during staging must not expose an incomplete Trash item.
-      await _replaceMeta(File('${directory.path}/meta.json'), entry.toJson());
+      await _replaceMeta(File('${directory.path}/meta.json'), {
+        ...entry.toJson(),
+        'folder': ?folder?.toJson(),
+      });
       _hasItems = true;
       for (final source in sources) {
         await source.delete();
@@ -597,8 +606,21 @@ abstract final class LocalFileTrashService {
         );
       }
     }
+    // The folder as it was moved to the Trash (its id, favourite and cover;
+    // a new folder of the same name lost them, and what pointed at the folder
+    // — a copy on the clipboard — no longer found it). Items moved before it
+    // was kept get a new folder.
+    ProjectFolder? kept;
+    try {
+      final record = meta['folder'];
+      if (record is Map<String, dynamic>) kept = ProjectFolder.fromJson(record);
+    } catch (error, stackTrace) {
+      AppErrorReporter.record(error, stackTrace);
+    }
     final folderId = known
         ? savedId!
+        : kept != null
+        ? (await workFolders.restoreFolder(kept)).id
         : (await workFolders.createFolder(
             entry.folderName ?? 'Restored folder',
           )).id;
