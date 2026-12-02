@@ -378,7 +378,7 @@ class _ExportScreenState extends State<ExportScreen> {
         title: l10n.exportRangeSection,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -434,12 +434,12 @@ class _ExportScreenState extends State<ExportScreen> {
           ),
         ],
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 24),
       GroupedSheet(
         title: l10n.exportSizeQualitySection,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -627,7 +627,7 @@ class _ExportScreenState extends State<ExportScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             ...presetSection,
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 24),
                             ...outputDetails,
                           ],
                         ),
@@ -637,7 +637,7 @@ class _ExportScreenState extends State<ExportScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             ...formatSection,
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 24),
                             ...rangeSection,
                           ],
                         ),
@@ -649,10 +649,11 @@ class _ExportScreenState extends State<ExportScreen> {
                     children: [
                       ...presetSection,
                       const SizedBox(height: 24),
+                      // まとまりの間はどこも24px（ほかの設定の画面と同じ）。
                       ...formatSection,
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       ...rangeSection,
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       ...outputDetails,
                     ],
                   ),
