@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/font_fallback.dart';
+import 'action_beside_or_below.dart';
 import 'keep_together_text.dart';
 import 'menu_surface.dart';
 
@@ -20,12 +21,17 @@ class GroupedSheet extends StatelessWidget {
     super.key,
     this.title,
     this.footer,
+    this.dividerIndent = rowInset,
     required this.children,
   });
 
   final String? title;
   final String? footer;
   final List<Widget> children;
+
+  /// [SheetRow]でない行の上の区切りの線の始まり（行の名前の書き始めに
+  /// そろえる。先頭に印を置いた行なら[SheetRow.textStart]と同じ値）。
+  final double dividerIndent;
 
   /// 面の角の丸み。
   static const double radius = 16;
@@ -45,11 +51,22 @@ class GroupedSheet extends StatelessWidget {
       if (i > 0) {
         final next = children[i];
         rows.add(
-          Divider(
-            height: 1,
-            thickness: 1,
-            indent: next is SheetRow ? next.textStart : rowInset,
-          ),
+          next is SheetRow
+              // 印を外す幅・文字の大きさでは、線も名前の始まり（行の余白）から。
+              ? LayoutBuilder(
+                  builder: (context, constraints) => Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: next.textStartIn(context, constraints.maxWidth),
+                  ),
+                )
+              : Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: next is SheetDividerStart
+                      ? (next as SheetDividerStart).dividerStart
+                      : dividerIndent,
+                ),
         );
       }
       rows.add(children[i]);
@@ -83,17 +100,29 @@ class GroupedSheet extends StatelessWidget {
             ),
           ),
         MenuSurface(
-          child: Material(
-            color: sheetColor,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radius),
-              side: BorderSide(color: rule),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: rows,
+          child: Builder(
+            builder: (context) => ListTileTheme.merge(
+              // 面の中のスイッチ・チェック・ラジオ・開閉の行（ListTile）も、
+              // SheetRowと同じ行間・補足の書式・左右の余白で並べる。テーマの
+              // 名前の書式は行間を持たず、2行に折れると行どうしが接していた。
+              // 名前の字は今までどおり14px（長い名前の多い一覧で、狭い幅・
+              // 大きな文字でも長い語が1行に入る）。
+              titleTextStyle: SheetRow.titleStyleOf(context, fontSize: 14),
+              subtitleTextStyle: SheetRow.subtitleStyleOf(context),
+              contentPadding: const EdgeInsets.symmetric(horizontal: rowInset),
+              child: Material(
+                color: sheetColor,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(radius),
+                  side: BorderSide(color: rule),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: rows,
+                ),
+              ),
             ),
           ),
         ),
@@ -118,6 +147,13 @@ class GroupedSheet extends StatelessWidget {
       ],
     );
   }
+}
+
+/// [GroupedSheet]の中の自前の行で、上の区切りの線を行の名前の書き始めから
+/// 引くもの（[SheetRow]と同じ位置。色の見本を先頭に置いた行など）。
+abstract interface class SheetDividerStart {
+  /// 上の区切りの線の始まり（行の左端から）。
+  double get dividerStart;
 }
 
 /// [GroupedSheet]の1行：先頭の印・名前・補足・末尾（値・スイッチ・矢印）。
@@ -156,25 +192,89 @@ class SheetRow extends StatelessWidget {
 
   static const double _iconBox = 24;
   static const double _iconGap = 16;
+  static const double _chevronRoom = 8 + 20;
+
+  /// 行の名前の書式（見出しの書体・[fontSize]（15px）・行間1.3）。
+  static TextStyle titleStyleOf(BuildContext context, {double fontSize = 15}) =>
+      DefaultTextStyle.of(context).style.merge(
+        localizedHeadingStyle(
+          context,
+          TextStyle(fontSize: fontSize, height: 1.3),
+        ),
+      );
+
+  /// 行の補足の書式（本文の書体・13px・行間1.45・補助の文字色）。
+  static TextStyle subtitleStyleOf(BuildContext context) {
+    final theme = Theme.of(context);
+    return DefaultTextStyle.of(context).style.merge(
+      TextStyle(
+        fontSize: 13,
+        height: 1.45,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
 
   bool get _hasLeading => icon != null || leading != null;
+
+  /// 幅[rowWidth]の行で先頭の印を出すか。狭い幅・大きな文字では印を外して
+  /// 名前の幅を取る（名前が語の途中で折れるより、印が無い方が読める）。
+  bool _showsLeadingIn(BuildContext context, double rowWidth) {
+    if (!_hasLeading) return false;
+    final textScale = MediaQuery.textScalerOf(context).scale(15) / 15;
+    return rowWidth / textScale >= 232;
+  }
 
   /// 行の名前が書き始まる位置（区切りの線をここから引く）。
   double get textStart =>
       GroupedSheet.rowInset + (_hasLeading ? _iconBox + _iconGap : 0);
 
+  /// 幅[rowWidth]の行で名前が書き始まる位置（印を外した幅では行の余白）。
+  double textStartIn(BuildContext context, double rowWidth) =>
+      GroupedSheet.rowInset +
+      (_showsLeadingIn(context, rowWidth) ? _iconBox + _iconGap : 0);
+
+  /// 名前の中のいちばん広い語が、矢印を置いた名前の幅に入らないか。
+  /// 入らなければ矢印を外して語を途中で折らない（仏語の文字2倍・320pxの
+  /// 「Performance / s」。行より広い語も、折れる所が少なくなる）。印を外した
+  /// 行でだけ測る。
+  bool _wordNeedsChevronRoom(
+    BuildContext context,
+    TextStyle style,
+    double textWidth,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: title, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout();
+    final widest = widestUnbreakableWidth(
+      painter,
+      reported: painter.minIntrinsicWidth,
+    );
+    painter.dispose();
+    return widest > textWidth - _chevronRoom;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final chevron = showChevron ?? (onTap != null && trailing == null);
     final tap = enabled ? onTap : null;
+    final titleStyle = titleStyleOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final textScale = MediaQuery.textScalerOf(context).scale(15) / 15;
-        // 狭い幅・大きな文字では印を外して名前の幅を取る（名前が語の途中で
-        // 折れるより、印が無い方が読める）。
-        final showLeading =
-            _hasLeading && constraints.maxWidth / textScale >= 232;
+        final showLeading = _showsLeadingIn(context, constraints.maxWidth);
+        var chevron = showChevron ?? (onTap != null && trailing == null);
+        if (chevron &&
+            !showLeading &&
+            _wordNeedsChevronRoom(
+              context,
+              titleStyle,
+              constraints.maxWidth - 2 * GroupedSheet.rowInset,
+            )) {
+          chevron = false;
+        }
         final row = InkWell(
           onTap: tap,
           child: ConstrainedBox(
@@ -210,10 +310,7 @@ class SheetRow extends StatelessWidget {
                           title,
                           keepLineStarts: true,
                           keepLastPhrase: true,
-                          style: localizedHeadingStyle(
-                            context,
-                            const TextStyle(fontSize: 15, height: 1.3),
-                          ),
+                          style: titleStyle,
                         ),
                         if (subtitle != null) ...[
                           const SizedBox(height: 2),
@@ -221,11 +318,7 @@ class SheetRow extends StatelessWidget {
                             subtitle!,
                             keepLineStarts: true,
                             keepLastPhrase: true,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.45,
-                              color: scheme.onSurfaceVariant,
-                            ),
+                            style: subtitleStyleOf(context),
                           ),
                         ],
                       ],
@@ -252,6 +345,99 @@ class SheetRow extends StatelessWidget {
         return Semantics(
           enabled: false,
           child: Opacity(opacity: 0.38, child: row),
+        );
+      },
+    );
+  }
+}
+
+/// [GroupedSheet]のスイッチの行（名前・補足・右端のスイッチ）。
+///
+/// いつもは[SwitchListTile]。名前のいちばん広い語がスイッチの横に入らない
+/// 狭い幅・大きな文字では、スイッチを名前と補足の下（行の終わりの側）へ
+/// 回し、名前を語の途中で折らない（仏語の文字2倍・320pxで
+/// 「Notificati / ons」「Enregistre / ment」と折れた）。行のどこを押しても
+/// 切り替わり、読み上げはどちらの形でも1つのスイッチ。
+class SheetSwitchRow extends StatelessWidget {
+  const SheetSwitchRow({
+    super.key,
+    this.tileKey,
+    required this.title,
+    this.subtitle,
+    this.secondary,
+    required this.value,
+    required this.onChanged,
+  });
+
+  /// いつもの形の[SwitchListTile]に付けるキー（testが行を探す）。
+  final Key? tileKey;
+  final String title;
+  final String? subtitle;
+
+  /// 先頭の印（[SwitchListTile.secondary]と同じ）。
+  final Widget? secondary;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  /// スイッチ（押せる所を含む幅）と名前の間の空き。
+  static const double _switchRoom = 60 + 16;
+
+  /// 先頭の印の欄（[ListTile]の印の最小の幅と名前までの空き）。
+  static const double _secondaryRoom = 24 + 16;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textWidth =
+            constraints.maxWidth -
+            2 * GroupedSheet.rowInset -
+            (secondary == null ? 0 : _secondaryRoom);
+        final style =
+            ListTileTheme.of(context).titleTextStyle ??
+            SheetRow.titleStyleOf(context, fontSize: 14);
+        final painter = TextPainter(
+          text: TextSpan(text: title, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+        )..layout();
+        final widest = widestUnbreakableWidth(
+          painter,
+          reported: painter.minIntrinsicWidth,
+        );
+        painter.dispose();
+        // 下へ回しても入らない語（欄より広い語）も、横に並べるより折れる所が
+        // 少ない。
+        final below = widest > textWidth - _switchRoom;
+        if (!below) {
+          return SwitchListTile(
+            key: tileKey,
+            secondary: secondary,
+            title: Text(title),
+            subtitle: subtitle == null ? null : Text(subtitle!),
+            value: value,
+            onChanged: onChanged,
+          );
+        }
+        return MergeSemantics(
+          child: ListTile(
+            key: tileKey,
+            leading: secondary,
+            enabled: onChanged != null,
+            onTap: onChanged == null ? null : () => onChanged!(!value),
+            title: Text(title),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (subtitle != null) Text(subtitle!),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Switch(value: value, onChanged: onChanged),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );

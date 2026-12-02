@@ -528,10 +528,10 @@ class _CommunityWorkSettingsScreenState
                   const SizedBox(height: 16),
                   GroupedSheet(
                     children: [
-                      SwitchListTile(
-                        key: const Key('communityWorkSettingsVisibility'),
-                        title: Text(l10n.communityMyWorksPublishInNiarim),
-                        subtitle: Text(l10n.communityVisibilityCardTitle),
+                      SheetSwitchRow(
+                        tileKey: const Key('communityWorkSettingsVisibility'),
+                        title: l10n.communityMyWorksPublishInNiarim,
+                        subtitle: l10n.communityVisibilityCardTitle,
                         value: work.isNiarimPublished,
                         onChanged:
                             !ownWork ||

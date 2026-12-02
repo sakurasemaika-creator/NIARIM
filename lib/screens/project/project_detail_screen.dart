@@ -579,10 +579,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 key: const Key('projectDetailMakingSheet'),
                 title: MakingStrings.makingTitle(context),
                 children: [
-                  SwitchListTile(
-                    key: const Key('projectDetailMakingEnabled'),
-                    title: Text(MakingStrings.recordProject(context)),
-                    subtitle: Text(MakingStrings.recordProjectHint(context)),
+                  SheetSwitchRow(
+                    tileKey: const Key('projectDetailMakingEnabled'),
+                    title: MakingStrings.recordProject(context),
+                    subtitle: MakingStrings.recordProjectHint(context),
                     value: project.makingEnabled,
                     onChanged: (value) =>
                         projectService.setMakingEnabled(project.id, value),

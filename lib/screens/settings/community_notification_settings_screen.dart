@@ -37,21 +37,18 @@ class CommunityNotificationSettingsScreen extends StatelessWidget {
             // この端末の通知がオンのときだけ切り替えられる。
             GroupedSheet(
               children: [
-                SwitchListTile(
-                  key: const Key('pushNotificationsOnDevice'),
-                  title: Text(devicePushLabel(l10n)),
-                  subtitle: Text(
-                    devicePushDescription(l10n),
-                    style: const TextStyle(fontSize: 13, height: 1.4),
-                  ),
+                SheetSwitchRow(
+                  tileKey: const Key('pushNotificationsOnDevice'),
+                  title: devicePushLabel(l10n),
+                  subtitle: devicePushDescription(l10n),
                   value: settings.pushNotificationsEnabled,
                   onChanged: settings.setPushNotificationsEnabled,
                 ),
-                SwitchListTile(
-                  key: ValueKey(
+                SheetSwitchRow(
+                  tileKey: ValueKey(
                     CommunityPushCategory.publication.preferenceKey,
                   ),
-                  title: Text(publicationPushLabel(l10n)),
+                  title: publicationPushLabel(l10n),
                   value: settings.pushEnabledFor(
                     CommunityPushCategory.publication,
                   ),

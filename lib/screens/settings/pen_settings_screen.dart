@@ -58,12 +58,9 @@ class PenSettingsScreen extends StatelessWidget {
           children: [
             GroupedSheet(
               children: [
-                SwitchListTile(
-                  title: Text(l10n.penSettingsPalmRejectionTitle),
-                  subtitle: Text(
-                    l10n.penSettingsPalmRejectionHint,
-                    style: const TextStyle(fontSize: 13, height: 1.4),
-                  ),
+                SheetSwitchRow(
+                  title: l10n.penSettingsPalmRejectionTitle,
+                  subtitle: l10n.penSettingsPalmRejectionHint,
                   value: settings.palmRejectionEnabled,
                   onChanged: settings.setPalmRejectionEnabled,
                 ),

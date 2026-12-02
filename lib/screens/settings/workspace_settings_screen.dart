@@ -185,13 +185,11 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                 return GroupedSheet(
                   title: l10n.workspacePanelLayoutSection,
                   children: [
-                    SwitchListTile(
-                      title: Text(l10n.workspaceLeftHandedMode),
-                      subtitle: Text(
-                        forceMobile
-                            ? l10n.workspaceLeftHandedSubtitleMobile
-                            : l10n.workspaceLeftHandedSubtitlePc,
-                      ),
+                    SheetSwitchRow(
+                      title: l10n.workspaceLeftHandedMode,
+                      subtitle: forceMobile
+                          ? l10n.workspaceLeftHandedSubtitleMobile
+                          : l10n.workspaceLeftHandedSubtitlePc,
                       value: settings.isLeftHanded,
                       onChanged: forceMobile
                           ? null
@@ -344,7 +342,7 @@ class WorkspaceSettingsScreen extends StatelessWidget {
               children: [
                 // 鍵の印は補助の文字色（差し色は状態と主な操作のため。
                 // 選択色から作るtertiaryは茶色に見えた）。
-                SwitchListTile(
+                SheetSwitchRow(
                   secondary:
                       premium.isFeatureAvailable(PremiumFeature.endCardEdit)
                       ? null
@@ -352,7 +350,7 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                           Icons.lock_outline,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
-                  title: Text(l10n.workspaceEndCardDefaultHiddenTitle),
+                  title: l10n.workspaceEndCardDefaultHiddenTitle,
                   value:
                       premium.isFeatureAvailable(PremiumFeature.endCardEdit) &&
                       settings.endCardDefaultHiddenForPremium,

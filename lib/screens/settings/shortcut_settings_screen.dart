@@ -181,6 +181,10 @@ class ShortcutSettingsScreen extends StatelessWidget {
     // ブラシの名前を変えたら、ブラシの割り当ての名前も変わる（ブラシの一覧が
     // 無ければ保存した名前）。
     final brushes = context.watch<BrushService?>()?.brushes ?? const [];
+    // キーのチップの幅（行ごとの並べ方と、そろえる欄の幅に使う）。
+    final chipWidths = [
+      for (final b in bindings) _KeyChip.widthOf(context, b.comboLabel),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -250,7 +254,7 @@ class ShortcutSettingsScreen extends StatelessWidget {
                         // （行ごとに浮かせたカードにしない）。
                         GroupedSheet(
                           children: [
-                            for (final b in bindings)
+                            for (final (index, b) in bindings.indexed)
                               Builder(
                                 builder: (context) {
                                   // キーのチップが1行で項目名の前に入らない幅（大きな
@@ -282,24 +286,42 @@ class ShortcutSettingsScreen extends StatelessWidget {
                                           _nameStyle,
                                         ),
                                       );
-                                      final chipWidth = _KeyChip.widthOf(
-                                        context,
-                                        b.comboLabel,
+                                      final chipLimit = math.max(
+                                        120.0,
+                                        box.maxWidth * 0.4,
                                       );
+                                      final chipWidth = chipWidths[index];
+                                      // 項目名の前に並べるチップの欄は、どの行も
+                                      // 同じ幅（並べられるチップのいちばん広い
+                                      // 幅）にして、項目名の書き始めをそろえる
+                                      // （チップの幅のまま並べると「Ctrl+Z」と
+                                      // 「Ctrl+Shift+Z」の行で名前の左端がずれた）。
+                                      final column = chipWidth > chipLimit
+                                          ? chipWidth
+                                          : _chipColumnWidth(
+                                              chipWidths,
+                                              chipLimit,
+                                            );
                                       final beside =
-                                          chipWidth <=
-                                              math.max(
-                                                120,
-                                                box.maxWidth * 0.4,
-                                              ) &&
+                                          chipWidth <= chipLimit &&
                                           _widestWordOf(context, name, label) <=
                                               _nameWidthBeside(
                                                 context,
                                                 box.maxWidth,
-                                                chipWidth,
+                                                column,
                                               );
                                       return ListTile(
-                                        leading: beside ? chip : null,
+                                        leading: beside
+                                            ? SizedBox(
+                                                width: column,
+                                                child: Align(
+                                                  alignment:
+                                                      AlignmentDirectional
+                                                          .centerStart,
+                                                  child: chip,
+                                                ),
+                                              )
+                                            : null,
                                         title: beside
                                             ? name
                                             : Column(
@@ -374,8 +396,10 @@ class ShortcutSettingsScreen extends StatelessWidget {
     );
   }
 
-  /// 一覧の行の名前の書式（行の題の書式に重ねる）。
-  static const _nameStyle = TextStyle();
+  /// 一覧の行の名前の書式（行の題の書式に重ねる）。14px（面のほかの行より
+  /// 1px小さく、キーの印と並べる狭い幅・大きな文字でも仏語の長い語が名前の
+  /// 欄に入る）。
+  static const _nameStyle = TextStyle(fontSize: 14);
 
   /// 一覧の行の名前[name]（文は[label]）の、折り返せないいちばん広い語の幅
   /// （行の題の書式で）。
@@ -404,6 +428,16 @@ class ShortcutSettingsScreen extends StatelessWidget {
   /// 幅[rowWidth]の行で、キーのチップ（幅[chipWidth]）を名前の前に置いたときの
   /// 名前の欄の幅（ListTileの並べ方：左右の余白、先頭のチップと間、削除の
   /// ボタンと間を除いた幅）。
+  /// 項目名の前に並べるキーのチップの欄の幅：[limit]以下のチップのうち
+  /// いちばん広いもの。
+  static double _chipColumnWidth(List<double> chipWidths, double limit) {
+    var widest = 0.0;
+    for (final width in chipWidths) {
+      if (width <= limit && width > widest) widest = width;
+    }
+    return widest;
+  }
+
   static double _nameWidthBeside(
     BuildContext context,
     double rowWidth,

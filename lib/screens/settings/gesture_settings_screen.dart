@@ -80,12 +80,9 @@ class GestureSettingsScreen extends StatelessWidget {
             GroupedSheet(
               title: l10n.gestureHoldEyedropperSection,
               children: [
-                SwitchListTile(
-                  title: Text(l10n.gestureHoldEyedropperTitle),
-                  subtitle: Text(
-                    l10n.gestureHoldEyedropperHint,
-                    style: const TextStyle(fontSize: 13, height: 1.4),
-                  ),
+                SheetSwitchRow(
+                  title: l10n.gestureHoldEyedropperTitle,
+                  subtitle: l10n.gestureHoldEyedropperHint,
                   value: settings.holdEyedropperEnabled,
                   onChanged: usesHoldEyedropper
                       ? settings.setHoldEyedropperEnabled

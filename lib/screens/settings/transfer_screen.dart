@@ -166,7 +166,13 @@ class _TransferScreenState extends State<TransferScreen> {
         children: [
           for (final key in _items.keys)
             CheckboxListTile(
-              title: Text(_itemLabel(l10n, key)),
+              // 日本語の語・韓国語の語は途中で折らない（「ドッ / ト絵専用」）。
+              title: keepTogetherWords(
+                _itemLabel(l10n, key),
+                keep: const [],
+                japaneseWords:
+                    Localizations.localeOf(context).languageCode == 'ja',
+              ),
               value: _items[key],
               // 書き出し・読み込みの間は選び直せない（作品の
               // 選択と同じ。途中で変えた項目が今の処理に

@@ -968,7 +968,7 @@ class ThemeSettingsScreen extends StatelessWidget {
 
 /// カラーカスタマイズ項目1件：色見本＋ラベル＋タップでカラー
 /// ピッカーを開く。
-class _ColorCustomizeTile extends StatelessWidget {
+class _ColorCustomizeTile extends StatelessWidget implements SheetDividerStart {
   final String label;
 
   /// 項目名の下に出す、その色を使う所の短い説明（警告色・更新マーク色）。
@@ -984,11 +984,16 @@ class _ColorCustomizeTile extends StatelessWidget {
     required this.onTap,
   });
 
+  /// 名前の書き始め（[SheetRow.textStart]と同じ56px。見本28px＋空き12px）。
+  @override
+  double get dividerStart => GroupedSheet.rowInset + 28 + 12;
+
   @override
   Widget build(BuildContext context) {
     // 面（GroupedSheet）の中の1行。行の大きさ・余白は面の行（SheetRow）と
     // 同じで、先頭は色の見本（色そのものが中身なので、狭い幅・大きな文字
-    // でも隠さない）。
+    // でも隠さない）。名前は下の面の行（新しいテーマとして保存…）と同じ
+    // 位置から書き始め、区切りの線もそこから引く。
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
@@ -1007,7 +1012,7 @@ class _ColorCustomizeTile extends StatelessWidget {
                   border: Border.all(color: scheme.outlineVariant),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1028,7 +1033,7 @@ class _ColorCustomizeTile extends StatelessWidget {
                         keepLineStarts: true,
                         style: TextStyle(
                           fontSize: 13,
-                          height: 1.4,
+                          height: 1.45,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),

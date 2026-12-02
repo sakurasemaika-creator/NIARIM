@@ -93,14 +93,11 @@ class BucketFillSettingsScreen extends StatelessWidget {
                     onChanged: (v) => settings.setBucketExpandPx(v.round()),
                   ),
                 ),
-                SwitchListTile(
-                  title: Text(l10n.bucketSettingsUnderLineTitle),
-                  subtitle: Text(
-                    settings.bucketExpandPx == 0
-                        ? '${l10n.bucketSettingsUnderLineHint}\n${l10n.bucketSettingsUnderLineDisabledHint}'
-                        : l10n.bucketSettingsUnderLineHint,
-                    style: const TextStyle(fontSize: 13, height: 1.45),
-                  ),
+                SheetSwitchRow(
+                  title: l10n.bucketSettingsUnderLineTitle,
+                  subtitle: settings.bucketExpandPx == 0
+                      ? '${l10n.bucketSettingsUnderLineHint}\n${l10n.bucketSettingsUnderLineDisabledHint}'
+                      : l10n.bucketSettingsUnderLineHint,
                   value: settings.bucketFillUnderLine,
                   onChanged: (v) => settings.setBucketFillUnderLine(v),
                 ),
@@ -109,13 +106,10 @@ class BucketFillSettingsScreen extends StatelessWidget {
             const SizedBox(height: 24),
             GroupedSheet(
               children: [
-                SwitchListTile(
-                  key: const ValueKey('bucket-join-open-strokes'),
-                  title: Text(l10n.fillJoinOpenStrokesTitle),
-                  subtitle: Text(
-                    l10n.fillJoinOpenStrokesHint,
-                    style: const TextStyle(fontSize: 13, height: 1.45),
-                  ),
+                SheetSwitchRow(
+                  tileKey: const ValueKey('bucket-join-open-strokes'),
+                  title: l10n.fillJoinOpenStrokesTitle,
+                  subtitle: l10n.fillJoinOpenStrokesHint,
                   value: settings.bucketJoinOpenStrokes,
                   onChanged: (v) => settings.setBucketJoinOpenStrokes(v),
                 ),
