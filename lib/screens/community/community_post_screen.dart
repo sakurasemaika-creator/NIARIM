@@ -35,6 +35,7 @@ import '../../utils/tolerant_preferences.dart';
 import '../../utils/youtube_quota_day.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/icon_notice.dart';
+import '../../widgets/keep_together_text.dart' show wordsText;
 import '../../widgets/legal_consent.dart';
 
 /// Where posting stands, shown under the form.
@@ -1821,7 +1822,8 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                   ),
                   if (!_orientationChecking) ...[
                     const SizedBox(height: 4),
-                    Text(
+                    wordsText(
+                      context,
                       switch (_detectedPortrait) {
                         null => l10n.communityOrientationHelp,
                         final detected when detected == _isShort =>

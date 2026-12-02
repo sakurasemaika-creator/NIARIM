@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/community_orientation.dart';
 import '../../../widgets/first_that_fits.dart';
+import '../../../widgets/keep_together_text.dart' show wordsText;
 
 extension CommunityOrientationLabels on CommunityOrientation {
   /// 側の名前（作品のカードの「横画面」「縦画面」と同じ文）。
@@ -37,10 +38,10 @@ class CommunityOrientationSwitch extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.keyPrefix = 'communityOrientation',
-    this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    this.padding = const EdgeInsets.symmetric(horizontal: 12),
   });
 
-  /// 上下の空きを含めた高さ。
+  /// 上下の空きを含めた高さ（見える切り替えは40px。上下の4pxずつも押せる所）。
   static const double height = 48;
 
   final CommunityOrientation value;
@@ -67,9 +68,11 @@ class CommunityOrientationSwitch extends StatelessWidget {
               key: Key('${keyPrefix}Switch'),
               showSelectedIcon: false,
               expandedInsets: EdgeInsets.zero,
+              // 見える形は40pxのまま、押せる所は上下の空きまで含めて48px
+              // （shrinkWrapでは40pxしか押せなかった）。
               style: const ButtonStyle(
                 visualDensity: VisualDensity.standard,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                tapTargetSize: MaterialTapTargetSize.padded,
               ),
               segments: [
                 for (final side in CommunityOrientation.values)
@@ -121,7 +124,11 @@ class CommunityOtherOrientationButton extends StatelessWidget {
           key: const Key('communityShowOtherOrientation'),
           onPressed: onPressed,
           icon: Icon(other.icon),
-          label: Text(other.showLabel(l10n), textAlign: TextAlign.center),
+          label: wordsText(
+            context,
+            other.showLabel(l10n),
+            textAlign: TextAlign.center,
+          ),
         ),
       ),
     );

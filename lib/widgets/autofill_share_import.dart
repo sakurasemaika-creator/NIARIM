@@ -11,7 +11,7 @@ import '../models/scene.dart';
 import '../services/autofill_preset_service.dart';
 import '../services/project_service.dart';
 import '../utils/duplicate_name.dart';
-import 'keep_together_text.dart';
+import 'keep_together_text.dart' show wordsText;
 import 'typing_dialog_inset.dart';
 
 /// 受け取った自動塗り設定（.niashareに入れた設定・.niafill）をこの端末へ
@@ -135,23 +135,23 @@ Future<AutofillConflictChoice?> showAutofillConflictDialog(
         scrollable: true,
         // 3つのボタンが1行に入らず縦に並ぶときも、ボタンどうしを離す。
         actionsOverflowButtonSpacing: 8,
-        title: Text(l10n.autofillShareConflictTitle),
+        title: wordsText(ctx, l10n.autofillShareConflictTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            messageText(l10n.autofillShareConflictBody(name)),
+            wordsText(ctx, l10n.autofillShareConflictBody(name)),
             const SizedBox(height: 16),
-            Text(l10n.autofillShareConflictOverwrite, style: heading),
+            wordsText(ctx, l10n.autofillShareConflictOverwrite, style: heading),
             const SizedBox(height: 4),
-            messageText(l10n.autofillShareConflictOverwriteHint),
+            wordsText(ctx, l10n.autofillShareConflictOverwriteHint),
             const SizedBox(height: 12),
-            Text(l10n.autofillShareConflictAddNew, style: heading),
+            wordsText(ctx, l10n.autofillShareConflictAddNew, style: heading),
             const SizedBox(height: 4),
-            messageText(l10n.autofillShareConflictAddNewHint),
+            wordsText(ctx, l10n.autofillShareConflictAddNewHint),
             if (withWork) ...[
               const SizedBox(height: 4),
-              messageText(l10n.autofillShareConflictAddNewWorkHint),
+              wordsText(ctx, l10n.autofillShareConflictAddNewWorkHint),
             ],
           ],
         ),

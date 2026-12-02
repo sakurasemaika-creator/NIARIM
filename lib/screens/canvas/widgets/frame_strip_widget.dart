@@ -456,8 +456,9 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                         value: FrameHoldChange.shift,
                         titleAlignment: ListTileTitleAlignment.top,
                         contentPadding: EdgeInsets.zero,
-                        title: messageText(l10n.frameStripHoldShiftTitle),
-                        subtitle: messageText(
+                        title: wordsText(ctx, l10n.frameStripHoldShiftTitle),
+                        subtitle: wordsText(
+                          ctx,
                           l10n.frameStripHoldShiftSubtitle,
                           style: subtitleStyle,
                         ),
@@ -467,8 +468,12 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                         value: FrameHoldChange.overwrite,
                         titleAlignment: ListTileTitleAlignment.top,
                         contentPadding: EdgeInsets.zero,
-                        title: messageText(l10n.frameStripHoldOverwriteTitle),
-                        subtitle: messageText(
+                        title: wordsText(
+                          ctx,
+                          l10n.frameStripHoldOverwriteTitle,
+                        ),
+                        subtitle: wordsText(
+                          ctx,
                           l10n.frameStripHoldOverwriteSubtitle,
                           style: subtitleStyle,
                         ),

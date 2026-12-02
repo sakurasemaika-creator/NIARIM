@@ -8,7 +8,7 @@ import '../screens/save_tree/widgets/save_display_name.dart'
     show formatSaveTime;
 import '../services/autosave_service.dart';
 import '../services/project_service.dart';
-import 'keep_together_text.dart' show messageText;
+import 'keep_together_text.dart' show wordsText;
 import 'typing_dialog_inset.dart' show dialogInsetPadding;
 
 enum _RecoveredChoice { cancel, chooseData, keep }
@@ -48,8 +48,12 @@ Future<void> settleOpenedWork(
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         insetPadding: dialogInsetPadding(dialogContext),
-        title: Text(l10n.projectAutosaveRecoveredTitle),
-        content: messageText(
+        // 狭い画面・大きな文字では説明が入りきらない（送らないと説明の
+        // 終わりが切れて見えなかった）。ボタンは下に残す。
+        scrollable: true,
+        title: wordsText(dialogContext, l10n.projectAutosaveRecoveredTitle),
+        content: wordsText(
+          dialogContext,
           l10n.projectAutosaveRecovered(
             formatSaveTime(recoveredAt, l10n.localeName),
           ),
@@ -65,13 +69,16 @@ Future<void> settleOpenedWork(
             key: const ValueKey('autosaveRecoveredChooseData'),
             onPressed: () =>
                 Navigator.pop(dialogContext, _RecoveredChoice.chooseData),
-            child: Text(l10n.autosaveRecoveryChooseData),
+            child: wordsText(dialogContext, l10n.autosaveRecoveryChooseData),
           ),
           FilledButton(
             key: const ValueKey('autosaveRecoveredContinue'),
             onPressed: () =>
                 Navigator.pop(dialogContext, _RecoveredChoice.keep),
-            child: Text(l10n.projectAutosaveRecoveredContinue),
+            child: wordsText(
+              dialogContext,
+              l10n.projectAutosaveRecoveredContinue,
+            ),
           ),
         ],
       ),

@@ -91,7 +91,10 @@ void _showReceived(BuildContext context, int coins) {
   final l10n = appLocalizationsOf(context);
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(
     SnackBar(
-      content: messageText(l10n.opalGiftReceived(l10n.coinAmount(coins))),
+      content: wordsText(
+        context,
+        l10n.opalGiftReceived(l10n.coinAmount(coins)),
+      ),
       persist: false,
     ),
   );
@@ -218,14 +221,16 @@ class _OpalCouponDialogState extends State<OpalCouponDialog> {
       key: const Key('opalCouponDialog'),
       insetPadding: typingDialogInsetPadding(context),
       scrollable: true,
-      title: Text(
+      title: wordsText(
+        context,
         widget.offer ? l10n.opalCouponOfferTitle : l10n.opalCouponEnter,
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          messageText(
+          wordsText(
+            context,
             widget.offer ? l10n.opalCouponOfferBody : l10n.opalCouponIntro,
           ),
           const SizedBox(height: 16),
@@ -243,8 +248,17 @@ class _OpalCouponDialogState extends State<OpalCouponDialog> {
             decoration: InputDecoration(
               labelText: l10n.opalCouponField,
               hintText: l10n.opalCouponFieldHint,
-              helperText: l10n.opalCouponFieldHelper,
-              helperMaxLines: 3,
+              // 大きな文字では1行に入らない（1行のままだと「…」で切れる）。
+              hintMaxLines: 2,
+              // 補足も語の途中で折らない（helperTextは字の間で折る）。書式は
+              // helperTextの既定（bodySmall・補助の文字色）と同じ。
+              helper: wordsText(
+                context,
+                l10n.opalCouponFieldHelper,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
             onEditingComplete: () {},
             onSubmitted: (_) => _submit(),
@@ -353,7 +367,7 @@ class _OpalGiftActionsState extends State<OpalGiftActions> {
     // the button (Kuramubon draws outside its line, hence the 4px).
     Widget label(String text) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: messageText(text),
+      child: wordsText(context, text),
     );
     return Wrap(
       spacing: 4,
@@ -371,11 +385,16 @@ class _OpalGiftActionsState extends State<OpalGiftActions> {
               : null,
           child: TextButton.icon(
             key: const Key('opalPresentBoxButton'),
-            icon: Badge.count(
-              key: const Key('opalPresentBadge'),
-              count: _unclaimed,
-              isLabelVisible: _unclaimed > 0,
-              child: const Icon(Icons.card_giftcard_outlined),
+            // 数の印は印（アイコン）の大きさに合わせ、文字の大きさの設定で
+            // 広げない（印は広がらないので、文字2倍では数の印がボタンの
+            // 名前に重なった）。数は読み上げの値でも伝える。
+            icon: MediaQuery.withNoTextScaling(
+              child: Badge.count(
+                key: const Key('opalPresentBadge'),
+                count: _unclaimed,
+                isLabelVisible: _unclaimed > 0,
+                child: const Icon(Icons.card_giftcard_outlined),
+              ),
             ),
             onPressed: _openPresents,
             label: label(l10n.opalGiftPresentBox),
@@ -460,7 +479,7 @@ class _OpalPresentBoxScreenState extends State<OpalPresentBoxScreen> {
         _ => l10n.opalGiftClaimFailed,
       };
       messenger?.showSnackBar(
-        SnackBar(content: messageText(text), persist: false),
+        SnackBar(content: wordsText(context, text), persist: false),
       );
       if (code != null && code.startsWith('PRESENT_')) _load();
     } finally {
@@ -574,10 +593,11 @@ class _PresentRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(message.title, style: theme.textTheme.titleMedium),
+          // 運営が書いた題と本文も、画面の文と同じく語の途中で折らない。
+          wordsText(context, message.title, style: theme.textTheme.titleMedium),
           if (message.body.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(message.body, style: theme.textTheme.bodyMedium),
+            wordsText(context, message.body, style: theme.textTheme.bodyMedium),
           ],
           const SizedBox(height: 10),
           Wrap(

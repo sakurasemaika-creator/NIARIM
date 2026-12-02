@@ -2008,7 +2008,8 @@ Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
         // 横向きのスマホ・低い画面・大きな文字では選択肢が入りきらないので、
         // 題名と選択肢をスクロールさせ、ボタンは下に残す。
         scrollable: true,
-        title: Text(
+        title: wordsText(
+          ctx,
           choices.isEmpty || offersAutofill
               ? l10n.projectListCreateShareAction
               : l10n.projectListMaterialIncludeTitle,
@@ -2021,18 +2022,20 @@ Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
               // 自動塗り設定の選択も並ぶときは、題が「プロジェクトを共有」なので
               // 素材の欄に見出しを付ける。
               if (offersAutofill)
-                Text(
+                wordsText(
+                  ctx,
                   l10n.projectListMaterialIncludeTitle,
                   style: Theme.of(ctx).textTheme.titleSmall,
                 ),
-              Text(
+              wordsText(
+                ctx,
                 l10n.projectListMaterialIncludeHint,
                 style: const TextStyle(fontSize: 12),
               ),
               for (final (type, label) in choices)
                 CheckboxListTile(
                   value: selected.contains(type),
-                  title: Text(label),
+                  title: wordsText(ctx, label),
                   contentPadding: EdgeInsets.zero,
                   onChanged: (v) => setDialogState(
                     () =>
@@ -2045,8 +2048,9 @@ Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
               CheckboxListTile(
                 key: const Key('niashareIncludeAutofillPresets'),
                 value: includeAutofill,
-                title: Text(l10n.projectListIncludeAutofillPresets),
-                subtitle: Text(
+                title: wordsText(ctx, l10n.projectListIncludeAutofillPresets),
+                subtitle: wordsText(
+                  ctx,
                   l10n.projectListIncludeAutofillPresetsHint(
                     autofillPresetCount,
                   ),
@@ -2063,7 +2067,9 @@ Future<NiashareIncludeOptions?> showMaterialIncludeDialog(
               children: [
                 const Icon(Icons.info_outline, size: 18),
                 const SizedBox(width: 8),
-                Expanded(child: Text(l10n.projectListShareFontNamesHint)),
+                Expanded(
+                  child: wordsText(ctx, l10n.projectListShareFontNamesHint),
+                ),
               ],
             ),
           ],

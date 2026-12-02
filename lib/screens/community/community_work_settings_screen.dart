@@ -570,7 +570,8 @@ class _CommunityWorkSettingsScreenState
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            wordsText(
+                              context,
                               l10n.communityOrientationHelp,
                               style: TextStyle(
                                 color: scheme.onSurfaceVariant,

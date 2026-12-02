@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -22,9 +23,11 @@ import '../../utils/app_error_reporter.dart';
 import '../../utils/clock_duration_label.dart';
 import '../../utils/file_size_label.dart';
 import '../../utils/making_strings.dart';
+import '../../widgets/button_row_or_stack.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/icon_notice.dart';
+import '../../widgets/keep_together_text.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/playback_controls.dart';
@@ -188,8 +191,11 @@ class _MakingScreenState extends State<MakingScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(MakingStrings.deleteHistory(context)),
-        content: Text(MakingStrings.deleteHistoryConfirm(context)),
+        title: wordsText(dialogContext, MakingStrings.deleteHistory(context)),
+        content: wordsText(
+          dialogContext,
+          MakingStrings.deleteHistoryConfirm(context),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -514,12 +520,6 @@ class _MakingScreenState extends State<MakingScreen> {
     final project = _project(context.watch<ProjectService>());
     final premium = context.watch<PremiumService?>();
     final settings = context.watch<SettingsService?>();
-    final player = _player;
-    final length = _length;
-    final index = length == 0 ? 0 : _index.clamp(0, length - 1).toInt();
-    // 再生中・書き出し中は記録を送らない（シークバーと同じ）。
-    final browse = !_playing && !_exporting && length > 1;
-    final picturePath = player?.picturePath(index);
     return Scaffold(
       appBar: AppBar(title: FitOrHideTitle(MakingStrings.makingTitle(context))),
       body: _loading
@@ -546,7 +546,7 @@ class _MakingScreenState extends State<MakingScreen> {
                 ),
               ),
             )
-          : length == 0
+          : _length == 0
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -575,208 +575,230 @@ class _MakingScreenState extends State<MakingScreen> {
                 ),
               ),
             )
-          : Column(
-              children: [
-                Expanded(
-                  child: Container(
-                    width: double.infinity,
-                    color: Colors.black,
-                    alignment: Alignment.center,
-                    child: picturePath != null
-                        ? Image.file(
-                            File(picturePath),
-                            key: ValueKey(picturePath),
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(
-                                  Icons.broken_image_outlined,
-                                  color: Colors.white,
-                                  size: 48,
-                                ),
-                          )
-                        : _picture != null
-                        // The last picture made stays until the next one is
-                        // ready (no blink while a step is being made).
-                        ? RawImage(
-                            key: const Key('makingStepPicture'),
-                            image: _picture,
-                            fit: BoxFit.contain,
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              MakingStrings.frameCounter(
-                                context,
-                                index + 1,
-                                length,
-                              ),
-                            ),
-                          ),
-                          // 言語ごとの書き方（fr「1,4 Ko」等）で、数と単位を
-                          // 改行しない空白でつなぐ。
-                          Text(fileSizeLabel(l10n, player!.sizeBytes)),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      // 作品詳細・タイムラインと同じ再生欄。
-                      PlaybackSeekBar(
-                        value: index.toDouble(),
-                        max: (length - 1).toDouble(),
-                        divisions: length > 1 ? length - 1 : null,
-                        onChanged: _playing || length < 2
-                            ? null
-                            : (value) => unawaited(_show(value.round())),
-                      ),
-                      PlaybackTransportBar(
-                        playing: _playing,
-                        startTooltip: l10n.makingSkipToFirst,
-                        backTooltip: l10n.makingStepBack,
-                        playTooltip: l10n.commonPlay,
-                        pauseTooltip: l10n.commonPause,
-                        forwardTooltip: l10n.makingStepForward,
-                        endTooltip: l10n.makingSkipToLast,
-                        onStart: browse && index > 0
-                            ? () => unawaited(_show(0))
-                            : null,
-                        onBack: browse && index > 0
-                            ? () => unawaited(_show(index - 1))
-                            : null,
-                        onPlayPause: _exporting || length < 2
-                            ? null
-                            : _togglePlayback,
-                        onForward: browse && index < length - 1
-                            ? () => unawaited(_show(index + 1))
-                            : null,
-                        onEnd: browse && index < length - 1
-                            ? () => unawaited(_show(length - 1))
-                            : null,
-                      ),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            _outputSummary(
-                              l10n,
-                              length,
-                              _officialMarkDue(premium, project, settings),
-                            ),
-                            key: const Key('makingExportOutputSummary'),
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                          ),
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                // 絵には少なくともこの高さを残し、操作がそれより多く要る
+                // とき（狭い画面・大きな文字）は操作の欄を送る（並べたまま
+                // では絵が潰れ、操作が画面の下からはみ出した）。
+                final pictureMin = math.min(constraints.maxHeight * 0.4, 240.0);
+                return Column(
+                  children: [
+                    Expanded(child: _buildPicture()),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: math.max(
+                          0.0,
+                          constraints.maxHeight - pictureMin,
                         ),
                       ),
-                      if (_exportProgress != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: LinearProgressIndicator(
-                            key: const Key('makingExportProgress'),
-                            value: _exportProgress,
-                          ),
-                        ),
-                      if (player.limitReached)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          // その場の知らせはエラーの赤にせず、面の文字色と印で。
-                          child: IconNotice.caution(
-                            MakingStrings.storageLimit(context),
-                            liveRegion: true,
-                          ),
-                        ),
-                      // 元の長さより短い長さだけを選べる（長くはしない）。
-                      // 右端が元の長さで、値を押すと秒で打てる。
-                      if (MakingExport.lengthLimitSeconds(length, _format)
-                          case final limit?)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _lengthSlider(l10n, limit, length),
-                        ),
-                      Row(
-                        children: [
-                          Expanded(
-                            // 塗った欄の下地はメニューの背景色なので、選んだ値も
-                            // メニューの文字色で描く。
-                            child: MenuSurface(
-                              child:
-                                  DropdownButtonFormField<MakingExportFormat>(
-                                    initialValue: _format,
-                                    isExpanded: true,
-                                    decoration: InputDecoration(
-                                      labelText: l10n.exportFormatSection,
-                                      border: const OutlineInputBorder(),
-                                    ),
-                                    items: [
-                                      for (final format
-                                          in MakingExportFormat.values)
-                                        DropdownMenuItem(
-                                          value: format,
-                                          child: Text(
-                                            _formatName(l10n, format),
-                                          ),
-                                        ),
-                                    ],
-                                    onChanged: _exporting
-                                        ? null
-                                        : (value) {
-                                            if (value != null) {
-                                              setState(() => _format = value);
-                                              unawaited(
-                                                context
-                                                    .read<SettingsService?>()
-                                                    ?.setMakingExportFormat(
-                                                      value.name,
-                                                    ),
-                                              );
-                                            }
-                                          },
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          FilledButton.icon(
-                            onPressed: _exporting || length < 2
-                                ? null
-                                : _export,
-                            icon: _exporting
-                                ? const SizedBox.square(
-                                    dimension: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.file_download_outlined),
-                            label: Text(MakingStrings.exportLabel(context)),
-                          ),
-                        ],
+                      child: SingleChildScrollView(
+                        key: const Key('makingControls'),
+                        child: _buildControls(l10n, project, premium, settings),
                       ),
-                    ],
-                  ),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    key: const Key('makingDeleteHistoryButton'),
-                    onPressed: _exporting ? null : _deleteHistory,
-                    icon: const Icon(Icons.delete_outline),
-                    label: Text(MakingStrings.deleteHistory(context)),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
+                    ),
+                  ],
+                );
+              },
             ),
+    );
+  }
+
+  /// 今の記録の絵（黒い地の真ん中）。
+  Widget _buildPicture() {
+    final length = _length;
+    final index = length == 0 ? 0 : _index.clamp(0, length - 1).toInt();
+    final picturePath = _player?.picturePath(index);
+    return Container(
+      width: double.infinity,
+      color: Colors.black,
+      alignment: Alignment.center,
+      child: picturePath != null
+          ? Image.file(
+              File(picturePath),
+              key: ValueKey(picturePath),
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => const Icon(
+                Icons.broken_image_outlined,
+                color: Colors.white,
+                size: 48,
+              ),
+            )
+          : _picture != null
+          // The last picture made stays until the next one is ready (no
+          // blink while a step is being made).
+          ? RawImage(
+              key: const Key('makingStepPicture'),
+              image: _picture,
+              fit: BoxFit.contain,
+            )
+          : const SizedBox.shrink(),
+    );
+  }
+
+  /// 絵の下の操作：記録の番号・再生欄・書き出す長さ・形式・書き出し・
+  /// 履歴の削除。
+  Widget _buildControls(
+    AppLocalizations l10n,
+    Project? project,
+    PremiumService? premium,
+    SettingsService? settings,
+  ) {
+    final player = _player!;
+    final length = _length;
+    final index = length == 0 ? 0 : _index.clamp(0, length - 1).toInt();
+    // 再生中・書き出し中は記録を送らない（シークバーと同じ）。
+    final browse = !_playing && !_exporting && length > 1;
+    final format = MenuSurface(
+      // 塗った欄の下地はメニューの背景色なので、選んだ値もメニューの文字色で
+      // 描く。
+      child: DropdownButtonFormField<MakingExportFormat>(
+        initialValue: _format,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: l10n.exportFormatSection,
+          border: const OutlineInputBorder(),
+        ),
+        items: [
+          for (final format in MakingExportFormat.values)
+            DropdownMenuItem(
+              value: format,
+              child: Text(_formatName(l10n, format)),
+            ),
+        ],
+        onChanged: _exporting
+            ? null
+            : (value) {
+                if (value != null) {
+                  setState(() => _format = value);
+                  unawaited(
+                    context.read<SettingsService?>()?.setMakingExportFormat(
+                      value.name,
+                    ),
+                  );
+                }
+              },
+      ),
+    );
+    final exportButton = FilledButton.icon(
+      onPressed: _exporting || length < 2 ? null : _export,
+      icon: _exporting
+          ? const SizedBox.square(
+              dimension: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.file_download_outlined),
+      label: wordsText(context, MakingStrings.exportLabel(context)),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      MakingStrings.frameCounter(context, index + 1, length),
+                    ),
+                  ),
+                  // 言語ごとの書き方（fr「1,4 Ko」等）で、数と単位を改行しない
+                  // 空白でつなぐ。
+                  Text(fileSizeLabel(l10n, player.sizeBytes)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              // 作品詳細・タイムラインと同じ再生欄。
+              PlaybackSeekBar(
+                value: index.toDouble(),
+                max: (length - 1).toDouble(),
+                divisions: length > 1 ? length - 1 : null,
+                onChanged: _playing || length < 2
+                    ? null
+                    : (value) => unawaited(_show(value.round())),
+              ),
+              PlaybackTransportBar(
+                playing: _playing,
+                startTooltip: l10n.makingSkipToFirst,
+                backTooltip: l10n.makingStepBack,
+                playTooltip: l10n.commonPlay,
+                pauseTooltip: l10n.commonPause,
+                forwardTooltip: l10n.makingStepForward,
+                endTooltip: l10n.makingSkipToLast,
+                onStart: browse && index > 0 ? () => unawaited(_show(0)) : null,
+                onBack: browse && index > 0
+                    ? () => unawaited(_show(index - 1))
+                    : null,
+                onPlayPause: _exporting || length < 2 ? null : _togglePlayback,
+                onForward: browse && index < length - 1
+                    ? () => unawaited(_show(index + 1))
+                    : null,
+                onEnd: browse && index < length - 1
+                    ? () => unawaited(_show(length - 1))
+                    : null,
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: wordsText(
+                    context,
+                    _outputSummary(
+                      l10n,
+                      length,
+                      _officialMarkDue(premium, project, settings),
+                    ),
+                    key: const Key('makingExportOutputSummary'),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+              if (_exportProgress != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: LinearProgressIndicator(
+                    key: const Key('makingExportProgress'),
+                    value: _exportProgress,
+                  ),
+                ),
+              if (player.limitReached)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  // その場の知らせはエラーの赤にせず、面の文字色と印で。
+                  child: IconNotice.caution(
+                    MakingStrings.storageLimit(context),
+                    liveRegion: true,
+                  ),
+                ),
+              // 元の長さより短い長さだけを選べる（長くはしない）。
+              // 右端が元の長さで、値を押すと秒で打てる。
+              if (MakingExport.lengthLimitSeconds(length, _format)
+                  case final limit?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _lengthSlider(l10n, limit, length),
+                ),
+              // 形式と書き出すボタンは1行に入るときだけ並べ、入らない幅・
+              // 大きな文字では1つずつの行にする（並べたままではボタンが
+              // はみ出し、形式の欄が押しつぶされた）。
+              ButtonRowOrStack(gap: 12, children: [format, exportButton]),
+            ],
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(
+            key: const Key('makingDeleteHistoryButton'),
+            onPressed: _exporting ? null : _deleteHistory,
+            icon: const Icon(Icons.delete_outline),
+            label: wordsText(context, MakingStrings.deleteHistory(context)),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
     );
   }
 }

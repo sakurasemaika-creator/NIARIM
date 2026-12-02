@@ -64,7 +64,7 @@ class IconNotice extends StatelessWidget {
   final bool liveRegion;
 
   /// 文の中で行の途中で切らない部分（組み立てた日付・時刻など。
-  /// [messageText]の`keep`）。
+  /// [wordsText]の`keep`）。
   final List<String> keep;
 
   @override
@@ -95,7 +95,10 @@ class IconNotice extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Flexible(
-            child: messageText(
+            // 日本語の表示では日本語の語・行頭の禁則も途中で折らない
+            // （クーポンの入力の誤りが「入力を確かめて / ください」と折れた）。
+            child: wordsText(
+              context,
               message,
               style: TextStyle(color: textColor, fontSize: fontSize),
               keep: keep,

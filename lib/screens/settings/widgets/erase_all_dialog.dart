@@ -99,12 +99,12 @@ class _EraseAllDataDialogState extends State<EraseAllDataDialog> {
       scrollable: true,
       titlePadding: compact ? const EdgeInsets.fromLTRB(16, 12, 16, 0) : null,
       contentPadding: compact ? const EdgeInsets.fromLTRB(16, 8, 16, 12) : null,
-      title: Text(l10n.storageEraseAllConfirmTitle),
+      title: wordsText(context, l10n.storageEraseAllConfirmTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          messageText(l10n.storageEraseAllConfirmBody, keepLineStarts: true),
+          wordsText(context, l10n.storageEraseAllConfirmBody),
           const SizedBox(height: 16),
           _ItemList(
             title: l10n.storageEraseAllErasedTitle,
@@ -116,9 +116,9 @@ class _EraseAllDataDialogState extends State<EraseAllDataDialog> {
             items: l10n.storageEraseAllKeptItems.split('\n'),
           ),
           const SizedBox(height: 20),
-          messageText(
+          wordsText(
+            context,
             l10n.storageEraseAllConfirmPrompt(word),
-            keepLineStarts: true,
             keep: [word],
           ),
           const SizedBox(height: 8),
@@ -233,7 +233,7 @@ class _ItemList extends StatelessWidget {
                     ),
                   ),
                 ),
-                Expanded(child: messageText(item, keepLineStarts: true)),
+                Expanded(child: wordsText(context, item)),
               ],
             ),
           ),
