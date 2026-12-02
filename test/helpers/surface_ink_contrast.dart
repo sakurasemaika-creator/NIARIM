@@ -56,15 +56,16 @@ const lightMenuTheme = AppThemePreset(
 /// measures about |Lc| 0–10; the right colour about 90–100.
 ///
 /// Not measured: words on [ignoreBackgrounds] (the selection colour of a
-/// selected row: its icons keep the built-in themes' colours, a separate
-/// question from the two text colours), and the canvas's floating buttons
-/// ([CanvasIconButton]), which draw over the picture and carry their own
-/// outline for contrast.
+/// selected row, checked on its own by selected_row_ink_test), and the
+/// canvas's floating buttons ([CanvasIconButton]), which draw over the
+/// picture and carry their own outline for contrast. With [onlyBackgrounds],
+/// only the words on those colours are measured.
 List<String> surfaceInkProblems(
   WidgetTester tester, {
   double minimum = 30,
   Finder? within,
   Set<Color> ignoreBackgrounds = const {},
+  Set<Color>? onlyBackgrounds,
 }) {
   final out = <String>{};
   final screen =
@@ -110,6 +111,10 @@ List<String> surfaceInkProblems(
     if (behind == null) continue;
     final (:background, :opacity) = behind;
     if (ignoreBackgrounds.any((c) => c.toARGB32() == background.toARGB32())) {
+      continue;
+    }
+    if (onlyBackgrounds != null &&
+        !onlyBackgrounds.any((c) => c.toARGB32() == background.toARGB32())) {
       continue;
     }
     final colours = <Color>{};

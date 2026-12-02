@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../widgets/selected_row_ink.dart';
 import '../../../widgets/confirm_delete.dart';
 import '../../../widgets/list_reveal.dart';
 import '../../../l10n/app_localizations.dart';
@@ -288,13 +289,18 @@ class _StampPanelState extends State<StampPanel> {
                                         ? Icons.star
                                         : Icons.star_outline,
                                     size: 14,
-                                    color: stamp.isFavorite
-                                        ? ThemeService
-                                              .activeColorScheme
-                                              .tertiary
-                                        : Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
+                                    // 選んだ行（選択色の地）では名前と同じ色。
+                                    color: selectedRowInk(
+                                      context,
+                                      selected: isSelected,
+                                      usual: stamp.isFavorite
+                                          ? ThemeService
+                                                .activeColorScheme
+                                                .tertiary
+                                          : Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -302,9 +308,13 @@ class _StampPanelState extends State<StampPanel> {
                                 icon: const Icon(Icons.more_vert, size: 14),
                                 // 行の面の文字色（スマホはパネルの面、ドックは
                                 // 用紙。テーマのボタンの色はメニューの文字色）。
-                                iconColor: Theme.of(
+                                iconColor: selectedRowInk(
                                   context,
-                                ).colorScheme.onSurface,
+                                  selected: isSelected,
+                                  usual: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
                                 onSelected: (action) =>
                                     _handleAction(context, action, stamp),
                                 itemBuilder: (_) => [
@@ -360,9 +370,13 @@ class _StampPanelState extends State<StampPanel> {
                                     child: Icon(
                                       Icons.drag_indicator,
                                       size: 16,
-                                      color: Theme.of(
+                                      color: selectedRowInk(
                                         context,
-                                      ).colorScheme.onSurfaceVariant,
+                                        selected: isSelected,
+                                        usual: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                      ),
                                     ),
                                   ),
                                 ),

@@ -17,6 +17,7 @@ import '../../../engine/timeline_stack.dart' show isTimelineClipType;
 import '../../../engine/tile_manager.dart' show TileManager, frameLayerKey;
 import '../../../engine/undo_manager.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../widgets/selected_row_ink.dart';
 import '../../../widgets/fit_or_hide_title.dart';
 import '../../../widgets/menu_surface.dart';
 import '../../../widgets/layer_locked_notice.dart';
@@ -1051,9 +1052,18 @@ class _LayerPanelState extends State<LayerPanel> {
                                   child: Icon(
                                     Icons.merge_type,
                                     size: 16,
+                                    // 押せない印も、選んだ行（選択色の地）では
+                                    // 名前の色を薄くして描く。
                                     color: _layerBelow(layer, layers) != null
                                         ? null
-                                        : Theme.of(context).disabledColor,
+                                        : selectedRowInk(
+                                            context,
+                                            selected: isSelected,
+                                            usual: Theme.of(
+                                              context,
+                                            ).disabledColor,
+                                            disabled: true,
+                                          ),
                                   ),
                                 ),
                               ),
@@ -1075,7 +1085,14 @@ class _LayerPanelState extends State<LayerPanel> {
                                     size: 16,
                                     color: _canDeleteLayerRow(layer, layers)
                                         ? IconTheme.of(context).color
-                                        : Theme.of(context).disabledColor,
+                                        : selectedRowInk(
+                                            context,
+                                            selected: isSelected,
+                                            usual: Theme.of(
+                                              context,
+                                            ).disabledColor,
+                                            disabled: true,
+                                          ),
                                   ),
                                 ),
                               ),

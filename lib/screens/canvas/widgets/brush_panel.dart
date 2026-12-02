@@ -13,6 +13,7 @@ import '../../../services/brush_service.dart';
 import '../../../services/export_share_service.dart';
 import '../../../services/shared_asset_card_service.dart';
 import '../../../services/settings_service.dart';
+import '../../../widgets/selected_row_ink.dart';
 import '../../../widgets/list_reveal.dart';
 import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/menu_action_label.dart';
@@ -318,13 +319,18 @@ class _BrushPanelState extends State<BrushPanel> {
                                         ? Icons.star
                                         : Icons.star_outline,
                                     size: 14,
-                                    color: brush.isFavorite
-                                        ? ThemeService
-                                              .activeColorScheme
-                                              .tertiary
-                                        : Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
+                                    // 選んだ行（選択色の地）では名前と同じ色。
+                                    color: selectedRowInk(
+                                      context,
+                                      selected: isSelected,
+                                      usual: brush.isFavorite
+                                          ? ThemeService
+                                                .activeColorScheme
+                                                .tertiary
+                                          : Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -332,9 +338,13 @@ class _BrushPanelState extends State<BrushPanel> {
                                 icon: const Icon(Icons.more_vert, size: 14),
                                 // 行の面の文字色（スマホはパネルの面、ドックは
                                 // 用紙。テーマのボタンの色はメニューの文字色）。
-                                iconColor: Theme.of(
+                                iconColor: selectedRowInk(
                                   context,
-                                ).colorScheme.onSurface,
+                                  selected: isSelected,
+                                  usual: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
                                 onSelected: (action) =>
                                     _handleBrushAction(context, action, brush),
                                 itemBuilder: (_) => [
@@ -401,9 +411,13 @@ class _BrushPanelState extends State<BrushPanel> {
                                     child: Icon(
                                       Icons.drag_indicator,
                                       size: 16,
-                                      color: Theme.of(
+                                      color: selectedRowInk(
                                         context,
-                                      ).colorScheme.onSurfaceVariant,
+                                        selected: isSelected,
+                                        usual: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                      ),
                                     ),
                                   ),
                                 ),
