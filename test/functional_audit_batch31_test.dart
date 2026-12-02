@@ -109,7 +109,7 @@ void main() {
           _shot(boundaryKey, '${out.path}/selection_magicwand_01_selected.png'),
     );
 
-    // 選択された左領域内を掴み、0,+8移動。境界の外側はそのまま。
+    // 選択された左領域内を掴み、0,+8移動。選択範囲の外（右の領域）はそのまま。
     final move = await tester.startGesture(
       at(30, 33),
       kind: PointerDeviceKind.touch,
@@ -129,20 +129,26 @@ void main() {
 
     final actual = _read(tm, key, 96, 80);
     final expected = Uint8List.fromList(before);
+    // 左の領域を丸ごと+8下へ動かす。選択範囲は中身と一緒に動くので、元の
+    // 選択範囲の外（y=41〜48）へ出た画素も切れずに描かれる（所有者の依頼、
+    // c2e0b659「選択範囲を動かすと選択した範囲ごと動くはず」）。
     for (var y = 25; y < 41; y++) {
       for (var x = 22; x < 38; x++) {
         final start = (y * 96 + x) * 4;
-        if (y < 33) {
-          expected.fillRange(start, start + 4, 0);
-        } else {
-          expected.setRange(start, start + 4, before, start - 8 * 96 * 4);
-        }
+        expected.fillRange(start, start + 4, 0);
+      }
+    }
+    for (var y = 25; y < 41; y++) {
+      for (var x = 22; x < 38; x++) {
+        final source = (y * 96 + x) * 4;
+        final destination = ((y + 8) * 96 + x) * 4;
+        expected.setRange(destination, destination + 4, before, source);
       }
     }
     expect(
       actual,
       orderedEquals(expected),
-      reason: '同色でも非連結の右領域は変えず、選択境界に収まる画素だけを移動すること',
+      reason: '同色でも非連結の右領域は変えず、選択した左の領域だけを丸ごと移動すること',
     );
 
     undo.undo();
