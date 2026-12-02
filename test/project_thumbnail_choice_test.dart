@@ -113,23 +113,27 @@ void main() {
       l10n.thumbnailCurrentFrame(1, total),
     );
 
+    // 「適用」は縮小画像を描いて（本物の非同期の処理）作品を保存し終えてから
+    // ダイアログを閉じる。単独では約0.2秒で閉じるが、以前は待つ回数を決めて
+    // いて、ほかのtestと並べて流した（-j 4）ときに閉じる前に待つのをやめ、
+    // 保存の前のファイルを読んで落ちた。閉じるまで待ち、閉じたことを確かめる。
     Future<void> apply() async {
+      final applyButton = find.byKey(const Key('projectThumbnailApply'));
       await tester.runAsync(() async {
-        await tester.tap(find.byKey(const Key('projectThumbnailApply')));
-        for (
-          var i = 0;
-          i < 50 &&
-              find
-                  .byKey(const Key('projectThumbnailApply'))
-                  .evaluate()
-                  .isNotEmpty;
-          i++
-        ) {
+        await tester.tap(applyButton);
+        final deadline = DateTime.now().add(const Duration(seconds: 30));
+        while (applyButton.evaluate().isNotEmpty &&
+            DateTime.now().isBefore(deadline)) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           await tester.pump(const Duration(milliseconds: 100));
         }
       });
       await tester.pumpAndSettle();
+      expect(
+        applyButton,
+        findsNothing,
+        reason: 'the dialog closes once the choice has been saved',
+      );
     }
 
     await apply();
