@@ -223,9 +223,16 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
+                  // 文の左端にそろえる（ボタンの内側の余白のぶん12px右に
+                  // ずれていた）。押せる所の高さは48pxのまま。
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(48, 40),
+                        alignment: AlignmentDirectional.centerStart,
+                      ),
                       onPressed: premium.refreshStoreProducts,
                       child: Text(l10n.communityRetry),
                     ),
@@ -414,6 +421,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
             keep: [
               ..._clauses(l10n.premiumHeroTitle),
               ...koreanWordParts(l10n.premiumHeroTitle),
+              // 句が1行に入らない大きな文字でも、句の中の日本語の語は途中で
+              // 折らない（文字2倍で「プレミアムで、も / っと自由な制作を」）。
+              if (Localizations.localeOf(context).languageCode == 'ja')
+                ...japaneseWordParts(l10n.premiumHeroTitle),
             ],
             style: localizedHeadingStyle(
               context,
@@ -438,7 +449,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
       children: [
         copy,
         const SizedBox(height: 16),
+        // 印と文の位置・区切りの線はほかの面の行（SheetRow）と同じ：印は
+        // 24pxの枠、線は文の書き始めから。
         GroupedSheet(
+          dividerIndent: GroupedSheet.rowInset + 24 + 16,
           children: [
             for (final (icon, label) in highlights)
               Padding(
@@ -449,7 +463,14 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 child: Row(
                   spacing: 16,
                   children: [
-                    Icon(icon, size: 22, color: scheme.onSurfaceVariant),
+                    SizedBox.square(
+                      dimension: 24,
+                      child: Icon(
+                        icon,
+                        size: 22,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                     Expanded(
                       child: messageText(
                         label.replaceAll('\n', ' '),
@@ -777,6 +798,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
                         keep: [
                           ...lineStartKeepParts(item.$1),
                           ...koreanWordParts(item.$1),
+                          // 日本語の語も途中で折らない（「追加・編 / 集」）。
+                          if (Localizations.localeOf(context).languageCode ==
+                              'ja')
+                            ...japaneseWordParts(item.$1),
                         ],
                         semanticsLabel: rowLabel(item),
                         style: TextStyle(

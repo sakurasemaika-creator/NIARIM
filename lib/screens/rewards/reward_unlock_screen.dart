@@ -28,6 +28,7 @@ import '../../widgets/coin_history_sheet.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../utils/line_break.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/icon_notice.dart';
 import 'opal_gifts.dart';
@@ -87,6 +88,16 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
 
   bool get _individualRedemptionAvailable =>
       _rewardState?['individualRedemptionEnabled'] == true;
+
+  /// どの特典もまだ交換できず、サーバーの価格も1つも無い（ログイン前・
+  /// サーバーにつながらない）。このときはどの行も確定価格なので、注記を
+  /// 一覧の上に1回だけ出す（サーバーの価格がある行と混ざるときは、行ごとに
+  /// 確定価格かどうかを書く）。
+  bool get _redemptionClosed =>
+      widget.priceCatalog.isEmpty &&
+      _selectedFullPremiumQuote == null &&
+      !_individualRedemptionAvailable &&
+      !_fullPremiumDurationAvailable;
 
   bool get _canRedeemSelectedBenefits =>
       _individualRedemptionAvailable &&
@@ -1123,9 +1134,13 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
       price = Text(l10n.coinAmount(referencePrice!), style: bodySmall);
     } else {
       // 数＋単位は途中で行を変えない（「…・70コ」「イン」と切れた）。
+      // どの特典もまだ交換できないとき（ログイン前・サーバーにつながらない）
+      // は、確定価格の注記を一覧の上に1回だけ出し、行には数だけを書く
+      // （全部の行に同じ注記が並び、数が読みにくかった）。
       final amount = l10n.coinAmount(referencePrice!);
       price = keepTogetherWords(
-        '${l10n.rewardUnlockFixedPrice} · $amount'
+        '${_redemptionClosed ? '' : '${l10n.rewardUnlockFixedPrice} · '}'
+        '$amount'
         '${hasSubscription ? ' · ${t['activePremium']}' : ''}',
         keep: [amount],
         style: bodySmall,
@@ -1548,9 +1563,23 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen> {
               const SizedBox(height: 8),
               messageText(
                 l10n.premiumPackHalfPrice,
+                // 日本語の語を途中で折らない（文字2倍で「単 / 品合計」）。
+                keep: Localizations.localeOf(context).languageCode == 'ja'
+                    ? japaneseWordParts(l10n.premiumPackHalfPrice)
+                    : const [],
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               messageText(l10n.premiumPackPriceBasis),
+              if (_redemptionClosed) ...[
+                const SizedBox(height: 4),
+                messageText(
+                  l10n.rewardUnlockFixedPrice,
+                  key: const Key('rewardFixedPriceNote'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               // 特典はまとまり（コンプリートパック・機能・広告なし・すべての
               // 広告なし）ごとに1枚の面に並べ、行の間は細い線で区切る

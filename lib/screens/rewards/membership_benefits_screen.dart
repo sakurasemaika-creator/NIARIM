@@ -252,7 +252,9 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
               const SizedBox(height: 12),
               FilledButton.icon(
                 key: const Key('membershipLearnPremiumButton'),
-                icon: const Icon(Icons.info_outline),
+                // プレミアムへ進むボタンの印は、プレミアムの画面・案内の
+                // ダイアログと同じ（以前は「情報」の印だった）。
+                icon: const Icon(Icons.workspace_premium_outlined),
                 onPressed: () => context.push('/premium'),
                 // 1字だけの行を作らない：日本語は最後の語（「詳しく見る」）を
                 // 途中で折らず（320pxで「…詳しく見 / る」と折れた）、韓国語の

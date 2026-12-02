@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/premium_service.dart';
+import '../config/accent_text_theme.dart';
 import '../config/font_fallback.dart';
 import 'keep_together_text.dart';
 
@@ -363,9 +364,11 @@ class _PremiumBannerDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              color: colors.primaryContainer,
-              padding: const EdgeInsets.fromLTRB(24, 18, 16, 22),
+            // 題の面を差し色で塗らない（差し色は主な操作の「詳細を見る」と、
+            // プレミアムの小さな印だけ）。ダイアログの面の上に、印と
+            // 「NIARIM Premium」の小さな見出し・閉じる・機能の名前を並べる。
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 12, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -373,15 +376,20 @@ class _PremiumBannerDialog extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.workspace_premium_rounded,
-                        color: colors.onPrimaryContainer,
-                        size: 32,
+                        color: AccentTextTheme.of(context),
+                        size: 20,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'NIARIM Premium',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: colors.onPrimaryContainer,
+                          style: localizedHeadingStyle(
+                            context,
+                            TextStyle(
+                              fontSize: 13,
+                              height: 1.3,
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
@@ -390,29 +398,29 @@ class _PremiumBannerDialog extends StatelessWidget {
                           context,
                         ).closeButtonTooltip,
                         onPressed: () => onChoose('close'),
-                        icon: Icon(
-                          Icons.close,
-                          color: colors.onPrimaryContainer,
-                        ),
+                        icon: Icon(Icons.close, color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  // 日本語の語も途中で折らない（「自分のウォーターマー / クを…」と
-                  // 折れた）。
-                  keepTogetherWords(
-                    title,
-                    keep: const [],
-                    japaneseWords:
-                        Localizations.maybeLocaleOf(context)?.languageCode ==
-                        'ja',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: colors.onPrimaryContainer,
-                      fontFamily: headingFontFamilyFor(
-                        Localizations.maybeLocaleOf(context),
-                      ),
-                      fontFamilyFallback: headingFontFallbackFor(
-                        Localizations.maybeLocaleOf(context),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    // 日本語の語も途中で折らない（「自分のウォーターマー / クを…」と
+                    // 折れた）。
+                    child: keepTogetherWords(
+                      title,
+                      keep: const [],
+                      japaneseWords:
+                          Localizations.maybeLocaleOf(context)?.languageCode ==
+                          'ja',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: colors.onSurface,
+                        height: 1.25,
+                        fontFamily: headingFontFamilyFor(
+                          Localizations.maybeLocaleOf(context),
+                        ),
+                        fontFamilyFallback: headingFontFallbackFor(
+                          Localizations.maybeLocaleOf(context),
+                        ),
                       ),
                     ),
                   ),
@@ -420,11 +428,12 @@ class _PremiumBannerDialog extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(body),
+                  // 韓国語の語を途中で折らない（「그리 / 기」と折れた）。
+                  messageText(body),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     icon: const Icon(Icons.workspace_premium_outlined),
