@@ -908,7 +908,26 @@ void main() {
         await settle(c, 3);
         noteTarget(c, 'selectRectMove');
         await dragCanvas(c, _selectDrag);
+        // On a narrow screen the selection's window (from the bottom) can lie
+        // over what was selected: fold it away for the move, as a user would
+        // (the window's place is the owner's decision, 2026-11-27).
+        final surface = find.byKey(const ValueKey('focus-mode-menu-surface'));
+        final toggle = find.byKey(const ValueKey('focus-mode-menu-toggle'));
+        final covered =
+            surface.evaluate().isNotEmpty &&
+            c.tester
+                .getRect(surface.first)
+                .contains(toScreen(c, _moveDrag.first));
+        if (covered && toggle.evaluate().isNotEmpty) {
+          c.log.add('(the selection window lay over the selection: folded)');
+          await c.tester.tap(toggle.first);
+          await settle(c, 3);
+        }
         await dragCanvas(c, _moveDrag, steps: 8);
+        if (covered && toggle.evaluate().isNotEmpty) {
+          await c.tester.tap(toggle.first);
+          await settle(c, 3);
+        }
       },
       // The selection goes with what is moved, past where it was too
       // (test/selection_transform_commit_test.dart).
@@ -2058,7 +2077,10 @@ void main() {
     if (area.onionSkinSettings.enabled || area.currentLayerPreview != null) {
       return;
     }
-    if (find.byIcon(Icons.invert_colors_outlined).evaluate().isNotEmpty ||
+    if (find
+            .byIcon(Icons.invert_colors_outlined, skipOffstage: false)
+            .evaluate()
+            .isNotEmpty ||
         c.notes['selectionKept'] == true) {
       return; // the selection is tinted on the canvas
     }

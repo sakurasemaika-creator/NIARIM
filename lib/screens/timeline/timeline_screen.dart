@@ -7415,7 +7415,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final theme = Theme.of(context);
     return Container(
       key: const Key('timelineContextToolbar'),
-      height: 49,
+      // 49 (the buttons and the line above); taller when large text needs
+      // the two lines of its name (it was cut at the bottom at 2x text).
+      constraints: const BoxConstraints(minHeight: 49),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer,
@@ -7429,8 +7431,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 6, end: 4),
+                padding: const EdgeInsetsDirectional.only(
+                  start: 6,
+                  end: 4,
+                  top: 2,
+                  bottom: 2,
+                ),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
