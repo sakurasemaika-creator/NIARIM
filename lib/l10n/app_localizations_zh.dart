@@ -2588,7 +2588,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widgetSettingsDescription =>
-      '可在手机主屏幕放置三种小组件：所选作品的一帧画面、“创作作品”和“作品广场”。添加小组件请长按主屏幕。';
+      '可在手机主屏幕放置三种小组件：“启动页”“创作作品”和“作品广场”。每种小组件都可以从应用主题色、自选颜色或所选作品的一帧画面中选择外观。添加小组件请长按主屏幕。';
 
   @override
   String get widgetSettingsSubtitle => '要显示的作品、小组件颜色';
@@ -2603,7 +2603,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widgetSectionArtwork => '启动页小组件';
 
   @override
-  String get widgetSectionArtworkDesc => '显示所选作品的一帧画面。点按即可打开 NIARIM。';
+  String get widgetSectionArtworkDesc => '点按即可打开 NIARIM。';
 
   @override
   String get widgetSectionCreate => '创作作品小组件';
@@ -14254,7 +14254,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get widgetSettingsDescription =>
-      '可在手機主畫面放置三種小工具：所選作品的一格畫面、「創作作品」與「作品廣場」。新增小工具請長按主畫面。';
+      '可在手機主畫面放置三種小工具：「啟動頁」「創作作品」與「作品廣場」。每種小工具都可以從應用程式主題色、自選顏色或所選作品的一格畫面中選擇外觀。新增小工具請長按主畫面。';
 
   @override
   String get widgetSettingsSubtitle => '要顯示的作品、小工具顏色';
@@ -14269,7 +14269,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get widgetSectionArtwork => '啟動頁小工具';
 
   @override
-  String get widgetSectionArtworkDesc => '顯示所選作品的一格畫面。點按即可開啟 NIARIM。';
+  String get widgetSectionArtworkDesc => '點按即可開啟 NIARIM。';
 
   @override
   String get widgetSectionCreate => '創作作品小工具';

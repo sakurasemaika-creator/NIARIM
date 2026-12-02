@@ -2626,7 +2626,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get widgetSettingsDescription =>
-      '홈 화면에 좋아하는 작품의 한 프레임, “작품 만들기”, “작품 광장” 3종류의 위젯을 놓을 수 있습니다. 위젯 추가는 홈 화면을 길게 눌러서 하세요.';
+      '홈 화면에 “시작 화면”, “작품 만들기”, “작품 광장” 3종류의 위젯을 놓을 수 있습니다. 어느 위젯이든 앱 테마 색, 직접 고른 색, 좋아하는 작품의 한 프레임 중에서 모양을 고를 수 있습니다. 위젯 추가는 홈 화면을 길게 눌러서 하세요.';
 
   @override
   String get widgetSettingsSubtitle => '표시할 작품 · 위젯 색상';
@@ -2641,8 +2641,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get widgetSectionArtwork => '시작 화면 위젯';
 
   @override
-  String get widgetSectionArtworkDesc =>
-      '선택한 작품의 한 컷을 표시합니다. 누르면 NIARIM이 실행됩니다.';
+  String get widgetSectionArtworkDesc => '누르면 NIARIM이 실행됩니다.';
 
   @override
   String get widgetSectionCreate => '작품 만들기 위젯';

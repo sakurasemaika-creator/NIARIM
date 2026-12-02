@@ -6,8 +6,8 @@ import 'home_widget_service.dart';
 
 /// ホーム画面ウィジェットとアプリの橋渡し。
 ///
-/// - ウィジェットへ表示内容（背景色・作品名・サムネイルのパス・タップ先の
-///   ルート）を書き出し、再描画を要求する
+/// - ウィジェットへ表示内容（見た目・背景色・作品のフレームと文・意匠の
+///   画像のパス・タップ先のルート）を書き出し、再描画を要求する
 /// - ウィジェットのタップで指定されたルートを受け取る
 ///
 /// ネイティブ側の実装は`NiarimWidgetProviders.kt`。
@@ -54,15 +54,15 @@ class HomeWidgetBridge {
     HomeWidgetService service, {
     required int themeColor,
     required int themeForegroundColor,
-    String? thumbnailPath,
-    String? projectName,
+    Map<HomeWidgetKind, String>? artworkImagePaths,
+    Map<HomeWidgetKind, String>? captions,
     Map<HomeWidgetKind, Map<ShortcutWidgetShape, String>>? shortcutImagePaths,
   }) async {
     final payload = service.widgetPayload(
       themeColor: themeColor,
       themeForegroundColor: themeForegroundColor,
-      thumbnailPath: thumbnailPath,
-      projectName: projectName,
+      artworkImagePaths: artworkImagePaths,
+      captions: captions,
       shortcutImagePaths: shortcutImagePaths,
     );
     try {

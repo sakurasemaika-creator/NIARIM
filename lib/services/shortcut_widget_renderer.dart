@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../config/font_fallback.dart';
+import '../engine/corner_logo.dart';
 import '../utils/line_break.dart';
 import '../widgets/action_beside_or_below.dart';
 import 'home_widget_service.dart';
@@ -231,6 +233,52 @@ class ShortcutWidgetFit {
   }
 }
 
+/// 起動画面ウィジェットの意匠に描くアプリのロゴ（アプリアイコンの
+/// モノグラムとアプリ名の書き文字。起動画面のロゴと同じ絵）。
+///
+/// 作品をつくる・作品広場のアイコンと文言の代わりに、同じ大きさ・同じ
+/// 文字色で描く（所有者の指定、2026-12-02「起動画面の色指定のみの時の
+/// 絵柄はアプリアイコンと同じでOK」）。
+class ShortcutWidgetLogo {
+  final PictureInfo monogram;
+  final PictureInfo wordmark;
+
+  const ShortcutWidgetLogo._(this.monogram, this.wordmark);
+
+  static Future<ShortcutWidgetLogo> load() async => ShortcutWidgetLogo._(
+    await loadNiarimMonogram(),
+    await loadNiarimWordmark(),
+  );
+
+  /// アプリ名の書き文字の幅（モノグラムの幅に対する割合）。起動画面の
+  /// ロゴ（モノグラム0.6・アプリ名0.9）と同じ釣り合い。
+  static const double wordmarkWidthRatio = 1.5;
+
+  /// モノグラムを描く大きさ（アイコンの枠に対する割合）。Materialの
+  /// アイコンの字形が枠の内側に余白を持つのに合わせる。
+  static const double monogramInset = 0.84;
+
+  void dispose() {
+    monogram.picture.dispose();
+    wordmark.picture.dispose();
+  }
+}
+
+/// 1色の[picture]を[rect]へ[color]で描く（モノグラム・アプリ名のロゴ）。
+void _paintTinted(Canvas canvas, Rect rect, PictureInfo picture, Color color) {
+  canvas.save();
+  canvas.saveLayer(
+    rect,
+    Paint()..colorFilter = ColorFilter.mode(color, BlendMode.srcIn),
+  );
+  canvas.translate(rect.left, rect.top);
+  final scale = rect.width / picture.size.width;
+  canvas.scale(scale, scale);
+  canvas.drawPicture(picture.picture);
+  canvas.restore();
+  canvas.restore();
+}
+
 /// [kind]のショートカットウィジェット画像を描いてPNGのパスを返す。
 ///
 /// [colors]はグラデーションの2色（起動画面と同じく`[primary,
@@ -243,6 +291,7 @@ class ShortcutWidgetFit {
 Future<String?> saveShortcutWidgetImage({
   required HomeWidgetKind kind,
   required IconData icon,
+  ShortcutWidgetLogo? logo,
   required String label,
   String? subLabel,
   Locale? locale,
@@ -251,8 +300,34 @@ Future<String?> saveShortcutWidgetImage({
   ShortcutWidgetShape shape = ShortcutWidgetShape.square,
   double scale = 3,
 }) async {
+  final dir = await getTemporaryDirectory();
+  // 種類・縦横比ごとに固定のファイル名へ上書きするので、古い画像が
+  // 溜まらない。
+  final file = File(
+    '${dir.path}/home_widget_shortcut_${kind.name}_${shape.name}.png',
+  );
+  // 書き出し直すたびに全部の種類を焼き直さない（1つのウィジェットの色を
+  // 変えただけで、ほかの種類の画像まで作っていた）。この起動の中で同じ
+  // 中身を焼いたファイルが残っていれば、それを使う。
+  final signature = [
+    shape.name,
+    scale,
+    icon.codePoint,
+    icon.fontFamily,
+    icon.fontPackage,
+    logo != null,
+    label,
+    subLabel,
+    locale?.toLanguageTag(),
+    for (final color in colors) color.toARGB32(),
+    foreground.toARGB32(),
+  ].join('\u0000');
+  if (_bakedSignatures[file.path] == signature && file.existsSync()) {
+    return file.path;
+  }
   final image = await renderShortcutWidgetImage(
     icon: icon,
+    logo: logo,
     label: label,
     subLabel: subLabel,
     locale: locale,
@@ -266,20 +341,24 @@ Future<String?> saveShortcutWidgetImage({
   final bytes = byteData?.buffer.asUint8List();
   if (bytes == null) return null;
 
-  final dir = await getTemporaryDirectory();
-  // 種類・縦横比ごとに固定のファイル名へ上書きするので、古い画像が
-  // 溜まらない。
-  final file = File(
-    '${dir.path}/home_widget_shortcut_${kind.name}_${shape.name}.png',
-  );
+  _bakedSignatures.remove(file.path);
   await file.writeAsBytes(bytes, flush: true);
+  _bakedSignatures[file.path] = signature;
   return file.path;
 }
 
+/// この起動の中で焼いた画像のファイルと、その中身を決めた値。アプリを
+/// 入れ替えた後は描き方が変わりうるので、起動をまたいでは覚えない。
+final Map<String, String> _bakedSignatures = {};
+
 /// [saveShortcutWidgetImage]の描画本体。テストから画素を直接検証できるよう
 /// ファイル保存とは分けてある。
+///
+/// [logo]を渡すと、[icon]・[label]・[subLabel]の代わりにアプリのロゴ
+/// （モノグラムとアプリ名）を描く（起動画面ウィジェット）。
 Future<ui.Image> renderShortcutWidgetImage({
   required IconData icon,
+  ShortcutWidgetLogo? logo,
   required String label,
   String? subLabel,
   Locale? locale,
@@ -319,6 +398,11 @@ Future<ui.Image> renderShortcutWidgetImage({
         colors.last,
       ]),
   );
+
+  if (logo != null) {
+    _paintLogo(canvas, tile, logo, foreground, horizontal: horizontal);
+    return _finish(recorder, size, scale);
+  }
 
   final fit = ShortcutWidgetFit.of(
     label: label,
@@ -409,6 +493,15 @@ Future<ui.Image> renderShortcutWidgetImage({
     }
   }
 
+  return _finish(recorder, size, scale);
+}
+
+Future<ui.Image> _finish(
+  ui.PictureRecorder recorder,
+  Size size,
+  double scale,
+) async {
+  const margin = ShortcutWidgetDesign.shadowMargin;
   final picture = recorder.endRecording();
   final image = await picture.toImage(
     ((size.width + margin * 2) * scale).round(),
@@ -416,6 +509,55 @@ Future<ui.Image> renderShortcutWidgetImage({
   );
   picture.dispose();
   return image;
+}
+
+/// アプリのロゴ（モノグラムとアプリ名）を[tile]の中央へ描く。横長は
+/// モノグラム｜アプリ名を横に、ほかは縦に並べる（アイコンと文言と同じ
+/// 置き方）。
+void _paintLogo(
+  Canvas canvas,
+  Rect tile,
+  ShortcutWidgetLogo logo,
+  Color color, {
+  required bool horizontal,
+}) {
+  const box = ShortcutWidgetDesign.iconSize;
+  const mark = box * ShortcutWidgetLogo.monogramInset;
+  const nameWidth = box * ShortcutWidgetLogo.wordmarkWidthRatio;
+  const nameHeight = nameWidth / niarimWordmarkAspect;
+  const gap = ShortcutWidgetDesign.gapAfterIcon;
+  final Offset boxTopLeft;
+  final Offset nameTopLeft;
+  if (horizontal) {
+    const groupWidth = box + gap + nameWidth;
+    final left = tile.left + (tile.width - groupWidth) / 2;
+    boxTopLeft = Offset(left, tile.top + (tile.height - box) / 2);
+    nameTopLeft = Offset(
+      left + box + gap,
+      tile.top + (tile.height - nameHeight) / 2,
+    );
+  } else {
+    const groupHeight = box + gap + nameHeight;
+    final top = tile.top + (tile.height - groupHeight) / 2;
+    boxTopLeft = Offset(tile.left + (tile.width - box) / 2, top);
+    nameTopLeft = Offset(
+      tile.left + (tile.width - nameWidth) / 2,
+      top + box + gap,
+    );
+  }
+  const inset = (box - mark) / 2;
+  _paintTinted(
+    canvas,
+    Rect.fromLTWH(boxTopLeft.dx + inset, boxTopLeft.dy + inset, mark, mark),
+    logo.monogram,
+    color,
+  );
+  _paintTinted(
+    canvas,
+    nameTopLeft & const Size(nameWidth, nameHeight),
+    logo.wordmark,
+    color,
+  );
 }
 
 /// [painter]が実際に描く行のうち、いちばん広い行の幅。

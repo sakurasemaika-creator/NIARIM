@@ -142,18 +142,28 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
     ThemeService themeService,
     Locale locale,
   ) {
-    final id = context.select<HomeWidgetService, String?>(
-      (service) => service.projectId,
+    // 3種類とも作品のフレームを表示できるので、どの種類の選んだ作品・
+    // 見た目が変わっても書き出し直す。
+    final selections = context.select<HomeWidgetService, String>(
+      (service) => [
+        for (final kind in HomeWidgetKind.values)
+          '${service.showsArtwork(kind)}:${service.artworkOf(kind)?.projectId}',
+      ].join('|'),
     );
-    final artwork = context
-        .select<ProjectService, ({String? name, bool inTrash, bool removed})>(
-          (projects) => homeWidgetArtworkState(projects, id),
-        );
+    final ids = [
+      for (final kind in HomeWidgetKind.values)
+        context.read<HomeWidgetService>().artworkOf(kind)?.projectId,
+    ];
+    final artworks = context.select<ProjectService, String>(
+      (projects) => [
+        for (final id in ids) homeWidgetArtworkState(projects, id).toString(),
+      ].join('|'),
+    );
     final key = (
       themeService.current.accentColor.toARGB32(),
       locale,
-      id,
-      artwork,
+      selections,
+      artworks,
     );
     if (_lastPushedWidgetKey == key) return;
     _lastPushedWidgetKey = key;

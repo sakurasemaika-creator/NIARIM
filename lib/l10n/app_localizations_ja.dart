@@ -2617,7 +2617,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get widgetSettingsDescription =>
-      'スマホのホーム画面へ、好きな作品のフレーム1枚・「作品をつくる」・「作品広場」の3種類のウィジェットを置けます。ウィジェットの追加自体はホーム画面の長押しから行ってください。';
+      'スマホのホーム画面へ、「起動画面」「作品をつくる」「作品広場」の3種類のウィジェットを置けます。どのウィジェットも、アプリのテーマの色・選んだ色・好きな作品のフレーム1枚から見た目を選べます。ウィジェットの追加自体はホーム画面の長押しから行ってください。';
 
   @override
   String get widgetSettingsSubtitle => '表示する作品・ウィジェットの色';
@@ -2632,8 +2632,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get widgetSectionArtwork => '起動画面ウィジェット';
 
   @override
-  String get widgetSectionArtworkDesc =>
-      '選んだ作品のフレーム1枚を表示します。タップするとNIARIMが起動します。';
+  String get widgetSectionArtworkDesc => 'タップするとNIARIMが起動します。';
 
   @override
   String get widgetSectionCreate => '作品をつくるウィジェット';

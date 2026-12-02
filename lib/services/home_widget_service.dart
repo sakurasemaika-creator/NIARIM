@@ -79,8 +79,70 @@ String homeWidgetRoute(HomeWidgetKind kind) => switch (kind) {
   HomeWidgetKind.plaza => '/community',
 };
 
-/// ホーム画面ウィジェットの設定（どのフレームを出すか・種類ごとの背景色）を
-/// 保持する。
+/// ウィジェットに表示する作品のフレーム1枚。
+@immutable
+class HomeWidgetArtwork {
+  final String projectId;
+
+  /// 表示するシーンのID。nullはその作品の先頭シーン（種類ごとのフレーム
+  /// 選択を導入する前の設定からの移行）。
+  final String? sceneId;
+
+  /// 表示するフレームのインデックス（0始まり）。nullは先頭フレーム。
+  final int? frameIndex;
+
+  const HomeWidgetArtwork({
+    required this.projectId,
+    this.sceneId,
+    this.frameIndex,
+  });
+
+  Map<String, Object?> toJson() => {
+    'projectId': projectId,
+    'sceneId': sceneId,
+    'frameIndex': frameIndex,
+  };
+
+  static HomeWidgetArtwork? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['projectId'];
+    if (id is! String || id.isEmpty) return null;
+    final scene = json['sceneId'];
+    final frame = json['frameIndex'];
+    return HomeWidgetArtwork(
+      projectId: id,
+      sceneId: scene is String ? scene : null,
+      frameIndex: frame is int ? frame : null,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is HomeWidgetArtwork &&
+      other.projectId == projectId &&
+      other.sceneId == sceneId &&
+      other.frameIndex == frameIndex;
+
+  @override
+  int get hashCode => Object.hash(projectId, sceneId, frameIndex);
+}
+
+/// ホーム画面ウィジェットの見た目の選び方。3種類のウィジェットとも同じ
+/// 3つから選ぶ。
+enum HomeWidgetLook {
+  /// アプリのテーマの色で、印（作品をつくる・作品広場はアイコン、起動画面は
+  /// アプリアイコン）と名前を描く。
+  theme,
+
+  /// 選んだ背景色・文字色で、同じ印と名前を描く。
+  custom,
+
+  /// 選んだ作品のフレーム1枚を表示する。
+  artwork,
+}
+
+/// ホーム画面ウィジェットの設定（種類ごとの見た目・色・表示する作品の
+/// フレーム）を保持する。
 ///
 /// ## なぜ動画ではなく静止画なのか
 ///
@@ -103,16 +165,20 @@ String homeWidgetRoute(HomeWidgetKind kind) => switch (kind) {
 /// 任意のARGBを保存でき、既定は「アプリのテーマカラーに追従」
 /// （その種類の色がnullのときがその状態）。
 ///
-/// なお[HomeWidgetKind.artwork]の色は設定画面から変更する手段を設けて
-/// いない（作品ウィジェットは「どのフレームを出すか」だけを選ぶ設計とした
-/// ため）。データ構造自体は3種類共通のままにしてあるので、値は常に
-/// 未設定＝テーマ追従になる。
+/// ## 見た目の選び方
+///
+/// 3種類とも同じ3つ（[HomeWidgetLook]：テーマに合わせる・色を選ぶ・作品を
+/// 選ぶ）から選ぶ（所有者の依頼、2026-12-02）。作品のフレームは種類ごとに
+/// 別々に選べ、見た目を色へ戻しても選んだフレームと色は覚えておく。
 class HomeWidgetService extends ChangeNotifier {
   static const _prefsKey = 'home_widget_config_v1';
 
-  String? _projectId;
-  String? _sceneId;
-  int? _frameIndex;
+  /// 種類ごとに選んだ作品のフレーム。見た目を色に戻しても覚えておき、
+  /// 「作品を選ぶ」へ戻したときに選び直さずに済むようにする。
+  final Map<HomeWidgetKind, HomeWidgetArtwork> _artworks = {};
+
+  /// 作品のフレームを表示している種類。
+  final Set<HomeWidgetKind> _showingArtwork = {};
 
   /// 種類ごとの背景色（ARGB）。値が無い種類は「テーマカラーに追従」。
   final Map<HomeWidgetKind, int> _backgroundColors = {};
@@ -121,17 +187,28 @@ class HomeWidgetService extends ChangeNotifier {
   /// （＝テーマの「メニュー背景色」）。
   final Map<HomeWidgetKind, int> _foregroundColors = {};
 
-  /// 作品ウィジェットに表示するプロジェクトのID。未選択ならnull。
-  String? get projectId => _projectId;
+  /// [kind]に選んだ作品のフレーム。選んでいなければnull。
+  HomeWidgetArtwork? artworkOf(HomeWidgetKind kind) => _artworks[kind];
 
-  /// 表示するシーンのID。[projectId]がnullなら意味を持たない。
-  /// projectIdはあるがsceneIdがnullの場合（種類ごとのフレーム選択を
-  /// 導入する前の設定からの移行）は、そのプロジェクトの先頭シーンを表す。
-  String? get sceneId => _sceneId;
+  /// [kind]が作品のフレームを表示しているか。
+  bool showsArtwork(HomeWidgetKind kind) =>
+      _showingArtwork.contains(kind) && _artworks.containsKey(kind);
 
-  /// 表示するフレームのインデックス（0始まり）。[sceneId]と同様、
-  /// nullは「先頭フレーム」を表す。
-  int? get frameIndex => _frameIndex;
+  /// [kind]の見た目の選び方。
+  HomeWidgetLook lookOf(HomeWidgetKind kind) => showsArtwork(kind)
+      ? HomeWidgetLook.artwork
+      : followsTheme(kind)
+      ? HomeWidgetLook.theme
+      : HomeWidgetLook.custom;
+
+  /// 起動画面ウィジェットに選んだ作品のID。未選択ならnull。
+  String? get projectId => _artworks[HomeWidgetKind.artwork]?.projectId;
+
+  /// 起動画面ウィジェットに選んだシーンのID（nullは先頭シーン）。
+  String? get sceneId => _artworks[HomeWidgetKind.artwork]?.sceneId;
+
+  /// 起動画面ウィジェットに選んだフレーム（nullは先頭フレーム）。
+  int? get frameIndex => _artworks[HomeWidgetKind.artwork]?.frameIndex;
 
   /// [kind]の背景色（ARGB）。nullなら「アプリのテーマカラーに追従」。
   int? backgroundColorOf(HomeWidgetKind kind) => _backgroundColors[kind];
@@ -150,9 +227,27 @@ class HomeWidgetService extends ChangeNotifier {
     if (raw == null) return;
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
-      _projectId = json['projectId'] as String?;
-      _sceneId = json['sceneId'] as String?;
-      _frameIndex = json['frameIndex'] as int?;
+      final artworks = json['artworks'];
+      if (artworks is Map) {
+        for (final kind in HomeWidgetKind.values) {
+          final artwork = HomeWidgetArtwork.fromJson(artworks[kind.name]);
+          if (artwork != null) _artworks[kind] = artwork;
+        }
+      } else {
+        // 作品を選べるのが起動画面ウィジェットだけだった頃の保存値。
+        final artwork = HomeWidgetArtwork.fromJson(json);
+        if (artwork != null) _artworks[HomeWidgetKind.artwork] = artwork;
+      }
+      final showing = json['showingArtwork'];
+      if (showing is List) {
+        for (final kind in HomeWidgetKind.values) {
+          if (showing.contains(kind.name)) _showingArtwork.add(kind);
+        }
+      } else if (_artworks.containsKey(HomeWidgetKind.artwork)) {
+        // 以前の起動画面ウィジェットは、作品を選んでいればいつもその
+        // フレームを表示していた。
+        _showingArtwork.add(HomeWidgetKind.artwork);
+      }
       final foregrounds = json['foregroundColors'];
       if (foregrounds is Map) {
         for (final kind in HomeWidgetKind.values) {
@@ -178,32 +273,54 @@ class HomeWidgetService extends ChangeNotifier {
       }
     } catch (_) {
       // 壊れた設定で起動できなくなるほうが害が大きいので、既定値へ倒す。
-      _projectId = null;
-      _sceneId = null;
-      _frameIndex = null;
+      _artworks.clear();
+      _showingArtwork.clear();
       _backgroundColors.clear();
       _foregroundColors.clear();
     }
   }
 
-  /// 起動画面ウィジェットに表示するフレームを選ぶ。
+  /// [kind]のウィジェットに表示するフレームを選び、見た目を「作品を選ぶ」に
+  /// する。
   ///
-  /// [projectId]がnull（または空文字）なら「作品を選んでいません」の
-  /// 状態に戻す（[sceneId]・[frameIndex]も一緒にクリアする）。
+  /// [projectId]がnull（または空文字）なら選んだ作品を外し、見た目を色の
+  /// 意匠（テーマか選んだ色）へ戻す。
   Future<void> selectArtwork({
+    HomeWidgetKind kind = HomeWidgetKind.artwork,
     String? projectId,
     String? sceneId,
     int? frameIndex,
   }) async {
     if (projectId == null || projectId.isEmpty) {
-      _projectId = null;
-      _sceneId = null;
-      _frameIndex = null;
+      _artworks.remove(kind);
+      _showingArtwork.remove(kind);
     } else {
-      _projectId = projectId;
-      _sceneId = sceneId;
-      _frameIndex = frameIndex;
+      _artworks[kind] = HomeWidgetArtwork(
+        projectId: projectId,
+        sceneId: sceneId,
+        frameIndex: frameIndex,
+      );
+      _showingArtwork.add(kind);
     }
+    notifyListeners();
+    await _persist();
+  }
+
+  /// 前に選んだ作品のフレームを[kind]にもう一度表示する。選んだ作品が
+  /// 無ければ何もせずfalseを返す（呼び出し側が作品を選ぶ画面を開く）。
+  Future<bool> showArtwork(HomeWidgetKind kind) async {
+    if (!_artworks.containsKey(kind)) return false;
+    if (_showingArtwork.add(kind)) {
+      notifyListeners();
+      await _persist();
+    }
+    return true;
+  }
+
+  /// [kind]の見た目を、作品のフレームから色の意匠へ戻す。前に色を選んで
+  /// いればその色、選んでいなければテーマの色になる。
+  Future<void> showDesign(HomeWidgetKind kind) async {
+    if (!_showingArtwork.remove(kind)) return;
     notifyListeners();
     await _persist();
   }
@@ -211,7 +328,10 @@ class HomeWidgetService extends ChangeNotifier {
   /// [kind]の背景色を指定する。nullを渡すと「テーマカラーに追従」へ戻す
   /// （文字色の指定も一緒に解除する。背景がテーマ追従に戻ったのに文字色
   /// だけ残っていると、意図しない組み合わせになるため）。
+  ///
+  /// どちらも見た目を色の意匠にする（作品のフレームの表示をやめる）。
   Future<void> setBackgroundColor(HomeWidgetKind kind, int? argb) async {
+    _showingArtwork.remove(kind);
     if (argb == null) {
       _backgroundColors.remove(kind);
       _foregroundColors.remove(kind);
@@ -238,9 +358,16 @@ class HomeWidgetService extends ChangeNotifier {
     await prefs.setString(
       _prefsKey,
       jsonEncode({
-        'projectId': _projectId,
-        'sceneId': _sceneId,
-        'frameIndex': _frameIndex,
+        'artworks': {
+          for (final e in _artworks.entries) e.key.name: e.value.toJson(),
+        },
+        'showingArtwork': [
+          for (final kind in HomeWidgetKind.values)
+            if (_showingArtwork.contains(kind)) kind.name,
+        ],
+        // 以前の版へ戻したときにも起動画面ウィジェットの作品が残るように、
+        // 以前と同じ場所にも書く。
+        ...?_artworks[HomeWidgetKind.artwork]?.toJson(),
         'backgroundColors': {
           for (final e in _backgroundColors.entries) e.key.name: e.value,
         },
@@ -259,8 +386,7 @@ class HomeWidgetService extends ChangeNotifier {
   static String foregroundColorKey(HomeWidgetKind kind) =>
       'foregroundColor_${kind.name}';
 
-  /// ショートカットウィジェット（作品をつくる／作品広場）の意匠を焼いた
-  /// PNGのパスを渡すキー（Kotlin側と一致させること）。
+  /// 意匠を焼いたPNGのパスを渡すキー（Kotlin側と一致させること）。
   ///
   /// 縦横比ごとに別のキーを使う。ネイティブ側は実際に置かれたマスの
   /// 縦横比から1つを選んで読む。
@@ -273,39 +399,67 @@ class HomeWidgetService extends ChangeNotifier {
     ShortcutWidgetShape.tall => 'shortcutImageTall_${kind.name}',
   };
 
+  /// [kind]が作品のフレームを表示するか（`artwork`）、意匠の画像を表示するか
+  /// （`design`）を渡すキー（Kotlin側と一致させること）。
+  static String lookKey(HomeWidgetKind kind) => 'look_${kind.name}';
+
+  /// 作品のフレームを焼いたPNGのパスを渡すキー（Kotlin側と一致させること）。
+  static String artworkImageKey(HomeWidgetKind kind) =>
+      'artworkImage_${kind.name}';
+
+  /// 作品のフレームの下に出す文（起動画面は作品名、ほかはウィジェットの
+  /// 名前）を渡すキー（Kotlin側と一致させること）。
+  static String captionKey(HomeWidgetKind kind) => 'caption_${kind.name}';
+
   /// ネイティブ側へ渡す値をまとめる。
   ///
-  /// [themeColor]はアプリの現在のテーマカラー。テーマ追従の種類はこれを
-  /// そのまま背景色として使う。[themeForegroundColor]は同じくテーマ追従の
-  /// ときのアイコン・文字色（テーマの「ボタン内の文字・アイコン色」）。[thumbnailPath]は選んだフレームを実際に
-  /// 描画したPNGのパス（呼び出し側で`frame_thumbnail_renderer.dart`を
-  /// 使って用意する。このサービス自体はDartの`dart:ui`合成処理へ依存させ
-  /// たくないため関与しない）。
+  /// [themeColor]はアプリの現在のテーマカラー。テーマ追従の種類と作品の
+  /// フレームを表示している種類はこれを背景色に使う。[themeForegroundColor]は
+  /// 同じくそのときのアイコン・文字色（テーマの「ボタン内の文字・アイコン色」）。
   ///
-  /// [shortcutImagePaths]は「作品をつくる」「作品広場」ウィジェットの意匠を
-  /// 起動画面のボタンと同じデザインで焼いたPNGのパス
-  /// （`shortcut_widget_renderer.dart`が用意する）。種類ごとに
+  /// [artworkImagePaths]は作品のフレームを表示している種類の、選んだ
+  /// フレームを実際に描画したPNGのパス（呼び出し側で
+  /// `frame_thumbnail_renderer.dart`を使って用意する。このサービス自体は
+  /// Dartの`dart:ui`合成処理へ依存させたくないため関与しない）。
+  /// [captions]はその下に出す文。
+  ///
+  /// [shortcutImagePaths]は意匠（起動画面のボタンと同じデザイン）を焼いた
+  /// PNGのパス（`shortcut_widget_renderer.dart`が用意する）。種類ごとに
   /// [ShortcutWidgetShape]の3通りを渡し、ネイティブ側が実際のマスの
   /// 縦横比に近いものを選ぶ。1枚も無ければアイコン＋ラベルの簡易表示へ倒す。
   Map<String, Object?> widgetPayload({
     required int themeColor,
     required int themeForegroundColor,
-    String? thumbnailPath,
-    String? projectName,
+    Map<HomeWidgetKind, String>? artworkImagePaths,
+    Map<HomeWidgetKind, String>? captions,
     Map<HomeWidgetKind, Map<ShortcutWidgetShape, String>>? shortcutImagePaths,
-  }) => {
-    for (final kind in HomeWidgetKind.values)
-      backgroundColorKey(kind): _backgroundColors[kind] ?? themeColor,
-    for (final kind in HomeWidgetKind.values)
-      foregroundColorKey(kind): _foregroundColors[kind] ?? themeForegroundColor,
-    for (final kind in HomeWidgetKind.values)
-      for (final shape in ShortcutWidgetShape.values)
-        shortcutImageKey(kind, shape): shortcutImagePaths?[kind]?[shape] ?? '',
-    'projectId': _projectId ?? '',
-    'projectName': projectName ?? '',
-    'thumbnailPath': thumbnailPath ?? '',
-    'routeArtwork': homeWidgetRoute(HomeWidgetKind.artwork),
-    'routeCreate': homeWidgetRoute(HomeWidgetKind.create),
-    'routePlaza': homeWidgetRoute(HomeWidgetKind.plaza),
-  };
+  }) {
+    // フレームを焼けなかった種類（作品がゴミ箱にある等）は、選んだ作品を
+    // 覚えたまま色の意匠で表示する。
+    bool framed(HomeWidgetKind kind) =>
+        showsArtwork(kind) && (artworkImagePaths?[kind]?.isNotEmpty ?? false);
+    return {
+      for (final kind in HomeWidgetKind.values)
+        backgroundColorKey(kind): framed(kind)
+            ? themeColor
+            : _backgroundColors[kind] ?? themeColor,
+      for (final kind in HomeWidgetKind.values)
+        foregroundColorKey(kind): framed(kind)
+            ? themeForegroundColor
+            : _foregroundColors[kind] ?? themeForegroundColor,
+      for (final kind in HomeWidgetKind.values)
+        for (final shape in ShortcutWidgetShape.values)
+          shortcutImageKey(kind, shape):
+              shortcutImagePaths?[kind]?[shape] ?? '',
+      for (final kind in HomeWidgetKind.values)
+        lookKey(kind): framed(kind) ? 'artwork' : 'design',
+      for (final kind in HomeWidgetKind.values)
+        artworkImageKey(kind): framed(kind) ? artworkImagePaths![kind]! : '',
+      for (final kind in HomeWidgetKind.values)
+        captionKey(kind): framed(kind) ? (captions?[kind] ?? '') : '',
+      'routeArtwork': homeWidgetRoute(HomeWidgetKind.artwork),
+      'routeCreate': homeWidgetRoute(HomeWidgetKind.create),
+      'routePlaza': homeWidgetRoute(HomeWidgetKind.plaza),
+    };
+  }
 }

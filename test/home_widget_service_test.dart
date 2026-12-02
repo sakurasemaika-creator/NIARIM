@@ -168,19 +168,175 @@ void main() {
     test('payloadのルートはhomeWidgetRouteと一致する', () async {
       final service = HomeWidgetService();
       await service.init();
-      await service.selectArtwork(projectId: 'p9');
       final payload = service.widgetPayload(
         themeColor: 0xFF000000,
         themeForegroundColor: 0xFFFFFFFF,
-        projectName: 'テスト作品',
-        thumbnailPath: '/tmp/a.png',
       );
       expect(payload['routeArtwork'], '/');
       expect(payload['routeCreate'], '/new-project');
       expect(payload['routePlaza'], '/community');
-      expect(payload['projectId'], 'p9');
-      expect(payload['projectName'], 'テスト作品');
-      expect(payload['thumbnailPath'], '/tmp/a.png');
+    });
+
+    test('作品のフレームは種類ごとに選べ、選んだ種類だけフレームを渡す', () async {
+      final service = HomeWidgetService();
+      await service.init();
+      await service.selectArtwork(
+        kind: HomeWidgetKind.create,
+        projectId: 'p9',
+        sceneId: 's2',
+        frameIndex: 4,
+      );
+      expect(service.showsArtwork(HomeWidgetKind.create), isTrue);
+      expect(service.lookOf(HomeWidgetKind.create), HomeWidgetLook.artwork);
+      expect(service.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.theme);
+      expect(service.projectId, isNull, reason: '起動画面ウィジェットは別');
+      expect(
+        service.artworkOf(HomeWidgetKind.create),
+        const HomeWidgetArtwork(projectId: 'p9', sceneId: 's2', frameIndex: 4),
+      );
+      final payload = service.widgetPayload(
+        themeColor: 0xFF000001,
+        themeForegroundColor: 0xFF000002,
+        artworkImagePaths: {HomeWidgetKind.create: '/tmp/create.png'},
+        captions: {HomeWidgetKind.create: '作品をつくる'},
+      );
+      String key(String Function(HomeWidgetKind) f, HomeWidgetKind k) => f(k);
+      expect(
+        payload[key(HomeWidgetService.lookKey, HomeWidgetKind.create)],
+        'artwork',
+      );
+      expect(
+        payload[key(HomeWidgetService.artworkImageKey, HomeWidgetKind.create)],
+        '/tmp/create.png',
+      );
+      expect(
+        payload[key(HomeWidgetService.captionKey, HomeWidgetKind.create)],
+        '作品をつくる',
+      );
+      for (final kind in [HomeWidgetKind.artwork, HomeWidgetKind.plaza]) {
+        expect(payload[HomeWidgetService.lookKey(kind)], 'design');
+        expect(payload[HomeWidgetService.artworkImageKey(kind)], '');
+      }
+    });
+
+    test('フレームを焼けなかった種類は、選んだ作品を覚えたまま意匠で表示する', () async {
+      final service = HomeWidgetService();
+      await service.init();
+      await service.setBackgroundColor(HomeWidgetKind.plaza, 0xFF112233);
+      await service.selectArtwork(kind: HomeWidgetKind.plaza, projectId: 'p1');
+      final payload = service.widgetPayload(
+        themeColor: 0xFFABCDEF,
+        themeForegroundColor: 0xFFFFFFFF,
+      );
+      expect(
+        payload[HomeWidgetService.lookKey(HomeWidgetKind.plaza)],
+        'design',
+      );
+      expect(
+        payload[HomeWidgetService.backgroundColorKey(HomeWidgetKind.plaza)],
+        0xFF112233,
+      );
+      expect(service.showsArtwork(HomeWidgetKind.plaza), isTrue);
+    });
+
+    test('フレームを表示している種類はテーマの色で描く', () async {
+      final service = HomeWidgetService();
+      await service.init();
+      await service.setBackgroundColor(HomeWidgetKind.create, 0xFF112233);
+      await service.setForegroundColor(HomeWidgetKind.create, 0xFF445566);
+      await service.selectArtwork(kind: HomeWidgetKind.create, projectId: 'p');
+      final payload = service.widgetPayload(
+        themeColor: 0xFFABCDEF,
+        themeForegroundColor: 0xFFFEDCBA,
+        artworkImagePaths: {HomeWidgetKind.create: '/tmp/c.png'},
+      );
+      expect(
+        payload[HomeWidgetService.backgroundColorKey(HomeWidgetKind.create)],
+        0xFFABCDEF,
+      );
+      expect(
+        payload[HomeWidgetService.foregroundColorKey(HomeWidgetKind.create)],
+        0xFFFEDCBA,
+      );
+    });
+
+    test('見た目を色へ戻しても、選んだ作品と色を覚えている', () async {
+      final service = HomeWidgetService();
+      await service.init();
+      await service.setBackgroundColor(HomeWidgetKind.artwork, 0xFF112233);
+      await service.selectArtwork(projectId: 'p1', frameIndex: 2);
+      expect(service.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.artwork);
+
+      await service.showDesign(HomeWidgetKind.artwork);
+      expect(service.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.custom);
+      expect(service.projectId, 'p1');
+
+      expect(await service.showArtwork(HomeWidgetKind.artwork), isTrue);
+      expect(service.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.artwork);
+      expect(service.frameIndex, 2);
+
+      // 色を選ぶと作品の表示をやめる。
+      await service.setBackgroundColor(HomeWidgetKind.artwork, 0xFF445566);
+      expect(service.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.custom);
+      // テーマに合わせると色も外れる（作品は覚えたまま）。
+      await service.setBackgroundColor(HomeWidgetKind.artwork, null);
+      expect(service.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.theme);
+      expect(service.projectId, 'p1');
+
+      // まだ選んでいない種類は「作品を選ぶ」にできない。
+      expect(await service.showArtwork(HomeWidgetKind.plaza), isFalse);
+      expect(service.lookOf(HomeWidgetKind.plaza), HomeWidgetLook.theme);
+    });
+
+    test('3種類の見た目・作品は起動し直しても残る', () async {
+      final service = HomeWidgetService();
+      await service.init();
+      await service.selectArtwork(
+        kind: HomeWidgetKind.plaza,
+        projectId: 'pp',
+        sceneId: 'ss',
+        frameIndex: 7,
+      );
+      await service.selectArtwork(projectId: 'pa');
+      await service.showDesign(HomeWidgetKind.artwork);
+      await service.setBackgroundColor(HomeWidgetKind.create, 0xFF010203);
+
+      final reloaded = HomeWidgetService();
+      await reloaded.init();
+      expect(reloaded.lookOf(HomeWidgetKind.plaza), HomeWidgetLook.artwork);
+      expect(
+        reloaded.artworkOf(HomeWidgetKind.plaza),
+        const HomeWidgetArtwork(projectId: 'pp', sceneId: 'ss', frameIndex: 7),
+      );
+      expect(reloaded.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.theme);
+      expect(reloaded.projectId, 'pa');
+      expect(reloaded.lookOf(HomeWidgetKind.create), HomeWidgetLook.custom);
+    });
+
+    test('作品を選べるのが起動画面だけだった頃の保存は、その作品を表示したまま', () async {
+      SharedPreferences.setMockInitialValues({
+        'home_widget_config_v1':
+            '{"projectId":"old","sceneId":"s1","frameIndex":3,'
+            '"backgroundColors":{},"foregroundColors":{}}',
+      });
+      final service = HomeWidgetService();
+      await service.init();
+      expect(service.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.artwork);
+      expect(
+        service.artworkOf(HomeWidgetKind.artwork),
+        const HomeWidgetArtwork(projectId: 'old', sceneId: 's1', frameIndex: 3),
+      );
+      expect(service.lookOf(HomeWidgetKind.create), HomeWidgetLook.theme);
+    });
+
+    test('以前の版で作品を選んでいなかった起動画面ウィジェットはテーマの意匠になる', () async {
+      SharedPreferences.setMockInitialValues({
+        'home_widget_config_v1':
+            '{"projectId":null,"backgroundColors":{},"foregroundColors":{}}',
+      });
+      final service = HomeWidgetService();
+      await service.init();
+      expect(service.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.theme);
     });
 
     test('文字色は種類ごとに指定でき、未指定ならテーマの色になる', () async {

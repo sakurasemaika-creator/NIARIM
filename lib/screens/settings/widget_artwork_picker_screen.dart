@@ -41,7 +41,13 @@ import '../../widgets/frame_preview_background.dart';
 /// タップの意味だけが「詳細画面を開く」から「選んでフレーム選択画面へ進む」
 /// に変わる（[ProjectListWidget.onPickProject]参照）。
 class WidgetArtworkPickerScreen extends StatefulWidget {
-  const WidgetArtworkPickerScreen({super.key});
+  const WidgetArtworkPickerScreen({
+    super.key,
+    this.kind = HomeWidgetKind.artwork,
+  });
+
+  /// 作品を選ぶウィジェットの種類（3種類とも作品のフレームを表示できる）。
+  final HomeWidgetKind kind;
 
   @override
   State<WidgetArtworkPickerScreen> createState() =>
@@ -99,7 +105,7 @@ class _WidgetArtworkPickerScreenState extends State<WidgetArtworkPickerScreen> {
 
   Future<void> _clearSelection(BuildContext context) async {
     final widgets = context.read<HomeWidgetService>();
-    await widgets.selectArtwork();
+    await widgets.selectArtwork(kind: widget.kind);
     if (context.mounted) {
       await refreshHomeWidgets(
         widgets: widgets,
@@ -249,14 +255,14 @@ class _WidgetArtworkPickerScreenState extends State<WidgetArtworkPickerScreen> {
                           // 選ぶ物の名前（「作品を選んでいません」は状態の
                           // 文で、押すと何になるのかが分からなかった）。
                           title: Text(l10n.widgetArtworkShowNone),
-                          selected: widgets.projectId == null,
+                          selected: widgets.artworkOf(widget.kind) == null,
                           // 選んだ行も面の色のまま（書き出しの形式・新規
                           // プロジェクトの大きさと同じ。塗ると押すボタンに
                           // 見えた）。選んでいることは差し色の文字・印と
                           // チェックで示す。
                           selectedTileColor: Colors.transparent,
                           selectedColor: AccentTextTheme.of(context),
-                          trailing: widgets.projectId == null
+                          trailing: widgets.artworkOf(widget.kind) == null
                               ? const Icon(Icons.check)
                               : null,
                           onTap: () => _clearSelection(context),
@@ -319,8 +325,10 @@ class _WidgetArtworkPickerScreenState extends State<WidgetArtworkPickerScreen> {
                       showEmptyCreateHint: false,
                       header: loadFailedNotice,
                       hideEmptyState: loadFailed,
-                      onPickProject: (id) =>
-                          context.push('/settings/widget/artwork/$id'),
+                      onPickProject: (id) => context.push(
+                        '/settings/widget/artwork/$id'
+                        '?kind=${widget.kind.name}',
+                      ),
                       // 絞り込みで空のときは、ホームと同じく外すボタンを出す。
                       onClearSearch: () => setState(() {
                         _isSearching = false;
@@ -341,7 +349,15 @@ class _WidgetArtworkPickerScreenState extends State<WidgetArtworkPickerScreen> {
 /// 手順2：作品内のフレームを選ぶ画面。
 class WidgetArtworkFramePickerScreen extends StatefulWidget {
   final String projectId;
-  const WidgetArtworkFramePickerScreen({super.key, required this.projectId});
+
+  /// フレームを選ぶウィジェットの種類。
+  final HomeWidgetKind kind;
+
+  const WidgetArtworkFramePickerScreen({
+    super.key,
+    required this.projectId,
+    this.kind = HomeWidgetKind.artwork,
+  });
 
   @override
   State<WidgetArtworkFramePickerScreen> createState() =>
@@ -378,10 +394,10 @@ class _WidgetArtworkFramePickerScreenState
     super.initState();
     // 同じ作品を選び直す場合は、前回選んでいたシーン・フレームを
     // 初期選択にする。
-    final widgets = context.read<HomeWidgetService>();
-    if (widgets.projectId == widget.projectId) {
-      _sceneId = widgets.sceneId;
-      _highlighted = widgets.frameIndex ?? 0;
+    final chosen = context.read<HomeWidgetService>().artworkOf(widget.kind);
+    if (chosen?.projectId == widget.projectId) {
+      _sceneId = chosen!.sceneId;
+      _highlighted = chosen.frameIndex ?? 0;
     }
   }
 
@@ -791,6 +807,7 @@ class _WidgetArtworkFramePickerScreenState
   Future<void> _confirm(BuildContext context, String sceneId, int index) async {
     final widgets = context.read<HomeWidgetService>();
     await widgets.selectArtwork(
+      kind: widget.kind,
       projectId: widget.projectId,
       sceneId: sceneId,
       frameIndex: index,

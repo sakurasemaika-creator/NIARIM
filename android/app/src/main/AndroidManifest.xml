@@ -76,9 +76,9 @@
       android:value="ca-app-pub-4380578821900659~1455226397"
     />
 
-        <!-- ホーム画面ウィジェット（3種）。
-             RemoteViewsは動画再生もWebViewも扱えないため、表示するのは
-             ローカルの自作作品のフレーム1枚（静止画）だけ。詳細は
+        <!-- ホーム画面ウィジェット（3種）。どれも見た目をテーマの色・選んだ色・
+             自作作品のフレーム1枚（静止画）から選ぶ。RemoteViewsは動画再生も
+             WebViewも扱えないため、作品は静止画だけ。詳細は
              NiarimWidgetProviders.kt のコメント参照。 -->
         <receiver
       android:name=".NiarimArtworkWidgetProvider"

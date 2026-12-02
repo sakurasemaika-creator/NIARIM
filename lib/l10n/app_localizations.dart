@@ -4758,7 +4758,7 @@ abstract class AppLocalizations {
   /// No description provided for @widgetSettingsDescription.
   ///
   /// In ja, this message translates to:
-  /// **'スマホのホーム画面へ、好きな作品のフレーム1枚・「作品をつくる」・「作品広場」の3種類のウィジェットを置けます。ウィジェットの追加自体はホーム画面の長押しから行ってください。'**
+  /// **'スマホのホーム画面へ、「起動画面」「作品をつくる」「作品広場」の3種類のウィジェットを置けます。どのウィジェットも、アプリのテーマの色・選んだ色・好きな作品のフレーム1枚から見た目を選べます。ウィジェットの追加自体はホーム画面の長押しから行ってください。'**
   String get widgetSettingsDescription;
 
   /// No description provided for @widgetSettingsSubtitle.
@@ -4788,7 +4788,7 @@ abstract class AppLocalizations {
   /// No description provided for @widgetSectionArtworkDesc.
   ///
   /// In ja, this message translates to:
-  /// **'選んだ作品のフレーム1枚を表示します。タップするとNIARIMが起動します。'**
+  /// **'タップするとNIARIMが起動します。'**
   String get widgetSectionArtworkDesc;
 
   /// No description provided for @widgetSectionCreate.

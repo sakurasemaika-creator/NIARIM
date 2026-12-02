@@ -2732,7 +2732,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetSettingsDescription =>
-      'Place three widgets on your home screen: a single frame from a work you choose, “Create an Animation”, and “Work Plaza”. Add them by long-pressing your home screen.';
+      'Place three widgets on your home screen: “Launch screen”, “Create an Animation”, and “Work Plaza”. For each one, choose the app’s theme colors, colors you pick, or a single frame from one of your works. Add them by long-pressing your home screen.';
 
   @override
   String get widgetSettingsSubtitle => 'Work to display, widget color';
@@ -2747,8 +2747,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgetSectionArtwork => 'Launch screen widget';
 
   @override
-  String get widgetSectionArtworkDesc =>
-      'Shows one frame from the work you pick. Tapping it opens NIARIM.';
+  String get widgetSectionArtworkDesc => 'Tapping it opens NIARIM.';
 
   @override
   String get widgetSectionCreate => 'Create an Animation widget';

@@ -2774,7 +2774,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get widgetSettingsDescription =>
-      'Placez trois widgets sur votre écran d’accueil : une image d’une œuvre de votre choix, « Créer une animation » et « Place des œuvres ». Ajoutez-les par un appui long sur l’écran d’accueil.';
+      'Placez trois widgets sur votre écran d’accueil : « Écran de démarrage », « Créer une animation » et « Place des œuvres ». Pour chacun, choisissez les couleurs du thème de l’app, des couleurs de votre choix ou une image d’une de vos œuvres. Ajoutez-les par un appui long sur l’écran d’accueil.';
 
   @override
   String get widgetSettingsSubtitle => 'Œuvre à afficher, couleur du widget';
@@ -2789,8 +2789,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get widgetSectionArtwork => 'Widget d’écran de démarrage';
 
   @override
-  String get widgetSectionArtworkDesc =>
-      'Affiche une image de l’œuvre que vous choisissez. Un appui ouvre NIARIM.';
+  String get widgetSectionArtworkDesc => 'Un appui ouvre NIARIM.';
 
   @override
   String get widgetSectionCreate => 'Widget de création';

@@ -41,6 +41,7 @@ import 'screens/settings/storage_screen.dart';
 import 'widgets/ad_banner_mock_widget.dart';
 import 'widgets/hidden_route_project_gate.dart';
 import 'widgets/menu_surface.dart';
+import 'services/home_widget_service.dart';
 import 'screens/settings/widget_settings_screen.dart';
 import 'screens/settings/widget_artwork_picker_screen.dart';
 
@@ -214,14 +215,18 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/settings/widget/artwork',
-      builder: (context, state) =>
-          const AdMockPageFrame(child: WidgetArtworkPickerScreen()),
+      builder: (context, state) => AdMockPageFrame(
+        child: WidgetArtworkPickerScreen(
+          kind: _homeWidgetKindOf(state.uri.queryParameters['kind']),
+        ),
+      ),
     ),
     GoRoute(
       path: '/settings/widget/artwork/:id',
       builder: (context, state) => AdMockPageFrame(
         child: WidgetArtworkFramePickerScreen(
           projectId: state.pathParameters['id']!,
+          kind: _homeWidgetKindOf(state.uri.queryParameters['kind']),
         ),
       ),
     ),
@@ -326,3 +331,7 @@ final appRouter = GoRouter(
     ),
   ],
 );
+
+/// `?kind=`の名前からウィジェットの種類（無い・知らない名前は起動画面）。
+HomeWidgetKind _homeWidgetKindOf(String? name) => HomeWidgetKind.values
+    .firstWhere((k) => k.name == name, orElse: () => HomeWidgetKind.artwork);

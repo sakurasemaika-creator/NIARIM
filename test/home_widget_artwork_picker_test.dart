@@ -121,14 +121,25 @@ void main() {
         sceneId: scene.id,
         frameIndex: 0,
       );
+      const kind = HomeWidgetKind.artwork;
       bool showingArtwork() =>
-          payload['projectName'] == project.name &&
-          (payload['thumbnailPath'] as String? ?? '').isNotEmpty;
+          payload[HomeWidgetService.lookKey(kind)] == 'artwork' &&
+          payload[HomeWidgetService.captionKey(kind)] == project.name &&
+          (payload[HomeWidgetService.artworkImageKey(kind)] as String? ?? '')
+              .isNotEmpty;
+      // 作品がゴミ箱にある・消えたときは、アプリアイコンの意匠で表示する。
       bool showingPlaceholder() =>
-          payload['projectName'] == l10n.widgetArtworkNone &&
-          payload['thumbnailPath'] == '';
+          payload[HomeWidgetService.lookKey(kind)] == 'design' &&
+          payload[HomeWidgetService.artworkImageKey(kind)] == '' &&
+          (payload[HomeWidgetService.shortcutImageKey(kind)] as String? ?? '')
+              .isNotEmpty;
       await waitFor(showingArtwork);
-      expect(File(payload['thumbnailPath'] as String).existsSync(), isTrue);
+      expect(
+        File(
+          payload[HomeWidgetService.artworkImageKey(kind)] as String,
+        ).existsSync(),
+        isTrue,
+      );
       expect(find.text(l10n.widgetArtworkFrameNumberLabel(1)), findsOneWidget);
 
       await tester.runAsync(() => projects.deleteProject(project.id));
@@ -385,13 +396,15 @@ void main() {
     await settle();
     await tester.tap(find.text(l10n.widgetSettingsTitle));
     await capture('settings_before_pick');
-    expect(find.text(l10n.widgetArtworkPickButton), findsOneWidget);
+    // 3種類のウィジェットとも「作品を選ぶ」を選べる（起動画面が1つ目）。
+    expect(find.text(l10n.widgetArtworkPickButton), findsNWidgets(3));
     // 設定トップへ戻るボタン（go_routerのpush()に対する自動back）が
     // 出ていることを確認する。
     expect(find.byType(BackButton), findsOneWidget);
 
-    // 「作品を選ぶ」行をタップ→作品一覧画面（プロジェクトタブ流用）。
-    await tester.tap(find.text(l10n.widgetArtworkPickButton));
+    // 起動画面ウィジェットの「作品を選ぶ」をタップ→まだ作品を選んで
+    // いないので作品一覧画面（プロジェクトタブ流用）が開く。
+    await tester.tap(find.text(l10n.widgetArtworkPickButton).first);
     await capture('artwork_picker_list');
     // 並び替え・表示方法・検索・お気に入り絞込のコントロールが
     // ここでも使えることを確認する（プロジェクトタブからの流用）。
@@ -519,18 +532,23 @@ void main() {
     expect(widgets.projectId, project.id);
     expect(widgets.sceneId, sceneId);
     expect(widgets.frameIndex, 2, reason: '3コマ目（インデックス2）を選んだはず');
-    // 設定画面の要約行に作品名とフレーム番号（3枚目）が反映されている。
-    expect(find.text(project.name), findsOneWidget);
+    // 設定画面の作品の行に作品名とフレーム番号（3枚目）が反映されている
+    // （作品名は見本のフレームの下にも出る）。
+    expect(find.text(project.name), findsNWidgets(2));
     expect(find.text(l10n.widgetArtworkFrameNumberLabel(3)), findsOneWidget);
-    // 「作品を選ぶ」という未選択時の文言はもう出ていない。
-    expect(find.text(l10n.widgetArtworkPickButton), findsNothing);
+    // 起動画面ウィジェットは「作品を選ぶ」の見た目になり、ほかの2つは
+    // テーマの色のまま。
+    expect(widgets.lookOf(HomeWidgetKind.artwork), HomeWidgetLook.artwork);
+    expect(widgets.lookOf(HomeWidgetKind.create), HomeWidgetLook.theme);
 
     // ── 作品をつくるウィジェットの背景色ラジオボタン ──────────────────
     // 「色を選ぶ」（作成ウィジェット側、1つ目）をタップ→ダイアログを開き、
     // HEX欄に入力して確定する。
     final customRadios = find.text(l10n.widgetColorCustom);
-    expect(customRadios, findsNWidgets(2)); // 作成・広場の2箇所ぶん
-    await tester.tap(customRadios.at(0));
+    expect(customRadios, findsNWidgets(3)); // 起動画面・作成・広場
+    await tester.ensureVisible(customRadios.at(1));
+    await settle();
+    await tester.tap(customRadios.at(1));
     await capture('color_dialog_opened');
     expect(find.byType(TextField), findsOneWidget);
 

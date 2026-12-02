@@ -70,44 +70,70 @@ Future<void> _writeWidgetContent(
   ThemeService theme,
   AppLocalizations l10n,
 ) async {
-  final id = widgets.projectId;
-  final artwork = homeWidgetArtworkState(projects, id);
-  if (artwork.removed) await widgets.selectArtwork();
-  final thumbnailPath = id == null || artwork.name == null
-      ? null
-      : await saveArtworkWidgetThumbnail(
-          projects,
-          projectId: id,
-          sceneId: widgets.sceneId,
-          frameIndex: widgets.frameIndex,
-        );
+  final artworkImagePaths = <HomeWidgetKind, String>{};
+  final captions = <HomeWidgetKind, String>{};
+  for (final kind in HomeWidgetKind.values) {
+    final selected = widgets.artworkOf(kind);
+    final artwork = homeWidgetArtworkState(projects, selected?.projectId);
+    // 消した作品は選び直してもらう（見た目は色の意匠へ戻る）。ゴミ箱の
+    // 作品は選んだまま残し、戻したらまた表示する。
+    if (artwork.removed) await widgets.selectArtwork(kind: kind);
+    if (!widgets.showsArtwork(kind) || artwork.name == null) continue;
+    final path = await saveArtworkWidgetThumbnail(
+      projects,
+      projectId: selected!.projectId,
+      sceneId: selected.sceneId,
+      frameIndex: selected.frameIndex,
+      kind: kind,
+    );
+    if (path == null) continue;
+    artworkImagePaths[kind] = path;
+    // 起動画面ウィジェットは作品名、ほかはタップで開くものの名前を出す。
+    captions[kind] = kind == HomeWidgetKind.artwork
+        ? artwork.name!
+        : shortcutWidgetLabel(l10n, kind);
+  }
 
   // 置かれたマスの縦横比はユーザーが自由に変えられるので、3通りを焼いて
-  // 渡し、ネイティブ側に選ばせる（`NiarimWidgetProviders.kt`）。
+  // 渡し、ネイティブ側に選ばせる（`NiarimWidgetProviders.kt`）。作品の
+  // フレームを表示する種類の意匠は焼かない（書き出し直すたびに画像を
+  // 作る数を減らす。フレームを読めなかった種類は意匠で表示するので焼く）。
+  final designed = [
+    for (final kind in HomeWidgetKind.values)
+      if (!artworkImagePaths.containsKey(kind)) kind,
+  ];
   final shortcutImagePaths =
       <HomeWidgetKind, Map<ShortcutWidgetShape, String>>{};
-  for (final kind in const [HomeWidgetKind.create, HomeWidgetKind.plaza]) {
-    for (final shape in ShortcutWidgetShape.values) {
-      final path = await saveShortcutWidgetImage(
-        kind: kind,
-        icon: shortcutWidgetIcon(kind),
-        label: shortcutWidgetLabel(l10n, kind),
-        subLabel: shortcutWidgetSubLabel(l10n, kind),
-        locale: Locale(l10n.localeName.split('_').first),
-        colors: shortcutWidgetColors(widgets, kind),
-        foreground: shortcutWidgetForeground(widgets, theme, kind),
-        shape: shape,
-      );
-      if (path != null) (shortcutImagePaths[kind] ??= {})[shape] = path;
+  final logo = designed.contains(HomeWidgetKind.artwork)
+      ? await ShortcutWidgetLogo.load()
+      : null;
+  try {
+    for (final kind in designed) {
+      for (final shape in ShortcutWidgetShape.values) {
+        final path = await saveShortcutWidgetImage(
+          kind: kind,
+          icon: shortcutWidgetIcon(kind),
+          logo: kind == HomeWidgetKind.artwork ? logo : null,
+          label: shortcutWidgetLabel(l10n, kind),
+          subLabel: shortcutWidgetSubLabel(l10n, kind),
+          locale: Locale(l10n.localeName.split('_').first),
+          colors: shortcutWidgetColors(widgets, kind),
+          foreground: shortcutWidgetForeground(widgets, theme, kind),
+          shape: shape,
+        );
+        if (path != null) (shortcutImagePaths[kind] ??= {})[shape] = path;
+      }
     }
+  } finally {
+    logo?.dispose();
   }
 
   await HomeWidgetBridge().update(
     widgets,
     themeColor: theme.current.accentColor.toARGB32(),
     themeForegroundColor: theme.current.buttonTextColor.toARGB32(),
-    thumbnailPath: thumbnailPath,
-    projectName: artwork.name ?? l10n.widgetArtworkNone,
+    artworkImagePaths: artworkImagePaths,
+    captions: captions,
     shortcutImagePaths: shortcutImagePaths,
   );
 }
@@ -120,11 +146,13 @@ IconData shortcutWidgetIcon(HomeWidgetKind kind) => switch (kind) {
 };
 
 /// ショートカットウィジェットの1行目（起動画面のボタンと同じ文言）。
+/// 起動画面ウィジェットはこの文の代わりにアプリ名のロゴを描くので、
+/// この文は読み上げの名前にだけ使う。
 String shortcutWidgetLabel(AppLocalizations l10n, HomeWidgetKind kind) =>
     switch (kind) {
       HomeWidgetKind.create => l10n.splashCreateButton,
       HomeWidgetKind.plaza => l10n.splashCommunityButtonTitle,
-      HomeWidgetKind.artwork => l10n.widgetSectionArtwork,
+      HomeWidgetKind.artwork => 'NIARIM',
     };
 
 /// ショートカットウィジェットの2行目。起動画面と同じく、作品広場だけが
@@ -135,8 +163,8 @@ String? shortcutWidgetSubLabel(AppLocalizations l10n, HomeWidgetKind kind) =>
 /// ショートカットウィジェットのグラデーション2色。
 ///
 /// 「テーマに合わせる」ときは起動画面のボタンとまったく同じ組み合わせ
-/// （作品をつくる＝primary→primaryContainer、作品広場＝secondary→
-/// secondaryContainer）。ユーザーが色を指定しているときは、その色を起点に
+/// （作品をつくる・起動画面＝primary→primaryContainer〔起動画面のアプリ
+/// アイコンの下地と同じ差し色〕、作品広場＝secondary→secondaryContainer）。ユーザーが色を指定しているときは、その色を起点に
 /// 白へ寄せた色を終点にして、同じグラデーションの見え方を保つ。
 List<Color> shortcutWidgetColors(
   HomeWidgetService widgets,
