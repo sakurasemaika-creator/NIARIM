@@ -1260,7 +1260,7 @@ class _TimelineMaterialEditPanelState extends State<TimelineMaterialEditPanel> {
         const SizedBox(height: 4),
         Text(
           l10n.timelineGizmoHint,
-          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 6),
         Wrap(
@@ -1327,7 +1327,7 @@ class _TimelineMaterialEditPanelState extends State<TimelineMaterialEditPanel> {
             animated
                 ? l10n.timelineKeyframeAnimHint(keyframes.length, frame + 1)
                 : l10n.timelineKeyframeWholeHint,
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
           ),
         ),
         // The way from this keyframe to the next (a later one exists).

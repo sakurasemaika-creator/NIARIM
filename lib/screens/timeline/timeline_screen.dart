@@ -2776,7 +2776,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
           onPressed: undo.canRedo ? () => _applyHistory(redo: true) : null,
         ),
         _moreMenu(l10n, style: barStyle),
-        HelpButton(topic: 'タイムライン', iconColor: colors.onChrome),
+        // 上部バーの他のボタンと同じ30pxのボタン・18pxの印（以前は三点
+        // メニューとヘルプだけスマホの24pxの印で、並びの中で大きく見えた）。
+        PcToolButton(
+          key: const ValueKey('pcCommandHelp'),
+          icon: Icons.help_outline,
+          tooltip: l10n.layerPanelHelpTooltip,
+          onPressed: () =>
+              context.push('/help?topic=${Uri.encodeComponent('タイムライン')}'),
+        ),
         const SizedBox(width: 4),
         FilledButton.icon(
           key: const ValueKey('pcCommandExport'),
@@ -3524,7 +3532,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       PopupMenuButton<String>(
         key: const ValueKey('timelineMoreMenu'),
         style: style,
-        icon: const Icon(Icons.more_vert),
+        icon: Icon(Icons.more_vert, size: style == null ? null : 18),
         onSelected: (action) {
           if (action == 'autofill') _showAutofillDialog();
           if (action == 'automation') _showCustomAutomationManager();
@@ -6079,7 +6087,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                               child: Text(
                                                 '${index + 1}',
                                                 style: TextStyle(
-                                                  fontSize: 9,
+                                                  fontSize: 11,
                                                   color: ThemeService
                                                       .activeColorScheme
                                                       .onSurface,
@@ -9182,7 +9190,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -9201,7 +9209,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         ? l10n.timelineEndCardHiddenLabel
                         : l10n.timelineEndCardDefaultLogoLabel,
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 11,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),

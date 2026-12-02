@@ -303,7 +303,7 @@ class _TimelineStackOrderPanelState extends State<TimelineStackOrderPanel> {
                   names.join('・'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(fontSize: 12),
                 ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -459,7 +459,7 @@ class _TimelineStackOrderPanelState extends State<TimelineStackOrderPanel> {
     child: Text(
       text,
       style: TextStyle(
-        fontSize: 11,
+        fontSize: 12,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
