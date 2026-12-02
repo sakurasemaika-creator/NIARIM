@@ -1500,6 +1500,12 @@ class _HomeScreenState extends State<HomeScreen>
                             : '',
                         onClearSearch: _closeProjectSearch,
                         onCopyEntry: _copyLibraryEntry,
+                        onFileRenamed: (oldPath, newPath) => _followRenamedFile(
+                          HomePasteArea.works,
+                          oldPath,
+                          newPath,
+                          File(newPath).uri.pathSegments.last,
+                        ),
                       ),
                       SharedScreen(
                         bottomClearance: _floatingActionsClearance,
@@ -2909,10 +2915,23 @@ class _HomeScreenState extends State<HomeScreen>
   /// 作成した共有ファイルの名前を変えたら、コピーしたもの（クリップボード）
   /// も新しい名前のファイルにする（前の場所のままだと、貼り付けで「元が
   /// 見つからない」になった）。
-  void _followRenamedShare(String oldPath, String newPath, String newName) {
+  void _followRenamedShare(String oldPath, String newPath, String newName) =>
+      _followRenamedFile(HomePasteArea.outgoing, oldPath, newPath, newName);
+
+  /// 作品一覧・作成した共有ファイルの名前を変えたら、コピー・切り取りした
+  /// もの（クリップボード）も新しい名前のファイルにする（[source]はその
+  /// ファイルの一覧）。作品一覧のファイルは以前これをしておらず、コピーして
+  /// から名前を変えると、貼り付けが「元が見つからない」になった。
+  void _followRenamedFile(
+    HomePasteArea source,
+    String oldPath,
+    String newPath,
+    String newName,
+  ) {
     final entry = _otherClipboard;
     if (entry == null ||
-        entry.source != HomePasteArea.outgoing ||
+        entry.source != source ||
+        entry.isFolder ||
         entry.id != oldPath ||
         !mounted) {
       return;
@@ -3306,10 +3325,14 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _pasteLibraryEntry() async {
-    final entry = _otherClipboard;
-    if (entry == null || _pasting) return;
+    final copied = _otherClipboard;
+    if (copied == null || _pasting) return;
     final ps = context.read<ProjectService>();
     final ws = context.read<WorkFolderService>();
+    // 今の名前で貼り付ける（コピーした後にフォルダ・受け取った作品の名前を
+    // 変えると、以前は確かめの文・複製・作ったフォルダ・ゴミ箱の行が前の
+    // 名前のままだった）。
+    final entry = _withCurrentName(copied, ps, ws);
     final dest = _pasteDestination;
     if (entry.source == HomePasteArea.trash && dest == HomePasteArea.trash) {
       await _explainPasteRestriction((l) => l.homeTrashPasteElsewhere);
@@ -3474,6 +3497,25 @@ class _HomeScreenState extends State<HomeScreen>
           }
         }
         _otherClipboard = null;
+      } else if (entry.isCut && entry.source == dest) {
+        // 切り取ったものを同じタブへ貼り付けた。作品一覧・共有の一覧で選べる
+        // のはフォルダの外（一番上）の物だけなので、切り取った所と同じ場所で、
+        // 動かす物は無い（プロジェクトのタブで同じフォルダへ貼り付けたときと
+        // 同じく、貼り付けたと数えて切り取りを終える）。以前は複製を作って
+        // 元も残し、フォルダは中身を写してから元のフォルダを消したので、元の
+        // 中身が一番上へ出て同じファイル・作品が2つずつになった。
+        final exists = switch (entry.source) {
+          HomePasteArea.works when entry.isFolder => ws.folders.any(
+            (f) => f.id == entry.id,
+          ),
+          HomePasteArea.received when entry.isFolder => ps.sharedFolders.any(
+            (f) => f.id == entry.id,
+          ),
+          HomePasteArea.received => ps.shared.any((p) => p.id == entry.id),
+          _ => await File(entry.id).exists(),
+        };
+        if (!exists) throw const _ClipboardSourceMissing();
+        _otherClipboard = null;
       } else if (entry.isFolder) {
         // 元のフォルダが無い（消した・ゴミ箱へ移した）ときは、同じ名前の
         // フォルダを作らない。
@@ -3556,6 +3598,34 @@ class _HomeScreenState extends State<HomeScreen>
     } finally {
       if (mounted) setState(() => _pasting = false);
     }
+  }
+
+  /// [entry]を、元のフォルダ・受け取った作品の今の名前にしたもの（元が
+  /// 無ければそのまま）。ファイルの名前は名前を変えたときに付いていく
+  /// （[_followRenamedFile]）。
+  static HomeClipboardEntry _withCurrentName(
+    HomeClipboardEntry entry,
+    ProjectService ps,
+    WorkFolderService ws,
+  ) {
+    final name = switch (entry.source) {
+      HomePasteArea.works when entry.isFolder =>
+        ws.folders.where((f) => f.id == entry.id).firstOrNull?.name,
+      HomePasteArea.received when entry.isFolder =>
+        ps.sharedFolders.where((f) => f.id == entry.id).firstOrNull?.name,
+      HomePasteArea.received =>
+        ps.shared.where((p) => p.id == entry.id).firstOrNull?.name,
+      _ => null,
+    };
+    if (name == null || name == entry.name) return entry;
+    return HomeClipboardEntry(
+      source: entry.source,
+      id: entry.id,
+      name: name,
+      isFolder: entry.isFolder,
+      isCut: entry.isCut,
+      originalArea: entry.originalArea,
+    );
   }
 
   /// フォルダ階層のパンくずリスト。フォルダ内移動時に現在位置を表示する。
@@ -7617,6 +7687,7 @@ class _WorksTab extends StatefulWidget {
     this.searchQuery = '',
     this.onClearSearch,
     this.onCopyEntry,
+    this.onFileRenamed,
   });
   final ProjectViewMode viewMode;
   final bool active;
@@ -7627,6 +7698,9 @@ class _WorksTab extends StatefulWidget {
   /// 検索に当たるものが無いときの「検索をやめる」（ホームの検索を閉じる）。
   final VoidCallback? onClearSearch;
   final ValueChanged<HomeClipboardEntry>? onCopyEntry;
+
+  /// 書き出したファイルの名前を変えたとき（前の場所・新しい場所）。
+  final void Function(String oldPath, String newPath)? onFileRenamed;
 
   @override
   State<_WorksTab> createState() => _WorksTabState();
@@ -7756,6 +7830,12 @@ class _WorksTabState extends State<_WorksTab>
     }
   }
 
+  /// A renamed file keeps its star, and what was copied of it follows it.
+  void _fileRenamed(String from, String to) {
+    widget.onFileRenamed?.call(from, to);
+    _moveFavorite(from, to);
+  }
+
   /// A renamed file keeps its star.
   Future<void> _moveFavorite(String from, String to) async {
     if (!_favoritePaths.contains(from)) return;
@@ -7873,7 +7953,7 @@ class _WorksTabState extends State<_WorksTab>
               compactActions: widget.viewMode.size == CollectionViewSize.small,
               isFavorite: _favoritePaths.contains(file.path),
               onToggleFavorite: () => _toggleFavorite(file.path),
-              onRenamed: _moveFavorite,
+              onRenamed: _fileRenamed,
               onDeleted: _reload,
               onCopy: widget.onCopyEntry == null
                   ? null
@@ -7968,7 +8048,7 @@ class _WorksTabState extends State<_WorksTab>
                           ),
                       favoritePaths: _favoritePaths,
                       onToggleFavorite: _toggleFavorite,
-                      onFileRenamed: _moveFavorite,
+                      onFileRenamed: _fileRenamed,
                       onViewModeChanged: widget.onViewModeChanged,
                       onDeleted: _reload,
                       listing: listing,

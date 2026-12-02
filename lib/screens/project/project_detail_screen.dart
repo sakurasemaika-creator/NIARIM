@@ -240,6 +240,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         timer.cancel();
         return;
       }
+      // 上に別の画面（キャンバス・タイムライン・メイキング・保存）を開いたら
+      // 止める。覆われて見えないプレビューのフレームを描き続け、その画面の
+      // 描画と取り合っていた（ダイアログ・シートの下では見えるので止めない）。
+      if (!TickerMode.valuesOf(context).enabled) {
+        timer.cancel();
+        setState(() => _isPlaying = false);
+        return;
+      }
       if (!_loopPlayback && _frameIndex >= flat.length - 1) {
         timer.cancel();
         setState(() => _isPlaying = false);
