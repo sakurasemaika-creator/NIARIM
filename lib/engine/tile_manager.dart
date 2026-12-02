@@ -153,6 +153,21 @@ final class _AllPixelsView
   bool containsKey(Object? key) => _layers.containsKey(key);
 }
 
+/// The tiles of a work read whole from a file (an automatic or manual save,
+/// a received work), each kept as [TileManager.readTile] made it: expanded
+/// while the expanded tiles of every manager and of these fit
+/// [TileManager.expandedTileBudget], otherwise only compressed. Read as
+/// pixels, a compressed tile is expanded into a buffer of its own each time
+/// (as [TileManager.exportAll] reads). [TileManager.importAll] takes these
+/// tiles as they are, shared copy-on-write, instead of a copy of every one
+/// of them expanded: restoring a large save used to hold its picture three
+/// times over (the expanded tiles read, their copies and the work's own).
+final class StoredTileData extends _AllPixelsView {
+  StoredTileData(super.layers) {
+    TileManager._registerData(this);
+  }
+}
+
 /// Sparse Tile 方式のキャンバスバッファ管理。
 /// 描画済みタイルのみメモリに保持し、未描画タイルは保持しない。
 class TileManager {
@@ -203,6 +218,16 @@ class TileManager {
   static bool _trimScheduled = false;
   static final List<WeakReference<TileManager>> _managers = [];
   static int _pruneManagersAt = 64;
+  // The tiles read whole from files and not (yet) taken by a manager count
+  // towards the budget too: a restore reads the save, then the work's own
+  // tiles, before it puts the save in the manager.
+  static final List<WeakReference<StoredTileData>> _readData = [];
+
+  static void _registerData(StoredTileData data) {
+    _readData
+      ..removeWhere((ref) => ref.target == null)
+      ..add(WeakReference(data));
+  }
 
   static void _register(TileManager manager) {
     if (_managers.length >= _pruneManagersAt) {
@@ -331,8 +356,8 @@ class TileManager {
     }
     final seen = HashSet<StoredTile>.identity();
     final others = <StoredTile>[];
-    for (final manager in live) {
-      for (final tiles in manager._tiles.values) {
+    void count(Iterable<Map<String, StoredTile>> layers) {
+      for (final tiles in layers) {
         for (final tile in tiles.values) {
           if (tile._pixels == null || kept.contains(tile) || !seen.add(tile)) {
             continue;
@@ -341,6 +366,16 @@ class TileManager {
         }
       }
     }
+
+    for (final manager in live) {
+      count(manager._tiles.values);
+    }
+    _readData.removeWhere((ref) {
+      final data = ref.target;
+      if (data == null) return true;
+      count(data._layers.values);
+      return false;
+    });
     return (kept: kept, others: others);
   }
 
@@ -1982,11 +2017,27 @@ class TileManager {
   /// (restoring an automatic or manual save) every tile is written at the
   /// next save. [storedCrcs] (`layerId:tileKey` → CRC-32) are the work
   /// file's checksums of those tiles, kept for the making recorder.
+  ///
+  /// A [StoredTileData] (a save read whole) gives its tiles as they are,
+  /// shared copy-on-write with it; any other [data] is copied tile by tile.
   void importAll(
     Map<String, Map<String, Uint8List>> data, {
     bool asStoredInWorkFile = false,
     Map<String, int>? storedCrcs,
   }) {
+    if (data is StoredTileData && !asStoredInWorkFile) {
+      // The reader's tiles, as they are (a compressed tile stays compressed,
+      // no pixels are copied). [data] keeps them too, so every one is shared
+      // copy-on-write: drawing copies a tile first, as it copied all of them
+      // here before.
+      for (final layer in data._layers.values) {
+        for (final tile in layer.values) {
+          tile._shared = true;
+        }
+      }
+      _importTiles(data._layers, storedCrcs: storedCrcs);
+      return;
+    }
     final Map<String, Map<String, StoredTile>> tiles;
     if (asStoredInWorkFile) {
       // A buffer the reader gave under more than one key (identical tiles of

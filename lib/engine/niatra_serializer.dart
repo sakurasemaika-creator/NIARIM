@@ -1196,6 +1196,7 @@ class NiatraSerializer {
     return NiaproSerializer.loadFromBytes(
       entry.content as List<int>,
       limits: ArchiveLimits.receivedWork,
+      storeTiles: true,
     );
   }
 

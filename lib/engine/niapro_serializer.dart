@@ -393,7 +393,7 @@ class NiaproSerializer {
 
   /// .niashare を読み込む（.niaproと同一形式なので load() をそのまま利用できる）。
   static Future<NiaproData> loadShare(String filePath) =>
-      load(filePath, limits: ArchiveLimits.receivedWork);
+      load(filePath, limits: ArchiveLimits.receivedWork, storeTiles: true);
 
   /// .niashareに同梱された素材ファイルを、新規プロジェクトのMaterials/フォルダへ
   /// 書き出す（共有時の素材同梱）。同梱がない場合は何もしない。
@@ -548,6 +548,7 @@ class NiaproSerializer {
     return load(
       '$base/$projectId/autosave/slot_$slotIndex.niapro',
       limits: ArchiveLimits.ownWork,
+      storeTiles: true,
     );
   }
 
@@ -576,7 +577,11 @@ class NiaproSerializer {
     String nodeId,
   ) async {
     final dir = await _saveTreeDir(projectId);
-    return load('$dir/$nodeId.niapro', limits: ArchiveLimits.ownWork);
+    return load(
+      '$dir/$nodeId.niapro',
+      limits: ArchiveLimits.ownWork,
+      storeTiles: true,
+    );
   }
 
   /// セーブノードのサムネイル画像（PNG）を保存し、保存先パスを返す。
@@ -1169,10 +1174,12 @@ class NiaproSerializer {
   /// [limits] is [ArchiveLimits.received] for a file from outside the app
   /// (a .niashare) and [ArchiveLimits.ownWork] for the app's own work files,
   /// autosaves and saves.
+  /// [storeTiles]: see [loadFromBytes].
   static Future<NiaproData> load(
     String filePath, {
     bool withTiles = true,
     ArchiveLimits limits = ArchiveLimits.received,
+    bool storeTiles = false,
   }) async {
     final source = File(filePath);
     ArchiveSecurity.validateFileSize(await source.length(), limits: limits);
@@ -1180,6 +1187,7 @@ class NiaproSerializer {
       await source.readAsBytes(),
       withTiles: withTiles,
       limits: limits,
+      storeTiles: storeTiles,
     );
     return withTiles ? data : data.withTilesLeftIn(filePath);
   }
@@ -1227,8 +1235,9 @@ class NiaproSerializer {
     return stored;
   }
 
-  /// False reads every tile of [loadTilesSync] into a buffer of its own (the
-  /// way every other load reads them), to compare the two in tests.
+  /// False reads every tile of [loadTilesSync], [loadStoredTilesSync] and a
+  /// `storeTiles` load into a buffer of its own (the way every other load
+  /// reads them), to compare the two in tests.
   @visibleForTesting
   static bool debugShareIdenticalTiles = true;
 
@@ -1239,6 +1248,16 @@ class NiaproSerializer {
   /// expanded at all; one with the same CRC-32 but other stored bytes is
   /// expanded and shares only when its pixels are the same. Only for a
   /// caller that never writes into the buffers in place.
+  ///
+  /// [storeTiles]: the tiles come back as a [StoredTileData] (in
+  /// [NiaproData.tileData]): kept expanded while the expanded tiles fit
+  /// [TileManager.expandedTileBudget], the rest kept as the entries'
+  /// compressed streams, identical tiles held once, for
+  /// [TileManager.importAll] to take as they are. Read as pixels, they are
+  /// the same as without it. For a work read whole to be restored or added
+  /// (an automatic or manual save, a received work): reading every tile
+  /// expanded, then copying every one into the work, held a large work's
+  /// picture several times over at once.
   static NiaproData loadFromBytes(
     List<int> bytes, {
     bool withTiles = true,
@@ -1246,13 +1265,36 @@ class NiaproSerializer {
     ArchiveLimits limits = ArchiveLimits.received,
     bool shareIdenticalTiles = false,
     Map<String, Map<String, StoredTile>>? storedTiles,
-  }) => _dataFrom(
-    ArchiveSecurity.decodeZip(bytes, limits: limits),
-    withTiles: withTiles,
-    tileCrcs: tileCrcs,
-    shareIdenticalTiles: shareIdenticalTiles,
-    storedTiles: storedTiles,
-  );
+    bool storeTiles = false,
+  }) {
+    final archive = ArchiveSecurity.decodeZip(bytes, limits: limits);
+    if (!storeTiles || !withTiles || storedTiles != null) {
+      return _dataFrom(
+        archive,
+        withTiles: withTiles,
+        tileCrcs: tileCrcs,
+        shareIdenticalTiles: shareIdenticalTiles,
+        storedTiles: storedTiles,
+      );
+    }
+    final stored = <String, Map<String, StoredTile>>{};
+    final data = _dataFrom(
+      archive,
+      tileCrcs: tileCrcs,
+      shareIdenticalTiles: debugShareIdenticalTiles,
+      storedTiles: stored,
+    );
+    return NiaproData(
+      project: data.project,
+      scenes: data.scenes,
+      tileData: StoredTileData(stored),
+      materialFiles: data.materialFiles,
+      materialsManifest: data.materialsManifest,
+      fontFiles: data.fontFiles,
+      fontsManifest: data.fontsManifest,
+      autofillPresets: data.autofillPresets,
+    );
+  }
 
   /// Lists the app's own work file at [filePath] as
   /// `load(filePath, withTiles: false, limits: ArchiveLimits.ownWork)` does,

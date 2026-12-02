@@ -322,6 +322,7 @@ class AutosaveService extends ChangeNotifier {
             '$projectFolder/autosave/slot_${slot.slotIndex}.niapro',
           ).readAsBytesSync(),
           limits: ArchiveLimits.ownWork,
+          storeTiles: true,
         );
         if (data.project.id == slot.projectId && data.hasEditableFrames) {
           return (data: data, savedAt: slot.savedAt);

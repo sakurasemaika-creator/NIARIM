@@ -1578,8 +1578,8 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   開いたときのタイルのメモリは139→26MiB、読む時間は690→140ms（JIT）。**`getTile`のバッファに書き込まない
   こと**：アサーションの入ったビルド（デバッグ・test）では共有しているタイルは読み取り専用のビューで返り、
   書き込むと`UnsupportedError`になる（リリースでは黙ってほかのコマの絵が変わる）。共有のバッファを返す
-  読み込みは`loadTilesSync`と`loadStoredTilesSync`（`_tilesOf`が使う、下の段落）だけ（自動保存・手動の保存
-  からの復元・受け取った作品は今までどおり1枚ずつ）。
+  読み込みは`loadTilesSync`と`loadStoredTilesSync`（`_tilesOf`が使う、下の段落）と、`storeTiles: true`の読み込み
+  （自動保存・手動の保存・受け取った作品。下の段落の（6）。作品へ入れるときにどのタイルも共有にする）。
   `test/work_open_shared_tiles_test.dart`が、描く・取り消す・コマの複製と削除・保存・自動保存・書き出し・
   .niashareの結果が1枚ずつ持ったとき（`NiaproSerializer.debugShareIdenticalTiles = false`）と1バイトも
   変わらないことを見張る。
@@ -1604,9 +1604,21 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   圧縮のことがあるので、書くときは展開して圧縮し直す）。（4）レイヤーの写し（`structuralSnapshot`・
   `protectHistoryTiles`・`restoreStructuralLayers`）は`StoredTile`を持つので、取り消しの履歴に残るタイルも
   圧縮される。（5）作品の複製は`importAllFrom`（圧縮のバイト列を分け合う。`importAll(exportAll())`にしない）。
-  （6）自動保存・手動の保存からの復元・受け取った作品（`importAll`）は今までどおり全部を展開して読み、
-  予算を越えた分をその後で圧縮する（まだ全部をメモリに読む）。大きな作品の、圧縮していたコマを初めて開く・
-  書き出すときはタイルを展開する分だけ遅い（1920×1080の1コマ40枚で約10〜20ms、JIT）。
+  （6）自動保存・手動の保存からの復元・受け取った作品（.niashare・.niatraの中の作品）は
+  `NiaproSerializer.load`/`loadFromBytes`の`storeTiles: true`（`loadAutosave`・`loadSaveTreeNode`・`loadShare`・
+  `AutosaveService.latestReadableNow`・.niatraの`_loadProject`）で読む：`NiaproData.tileData`が`StoredTileData`
+  （予算に入る分だけ展開して持ち、残りは項目の圧縮のまま、同じ画素は1つ）になり、`importAll`はそのタイルを写さずに
+  共有（Copy-on-Write）で受け取る（2026-12-02。以前は全部を展開して読み、作品へ入れるときにさらに全部を写していて、
+  1920×1080で2400枚の作品の自動保存・手動の保存を戻すと約1.7GB、受け取ると約1.3GBを一度に使った。今は約0.5GB）。
+  作品へまだ入れていない`StoredTileData`のタイルも予算に数える（`_readData`。戻す間に作品自身のタイルも読むので、
+  数えないと予算の2倍まで展開した）。**作品のファイル・保存を丸ごと読んで作品へ入れる処理を足すときも
+  `storeTiles: true`で読むこと**。ゴミ箱から戻した作品は`load(withTiles: false)`で全部の項目を確かめるだけで、絵は
+  一覧の作品と同じく開くまでファイルに残す（`_tilesLeftInFile`。以前は全部を展開して写した）。
+  `test/work_restore_stored_tiles_test.dart`が、予算3枚と以前の読み方で、戻す・描く・取り消す・保存・自動保存・
+  書き出し・.niashare・取り込み・ゴミ箱から戻すの結果が1バイトも変わらないこと、描いても読んだ保存が変わらない
+  こと、作品へ入れる前の保存のタイルを数えることを見張る。大きな作品の、圧縮していたコマを初めて開く・
+  書き出すときはタイルを展開する分だけ遅い（1920×1080の1コマ40枚で約10〜20ms、JIT）。予算を越えた分は
+  作品ファイルの項目の圧縮を写してメモリに持つ（1枚約30KB。作品ファイルから読み直す作りにはしていない）。
   `test/work_open_compressed_tiles_test.dart`が、予算3枚で開く・描く（ブラシの線も）・取り消す・コマの
   複製と削除・自動保存・保存・書き出し・.niashare・メイキング・作品の複製・開き直しの結果が全部を展開して
   持ったときと1バイトも変わらないことを、`test/engine/tile_compressed_budget_test.dart`が書いた画素が

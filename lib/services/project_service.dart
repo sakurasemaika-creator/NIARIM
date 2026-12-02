@@ -5788,8 +5788,12 @@ class ProjectService extends ChangeNotifier {
       final file = File('$basePath/$id/$id.niapro');
       late final NiaproData data;
       try {
+        // Every entry is checked (as reading the tiles checked them), but the
+        // picture stays in the file until the work is opened, as for a work
+        // listed at start-up ([_tilesOf]).
         data = await NiaproSerializer.load(
           file.path,
+          withTiles: false,
           limits: ArchiveLimits.ownWork,
         );
         if (data.project.id != id) {
@@ -5834,7 +5838,6 @@ class ProjectService extends ChangeNotifier {
       );
       var committed = false;
       try {
-        tm.importAll(data.tileData);
         if (leaveFolder) {
           await NiaproSerializer.saveFolderMembership(
             projectId: id,
@@ -5865,6 +5868,7 @@ class ProjectService extends ChangeNotifier {
         _tileManagers.remove(id)?.dispose();
         _tileManagers[id] = tm;
         _forgetTiles(id);
+        _tilesLeftInFile[id] = file.path;
         committed = true;
         _notifyFolders();
       } finally {
