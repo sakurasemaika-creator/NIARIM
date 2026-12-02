@@ -1074,13 +1074,21 @@ Widget collectionTileCaption(
   );
 }
 
+/// 一覧のカード（作品・フォルダ・書き出した作品・作品広場の作品・自分の
+/// 投稿）の角の丸み。
+const double collectionTileRadius = 14;
+
 /// Same gentle elevation as ProjectListWidget's unselected tile cards.
+///
+/// 作品の一覧のカードはどれもこの薄い影で浮かせる（所有者の判断、
+/// 2026-12-02「これは逆に薄い影で統一しましょう」。以前は作品広場の
+/// カードだけ細い線の縁、自分の投稿は縁も影も無かった）。
 Widget collectionTileShadow(BuildContext context, Widget child) =>
     AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeOut,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(collectionTileRadius),
         boxShadow: [
           BoxShadow(
             color: Theme.of(

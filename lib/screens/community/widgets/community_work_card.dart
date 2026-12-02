@@ -206,202 +206,211 @@ class CommunityWorkCard extends StatelessWidget {
             );
           },
         );
-        return Card(
-          margin: EdgeInsets.zero,
-          color: cardColor,
-          surfaceTintColor: Colors.transparent,
-          clipBehavior: Clip.antiAlias,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: scheme.outlineVariant),
-          ),
-          // The counts, the author and the menu inherit the card's surface.
-          child: MenuSurface(
-            child: InkWell(
-              onTap: obscured ? null : onTap,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The thumbnail stays on the screen's paper (a picture's
-                  // stand-in), not on the card's surface.
-                  if (constraints.hasTightHeight)
-                    Expanded(
-                      child: Theme(data: theme, child: thumbnail),
-                    )
-                  else
-                    AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Theme(data: theme, child: thumbnail),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 5, 8, 0),
-                    child: SizedBox(
-                      height: titleHeight,
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        // A title does not start a line with a long-vowel
-                        // mark or a small kana (「最後のメロデ／ィ」), and a
-                        // Korean word that fits the line is not split
-                        // (「머 / 리카락」), the same rules as the cards on
-                        // Home. Read aloud as written.
-                        child: LayoutBuilder(
-                          builder: (context, box) {
-                            final titleStyle = localizedUserNameStyle(
-                              context,
-                              work.title,
-                              collectionTileCaptionStyle(
+        // ホームの作品のカードと同じ薄い影と角の丸み（所有者の判断、
+        // 2026-12-02「薄い影で統一」。以前は細い線の縁だった）。
+        return collectionTileShadow(
+          context,
+          Card(
+            margin: EdgeInsets.zero,
+            color: cardColor,
+            surfaceTintColor: Colors.transparent,
+            clipBehavior: Clip.antiAlias,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(collectionTileRadius),
+            ),
+            // The counts, the author and the menu inherit the card's surface.
+            child: MenuSurface(
+              child: InkWell(
+                onTap: obscured ? null : onTap,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // The thumbnail stays on the screen's paper (a picture's
+                    // stand-in), not on the card's surface.
+                    if (constraints.hasTightHeight)
+                      Expanded(
+                        child: Theme(data: theme, child: thumbnail),
+                      )
+                    else
+                      AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: Theme(data: theme, child: thumbnail),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 5, 8, 0),
+                      child: SizedBox(
+                        height: titleHeight,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          // A title does not start a line with a long-vowel
+                          // mark or a small kana (「最後のメロデ／ィ」), and a
+                          // Korean word that fits the line is not split
+                          // (「머 / 리카락」), the same rules as the cards on
+                          // Home. Read aloud as written.
+                          child: LayoutBuilder(
+                            builder: (context, box) {
+                              final titleStyle = localizedUserNameStyle(
                                 context,
-                              ).copyWith(color: textColor),
-                            );
-                            return Text(
-                              isUnavailable
-                                  ? CommunityPlazaLabels.of(
-                                      context,
-                                    ).unavailablePlaceholder
-                                  : isMuted
-                                  ? CommunityPlazaLabels.of(
-                                      context,
-                                    ).mutedPlaceholder
-                                  : userNameLineText(
-                                      context,
-                                      work.title,
-                                      style: titleStyle,
-                                      maxWidth: box.maxWidth,
-                                    ),
-                              semanticsLabel: isUnavailable || isMuted
-                                  ? null
-                                  : work.title,
-                              maxLines: kCollectionTileNameLines,
-                              overflow: TextOverflow.ellipsis,
-                              style: titleStyle,
-                            );
-                          },
+                                work.title,
+                                collectionTileCaptionStyle(
+                                  context,
+                                ).copyWith(color: textColor),
+                              );
+                              return Text(
+                                isUnavailable
+                                    ? CommunityPlazaLabels.of(
+                                        context,
+                                      ).unavailablePlaceholder
+                                    : isMuted
+                                    ? CommunityPlazaLabels.of(
+                                        context,
+                                      ).mutedPlaceholder
+                                    : userNameLineText(
+                                        context,
+                                        work.title,
+                                        style: titleStyle,
+                                        maxWidth: box.maxWidth,
+                                      ),
+                                semanticsLabel: isUnavailable || isMuted
+                                    ? null
+                                    : work.title,
+                                maxLines: kCollectionTileNameLines,
+                                overflow: TextOverflow.ellipsis,
+                                style: titleStyle,
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  if (!obscured)
-                    Padding(
-                      padding: contentPadding,
-                      child: Semantics(
-                        button: onAuthorTap != null,
-                        label: author,
-                        child: GestureDetector(
-                          key: ValueKey('community-author-${work.id}'),
-                          onTap: onAuthorTap,
-                          behavior: HitTestBehavior.opaque,
-                          child: SizedBox(
-                            height: _metadataHeight(context),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Flexible(
-                                  child: ExcludeSemantics(
-                                    child: Text(
-                                      author,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: localizedUserNameStyle(
-                                        context,
+                    if (!obscured)
+                      Padding(
+                        padding: contentPadding,
+                        child: Semantics(
+                          button: onAuthorTap != null,
+                          label: author,
+                          child: GestureDetector(
+                            key: ValueKey('community-author-${work.id}'),
+                            onTap: onAuthorTap,
+                            behavior: HitTestBehavior.opaque,
+                            child: SizedBox(
+                              height: _metadataHeight(context),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: ExcludeSemantics(
+                                      child: Text(
                                         author,
-                                        TextStyle(
-                                          fontSize: 11,
-                                          color: detailColor,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: localizedUserNameStyle(
+                                          context,
+                                          author,
+                                          TextStyle(
+                                            fontSize: 11,
+                                            color: detailColor,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: CommunityWorkCounts(
-                                      work: work,
-                                      periodBookmarks: periodBookmarks,
-                                      compact: constraints.maxWidth < 160,
-                                      fontSize: 11,
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: CommunityWorkCounts(
+                                        work: work,
+                                        periodBookmarks: periodBookmarks,
+                                        compact: constraints.maxWidth < 160,
+                                        fontSize: 11,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  if (!isUnavailable)
-                    // 縦横の印は出さない：作品広場のどの一覧も横画面か縦画面の
-                    // 一方の作品だけを出すので、どのカードも同じ印になる（所有者の
-                    // 判断、2026-12-01「横画面／縦画面の印は外していいです」）。
-                    CollectionTileActions(
-                      key: ValueKey('community-card-actions-${work.id}'),
-                      compact: compactActions,
-                      children: [
-                        // 読み上げの名前は丸の中に置く（丸の外に箱を
-                        // 置くと、その箱が丸の外の帯を押しても断る）。
-                        if (!obscured)
-                          CollectionActionFrame(
-                            child: Semantics(
-                              button: true,
-                              label: isBookmarked
-                                  ? l10n.communityWorkDetailBookmarkRemove
-                                  : l10n.communityWorkDetailBookmarkAdd,
-                              toggled: isBookmarked,
-                              child: IconButton(
-                                key: ValueKey('community-bookmark-${work.id}'),
-                                tooltip: isBookmarked
+                    if (!isUnavailable)
+                      // 縦横の印は出さない：作品広場のどの一覧も横画面か縦画面の
+                      // 一方の作品だけを出すので、どのカードも同じ印になる（所有者の
+                      // 判断、2026-12-01「横画面／縦画面の印は外していいです」）。
+                      CollectionTileActions(
+                        key: ValueKey('community-card-actions-${work.id}'),
+                        compact: compactActions,
+                        children: [
+                          // 読み上げの名前は丸の中に置く（丸の外に箱を
+                          // 置くと、その箱が丸の外の帯を押しても断る）。
+                          if (!obscured)
+                            CollectionActionFrame(
+                              child: Semantics(
+                                button: true,
+                                label: isBookmarked
                                     ? l10n.communityWorkDetailBookmarkRemove
                                     : l10n.communityWorkDetailBookmarkAdd,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: CollectionActionFrame.extent,
-                                  height: CollectionActionFrame.extent,
-                                ),
-                                iconSize: CollectionActionFrame.glyphSize,
-                                padding: EdgeInsets.zero,
-                                onPressed: onBookmarkToggle,
-                                icon: Icon(
-                                  isBookmarked
-                                      ? Icons.bookmark
-                                      : Icons.bookmark_border,
-                                  color: detailColor,
+                                toggled: isBookmarked,
+                                child: IconButton(
+                                  key: ValueKey(
+                                    'community-bookmark-${work.id}',
+                                  ),
+                                  tooltip: isBookmarked
+                                      ? l10n.communityWorkDetailBookmarkRemove
+                                      : l10n.communityWorkDetailBookmarkAdd,
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: CollectionActionFrame.extent,
+                                    height: CollectionActionFrame.extent,
+                                  ),
+                                  iconSize: CollectionActionFrame.glyphSize,
+                                  padding: EdgeInsets.zero,
+                                  onPressed: onBookmarkToggle,
+                                  icon: Icon(
+                                    isBookmarked
+                                        ? Icons.bookmark
+                                        : Icons.bookmark_border,
+                                    color: detailColor,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        if (onMuteToggle != null)
-                          CollectionActionFrame(
-                            child: PopupMenuButton<String>(
-                              key: ValueKey('communityMuteMenu-${work.id}'),
-                              padding: EdgeInsets.zero,
-                              iconSize: CollectionActionFrame.glyphSize,
-                              tooltip: isMuted
-                                  ? CommunityPlazaLabels.of(context).unmuteWork
-                                  : CommunityPlazaLabels.of(context).muteWork,
-                              icon: Icon(Icons.more_vert, color: textColor),
-                              onSelected: (_) => onMuteToggle!(),
-                              itemBuilder: (_) => [
-                                PopupMenuItem(
-                                  value: isMuted ? 'unmute' : 'mute',
-                                  child: Text(
-                                    isMuted
-                                        ? CommunityPlazaLabels.of(
-                                            context,
-                                          ).unmuteWork
-                                        : CommunityPlazaLabels.of(
-                                            context,
-                                          ).muteWork,
+                          if (onMuteToggle != null)
+                            CollectionActionFrame(
+                              child: PopupMenuButton<String>(
+                                key: ValueKey('communityMuteMenu-${work.id}'),
+                                padding: EdgeInsets.zero,
+                                iconSize: CollectionActionFrame.glyphSize,
+                                tooltip: isMuted
+                                    ? CommunityPlazaLabels.of(
+                                        context,
+                                      ).unmuteWork
+                                    : CommunityPlazaLabels.of(context).muteWork,
+                                icon: Icon(Icons.more_vert, color: textColor),
+                                onSelected: (_) => onMuteToggle!(),
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                    value: isMuted ? 'unmute' : 'mute',
+                                    child: Text(
+                                      isMuted
+                                          ? CommunityPlazaLabels.of(
+                                              context,
+                                            ).unmuteWork
+                                          : CommunityPlazaLabels.of(
+                                              context,
+                                            ).muteWork,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
-                  if (isUnavailable) CollectionTileActions.selectionSpace,
-                ],
+                        ],
+                      ),
+                    if (isUnavailable) CollectionTileActions.selectionSpace,
+                  ],
+                ),
               ),
             ),
           ),
