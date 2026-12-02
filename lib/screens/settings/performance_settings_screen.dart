@@ -111,88 +111,73 @@ class _PerformanceSettingsScreenState extends State<PerformanceSettingsScreen> {
               ]),
             ),
             children: [
-              GroupedSheet(
-                title: l10n.perfSettingsQualitySection,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: // 選択状態と変更通知はRadioGroupがまとめて持つ
-                        // （各ラジオのgroupValue/onChangedはFlutter 3.32で非推奨）。
-                        // spreadのままだとRadioGroupを祖先に置けないため、Columnで束ねる
-                        // （ListViewの子としての並び方は spread と同じ）。
-                        RadioGroup<QualityLevel>(
-                          groupValue: perf.qualityLevel,
-                          onChanged: (v) {
-                            if (v != null) _onQualityChanged(v);
-                          },
-                          child: Column(
-                            children: QualityLevel.values
-                                .map(
-                                  (level) => _RadioRow<QualityLevel>(
-                                    value: level,
-                                    // 印は名前の後ろに並べ、入らなければ名前の下へ回す
-                                    // （名前・印とも語の途中で折らない）。
-                                    title: Wrap(
-                                      spacing: 8,
-                                      runSpacing: 4,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      children: [
-                                        _keepWords(_qualityLabel(l10n, level)),
-                                        // この端末の性能から判定した推奨プリセット（初回起動時に
-                                        // 自動選択されたもの）を、後から手動で変更していても
-                                        // 常にわかるようにする。
-                                        if (level == perf.defaultPreset)
-                                          Container(
-                                            // 印は塗らず細い枠と差し色の文字だけにする（差し色の塗りは
-                                            // 主な操作と選んだ状態のため）。
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 7,
-                                              vertical: 1,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              border: Border.all(
-                                                color: AccentTextTheme.of(
-                                                  context,
-                                                ),
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                            child: Text(
-                                              keepKoreanWordsTogether(
-                                                l10n.premiumPlanRecommendedBadge,
-                                              ),
-                                              semanticsLabel: l10n
-                                                  .premiumPlanRecommendedBadge,
-                                              style: localizedHeadingStyle(
-                                                context,
-                                                TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AccentTextTheme.of(
-                                                    context,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                      ],
+              // 選択状態と変更通知はRadioGroupがまとめて持つ（各ラジオの
+              // groupValue/onChangedはFlutter 3.32で非推奨）。面の外に置き、
+              // 選択肢を1つずつ面の行にして間に線を引く（書き出しの形式と同じ。
+              // 1つの列に束ねていた頃は、説明の長い選択肢の境目が見えにくかった）。
+              RadioGroup<QualityLevel>(
+                groupValue: perf.qualityLevel,
+                onChanged: (v) {
+                  if (v != null) _onQualityChanged(v);
+                },
+                child: GroupedSheet(
+                  title: l10n.perfSettingsQualitySection,
+                  dividerIndent: _radioTextStart,
+                  children: QualityLevel.values
+                      .map(
+                        (level) => _RadioRow<QualityLevel>(
+                          value: level,
+                          // 印は名前の後ろに並べ、入らなければ名前の下へ回す
+                          // （名前・印とも語の途中で折らない）。
+                          title: Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _keepWords(_qualityLabel(l10n, level)),
+                              // この端末の性能から判定した推奨プリセット（初回起動時に
+                              // 自動選択されたもの）を、後から手動で変更していても
+                              // 常にわかるようにする。
+                              if (level == perf.defaultPreset)
+                                Container(
+                                  // 印は塗らず細い枠と差し色の文字だけにする（差し色の塗りは
+                                  // 主な操作と選んだ状態のため）。
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: AccentTextTheme.of(context),
                                     ),
-                                    subtitle: Text(
-                                      _qualityDesc(l10n, level),
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        height: 1.45,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    keepKoreanWordsTogether(
+                                      l10n.premiumPlanRecommendedBadge,
+                                    ),
+                                    semanticsLabel:
+                                        l10n.premiumPlanRecommendedBadge,
+                                    style: localizedHeadingStyle(
+                                      context,
+                                      TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: AccentTextTheme.of(context),
                                       ),
                                     ),
                                   ),
-                                )
-                                .toList(),
+                                ),
+                            ],
+                          ),
+                          subtitle: Text(
+                            _qualityDesc(l10n, level),
+                            style: const TextStyle(fontSize: 13, height: 1.45),
                           ),
                         ),
-                  ),
-                ],
+                      )
+                      .toList(),
+                ),
               ),
               // カスタムを選んだら、その下にすぐ項目を出す（以前は画面の
               // 一番下にあり、選んでもスクロールしないと見えなかった）。
@@ -943,6 +928,10 @@ class _SwitchRow extends StatelessWidget {
 
 /// 選択肢の行（[RadioGroup]の中に置く）。丸は名前の前に置き、並べると名前・
 /// 説明が語の途中で折れるときは名前の上へ回す。行のどこを押しても選べる。
+/// [_RadioRow]の名前の書き始め（行の余白8px＋丸の押せる所48px＋間8px）。
+/// 選択肢の間の線はここから引く。
+const double _radioTextStart = 8 + 48 + 8;
+
 class _RadioRow<T> extends StatelessWidget {
   const _RadioRow({required this.value, required this.title, this.subtitle});
 
