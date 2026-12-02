@@ -2375,7 +2375,11 @@ onTap: ...)`だったために
   `toastContentOf`を通すこと（包んだ部品が入る）。ホームの取り消し（Ctrl+Z）は、
   最後にゴミ箱へ移したもの（1つの知らせにまとめたもの）のうち、まだゴミ箱にあるものを
   知らせが消えた後でも戻す（`undoLastTrashMove`、どのタブでも・検索中も。戻すのは
-  最後の1回だけ。`home_trash_undo_shortcut_test`）。
+  最後の1回だけ。`home_trash_undo_shortcut_test`）。最後の貼り付けの方が新しければ、
+  先にその貼り付けを取り消す（`_PasteUndo`。どのタブへの貼り付けも、ゴミ箱への・
+  ゴミ箱からの貼り付けも覚える。所有者の依頼、2026-12-02。切り取ったものを同じ
+  タブへ貼り付けたときは何も動かないので覚えない。貼り付けを足すときは、変えた所で
+  `_PasteUndo.steps`に取り消しの手順を足すこと。`home_library_paste_undo_test`）。
   `test/toast_contract_test.dart`が、lib配下の`SnackBar`の`duration`（5秒以下の
   定数、`c ? a : b`は長い方で判定）・`Timer`/`Future.delayed`/`Stream.periodic`を
   使うファイルの一覧・`MaterialApp.new`/`ScaffoldMessenger.new`が無いことを見張る。

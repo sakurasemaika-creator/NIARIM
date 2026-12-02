@@ -234,7 +234,19 @@ class _TCtx {
       for (final f in service.folders) 'f:${f.id}': f.name,
     };
   }
+
+  /// [snap] with the works folders: what a paste and its Ctrl+Z may change.
+  Map<String, String> undoState() => {
+    ...snap(),
+    for (final f in works.folders) 'wf:${f.id}': f.name,
+  };
 }
+
+/// The keys whose values differ between [a] and [b] (added and removed too).
+Set<String> _changedKeys(Map<String, String> a, Map<String, String> b) => {
+  for (final k in {...a.keys, ...b.keys})
+    if (a[k] != b[k]) k,
+};
 
 typedef _Check =
     void Function(
@@ -1418,17 +1430,48 @@ void main() {
       await settle(c, 2);
     }),
     _Op('ctrlZ', (c) async {
-      final before = c.snap();
+      // Right after a paste that changed something, Ctrl+Z undoes that
+      // paste (the owner, 2026-12-02: 「貼り付けもコントロールゼットで戻せる
+      // ように」): it changes something, and only what the paste changed.
+      // Pastes on the Works, Shared and Trash tabs were not recorded, so
+      // Ctrl+Z went past them and brought back what was moved to the trash
+      // before (recv.trash > works.copy > paste > ctrlZ brought back recvA).
+      final paste = c.notes['previous'] == 'paste'
+          ? c.notes['paste'] as Set<String>?
+          : null;
+      final before = c.undoState();
       await sendKey(c, LogicalKeyboardKey.keyZ, ctrl: true);
-      await c.waitUntil(() => !_mapEq(c.snap(), before), rounds: 15);
+      await c.waitUntil(() => !_mapEq(c.undoState(), before), rounds: 15);
+      if (paste != null && paste.isNotEmpty) {
+        // The undo is over when it says so (a file moved to the trash is
+        // copied there before it leaves the works; a paste pressed before
+        // the undo is over is ignored).
+        final done = {
+          for (var n = 1; n <= 5; n++) ...[
+            c.l10n.homePasteUndoneToTrash(n),
+            c.l10n.homePasteUndoneMovedBack(n),
+          ],
+        };
+        await c.waitUntil(() => done.contains(c.home.snackText()), rounds: 30);
+      }
       await settle(c, 2);
-      final after = c.snap();
+      final after = c.undoState();
+      final changed = _changedKeys(before, after);
       c.log.add(
-        '(Ctrl+Z changed: ${[
-          for (final k in {...before.keys, ...after.keys})
-            if (before[k] != after[k]) '$k ${before[k]} → ${after[k]}',
-        ]})',
+        '(Ctrl+Z changed: ${[for (final k in changed) '$k ${before[k]} → ${after[k]}']})',
       );
+      if (paste != null && paste.isNotEmpty) {
+        if (changed.isEmpty) {
+          c.problem('Ctrl+Z right after the paste did not undo it');
+        }
+        final other = changed.difference(paste);
+        if (other.isNotEmpty) {
+          c.problem(
+            'Ctrl+Z right after the paste changed what the paste did not: '
+            '${[for (final k in other) '$k ${before[k]} → ${after[k]}']}',
+          );
+        }
+      }
     }),
     _Op('search', (c) async {
       if (find.byKey(const Key('homeSearchInput')).evaluate().isEmpty) {
@@ -1520,11 +1563,15 @@ void main() {
       if (c.home.pasteButton.evaluate().isEmpty && currentTab() == 3) {
         await showTab(c, 1);
       }
+      c.notes['paste'] = null;
       if (c.home.pasteButton.evaluate().isEmpty) {
         c.log.add('paste: nothing to paste');
         return;
       }
+      final before = c.undoState();
       await _pasteHere(c);
+      // What the paste changed (a Ctrl+Z right after it undoes only that).
+      c.notes['paste'] = _changedKeys(before, c.undoState());
     }),
     _Op('back', (c) async {
       final open =
@@ -1563,6 +1610,7 @@ void main() {
       await c.tester.binding.handlePopRoute();
       await settle(c, 4);
     }
+    c.notes['previous'] = op.name;
   }
 
   // ─── The probe ────────────────────────────────────────────────────────
@@ -1777,7 +1825,13 @@ void main() {
     ['works.fav', 'favFilter', 'works.rename', 'works.fav'],
     ['recv.rename', 'recv.copy', 'recv.trash', 'undoToast', 'paste'],
     ['works.move', 'works.renameFolder', 'works.openFolder', 'works.copy'],
+    // Ctrl+Z right after a paste on the Works, Shared or Trash tab undoes
+    // that paste, not the older move to the trash (found on 2026-12-02: the
+    // paste was not recorded, and Ctrl+Z brought back recvA).
     ['recv.trash', 'works.copy', 'paste', 'ctrlZ'],
+    ['recv.trash', 'works.copyFolder', 'paste', 'ctrlZ'],
+    ['works.trash', 'recv.copy', 'paste', 'ctrlZ'],
+    ['recv.trash', 'trash.copy', 'paste', 'ctrlZ'],
     ['works.copyFolder', 'works.trashFolder', 'undoToast', 'paste'],
     ['works.favFolder', 'works.trashFolder', 'undoToast'],
     ['works.favFolder', 'works.trashFolder', 'trash.restoreWorkFolder'],

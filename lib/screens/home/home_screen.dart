@@ -282,9 +282,11 @@ enum _PasteOutcome {
   failed,
 }
 
-/// 最後に「プロジェクト」へ貼り付けたもの（ホームのCtrl+Zで取り消す）。
+/// 最後の貼り付けで変えたもの（ホームのCtrl+Zで取り消す。所有者の依頼、
+/// 2026-12-02「貼り付けもコントロールゼットで戻せるようにしてください」）。
 /// コピーを貼り付けたときは作った複製、切り取りを貼り付けたときは移す前の
-/// 場所。
+/// 場所。切り取ったものを同じタブへ貼り付けた（何も動かない）ときは
+/// 何も覚えない。
 class _PasteUndo {
   final List<String> copiedProjectIds = [];
   final List<String> copiedFolderIds = [];
@@ -295,6 +297,17 @@ class _PasteUndo {
   /// 移したフォルダ → 移す前の親のフォルダ（nullは一番上）。
   final Map<String, String?> movedFolders = {};
 
+  /// 上の4つで表せない貼り付け（作品一覧・共有・ゴミ箱の貼り付け、ゴミ箱への
+  /// 貼り付け、ほかのタブへの空のフォルダの貼り付け）を取り消す手順。1つ
+  /// ずつ、取り消せたらtrue、もう無いもの・戻す先の無いものは飛ばして
+  /// falseを返す。後の手順から取り消す。
+  final List<Future<bool> Function()> steps = [];
+
+  /// [steps]が、貼り付けで作った複製をゴミ箱へ移すものか（知らせの文を
+  /// 選ぶ。そうでなければ、移したもの・ゴミ箱から戻したもの・ゴミ箱へ
+  /// 移したものを元の場所へ戻すもの）。
+  bool stepsTrashCopies = false;
+
   /// 貼り付けた順番（[nextHomeUndoSerial]）。ゴミ箱へ移したものとの新しさを
   /// 比べる。
   int serial = 0;
@@ -303,7 +316,155 @@ class _PasteUndo {
       copiedProjectIds.isEmpty &&
       copiedFolderIds.isEmpty &&
       movedProjects.isEmpty &&
-      movedFolders.isEmpty;
+      movedFolders.isEmpty &&
+      steps.isEmpty;
+
+  /// 取り消しが、作った複製をゴミ箱へ移すものか（1回の貼り付けは、
+  /// コピーか、移す・戻すのどちらか）。
+  bool get trashesCopies =>
+      copiedProjectIds.isNotEmpty ||
+      copiedFolderIds.isNotEmpty ||
+      stepsTrashCopies;
+}
+
+/// 貼り付けで[area]（プロジェクト・作品一覧・共有）に作ったフォルダ[id]
+/// （[_PasteUndo]で取り消す）。
+class _PastedFolder {
+  const _PastedFolder(this.area, this.id);
+
+  final HomePasteArea area;
+  final String id;
+
+  bool _exists(ProjectService ps, WorkFolderService ws) => switch (area) {
+    HomePasteArea.works => ws.folders.any((f) => f.id == id),
+    HomePasteArea.received => ps.sharedFolders.any((f) => f.id == id),
+    _ => ps.folders.any((f) => f.id == id),
+  };
+
+  /// コピーの貼り付けの取り消し：中身ごとゴミ箱へ移す（消さずにゴミ箱から
+  /// 戻せるようにする）。お気に入りのままではゴミ箱へ移せないので、
+  /// プロジェクト・共有のフォルダと中の作品のお気に入りは外す（作品一覧の
+  /// フォルダはお気に入りのままゴミ箱へ移せる）。もう無ければfalse。
+  Future<bool> moveToTrash(ProjectService ps, WorkFolderService ws) async {
+    if (!_exists(ps, ws)) return false;
+    switch (area) {
+      case HomePasteArea.works:
+        final folder = ws.folders.firstWhere((f) => f.id == id);
+        final exports = await ExportEngine.listExportedFiles(
+          forceRefresh: true,
+        );
+        await LocalFileTrashService.moveWorkFolder(
+          folderName: folder.name,
+          files: [
+            for (final file in exports)
+              if (ws.folderIdOf(file.uri.pathSegments.last) == id) file,
+          ],
+          saveFolderRemoval: () => ws.deleteFolder(id),
+          folder: folder,
+        );
+        StorageInfoService().invalidate();
+        return true;
+      case HomePasteArea.received:
+        if (ps.sharedFolders.firstWhere((f) => f.id == id).isFavorite) {
+          await ps.toggleSharedFolderFavorite(id);
+        }
+        for (final project in ps.shared.toList()) {
+          if (project.isFavorite && project.sharedFolderId == id) {
+            await ps.setFavorite(project.id, false);
+          }
+        }
+        return await ps.moveFolderToTrash(id, shared: true) != null;
+      default:
+        final subtree = ps.folderSubtreeIds(id);
+        for (final folder in ps.folders.toList()) {
+          if (subtree.contains(folder.id) && folder.isFavorite) {
+            await ps.toggleFolderFavorite(folder.id);
+          }
+        }
+        for (final project in ps.projects.toList()) {
+          if (project.isFavorite && subtree.contains(project.folderId)) {
+            await ps.setFavorite(project.id, false);
+          }
+        }
+        return await ps.moveFolderToTrash(id) != null;
+    }
+  }
+
+  /// 切り取った空のフォルダをほかのタブへ貼り付けたときの取り消し：元の
+  /// フォルダを[restoreSource]で戻し（消せなかったときはそのまま）、作った
+  /// フォルダを消す（後から入れたものは、そのタブの一番上へ出る）。作った
+  /// フォルダがもう無ければ（移したものが無いので）何もせずfalse。
+  Future<bool> moveBack(
+    ProjectService ps,
+    WorkFolderService ws, {
+    required Future<void> Function() restoreSource,
+  }) async {
+    if (!_exists(ps, ws)) return false;
+    await restoreSource();
+    switch (area) {
+      case HomePasteArea.works:
+        await ws.deleteFolder(id);
+      case HomePasteArea.received:
+        await ps.deleteSharedFolder(id);
+      default:
+        await ps.deleteFolder(id);
+    }
+    return true;
+  }
+}
+
+/// 貼り付けでゴミ箱へ移したフォルダ[id]を、中身ごと元の場所へ戻す。もう
+/// ゴミ箱に無ければfalse。
+Future<bool> _bringBackTrashedFolder(ProjectService ps, String id) async {
+  if (!ps.trashedFolders.any((t) => t.folder.id == id)) return false;
+  await ps.restoreTrashedFolder(id);
+  return true;
+}
+
+/// 貼り付けでゴミ箱へ移した作品[id]を元の場所へ戻す。もうゴミ箱に無ければ
+/// false。
+Future<bool> _bringBackTrashedProject(ProjectService ps, String id) async {
+  if (!ps.looseTrash.any((p) => p.id == id)) return false;
+  await ps.restoreProject(id);
+  return true;
+}
+
+/// 貼り付けでゴミ箱へ移した書き出したファイル・そのフォルダ・作成した共有
+/// ファイル[entry]を、元の場所へ戻す（ゴミ箱のタブの「復元」と同じ）。
+/// ゴミ箱にもう無ければ（戻した・完全に削除した）false。
+Future<bool> _bringBackTrashedFile(
+  LocalTrashedFile entry,
+  ProjectService ps,
+  WorkFolderService ws,
+) async {
+  final archived = entry.isFolder
+      ? await Directory(entry.archivedPath).exists()
+      : await File(entry.archivedPath).exists();
+  if (!archived) return false;
+  if (entry.isFolder) {
+    await LocalFileTrashService.restoreWorkFolder(entry, ws);
+  } else {
+    await LocalFileTrashService.restore(entry);
+  }
+  StorageInfoService().invalidate();
+  if (entry.kind == LocalTrashKind.outgoingShare) {
+    await ps.refreshOutgoingShares();
+  }
+  return true;
+}
+
+/// 貼り付けで作ったファイルの複製[copy]をゴミ箱へ移す（コピーの貼り付けの
+/// 取り消し）。もう無ければ（名前を変えた・ゴミ箱へ移した）false。
+Future<bool> _trashPastedFile(
+  File copy,
+  LocalTrashKind kind,
+  ProjectService ps,
+) async {
+  if (!await copy.exists()) return false;
+  await LocalFileTrashService.move(copy, kind);
+  StorageInfoService().invalidate();
+  if (kind == LocalTrashKind.outgoingShare) await ps.refreshOutgoingShares();
+  return true;
 }
 
 /// 貼り付けた件数と、貼り付けられなかった理由ごとの件数（所有者の判断6：
@@ -2630,16 +2791,17 @@ class _HomeScreenState extends State<HomeScreen>
   /// 貼り付けを取り消す。コピーを貼り付けたときは、作った複製をゴミ箱へ
   /// 移す（消さずにゴミ箱から戻せるようにする。お気に入りのままでは移せない
   /// ので、複製のお気に入りは外す）。切り取りを貼り付けたときは、移す前の
-  /// 場所へ戻す。もう無いもの・戻す先が無いものは飛ばす。結果は貼り付けの
-  /// 知らせと同じ所に出す。
+  /// 場所へ戻す。ゴミ箱から戻したものはゴミ箱へ、ゴミ箱へ移したものは元の
+  /// 場所へ戻す（[_PasteUndo.steps]）。もう無いもの・戻す先が無いものは
+  /// 飛ばす。結果は貼り付けの知らせと同じ所に出す。
   Future<void> _undoPaste(_PasteUndo paste) async {
     _lastPaste = null;
     final messenger = _messenger;
     final service = context.read<ProjectService>();
+    final workFolders = context.read<WorkFolderService>();
     final l10n = AppLocalizations.of(context)!;
     // 1回の貼り付けは、コピーか切り取りのどちらか。
-    final copied =
-        paste.copiedProjectIds.isNotEmpty || paste.copiedFolderIds.isNotEmpty;
+    final copied = paste.trashesCopies;
     var undone = 0;
     Object? failure;
     Future<void> attempt(Future<bool> Function() undo) async {
@@ -2654,21 +2816,12 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() => _pasting = true);
     try {
       for (final id in paste.copiedFolderIds) {
-        await attempt(() async {
-          if (!service.folders.any((f) => f.id == id)) return false;
-          final subtree = service.folderSubtreeIds(id);
-          for (final folder in service.folders.toList()) {
-            if (subtree.contains(folder.id) && folder.isFavorite) {
-              await service.toggleFolderFavorite(folder.id);
-            }
-          }
-          for (final project in service.projects.toList()) {
-            if (project.isFavorite && subtree.contains(project.folderId)) {
-              await service.setFavorite(project.id, false);
-            }
-          }
-          return await service.moveFolderToTrash(id) != null;
-        });
+        await attempt(
+          () => _PastedFolder(
+            HomePasteArea.projects,
+            id,
+          ).moveToTrash(service, workFolders),
+        );
       }
       for (final id in paste.copiedProjectIds) {
         await attempt(() async {
@@ -2700,6 +2853,9 @@ class _HomeScreenState extends State<HomeScreen>
           await service.moveToFolder(id, folder);
           return true;
         });
+      }
+      for (final step in paste.steps.reversed) {
+        await attempt(step);
       }
     } finally {
       if (mounted) setState(() => _pasting = false);
@@ -3171,12 +3327,16 @@ class _HomeScreenState extends State<HomeScreen>
           for (final p in service.projects) p.id,
           for (final f in service.folders) f.id,
         };
+        // 取り消すときは、このとき移したものだけを元の場所へ戻す（親の
+        // フォルダと一緒に移った中身は、そのフォルダと一緒に戻る）。
         for (final id in folderIds) {
-          final outcome = await tally.run(
-            () async =>
-                await service.moveFolderToTrash(id) != null ||
-                present.contains(id),
-          );
+          final outcome = await tally.run(() async {
+            if (await service.moveFolderToTrash(id) != null) {
+              undo.steps.add(() => _bringBackTrashedFolder(service, id));
+              return true;
+            }
+            return present.contains(id);
+          });
           if (leavesClipboard(outcome)) _clipboardFolderIds.remove(id);
         }
         for (final id in projectIds) {
@@ -3185,6 +3345,7 @@ class _HomeScreenState extends State<HomeScreen>
               return present.contains(id);
             }
             await service.deleteProject(id);
+            undo.steps.add(() => _bringBackTrashedProject(service, id));
             return true;
           });
           if (leavesClipboard(outcome)) _clipboardProjectIds.remove(id);
@@ -3253,12 +3414,28 @@ class _HomeScreenState extends State<HomeScreen>
           final outcome = await tally.run(() async {
             final folder = service.folders.where((f) => f.id == id).firstOrNull;
             if (folder == null) return false;
-            if (target == HomePasteArea.works) {
-              await workFolders.createFolder(folder.name);
+            final made = target == HomePasteArea.works
+                ? await workFolders.createFolder(folder.name)
+                : await service.createSharedFolder(folder.name);
+            final pasted = _PastedFolder(target, made.id);
+            if (cut) {
+              // 取り消すときは、元のフォルダを戻して（消せなかったときは
+              // そのまま）作ったフォルダを消す。
+              undo.steps.add(
+                () => pasted.moveBack(
+                  service,
+                  workFolders,
+                  restoreSource: () async {
+                    if (service.folders.any((f) => f.id == id)) return;
+                    await service.restoreRemovedFolder(folder);
+                  },
+                ),
+              );
+              await service.deleteFolder(id);
             } else {
-              await service.createSharedFolder(folder.name);
+              undo.stepsTrashCopies = true;
+              undo.steps.add(() => pasted.moveToTrash(service, workFolders));
             }
-            if (cut) await service.deleteFolder(id);
             return true;
           });
           if (leavesClipboard(outcome)) _clipboardFolderIds.remove(id);
@@ -3280,12 +3457,16 @@ class _HomeScreenState extends State<HomeScreen>
 
   /// An exported-work folder owns real video/image files, not project rows.
   /// Copy the bytes and only then write each new file's membership.
+  /// [onCreated] gets the new folder as soon as it exists (a paste undone
+  /// with Ctrl+Z moves it to the Trash, with what was copied into it before a
+  /// failure).
   Future<void> _copyWorkFolderWithContents(
     String sourceId,
     String sourceName,
     WorkFolderService workFolders,
-    AppLocalizations l10n,
-  ) async {
+    AppLocalizations l10n, {
+    ValueChanged<ProjectFolder>? onCreated,
+  }) async {
     if (!workFolders.folders.any((folder) => folder.id == sourceId)) {
       throw const _ClipboardSourceMissing();
     }
@@ -3301,6 +3482,7 @@ class _HomeScreenState extends State<HomeScreen>
         for (final folder in workFolders.folders) folder.name,
       }),
     );
+    onCreated?.call(copiedFolder);
     final copies = <File>[];
     try {
       for (final source in members) {
@@ -3416,9 +3598,15 @@ class _HomeScreenState extends State<HomeScreen>
     }
     final l10n = AppLocalizations.of(context)!;
     final namer = _copyNamer(context);
+    // 変えたものを覚え、Ctrl+Zで取り消せるようにする（切り取ったものを同じ
+    // タブへ貼り付けたときは何も動かないので覚えない）。
+    final undo = _PasteUndo();
     setState(() => _pasting = true);
     try {
       if (entry.source == HomePasteArea.trash) {
+        // ゴミ箱から戻したものは、取り消すとまたゴミ箱へ移す（ゴミ箱の
+        // 「復元」の知らせの「元に戻す」と同じ）。
+        final _RestoredFromTrash restored;
         if (entry.isFolder) {
           if (entry.originalArea == HomePasteArea.works) {
             final files = await LocalFileTrashService.list();
@@ -3426,14 +3614,28 @@ class _HomeScreenState extends State<HomeScreen>
                 .where((f) => f.id == entry.id && f.isFolder)
                 .firstOrNull;
             if (folder == null) throw const _ClipboardSourceMissing();
+            final before = {for (final f in ws.folders) f.id};
             await LocalFileTrashService.restoreWorkFolder(folder, ws);
             StorageInfoService().invalidate();
+            // 戻ったフォルダ（空のフォルダは、中のファイルからは分からない）。
+            restored = _RestoredFromTrash.local(
+              folder,
+              folderId: ws.folders
+                  .where((f) => !before.contains(f.id))
+                  .firstOrNull
+                  ?.id,
+            );
           } else {
             // 戻すフォルダが無い（ゴミ箱から消した）ときは何も起きない。
-            if (!ps.trashedFolders.any((t) => t.folder.id == entry.id)) {
-              throw const _ClipboardSourceMissing();
-            }
+            final record = ps.trashedFolders
+                .where((t) => t.folder.id == entry.id)
+                .firstOrNull;
+            if (record == null) throw const _ClipboardSourceMissing();
             await ps.restoreTrashedFolder(entry.id);
+            restored = _RestoredFromTrash.folder(
+              entry.id,
+              shared: record.isShared,
+            );
           }
         } else if (entry.originalArea == HomePasteArea.projects ||
             entry.originalArea == HomePasteArea.received) {
@@ -3442,6 +3644,7 @@ class _HomeScreenState extends State<HomeScreen>
             throw const _ClipboardSourceMissing();
           }
           await ps.restoreProject(entry.id);
+          restored = _RestoredFromTrash.project(entry.id);
         } else {
           final files = await LocalFileTrashService.list();
           final file = files.where((f) => f.id == entry.id).firstOrNull;
@@ -3451,12 +3654,16 @@ class _HomeScreenState extends State<HomeScreen>
           if (entry.originalArea == HomePasteArea.outgoing) {
             await ps.refreshOutgoingShares();
           }
+          restored = _RestoredFromTrash.local(file);
         }
+        undo.steps.add(() => _returnRestoredToTrash(restored, ps, ws));
         _otherClipboard = null;
       } else if (dest == HomePasteArea.trash) {
+        // ゴミ箱へ移したものは、取り消すと元の場所へ戻す。
         if (entry.isFolder && entry.source == HomePasteArea.received) {
           final moved = await ps.moveFolderToTrash(entry.id, shared: true);
           if (moved == null) throw const _ClipboardSourceMissing();
+          undo.steps.add(() => _bringBackTrashedFolder(ps, entry.id));
         } else if (entry.isFolder && entry.source == HomePasteArea.works) {
           if (!ws.folders.any((folder) => folder.id == entry.id)) {
             throw const _ClipboardSourceMissing();
@@ -3469,13 +3676,14 @@ class _HomeScreenState extends State<HomeScreen>
                 (file) => ws.folderIdOf(file.uri.pathSegments.last) == entry.id,
               )
               .toList();
-          await LocalFileTrashService.moveWorkFolder(
+          final trashed = await LocalFileTrashService.moveWorkFolder(
             folderName: entry.name,
             files: members,
             saveFolderRemoval: () => ws.deleteFolder(entry.id),
             folder: ws.folders.where((f) => f.id == entry.id).firstOrNull,
           );
           StorageInfoService().invalidate();
+          undo.steps.add(() => _bringBackTrashedFile(trashed, ps, ws));
         } else if (entry.source == HomePasteArea.received) {
           // 受け取った作品が無い（もうゴミ箱へ移した・消した）ときは何も
           // 起きない。
@@ -3483,17 +3691,19 @@ class _HomeScreenState extends State<HomeScreen>
             throw const _ClipboardSourceMissing();
           }
           await ps.deleteProject(entry.id);
+          undo.steps.add(() => _bringBackTrashedProject(ps, entry.id));
         } else {
           if (!await File(entry.id).exists()) {
             throw const _ClipboardSourceMissing();
           }
-          await LocalFileTrashService.move(
+          final trashed = await LocalFileTrashService.move(
             File(entry.id),
             entry.source == HomePasteArea.works
                 ? LocalTrashKind.exportedWork
                 : LocalTrashKind.outgoingShare,
           );
           StorageInfoService().invalidate();
+          undo.steps.add(() => _bringBackTrashedFile(trashed, ps, ws));
           if (entry.source == HomePasteArea.outgoing) {
             await ps.refreshOutgoingShares();
           }
@@ -3505,7 +3715,8 @@ class _HomeScreenState extends State<HomeScreen>
         // 動かす物は無い（プロジェクトのタブで同じフォルダへ貼り付けたときと
         // 同じく、貼り付けたと数えて切り取りを終える）。以前は複製を作って
         // 元も残し、フォルダは中身を写してから元のフォルダを消したので、元の
-        // 中身が一番上へ出て同じファイル・作品が2つずつになった。
+        // 中身が一番上へ出て同じファイル・作品が2つずつになった。何も変えない
+        // ので、Ctrl+Zで取り消すものも無い。
         final exists = switch (entry.source) {
           HomePasteArea.works when entry.isFolder => ws.folders.any(
             (f) => f.id == entry.id,
@@ -3521,27 +3732,73 @@ class _HomeScreenState extends State<HomeScreen>
       } else if (entry.isFolder) {
         // 元のフォルダが無い（消した・ゴミ箱へ移した）ときは、同じ名前の
         // フォルダを作らない。
-        final sourceExists = switch (entry.source) {
-          HomePasteArea.works => ws.folders.any((f) => f.id == entry.id),
-          HomePasteArea.received => ps.sharedFolders.any(
-            (f) => f.id == entry.id,
-          ),
-          _ => true,
+        final source = switch (entry.source) {
+          HomePasteArea.works =>
+            ws.folders.where((f) => f.id == entry.id).firstOrNull,
+          HomePasteArea.received =>
+            ps.sharedFolders.where((f) => f.id == entry.id).firstOrNull,
+          _ => null,
         };
-        if (!sourceExists) throw const _ClipboardSourceMissing();
+        if (source == null) throw const _ClipboardSourceMissing();
+        // 作ったフォルダを、作った所で覚える（中身を写している途中で失敗
+        // しても、作った分を取り消せる）。コピーの取り消しは作ったフォルダを
+        // 中身ごとゴミ箱へ移し、切り取りの取り消しは元のフォルダを戻して
+        // （消せなかったときはそのまま）作ったフォルダを消す。
+        void made(ProjectFolder folder) {
+          final pasted = _PastedFolder(dest, folder.id);
+          if (entry.isCut) {
+            undo.steps.add(
+              () => pasted.moveBack(
+                ps,
+                ws,
+                restoreSource: () async {
+                  if (entry.source == HomePasteArea.works) {
+                    if (ws.folders.any((f) => f.id == source.id)) return;
+                    await ws.restoreFolder(source);
+                  } else if (!ps.sharedFolders.any((f) => f.id == source.id)) {
+                    await ps.restoreRemovedFolder(source, shared: true);
+                  }
+                },
+              ),
+            );
+          } else {
+            undo.stepsTrashCopies = true;
+            undo.steps.add(() => pasted.moveToTrash(ps, ws));
+          }
+        }
+
         if (dest == HomePasteArea.projects) {
-          await ps.createFolder(entry.name, parentFolderId: _currentFolderId);
+          made(
+            await ps.createFolder(entry.name, parentFolderId: _currentFolderId),
+          );
         } else if (dest == HomePasteArea.works) {
           if (entry.source == HomePasteArea.works) {
-            await _copyWorkFolderWithContents(entry.id, entry.name, ws, l10n);
+            await _copyWorkFolderWithContents(
+              entry.id,
+              entry.name,
+              ws,
+              l10n,
+              onCreated: made,
+            );
           } else {
-            await ws.createFolder(entry.name);
+            made(await ws.createFolder(entry.name));
           }
         } else if (dest == HomePasteArea.received) {
           if (entry.source == HomePasteArea.received) {
-            await ps.duplicateSharedFolderWithContents(entry.id, namer: namer);
+            final before = {for (final f in ps.sharedFolders) f.id};
+            try {
+              await ps.duplicateSharedFolderWithContents(
+                entry.id,
+                namer: namer,
+              );
+            } finally {
+              final copy = ps.sharedFolders
+                  .where((f) => !before.contains(f.id))
+                  .firstOrNull;
+              if (copy != null) made(copy);
+            }
           } else {
-            await ps.createSharedFolder(entry.name);
+            made(await ps.createSharedFolder(entry.name));
           }
         }
         if (entry.isCut) {
@@ -3553,15 +3810,30 @@ class _HomeScreenState extends State<HomeScreen>
           _otherClipboard = null;
         }
       } else if (entry.source == HomePasteArea.received) {
+        final before = {for (final p in ps.projects) p.id};
         if (!await ps.duplicateProject(entry.id, namer: namer)) {
           throw const _ClipboardSourceMissing();
         }
+        undo.copiedProjectIds.addAll([
+          for (final p in ps.projects)
+            if (!before.contains(p.id)) p.id,
+        ]);
       } else {
         final original = File(entry.id);
         if (!await original.exists()) throw const _ClipboardSourceMissing();
         final fileName = original.uri.pathSegments.last;
         final destFile = await _copyFileDestination(l10n, original);
         await original.copy(destFile.path);
+        undo.stepsTrashCopies = true;
+        undo.steps.add(
+          () => _trashPastedFile(
+            destFile,
+            entry.source == HomePasteArea.outgoing
+                ? LocalTrashKind.outgoingShare
+                : LocalTrashKind.exportedWork,
+            ps,
+          ),
+        );
         if (entry.source == HomePasteArea.outgoing) {
           await ps.refreshOutgoingShares();
         } else {
@@ -3598,6 +3870,9 @@ class _HomeScreenState extends State<HomeScreen>
         );
       }
     } finally {
+      // 何か変えたら（途中で失敗しても、変えた分は）、Ctrl+Zで取り消せる
+      // ように覚える（前の貼り付けはもう取り消さない）。
+      if (!undo.isEmpty) _lastPaste = undo..serial = nextHomeUndoSerial();
       if (mounted) setState(() => _pasting = false);
     }
   }
@@ -8941,40 +9216,8 @@ Future<void> _moveRestoredBackToTrash(
 ) async {
   try {
     for (final item in items) {
-      switch (item) {
-        case _RestoredProject(:final id):
-          if (ps.projects.any((p) => p.id == id) ||
-              ps.shared.any((p) => p.id == id)) {
-            await ps.deleteProject(id);
-          }
-        case _RestoredFolder(:final id, :final shared):
-          await ps.moveFolderToTrash(id, shared: shared);
-        case _RestoredLocal(:final entry) when entry.isFolder:
-          final present = <File>[
-            for (final name in entry.fileNames)
-              if (await File('${entry.originalPath}/$name').exists())
-                File('${entry.originalPath}/$name'),
-          ];
-          if (present.isEmpty) continue;
-          final folderId = ws.folderIdOf(present.first.uri.pathSegments.last);
-          await LocalFileTrashService.moveWorkFolder(
-            folderName: entry.fileName,
-            files: present,
-            saveFolderRemoval: folderId == null
-                ? null
-                : () => ws.deleteFolder(folderId),
-            folder: ws.folders.where((f) => f.id == folderId).firstOrNull,
-          );
-        case _RestoredLocal(:final entry):
-          final file = File(entry.originalPath);
-          if (!await file.exists()) continue;
-          await LocalFileTrashService.move(file, entry.kind);
-          if (entry.kind == LocalTrashKind.outgoingShare) {
-            await ps.refreshOutgoingShares();
-          }
-      }
+      await _returnRestoredToTrash(item, ps, ws);
     }
-    StorageInfoService().invalidate();
   } catch (error, stackTrace) {
     AppErrorReporter.record(error, stackTrace);
     messenger.showSnackBar(
@@ -8983,14 +9226,64 @@ Future<void> _moveRestoredBackToTrash(
   }
 }
 
-/// ゴミ箱から戻した1つ（戻した後の知らせの「元に戻す」で、またゴミ箱へ移す）。
+/// ゴミ箱から戻した[item]を、またゴミ箱へ移す（戻した知らせの「元に戻す」と、
+/// ゴミ箱から戻した貼り付けの取り消し）。もう無ければ何もせずfalse。
+Future<bool> _returnRestoredToTrash(
+  _RestoredFromTrash item,
+  ProjectService ps,
+  WorkFolderService ws,
+) async {
+  switch (item) {
+    case _RestoredProject(:final id):
+      if (!ps.projects.any((p) => p.id == id)) return false;
+      await ps.deleteProject(id);
+    case _RestoredFolder(:final id, :final shared):
+      if (await ps.moveFolderToTrash(id, shared: shared) == null) return false;
+    case _RestoredLocal(:final entry, :final folderId) when entry.isFolder:
+      final present = <File>[
+        for (final name in entry.fileNames)
+          if (await File('${entry.originalPath}/$name').exists())
+            File('${entry.originalPath}/$name'),
+      ];
+      // 戻ったフォルダ（分かっていればそのフォルダ。空のフォルダも移す）。
+      final id =
+          folderId ??
+          (present.isEmpty
+              ? null
+              : ws.folderIdOf(present.first.uri.pathSegments.last));
+      final folder = ws.folders.where((f) => f.id == id).firstOrNull;
+      if (present.isEmpty && folder == null) return false;
+      await LocalFileTrashService.moveWorkFolder(
+        folderName: folder?.name ?? entry.fileName,
+        files: present,
+        saveFolderRemoval: folder == null
+            ? null
+            : () => ws.deleteFolder(folder.id),
+        folder: folder,
+      );
+    case _RestoredLocal(:final entry):
+      final file = File(entry.originalPath);
+      if (!await file.exists()) return false;
+      await LocalFileTrashService.move(file, entry.kind);
+      if (entry.kind == LocalTrashKind.outgoingShare) {
+        await ps.refreshOutgoingShares();
+      }
+  }
+  StorageInfoService().invalidate();
+  return true;
+}
+
+/// ゴミ箱から戻した1つ（戻した後の知らせの「元に戻す」・貼り付けの取り消しで、
+/// またゴミ箱へ移す）。
 sealed class _RestoredFromTrash {
   const _RestoredFromTrash();
   const factory _RestoredFromTrash.project(String id) = _RestoredProject;
   const factory _RestoredFromTrash.folder(String id, {required bool shared}) =
       _RestoredFolder;
-  const factory _RestoredFromTrash.local(LocalTrashedFile entry) =
-      _RestoredLocal;
+  const factory _RestoredFromTrash.local(
+    LocalTrashedFile entry, {
+    String? folderId,
+  }) = _RestoredLocal;
 }
 
 class _RestoredProject extends _RestoredFromTrash {
@@ -9005,6 +9298,10 @@ class _RestoredFolder extends _RestoredFromTrash {
 }
 
 class _RestoredLocal extends _RestoredFromTrash {
-  const _RestoredLocal(this.entry);
+  const _RestoredLocal(this.entry, {this.folderId});
   final LocalTrashedFile entry;
+
+  /// 書き出したファイルのフォルダを戻したときの、戻ったフォルダのID（分かる
+  /// とき。空のフォルダは中のファイルから分からない）。
+  final String? folderId;
 }

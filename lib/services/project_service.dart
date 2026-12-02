@@ -6724,6 +6724,32 @@ class ProjectService extends ChangeNotifier {
     return added;
   });
 
+  /// 消したフォルダ[folder]を、消す前のまま（ID・色・お気に入り・表紙）戻す
+  /// （ホームの貼り付けの取り消し：切り取った空のフォルダを別のタブへ
+  /// 貼り付けると、元のフォルダを消す）。[shared]は共有タブのフォルダ。
+  /// 同じIDのフォルダがあれば何もせずそれを返す。元の親のフォルダが無ければ
+  /// 一番上へ戻し、同じ階層に同じ名前があれば番号を付ける（[uniqueFolderName]、
+  /// プロジェクトのフォルダだけ）。保存できなければ戻さずに投げる。
+  Future<ProjectFolder> restoreRemovedFolder(
+    ProjectFolder folder, {
+    bool shared = false,
+  }) => _queueFolder(() async {
+    final folders = shared ? _sharedFolders : _folders;
+    final existing = folders.where((f) => f.id == folder.id).firstOrNull;
+    if (existing != null) return existing;
+    final parent = !shared && folders.any((f) => f.id == folder.parentFolderId)
+        ? folder.parentFolderId
+        : null;
+    final restored = folder.copyWith(
+      parentFolderId: parent,
+      name: shared
+          ? folder.name
+          : uniqueFolderName(folder.name, parentFolderId: parent),
+    );
+    await _commitFolders([...folders, restored], shared: shared);
+    return restored;
+  });
+
   /// [id]のフォルダが（下の階層として含めて）ゴミ箱にあるか。
   bool isFolderInTrash(String id) => _trashedFolders.any(
     (t) => t.folder.id == id || t.subfolders.any((f) => f.id == id),
