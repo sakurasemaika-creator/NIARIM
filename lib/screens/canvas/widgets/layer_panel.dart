@@ -19,6 +19,7 @@ import '../../../engine/undo_manager.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/fit_or_hide_title.dart';
 import '../../../widgets/menu_surface.dart';
+import '../../../widgets/layer_locked_notice.dart';
 import '../../../l10n/autofill_names.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import '../../../models/layer.dart' as model;
@@ -2713,14 +2714,23 @@ class _LayerPanelState extends State<LayerPanel> {
     required bool grayMode,
   }) async {
     final projectService = context.read<ProjectService>();
-    await projectService.applyBrightnessToAlpha(
-      projectId: widget.projectId,
-      sceneId: widget.sceneId,
-      frameIndex: widget.frameIndex,
-      layerId: layer.id,
-      grayMode: grayMode,
-      selection: widget.selectionMask,
-    );
+    try {
+      await projectService.applyBrightnessToAlpha(
+        projectId: widget.projectId,
+        sceneId: widget.sceneId,
+        frameIndex: widget.frameIndex,
+        layerId: layer.id,
+        grayMode: grayMode,
+        selection: widget.selectionMask,
+      );
+    } on LayerLockedException catch (locked) {
+      // Transparency from Brightness only changes opacity: a locked layer
+      // and an opacity-locked layer say why nothing happens.
+      if (context.mounted) {
+        showLayerLockedNotice(context, opacity: locked.opacity);
+      }
+      return;
+    }
     if (!mounted) return;
     setState(
       () => _thumbRevision[layer.id] = (_thumbRevision[layer.id] ?? 0) + 1,
@@ -3430,14 +3440,23 @@ class _LayerPanelState extends State<LayerPanel> {
       return;
     }
     if (replaceLayerId != null) {
-      projectService.replaceLayerPixels(
+      // In place of the layer's picture: a layer locked meanwhile is left
+      // as it is, an opacity-locked one keeps its opacity.
+      if (!projectService.replaceLayerPixels(
         projectId: widget.projectId,
         sceneId: widget.sceneId,
         frameIndex: widget.frameIndex,
         layerId: replaceLayerId,
         pixels: byteData.buffer.asUint8List(),
         selection: selection,
-      );
+        honorLayerLocks: true,
+      )) {
+        final locked = projectService
+            .layersOf(widget.projectId, widget.sceneId, widget.frameIndex)
+            .any((l) => l.id == replaceLayerId && l.isLocked);
+        if (locked && context.mounted) showLayerLockedNotice(context);
+        return;
+      }
       projectService.refreshDrawingHistory(widget.projectId);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -63,6 +63,16 @@ class TrashedFolderUnreadException implements Exception {
   String toString() => 'A trashed folder holds works that could not be read';
 }
 
+/// レイヤーのロックで編集を断った（ロックは移動・描画・編集を禁止する）。
+/// [opacity]が真なら、不透明度ロックで不透明度を変える操作（明度で透過）を
+/// 断った。画面は`showLayerLockedNotice`で理由を知らせる。
+class LayerLockedException extends StateError {
+  LayerLockedException({this.opacity = false})
+    : super(opacity ? 'Layer opacity is locked' : 'Layer is locked');
+
+  final bool opacity;
+}
+
 /// 複製の名前を付ける関数。複製元の[name]と、避ける名前の並び[taken]から
 /// 複製の名前を返す（画面の言語の「(コピー)」と番号、
 /// `lib/utils/duplicate_name.dart`の`numberedCopyName`）。
@@ -2721,7 +2731,14 @@ class ProjectService extends ChangeNotifier {
   /// single Undo step. [updatedLayer] carries any change to the layer's own
   /// settings made with it (Prism switches the blend mode); Undo restores
   /// both.
-  void replaceLayerPixels({
+  ///
+  /// [honorLayerLocks] marks an edit of the picture by the person (a drawing
+  /// filter, a colour adjustment, Transparency from Brightness, their
+  /// automation and recorded replay): a locked layer is left as it is (false
+  /// is returned), and an opacity-locked layer keeps the opacity of every
+  /// pixel ([TileManager.opacityLocked], as strokes do). A layer drawn again
+  /// from its own data (a text layer, a timeline material) does not pass it.
+  bool replaceLayerPixels({
     required String projectId,
     required String sceneId,
     required int frameIndex,
@@ -2729,11 +2746,12 @@ class ProjectService extends ChangeNotifier {
     required Uint8List pixels,
     Layer? updatedLayer,
     Uint8List? selection,
+    bool honorLayerLocks = false,
   }) {
     final tm = tileManagerOf(projectId);
     if (selection != null &&
         selection.length != tm.canvasWidth * tm.canvasHeight) {
-      return;
+      return false;
     }
     final key = tileKeyFor(projectId, sceneId, frameIndex, layerId);
     final home = homeOf(projectId, layerId);
@@ -2742,6 +2760,9 @@ class ProjectService extends ChangeNotifier {
       home?.sceneId ?? sceneId,
       home?.frameIndex ?? frameIndex,
     ).where((layer) => layer.id == layerId).firstOrNull;
+    if (honorLayerLocks && (layerBefore?.isLocked ?? false)) return false;
+    final lockOpacity =
+        honorLayerLocks && (layerBefore?.opacityLocked ?? false);
     // Never take over a recording someone else (a stroke, a selection
     // transform) has open on this tile manager.
     final record =
@@ -2750,7 +2771,12 @@ class ProjectService extends ChangeNotifier {
         tm.recordingTouchedTiles == null &&
         !(_layersAddedInGroup?.contains('$projectId/$layerId') ?? false);
     if (record) tm.beginUndoRecording(key);
-    tm.replaceLayerPixels(key, pixels, selection: selection);
+    tm.replaceLayerPixels(
+      key,
+      pixels,
+      selection: selection,
+      lockOpacity: lockOpacity,
+    );
     final snapshot = record
         ? tm.endUndoRecording()
         : (
@@ -2770,7 +2796,7 @@ class ProjectService extends ChangeNotifier {
         recordUndo: false,
       );
     }
-    if (!record || (snapshot.before.isEmpty && !layerChanged)) return;
+    if (!record || (snapshot.before.isEmpty && !layerChanged)) return true;
     _undoManager!.push(
       _LayerPixelsUndoAction(
         projects: this,
@@ -2788,6 +2814,7 @@ class ProjectService extends ChangeNotifier {
     if (updatedLayer == null) {
       _notifyProjectPixelsChanged(projectId);
     }
+    return true;
   }
 
   void _notifyProjectPixelsChanged(String projectId) {
@@ -2802,6 +2829,9 @@ class ProjectService extends ChangeNotifier {
     }
   }
 
+  /// 明度で透過：白い所ほど透明にする。不透明度を変える操作なので、ロック・
+  /// 不透明度ロックのレイヤーでは何もせず[LayerLockedException]を投げる
+  /// （不透明度ロックでかけると、どの画素も前のまま残るだけになる）。
   Future<void> applyBrightnessToAlpha({
     required String projectId,
     required String sceneId,
@@ -2810,6 +2840,18 @@ class ProjectService extends ChangeNotifier {
     required bool grayMode,
     Uint8List? selection,
   }) async {
+    void refuseLocked() {
+      final layer = layersOf(
+        projectId,
+        sceneId,
+        frameIndex,
+      ).where((layer) => layer.id == layerId).firstOrNull;
+      if (layer == null) return;
+      if (layer.isLocked) throw LayerLockedException();
+      if (layer.opacityLocked) throw LayerLockedException(opacity: true);
+    }
+
+    refuseLocked();
     final manager = tileManagerOf(projectId);
     final key = tileKeyFor(projectId, sceneId, frameIndex, layerId);
     final pixels = await manager.brightnessToAlphaPixels(
@@ -2825,6 +2867,8 @@ class ProjectService extends ChangeNotifier {
         ).any((layer) => layer.id == layerId)) {
       return;
     }
+    // The layer may have been locked while the pixels were computed.
+    refuseLocked();
     replaceLayerPixels(
       projectId: projectId,
       sceneId: sceneId,
@@ -2832,6 +2876,7 @@ class ProjectService extends ChangeNotifier {
       layerId: layerId,
       pixels: pixels,
       selection: selection,
+      honorLayerLocks: true,
     );
   }
 

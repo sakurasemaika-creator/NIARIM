@@ -36,9 +36,7 @@ class CustomAutomationFilterRunner {
       if (layer == null) {
         throw StateError('Recorded filter source layer is unavailable');
       }
-      if (layer.isLocked) {
-        throw StateError('Recorded filter source layer is locked');
-      }
+      if (layer.isLocked) throw LayerLockedException();
       return layer;
     }
 
@@ -141,6 +139,7 @@ class CustomAutomationFilterRunner {
       updatedLayer: selection == null && filter.kind == FilterKind.prism
           ? sourceLayer.copyWith(blendMode: model.LayerBlendMode.linearDodge)
           : null,
+      honorLayerLocks: true,
     );
     return sourceLayerId;
   }

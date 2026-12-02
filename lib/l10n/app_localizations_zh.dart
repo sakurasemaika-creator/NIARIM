@@ -5114,6 +5114,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasLayerLockedNotice => '此图层已锁定，无法编辑。请在图层设置中关闭“锁定”。';
 
   @override
+  String get layerPanelBrightnessToAlphaOpacityLocked =>
+      '此图层的不透明度已锁定，无法使用“按明度透明化”。请在图层设置中关闭“锁定不透明度”。';
+
+  @override
   String canvasHistoryMovedToScene(String scene, int frame) {
     return '已移至“$scene”的第$frame帧';
   }
@@ -16734,6 +16738,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get canvasLayerLockedNotice => '此圖層已鎖定，無法編輯。請在圖層設定中關閉「鎖定」。';
+
+  @override
+  String get layerPanelBrightnessToAlphaOpacityLocked =>
+      '此圖層的不透明度已鎖定，無法使用「依明度透明化」。請在圖層設定中關閉「鎖定不透明度」。';
 
   @override
   String canvasHistoryMovedToScene(String scene, int frame) {

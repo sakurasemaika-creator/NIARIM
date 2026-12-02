@@ -12,11 +12,14 @@ class _LayerLockedNoticeKey extends UniqueKey {}
 ///
 /// With [material] it says instead that a timeline material's layer is
 /// edited in the timeline, and with [text] that a text placed with the text
-/// tool is edited with the text tool.
+/// tool is edited with the text tool. With [opacity] it says that the
+/// layer's opacity is locked, so Transparency from Brightness (which only
+/// changes opacity) cannot be used.
 void showLayerLockedNotice(
   BuildContext context, {
   bool material = false,
   bool text = false,
+  bool opacity = false,
 }) {
   final messenger = ScaffoldMessenger.of(context);
   if (messenger is AppToastMessengerState) {
@@ -32,6 +35,10 @@ void showLayerLockedNotice(
             ? AppLocalizations.of(context)!.canvasMaterialLayerNotice
             : text
             ? AppLocalizations.of(context)!.canvasTextLayerNotice
+            : opacity
+            ? AppLocalizations.of(
+                context,
+              )!.layerPanelBrightnessToAlphaOpacityLocked
             : AppLocalizations.of(context)!.canvasLayerLockedNotice,
       ),
       duration: const Duration(seconds: 3),

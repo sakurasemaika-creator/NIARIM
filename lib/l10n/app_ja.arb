@@ -2733,6 +2733,10 @@
   "@canvasLayerLockedNotice": {
     "description": "ロックしたレイヤーへ描こうとしたときのキャンバスの通知"
   },
+  "layerPanelBrightnessToAlphaOpacityLocked": "このレイヤーは不透明度ロック中のため、「明度で透過」は使えません。レイヤーの設定で「不透明度ロック」をオフにしてください。",
+  "@layerPanelBrightnessToAlphaOpacityLocked": {
+    "description": "不透明度ロックのレイヤーで「明度で透過」を選んだときの知らせ（不透明度を変える操作なので使えない）"
+  },
   "canvasHistoryMovedToScene": "「{scene}」の{frame}コマ目に移りました",
   "@canvasHistoryMovedToScene": {
     "description": "キャンバスで取り消し・やり直しをして、別のシーンのコマへ移ったときの知らせ（{scene}はシーンの名前、{frame}は1から数えたコマの番号）",

@@ -16,6 +16,7 @@ import '../../../services/project_service.dart';
 import '../../../utils/duplicate_name.dart';
 import '../../../utils/filter_display_name.dart';
 import '../../../widgets/labeled_slider.dart';
+import '../../../widgets/layer_locked_notice.dart';
 import '../../../widgets/name_entry_dialog.dart';
 import '../../../config/font_fallback.dart';
 import 'focus_mode_menu.dart';
@@ -229,11 +230,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
     final projects = context.read<ProjectService>();
     if (_isLocked(projects, layerId)) {
       widget.onCanvasPreviewChanged?.call(null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)!.canvasLayerLockedNotice),
-        ),
-      );
+      showLayerLockedNotice(context);
       return;
     }
     final base = _previewBase;
@@ -250,6 +247,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
         layerId: layerId,
         pixels: committed,
         selection: widget.selectionMask,
+        honorLayerLocks: true,
       );
       widget.onApplied?.call();
       _cancel(); // The canvas replaces the temporary image with saved pixels.

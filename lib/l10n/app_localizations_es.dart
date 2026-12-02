@@ -5484,6 +5484,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta capa está bloqueada y no se puede editar. Desactiva «Bloquear» en los ajustes de la capa.';
 
   @override
+  String get layerPanelBrightnessToAlphaOpacityLocked =>
+      'La opacidad de esta capa está bloqueada y no se puede usar «Transparencia por brillo». Desactiva «Bloquear opacidad» en los ajustes de la capa.';
+
+  @override
   String canvasHistoryMovedToScene(String scene, int frame) {
     return 'Se pasó al fotograma $frame de «$scene»';
   }

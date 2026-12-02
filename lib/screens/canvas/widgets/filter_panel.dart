@@ -783,9 +783,16 @@ class _FilterPanelState extends State<FilterPanel> {
       ));
       if (!mounted) return;
     }
+    // An opacity-locked layer keeps the opacity of every pixel when the
+    // filter is applied (as a stroke does): the preview shows the same.
+    final shown =
+        !filterGeneratesLayer(filter.kind) && _targetLayerOpacityLocked()
+        ? TileManager.opacityLocked(filtered, base) ??
+              Uint8List(filtered.length)
+        : filtered;
     final completer = Completer<ui.Image>();
     ui.decodeImageFromPixels(
-      filtered,
+      shown,
       _previewW,
       _previewH,
       ui.PixelFormat.rgba8888,
@@ -3885,6 +3892,18 @@ class _FilterPanelState extends State<FilterPanel> {
     );
   }
 
+  /// Whether the layer the filter changes in this frame keeps its opacity.
+  bool _targetLayerOpacityLocked() {
+    final layerId = widget.layerId;
+    if (layerId == null) return false;
+    return _filterLayer(
+          context.read<ProjectService>(),
+          widget.frameIndex,
+          layerId,
+        )?.opacityLocked ==
+        true;
+  }
+
   void _showLockedFilterNotice() {
     if (!mounted) return;
     showLayerLockedNotice(context);
@@ -4125,7 +4144,7 @@ class _FilterPanelState extends State<FilterPanel> {
       );
     }
 
-    ps.replaceLayerPixels(
+    final applied = ps.replaceLayerPixels(
       projectId: widget.projectId,
       sceneId: widget.sceneId,
       frameIndex: frameIndex,
@@ -4135,7 +4154,11 @@ class _FilterPanelState extends State<FilterPanel> {
       updatedLayer: selection == null && _isPrism(filter)
           ? layer.copyWith(blendMode: model.LayerBlendMode.linearDodge)
           : null,
+      honorLayerLocks: true,
     );
+    if (!applied && _filterLayer(ps, frameIndex, layerId)?.isLocked == true) {
+      throw const _FilterLayerLocked();
+    }
     return null;
   }
 

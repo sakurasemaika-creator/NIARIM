@@ -836,8 +836,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
     navigator.push(progress);
     try {
       await _executeSemanticAutomation(automation, scope, targetFrames);
-    } catch (_) {
-      if (mounted) {
+    } catch (error) {
+      final cause = error is CustomAutomationExecutionException
+          ? error.cause
+          : error;
+      if (mounted && cause is LayerLockedException) {
+        // A step changes the picture of a locked layer: say why, as the
+        // canvas tools and the filter panel do.
+        showLayerLockedNotice(context, opacity: cause.opacity);
+      } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.customAutomationExecutionFailed)),
         );

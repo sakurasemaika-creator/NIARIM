@@ -5164,6 +5164,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'このレイヤーはロック中のため編集できません。レイヤーの設定で「ロック」をオフにしてください。';
 
   @override
+  String get layerPanelBrightnessToAlphaOpacityLocked =>
+      'このレイヤーは不透明度ロック中のため、「明度で透過」は使えません。レイヤーの設定で「不透明度ロック」をオフにしてください。';
+
+  @override
   String canvasHistoryMovedToScene(String scene, int frame) {
     return '「$scene」の$frameコマ目に移りました';
   }

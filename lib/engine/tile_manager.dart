@@ -1350,11 +1350,16 @@ class TileManager {
   /// [base]を渡すと、[bytes]が[base]と同じ画素は今のタイルのまま残し、
   /// 違う画素だけを書く（裏で計算している間に、ほかの描き込みが変えた
   /// 画素を消さないため。[base]は計算に使ったレイヤーの画素）。
+  ///
+  /// [lockOpacity]が真なら、不透明度ロックのレイヤーへの書き込みとして、
+  /// 各画素の不透明度を書く前のまま残す（[opacityLocked]：普通に塗った所は
+  /// source-atop、透明な所には何も描かない）。
   void replaceLayerPixels(
     String layerId,
     Uint8List bytes, {
     Uint8List? selection,
     Uint8List? base,
+    bool lockOpacity = false,
   }) {
     final recording = _recordingUndo && layerId == _recordingLayerId;
     final mask = selection ?? (recording ? _recordingSelection : null);
@@ -1404,6 +1409,14 @@ class TileManager {
             } else if (oldTile != null) {
               tile.setRange(dst, dst + 4, oldTile, dst);
             }
+          }
+        }
+        if (lockOpacity) {
+          final locked = opacityLocked(tile, oldTile);
+          if (locked == null) {
+            tile.fillRange(0, tile.length, 0);
+          } else {
+            tile.setAll(0, locked);
           }
         }
         for (int i = 3; i < tile.length; i += 4) {

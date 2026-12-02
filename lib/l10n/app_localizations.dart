@@ -9321,6 +9321,12 @@ abstract class AppLocalizations {
   /// **'このレイヤーはロック中のため編集できません。レイヤーの設定で「ロック」をオフにしてください。'**
   String get canvasLayerLockedNotice;
 
+  /// 不透明度ロックのレイヤーで「明度で透過」を選んだときの知らせ（不透明度を変える操作なので使えない）
+  ///
+  /// In ja, this message translates to:
+  /// **'このレイヤーは不透明度ロック中のため、「明度で透過」は使えません。レイヤーの設定で「不透明度ロック」をオフにしてください。'**
+  String get layerPanelBrightnessToAlphaOpacityLocked;
+
   /// キャンバスで取り消し・やり直しをして、別のシーンのコマへ移ったときの知らせ（{scene}はシーンの名前、{frame}は1から数えたコマの番号）
   ///
   /// In ja, this message translates to:

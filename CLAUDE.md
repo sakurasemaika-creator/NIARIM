@@ -1102,9 +1102,22 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   記録中の合成は`opacityLocked`をかけた見え方、記録の終わりに触れたタイルへ
   実際にかける（`a0·P1 + (1−a1)·P0`：不透明度は前のまま、普通に塗った所は
   source-atop、消しゴムは何も変えない。描いている途中も確定後と同じ見え方）。
-  移動・変形（`_beginTileUndo(paints: false)`）にはかけない。フィルター・
-  色調整・明度で透過はまだロックを見ていない。
-  `test/layer_lock_canvas_test.dart`。
+  移動・変形（`_beginTileUndo(paints: false)`）にはかけない。
+  **フィルター・色調整・明度で透過・画像の差し替えもロックを守る**（2026-12-02）：
+  絵を利用者が書き換える所は`ProjectService.replaceLayerPixels(honorLayerLocks: true)`
+  で書く（ロックなら書かずにfalse、不透明度ロックなら`TileManager.replaceLayerPixels(
+  lockOpacity: true)`が同じ`opacityLocked`をかける）。フィルターのパネル（プレビューも
+  不透明度ロックをかけた見え方）・色調整・記録したフィルターの再生
+  （`RecordedFilterApplyService`）・自動操作（`CustomAutomationFilterRunner`・
+  `CustomAutomationExecutor`の色トレースの調整）・レイヤーの画像の差し替えがこの形。
+  文字のレイヤー・タイムラインの素材・ウォーターマークのように自分のデータから描き
+  直すレイヤーは渡さない（不透明度ロックで切ると文字と絵が食い違う）。明度で透過は
+  不透明度だけを変える操作なので、ロックでも不透明度ロックでも断る
+  （`applyBrightnessToAlpha`が`LayerLockedException`、知らせは
+  `showLayerLockedNotice(opacity:)`の`layerPanelBrightnessToAlphaOpacityLocked`）。
+  自動操作の再生は手順の例外を`CustomAutomationExecutionException.cause`に持ち、
+  ロックなら汎用の失敗ではなくロックの知らせを出す。
+  `test/layer_lock_canvas_test.dart`・`layer_lock_filters_test`・`layer_lock_filters_canvas_test`。
 - **制作時間（`ProjectService.beginWorkTracking`・`endWorkTracking`）は画面の
   initState・disposeから呼ばれる**：キャンバスからタイムラインへ移ると、
   タイムラインのinitStateが前の画面の分を締めて`notifyListeners`する。

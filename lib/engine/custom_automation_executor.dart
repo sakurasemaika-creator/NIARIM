@@ -13,7 +13,15 @@ class CustomAutomationExecutionException implements Exception {
   final String message;
   final int? stepIndex;
 
-  const CustomAutomationExecutionException(this.message, {this.stepIndex});
+  /// What the step threw (a [LayerLockedException] tells the screen to say
+  /// the layer is locked).
+  final Object? cause;
+
+  const CustomAutomationExecutionException(
+    this.message, {
+    this.stepIndex,
+    this.cause,
+  });
 
   @override
   String toString() => stepIndex == null
@@ -307,6 +315,7 @@ class CustomAutomationExecutor {
                   .where((layer) => layer.id == activeLayerId)
                   .firstOrNull;
               if (layer == null) throw StateError('No active layer');
+              if (layer.isLocked) throw LayerLockedException();
               final tm = projectService.tileManagerOf(projectId);
               final key = projectService.tileKeyFor(
                 projectId,
@@ -346,6 +355,7 @@ class CustomAutomationExecutor {
                     lightnessShift:
                         (step.args['lightness'] as num?)?.toDouble() ?? -50,
                   ),
+                  honorLayerLocks: true,
                 );
               }
             case 'canvas.selectFrame':
@@ -376,6 +386,7 @@ class CustomAutomationExecutor {
           throw CustomAutomationExecutionException(
             error.toString(),
             stepIndex: i,
+            cause: error,
           );
         }
       }

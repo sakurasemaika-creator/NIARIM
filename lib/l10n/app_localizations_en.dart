@@ -5399,6 +5399,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This layer is locked, so you can’t edit it. Turn off “Lock” in the layer settings.';
 
   @override
+  String get layerPanelBrightnessToAlphaOpacityLocked =>
+      'This layer’s opacity is locked, so you can’t use “Transparency from Brightness”. Turn off “Lock opacity” in the layer settings.';
+
+  @override
   String canvasHistoryMovedToScene(String scene, int frame) {
     return 'Moved to frame $frame of “$scene”';
   }
