@@ -3794,10 +3794,16 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
 
 - **2つの操作を続けたときだけ起きる不具合は、操作の組のtestで探す（所有者の依頼、2026-12-01「『文字を
   動かしてからペンで描くと線が消える』のように、2つの操作を続けたときだけ起きる不具合は、1画面ずつの
-  確かめでは見つかりません」）**：`test/canvas_operation_pairs_test.dart`（35操作）・
-  `test/timeline_operation_pairs_test.dart`（38操作）・`test/home_operation_pairs_test.dart`（29操作）が、本物の
+  確かめでは見つかりません」）**：`test/canvas_operation_pairs_test.dart`（36操作）・
+  `test/timeline_operation_pairs_test.dart`（38操作）・`test/home_operation_pairs_test.dart`（29操作）、
+  2026-12-02に足した`test/home_tabs_operation_pairs_test.dart`（作品一覧・共有・ゴミ箱、36操作）・
+  `test/project_detail_operation_pairs_test.dart`（作品詳細、22操作）・`test/community_operation_pairs_test.dart`
+  （作品広場、40操作）・`test/rewards_operation_pairs_test.dart`（オパール・特典・ミッション、18操作）・
+  `test/export_save_operation_pairs_test.dart`（書き出し・保存・メイキング、24操作）・
+  `test/settings_operation_pairs_test.dart`（設定・自動塗り設定、24操作）が、本物の
   画面で操作A→操作B→確かめ（例外・画面とデータの一致・取り消し/やり直し・残ったクリップボード・Aの結果が
-  残るか）を流す。何も指定しないと見張りの組（見つかった不具合の組と代表の組、`_guardPairs`）と追加のtest
+  残るか）を流す（オパール・作品広場は`buildAppProviders`のテストだけの引数`debugGoogleAuth`・
+  `debugCommunityApi`で偽のログインとサーバーをつなぐ）。何も指定しないと見張りの組（見つかった不具合の組と代表の組、`_guardPairs`）と追加のtest
   だけ（数分）。全部の組は`PAIRS_ALL=1`で、1つの処理で流すとメモリが増え続けるので`PAIRS_A`でAを分けて
   流す（キャンバスは約100分、タイムライン・ホームは1束約12分）。**画面に操作を足したら、その操作を`ops`に
   足して全部の組を流すこと**。直した組は`_guardPairs`へ足す（名前の誤りは読み込みで落ちる）。
