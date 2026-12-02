@@ -438,8 +438,8 @@ class _WidgetPreview extends StatelessWidget {
 }
 
 /// 作品のフレームを表示するときの見本（`renderArtworkWidgetImage`と同じ
-/// 並び：意匠と同じ角丸のタイル〔テーマの色〕に、角丸のフレームと、その
-/// 下の作品名、またはタップで開くものの印と名前）。
+/// 並び：意匠と同じ角丸のタイルいっぱいにフレーム、下の左右の真ん中に縁取りした
+/// 文〔起動画面はアプリ名の書き文字、ほかはタップで開くものの印と名前〕）。
 class _ArtworkLook extends StatelessWidget {
   const _ArtworkLook({
     required this.kind,
@@ -455,75 +455,115 @@ class _ArtworkLook extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = context.watch<ThemeService>();
-    final projects = context.watch<ProjectService>();
     final foreground = theme.current.buttonTextColor;
+    final outline = ArtworkWidgetDesign.outlineFor(foreground);
     final colors = shortcutWidgetColors(widgets, kind, themeOnly: true);
-    final project = projects.projects
-        .where((p) => p.id == artwork.projectId)
-        .firstOrNull;
-    final aspect = project == null || project.exportHeight <= 0
-        ? 1.0
-        : project.exportWidth / project.exportHeight;
-    final caption = kind == HomeWidgetKind.artwork
-        ? project?.name ?? ''
-        : shortcutWidgetLabel(l10n, kind);
     final locale = Localizations.localeOf(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(ShortcutWidgetDesign.cornerRadius),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.first, colors.last],
+
+    // 1色の絵（印・書き文字）の縁取り：周りの8方向に縁の色で描いてから本体。
+    Widget outlined(Widget Function(Color color) draw) {
+      const d = ArtworkWidgetDesign.outline;
+      const k = d * 0.7071;
+      return Stack(
+        children: [
+          for (final offset in const [
+            Offset(d, 0),
+            Offset(-d, 0),
+            Offset(0, d),
+            Offset(0, -d),
+            Offset(k, k),
+            Offset(-k, k),
+            Offset(k, -k),
+            Offset(-k, -k),
+          ])
+            Transform.translate(offset: offset, child: draw(outline)),
+          draw(foreground),
+        ],
+      );
+    }
+
+    final Widget label;
+    if (kind == HomeWidgetKind.artwork) {
+      const width = ArtworkWidgetDesign.wordmarkWidth;
+      label = outlined(
+        (color) => SvgPicture.asset(
+          'assets/logo/title_logo.svg',
+          width: width,
+          height: width / niarimWordmarkAspect,
+          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(ArtworkWidgetDesign.padding),
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: aspect,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      ArtworkWidgetDesign.frameRadius,
-                    ),
-                    child: ArtworkFrameThumbnail(
-                      projectId: artwork.projectId,
-                      sceneId: artwork.sceneId,
-                      frameIndex: artwork.frameIndex,
-                    ),
+      );
+    } else {
+      final text = shortcutWidgetLabel(l10n, kind);
+      final style = shortcutWidgetTextStyle(
+        locale: locale,
+        color: foreground,
+        size: ArtworkWidgetDesign.captionSize,
+        bold: true,
+      );
+      label = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          outlined(
+            (color) => Icon(
+              shortcutWidgetIcon(kind),
+              size: ArtworkWidgetDesign.iconSize,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: ArtworkWidgetDesign.iconGap),
+          Flexible(
+            child: Stack(
+              children: [
+                Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: style.fontSize,
+                    fontWeight: style.fontWeight,
+                    fontFamily: style.fontFamily,
+                    fontFamilyFallback: style.fontFamilyFallback,
+                    foreground: Paint()
+                      ..style = PaintingStyle.stroke
+                      ..strokeWidth = ArtworkWidgetDesign.outline * 2
+                      ..strokeJoin = StrokeJoin.round
+                      ..color = outline,
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: ArtworkWidgetDesign.gap),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (kind != HomeWidgetKind.artwork) ...[
-                  Icon(
-                    shortcutWidgetIcon(kind),
-                    size: ArtworkWidgetDesign.iconSize,
-                    color: foreground,
-                  ),
-                  const SizedBox(width: ArtworkWidgetDesign.iconGap),
-                ],
-                Flexible(
-                  child: Text(
-                    caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: shortcutWidgetTextStyle(
-                      locale: locale,
-                      color: foreground,
-                      size: ArtworkWidgetDesign.captionSize,
-                      bold: true,
-                    ),
-                  ),
+                Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
                 ),
               ],
+            ),
+          ),
+        ],
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(ShortcutWidgetDesign.cornerRadius),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [colors.first, colors.last],
+          ),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ArtworkFrameThumbnail(
+              projectId: artwork.projectId,
+              sceneId: artwork.sceneId,
+              frameIndex: artwork.frameIndex,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(ArtworkWidgetDesign.padding),
+              child: Align(alignment: Alignment.bottomCenter, child: label),
             ),
           ],
         ),

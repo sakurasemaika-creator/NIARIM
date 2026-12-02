@@ -540,8 +540,9 @@ void main() {
     expect(widgets.sceneId, sceneId);
     expect(widgets.frameIndex, 2, reason: '3コマ目（インデックス2）を選んだはず');
     // 設定画面の作品の行に作品名とフレーム番号（3枚目）が反映されている
-    // （作品名は見本のフレームの下にも出る）。
-    expect(find.text(project.name), findsNWidgets(2));
+    // （起動画面ウィジェットの見本はフレームの上にアプリ名を出し、作品名は
+    // 出さない）。
+    expect(find.text(project.name), findsOneWidget);
     expect(find.text(l10n.widgetArtworkFrameNumberLabel(3)), findsOneWidget);
     // 起動画面ウィジェットは「作品を選ぶ」の見た目になり、ほかの2つは
     // テーマの色のまま。

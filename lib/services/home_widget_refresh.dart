@@ -72,72 +72,72 @@ Future<void> _writeWidgetContent(
 ) async {
   final artworkImagePaths =
       <HomeWidgetKind, Map<ShortcutWidgetShape, String>>{};
-  final locale = Locale(l10n.localeName.split('_').first);
-  for (final kind in HomeWidgetKind.values) {
-    final selected = widgets.artworkOf(kind);
-    final artwork = homeWidgetArtworkState(projects, selected?.projectId);
-    // 消した作品は選び直してもらう（見た目は色の意匠へ戻る）。ゴミ箱の
-    // 作品は選んだまま残し、戻したらまた表示する。
-    if (artwork.removed) await widgets.selectArtwork(kind: kind);
-    if (!widgets.showsArtwork(kind) || artwork.name == null) continue;
-    final frame = await compositeFrameThumbnail(
-      projects,
-      projectId: selected!.projectId,
-      sceneId: selected.sceneId,
-      frameIndex: selected.frameIndex,
-      // 横長・縦長のタイルの長い辺（論理約276px）を3倍で焼くので、
-      // 引き伸ばさずに済む大きさで合成する。
-      maxSize: 840,
-      // The widget shows this picture by itself: without the background
-      // the work's paper was transparent.
-      bakeBackground: true,
-    );
-    if (frame == null) continue;
-    try {
-      // 意匠と同じ角丸のタイル（テーマの色）に、フレームと文を置く。
-      // 起動画面は作品名、ほかはタップで開くものの印と名前。
-      for (final shape in ShortcutWidgetShape.values) {
-        final path = await saveArtworkWidgetImage(
-          kind: kind,
-          frame: frame,
-          caption: kind == HomeWidgetKind.artwork
-              ? artwork.name!
-              : shortcutWidgetLabel(l10n, kind),
-          icon: kind == HomeWidgetKind.artwork
-              ? null
-              : shortcutWidgetIcon(kind),
-          locale: locale,
-          colors: shortcutWidgetColors(widgets, kind, themeOnly: true),
-          foreground: theme.current.buttonTextColor,
-          shape: shape,
-        );
-        if (path != null) (artworkImagePaths[kind] ??= {})[shape] = path;
-      }
-    } finally {
-      frame.dispose();
-    }
-  }
-
-  // 置かれたマスの縦横比はユーザーが自由に変えられるので、3通りを焼いて
-  // 渡し、ネイティブ側に選ばせる（`NiarimWidgetProviders.kt`）。作品の
-  // フレームを表示する種類の意匠は焼かない（書き出し直すたびに画像を
-  // 作る数を減らす。フレームを読めなかった種類は意匠で表示するので焼く）。
-  final designed = [
-    for (final kind in HomeWidgetKind.values)
-      if (!artworkImagePaths.containsKey(kind)) kind,
-  ];
   final shortcutImagePaths =
       <HomeWidgetKind, Map<ShortcutWidgetShape, String>>{};
-  final logo = designed.contains(HomeWidgetKind.artwork)
-      ? await ShortcutWidgetLogo.load()
-      : null;
+  final locale = Locale(l10n.localeName.split('_').first);
+  // アプリのロゴ（起動画面ウィジェットの意匠と、作品のフレームの上の
+  // アプリ名）は、要るときに1回だけ読む。
+  ShortcutWidgetLogo? logo;
+  Future<ShortcutWidgetLogo> loadLogo() async =>
+      logo ??= await ShortcutWidgetLogo.load();
   try {
-    for (final kind in designed) {
+    for (final kind in HomeWidgetKind.values) {
+      final selected = widgets.artworkOf(kind);
+      final artwork = homeWidgetArtworkState(projects, selected?.projectId);
+      // 消した作品は選び直してもらう（見た目は色の意匠へ戻る）。ゴミ箱の
+      // 作品は選んだまま残し、戻したらまた表示する。
+      if (artwork.removed) await widgets.selectArtwork(kind: kind);
+      if (!widgets.showsArtwork(kind) || artwork.name == null) continue;
+      final frame = await compositeFrameThumbnail(
+        projects,
+        projectId: selected!.projectId,
+        sceneId: selected.sceneId,
+        frameIndex: selected.frameIndex,
+        // 横長・縦長のタイル（論理300px）を3倍で焼くので、引き伸ばさずに
+        // 済む大きさで合成する。
+        maxSize: 900,
+        // The widget shows this picture by itself: without the background
+        // the work's paper was transparent.
+        bakeBackground: true,
+      );
+      if (frame == null) continue;
+      try {
+        // 意匠と同じ角丸のタイルいっぱいにフレームを敷き、下に縁取りした
+        // 文を置く。起動画面はアプリ名の書き文字、ほかはタップで開くものの
+        // 印と名前。
+        final name = kind == HomeWidgetKind.artwork ? await loadLogo() : null;
+        for (final shape in ShortcutWidgetShape.values) {
+          final path = await saveArtworkWidgetImage(
+            kind: kind,
+            frame: frame,
+            caption: shortcutWidgetLabel(l10n, kind),
+            icon: kind == HomeWidgetKind.artwork
+                ? null
+                : shortcutWidgetIcon(kind),
+            logo: name,
+            locale: locale,
+            colors: shortcutWidgetColors(widgets, kind, themeOnly: true),
+            foreground: theme.current.buttonTextColor,
+            shape: shape,
+          );
+          if (path != null) (artworkImagePaths[kind] ??= {})[shape] = path;
+        }
+      } finally {
+        frame.dispose();
+      }
+    }
+
+    // 置かれたマスの縦横比はユーザーが自由に変えられるので、3通りを焼いて
+    // 渡し、ネイティブ側に選ばせる（`NiarimWidgetProviders.kt`）。作品の
+    // フレームを表示する種類の意匠は焼かない（書き出し直すたびに画像を
+    // 作る数を減らす。フレームを読めなかった種類は意匠で表示するので焼く）。
+    for (final kind in HomeWidgetKind.values) {
+      if (artworkImagePaths.containsKey(kind)) continue;
       for (final shape in ShortcutWidgetShape.values) {
         final path = await saveShortcutWidgetImage(
           kind: kind,
           icon: shortcutWidgetIcon(kind),
-          logo: kind == HomeWidgetKind.artwork ? logo : null,
+          logo: kind == HomeWidgetKind.artwork ? await loadLogo() : null,
           label: shortcutWidgetLabel(l10n, kind),
           subLabel: shortcutWidgetSubLabel(l10n, kind),
           locale: locale,
