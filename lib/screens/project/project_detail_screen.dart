@@ -499,8 +499,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               ),
               // タグも下の情報と同じく、見出しの付いた面に載せる（見出しの
               // 位置・字の大きさを画面の中でそろえる）。
+              // すばやい操作の升は名前の下に押せる所の空き（10px）を持つので、
+              // すぐ下のまとまりとの間はその分詰めて、見えている間をほかの
+              // まとまりの間（24px）にそろえる（24pxのままでは約38px開いた）。
               if (project.tags.isNotEmpty) ...[
-                const SizedBox(height: 24),
+                const SizedBox(height: 14),
                 GroupedSheet(
                   title: l10n.projectDetailTagsQuickAction,
                   children: [
@@ -525,7 +528,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   ],
                 ),
               ],
-              const SizedBox(height: 24),
+              SizedBox(height: project.tags.isNotEmpty ? 24 : 14),
               // 保存と自動塗りは、この作品の設定へ進む行として1枚の面に
               // まとめる（以前は全幅の枠のボタンが2つ縦に並び、主な操作の
               // 「編集開始」と同じ重さに見えた）。ボタンの文言は、パフォー
