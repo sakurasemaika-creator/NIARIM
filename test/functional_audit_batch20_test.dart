@@ -22,7 +22,7 @@ void main() {
   setUpAll(() => out.createSync(recursive: true));
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('実CanvasAreaで矩形選択→移動→再移動→Undo/Redoし、選択外全画素と固定された選択範囲を確認する', (
+  testWidgets('実CanvasAreaで矩形選択→移動→再移動→Undo/Redoし、選択外全画素と中身と一緒に動く選択範囲を確認する', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(480, 360);
@@ -141,22 +141,22 @@ void main() {
     expect(
       moved1,
       orderedEquals(expected1),
-      reason: '選択内だけが整数平行移動し、選択外全画素は1byteも変わらないこと',
+      reason: '選択内だけが整数平行移動し（元の範囲の外へも切れずに動く）、選択外全画素は1byteも変わらないこと',
     );
     debugPrint('B20 stage 5: first move verified');
     await tester.runAsync(
       () => _save(moved1, 96, 80, '${out.path}/selection_real_moved1.png'),
     );
 
-    // 3) 固定した選択範囲の中央を再び掴んで、同じ境界の内側のみ更新する。
+    // 3) 中身と一緒に動いた選択範囲（32..64 x 24..56）を再び掴んで動かす。
     final move2Gesture = await tester.startGesture(
-      at(const Offset(30, 28)),
+      at(const Offset(40, 34)),
       kind: PointerDeviceKind.touch,
     );
     await tester.pump();
     expect(_readCanvas(tm, key, 96, 80), orderedEquals(moved1));
     expect(undo.undoCount, 1);
-    await move2Gesture.moveTo(at(const Offset(35, 28)));
+    await move2Gesture.moveTo(at(const Offset(45, 34)));
     await tester.pump(const Duration(milliseconds: 40));
     await move2Gesture.up();
     await tester.pump();
@@ -178,7 +178,7 @@ void main() {
     expect(
       moved2,
       orderedEquals(expected2),
-      reason: '2回目の操作でも元の矩形の外は全画素変わらないこと',
+      reason: '2回目の操作も元の絵から通しで動き、選択外の全画素は変わらないこと',
     );
     debugPrint('B20 stage 7: second move verified');
     await tester.runAsync(
@@ -365,7 +365,7 @@ Uint8List _translatedSelection(
   for (final p in selected) {
     final nx = p.$1 + dx;
     final ny = p.$2 + dy;
-    if (nx < left || ny < top || nx >= right || ny >= bottom || p.$6 == 0) {
+    if (nx < 0 || ny < 0 || nx >= w || ny >= h || p.$6 == 0) {
       continue;
     }
     final i = (ny * w + nx) * 4;

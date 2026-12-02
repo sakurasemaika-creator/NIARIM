@@ -3357,6 +3357,25 @@
   "@frameStripHoldMenuItem": {
     "description": "キャンバスのフレーム一覧でコマを長押ししたメニューの項目：そのコマの保持セル数を変える"
   },
+  "frameStripHoldShiftTitle": "後ろのコマをずらす",
+  "@frameStripHoldShiftTitle": {
+    "description": "保持セル数のダイアログの選択肢：後ろのコマを後ろへずらす（作品が長くなる・短くなる）"
+  },
+  "frameStripHoldShiftSubtitle": "増やすと後ろのコマを後ろへ送り、減らすと前へ詰めます。作品の長さが変わります。",
+  "frameStripHoldOverwriteTitle": "後ろのコマを上書きする",
+  "@frameStripHoldOverwriteTitle": {
+    "description": "保持セル数のダイアログの選択肢：後ろのコマを上書きする（作品の長さは変わらない）"
+  },
+  "frameStripHoldOverwriteSubtitle": "増やすと後ろのコマをこの絵で置き換えます。作品の長さは変わりません。減らした分は空のコマになります。",
+  "frameStripHeldCellLabel": "F{n}の絵を保持しているセル",
+  "@frameStripHeldCellLabel": {
+    "description": "フレーム一覧の保持セル（前のコマの絵を表示しているだけのセル）の読み上げ",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "frameStripTimelineModeLabel": "タイムライン",
   "frameStripBulkAddTitle": "フレームを一括追加",
   "@frameStripBulkAddTitle": {

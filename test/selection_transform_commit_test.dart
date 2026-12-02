@@ -27,7 +27,8 @@ void main() {
   useTemporaryProjectStorage();
 
   testWidgets(
-    'selection transforms keep a fixed boundary, track undo and can be reverted',
+    'selection transforms move the selection with its pixels, track undo and '
+    'can be reverted; 適用 of a free transform ends the selection',
     (tester) async {
       SharedPreferences.setMockInitialValues({
         firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
@@ -147,6 +148,21 @@ void main() {
         return imagePixels(painter.selectionOverlayImage as ui.Image);
       }
 
+      ui.Image? selectionOverlay() {
+        final paints = tester.widgetList<CustomPaint>(
+          find.descendant(
+            of: find.byType(CanvasArea),
+            matching: find.byType(CustomPaint),
+          ),
+        );
+        final dynamic painter = paints
+            .map((paint) => paint.painter)
+            .firstWhere(
+              (painter) => painter.runtimeType.toString() == '_CanvasPainter',
+            );
+        return painter.selectionOverlayImage as ui.Image?;
+      }
+
       Future<void> historyKey(LogicalKeyboardKey key) async {
         await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
         await tester.sendKeyEvent(key);
@@ -197,24 +213,60 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      // The selection: 20..40 × 24..44 (its overlay is drawn where it is).
+      Future<bool> selectedAt(int x, int y) async {
+        // The overlay is made from the mask in the background.
+        for (var i = 0; i < 20 && selectionOverlay() == null; i++) {
+          await pumpRealAsync(tester, const Duration(milliseconds: 30));
+        }
+        return (await selectionPixels())[(y * width + x) * 4 + 3] != 0;
+      }
+
+      expect(await selectedAt(22, 30), isTrue);
       await moveX(8);
       expect(alpha(27, 30), 0);
       expect(alpha(35, 30), 255);
-      expect(alpha(41, 38), 0, reason: 'outside the original selection');
+      expect(
+        alpha(41, 38),
+        255,
+        reason: 'pixels moved past the old selection are not cut off',
+      );
+      await pumpRealAsync(tester, const Duration(milliseconds: 120));
+      expect(await selectedAt(22, 30), isFalse, reason: 'the selection moved');
+      expect(await selectedAt(45, 30), isTrue);
       await moveX(8);
       expect(alpha(35, 30), 0);
-      expect(alpha(43, 30), 0, reason: 'even the far destination is clipped');
+      expect(alpha(43, 30), 255, reason: 'the far destination too');
       expect(alpha(80, 70), 255);
       history.undo(projectId: project.id);
       await tester.pumpAndSettle();
       expect(alpha(35, 30), 255);
+      await pumpRealAsync(tester, const Duration(milliseconds: 120));
+      expect(await selectedAt(45, 30), isTrue);
+      expect(
+        await selectedAt(50, 30),
+        isFalse,
+        reason: 'undo puts the selection back too',
+      );
       history.redo(projectId: project.id);
       await tester.pumpAndSettle();
       expect(alpha(35, 30), 0);
+      await pumpRealAsync(tester, const Duration(milliseconds: 120));
+      expect(await selectedAt(50, 30), isTrue);
 
       await moveX(-8);
-      expect(alpha(35, 30), 255, reason: 'the clipped source is recoverable');
+      expect(alpha(35, 30), 255);
       await moveX(-8);
+      expect(alpha(27, 30), 255);
+      expect(alpha(33, 38), 255);
+
+      // Moved wholly off the canvas, the pixels can still be brought back.
+      await moveX(48);
+      await moveX(48);
+      expect(alpha(27, 30), 0);
+      expect(alpha(75, 30), 0);
+      await moveX(-48);
+      await moveX(-48);
       expect(alpha(27, 30), 255);
       expect(alpha(33, 38), 255);
 
@@ -240,7 +292,7 @@ void main() {
 
       await moveHandle();
       expect(alpha(32, 42), 255);
-      expect(alpha(38, 44), 0, reason: 'the handle cannot cross the boundary');
+      expect(alpha(38, 44), 255, reason: 'dragged past the old selection');
       history.undo(projectId: project.id);
       await tester.pumpAndSettle();
       expect(alpha(32, 30), 255);
@@ -319,19 +371,21 @@ void main() {
         warped[(30 * TileManager.tileSize + 27) * 4 + 3],
         lessThan(expected),
       );
-      final warpedMask = await selectionPixels();
       for (var i = 0; i < width * height; i++) {
         if (originalMask[i * 4 + 3] != 0) continue;
         final p = (i ~/ width * TileManager.tileSize + i % width) * 4;
         expect(warped.sublist(p, p + 4), originalDrawing.sublist(p, p + 4));
       }
       final warpedDrawing = Uint8List.fromList(warped);
-      expect(warpedMask, orderedEquals(originalMask));
+      // 適用 ends the selection (owner's decision, 2026-12-02).
+      expect(selectionOverlay(), isNull, reason: '適用 ends the selection');
+      expect(
+        tester.widget<CanvasArea>(find.byType(CanvasArea)).currentTool,
+        DrawingTool.pen,
+      );
       await historyKey(LogicalKeyboardKey.keyZ);
-      expect(await selectionPixels(), orderedEquals(originalMask));
       expect(tiles.getTile(key, 0, 0), orderedEquals(originalDrawing));
       await historyKey(LogicalKeyboardKey.keyY);
-      expect(await selectionPixels(), orderedEquals(warpedMask));
       expect(tiles.getTile(key, 0, 0), orderedEquals(warpedDrawing));
 
       tester.widget<ToolbarWidget>(find.byType(ToolbarWidget)).onShapeTap();
@@ -339,6 +393,8 @@ void main() {
       await tester.tap(find.text(l10n.canvasShapeRect).hitTestable());
       await tester.pumpAndSettle();
 
+      // With the selection ended, a shape outside where it was is drawn.
+      final undoBeforeOutside = history.undoCount;
       final outside = await tester.startGesture(
         at(46, 61),
         kind: PointerDeviceKind.mouse,
@@ -346,8 +402,8 @@ void main() {
       await outside.moveTo(at(65, 80));
       await outside.up();
       await pumpRealAsync(tester, const Duration(milliseconds: 160));
-      expect(history.undoCount, 1, reason: 'outside-only shape is not an edit');
-      expect(tiles.getTile(key, 0, 0), orderedEquals(warpedDrawing));
+      expect(history.undoCount, undoBeforeOutside + 1);
+      expect(tiles.getTile(key, 0, 0), isNot(orderedEquals(warpedDrawing)));
 
       final rect1 = await tester.startGesture(
         at(11, 29),

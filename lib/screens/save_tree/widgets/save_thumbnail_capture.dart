@@ -53,8 +53,13 @@ Future<Uint8List> captureSavedThumbnail(NiaproData data) async {
     frame.layers,
   );
   final stack = stackFrameLayers(scene, frame.index, layers);
-  String keyOf(Layer layer) =>
-      resolveTileKey(homes, scene.id, frame.index, layer.id);
+  String keyOf(Layer layer) => resolveTileKey(
+    homes,
+    scene.id,
+    frame.index,
+    layer.id,
+    drawnFrame: drawnFrameIndexIn(scene.frames, frame.index),
+  );
   final tiles = TileManager(
     canvasWidth: data.project.drawingWidth,
     canvasHeight: data.project.drawingHeight,

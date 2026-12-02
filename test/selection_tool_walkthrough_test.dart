@@ -346,7 +346,8 @@ void main() {
     expect(
       focusMenuRect.bottom,
       greaterThan(canvasScreenHeight - 40),
-      reason: 'selection focus menu should sit at the bottom of the canvas screen',
+      reason:
+          'selection focus menu should sit at the bottom of the canvas screen',
     );
     expect(
       selectionActionsRect.top,
@@ -374,12 +375,14 @@ void main() {
 
     await tester.tap(find.text(l10n.commonCancel));
     await settle();
+    // キャンセルすると選択範囲を残したまま選択ツールの窓へ戻る。
+    expect(
+      find.byKey(const ValueKey('selection-tool-action-bar')),
+      findsOneWidget,
+      reason: '自由変形のキャンセルは選択ツールへ戻ること',
+    );
 
     // ── メッシュ変形：分割数スライダーも集中メニュー内に収まる ────────
-    await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
-    await tester.pump(const Duration(milliseconds: 120));
-    await tester.tap(find.byIcon(Icons.highlight_alt).first);
-    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text(l10n.canvasSelectionMeshTransform));
     await settle();
     final meshFocusSurface = find.byKey(
@@ -407,11 +410,17 @@ void main() {
     await tester.tap(find.text(l10n.commonCancel));
     await settle();
 
-    // ── 「変形適用（終了）」で選択ツールを抜ける ──────────────────────
-    await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
-    await tester.pump(const Duration(milliseconds: 120));
-    await tester.tap(find.byIcon(Icons.highlight_alt).first);
-    await tester.pump(const Duration(milliseconds: 300));
+    // ── 「変形適用（終了）」で選択ツールを抜ける（キャンセルで選択ツールの
+    // 窓へ戻っている） ──────────────────────────────────────────────
+    await capture('back_from_mesh_transform');
+    // メッシュ変形の窓で最小化して戻した大きさは、選択ツールの窓へ持ち込まない
+    // （「変形適用」が窓の下に隠れていた）。
+    expect(
+      tester.getRect(find.text(l10n.canvasSelectionApplyButton)).bottom,
+      lessThanOrEqualTo(
+        MediaQuery.sizeOf(tester.element(find.byType(CanvasScreen))).height,
+      ),
+    );
     await tester.tap(find.text(l10n.canvasSelectionApplyButton));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));

@@ -2544,6 +2544,11 @@
     }
   },
   "frameStripHoldMenuItem": "Fotogramas de espera",
+  "frameStripHoldShiftTitle": "Desplazar los fotogramas siguientes",
+  "frameStripHoldShiftSubtitle": "Al añadir celdas, los fotogramas siguientes se mueven hacia atrás; al quitarlas, se adelantan. La duración de la obra cambia.",
+  "frameStripHoldOverwriteTitle": "Sobrescribir los fotogramas siguientes",
+  "frameStripHoldOverwriteSubtitle": "Al añadir celdas, los fotogramas siguientes se sustituyen por este dibujo. La duración de la obra no cambia. Las celdas que quites quedan como fotogramas vacíos.",
+  "frameStripHeldCellLabel": "Celda que mantiene el dibujo de F{n}",
   "frameStripTimelineModeLabel": "Línea de tiempo",
   "frameStripBulkAddTitle": "Añadir fotogramas en bloque",
   "frameStripBulkAddUnit": "fotogramas",

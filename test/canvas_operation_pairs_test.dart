@@ -90,6 +90,22 @@ const _lassoFillPoint = Offset(225, 30);
 final _bucketButton = find.byTooltip('バケツ（長押しでベタ/トーン切替）');
 const _shapeDrag = [Offset(262, 12), Offset(308, 50)];
 const _blobRect = Rect.fromLTRB(10, 70, 40, 100); // green blob (move)
+/// Whether the canvas shows a selection now.
+bool _selectionShown(_Ctx c) {
+  final dynamic painter = c.tester
+      .widgetList<CustomPaint>(
+        find.descendant(
+          of: find.byType(CanvasArea),
+          matching: find.byType(CustomPaint),
+        ),
+      )
+      .map((paint) => paint.painter)
+      .firstWhere(
+        (painter) => painter.runtimeType.toString() == '_CanvasPainter',
+      );
+  return painter.selectionClip != null;
+}
+
 const _selectDrag = [Offset(5, 65), Offset(45, 105)];
 const _moveDrag = [Offset(25, 85), Offset(45, 85)];
 const _lassoSelectLoop = [
@@ -304,11 +320,18 @@ const _guardPairs = {
   // After 投げ縄塗り the pen keeps the lasso fill's sub-tool: its size goes
   // to that sub-tool, not to the brush.
   'lassoFill>brushSize',
-  // 自由変形 → 適用 returns to the pen with the selection still there (a
-  // selection limits drawing: DISC284, and selection_transform_commit_test
-  // draws inside it after 適用). The op ends that selection from the selection
-  // tool, as a user must; whether 適用 should end it is the owner's call.
+  // 自由変形 → 適用 returns to the pen and ends the selection (the owner's
+  // decision, 2026-12-02), so the pen draws anywhere again.
   'selFreeTransform>pen',
+  // A drawing held for more cells (保持セル数): the held cell shows it, the
+  // strip chooses the drawing for it, a copy takes the hold with it, and the
+  // canvas draws on the drawing.
+  'holdFrame>switchFrame',
+  'holdFrame>duplicateFrame',
+  'holdFrame>pen',
+  'holdFrame>undo',
+  'duplicateFrame>holdFrame',
+  'addFrame>holdFrame',
   // While 投げ縄塗り is the tool, the bucket button shows its mark; choosing
   // the bucket again must still work.
   'lassoFill>bucket',
@@ -875,8 +898,8 @@ void main() {
         await dragCanvas(c, _selectDrag);
         await dragCanvas(c, _moveDrag, steps: 8);
       },
-      // The selection is a fixed window: what is moved stays inside it
-      // (test/selection_transform_commit_test.dart, "keep a fixed boundary").
+      // The selection goes with what is moved, past where it was too
+      // (test/selection_transform_commit_test.dart).
       check: (c, b, a) {
         final key = c.notes['selectRectMove.key']! as String;
         final changed = a.changedKeys(b);
@@ -894,6 +917,10 @@ void main() {
         if (b.alphaAt(key, 15, 85) > 0 &&
             (a.alphaAt(key, 15, 85) > 0 || a.alphaAt(key, 35, 85) == 0)) {
           c.problem('the selected blob did not move by 20px on $key');
+        }
+        // Paint just inside the right edge of the selection goes past it.
+        if (b.alphaAt(key, 40, 85) > 0 && a.alphaAt(key, 60, 85) == 0) {
+          c.problem('what was moved out of the old selection was cut off');
         }
       },
       lastingCheck: (c, b, a) {
@@ -940,13 +967,9 @@ void main() {
         await c.tester.tap(apply.first);
         await settle(c, 8);
         c.notes['selFreeTransform.toolAfterApply'] = c.area.currentTool;
-        // 適用 keeps the selection (DISC284: it limits drawing) with the pen,
-        // and no window to end it is shown. A user who wants to draw anywhere
-        // again ends it from the selection tool; the pairs go on from there.
-        // (Whether 適用 should end it is the owner's call.)
-        await tapToolbar(c, find.byTooltip('選択（長押しで種別変更）'));
-        await reachToolbar(c);
-        await settle(c, 4);
+        // 適用 ends the selection and goes back to the pen (owner's
+        // decision, 2026-12-02).
+        c.notes['selFreeTransform.selectionLeft'] = _selectionShown(c);
       },
       check: (c, b, a) {
         final key = c.notes['selFreeTransform.key']! as String;
@@ -957,6 +980,9 @@ void main() {
         final tool = c.notes['selFreeTransform.toolAfterApply'];
         if (tool != DrawingTool.pen) {
           c.problem('after 適用 the tool is $tool');
+        }
+        if (c.notes['selFreeTransform.selectionLeft'] == true) {
+          c.problem('the selection is still there after 適用');
         }
       },
     ),
@@ -1396,7 +1422,9 @@ void main() {
         await settle(c, 4);
       },
       check: (c, b, a) {
-        if (c.area.currentFrame != 1) {
+        // A held cell chooses the drawing it shows.
+        final expected = c.service.drawnFrameIndex(c.id, c.sceneId, 1);
+        if (c.area.currentFrame != expected) {
           c.problem('tapping frame 2 left frame ${c.area.currentFrame + 1}');
         }
         if (a.differences(b).isNotEmpty) {
@@ -1410,6 +1438,12 @@ void main() {
       (c) async {
         await reachToolbar(c);
         c.notes['duplicateFrame.count'] = c.service.frameCount(c.id, c.sceneId);
+        // A drawing held for several cells is copied with its hold.
+        c.notes['duplicateFrame.hold'] = c.service.frameHold(
+          c.id,
+          c.sceneId,
+          0,
+        );
         final cell = find.byKey(const ValueKey('frameStripCell0'));
         await c.tester.ensureVisible(cell);
         await c.tester.pump();
@@ -1420,17 +1454,21 @@ void main() {
         await settle(c, 4);
       },
       check: (c, b, a) {
-        if (a.frameCount != (c.notes['duplicateFrame.count']! as int) + 1) {
+        final hold = c.notes['duplicateFrame.hold']! as int;
+        if (a.frameCount != (c.notes['duplicateFrame.count']! as int) + hold) {
           c.problem('duplicating a frame made ${a.frameCount} frames');
         }
-        if (c.area.currentFrame != 1) {
+        if (c.area.currentFrame != hold) {
           c.problem(
             'after duplicating frame 1 the current frame is '
             '${c.area.currentFrame + 1}, not the copy',
           );
         }
+        if (c.service.frameHold(c.id, c.sceneId, hold) != hold) {
+          c.problem('the copy is not held for $hold cells');
+        }
         final f0 = c.service.layersOf(c.id, c.sceneId, 0);
-        final f1 = c.service.layersOf(c.id, c.sceneId, 1);
+        final f1 = c.service.layersOf(c.id, c.sceneId, hold);
         if (f0.length != f1.length) {
           c.problem(
             'the copied frame has ${f1.length} layers, not ${f0.length}',
@@ -1438,7 +1476,7 @@ void main() {
         } else {
           for (var i = 0; i < f0.length; i++) {
             final p0 = a.tiles[c.keyOf(0, f0[i].id)] ?? const {};
-            final p1 = a.tiles[c.keyOf(1, f1[i].id)] ?? const {};
+            final p1 = a.tiles[c.keyOf(hold, f1[i].id)] ?? const {};
             if (p0.length != p1.length ||
                 p0.keys.any((k) => !listEquals(p0[k], p1[k]))) {
               c.problem('layer ${i + 1} of the copied frame differs');
@@ -1449,6 +1487,61 @@ void main() {
       lastingCheck: (c, b, a) {
         if (a.frameCount < (c.notes['duplicateFrame.count']! as int) + 1) {
           c.problem('the copied frame is gone');
+        }
+      },
+    ),
+    _Op(
+      'holdFrame',
+      (c) async {
+        await reachToolbar(c);
+        c.notes['holdFrame.count'] = c.service.frameCount(c.id, c.sceneId);
+        c.notes['holdFrame.hold'] = c.service.frameHold(c.id, c.sceneId, 0);
+        final cell = find.byKey(const ValueKey('frameStripCell0'));
+        await c.tester.ensureVisible(cell);
+        await c.tester.pump();
+        await waitHittable(c, cell);
+        await c.tester.longPress(cell);
+        await settle(c, 3);
+        await c.tester.tap(find.byKey(const Key('frameStripMenuHold')));
+        await settle(c, 3);
+        final dialog = find.byType(AlertDialog);
+        await c.tester.tap(find.byKey(const Key('frameStripHoldShift')));
+        await c.tester.pump();
+        await c.tester.tap(
+          find.descendant(of: dialog, matching: find.byIcon(Icons.add)),
+        );
+        await c.tester.pump();
+        await c.tester.tap(
+          find.descendant(of: dialog, matching: find.byType(FilledButton)),
+        );
+        await settle(c, 4);
+      },
+      check: (c, b, a) {
+        final hold = (c.notes['holdFrame.hold']! as int) + 1;
+        if (a.frameCount != (c.notes['holdFrame.count']! as int) + 1) {
+          c.problem('holding frame 1 one cell longer made ${a.frameCount}');
+        }
+        if (c.service.frameHold(c.id, c.sceneId, 0) != hold) {
+          c.problem(
+            'frame 1 is held for '
+            '${c.service.frameHold(c.id, c.sceneId, 0)} cells, not $hold',
+          );
+        }
+        // The held cell shows frame 1's drawing, read from frame 1.
+        for (final layer in c.service.layersOf(c.id, c.sceneId, 0)) {
+          if (c.keyOf(hold - 1, layer.id) != c.keyOf(0, layer.id)) {
+            c.problem('the held cell reads ${c.keyOf(hold - 1, layer.id)}');
+          }
+        }
+        if (c.service.drawnFrameIndex(c.id, c.sceneId, c.area.currentFrame) !=
+            c.area.currentFrame) {
+          c.problem('the canvas is on a held cell');
+        }
+      },
+      lastingCheck: (c, b, a) {
+        if (c.service.frameHold(c.id, c.sceneId, 0) < 2 &&
+            a.frameCount > (c.notes['holdFrame.count']! as int)) {
+          c.problem('frame 1 is no longer held');
         }
       },
     ),

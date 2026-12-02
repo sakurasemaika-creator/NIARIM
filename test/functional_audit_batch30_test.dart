@@ -136,30 +136,29 @@ void main() {
 
     final actual = _read(tm, key, 96, 80);
     final expected = Uint8List.fromList(before);
-    // 赤矩形を+20,+10動かし、元の境界に入る画素だけを描く。
-    var moved = 0;
-    var clipped = 0;
+    // 赤矩形を+20,+10動かす。選択範囲は中身と一緒に動くので、元の投げ縄の
+    // 外へ出た画素も切れずに描かれる。
+    var leftOldOutline = 0;
+    for (var y = 30; y < 39; y++) {
+      for (var x = 30; x < 39; x++) {
+        expect(mask[y * 96 + x], isNot(0));
+        expected.fillRange((y * 96 + x) * 4, (y * 96 + x) * 4 + 4, 0);
+      }
+    }
     for (var y = 30; y < 39; y++) {
       for (var x = 30; x < 39; x++) {
         final source = y * 96 + x;
         final destination = (y + 10) * 96 + (x + 20);
-        expect(mask[source], isNot(0));
-        if (mask[destination] != 0) {
-          expected.setRange(
-            destination * 4,
-            destination * 4 + 4,
-            before,
-            source * 4,
-          );
-          moved++;
-        } else {
-          clipped++;
-        }
-        expected.fillRange(source * 4, source * 4 + 4, 0);
+        if (mask[destination] == 0) leftOldOutline++;
+        expected.setRange(
+          destination * 4,
+          destination * 4 + 4,
+          before,
+          source * 4,
+        );
       }
     }
-    expect(moved, greaterThan(0));
-    expect(clipped, greaterThan(0));
+    expect(leftOldOutline, greaterThan(0));
     expect(
       actual,
       orderedEquals(expected),

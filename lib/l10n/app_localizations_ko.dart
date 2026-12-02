@@ -6176,6 +6176,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get frameStripHoldMenuItem => '유지 셀 수';
 
   @override
+  String get frameStripHoldShiftTitle => '뒤 프레임 밀기';
+
+  @override
+  String get frameStripHoldShiftSubtitle =>
+      '늘리면 뒤 프레임을 뒤로 밀고, 줄이면 앞으로 당깁니다. 작품 길이가 바뀝니다.';
+
+  @override
+  String get frameStripHoldOverwriteTitle => '뒤 프레임 덮어쓰기';
+
+  @override
+  String get frameStripHoldOverwriteSubtitle =>
+      '늘리면 뒤 프레임을 이 그림으로 바꿉니다. 작품 길이는 바뀌지 않습니다. 줄인 만큼은 빈 프레임이 됩니다.';
+
+  @override
+  String frameStripHeldCellLabel(int n) {
+    return 'F$n의 그림을 유지하는 셀';
+  }
+
+  @override
   String get frameStripTimelineModeLabel => '타임라인';
 
   @override

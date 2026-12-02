@@ -2544,6 +2544,11 @@
     }
   },
   "frameStripHoldMenuItem": "保持格数",
+  "frameStripHoldShiftTitle": "后移后面的帧",
+  "frameStripHoldShiftSubtitle": "增加时将后面的帧向后移，减少时向前移。作品的长度会改变。",
+  "frameStripHoldOverwriteTitle": "覆盖后面的帧",
+  "frameStripHoldOverwriteSubtitle": "增加时用这张画替换后面的帧。作品的长度不变。减少的部分会变成空白帧。",
+  "frameStripHeldCellLabel": "保持F{n}画面的格",
   "frameStripTimelineModeLabel": "时间轴",
   "frameStripBulkAddTitle": "批量添加帧",
   "frameStripBulkAddUnit": "张",

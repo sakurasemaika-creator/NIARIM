@@ -2572,6 +2572,11 @@
     }
   },
   "frameStripHoldMenuItem": "Hold cells",
+  "frameStripHoldShiftTitle": "Shift the frames after it",
+  "frameStripHoldShiftSubtitle": "Adding cells moves the frames after it later; removing cells moves them earlier. The work gets longer or shorter.",
+  "frameStripHoldOverwriteTitle": "Overwrite the frames after it",
+  "frameStripHoldOverwriteSubtitle": "Adding cells replaces the frames after it with this drawing. The work keeps its length. Removed cells become empty frames.",
+  "frameStripHeldCellLabel": "Cell holding the drawing of F{n}",
   "frameStripTimelineModeLabel": "Timeline",
   "frameStripBulkAddTitle": "Add Frames in Bulk",
   "frameStripBulkAddUnit": "frames",

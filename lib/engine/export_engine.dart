@@ -353,7 +353,15 @@ class ExportEngine {
       TimelineFrameRequest(
         tileManager: tileManager,
         layers: stacked.layers,
-        keyOf: (l) => resolveTileKey(layerHomes, sceneId, frameIndex, l.id),
+        keyOf: (l) => resolveTileKey(
+          layerHomes,
+          sceneId,
+          frameIndex,
+          l.id,
+          drawnFrame: scene == null
+              ? null
+              : drawnFrameIndexIn(scene.frames, frameIndex),
+        ),
         frameIndex: frameIndex,
         drawingWidth: drawingWidth,
         drawingHeight: drawingHeight,

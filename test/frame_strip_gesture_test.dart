@@ -174,7 +174,15 @@ void main() {
           (widget) => widget is Material && widget.type == MaterialType.card,
         ),
       );
-      expect(tester.getSize(card).height, lessThan(size.height / 2));
+      // The dialog holds the count and the two ways (shift / overwrite) on
+      // the screen, its buttons included.
+      expect(tester.getSize(card).height, lessThan(size.height));
+      expect(
+        tester.getRect(find.widgetWithText(FilledButton, l10n.commonOk)).bottom,
+        lessThanOrEqualTo(size.height),
+      );
+      expect(find.text(l10n.frameStripHoldShiftTitle), findsOneWidget);
+      expect(find.text(l10n.frameStripHoldOverwriteTitle), findsOneWidget);
       await tester.tap(find.byTooltip(l10n.commonIncrease));
       await tester.pump();
       expect(

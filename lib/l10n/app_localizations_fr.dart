@@ -6520,6 +6520,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get frameStripHoldMenuItem => 'Images de maintien';
 
   @override
+  String get frameStripHoldShiftTitle => 'Décaler les images suivantes';
+
+  @override
+  String get frameStripHoldShiftSubtitle =>
+      'Ajouter des cellules repousse les images suivantes, en retirer les rapproche. La durée de l’œuvre change.';
+
+  @override
+  String get frameStripHoldOverwriteTitle => 'Écraser les images suivantes';
+
+  @override
+  String get frameStripHoldOverwriteSubtitle =>
+      'Ajouter des cellules remplace les images suivantes par ce dessin. La durée de l’œuvre ne change pas. Les cellules retirées deviennent des images vides.';
+
+  @override
+  String frameStripHeldCellLabel(int n) {
+    return 'Cellule qui maintient le dessin de F$n';
+  }
+
+  @override
   String get frameStripTimelineModeLabel => 'Timeline';
 
   @override

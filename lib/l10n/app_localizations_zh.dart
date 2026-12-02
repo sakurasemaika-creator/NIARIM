@@ -6069,6 +6069,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get frameStripHoldMenuItem => '保持格数';
 
   @override
+  String get frameStripHoldShiftTitle => '后移后面的帧';
+
+  @override
+  String get frameStripHoldShiftSubtitle => '增加时将后面的帧向后移，减少时向前移。作品的长度会改变。';
+
+  @override
+  String get frameStripHoldOverwriteTitle => '覆盖后面的帧';
+
+  @override
+  String get frameStripHoldOverwriteSubtitle =>
+      '增加时用这张画替换后面的帧。作品的长度不变。减少的部分会变成空白帧。';
+
+  @override
+  String frameStripHeldCellLabel(int n) {
+    return '保持F$n画面的格';
+  }
+
+  @override
   String get frameStripTimelineModeLabel => '时间轴';
 
   @override
@@ -17672,6 +17690,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get frameStripHoldMenuItem => '保持格數';
+
+  @override
+  String get frameStripHoldShiftTitle => '後移後面的影格';
+
+  @override
+  String get frameStripHoldShiftSubtitle => '增加時將後面的影格往後移，減少時往前移。作品的長度會改變。';
+
+  @override
+  String get frameStripHoldOverwriteTitle => '覆寫後面的影格';
+
+  @override
+  String get frameStripHoldOverwriteSubtitle =>
+      '增加時以這張圖取代後面的影格。作品的長度不變。減少的部分會變成空白影格。';
+
+  @override
+  String frameStripHeldCellLabel(int n) {
+    return '保持F$n畫面的格';
+  }
 
   @override
   String get frameStripTimelineModeLabel => '時間軸';

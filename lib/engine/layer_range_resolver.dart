@@ -73,6 +73,14 @@ List<Layer> resolveFrameLayers(
       : null;
   final slots = frame?.commonSlots ?? const <String, int>{};
   final hidden = frame?.hiddenCommon ?? const <String>{};
+  // A held cell shows the drawing (and the layers) of the frame it holds;
+  // its own layers are only the range layers placed at this cell.
+  if (frame != null && frame.held && scene != null) {
+    final drawn = drawnFrameIndexIn(scene.frames, frameIndex);
+    if (drawn != frameIndex) {
+      ownLayers = [...scene.frames[drawn].layers, ...ownLayers];
+    }
+  }
   final visibleOwn = ownLayers.where((layer) {
     if (!isRangeLayerType(layer.type)) return true;
     if (hidden.contains(layer.id)) return false;
@@ -122,15 +130,25 @@ List<Layer> resolveFrameLayers(
 
 /// レイヤーのTileManager合成キーを解決する。表示範囲レイヤーは表示中の
 /// フレームに関わらずホーム位置のタイルバッファを常に参照する。
+/// [drawnFrame] is the frame whose drawing shows at [frameIndex]
+/// ([drawnFrameIndexIn]; a held cell reads the drawing it holds).
 String resolveTileKey(
   Map<String, LayerHome> homes,
   String sceneId,
   int frameIndex,
-  String layerId,
-) {
+  String layerId, {
+  int? drawnFrame,
+}) {
   final home = homes[layerId];
   if (home != null) {
     return frameLayerKey(home.sceneId, home.frameIndex, layerId);
   }
-  return frameLayerKey(sceneId, frameIndex, layerId);
+  return frameLayerKey(sceneId, drawnFrame ?? frameIndex, layerId);
+}
+
+/// [drawnFrameIndexIn] for the scene [sceneId] of [scenes].
+int drawnFrameIndexOf(List<Scene> scenes, String sceneId, int frameIndex) {
+  final scene = scenes.where((s) => s.id == sceneId).firstOrNull;
+  if (scene == null) return frameIndex;
+  return drawnFrameIndexIn(scene.frames, frameIndex);
 }

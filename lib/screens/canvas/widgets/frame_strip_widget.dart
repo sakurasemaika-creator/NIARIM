@@ -13,11 +13,13 @@ import '../../../engine/layer_compositor.dart';
 import '../../../engine/tile_manager.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/layer.dart';
+import '../../../models/scene.dart';
 import '../../../services/premium_service.dart';
 import '../../../services/project_service.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/dispose_on_unmount.dart';
 import '../../../widgets/frame_preview_background.dart';
+import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/menu_action_label.dart';
 import '../../../config/accent_text_theme.dart';
 import '../../../widgets/typing_dialog_inset.dart';
@@ -141,9 +143,15 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
       0,
       total - 1,
     );
-    if (nearest != (_scrollSelectedFrame ?? widget.currentFrame)) {
-      _scrollSelectedFrame = nearest;
-      widget.onFrameSelected(nearest);
+    // A held cell selects the drawing it holds.
+    final drawn = context.read<ProjectService>().drawnFrameIndex(
+      widget.projectId,
+      widget.sceneId,
+      nearest,
+    );
+    if (drawn != (_scrollSelectedFrame ?? widget.currentFrame)) {
+      _scrollSelectedFrame = drawn;
+      widget.onFrameSelected(drawn);
     }
   }
 
@@ -361,12 +369,15 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     if (!mounted || choice == null) return;
     switch (choice) {
       case _FrameMenuAction.duplicate:
-        if (!_canAddFrames(context, service, 1)) return;
+        // A drawing held for several cells is copied with its hold.
+        final hold = service.frameHold(widget.projectId, widget.sceneId, index);
+        if (!_canAddFrames(context, service, hold)) return;
         service.duplicateFrame(widget.projectId, widget.sceneId, index);
-        // 写したコマ（すぐ後ろ）へ移って、そのまま描き直せるようにする。
-        widget.onFrameSelected(index + 1);
+        // 写したコマ（保持セルの後ろ）へ移って、そのまま描き直せるようにする。
+        widget.onFrameSelected(index + hold);
       case _FrameMenuAction.delete:
-        service.removeFrame(widget.projectId, widget.sceneId, index);
+        // The drawing goes with the cells it is held for.
+        service.removeFrameWithHold(widget.projectId, widget.sceneId, index);
         final left = service.frameCount(widget.projectId, widget.sceneId);
         widget.onFrameSelected(index.clamp(0, left - 1));
       case _FrameMenuAction.hold:
@@ -379,6 +390,10 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     }
   }
 
+  /// How the last hold change treated the frames after it; the dialog starts
+  /// with it (while the app is open).
+  static FrameHoldChange _lastHoldChange = FrameHoldChange.shift;
+
   void _showHoldDialog(
     BuildContext context,
     ProjectService service,
@@ -387,31 +402,82 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
   ) {
     final l10n = AppLocalizations.of(context)!;
     int hold = currentHold;
+    var change = _lastHoldChange;
+    const subtitleStyle = TextStyle(fontSize: 13, height: 1.4);
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
+          insetPadding: dialogInsetPadding(ctx),
           title: Text(l10n.frameStripHoldDialogTitle(frameIndex + 1)),
           scrollable: true,
-          content: Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.remove),
-                tooltip: l10n.commonDecrease,
-                onPressed: hold > 1 ? () => setS(() => hold--) : null,
-              ),
-              Expanded(
-                child: Center(
-                  heightFactor: 1,
-                  child: Text('$hold', style: const TextStyle(fontSize: 24)),
+          content: SizedBox(
+            width: 480,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.remove),
+                      tooltip: l10n.commonDecrease,
+                      onPressed: hold > 1 ? () => setS(() => hold--) : null,
+                    ),
+                    Expanded(
+                      child: Center(
+                        heightFactor: 1,
+                        child: Text(
+                          '$hold',
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      tooltip: l10n.commonIncrease,
+                      onPressed: hold < ProjectService.maxFrameHold
+                          ? () => setS(() => hold++)
+                          : null,
+                    ),
+                  ],
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.add),
-                tooltip: l10n.commonIncrease,
-                onPressed: hold < 99 ? () => setS(() => hold++) : null,
-              ),
-            ],
+                const SizedBox(height: 8),
+                // 選択状態と変更通知はRadioGroupがまとめて持つ。
+                RadioGroup<FrameHoldChange>(
+                  groupValue: change,
+                  onChanged: (value) {
+                    if (value != null) setS(() => change = value);
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RadioListTile<FrameHoldChange>(
+                        key: const Key('frameStripHoldShift'),
+                        value: FrameHoldChange.shift,
+                        titleAlignment: ListTileTitleAlignment.top,
+                        contentPadding: EdgeInsets.zero,
+                        title: messageText(l10n.frameStripHoldShiftTitle),
+                        subtitle: messageText(
+                          l10n.frameStripHoldShiftSubtitle,
+                          style: subtitleStyle,
+                        ),
+                      ),
+                      RadioListTile<FrameHoldChange>(
+                        key: const Key('frameStripHoldOverwrite'),
+                        value: FrameHoldChange.overwrite,
+                        titleAlignment: ListTileTitleAlignment.top,
+                        contentPadding: EdgeInsets.zero,
+                        title: messageText(l10n.frameStripHoldOverwriteTitle),
+                        subtitle: messageText(
+                          l10n.frameStripHoldOverwriteSubtitle,
+                          style: subtitleStyle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -420,11 +486,24 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
             ),
             FilledButton(
               onPressed: () {
+                // Frames added (shifted later, or past the end when
+                // overwriting) count towards the work's length limit.
+                final total = service.frameCount(
+                  widget.projectId,
+                  widget.sceneId,
+                );
+                final added = switch (change) {
+                  FrameHoldChange.shift => hold - currentHold,
+                  FrameHoldChange.overwrite => frameIndex + hold - total,
+                };
+                if (added > 0 && !_canAddFrames(ctx, service, added)) return;
+                _lastHoldChange = change;
                 service.setFrameHold(
                   widget.projectId,
                   widget.sceneId,
                   frameIndex,
                   hold,
+                  change: change,
                 );
                 Navigator.pop(ctx);
               },
@@ -470,21 +549,31 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                     itemExtent: _itemExtent,
                     itemCount: total,
                     itemBuilder: (context, index) {
-                      final isChecked = widget.selectedFrames.contains(index);
-                      final isSelected = widget.multiSelectMode && isChecked;
-                      final hold = service.frameHold(
+                      // A held cell shows the drawing before it for one more
+                      // cell; choosing it chooses that drawing.
+                      final drawn = service.drawnFrameIndex(
                         widget.projectId,
                         widget.sceneId,
                         index,
                       );
+                      final heldCell = drawn != index;
+                      final isChecked = widget.selectedFrames.contains(drawn);
+                      final isSelected = widget.multiSelectMode && isChecked;
+                      final hold = heldCell
+                          ? 1
+                          : service.frameHold(
+                              widget.projectId,
+                              widget.sceneId,
+                              index,
+                            );
                       return GestureDetector(
                         key: ValueKey('frameStripCell$index'),
                         onTap: widget.multiSelectMode
-                            ? () => widget.onFrameToggle?.call(index)
-                            : () => widget.onFrameSelected(index),
+                            ? () => widget.onFrameToggle?.call(drawn)
+                            : () => widget.onFrameSelected(drawn),
                         onLongPress: widget.multiSelectMode
                             ? null
-                            : () => _showFrameMenu(service, index),
+                            : () => _showFrameMenu(service, drawn),
                         child: Container(
                           width: 50,
                           height: 50,
@@ -518,7 +607,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                                             project.exportHeight,
                                   child: _FrameThumbnail(
                                     key: ValueKey(
-                                      '$index-${_refreshTick[index] ?? 0}',
+                                      '$index-${_refreshTick[drawn] ?? 0}',
                                     ),
                                     projectId: widget.projectId,
                                     sceneId: widget.sceneId,
@@ -534,6 +623,12 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                                         : project?.backgroundColor,
                                   ),
                                 ),
+                                if (heldCell)
+                                  _HeldCellMark(
+                                    label: AppLocalizations.of(
+                                      context,
+                                    )!.frameStripHeldCellLabel(drawn + 1),
+                                  ),
                                 if (hold > 1)
                                   Center(
                                     child: Container(
@@ -661,6 +756,33 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
 }
 
 enum _FrameMenuAction { duplicate, delete, hold }
+
+/// Covers a held cell: the drawing it holds shows through faintly, with a
+/// line along the strip (the drawing goes on through this cell).
+class _HeldCellMark extends StatelessWidget {
+  final String label;
+  const _HeldCellMark({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.watch<ThemeService>().current;
+    return Semantics(
+      label: label,
+      child: ColoredBox(
+        color: theme.menuBgColor.withValues(alpha: 0.6),
+        child: Center(
+          child: Container(
+            height: 3,
+            decoration: BoxDecoration(
+              color: theme.menuTextColor,
+              borderRadius: BorderRadius.circular(1.5),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _FrameThumbnail extends StatefulWidget {
   final String projectId;

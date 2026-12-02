@@ -6418,6 +6418,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get frameStripHoldMenuItem => 'Hold cells';
 
   @override
+  String get frameStripHoldShiftTitle => 'Shift the frames after it';
+
+  @override
+  String get frameStripHoldShiftSubtitle =>
+      'Adding cells moves the frames after it later; removing cells moves them earlier. The work gets longer or shorter.';
+
+  @override
+  String get frameStripHoldOverwriteTitle => 'Overwrite the frames after it';
+
+  @override
+  String get frameStripHoldOverwriteSubtitle =>
+      'Adding cells replaces the frames after it with this drawing. The work keeps its length. Removed cells become empty frames.';
+
+  @override
+  String frameStripHeldCellLabel(int n) {
+    return 'Cell holding the drawing of F$n';
+  }
+
+  @override
   String get frameStripTimelineModeLabel => 'Timeline';
 
   @override

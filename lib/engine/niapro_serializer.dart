@@ -1830,6 +1830,7 @@ class NiaproSerializer {
         (f) => {
           'index': f.index,
           'layers': f.layers.map(_serializeLayer).toList(),
+          if (f.held) 'held': true,
           if (f.commonSlots.isNotEmpty) 'commonSlots': f.commonSlots,
           if (f.hiddenCommon.isNotEmpty)
             'hiddenCommon': f.hiddenCommon.toList()..sort(),
@@ -2133,13 +2134,19 @@ class NiaproSerializer {
     );
   }
 
-  static List<Frame> _deserializeFrames(List<dynamic> json) => json.map((f) {
+  static List<Frame> _deserializeFrames(List<dynamic> json) => [
+    for (final (position, f) in json.indexed) _deserializeFrame(f, position),
+  ];
+
+  static Frame _deserializeFrame(dynamic f, int position) {
     final map = f as Map<String, dynamic>;
     return Frame(
       index: map['index'] as int,
       layers: (map['layers'] as List<dynamic>)
           .map((l) => _deserializeLayer(l as Map<String, dynamic>))
           .toList(),
+      // The first frame has no drawing before it to hold.
+      held: position > 0 && map['held'] == true,
       commonSlots: {
         if (map['commonSlots'] case final Map<String, dynamic> slots)
           for (final MapEntry(:key, :value) in slots.entries)
@@ -2151,7 +2158,7 @@ class NiaproSerializer {
             if (id is String) id,
       },
     );
-  }).toList();
+  }
 
   static Layer _deserializeLayer(Map<String, dynamic> j) => Layer(
     id: j['id'] as String,

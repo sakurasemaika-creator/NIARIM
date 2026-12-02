@@ -3749,6 +3749,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   maskGroups: stacked.maskGroups,
                   sceneId: sceneId,
                   frameIndex: frameIndex,
+                  drawnFrame: ps.drawnFrameIndex(
+                    widget.projectId,
+                    sceneId,
+                    frameIndex,
+                  ),
                   outputWidth: ps.projects
                       .where((p) => p.id == widget.projectId)
                       .firstOrNull
@@ -11444,6 +11449,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
         }
     }
 
+    // A held cell shows the drawing before it: fill that drawing, once.
+    final drawn = <(String, int)>{
+      for (final (sceneId, frame) in targets)
+        (sceneId, ps.drawnFrameIndex(widget.projectId, sceneId, frame)),
+    };
+    targets
+      ..clear()
+      ..addAll(drawn);
+
     var progress = 0.0;
     var applied = 0;
     var cancelled = false;
@@ -11798,6 +11812,11 @@ class _CanvasSizeChangeDialogState extends State<_CanvasSizeChangeDialog> {
                                   .layers,
                               sceneId: widget.sceneId,
                               frameIndex: widget.frameIndex,
+                              drawnFrame: ps.drawnFrameIndex(
+                                widget.projectId,
+                                widget.sceneId,
+                                widget.frameIndex,
+                              ),
                               cameraKeyframes: ps.cameraKeyframesOf(
                                 widget.projectId,
                                 widget.sceneId,
@@ -12042,6 +12061,10 @@ class _TimelinePreview extends StatefulWidget {
   final List<LayerMaskGroup> maskGroups;
   final String sceneId;
   final int frameIndex;
+
+  /// The frame whose drawing shows at [frameIndex] (a held cell shows the
+  /// drawing it holds, [ProjectService.drawnFrameIndex]).
+  final int? drawnFrame;
   final int? outputWidth;
   final int? outputHeight;
   final int historyRevision;
@@ -12065,6 +12088,7 @@ class _TimelinePreview extends StatefulWidget {
     this.maskGroups = const [],
     required this.sceneId,
     required this.frameIndex,
+    this.drawnFrame,
     this.outputWidth,
     this.outputHeight,
     this.historyRevision = 0,
@@ -12117,6 +12141,7 @@ class _TimelinePreviewState extends State<_TimelinePreview> {
         old.tileManager != widget.tileManager ||
         old.sceneId != widget.sceneId ||
         old.frameIndex != widget.frameIndex ||
+        old.drawnFrame != widget.drawnFrame ||
         old.outputWidth != widget.outputWidth ||
         old.outputHeight != widget.outputHeight ||
         old.cameraKeyframes != widget.cameraKeyframes ||
@@ -12152,6 +12177,7 @@ class _TimelinePreviewState extends State<_TimelinePreview> {
           request.sceneId,
           request.frameIndex,
           l.id,
+          drawnFrame: request.drawnFrame,
         ),
         frameIndex: request.frameIndex,
         drawingWidth: tm.canvasWidth,

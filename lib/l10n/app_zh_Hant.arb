@@ -2544,6 +2544,11 @@
     }
   },
   "frameStripHoldMenuItem": "保持格數",
+  "frameStripHoldShiftTitle": "後移後面的影格",
+  "frameStripHoldShiftSubtitle": "增加時將後面的影格往後移，減少時往前移。作品的長度會改變。",
+  "frameStripHoldOverwriteTitle": "覆寫後面的影格",
+  "frameStripHoldOverwriteSubtitle": "增加時以這張圖取代後面的影格。作品的長度不變。減少的部分會變成空白影格。",
+  "frameStripHeldCellLabel": "保持F{n}畫面的格",
   "frameStripTimelineModeLabel": "時間軸",
   "frameStripBulkAddTitle": "批次新增影格",
   "frameStripBulkAddUnit": "張",

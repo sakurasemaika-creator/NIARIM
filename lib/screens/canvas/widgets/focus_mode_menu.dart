@@ -31,8 +31,9 @@ class FocusModeMenuScope extends InheritedWidget {
 
   final FocusModeMenuController controller;
 
-  static FocusModeMenuController? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<FocusModeMenuScope>()?.controller;
+  static FocusModeMenuController? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<FocusModeMenuScope>()
+      ?.controller;
 
   @override
   bool updateShouldNotify(FocusModeMenuScope oldWidget) =>
@@ -96,6 +97,14 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
   double? _menuWidth;
   double? _menuHeight;
   bool _minimized = false;
+
+  /// Whether [_menuWidth]/[_menuHeight] only hold the natural size frozen
+  /// when minimizing (not a size the user dragged out). Such a size belongs
+  /// to the content shown then: when the window shows other content (the
+  /// selection tool after a mesh transform), it goes back to the natural
+  /// size of that content.
+  bool _sizeFrozenForMinimize = false;
+  bool _naturalSizeOnRestore = false;
   Offset? _moveStartPosition;
   Offset? _moveStartOffset;
   Offset? _resizeStartPosition;
@@ -118,11 +127,39 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
       if (!_minimized && measured != null) {
         // Freeze the current natural size when the user first minimizes.
         // Restoring then returns to exactly the same dimensions.
+        if (_menuWidth == null && _menuHeight == null) {
+          _sizeFrozenForMinimize = true;
+        }
         _menuWidth ??= measured.width;
         _menuHeight ??= measured.height;
       }
       _minimized = !_minimized;
+      if (!_minimized && _naturalSizeOnRestore) {
+        _naturalSizeOnRestore = false;
+        _dropFrozenSize();
+      }
     });
+  }
+
+  void _dropFrozenSize() {
+    if (!_sizeFrozenForMinimize) return;
+    _sizeFrozenForMinimize = false;
+    _menuWidth = null;
+    _menuHeight = null;
+  }
+
+  @override
+  void didUpdateWidget(covariant FocusModeMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.title != widget.title && _sizeFrozenForMinimize) {
+      // Minimized, the frozen size still keeps the pill on screen; drop it
+      // when the window opens again.
+      if (_minimized) {
+        _naturalSizeOnRestore = true;
+      } else {
+        _dropFrozenSize();
+      }
+    }
   }
 
   void _startMoving(DragStartDetails details, {required double left}) {
@@ -143,22 +180,14 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
     // omits Flutter's initial touch-slop distance and made the menu lag behind.
     final delta = details.globalPosition - startPosition;
     final maxLeft = math
-        .max(
-          _edgeInset,
-          viewportWidth - expandedSize.width - _edgeInset,
-        )
+        .max(_edgeInset, viewportWidth - expandedSize.width - _edgeInset)
         .toDouble();
     final maxBottom = math
-        .max(
-          _edgeInset,
-          viewportHeight - expandedSize.height - _edgeInset,
-        )
+        .max(_edgeInset, viewportHeight - expandedSize.height - _edgeInset)
         .toDouble();
 
     setState(() {
-      _left = (startOffset.dx + delta.dx)
-          .clamp(_edgeInset, maxLeft)
-          .toDouble();
+      _left = (startOffset.dx + delta.dx).clamp(_edgeInset, maxLeft).toDouble();
       // Screen Y grows downward; a positive bottom offset moves the menu up.
       _bottom = (startOffset.dy - delta.dy)
           .clamp(_edgeInset, maxBottom)
@@ -183,10 +212,7 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
     _resizeStartBottom = _bottom;
   }
 
-  void _resizeBy(
-    DragUpdateDetails details, {
-    required double viewportHeight,
-  }) {
+  void _resizeBy(DragUpdateDetails details, {required double viewportHeight}) {
     final startPosition = _resizeStartPosition;
     final startSize = _resizeStartSize;
     final startLeft = _resizeStartLeft;
@@ -219,6 +245,8 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
     final nextLeft = maxRight - nextWidth;
 
     setState(() {
+      _sizeFrozenForMinimize = false;
+      _naturalSizeOnRestore = false;
       _menuWidth = nextWidth;
       _menuHeight = nextHeight;
       _left = nextLeft;
@@ -267,341 +295,339 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
       controller: _menuController,
       child: LayoutBuilder(
         builder: (context, constraints) {
-        if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
-          return const SizedBox.shrink();
-        }
+          if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
+            return const SizedBox.shrink();
+          }
 
-        final viewportWidth = constraints.maxWidth;
-        final viewportHeight = constraints.maxHeight;
-        final maxWidth = math
-            .max(
-              0.0,
-              math.min(_maxMenuWidth, viewportWidth - _edgeInset * 2),
-            )
-            .toDouble();
-        final minWidth = math.min(_minMenuWidth, maxWidth).toDouble();
-        final initialWidth = math.min(widget.maxWidth, maxWidth).toDouble();
-        final menuWidth = (_menuWidth ?? initialWidth)
-            .clamp(minWidth, maxWidth)
-            .toDouble();
-        // Keep the four edge actions inside the header even when the user
-        // narrows the window to its minimum width.
-        final headerControlWidth = menuWidth < 240
-            ? 36.0
-            : menuWidth < 300
-            ? 42.0
-            : _headerHeight;
+          final viewportWidth = constraints.maxWidth;
+          final viewportHeight = constraints.maxHeight;
+          final maxWidth = math
+              .max(0.0, math.min(_maxMenuWidth, viewportWidth - _edgeInset * 2))
+              .toDouble();
+          final minWidth = math.min(_minMenuWidth, maxWidth).toDouble();
+          final initialWidth = math.min(widget.maxWidth, maxWidth).toDouble();
+          final menuWidth = (_menuWidth ?? initialWidth)
+              .clamp(minWidth, maxWidth)
+              .toDouble();
+          // Keep the four edge actions inside the header even when the user
+          // narrows the window to its minimum width.
+          final headerControlWidth = menuWidth < 240
+              ? 36.0
+              : menuWidth < 300
+              ? 42.0
+              : _headerHeight;
 
-        final maxMenuHeight = math
-            .max(0.0, viewportHeight - _edgeInset * 2)
-            .toDouble();
-        final minMenuHeight = math.min(_minMenuHeight, maxMenuHeight).toDouble();
-        final bodyMaxHeight = math
-            .max(0.0, maxMenuHeight - _headerHeight)
-            .toDouble();
-        final measured = _measuredSurfaceSize;
-        final estimatedHeight = math.min(maxMenuHeight, 420).toDouble();
-        final expandedHeight = (_menuHeight ?? measured?.height ?? estimatedHeight)
-            .clamp(minMenuHeight, maxMenuHeight)
-            .toDouble();
-        final expandedSize = Size(menuWidth, expandedHeight);
-
-        // While minimized, clamp against the restored size rather than the
-        // small header pill so expanding can never happen off-screen.
-        final maxLeft = math
-            .max(
-              _edgeInset,
-              viewportWidth - expandedSize.width - _edgeInset,
-            )
-            .toDouble();
-        final maxBottom = math
-            .max(
-              _edgeInset,
-              viewportHeight - expandedSize.height - _edgeInset,
-            )
-            .toDouble();
-        final initialLeft = math
-            .max(_edgeInset, viewportWidth - expandedSize.width - _edgeInset)
-            .toDouble();
-        final left = (_left ?? initialLeft)
-            .clamp(_edgeInset, maxLeft)
-            .toDouble();
-        final bottom = _bottom.clamp(_edgeInset, maxBottom).toDouble();
-
-        final bodyHeight = _menuHeight == null
-            ? null
-            : (_menuHeight! - _headerHeight)
-                  .clamp(0.0, bodyMaxHeight)
+          final maxMenuHeight = math
+              .max(0.0, viewportHeight - _edgeInset * 2)
+              .toDouble();
+          final minMenuHeight = math
+              .min(_minMenuHeight, maxMenuHeight)
+              .toDouble();
+          final bodyMaxHeight = math
+              .max(0.0, maxMenuHeight - _headerHeight)
+              .toDouble();
+          final measured = _measuredSurfaceSize;
+          final estimatedHeight = math.min(maxMenuHeight, 420).toDouble();
+          final expandedHeight =
+              (_menuHeight ?? measured?.height ?? estimatedHeight)
+                  .clamp(minMenuHeight, maxMenuHeight)
                   .toDouble();
+          final expandedSize = Size(menuWidth, expandedHeight);
 
-        // Keep the content subtree under a stable GlobalKey when the
-        // resizable viewport adds/removes its scroll view. Stateful editors
-        // (notably color adjustment and live filters) must not be recreated.
-        final content = KeyedSubtree(
-          key: _contentKey,
-          child: SizedBox(width: menuWidth, child: widget.child),
-        );
-        final Widget body = SizedBox(
-          width: menuWidth,
-          height: bodyHeight,
-          child: widget.scrollBodyOnResize
-              ? (bodyHeight == null
-                    ? content
-                    : SingleChildScrollView(
-                        primary: false,
-                        child: content,
-                      ))
-              : Align(
-                  alignment: Alignment.topLeft,
-                  heightFactor: bodyHeight == null ? 1 : null,
-                  child: content,
-                ),
-        );
+          // While minimized, clamp against the restored size rather than the
+          // small header pill so expanding can never happen off-screen.
+          final maxLeft = math
+              .max(_edgeInset, viewportWidth - expandedSize.width - _edgeInset)
+              .toDouble();
+          final maxBottom = math
+              .max(
+                _edgeInset,
+                viewportHeight - expandedSize.height - _edgeInset,
+              )
+              .toDouble();
+          final initialLeft = math
+              .max(_edgeInset, viewportWidth - expandedSize.width - _edgeInset)
+              .toDouble();
+          final left = (_left ?? initialLeft)
+              .clamp(_edgeInset, maxLeft)
+              .toDouble();
+          final bottom = _bottom.clamp(_edgeInset, maxBottom).toDouble();
 
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              left: left,
-              bottom: bottom,
-              child: KeyedSubtree(
-                key: const ValueKey('focus-mode-menu-surface'),
-                child: Material(
-                  key: _surfaceKey,
-                  color: scheme.surface,
-                  surfaceTintColor: Colors.transparent,
-                  clipBehavior: Clip.antiAlias,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
+          final bodyHeight = _menuHeight == null
+              ? null
+              : (_menuHeight! - _headerHeight)
+                    .clamp(0.0, bodyMaxHeight)
+                    .toDouble();
+
+          // Keep the content subtree under a stable GlobalKey when the
+          // resizable viewport adds/removes its scroll view. Stateful editors
+          // (notably color adjustment and live filters) must not be recreated.
+          final content = KeyedSubtree(
+            key: _contentKey,
+            child: SizedBox(width: menuWidth, child: widget.child),
+          );
+          final Widget body = SizedBox(
+            width: menuWidth,
+            height: bodyHeight,
+            child: widget.scrollBodyOnResize
+                ? (bodyHeight == null
+                      ? content
+                      : SingleChildScrollView(primary: false, child: content))
+                : Align(
+                    alignment: Alignment.topLeft,
+                    heightFactor: bodyHeight == null ? 1 : null,
+                    child: content,
                   ),
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 160),
-                    curve: Curves.easeOut,
-                    alignment: Alignment.topCenter,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ListenableBuilder(
-                          listenable: _menuController,
-                          builder: (context, _) {
-                            final headerMenuBuilder =
-                                _menuController.headerMenuBuilder;
-                            return SizedBox(
-                              key: const ValueKey('focus-mode-menu-header'),
-                              width: menuWidth,
-                              height: _headerHeight,
-                              child: Row(
-                                children: [
-                                  // Top-left resize handle: drag left/up to grow.
-                                  SizedBox(
-                                    width: headerControlWidth,
-                                    height: _headerHeight,
-                                    child: MouseRegion(
-                                      cursor: SystemMouseCursors.resizeUpLeft,
-                                      child: GestureDetector(
-                                        key: const ValueKey(
-                                          'focus-mode-menu-resize-handle',
-                                        ),
-                                        behavior: HitTestBehavior.opaque,
-                                        onPanStart: (details) => _startResizing(
-                                          details,
-                                          expandedSize,
-                                          left: left,
-                                        ),
-                                        onPanUpdate: (details) => _resizeBy(
-                                          details,
-                                          viewportHeight: viewportHeight,
-                                        ),
-                                        onPanEnd: (_) {
-                                          _resizeStartPosition = null;
-                                          _resizeStartSize = null;
-                                          _resizeStartLeft = null;
-                                          _resizeStartBottom = null;
-                                        },
-                                        onPanCancel: () {
-                                          _resizeStartPosition = null;
-                                          _resizeStartSize = null;
-                                          _resizeStartLeft = null;
-                                          _resizeStartBottom = null;
-                                        },
-                                        child: Center(
-                                          child: SvgPicture.string(
-                                            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 19h6v-6"/><path d="M11 5H5v6"/><path d="M5 5 19 19"/></svg>',
-                                            key: const ValueKey(
-                                              'focus-mode-menu-resize-handle-icon',
-                                            ),
-                                            width: 18,
-                                            height: 18,
-                                            colorFilter: ColorFilter.mode(
-                                              scheme.onSurfaceVariant.withValues(
-                                                alpha: 0.62,
-                                              ),
-                                              BlendMode.srcIn,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  // Minimize/restore sits immediately beside resize.
-                                  SizedBox(
-                                    width: headerControlWidth,
-                                    height: _headerHeight,
-                                    child: IconButton(
-                                      key: const ValueKey(
-                                        'focus-mode-menu-toggle',
-                                      ),
-                                      tooltip: _minimized
-                                          ? widget.expandTooltip
-                                          : widget.collapseTooltip,
-                                      visualDensity: VisualDensity.compact,
-                                      constraints: BoxConstraints.tightFor(
-                                        width: headerControlWidth,
-                                        height: _headerHeight,
-                                      ),
-                                      padding: EdgeInsets.zero,
-                                      icon: Icon(
-                                        _minimized
-                                            ? Icons.expand_more
-                                            : Icons.expand_less,
-                                        size: 20,
-                                      ),
-                                      onPressed: _toggleMinimized,
-                                    ),
-                                  ),
-                                  // Keep the title and move grip compactly
-                                  // stacked inside the same single-row header.
-                                  Expanded(
-                                    child: _buildMoveDragTarget(
-                                      key: const ValueKey(
-                                        'focus-mode-menu-drag-handle',
-                                      ),
-                                      left: left,
-                                      expandedSize: expandedSize,
-                                      viewportWidth: viewportWidth,
-                                      viewportHeight: viewportHeight,
-                                      child: Center(
-                                        child: SizedBox(
-                                          width: double.infinity,
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              // A title that does not fit is
-                                              // not shown (no ellipsis): it is
-                                              // still read out and on hover.
-                                              DefaultTextStyle.merge(
-                                                key: const ValueKey(
-                                                  'focus-mode-menu-title',
-                                                ),
-                                                textAlign: TextAlign.center,
-                                                style: localizedHeadingStyle(
-                                                  context,
-                                                  TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight:
-                                                        FontWeight.w600,
-                                                    color: scheme.onSurface,
-                                                  ),
-                                                ),
-                                                child: FitOrHideTitle(
-                                                  widget.title,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Center(
-                                                child: SizedBox(
-                                                  key: const ValueKey(
-                                                    'focus-mode-menu-move-grip-handle',
-                                                  ),
-                                                  width: 32,
-                                                  height: 6,
-                                                  child: Center(
-                                                    child: Container(
-                                                      key: const ValueKey(
-                                                        'focus-mode-menu-move-grip',
-                                                      ),
-                                                      width: 32,
-                                                      height: 4,
-                                                      decoration: BoxDecoration(
-                                                        color: scheme
-                                                            .onSurfaceVariant
-                                                            .withValues(
-                                                              alpha: 0.48,
-                                                            ),
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(8),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  // Panels without contextual actions omit this
-                                  // slot entirely, keeping the close button adjacent.
-                                  if (headerMenuBuilder != null)
+          );
+
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: left,
+                bottom: bottom,
+                child: KeyedSubtree(
+                  key: const ValueKey('focus-mode-menu-surface'),
+                  child: Material(
+                    key: _surfaceKey,
+                    color: scheme.surface,
+                    surfaceTintColor: Colors.transparent,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ListenableBuilder(
+                            listenable: _menuController,
+                            builder: (context, _) {
+                              final headerMenuBuilder =
+                                  _menuController.headerMenuBuilder;
+                              return SizedBox(
+                                key: const ValueKey('focus-mode-menu-header'),
+                                width: menuWidth,
+                                height: _headerHeight,
+                                child: Row(
+                                  children: [
+                                    // Top-left resize handle: drag left/up to grow.
                                     SizedBox(
                                       width: headerControlWidth,
                                       height: _headerHeight,
-                                      child: headerMenuBuilder(context),
+                                      child: MouseRegion(
+                                        cursor: SystemMouseCursors.resizeUpLeft,
+                                        child: GestureDetector(
+                                          key: const ValueKey(
+                                            'focus-mode-menu-resize-handle',
+                                          ),
+                                          behavior: HitTestBehavior.opaque,
+                                          onPanStart: (details) =>
+                                              _startResizing(
+                                                details,
+                                                expandedSize,
+                                                left: left,
+                                              ),
+                                          onPanUpdate: (details) => _resizeBy(
+                                            details,
+                                            viewportHeight: viewportHeight,
+                                          ),
+                                          onPanEnd: (_) {
+                                            _resizeStartPosition = null;
+                                            _resizeStartSize = null;
+                                            _resizeStartLeft = null;
+                                            _resizeStartBottom = null;
+                                          },
+                                          onPanCancel: () {
+                                            _resizeStartPosition = null;
+                                            _resizeStartSize = null;
+                                            _resizeStartLeft = null;
+                                            _resizeStartBottom = null;
+                                          },
+                                          child: Center(
+                                            child: SvgPicture.string(
+                                              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 19h6v-6"/><path d="M11 5H5v6"/><path d="M5 5 19 19"/></svg>',
+                                              key: const ValueKey(
+                                                'focus-mode-menu-resize-handle-icon',
+                                              ),
+                                              width: 18,
+                                              height: 18,
+                                              colorFilter: ColorFilter.mode(
+                                                scheme.onSurfaceVariant
+                                                    .withValues(alpha: 0.62),
+                                                BlendMode.srcIn,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  if (widget.onClose != null)
+                                    // Minimize/restore sits immediately beside resize.
                                     SizedBox(
                                       width: headerControlWidth,
                                       height: _headerHeight,
                                       child: IconButton(
                                         key: const ValueKey(
-                                          'focus-mode-menu-close',
+                                          'focus-mode-menu-toggle',
                                         ),
-                                        tooltip: widget.closeTooltip ?? '',
+                                        tooltip: _minimized
+                                            ? widget.expandTooltip
+                                            : widget.collapseTooltip,
                                         visualDensity: VisualDensity.compact,
                                         constraints: BoxConstraints.tightFor(
                                           width: headerControlWidth,
                                           height: _headerHeight,
                                         ),
                                         padding: EdgeInsets.zero,
-                                        icon: const Icon(Icons.close, size: 18),
-                                        onPressed: widget.onClose,
+                                        icon: Icon(
+                                          _minimized
+                                              ? Icons.expand_more
+                                              : Icons.expand_less,
+                                          size: 20,
+                                        ),
+                                        onPressed: _toggleMinimized,
                                       ),
                                     ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: menuWidth,
-                            maxHeight: bodyMaxHeight,
+                                    // Keep the title and move grip compactly
+                                    // stacked inside the same single-row header.
+                                    Expanded(
+                                      child: _buildMoveDragTarget(
+                                        key: const ValueKey(
+                                          'focus-mode-menu-drag-handle',
+                                        ),
+                                        left: left,
+                                        expandedSize: expandedSize,
+                                        viewportWidth: viewportWidth,
+                                        viewportHeight: viewportHeight,
+                                        child: Center(
+                                          child: SizedBox(
+                                            width: double.infinity,
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                // A title that does not fit is
+                                                // not shown (no ellipsis): it is
+                                                // still read out and on hover.
+                                                DefaultTextStyle.merge(
+                                                  key: const ValueKey(
+                                                    'focus-mode-menu-title',
+                                                  ),
+                                                  textAlign: TextAlign.center,
+                                                  style: localizedHeadingStyle(
+                                                    context,
+                                                    TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: scheme.onSurface,
+                                                    ),
+                                                  ),
+                                                  child: FitOrHideTitle(
+                                                    widget.title,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Center(
+                                                  child: SizedBox(
+                                                    key: const ValueKey(
+                                                      'focus-mode-menu-move-grip-handle',
+                                                    ),
+                                                    width: 32,
+                                                    height: 6,
+                                                    child: Center(
+                                                      child: Container(
+                                                        key: const ValueKey(
+                                                          'focus-mode-menu-move-grip',
+                                                        ),
+                                                        width: 32,
+                                                        height: 4,
+                                                        decoration: BoxDecoration(
+                                                          color: scheme
+                                                              .onSurfaceVariant
+                                                              .withValues(
+                                                                alpha: 0.48,
+                                                              ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                8,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    // Panels without contextual actions omit this
+                                    // slot entirely, keeping the close button adjacent.
+                                    if (headerMenuBuilder != null)
+                                      SizedBox(
+                                        width: headerControlWidth,
+                                        height: _headerHeight,
+                                        child: headerMenuBuilder(context),
+                                      ),
+                                    if (widget.onClose != null)
+                                      SizedBox(
+                                        width: headerControlWidth,
+                                        height: _headerHeight,
+                                        child: IconButton(
+                                          key: const ValueKey(
+                                            'focus-mode-menu-close',
+                                          ),
+                                          tooltip: widget.closeTooltip ?? '',
+                                          visualDensity: VisualDensity.compact,
+                                          constraints: BoxConstraints.tightFor(
+                                            width: headerControlWidth,
+                                            height: _headerHeight,
+                                          ),
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(
+                                            Icons.close,
+                                            size: 18,
+                                          ),
+                                          onPressed: widget.onClose,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
-                          child: TickerMode(
-                            enabled: !_minimized,
-                            child: Visibility(
-                              visible: !_minimized,
-                              maintainState: true,
-                              maintainAnimation: true,
-                              child: body,
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: menuWidth,
+                              maxHeight: bodyMaxHeight,
+                            ),
+                            child: TickerMode(
+                              enabled: !_minimized,
+                              child: Visibility(
+                                visible: !_minimized,
+                                maintainState: true,
+                                maintainAnimation: true,
+                                child: body,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
+            ],
+          );
         },
       ),
     );

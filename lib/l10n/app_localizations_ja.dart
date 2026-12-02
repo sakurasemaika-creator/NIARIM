@@ -6143,6 +6143,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get frameStripHoldMenuItem => '保持セル数';
 
   @override
+  String get frameStripHoldShiftTitle => '後ろのコマをずらす';
+
+  @override
+  String get frameStripHoldShiftSubtitle =>
+      '増やすと後ろのコマを後ろへ送り、減らすと前へ詰めます。作品の長さが変わります。';
+
+  @override
+  String get frameStripHoldOverwriteTitle => '後ろのコマを上書きする';
+
+  @override
+  String get frameStripHoldOverwriteSubtitle =>
+      '増やすと後ろのコマをこの絵で置き換えます。作品の長さは変わりません。減らした分は空のコマになります。';
+
+  @override
+  String frameStripHeldCellLabel(int n) {
+    return 'F$nの絵を保持しているセル';
+  }
+
+  @override
   String get frameStripTimelineModeLabel => 'タイムライン';
 
   @override

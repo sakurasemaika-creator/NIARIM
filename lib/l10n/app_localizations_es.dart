@@ -6517,6 +6517,26 @@ class AppLocalizationsEs extends AppLocalizations {
   String get frameStripHoldMenuItem => 'Fotogramas de espera';
 
   @override
+  String get frameStripHoldShiftTitle => 'Desplazar los fotogramas siguientes';
+
+  @override
+  String get frameStripHoldShiftSubtitle =>
+      'Al añadir celdas, los fotogramas siguientes se mueven hacia atrás; al quitarlas, se adelantan. La duración de la obra cambia.';
+
+  @override
+  String get frameStripHoldOverwriteTitle =>
+      'Sobrescribir los fotogramas siguientes';
+
+  @override
+  String get frameStripHoldOverwriteSubtitle =>
+      'Al añadir celdas, los fotogramas siguientes se sustituyen por este dibujo. La duración de la obra no cambia. Las celdas que quites quedan como fotogramas vacíos.';
+
+  @override
+  String frameStripHeldCellLabel(int n) {
+    return 'Celda que mantiene el dibujo de F$n';
+  }
+
+  @override
   String get frameStripTimelineModeLabel => 'Línea de tiempo';
 
   @override

@@ -473,11 +473,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// 選べるようにする。選択ツールの「自由変形」「メッシュ変形」は別々）。
   bool _meshDensityChoosable = false;
 
+  /// The tool the free/mesh transform was opened from: キャンセル goes back
+  /// to it while the selection is still there.
+  DrawingTool? _toolBeforeMesh;
+
   void _openMeshTransformPanel({
     int density = 1,
     bool selectionOnly = false,
     bool chooseDensity = false,
   }) => setState(() {
+    _toolBeforeMesh = _currentTool;
     _closeAllOverlayPanels();
     _meshDensityChoosable = chooseDensity;
     _meshDensity = density;
@@ -488,17 +493,30 @@ class _CanvasScreenState extends State<CanvasScreen> {
   });
 
   /// 自由変形・メッシュ変形の確定（コントロールパネルの「適用」ボタン）。
+  /// 選択範囲の中を変形していたときは、適用した後に選択を解除する（所有者の
+  /// 判断、2026-12-02。解除はキャンバスが書き終えてから行う）。
   void _applyMeshTransform() => setState(() {
     _meshCommitToken++;
+    _toolBeforeMesh = null;
     _currentTool = DrawingTool.pen;
   });
 
   /// 自由変形・メッシュ変形のキャンセル（コントロールパネルの「キャンセル」
   /// ボタン・閉じるボタン）。ワーププレビューは破棄され、レイヤーへは
-  /// 何も反映されない。
+  /// 何も反映されない。選択ツールから開いたときは、選択範囲を残したまま
+  /// 選択ツールへ戻る（ペンへ戻すと、選択の窓も解除のボタンも無いまま
+  /// 選択範囲が描く所を限っていた）。
   void _cancelMeshTransform() => setState(() {
     _meshCancelToken++;
-    _currentTool = DrawingTool.pen;
+    final back = _toolBeforeMesh;
+    _toolBeforeMesh = null;
+    _currentTool =
+        _hasActiveSelection &&
+            (back == DrawingTool.selectRect ||
+                back == DrawingTool.selectLasso ||
+                back == DrawingTool.selectMagicWand)
+        ? back!
+        : DrawingTool.pen;
   });
 
   /// ブラシサイズ／不透明度が描画結果に影響するツールかどうか。
@@ -683,12 +701,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// 画面端ダブルタップでのフレーム送り（フレーム一覧の開閉
   /// 状態と無関係に常時使える操作）。範囲外へは移動しない。
   void _goToNextFrame() {
-    final total = context.read<ProjectService>().frameCount(
-      widget.projectId,
-      _currentSceneId,
-    );
-    if (_currentFrame + 1 >= total) return;
-    setState(() => _currentFrame += 1);
+    final projects = context.read<ProjectService>();
+    final total = projects.frameCount(widget.projectId, _currentSceneId);
+    // The next drawing: the held cells of this one show this same drawing.
+    final next =
+        _currentFrame +
+        projects.frameHold(widget.projectId, _currentSceneId, _currentFrame);
+    if (next >= total) return;
+    setState(() => _currentFrame = next);
     _recordCanvasAutomation(
       'canvas.selectFrame',
       'Frame ${_currentFrame + 1}',
@@ -1716,7 +1736,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
     }
     final maxFrame = projects.frameCount(project.id, _currentSceneId) - 1;
     _currentFrame = _currentFrame.clamp(0, maxFrame < 0 ? 0 : maxFrame);
-    _selectedFrameIndices.removeWhere((frame) => frame > maxFrame);
+    // A held cell only shows the drawing before it: the canvas edits that
+    // drawing (a frame opened at a held cell, a frame chosen by number).
+    _currentFrame = projects.drawnFrameIndex(
+      project.id,
+      _currentSceneId,
+      _currentFrame,
+    );
+    _selectedFrameIndices.removeWhere(
+      (frame) =>
+          frame > maxFrame ||
+          projects.isHeldCell(project.id, _currentSceneId, frame),
+    );
     // A layer can disappear from this frame after moving the playhead, a
     // range edit, removal, or Undo. Keep drawing and the panel on the same ID.
     final layers = projects.layersOf(
@@ -4558,19 +4589,23 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// 移る）。
   Widget _buildFrameMultiSelectBar() {
     final l10n = AppLocalizations.of(context)!;
-    final total = context.watch<ProjectService>().frameCount(
-      widget.projectId,
-      _currentSceneId,
-    );
+    final projects = context.watch<ProjectService>();
+    final frameCount = projects.frameCount(widget.projectId, _currentSceneId);
+    // The drawings (a held cell shows the drawing before it and is chosen
+    // with it).
+    final drawings = [
+      for (int i = 0; i < frameCount; i++)
+        if (!projects.isHeldCell(widget.projectId, _currentSceneId, i)) i,
+    ];
+    final total = drawings.length;
     const labelStyle = TextStyle(fontSize: 12);
     // 件数の文（韓国語の語・数と単位は途中で折らない）。
     final count = messageText(
       l10n.canvasFrameSelectedCount(_selectedFrameIndices.length, total),
       style: labelStyle,
     );
-    void selectAll() => setState(
-      () => _selectedFrameIndices = {for (int i = 0; i < total; i++) i},
-    );
+    void selectAll() =>
+        setState(() => _selectedFrameIndices = drawings.toSet());
     void deselectAll() => setState(() => _selectedFrameIndices = {});
     final VoidCallback? applyFilter = _selectedFrameIndices.isEmpty
         ? null
@@ -4701,10 +4736,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final chosen = _selectedFrameIndices.toList()..sort();
     if (chosen.isEmpty) return;
     final premium = context.read<PremiumService>();
-    if (ps.projectedDurationSeconds(
-          widget.projectId,
-          frameDelta: chosen.length,
-        ) >
+    // A drawing held for several cells is copied with its hold.
+    final added = chosen.fold<int>(
+      0,
+      (sum, index) =>
+          sum +
+          ps.framesAddedByDuplicate(widget.projectId, _currentSceneId, index),
+    );
+    if (ps.projectedDurationSeconds(widget.projectId, frameDelta: added) >
         premium.maxProjectDurationSeconds) {
       showProjectDurationLimit(
         context,
@@ -4725,21 +4764,28 @@ class _CanvasScreenState extends State<CanvasScreen> {
     });
   }
 
-  /// Removes the chosen frames as one undo step (one frame always stays; the
-  /// button is off when every frame is chosen).
+  /// Removes the chosen frames (each with the cells it is held for) as one
+  /// undo step (one frame always stays; the button is off when every frame
+  /// is chosen).
   void _removeSelectedFrames() {
     final ps = context.read<ProjectService>();
     final chosen = _selectedFrameIndices.toList()..sort();
     if (chosen.isEmpty) return;
+    // The cells going away before the frame shown.
+    final before = chosen
+        .where((i) => i < _currentFrame)
+        .fold<int>(
+          0,
+          (sum, i) => sum + ps.frameHold(widget.projectId, _currentSceneId, i),
+        );
     ps.editTimeline(widget.projectId, 'Delete frames', () {
       for (final index in chosen.reversed) {
-        ps.removeFrame(widget.projectId, _currentSceneId, index);
+        ps.removeFrameWithHold(widget.projectId, _currentSceneId, index);
       }
     });
     final left = ps.frameCount(widget.projectId, _currentSceneId);
     // The frame shown: the same one, or (when it was removed) the first one
     // left after it.
-    final before = chosen.where((i) => i < _currentFrame).length;
     final next = (_currentFrame - before).clamp(0, left - 1);
     setState(() {
       _frameMultiSelectMode = false;

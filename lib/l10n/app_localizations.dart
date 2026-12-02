@@ -11037,6 +11037,36 @@ abstract class AppLocalizations {
   /// **'保持セル数'**
   String get frameStripHoldMenuItem;
 
+  /// 保持セル数のダイアログの選択肢：後ろのコマを後ろへずらす（作品が長くなる・短くなる）
+  ///
+  /// In ja, this message translates to:
+  /// **'後ろのコマをずらす'**
+  String get frameStripHoldShiftTitle;
+
+  /// No description provided for @frameStripHoldShiftSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'増やすと後ろのコマを後ろへ送り、減らすと前へ詰めます。作品の長さが変わります。'**
+  String get frameStripHoldShiftSubtitle;
+
+  /// 保持セル数のダイアログの選択肢：後ろのコマを上書きする（作品の長さは変わらない）
+  ///
+  /// In ja, this message translates to:
+  /// **'後ろのコマを上書きする'**
+  String get frameStripHoldOverwriteTitle;
+
+  /// No description provided for @frameStripHoldOverwriteSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'増やすと後ろのコマをこの絵で置き換えます。作品の長さは変わりません。減らした分は空のコマになります。'**
+  String get frameStripHoldOverwriteSubtitle;
+
+  /// フレーム一覧の保持セル（前のコマの絵を表示しているだけのセル）の読み上げ
+  ///
+  /// In ja, this message translates to:
+  /// **'F{n}の絵を保持しているセル'**
+  String frameStripHeldCellLabel(int n);
+
   /// No description provided for @frameStripTimelineModeLabel.
   ///
   /// In ja, this message translates to:

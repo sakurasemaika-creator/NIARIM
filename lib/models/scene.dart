@@ -110,12 +110,40 @@ const Object _sentinel = Object();
 
 final Expando<Object> _frameIdentities = Expando('frame identity');
 
+/// The index of the frame whose drawing shows at [index]: [index] itself, or
+/// for a held cell the drawing it holds (the nearest earlier frame that is
+/// not held). The first frame is never held.
+int drawnFrameIndexIn(List<Frame> frames, int index) {
+  if (index <= 0 || index >= frames.length) return index;
+  var drawn = index;
+  while (drawn > 0 && frames[drawn].held) {
+    drawn--;
+  }
+  return drawn;
+}
+
+/// How many cells the drawing of the frame at [index] lasts: the frame and
+/// the held cells right after it (at least 1).
+int holdLengthIn(List<Frame> frames, int index) {
+  if (index < 0 || index >= frames.length) return 1;
+  final drawn = drawnFrameIndexIn(frames, index);
+  var end = drawn + 1;
+  while (end < frames.length && frames[end].held) {
+    end++;
+  }
+  return end - drawn;
+}
+
 class Frame {
   final int index;
   final List<Layer> layers;
 
-  /// 保持セル数（1=保持なし、2以上=このフレームをn枚分保持）
-  final int hold;
+  /// A held cell (保持セル): a time slot that shows the drawing of the frame
+  /// before it ([drawnFrameIndexIn]) for one more cell. It keeps no drawing
+  /// of its own; [layers] only holds the range layers (common layers,
+  /// timeline materials, watermarks) placed at this cell. The frame before a
+  /// run of held cells sets the drawing's 保持セル数 ([holdLengthIn]).
+  final bool held;
 
   /// Where this frame puts common layers kept in other frames, counted from
   /// the top (a layer not listed uses its [Layer.commonSlot]). Set when the
@@ -129,7 +157,7 @@ class Frame {
   const Frame({
     required this.index,
     this.layers = const [],
-    this.hold = 1,
+    this.held = false,
     this.commonSlots = const {},
     this.hiddenCommon = const {},
   });
@@ -143,18 +171,29 @@ class Frame {
   Frame copyWith({
     int? index,
     List<Layer>? layers,
-    int? hold,
+    bool? held,
     Map<String, int>? commonSlots,
     Set<String>? hiddenCommon,
   }) {
     final copy = Frame(
       index: index ?? this.index,
       layers: layers ?? this.layers,
-      hold: hold ?? this.hold,
+      held: held ?? this.held,
       commonSlots: commonSlots ?? this.commonSlots,
       hiddenCommon: hiddenCommon ?? this.hiddenCommon,
     );
     _frameIdentities[copy] = identity;
     return copy;
   }
+}
+
+/// How changing a drawing's 保持セル数 treats the frames after it.
+enum FrameHoldChange {
+  /// Moves the frames after it later (or earlier): the scene gets longer
+  /// (shorter).
+  shift,
+
+  /// Overwrites the frames after it (or leaves empty frames when holding
+  /// it shorter): the scene keeps its length.
+  overwrite,
 }

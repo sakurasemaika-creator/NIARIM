@@ -43,6 +43,7 @@ import '../../../models/onion_skin_settings.dart';
 import '../../../models/pixel_color_mode.dart';
 import '../../../models/project.dart';
 import '../../../models/ruler.dart';
+import '../../../models/scene.dart';
 import '../../../services/brush_service.dart';
 import '../../../services/performance_service.dart';
 import '../../../services/project_service.dart';
@@ -1557,6 +1558,13 @@ class CanvasAreaState extends State<CanvasArea> {
   /// 選択範囲マスクを確定し、プレビュー用オーバーレイ画像を非同期で生成する。
   void _setSelectionMask(Uint8List mask, int w, int h) {
     _resetSelectionTransform();
+    _showSelectionMask(mask, w, h);
+  }
+
+  /// Shows [mask] as the selection. A moved or scaled selection calls this
+  /// directly: the selection goes where its pixels went, and the transform
+  /// keeps working from the pixels as they were picked up.
+  void _showSelectionMask(Uint8List mask, int w, int h) {
     _selectionOverlayImage?.dispose();
     _selectionOverlayImage = null;
     _selectionMask = mask;
@@ -3260,7 +3268,17 @@ class CanvasAreaState extends State<CanvasArea> {
 
   /// 確定（コントロールパネルの「適用」ボタン）：ワープ後の画像をラスタライズ
   /// してレイヤーのタイルへ書き戻し、Undo履歴へ登録する。
+  /// 適用: puts the warped pixels down and ends the selection they were
+  /// warped in (owner's decision, 2026-12-02: 「適用したら選択を解除しましょう」).
   Future<void> _commitMeshTransform() async {
+    final selected = _meshSelectionMask ?? _selectionMask;
+    await _putMeshTransformDown();
+    if (mounted && selected != null && identical(selected, _selectionMask)) {
+      _clearSelectionMask();
+    }
+  }
+
+  Future<void> _putMeshTransformDown() async {
     final points = meshControlPoints;
     final source = meshSourceImage;
     if (points == null ||
@@ -3314,7 +3332,18 @@ class CanvasAreaState extends State<CanvasArea> {
           _refuseLockedLayer(null)) {
         return;
       }
-      _beginTileUndo(paints: false);
+      // The warped pixels go where they were warped to, past the selection
+      // they were picked up in too.
+      final target = _commitTarget(paints: false);
+      _beginTileUndo(
+        target: (
+          tiles: target.tiles,
+          key: target.key,
+          frame: target.frame,
+          selection: null,
+          locksOpacity: false,
+        ),
+      );
       tiles.replaceLayerPixels(key, pixels);
       _finishTileUndo();
       _scheduleComposite();
@@ -3348,12 +3377,20 @@ class CanvasAreaState extends State<CanvasArea> {
   // 選択範囲がある状態で選択ツールを使うと、選択範囲の中をタップ＝移動、
   // 右下ハンドル＝拡大縮小、上部ハンドル＝回転として操作できる（変形ツール
   // と同じ操作感）。ドラッグ中は選択範囲の中身を切り取った「浮動画像」を
-  // プレビュー表示し、指を離すと固定した選択範囲内へだけ貼り戻す。
+  // プレビュー表示し、指を離すと動かした先へ貼る。選択範囲も中身と一緒に
+  // 動く（元の選択範囲の外へ動かしても切れない）。
 
   /// 現在の選択マスクのバウンディングボックス（キャンバスピクセル座標）。
+  /// A selection moved wholly past the edge of the canvas has no pixels on
+  /// it; its box is then where the moved pixels went, so the handles can
+  /// still bring them back.
   Rect? _selectionMaskBounds() {
     final bounds = _selectionClip?.getBounds();
-    return bounds == null || bounds.isEmpty ? null : bounds;
+    if (bounds != null && !bounds.isEmpty) return bounds;
+    final raster = _selectionRaster;
+    if (raster == null || _selectionMask == null) return null;
+    final moved = MatrixUtils.transformRect(_selectionMatrix, raster.bounds);
+    return moved.isEmpty ? null : moved;
   }
 
   bool _selectionMaskContains(Offset canvasPos) {
@@ -3621,6 +3658,16 @@ class CanvasAreaState extends State<CanvasArea> {
     }
   }
 
+  /// The drag so far, from where the selection was last put down: the
+  /// selection overlay is drawn moved by it while the pixels are dragged.
+  Matrix4? get _selectionOverlayFollow {
+    final live = _selectionTransformLive;
+    if (!_showSelectionPreview || live == null) return null;
+    final inverse = Matrix4.copy(_selectionMatrix);
+    if (inverse.invert() == 0) return null;
+    return live * inverse;
+  }
+
   bool get _showSelectionPreview =>
       _selectionTransformActive &&
       _selectionBasePreview != null &&
@@ -3761,30 +3808,52 @@ class CanvasAreaState extends State<CanvasArea> {
     final raster = _selectionRaster;
     final next = _selectionTransformLive;
     setState(_endSelectionGesture);
-    if (raster == null || next == null || next == _selectionMatrix) return;
+    final previousMask = _selectionMask;
+    if (raster == null ||
+        next == null ||
+        next == _selectionMatrix ||
+        previousMask == null) {
+      return;
+    }
     final previous = _selectionMatrix;
     final session = _selectionSession;
     final data = raster.render(next);
+    final nextMask = data.mask;
     final layerKey = _tileKeyFor(_layerId);
-    _beginTileUndo(paints: false);
+    final w = raster.width;
+    final h = raster.height;
+    // The moved pixels land where they were taken, not only inside the
+    // selection they were picked up in (that cut off whatever left it).
+    final target = _commitTarget(paints: false);
+    _beginTileUndo(
+      target: (
+        tiles: target.tiles,
+        key: target.key,
+        frame: target.frame,
+        selection: null,
+        locksOpacity: false,
+      ),
+    );
     _writeSelectionPixels(() {
       _tileManager.replaceLayerPixels(layerKey, data.pixels);
       _selectionMatrix = next;
+      _showSelectionMask(nextMask, w, h);
       _finishTileUndo(
         wrap: (tiles) {
-          void restore(Matrix4 matrix, VoidCallback apply) {
+          void restore(Matrix4 matrix, Uint8List mask, VoidCallback apply) {
             if (!mounted || !identical(session, _selectionSession)) {
               apply();
               return;
             }
             _writeSelectionPixels(apply);
             _selectionMatrix = matrix;
+            _showSelectionMask(mask, w, h);
           }
 
           final action = app_undo.ProjectEditUndoAction(
             tiles.description,
-            () => restore(previous, tiles.undo),
-            () => restore(next, tiles.redo),
+            () => restore(previous, previousMask, tiles.undo),
+            () => restore(next, nextMask, tiles.redo),
             undoFrame: tiles.frameForHistory(redo: false),
             redoFrame: tiles.frameForHistory(redo: true),
           );
@@ -3800,14 +3869,14 @@ class CanvasAreaState extends State<CanvasArea> {
     final raster = _selectionRaster;
     if (raster == null) return;
     if (!_selectionMatrix.isIdentity()) {
+      // The layer as it was when the pixels were picked up (they may have
+      // been moved out of the selection, so the whole layer is written).
       final pixels = raster.render(Matrix4.identity()).pixels;
-      _writeSelectionPixels(
-        () => _tileManager.replaceLayerPixels(
-          _tileKeyFor(_layerId),
-          pixels,
-          selection: _selectionMask,
-        ),
-      );
+      _writeSelectionPixels(() {
+        _tileManager.replaceLayerPixels(_tileKeyFor(_layerId), pixels);
+        _selectionMatrix = Matrix4.identity();
+        _showSelectionMask(raster.mask, raster.width, raster.height);
+      });
       final project = widget.project;
       if (project != null) _projects.refreshDrawingHistory(project.id);
       _scheduleComposite();
@@ -5317,9 +5386,20 @@ class CanvasAreaState extends State<CanvasArea> {
     final h = _tileManager.canvasHeight;
     final newImages = <int, ui.Image>{};
     final keys = <String>{};
+    // The frames before and after are the drawings before and after: the
+    // held cells of a drawing show that same drawing.
+    final frames = ps.sceneOf(project.id, widget.sceneId)?.frames ?? const [];
+    final drawings = [
+      for (var i = 0; i < frames.length; i++)
+        if (i == 0 || !frames[i].held) i,
+    ];
+    final here = drawings.indexOf(
+      drawnFrameIndexIn(frames, widget.currentFrame),
+    );
     for (final offset in offsets) {
-      final frameIdx = widget.currentFrame + offset;
-      if (frameIdx < 0) continue;
+      final at = here + offset;
+      if (here < 0 || at < 0 || at >= drawings.length) continue;
+      final frameIdx = drawings[at];
       final layers = ps.displayLayersOf(project.id, widget.sceneId, frameIdx);
       if (layers.isEmpty) continue;
       for (final l in layers) {
@@ -5641,6 +5721,7 @@ class CanvasAreaState extends State<CanvasArea> {
                         : null,
                     selectionTransformLive: _selectionTransformLive,
                     selectionTransformBounds: _selectionTransformBounds,
+                    selectionOverlayTransform: _selectionOverlayFollow,
                     // 選択範囲がある間は、掴む前からハンドルを描いておく
                     // （何ができるか画面に出ていないと使われないため）。
                     // 変形中は上のselectionTransformBoundsの枠を描くので出さない。
@@ -5868,6 +5949,10 @@ class _CanvasPainter extends CustomPainter {
   final Matrix4? selectionTransformLive;
   final Rect? selectionTransformBounds;
 
+  /// Where the selection overlay is drawn while the selection is dragged
+  /// (from where it was last put down), or null when it is not dragged.
+  final Matrix4? selectionOverlayTransform;
+
   /// 選択範囲がある間、常時描く操作ハンドルの基準矩形。
   /// 四隅＝拡大縮小、中央＝移動、右上の外側＝回転。
   final Rect? selectionAffordanceBounds;
@@ -5934,6 +6019,7 @@ class _CanvasPainter extends CustomPainter {
     this.floatingSelectionImage,
     this.selectionTransformLive,
     this.selectionTransformBounds,
+    this.selectionOverlayTransform,
     this.selectionAffordanceBounds,
     this.meshRows = 1,
     this.meshCols = 1,
@@ -6009,8 +6095,7 @@ class _CanvasPainter extends CustomPainter {
       if (meshBaseImage != null) {
         canvas.drawImage(meshBaseImage!, Offset.zero, Paint());
       }
-      final clip = selectionClip;
-      if (clip != null) canvas.clipPath(clip, doAntiAlias: false);
+      // The warped selection may reach past where it was selected.
       MeshWarpEngine.draw(
         canvas,
         image: meshSourceImage!,
@@ -6037,8 +6122,8 @@ class _CanvasPainter extends CustomPainter {
         canvas.translate(drawingRect.left, drawingRect.top);
         canvas.scale(sx, sy);
         canvas.drawImage(compositeImage!, Offset.zero, Paint());
-        final clip = selectionClip;
-        if (clip != null) canvas.clipPath(clip, doAntiAlias: false);
+        // The picked-up pixels go wherever they are dragged (the selection
+        // goes with them), so they are not cut at the old selection.
         canvas.transform(selectionTransformLive!.storage);
         canvas.drawImage(floatingSelectionImage!, Offset.zero, Paint());
         canvas.restore();
@@ -6093,7 +6178,23 @@ class _CanvasPainter extends CustomPainter {
 
     // 確定済み選択範囲（矩形選択・投げ縄選択・自動選択で共通）
     if (selectionOverlayImage != null) {
-      _drawFrameImage(canvas, drawingRect, selectionOverlayImage, Paint());
+      final follow = selectionOverlayTransform;
+      if (follow == null) {
+        _drawFrameImage(canvas, drawingRect, selectionOverlayImage, Paint());
+      } else {
+        // While the selection is dragged it moves with its pixels.
+        final overlay = selectionOverlayImage!;
+        canvas.save();
+        canvas.clipRect(drawingRect);
+        canvas.translate(drawingRect.left, drawingRect.top);
+        canvas.scale(
+          drawingRect.width / overlay.width,
+          drawingRect.height / overlay.height,
+        );
+        canvas.transform(follow.storage);
+        canvas.drawImage(overlay, Offset.zero, Paint());
+        canvas.restore();
+      }
     }
 
     _paintLensMask(canvas, drawingRect);
@@ -6821,6 +6922,7 @@ class _CanvasPainter extends CustomPainter {
       old.floatingSelectionImage != floatingSelectionImage ||
       old.selectionTransformLive != selectionTransformLive ||
       old.selectionTransformBounds != selectionTransformBounds ||
+      old.selectionOverlayTransform != selectionOverlayTransform ||
       old.selectionAffordanceBounds != selectionAffordanceBounds ||
       old.meshRows != meshRows ||
       old.meshCols != meshCols ||

@@ -2308,7 +2308,16 @@ class ProjectService extends ChangeNotifier {
     sceneId,
     frameIndex,
     layerId,
+    drawnFrame: drawnFrameIndex(projectId, sceneId, frameIndex),
   );
+
+  /// The frame whose drawing shows at [frameIndex] ([drawnFrameIndexIn]): a
+  /// held cell shows, and edits, the drawing it holds.
+  int drawnFrameIndex(String projectId, String sceneId, int frameIndex) {
+    final scene = sceneOf(projectId, sceneId);
+    if (scene == null) return frameIndex;
+    return drawnFrameIndexIn(scene.frames, frameIndex);
+  }
 
   void _registerHomeIfNeeded(
     String projectId,
@@ -3452,19 +3461,23 @@ class ProjectService extends ChangeNotifier {
   int frameCount(String projectId, String sceneId) =>
       sceneOf(projectId, sceneId)?.frames.length ?? 0;
 
-  /// フレームの保持セル数を変更する
+  /// フレームの保持セル数（その絵を何セル見せるか）を[hold]にする。
+  /// [change]が[FrameHoldChange.shift]なら後ろのコマを後ろ（減らすと前）へ
+  /// ずらし、[FrameHoldChange.overwrite]なら後ろのコマを上書きする（長さは
+  /// 変えない。減らした分は空のコマになり、絵の足りない末尾は足す）。
   void setFrameHold(
     String projectId,
     String sceneId,
     int frameIndex,
-    int hold,
-  ) {
+    int hold, {
+    FrameHoldChange change = FrameHoldChange.shift,
+  }) {
     if (!_recordingTimelineEdits.contains(projectId) && _undoManager != null) {
       editTimeline(
         projectId,
         "setFrameHold",
-        () => setFrameHold(projectId, sceneId, frameIndex, hold),
-        changesTiles: false,
+        () =>
+            setFrameHold(projectId, sceneId, frameIndex, hold, change: change),
       );
       return;
     }
@@ -3472,20 +3485,135 @@ class ProjectService extends ChangeNotifier {
     if (scenes == null) return;
     final sceneIdx = scenes.indexWhere((s) => s.id == sceneId);
     if (sceneIdx < 0) return;
-    final scene = scenes[sceneIdx];
-    if (frameIndex < 0 || frameIndex >= scene.frames.length) return;
-    final value = hold.clamp(1, 99);
-    if (scene.frames[frameIndex].hold == value) return;
-    final newFrames = List<Frame>.from(scene.frames);
-    newFrames[frameIndex] = scene.frames[frameIndex].copyWith(hold: value);
-    scenes[sceneIdx] = scene.copyWith(frames: newFrames);
+    final frames = scenes[sceneIdx].frames;
+    if (frameIndex < 0 || frameIndex >= frames.length) return;
+    final key = drawnFrameIndexIn(frames, frameIndex);
+    final current = holdLengthIn(frames, key);
+    final value = hold.clamp(1, maxFrameHold);
+    if (value == current) return;
+    switch (change) {
+      case FrameHoldChange.shift:
+        if (value > current) {
+          for (var i = current; i < value; i++) {
+            _insertHeldCell(projectId, sceneId, key + current);
+          }
+        } else {
+          for (var i = current - 1; i >= value; i--) {
+            removeFrame(projectId, sceneId, key + i, recordUndo: false);
+          }
+        }
+      case FrameHoldChange.overwrite:
+        if (value > current) {
+          _overwriteWithHold(projectId, sceneId, key, current, value);
+        } else {
+          for (var i = value; i < current; i++) {
+            _clearHeldCell(projectId, sceneId, key + i, like: key);
+          }
+        }
+    }
+    _layerHomes[projectId] = buildLayerHomeIndex(scenes);
+    _syncDurationToFrameCount(projectId);
+    _saveAsync(projectId);
     notifyListeners();
   }
 
+  /// The most cells one drawing can be held for.
+  static const int maxFrameHold = 99;
+
+  /// Makes the cells after the run of [key] ([current] cells long) held cells
+  /// of [key] up to [value] cells, overwriting the drawings there. A drawing
+  /// that lasted past the overwritten cells keeps its later cells; cells past
+  /// the end of the scene are added.
+  void _overwriteWithHold(
+    String projectId,
+    String sceneId,
+    int key,
+    int current,
+    int value,
+  ) {
+    final scenes = _scenes[projectId]!;
+    final sceneIdx = scenes.indexWhere((s) => s.id == sceneId);
+    final length = scenes[sceneIdx].frames.length;
+    final end = key + value;
+    if (end < length && scenes[sceneIdx].frames[end].held) {
+      final drawn = drawnFrameIndexIn(scenes[sceneIdx].frames, end);
+      if (drawn >= key + current) {
+        _giveHeldCellDrawing(projectId, sceneId, end, from: drawn, move: true);
+      }
+    }
+    final tm = _tilesOf(projectId);
+    final frames = List<Frame>.from(scenes[sceneIdx].frames);
+    for (var i = key + current; i < end && i < length; i++) {
+      final frame = frames[i];
+      if (frame.held) continue;
+      for (final layer in frame.layers) {
+        if (!isRangeLayerType(layer.type)) {
+          tm?.removeLayer(frameLayerKey(sceneId, i, layer.id));
+        }
+      }
+      frames[i] = frame.copyWith(
+        held: true,
+        layers: [
+          for (final layer in frame.layers)
+            if (isRangeLayerType(layer.type)) layer,
+        ],
+      );
+    }
+    scenes[sceneIdx] = scenes[sceneIdx].copyWith(frames: frames);
+    for (var i = length; i < end; i++) {
+      _insertHeldCell(projectId, sceneId, i);
+    }
+  }
+
+  /// Makes the held cell [cell] an empty frame with the layers (no drawing)
+  /// of the frame [like]. Its range layers stay.
+  void _clearHeldCell(
+    String projectId,
+    String sceneId,
+    int cell, {
+    required int like,
+  }) {
+    final scenes = _scenes[projectId]!;
+    final sceneIdx = scenes.indexWhere((s) => s.id == sceneId);
+    final frames = List<Frame>.from(scenes[sceneIdx].frames);
+    if (cell <= 0 || cell >= frames.length || !frames[cell].held) return;
+    final empty = [
+      for (final layer in frames[like].layers)
+        if (layer.type == LayerType.normal)
+          Layer(id: layer.id, name: layer.name, type: layer.type),
+    ];
+    frames[cell] = frames[cell].copyWith(
+      held: false,
+      layers: [
+        if (empty.isEmpty)
+          Layer(
+            id: _nextLayerId(projectId),
+            name: 'レイヤー1',
+            type: LayerType.normal,
+          ),
+        ...empty,
+        ...frames[cell].layers,
+      ],
+    );
+    scenes[sceneIdx] = scenes[sceneIdx].copyWith(frames: frames);
+  }
+
+  /// フレームの保持セル数（その絵を何セル見せるか。保持セルなら、保持している
+  /// 絵のセル数）。
   int frameHold(String projectId, String sceneId, int frameIndex) {
     final scene = sceneOf(projectId, sceneId);
     if (scene == null || frameIndex >= scene.frames.length) return 1;
-    return scene.frames[frameIndex].hold;
+    return holdLengthIn(scene.frames, frameIndex);
+  }
+
+  /// Whether the cell [frameIndex] is a held cell (shows the drawing before
+  /// it).
+  bool isHeldCell(String projectId, String sceneId, int frameIndex) {
+    final scene = sceneOf(projectId, sceneId);
+    if (scene == null || frameIndex <= 0 || frameIndex >= scene.frames.length) {
+      return false;
+    }
+    return scene.frames[frameIndex].held;
   }
 
   /// プロジェクト全シーンの実フレーム数を返す。長さ指定は大体の目安で
@@ -3561,14 +3689,70 @@ class ProjectService extends ChangeNotifier {
   /// レイヤー構成・描画データ（タイル）の両方を複製する。表示範囲レイヤー
   /// （common・timelineImage・timelineVideo・watermark）はホームが別フレームに
   /// 存在する参照であり、フレーム単位の複製対象ではないため除外する。
+  ///
+  /// A frame whose drawing is held for several cells is copied with its hold,
+  /// after its held cells; copying a held cell holds the drawing one cell
+  /// longer.
   void duplicateFrame(String projectId, String sceneId, int frameIndex) {
+    if (!_recordingTimelineEdits.contains(projectId) && _undoManager != null) {
+      editTimeline(
+        projectId,
+        "duplicateFrame",
+        () => duplicateFrame(projectId, sceneId, frameIndex),
+      );
+      return;
+    }
+    final scene = sceneOf(projectId, sceneId);
+    if (scene == null || frameIndex < 0 || frameIndex >= scene.frames.length) {
+      return;
+    }
+    if (scene.frames[frameIndex].held) {
+      _insertHeldCell(projectId, sceneId, frameIndex + 1);
+      _syncDurationToFrameCount(projectId);
+      notifyListeners();
+      return;
+    }
+    final hold = holdLengthIn(scene.frames, frameIndex);
     insertDuplicatedFrame(
       projectId: projectId,
       sourceSceneId: sceneId,
       sourceFrameIndex: frameIndex,
       targetSceneId: sceneId,
-      insertAt: frameIndex + 1,
+      insertAt: frameIndex + hold,
     );
+    for (var i = 1; i < hold; i++) {
+      _insertHeldCell(projectId, sceneId, frameIndex + hold + i);
+    }
+    _syncDurationToFrameCount(projectId);
+    notifyListeners();
+  }
+
+  /// How many frames [duplicateFrame] adds for the frame [frameIndex].
+  int framesAddedByDuplicate(String projectId, String sceneId, int frameIndex) {
+    if (isHeldCell(projectId, sceneId, frameIndex)) return 1;
+    return frameHold(projectId, sceneId, frameIndex);
+  }
+
+  /// Removes the frame [frameIndex] together with the cells it is held for
+  /// (the whole drawing; one frame always stays).
+  void removeFrameWithHold(String projectId, String sceneId, int frameIndex) {
+    if (!_recordingTimelineEdits.contains(projectId) && _undoManager != null) {
+      editTimeline(
+        projectId,
+        'Remove frame',
+        () => removeFrameWithHold(projectId, sceneId, frameIndex),
+      );
+      return;
+    }
+    final scene = sceneOf(projectId, sceneId);
+    if (scene == null || frameIndex < 0 || frameIndex >= scene.frames.length) {
+      return;
+    }
+    final key = drawnFrameIndexIn(scene.frames, frameIndex);
+    final hold = holdLengthIn(scene.frames, key);
+    for (var i = hold - 1; i >= 0; i--) {
+      removeFrame(projectId, sceneId, key + i, recordUndo: false);
+    }
   }
 
   /// [sourceSceneId]の[sourceFrameIndex]番目のフレームを、[targetSceneId]の
@@ -3610,27 +3794,30 @@ class ProjectService extends ChangeNotifier {
     if (sourceFrameIndex < 0 || sourceFrameIndex >= sourceScene.frames.length) {
       return;
     }
-    final source = sourceScene.frames[sourceFrameIndex];
+    // A held cell is copied as the drawing it shows (a frame of its own).
+    final drawnSourceIndex = drawnFrameIndexIn(
+      sourceScene.frames,
+      sourceFrameIndex,
+    );
+    final source = sourceScene.frames[drawnSourceIndex];
     final targetSceneIdx = scenes.indexWhere((s) => s.id == targetSceneId);
     if (targetSceneIdx < 0) return;
     final targetScene = scenes[targetSceneIdx];
     final clampedInsertAt = insertAt.clamp(0, targetScene.frames.length);
+    // Inserting before a held cell splits its run: that cell then shows its
+    // drawing as a frame of its own (see below).
+    final splitHeldFrom =
+        clampedInsertAt < targetScene.frames.length &&
+            targetScene.frames[clampedInsertAt].held
+        ? drawnFrameIndexIn(targetScene.frames, clampedInsertAt)
+        : null;
 
     // 挿入位置以降のフレームはindexが1つずつ後ろへずれる。描画データは
     // frameLayerKey(sceneId, frameIndex, layerId)でTileManagerに保存されている
     // ため、後ろ側から順に付け替えることでまだ移動していない位置への
     // 上書きを避ける。
     final tm = _tilesOf(projectId);
-    if (tm != null) {
-      for (int i = targetScene.frames.length - 1; i >= clampedInsertAt; i--) {
-        for (final layer in targetScene.frames[i].layers) {
-          tm.renameKey(
-            frameLayerKey(targetSceneId, i, layer.id),
-            frameLayerKey(targetSceneId, i + 1, layer.id),
-          );
-        }
-      }
-    }
+    _shiftTilesForInsert(tm, targetScene, clampedInsertAt);
 
     // 複製対象レイヤー（表示範囲レイヤー・内部専用selectionレイヤーは除外）。
     // 新しいレイヤーIDを割り当て、Copy-on-Writeでタイルデータも複製する。
@@ -3643,7 +3830,7 @@ class ProjectService extends ChangeNotifier {
       for (final layer in sourceLayers) layer.id: _nextLayerId(projectId),
     };
     // 写したレイヤーのキーフレームは、元のコマから新しいコマへ同じだけずらす。
-    final keyOffset = clampedInsertAt - sourceFrameIndex;
+    final keyOffset = clampedInsertAt - drawnSourceIndex;
     final newLayers = [
       for (final layer in sourceLayers)
         layer.copyWith(
@@ -3660,9 +3847,9 @@ class ProjectService extends ChangeNotifier {
 
     if (tm != null) {
       final relocatedSourceIndex =
-          sourceSceneId == targetSceneId && sourceFrameIndex >= clampedInsertAt
-          ? sourceFrameIndex + 1
-          : sourceFrameIndex;
+          sourceSceneId == targetSceneId && drawnSourceIndex >= clampedInsertAt
+          ? drawnSourceIndex + 1
+          : drawnSourceIndex;
       for (final layer in sourceLayers) {
         final newId = idMap[layer.id]!;
         tm.copyLayer(
@@ -3675,55 +3862,15 @@ class ProjectService extends ChangeNotifier {
     final newFrame = Frame(
       index: clampedInsertAt,
       layers: newLayers,
-      hold: source.hold,
       // The copy places common layers as the frame it was made from does.
       commonSlots: source.commonSlots,
       hiddenCommon: source.hiddenCommon,
     );
-    // 共通レイヤーの表示範囲（コマの範囲指定）も、足した所から後ろを1つずらす
-    // （範囲の中に足したコマは範囲に入る）。
-    int after(int index) => index >= clampedInsertAt ? index + 1 : index;
-    Layer withShiftedRange(Layer layer) {
-      if (!isRangeLayerType(layer.type) ||
-          layer.rangeMode != LayerRangeMode.frameRange) {
-        return layer;
-      }
-      final start = (layer.rangeStart ?? 1) - 1;
-      final end = (layer.rangeEnd ?? start + 1) - 1;
-      if (after(start) == start && after(end) == end) return layer;
-      return layer.copyWith(
-        rangeStart: after(start) + 1,
-        rangeEnd: after(end) + 1,
-      );
-    }
-
-    final newFrames = [
-      for (final frame in targetScene.frames)
-        _withLayers(frame, withShiftedRange),
-    ]..insert(clampedInsertAt, newFrame);
-    // 番号の変わらないコマは同じ物のまま（取り消しで戻るコマが、足した所に
-    // なるように）。
-    final reindexed = [
-      for (var i = 0; i < newFrames.length; i++)
-        newFrames[i].index == i
-            ? newFrames[i]
-            : newFrames[i].copyWith(index: i),
-    ];
-    var updatedScene =
-        _remapFrameAnchors(
-          targetScene,
-          reindexed,
-          after,
-          freshFrame: clampedInsertAt,
-        ).copyWith(
-          effectFilters: [
-            for (final effect in targetScene.effectFilters)
-              effect.copyWith(
-                startFrame: after(effect.startFrame),
-                endFrame: after(effect.endFrame),
-              ),
-          ],
-        );
+    var updatedScene = _sceneWithInsertedFrame(
+      targetScene,
+      clampedInsertAt,
+      newFrame,
+    );
     if (transferFrameAnchors) {
       updatedScene = updatedScene.copyWith(
         markers: [
@@ -3744,22 +3891,175 @@ class ProjectService extends ChangeNotifier {
 
     // 表示範囲レイヤーのホーム位置インデックスも合わせて更新する（挿入位置
     // 以降がホームだったレイヤーは1つ後ろへ詰める）。
-    final homes = _layerHomes[projectId];
-    if (homes != null) {
-      final toShift = <String>[];
-      homes.forEach((layerId, home) {
-        if (home.sceneId == targetSceneId &&
-            home.frameIndex >= clampedInsertAt) {
-          toShift.add(layerId);
-        }
-      });
-      for (final id in toShift) {
-        final h = homes[id]!;
-        homes[id] = (sceneId: h.sceneId, frameIndex: h.frameIndex + 1);
-      }
+    _shiftHomesForInsert(projectId, targetSceneId, clampedInsertAt);
+    if (splitHeldFrom != null) {
+      _giveHeldCellDrawing(
+        projectId,
+        targetSceneId,
+        clampedInsertAt + 1,
+        from: splitHeldFrom,
+      );
     }
     _syncDurationToFrameCount(projectId);
     notifyListeners();
+  }
+
+  /// Renames the tiles of the frames from [at] on one frame later, last
+  /// first so that no frame overwrites one not moved yet.
+  void _shiftTilesForInsert(TileManager? tm, Scene scene, int at) {
+    if (tm == null) return;
+    for (int i = scene.frames.length - 1; i >= at; i--) {
+      for (final layer in scene.frames[i].layers) {
+        tm.renameKey(
+          frameLayerKey(scene.id, i, layer.id),
+          frameLayerKey(scene.id, i + 1, layer.id),
+        );
+      }
+    }
+  }
+
+  /// [scene] with [frame] inserted at [at]: the frames, frame ranges of the
+  /// range layers, anchors (markers, camera and layer keyframes) and effect
+  /// filters from [at] on move one frame later.
+  Scene _sceneWithInsertedFrame(Scene scene, int at, Frame frame) {
+    // 共通レイヤーの表示範囲（コマの範囲指定）も、足した所から後ろを1つずらす
+    // （範囲の中に足したコマは範囲に入る）。
+    int after(int index) => index >= at ? index + 1 : index;
+    Layer withShiftedRange(Layer layer) {
+      if (!isRangeLayerType(layer.type) ||
+          layer.rangeMode != LayerRangeMode.frameRange) {
+        return layer;
+      }
+      final start = (layer.rangeStart ?? 1) - 1;
+      final end = (layer.rangeEnd ?? start + 1) - 1;
+      if (after(start) == start && after(end) == end) return layer;
+      return layer.copyWith(
+        rangeStart: after(start) + 1,
+        rangeEnd: after(end) + 1,
+      );
+    }
+
+    final newFrames = [
+      for (final existing in scene.frames)
+        _withLayers(existing, withShiftedRange),
+    ]..insert(at, frame);
+    // 番号の変わらないコマは同じ物のまま（取り消しで戻るコマが、足した所に
+    // なるように）。
+    final reindexed = [
+      for (var i = 0; i < newFrames.length; i++)
+        newFrames[i].index == i
+            ? newFrames[i]
+            : newFrames[i].copyWith(index: i),
+    ];
+    return _remapFrameAnchors(scene, reindexed, after, freshFrame: at).copyWith(
+      effectFilters: [
+        for (final effect in scene.effectFilters)
+          effect.copyWith(
+            startFrame: after(effect.startFrame),
+            endFrame: after(effect.endFrame),
+          ),
+      ],
+    );
+  }
+
+  /// Moves the homes of the range layers kept in [sceneId] from [at] on one
+  /// frame later.
+  void _shiftHomesForInsert(String projectId, String sceneId, int at) {
+    final homes = _layerHomes[projectId];
+    if (homes == null) return;
+    final toShift = <String>[];
+    homes.forEach((layerId, home) {
+      if (home.sceneId == sceneId && home.frameIndex >= at) {
+        toShift.add(layerId);
+      }
+    });
+    for (final id in toShift) {
+      final h = homes[id]!;
+      homes[id] = (sceneId: h.sceneId, frameIndex: h.frameIndex + 1);
+    }
+  }
+
+  /// Inserts a held cell at [at] (the drawing before it lasts one cell
+  /// longer, and what comes after moves one frame later). Not recorded:
+  /// call inside [editTimeline].
+  void _insertHeldCell(String projectId, String sceneId, int at) {
+    final scenes = _scenes[projectId];
+    if (scenes == null) return;
+    final sceneIdx = scenes.indexWhere((s) => s.id == sceneId);
+    if (sceneIdx < 0) return;
+    final scene = scenes[sceneIdx];
+    final clamped = at.clamp(1, scene.frames.length);
+    _shiftTilesForInsert(_tilesOf(projectId), scene, clamped);
+    scenes[sceneIdx] = _sceneWithInsertedFrame(
+      scene,
+      clamped,
+      Frame(index: clamped, held: true),
+    );
+    _shiftHomesForInsert(projectId, sceneId, clamped);
+  }
+
+  /// Makes the held cell [cell] a frame of its own showing the drawing of the
+  /// frame [from] (copied, or moved when [move] and [from] goes away). Its
+  /// range layers stay. Not recorded: call inside [editTimeline].
+  void _giveHeldCellDrawing(
+    String projectId,
+    String sceneId,
+    int cell, {
+    required int from,
+    bool move = false,
+  }) {
+    final scenes = _scenes[projectId];
+    if (scenes == null) return;
+    final sceneIdx = scenes.indexWhere((s) => s.id == sceneId);
+    if (sceneIdx < 0) return;
+    final scene = scenes[sceneIdx];
+    if (cell < 0 || cell >= scene.frames.length) return;
+    if (from < 0 || from >= scene.frames.length || from == cell) return;
+    final target = scene.frames[cell];
+    if (!target.held) return;
+    final source = scene.frames[from];
+    final drawing = source.layers
+        .where((l) => !isRangeLayerType(l.type))
+        .toList();
+    final tm = _tilesOf(projectId);
+    final offset = cell - from;
+    for (final layer in drawing) {
+      final fromKey = frameLayerKey(sceneId, from, layer.id);
+      final toKey = frameLayerKey(sceneId, cell, layer.id);
+      if (move) {
+        tm?.renameKey(fromKey, toKey);
+      } else {
+        tm?.copyLayer(fromKey, toKey);
+      }
+    }
+    final frames = List<Frame>.from(scene.frames);
+    frames[cell] = target.copyWith(
+      held: false,
+      layers: [
+        for (final layer in drawing)
+          layer.keyframes.isEmpty
+              ? layer
+              : layer.copyWith(
+                  keyframes: [
+                    for (final key in layer.keyframes)
+                      key.copyWith(frameIndex: key.frameIndex + offset),
+                  ],
+                ),
+        ...target.layers,
+      ],
+      commonSlots: target.commonSlots.isEmpty
+          ? source.commonSlots
+          : target.commonSlots,
+    );
+    if (move) {
+      frames[from] = source.copyWith(
+        layers: [
+          for (final layer in source.layers)
+            if (isRangeLayerType(layer.type)) layer,
+        ],
+      );
+    }
+    scenes[sceneIdx] = scene.copyWith(frames: frames);
   }
 
   /// フレームを削除する（最低1フレームは残す）
@@ -3783,9 +4083,26 @@ class ProjectService extends ChangeNotifier {
     if (scenes == null) return;
     final sceneIdx = scenes.indexWhere((s) => s.id == sceneId);
     if (sceneIdx < 0) return;
+    if (scenes[sceneIdx].frames.length <= 1) return;
+    if (frameIndex < 0 || frameIndex >= scenes[sceneIdx].frames.length) {
+      return;
+    }
+    // The drawing of a removed frame stays for the held cells after it: the
+    // first of them takes it over (removing one cell of a drawing that lasts
+    // several cells makes it one cell shorter).
+    final removing = scenes[sceneIdx].frames[frameIndex];
+    if (!removing.held &&
+        frameIndex + 1 < scenes[sceneIdx].frames.length &&
+        scenes[sceneIdx].frames[frameIndex + 1].held) {
+      _giveHeldCellDrawing(
+        projectId,
+        sceneId,
+        frameIndex + 1,
+        from: frameIndex,
+        move: true,
+      );
+    }
     final scene = scenes[sceneIdx];
-    if (scene.frames.length <= 1) return;
-    if (frameIndex < 0 || frameIndex >= scene.frames.length) return;
 
     final newLength = scene.frames.length - 1;
     final tm = _tilesOf(projectId);
@@ -4070,6 +4387,13 @@ class ProjectService extends ChangeNotifier {
       return;
     }
 
+    // Which drawing each held cell shows, to keep it after the move.
+    final heldDrawings = <Object, Object>{
+      for (var i = 1; i < scene.frames.length; i++)
+        if (scene.frames[i].held)
+          scene.frames[i].identity:
+              scene.frames[drawnFrameIndexIn(scene.frames, i)].identity,
+    };
     final tm = _tilesOf(projectId);
     if (tm != null) {
       // 入れ替えでの衝突を避けるため、いったん一時キーへ退避してから最終位置へ
@@ -4109,8 +4433,37 @@ class ProjectService extends ChangeNotifier {
       });
       updates.forEach((id, home) => homes[id] = home);
     }
+    _keepHeldDrawings(projectId, sceneId, heldDrawings);
     _saveAsync(projectId);
     notifyListeners();
+  }
+
+  /// After frames moved, a held cell that would now show another drawing
+  /// than [heldDrawings] says (held cell identity → identity of the frame
+  /// whose drawing it showed) gets a copy of that drawing as a frame of its
+  /// own.
+  void _keepHeldDrawings(
+    String projectId,
+    String sceneId,
+    Map<Object, Object> heldDrawings,
+  ) {
+    if (heldDrawings.isEmpty) return;
+    final copiedFrom = <Object, Object>{};
+    // The first frame has nothing before it to hold: a held cell moved there
+    // takes its drawing too.
+    for (var i = 0; ; i++) {
+      final frames = sceneOf(projectId, sceneId)?.frames;
+      if (frames == null || i >= frames.length) return;
+      final cell = frames[i];
+      final wanted = heldDrawings[cell.identity];
+      if (!cell.held || wanted == null) continue;
+      final shown = frames[drawnFrameIndexIn(frames, i)].identity;
+      if ((copiedFrom[shown] ?? shown) == wanted) continue;
+      final from = frames.indexWhere((frame) => frame.identity == wanted);
+      if (from < 0) continue;
+      _giveHeldCellDrawing(projectId, sceneId, i, from: from);
+      copiedFrom[cell.identity] = wanted;
+    }
   }
 
   // ─── カメラキーフレーム（XY移動・拡大・回転） ─────────────────
