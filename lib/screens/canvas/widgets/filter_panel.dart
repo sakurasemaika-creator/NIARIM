@@ -1003,7 +1003,7 @@ class _FilterPanelState extends State<FilterPanel> {
       key: const ValueKey('filter-focus-menu-actions'),
       icon: const Icon(Icons.more_vert, size: 20),
       padding: EdgeInsets.zero,
-      itemBuilder: (_) {
+      itemBuilder: (menuContext) {
         // Read the current mode when the menu opens rather than when the
         // focus window first builds; the child may switch list/edit mode later.
         final current = service.currentFilter;
@@ -1019,11 +1019,16 @@ class _FilterPanelState extends State<FilterPanel> {
                 children: [
                   Expanded(child: Text(l10n.creativePanelFavoritesOnlyTooltip)),
                   if (_showFavoritesOnly)
-                    const Padding(
-                      padding: EdgeInsetsDirectional.only(start: 8),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 8),
+                      // メニューの文字色で描く（本文の色を受け継ぐと、
+                      // メニューの背景だけ暗いテーマで見えない）。
                       child: Icon(
                         Icons.check,
-                        key: ValueKey('filter-focus-menu-favorites-only-on'),
+                        color: PopupMenuTheme.of(menuContext).iconColor,
+                        key: const ValueKey(
+                          'filter-focus-menu-favorites-only-on',
+                        ),
                         size: 20,
                       ),
                     ),
