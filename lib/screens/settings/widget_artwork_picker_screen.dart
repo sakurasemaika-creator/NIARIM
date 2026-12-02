@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/accent_text_theme.dart';
 import '../../config/font_fallback.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/frame_thumbnail_renderer.dart';
@@ -244,14 +245,20 @@ class _WidgetArtworkPickerScreenState extends State<WidgetArtworkPickerScreen> {
                     child: GroupedSheet(
                       children: [
                         ListTile(
-                          // 印の色はListTileに任せる（選んでいる行では
-                          // 選択色の上の文字色。補助の文字色を渡すと、選んだ
-                          // 行の上で印だけが暗く沈んだ）。
                           leading: const Icon(Icons.block_outlined),
                           // 選ぶ物の名前（「作品を選んでいません」は状態の
                           // 文で、押すと何になるのかが分からなかった）。
                           title: Text(l10n.widgetArtworkShowNone),
                           selected: widgets.projectId == null,
+                          // 選んだ行も面の色のまま（書き出しの形式・新規
+                          // プロジェクトの大きさと同じ。塗ると押すボタンに
+                          // 見えた）。選んでいることは差し色の文字・印と
+                          // チェックで示す。
+                          selectedTileColor: Colors.transparent,
+                          selectedColor: AccentTextTheme.of(context),
+                          trailing: widgets.projectId == null
+                              ? const Icon(Icons.check)
+                              : null,
                           onTap: () => _clearSelection(context),
                         ),
                       ],
@@ -537,7 +544,10 @@ class _WidgetArtworkFramePickerScreenState
                   // フレームをスクラブすると同じプレビューを更新する。
                   final preview = Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
+                    // 縦は絵の高さだけ取る（欄いっぱいに広げて真ん中に置くと、
+                    // スマホで絵の上下に120px前後の空きができた）。
                     child: Center(
+                      heightFactor: 1,
                       child: AspectRatio(
                         aspectRatio: 16 / 9,
                         child: Container(
@@ -755,7 +765,6 @@ class _WidgetArtworkFramePickerScreenState
                             )
                           else ...[
                             Flexible(
-                              fit: compact ? FlexFit.loose : FlexFit.tight,
                               child: SizedBox(
                                 height: compact ? 128 : null,
                                 child: preview,
@@ -764,6 +773,9 @@ class _WidgetArtworkFramePickerScreenState
                             const SizedBox(height: 4),
                             frameNumber,
                             ...controls,
+                            // 操作は絵のすぐ下に、決めるボタンは下の端に
+                            // （書き出し・引き継ぎの画面と同じ所）。
+                            if (!compact) const Spacer(),
                             confirmButton,
                           ],
                         ],
