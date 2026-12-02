@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -24,6 +25,7 @@ import 'widgets/community_top_edge_refresh.dart';
 import 'widgets/community_work_counts.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/responsive.dart';
 import '../../widgets/menu_card.dart';
 import '../../widgets/sort_mode_control.dart';
 import '../../widgets/collection_action_controls.dart';
@@ -801,8 +803,10 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
         : usingBackendOwnerList
         ? sorted
         : sorted.take(_visibleOwnCount).toList();
+    // 一覧は真ん中の720pxの欄に並ぶので、既定の大きさもその幅で決める。
     final viewSize =
-        _viewSize ?? defaultTileSizeFor(MediaQuery.sizeOf(context).width);
+        _viewSize ??
+        defaultTileSizeFor(math.min(MediaQuery.sizeOf(context).width, 720));
     return Scaffold(
       appBar: AppBar(
         // 選んでいる間の題は選んだ件数（画面名ではなく、ここにしか出ない
@@ -826,8 +830,11 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: CommunityTopEdgeRefresh(
+      // 広い画面ではほかの設定・作品の詳細と同じ幅（720px）で真ん中に置く
+      // （以前は画面の幅いっぱいで、PCでは「投稿する」が1900pxの帯になった）。
+      body: desktopCentered(
+        context,
+        CommunityTopEdgeRefresh(
           key: const Key('communityMyWorksPullRefresh'),
           controller: _worksScrollController,
           enabled: usingBackendOwnerList,
