@@ -647,7 +647,7 @@ void main() {
       final shown = find.descendant(of: wallet, matching: find.text(want));
       if (shown.evaluate().isEmpty) {
         final texts = find
-            .descendant(of: wallet, matching: find.byType(Text))
+            .descendant(of: wallet, matching: find.bySubtype<Text>())
             .evaluate()
             .map((e) => (e.widget as Text).data)
             .whereType<String>()
@@ -764,7 +764,7 @@ void main() {
     }
     final period = find.descendant(
       of: onPage(find.byKey(const Key('rewardDurationButton'))),
-      matching: find.byType(Text),
+      matching: find.bySubtype<Text>(),
     );
     final first = coinUnlockDurationLabel(
       c.l10n,

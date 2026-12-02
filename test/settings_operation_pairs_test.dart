@@ -482,7 +482,10 @@ void main() {
           ? 'none'
           : '${c.tester.widget<ButtonStyleButton>(button.first).onPressed != null}';
       final snack = find
-          .descendant(of: find.byType(SnackBar), matching: find.byType(Text))
+          .descendant(
+            of: find.byType(SnackBar),
+            matching: find.bySubtype<Text>(),
+          )
           .evaluate()
           .map((e) => (e.widget as Text).data)
           .join(' ');

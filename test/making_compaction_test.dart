@@ -207,7 +207,10 @@ void main() {
     'the oldest steps become a video segment; the steps after it play '
     'exactly as before, and the segment\'s frames show the same pictures',
     () async {
-      if (!haveTools) markTestSkipped('ffmpeg is not installed');
+      if (!haveTools) {
+        markTestSkipped('ffmpeg is not installed');
+        return;
+      }
       final (projects, history, recorder) = await started();
       final (id, key) = await newWork(projects);
       final dir = await MakingService.logDirectory(id);
@@ -249,7 +252,10 @@ void main() {
 
   test('a second compaction adds a segment after the first; playback goes '
       'through both and on into the log in order', () async {
-    if (!haveTools) markTestSkipped('ffmpeg is not installed');
+    if (!haveTools) {
+      markTestSkipped('ffmpeg is not installed');
+      return;
+    }
     final (projects, history, recorder) = await started();
     final (id, key) = await newWork(projects);
     final dir = await MakingService.logDirectory(id);
@@ -282,7 +288,10 @@ void main() {
 
   test('MP4: the segments are put in the video as they are (not encoded '
       'again); only the log\'s steps and the end mark are encoded', () async {
-    if (!haveTools) markTestSkipped('ffmpeg is not installed');
+    if (!haveTools) {
+      markTestSkipped('ffmpeg is not installed');
+      return;
+    }
     final (projects, history, recorder) = await started();
     final (id, key) = await newWork(projects);
     final dir = await MakingService.logDirectory(id);
@@ -339,7 +348,10 @@ void main() {
 
   test('a shorter making video picks its frames evenly from the segments '
       'and the log; a segment\'s picked frames are read in one pass', () async {
-    if (!haveTools) markTestSkipped('ffmpeg is not installed');
+    if (!haveTools) {
+      markTestSkipped('ffmpeg is not installed');
+      return;
+    }
     final (projects, history, recorder) = await started();
     final (id, key) = await newWork(projects);
     final dir = await MakingService.logDirectory(id);
@@ -408,7 +420,10 @@ void main() {
   });
 
   test('WebM and GIF read the frames of the segments', () async {
-    if (!haveTools) markTestSkipped('ffmpeg is not installed');
+    if (!haveTools) {
+      markTestSkipped('ffmpeg is not installed');
+      return;
+    }
     final (projects, history, recorder) = await started();
     final (id, key) = await newWork(projects);
     final dir = await MakingService.logDirectory(id);
@@ -437,7 +452,10 @@ void main() {
   test(
     'steps not worth a video (they keep little history) stay in the log',
     () async {
-      if (!haveTools) markTestSkipped('ffmpeg is not installed');
+      if (!haveTools) {
+        markTestSkipped('ffmpeg is not installed');
+        return;
+      }
       final (projects, history, recorder) = await started();
       final (id, key) = await newWork(projects);
       final dir = await MakingService.logDirectory(id);
@@ -474,7 +492,10 @@ void main() {
 
   test('recording goes on past the old 64 MB limit, and in idle time the '
       'log is turned into video (it stays small)', () async {
-    if (!haveTools) markTestSkipped('ffmpeg is not installed');
+    if (!haveTools) {
+      markTestSkipped('ffmpeg is not installed');
+      return;
+    }
     final (projects, history, recorder) = await started(
       idleDelay: const Duration(milliseconds: 300),
     );
@@ -510,7 +531,10 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('no compaction while the user is drawing', () async {
-    if (!haveTools) markTestSkipped('ffmpeg is not installed');
+    if (!haveTools) {
+      markTestSkipped('ffmpeg is not installed');
+      return;
+    }
     final (projects, history, recorder) = await started(
       idleDelay: const Duration(milliseconds: 400),
     );
@@ -544,7 +568,10 @@ void main() {
 
   test('a device whose encoder fails or makes a wrong video keeps the log '
       'as it is, and recording goes on', () async {
-    if (!haveTools) markTestSkipped('ffmpeg is not installed');
+    if (!haveTools) {
+      markTestSkipped('ffmpeg is not installed');
+      return;
+    }
     for (final broken in [
       SystemVideoTools(failEncode: true),
       SystemVideoTools(garble: true),
@@ -569,7 +596,10 @@ void main() {
 
   test('a crash while a compacted log is being put in place leaves the old '
       'log or the new one, never part of both', () async {
-    if (!haveTools) markTestSkipped('ffmpeg is not installed');
+    if (!haveTools) {
+      markTestSkipped('ffmpeg is not installed');
+      return;
+    }
     final (projects, history, recorder) = await started();
     final (id, key) = await newWork(projects);
     final dir = await MakingService.logDirectory(id);
@@ -640,7 +670,10 @@ void main() {
 
   test('deleting the history stops a compaction and removes the segments; '
       'nothing is made again in the deleted folder', () async {
-    if (!haveTools) markTestSkipped('ffmpeg is not installed');
+    if (!haveTools) {
+      markTestSkipped('ffmpeg is not installed');
+      return;
+    }
     final (projects, history, recorder) = await started(
       idleDelay: const Duration(milliseconds: 300),
     );

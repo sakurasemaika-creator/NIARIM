@@ -825,7 +825,7 @@ void main() {
       for (final t in c.tester.widgetList<Text>(
         find.descendant(
           of: find.byType(MakingScreen),
-          matching: find.byType(Text),
+          matching: find.bySubtype<Text>(),
         ),
       ))
         t.data ?? '',
@@ -967,7 +967,7 @@ void main() {
             ? find
                   .descendant(
                     of: find.byType(SnackBar),
-                    matching: find.byType(Text),
+                    matching: find.bySubtype<Text>(),
                   )
                   .evaluate()
                   .map((e) => (e.widget as Text).data)
@@ -1459,7 +1459,10 @@ void main() {
       await waitUntil(
         c,
         () => find
-            .descendant(of: find.byType(SnackBar), matching: find.byType(Text))
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.bySubtype<Text>(),
+            )
             .evaluate()
             .any(
               (e) =>
@@ -1471,7 +1474,10 @@ void main() {
         rounds: 60,
       );
       final text = find
-          .descendant(of: find.byType(SnackBar), matching: find.byType(Text))
+          .descendant(
+            of: find.byType(SnackBar),
+            matching: find.bySubtype<Text>(),
+          )
           .evaluate()
           .map((e) => (e.widget as Text).data)
           .join(' ');

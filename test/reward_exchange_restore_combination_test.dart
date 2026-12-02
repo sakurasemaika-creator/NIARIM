@@ -255,7 +255,7 @@ class _Harness {
     await top();
     final label = find.descendant(
       of: find.byKey(const Key('rewardDurationButton')),
-      matching: find.byType(Text),
+      matching: find.bySubtype<Text>(),
     );
     return tester.widget<Text>(label).data!;
   }

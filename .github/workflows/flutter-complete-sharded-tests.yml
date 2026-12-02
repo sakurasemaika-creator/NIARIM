@@ -109,6 +109,13 @@ jobs:
           cache: true
       - name: Restore locked dependencies
         run: flutter pub get --enforce-lockfile
+      # Making, video export and sound tests run the system ffmpeg in place of
+      # the app's FFmpegKit; the hosted runner has none.
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version | head -n 1
       - name: Run every Flutter test in this shard
         shell: bash
         env:

@@ -550,7 +550,7 @@ void main() {
       );
       if (shown.evaluate().isEmpty &&
           find
-              .descendant(of: title, matching: find.byType(Text))
+              .descendant(of: title, matching: find.bySubtype<Text>())
               .evaluate()
               .every(
                 (e) =>
