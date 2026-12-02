@@ -1275,8 +1275,11 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   0.2〜1秒以上かかった。符号化に渡すだけのファイルなので、展開した画素が同じならよい（ファイルは1〜3割
   大きい。ffmpegで符号化したAVI・WebMは1バイトも変わらない）。作品として保存するPNG
   （`exportFrameImage`）はimage packageのまま。出力のfpsが元より高く同じ元のコマが続くとき、MP4は同じ
-  ファイルの道をもう一度渡し、GIFは前のコマのバイト列とウォーターマークの重なりを使い回す（描くたびに
-  違う模様になる「ノイズ」の演出がある場面だけは毎回描く、`_drawsAnewEachTime`）。
+  ファイルの道をもう一度渡し、WebM・AVIは連番のそのコマを前に書いたファイルへのシンボリックリンクにし
+  （`ExportEngine._putSequenceFrame`、エンドマークの5秒分も。リンクを作れなければ書く。5秒の作品で書く
+  バイトが36→9MiB、2026-12-02。メイキングの書き出しも同じくリンク）、GIFは前のコマのバイト列とウォーター
+  マークの重なりを使い回す（描くたびに違う模様になる「ノイズ」の演出がある場面だけは毎回描く、
+  `_drawsAnewEachTime`）。
   `TimelineFrameRenderer.compose`は、出力が描画の全体で、カメラが動かさず、背景が不透明か透明のときは、
   合成した絵をそのまま渡す（出力の枠へもう1回描き写さない。`debugAlwaysDrawViewport`で比べる
   `test/engine/timeline_viewport_copy_test.dart`）。演出に新しく乱数を使うときは、種を決めるか
