@@ -431,9 +431,13 @@ class SheetSwitchRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (subtitle != null) Text(subtitle!),
+                // キーボードでは行の1か所にだけ止まる（SwitchListTileと同じ。
+                // スイッチにも止まると2か所になる）。
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: Switch(value: value, onChanged: onChanged),
+                  child: ExcludeFocus(
+                    child: Switch(value: value, onChanged: onChanged),
+                  ),
                 ),
               ],
             ),
