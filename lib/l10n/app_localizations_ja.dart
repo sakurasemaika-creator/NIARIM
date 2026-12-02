@@ -5168,6 +5168,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'このレイヤーは不透明度ロック中のため、「明度で透過」は使えません。レイヤーの設定で「不透明度ロック」をオフにしてください。';
 
   @override
+  String get layerPreviewLoadFailed => 'このレイヤーの絵を表示できませんでした';
+
+  @override
   String canvasHistoryMovedToScene(String scene, int frame) {
     return '「$scene」の$frameコマ目に移りました';
   }

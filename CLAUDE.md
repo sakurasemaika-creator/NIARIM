@@ -1237,7 +1237,7 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   テーマ・自動塗り・パレット・ワークスペース・.niashare・引き継ぎも
   2026-11-10にこの入口へそろえた。`test/share_call_site_contract_test.dart`が
   直接の呼び出しを見張る）。決まり：書き出し・作成の失敗と共有の問題は
-  catchを分け、前者は元の文、後者は`exportShareFailureText`。共有シートを
+  catchを分け、前者は`fileFailureReason`、後者は`exportShareFailureText`。共有シートを
   閉じただけ（dismissed）では何も出さず、「書き出しました」は結果が
   success／unavailableのときだけ。バイト列を渡すときは`fileNameOverrides`で
   名前を渡す（cross_fileはWeb以外で`name`を使わず、渡した先で.niatraに
@@ -1254,7 +1254,12 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   守りを外しても通った）。`home_export_share_failure_test`・
   `export_share_notice_test`・`share_sites_failure_notice_test`・
   `saved_niashare_share_notice_test`・`pixel_palette_footer_layout_test`。
-  書き出し・作成の失敗の文はまだ例外の文を含む（DISC069）。
+  書き出し・作成・読み込みの失敗の文は`lib/utils/file_failure_reason.dart`の
+  `fileFailureReason`（読み書きできない／形式が違う・壊れている／この端末で使えない／
+  それ以外）で画面の言語の理由を書き、例外の文はエラーの記録（伏せた形）にだけ残す
+  （DISC069。自動塗り設定の読み込みとレイヤーの全画面のプレビューが最後まで例外の文を
+  出していた。`failure_messages_localized_test`がlib配下の失敗の文の呼び出しと、
+  `Text(error.toString())`の形を走査して見張る）。
 - **動画の書き出しにはタイムラインの音が入る（所有者の判断、2026-11-23「音を入れる」、DISC611）**：
   `lib/engine/export_audio.dart`の`buildExportAudioPlan`が、音声クリップと動画素材の音を
   タイムラインの再生と同じ決まりで並べる（シーンは前のシーンの後、クリップはそのシーンの

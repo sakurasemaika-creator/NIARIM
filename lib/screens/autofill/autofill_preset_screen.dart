@@ -668,8 +668,10 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
         if (thumbnail != null) {
           thumbnails.putIfAbsent(preset.id, () => thumbnail);
         }
-      } catch (e) {
-        lastError = e.toString();
+      } catch (e, stackTrace) {
+        // The reason in the screen language; the exception goes to the
+        // error log (masked).
+        lastError = fileFailureReason(l10n, e, stackTrace);
       }
     }
     if (!mounted) return;

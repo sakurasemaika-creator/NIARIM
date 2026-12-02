@@ -5403,6 +5403,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'This layer’s opacity is locked, so you can’t use “Transparency from Brightness”. Turn off “Lock opacity” in the layer settings.';
 
   @override
+  String get layerPreviewLoadFailed => 'Couldn’t show this layer’s picture';
+
+  @override
   String canvasHistoryMovedToScene(String scene, int frame) {
     return 'Moved to frame $frame of “$scene”';
   }

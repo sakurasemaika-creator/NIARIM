@@ -2068,6 +2068,7 @@
   "layerPanelOpacityLockLabel": "Verrouiller l’opacité",
   "canvasLayerLockedNotice": "Ce calque est verrouillé : impossible de le modifier. Désactivez « Verrouiller » dans les réglages du calque.",
   "layerPanelBrightnessToAlphaOpacityLocked": "L’opacité de ce calque est verrouillée : impossible d’utiliser « Transparence par luminosité ». Désactivez « Verrouiller l’opacité » dans les réglages du calque.",
+  "layerPreviewLoadFailed": "Impossible d’afficher l’image de ce calque",
   "canvasHistoryMovedToScene": "Passage à l’image {frame} de « {scene} »",
   "canvasMaterialLayerNotice": "Ce calque est un matériau de la timeline : impossible de le modifier sur le canevas. Modifiez le matériau dans la timeline et dessinez sur un autre calque.",
   "canvasTextLayerNotice": "Ce calque est un texte placé avec l’outil texte : impossible de le modifier avec le stylo ou d’autres outils. Touchez le texte avec l’outil texte pour le changer et dessinez sur un autre calque.",

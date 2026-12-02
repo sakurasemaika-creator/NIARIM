@@ -2068,6 +2068,7 @@
   "layerPanelOpacityLockLabel": "鎖定不透明度",
   "canvasLayerLockedNotice": "此圖層已鎖定，無法編輯。請在圖層設定中關閉「鎖定」。",
   "layerPanelBrightnessToAlphaOpacityLocked": "此圖層的不透明度已鎖定，無法使用「依明度透明化」。請在圖層設定中關閉「鎖定不透明度」。",
+  "layerPreviewLoadFailed": "無法顯示此圖層的畫面",
   "canvasHistoryMovedToScene": "已移至「{scene}」的第{frame}個影格",
   "canvasMaterialLayerNotice": "此圖層是時間軸的素材，無法在畫布上編輯。請在時間軸中編輯素材，並在其他圖層上繪畫。",
   "canvasTextLayerNotice": "此圖層是用文字工具放置的文字，無法用畫筆等工具編輯。請用文字工具點按文字進行修改，並在其他圖層上繪畫。",

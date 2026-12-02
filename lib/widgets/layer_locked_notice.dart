@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import 'app_toast_messenger.dart';
+import 'keep_together_text.dart';
 
 class _LayerLockedNoticeKey extends UniqueKey {}
 
@@ -30,7 +31,8 @@ void showLayerLockedNotice(
   messenger.showSnackBar(
     SnackBar(
       key: _LayerLockedNoticeKey(),
-      content: Text(
+      // Korean words are kept together (Flutter breaks Hangul anywhere).
+      content: messageText(
         material
             ? AppLocalizations.of(context)!.canvasMaterialLayerNotice
             : text

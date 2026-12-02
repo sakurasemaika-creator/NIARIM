@@ -5193,6 +5193,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 레이어는 불투명도가 잠겨 있어 “명도로 투명화”를 사용할 수 없습니다. 레이어 설정에서 “불투명도 잠금”을 끄세요.';
 
   @override
+  String get layerPreviewLoadFailed => '이 레이어의 그림을 표시하지 못했습니다';
+
+  @override
   String canvasHistoryMovedToScene(String scene, int frame) {
     return '“$scene”의 $frame번째 프레임으로 이동했습니다';
   }

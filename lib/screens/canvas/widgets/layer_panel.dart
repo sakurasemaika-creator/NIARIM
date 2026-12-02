@@ -48,6 +48,8 @@ import 'two_finger_vertical_swipe_detector.dart';
 import '../../../config/font_fallback.dart';
 import '../../../utils/blend_mode_label.dart';
 import '../../../utils/duplicate_name.dart';
+import '../../../utils/app_error_reporter.dart';
+import '../../../widgets/icon_notice.dart';
 import '../../../config/accent_text_theme.dart';
 import '../../../widgets/typing_dialog_inset.dart';
 import '../../../widgets/autofill_choice_tile.dart';
@@ -3535,7 +3537,7 @@ class _LayerFullscreenPreview extends StatefulWidget {
 
 class _LayerFullscreenPreviewState extends State<_LayerFullscreenPreview> {
   ui.Image? _image;
-  Object? _loadError;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -3561,8 +3563,10 @@ class _LayerFullscreenPreviewState extends State<_LayerFullscreenPreview> {
         return;
       }
       setState(() => _image = image);
-    } catch (error) {
-      if (mounted) setState(() => _loadError = error);
+    } catch (error, stackTrace) {
+      // The exception goes to the error log; the screen says it plainly.
+      AppErrorReporter.record(error, stackTrace);
+      if (mounted) setState(() => _loadFailed = true);
     }
   }
 
@@ -3602,9 +3606,16 @@ class _LayerFullscreenPreviewState extends State<_LayerFullscreenPreview> {
           Expanded(
             child: image == null
                 ? Center(
-                    child: _loadError == null
+                    child: !_loadFailed
                         ? const CircularProgressIndicator()
-                        : Text(_loadError.toString()),
+                        : Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: IconNotice.caution(
+                              AppLocalizations.of(
+                                context,
+                              )!.layerPreviewLoadFailed,
+                            ),
+                          ),
                   )
                 : LayoutBuilder(
                     builder: (context, constraints) {

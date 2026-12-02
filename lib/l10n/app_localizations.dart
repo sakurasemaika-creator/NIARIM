@@ -9327,6 +9327,12 @@ abstract class AppLocalizations {
   /// **'このレイヤーは不透明度ロック中のため、「明度で透過」は使えません。レイヤーの設定で「不透明度ロック」をオフにしてください。'**
   String get layerPanelBrightnessToAlphaOpacityLocked;
 
+  /// レイヤーの全画面のプレビューで絵を表示できなかったときの文（例外の文は出さず、エラーの記録に残す）
+  ///
+  /// In ja, this message translates to:
+  /// **'このレイヤーの絵を表示できませんでした'**
+  String get layerPreviewLoadFailed;
+
   /// キャンバスで取り消し・やり直しをして、別のシーンのコマへ移ったときの知らせ（{scene}はシーンの名前、{frame}は1から数えたコマの番号）
   ///
   /// In ja, this message translates to:

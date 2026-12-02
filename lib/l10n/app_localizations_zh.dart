@@ -5118,6 +5118,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '此图层的不透明度已锁定，无法使用“按明度透明化”。请在图层设置中关闭“锁定不透明度”。';
 
   @override
+  String get layerPreviewLoadFailed => '无法显示此图层的画面';
+
+  @override
   String canvasHistoryMovedToScene(String scene, int frame) {
     return '已移至“$scene”的第$frame帧';
   }
@@ -16742,6 +16745,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get layerPanelBrightnessToAlphaOpacityLocked =>
       '此圖層的不透明度已鎖定，無法使用「依明度透明化」。請在圖層設定中關閉「鎖定不透明度」。';
+
+  @override
+  String get layerPreviewLoadFailed => '無法顯示此圖層的畫面';
 
   @override
   String canvasHistoryMovedToScene(String scene, int frame) {

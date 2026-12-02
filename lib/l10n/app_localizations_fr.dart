@@ -5490,6 +5490,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'L’opacité de ce calque est verrouillée : impossible d’utiliser « Transparence par luminosité ». Désactivez « Verrouiller l’opacité » dans les réglages du calque.';
 
   @override
+  String get layerPreviewLoadFailed =>
+      'Impossible d’afficher l’image de ce calque';
+
+  @override
   String canvasHistoryMovedToScene(String scene, int frame) {
     return 'Passage à l’image $frame de « $scene »';
   }

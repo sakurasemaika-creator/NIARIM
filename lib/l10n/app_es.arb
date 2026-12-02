@@ -2068,6 +2068,7 @@
   "layerPanelOpacityLockLabel": "Bloquear opacidad",
   "canvasLayerLockedNotice": "Esta capa está bloqueada y no se puede editar. Desactiva «Bloquear» en los ajustes de la capa.",
   "layerPanelBrightnessToAlphaOpacityLocked": "La opacidad de esta capa está bloqueada y no se puede usar «Transparencia por brillo». Desactiva «Bloquear opacidad» en los ajustes de la capa.",
+  "layerPreviewLoadFailed": "No se pudo mostrar la imagen de esta capa",
   "canvasHistoryMovedToScene": "Se pasó al fotograma {frame} de «{scene}»",
   "canvasMaterialLayerNotice": "Esta capa es material de la línea de tiempo y no se puede editar en el lienzo. Edita el material en la línea de tiempo y dibuja en otra capa.",
   "canvasTextLayerNotice": "Esta capa es un texto colocado con la herramienta de texto, así que no se puede editar con el lápiz ni otras herramientas. Toca el texto con la herramienta de texto para cambiarlo y dibuja en otra capa.",

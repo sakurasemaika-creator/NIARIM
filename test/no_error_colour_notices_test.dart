@@ -117,6 +117,8 @@ const _cautionAllowed = <String, int>{
   'lib/screens/home/widgets/folder_thumbnail.dart': 1,
   'lib/screens/home/widgets/project_thumbnail_dialog.dart': 1,
   'lib/screens/canvas/widgets/reference_window.dart': 1,
+  // レイヤーの全画面のプレビューで絵を表示できなかった。
+  'lib/screens/canvas/widgets/layer_panel.dart': 1,
   'lib/widgets/square_image_crop_dialog.dart': 1,
   // 入れられなかった音・読み上げを作れない・キーフレームが重なる・未設定の
   // パーツ。
