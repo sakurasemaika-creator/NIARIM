@@ -14,6 +14,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
+import '../../router.dart' show appRouter;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -77,6 +79,24 @@ const _communityThresholdChoices = <int>[
 /// プレビューウィンドウ（`CommunityFloatingPreview`）が開き、そこから
 /// 「詳細へ」ボタンで作品詳細画面（別ルート、`CommunityWorkDetailScreen`）
 /// へ遷移する。
+/// 作品広場でタグを探す（作品の詳細・縦画面モードのタグから）。その下に
+/// 作品広場が開いていれば、上に開いた画面を閉じてその作品広場でタグを探す。
+/// 無いときだけ作品広場を開く。以前はいつも作品広場をもう1つ上に積んでいて、
+/// 「戻る」で前の作品広場・作品の詳細に戻り、作品広場が2つ重なっていた。
+void openCommunityTagSearch(String tag) {
+  final plaza = _CommunityScreenState._open.lastOrNull;
+  final route = plaza == null || !plaza.mounted
+      ? null
+      : ModalRoute.of(plaza.context);
+  final navigator = route?.navigator;
+  if (plaza != null && route != null && route.isActive && navigator != null) {
+    plaza._showTagSearch(tag);
+    navigator.popUntil((r) => r == route);
+    return;
+  }
+  appRouter.push('/community', extra: tag);
+}
+
 class CommunityScreen extends StatefulWidget {
   final String? initialTagFilter;
 
@@ -88,6 +108,9 @@ class CommunityScreen extends StatefulWidget {
 
 class _CommunityScreenState extends State<CommunityScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  /// 開いている作品広場（古い順）。タグで探すときに、下の作品広場へ戻る。
+  static final List<_CommunityScreenState> _open = [];
+
   // A Works Plaza page kept open counts toward time missions even without
   // video playback or user gestures. Only authenticated server time counts.
   Timer? _plazaPulseTimer;
@@ -423,6 +446,7 @@ class _CommunityScreenState extends State<CommunityScreen>
   @override
   void initState() {
     super.initState();
+    _open.add(this);
     WidgetsBinding.instance.addObserver(this);
     _plazaPulseTimer = Timer.periodic(
       const Duration(minutes: 2),
@@ -1046,24 +1070,30 @@ class _CommunityScreenState extends State<CommunityScreen>
     if (newTag != null &&
         newTag.isNotEmpty &&
         newTag != oldWidget.initialTagFilter) {
-      setState(() {
-        _tagSearchMode = true;
-        _tagExactMatch = true;
-        _searchQuery = newTag;
-        _draftQuery = newTag;
-        _searchController.text = newTag;
-        _tabController.index = 3;
-        _resetPage(3);
-      });
-      final service = context.read<CommunityService>();
-      if (service.isBackendConnected) {
-        service.refreshSearch(query: newTag, tagMode: true, exact: true);
-      }
+      _showTagSearch(newTag);
+    }
+  }
+
+  /// 検索のタブで[tag]のタグを（完全に一致する物を）探す。
+  void _showTagSearch(String tag) {
+    setState(() {
+      _tagSearchMode = true;
+      _tagExactMatch = true;
+      _searchQuery = tag;
+      _draftQuery = tag;
+      _searchController.text = tag;
+      _tabController.index = 3;
+      _resetPage(3);
+    });
+    final service = context.read<CommunityService>();
+    if (service.isBackendConnected) {
+      service.refreshSearch(query: tag, tagMode: true, exact: true);
     }
   }
 
   @override
   void dispose() {
+    _open.remove(this);
     _plazaPulseTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();

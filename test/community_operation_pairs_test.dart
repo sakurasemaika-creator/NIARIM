@@ -63,6 +63,11 @@ const _guardPairs = {
   // 2026-12-02).
   'preview>backKey',
   'detailMini>backKey',
+  // Searching a tag from a work's detail stacked a second plaza over the
+  // detail; it now searches on the plaza below (fixed 2026-12-02).
+  'tagSearch>tagSearch',
+  'search>tagSearch',
+  'tagSearch>backKey',
   // The ordinary flow.
   'side>tabBookmarks',
   'bookmark>tabBookmarks',
@@ -1240,25 +1245,45 @@ void main() {
         return;
       }
       await tapF(c, search, rounds: 8);
-      // A plaza searching the tag opens over the detail.
-      final plazas = find.byType(CommunityScreen);
-      if (plazas.evaluate().isEmpty) {
-        c.problem('searching the tag opened no plaza');
-      } else {
-        for (final card in cards(c)) {
-          if (card.work.isUnavailable || card.muted) continue;
-          if (!card.work.tags.contains(tag)) {
-            c.problem(
-              'the tag search for "$tag" shows "${card.work.title}" '
-              '(${card.work.tags})',
-            );
-          }
+      await settle(c, 6);
+      // The plaza the detail was opened from searches the tag: the detail
+      // (and a vertical view it was opened over) closes, and no second plaza
+      // is stacked over it.
+      final plazas = find.byType(CommunityScreen, skipOffstage: false);
+      if (plazas.evaluate().length != 1) {
+        c.problem(
+          'searching the tag left ${plazas.evaluate().length} plazas open',
+        );
+      }
+      c.notes.remove('detailOverVertical');
+      if (find
+              .byType(CommunityWorkDetailScreen, skipOffstage: false)
+              .evaluate()
+              .isNotEmpty ||
+          find
+              .byType(CommunityShortsScreen, skipOffstage: false)
+              .evaluate()
+              .isNotEmpty) {
+        c.problem('searching the tag left the detail open');
+      }
+      if (!c.onPlaza) {
+        c.problem('searching the tag did not return to the plaza');
+        await backToPlaza(c);
+        return;
+      }
+      if (c.tab != 3) {
+        c.problem('searching the tag did not show the search tab');
+      }
+      c.query = tag;
+      for (final card in cards(c)) {
+        if (card.work.isUnavailable || card.muted) continue;
+        if (!card.work.tags.contains(tag)) {
+          c.problem(
+            'the tag search for "$tag" shows "${card.work.title}" '
+            '(${card.work.tags})',
+          );
         }
       }
-      // Back to the detail, then to the plaza it was opened from.
-      await c.tester.binding.handlePopRoute();
-      await settle(c, 8);
-      await closeDetail(c);
     }),
     _Op('authorMute', (c) async {
       final card = firstCard(c, others: true);

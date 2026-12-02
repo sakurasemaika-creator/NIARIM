@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
+import 'community_screen.dart' show openCommunityTagSearch;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/signal_colors.dart';
@@ -493,7 +495,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     }
     switch (action) {
       case _TagAction.search:
-        context.push('/community', extra: tag);
+        openCommunityTagSearch(tag);
       case _TagAction.toggleLock:
         await _applyTagAction(
           service,

@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import '../../../config/font_fallback.dart';
 
 import 'package:provider/provider.dart';
+
+import '../community_screen.dart' show openCommunityTagSearch;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -968,7 +970,7 @@ class _ShortsCaption extends StatelessWidget {
                   _ShortsTag(
                     tag: tag,
                     locked: work.lockedTags.contains(tag),
-                    onPressed: () => appRouter.push('/community', extra: tag),
+                    onPressed: () => openCommunityTagSearch(tag),
                   ),
               ],
             ),
