@@ -78,10 +78,7 @@ Future<ui.Image> renderOutputViewportImage({
   canvas.restore();
   final picture = recorder.endRecording();
   try {
-    return await picture.toImage(
-      viewport.outputWidth,
-      viewport.outputHeight,
-    );
+    return await picture.toImage(viewport.outputWidth, viewport.outputHeight);
   } finally {
     picture.dispose();
   }

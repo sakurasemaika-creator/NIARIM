@@ -25,9 +25,7 @@ void main() {
     );
 
     expect(find.text('Count: 0'), findsOneWidget);
-    final menuSurface = find.byKey(
-      const ValueKey('focus-mode-menu-surface'),
-    );
+    final menuSurface = find.byKey(const ValueKey('focus-mode-menu-surface'));
     await tester.tap(find.byKey(const ValueKey('focus-mode-menu-toggle')));
     await tester.pumpAndSettle();
 
@@ -76,12 +74,8 @@ void main() {
       ),
     );
 
-    final surface = find.byKey(
-      const ValueKey('focus-mode-menu-surface'),
-    );
-    final handle = find.byKey(
-      const ValueKey('focus-mode-menu-drag-handle'),
-    );
+    final surface = find.byKey(const ValueKey('focus-mode-menu-surface'));
+    final handle = find.byKey(const ValueKey('focus-mode-menu-drag-handle'));
 
     final before = tester.getRect(surface);
     await tester.drag(handle, const Offset(-100, -100));
@@ -114,75 +108,83 @@ void main() {
     expect(restored.right, lessThanOrEqualTo(400));
     expect(restored.top, greaterThanOrEqualTo(0));
   });
-  testWidgets('header title and move grip are centered in one row; title stays draggable', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(400, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'header title and move grip are centered in one row; title stays draggable',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: FocusModeMenu(
-            title: '色調調整',
-            collapseTooltip: 'Minimize',
-            expandTooltip: 'Expand',
-            closeTooltip: 'Close',
-            onClose: () {},
-            child: const SizedBox(width: 180, height: 80),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FocusModeMenu(
+              title: '色調調整',
+              collapseTooltip: 'Minimize',
+              expandTooltip: 'Expand',
+              closeTooltip: 'Close',
+              onClose: () {},
+              child: const SizedBox(width: 180, height: 80),
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('色調調整'), findsOneWidget);
-    final surface = find.byKey(
-      const ValueKey('focus-mode-menu-surface'),
-    );
-    final header = tester.getRect(
-      find.byKey(const ValueKey('focus-mode-menu-header')),
-    );
-    final move = tester.getRect(
-      find.byKey(const ValueKey('focus-mode-menu-drag-handle')),
-    );
-    final title = tester.getRect(
-      find.byKey(const ValueKey('focus-mode-menu-title')),
-    );
-    final moveGrip = tester.getRect(
-      find.byKey(const ValueKey('focus-mode-menu-move-grip')),
-    );
-    final moveGripHandle = tester.getRect(
-      find.byKey(const ValueKey('focus-mode-menu-move-grip-handle')),
-    );
-    final resize = tester.getRect(
-      find.byKey(const ValueKey('focus-mode-menu-resize-handle')),
-    );
-    final close = tester.getRect(
-      find.byKey(const ValueKey('focus-mode-menu-close')),
-    );
+      expect(find.text('色調調整'), findsOneWidget);
+      final surface = find.byKey(const ValueKey('focus-mode-menu-surface'));
+      final header = tester.getRect(
+        find.byKey(const ValueKey('focus-mode-menu-header')),
+      );
+      final move = tester.getRect(
+        find.byKey(const ValueKey('focus-mode-menu-drag-handle')),
+      );
+      final title = tester.getRect(
+        find.byKey(const ValueKey('focus-mode-menu-title')),
+      );
+      final moveGrip = tester.getRect(
+        find.byKey(const ValueKey('focus-mode-menu-move-grip')),
+      );
+      final moveGripHandle = tester.getRect(
+        find.byKey(const ValueKey('focus-mode-menu-move-grip-handle')),
+      );
+      final resize = tester.getRect(
+        find.byKey(const ValueKey('focus-mode-menu-resize-handle')),
+      );
+      final close = tester.getRect(
+        find.byKey(const ValueKey('focus-mode-menu-close')),
+      );
 
-    expect(header.height, closeTo(48, 0.1),
-        reason: 'title and grip stay inside one unchanged header row');
-    expect(resize.left, closeTo(tester.getRect(surface).left, 0.1));
-    expect(move.right, closeTo(close.left, 0.1));
-    expect(move.width, greaterThan(80),
-        reason: 'the title and grip share the full central area');
-    expect(title.center.dx, closeTo(move.center.dx, 0.1));
-    expect(moveGrip.center.dx, closeTo(title.center.dx, 0.1));
-    expect(moveGripHandle.center.dx, closeTo(title.center.dx, 0.1));
-    expect(moveGrip.top, greaterThan(title.bottom),
-        reason: 'the move grip is stacked directly beneath the centered title');
-    expect(close.right, closeTo(tester.getRect(surface).right, 0.1));
+      expect(
+        header.height,
+        closeTo(48, 0.1),
+        reason: 'title and grip stay inside one unchanged header row',
+      );
+      expect(resize.left, closeTo(tester.getRect(surface).left, 0.1));
+      expect(move.right, closeTo(close.left, 0.1));
+      expect(
+        move.width,
+        greaterThan(80),
+        reason: 'the title and grip share the full central area',
+      );
+      expect(title.center.dx, closeTo(move.center.dx, 0.1));
+      expect(moveGrip.center.dx, closeTo(title.center.dx, 0.1));
+      expect(moveGripHandle.center.dx, closeTo(title.center.dx, 0.1));
+      expect(
+        moveGrip.top,
+        greaterThan(title.bottom),
+        reason: 'the move grip is stacked directly beneath the centered title',
+      );
+      expect(close.right, closeTo(tester.getRect(surface).right, 0.1));
 
-    // The visible title is itself an easy-to-hit move target; users do not
-    // need to aim precisely at the tiny central grip.
-    final beforeTitleDrag = tester.getRect(surface);
-    await tester.drag(find.text('色調調整'), const Offset(-10, -36));
-    await tester.pumpAndSettle();
-    final afterTitleDrag = tester.getRect(surface);
-    expect(afterTitleDrag.left, closeTo(beforeTitleDrag.left - 10, 0.1));
-    expect(afterTitleDrag.top, closeTo(beforeTitleDrag.top - 36, 0.1));
-  });
+      // The visible title is itself an easy-to-hit move target; users do not
+      // need to aim precisely at the tiny central grip.
+      final beforeTitleDrag = tester.getRect(surface);
+      await tester.drag(find.text('色調調整'), const Offset(-10, -36));
+      await tester.pumpAndSettle();
+      final afterTitleDrag = tester.getRect(surface);
+      expect(afterTitleDrag.left, closeTo(beforeTitleDrag.left - 10, 0.1));
+      expect(afterTitleDrag.top, closeTo(beforeTitleDrag.top - 36, 0.1));
+    },
+  );
 
   testWidgets('starts at bottom-right with a single-row control header', (
     tester,
@@ -204,9 +206,7 @@ void main() {
       ),
     );
 
-    final surface = find.byKey(
-      const ValueKey('focus-mode-menu-surface'),
-    );
+    final surface = find.byKey(const ValueKey('focus-mode-menu-surface'));
     final rect = tester.getRect(surface);
     final minimize = tester.getRect(
       find.byKey(const ValueKey('focus-mode-menu-toggle')),
@@ -241,78 +241,73 @@ void main() {
     expect(moveGrip.top, greaterThan(title.bottom));
   });
 
-  testWidgets('top-left resize handle changes width and height and anchors bottom-right', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(500, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'top-left resize handle changes width and height and anchors bottom-right',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(500, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: FocusModeMenu(
-            collapseTooltip: 'Minimize',
-            expandTooltip: 'Expand',
-            child: SizedBox(width: 220, height: 140),
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: FocusModeMenu(
+              collapseTooltip: 'Minimize',
+              expandTooltip: 'Expand',
+              child: SizedBox(width: 220, height: 140),
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    final surface = find.byKey(
-      const ValueKey('focus-mode-menu-surface'),
-    );
-    final resizeHandle = find.byKey(
-      const ValueKey('focus-mode-menu-resize-handle'),
-    );
-    final moveArea = find.byKey(
-      const ValueKey('focus-mode-menu-drag-handle'),
-    );
-    final title = find.byKey(
-      const ValueKey('focus-mode-menu-title'),
-    );
-    final moveGrip = find.byKey(
-      const ValueKey('focus-mode-menu-move-grip'),
-    );
-    final before = tester.getRect(surface);
-    expect(
-      tester.getRect(moveGrip).center.dx,
-      closeTo(tester.getRect(title).center.dx, 0.1),
-      reason: 'the visual grip is vertically stacked beneath the title',
-    );
-    expect(
-      tester.getRect(moveArea).right,
-      closeTo(before.right, 0.1),
-      reason: 'without trailing actions the centered title/grip region fills the header',
-    );
-    await tester.drag(resizeHandle, const Offset(-60, -50));
-    await tester.pumpAndSettle();
-    final larger = tester.getRect(surface);
+      final surface = find.byKey(const ValueKey('focus-mode-menu-surface'));
+      final resizeHandle = find.byKey(
+        const ValueKey('focus-mode-menu-resize-handle'),
+      );
+      final moveArea = find.byKey(
+        const ValueKey('focus-mode-menu-drag-handle'),
+      );
+      final title = find.byKey(const ValueKey('focus-mode-menu-title'));
+      final moveGrip = find.byKey(const ValueKey('focus-mode-menu-move-grip'));
+      final before = tester.getRect(surface);
+      expect(
+        tester.getRect(moveGrip).center.dx,
+        closeTo(tester.getRect(title).center.dx, 0.1),
+        reason: 'the visual grip is vertically stacked beneath the title',
+      );
+      expect(
+        tester.getRect(moveArea).right,
+        closeTo(before.right, 0.1),
+        reason:
+            'without trailing actions the centered title/grip region fills the header',
+      );
+      await tester.drag(resizeHandle, const Offset(-60, -50));
+      await tester.pumpAndSettle();
+      final larger = tester.getRect(surface);
 
-    expect(larger.width, closeTo(before.width + 60, 0.1));
-    expect(larger.height, closeTo(before.height + 50, 0.1));
-    expect(larger.right, closeTo(before.right, 0.1));
-    expect(larger.bottom, closeTo(before.bottom, 0.1));
+      expect(larger.width, closeTo(before.width + 60, 0.1));
+      expect(larger.height, closeTo(before.height + 50, 0.1));
+      expect(larger.right, closeTo(before.right, 0.1));
+      expect(larger.bottom, closeTo(before.bottom, 0.1));
 
-    await tester.drag(resizeHandle, const Offset(40, 30));
-    await tester.pumpAndSettle();
-    final smaller = tester.getRect(surface);
-    expect(smaller.width, closeTo(larger.width - 40, 0.1));
-    expect(smaller.height, closeTo(larger.height - 30, 0.1));
-    expect(smaller.right, closeTo(before.right, 0.1));
-    expect(smaller.bottom, closeTo(before.bottom, 0.1));
+      await tester.drag(resizeHandle, const Offset(40, 30));
+      await tester.pumpAndSettle();
+      final smaller = tester.getRect(surface);
+      expect(smaller.width, closeTo(larger.width - 40, 0.1));
+      expect(smaller.height, closeTo(larger.height - 30, 0.1));
+      expect(smaller.right, closeTo(before.right, 0.1));
+      expect(smaller.bottom, closeTo(before.bottom, 0.1));
 
-    await tester.tap(find.byKey(const ValueKey('focus-mode-menu-toggle')));
-    await tester.pumpAndSettle();
-    await tester.drag(resizeHandle, const Offset(0, -45));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('focus-mode-menu-toggle')));
-    await tester.pumpAndSettle();
-    final restored = tester.getRect(surface);
-    expect(restored.height, closeTo(smaller.height + 45, 0.1));
-    expect(restored.bottom, closeTo(smaller.bottom, 0.1));
-  });
-
+      await tester.tap(find.byKey(const ValueKey('focus-mode-menu-toggle')));
+      await tester.pumpAndSettle();
+      await tester.drag(resizeHandle, const Offset(0, -45));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('focus-mode-menu-toggle')));
+      await tester.pumpAndSettle();
+      final restored = tester.getRect(surface);
+      expect(restored.height, closeTo(smaller.height + 45, 0.1));
+      expect(restored.bottom, closeTo(smaller.bottom, 0.1));
+    },
+  );
 
   testWidgets('narrowing keeps all header controls inside the window', (
     tester,
@@ -334,12 +329,8 @@ void main() {
       ),
     );
 
-    final surface = find.byKey(
-      const ValueKey('focus-mode-menu-surface'),
-    );
-    final resize = find.byKey(
-      const ValueKey('focus-mode-menu-resize-handle'),
-    );
+    final surface = find.byKey(const ValueKey('focus-mode-menu-surface'));
+    final resize = find.byKey(const ValueKey('focus-mode-menu-resize-handle'));
     final before = tester.getRect(surface);
     await tester.drag(resize, const Offset(1000, 0));
     await tester.pumpAndSettle();
@@ -348,9 +339,7 @@ void main() {
     expect(narrowed.width, closeTo(180, 0.1));
     expect(narrowed.right, closeTo(before.right, 0.1));
     expect(
-      tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-close')),
-      ).right,
+      tester.getRect(find.byKey(const ValueKey('focus-mode-menu-close'))).right,
       closeTo(narrowed.right, 0.1),
     );
     expect(tester.takeException(), isNull);
@@ -374,18 +363,13 @@ void main() {
       ),
     );
 
-    final surface = find.byKey(
-      const ValueKey('focus-mode-menu-surface'),
-    );
+    final surface = find.byKey(const ValueKey('focus-mode-menu-surface'));
     final material = tester.widget<Material>(
       find.descendant(of: surface, matching: find.byType(Material)).first,
     );
     expect(material.elevation, 0);
     expect(material.shape, isA<RoundedRectangleBorder>());
-    expect(
-      (material.shape! as RoundedRectangleBorder).side,
-      BorderSide.none,
-    );
+    expect((material.shape! as RoundedRectangleBorder).side, BorderSide.none);
   });
 
   testWidgets('a title that does not fit is not shown, never cut with …', (

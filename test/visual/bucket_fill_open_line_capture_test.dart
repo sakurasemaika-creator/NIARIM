@@ -90,185 +90,185 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   for (final scenario in _cases()) {
-    testWidgets(
-      'capture real Bucket Fill operation: ${scenario.id}',
-      (tester) async {
-        SharedPreferences.setMockInitialValues({
-          'bucket_join_open_strokes': true,
-        });
-        tester.view.physicalSize = const Size(900, 700);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('capture real Bucket Fill operation: ${scenario.id}', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'bucket_join_open_strokes': true,
+      });
+      tester.view.physicalSize = const Size(900, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-        final projects = ProjectService();
-        final undo = app_undo.UndoManager();
-        projects.setUndoManager(undo);
-        final brushes = BrushService();
-        await tester.runAsync(brushes.init);
-        brushes.setCurrentColor(_fillColor);
+      final projects = ProjectService();
+      final undo = app_undo.UndoManager();
+      projects.setUndoManager(undo);
+      final brushes = BrushService();
+      await tester.runAsync(brushes.init);
+      brushes.setCurrentColor(_fillColor);
 
-        final project = (await tester.runAsync(
-          () => projects.createProject(
-            name: 'bucket-fill-capture-${scenario.id}',
-            fps: 24,
-            durationSeconds: 1,
-            backgroundColor: 0xFFFFFFFF,
-            exportWidth: _width,
-            exportHeight: _height,
-          ),
-        ))!;
-        final scene = projects.scenesOf(project.id).first;
-        final fillLayer = projects.layersOf(project.id, scene.id, 0).first;
-        final lineLayer = projects.addLayer(
-          projectId: project.id,
-          sceneId: scene.id,
-          frameIndex: 0,
-          type: LayerType.normal,
-          name: '線画',
-          insertIndex: projects.layersOf(project.id, scene.id, 0).length,
-        );
-        final tileManager = projects.tileManagerOf(project.id);
-        final lineKey = projects.tileKeyFor(
-          project.id,
-          scene.id,
-          0,
-          lineLayer.id,
-        );
-        final fillKey = projects.tileKeyFor(
-          project.id,
-          scene.id,
-          0,
-          fillLayer.id,
-        );
-        final linePixels = Uint8List(_width * _height * 4);
-        for (final stroke in scenario.strokes) {
-          drawStroke(linePixels, _width, _height, stroke, 5);
-        }
-        tileManager.replaceLayerPixels(lineKey, linePixels);
-        // Refresh the production layer image and notify CanvasArea before the
-        // first capture, so the pre-fill screenshot contains the seeded art.
-        final lineImage = await tester.runAsync(
-          () => tileManager.compositeLayerToImage(lineKey),
-        );
-        lineImage!.dispose();
-        projects.updateLayer(
-          projectId: project.id,
-          sceneId: scene.id,
-          frameIndex: 0,
-          layer: lineLayer,
-        );
-        undo.clear();
-        final originalLinePixels = _readLayer(tileManager, lineKey);
+      final project = (await tester.runAsync(
+        () => projects.createProject(
+          name: 'bucket-fill-capture-${scenario.id}',
+          fps: 24,
+          durationSeconds: 1,
+          backgroundColor: 0xFFFFFFFF,
+          exportWidth: _width,
+          exportHeight: _height,
+        ),
+      ))!;
+      final scene = projects.scenesOf(project.id).first;
+      final fillLayer = projects.layersOf(project.id, scene.id, 0).first;
+      final lineLayer = projects.addLayer(
+        projectId: project.id,
+        sceneId: scene.id,
+        frameIndex: 0,
+        type: LayerType.normal,
+        name: '線画',
+        insertIndex: projects.layersOf(project.id, scene.id, 0).length,
+      );
+      final tileManager = projects.tileManagerOf(project.id);
+      final lineKey = projects.tileKeyFor(
+        project.id,
+        scene.id,
+        0,
+        lineLayer.id,
+      );
+      final fillKey = projects.tileKeyFor(
+        project.id,
+        scene.id,
+        0,
+        fillLayer.id,
+      );
+      final linePixels = Uint8List(_width * _height * 4);
+      for (final stroke in scenario.strokes) {
+        drawStroke(linePixels, _width, _height, stroke, 5);
+      }
+      tileManager.replaceLayerPixels(lineKey, linePixels);
+      // Refresh the production layer image and notify CanvasArea before the
+      // first capture, so the pre-fill screenshot contains the seeded art.
+      final lineImage = await tester.runAsync(
+        () => tileManager.compositeLayerToImage(lineKey),
+      );
+      lineImage!.dispose();
+      projects.updateLayer(
+        projectId: project.id,
+        sceneId: scene.id,
+        frameIndex: 0,
+        layer: lineLayer,
+      );
+      undo.clear();
+      final originalLinePixels = _readLayer(tileManager, lineKey);
 
-        final providers = (await tester.runAsync(buildAppProviders))!;
-        final boundaryKey = GlobalKey();
-        await tester.pumpWidget(
-          RepaintBoundary(
-            key: boundaryKey,
-            child: MultiProvider(
-              providers: [
-                ...providers,
-                ChangeNotifierProvider<ProjectService>.value(value: projects),
-                ChangeNotifierProvider<app_undo.UndoManager>.value(
-                  value: undo,
-                ),
-                ChangeNotifierProvider<BrushService>.value(value: brushes),
-              ],
-              child: MaterialApp(
-                home: Scaffold(
-                  backgroundColor: const Color(0xFFF3F3F3),
-                  body: CanvasArea(
-                    project: projects.projects.firstWhere((e) => e.id == project.id),
-                    currentLayerId: fillLayer.id,
-                    currentTool: DrawingTool.bucket,
-                    isEraser: false,
-                    currentFrame: 0,
-                    sceneId: scene.id,
+      final providers = (await tester.runAsync(buildAppProviders))!;
+      final boundaryKey = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundaryKey,
+          child: MultiProvider(
+            providers: [
+              ...providers,
+              ChangeNotifierProvider<ProjectService>.value(value: projects),
+              ChangeNotifierProvider<app_undo.UndoManager>.value(value: undo),
+              ChangeNotifierProvider<BrushService>.value(value: brushes),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                backgroundColor: const Color(0xFFF3F3F3),
+                body: CanvasArea(
+                  project: projects.projects.firstWhere(
+                    (e) => e.id == project.id,
                   ),
+                  currentLayerId: fillLayer.id,
+                  currentTool: DrawingTool.bucket,
+                  isEraser: false,
+                  currentFrame: 0,
+                  sceneId: scene.id,
                 ),
               ),
             ),
           ),
-        );
-        await tester.pump(const Duration(milliseconds: 200));
-        expect(tester.takeException(), isNull);
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull);
 
-        final output = Directory('build/bucket-fill-captures')
-          ..createSync(recursive: true);
-        await _capture(
-          tester,
-          boundaryKey,
-          File('${output.path}/${scenario.id}-before.png'),
-        );
+      final output = Directory('build/bucket-fill-captures')
+        ..createSync(recursive: true);
+      await _capture(
+        tester,
+        boundaryKey,
+        File('${output.path}/${scenario.id}-before.png'),
+      );
 
-        // Use the production CanvasArea hit-test and pointer path, not a direct
-        // call to BucketFillEngine. The canvas receives a real bucket gesture.
-        final area = find.byType(CanvasArea);
-        final canvasRect = canvasDrawingRectFor(tester.getSize(area), project);
-        final tapPosition = tester.getTopLeft(area) +
-            canvasRect.topLeft +
-            Offset(
-              canvasRect.width * scenario.fillX / _width,
-              canvasRect.height * scenario.fillY / _height,
-            );
-        final gesture = await tester.startGesture(
-          tapPosition,
-          kind: PointerDeviceKind.touch,
-        );
-        for (var i = 0; i < 30; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      // Use the production CanvasArea hit-test and pointer path, not a direct
+      // call to BucketFillEngine. The canvas receives a real bucket gesture.
+      final area = find.byType(CanvasArea);
+      final canvasRect = canvasDrawingRectFor(tester.getSize(area), project);
+      final tapPosition =
+          tester.getTopLeft(area) +
+          canvasRect.topLeft +
+          Offset(
+            canvasRect.width * scenario.fillX / _width,
+            canvasRect.height * scenario.fillY / _height,
           );
-          await tester.pump();
-        }
-        await gesture.up();
-        for (var i = 0; i < 5; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 40)),
-          );
-          await tester.pump();
-        }
-        expect(tester.takeException(), isNull);
+      final gesture = await tester.startGesture(
+        tapPosition,
+        kind: PointerDeviceKind.touch,
+      );
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
+        );
+        await tester.pump();
+      }
+      await gesture.up();
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
+        );
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
 
-        final filledPixels = _readLayer(tileManager, fillKey);
-        expect(
-          _alphaAt(filledPixels, scenario.fillX, scenario.fillY),
-          255,
-          reason: 'the intended region must be filled',
-        );
-        expect(
-          _alphaAt(filledPixels, scenario.outsideX, scenario.outsideY),
-          0,
-          reason: 'the fill must remain inside the completed boundary',
-        );
-        final linePixelsAfter = _readLayer(tileManager, lineKey);
-        expect(
-          _sameBytes(originalLinePixels, linePixelsAfter),
-          isTrue,
-          reason: 'joining is a temporary fill boundary; line art must not be edited',
-        );
+      final filledPixels = _readLayer(tileManager, fillKey);
+      expect(
+        _alphaAt(filledPixels, scenario.fillX, scenario.fillY),
+        255,
+        reason: 'the intended region must be filled',
+      );
+      expect(
+        _alphaAt(filledPixels, scenario.outsideX, scenario.outsideY),
+        0,
+        reason: 'the fill must remain inside the completed boundary',
+      );
+      final linePixelsAfter = _readLayer(tileManager, lineKey);
+      expect(
+        _sameBytes(originalLinePixels, linePixelsAfter),
+        isTrue,
+        reason:
+            'joining is a temporary fill boundary; line art must not be edited',
+      );
 
-        await _capture(
-          tester,
-          boundaryKey,
-          File('${output.path}/${scenario.id}-after.png'),
-        );
-        File('${output.path}/manifest.txt').writeAsStringSync(
-          'Flutter production CanvasArea capture\n'
-          'Case: ${scenario.id}\n'
-          'Operation: real pointer gesture with DrawingTool.bucket\n'
-          'Setting: bucket_join_open_strokes=true\n'
-          'Line-art pixels unchanged: true\n'
-          'Filled pixel: (${scenario.fillX}, ${scenario.fillY})\n',
-          mode: FileMode.append,
-        );
+      await _capture(
+        tester,
+        boundaryKey,
+        File('${output.path}/${scenario.id}-after.png'),
+      );
+      File('${output.path}/manifest.txt').writeAsStringSync(
+        'Flutter production CanvasArea capture\n'
+        'Case: ${scenario.id}\n'
+        'Operation: real pointer gesture with DrawingTool.bucket\n'
+        'Setting: bucket_join_open_strokes=true\n'
+        'Line-art pixels unchanged: true\n'
+        'Filled pixel: (${scenario.fillX}, ${scenario.fillY})\n',
+        mode: FileMode.append,
+      );
 
-        debugPrint('BUCKET_FILL_CAPTURE_PASS:${scenario.id}');
-        await tester.pumpWidget(const SizedBox());
-      },
-      timeout: const Timeout(Duration(minutes: 3)),
-    );
+      debugPrint('BUCKET_FILL_CAPTURE_PASS:${scenario.id}');
+      await tester.pumpWidget(const SizedBox());
+    }, timeout: const Timeout(Duration(minutes: 3)));
   }
 }
 

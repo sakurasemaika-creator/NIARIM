@@ -313,10 +313,7 @@ void main() {
         fadeOutSeconds: 2,
       );
       // Preview gain is (1 - elapsed) / 2, multiplied by 0.8.
-      expect(filters, [
-        'volume=0.400',
-        'afade=t=out:st=0.000:d=1.000',
-      ]);
+      expect(filters, ['volume=0.400', 'afade=t=out:st=0.000:d=1.000']);
       expect(
         AudioClipEnvelope.gainAt(
           elapsedSeconds: 0,

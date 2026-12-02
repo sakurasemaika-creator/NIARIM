@@ -50,6 +50,7 @@ class Project {
   // 項目。nullの場合は「すべてのプリセットを使用する」という従来通りの
   // 挙動（既存プロジェクトとの後方互換のためのデフォルト）。
   final List<String>? enabledAutofillPresetIds;
+
   /// Making-history capture is opt-in per project. Older project files default OFF.
   final bool makingEnabled;
 

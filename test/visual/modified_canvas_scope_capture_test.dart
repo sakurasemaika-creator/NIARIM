@@ -246,9 +246,9 @@ void main() {
       expect(
         filterDragArea.right,
         closeTo(
-          tester.getRect(
-            find.byKey(const ValueKey('filter-focus-menu-actions')),
-          ).left,
+          tester
+              .getRect(find.byKey(const ValueKey('filter-focus-menu-actions')))
+              .left,
           0.1,
         ),
       );
@@ -281,13 +281,16 @@ void main() {
       final resizeHandle = find.byKey(
         const ValueKey('focus-mode-menu-resize-handle'),
       );
-      final focusClose = find.descendant(
-        of: focusSurface,
-        matching: find.byKey(
-          const ValueKey('focus-mode-menu-close'),
-        ),
-      ).first;
-      expect(find.byKey(const ValueKey('color-adjust-save-menu')), findsOneWidget);
+      final focusClose = find
+          .descendant(
+            of: focusSurface,
+            matching: find.byKey(const ValueKey('focus-mode-menu-close')),
+          )
+          .first;
+      expect(
+        find.byKey(const ValueKey('color-adjust-save-menu')),
+        findsOneWidget,
+      );
       final colorTitle = tester.getRect(
         find.byKey(const ValueKey('focus-mode-menu-title')),
       );
@@ -300,40 +303,55 @@ void main() {
       expect(
         colorGrip.center.dx,
         closeTo(colorTitle.center.dx, 0.1),
-        reason: 'color-adjust title and move grip are centered in a vertical stack',
+        reason:
+            'color-adjust title and move grip are centered in a vertical stack',
       );
       expect(
         colorDragArea.right,
         closeTo(
-          tester.getRect(
-            find.byKey(const ValueKey('color-adjust-save-menu')),
-          ).left,
+          tester
+              .getRect(find.byKey(const ValueKey('color-adjust-save-menu')))
+              .left,
           0.1,
         ),
-        reason: 'the color-adjust title/grip stack uses the central header area',
+        reason:
+            'the color-adjust title/grip stack uses the central header area',
       );
       expect(
         find.text(
-          AppLocalizations.of(tester.element(find.byType(Scaffold).last))!
-              .canvasColorAdjustTitle,
+          AppLocalizations.of(
+            tester.element(find.byType(Scaffold).last),
+          )!.canvasColorAdjustTitle,
         ),
         findsOneWidget,
       );
-      expect(tester.getRect(resizeHandle).left,
-          closeTo(focusSurfaceBeforeResize.left, 0.1));
-      expect(tester.getRect(focusClose).right,
-          closeTo(focusSurfaceBeforeResize.right, 0.1));
+      expect(
+        tester.getRect(resizeHandle).left,
+        closeTo(focusSurfaceBeforeResize.left, 0.1),
+      );
+      expect(
+        tester.getRect(focusClose).right,
+        closeTo(focusSurfaceBeforeResize.right, 0.1),
+      );
       await tester.drag(resizeHandle, const Offset(-28, -20));
       await tester.pumpAndSettle();
       final focusSurfaceResized = tester.getRect(focusSurface);
-      expect(focusSurfaceResized.width,
-          closeTo(focusSurfaceBeforeResize.width + 28, 0.1));
-      expect(focusSurfaceResized.height,
-          closeTo(focusSurfaceBeforeResize.height + 20, 0.1));
-      expect(focusSurfaceResized.right,
-          closeTo(focusSurfaceBeforeResize.right, 0.1));
-      expect(focusSurfaceResized.bottom,
-          closeTo(focusSurfaceBeforeResize.bottom, 0.1));
+      expect(
+        focusSurfaceResized.width,
+        closeTo(focusSurfaceBeforeResize.width + 28, 0.1),
+      );
+      expect(
+        focusSurfaceResized.height,
+        closeTo(focusSurfaceBeforeResize.height + 20, 0.1),
+      );
+      expect(
+        focusSurfaceResized.right,
+        closeTo(focusSurfaceBeforeResize.right, 0.1),
+      );
+      expect(
+        focusSurfaceResized.bottom,
+        closeTo(focusSurfaceBeforeResize.bottom, 0.1),
+      );
       await shot('06a_pc_color_adjust_menu_resized');
 
       final sliders = find.descendant(
@@ -375,15 +393,20 @@ void main() {
       final meshL10n = AppLocalizations.of(
         tester.element(find.byType(Scaffold).last),
       )!;
-      await tester.tap(
-        find.text(meshL10n.canvasEditMenuMeshTransform).last,
-      );
+      await tester.tap(find.text(meshL10n.canvasEditMenuMeshTransform).last);
       await settle();
       expect(find.byType(MeshTransformPanel), findsOneWidget);
-      expect(find.text(meshL10n.meshTransformPanelTitle), findsOneWidget,
-          reason: 'the embedded panel must use the shared header title only');
-      expect(find.text(meshL10n.meshTransformPanelHint), findsNothing,
-          reason: 'mesh editing should be self-explanatory without a hint paragraph');
+      expect(
+        find.text(meshL10n.meshTransformPanelTitle),
+        findsOneWidget,
+        reason: 'the embedded panel must use the shared header title only',
+      );
+      expect(
+        find.text(meshL10n.meshTransformPanelHint),
+        findsNothing,
+        reason:
+            'mesh editing should be self-explanatory without a hint paragraph',
+      );
       final meshTitle = tester.getRect(
         find.byKey(const ValueKey('focus-mode-menu-title')),
       );
@@ -393,19 +416,21 @@ void main() {
       expect(
         meshGrip.center.dx,
         closeTo(meshTitle.center.dx, 0.1),
-        reason: 'mesh-transform title and move grip are centered in a vertical stack',
+        reason:
+            'mesh-transform title and move grip are centered in a vertical stack',
       );
       expect(
-        tester.getRect(
-          find.byKey(const ValueKey('focus-mode-menu-drag-handle')),
-        ).right,
+        tester
+            .getRect(find.byKey(const ValueKey('focus-mode-menu-drag-handle')))
+            .right,
         closeTo(
-          tester.getRect(
-            find.byKey(const ValueKey('focus-mode-menu-close')),
-          ).left,
+          tester
+              .getRect(find.byKey(const ValueKey('focus-mode-menu-close')))
+              .left,
           0.1,
         ),
-        reason: 'the mesh-transform title/grip stack uses the central header area',
+        reason:
+            'the mesh-transform title/grip stack uses the central header area',
       );
       final meshFocusSurface = find.byKey(
         const ValueKey('focus-mode-menu-surface'),
@@ -508,18 +533,20 @@ void main() {
       expect(colorAdjustSliders, findsNWidgets(3));
       await tester.drag(colorAdjustSliders.first, const Offset(48, 0));
       await shot('13_mobile_color_adjust_menu_expanded');
-      expect(find.byKey(const ValueKey('color-adjust-save-menu')), findsOneWidget);
       expect(
-        find.text(mobileL10n.canvasColorAdjustTitle),
+        find.byKey(const ValueKey('color-adjust-save-menu')),
         findsOneWidget,
       );
+      expect(find.text(mobileL10n.canvasColorAdjustTitle), findsOneWidget);
       final mobileFocusSurface = tester.getRect(
         find.byKey(const ValueKey('focus-mode-menu-surface')),
       );
       expect(
-        tester.getRect(
-          find.byKey(const ValueKey('focus-mode-menu-resize-handle')),
-        ).left,
+        tester
+            .getRect(
+              find.byKey(const ValueKey('focus-mode-menu-resize-handle')),
+            )
+            .left,
         closeTo(mobileFocusSurface.left, 0.1),
       );
       final saturationAfterEdit = tester
