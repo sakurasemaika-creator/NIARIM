@@ -17,6 +17,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Premium extends ChangeNotifier implements PremiumService {
   @override
   bool get isPremium => false;
+  // 設定の画面はウォーターマークの行の鍵を特典ごとに決める（52aa6b1d）。
+  @override
+  bool isFeatureAvailable(PremiumFeature feature) => false;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
