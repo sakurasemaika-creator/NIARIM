@@ -13411,7 +13411,7 @@ class _EffectFilterSheet extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           GestureDetector(
-            key: const ValueKey('fadeColorSwatch'),
+            key: ValueKey('fadeColorSwatch-${e.id}'),
             onTap: () => _pickFadeColor(context, e),
             child: Container(
               width: 32,
