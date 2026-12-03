@@ -3240,6 +3240,7 @@
   "timelineRangeEndLabel": "終了",
   "timelineEffectSizeLabel": "サイズ",
   "timelineEffectStrengthLabel": "強度",
+  "timelineEffectFadeLengthLabel": "フェードの長さ",
   "timelineEffectAmountLabel": "量",
   "timelineEffectGrainSizeLabel": "粒の大きさ",
   "timelineEffectRainIntensityLabel": "降り方",
