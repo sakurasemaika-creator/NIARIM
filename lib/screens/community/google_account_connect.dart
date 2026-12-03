@@ -14,6 +14,9 @@ import 'community_error_text.dart';
 Future<bool> confirmGoogleSignIn(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
   final auth = context.read<GoogleAuthService>();
+  // SDK未対応の端末（Linuxなど）では、未設定のときと同じく連携できない
+  // 旨を案内し、連携ボタンを無効にする。
+  final signInAvailable = auth.isConfigured && !auth.googleSignInUnsupported;
   return await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -24,7 +27,7 @@ Future<bool> confirmGoogleSignIn(BuildContext context) async {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(l10n.communitySignInPromptBody),
-              if (!auth.isConfigured) ...[
+              if (!signInAvailable) ...[
                 const SizedBox(height: 12),
                 Text(
                   l10n.communitySignInUnavailable,
@@ -43,7 +46,7 @@ Future<bool> confirmGoogleSignIn(BuildContext context) async {
               children: [
                 FilledButton.icon(
                   key: const Key('communityGoogleSignInPromptConnect'),
-                  onPressed: auth.isConfigured
+                  onPressed: signInAvailable
                       ? () => Navigator.pop(dialogContext, true)
                       : null,
                   icon: const Icon(Icons.account_circle_outlined),
@@ -74,7 +77,7 @@ Future<void> connectGoogleAccount(BuildContext context) async {
   final auth = context.read<GoogleAuthService>();
   final l10n = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.maybeOf(context);
-  if (!auth.isConfigured) {
+  if (!auth.isConfigured || auth.googleSignInUnsupported) {
     await confirmGoogleSignIn(context);
     return;
   }

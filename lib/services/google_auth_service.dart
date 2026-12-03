@@ -50,6 +50,14 @@ class GoogleAuthService extends ChangeNotifier {
   Future<String?>? _backendTokenRefresh;
   String? _lastRejectedBackendToken;
 
+  /// The Google sign-in SDK has no implementation on this platform
+  /// (google_sign_in throws UnimplementedError/UnsupportedError from
+  /// `initialize`, e.g. on Linux). The app runs in anonymous mode and
+  /// Google sign-in is reported as unavailable; it is not a startup
+  /// failure.
+  bool _googleSignInUnsupported = false;
+  bool get googleSignInUnsupported => _googleSignInUnsupported;
+
   GoogleSignInAccount? get account => _account;
 
   /// The account was signed out by the user (sign out, disconnect, a deleted
@@ -83,9 +91,26 @@ class GoogleAuthService extends ChangeNotifier {
     _initialization = pending;
     try {
       await pending;
+    } on UnimplementedError catch (error) {
+      _fallBackToAnonymousMode(error);
+    } on UnsupportedError catch (error) {
+      _fallBackToAnonymousMode(error);
     } finally {
       _initialization = null;
     }
+  }
+
+  /// The Google sign-in SDK is not implemented on this platform
+  /// (UnimplementedError/UnsupportedError from `initialize`, e.g. on
+  /// Linux): continue in anonymous mode instead of failing startup.
+  /// Other errors keep their previous behaviour (they are rethrown, and
+  /// the next `init()` retries the initialization).
+  void _fallBackToAnonymousMode(Object error) {
+    if (_disposed) return;
+    _googleSignInUnsupported = true;
+    _lastError = error;
+    _initialized = true;
+    notifyListeners();
   }
 
   Future<void> _initialize() async {
@@ -350,6 +375,9 @@ class GoogleAuthService extends ChangeNotifier {
     }
     if (!isConfigured) {
       throw StateError('NIARIM_GOOGLE_CLIENT_ID が未設定です。Google認証は匿名モードです');
+    }
+    if (_googleSignInUnsupported) {
+      throw UnsupportedError('このプラットフォームではGoogleログインに未対応です');
     }
   }
 

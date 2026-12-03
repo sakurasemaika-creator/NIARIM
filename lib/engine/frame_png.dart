@@ -30,21 +30,21 @@ Uint8List encodeFramePng(Uint8List rgba, int width, int height) {
   // The filter type byte sits just before the 8-byte aligned row.
   final row = Uint8List(stride + 8);
   row[7] = 2;
-  final words = stride ~/ 8;
-  final wordWise = stride % 8 == 0 && rgba.offsetInBytes % 8 == 0;
+  final words = stride ~/ 4;
+  final wordWise = rgba.offsetInBytes % 4 == 0;
   final source = wordWise
-      ? Uint64List.view(rgba.buffer, rgba.offsetInBytes, words * height)
+      ? Uint32List.view(rgba.buffer, rgba.offsetInBytes, words * height)
       : null;
-  final target = wordWise ? Uint64List.view(row.buffer, 8, words) : null;
+  final target = wordWise ? Uint32List.view(row.buffer, 8, words) : null;
   for (var y = 1; y < height; y++) {
     if (source != null && target != null) {
       final above = (y - 1) * words;
       final here = y * words;
       for (var i = 0; i < words; i++) {
-        // Byte-wise a − b (mod 256) in each of the 8 lanes.
+        // Byte-wise a − b (mod 256) in each of the 4 lanes.
         final a = source[here + i];
         final b = source[above + i];
-        target[i] = ((a | _high) - (b & _low)) ^ ((a ^ ~b) & _high);
+        target[i] = ((a | _high32) - (b & _low32)) ^ ((a ^ ~b) & _high32);
       }
     } else {
       final above = (y - 1) * stride;
@@ -81,8 +81,11 @@ Uint8List encodeFramePng(Uint8List rgba, int width, int height) {
   return out;
 }
 
-const int _high = 0x8080808080808080;
-const int _low = 0x7F7F7F7F7F7F7F7F;
+/// 4つのバイトの上の桁（0x80）と下の7桁（0x7f）。64ビット語版は
+/// JavaScript（dart2js、53ビット仮数）で正確に表現できないため、32ビット
+/// 語に分割してある。
+const int _high32 = 0x80808080;
+const int _low32 = 0x7f7f7f7f;
 
 /// Writes a chunk (length, [type], [length] bytes from [fill], CRC) at [at]
 /// and returns where the next one starts.

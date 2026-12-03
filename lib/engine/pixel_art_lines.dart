@@ -520,19 +520,23 @@ class _Rect {
 /// 数える。作業用の配列は使い回す。
 class _Morph {
   _Morph(this.w, this.h, this.r)
-    : _words = Uint64List(((w * h + 7) >> 3) + 2),
+    : _words = Uint32List(((w * h + 3) >> 2) + 4),
       _tmp = Uint8List(w * h) {
     _bytes = _words.buffer.asUint8List();
   }
 
   final int w, h, r;
-  final Uint64List _words;
+  final Uint32List _words;
   late final Uint8List _bytes;
   final Uint8List _tmp;
 
-  /// 8つのバイトの上の桁（0x80）と下の7桁（0x7f）。
-  static const int _high = -0x7f7f7f7f7f7f7f80;
-  static const int _low = 0x7f7f7f7f7f7f7f7f;
+  /// 4つのバイトの上の桁（0x80）と下の7桁（0x7f）。
+  /// 64ビット語版（0x7f7f7f7f7f7f7f7f）はJavaScript（dart2js、53ビット
+  /// 仮数）で正確に表現できないため、32ビット語に分割してある。語が
+  /// 32ビットならdart2jsの32ビットビット演算でもVMの64ビットintでも
+  /// 同じ結果になる。
+  static const int _high32 = 0x80808080;
+  static const int _low32 = 0x7f7f7f7f;
   static final bool _little = Endian.host == Endian.little;
 
   /// 閉じる（最大の後に最小）。
@@ -608,19 +612,25 @@ class _Morph {
     var from = 0;
     if (_little) {
       final words = _words;
-      final full = count >> 3, ws = s >> 3, bits = (s & 7) << 3;
+      final full = count >> 2, ws = s >> 2, bits = (s & 3) << 3;
       for (var k = 0; k < full; k++) {
         final a = words[k];
         final q = k + ws;
-        final b = bits == 0
-            ? words[q]
-            : (words[q] >>> bits) | (words[q + 1] << (64 - bits));
+        // 32ビット語に収まるようマスクする（VMでは<<が64ビットに
+        // 広がるため）。
+        final b =
+            bits == 0
+                ? words[q]
+                : (((words[q] >>> bits) | (words[q + 1] << (32 - bits))) &
+                    0xffffffff);
         // バイトごとにa ≥ bか（上の桁が立つ）。
-        final ge = ((a & ~b) | (~(a ^ b) & ((a | _high) - (b & _low)))) & _high;
+        final ge =
+            ((a & ~b) | (~(a ^ b) & ((a | _high32) - (b & _low32)))) &
+            _high32;
         final mask = (ge >>> 7) * 0xff;
         words[k] = max ? (a & mask) | (b & ~mask) : (b & mask) | (a & ~mask);
       }
-      from = full << 3;
+      from = full << 2;
     }
     for (var i = from; i < count; i++) {
       final a = bytes[i], b = bytes[i + s];

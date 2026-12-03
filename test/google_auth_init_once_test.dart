@@ -381,4 +381,34 @@ void main() {
     expect(signIn.initializeCalls, 2);
     second.dispose();
   });
+
+  test(
+    'an SDK without a platform implementation falls back to anonymous mode',
+    () async {
+      // google_sign_in has no Linux implementation: initialize throws
+      // UnimplementedError. Startup must continue anonymously instead of
+      // failing, and the service reports that Google sign-in is
+      // unavailable on this device.
+      final signIn = _FakeSignIn();
+      signIn.initialization.completeError(
+        UnimplementedError('GoogleSignIn has no Linux implementation'),
+      );
+      final service = GoogleAuthService(signIn: signIn, clientId: 'test');
+      addTearDown(service.dispose);
+
+      await service.init();
+
+      expect(service.isInitialized, isTrue);
+      expect(service.googleSignInUnsupported, isTrue);
+      expect(service.lastError, isA<UnimplementedError>());
+      expect(await service.backendIdToken(), isNull);
+      expect(signIn.initializeCalls, 1);
+
+      // A second init does not retry the unsupported SDK.
+      await service.init();
+      expect(signIn.initializeCalls, 1);
+      expect(service.isInitialized, isTrue);
+      expect(service.googleSignInUnsupported, isTrue);
+    },
+  );
 }

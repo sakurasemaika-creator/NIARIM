@@ -8,6 +8,8 @@ import 'package:niarim/engine/pixel_art_engine.dart';
 import 'package:niarim/engine/pixel_art_lines.dart';
 import 'package:niarim/models/pixel_color_mode.dart';
 
+import 'morph_equivalence_data.dart';
+
 const _engine = PixelArtEngine();
 const _ink = (42, 34, 51);
 
@@ -673,6 +675,40 @@ void main() {
             cells.where((c) => c.$1 == cx),
             hasLength(1),
             reason: 'frame $f, column $cx',
+          );
+        }
+      }
+    });
+  });
+
+  group('morph 32-bit words match the 64-bit fast path', () {
+    test('random small pictures convert byte for byte like before', () {
+      // The goldens were captured from the 64-bit _Morph implementation.
+      // _Morph itself is private, so the test drives it through
+      // PixelArtEngine.convert, which runs close/open/filter through
+      // PixelArtLines.find. The pictures mix opaque paper and transparent
+      // layers, odd sizes (word-boundary and tail bytes in _shift) and
+      // two dot sizes (different window radii, hence different shifts),
+      // so any difference in the word logic changes line detection and
+      // thus the converted output.
+      final pictures = morphPictures();
+      for (var i = 0; i < pictures.length; i++) {
+        final (data, w, h, _) = pictures[i];
+        for (final size in morphGoldenSizes) {
+          final golden = File(
+            'test/testdata/morph_equivalence/${morphGoldenName(i, size)}',
+          ).readAsBytesSync();
+          expect(
+            _engine.convert(
+              data,
+              w,
+              h,
+              pixelSize: size,
+              colorLevels: 4,
+              dither: true,
+            ),
+            orderedEquals(golden),
+            reason: 'picture $i, ${size}px dots',
           );
         }
       }
