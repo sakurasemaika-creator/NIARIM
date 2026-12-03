@@ -1,0 +1,377 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart' show Color, Offset;
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/engine/filter_engine.dart'
+    show AnimatedNoiseKind, FallingKind, FilterEngine;
+import 'package:niarim/engine/filter_engine.dart' show EffectFilterType;
+import 'package:niarim/engine/procedural_texture.dart'
+    show ensureToneTextureLoaded, generateBuiltInToneTexture, toneTileSize;
+import 'package:niarim/engine/tone_engine.dart' show ToneEngine;
+import 'package:niarim/models/effect_filter_instance.dart';
+import 'package:niarim/models/pixel_color_mode.dart';
+import 'package:niarim/models/tone.dart';
+
+const _frameWidth = 480;
+const _frameHeight = 320;
+const _frameCount = 24;
+const _effectOutput = 'build/feature-effect-captures';
+const _toneOutput = 'build/feature-tone-captures';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('render feature samples with the production FilterEngine and ToneEngine',
+      () async {
+    final effectSource = await _decodeAsset(
+      'assets/moonlit_valley.webp',
+      width: _frameWidth,
+      height: _frameHeight,
+    );
+    final engine = FilterEngine();
+    final videos = <({String name, EffectFilterInstance effect})>[
+      (
+        name: 'fade',
+        effect: _effect(
+          'feature-fade',
+          EffectFilterType.fade,
+          fadeColor: const Color(0xFF11162D),
+        ),
+      ),
+      (
+        name: 'rain',
+        effect: _effect(
+          'feature-rain',
+          EffectFilterType.rain,
+          param1: 9,
+          param2: 8,
+          param3: 2,
+          param4: -8,
+        ),
+      ),
+      (
+        name: 'fog',
+        effect: _effect(
+          'feature-fog',
+          EffectFilterType.fog,
+          param1: 45,
+          param2: 30,
+          param3: 50,
+          param4: 0,
+          param5: 40,
+          fadeColor: const Color(0xFFEEF2F5),
+        ),
+      ),
+      for (final kind in AnimatedNoiseKind.values)
+        (
+          name: 'noise-${kind.name}',
+          effect: _effect(
+            'feature-noise-${kind.name}',
+            EffectFilterType.animatedNoise,
+            param1: 7,
+            param2: 60,
+            param3: 3,
+            param4: kind.index.toDouble(),
+          ),
+        ),
+      for (final kind in FallingKind.values)
+        (
+          name: 'falling-${kind.name}',
+          effect: _effect(
+            'feature-falling-${kind.name}',
+            EffectFilterType.snow,
+            param1: 8,
+            param2: 8,
+            param3: 4,
+            param4: 10,
+            param5: kind.index.toDouble(),
+            fadeColor: const Color(0xFFF7B6C8),
+          ),
+        ),
+      (
+        name: 'sparkle',
+        effect: _effect(
+          'feature-sparkle',
+          EffectFilterType.sparkle,
+          param1: 6,
+          param2: 30,
+          param3: 8,
+          param4: 60,
+          fadeColor: const Color(0xFFFFE7A0),
+        ),
+      ),
+      (
+        name: 'heat-haze',
+        effect: _effect(
+          'feature-heat-haze',
+          EffectFilterType.heatHaze,
+          param1: 30,
+          param2: 40,
+          param3: 50,
+          param4: 100,
+        ),
+      ),
+    ];
+
+    final effectRoot = Directory(_effectOutput);
+    if (effectRoot.existsSync()) effectRoot.deleteSync(recursive: true);
+    effectRoot.createSync(recursive: true);
+
+    for (final sample in videos) {
+      final directory = Directory('$_effectOutput/${sample.name}');
+      directory.createSync(recursive: true);
+      for (var frame = 0; frame < _frameCount; frame++) {
+        final output = engine.applyEffectFilters(
+          Uint8List.fromList(effectSource.rgba),
+          effectSource.width,
+          effectSource.height,
+          [sample.effect],
+          frame,
+        );
+        await _writePng(
+          output,
+          effectSource.width,
+          effectSource.height,
+          File('${directory.path}/frame-${frame.toString().padLeft(3, '0')}.png'),
+        );
+      }
+    }
+
+    for (final sample in <({String name, EffectFilterInstance effect})>[
+      (
+        name: 'sepia',
+        effect: _effect(
+          'feature-sepia',
+          EffectFilterType.sepia,
+          param1: 14,
+        ),
+      ),
+      (
+        name: 'monochrome',
+        effect: _effect(
+          'feature-monochrome',
+          EffectFilterType.monochrome,
+          param1: 20,
+          fadeColor: const Color(0xFF667BAA),
+        ),
+      ),
+    ]) {
+      final output = engine.applyEffectFilters(
+        Uint8List.fromList(effectSource.rgba),
+        effectSource.width,
+        effectSource.height,
+        [sample.effect],
+        0,
+      );
+      await _writePng(
+        output,
+        effectSource.width,
+        effectSource.height,
+        File('$_effectOutput/${sample.name}.png'),
+      );
+    }
+
+    // This is the same 48 x 32 sample resolution used by the adjacent
+    // "配色方式とディザリング" examples. The colour reduction itself is the
+    // app's pixelate effect with an explicit six-colour palette.
+    const palette = <int>[
+      0xFF232943,
+      0xFF55506C,
+      0xFF9A6481,
+      0xFFD48B8F,
+      0xFFF2BF9D,
+      0xFFFAE3B0,
+    ];
+    final pixelSource = await _decodeAsset(
+      'assets/moonlit_valley.webp',
+      width: 48,
+      height: 32,
+    );
+    final explicitPixelArt = engine.applyEffectFilters(
+      Uint8List.fromList(pixelSource.rgba),
+      pixelSource.width,
+      pixelSource.height,
+      [
+        _effect(
+          'feature-explicit-six-colour-pixel-art',
+          EffectFilterType.pixelate,
+          param1: 1,
+          param2: 6,
+          pixelColorMode: PixelColorMode.explicit,
+          pixelExplicitColors: palette,
+          pixelDither: false,
+        ),
+      ],
+      0,
+    );
+    await _writePng(
+      explicitPixelArt,
+      pixelSource.width,
+      pixelSource.height,
+      File('$_effectOutput/dot-color-explicit.png'),
+    );
+
+    // The base line art is shared with the analog tone comparison samples.
+    // Each 1-bit texture comes from NIARIM's own built-in tone assets and is
+    // drawn by the production ToneEngine in pixel mode.
+    final toneSource = await _decodeAsset(
+      'assets/tips/captures/feature-tone-lineart.webp',
+      width: 346,
+      height: 464,
+    );
+    final toneEngine = ToneEngine();
+    const pixelTones = <({String name, String id, String label})>[
+      (name: 'checker', id: 'Tone0007', label: 'ピクセル市松（1px）'),
+      (name: 'grid', id: 'Tone0008', label: 'ピクセル格子（1px）'),
+      (name: 'scatter', id: 'Tone0009', label: 'ピクセル散らし（1px）'),
+      (name: 'stripe', id: 'Tone0048', label: 'ピクセルボーダー（横1px）'),
+      (name: 'diagonal', id: 'Tone0065', label: 'ピクセル斜め格子（1px）'),
+      (
+        name: 'dither',
+        id: 'Tone0019',
+        label: 'ピクセルディザ（標準・4×4・50%）',
+      ),
+      (name: 'sand', id: 'Tone0052', label: 'ピクセル砂目 50%'),
+    ];
+    final toneDir = Directory(_toneOutput);
+    if (toneDir.existsSync()) toneDir.deleteSync(recursive: true);
+    toneDir.createSync(recursive: true);
+
+    for (final item in pixelTones) {
+      final tone = Tone(
+        id: item.id,
+        name: item.label,
+        texturePath: 'assets/tones/${item.id}.png',
+        pixelMode: true,
+      );
+      await ensureToneTextureLoaded(tone);
+      final size = toneTileSize(tone);
+      final texture = generateBuiltInToneTexture(tone, size: size);
+      final output = toneEngine.drawToneStroke(
+        points: [Offset(toneSource.width / 2, toneSource.height / 2)],
+        brushSize: math.sqrt(
+              toneSource.width * toneSource.width +
+                  toneSource.height * toneSource.height,
+            ) *
+            2.1,
+        color: const Color(0xFF302440),
+        canvasData: Uint8List.fromList(toneSource.rgba),
+        canvasWidth: toneSource.width,
+        canvasHeight: toneSource.height,
+        toneTexture: texture,
+        toneWidth: size,
+        toneHeight: size,
+        opacity: 100,
+      );
+      await _writePng(
+        output,
+        toneSource.width,
+        toneSource.height,
+        File('$_toneOutput/pixel-tone-${item.name}.png'),
+      );
+    }
+
+    effectSource.image.dispose();
+    pixelSource.image.dispose();
+    toneSource.image.dispose();
+    // ignore: avoid_print
+    print(
+      'Rendered ${videos.length} FilterEngine animations, 2 FilterEngine stills, '
+      'one 48x32 explicit-palette pixel-art sample and ${pixelTones.length} '
+      'ToneEngine pixel-mode tone samples.',
+    );
+  });
+}
+
+EffectFilterInstance _effect(
+  String id,
+  EffectFilterType type, {
+  double param1 = 5,
+  double param2 = 50,
+  double param3 = 2,
+  double param4 = 0,
+  double param5 = 255,
+  Color fadeColor = const Color(0xFF000000),
+  PixelColorMode pixelColorMode = PixelColorMode.count,
+  List<int> pixelExplicitColors = const [0xFF000000],
+  bool pixelDither = true,
+}) {
+  return EffectFilterInstance(
+    id: id,
+    type: type,
+    startFrame: 0,
+    endFrame: _frameCount - 1,
+    param1: param1,
+    param2: param2,
+    param3: param3,
+    param4: param4,
+    param5: param5,
+    fadeColor: fadeColor,
+    pixelColorMode: pixelColorMode,
+    pixelExplicitColors: pixelExplicitColors,
+    pixelDither: pixelDither,
+  );
+}
+
+Future<({Uint8List rgba, int width, int height, ui.Image image})> _decodeAsset(
+  String path, {
+  required int width,
+  required int height,
+}) async {
+  final data = await rootBundle.load(path);
+  final codec = await ui.instantiateImageCodec(
+    data.buffer.asUint8List(),
+    targetWidth: width,
+    targetHeight: height,
+  );
+  final frame = await codec.getNextFrame();
+  codec.dispose();
+  final bytes = await frame.image.toByteData(
+    format: ui.ImageByteFormat.rawRgba,
+  );
+  if (bytes == null) {
+    frame.image.dispose();
+    throw StateError('Could not decode RGBA bytes from $path');
+  }
+  return (
+    rgba: Uint8List.fromList(
+      bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+    ),
+    width: frame.image.width,
+    height: frame.image.height,
+    image: frame.image,
+  );
+}
+
+Future<void> _writePng(
+  Uint8List rgba,
+  int width,
+  int height,
+  File file,
+) async {
+  final completer = Completer<ui.Image>();
+  ui.decodeImageFromPixels(
+    rgba,
+    width,
+    height,
+    ui.PixelFormat.rgba8888,
+    completer.complete,
+  );
+  final image = await completer.future;
+  try {
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (png == null) throw StateError('Could not encode ${file.path}');
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(
+      png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+      flush: true,
+    );
+  } finally {
+    image.dispose();
+  }
+}
