@@ -3529,3 +3529,38 @@ enum EffectFilterType {
   watercolorBorder,
   monitor,
 }
+
+/// New effects available in the timeline's Add menu. The two colour-only
+/// legacy entries remain in [EffectFilterType] so previously saved projects
+/// can still be loaded and rendered, but are no longer offered for new use.
+const List<EffectFilterType> kSelectableEffectFilterTypes = [
+  EffectFilterType.fade,
+  EffectFilterType.gaussianBlur,
+  EffectFilterType.lensBlur,
+  EffectFilterType.mosaic,
+  EffectFilterType.chromaticAberration,
+  EffectFilterType.noise,
+  EffectFilterType.animeStyle,
+  EffectFilterType.retroAnime,
+  EffectFilterType.crt,
+  EffectFilterType.animatedNoise,
+  EffectFilterType.rain,
+  EffectFilterType.fog,
+  EffectFilterType.snow,
+  EffectFilterType.sparkle,
+  EffectFilterType.heatHaze,
+  EffectFilterType.colorAdjust,
+  EffectFilterType.threshold,
+  EffectFilterType.fisheye,
+  EffectFilterType.pixelate,
+  EffectFilterType.auroraHologram,
+  EffectFilterType.inkPool,
+  EffectFilterType.vhsNoise,
+  EffectFilterType.toneCurve,
+  EffectFilterType.levels,
+  EffectFilterType.sharpen,
+  EffectFilterType.unsharpMask,
+  EffectFilterType.vignette,
+  EffectFilterType.watercolorBorder,
+  EffectFilterType.monitor,
+];
