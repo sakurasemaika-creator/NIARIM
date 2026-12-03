@@ -12369,6 +12369,8 @@ class _EffectFilterSheet extends StatelessWidget {
   static String _typeLabel(AppLocalizations l10n, EffectFilterType type) =>
       switch (type) {
         EffectFilterType.fade => l10n.timelineEffectTypeFade,
+        EffectFilterType.fadeIn => l10n.timelineFadeFromColor,
+        EffectFilterType.fadeOut => l10n.timelineFadeToColor,
         EffectFilterType.gaussianBlur => l10n.timelineEffectTypeGaussianBlur,
         EffectFilterType.lensBlur => l10n.timelineEffectTypeLensBlur,
         EffectFilterType.mosaic => l10n.timelineEffectTypeMosaic,
@@ -12404,6 +12406,8 @@ class _EffectFilterSheet extends StatelessWidget {
 
   static const _typeIcons = {
     EffectFilterType.fade: Icons.gradient,
+    EffectFilterType.fadeIn: Icons.gradient,
+    EffectFilterType.fadeOut: Icons.gradient,
     EffectFilterType.gaussianBlur: Icons.blur_on,
     EffectFilterType.lensBlur: Icons.lens_blur,
     EffectFilterType.mosaic: Icons.grid_4x4,
@@ -12720,7 +12724,9 @@ class _EffectFilterSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (e.type == EffectFilterType.fade)
+                if (e.type == EffectFilterType.fade ||
+                    e.type == EffectFilterType.fadeIn ||
+                    e.type == EffectFilterType.fadeOut)
                   ..._fadeParams(context, l10n, e)
                 else if (e.type == EffectFilterType.animatedNoise)
                   ..._animatedNoiseParams(context, l10n, e)
@@ -13389,6 +13395,9 @@ class _EffectFilterSheet extends StatelessWidget {
     AppLocalizations l10n,
     EffectFilterInstance e,
   ) {
+    final isLegacyFade = e.type == EffectFilterType.fade;
+    final rangeLength = (e.endFrame - e.startFrame + 1)
+        .clamp(1, totalFrames);
     return [
       Row(
         children: [
@@ -13399,7 +13408,7 @@ class _EffectFilterSheet extends StatelessWidget {
               style: const TextStyle(fontSize: 11),
             ),
           ),
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
           GestureDetector(
             key: const ValueKey('fadeColorSwatch'),
             onTap: () => _pickFadeColor(context, e),
@@ -13426,28 +13435,42 @@ class _EffectFilterSheet extends StatelessWidget {
           ),
         ],
       ),
-      // Which way it goes: to the colour, or from it (a fade-in).
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final (fadeIn, label) in [
-            (false, l10n.timelineFadeToColor),
-            (true, l10n.timelineFadeFromColor),
-          ])
-            ChoiceChip(
-              key: ValueKey('fadeDirection-${fadeIn ? 'in' : 'out'}'),
-              label: Text(label),
-              selected: e.fadeIn == fadeIn,
-              onSelected: (_) => _edit(
-                context,
-                e.id,
-                (latest) => latest.copyWith(fadeIn: fadeIn),
+      if (isLegacyFade) ...[
+        // Saved projects keep their old direction switch and full-range fade.
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (fadeIn, label) in [
+              (false, l10n.timelineFadeToColor),
+              (true, l10n.timelineFadeFromColor),
+            ])
+              ChoiceChip(
+                key: ValueKey('fadeDirection-${fadeIn ? 'in' : 'out'}'),
+                label: Text(label),
+                selected: e.fadeIn == fadeIn,
+                onSelected: (_) => _edit(
+                  context,
+                  e.id,
+                  (latest) => latest.copyWith(fadeIn: fadeIn),
+                ),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
+      ] else
+        _effectSlider(
+          label: l10n.timelineEffectFadeLengthLabel,
+          value: e.param1.clamp(1.0, rangeLength.toDouble()),
+          min: 1,
+          max: rangeLength.toDouble(),
+          divisions: rangeLength > 1 ? rangeLength - 1 : 1,
+          format: (v) => 'F${v.round()}',
+          onCommit: (v) => _update(
+            context,
+            e.copyWith(param1: v.roundToDouble()),
+          ),
+        ),
     ];
   }
 
@@ -14139,6 +14162,10 @@ class _EffectFilterSheet extends StatelessWidget {
                             // なので既定128（中間）から始める。ドット絵のparam1は
                             // モザイクブロックサイズ（px）なので既定8から始める。
                             param1: switch (type) {
+                              // A new fade uses 12 frames by default; its
+                              // active range slider can be shortened or extended.
+                              EffectFilterType.fadeIn || EffectFilterType.fadeOut =>
+                                12.0,
                               EffectFilterType.colorAdjust => 0.0,
                               EffectFilterType.threshold => 128.0,
                               EffectFilterType.pixelate => 8.0,
