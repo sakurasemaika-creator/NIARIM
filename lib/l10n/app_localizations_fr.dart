@@ -6316,6 +6316,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get timelineEffectStrengthLabel => 'Intensité';
 
   @override
+  String get timelineEffectFadeLengthLabel => 'Durée du fondu';
+
+  @override
   String get timelineEffectAmountLabel => 'Quantité';
 
   @override
