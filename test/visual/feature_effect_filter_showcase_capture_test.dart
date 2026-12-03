@@ -167,9 +167,8 @@ void main() {
       }
     }
 
-    // Process the original scene at its 480 x 320 working resolution with
-    // the production pixel-art effect (6px cells), then publish an 80px-wide
-    // pixel image, matching the neighbouring dither sample's pixel density.
+    // Process the exact 400 x 400 source used by the dot-count comparison
+    // with the production pixel-art effect (6px cells), then publish at 80 x 80.
     const palette = <int>[
       0xFF232943,
       0xFF55506C,
@@ -234,7 +233,7 @@ void main() {
         (toneSource.rgba[i] - toneReference.rgba[i]).abs(),
         (toneSource.rgba[i + 1] - toneReference.rgba[i + 1]).abs(),
         (toneSource.rgba[i + 2] - toneReference.rgba[i + 2]).abs(),
-      ].reduce(math.max);
+      ].reduce((a, b) => a > b ? a : b);
       // Ignore WebP compression noise; the solid tone marks differ strongly.
       if (difference >= 48) {
         toneSelectionMask[pixel] = 255;
