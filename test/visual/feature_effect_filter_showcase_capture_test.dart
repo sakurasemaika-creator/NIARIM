@@ -50,7 +50,7 @@ void main() {
           'feature-rain',
           EffectFilterType.rain,
           param1: 20,
-          param2: 32,
+          param2: 40,
           param3: 1,
           param4: -8,
         ),
@@ -167,8 +167,9 @@ void main() {
       }
     }
 
-    // Process the exact 400 x 400 source used by the dot-count comparison
-    // with the production pixel-art effect (6px cells), then publish at 80 x 80.
+    // Process the exact dot-count source at 384 x 384 with 8px cells. The
+    // generated canvas therefore contains exactly 48 x 48 colour blocks;
+    // the website publishes it at one image pixel per block (48 x 48).
     const palette = <int>[
       0xFF232943,
       0xFF55506C,
@@ -181,8 +182,8 @@ void main() {
     // "ドット絵：ドット数を指定" comparison (filter-original.webp).
     final pixelSource = await _decodeAsset(
       'assets/tips/captures/feature-pixel-color-source.webp',
-      width: 400,
-      height: 400,
+      width: 384,
+      height: 384,
     );
     final explicitPixelArt = engine.applyEffectFilters(
       Uint8List.fromList(pixelSource.rgba),
@@ -192,7 +193,7 @@ void main() {
         _effect(
           'feature-explicit-six-colour-pixel-art',
           EffectFilterType.pixelate,
-          param1: 6,
+          param1: 8,
           param2: 6,
           pixelColorMode: PixelColorMode.explicit,
           pixelExplicitColors: palette,
@@ -216,34 +217,78 @@ void main() {
       width: 346,
       height: 464,
     );
-    // The existing halftone sample is the reference mask: only the hair,
-    // neck detail and garment panel receive tone. Comparing it with the
-    // untoned source recovers those painted regions, rather than filling the
-    // whole character as the previous showcase did.
-    final toneReference = await _decodeAsset(
-      'assets/tips/captures/feature-tone-halftone-reference.webp',
-      width: 346,
-      height: 464,
-    );
+    // The halftone reference is the former source of the selection mask.
+    // It only contains sparse dots, so using its alpha difference as a mask
+    // accidentally restricted the pixel tones to those dots. Instead, trace
+    // the filled areas shown by the crosshatch sample: the hair, neck patch
+    // and right-side garment panel. ToneEngine then repeats each pixel
+    // pattern evenly across every pixel inside those regions.
     final toneSelectionMask = Uint8List(toneSource.width * toneSource.height);
-    var selectedTonePixels = 0;
-    for (var pixel = 0; pixel < toneSelectionMask.length; pixel++) {
-      final i = pixel * 4;
-      final difference = [
-        (toneSource.rgba[i] - toneReference.rgba[i]).abs(),
-        (toneSource.rgba[i + 1] - toneReference.rgba[i + 1]).abs(),
-        (toneSource.rgba[i + 2] - toneReference.rgba[i + 2]).abs(),
-      ].reduce((a, b) => a > b ? a : b);
-      // Ignore WebP compression noise; the solid tone marks differ strongly.
-      if (difference >= 48) {
-        toneSelectionMask[pixel] = 255;
-        selectedTonePixels++;
+    final toneRegions = <ui.Path>[
+      // Hair cap, inside the outer hair contour and along the zig-zag fringe.
+      ui.Path()
+        ..moveTo(54, 158)
+        ..lineTo(51, 121)
+        ..lineTo(56, 86)
+        ..lineTo(70, 56)
+        ..lineTo(88, 36)
+        ..lineTo(116, 24)
+        ..lineTo(151, 20)
+        ..lineTo(192, 20)
+        ..lineTo(235, 23)
+        ..lineTo(269, 33)
+        ..lineTo(291, 55)
+        ..lineTo(300, 85)
+        ..lineTo(301, 122)
+        ..lineTo(297, 163)
+        ..lineTo(233, 101)
+        ..lineTo(171, 143)
+        ..lineTo(130, 100)
+        ..close(),
+      // Narrow shaded strands under the fringe at both temples.
+      ui.Path()
+        ..moveTo(55, 160)
+        ..lineTo(77, 176)
+        ..lineTo(94, 199)
+        ..lineTo(87, 205)
+        ..lineTo(69, 190)
+        ..lineTo(56, 175)
+        ..close(),
+      ui.Path()
+        ..moveTo(298, 164)
+        ..lineTo(286, 183)
+        ..lineTo(274, 198)
+        ..lineTo(265, 199)
+        ..lineTo(278, 180)
+        ..lineTo(292, 167)
+        ..close(),
+      // The triangular neck shadow below the face.
+      ui.Path()
+        ..moveTo(132, 264)
+        ..lineTo(211, 264)
+        ..lineTo(171, 290)
+        ..close(),
+      // Crosshatched panel on the right side of the garment.
+      ui.Path()
+        ..moveTo(230, 266)
+        ..lineTo(272, 266)
+        ..lineTo(329, 404)
+        ..lineTo(256, 417)
+        ..close(),
+    ];
+    for (var y = 0; y < toneSource.height; y++) {
+      for (var x = 0; x < toneSource.width; x++) {
+        final point = Offset(x + 0.5, y + 0.5);
+        if (toneRegions.any((region) => region.contains(point))) {
+          toneSelectionMask[y * toneSource.width + x] = 255;
+        }
       }
     }
+    final selectedTonePixels = toneSelectionMask.where((value) => value != 0).length;
     final selectedRatio = selectedTonePixels / toneSelectionMask.length;
-    if (selectedRatio < 0.04 || selectedRatio > 0.45) {
+    if (selectedRatio < 0.08 || selectedRatio > 0.35) {
       throw StateError(
-        'Expected a local tone mask, got ${(selectedRatio * 100).toStringAsFixed(1)}% of the image',
+        'Expected the crosshatch-shaped tone regions, got ${(selectedRatio * 100).toStringAsFixed(1)}% of the image',
       );
     }
     final toneEngine = ToneEngine();
@@ -367,11 +412,10 @@ void main() {
     effectSource.image.dispose();
     pixelSource.image.dispose();
     toneSource.image.dispose();
-    toneReference.image.dispose();
     // ignore: avoid_print
     print(
       'Rendered ${videos.length} FilterEngine animations, '
-      'one 80px-square explicit-palette pixel-art sample and ${pixelTones.length} '
+      'one 48px-square explicit-palette pixel-art sample and ${pixelTones.length} '
       'ToneEngine pixel-mode tone samples.',
     );
   });
