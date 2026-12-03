@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/filter_engine.dart';
+import 'package:niarim/engine/motion_effects_engine.dart';
 import 'package:niarim/engine/niapro_serializer.dart';
 import 'package:niarim/engine/tile_manager.dart';
 import 'package:niarim/l10n/app_localizations.dart';
@@ -66,6 +67,25 @@ EffectFilterInstance _effect(
 /// 周辺減光 give a frame exactly what the drawing filter gives a layer.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('retired colour filters are not offered for new effect tracks', () {
+    expect(kSelectableEffectFilterTypes, isNot(contains(EffectFilterType.sepia)));
+    expect(
+      kSelectableEffectFilterTypes,
+      isNot(contains(EffectFilterType.monochrome)),
+    );
+    expect(kSelectableEffectFilterTypes, contains(EffectFilterType.colorAdjust));
+    expect(kSelectableEffectFilterTypes, contains(EffectFilterType.toneCurve));
+    expect(kSelectableEffectFilterTypes, contains(EffectFilterType.levels));
+    expect(
+      kSelectableAnimatedNoiseKinds,
+      [AnimatedNoiseKind.staticSnow, AnimatedNoiseKind.oldFilm, AnimatedNoiseKind.glitch],
+    );
+    // Old files keep their original numeric meanings.
+    expect(AnimatedNoiseKind.fromParam(0), AnimatedNoiseKind.filmGrain);
+    expect(AnimatedNoiseKind.fromParam(2), AnimatedNoiseKind.colorNoise);
+  });
+
   final engine = FilterEngine();
   Uint8List effect(EffectFilterInstance e, {int frame = 1}) =>
       engine.applyEffectFilters(_frame(), _w, _h, [e], frame);
