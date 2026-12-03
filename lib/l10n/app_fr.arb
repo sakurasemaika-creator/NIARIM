@@ -2444,6 +2444,7 @@
   "timelineEffectSizeLabel": "Taille",
   "timelineEffectStrengthLabel": "Intensité",
   "timelineEffectFadeLengthLabel": "Durée du fondu",
+  "timelineEffectFadeLengthLabel": "Durée du fondu",
   "timelineEffectAmountLabel": "Quantité",
   "timelineEffectGrainSizeLabel": "Taille du grain",
   "timelineEffectRainIntensityLabel": "Intensité",
