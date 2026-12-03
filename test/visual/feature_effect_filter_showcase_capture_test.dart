@@ -331,7 +331,7 @@ void main() {
     }
     final selectedTonePixels = toneSelectionMask.where((value) => value != 0).length;
     if (selectedFacePixels < 80 ||
-        faceExclusion.contains(const Offset(19.5, 18.5)) ||
+        !faceExclusion.contains(const Offset(19.5, 18.5)) ||
         toneSelectionMask[18 * 48 + 19] != 0 ||
         toneSelectionMask[19 * 48 + 30] != 0 ||
         toneSelectionMask[23 * 48 + 23] != 0) {
