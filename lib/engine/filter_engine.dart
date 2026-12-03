@@ -703,17 +703,57 @@ class FilterEngine {
         continue;
       }
       result = switch (e.type) {
+        // Legacy fade entries keep their original full-range behaviour.
         EffectFilterType.fade => () {
           final along = e.endFrame > e.startFrame
               ? (frameIndex - e.startFrame) / (e.endFrame - e.startFrame)
               : 1.0;
-          // A fade-in starts in the colour and ends on the picture.
           return applyFade(
             result,
             width,
             height,
             e.fadeColor,
             e.fadeIn ? 1 - along : along,
+          );
+        }(),
+        // Fade-in: begin with the chosen colour, then reveal the picture over
+        // param1 frames. The effect remains active for the whole selected
+        // frame range after the fade has finished.
+        EffectFilterType.fadeIn => () {
+          final rangeLength = e.endFrame - e.startFrame + 1;
+          final fadeLength = e.param1.round().clamp(1, rangeLength).toInt();
+          final progress = fadeLength <= 1
+              ? 1.0
+              : ((frameIndex - e.startFrame) / (fadeLength - 1)).clamp(
+                  0.0,
+                  1.0,
+                );
+          return applyFade(
+            result,
+            width,
+            height,
+            e.fadeColor,
+            1 - progress,
+          );
+        }(),
+        // Fade-out: keep the picture unchanged until the last param1 frames,
+        // then transition to the chosen colour.
+        EffectFilterType.fadeOut => () {
+          final rangeLength = e.endFrame - e.startFrame + 1;
+          final fadeLength = e.param1.round().clamp(1, rangeLength).toInt();
+          final fadeStart = e.endFrame - fadeLength + 1;
+          final progress = fadeLength <= 1
+              ? 1.0
+              : ((frameIndex - fadeStart) / (fadeLength - 1)).clamp(
+                  0.0,
+                  1.0,
+                );
+          return applyFade(
+            result,
+            width,
+            height,
+            e.fadeColor,
+            progress,
           );
         }(),
         EffectFilterType.gaussianBlur => applyGaussianBlur(
@@ -3528,13 +3568,18 @@ enum EffectFilterType {
   vignette,
   watercolorBorder,
   monitor,
+  // New, separately selectable fade directions. Keep [fade] above for
+  // projects saved before fade-in and fade-out became separate effects.
+  fadeIn,
+  fadeOut,
 }
 
 /// New effects available in the timeline's Add menu. The two colour-only
 /// legacy entries remain in [EffectFilterType] so previously saved projects
 /// can still be loaded and rendered, but are no longer offered for new use.
 const List<EffectFilterType> kSelectableEffectFilterTypes = [
-  EffectFilterType.fade,
+  EffectFilterType.fadeIn,
+  EffectFilterType.fadeOut,
   EffectFilterType.gaussianBlur,
   EffectFilterType.lensBlur,
   EffectFilterType.mosaic,
