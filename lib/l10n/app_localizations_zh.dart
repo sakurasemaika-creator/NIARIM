@@ -5874,6 +5874,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineEffectStrengthLabel => '强度';
 
   @override
+  String get timelineEffectFadeLengthLabel => '淡入淡出时长';
+
+  @override
   String get timelineEffectAmountLabel => '数量';
 
   @override
@@ -17625,6 +17628,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get timelineEffectStrengthLabel => '強度';
+
+  @override
+  String get timelineEffectFadeLengthLabel => '淡入淡出長度';
 
   @override
   String get timelineEffectAmountLabel => '數量';
