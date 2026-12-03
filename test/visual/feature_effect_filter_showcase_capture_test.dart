@@ -8,8 +8,9 @@ import 'package:flutter/material.dart' show Color, Offset;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/engine/filter_engine.dart'
-    show AnimatedNoiseKind, FallingKind, FilterEngine;
-import 'package:niarim/engine/filter_engine.dart' show EffectFilterType;
+    show EffectFilterType, FilterEngine;
+import 'package:niarim/engine/motion_effects_engine.dart'
+    show AnimatedNoiseKind, FallingKind;
 import 'package:niarim/engine/procedural_texture.dart'
     show ensureToneTextureLoaded, generateBuiltInToneTexture, toneTileSize;
 import 'package:niarim/engine/tone_engine.dart' show ToneEngine;
