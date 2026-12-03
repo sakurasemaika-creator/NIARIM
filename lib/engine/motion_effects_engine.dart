@@ -26,6 +26,15 @@ enum AnimatedNoiseKind {
       values[_index(value, values.length)];
 }
 
+/// Noise variants offered for new timeline effects. The older film-grain and
+/// coloured-noise values remain readable by [AnimatedNoiseKind.fromParam] so
+/// projects saved before their retirement continue to render unchanged.
+const List<AnimatedNoiseKind> kSelectableAnimatedNoiseKinds = [
+  AnimatedNoiseKind.staticSnow,
+  AnimatedNoiseKind.oldFilm,
+  AnimatedNoiseKind.glitch,
+];
+
 /// What the falling-particles effect filter drops (`param5` of
 /// `EffectFilterType.snow`).
 enum FallingKind {
