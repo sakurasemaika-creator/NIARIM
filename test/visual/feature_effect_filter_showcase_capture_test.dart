@@ -177,9 +177,9 @@ void main() {
       );
     }
 
-    // This is the same 48 x 32 sample resolution used by the adjacent
-    // "配色方式とディザリング" examples. The colour reduction itself is the
-    // app's pixelate effect with an explicit six-colour palette.
+    // Process the original scene at its 480 x 320 working resolution with
+    // the production pixel-art effect (6px cells), then publish an 80px-wide
+    // pixel image, matching the neighbouring dither sample's pixel density.
     const palette = <int>[
       0xFF232943,
       0xFF55506C,
@@ -190,8 +190,8 @@ void main() {
     ];
     final pixelSource = await _decodeAsset(
       'assets/moonlit_valley.webp',
-      width: 48,
-      height: 32,
+      width: _frameWidth,
+      height: _frameHeight,
     );
     final explicitPixelArt = engine.applyEffectFilters(
       Uint8List.fromList(pixelSource.rgba),
@@ -201,7 +201,7 @@ void main() {
         _effect(
           'feature-explicit-six-colour-pixel-art',
           EffectFilterType.pixelate,
-          param1: 1,
+          param1: 6,
           param2: 6,
           pixelColorMode: PixelColorMode.explicit,
           pixelExplicitColors: palette,
@@ -226,18 +226,14 @@ void main() {
       height: 464,
     );
     final toneEngine = ToneEngine();
-    const pixelTones = <({String name, String id, String label})>[
-      (name: 'checker', id: 'Tone0007', label: 'ピクセル市松（1px）'),
-      (name: 'grid', id: 'Tone0008', label: 'ピクセル格子（1px）'),
-      (name: 'scatter', id: 'Tone0009', label: 'ピクセル散らし（1px）'),
-      (name: 'stripe', id: 'Tone0048', label: 'ピクセルボーダー（横1px）'),
-      (name: 'diagonal', id: 'Tone0065', label: 'ピクセル斜め格子（1px）'),
-      (
-        name: 'dither',
-        id: 'Tone0019',
-        label: 'ピクセルディザ（標準・4×4・50%）',
-      ),
-      (name: 'sand', id: 'Tone0052', label: 'ピクセル砂目 50%'),
+    const pixelTones = <({String name, String pattern, String label})>[
+      (name: 'checker', pattern: 'ピクセル市松', label: 'ピクセル市松（1px）'),
+      (name: 'grid', pattern: 'ピクセル格子', label: 'ピクセル格子（1px）'),
+      (name: 'scatter', pattern: 'ピクセル散らし', label: 'ピクセル散らし（1px）'),
+      (name: 'stripe', pattern: 'ピクセル横縞', label: 'ピクセル横縞（1px）'),
+      (name: 'diagonal', pattern: 'ピクセル斜め格子', label: 'ピクセル斜め格子（1px）'),
+      (name: 'dither', pattern: 'ピクセルディザ50%', label: 'ピクセルディザ（50%）'),
+      (name: 'sand', pattern: 'ピクセル砂目50%', label: 'ピクセル砂目（50%）'),
     ];
     final toneDir = Directory(_toneOutput);
     if (toneDir.existsSync()) toneDir.deleteSync(recursive: true);
@@ -245,9 +241,8 @@ void main() {
 
     for (final item in pixelTones) {
       final tone = Tone(
-        id: item.id,
-        name: item.label,
-        texturePath: 'assets/tones/${item.id}.png',
+        id: 'feature-pixel-${item.name}',
+        name: item.pattern,
         pixelMode: true,
       );
       await ensureToneTextureLoaded(tone);
@@ -283,7 +278,7 @@ void main() {
     // ignore: avoid_print
     print(
       'Rendered ${videos.length} FilterEngine animations, 2 FilterEngine stills, '
-      'one 48x32 explicit-palette pixel-art sample and ${pixelTones.length} '
+      'one 80px-wide explicit-palette pixel-art sample and ${pixelTones.length} '
       'ToneEngine pixel-mode tone samples.',
     );
   });
