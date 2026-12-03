@@ -330,8 +330,25 @@ void main() {
       }
     }
     final selectedTonePixels = toneSelectionMask.where((value) => value != 0).length;
+    const faceEdgeDots = <Offset>[
+      Offset(12.5, 15.5),
+      Offset(35.5, 15.5),
+      Offset(12.5, 17.5),
+      Offset(12.5, 18.5),
+      Offset(13.5, 18.5),
+      Offset(35.5, 18.5),
+      Offset(13.5, 19.5),
+      Offset(14.5, 19.5),
+      Offset(34.5, 19.5),
+      Offset(14.5, 20.5),
+      Offset(15.5, 20.5),
+    ];
+    final faceEdgeHasTone = faceEdgeDots.any((point) {
+      final index = point.dy.floor() * 48 + point.dx.floor();
+      return !faceExclusion.contains(point) || toneSelectionMask[index] != 0;
+    });
     if (selectedFacePixels < 80 ||
-        !faceExclusion.contains(const Offset(19.5, 18.5)) ||
+        faceEdgeHasTone ||
         toneSelectionMask[18 * 48 + 19] != 0 ||
         toneSelectionMask[19 * 48 + 30] != 0 ||
         toneSelectionMask[23 * 48 + 23] != 0) {
