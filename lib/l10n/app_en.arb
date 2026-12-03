@@ -2472,6 +2472,7 @@
   "timelineEffectSizeLabel": "Size",
   "timelineEffectStrengthLabel": "Strength",
   "timelineEffectFadeLengthLabel": "Fade length",
+  "timelineEffectFadeLengthLabel": "Fade length",
   "timelineEffectAmountLabel": "Amount",
   "timelineEffectGrainSizeLabel": "Grain size",
   "timelineEffectRainIntensityLabel": "Intensity",
