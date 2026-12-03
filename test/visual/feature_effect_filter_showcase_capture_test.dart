@@ -268,7 +268,7 @@ void main() {
       (name: 'scatter', pattern: 'ピクセル散らし', label: 'ピクセル散らし（1px）'),
       (name: 'stripe', pattern: 'ピクセル横縞', label: 'ピクセル横縞（1px）'),
       (name: 'diagonal', pattern: 'ピクセル斜め格子', label: 'ピクセル斜め格子（1px）'),
-      (name: 'dither', pattern: 'ピクセルディザ50%', label: 'ピクセルディザ（50%）'),
+      (name: 'dither', pattern: 'ピクセルディザ30%', label: 'ピクセルディザ（30%）'),
       (name: 'sand', pattern: 'ピクセル砂目50%', label: 'ピクセル砂目（50%）'),
     ];
     final toneDir = Directory(_toneOutput);
