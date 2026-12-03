@@ -13397,7 +13397,8 @@ class _EffectFilterSheet extends StatelessWidget {
   ) {
     final isLegacyFade = e.type == EffectFilterType.fade;
     final rangeLength = (e.endFrame - e.startFrame + 1)
-        .clamp(1, totalFrames);
+        .clamp(1, totalFrames)
+        .toInt();
     return [
       Row(
         children: [
@@ -13461,7 +13462,7 @@ class _EffectFilterSheet extends StatelessWidget {
       ] else
         _effectSlider(
           label: l10n.timelineEffectFadeLengthLabel,
-          value: e.param1.clamp(1.0, rangeLength.toDouble()),
+          value: e.param1.clamp(1.0, rangeLength.toDouble()).toDouble(),
           min: 1,
           max: rangeLength.toDouble(),
           divisions: rangeLength > 1 ? rangeLength - 1 : 1,
