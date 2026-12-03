@@ -307,11 +307,17 @@ void main() {
       (l10n.timelineEffectTypeSnow, EffectFilterType.snow),
       (l10n.timelineEffectTypeSparkle, EffectFilterType.sparkle),
       (l10n.timelineEffectTypeHeatHaze, EffectFilterType.heatHaze),
+      (l10n.timelineFadeFromColor, EffectFilterType.fadeIn),
+      (l10n.timelineFadeToColor, EffectFilterType.fadeOut),
     ]) {
       await add(name);
       expect(effects().last.type, type);
     }
     final byType = {for (final e in effects()) e.type: e};
+    expect(byType[EffectFilterType.fadeIn]!.param1, 12);
+    expect(byType[EffectFilterType.fadeOut]!.param1, 12);
+    expect(byType[EffectFilterType.fadeIn]!.fadeColor, const Color(0xFF000000));
+    expect(byType[EffectFilterType.fadeOut]!.fadeColor, const Color(0xFF000000));
     expect(byType[EffectFilterType.fog]!.param1, 45);
     expect(byType[EffectFilterType.fog]!.param5, 40);
     expect(byType[EffectFilterType.snow]!.param3, 4);
@@ -357,6 +363,28 @@ void main() {
       AnimatedNoiseKind.oldFilm,
     );
     expect(find.text(l10n.timelineEffectNoiseHintOldFilm), findsOneWidget);
+
+    // Fade-in and fade-out are separate effects. Each exposes a dedicated
+    // frame-length slider and a colour swatch, without the old direction chips.
+    final fadeInRow = find.widgetWithText(
+      ExpansionTile,
+      l10n.timelineFadeFromColor,
+    );
+    await tester.ensureVisible(fadeInRow);
+    await tester.pump();
+    await tester.tap(
+      find
+          .descendant(
+            of: fadeInRow,
+            matching: find.text(l10n.timelineFadeFromColor),
+          )
+          .first,
+    );
+    await settle(rounds: 3);
+    expect(find.text(l10n.timelineEffectFadeLengthLabel), findsOneWidget);
+    expect(find.byKey(const ValueKey('fadeColorSwatch')), findsOneWidget);
+    expect(find.byKey(const ValueKey('fadeDirection-in')), findsNothing);
+
     expect(tester.takeException(), isNull);
   });
 }
