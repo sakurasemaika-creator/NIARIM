@@ -290,16 +290,56 @@ void main() {
         Offset(256, 417),
       ]),
     ];
+    // Keep the face completely free of tone. The previous hair polygon
+    // extended below the fringe and selected the eyes/cheeks on some patterns.
+    // This exclusion follows the face contour on the 48x48 dot grid: it starts
+    // just below the fringe and includes the eyes, cheeks, mouth and jaw.
+    // Hair above the fringe and the separate garment/neck regions stay toned.
+    final faceExclusion = ui.Path()
+      ..addPolygon([
+        const Offset(12, 15),
+        const Offset(15, 15),
+        const Offset(17, 16),
+        const Offset(19, 16),
+        const Offset(21, 17),
+        const Offset(23, 18),
+        const Offset(25, 17),
+        const Offset(27, 16),
+        const Offset(29, 16),
+        const Offset(32, 15),
+        const Offset(36, 15),
+        const Offset(36, 19),
+        const Offset(35, 22),
+        const Offset(33, 25),
+        const Offset(30, 27),
+        const Offset(18, 27),
+        const Offset(15, 25),
+        const Offset(13, 22),
+        const Offset(12, 19),
+      ], true);
     final toneSelectionMask = Uint8List(48 * 48);
+    var selectedFacePixels = 0;
     for (var y = 0; y < 48; y++) {
       for (var x = 0; x < 48; x++) {
         final point = Offset(x + 0.5, y + 0.5);
-        if (toneRegions.any((region) => region.contains(point))) {
+        final isFace = faceExclusion.contains(point);
+        if (isFace) selectedFacePixels++;
+        if (!isFace && toneRegions.any((region) => region.contains(point))) {
           toneSelectionMask[y * 48 + x] = 255;
         }
       }
     }
     final selectedTonePixels = toneSelectionMask.where((value) => value != 0).length;
+    if (selectedFacePixels < 80 ||
+        faceExclusion.contains(const Offset(19.5, 18.5)) ||
+        toneSelectionMask[18 * 48 + 19] != 0 ||
+        toneSelectionMask[19 * 48 + 30] != 0 ||
+        toneSelectionMask[23 * 48 + 23] != 0) {
+      throw StateError(
+        'Pixel tone selection leaked into the face region '
+        '($selectedFacePixels face dots excluded).',
+      );
+    }
     final selectedRatio = selectedTonePixels / toneSelectionMask.length;
     if (selectedRatio < 0.08 || selectedRatio > 0.35) {
       throw StateError(
