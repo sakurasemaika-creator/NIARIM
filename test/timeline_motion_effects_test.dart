@@ -382,7 +382,12 @@ void main() {
     );
     await settle(rounds: 3);
     expect(find.text(l10n.timelineEffectFadeLengthLabel), findsOneWidget);
-    expect(find.byKey(const ValueKey('fadeColorSwatch')), findsOneWidget);
+    expect(
+      find.byKey(
+        ValueKey('fadeColorSwatch-${byType[EffectFilterType.fadeIn]!.id}'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('fadeDirection-in')), findsNothing);
 
     expect(tester.takeException(), isNull);
