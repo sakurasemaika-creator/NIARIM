@@ -262,14 +262,72 @@ void main() {
       height: 464,
     );
     final toneEngine = ToneEngine();
-    const pixelTones = <({String name, String pattern, String label})>[
-      (name: 'checker', pattern: 'ピクセル市松', label: 'ピクセル市松（1px）'),
-      (name: 'grid', pattern: 'ピクセル格子', label: 'ピクセル格子（1px）'),
-      (name: 'scatter', pattern: 'ピクセル散らし', label: 'ピクセル散らし（1px）'),
-      (name: 'stripe', pattern: 'ピクセル横縞', label: 'ピクセル横縞（1px）'),
-      (name: 'diagonal', pattern: 'ピクセル斜め格子', label: 'ピクセル斜め格子（1px）'),
-      (name: 'dither', pattern: 'ピクセルディザ30%', label: 'ピクセルディザ（30%）'),
-      (name: 'sand', pattern: 'ピクセル砂目50%', label: 'ピクセル砂目（50%）'),
+    const pixelTones = <({
+      String name,
+      String id,
+      String pattern,
+      String label,
+    })>[
+      (
+        name: 'checker',
+        id: 'Tone0007',
+        pattern: 'ピクセル市松（1px）',
+        label: '市松（1px）',
+      ),
+      (
+        name: 'grid',
+        id: 'Tone0008',
+        pattern: 'ピクセル格子（1px）',
+        label: '格子（1px）',
+      ),
+      (
+        name: 'scatter',
+        id: 'Tone0009',
+        pattern: 'ピクセル散らし（1px）',
+        label: '散らし（1px）',
+      ),
+      (
+        name: 'stripe',
+        id: 'Tone0048',
+        pattern: 'ピクセルボーダー（横1px）',
+        label: '横縞（1px）',
+      ),
+      (
+        name: 'stripe-vertical',
+        id: 'Tone0049',
+        pattern: 'ピクセルストライプ（縦1px）',
+        label: '縦縞（1px）',
+      ),
+      (
+        name: 'stripe-diagonal',
+        id: 'Tone0050',
+        pattern: 'ピクセル斜め縞（1px）',
+        label: '斜め縞（1px）',
+      ),
+      (
+        name: 'diagonal',
+        id: 'Tone0065',
+        pattern: 'ピクセル斜め格子（1px）',
+        label: '斜め格子（1px）',
+      ),
+      (
+        name: 'brick',
+        id: 'Tone0054',
+        pattern: 'ピクセルレンガ',
+        label: 'レンガ',
+      ),
+      (
+        name: 'dither',
+        id: 'Tone0057',
+        pattern: 'ピクセルディザ（細目・8×8・31%）',
+        label: 'ディザ（8×8・31%）',
+      ),
+      (
+        name: 'sand',
+        id: 'Tone0052',
+        pattern: 'ピクセル砂目 50%',
+        label: '砂目（50%）',
+      ),
     ];
     final toneDir = Directory(_toneOutput);
     if (toneDir.existsSync()) toneDir.deleteSync(recursive: true);
@@ -277,8 +335,9 @@ void main() {
 
     for (final item in pixelTones) {
       final tone = Tone(
-        id: 'feature-pixel-${item.name}',
+        id: item.id,
         name: item.pattern,
+        texturePath: 'assets/tones/${item.id}.png',
         pixelMode: true,
       );
       await ensureToneTextureLoaded(tone);
