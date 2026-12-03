@@ -12919,7 +12919,7 @@ class _EffectFilterSheet extends StatelessWidget {
     final kind = AnimatedNoiseKind.fromParam(e.param4);
     return [
       _kindChips<AnimatedNoiseKind>(
-        AnimatedNoiseKind.values,
+        kSelectableAnimatedNoiseKinds,
         kind,
         (k) => switch (k) {
           AnimatedNoiseKind.filmGrain => l10n.timelineEffectNoiseKindFilmGrain,
@@ -14105,7 +14105,7 @@ class _EffectFilterSheet extends StatelessWidget {
           width: 280,
           child: ListView(
             shrinkWrap: true,
-            children: EffectFilterType.values
+            children: kSelectableEffectFilterTypes
                 .map(
                   (type) => ListTile(
                     leading: Icon(_typeIcons[type]),
