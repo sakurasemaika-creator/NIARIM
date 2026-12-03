@@ -5974,6 +5974,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineEffectStrengthLabel => '강도';
 
   @override
+  String get timelineEffectFadeLengthLabel => '페이드 길이';
+
+  @override
   String get timelineEffectAmountLabel => '양';
 
   @override
