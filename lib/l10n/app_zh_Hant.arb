@@ -2443,6 +2443,7 @@
   "timelineRangeEndLabel": "結束",
   "timelineEffectSizeLabel": "大小",
   "timelineEffectStrengthLabel": "強度",
+  "timelineEffectFadeLengthLabel": "淡入淡出長度",
   "timelineEffectAmountLabel": "數量",
   "timelineEffectGrainSizeLabel": "顆粒大小",
   "timelineEffectRainIntensityLabel": "降雨強度",
