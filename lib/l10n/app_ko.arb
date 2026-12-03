@@ -2443,6 +2443,7 @@
   "timelineRangeEndLabel": "종료",
   "timelineEffectSizeLabel": "크기",
   "timelineEffectStrengthLabel": "강도",
+  "timelineEffectFadeLengthLabel": "페이드 길이",
   "timelineEffectAmountLabel": "양",
   "timelineEffectGrainSizeLabel": "입자 크기",
   "timelineEffectRainIntensityLabel": "강수량",
