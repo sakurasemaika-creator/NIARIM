@@ -10683,6 +10683,12 @@ abstract class AppLocalizations {
   /// **'強度'**
   String get timelineEffectStrengthLabel;
 
+  /// No description provided for @timelineEffectFadeLengthLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'フェードの長さ'**
+  String get timelineEffectFadeLengthLabel;
+
   /// No description provided for @timelineEffectAmountLabel.
   ///
   /// In ja, this message translates to:
