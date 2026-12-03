@@ -68,16 +68,52 @@ void main() {
           fadeColor: const Color(0xFFEEF2F5),
         ),
       ),
-      for (final kind in AnimatedNoiseKind.values)
+      for (final sample in <({
+        AnimatedNoiseKind kind,
+        double strength,
+        double amount,
+        double size,
+      })>[
         (
-          name: 'noise-${kind.name}',
+          kind: AnimatedNoiseKind.filmGrain,
+          strength: 2,
+          amount: 25,
+          size: 2,
+        ),
+        (
+          kind: AnimatedNoiseKind.staticSnow,
+          strength: 5,
+          amount: 30,
+          size: 2,
+        ),
+        (
+          kind: AnimatedNoiseKind.colorNoise,
+          strength: 4,
+          amount: 22,
+          size: 2,
+        ),
+        (
+          kind: AnimatedNoiseKind.oldFilm,
+          strength: 5,
+          amount: 40,
+          size: 2,
+        ),
+        (
+          kind: AnimatedNoiseKind.glitch,
+          strength: 6,
+          amount: 30,
+          size: 2,
+        ),
+      ])
+        (
+          name: 'noise-${sample.kind.name}',
           effect: _effect(
-            'feature-noise-${kind.name}',
+            'feature-noise-${sample.kind.name}',
             EffectFilterType.animatedNoise,
-            param1: 7,
-            param2: 60,
-            param3: 3,
-            param4: kind.index.toDouble(),
+            param1: sample.strength,
+            param2: sample.amount,
+            param3: sample.size,
+            param4: sample.kind.index.toDouble(),
           ),
         ),
       for (final kind in FallingKind.values)
@@ -111,10 +147,10 @@ void main() {
         effect: _effect(
           'feature-heat-haze',
           EffectFilterType.heatHaze,
-          param1: 30,
-          param2: 40,
-          param3: 50,
-          param4: 100,
+          param1: 80,
+          param2: 60,
+          param3: 45,
+          param4: 70,
         ),
       ),
     ];
