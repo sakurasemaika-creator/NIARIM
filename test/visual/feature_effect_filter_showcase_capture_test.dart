@@ -49,9 +49,9 @@ void main() {
         effect: _effect(
           'feature-rain',
           EffectFilterType.rain,
-          param1: 9,
-          param2: 8,
-          param3: 2,
+          param1: 20,
+          param2: 32,
+          param3: 1,
           param4: -8,
         ),
       ),
@@ -75,21 +75,9 @@ void main() {
         double size,
       })>[
         (
-          kind: AnimatedNoiseKind.filmGrain,
-          strength: 2,
-          amount: 25,
-          size: 2,
-        ),
-        (
           kind: AnimatedNoiseKind.staticSnow,
           strength: 5,
           amount: 30,
-          size: 2,
-        ),
-        (
-          kind: AnimatedNoiseKind.colorNoise,
-          strength: 4,
-          amount: 22,
           size: 2,
         ),
         (
@@ -179,40 +167,6 @@ void main() {
       }
     }
 
-    for (final sample in <({String name, EffectFilterInstance effect})>[
-      (
-        name: 'sepia',
-        effect: _effect(
-          'feature-sepia',
-          EffectFilterType.sepia,
-          param1: 14,
-        ),
-      ),
-      (
-        name: 'monochrome',
-        effect: _effect(
-          'feature-monochrome',
-          EffectFilterType.monochrome,
-          param1: 20,
-          fadeColor: const Color(0xFF667BAA),
-        ),
-      ),
-    ]) {
-      final output = engine.applyEffectFilters(
-        Uint8List.fromList(effectSource.rgba),
-        effectSource.width,
-        effectSource.height,
-        [sample.effect],
-        0,
-      );
-      await _writePng(
-        output,
-        effectSource.width,
-        effectSource.height,
-        File('$_effectOutput/${sample.name}.png'),
-      );
-    }
-
     // Process the original scene at its 480 x 320 working resolution with
     // the production pixel-art effect (6px cells), then publish an 80px-wide
     // pixel image, matching the neighbouring dither sample's pixel density.
@@ -224,10 +178,12 @@ void main() {
       0xFFF2BF9D,
       0xFFFAE3B0,
     ];
+    // Use the exact same source artwork as the website's
+    // "ドット絵：ドット数を指定" comparison (filter-original.webp).
     final pixelSource = await _decodeAsset(
-      'assets/moonlit_valley.webp',
-      width: _frameWidth,
-      height: _frameHeight,
+      'assets/tips/captures/feature-pixel-color-source.webp',
+      width: 400,
+      height: 400,
     );
     final explicitPixelArt = engine.applyEffectFilters(
       Uint8List.fromList(pixelSource.rgba),
@@ -261,6 +217,36 @@ void main() {
       width: 346,
       height: 464,
     );
+    // The existing halftone sample is the reference mask: only the hair,
+    // neck detail and garment panel receive tone. Comparing it with the
+    // untoned source recovers those painted regions, rather than filling the
+    // whole character as the previous showcase did.
+    final toneReference = await _decodeAsset(
+      'assets/tips/captures/feature-tone-halftone-reference.webp',
+      width: 346,
+      height: 464,
+    );
+    final toneSelectionMask = Uint8List(toneSource.width * toneSource.height);
+    var selectedTonePixels = 0;
+    for (var pixel = 0; pixel < toneSelectionMask.length; pixel++) {
+      final i = pixel * 4;
+      final difference = [
+        (toneSource.rgba[i] - toneReference.rgba[i]).abs(),
+        (toneSource.rgba[i + 1] - toneReference.rgba[i + 1]).abs(),
+        (toneSource.rgba[i + 2] - toneReference.rgba[i + 2]).abs(),
+      ].reduce(math.max);
+      // Ignore WebP compression noise; the solid tone marks differ strongly.
+      if (difference >= 48) {
+        toneSelectionMask[pixel] = 255;
+        selectedTonePixels++;
+      }
+    }
+    final selectedRatio = selectedTonePixels / toneSelectionMask.length;
+    if (selectedRatio < 0.04 || selectedRatio > 0.45) {
+      throw StateError(
+        'Expected a local tone mask, got ${(selectedRatio * 100).toStringAsFixed(1)}% of the image',
+      );
+    }
     final toneEngine = ToneEngine();
     const pixelTones = <({
       String name,
@@ -357,8 +343,20 @@ void main() {
         toneTexture: texture,
         toneWidth: size,
         toneHeight: size,
+        selectionMask: toneSelectionMask,
         opacity: 100,
       );
+      // The mask limits changes to the exact regions used by the analogue
+      // halftone/crosshatch comparison; everything outside stays untouched.
+      for (var pixel = 0; pixel < toneSelectionMask.length; pixel++) {
+        if (toneSelectionMask[pixel] != 0) continue;
+        final i = pixel * 4;
+        for (var channel = 0; channel < 4; channel++) {
+          if (output[i + channel] != toneSource.rgba[i + channel]) {
+            throw StateError('Pixel tone escaped its selected areas at pixel $pixel');
+          }
+        }
+      }
       await _writePng(
         output,
         toneSource.width,
@@ -370,10 +368,11 @@ void main() {
     effectSource.image.dispose();
     pixelSource.image.dispose();
     toneSource.image.dispose();
+    toneReference.image.dispose();
     // ignore: avoid_print
     print(
-      'Rendered ${videos.length} FilterEngine animations, 2 FilterEngine stills, '
-      'one 80px-wide explicit-palette pixel-art sample and ${pixelTones.length} '
+      'Rendered ${videos.length} FilterEngine animations, '
+      'one 80px-square explicit-palette pixel-art sample and ${pixelTones.length} '
       'ToneEngine pixel-mode tone samples.',
     );
   });
