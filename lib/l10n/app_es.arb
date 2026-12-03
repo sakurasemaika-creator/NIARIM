@@ -2443,6 +2443,7 @@
   "timelineRangeEndLabel": "Fin",
   "timelineEffectSizeLabel": "Tamaño",
   "timelineEffectStrengthLabel": "Intensidad",
+  "timelineEffectFadeLengthLabel": "Duración del fundido",
   "timelineEffectAmountLabel": "Cantidad",
   "timelineEffectGrainSizeLabel": "Tamaño del grano",
   "timelineEffectRainIntensityLabel": "Intensidad",
