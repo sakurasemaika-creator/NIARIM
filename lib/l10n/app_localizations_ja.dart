@@ -5943,6 +5943,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineEffectStrengthLabel => '強度';
 
   @override
+  String get timelineEffectFadeLengthLabel => 'フェードの長さ';
+
+  @override
   String get timelineEffectAmountLabel => '量';
 
   @override
