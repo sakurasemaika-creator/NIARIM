@@ -7257,6 +7257,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityRepostCount => '리포스트';
 
   @override
+  String get communityViewCount => '조회수';
+
+  @override
+  String get communityLikeCount => '좋아요';
+
+  @override
+  String get communityCommentCount => '댓글';
+
+  @override
+  String get communityCountsFetching => '불러오는 중';
+
+  @override
   String get communityRepostButton => '리포스트';
 
   @override
