@@ -170,7 +170,9 @@
   だけの文は「一時的に停止しています」。達成できない・押しても何も起きないもの（制作
   時間のミッション、報酬が有効になっていないランキングのミッション、動かないボタン）は
   出さない（`creator_missions_hidden_rows_test`）。リリースのビルドで作品広場の見本
-  データは作らない（`kReleaseMode`）。
+  データは作らない（`kReleaseMode`）。アプリが出しうるサーバーのエラー文（`backend/src`の
+  文字列）も同じで、「準備中」「未対応です」等を書かない（`backend/test/live-service-wording.test.ts`
+  がコメントを除いた全部の文字列を走査する。2026-12-04）。
 - **`context.go()` と `context.push()`（go_router）の混同**：`go()`は
   ナビゲーション履歴を丸ごと置き換える。画面の奥深く（キャンバス編集中等）
   から`go()`で遷移すると、戻る手段が無くストランドする。新しい遷移コードは
@@ -694,6 +696,16 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   投稿して消すまでの確かめは`backend/scripts/plaza-production-run.mjs`（既定では何もしない。所有者の準備は
   `backend/test/e2e/PRODUCTION_RUN.md`、同じスクリプトを手元で空回しする
   `plaza-e2e-production-run-dynamodb-local.test.ts`）。
+  **アカウントを名指す記録の種類を足したら、アカウント削除（`src/batch/accountErasure.ts`）で消すか、
+  プライバシーポリシーの第7条6項の残すものに当たるかを決め、`plaza-e2e-erasure-dynamodb-local.test.ts`の
+  作る記録と種類の一覧にも足すこと**（2026-12-04）：このtestはAPIで全部の種類の記録を作ってから削除し、
+  表のどの行にもID・Googleの識別子・メールアドレスが残らないこと、残すもの（2時間の識別子のハッシュ・24時間の
+  受付・中身を除いた報酬広告の受領・作品IDだけの墓標）がその形であることを見張る。宛先つきのプレゼントの
+  `eligibility.accountIds`と通報メールの間隔の記録（`MODERATION_NOTICE#USER#…`）が残っていた。
+  あわせて、サーバーが端末で表示させるプッシュ通知の種類（`communityKinds`）を足したら、Androidの
+  `CommunityNotices.kt`の表と7言語の文字列にも足すこと（知らない種類は端末で捨てられる。運営からの知らせ4種類が
+  出ていなかった。`test/android_push_notice_kinds_test.dart`が見張る）。一覧をページで返すAPIは、そのページに
+  要る行だけを読む（リポストの一覧は全部の作品を読んでから切っていた。`user-reposts.test.ts`が読む回数を見張る）。
 - **`backend/`のDynamoDB容量はAlways Free枠（25 RCU/25 WCU）の中**：
   `lib/niarim-backend-stack.ts`の`CAPACITY_PLAN`はテーブル本体15＋GSI 6本
   合計8＝23（残り2）。GSIを足すときは25を超えないこと（超えるとProvisioned

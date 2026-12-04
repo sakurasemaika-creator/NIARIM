@@ -619,6 +619,93 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
 メールとAIは動かない（通報の保存・自動の一時非掲載・違反の回数と投稿の停止は動く）。
 判定ボットは、管理ページで判定用のトークンを作るまで403（`TRIAGE_BOT_DISABLED`）。
 
+## リリース前の本番手順（2026-12-04の監査の分）
+
+この節の変更は、AWS・Google・YouTubeを一度も呼ばずに手元（DynamoDB Localの作品広場）で確かめた。本番へ
+入れる操作は、所有者（または所有者のAI）が上から順に行う。
+
+### 1. サーバーで変わったもの
+
+| コミット   | 変わったもの                                                                                                                                             | 本番の資源                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `e24aedf2` | サーバーのエラー文から「準備中」「未対応」をなくし、止めている機能は「一時的に停止しています」と書く（`test/live-service-wording.test.ts`が見張る）      | Lambdaのコードだけ                                                           |
+| `a17f0c08` | アカウント削除が、宛先つきのプレゼントの`eligibility.accountIds`からそのアカウントを外し、通報メールの間隔の記録（`MODERATION_NOTICE#USER#<id>…`）も消す | Lambdaのコードだけ（`AccountErasureFunction`）。表・GSI・容量・IAMは変えない |
+| `4894ed6b` | `GET /users/{id}/reposts`の1ページは、そのページの作品だけを読む（リポスト60件で25件のページを読むと、作品の読み取りが60回→25回）                        | Lambdaのコードだけ（`niarim-api`）                                           |
+
+新しいLambda（`functionName`）・SSMのパラメーター・IAM・`cdk.json`の変更はない。CDKの実行ロールに権限を足す必要もない。
+
+### 2. サーバーをデプロイする
+
+1. 最後に本番へデプロイしたコミットを確かめる。GitHub Actionsの **Backend CI** で「AWSへデプロイする」を有効にして
+   成功した最後の実行のコミット（以下`<前回>`）。
+2. その後に入ったサーバーの資源の変更を見る：
+   `git diff <前回> origin/dev_branch -- backend/lib backend/bin backend/cdk.json`
+   - `functionName:`が増えていれば、そのLambdaのARNをCDKの実行ロール
+     `cdk-hnb659fds-cfn-exec-role-368601349794-ap-northeast-1`のLambdaの許可に**先に**足す
+     （「未実装・既知の制約」の7）。これはコードではできない（IAMの操作）。
+   - GSI・`CAPACITY_PLAN`が変わっていれば、その変更を入れたセッションの手順に従う（DynamoDBは1回の表の更新で
+     GSIを1つしか足せない・消せないので、CloudFormationの更新を何回かに分けることがある）。
+   - 1の3つのコミットはどれにも当たらない。
+3. Backend CIを`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。`ci`ジョブ（型チェック・テスト・
+   `cdk synth`）が通ってから`deploy`ジョブが動く。`deploy`はまず本番のLambdaの環境変数を`cdk.json`と比べ
+   （`scripts/assert-live-coin-config.mjs`）、食い違えば止まる。
+4. デプロイの後に確かめる（読み取りだけ）：
+   - `curl --fail-with-body "<ApiFunctionUrl>/works/latest"`が200。
+   - リポストのある利用者で`curl --fail-with-body "<ApiFunctionUrl>/users/<NIARIM User ID>/reposts?limit=25"`が200、
+     `reposts`が25件以下、続きがあるときだけ`nextCursor`が`"25"`。
+   - CloudWatch Logsの`niarim-api`と`AccountErasureFunction`のロググループに、デプロイの前に無かったエラーが出ていない。
+   - アカウント削除を確かめるときは、所有者の**テスト用の**アカウントだけを使う（Webの`/account-deletion/`か
+     アプリの設定から削除→数分後に状態が`complete`）。DynamoDBのコンソールで、そのNIARIM User IDを含む項目が無いこと、
+     宛先つきのプレゼントの`eligibility.accountIds`からそのIDが消えていることを見る（本番はテストデータだけなので、
+     表全体のスキャンも割り当ての読み取り容量の中で終わる）。
+5. 戻すとき：1のコミットはデータの形を変えないので、戻したいコミットを新しい順に`git revert`して`dev_branch`へpushし、
+   Backend CIでもう一度デプロイする。削除し終えたアカウントの記録は戻らない（戻す必要もない）。
+
+### 3. この修正より前に削除したアカウントの残り
+
+`a17f0c08`より前に本番でアカウントを削除していたら、宛先つきのプレゼントの`eligibility.accountIds`にそのIDが、
+`MODERATION_NOTICE#USER#<id>`で始まる行が残っていることがある。本番にあるのは所有者のテストデータだけなので、
+利用者の情報ではない。消すときはDynamoDBのコンソールで、その行を消す（プレゼントは`accountIds`からそのIDだけを
+外す）。削除の処理は、削除を頼まれたアカウントの分だけを動かすので、前の残りは自動では消えない。
+
+### 4. アプリ（Android）
+
+- `d431dc73`で、サーバーが送る運営からの知らせ（作品の自動の一時非表示・AIの判定での一時非表示・投稿の停止・
+  運営からのお知らせ）のプッシュ通知をAndroidが表示するようになった（以前は`CommunityNotices.kt`が知らない種類として
+  捨てていた）。`test/android_push_notice_kinds_test.dart`がサーバーの種類の一覧とKotlinの表を比べる。Kotlinは
+  このリポジトリの作業環境では構文だけを確かめた（Android SDKが無い）。次のリリースのビルド
+  （`build-apk.yml`、`build-type: release`）でコンパイルとR8が通ることを確かめる。
+- 2026-11-24のリリースのAPKの後に足したAndroidのプラグインは無い（`font_awesome_flutter`を外し、
+  `integration_test`はdev_dependencies）。足したKotlinはどれも`com.niarim.niarim`の中で、`proguard-rules.pro`の
+  `-keep class com.niarim.niarim.** { *; }`が守る。
+- 確かめ方（FCMを有効にしているとき）：テスト用のアカウントでログインした端末へ、管理ページからメッセージを送る
+  （`POST /admin/users/{id}/message`）→「運営からのお知らせがあります」の通知が出て、押すと作品広場の「自分の投稿」が開く。
+- 戻すとき：Play Consoleで段階的な公開を止め、前の版を公開し直す。
+
+### 5. Google Playの購入の確かめを有効にする（所有者のアカウントの作業が要る。コードだけではできない）
+
+本番の`niarim-api`は`PLAY_PURCHASE_VERIFICATION_ENABLED=false`で、`/me/premium/play/verify`は購入を確かめない
+（Google Playで買ってもプレミアムにならず、アプリには「Google Playでの購入確認は一時的に停止しています」と出る）。
+**有効にするまで、プレミアム（月額¥550・年額¥5,500、税込）は買えない**（アプリは購入の画面を開く前に
+`/me/premium/play/availability`で確かめ、止まっていれば開かないので、払ったのにプレミアムにならないことは無い）。
+
+1. Google Cloud・Play Consoleの作業（「未実装・既知の制約」の5）：Android Publisher APIを有効にし、購入確認だけの
+   サービスアカウントを作り（鍵のJSONは作らない）、AWSの`niarim-api`のロールだけを許すWorkload Identity Federationの
+   Pool/Providerを作って`roles/iam.workloadIdentityUser`を付け、Play Consoleでそのサービスアカウントに`com.niarim.niarim`の
+   注文・定期購入の確認の権限を付ける。AWS側のIAMは変えない（FCMと同じく、Lambdaのロールの短期の認証情報で
+   Googleの短期のトークンを受け取る）。
+2. `backend/cdk.json`の`context`に`playPurchaseVerificationEnabled: "true"`・`playWifAudience`・
+   `playVerifierServiceAccount`を入れてコミットする。
+3. **このままではBackend CIの`deploy`が止まる**：`scripts/assert-live-coin-config.mjs`は
+   `PLAY_PURCHASE_VERIFICATION_ENABLED`が本番（`false`）と`cdk.json`（`true`）で違うと食い違いとして止める（オパールの
+   交換のような1回だけ許す切り替え〔`NIARIM_ACTIVATE_OPAL_REDEMPTION`〕が、Playの確かめには無い）。有効にする前に、
+   この1回の切り替えを許す仕組み（この確かめのスクリプトと、その値を渡すワークフローの入力）を足す必要がある。
+   どの形にするかは所有者が決める（2026-12-04の監査ではワークフローを変えていない）。
+4. デプロイの後、Playのライセンステスターで月額・年額をそれぞれ買い、プレミアムになること、解約・払い戻しの後に
+   外れることを実機で確かめる。
+5. 戻すとき：`playPurchaseVerificationEnabled`を`"false"`に戻してデプロイする（3の確かめは逆向きの切り替えも止めるので、
+   同じ仕組みが要る）。止めている間、アプリは購入の画面を開かない。
+
 ## 作品広場をローカルで動かして確かめる（時間を早送りするランキングの試験）
 
 AWS・Google・YouTubeに一切つながずに、本物のhandlerをDynamoDB Localで動かす試験。表・GSI・環境変数・
