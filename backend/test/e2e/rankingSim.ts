@@ -268,6 +268,12 @@ export class PlazaRankingSim {
       (work.privacy === "public" || work.privacy === "unlisted");
   }
 
+  /** Shown in the rankings: only works whose YouTube video is public (an
+   * unlisted video stays in lists and search, but never in a ranking). */
+  private rankable(work: SimWork): boolean {
+    return this.visible(work) && work.privacy === "public";
+  }
+
   /** The bookmark route's own "public" test (period scores count only then). */
   private bookmarkPublic(work: SimWork): boolean {
     return !work.deleted && work.published && !work.hidden && work.privacy !== "private";
@@ -736,7 +742,7 @@ export class PlazaRankingSim {
 
   private expectedRanking(period: Period | "all", viewer?: SimUser, at = this.now) {
     const scored = this.works
-      .filter((w) => this.visible(w) && !(viewer && this.blockedBetween(viewer, w.author)))
+      .filter((w) => this.rankable(w) && !(viewer && this.blockedBetween(viewer, w.author)))
       .map((w) => ({ work: w, score: period === "all" ? w.bookmarks.size : this.periodScore(w, period, at) }))
       .filter((entry) => period === "all" || entry.score > 0)
       .sort((a, b) => b.score - a.score);
@@ -770,7 +776,7 @@ export class PlazaRankingSim {
     const scores: number[] = [];
     for (const item of works) {
       const work = byId.get(item.workId);
-      if (!work || !this.visible(work) || (viewer && this.blockedBetween(viewer, work.author))) {
+      if (!work || !this.rankable(work) || (viewer && this.blockedBetween(viewer, work.author))) {
         this.find("leak", `${where}: ${item.workId} is not visible (${work ? JSON.stringify({ published: work.published, hidden: work.hidden, deleted: work.deleted, privacy: work.privacy }) : "unknown"})`);
         continue;
       }
