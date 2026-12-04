@@ -11,6 +11,7 @@ import { TABLE_ITEM_TYPE } from "../../lib/types";
 import {
   type AuthorReads, authorProfiles, rememberedAuthorProfiles, withAuthors,
 } from "../../lib/authorProfiles";
+import { isOnSide, plazaSideParam } from "../../lib/plazaSide";
 import { blockedFromViewer } from "./blocks";
 import { toPublicWork } from "./_publicWork";
 
@@ -30,7 +31,12 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
   const query = (qp.q ?? "").trim().toLowerCase();
   const tagMode = qp.tagMode === "true";
   const exact = qp.exact === "true";
-  const scope = `latest|${query}|${tagMode}|${exact}`;
+  // One side of the plaza (landscape or portrait works) when `side` is given.
+  // The index copy decides which works are read again; the fresh copy is
+  // checked again, so a work whose side just changed is not shown on its
+  // old side.
+  const side = plazaSideParam(qp.side);
+  const scope = `latest|${query}|${tagMode}|${exact}${side ? `|${side}` : ""}`;
   let key = decodePageCursor(qp.cursor, scope);
   const blocked = await blockedFromViewer(event);
   const terms = searchTerms(query);
@@ -43,6 +49,7 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
   const names = new Map<string, string>();
   const nameReads: AuthorReads = { keys: 0 };
   const needsName = (work: WorkItem) =>
+    isOnSide(work, side) &&
     matchesSearch(work, terms, tagMode, exact, undefined) === undefined &&
     !names.has(work.authorId);
   const learn = (profiles: Map<string, { channelName: string }>) => {
@@ -83,14 +90,16 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
     // whose indexed copy matches; each is matched again on the fresh copy,
     // so a stale index entry neither shows a work nor adds one. Without this
     // a search for a rare word read up to 250 works per request.
-    const listed = decided.filter((c) => typeof c.title === "string");
-    const candidates = query ? listed.filter(matches) : decided;
+    const listed = decided.filter((c) => typeof c.title === "string" && isOnSide(c, side));
+    const candidates = query ? listed.filter(matches)
+      : side ? decided.filter((c) => isOnSide(c, side)) : decided;
     const active = await currentPublicWorks(candidates);
     // A fresh copy whose title no longer matches may need its author's name.
     if (query) await readNames([...active.values()], Number.POSITIVE_INFINITY);
     for (const candidate of candidates) {
       const work = active.get(candidate.workId);
-      if (work && !blocked.has(work.authorId) && (!query || matches(work))) works.push(work);
+      if (work && !blocked.has(work.authorId) && isOnSide(work, side) &&
+          (!query || matches(work))) works.push(work);
     }
     if (decided.length < indexed.length) {
       // Out of names: continue right after the last work this reply decided.

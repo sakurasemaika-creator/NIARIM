@@ -1,13 +1,14 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { QueryCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, tableName } from "../../lib/dynamo";
 import { ok, badRequest } from "../../lib/response";
 import { requestedPageSize } from "../../lib/pagination";
 import { currentWindowId } from "../../lib/ranking";
 import { isBookmarkPeriod } from "../../lib/periodBookmarkRanking";
 import type { BookmarkPeriod } from "../../lib/periodBookmarkRanking";
-import { periodRankingEntries, publicWorksById, TOP_LIMIT } from "../../lib/rankingReads";
-import type { WorkItem } from "../../lib/types";
+import {
+  publicWorksById, readRankingTop, TOP_LIMIT, type RankingEntry, type RankingSource,
+} from "../../lib/rankingReads";
+import { sidePlaces } from "../../lib/rankingMissions";
+import { isOnSide, plazaSideParam, type PlazaSide } from "../../lib/plazaSide";
 import { blockedFromViewer } from "./blocks";
 import { withAuthors } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
@@ -20,22 +21,76 @@ import { toPublicWork } from "./_publicWork";
  * Period scores are updated in the very same transaction as bookmark toggles,
  * and queried from independent partitions on the existing GSI2. This avoids
  * four new GSI capacities and never returns synthetic ranking data.
+ *
+ * Each work carries `rankingPlace`: its place among the works of its side
+ * (landscape or portrait) in the public Top 50, works with the same score
+ * sharing the better place. This is the place the ranking missions settle a
+ * closed window on (rankingSettlement.ts), so the app, the website and the
+ * missions show the same number. Works by authors the viewer blocked are
+ * left out of the list but keep their places. `side=landscape|portrait`
+ * returns only that side's works (pages and cursors count that side).
  */
 export async function getRanking(event: APIGatewayProxyEventV2, period: string) {
   const qp = event.queryStringParameters ?? {};
   const limit = requestedPageSize(qp.limit);
   const ascending = qp.ascending === "true";
+  const side = plazaSideParam(qp.side);
   if (period === "all" || period === "bookmarks") {
     const { offset } = rankingCursor(qp.cursor, limit);
     const blocked = await blockedFromViewer(event);
-    return getBookmarkRanking(offset, limit, ascending, blocked);
+    const shown = await rankingList({ kind: "all" }, offset, limit, ascending, side, blocked);
+    return ok({
+      period: "bookmarks", metric: "bookmarks",
+      ...(side ? { side } : {}),
+      works: await withAuthors(shown.page.map(({ work, place }) =>
+        ({ ...toPublicWork(work), rankingPlace: place }))),
+      nextCursor: shown.more ? String(offset + limit) : null,
+    });
   }
   if (isBookmarkPeriod(period)) {
     const { offset, windowId } = rankingCursor(qp.cursor, limit, period);
     const blocked = await blockedFromViewer(event);
-    return getPeriodBookmarkRanking(period, windowId, offset, limit, ascending, blocked);
+    const window = windowId ?? currentWindowId(period, new Date());
+    const shown = await rankingList(
+      { kind: "period", period, windowId: window }, offset, limit, ascending, side, blocked);
+    return ok({
+      period, metric: "periodBookmarks", windowId: window,
+      ...(side ? { side } : {}),
+      works: await withAuthors(shown.page.map(({ work, score, place }) =>
+        ({ ...toPublicWork(work), periodBookmarkCount: score, rankingPlace: place }))),
+      nextCursor: shown.more ? `${offset + limit}.${window}` : null,
+    });
   }
   badRequest("ランキング期間が不正です", "INVALID_RANKING_PERIOD");
+}
+
+/**
+ * One page of a ranking for a viewer. Reads the Top 50 only as far as the
+ * page needs: the page and one more work (to know whether another page
+ * follows). Smallest-first reverses the whole list, so it reads all of it.
+ * Every work is a strongly consistent read, so a short page (the website
+ * asks for 9) does not read all 50. A side list reads at least 10 works at
+ * a time, as the other side's works in between are not shown.
+ */
+async function rankingList(
+  source: RankingSource, offset: number, limit: number, ascending: boolean,
+  side: PlazaSide | undefined, blocked: ReadonlySet<string>,
+) {
+  const shows = ({ work }: RankingEntry) => !blocked.has(work.authorId) && isOnSide(work, side);
+  const needed = ascending ? TOP_LIMIT : Math.min(TOP_LIMIT, offset + limit + 1);
+  const entries = await readRankingTop(source, (got) => {
+    const rest = needed - got.filter(shows).length;
+    return rest <= 0 ? 0 : side ? Math.max(rest, 10) : rest;
+  });
+  const placed = sidePlaces(entries.map((entry) => ({
+    ...entry, workId: entry.work.workId, authorId: entry.work.authorId,
+    isShort: entry.work.isShort === true,
+  }))).filter(shows);
+  const ordered = ascending ? [...placed].reverse() : placed;
+  return {
+    page: ordered.slice(offset, offset + limit),
+    more: offset + limit < ordered.length,
+  };
 }
 
 const WINDOW_ID_FORMAT: Record<BookmarkPeriod, RegExp> = {
@@ -63,32 +118,6 @@ function rankingCursor(raw: string | undefined, limit: number, period?: Bookmark
   return { offset, windowId };
 }
 
-/**
- * How many public works a page needs: the page and one more (to know whether
- * another page follows). Smallest-first reverses the whole Top 50, so it reads
- * all of it. Each work is a strongly consistent read, so a short page (the
- * website asks for 9) no longer reads all 50.
- */
-function worksNeeded(offset: number, limit: number, ascending: boolean): number {
-  return ascending ? TOP_LIMIT : Math.min(TOP_LIMIT, offset + limit + 1);
-}
-
-async function getPeriodBookmarkRanking(
-  period: BookmarkPeriod, windowId: string | undefined, offset: number, limit: number,
-  ascending: boolean, blocked: Set<string>,
-) {
-  const window=windowId ?? currentWindowId(period,new Date());
-  const collected=(await periodRankingEntries(
-    period,window,worksNeeded(offset,limit,ascending),blocked,
-  )).map(({work,score})=>({...toPublicWork(work),periodBookmarkCount:score}));
-  const ordered = ascending ? [...collected].reverse() : collected;
-  return ok({
-    period,metric:"periodBookmarks",windowId:window,
-    works:await withAuthors(ordered.slice(offset,offset+limit)),
-    nextCursor:offset+limit<ordered.length?`${offset+limit}.${window}`:null,
-  });
-}
-
 /** Visibility-only bulk check for an ALREADY displayed ranking snapshot.
  * Missing/private/deleted all return false. No hidden title or existence leak.
  * The browser/app keeps the original slot number, but redacts it immediately.
@@ -110,48 +139,4 @@ export async function getRankingVisibility(event: APIGatewayProxyEventV2) {
     const work = works.get(id);
     return [id, !!work && !blocked.has(work.authorId)];
   }))});
-}
-
-export async function getAllTimePublicWorks(
-  blocked = new Set<string>(), needed = TOP_LIMIT,
-): Promise<WorkItem[]> {
-  const collected: WorkItem[] = [];
-  let nextKey: Record<string,string|number>|undefined;
-  // GSI2 can lag publication changes. NEVER expose cached GSI metadata
-  // without a strongly consistent Work META read. Fill hidden gaps only
-  // when building a NEW ranking response; never mutate a client's snapshot.
-  for (let page=0; page<20 && collected.length<needed; page++) {
-    const result=await ddb.send(new QueryCommand({
-      TableName:tableName(),
-      IndexName:"GSI2",
-      KeyConditionExpression:"gsi2pk = :pk",
-      ExpressionAttributeValues:{":pk":"BOOKMARK_RANKING"},
-      ScanIndexForward:false,
-      Limit:needed-collected.length,
-      ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
-    }));
-    const candidates=(result.Items??[]) as WorkItem[];
-    const byId=await publicWorksById([...new Set(candidates.map(x=>x.workId)
-      .filter((id):id is string => typeof id==="string" &&
-          /^[A-Za-z0-9_-]{11}$/.test(id)))]);
-    for(const candidate of candidates) {
-      const actual=byId.get(candidate.workId);
-      if(actual && !blocked.has(actual.authorId))collected.push(actual);
-      if(collected.length>=needed)break;
-    }
-    nextKey=result.LastEvaluatedKey as Record<string,string|number>|undefined;
-    if(!nextKey)break;
-  }
-  return collected;
-}
-
-async function getBookmarkRanking(offset:number,limit:number,ascending:boolean,blocked:Set<string>) {
-  const ordered = await getAllTimePublicWorks(blocked, worksNeeded(offset, limit, ascending));
-  const sorted = ascending ? [...ordered].reverse() : ordered;
-  const page = sorted.slice(offset, offset+limit);
-  return ok({
-    period:"bookmarks",metric:"bookmarks",
-    works:await withAuthors(page.map(toPublicWork)),
-    nextCursor:offset+limit<sorted.length?String(offset+limit):null,
-  });
 }

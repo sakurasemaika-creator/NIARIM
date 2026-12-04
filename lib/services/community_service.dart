@@ -202,6 +202,13 @@ class CommunityService extends ChangeNotifier {
   /// Display-only period score; canonical work.bookmarkCount remains cumulative.
   Map<String, int> get periodRankingBookmarkCounts =>
       Map<String, int>.unmodifiable(_periodRankingBookmarkCounts);
+  final Map<String, int> _rankingPlaces = {};
+
+  /// The server's place of each ranked work within its side of the plaza
+  /// (ties share the better place), the same number the ranking missions
+  /// settle on. Empty when the server sends no places.
+  Map<String, int> get rankingPlaces =>
+      Map<String, int>.unmodifiable(_rankingPlaces);
   int _searchEpoch = 0;
   String _searchQuery = '';
   bool _searchTagMode = false;
@@ -413,6 +420,13 @@ class CommunityService extends ChangeNotifier {
             if (work.periodBookmarkCount != null)
               MapEntry(work.workId, work.periodBookmarkCount!),
         ]);
+      _rankingPlaces
+        ..clear()
+        ..addEntries([
+          for (final work in page.works)
+            if (work.rankingPlace case final place? when place > 0)
+              MapEntry(work.workId, place),
+        ]);
       final ranked = [for (final w in page.works) _plazaCopy(w)];
       // Ranked works join the one store, so their detail, tags and the
       // viewer's filters work on the same copy as every other surface.
@@ -429,6 +443,7 @@ class CommunityService extends ChangeNotifier {
       // The previous period's order must not stand in for this one.
       _rankingIds = const [];
       _periodRankingBookmarkCounts.clear();
+      _rankingPlaces.clear();
       _pruneUnconfirmed();
       notifyListeners();
       return const [];
@@ -467,6 +482,9 @@ class CommunityService extends ChangeNotifier {
         listed.add(w.workId);
         if (w.periodBookmarkCount != null) {
           _periodRankingBookmarkCounts[w.workId] = w.periodBookmarkCount!;
+        }
+        if (w.rankingPlace case final place? when place > 0) {
+          _rankingPlaces[w.workId] = place;
         }
         _rankingIds.add(w.workId);
         _upsert(_plazaCopy(w));
@@ -941,6 +959,7 @@ class CommunityService extends ChangeNotifier {
       if (hidden.contains(workId)) {
         _rankingIds.remove(workId);
         _periodRankingBookmarkCounts.remove(workId);
+        _rankingPlaces.remove(workId);
         _pruneUnconfirmed();
         notifyListeners();
         return false;

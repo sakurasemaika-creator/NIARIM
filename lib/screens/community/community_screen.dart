@@ -2265,13 +2265,17 @@ class _CommunityScreenState extends State<CommunityScreen>
                         final allRanked = _rankingWorks(allWorks);
                         // 順位は見ている側（横画面・縦画面）の中で数える
                         // （両方を合わせた順位だと、縦画面の1位が「3」に
-                        // なった）。
+                        // なった）。サーバーの順位（同じ数は同じ順位、
+                        // ランキングのミッションの確定と同じ数）があれば
+                        // それを出し、無ければ並びの順に数える。
                         final filtered = _side.apply(allRanked);
+                        final places = communityService.rankingPlaces;
                         final rankNumbers = _ascendingRankingScore
                             ? null
                             : {
                                 for (var i = 0; i < filtered.length; i++)
-                                  filtered[i].id: i + 1,
+                                  filtered[i].id:
+                                      places[filtered[i].id] ?? i + 1,
                               };
                         final ranked = _visible(
                           _sort == _RankingSort.posted

@@ -22,6 +22,11 @@ class ApiWork {
 
   /// Bookmarks added during the selected calendar ranking window; absent elsewhere.
   final int? periodBookmarkCount;
+
+  /// The place of a ranked work within its side of the plaza (landscape or
+  /// portrait), ties sharing the better place: the place the ranking
+  /// missions settle on. Absent outside the ranking.
+  final int? rankingPlace;
   final int repostCount;
   final bool isShort;
   final List<String> tags;
@@ -59,6 +64,7 @@ class ApiWork {
     this.commentCount,
     required this.bookmarkCount,
     this.periodBookmarkCount,
+    this.rankingPlace,
     required this.repostCount,
     required this.isShort,
     required this.tags,
@@ -91,6 +97,9 @@ class ApiWork {
     bookmarkCount: _int(json['bookmarkCount']),
     periodBookmarkCount: json['periodBookmarkCount'] is num
         ? (json['periodBookmarkCount'] as num).toInt()
+        : null,
+    rankingPlace: json['rankingPlace'] is num
+        ? (json['rankingPlace'] as num).toInt()
         : null,
     repostCount: _int(json['repostCount']),
     isShort: json['isShort'] == true,

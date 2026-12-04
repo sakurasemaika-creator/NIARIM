@@ -49,45 +49,88 @@ export async function publicWorksById(workIds: string[]): Promise<Map<string,Wor
   return found;
 }
 
+/** A work of a ranking and its score (bookmarks in the window, or all
+ * bookmarks for the all-time list). */
+export interface RankingEntry { work: WorkItem; score: number }
+
+/** Where a ranking is read from: the all-time list or a calendar window. */
+export type RankingSource =
+  | { kind: "all" }
+  | { kind: "period"; period: BookmarkPeriod; windowId: string };
+
 /**
- * The first `needed` ranked works of a daily/weekly/monthly/yearly window, in
- * ranking order, with their bookmarks in the window. Hidden, private and
- * deleted works are skipped (their titles are never read into the result),
- * and so are works by authors in `blocked`.
+ * Walks a ranking from the top and returns its public Top 50 (or the start
+ * of it) in ranking order. Each candidate of the index is read again with
+ * strong consistency; hidden, private and deleted works are skipped and do
+ * not take a place (their titles are never read into the result).
+ *
+ * `more(entries)` says how many more works the caller still wants (0 when
+ * it has enough). It never asks for more than the Top 50 holds.
  */
-export async function periodRankingEntries(
-  period: BookmarkPeriod, windowId: string, needed: number,
-  blocked: ReadonlySet<string> = new Set(),
-): Promise<Array<{work: WorkItem; score: number}>> {
-  const partition=bookmarkPeriodPartitionOf(period,windowId);
-  const collected: Array<{work: WorkItem; score: number}> = [];
+export async function readRankingTop(
+  source: RankingSource,
+  more: (entries: readonly RankingEntry[]) => number,
+): Promise<RankingEntry[]> {
+  const collected: RankingEntry[] = [];
+  const seen = new Set<string>();
   let nextKey: Record<string,string|number>|undefined;
   // Bounded by the public Top 50. Continue past hidden/deleted works; do NOT
   // leak their titles or accidentally let them occupy ranked slots.
-  for (let page=0; page<20 && collected.length<needed; page++) {
-    const reply=await ddb.send(new QueryCommand({
+  for (let page=0; page<20 && collected.length<TOP_LIMIT; page++) {
+    const wanted=Math.min(more(collected),TOP_LIMIT-collected.length);
+    if (wanted<=0) break;
+    const reply=await ddb.send(new QueryCommand(source.kind==="all" ? {
+      TableName:tableName(),IndexName:"GSI2",
+      KeyConditionExpression:"gsi2pk = :pk",
+      ExpressionAttributeValues:{":pk":"BOOKMARK_RANKING"},
+      ScanIndexForward:false,Limit:wanted,
+      ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
+    } : {
       TableName:tableName(),IndexName:"GSI2",
       KeyConditionExpression:"gsi2pk = :pk AND gsi2sk > :zero",
-      ExpressionAttributeValues:{":pk":partition,":zero":0},
+      ExpressionAttributeValues:{
+        ":pk":bookmarkPeriodPartitionOf(source.period,source.windowId),":zero":0,
+      },
       // Rank the highest-scoring 50 first, also for the ascending UI mode.
-      ScanIndexForward:false,
-      Limit:needed-collected.length,
+      ScanIndexForward:false,Limit:wanted,
       ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
     }));
-    const entries=(reply.Items??[]) as Array<{
-      itemType:string;workId:string;score:number;
-    }>;
-    const valid=entries.filter(x=>x.itemType==="BOOKMARK_PERIOD_SCORE" &&
-      typeof x.workId==="string" && Number.isSafeInteger(x.score) && x.score>0);
-    const byId=await publicWorksById([...new Set(valid.map(x=>x.workId))]);
-    for(const entry of valid) {
-      const work=byId.get(entry.workId);
-      if(!work || blocked.has(work.authorId))continue;
-      collected.push({work,score:entry.score});
-      if(collected.length>=needed)break;
+    const items=(reply.Items??[]) as Array<Record<string,unknown>>;
+    // The all-time index holds the works themselves (GSI2 may lag a change,
+    // so only their ids are used); a window holds one score item per work.
+    const candidates=source.kind==="all"
+      ? items.filter(x=>typeof x.workId==="string")
+        .map(x=>({workId:x.workId as string,score:undefined as number|undefined}))
+      : items.filter(x=>x.itemType==="BOOKMARK_PERIOD_SCORE" &&
+          typeof x.workId==="string" && Number.isSafeInteger(x.score) &&
+          (x.score as number)>0)
+        .map(x=>({workId:x.workId as string,score:x.score as number|undefined}));
+    const byId=await publicWorksById([...new Set(candidates.map(x=>x.workId)
+      .filter(id=>/^[A-Za-z0-9_-]{11}$/.test(id)))]);
+    for(const candidate of candidates) {
+      const work=byId.get(candidate.workId);
+      // A work moved between two pages of the index is taken once.
+      if(!work || seen.has(work.workId))continue;
+      seen.add(work.workId);
+      const score=candidate.score ?? (Number.isFinite(work.bookmarkCount)
+        ? Math.max(0,Math.floor(work.bookmarkCount)) : 0);
+      collected.push({work,score});
+      if(collected.length>=TOP_LIMIT)break;
     }
     nextKey=reply.LastEvaluatedKey as Record<string,string|number>|undefined;
     if(!nextKey)break;
   }
   return collected;
+}
+
+/**
+ * The first `needed` ranked works of a daily/weekly/monthly/yearly window, in
+ * ranking order, with their bookmarks in the window (what the ranking
+ * missions settle on).
+ */
+export async function periodRankingEntries(
+  period: BookmarkPeriod, windowId: string, needed: number,
+): Promise<RankingEntry[]> {
+  return readRankingTop({kind:"period",period,windowId},
+    (entries)=>needed-entries.length);
 }
