@@ -12,7 +12,9 @@ import 'helpers/first_use_tooltips.dart';
 void main() {
   test('kAllFirstUseTooltipKeysはlib配下のtooltipKeyを網羅している', () {
     final found = <String>{};
-    final pattern = RegExp(r"tooltipKey: '([^']*)'");
+    // 吹き出しの部品に渡すキーと、画面が同じ記録で自分で出す初回の説明の
+    // キー（`…FirstUseKey = '…'`。初回のキャンバスのパネル）。
+    final pattern = RegExp(r"(?:tooltipKey:|FirstUseKey =) '([^']*)'");
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       for (final m in pattern.allMatches(entity.readAsStringSync())) {

@@ -28,6 +28,7 @@ import '../../config/signal_colors.dart';
 import '../../utils/immersive_mode.dart';
 import '../../widgets/project_autosave_notice.dart';
 import '../../utils/app_error_reporter.dart';
+import '../../utils/file_failure_reason.dart';
 import '../../widgets/keyframe_preview.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/name_entry_dialog.dart';
@@ -1047,7 +1048,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // おすすめする注記を出す。1280×720 でタイムラインバーのサムネイルが
     // 下端で切れたという報告の対策。ウィンドウのリサイズでも
     // MediaQuery の変化でここが呼ばれるので、そのときも一度だけ出す。
-    if (!_shortWindowNoticeShown &&
+    // 窓の大きさを変えられるPC/DeXの作業画面だけ（スマホは高さ800px未満が
+    // 普通で、変えられない）。
+    if (isWideScreen(context) &&
+        !_shortWindowNoticeShown &&
         MediaQuery.sizeOf(context).height < 800) {
       _shortWindowNoticeShown = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1057,7 +1061,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             content: Text(
               AppLocalizations.of(context)!.windowHeightRecommendation,
             ),
-            duration: const Duration(seconds: 6),
+            duration: const Duration(seconds: 5),
           ),
         );
       });
@@ -2209,10 +2213,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
               // clampへ渡す値はdoubleへそろえる。
               final available =
                   constraints.maxHeight - PcDockColumn.splitterHeight;
-              final maxUpper =
-                  math.max(0.0, available - minTracks).toDouble();
-              final minUpperForClamp =
-                  math.min(minUpper, maxUpper).toDouble();
+              final maxUpper = math.max(0.0, available - minTracks).toDouble();
+              final minUpperForClamp = math.min(minUpper, maxUpper).toDouble();
               final upper = (_pcUpperHeight ?? constraints.maxHeight * 0.55)
                   .clamp(minUpperForClamp, maxUpper);
               final panes = _pcPaneOrder
@@ -5877,9 +5879,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ),
               title: Text(
                 l10n.timelineSceneDeleteMenuItem,
-                style: TextStyle(
-                  color: SignalColors.of(context).warning,
-                ),
+                style: TextStyle(color: SignalColors.of(context).warning),
               ),
               // シーンが1件のみの場合は削除不可
               onTap: scenes.length > 1
@@ -7709,53 +7709,49 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final canDelete =
         hasSelection &&
         (forClips || count < (forScenes ? scenes.length : total));
-    final actions = <({
-      String label,
-      IconData icon,
-      VoidCallback? run,
-      bool destructive,
-    })>[
-      (
-        label: l10n.layerPanelSelectAll,
-        icon: Icons.select_all,
-        run: _selectAllFramesOrScenes,
-        destructive: false,
-      ),
-      if (!forClips) ...[
-        (
-          label: l10n.commonMove,
-          icon: Icons.swap_horiz,
-          run: !hasSelection
-              ? null
-              : forScenes
-              ? () => _startMoveMode(scenes)
-              : _startFrameMoveMode,
-          destructive: false,
-        ),
-        (
-          label: l10n.themeDuplicateAction,
-          icon: Icons.copy_all_outlined,
-          run: !hasSelection
-              ? null
-              : forScenes
-              ? () => _duplicateSelectedScenes(scenes)
-              : _duplicateSelectedFrames,
-          destructive: false,
-        ),
-      ],
-      (
-        label: l10n.commonDelete,
-        icon: Icons.delete_outline,
-        run: !canDelete
-            ? null
-            : forClips
-            ? _deleteSelectedClips
-            : forScenes
-            ? _showMultiDeleteConfirm
-            : _deleteSelectedFrames,
-        destructive: true,
-      ),
-    ];
+    final actions =
+        <({String label, IconData icon, VoidCallback? run, bool destructive})>[
+          (
+            label: l10n.layerPanelSelectAll,
+            icon: Icons.select_all,
+            run: _selectAllFramesOrScenes,
+            destructive: false,
+          ),
+          if (!forClips) ...[
+            (
+              label: l10n.commonMove,
+              icon: Icons.swap_horiz,
+              run: !hasSelection
+                  ? null
+                  : forScenes
+                  ? () => _startMoveMode(scenes)
+                  : _startFrameMoveMode,
+              destructive: false,
+            ),
+            (
+              label: l10n.themeDuplicateAction,
+              icon: Icons.copy_all_outlined,
+              run: !hasSelection
+                  ? null
+                  : forScenes
+                  ? () => _duplicateSelectedScenes(scenes)
+                  : _duplicateSelectedFrames,
+              destructive: false,
+            ),
+          ],
+          (
+            label: l10n.commonDelete,
+            icon: Icons.delete_outline,
+            run: !canDelete
+                ? null
+                : forClips
+                ? _deleteSelectedClips
+                : forScenes
+                ? _showMultiDeleteConfirm
+                : _deleteSelectedFrames,
+            destructive: true,
+          ),
+        ];
     return _timelineContextBar(
       title: _timelineSelectionLabel(l10n, selection),
       subtitle: l10n.timelineStackSelectedCount(count),
@@ -7800,9 +7796,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   title: Text(
                     action.label,
                     style: action.destructive
-                        ? TextStyle(
-                            color: SignalColors.of(context).warning,
-                          )
+                        ? TextStyle(color: SignalColors.of(context).warning)
                         : null,
                   ),
                   enabled: action.run != null,
@@ -11307,9 +11301,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           if (hasPreviousSave)
             TextButton(
               onPressed: () => Navigator.pop(ctx, 'quickSave'),
-              child: messageText(
-                l10n.timelineBackToProjectListQuickSaveButton,
-              ),
+              child: messageText(l10n.timelineBackToProjectListQuickSaveButton),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, 'save'),
@@ -11354,9 +11346,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final saves = context.read<SaveTreeService>();
     final nodes = saves.getNodes(widget.projectId);
     if (nodes.isEmpty) return false;
-    final latest = nodes.reduce(
-      (a, b) => a.savedAt.isAfter(b.savedAt) ? a : b,
-    );
+    final latest = nodes.reduce((a, b) => a.savedAt.isAfter(b.savedAt) ? a : b);
     final ps = context.read<ProjectService>();
     final project = ps.projects
         .where((p) => p.id == widget.projectId)
@@ -11370,8 +11360,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
     } catch (_) {
       thumb = null;
     }
+    // 押したときに最新だった保存を置き換える（保存している間に一覧を
+    // 読み直しても、見せていない保存は消さない）。
+    final slotSave = latest.slotIndex >= 0
+        ? saves.beginSlotSave(
+            widget.projectId,
+            latest.slotIndex,
+            replacing: latest.id,
+          )
+        : null;
     try {
-      if (latest.slotIndex >= 0) {
+      if (slotSave != null) {
         await saves.saveToSlot(
           projectId: widget.projectId,
           slotIndex: latest.slotIndex,
@@ -11380,6 +11379,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           tileManager: tileManager,
           comment: latest.comment,
           thumbnailPngBytes: thumb,
+          intent: slotSave,
         );
       } else {
         await saves.saveAsChild(
@@ -11393,19 +11393,22 @@ class _TimelineScreenState extends State<TimelineScreen> {
         );
       }
       return true;
-    } catch (error) {
+    } catch (error, stack) {
+      // 例外の文はエラーの記録にだけ残し、画面には理由を画面の言語で出す。
+      AppErrorReporter.record(error, stack);
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              AppLocalizations.of(
-                context,
-              )!.saveTreeSaveFailedSnackbar('$error'),
+              l10n.saveTreeSaveFailedSnackbar(fileFailureReason(l10n, error)),
             ),
           ),
         );
       }
       return false;
+    } finally {
+      slotSave?.end();
     }
   }
 

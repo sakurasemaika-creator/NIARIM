@@ -9,11 +9,11 @@ import 'filter_immersive_policy.dart';
 
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../widgets/layer_locked_notice.dart';
 import '../../widgets/project_autosave_notice.dart';
 import '../../services/save_tree_service.dart';
+import '../../services/first_use_tooltip_service.dart';
 import '../save_tree/widgets/save_thumbnail_capture.dart';
 import '../../services/project_service.dart';
 import '../../services/layer_clipboard_service.dart';
@@ -42,6 +42,7 @@ import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/immersive_mode.dart';
 import '../../utils/text_contrast.dart';
 import '../../utils/app_error_reporter.dart';
+import '../../utils/file_failure_reason.dart';
 import '../../utils/custom_automation_labels.dart';
 import '../../utils/filter_display_name.dart';
 import '../../utils/making_strings.dart';
@@ -1545,8 +1546,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // 開き直されると邪魔になるため）。
   bool _autoOpenedDesktopPanels = false;
   // キャンバスを初めて開いたときにブラシ・カラーピッカーを開いて
-  // 閉じ方のヒントを出したか（この画面の生存中1回のみ。端末への記録は
-  // SharedPreferences 'canvas_first_panels_shown'）。
+  // 閉じ方のヒントを出すかを確かめたか（この画面の生存中1回のみ。端末への
+  // 記録は初回の吹き出しと同じFirstUseTooltipService）。
   bool _firstPanelsHintChecked = false;
   // ウィンドウ高さ 800px 未満の推奨表示をこの画面で出したか
   // （この画面の生存中1回のみ）。
@@ -1623,17 +1624,19 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // して閉じ方のヒントを出す（狭い幅ではパネルが隠れて、初めての人が
     // ブラシ・色の変え方に気づけなかった）。PC/DeXではワークスペース設定
     // の既定（ブラシ・色・レイヤー）で既に開いているので、ヒントだけ出す。
-    // 初回判定はSettingsService.isFirstLaunchではなくキャンバス専用の
-    // フラグを使う（isFirstLaunchはホームのチュートリアルが消費する）。
+    // 初回判定はSettingsService.isFirstLaunchではなく初回の吹き出しの記録を
+    // 使う（isFirstLaunchはホームのチュートリアルが消費する）。
     if (!_firstPanelsHintChecked) {
       _firstPanelsHintChecked = true;
-      unawaited(_maybeShowFirstCanvasPanels(wide));
+      _maybeShowFirstCanvasPanels(wide);
     }
     // ウィンドウが短い（高さ 800px 未満）ときは、一度だけ高くすることを
     // おすすめする注記を出す。1280×720 でタイムラインバーが下端で切れた
     // という報告の対策。ウィンドウのリサイズでも MediaQuery の変化で
-    // ここが呼ばれるので、そのときも一度だけ出す。
-    if (!_shortWindowNoticeShown &&
+    // ここが呼ばれるので、そのときも一度だけ出す。窓の大きさを変えられる
+    // PC/DeXの作業画面だけ（スマホは高さ800px未満が普通で、変えられない）。
+    if (wide &&
+        !_shortWindowNoticeShown &&
         MediaQuery.sizeOf(context).height < 800) {
       _shortWindowNoticeShown = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1643,7 +1646,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             content: Text(
               AppLocalizations.of(context)!.windowHeightRecommendation,
             ),
-            duration: const Duration(seconds: 6),
+            duration: const Duration(seconds: 5),
           ),
         );
       });
@@ -1706,12 +1709,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
   }
 
   /// 初めてキャンバスを開くときのブラシ・カラーピッカーの自動オープンと
-  /// 閉じ方のヒント。端末に一度だけ記録する（2回目以降は出さない）。
-  Future<void> _maybeShowFirstCanvasPanels(bool wide) async {
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool('canvas_first_panels_shown') == true) return;
-    await prefs.setBool('canvas_first_panels_shown', true);
-    if (!mounted) return;
+  /// 閉じ方のヒントの記録。初回の吹き出しと同じ記録に入れるので、設定の
+  /// 「機能の説明をもう一度表示」でまた出る。
+  static const _canvasPanelsFirstUseKey = 'canvas_first_panels';
+
+  /// 初めてキャンバスを開くときのブラシ・カラーピッカーの自動オープンと
+  /// 閉じ方のヒント。一度だけ出す（2回目以降は出さない）。
+  void _maybeShowFirstCanvasPanels(bool wide) {
+    final firstUse = context.read<FirstUseTooltipService>();
+    if (firstUse.hasSeen(_canvasPanelsFirstUseKey)) return;
+    unawaited(firstUse.markSeen(_canvasPanelsFirstUseKey));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -1726,11 +1733,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
           content: Text(
             wide ? l10n.canvasFirstPanelsHintPc : l10n.canvasFirstPanelsHint,
           ),
-          duration: const Duration(seconds: 6),
-          action: SnackBarAction(
-            label: l10n.commonClose,
-            onPressed: () {},
-          ),
+          duration: const Duration(seconds: 5),
+          persist: false,
+          action: SnackBarAction(label: l10n.commonClose, onPressed: () {}),
         ),
       );
     });
@@ -4914,9 +4919,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           if (hasPreviousSave)
             TextButton(
               onPressed: () => Navigator.pop(ctx, 'quickSave'),
-              child: messageText(
-                l10n.timelineBackToProjectListQuickSaveButton,
-              ),
+              child: messageText(l10n.timelineBackToProjectListQuickSaveButton),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, 'save'),
@@ -4953,9 +4956,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final saves = context.read<SaveTreeService>();
     final nodes = saves.getNodes(widget.projectId);
     if (nodes.isEmpty) return false;
-    final latest = nodes.reduce(
-      (a, b) => a.savedAt.isAfter(b.savedAt) ? a : b,
-    );
+    final latest = nodes.reduce((a, b) => a.savedAt.isAfter(b.savedAt) ? a : b);
     final ps = context.read<ProjectService>();
     final project = ps.projects
         .where((p) => p.id == widget.projectId)
@@ -4969,8 +4970,17 @@ class _CanvasScreenState extends State<CanvasScreen> {
     } catch (_) {
       thumb = null;
     }
+    // 押したときに最新だった保存を置き換える（保存している間に一覧を
+    // 読み直しても、見せていない保存は消さない）。
+    final slotSave = latest.slotIndex >= 0
+        ? saves.beginSlotSave(
+            widget.projectId,
+            latest.slotIndex,
+            replacing: latest.id,
+          )
+        : null;
     try {
-      if (latest.slotIndex >= 0) {
+      if (slotSave != null) {
         await saves.saveToSlot(
           projectId: widget.projectId,
           slotIndex: latest.slotIndex,
@@ -4979,6 +4989,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           tileManager: tileManager,
           comment: latest.comment,
           thumbnailPngBytes: thumb,
+          intent: slotSave,
         );
       } else {
         await saves.saveAsChild(
@@ -4992,19 +5003,22 @@ class _CanvasScreenState extends State<CanvasScreen> {
         );
       }
       return true;
-    } catch (error) {
+    } catch (error, stack) {
+      // 例外の文はエラーの記録にだけ残し、画面には理由を画面の言語で出す。
+      AppErrorReporter.record(error, stack);
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              AppLocalizations.of(
-                context,
-              )!.saveTreeSaveFailedSnackbar('$error'),
+              l10n.saveTreeSaveFailedSnackbar(fileFailureReason(l10n, error)),
             ),
           ),
         );
       }
       return false;
+    } finally {
+      slotSave?.end();
     }
   }
 
