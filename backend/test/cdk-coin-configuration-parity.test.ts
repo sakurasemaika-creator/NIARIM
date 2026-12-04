@@ -44,4 +44,13 @@ describe("CDK must not silently roll back active coin and reward configuration",
       cdkContext.plazaMissionPayoutsEnabled,
     );
   });
+
+  it("turns on the ranking rewards judged on the closed period rankings", () => {
+    // Placements are settled every minute whatever the switch says; the
+    // switch decides whether the recorded placements can be claimed.
+    expect(cdkStack).toContain("CREATOR_RANKING_REWARDS_REVIEW_APPROVED:");
+    expect(cdkContext.creatorRankingRewardsReviewApproved).toBe("true");
+    expect(cdkContext.creatorMissionClaimsEnabled).toBe("true");
+    expect(cdkContext.creatorMissionClaimsReviewApproved).toBe("true");
+  });
 });

@@ -414,11 +414,79 @@ YouTubeが非公開のため一時的に非表示」を出す（`deleted`は書�
 - `POST /me/missions/claim`（認証必須）: `{"missionId":"followers_10"}`、作品別ミッションは `{"missionId":"work_bookmarks_10","workId":"YouTube動画ID"}`／`{"missionId":"bookmark_rank_1","workId":"YouTube動画ID"}`。アカウント共通は各階段生涯1回、作品別は同じ段階を**作品ごとに1回**。48時間保留の報酬見積もりを固定し、ウォレットへ重複なく付与。
 - **絶対に重要**: `CREATOR_MISSION_CLAIMS_ENABLED` は既定で未設定＝**false**。インフラや課金の実準備が整うまで真にしない。**制作時間ミッションは別途サーバー検証セッションが実装されるまで、仮に環境フラグを真にしても払い出せない**。
 - ブックマーク・ランキングの達成報酬にはNIARIM独自のブックマーク数だけを使い、YouTubeのいいね・再生回数・チャンネル登録・YouTube由来スコアは使用禁止。
+- ランキングのミッション（`bookmark_rank_50/10/3/1`）は、日本時間で区切った期間のブックマークランキングが閉じたときの順位で判定する（下の「ランキングのミッション」の節。以前の「公開作品数で決まる上位の割合・今の順位・48時間保留」の決まりは使わない）。
 - 既存 `USER#{id}/COIN_WALLET` にコインを保存。アカウント共通履歴は `USER#{id}/MISSION_STATE_V1` のビットマスク1件、作品別は**報酬を得た作品だけ** `USER#{id}/MISSION_WORK#{workId}` を1件ずつ保存。新しいDynamoDBテーブル・GSIは不要。アカウント引き継ぎで保持。
 - 新しいクライアント `/creator-missions` 画面は7ロケール対応。制作時間は既存のローカルカウンターを表示するが、無検証の値を報酬に使用しない。実際のコイン獲得ボタンは安全確認まで非表示。
 - アカウント共通39段階の上限は **1,178,030コイン**、作品別14段階は各作品で達成可能なためアカウント全体では上限なし。制作50時間の報酬は**55,000コイン**（サブスク月額550円の参考単位に相当）。報酬用制作時間検証APIは未実装。1万作品達成ミッションの全件検証は未実装（現状500作品までの有界Query）。詳しくは `docs/AI設計書/13B_クリエイターミッション・コイン報酬仕様.md`。
 
 このコードは開発用AWSへデプロイ済みですが、コイン払い出しの機能フラグは初期状態で無効です。一般公開向けの報酬運用やアプリからの認証済みE2Eが完了した状態ではありません。
+
+## ランキングのミッション（閉じた期間のブックマークランキングで判定、2026-12-04）
+
+所有者の判断（2026-12-04「２は案A：今の期間別のブックマーク数で判定するように作り直して、ミッションを出して」）。
+
+- **判定**：作品ごとのミッション`bookmark_rank_50`・`_10`・`_3`・`_1`は、日本時間で区切ったデイリー・週間（ISOの週、
+  月曜から）・月間・年間のブックマークランキングが**閉じたとき**の順位で決まる。累計のランキングと、期間の途中の
+  順位は使わない（`src/lib/rankingMissions.ts`）。
+- **順位**：ランキングのページと同じ上位50件（`src/lib/rankingReads.ts`の`periodRankingEntries`。非公開・YouTubeで
+  全体公開でない・通報で隠した作品は入らない）を、横画面と縦画面で別々に数える（アプリのランキングの番号と同じ）。
+  その期間のブックマークの数が同じ作品は同じ（良い方の）順位。
+- **件数の下限**：その期間に付いたブックマークが、50位以内は5件・10位以内は15件・3位以内は30件・1位は50件以上
+  （`RANKING_MIN_BOOKMARKS`）。報酬は35・80・130・205（`missionCatalog.ts`）。
+- **確定**：期間が終わって10分（`RANKING_SETTLEMENT_GRACE_MS`。ブックマークを期間に数える時計のずれより長い）たつと、
+  前からある毎分の関数`niarim-scheduled-release`（`src/batch/minuteJobs.ts`→`src/batch/rankingSettlement.ts`）が、
+  1分に1つの期間ずつ確定する。作品の持ち主の`USER#{id}/MISSION_WORK#{workId}`に、届いた段階（ビット13〜16）と
+  その期間・順位・期間のブックマーク数を書く。進み具合は1件（`BATCHSTATE#RANKING_SETTLEMENT`/`META`、版の番号つきで
+  置き換える）。同じ期間を2回確定しても（毎分の処理が重なる・失敗の後のやり直し）、結果は1回分だけ残る。
+  削除中・削除済みのアカウントには書かない。
+- **初めて動いたとき**：その時点で閉じていた期間は確定しない。デプロイの後に閉じる期間から確定する（デイリーは
+  デプロイの次の日本時間0時10分から）。デプロイの前に付いたブックマークも、まだ閉じていない期間の分は数える。
+- **止まっていた時**：毎分の処理が抜けた分は、古い期間から1分に1つずつ取り戻す。期間別のスコアはTTL（日3日・週14日・
+  月62日・年400日、`PERIOD_SCORE_TTL_DAYS`）で消えるので、期間の始まり＋TTL−6時間を過ぎた期間は確定せずに飛ばす
+  （ログ`Ranking settlement skipped an expired window`、状態の`skipped`に最新20件）。毎分の関数が約2.75日止まると
+  デイリーの期間を落とす。
+- **受け取り**：`POST /me/missions/claim`の`{"missionId":"bookmark_rank_10","workId":"YouTube動画ID"}`。確定で
+  記録した段階だけを、作品がランキングに出ている間（作品広場で公開中・YouTubeで全体公開・隠されていない）に、
+  作品・段階ごとに1回だけ払う。同時に何回送っても付与は1回（`test/plaza-ranking-missions-dynamodb-local.test.ts`）。
+  いつ受け取っても額は同じ。
+- **フラグ**：`CREATOR_MISSION_CLAIMS_ENABLED`・`CREATOR_MISSION_CLAIMS_REVIEW_APPROVED`・
+  `CREATOR_RANKING_REWARDS_REVIEW_APPROVED`（`cdk.json`の`creatorRankingRewardsReviewApproved`）が3つとも`"true"`の
+  ときだけ払う（`rankingRewardsEnabled()`）。最後の1つが`"false"`の間は、`GET /me/missions`のランキングの行と
+  `GET /me/missions/work-achievements`のランキングの項目が`rewardEnabled: false`、`GET /me/missions/attention`は
+  ランキングを知らせず、`POST /me/missions/claim`はDynamoDBを読む前に403（`RANKING_REWARD_REVIEW_PENDING`）。
+  確定は止めないので、後で`"true"`にすると、それまでに記録した順位も受け取れる。アプリは`rewardEnabled`が`true`でない
+  ランキングの行を出さない。
+- **容量・費用**：新しいLambda・表・GSI・IAM・SSMは無い（`niarim-scheduled-release`は前から表を読み書きできる。
+  128MB・60秒のまま）。DynamoDB Localで測った1分の処理：何も無い1分は読み取り1・書き込み0、デイリーを1つ確定する
+  1分は読み取り8・書き込み9＋GSI2の読み取り0.5、6期間を取り戻す間は1分あたり最大で読み取り19・書き込み8、同じ作品への
+  6件同時の受け取りは合わせて読み取り24・書き込み2（ほかは条件で断られる）。Always Free（`CAPACITY_PLAN`）は変わらない。
+
+### 本番へ入れる手順（所有者・所有者のAIが上から順に行う。AWSの操作が要る）
+
+1. **アプリ**：このミッションの表示が入ったアプリ（2026-12-04以降の`dev_branch`のビルド）を先に入れる。前の版の
+   アプリ（所有者のテスト端末）は、フラグを入れるとランキングの行を前の決まりの説明（上位の割合・48時間）で出す。
+2. **デプロイ**：「リリース前の本番手順」の2のとおりBackend CIでデプロイする。この変更は`cdk.json`の
+   `creatorRankingRewardsReviewApproved`を`"true"`にし、同じコミットで`deploy-activations.json`の`activate`に
+   `CREATOR_RANKING_REWARDS_REVIEW_APPROVED`を書いてある。**デプロイはこの一覧に頼る**：デプロイの前の確かめ
+   （`scripts/assert-live-coin-config.mjs`）は本番のオフ（`"false"`か無い）から`cdk.json`のオンへの違いを一覧にある
+   ときだけ通し、ログに`ACTIVATING (off -> on, listed in deploy-activations.json): CREATOR_RANKING_REWARDS_REVIEW_APPROVED`と
+   出す。一覧から消すと`BLOCKED: CDK would overwrite current production coin/reward settings`で止まる（本番の環境変数を
+   写した入力で手元で確かめた）。IAM・CDKの実行ロールに足す権限は無い（新しい`functionName`は無い）。
+3. **デプロイの後の確かめ（読み取りだけ）**：
+   - 所有者のテスト用のアカウントで`GET /me/missions`のランキングの4行が`rewardEnabled: true`。
+   - CloudWatch Logsの`niarim-scheduled-release`に`Ranking settlement step failed`が出ていない。最初の1分で
+     DynamoDBの`BATCHSTATE#RANKING_SETTLEMENT`/`META`ができ、`settled`に4つの期間の最後に閉じた期間が入る。
+   - 次の日本時間0時10分（UTCの15時10分）ごろ`Ranking window settled {"period":"daily",…}`が出る。上位に入った作品が
+     あれば、持ち主の`MISSION_WORK#{workId}`に`rankAchievements`が書かれ、アプリのミッションの画面に「達成した順位」が出る。
+   - 成功した後、`deploy-activations.json`から名前を外すのは任意（残っていても`NOTE: … already on`と出るだけ）。
+4. **戻すとき**：
+   1. AWSのLambdaのコンソールで`niarim-api`の環境変数`CREATOR_RANKING_REWARDS_REVIEW_APPROVED`を`false`にする
+      （すぐ効く：受け取りは403、アプリの行は出なくなる）。
+   2. `cdk.json`の`creatorRankingRewardsReviewApproved`を`"false"`に戻し、`deploy-activations.json`から名前を外して
+      コミットする（「本番のフラグを入れる・戻す」）。確定は続けて順位を記録するので、もう一度`"true"`にすれば払える。
+   3. 確定の処理そのものを止めるときは、そのコミットを`git revert`してデプロイする。記録した順位と
+      `BATCHSTATE#RANKING_SETTLEMENT`は残ってよい（払わない）。もう一度入れると、状態の続きから取り戻す
+      （スコアが消えた期間は飛ばす）。払ったオパールは戻らない。
 
 ## オパールのクーポン・プレゼント（運営が配る）
 
@@ -758,6 +826,10 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
 
 新しいLambda（`functionName`）・SSMのパラメーター・IAM・`cdk.json`の変更はない。CDKの実行ロールに権限を足す必要もない。
 
+ランキングのミッション（所有者の判断 2026-12-04、「ランキングのミッション」の節）は、Lambdaのコード（`niarim-api`と
+前からある`niarim-scheduled-release`）に加えて、`cdk.json`の`creatorRankingRewardsReviewApproved`を`"true"`にし、同じコミットで
+`deploy-activations.json`に`CREATOR_RANKING_REWARDS_REVIEW_APPROVED`を書いた。新しいLambda・表・GSI・容量・IAM・SSMは無い。
+
 所有者の判断（2026-12-04）の3つも、Lambdaのコード（`niarim-api`）と確かめのスクリプトだけで、表・GSI・容量・IAM・SSM・
 `cdk.json`は変えない（`ttl`は前から表のTTLの属性）：アカウントごとの操作の上限と作品を開いたときのYouTubeの確かめの
 5分の覚え（「アカウントごとの操作の上限」）、お問い合わせを受け取ってから1年で消す（「お問い合わせの保存期間」。デプロイの後に、前からある行へ`ttl`を足す
@@ -775,15 +847,19 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
      （「未実装・既知の制約」の7）。これはコードではできない（IAMの操作）。
    - GSI・`CAPACITY_PLAN`が変わっていれば、その変更を入れたセッションの手順に従う（DynamoDBは1回の表の更新で
      GSIを1つしか足せない・消せないので、CloudFormationの更新を何回かに分けることがある）。
-   - 1の3つのコミットはどれにも当たらない。
+   - 1の3つのコミットとランキングのミッションはどれにも当たらない（`cdk.json`はフラグ1つだけ）。
 3. Backend CIを`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。`ci`ジョブ（型チェック・テスト・
    `cdk synth`）が通ってから`deploy`ジョブが動く。`deploy`はまず本番のLambdaの環境変数を`cdk.json`と比べ
    （`scripts/assert-live-coin-config.mjs`）、食い違えば止まる。
+   ランキングのミッションのフラグは`deploy-activations.json`にあるので、ログに
+   `ACTIVATING (off -> on, listed in deploy-activations.json): CREATOR_RANKING_REWARDS_REVIEW_APPROVED`と出して通る
+   （一覧に頼る。「ランキングのミッション」の「本番へ入れる手順」の2）。
 4. デプロイの後に確かめる（読み取りだけ）：
    - `curl --fail-with-body "<ApiFunctionUrl>/works/latest"`が200。
    - リポストのある利用者で`curl --fail-with-body "<ApiFunctionUrl>/users/<NIARIM User ID>/reposts?limit=25"`が200、
      `reposts`が25件以下、続きがあるときだけ`nextCursor`が`"25"`。
    - CloudWatch Logsの`niarim-api`と`AccountErasureFunction`のロググループに、デプロイの前に無かったエラーが出ていない。
+   - ランキングのミッション：「ランキングのミッション」の「本番へ入れる手順」の3。
    - アカウント削除を確かめるときは、所有者の**テスト用の**アカウントだけを使う（Webの`/account-deletion/`か
      アプリの設定から削除→数分後に状態が`complete`）。DynamoDBのコンソールで、そのNIARIM User IDを含む項目が無いこと、
      宛先つきのプレゼントの`eligibility.accountIds`からそのIDが消えていることを見る（本番はテストデータだけなので、
@@ -796,6 +872,8 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
    Backend CIでもう一度デプロイする。削除し終えたアカウントの記録は戻らない（戻す必要もない）。足した`ttl`は
    戻さない（ポリシーの約束どおり1年で消える）。お問い合わせの保存期間のコミットを戻すと、新しいお問い合わせに`ttl`が
    付かなくなるので、戻した後は5のスクリプトを流して足す（ポリシーの約束を守るため）。
+   ランキングのミッションは`git revert`の前にフラグを戻す（「ランキングのミッション」の「本番へ入れる手順」の4。
+   `cdk.json`だけを先に戻すと、デプロイの前の確かめが本番の`true`との違いとして止める）。
 
 ### 3. この修正より前に削除したアカウントの残り
 
@@ -871,3 +949,7 @@ docker stop plaza-ddb
 - `plaza-ranking-boundaries-dynamodb-local.test.ts`：0時をまたぐ次のページ、時計が少し遅れたサーバーでの
   ブックマークの解除、非公開にする操作と同時のブックマーク、通報から戻った作品の並び、短いページの読む量、
   同時のミッションの受け取り。
+- `plaza-ranking-missions-dynamodb-local.test.ts`：ランキングのミッション（「ランキングのミッション」の節）。APIで付けた
+  ブックマークから、毎分の処理と同じ確定（`LocalPlaza.rankingSettlementTick`）で日本時間の日・週・月の期間を閉じ、HTTPで
+  受け取る。期間の最後の瞬間・時計の遅れ・初めて動いたとき・抜けた／重なった毎分の処理・ランキングに出ない作品・削除中の
+  アカウント・同時の受け取り・フラグが`"false"`の間を確かめ、1分の処理の読み書きの量を測る（`test/e2e/COVERAGE.md`のK1・K2）。

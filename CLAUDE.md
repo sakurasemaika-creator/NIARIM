@@ -740,6 +740,18 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   本番の行はデプロイの後に`backend/scripts/backfill-inquiry-ttl.mjs`で足す、`backend/README.md`）。本番のフラグを
   オフからオンにするときは、`cdk.json`と同じコミットで`backend/deploy-activations.json`の`activate`に名前を足す
   （デプロイの前の確かめが一覧のフラグだけを通す。README「本番のフラグを入れる・戻す」）。
+- **ランキングのミッションは、閉じた期間のブックマークランキングの順位で判定する（所有者の判断、2026-12-04
+  「２は案A：今の期間別のブックマーク数で判定するように作り直して、ミッションを出して」）**：日本時間の
+  デイリー・週間・月間・年間の期間が終わって約10分後に、毎分の処理（`minuteJobs.ts`）の1手順
+  （`src/batch/rankingSettlement.ts`）が上位50件を横画面・縦画面で別々に順位付けし（同じ数は同じ順位）、
+  期間中のブックマークの下限（`RANKING_MIN_BOOKMARKS`）を満たす作品の記録（`MISSION_WORK#…`の
+  `rankAchievements`）に残す。受け取りはこの記録だけを見る（今の順位・上位の割合・48時間の保留は使わない）。
+  確定は期間の集計（GSI2の`BOOKMARK_PERIOD#…`）の`ttl`の6時間前までで、止まっていて過ぎた期間は記録だけ残して
+  飛ばす。報酬は`creatorRankingRewardsReviewApproved`（cdk.json）が入っているときだけで、切っている間も確定は
+  続き、アプリはランキングの行を出さない（`rewardEnabled`）。期間の区切り・TTL・順位の数え方を変えたら、
+  `rankingSettlement.ts`の締め切りとアプリの`lib/utils/ranking_window.dart`も合わせること
+  （`backend/test/ranking-settlement.test.ts`・`ranking-missions.test.ts`・
+  `plaza-ranking-missions-dynamodb-local.test.ts`、手順はREADME「ランキングのミッション」）。
 - **依存パッケージのバージョン固定には必ず理由がある**：`pubspec.yaml`の
   `file_picker: 10.3.10`・`share_plus: ^12.0.2`・
   `ffmpeg_kit_flutter_new_video`等は、AARメタデータ不整合やAndroidビルド

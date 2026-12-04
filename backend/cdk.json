@@ -41,6 +41,7 @@
     "coinIndividualRightsConsumersApproved": "true",
     "creatorMissionClaimsEnabled": "true",
     "creatorMissionClaimsReviewApproved": "true",
+    "creatorRankingRewardsReviewApproved": "true",
     "creatorQualifiedWorkScanEnabled": "false",
     "loginBonusClaimsEnabled": "true",
     "loginBonusRewardsReviewApproved": "true",

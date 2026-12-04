@@ -93,6 +93,7 @@ export class LocalPlaza {
   private accountErasure!: (event: unknown, context: { getRemainingTimeInMillis(): number }) => Promise<void>;
   private scheduledRelease!: () => Promise<void>;
   private youtubeStatusStep!: (now?: Date, apiKey?: string) => Promise<string>;
+  private rankingSettlementStep!: (now?: Date) => Promise<string>;
   private savedEnv: Record<string, string | undefined> = {};
 
   constructor(private readonly options: LocalPlazaOptions) {}
@@ -149,6 +150,7 @@ export class LocalPlaza {
     const erasure = await import("../../src/batch/accountErasure");
     const release = await import("../../src/batch/scheduledRelease");
     const statusCheck = await import("../../src/batch/youtubeStatusCheck");
+    const settlement = await import("../../src/batch/rankingSettlement");
     const { youtubeStatusCanaryVideoId } = await import("../../src/lib/youtubeStatus");
     this.apiHandler = api.handler as unknown as ApiHandler;
     // The tests change the fake YouTube between requests and expect the next
@@ -159,6 +161,7 @@ export class LocalPlaza {
     this.accountErasure = erasure.handler as any;
     this.scheduledRelease = release.handler;
     this.youtubeStatusStep = statusCheck.runYoutubeStatusCheckStep;
+    this.rankingSettlementStep = settlement.runRankingSettlementStep;
     // The always-public reference video every status request carries.
     this.youtube.addVideo({
       id: youtubeStatusCanaryVideoId(), channelId: "UC_reference_channel", privacyStatus: "public",
@@ -298,6 +301,26 @@ export class LocalPlaza {
       now = new Date(now.getTime() + 60_000);
     }
     return outcomes;
+  }
+
+  /**
+   * The ranking-mission settlement as the minute ticks run it (one step per
+   * tick, ticks one minute apart from `start`), until a tick finds nothing
+   * to do. Returns the outcome of every tick.
+   */
+  async runRankingSettlement(start: Date, maxTicks = 40): Promise<string[]> {
+    const outcomes: string[] = [];
+    for (let tick = 0; tick < maxTicks; tick++) {
+      const outcome = await this.rankingSettlementStep(new Date(start.getTime() + tick * 60_000));
+      outcomes.push(outcome);
+      if (outcome === "idle") break;
+    }
+    return outcomes;
+  }
+
+  /** One tick of the ranking-mission settlement at `now`. */
+  rankingSettlementTick(now: Date): Promise<string> {
+    return this.rankingSettlementStep(now);
   }
 
   private statusCheckDays = 0;

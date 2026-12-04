@@ -16,7 +16,8 @@ HTTP の小さな包み（`localPlaza.ts`）の後ろに置き、作品広場を
   - SSM Parameter Store：手元の小さな口（`AWS_ENDPOINT_URL_SSM`）。
   - DynamoDB Streams：手元の stream を読み、スタックのイベントソースと同じ絞り込みで
     同じ handler（通知・ミッション、通報の worker）を呼ぶ（`drain()`）。
-  - EventBridge の毎分の処理：`runScheduledRelease()`・`runAccountErasure()`で呼ぶ。
+  - EventBridge の毎分の処理：`runScheduledRelease()`・`runAccountErasure()`で呼ぶ。毎分の関数の中のランキングの
+    ミッションの確定（`src/batch/rankingSettlement.ts`）は`rankingSettlementTick(now)`で1分ずつ呼ぶ。
 
 ## サーバーのテスト（vitest）
 
