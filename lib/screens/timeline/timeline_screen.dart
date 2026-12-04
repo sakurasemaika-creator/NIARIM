@@ -5871,16 +5871,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 },
               ),
             ListTile(
-              // 削除は警告色で統一する（メニューの項目は文字とアイコンを
-              // 赤くする。ボタン化はしない）。
-              leading: Icon(
-                Icons.delete_outline,
-                color: SignalColors.of(context).warning,
-              ),
-              title: Text(
-                l10n.timelineSceneDeleteMenuItem,
-                style: TextStyle(color: SignalColors.of(context).warning),
-              ),
+              leading: const Icon(Icons.delete_outline),
+              title: Text(l10n.timelineSceneDeleteMenuItem),
               // シーンが1件のみの場合は削除不可
               onTap: scenes.length > 1
                   ? () {
@@ -7709,49 +7701,44 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final canDelete =
         hasSelection &&
         (forClips || count < (forScenes ? scenes.length : total));
-    final actions =
-        <({String label, IconData icon, VoidCallback? run, bool destructive})>[
-          (
-            label: l10n.layerPanelSelectAll,
-            icon: Icons.select_all,
-            run: _selectAllFramesOrScenes,
-            destructive: false,
-          ),
-          if (!forClips) ...[
-            (
-              label: l10n.commonMove,
-              icon: Icons.swap_horiz,
-              run: !hasSelection
-                  ? null
-                  : forScenes
-                  ? () => _startMoveMode(scenes)
-                  : _startFrameMoveMode,
-              destructive: false,
-            ),
-            (
-              label: l10n.themeDuplicateAction,
-              icon: Icons.copy_all_outlined,
-              run: !hasSelection
-                  ? null
-                  : forScenes
-                  ? () => _duplicateSelectedScenes(scenes)
-                  : _duplicateSelectedFrames,
-              destructive: false,
-            ),
-          ],
-          (
-            label: l10n.commonDelete,
-            icon: Icons.delete_outline,
-            run: !canDelete
-                ? null
-                : forClips
-                ? _deleteSelectedClips
-                : forScenes
-                ? _showMultiDeleteConfirm
-                : _deleteSelectedFrames,
-            destructive: true,
-          ),
-        ];
+    final actions = <({String label, IconData icon, VoidCallback? run})>[
+      (
+        label: l10n.layerPanelSelectAll,
+        icon: Icons.select_all,
+        run: _selectAllFramesOrScenes,
+      ),
+      if (!forClips) ...[
+        (
+          label: l10n.commonMove,
+          icon: Icons.swap_horiz,
+          run: !hasSelection
+              ? null
+              : forScenes
+              ? () => _startMoveMode(scenes)
+              : _startFrameMoveMode,
+        ),
+        (
+          label: l10n.themeDuplicateAction,
+          icon: Icons.copy_all_outlined,
+          run: !hasSelection
+              ? null
+              : forScenes
+              ? () => _duplicateSelectedScenes(scenes)
+              : _duplicateSelectedFrames,
+        ),
+      ],
+      (
+        label: l10n.commonDelete,
+        icon: Icons.delete_outline,
+        run: !canDelete
+            ? null
+            : forClips
+            ? _deleteSelectedClips
+            : forScenes
+            ? _showMultiDeleteConfirm
+            : _deleteSelectedFrames,
+      ),
+    ];
     return _timelineContextBar(
       title: _timelineSelectionLabel(l10n, selection),
       subtitle: l10n.timelineStackSelectedCount(count),
@@ -7784,21 +7771,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 enabled: action.run != null,
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  // 削除は警告色で統一する（メニューの項目は文字と
-                  // アイコンを赤くする）。
-                  leading: Icon(
-                    action.icon,
-                    size: 19,
-                    color: action.destructive
-                        ? SignalColors.of(context).warning
-                        : null,
-                  ),
-                  title: Text(
-                    action.label,
-                    style: action.destructive
-                        ? TextStyle(color: SignalColors.of(context).warning)
-                        : null,
-                  ),
+                  leading: Icon(action.icon, size: 19),
+                  title: Text(action.label),
                   enabled: action.run != null,
                 ),
               ),
@@ -8779,8 +8753,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       minimumSize: const Size(44, 44),
                       maximumSize: const Size(44, 44),
                       padding: EdgeInsets.zero,
-                      // 削除は警告色で統一する。
-                      foregroundColor: SignalColors.of(context).warning,
                     ),
                     onPressed: sceneId == null
                         ? null
@@ -9020,12 +8992,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
             ),
             actions: [
               if (marker != null)
-                // 削除は警告色の塗りのボタンで統一する（押すと確認の
-                // ダイアログが出る）。
-                FilledButton.icon(
-                  style: warningFilledButtonStyle(ctx),
+                IconButton(
                   icon: const Icon(Icons.delete),
-                  label: Text(l10n.commonDelete),
+                  tooltip: l10n.commonDelete,
                   onPressed: () async {
                     if (await _deleteTimestamp(sceneId, marker) &&
                         ctx.mounted) {
@@ -12343,10 +12312,10 @@ class _PreviewOutputFpsChip extends StatelessWidget {
   }
 }
 
-/// The preview's note that playback is skipping frames: a prominent card
-/// over the band's corner, in the app's caution colours, so a slow
-/// playback is noticed at a glance instead of looking like one more
-/// grey chip among the preview's other notes.
+/// The preview's note that playback is skipping frames: a small card over
+/// the band's corner, its text in the card's own colours. Only the mark is
+/// in the caution colour ([IconNotice.caution]): nothing is lost, but a
+/// slow playback should be noticed.
 class _PlaybackSkipNotice extends StatelessWidget {
   const _PlaybackSkipNotice({
     required this.text,
@@ -12361,31 +12330,17 @@ class _PlaybackSkipNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final signals = SignalColors.of(context);
-    return Semantics(
-      liveRegion: true,
-      child: Material(
-        key: noticeKey,
-        color: signals.caution,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 20, color: signals.onCaution),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  text,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: signals.onCaution,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
+    final colour =
+        theme.popupMenuTheme.textStyle?.color ?? theme.colorScheme.onSurface;
+    return Material(
+      key: noticeKey,
+      color: theme.cardTheme.color ?? theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: DefaultTextStyle.merge(
+          style: theme.textTheme.bodySmall?.copyWith(color: colour),
+          child: IconNotice.caution(text, icon: icon, liveRegion: true),
         ),
       ),
     );
@@ -12900,10 +12855,6 @@ class _EffectFilterSheet extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.delete_outline, size: 18),
               tooltip: l10n.commonDelete,
-              // 削除は警告色で統一する（行の中の印だけのボタンは赤い印で示す）。
-              style: IconButton.styleFrom(
-                foregroundColor: SignalColors.of(context).warning,
-              ),
               onPressed: () async {
                 if (!await confirmDelete(
                   context,
@@ -14670,10 +14621,8 @@ class _ClipDetailSheetState extends State<_ClipDetailSheet> {
                     widget.onDuplicate();
                   },
                 ),
-                // 削除は警告色の塗りのボタンで統一する。
-                FilledButton.icon(
+                TextButton.icon(
                   key: const ValueKey('timelineClipSheetDelete'),
-                  style: warningFilledButtonStyle(context),
                   icon: const Icon(Icons.delete_outline, size: 18),
                   label: Text(l10n.commonDelete),
                   onPressed: () async {
@@ -14922,11 +14871,6 @@ class _CameraKfSheetState extends State<_CameraKfSheet> {
                   IconButton(
                     icon: const Icon(Icons.delete),
                     tooltip: l10n.commonDelete,
-                    // 削除は警告色で統一する（行の中の印だけのボタンは
-                    // 赤い印で示す）。
-                    style: IconButton.styleFrom(
-                      foregroundColor: SignalColors.of(context).warning,
-                    ),
                     onPressed: () async {
                       if (!await confirmDelete(
                         context,

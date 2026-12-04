@@ -294,7 +294,6 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
             icon: Icons.delete_outline,
             label: l10n.commonDelete,
             fontSize: 16,
-            destructive: true,
           ),
         ),
         PopupMenuItem(

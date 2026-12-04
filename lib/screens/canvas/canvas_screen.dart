@@ -88,7 +88,6 @@ import '../../models/canvas_dock_panel.dart';
 import '../../models/ruler.dart';
 import '../../widgets/responsive.dart';
 import '../../config/font_fallback.dart';
-import '../../config/signal_colors.dart';
 import '../../widgets/list_ink_clip.dart';
 import '../../widgets/pc_workspace.dart';
 import '../../widgets/scrollable_sheet_body.dart';
@@ -5099,20 +5098,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
           icon: const Icon(Icons.copy, size: 14),
           label: Text(l10n.commonDuplicate, style: labelStyle),
         ),
-        // 削除は警告色の塗りのボタンで統一する（複製・選択は文字だけの
-        // ボタン、フィルター適用は差し色の塗り。赤だけが削除）。
-        FilledButton.icon(
+        TextButton.icon(
           key: const ValueKey('frameMultiSelectDelete'),
           onPressed: remove,
           icon: const Icon(Icons.delete_outline, size: 14),
           label: Text(l10n.commonDelete, style: labelStyle),
-          style: warningFilledButtonStyle(
-            context,
-            FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: Size.zero,
-            ),
-          ),
         ),
         FilledButton.icon(
           onPressed: applyFilter,
@@ -5145,17 +5135,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
           tooltip: l10n.commonDuplicate,
           onPressed: duplicate,
         ),
-        // 削除は警告色の塗りのボタンで統一する（アイコンだけの形でも、
-        // フィルター適用の塗りのボタンと同じく塗りで示す）。
-        IconButton.filled(
+        IconButton(
           key: const ValueKey('frameMultiSelectDeleteIcon'),
           icon: const Icon(Icons.delete_outline, size: 20),
           tooltip: l10n.commonDelete,
           onPressed: remove,
-          style: IconButton.styleFrom(
-            backgroundColor: SignalColors.of(context).warning,
-            foregroundColor: SignalColors.of(context).onWarning,
-          ),
         ),
         IconButton.filled(
           icon: const Icon(Icons.blur_on, size: 20),

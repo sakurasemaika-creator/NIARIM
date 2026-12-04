@@ -77,7 +77,6 @@ const _warningAllowed = <String, int>{
   // 色を戻す）。
   'lib/screens/timeline/timeline_screen.dart': 3,
   'lib/screens/community/community_work_detail_screen.dart': 1,
-  'lib/screens/community/community_work_settings_screen.dart': 1,
   'lib/screens/community/community_screen.dart': 1,
   'lib/screens/community/community_post_screen.dart': 1,
   'lib/screens/project/making_screen.dart': 1,
@@ -123,7 +122,7 @@ const _cautionAllowed = <String, int>{
   // 入れられなかった音・読み上げを作れない・キーフレームが重なる・未設定の
   // パーツ。
   'lib/screens/export/widgets/export_complete_dialog.dart': 1,
-  'lib/screens/timeline/timeline_screen.dart': 2,
+  'lib/screens/timeline/timeline_screen.dart': 3,
   'lib/screens/autofill/autofill_preset_screen.dart': 1,
 };
 
