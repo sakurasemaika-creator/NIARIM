@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import {
-  BatchGetCommand, QueryCommand,
+  BatchGetCommand,
   type BatchGetCommandInput, type BatchGetCommandOutput,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
@@ -14,6 +14,7 @@ import {
 import { isOnSide, plazaSideParam } from "../../lib/plazaSide";
 import { blockedFromViewer } from "./blocks";
 import { toPublicWork } from "./_publicWork";
+import { queryPlazaIndex, type PlazaIndexEntry } from "../../lib/plazaIndexes";
 
 /** Author names one search reply may read from the table (0.5 RCU each). */
 const NAME_READ_BUDGET = 25;
@@ -48,38 +49,34 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
   // from there, so the next reply goes on without skipping a work.
   const names = new Map<string, string>();
   const nameReads: AuthorReads = { keys: 0 };
-  const needsName = (work: WorkItem) =>
-    isOnSide(work, side) &&
+  const needsName = (work: Searchable) =>
+    typeof work.authorId === "string" && isOnSide(work, side) &&
     matchesSearch(work, terms, tagMode, exact, undefined) === undefined &&
     !names.has(work.authorId);
   const learn = (profiles: Map<string, { channelName: string }>) => {
     for (const [id, profile] of profiles) names.set(id, profile.channelName);
   };
-  const readNames = async (items: WorkItem[], budget: number) => {
-    const unknown = () => items.filter(needsName).map((work) => work.authorId);
+  const readNames = async (items: Searchable[], budget: number) => {
+    const unknown = () => items.filter(needsName).map((work) => work.authorId as string);
     learn(rememberedAuthorProfiles(unknown()));
     const missing = [...new Set(unknown())].slice(0, budget);
     if (missing.length) learn(await authorProfiles(missing, nameReads));
   };
-  const matches = (work: WorkItem) =>
-    matchesSearch(work, terms, tagMode, exact, names.get(work.authorId) ?? "") === true;
+  const matches = (work: Searchable) =>
+    matchesSearch(work, terms, tagMode, exact, names.get(work.authorId ?? "") ?? "") === true;
   const works: WorkItem[] = [];
   // Bound Lambda read cost even for a rare query with few matches: at most
   // 10 index pages and NAME_READ_BUDGET names per reply.
   let more = true;
   for (let scan = 0; scan < 10 && works.length < limit && more; scan++) {
-    const result = await ddb.send(
-      new QueryCommand({
-        TableName: tableName(),
-        IndexName: "GSI4",
-        KeyConditionExpression: "gsi4pk = :pk",
-        ExpressionAttributeValues: { ":pk": "LATEST" },
-        ScanIndexForward: false,
-        Limit: limit - works.length,
-        ExclusiveStartKey: key,
-      }),
-    );
-    const indexed = (result.Items ?? []) as WorkItem[];
+    const result = await queryPlazaIndex("latest", {
+      KeyConditionExpression: "gsi4pk = :pk",
+      ExpressionAttributeValues: { ":pk": "LATEST" },
+      ScanIndexForward: false,
+      Limit: limit - works.length,
+      ...(key ? { ExclusiveStartKey: key } : {}),
+    });
+    const indexed = result.items;
     let decided = indexed;
     if (query) {
       await readNames(indexed, NAME_READ_BUDGET - nameReads.keys);
@@ -97,7 +94,7 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
     // A fresh copy whose title no longer matches may need its author's name.
     if (query) await readNames([...active.values()], Number.POSITIVE_INFINITY);
     for (const candidate of candidates) {
-      const work = active.get(candidate.workId);
+      const work = active.get(candidate.workId ?? "");
       if (work && !blocked.has(work.authorId) && isOnSide(work, side) &&
           (!query || matches(work))) works.push(work);
     }
@@ -108,7 +105,7 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
       more = true;
       break;
     }
-    key = result.LastEvaluatedKey;
+    key = result.lastEvaluatedKey;
     more = Boolean(key);
   }
   return ok({
@@ -117,10 +114,9 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
   });
 }
 
-/** The GSI4 position of [work], to start the next page right after it. */
-function latestIndexKey(work: WorkItem): Record<string, unknown> {
-  const item = work as unknown as Record<string, unknown>;
-  return { pk: item.pk, sk: item.sk, gsi4pk: item.gsi4pk, gsi4sk: item.gsi4sk };
+/** The latest-index position of [entry], to start the next page right after it. */
+function latestIndexKey(entry: PlazaIndexEntry<"latest">): Record<string, unknown> {
+  return { pk: entry.pk, sk: entry.sk, gsi4pk: entry.gsi4pk, gsi4sk: entry.gsi4sk };
 }
 
 /**
@@ -128,7 +124,7 @@ function latestIndexKey(work: WorkItem): Record<string, unknown> {
  * are only identifiers/order hints; only consistent META records supply
  * public titles, thumbnails and search data.
  */
-async function currentPublicWorks(candidates: WorkItem[]): Promise<Map<string, WorkItem>> {
+async function currentPublicWorks(candidates: PlazaIndexEntry<"latest">[]): Promise<Map<string, WorkItem>> {
   const ids = [...new Set(candidates.map(c => c.workId).filter(
     (id): id is string => typeof id === "string" &&
       /^[A-Za-z0-9_-]{11}$/.test(id),
@@ -161,6 +157,9 @@ async function currentPublicWorks(candidates: WorkItem[]): Promise<Map<string, W
   return visible;
 }
 
+/** What a search reads of a work: its index entry, or the work read again. */
+type Searchable = Partial<Pick<WorkItem, "title" | "tags" | "authorId" | "isShort">>;
+
 interface SearchTerm {
   negative: boolean;
   term: string;
@@ -182,11 +181,11 @@ function searchTerms(query: string): SearchTerm[] {
  * could still change it, so the caller reads names only for those works.
  */
 function matchesSearch(
-  work: WorkItem, terms: SearchTerm[], tagMode: boolean, exact: boolean,
+  work: Searchable, terms: SearchTerm[], tagMode: boolean, exact: boolean,
   author: string | undefined,
 ): boolean | undefined {
   if (!terms.length) return true;
-  const title = work.title.toLowerCase();
+  const title = (work.title ?? "").toLowerCase();
   const name = author?.toLowerCase();
   let unknown = false;
   for (const { negative, term } of terms) {

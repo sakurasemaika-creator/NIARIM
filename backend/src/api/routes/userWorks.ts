@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { ok, notFound } from "../../lib/response";
 import { decodePageCursor, encodePageCursor, requestedPageSize } from "../../lib/pagination";
@@ -9,23 +9,22 @@ import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { withAuthor, withAuthors } from "../../lib/authorProfiles";
 import { isBlockedBetween } from "./blocks";
 import { toPublicWork } from "./_publicWork";
+import { queryAuthorWorks, queryPlazaIndex } from "../../lib/plazaIndexes";
 
+/** The author's own works in every state, newest first. The index gives the
+ * order; each work is read from the table (owner-only data such as the
+ * YouTube privacy state is not on the index). */
 async function allWorksForAuthor(authorId: string, event: APIGatewayProxyEventV2) {
   const qp = event.queryStringParameters ?? {};
   const scope = `author|${authorId}|owner`;
-  const result = await ddb.send(
-    new QueryCommand({
-      TableName: tableName(),
-      IndexName: "GSI3AllStates",
-      KeyConditionExpression: "gsi3AllPk = :pk",
-      ExpressionAttributeValues: { ":pk": `AUTHOR#${authorId}` },
-      ScanIndexForward: false,
-      Limit: requestedPageSize(qp.limit),
-      ExclusiveStartKey: decodePageCursor(qp.cursor, scope),
-    }),
-  );
+  const result = await queryAuthorWorks("authorAll", authorId, {
+    limit: requestedPageSize(qp.limit),
+    exclusiveStartKey: decodePageCursor(qp.cursor, scope),
+    newestFirst: true,
+  });
   return {
-    works: (result.Items ?? []) as WorkItem[],
+    works: result.Items.filter((item) =>
+      item.itemType === TABLE_ITEM_TYPE.Work && item.authorId === authorId) as WorkItem[],
     nextCursor: encodePageCursor(result.LastEvaluatedKey, scope),
   };
 }
@@ -103,20 +102,18 @@ export async function getAuthorWorks(
   const scope = `author|${authorId}|public`;
   const result = includeHidden
     ? await allWorksForAuthor(authorId, event)
-    : await ddb.send(
-        new QueryCommand({
-          TableName: tableName(),
-          IndexName: "GSI3",
-          KeyConditionExpression: "gsi3pk = :pk",
-          ExpressionAttributeValues: { ":pk": `AUTHOR#${authorId}` },
-          ScanIndexForward: false,
-          Limit: requestedPageSize(qp.limit),
-          ExclusiveStartKey: decodePageCursor(qp.cursor, scope),
-        }),
-      );
-  let works = includeHidden ? (result as { works: WorkItem[] }).works : (result as { Items?: Record<string, unknown>[] }).Items as WorkItem[] | undefined ?? [];
-  const publicWorks = includeHidden ? [] : await Promise.all(works.map(async hint => {
-    const reply = await ddb.send(new GetCommand({ TableName: tableName(), Key: Keys.work(hint.workId), ConsistentRead: true }));
+    : await queryPlazaIndex("author", {
+        KeyConditionExpression: "gsi3pk = :pk",
+        ExpressionAttributeValues: { ":pk": `AUTHOR#${authorId}` },
+        ScanIndexForward: false,
+        Limit: requestedPageSize(qp.limit),
+        ExclusiveStartKey: decodePageCursor(qp.cursor, scope),
+      });
+  const hints = includeHidden ? [] : (result as { items: { workId?: string }[] }).items
+    .flatMap((hint) => typeof hint.workId === "string" ? [hint.workId] : []);
+  let works = includeHidden ? (result as { works: WorkItem[] }).works : [];
+  const publicWorks = includeHidden ? [] : await Promise.all(hints.map(async workId => {
+    const reply = await ddb.send(new GetCommand({ TableName: tableName(), Key: Keys.work(workId), ConsistentRead: true }));
     const work = reply.Item as WorkItem | undefined;
     return work?.itemType === TABLE_ITEM_TYPE.Work && work.authorId === authorId && work.isNiarimPublished && !work.moderationHidden &&
       (work.youtubePrivacyStatus === "public" || work.youtubePrivacyStatus === "unlisted") ? work : null;
@@ -129,6 +126,6 @@ export async function getAuthorWorks(
     ),
     nextCursor: includeHidden
       ? (result as { nextCursor: string | null }).nextCursor
-      : encodePageCursor((result as { LastEvaluatedKey?: Record<string, unknown> }).LastEvaluatedKey, scope),
+      : encodePageCursor((result as { lastEvaluatedKey?: Record<string, unknown> }).lastEvaluatedKey, scope),
   });
 }

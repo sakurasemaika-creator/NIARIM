@@ -34,13 +34,24 @@ export interface StackDefinitions {
   streamConsumers: StreamConsumer[];
 }
 
-let cached: StackDefinitions | undefined;
+const cached = new Map<string, StackDefinitions>();
 
-/** Synthesises the stack with the context `cdk deploy` uses (cdk.json). */
-export function stackDefinitions(): StackDefinitions {
-  if (cached) return cached;
+/**
+ * Synthesises the stack with the context `cdk deploy` uses (cdk.json). [stage]
+ * (or NIARIM_PLAZA_INDEX_STAGE) runs the plaza on another step of the index
+ * migration (lib/plazaIndexLayout.ts) than the one cdk.json deploys.
+ */
+export function stackDefinitions(stage?: number): StackDefinitions {
+  const chosen = stage ?? (process.env.NIARIM_PLAZA_INDEX_STAGE
+    ? Number(process.env.NIARIM_PLAZA_INDEX_STAGE) : undefined);
+  const cacheKey = String(chosen ?? "cdk.json");
+  const known = cached.get(cacheKey);
+  if (known) return known;
   const app = new App({
-    context: { ...cdkJson.context, "aws:cdk:bundling-stacks": [] },
+    context: {
+      ...cdkJson.context, "aws:cdk:bundling-stacks": [],
+      ...(chosen !== undefined ? { plazaIndexStage: chosen } : {}),
+    },
   });
   const template = Template.fromStack(new NiarimBackendStack(app, "LocalPlaza")).toJSON() as {
     Resources: Record<string, { Type: string; Properties?: Record<string, any> }>;
@@ -77,7 +88,7 @@ export function stackDefinitions(): StackDefinitions {
     });
   }
 
-  cached = {
+  const definitions: StackDefinitions = {
     table: {
       keySchema: p.KeySchema,
       attributeDefinitions: p.AttributeDefinitions,
@@ -97,7 +108,8 @@ export function stackDefinitions(): StackDefinitions {
     environments,
     streamConsumers,
   };
-  return cached;
+  cached.set(cacheKey, definitions);
+  return definitions;
 }
 
 /**

@@ -33,6 +33,11 @@ const GSI_KEYS: Record<string, [string, string]> = {
   GSI3: ["gsi3pk", "gsi3sk"],
   GSI4: ["gsi4pk", "gsi4sk"],
   GSI6Scheduled: ["gsi6pk", "gsi6sk"],
+  // The lean listing indexes (src/lib/plazaIndexes.ts) use the same keys.
+  GSI2Lean: ["gsi2pk", "gsi2sk"],
+  GSI3Lean: ["gsi3pk", "gsi3sk"],
+  GSI3AllStatesLean: ["gsi3AllPk", "gsi3AllSk"],
+  GSI4Lean: ["gsi4pk", "gsi4sk"],
 };
 
 /** Key order of a query: numbers by value, strings by code unit, then the table key. */

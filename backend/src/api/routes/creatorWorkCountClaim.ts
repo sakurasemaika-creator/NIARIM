@@ -1,5 +1,6 @@
 import {ConditionalCheckFailedException,TransactionCanceledException} from "@aws-sdk/client-dynamodb";
-import {BatchGetCommand,GetCommand,QueryCommand,TransactWriteCommand} from "@aws-sdk/lib-dynamodb";
+import {BatchGetCommand,GetCommand,TransactWriteCommand} from "@aws-sdk/lib-dynamodb";
+import {queryAuthorWorks} from "../../lib/plazaIndexes";
 import {ddb,Keys,tableName} from "../../lib/dynamo";
 import {conflict,forbidden,ok} from "../../lib/response";
 import {
@@ -27,12 +28,9 @@ async function validatedCount(userId:string, mission:GridMission):Promise<number
   const ids:string[]=[];
   let cursor:Record<string,any>|undefined;
   for(let i=0;i<MAX_PAGES;i++){
-    const page=await ddb.send(new QueryCommand({
-      TableName:table,IndexName:"GSI3",
-      KeyConditionExpression:"gsi3pk = :author",
-      ExpressionAttributeValues:{":author":`AUTHOR#${userId}`},
-      Limit:PAGE_SIZE,ExclusiveStartKey:cursor,
-    }));
+    const page=await queryAuthorWorks("author",userId,{
+      limit:PAGE_SIZE,exclusiveStartKey:cursor,
+    });
     for(const raw of page.Items??[]){
       const w=raw as WorkItem;
       if(countsForCreatorMissions(w,userId) &&

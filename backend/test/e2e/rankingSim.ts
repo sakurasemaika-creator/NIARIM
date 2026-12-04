@@ -15,7 +15,7 @@ export interface ApiReply<T = Record<string, any>> {
 }
 type Moderation = typeof import("../../src/lib/moderation");
 type Dynamo = typeof import("../../src/lib/dynamo");
-type QueryCommandClass = typeof import("@aws-sdk/lib-dynamodb").QueryCommand;
+type PlazaIndexes = typeof import("../../src/lib/plazaIndexes");
 type Period = "daily" | "weekly" | "monthly" | "yearly";
 const PERIODS: Period[] = ["daily", "weekly", "monthly", "yearly"];
 const MINUTE = 60_000;
@@ -41,6 +41,8 @@ export interface SimScale {
   reportsPerDay: number;
   moderationActionsPerDay: number;
   deletesPerDay: number;
+  /** Works opened to play (the app asks for the playback status first). */
+  opensPerDay: number;
   /** Full ranking check every N simulated hours (and at every boundary). */
   checkEveryHours: number;
 }
@@ -51,21 +53,21 @@ export const SCALES: Record<string, SimScale> = {
     name: "smoke", users: 30, start: "2026-12-27T18:00:00+09:00", days: 2,
     postsPerDay: 20, bookmarkActionsPerDay: 300, repostsPerDay: 20, followsPerDay: 10,
     tagEditsPerDay: 30, visibilityTogglesPerDay: 6, flagEditsPerDay: 8,
-    reportsPerDay: 12, moderationActionsPerDay: 3, deletesPerDay: 2, checkEveryHours: 3,
+    reportsPerDay: 12, moderationActionsPerDay: 3, deletesPerDay: 2, opensPerDay: 60, checkEveryHours: 3,
   },
   // A short run: 8 days over the ISO week 53, the month and the year.
   ci: {
     name: "ci", users: 60, start: "2026-12-27T12:00:00+09:00", days: 8,
     postsPerDay: 24, bookmarkActionsPerDay: 320, repostsPerDay: 25, followsPerDay: 20,
     tagEditsPerDay: 30, visibilityTogglesPerDay: 6, flagEditsPerDay: 8,
-    reportsPerDay: 10, moderationActionsPerDay: 3, deletesPerDay: 1, checkEveryHours: 3,
+    reportsPerDay: 10, moderationActionsPerDay: 3, deletesPerDay: 1, opensPerDay: 120, checkEveryHours: 3,
   },
   // Six weeks with a larger community: every boundary of Dec–Jan.
   realistic: {
     name: "realistic", users: 360, start: "2026-11-30T09:00:00+09:00", days: 42,
     postsPerDay: 80, bookmarkActionsPerDay: 1800, repostsPerDay: 90, followsPerDay: 70,
     tagEditsPerDay: 90, visibilityTogglesPerDay: 15, flagEditsPerDay: 20,
-    reportsPerDay: 15, moderationActionsPerDay: 4, deletesPerDay: 3, checkEveryHours: 3,
+    reportsPerDay: 15, moderationActionsPerDay: 4, deletesPerDay: 3, opensPerDay: 1500, checkEveryHours: 3,
   },
 };
 
@@ -174,7 +176,10 @@ export class PlazaRankingSim {
   readonly counts = new Map<string, number>();
   /** Ranking reads that ended with a different page set (info only). */
   readonly notes: string[] = [];
-  private readonly rand: () => number;
+  private rand: () => number;
+  /** Opens draw from their own stream, so the other actions make the same
+   * random choices with or without them. */
+  private readonly openRand: () => number;
   private now = 0;
   private serial = 0;
   private requestSerial = 0;
@@ -184,10 +189,11 @@ export class PlazaRankingSim {
   // local endpoints from the environment when their modules load.
   private moderation!: Moderation;
   private dynamo!: Dynamo;
-  private QueryCommand!: QueryCommandClass;
+  private indexes!: PlazaIndexes;
 
   constructor(private readonly deps: SimDeps) {
     this.rand = mulberry32(deps.seed);
+    this.openRand = mulberry32(deps.seed ^ 0x5bd1e995);
   }
 
   // ---------------------------------------------------------- helpers ---
@@ -297,7 +303,7 @@ export class PlazaRankingSim {
   async setup(): Promise<void> {
     this.moderation = await import("../../src/lib/moderation");
     this.dynamo = await import("../../src/lib/dynamo");
-    this.QueryCommand = (await import("@aws-sdk/lib-dynamodb")).QueryCommand;
+    this.indexes = await import("../../src/lib/plazaIndexes");
     this.setClock(Date.parse(this.deps.scale.start) - 2 * DAY);
     for (let i = 0; i < this.deps.scale.users; i++) {
       const sub = `local-sub-${this.deps.seed}-${i}`;
@@ -350,6 +356,13 @@ export class PlazaRankingSim {
       for (let n = this.draws(s.reportsPerDay); n > 0; n--) await this.report();
       for (let n = this.draws(s.moderationActionsPerDay); n > 0; n--) await this.moderate();
       for (let n = this.draws(s.deletesPerDay); n > 0; n--) await this.deleteWork();
+      const rand = this.rand;
+      this.rand = this.openRand;
+      try {
+        for (let n = this.draws(s.opensPerDay); n > 0; n--) await this.open();
+      } finally {
+        this.rand = rand;
+      }
       // The stream consumers (notifications, mission notices) run as on AWS,
       // well within the 15 minutes after which a notice is dropped as old.
       if ((t - start) % (5 * MINUTE) === 4 * MINUTE) await this.drainStream();
@@ -529,6 +542,28 @@ export class PlazaRankingSim {
     if (had) work.bookmarks.delete(user.index);
     else work.bookmarks.set(user.index, { at: this.now, counted: this.bookmarkPublic(work) });
     this.count(had ? "unbookmark" : "bookmark");
+  }
+
+  /**
+   * A viewer opens a visible work to play it. The app first asks for the
+   * playback status, which checks YouTube and stores the fresh counts.
+   */
+  private async open(): Promise<void> {
+    const user = this.pickWeighted(this.users, (u) => u.weight);
+    if (!user) return;
+    const candidates = this.visibleFor(user);
+    if (!candidates.length) return;
+    const work = this.rand() < 0.6
+      ? this.pickWeighted(candidates, (w) => Math.pow(w.bookmarks.size + 1, 1.25))
+      : this.pick(candidates.slice(-60));
+    if (!work) return;
+    const viewer = this.rand() < 0.5 ? user : undefined;
+    const reply = await this.api("playback", "GET", `/works/${work.id}/playback-status`, viewer);
+    if (reply.status !== 200 || (reply.body.status !== "available" && reply.body.status !== "unavailable")) {
+      this.find("playback", `${work.id}: ${reply.status} ${JSON.stringify(reply.body)}`);
+      return;
+    }
+    this.count("playback");
   }
 
   private async repost(): Promise<void> {
@@ -743,11 +778,15 @@ export class PlazaRankingSim {
 
   private expectedRanking(period: Period | "all", viewer?: SimUser, at = this.now) {
     const scored = this.works
-      .filter((w) => this.rankable(w) && !(viewer && this.blockedBetween(viewer, w.author)))
+      .filter((w) => this.rankable(w))
       .map((w) => ({ work: w, score: period === "all" ? w.bookmarks.size : this.periodScore(w, period, at) }))
       .filter((entry) => period === "all" || entry.score > 0)
       .sort((a, b) => b.score - a.score);
-    return scored.slice(0, TOP);
+    // The public Top 50. A viewer's list leaves out the works of authors
+    // they blocked (or who blocked them); those keep their places, so the
+    // list is not filled up from below (src/api/routes/ranking.ts).
+    return scored.slice(0, TOP)
+      .filter((entry) => !(viewer && this.blockedBetween(viewer, entry.work.author)));
   }
 
   /** Reads every page of a ranking (cursors from the server). */
@@ -966,49 +1005,72 @@ export class PlazaRankingSim {
     this.count("check:lists");
   }
 
-  /** Every work in the bookmark-ranking index sorts by its bookmark count. */
+  /** Every work in the bookmark-ranking index sorts by its bookmark count,
+   * and no work's index keys disagree (scripts/repair-work-index-keys.ts). */
   private async checkRankingIndexInvariant(): Promise<void> {
     let cursor: Record<string, unknown> | undefined;
     let drift = 0;
     let first = "";
     do {
-      const page = await this.dynamo.ddb.send(new this.QueryCommand({
-        TableName: this.dynamo.tableName(), IndexName: "GSI2",
+      // Whichever ranking index this stage has (lean or legacy): the sort key
+      // from the index, the count from the table.
+      const page = await this.indexes.queryPlazaIndex("ranking", {
         KeyConditionExpression: "gsi2pk = :pk",
         ExpressionAttributeValues: { ":pk": "BOOKMARK_RANKING" },
-        ExclusiveStartKey: cursor,
-      }));
-      for (const item of page.Items ?? []) {
-        if (item.gsi2sk !== item.bookmarkCount) {
+        ...(cursor ? { ExclusiveStartKey: cursor } : {}),
+      });
+      const works = await this.indexes.readWorksById(
+        page.items.map((entry) => entry.workId ?? ""), { consistent: true });
+      for (const entry of page.items) {
+        const work = works.get(entry.workId ?? "");
+        if (!work || entry.gsi2sk !== work.bookmarkCount) {
           drift++;
-          first ||= `${item.workId}: gsi2sk ${item.gsi2sk}, bookmarkCount ${item.bookmarkCount}, hidden ${item.moderationHidden === true}`;
+          first ||= `${entry.workId}: gsi2sk ${entry.gsi2sk}, bookmarkCount ${work?.bookmarkCount}, hidden ${work?.moderationHidden === true}`;
         }
       }
-      cursor = page.LastEvaluatedKey;
+      cursor = page.lastEvaluatedKey;
     } while (cursor);
     if (drift) this.find("gsi2-drift", `${drift} works sort by a stale count; first ${first}`);
+    const { inspectWorkIndexKeys } = await import("../../scripts/repair-work-index-keys");
+    const { unmarshall } = await import("@aws-sdk/util-dynamodb");
+    let start: unknown;
+    do {
+      const page = await this.deps.plaza.dynamo("Scan", {
+        TableName: this.deps.plaza.tableName, ExclusiveStartKey: start,
+        FilterExpression: "itemType = :work", ExpressionAttributeValues: { ":work": { S: "WORK" } },
+      });
+      for (const raw of page.Items ?? []) {
+        for (const finding of inspectWorkIndexKeys(unmarshall(raw))) {
+          this.find("index-keys", `${finding.pk}: ${finding.kind} (${finding.detail})`);
+        }
+      }
+      start = page.LastEvaluatedKey;
+    } while (start);
     this.count("check:index");
   }
 
   /** Item sizes by type in the table at the end of the run, and the size the
    * retired statistics batch's precomputed Top 50 item would have. */
   async itemSizes() {
-    const byType = new Map<string, number[]>();
+    // Items without an itemType are told apart by the start of their key.
+    const byType = new Map<string, { sizes: number[]; withTtl: number }>();
     let start: unknown;
     do {
       const page = await this.deps.plaza.dynamo("Scan", {
         TableName: this.deps.plaza.tableName, ExclusiveStartKey: start,
       });
       for (const item of page.Items ?? []) {
-        const type = item.itemType?.S ?? "(none)";
-        const sizes = byType.get(type) ?? [];
-        sizes.push(dynamoItemSize(item));
-        byType.set(type, sizes);
+        const type = item.itemType?.S ?? `(none) ${String(item.pk?.S ?? "").split("#")[0]}`;
+        const entry = byType.get(type) ?? { sizes: [], withTtl: 0 };
+        entry.sizes.push(dynamoItemSize(item));
+        if (item.ttl?.N !== undefined) entry.withTtl++;
+        byType.set(type, entry);
       }
       start = page.LastEvaluatedKey;
     } while (start);
-    const sizes = Object.fromEntries([...byType].sort().map(([type, list]) => [type, {
+    const sizes = Object.fromEntries([...byType].sort().map(([type, { sizes: list, withTtl }]) => [type, {
       count: list.length,
+      withTtl,
       averageBytes: Math.round(list.reduce((a, b) => a + b, 0) / list.length),
       maxBytes: Math.max(...list),
     }]));

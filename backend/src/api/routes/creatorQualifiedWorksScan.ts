@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { queryAuthorWorks } from "../../lib/plazaIndexes";
 import { authenticate } from "../../lib/auth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { badRequest, conflict, forbidden, ok } from "../../lib/response";
@@ -181,14 +182,9 @@ export async function scanMyQualifiedWorks(event: APIGatewayProxyEventV2) {
   let complete = false;
   let pagesScanned = 0;
   for (let page = 0; page < MAX_PAGES_PER_REQUEST; page++) {
-    const query = await ddb.send(new QueryCommand({
-      TableName: tableName(),
-      IndexName: "GSI3",
-      KeyConditionExpression: "gsi3pk = :author",
-      ExpressionAttributeValues: { ":author": `AUTHOR#${auth.niarimUserId}` },
-      Limit: PAGE_SIZE,
-      ExclusiveStartKey: cursor,
-    }));
+    const query = await queryAuthorWorks("author", auth.niarimUserId, {
+      limit: PAGE_SIZE, exclusiveStartKey: cursor,
+    });
     pagesScanned += 1;
     const items = query.Items ?? [];
     if (items.length > PAGE_SIZE) throw new Error("Invalid index page size");

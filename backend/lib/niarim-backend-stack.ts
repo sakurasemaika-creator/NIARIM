@@ -23,6 +23,9 @@ import {
   FINAL_PREMIUM_MONTHLY_COINS,
   FINAL_PREMIUM_YEARLY_COINS,
 } from "../src/lib/coinBenefitProposal";
+import {
+  assertCapacityWithinFreeTier, plazaIndexLayout, plazaIndexStageFrom,
+} from "./plazaIndexLayout";
 
 /**
  * NIARIM作品広場バックエンド（`29_動画投稿・ランキング機能仕様.md` 16章）。
@@ -32,7 +35,7 @@ import {
  * DynamoDBのAlways Free枠（25 GBストレージ・25 RCU・25 WCU、アカウント
  * 単位で永続的に無料。12ヶ月限定の新規アカウント特典とは別枠）に収まる
  * よう、テーブル本体とGSI合計であらかじめ容量を割り振っている
- * （下記`CAPACITY_PLAN`参照）。オンデマンド課金（PAY_PER_REQUEST）は
+ * （`lib/plazaIndexLayout.ts`参照）。オンデマンド課金（PAY_PER_REQUEST）は
  * Always Free枠の対象外で最初のリクエストから課金が発生するため
  * 採用しない。
  *
@@ -42,23 +45,11 @@ import {
  */
 
 /**
- * DynamoDBの容量配分（Always Free枠 25 RCU / 25 WCU に収める）。
- * テーブル本体15 + GSI 6本合計8 = 23。GSIを増減する場合は
- * 必ず`assertCapacityWithinFreeTier()`が通る範囲に収めること（超過分は
- * Provisioned Throughputの課金対象になる）。
+ * DynamoDBの容量配分（Always Free枠 25 RCU / 25 WCU に収める）とGSIは
+ * `lib/plazaIndexLayout.ts`の段階（cdk.jsonの`plazaIndexStage`）で決まる。
+ * どの段階も合計25以下で、`assertCapacityWithinFreeTier()`が合成時に確かめる
+ * （超過分はProvisioned Throughputの課金対象になる）。
  */
-const CAPACITY_PLAN = {
-  table: { read: 15, write: 15 },
-  gsi2BookmarkRankingIndex: { read: 2, write: 2 },
-  gsi3AuthorWorksIndex: { read: 1, write: 1 },
-  gsi3AllAuthorWorksIndex: { read: 1, write: 1 },
-  gsi4LatestIndex: { read: 2, write: 2 },
-  gsi6ScheduledReleaseIndex: { read: 1, write: 1 },
-  gsi7ReportStatusIndex: { read: 1, write: 1 },
-} as const;
-
-/** DynamoDB Always Free枠の上限（アカウント単位・永続）。 */
-const FREE_TIER_CAPACITY = 25;
 const FUNCTION_LOG_RETENTION = logs.RetentionDays.ONE_MONTH;
 
 /**
@@ -73,104 +64,49 @@ export const MODERATION_PARAMETERS = {
   resendApiKey: "/niarim/moderation/resend-api-key",
 } as const;
 
-/**
- * 容量配分がAlways Free枠を超えていないことを合成時に検証する。
- * GSIを足したときにうっかり課金が発生するのを、デプロイ前（`cdk synth`）
- * の段階で止めるためのガード。
- */
-function assertCapacityWithinFreeTier(): void {
-  const entries = Object.values(CAPACITY_PLAN);
-  const read = entries.reduce((sum, e) => sum + e.read, 0);
-  const write = entries.reduce((sum, e) => sum + e.write, 0);
-  if (read > FREE_TIER_CAPACITY || write > FREE_TIER_CAPACITY) {
-    throw new Error(
-      `CAPACITY_PLANの合計がDynamoDB Always Free枠（${FREE_TIER_CAPACITY}）を超えています：` +
-        `read=${read} / write=${write}。GSIを追加した場合は他の割り当てを減らしてください。`,
-    );
-  }
-}
-
 export class NiarimBackendStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
-    assertCapacityWithinFreeTier();
+    const indexLayout = plazaIndexLayout(
+      plazaIndexStageFrom(this.node.tryGetContext("plazaIndexStage")),
+    );
+    assertCapacityWithinFreeTier(indexLayout);
 
     const table = new dynamodb.Table(this, "NiarimTable", {
       tableName: "niarim-table",
       partitionKey: { name: "pk", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "sk", type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PROVISIONED,
-      readCapacity: CAPACITY_PLAN.table.read,
-      writeCapacity: CAPACITY_PLAN.table.write,
+      readCapacity: indexLayout.table.read,
+      writeCapacity: indexLayout.table.write,
       timeToLiveAttribute: "ttl",
       stream: dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
       removalPolicy: RemovalPolicy.RETAIN, // 誤ってスタックを消しても作品データを失わない
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: false }, // 追加コスト回避（$0方針）
     });
 
-    // GSI2：ブックマーク数ランキング（8.5節）。
-    table.addGlobalSecondaryIndex({
-      indexName: "GSI2",
-      partitionKey: { name: "gsi2pk", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "gsi2sk", type: dynamodb.AttributeType.NUMBER },
-      projectionType: dynamodb.ProjectionType.ALL,
-      readCapacity: CAPACITY_PLAN.gsi2BookmarkRankingIndex.read,
-      writeCapacity: CAPACITY_PLAN.gsi2BookmarkRankingIndex.write,
-    });
-
-    // GSI3：作者別作品一覧（可視のみ、8.4節）。
-    table.addGlobalSecondaryIndex({
-      indexName: "GSI3",
-      partitionKey: { name: "gsi3pk", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "gsi3sk", type: dynamodb.AttributeType.STRING },
-      projectionType: dynamodb.ProjectionType.ALL,
-      readCapacity: CAPACITY_PLAN.gsi3AuthorWorksIndex.read,
-      writeCapacity: CAPACITY_PLAN.gsi3AuthorWorksIndex.write,
-    });
-
-    // GSI3AllStates：投稿者本人が自分の非公開作品も含めて見るための全件版。
-    table.addGlobalSecondaryIndex({
-      indexName: "GSI3AllStates",
-      partitionKey: { name: "gsi3AllPk", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "gsi3AllSk", type: dynamodb.AttributeType.STRING },
-      projectionType: dynamodb.ProjectionType.ALL,
-      readCapacity: CAPACITY_PLAN.gsi3AllAuthorWorksIndex.read,
-      writeCapacity: CAPACITY_PLAN.gsi3AllAuthorWorksIndex.write,
-    });
-
-    // GSI4：新着表示（可視のみ、8.3節）。
-    table.addGlobalSecondaryIndex({
-      indexName: "GSI4",
-      partitionKey: { name: "gsi4pk", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "gsi4sk", type: dynamodb.AttributeType.STRING },
-      projectionType: dynamodb.ProjectionType.ALL,
-      readCapacity: CAPACITY_PLAN.gsi4LatestIndex.read,
-      writeCapacity: CAPACITY_PLAN.gsi4LatestIndex.write,
-    });
-
-    // GSI6: two small sparse lists read by the minute tick instead of a scan.
-    // "SCHEDULED": private uploads waiting for a confirmed YouTube public
-    // release. "YOUTUBE_HIDDEN": works the daily YouTube status check took
-    // off the plaza, rechecked each day so they can come back.
-    table.addGlobalSecondaryIndex({
-      indexName: "GSI6Scheduled",
-      partitionKey: { name: "gsi6pk", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "gsi6sk", type: dynamodb.AttributeType.STRING },
-      projectionType: dynamodb.ProjectionType.ALL,
-      readCapacity: CAPACITY_PLAN.gsi6ScheduledReleaseIndex.read,
-      writeCapacity: CAPACITY_PLAN.gsi6ScheduledReleaseIndex.write,
-    });
-
-    // GSI7：通報の対応状況一覧・レート制限チェック用（9章・20章）。
-    table.addGlobalSecondaryIndex({
-      indexName: "GSI7",
-      partitionKey: { name: "gsi7pk", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "gsi7sk", type: dynamodb.AttributeType.STRING },
-      projectionType: dynamodb.ProjectionType.ALL,
-      readCapacity: CAPACITY_PLAN.gsi7ReportStatusIndex.read,
-      writeCapacity: CAPACITY_PLAN.gsi7ReportStatusIndex.write,
-    });
+    // GSI2/GSI2Lean：ブックマーク数ランキング（8.5節）と期間別のスコア。
+    // GSI3/GSI3Lean：作者別作品一覧（可視のみ、8.4節）・クリエイターミッション。
+    // GSI3AllStates/GSI3AllStatesLean：投稿者本人が自分の非公開作品も含めて見るための全件版。
+    // GSI4/GSI4Lean：新着表示・検索（可視のみ、8.3節）・毎日のYouTubeの公開状態の確認。
+    // GSI6Scheduled：予約公開（SCHEDULED）とYouTubeで消えた作品（YOUTUBE_HIDDEN）の小さな一覧。
+    // GSI7：通報・問い合わせの対応状況一覧（9章・20章）。
+    for (const index of indexLayout.indexes) {
+      table.addGlobalSecondaryIndex({
+        indexName: index.name,
+        partitionKey: { name: index.partitionKey, type: dynamodb.AttributeType.STRING },
+        sortKey: {
+          name: index.sortKey,
+          type: index.sortKeyType === "N" ? dynamodb.AttributeType.NUMBER : dynamodb.AttributeType.STRING,
+        },
+        ...(index.projection === "ALL"
+          ? { projectionType: dynamodb.ProjectionType.ALL }
+          : { projectionType: dynamodb.ProjectionType.INCLUDE, nonKeyAttributes: [...index.projection.include] }),
+        readCapacity: index.capacity.read,
+        writeCapacity: index.capacity.write,
+      });
+    }
 
     const commonEnvironment = {
       TABLE_NAME: table.tableName,

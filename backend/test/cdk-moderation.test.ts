@@ -2,6 +2,7 @@ import { App } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { beforeAll, describe, expect, it } from "vitest";
 import { NiarimBackendStack } from "../lib/niarim-backend-stack";
+import { plazaIndexLayout } from "../lib/plazaIndexLayout";
 
 // Synthesizing bundles every Lambda with esbuild, which takes several seconds.
 let template: Template;
@@ -22,6 +23,8 @@ describe("moderation infrastructure", () => {
     const [table] = Object.values(template.findResources("AWS::DynamoDB::Table"));
     const indexes = (table as { Properties: { GlobalSecondaryIndexes: { IndexName: string }[] } })
       .Properties.GlobalSecondaryIndexes.map((index) => index.IndexName);
+    // Exactly the indexes of the index-migration stage (lib/plazaIndexLayout.ts).
+    expect(indexes).toEqual(plazaIndexLayout(0).indexes.map((index) => index.name));
     expect(indexes).toEqual(["GSI2", "GSI3", "GSI3AllStates", "GSI4", "GSI6Scheduled", "GSI7"]);
   });
 

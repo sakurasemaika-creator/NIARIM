@@ -46,6 +46,9 @@ export interface LocalPlazaOptions {
   streamPollMs?: number;
   /** Extra Lambda environment overrides (applied after the stack's). */
   environment?: Record<string, string>;
+  /** Step of the index migration to build the table at (lib/plazaIndexLayout.ts);
+   * default: NIARIM_PLAZA_INDEX_STAGE, else cdk.json. */
+  indexStage?: number;
 }
 
 type ApiHandler = (event: APIGatewayProxyEventV2) => Promise<APIGatewayProxyStructuredResultV2>;
@@ -99,7 +102,7 @@ export class LocalPlaza {
   constructor(private readonly options: LocalPlazaOptions) {}
 
   async start(): Promise<this> {
-    const defs = stackDefinitions();
+    const defs = stackDefinitions(this.options.indexStage);
     this.tableName = this.options.tableName ?? `niarim-plaza-e2e-${Date.now()}`;
     this.ssm.set("/niarim/moderation/resend-api-key", LOCAL_RESEND_KEY);
     if (this.options.adminEmails?.length) {

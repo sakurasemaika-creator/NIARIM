@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { BatchGetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand } from "@aws-sdk/lib-dynamodb";
+import { queryAuthorWorks } from "../../lib/plazaIndexes";
 import { authenticate } from "../../lib/auth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { badRequest, ok } from "../../lib/response";
@@ -59,12 +60,9 @@ export async function getMyWorkMissionAchievements(event: APIGatewayProxyEventV2
   );
   const table = tableName();
   const cursor = decodeCursor(event.queryStringParameters?.cursor, auth.niarimUserId);
-  const page = await ddb.send(new QueryCommand({
-    TableName: table, IndexName: "GSI3",
-    KeyConditionExpression: "gsi3pk = :author",
-    ExpressionAttributeValues: {":author": `AUTHOR#${auth.niarimUserId}`},
-    ScanIndexForward: false, Limit: PAGE_SIZE, ExclusiveStartKey: cursor,
-  }));
+  const page = await queryAuthorWorks("author", auth.niarimUserId, {
+    limit: PAGE_SIZE, exclusiveStartKey: cursor, newestFirst: true,
+  });
   const qualifying = (page.Items ?? []).filter((raw) => {
     const work = raw as WorkItem;
     return isOwnPostedWork(work, auth.niarimUserId) &&

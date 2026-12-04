@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { BatchGetCommand, GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
+import { queryAuthorWorks } from "../../lib/plazaIndexes";
 import { authenticate, getUser } from "../../lib/auth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { ok } from "../../lib/response";
@@ -65,12 +66,9 @@ export async function getMyCreatorMissionAttention(event: APIGatewayProxyEventV2
   let complete = false;
   let scanned = 0;
   for (let pageNumber = 0; pageNumber < MAX_PAGES; pageNumber++) {
-    const page = await ddb.send(new QueryCommand({
-      TableName: table, IndexName: "GSI3",
-      KeyConditionExpression: "gsi3pk = :author",
-      ExpressionAttributeValues: { ":author": "AUTHOR#" + auth.niarimUserId },
-      Limit: PAGE_SIZE, ExclusiveStartKey: cursor,
-    }));
+    const page = await queryAuthorWorks("author", auth.niarimUserId, {
+      limit: PAGE_SIZE, exclusiveStartKey: cursor,
+    });
     const works = (page.Items ?? [])
       .filter((raw): raw is WorkItem =>
         isEligibleWork(raw as WorkItem, auth.niarimUserId));

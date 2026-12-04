@@ -75,6 +75,7 @@ describe.skipIf(!endpoint)("Work Plaza over simulated weeks (DynamoDB Local)", (
     expect(summary.counts["check:rankings"]).toBeGreaterThan(scale.days * 4);
     expect(summary.counts["released"] ?? 0).toBeGreaterThan(0);
     expect(summary.counts["auto-hidden"] ?? 0).toBeGreaterThan(0);
+    expect(summary.counts["playback"] ?? 0).toBeGreaterThan(0);
     expect(summary.findings).toEqual([]);
   }, 3 * 60 * 60_000);
 });

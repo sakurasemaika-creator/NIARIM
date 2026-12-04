@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { BatchGetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand } from "@aws-sdk/lib-dynamodb";
+import { queryAuthorWorks } from "../../lib/plazaIndexes";
 import { authenticate } from "../../lib/auth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { ok } from "../../lib/response";
@@ -32,12 +33,9 @@ export async function getMyWorkCountMissionGrid(event: APIGatewayProxyEventV2) {
   let exhausted=false;
   let scanned=0;
   for(let i=0;i<MAX_PAGES;i++){
-    const page=await ddb.send(new QueryCommand({
-      TableName:table,IndexName:"GSI3",
-      KeyConditionExpression:"gsi3pk = :author",
-      ExpressionAttributeValues:{":author":`AUTHOR#${auth.niarimUserId}`},
-      Limit:PAGE_SIZE,ExclusiveStartKey:cursor,
-    }));
+    const page=await queryAuthorWorks("author",auth.niarimUserId,{
+      limit:PAGE_SIZE,exclusiveStartKey:cursor,
+    });
     for(const raw of page.Items??[]){
       const w=raw as WorkItem;
       if(!countsForCreatorMissions(w,auth.niarimUserId) ||

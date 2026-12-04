@@ -5,9 +5,9 @@ import {
 } from "@aws-sdk/client-dynamodb";
 import {
   GetCommand,
-  QueryCommand,
   TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { queryAuthorWorks } from "../../lib/plazaIndexes";
 import { authenticate, getUser } from "../../lib/auth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { badRequest, conflict, forbidden, ok } from "../../lib/response";
@@ -182,14 +182,9 @@ async function measuredProgress(
       // Query the already-existing public author GSI; do not add a new index
       // or copy all works to a mission-only per-work table.
       for (let page = 0; page < MAX_OWN_WORK_PAGES; page++) {
-        const result = await ddb.send(new QueryCommand({
-          TableName: tableName(),
-          IndexName: "GSI3",
-          KeyConditionExpression: "gsi3pk = :author",
-          ExpressionAttributeValues: { ":author": `AUTHOR#${userId}` },
-          Limit: QUERY_WORK_PAGE_SIZE,
-          ExclusiveStartKey: cursor,
-        }));
+        const result = await queryAuthorWorks("author", userId, {
+          limit: QUERY_WORK_PAGE_SIZE, exclusiveStartKey: cursor,
+        });
         for (const raw of result.Items ?? []) {
           const w = raw as WorkItem;
           if (countsForCreatorMissions(w, userId) &&

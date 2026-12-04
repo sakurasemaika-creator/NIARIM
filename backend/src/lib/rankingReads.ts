@@ -1,10 +1,11 @@
 import {
-  BatchGetCommand, QueryCommand,
+  BatchGetCommand,
   type BatchGetCommandInput,
   type BatchGetCommandOutput,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
 import { bookmarkPeriodPartitionOf, type BookmarkPeriod } from "./periodBookmarkRanking";
+import { queryPlazaIndex } from "./plazaIndexes";
 import type { WorkItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
 
@@ -79,14 +80,13 @@ export async function readRankingTop(
   for (let page=0; page<20 && collected.length<TOP_LIMIT; page++) {
     const wanted=Math.min(more(collected),TOP_LIMIT-collected.length);
     if (wanted<=0) break;
-    const reply=await ddb.send(new QueryCommand(source.kind==="all" ? {
-      TableName:tableName(),IndexName:"GSI2",
+    // The ranking index carries the entry's type, work and score.
+    const reply=await queryPlazaIndex("ranking",source.kind==="all" ? {
       KeyConditionExpression:"gsi2pk = :pk",
       ExpressionAttributeValues:{":pk":"BOOKMARK_RANKING"},
       ScanIndexForward:false,Limit:wanted,
       ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
     } : {
-      TableName:tableName(),IndexName:"GSI2",
       KeyConditionExpression:"gsi2pk = :pk AND gsi2sk > :zero",
       ExpressionAttributeValues:{
         ":pk":bookmarkPeriodPartitionOf(source.period,source.windowId),":zero":0,
@@ -94,17 +94,15 @@ export async function readRankingTop(
       // Rank the highest-scoring 50 first, also for the ascending UI mode.
       ScanIndexForward:false,Limit:wanted,
       ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
-    }));
-    const items=(reply.Items??[]) as Array<Record<string,unknown>>;
+    });
     // The all-time index holds the works themselves (GSI2 may lag a change,
     // so only their ids are used); a window holds one score item per work.
     const candidates=source.kind==="all"
-      ? items.filter(x=>typeof x.workId==="string")
-        .map(x=>({workId:x.workId as string,score:undefined as number|undefined}))
-      : items.filter(x=>x.itemType==="BOOKMARK_PERIOD_SCORE" &&
-          typeof x.workId==="string" && Number.isSafeInteger(x.score) &&
-          (x.score as number)>0)
-        .map(x=>({workId:x.workId as string,score:x.score as number|undefined}));
+      ? reply.items.flatMap(x=>typeof x.workId==="string"
+        ? [{workId:x.workId,score:undefined as number|undefined}] : [])
+      : reply.items.flatMap(x=>x.itemType==="BOOKMARK_PERIOD_SCORE" &&
+          typeof x.workId==="string" && Number.isSafeInteger(x.score) && x.score!>0
+        ? [{workId:x.workId,score:x.score as number|undefined}] : []);
     const byId=await publicWorksById([...new Set(candidates.map(x=>x.workId)
       .filter(id=>/^[A-Za-z0-9_-]{11}$/.test(id)))]);
     for(const candidate of candidates) {
@@ -117,7 +115,7 @@ export async function readRankingTop(
       collected.push({work,score});
       if(collected.length>=TOP_LIMIT)break;
     }
-    nextKey=reply.LastEvaluatedKey as Record<string,string|number>|undefined;
+    nextKey=reply.lastEvaluatedKey as Record<string,string|number>|undefined;
     if(!nextKey)break;
   }
   return collected;

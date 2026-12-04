@@ -3,6 +3,7 @@ import { GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../lib/dynamo";
 import { jstDay } from "../lib/moderation";
 import { takeYoutubeQuota, youtubeQuotaAllows } from "../lib/youtubeQuotaBudget";
+import { queryPlazaIndex } from "../lib/plazaIndexes";
 import { TABLE_ITEM_TYPE, type WorkItem } from "../lib/types";
 import {
   YOUTUBE_HIDDEN_PARTITION,
@@ -112,23 +113,27 @@ export async function runYoutubeStatusCheckStep(
   // latest) carries on from the same page.
   if (!await youtubeQuotaAllows("system", 1, now)) return "quota";
 
-  const page = await ddb.send(new QueryCommand({
-    TableName: tableName(),
-    ...(state.stage === "hidden"
-      ? {
-        IndexName: "GSI6Scheduled",
-        KeyConditionExpression: "gsi6pk = :pk",
-        ExpressionAttributeValues: { ":pk": YOUTUBE_HIDDEN_PARTITION },
-      }
-      : {
-        IndexName: "GSI4",
-        KeyConditionExpression: "gsi4pk = :pk",
-        ExpressionAttributeValues: { ":pk": "LATEST" },
-      }),
+  const pageInput = {
     ScanIndexForward: true,
     Limit: MAX_WORK_IDS_PER_STATUS_REQUEST,
     ...(state.pageKey ? { ExclusiveStartKey: state.pageKey } : {}),
-  }));
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const page: { Items?: Record<string, any>[]; LastEvaluatedKey?: Record<string, unknown> } =
+    state.stage === "hidden"
+      ? await ddb.send(new QueryCommand({
+        ...pageInput,
+        TableName: tableName(),
+        IndexName: "GSI6Scheduled",
+        KeyConditionExpression: "gsi6pk = :pk",
+        ExpressionAttributeValues: { ":pk": YOUTUBE_HIDDEN_PARTITION },
+      }))
+      // The latest index carries the video id, privacy and creation time.
+      : await queryPlazaIndex("latest", {
+        ...pageInput,
+        KeyConditionExpression: "gsi4pk = :pk",
+        ExpressionAttributeValues: { ":pk": "LATEST" },
+      }).then((reply) => ({ Items: reply.items, LastEvaluatedKey: reply.lastEvaluatedKey }));
   const works = (page.Items ?? []).filter((item) =>
     item.itemType === TABLE_ITEM_TYPE.Work && isYoutubeVideoId(item.youtubeVideoId) &&
     (state.stage === "hidden"

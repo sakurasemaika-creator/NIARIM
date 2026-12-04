@@ -9,6 +9,7 @@ vi.mock("../src/lib/auth",()=>({
   authenticate:vi.fn(async()=>({niarimUserId:"Nowner"})),
 }));
 import {getMyWorkCountMissionGrid} from "../src/api/routes/creatorWorkCountGrid";
+import {FakeWorkTable} from "./helpers/workTable";
 const req={headers:{authorization:"Bearer good"}} as unknown as APIGatewayProxyEventV2;
 const work=(count:number)=>({itemType:"WORK",authorId:"Nowner",bookmarkCount:count,
   isNiarimPublished:true,youtubePrivacyStatus:"public",gsi2pk:"BOOKMARK_RANKING"});
@@ -17,12 +18,15 @@ beforeEach(()=>{
 });
 describe("work-count grid display",()=>{
  it("calculates 480 rows from one bounded author scan, never pays coins",async()=>{
+   const table=new FakeWorkTable();
    send.mockImplementation(async(cmd:unknown)=>{
+     const works=table.answer(cmd);
+     if(works)return works;
      if(cmd instanceof BatchGetCommand)return {Responses:{"test":[{
        pk:"USER#Nowner",sk:"MISSION_GRID#3",itemType:"CREATOR_GRID_V1",
        claimedMask:2,firstQualifiedAt:{},
      }]}};
-     if(cmd instanceof QueryCommand)return {Items:[work(0),work(10),work(20)]};
+     if(cmd instanceof QueryCommand)return {Items:table.add([work(0),work(10),work(20)])};
      return {};
    });
    const r=await getMyWorkCountMissionGrid(req);const data=JSON.parse(r.body??"{}");
@@ -38,11 +42,14 @@ describe("work-count grid display",()=>{
    expect(q.input.ExpressionAttributeValues?.[":author"]).toBe("AUTHOR#Nowner");
  });
  it("leaves works hidden by moderation out of the counts",async()=>{
+   const table=new FakeWorkTable();
    send.mockImplementation(async(cmd:unknown)=>{
+     const works=table.answer(cmd);
+     if(works)return works;
      if(cmd instanceof BatchGetCommand)return {Responses:{"test":[]}};
-     if(cmd instanceof QueryCommand)return {Items:[
+     if(cmd instanceof QueryCommand)return {Items:table.add([
        work(10),{...work(10),moderationHidden:true},work(10),
-     ]};
+     ])};
      return {};
    });
    const data=JSON.parse((await getMyWorkCountMissionGrid(req)).body??"{}");
@@ -51,9 +58,12 @@ describe("work-count grid display",()=>{
     .toMatchObject({eligible:false,readyForClaim:false});
  });
  it("marks thresholds above an unfinished 500-work page limit as unknown",async()=>{
+   const table=new FakeWorkTable();
    send.mockImplementation(async(cmd:unknown)=>{
+     const works=table.answer(cmd);
+     if(works)return works;
      if(cmd instanceof BatchGetCommand)return {};
-     if(cmd instanceof QueryCommand)return {Items:[work(0)],
+     if(cmd instanceof QueryCommand)return {Items:table.add([work(0)]),
         LastEvaluatedKey:{pk:"WORK#abcdefghijk",sk:"META"}};
      return {};
    });

@@ -10,6 +10,7 @@ vi.mock("../src/lib/auth", () => ({
   authenticate: vi.fn(async () => ({niarimUserId:"Nowner",membershipTier:"free"})),
 }));
 import { getMyWorkMissionAchievements } from "../src/api/routes/creatorWorkAchievements";
+import { FakeWorkTable } from "./helpers/workTable";
 const request = (cursor?: string) => ({
   headers: {authorization:"Bearer verified"},
   queryStringParameters:{...(cursor ? {cursor}:{}),niarimUserId:"Nattacker"},
@@ -28,12 +29,15 @@ beforeEach(()=>{
 });
 describe("manual, per-work mission achievement list",()=>{
   it("lists only achieved bookmark milestones without granting any coins",async()=>{
+    const table=new FakeWorkTable();
     send.mockImplementation(async(command:unknown)=>{
-      if(command instanceof QueryCommand)return {Items:[
+      if(command instanceof QueryCommand)return {Items:table.add([
         work("abcdefghijk","My animation",123),
         work("lmnopqrstuv","Not yet",4),
         {...work("wxyzabcdefg","Another artist",150),authorId:"Nattacker"},
-      ]};
+      ])};
+      const works=table.answer(command);
+      if(works)return works;
       if(command instanceof BatchGetCommand)return {Responses:{"test-table":[{
         pk:"USER#Nowner",sk:"MISSION_WORK#abcdefghijk",
         itemType:"CREATOR_WORK_MISSIONS_V1",claimedMask:2**5,
@@ -62,11 +66,14 @@ describe("manual, per-work mission achievement list",()=>{
     expect(q.input.Limit).toBe(25);
   });
   it("lists no bookmark or repost milestone of a work hidden by moderation",async()=>{
+    const table=new FakeWorkTable();
     send.mockImplementation(async(command:unknown)=>{
-      if(command instanceof QueryCommand)return {Items:[
+      if(command instanceof QueryCommand)return {Items:table.add([
         {...work("abcdefghijk","Hidden",123),repostCount:40,moderationHidden:true},
         {...work("lmnopqrstuv","Shown",12),repostCount:40,moderationHidden:false},
-      ]};
+      ])};
+      const works=table.answer(command);
+      if(works)return works;
       if(command instanceof BatchGetCommand)return {Responses:{"test-table":[]}};
       return {};
     });
@@ -74,7 +81,8 @@ describe("manual, per-work mission achievement list",()=>{
     expect(new Set(body.items.map((x:{workId:string})=>x.workId))).toEqual(new Set(["lmnopqrstuv"]));
     expect(body.items.some((x:{kind:string})=>x.kind==="workReposts")).toBe(true);
     // The hidden work's repost record is not even read.
-    const get=send.mock.calls.find(([c])=>c instanceof BatchGetCommand)![0] as BatchGetCommand;
+    const get=send.mock.calls.find(([c])=>c instanceof BatchGetCommand &&
+      c.input.RequestItems?.["test-table"]?.Keys?.some(k=>String(k.sk).startsWith("MISSION_WORK#")))![0] as BatchGetCommand;
     expect(get.input.RequestItems!["test-table"].Keys!.map(k=>k.sk)).toEqual([
       "MISSION_WORK#abcdefghijk","MISSION_WORK#lmnopqrstuv","MISSION_WORK#REPOST#lmnopqrstuv",
     ]);
@@ -104,20 +112,25 @@ describe("manual, per-work mission achievement list",()=>{
       delete process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED;
     });
     const placement={period:"weekly",windowId:"2026W19",place:7,periodBookmarks:18};
-    const answer=(workChanges:Record<string,unknown>={})=>async(command:unknown)=>{
-      if(command instanceof QueryCommand)return {Items:[
-        {...work("abcdefghijk","Ranked",30),...workChanges},
-      ]};
-      if(command instanceof BatchGetCommand)return {Responses:{"test-table":[{
-        pk:"USER#Nowner",sk:"MISSION_WORK#abcdefghijk",
-        itemType:"CREATOR_WORK_MISSIONS_V1",
-        // bookmark_rank_50 (bit 13) claimed, bookmark_rank_10 (bit 14) not;
-        // a bit of another mission in the mask is not a ranking tier.
-        claimedMask:2**13,rankAchievedMask:2**13+2**14+2**1,
-        rankAchievements:{"13":placement,"14":placement},
-        rankBest:placement,claimedAt:{"13":"2026-05-20T00:00:00.000Z"},
-      }]}};
-      return {};
+    const answer=(workChanges:Record<string,unknown>={})=>{
+      const table=new FakeWorkTable();
+      return async(command:unknown)=>{
+        if(command instanceof QueryCommand)return {Items:table.add([
+          {...work("abcdefghijk","Ranked",30),...workChanges},
+        ])};
+        const works=table.answer(command);
+        if(works)return works;
+        if(command instanceof BatchGetCommand)return {Responses:{"test-table":[{
+          pk:"USER#Nowner",sk:"MISSION_WORK#abcdefghijk",
+          itemType:"CREATOR_WORK_MISSIONS_V1",
+          // bookmark_rank_50 (bit 13) claimed, bookmark_rank_10 (bit 14) not;
+          // a bit of another mission in the mask is not a ranking tier.
+          claimedMask:2**13,rankAchievedMask:2**13+2**14+2**1,
+          rankAchievements:{"13":placement,"14":placement},
+          rankBest:placement,claimedAt:{"13":"2026-05-20T00:00:00.000Z"},
+        }]}};
+        return {};
+      };
     };
     const ranking=(body:{items:Array<Record<string,unknown>>})=>
       body.items.filter(x=>x.kind==="niarimBookmarkRanking");
@@ -144,7 +157,9 @@ describe("manual, per-work mission achievement list",()=>{
       ]);
       // The ranking rows follow the work's bookmark rows.
       expect(body.items.at(-1).missionId).toBe("bookmark_rank_10");
-      expect(send).toHaveBeenCalledTimes(2);
+      // The author index, the works read again from the table and the
+      // mission records: nothing more for the ranking rows.
+      expect(send).toHaveBeenCalledTimes(3);
     });
     it("cannot be claimed while the work is not shown in the rankings",async()=>{
       process.env.CREATOR_MISSION_CLAIMS_ENABLED="true";

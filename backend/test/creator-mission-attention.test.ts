@@ -13,6 +13,7 @@ vi.mock("../src/lib/auth", () => ({
   getUser,
 }));
 import { getMyCreatorMissionAttention } from "../src/api/routes/creatorMissionAttention";
+import { FakeWorkTable } from "./helpers/workTable";
 import { PER_WORK_MISSIONS } from "../src/lib/missionCatalog";
 
 const req = {
@@ -41,9 +42,10 @@ describe("creator mission drawer attention is read-only and owner-bound",()=>{
       .toBe(true);
   });
   it("flags a just-published work even with zero bookmarks",async()=>{
+    const table=new FakeWorkTable();
     send.mockImplementation(async(c:unknown)=>{
-      if(c instanceof QueryCommand)return {Items:[work(ids[0],0)]};
-      return {};
+      if(c instanceof QueryCommand)return {Items:table.add([work(ids[0],0)])};
+      return table.answer(c)??{};
     });
     const data=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
     expect(data).toMatchObject({
@@ -58,8 +60,11 @@ describe("creator mission drawer attention is read-only and owner-bound",()=>{
   });
   it("finds a 3-work posting milestone after individual posts were claimed",async()=>{
     const posted=PER_WORK_MISSIONS.find(m=>m.id==="work_posted")!;
+    const table=new FakeWorkTable();
     send.mockImplementation(async(c:unknown)=>{
-      if(c instanceof QueryCommand)return {Items:ids.map(id=>work(id,0))};
+      if(c instanceof QueryCommand)return {Items:table.add(ids.map(id=>work(id,0)))};
+      const works=table.answer(c);
+      if(works)return works;
       if(c instanceof BatchGetCommand && c.input.RequestItems?.test?.Keys
           ?.some(x=>typeof x.sk==="string" && x.sk.startsWith("MISSION_WORK#"))){
         return {Responses:{test:ids.map(id=>({
@@ -77,8 +82,11 @@ describe("creator mission drawer attention is read-only and owner-bound",()=>{
   });
   it("does not show a marker when the only posted-work bit is claimed",async()=>{
     const posted=PER_WORK_MISSIONS.find(m=>m.id==="work_posted")!;
+    const table=new FakeWorkTable();
     send.mockImplementation(async(c:unknown)=>{
-      if(c instanceof QueryCommand)return {Items:[work(ids[0],0)]};
+      if(c instanceof QueryCommand)return {Items:table.add([work(ids[0],0)])};
+      const works=table.answer(c);
+      if(works)return works;
       if(c instanceof BatchGetCommand && c.input.RequestItems?.test?.Keys
           ?.some(x=>typeof x.sk==="string" && x.sk.startsWith("MISSION_WORK#"))){
         return {Responses:{test:[{
@@ -95,12 +103,17 @@ describe("creator mission drawer attention is read-only and owner-bound",()=>{
     });
   });
   it("ignores works hidden by moderation, for one work and for the work counts",async()=>{
-    const answer=(hidden:boolean)=>async(c:unknown)=>{
-      if(c instanceof QueryCommand)return {Items:ids.map(id=>({
-        ...work(id,100),repostCount:100,moderationHidden:hidden,
-      }))};
-      if(c instanceof BatchGetCommand)return {Responses:{test:[]}};
-      return {};
+    const answer=(hidden:boolean)=>{
+      const table=new FakeWorkTable();
+      return async(c:unknown)=>{
+        if(c instanceof QueryCommand)return {Items:table.add(ids.map(id=>({
+          ...work(id,100),repostCount:100,moderationHidden:hidden,
+        })))};
+        const works=table.answer(c);
+        if(works)return works;
+        if(c instanceof BatchGetCommand)return {Responses:{test:[]}};
+        return {};
+      };
     };
     send.mockImplementation(answer(true));
     const hidden=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
@@ -118,9 +131,12 @@ describe("creator mission drawer attention is read-only and owner-bound",()=>{
     const posted=PER_WORK_MISSIONS.find(m=>m.id==="work_posted")!;
     // bookmark_rank_50 (bit 13) and bookmark_rank_10 (bit 14) recorded;
     // only bookmark_rank_50 claimed.
-    const answer=(workChanges:Record<string,unknown>={},claimedMask=2**posted.bit+2**13)=>
-      async(c:unknown)=>{
-        if(c instanceof QueryCommand)return {Items:[{...work(ids[0],0),...workChanges}]};
+    const answer=(workChanges:Record<string,unknown>={},claimedMask=2**posted.bit+2**13)=>{
+      const table=new FakeWorkTable();
+      return async(c:unknown)=>{
+        if(c instanceof QueryCommand)return {Items:table.add([{...work(ids[0],0),...workChanges}])};
+        const works=table.answer(c);
+        if(works)return works;
         if(c instanceof BatchGetCommand && c.input.RequestItems?.test?.Keys
             ?.some(x=>typeof x.sk==="string" && x.sk.startsWith("MISSION_WORK#"))){
           return {Responses:{test:[{
@@ -132,6 +148,7 @@ describe("creator mission drawer attention is read-only and owner-bound",()=>{
         if(c instanceof BatchGetCommand)return {Responses:{test:[]}};
         return {};
       };
+    };
     const on=()=>{
       process.env.CREATOR_MISSION_CLAIMS_ENABLED="true";
       process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED="true";

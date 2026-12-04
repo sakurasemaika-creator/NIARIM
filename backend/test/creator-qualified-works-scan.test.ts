@@ -10,6 +10,7 @@ vi.mock("../src/lib/auth", () => ({
   authenticate: vi.fn(async () => ({ niarimUserId: "NactualOwner" })),
 }));
 import { scanMyQualifiedWorks } from "../src/api/routes/creatorQualifiedWorksScan";
+import { FakeWorkTable } from "./helpers/workTable";
 
 const request = (body?: object) => ({
   headers: { authorization: "Bearer verified" },
@@ -35,12 +36,13 @@ describe("bounded per-author candidate scans", () => {
   });
   it("does not count works hidden by moderation", async () => {
     process.env.CREATOR_QUALIFIED_WORK_SCAN_ENABLED = "true";
+    const table = new FakeWorkTable();
     send.mockImplementation(async (command: unknown) => {
       if (command instanceof GetCommand) return {};
       if (command instanceof QueryCommand) return {
-        Items: [work(10), { ...work(100), moderationHidden: true }, work(20)],
+        Items: table.add([work(10), { ...work(100), moderationHidden: true }, work(20)]),
       };
-      return {};
+      return table.answer(command) ?? {};
     });
     const body = JSON.parse((await scanMyQualifiedWorks(request())).body ?? "{}");
     expect(body).toMatchObject({
@@ -49,12 +51,13 @@ describe("bounded per-author candidate scans", () => {
   });
   it("does not accept client progress or client owner identities", async () => {
     process.env.CREATOR_QUALIFIED_WORK_SCAN_ENABLED = "true";
+    const table = new FakeWorkTable();
     send.mockImplementation(async (command: unknown) => {
       if (command instanceof GetCommand) return {};
       if (command instanceof QueryCommand) return {
-        Items: [work(10), work(20), work(500, "Nattacker"), work(9)],
+        Items: table.add([work(10), work(20), work(500, "Nattacker"), work(9)]),
       };
-      return {};
+      return table.answer(command) ?? {};
     });
     const response = await scanMyQualifiedWorks(request({
       processedWorks: 99999, worksWith20Bookmarks: 9999,
@@ -90,10 +93,11 @@ describe("bounded per-author candidate scans", () => {
       processedWorks: 500, worksWith10Bookmarks: 80,
       worksWith20Bookmarks: 17, cursor, scanComplete: false,
     };
+    const table = new FakeWorkTable();
     send.mockImplementation(async (cmd: unknown) => {
       if (cmd instanceof GetCommand) return {Item: old};
-      if (cmd instanceof QueryCommand) return {Items: [work(20), work(15)]};
-      return {};
+      if (cmd instanceof QueryCommand) return {Items: table.add([work(20), work(15)])};
+      return table.answer(cmd) ?? {};
     });
     const body = JSON.parse((await scanMyQualifiedWorks(request())).body ?? "{}");
     expect(body).toMatchObject({processedWorks:502,worksWith10Bookmarks:82,
@@ -112,14 +116,15 @@ describe("bounded per-author candidate scans", () => {
   it("never scans more than 8 pages within one 10-second Lambda request", async () => {
     process.env.CREATOR_QUALIFIED_WORK_SCAN_ENABLED = "true";
     let page = 0;
+    const table = new FakeWorkTable();
     send.mockImplementation(async (cmd: unknown) => {
       if (cmd instanceof GetCommand) return {};
       if (cmd instanceof QueryCommand) {
         page++;
-        return {Items:Array.from({length:25},()=>work(20)),
+        return {Items:table.add(Array.from({length:25},()=>work(20))),
           LastEvaluatedKey:{pk:`WORK#${page}`,sk:"META"}};
       }
-      return {};
+      return table.answer(cmd) ?? {};
     });
     const body = JSON.parse((await scanMyQualifiedWorks(request())).body ?? "{}");
     expect(body).toMatchObject({processedWorks:200,worksWith20Bookmarks:200,

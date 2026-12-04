@@ -108,7 +108,7 @@ describe("current-user works contract", () => {
   });
 
   it("queries the all-states author index so hidden own posts remain manageable", () => {
-    expect(userWorksSource).toContain('IndexName: "GSI3AllStates"');
+    expect(userWorksSource).toContain('queryAuthorWorks("authorAll", authorId');
     expect(userWorksSource).toContain("`AUTHOR#${authorId}`");
   });
 
