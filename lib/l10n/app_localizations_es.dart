@@ -5707,11 +5707,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se puede mostrar la imagen del vídeo';
 
   @override
-  String get timelineFadeToColor => 'De la imagen al color (fundido de salida)';
+  String get timelineFadeToColor => 'Salida gradual';
 
   @override
-  String get timelineFadeFromColor =>
-      'Del color a la imagen (fundido de entrada)';
+  String get timelineFadeFromColor => 'Entrada gradual';
 
   @override
   String get timelineEffectTrackFadeIn => 'Fundido de entrada';
@@ -9029,6 +9028,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fileFailureReasonOther => 'Se produjo un problema inesperado';
+
+  @override
+  String get fileFailureReasonEncoding =>
+      'Este dispositivo no tiene lo necesario para codificar vídeo';
 
   @override
   String communityErrorTagLimitExceeded(int max) {

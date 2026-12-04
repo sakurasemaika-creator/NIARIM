@@ -5394,10 +5394,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineVideoFrameUnavailable => '동영상 화면을 표시할 수 없습니다';
 
   @override
-  String get timelineFadeToColor => '그림에서 색으로(페이드 아웃)';
+  String get timelineFadeToColor => '페이드 아웃';
 
   @override
-  String get timelineFadeFromColor => '색에서 그림으로(페이드 인)';
+  String get timelineFadeFromColor => '페이드 인';
 
   @override
   String get timelineEffectTrackFadeIn => '페이드 인';
@@ -8543,6 +8543,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get fileFailureReasonOther => '예기치 않은 문제가 발생했습니다';
+
+  @override
+  String get fileFailureReasonEncoding => '이 기기에는 동영상을 인코딩하는 데 필요한 기능이 없습니다';
 
   @override
   String communityErrorTagLimitExceeded(int max) {
