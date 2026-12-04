@@ -267,9 +267,10 @@ class LabeledRangeSlider extends StatelessWidget {
       values.end.clamp(min, max),
     );
     final slider = SliderTheme(
+      // 押せる所を通り道の上下に取り、通り道を真ん中に置く（重ねて描く輪は無い）。
       data: SliderTheme.of(
         context,
-      ).copyWith(overlayShape: SliderComponentShape.noOverlay),
+      ).copyWith(overlayShape: const _RangeTouchRoom()),
       child: RangeSlider(
         key: sliderKey,
         values: clamped,
@@ -324,13 +325,8 @@ class LabeledRangeSlider extends StatelessWidget {
                     ),
             ),
           ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: SteppedSlider.buttonExtent,
-            ),
-            // ［－］［＋］は下の行にあるので、スライダーは横幅いっぱい。
-            child: slider,
-          ),
+          // ［－］［＋］はすぐ下の行にあるので、スライダーは横幅いっぱい。
+          slider,
           // 3行目：開始と終了のつまみを1つずつ動かす［－］［＋］。開始は左端、
           // 終了は右端（終了の［＋］はスライダーの右端の下）。
           Wrap(
@@ -455,4 +451,34 @@ class LabeledRangeSlider extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 範囲のスライダーの押せる所の高さ。何も描かず、横の幅も取らない（通り道の
+/// 端はつまみの半分のまま）。RangeSliderは自分の高さを部品の高さの最大から
+/// 決めるので、これで通り道が押せる所の真ん中に来る。
+class _RangeTouchRoom extends SliderComponentShape {
+  const _RangeTouchRoom();
+
+  /// 通り道とつまみ（直径20）の上下を合わせた、押せる所の高さ。
+  static const double height = 40;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      const Size(0, height);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {}
 }

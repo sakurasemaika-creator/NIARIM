@@ -182,6 +182,15 @@ void main() {
       final track = tester.getRect(find.byType(RangeSlider));
       expect(track.left, closeTo(area.left, 0.01), reason: '$locale $width');
       expect(track.right, closeTo(area.right, 0.01), reason: '$locale $width');
+      // The −/+ row sits right under the slider (所有者の依頼、2026-12-04
+      // 「もっと上に寄せてスライダーの近くにしてください」): the slider's own
+      // touch area is 40px with the track in its middle, and the row starts
+      // where it ends, without an empty band between.
+      final minus = tester.getRect(
+        find.byKey(const ValueKey('rangeSliderStartMinus')),
+      );
+      expect(track.height, 40, reason: 'touch area of the slider');
+      expect(minus.top, closeTo(track.bottom, 0.01), reason: '$locale $width');
       for (final key in ['StartMinus', 'EndPlus']) {
         final rect = tester.getRect(find.byKey(ValueKey('rangeSlider$key')));
         expect(rect.left, greaterThanOrEqualTo(area.left - 0.01));
