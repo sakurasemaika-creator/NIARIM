@@ -163,11 +163,13 @@ void main() {
     expect(invertSelection, findsOneWidget);
     await tester.tap(invertSelection);
     await settle(tester, 3);
-    expect(panel().selectionMask!.every((v) => v == 0), isTrue);
-    // Back to everything, then apply (no premium banner on the free tile).
-    await tester.tap(invertSelection);
-    await settle(tester, 3);
-    expect(panel().selectionMask!.every((v) => v != 0), isTrue);
+    // Everything inverted is nothing: a selection without area is cleared
+    // (as in other paint apps), so the filter covers the whole layer again
+    // and the selection controls go away with it.
+    expect(panel().selectionMask, isNull);
+    expect(invertSelection, findsNothing);
+    expect(filters.currentFilter?.id, 'Filter0025', reason: 'still editing');
+    // Apply (no premium banner on the free tile).
     await tester.tap(find.byKey(const ValueKey('filter-apply-button')));
     await settle(tester, 8);
     expect(filters.currentFilter, isNull, reason: 'applied');

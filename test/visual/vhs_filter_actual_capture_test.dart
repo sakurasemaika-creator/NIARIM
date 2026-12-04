@@ -155,7 +155,11 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings).first);
     await settle(3);
     final l10n = AppLocalizations.of(tester.element(canvasFinder))!;
-    await tester.tap(find.text(l10n.filterPanelTitle).last);
+    // The settings sheet opens at three quarters of the screen; the filter
+    // row sits below the fold on a phone, so scroll it into view first.
+    await tester.ensureVisible(find.text(l10n.filterPanelTitle).last);
+    await settle(3);
+    await tester.tap(find.text(l10n.filterPanelTitle).hitTestable().last);
     await settle(6);
     expect(find.byType(FilterPanel), findsOneWidget);
     stage('panel:open');
