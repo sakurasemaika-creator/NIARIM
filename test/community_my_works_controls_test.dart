@@ -235,11 +235,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.byId(work.id)!.containsGenerativeAiImageOrVideo, !before);
 
-    await tester.scrollUntilVisible(
+    // The button sits at the end of the settings page, below the window.
+    await tester.ensureVisible(
       find.byKey(const Key('communityWorkSettingsDelete')),
-      160,
-      scrollable: find.byType(Scrollable).last,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('communityWorkSettingsDelete')));
     await tester.pumpAndSettle();
     expect(
@@ -293,11 +293,11 @@ void main() {
       find.byKey(ValueKey('communityMyWorksSettings-${work.id}')),
     );
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
+    // The button sits at the end of the settings page, below the window.
+    await tester.ensureVisible(
       find.byKey(const Key('communityWorkSettingsDelete')),
-      160,
-      scrollable: find.byType(Scrollable).last,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('communityWorkSettingsDelete')));
     await tester.pumpAndSettle();
     await tester.tap(

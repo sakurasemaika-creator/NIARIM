@@ -4066,6 +4066,14 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   投稿の画面を外すので出さない）。書き出した動画は作品一覧にも残る。投稿のtestで動画を選ぶときは、シートの
   `communityPostDeviceVideo`を押してからファイル選択の偽物が答える。見張りは
   `community_post_video_source_test`。
+- **YouTubeで削除・非公開になった動画の作品は作品広場から外し、YouTubeで戻ったら出す（所有者の依頼、2026-12-04
+  「アプリ内どこかに作品広場に公開されている作品をyoutube上で削除したら作品広場からも消えることを書いておいてください」）**：
+  サーバーの`src/lib/youtubeStatus.ts`・`src/batch/youtubeStatusCheck.ts`（日本時間の毎日4時以降、毎分の関数で49作品ずつ
+  `videos.list?part=status`を読む）と、作品を開いたときの`/works/{id}/playback-status`が同じ決まりで外す・戻す（投稿から
+  1時間は外さない、答えが信用できない・失敗したときは何も変えない、埋め込みを切った動画は再生できないと答えるだけで外さない）。
+  使い方と決まりは`backend/README.md`の「YouTubeの公開状態の確認」。アプリの文は作品の設定の
+  `communityMyWorksYoutubeStudioHelp`とヘルプの`helpCommunityDesc`（「通常1日以内」）。確認の頻度・猶予を変えたら、この2つの
+  文も直すこと。
 - **横画面の作品の詳細の再生欄を下へ送ると浮かぶプレビューへ小さくなる（所有者の指定、2026-12-01）**：
   `CommunityWorkDetailScreen._swipeDownToMiniPlayer`が再生欄を縦の送りだけを受ける見えない受け口で包み
   （プレーヤーの上には何も重ねない。タップ・横の送りはプレーヤーへ届く。youtube_player_iframeの縦の送りで
