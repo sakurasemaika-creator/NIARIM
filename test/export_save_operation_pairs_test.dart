@@ -598,7 +598,7 @@ void main() {
     if (frames.evaluate().isNotEmpty && slider.evaluate().isNotEmpty) {
       final v = c.tester.widget<RangeSlider>(slider).values;
       final text = c.tester.widget<Text>(frames).data ?? '';
-      final expect = c.l10n.exportRangeFrames(
+      final expect = c.l10n.layerPanelRangeFrameSpan(
         v.start.round() + 1,
         v.end.round() + 1,
       );
@@ -938,15 +938,16 @@ void main() {
       await tapF(c, chip);
       final slider = find.byKey(const ValueKey('exportRangeFrames'));
       if (slider.evaluate().isNotEmpty) {
-        // Move the start one frame on (drag the left knob).
+        // Move the start one frame on (drag the left knob). The range
+        // slider has no halo, so its track starts half a thumb (10px) in.
         final box = c.tester.getRect(slider);
         final steps = scene.frames.length - 1;
-        final step = (box.width - 48) / steps;
+        final step = (box.width - 20) / steps;
         await c.tester.ensureVisible(slider);
         await c.tester.pump();
         final r = c.tester.getRect(slider);
         await c.tester.dragFrom(
-          Offset(r.left + 24, r.center.dy),
+          Offset(r.left + 10, r.center.dy),
           Offset(step * 1.05, 0),
         );
         await settle(c, 2);

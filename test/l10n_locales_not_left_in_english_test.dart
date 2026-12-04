@@ -77,7 +77,10 @@ const _sameInLocale = <String, Set<String>>{
     'assetTagManga',
     'assetTagPixelArt',
     'assetTagTexture',
+    'autofillPartGradientAngleName', // Angle は仏語でも同じ綴り。
     'autofillPartGradientTypeLabel',
+    'autofillPartTraceSaturationName', // Saturation は仏語でも同じ綴り。
+    'communityPostFramePickerTimeLabel', // Position は仏語でも同じ綴り。
     'autofillSamplePartIris', // 虹彩はこの言語でも Iris と表記する。
     'blendModeExclusion',
     'blendModeNormal',

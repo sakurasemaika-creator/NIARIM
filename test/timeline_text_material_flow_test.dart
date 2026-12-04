@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' hide UndoManager;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/widgets/editable_slider_value.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/undo_manager.dart';
@@ -392,14 +393,18 @@ void main() {
     await tester.ensureVisible(addRange);
     await tester.tap(addRange);
     await tester.pump();
+    // The range's frames are typed in the dialog that tapping them opens.
+    final rangeValue = find.byType(EditableRangeValue);
+    await tester.ensureVisible(rangeValue);
+    await tester.tap(rangeValue);
+    await tester.pumpAndSettle();
     final endField = find.widgetWithText(
       TextField,
       l10n.layerPanelRangeEndFrameLabel,
     );
-    await tester.ensureVisible(endField);
     await tester.enterText(endField, '6');
     await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
+    await tester.pumpAndSettle();
     // Back to F1, where the range starts (typing the end showed F6).
     final rangeChip = find.widgetWithText(
       ChoiceChip,
@@ -604,14 +609,17 @@ void main() {
     await tester.tap(pastEnd);
     await tester.pump();
     expect(tester.takeException(), isNull);
+    final pastEndValue = find.byType(EditableRangeValue);
+    await tester.ensureVisible(pastEndValue);
+    await tester.tap(pastEndValue);
+    await tester.pumpAndSettle();
     final startField = find.widgetWithText(
       TextField,
       l10n.layerPanelRangeStartFrameLabel,
     );
-    await tester.ensureVisible(startField);
     await tester.enterText(startField, '1');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
+    await tester.tap(find.text(l10n.commonOk));
+    await tester.pumpAndSettle();
     // Kept clear of the F1〜F6 range before it.
     final pulled = ps.sceneOf(project.id, sceneId)!.stack.ranges.last;
     expect(pulled.start, 6);

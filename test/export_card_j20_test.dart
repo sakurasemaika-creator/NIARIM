@@ -305,7 +305,7 @@ void main() {
       tester
           .widget<Text>(find.byKey(const ValueKey('exportRangeFramesText')))
           .data,
-      l10n.exportRangeFrames(1, 8),
+      l10n.layerPanelRangeFrameSpan(1, 8),
     );
 
     // Half the size: the summary says so.

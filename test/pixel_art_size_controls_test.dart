@@ -198,7 +198,7 @@ void main() {
     // The − button: 5 down, dots of 12, 8 across.
     final minus = find.descendant(
       of: find.byKey(const ValueKey('pixel-art-dots-high')),
-      matching: find.byIcon(Icons.remove_rounded),
+      matching: find.byIcon(Icons.remove_circle_outline),
     );
     await tester.ensureVisible(minus);
     await tester.tap(minus);
@@ -219,10 +219,9 @@ void main() {
     await tester.pump();
     expect(current().pixelArtByDots, isFalse);
     expect(cell(), closeTo(60 / 7, 1e-9));
-    expect(
-      inPanel(find.textContaining('${l10n.filterPixelateBlockSize}: 8.6')),
-      findsOneWidget,
-    );
+    // The name and the value sit on one line, the value at its end.
+    expect(inPanel(find.text(l10n.filterPixelateBlockSize)), findsOneWidget);
+    expect(inPanel(find.text('8.6')), findsOneWidget);
     expectSummary(12, 7);
 
     // Each change was one Undo step: the last one takes back "7 down".
