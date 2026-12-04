@@ -10409,7 +10409,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get creatorMissionRankClaimRule =>
-      '【수령 방법】이 작품이 랭킹에 표시되는 동안 받기를 누르면 서버가 달성을 확인하고 즉시 보상을 지급합니다. 같은 작품의 같은 순위 보상은 한 번만 받을 수 있습니다.';
+      '【수령 방법】작품이 랭킹에 표시되는 동안 받기를 누르면 서버가 달성을 확인하고 즉시 보상을 지급합니다. 같은 작품의 같은 순위 보상은 한 번만 받을 수 있습니다.';
 
   @override
   String get creatorMissionRankNotShownButton => '랭킹에 표시 안 됨';

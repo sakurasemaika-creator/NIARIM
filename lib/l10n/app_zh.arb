@@ -3923,7 +3923,7 @@
   "creatorMissionRankNotPlaced": "在已结束的排行榜期间中尚未满足条件。",
   "creatorMissionRankNotInRankings": "此作品目前未显示在排行榜中。排行榜显示的是在作品广场公开中、并且在YouTube上公开的作品。未显示期间不计入名次，也无法领取奖励。",
   "creatorMissionRankRule": "【达成条件】在按日本时间划分的每日、每周、月度、年度收藏榜中的任意一个里，期间结束时的名次{rank, plural, =1{为第1名} other{在前{rank}名以内}}，并且该期间内获得的收藏达到{bookmarks}个以上，即为达成。名次与排行榜页面的顺序相同。横屏作品和竖屏作品分别计算，收藏数相同的作品名次相同。名次在期间结束约10分钟后确定。",
-  "creatorMissionRankClaimRule": "【领取方式】在此作品显示于排行榜期间点击领取，服务器会确认达成情况并立即发放奖励。同一作品的同一名次奖励仅可领取一次。",
+  "creatorMissionRankClaimRule": "【领取方式】在作品显示于排行榜期间点击领取，服务器会确认达成情况并立即发放奖励。同一作品的同一名次奖励仅可领取一次。",
   "creatorMissionRankNotShownButton": "未在排行榜显示",
   "creatorMissionEditTimeUnverified": "创作时间是在设备上计量的记录，因此不计入欧泊奖励。显示的时间仅供参考。",
   "creatorMissionVerifiedMinutes": "经服务器时间验证的创作时间：{minutes}分钟",

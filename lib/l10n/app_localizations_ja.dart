@@ -10356,7 +10356,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get creatorMissionRankClaimRule =>
-      '【受取方法】この作品がランキングに表示されている間に「受け取る」を押すと、サーバーが達成を確認し、すぐに報酬を付与します。同じ作品の同じ順位の報酬は1回だけ受け取れます。';
+      '【受取方法】作品がランキングに表示されている間に「受け取る」を押すと、サーバーが達成を確認し、すぐに報酬を付与します。同じ作品の同じ順位の報酬は1回だけ受け取れます。';
 
   @override
   String get creatorMissionRankNotShownButton => 'ランキングに出ていません';

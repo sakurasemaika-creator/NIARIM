@@ -10223,7 +10223,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creatorMissionRankClaimRule =>
-      '【领取方式】在此作品显示于排行榜期间点击领取，服务器会确认达成情况并立即发放奖励。同一作品的同一名次奖励仅可领取一次。';
+      '【领取方式】在作品显示于排行榜期间点击领取，服务器会确认达成情况并立即发放奖励。同一作品的同一名次奖励仅可领取一次。';
 
   @override
   String get creatorMissionRankNotShownButton => '未在排行榜显示';
@@ -22069,7 +22069,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creatorMissionRankClaimRule =>
-      '【領取方式】在此作品顯示於排行榜期間點擊領取，伺服器會確認達成情況並立即發放獎勵。同一作品的同一名次獎勵僅可領取一次。';
+      '【領取方式】在作品顯示於排行榜期間點擊領取，伺服器會確認達成情況並立即發放獎勵。同一作品的同一名次獎勵僅可領取一次。';
 
   @override
   String get creatorMissionRankNotShownButton => '未在排行榜顯示';

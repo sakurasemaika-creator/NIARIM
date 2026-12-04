@@ -11222,7 +11222,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get creatorMissionRankClaimRule =>
-      'RÉCLAMATION : Tant que cette œuvre apparaît dans les classements, appuyez sur Réclamer ; le serveur vérifie l’objectif et crédite aussitôt la récompense. Chaque récompense de classement peut être réclamée une fois par œuvre.';
+      'RÉCLAMATION : Tant que l’œuvre apparaît dans les classements, appuyez sur Réclamer ; le serveur vérifie l’objectif et crédite aussitôt la récompense. Chaque récompense de classement peut être réclamée une fois par œuvre.';
 
   @override
   String get creatorMissionRankNotShownButton => 'Hors classement';

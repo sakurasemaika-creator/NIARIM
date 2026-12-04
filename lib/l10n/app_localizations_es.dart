@@ -11178,7 +11178,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get creatorMissionRankClaimRule =>
-      'COBRO: Mientras esta obra aparezca en la clasificación, pulsa Reclamar y el servidor comprobará el logro y abonará la recompensa al instante. Cada recompensa de puesto se puede cobrar una vez por obra.';
+      'COBRO: Mientras la obra aparezca en la clasificación, pulsa Reclamar y el servidor comprobará el logro y abonará la recompensa al instante. Cada recompensa de puesto se puede cobrar una vez por obra.';
 
   @override
   String get creatorMissionRankNotShownButton => 'Fuera de la clasificación';

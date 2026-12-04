@@ -11028,7 +11028,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creatorMissionRankClaimRule =>
-      'CLAIMING: While this work is shown in the rankings, tap Claim and the server checks the achievement and awards the reward immediately. Each place reward can be claimed once per work.';
+      'CLAIMING: While the work is shown in the rankings, tap Claim and the server checks the achievement and awards the reward immediately. Each place reward can be claimed once per work.';
 
   @override
   String get creatorMissionRankNotShownButton => 'Not in rankings';

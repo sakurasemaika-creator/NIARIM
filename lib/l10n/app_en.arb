@@ -3958,7 +3958,7 @@
   "creatorMissionRankNotPlaced": "This work has not yet met the conditions in a ranking period that has ended.",
   "creatorMissionRankNotInRankings": "This work is not shown in the rankings right now. The rankings show works that are visible in the Work Plaza and public on YouTube. While it is not shown, it is not ranked and its rewards cannot be claimed.",
   "creatorMissionRankRule": "CONDITIONS: Achieved when, in any of the daily, weekly, monthly or yearly bookmark rankings (divided by Japan time), the work {rank, plural, =1{is #1} other{is in the top {rank}}} when the period ends and received {bookmarks, plural, one{{bookmarks} bookmark} other{{bookmarks} bookmarks}} or more during that period. Places follow the same order as the ranking page. Landscape and portrait works are ranked separately, and works with the same number of bookmarks share a place. Places are final about 10 minutes after the period ends.",
-  "creatorMissionRankClaimRule": "CLAIMING: While this work is shown in the rankings, tap Claim and the server checks the achievement and awards the reward immediately. Each place reward can be claimed once per work.",
+  "creatorMissionRankClaimRule": "CLAIMING: While the work is shown in the rankings, tap Claim and the server checks the achievement and awards the reward immediately. Each place reward can be claimed once per work.",
   "creatorMissionRankNotShownButton": "Not in rankings",
   "creatorMissionEditTimeUnverified": "Editing time is measured on your device, so it doesn’t earn Opals. The time shown is a guide.",
   "creatorMissionVerifiedMinutes": "Server-clock-validated editing time: {minutes} min",

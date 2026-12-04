@@ -41,7 +41,8 @@ import {
 } from "../../lib/rankingMissions";
 
 /**
- * Claims OFF pending payout economics, moderation and wallet integrity review.
+ * Claims pay only while both deployment flags are on (set in cdk.json; the
+ * backend README describes turning a production flag off again).
  * Initial community policy permits multiple accounts and reciprocal bookmarks;
  * this is separate from preventing the SAME account/work/goal from receiving
  * duplicate coins. A disabled flag cannot produce new wallet credits.
