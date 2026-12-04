@@ -15,7 +15,15 @@ class CommunityWorkCounts extends StatelessWidget {
     this.compact = false,
     this.fontSize = 12,
     this.postedLabel,
+    this.room = false,
   });
+
+  /// Lays out the room of any work's counts instead of [work]'s: every count
+  /// as wide as the loading label or a large number (whichever is wider), so
+  /// the counts break into lines no later than a work's own. For the room a
+  /// hidden work's card keeps (see `LayoutRoom`); nothing in it is read
+  /// aloud.
+  final bool room;
 
   final CommunityWork work;
   final int? periodBookmarks;
@@ -33,7 +41,28 @@ class CommunityWorkCounts extends StatelessWidget {
         service?.repostCountOf(work.id, fallback: work.repostCount) ??
         work.repostCount;
 
+    Widget roomMetric(IconData icon) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: fontSize + 2, color: color),
+        const SizedBox(width: 3),
+        Stack(
+          children: [
+            for (final words in [
+              l10n.communityCountsFetching,
+              formatCompactCount(999999, language),
+            ])
+              Text(
+                words,
+                style: TextStyle(fontSize: fontSize, color: color),
+              ),
+          ],
+        ),
+      ],
+    );
+
     Widget metric(String key, IconData icon, String label, int value) {
+      if (room) return roomMetric(icon);
       final full = formatCompactCount(value, language);
       final short = compact && value >= 1000 && value < 10000
           ? '${(value ~/ 100) / 10}K'
@@ -62,6 +91,7 @@ class CommunityWorkCounts extends StatelessWidget {
     // で消されたあとで取り直し中、取り直しに失敗した、のどれもが
     // 0 に見えてしまうのを防ぐ。
     Widget fetchingMetric(String key, IconData icon, String label) {
+      if (room) return roomMetric(icon);
       return Semantics(
         key: ValueKey('community-$key-count-${work.id}'),
         label: '$label: ${l10n.communityCountsFetching}',
@@ -82,7 +112,7 @@ class CommunityWorkCounts extends StatelessWidget {
     }
 
     final viewGroup = <Widget>[
-      if (work.viewCount case final views?)
+      if (work.viewCount case final views? when !room)
         metric('view', Icons.play_arrow_rounded, l10n.communityViewCount, views)
       else
         fetchingMetric(
@@ -92,7 +122,7 @@ class CommunityWorkCounts extends StatelessWidget {
         ),
     ];
     final likeComment = <Widget>[
-      if (work.likeCount case final likes?)
+      if (work.likeCount case final likes? when !room)
         metric('like', Icons.thumb_up_outlined, l10n.communityLikeCount, likes)
       else
         fetchingMetric(
@@ -100,7 +130,7 @@ class CommunityWorkCounts extends StatelessWidget {
           Icons.thumb_up_outlined,
           l10n.communityLikeCount,
         ),
-      if (work.commentCount case final comments?)
+      if (work.commentCount case final comments? when !room)
         metric(
           'comment',
           Icons.comment_outlined,
@@ -145,7 +175,7 @@ class CommunityWorkCounts extends StatelessWidget {
       children: items,
     );
 
-    return Wrap(
+    final counts = Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 10,
       runSpacing: 2,
@@ -161,5 +191,6 @@ class CommunityWorkCounts extends StatelessWidget {
         group(bookmarkGroup),
       ],
     );
+    return room ? ExcludeSemantics(child: counts) : counts;
   }
 }

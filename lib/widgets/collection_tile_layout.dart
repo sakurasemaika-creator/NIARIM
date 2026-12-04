@@ -287,6 +287,10 @@ void _forgetMeasurementsWhenFontsChange() {
 
 var _watchingFonts = false;
 
+/// 表示しない行の高さを測る見本の字。欧文・漢字・ハングルの代わりの書体が
+/// 行を高くすることがあるので、どの書体の行の高さも含む。
+const String kLineHeightSample = 'Ag国한';
+
 /// 名前の帯（[kCollectionTileNameLines]行分）の高さ。名前が1行でも2行
 /// でも同じ高さにして、同じ行のカードの絵の高さをそろえる。
 double collectionTileNameHeight(
@@ -306,7 +310,10 @@ double collectionTileNameHeight(
   if (cached != null) return cached;
   // 欧文・漢字・ハングルの代わりの書体の行の高さも含めて測る。
   final painter = TextPainter(
-    text: TextSpan(text: List.filled(lines, 'Ag国한').join('\n'), style: style),
+    text: TextSpan(
+      text: List.filled(lines, kLineHeightSample).join('\n'),
+      style: style,
+    ),
     textScaler: key.$2,
     textDirection: key.$3,
     locale: key.$4,

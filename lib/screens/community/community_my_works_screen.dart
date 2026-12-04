@@ -25,6 +25,7 @@ import 'widgets/community_top_edge_refresh.dart';
 import 'widgets/community_work_counts.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/layout_room.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/menu_card.dart';
 import '../../widgets/sort_mode_control.dart';
@@ -646,6 +647,21 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
           ),
       ],
     );
+    Widget countsLine({required bool room}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: CommunityWorkCounts(
+            work: work,
+            compact: true,
+            fontSize: 10,
+            room: room,
+          ),
+        ),
+      ),
+    );
     final details = <Widget>[
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -665,21 +681,13 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
           style: Theme.of(context).textTheme.labelSmall,
         ),
       ),
-      if (!deleted && !work.isUnavailable)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: CommunityWorkCounts(
-                work: work,
-                compact: true,
-                fontSize: 10,
-              ),
-            ),
-          ),
-        ),
+      // A deleted or unavailable work has no counts, but keeps the room of
+      // their line so its card has the size of the other cards (the cover
+      // does not grow).
+      if (deleted || work.isUnavailable)
+        LayoutRoom(child: countsLine(room: true))
+      else
+        countsLine(room: false),
       if (_selectionMode)
         CollectionTileActions.selectionSpace
       else

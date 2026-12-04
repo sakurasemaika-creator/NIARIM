@@ -10,7 +10,9 @@ import 'community_work_counts.dart';
 import '../../../models/community_work.dart';
 import '../../../services/community_service.dart';
 import '../../../widgets/collection_action_controls.dart';
+import '../../../widgets/collection_tile_layout.dart' show kLineHeightSample;
 import '../../../widgets/keep_together_text.dart';
+import '../../../widgets/layout_room.dart';
 import '../../canvas/widgets/canvas_icon_button.dart';
 import 'community_thumbnail_placeholder.dart';
 import 'community_work_card.dart'
@@ -58,6 +60,9 @@ class CommunityRankingWorkList extends StatelessWidget {
     final veils = [
       for (final work in works) CommunityCardVeil.of(service, work),
     ];
+    // Every card keeps the room of the period count when any work of the
+    // list shows it (a hidden work's place has none).
+    final periodRoom = works.any((work) => periodScores.containsKey(work.id));
     return Padding(
       padding: EdgeInsets.fromLTRB(12, 10, 12, bottomPadding),
       child: Column(
@@ -74,6 +79,7 @@ class CommunityRankingWorkList extends StatelessWidget {
                         : rankNumbers![works[i].id]
                   : null,
               periodBookmarkCount: periodScores[works[i].id],
+              reservePeriodBookmarks: periodRoom,
               layout: layout,
               isSample: !service.isBackendConnected,
               isBookmarked: bookmarkedIds.contains(works[i].id),
@@ -187,12 +193,20 @@ class CommunityRankingWorkCard extends StatelessWidget {
     this.isBlocked = false,
     this.blockedRevealed = false,
     this.onVisibilityToggle,
+    this.reservePeriodBookmarks = false,
+    this.reserveRepostLine = false,
   });
 
   final CommunityWork work;
   final int? rank;
   final CommunityRankingLayout layout;
   final int? periodBookmarkCount;
+
+  /// Whether the card keeps the room of a period count and of a "reposted by"
+  /// line even when its own work shows none, because other works of the list
+  /// do: every card of a list has the same size, a hidden work's included.
+  final bool reservePeriodBookmarks;
+  final bool reserveRepostLine;
   final String? repostedByAuthorName;
   final bool isBookmarked;
   final VoidCallback onTap;
@@ -310,6 +324,16 @@ class CommunityRankingWorkCard extends StatelessWidget {
     );
   }
 
+  TextStyle _titleStyle(BuildContext context, {bool large = false}) =>
+      localizedHeadingStyle(
+        context,
+        TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
+          fontSize: large ? 19 : 17,
+          fontWeight: FontWeight.bold,
+        ),
+      );
+
   /// 題。[maxWidth]は題の行の幅（横長のカードは中身の高さを測る
   /// IntrinsicHeight の中にあるので、幅を測る部品を使わずにカードの幅から
   /// 求めて渡す。少なめに見積もっても語を余計に途中で折らないだけ）。
@@ -318,35 +342,11 @@ class CommunityRankingWorkCard extends StatelessWidget {
     bool large = false,
     required double maxWidth,
   }) {
-    final t = CommunityPlazaLabels.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final style = localizedUserNameStyle(
       context,
       work.title,
-      localizedHeadingStyle(
-        context,
-        TextStyle(
-          color: scheme.onSurface,
-          fontSize: large ? 19 : 17,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+      _titleStyle(context, large: large),
     );
-    // 題の代わりの知らせ（削除・非公開、ブロックした作者、非表示）は
-    // 画面の文なので切らずに全部出し、語の途中で折らない（横長のカードは
-    // 中身の高さに合わせて伸びる）。
-    if (_obscured) {
-      return CommunityUnavailableSlotText(
-        message: isUnavailable
-            ? t.unavailablePlaceholder
-            : isBlocked
-            ? t.blockedPlaceholder
-            : t.mutedPlaceholder,
-        note: isUnavailable ? t.unavailableNote : null,
-        style: style,
-        noteColor: scheme.onSurfaceVariant,
-      );
-    }
     // 韓国語の語を途中で折らず、長音・小書きの仮名を行の頭にしない
     // （作品広場のカードと同じ）。読み上げは元の題。
     return Text(
@@ -355,6 +355,116 @@ class CommunityRankingWorkCard extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: style,
+    );
+  }
+
+  /// 題の代わりの知らせ（削除・非公開、ブロックした作者、非表示）。画面の文
+  /// なので切らずに全部出し、語の途中で折らない。カードはほかのカードと同じ
+  /// 大きさのまま（[_room]）で、入らなければ小さい字にする。
+  Widget _veilWords(BuildContext context, {bool large = false, Widget? badge}) {
+    final t = CommunityPlazaLabels.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final style = _titleStyle(context, large: large);
+    return CommunityUnavailableSlotText(
+      key: ValueKey('community-veil-words-${work.id}'),
+      message: isUnavailable
+          ? t.unavailablePlaceholder
+          : isBlocked
+          ? t.blockedPlaceholder
+          : t.mutedPlaceholder,
+      note: isUnavailable ? t.unavailableNote : null,
+      styles: [
+        style,
+        style.copyWith(fontSize: large ? 15 : 14),
+        style.copyWith(fontSize: 12),
+      ],
+      noteColor: scheme.onSurfaceVariant,
+      leading: badge,
+      leadingGap: large ? 9 : 4,
+    );
+  }
+
+  /// The room of a work's information on a card of this list (two lines of
+  /// title, the creator, the counts, the actions), whatever this card shows:
+  /// a hidden work's card keeps the size of the other cards.
+  Widget _room(BuildContext context, {required bool large, double? badge}) {
+    final scheme = Theme.of(context).colorScheme;
+    const sample = kLineHeightSample;
+    final counts = CommunityWorkCounts(
+      work: work,
+      room: true,
+      periodBookmarks: reservePeriodBookmarks || periodBookmarkCount != null
+          ? 0
+          : null,
+    );
+    final author = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Text(
+        sample,
+        maxLines: 1,
+        softWrap: false,
+        style: localizedHeadingStyle(
+          context,
+          TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+        ),
+      ),
+    );
+    final title = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (badge != null) ...[
+          SizedBox.square(dimension: badge),
+          SizedBox(width: large ? 9 : 4),
+        ],
+        Expanded(
+          child: Text(
+            '$sample\n$sample',
+            maxLines: 2,
+            softWrap: false,
+            style: _titleStyle(context, large: large),
+          ),
+        ),
+      ],
+    );
+    return LayoutRoom(
+      child: large
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                title,
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(flex: 2, child: author),
+                    Flexible(flex: 3, child: counts),
+                    const CollectionActionRow(
+                      children: [CollectionActionGap()],
+                    ),
+                  ],
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                title,
+                if (isSample)
+                  messageText(
+                    AppLocalizations.of(context)!.communitySampleBadge,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                author,
+                counts,
+                if (reserveRepostLine)
+                  Text(
+                    sample,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                const SizedBox(height: CollectionActionFrame.targetExtent),
+              ],
+            ),
     );
   }
 
@@ -400,8 +510,87 @@ class CommunityRankingWorkCard extends StatelessWidget {
 
   Widget _horizontal(BuildContext context, double width) {
     final thumbnailWidth = (width * .35).clamp(106.0, 230.0).toDouble();
-    // Let the information determine the tile height, and stretch the
-    // thumbnail to exactly that height (including tall localized titles).
+    final smallBadge = width < 400;
+    final badge = switch (rank) {
+      final place? => CommunityRankBadge(rank: place, small: smallBadge),
+      null => null,
+    };
+    final Widget content;
+    if (_obscured) {
+      // The words take the room of the title, the creator and the counts
+      // (and of the actions on a card without them), beside the place.
+      content = Positioned.fill(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _veilWords(context, badge: badge)),
+            if (isUnavailable)
+              const SizedBox.shrink()
+            else if (onVisibilityToggle != null)
+              CollectionTileActions(
+                // The bookmark's place stays, so the menu is where it is on
+                // the other cards.
+                children: [const CollectionActionGap(), _menu(context)],
+              )
+            else
+              CollectionTileActions.selectionSpace,
+          ],
+        ),
+      );
+    } else {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (badge != null) ...[badge, const SizedBox(width: 4)],
+              Expanded(
+                child: _title(
+                  context,
+                  // カードの幅 − 絵 − 隙間 − 右の余白 − 順位の印。
+                  maxWidth:
+                      width - thumbnailWidth - 14 - (rank == null ? 0 : 44),
+                ),
+              ),
+            ],
+          ),
+          if (isSample)
+            messageText(
+              AppLocalizations.of(context)!.communitySampleBadge,
+              key: ValueKey('ranking-sample-${work.id}'),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          _author(context),
+          _counts(context),
+          if (repostedByAuthorName case final author?)
+            Text(
+              AppLocalizations.of(context)!.communityRepostedByBadge(author),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          // A short title or fewer count lines leave the room above the
+          // actions, which stay at the bottom as on the other cards.
+          const Spacer(),
+          // 縦横の印は出さない（ランキングも一方の側だけを出す）。
+          if (!blockedRevealed || onVisibilityToggle != null)
+            CollectionTileActions(
+              children: [
+                if (!blockedRevealed)
+                  _bookmark(context)
+                else
+                  const CollectionActionGap(),
+                if (onVisibilityToggle != null) _menu(context),
+              ],
+            )
+          else
+            CollectionTileActions.selectionSpace,
+        ],
+      );
+    }
+    // Every card of the list takes the room of a work's information (the
+    // larger of that and its own), and the thumbnail is stretched to it.
     return IntrinsicHeight(
       child: Row(
         key: const Key('communityRankingHorizontalCard'),
@@ -416,56 +605,14 @@ class CommunityRankingWorkCard extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(0, 8, 4, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Stack(
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (rank case final place?) ...[
-                        CommunityRankBadge(rank: place, small: width < 400),
-                        const SizedBox(width: 4),
-                      ],
-                      Expanded(
-                        child: _title(
-                          context,
-                          // カードの幅 − 絵 − 隙間 − 右の余白 − 順位の印。
-                          maxWidth:
-                              width -
-                              thumbnailWidth -
-                              14 -
-                              (rank == null ? 0 : 44),
-                        ),
-                      ),
-                    ],
+                  _room(
+                    context,
+                    large: false,
+                    badge: rank == null ? null : (smallBadge ? 32 : 38),
                   ),
-                  if (!_obscured) ...[
-                    if (isSample)
-                      messageText(
-                        AppLocalizations.of(context)!.communitySampleBadge,
-                        key: ValueKey('ranking-sample-${work.id}'),
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                    _author(context),
-                    _counts(context),
-                    if (repostedByAuthorName case final author?)
-                      Text(
-                        AppLocalizations.of(
-                          context,
-                        )!.communityRepostedByBadge(author),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                  ],
-                  if (!isUnavailable)
-                    // 縦横の印は出さない（ランキングも一方の側だけを出す）。
-                    CollectionTileActions(
-                      children: [
-                        if (!_obscured && !blockedRevealed) _bookmark(context),
-                        if (onVisibilityToggle != null) _menu(context),
-                      ],
-                    ),
+                  content,
                 ],
               ),
             ),
@@ -476,6 +623,57 @@ class CommunityRankingWorkCard extends StatelessWidget {
   }
 
   Widget _largeThumbnail(BuildContext context, double width) {
+    final badge = switch (rank) {
+      final place? => CommunityRankBadge(rank: place),
+      null => null,
+    };
+    final Widget content;
+    if (_obscured) {
+      content = Positioned.fill(
+        child: _veilWords(context, large: true, badge: badge),
+      );
+    } else {
+      content = Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (badge != null) ...[badge, const SizedBox(width: 9)],
+              Expanded(
+                child: _title(
+                  context,
+                  large: true,
+                  // カードの幅 − 左右の余白 − 順位の印。
+                  maxWidth: width - 20 - (rank == null ? 0 : 52),
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(flex: 2, child: _author(context)),
+              Flexible(
+                flex: 3,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _counts(context),
+                ),
+              ),
+              CollectionActionRow(
+                children: [
+                  if (blockedRevealed)
+                    const CollectionActionGap()
+                  else
+                    _bookmark(context, large: true),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+    }
     return Column(
       key: const Key('communityRankingLargeThumbnailCard'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -486,45 +684,15 @@ class CommunityRankingWorkCard extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 9, 8, 8),
-          child: Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (rank case final place?) ...[
-                    CommunityRankBadge(rank: place),
-                    const SizedBox(width: 9),
-                  ],
-                  Expanded(
-                    child: _title(
-                      context,
-                      large: true,
-                      // カードの幅 − 左右の余白 − 順位の印。
-                      maxWidth: width - 20 - (rank == null ? 0 : 52),
-                    ),
-                  ),
-                ],
-              ),
-              if (!_obscured) ...[
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(flex: 2, child: _author(context)),
-                    Flexible(
-                      flex: 3,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: _counts(context),
-                      ),
-                    ),
-                    if (!blockedRevealed)
-                      CollectionActionRow(
-                        children: [_bookmark(context, large: true)],
-                      ),
-                  ],
-                ),
+          // The card takes the room of a work's information whatever it
+          // shows (the larger of that and its own).
+          child: IntrinsicHeight(
+            child: Stack(
+              children: [
+                _room(context, large: true, badge: rank == null ? null : 38),
+                content,
               ],
-            ],
+            ),
           ),
         ),
       ],

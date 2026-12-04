@@ -16,6 +16,66 @@ const _noBreakSpaces = {'\u00A0', '\u202F'};
 /// 直すと並べるたびに答えが変わる）。
 abstract interface class ReportsWidestWord {}
 
+/// 文[text]の中で、折り返せないいちばん広いかたまり（語）の幅。
+///
+/// 文の最小の固有幅で数える。ただしFlutter（SkParagraph）は、中国語・日本語の
+/// 文が1つの書体で描けて途中に空白が無いと、字の間で折り返せることを最小の
+/// 固有幅に入れず、文全体の幅を返す（中国語の本文の書体〔Noto Serif SC〕の
+/// 文で起きた）。中国語・日本語は字の間で折り返してよいので、文の中の段落を
+/// 折り返す幅で並べ直して、離せないかたまりの幅を測る
+/// （[widestUnbreakableWidth]）。Flutterの測定幅より大きいかたまりも
+/// 入る場合にだけ、操作と文を横に並べる。
+/// 自分で数え直した幅を答える文（[ReportsWidestWord]）の中は測り直さない。
+double widestWordOf(RenderBox text) {
+  final reported = text.getMinIntrinsicWidth(double.infinity);
+  var widestReported = 0.0;
+  var widestActual = 0.0;
+  void visit(RenderObject child) {
+    if (child is ReportsWidestWord) return;
+    if (child is RenderParagraph) {
+      widestReported = math.max(
+        widestReported,
+        child.getMinIntrinsicWidth(double.infinity),
+      );
+      widestActual = math.max(widestActual, _paragraphWidestWord(child));
+      return;
+    }
+    child.visitChildren(visit);
+  }
+
+  visit(text);
+  if (widestActual == widestReported) return reported;
+  final overestimate = math.max(0.0, widestReported - widestActual);
+  return math.max(widestActual, reported - overestimate);
+}
+
+/// 段落[p]の、折り返せないいちばん広いかたまりの幅（[widestWordOf]）。
+double _paragraphWidestWord(RenderParagraph p) {
+  final reported = p.getMinIntrinsicWidth(double.infinity);
+  final text = p.text.toPlainText(includePlaceholders: false);
+  var placeholders = false;
+  p.text.visitChildren((span) {
+    if (span is PlaceholderSpan) placeholders = true;
+    return !placeholders;
+  });
+  // 測り違えるのは中国語・日本語の字を含む文だけ。折り返さない段落・部品を
+  // 挟む段落は、測り直さない。
+  if (!_cjk.hasMatch(text) || !p.softWrap || placeholders) return reported;
+  final painter = TextPainter(
+    text: p.text,
+    textDirection: p.textDirection,
+    textAlign: p.textAlign,
+    textScaler: p.textScaler,
+    locale: p.locale,
+    strutStyle: p.strutStyle,
+    textWidthBasis: p.textWidthBasis,
+    textHeightBehavior: p.textHeightBehavior,
+  );
+  final actual = widestUnbreakableWidth(painter, reported: reported);
+  painter.dispose();
+  return actual;
+}
+
 /// 文を入れた[painter]の、折り返せないいちばん広いかたまり（語）の幅。
 /// [reported]はFlutterの答え（幅の制限なしで並べた最小の固有幅）。
 ///
@@ -298,67 +358,7 @@ class RenderActionBesideOrBelow extends RenderBox
     if (text.getMaxIntrinsicWidth(double.infinity) <= textWidth) return true;
     // 折り返すなら、十分な幅が残り、どの単語も途中で切れないときだけ。
     return textWidth >= width * minTextFraction &&
-        _widestWord(text) <= textWidth;
-  }
-
-  /// 文[text]の中で、折り返せないいちばん広いかたまり（語）の幅。
-  ///
-  /// 文の最小の固有幅で数える。ただしFlutter（SkParagraph）は、中国語・日本語の
-  /// 文が1つの書体で描けて途中に空白が無いと、字の間で折り返せることを最小の
-  /// 固有幅に入れず、文全体の幅を返す（中国語の本文の書体〔Noto Serif SC〕の
-  /// 文で起きた）。中国語・日本語は字の間で折り返してよいので、文の中の段落を
-  /// 折り返す幅で並べ直して、離せないかたまりの幅を測る
-  /// （[widestUnbreakableWidth]）。Flutterの測定幅より大きいかたまりも
-  /// 入る場合にだけ、操作と文を横に並べる。
-  /// 自分で数え直した幅を答える文（[ReportsWidestWord]）の中は測り直さない。
-  double _widestWord(RenderBox text) {
-    final reported = text.getMinIntrinsicWidth(double.infinity);
-    var widestReported = 0.0;
-    var widestActual = 0.0;
-    void visit(RenderObject child) {
-      if (child is ReportsWidestWord) return;
-      if (child is RenderParagraph) {
-        widestReported = math.max(
-          widestReported,
-          child.getMinIntrinsicWidth(double.infinity),
-        );
-        widestActual = math.max(widestActual, _paragraphWidestWord(child));
-        return;
-      }
-      child.visitChildren(visit);
-    }
-
-    visit(text);
-    if (widestActual == widestReported) return reported;
-    final overestimate = math.max(0.0, widestReported - widestActual);
-    return math.max(widestActual, reported - overestimate);
-  }
-
-  /// 段落[p]の、折り返せないいちばん広いかたまりの幅（[_widestWord]）。
-  static double _paragraphWidestWord(RenderParagraph p) {
-    final reported = p.getMinIntrinsicWidth(double.infinity);
-    final text = p.text.toPlainText(includePlaceholders: false);
-    var placeholders = false;
-    p.text.visitChildren((span) {
-      if (span is PlaceholderSpan) placeholders = true;
-      return !placeholders;
-    });
-    // 測り違えるのは中国語・日本語の字を含む文だけ。折り返さない段落・部品を
-    // 挟む段落は、測り直さない。
-    if (!_cjk.hasMatch(text) || !p.softWrap || placeholders) return reported;
-    final painter = TextPainter(
-      text: p.text,
-      textDirection: p.textDirection,
-      textAlign: p.textAlign,
-      textScaler: p.textScaler,
-      locale: p.locale,
-      strutStyle: p.strutStyle,
-      textWidthBasis: p.textWidthBasis,
-      textHeightBehavior: p.textHeightBehavior,
-    );
-    final actual = widestUnbreakableWidth(painter, reported: reported);
-    painter.dispose();
-    return actual;
+        widestWordOf(text) <= textWidth;
   }
 
   /// 子の大きさと位置を決める。[place]がnullなら大きさだけを求める

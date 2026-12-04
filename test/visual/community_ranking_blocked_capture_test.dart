@@ -4,7 +4,9 @@
 // 「見るだけ開ける（おすすめ）」) and of the same detail after unblocking from
 // its note, and of the redacted slot that reads as any other work that cannot
 // be shown (「この作品は表示できません」 and the note naming the possible
-// causes). On a phone, a 320px phone and a PC window, in Japanese and French,
+// causes), and of a muted work. Every hidden card keeps the size of a work's
+// card (owner, 2026-12-04: 「非表示状態だとしてもタイルのサイズは揃えてほしい
+// です」). On a phone, a 320px phone and a PC window, in Japanese and French,
 // at text scale 1 and 2. Written to build/community-ranking-blocked/.
 import 'dart:convert';
 import 'dart:io';
@@ -419,19 +421,15 @@ void main() {
         failures.add('$name: unavailable slot text');
       } else {
         final within = tester.getRect(hiddenCard);
-        // A card too small for the words at large text scrolls them (the
-        // grid's cards have a fixed height).
-        final scroll = find.descendant(
-          of: hiddenCard,
-          matching: find.byType(Scrollable),
-        );
-        final bottom = scroll.evaluate().isEmpty
-            ? within.bottom
-            : tester.getRect(scroll.first).bottom +
-                  tester
-                      .state<ScrollableState>(scroll.first)
-                      .position
-                      .maxScrollExtent;
+        // The words fit the card (it keeps the size of the other cards): a
+        // smaller face rather than a scroll.
+        if (find
+            .descendant(of: hiddenCard, matching: find.byType(Scrollable))
+            .evaluate()
+            .isNotEmpty) {
+          failures.add('$name: unavailable slot scrolls');
+        }
+        final bottom = within.bottom;
         for (final part in [unavailableLine, unavailableNote]) {
           final box = tester.getRect(part);
           if (box.bottom > bottom + 0.5 || box.right > within.right + 0.5) {
@@ -444,6 +442,42 @@ void main() {
         }
       }
       await capture('unavailable');
+
+      // A muted work keeps its place and its card's size too.
+      await tester.runAsync(() => service.setWorkMuted('ccccccccccc'));
+      await tester.pumpAndSettle();
+      final mutedKey = ValueKey(
+        layout == 'horizontal'
+            ? 'community-ranking-card-ccccccccccc'
+            : 'community-thumbnail-ccccccccccc',
+      );
+      await tester.ensureVisible(find.byKey(mutedKey));
+      await tester.pumpAndSettle();
+      if (find.text(l10n.communityPlazaMutedPlaceholder).evaluate().length !=
+          1) {
+        failures.add('$name: muted placeholder');
+      }
+      Finder cardOf(String id) => layout == 'horizontal'
+          ? find.byKey(ValueKey('community-ranking-card-$id'))
+          : find
+                .ancestor(
+                  of: find.byKey(ValueKey('community-thumbnail-$id')),
+                  matching: find.byType(Card),
+                )
+                .first;
+      final workSize = tester.getSize(cardOf('aaaaaaaaaaa'));
+      for (final id in const [
+        'bbbbbbbbbbb',
+        'ranking-hidden-3',
+        'ccccccccccc',
+      ]) {
+        final size = tester.getSize(cardOf(id));
+        if ((size.width - workSize.width).abs() > 0.5 ||
+            (size.height - workSize.height).abs() > 0.5) {
+          failures.add('$name: $id card $size, a work\'s $workSize');
+        }
+      }
+      await capture('muted');
       await tester.ensureVisible(stand);
       await tester.pumpAndSettle();
 

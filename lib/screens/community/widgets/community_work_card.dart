@@ -8,6 +8,7 @@ import '../../../l10n/community_plaza_labels.dart';
 import '../../../services/community_service.dart';
 import '../../../widgets/collection_action_controls.dart';
 import '../../../widgets/collection_tile_layout.dart';
+import '../../../widgets/first_block_that_fits.dart';
 import '../../../widgets/first_that_fits.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/korean_words_text.dart';
@@ -33,41 +34,85 @@ String formatDurationLabel(int seconds) {
 /// a shorter [note] in the body face naming the possible causes (deleted,
 /// private or a block) without saying which one. Every such slot reads the
 /// same, so a slot hidden by a block cannot be told from a deleted one.
+///
+/// The words fill a box whose size comes from the card (a hidden card keeps
+/// the size of the other cards of its list), centred in it. [styles] are the
+/// message's faces, the usual one first: the first in which the whole message
+/// and note fit the box without splitting a word is shown (smaller faces for
+/// large text on a narrow card). The note is a step smaller than the message.
+///
+/// A [leading] mark (the rank badge) stays at the box's top start: the words
+/// go beside it, or under it when they fit only the whole width.
 class CommunityUnavailableSlotText extends StatelessWidget {
   const CommunityUnavailableSlotText({
     super.key,
     required this.message,
-    required this.style,
+    required this.styles,
     required this.noteColor,
     this.note,
-  });
+    this.leading,
+    this.leadingGap = 4,
+  }) : assert(styles.length > 0);
 
   final String message;
   final String? note;
-  final TextStyle style;
+  final List<TextStyle> styles;
   final Color noteColor;
+  final Widget? leading;
+  final double leadingGap;
 
   @override
   Widget build(BuildContext context) {
-    final text = wordsText(context, message, style: style);
+    final noteStyle = Theme.of(context).textTheme.bodySmall;
     final note = this.note;
-    if (note == null) return text;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // Measured with no limit on its height, laid out with the box's: it
+    // fills the box and centres the words.
+    Widget words(TextStyle style) => Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        text,
-        const SizedBox(height: 2),
-        wordsText(
-          context,
-          note,
-          key: const Key('communityUnavailableNote'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: noteColor,
-            fontSize: 11,
-            height: 1.3,
+        wordsText(context, message, style: style, textAlign: TextAlign.center),
+        if (note != null) ...[
+          const SizedBox(height: 2),
+          wordsText(
+            context,
+            note,
+            key: const Key('communityUnavailableNote'),
+            textAlign: TextAlign.center,
+            style: noteStyle?.copyWith(
+              color: noteColor,
+              fontSize: math.min(11, (style.fontSize ?? 12) - 1),
+              height: 1.3,
+            ),
           ),
-        ),
+        ],
+      ],
+    );
+    final leading = this.leading;
+    return FirstBlockThatFits(
+      children: [
+        if (leading == null)
+          for (final style in styles) words(style)
+        else ...[
+          for (final style in styles)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                leading,
+                SizedBox(width: leadingGap),
+                Expanded(child: words(style)),
+              ],
+            ),
+          for (final style in styles)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(alignment: AlignmentDirectional.topStart, child: leading),
+                Flexible(child: words(style)),
+              ],
+            ),
+        ],
       ],
     );
   }
@@ -301,55 +346,54 @@ class CommunityWorkCard extends StatelessWidget {
                       ),
                     if (obscured)
                       // The words standing in for the title (removed or
-                      // private, a blocked creator, hidden) are a message:
-                      // shown whole and not split inside a word. They may use
-                      // the room the creator and the counts leave, and scroll
-                      // inside a card too small for them at large text.
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 5, 8, 0),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight: constraints.hasTightHeight
-                                ? math.max(
-                                    titleHeight,
-                                    constraints.maxHeight -
-                                        5 -
-                                        CollectionActionFrame.targetExtent,
-                                  )
-                                : double.infinity,
-                          ),
-                          child: SingleChildScrollView(
-                            primary: false,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: titleHeight,
-                              ),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: CommunityUnavailableSlotText(
-                                  message: isUnavailable
-                                      ? CommunityPlazaLabels.of(
-                                          context,
-                                        ).unavailablePlaceholder
-                                      : isBlocked
-                                      ? CommunityPlazaLabels.of(
-                                          context,
-                                        ).blockedPlaceholder
-                                      : CommunityPlazaLabels.of(
-                                          context,
-                                        ).mutedPlaceholder,
-                                  note: isUnavailable
-                                      ? CommunityPlazaLabels.of(
-                                          context,
-                                        ).unavailableNote
-                                      : null,
-                                  style: collectionTileCaptionStyle(
+                      // private, a blocked creator, hidden) take the room of
+                      // the title, the creator and the counts (and of the
+                      // actions on a card without them), so the card keeps
+                      // the size of the other cards and its cover keeps its
+                      // place. They are shown whole, centred, in a smaller
+                      // face if the usual one does not fit (large text on a
+                      // narrow card), and not split inside a word.
+                      SizedBox(
+                        key: ValueKey('community-veil-words-${work.id}'),
+                        height:
+                            5 +
+                            titleHeight +
+                            _metadataHeight(context) +
+                            (isUnavailable
+                                ? CollectionActionFrame.targetExtent
+                                : 0),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                          child: CommunityUnavailableSlotText(
+                            message: isUnavailable
+                                ? CommunityPlazaLabels.of(
                                     context,
-                                  ).copyWith(color: textColor),
-                                  noteColor: detailColor,
-                                ),
-                              ),
-                            ),
+                                  ).unavailablePlaceholder
+                                : isBlocked
+                                ? CommunityPlazaLabels.of(
+                                    context,
+                                  ).blockedPlaceholder
+                                : CommunityPlazaLabels.of(
+                                    context,
+                                  ).mutedPlaceholder,
+                            note: isUnavailable
+                                ? CommunityPlazaLabels.of(
+                                    context,
+                                  ).unavailableNote
+                                : null,
+                            styles: [
+                              for (final size in const [
+                                12.0,
+                                11.0,
+                                10.0,
+                                9.0,
+                                8.0,
+                              ])
+                                collectionTileCaptionStyle(
+                                  context,
+                                ).copyWith(color: textColor, fontSize: size),
+                            ],
+                            noteColor: detailColor,
                           ),
                         ),
                       )
@@ -443,7 +487,9 @@ class CommunityWorkCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (!isUnavailable)
+                    if (!isUnavailable &&
+                        (onMuteToggle != null ||
+                            (!obscured && !blockedRevealed)))
                       // 縦横の印は出さない：作品広場のどの一覧も横画面か縦画面の
                       // 一方の作品だけを出すので、どのカードも同じ印になる（所有者の
                       // 判断、2026-12-01「横画面／縦画面の印は外していいです」）。
@@ -483,7 +529,11 @@ class CommunityWorkCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            ),
+                            )
+                          else
+                            // The bookmark's place stays, so the menu is
+                            // where it is on the other cards.
+                            const CollectionActionGap(),
                           if (onMuteToggle != null)
                             CollectionActionFrame(
                               child: PopupMenuButton<String>(
@@ -516,8 +566,9 @@ class CommunityWorkCard extends StatelessWidget {
                               ),
                             ),
                         ],
-                      ),
-                    if (isUnavailable) CollectionTileActions.selectionSpace,
+                      )
+                    else if (!isUnavailable)
+                      CollectionTileActions.selectionSpace,
                   ],
                 ),
               ),
@@ -763,6 +814,13 @@ class CommunityWorkGrid extends StatelessWidget {
     final service = context.watch<CommunityService>();
     final padding = EdgeInsets.fromLTRB(8, 0, 8, bottomPadding);
     if (detail) {
+      // Every row keeps the room of the period count and of the "reposted
+      // by" line when any work of the list shows them, so the rows (a hidden
+      // work's included) have the same height.
+      final periodRoom = works.any((work) => periodScores.containsKey(work.id));
+      final repostRoom = works.any(
+        (work) => repostedByNames?.containsKey(work.id) ?? false,
+      );
       return ListView.separated(
         primary: false,
         shrinkWrap: true,
@@ -779,6 +837,8 @@ class CommunityWorkGrid extends StatelessWidget {
             rank: rankNumbers?[work.id],
             layout: CommunityRankingLayout.horizontal,
             periodBookmarkCount: periodScores[work.id],
+            reservePeriodBookmarks: periodRoom,
+            reserveRepostLine: repostRoom,
             isBookmarked: bookmarkedIds.contains(work.id),
             isMuted: veil.muted,
             isUnavailable: veil.unavailable,

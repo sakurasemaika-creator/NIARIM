@@ -97,6 +97,21 @@ class CollectionActionFrame extends StatelessWidget {
   }
 }
 
+/// The empty place of a [CollectionActionFrame] that is not shown (the
+/// bookmark of a hidden work), in a [CollectionActionRow] or
+/// [CollectionTileActions], so the other circles stay where they are on the
+/// cards that show it. It draws nothing and takes no taps.
+class CollectionActionGap extends StatelessWidget {
+  const CollectionActionGap({super.key});
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension:
+        _CollectionActionSlot.maybeOf(context)?.buttonExtent ??
+        CollectionActionFrame.extent,
+  );
+}
+
 /// Collection actions side by side (the star and the "⋮" of a list row),
 /// [gap] apart as drawn before. Each gets a 48×48 tap target that does not
 /// overlap its neighbour's: the gap is split in the middle and the rest of
