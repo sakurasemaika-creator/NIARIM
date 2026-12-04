@@ -618,15 +618,13 @@ class _Morph {
         final q = k + ws;
         // 32ビット語に収まるようマスクする（VMでは<<が64ビットに
         // 広がるため）。
-        final b =
-            bits == 0
-                ? words[q]
-                : (((words[q] >>> bits) | (words[q + 1] << (32 - bits))) &
-                    0xffffffff);
+        final b = bits == 0
+            ? words[q]
+            : (((words[q] >>> bits) | (words[q + 1] << (32 - bits))) &
+                  0xffffffff);
         // バイトごとにa ≥ bか（上の桁が立つ）。
         final ge =
-            ((a & ~b) | (~(a ^ b) & ((a | _high32) - (b & _low32)))) &
-            _high32;
+            ((a & ~b) | (~(a ^ b) & ((a | _high32) - (b & _low32)))) & _high32;
         final mask = (ge >>> 7) * 0xff;
         words[k] = max ? (a & mask) | (b & ~mask) : (b & mask) | (a & ~mask);
       }

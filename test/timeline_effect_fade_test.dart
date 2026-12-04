@@ -22,21 +22,24 @@ void main() {
     );
   }
 
-  test('fade-in reveals the original picture over its configured frame length', () {
-    const effect = EffectFilterInstance(
-      id: 'fade-in',
-      type: EffectFilterType.fadeIn,
-      startFrame: 2,
-      endFrame: 7,
-      param1: 3,
-      fadeColor: fadeColor,
-    );
+  test(
+    'fade-in reveals the original picture over its configured frame length',
+    () {
+      const effect = EffectFilterInstance(
+        id: 'fade-in',
+        type: EffectFilterType.fadeIn,
+        startFrame: 2,
+        endFrame: 7,
+        param1: 3,
+        fadeColor: fadeColor,
+      );
 
-    expect(render(effect, 2), [0, 0, 255, 255]);
-    expect(render(effect, 3), [100, 50, 153, 255]);
-    expect(render(effect, 4), original);
-    expect(render(effect, 7), original);
-  });
+      expect(render(effect, 2), [0, 0, 255, 255]);
+      expect(render(effect, 3), [100, 50, 153, 255]);
+      expect(render(effect, 4), original);
+      expect(render(effect, 7), original);
+    },
+  );
 
   test('fade-out reaches the configured colour over its final frames', () {
     const effect = EffectFilterInstance(
@@ -79,26 +82,29 @@ void main() {
     expect(render(fadeOut, 6), [0, 0, 255, 255]);
   });
 
-  test('legacy fade entries keep their saved direction and full-range behaviour', () {
-    const fadeOut = EffectFilterInstance(
-      id: 'legacy-fade-out',
-      type: EffectFilterType.fade,
-      startFrame: 0,
-      endFrame: 2,
-      fadeColor: fadeColor,
-    );
-    const fadeIn = EffectFilterInstance(
-      id: 'legacy-fade-in',
-      type: EffectFilterType.fade,
-      startFrame: 0,
-      endFrame: 2,
-      fadeColor: fadeColor,
-      fadeIn: true,
-    );
+  test(
+    'legacy fade entries keep their saved direction and full-range behaviour',
+    () {
+      const fadeOut = EffectFilterInstance(
+        id: 'legacy-fade-out',
+        type: EffectFilterType.fade,
+        startFrame: 0,
+        endFrame: 2,
+        fadeColor: fadeColor,
+      );
+      const fadeIn = EffectFilterInstance(
+        id: 'legacy-fade-in',
+        type: EffectFilterType.fade,
+        startFrame: 0,
+        endFrame: 2,
+        fadeColor: fadeColor,
+        fadeIn: true,
+      );
 
-    expect(render(fadeOut, 0), original);
-    expect(render(fadeOut, 2), [0, 0, 255, 255]);
-    expect(render(fadeIn, 0), [0, 0, 255, 255]);
-    expect(render(fadeIn, 2), original);
-  });
+      expect(render(fadeOut, 0), original);
+      expect(render(fadeOut, 2), [0, 0, 255, 255]);
+      expect(render(fadeIn, 0), [0, 0, 255, 255]);
+      expect(render(fadeIn, 2), original);
+    },
+  );
 }

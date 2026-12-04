@@ -728,13 +728,7 @@ class FilterEngine {
                   0.0,
                   1.0,
                 );
-          return applyFade(
-            result,
-            width,
-            height,
-            e.fadeColor,
-            1 - progress,
-          );
+          return applyFade(result, width, height, e.fadeColor, 1 - progress);
         }(),
         // Fade-out: keep the picture unchanged until the last param1 frames,
         // then transition to the chosen colour.
@@ -744,17 +738,8 @@ class FilterEngine {
           final fadeStart = e.endFrame - fadeLength + 1;
           final progress = fadeLength <= 1
               ? 1.0
-              : ((frameIndex - fadeStart) / (fadeLength - 1)).clamp(
-                  0.0,
-                  1.0,
-                );
-          return applyFade(
-            result,
-            width,
-            height,
-            e.fadeColor,
-            progress,
-          );
+              : ((frameIndex - fadeStart) / (fadeLength - 1)).clamp(0.0, 1.0);
+          return applyFade(result, width, height, e.fadeColor, progress);
         }(),
         EffectFilterType.gaussianBlur => applyGaussianBlur(
           result,

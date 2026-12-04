@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-
 import '../engine/niapro_serializer.dart';
 import '../engine/tile_manager.dart';
 import '../models/autofill_preset.dart';

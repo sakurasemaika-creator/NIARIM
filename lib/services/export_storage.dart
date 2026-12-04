@@ -1,6 +1,5 @@
 import 'dart:io';
 
-
 import '../utils/app_error_reporter.dart';
 import 'app_directories.dart';
 
@@ -16,9 +15,7 @@ abstract final class ExportStorage {
       Directory('${documents.path}/niarim/exports');
 
   static Future<Directory> createManagedDirectory() async {
-    final directory = managedDirectoryIn(
-      await appDocumentsDirectory(),
-    );
+    final directory = managedDirectoryIn(await appDocumentsDirectory());
     await directory.create(recursive: true);
     return directory;
   }
@@ -29,9 +26,7 @@ abstract final class ExportStorage {
   static Future<void> cleanInterruptedImageExports() async {
     var changed = false;
     try {
-      final directory = managedDirectoryIn(
-        await appDocumentsDirectory(),
-      );
+      final directory = managedDirectoryIn(await appDocumentsDirectory());
       if (!await directory.exists()) return;
       await for (final entry in directory.list(followLinks: false)) {
         if (entry is! Directory) continue;

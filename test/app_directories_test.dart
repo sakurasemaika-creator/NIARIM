@@ -95,17 +95,12 @@ void main() {
         }
         return Directory.systemTemp.path;
       });
-      addTearDown(
-        () => messenger.setMockMethodCallHandler(channel, null),
-      );
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       final dir = await appDocumentsDirectory();
       // フォールバック先（XDG_DOCUMENTS_DIR・$HOME/Documents・
       // .local/share 配下）のいずれかで、ホーム配下に実在する。
       expect(dir.existsSync(), isTrue);
-      expect(
-        dir.path.startsWith('${Platform.environment['HOME']}/'),
-        isTrue,
-      );
+      expect(dir.path.startsWith('${Platform.environment['HOME']}/'), isTrue);
     });
 
     test('それ以外の失敗はそのまま伝える', () async {
@@ -117,9 +112,7 @@ void main() {
         }
         return Directory.systemTemp.path;
       });
-      addTearDown(
-        () => messenger.setMockMethodCallHandler(channel, null),
-      );
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       await expectLater(
         appDocumentsDirectory(),
         throwsA(isA<PlatformException>()),

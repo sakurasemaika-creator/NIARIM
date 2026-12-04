@@ -69,18 +69,25 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('retired colour filters are not offered for new effect tracks', () {
-    expect(kSelectableEffectFilterTypes, isNot(contains(EffectFilterType.sepia)));
+    expect(
+      kSelectableEffectFilterTypes,
+      isNot(contains(EffectFilterType.sepia)),
+    );
     expect(
       kSelectableEffectFilterTypes,
       isNot(contains(EffectFilterType.monochrome)),
     );
-    expect(kSelectableEffectFilterTypes, contains(EffectFilterType.colorAdjust));
+    expect(
+      kSelectableEffectFilterTypes,
+      contains(EffectFilterType.colorAdjust),
+    );
     expect(kSelectableEffectFilterTypes, contains(EffectFilterType.toneCurve));
     expect(kSelectableEffectFilterTypes, contains(EffectFilterType.levels));
-    expect(
-      kSelectableAnimatedNoiseKinds,
-      [AnimatedNoiseKind.staticSnow, AnimatedNoiseKind.oldFilm, AnimatedNoiseKind.glitch],
-    );
+    expect(kSelectableAnimatedNoiseKinds, [
+      AnimatedNoiseKind.staticSnow,
+      AnimatedNoiseKind.oldFilm,
+      AnimatedNoiseKind.glitch,
+    ]);
     // Old files keep their original numeric meanings.
     expect(AnimatedNoiseKind.fromParam(0), AnimatedNoiseKind.filmGrain);
     expect(AnimatedNoiseKind.fromParam(2), AnimatedNoiseKind.colorNoise);

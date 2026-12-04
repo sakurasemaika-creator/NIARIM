@@ -80,10 +80,7 @@ void main() {
       isMadeForKids: true,
     );
     final l = lookupAppLocalizations(const Locale('ja'));
-    expect(
-      find.text(l.communityYoutubeCommentMadeForKids),
-      findsOneWidget,
-    );
+    expect(find.text(l.communityYoutubeCommentMadeForKids), findsOneWidget);
     // 一般の「取得できませんでした」と再読み込みは出ない。
     expect(find.text(l.communityYoutubeCommentUnavailable), findsNothing);
     expect(find.text(l.communityYoutubeCommentRetry), findsNothing);
@@ -111,12 +108,7 @@ void main() {
     addTearDown(service.dispose);
     final problems = <String>[];
     for (final locale in AppLocalizations.supportedLocales) {
-      await pumpSection(
-        tester,
-        service,
-        locale: locale,
-        isMadeForKids: true,
-      );
+      await pumpSection(tester, service, locale: locale, isMadeForKids: true);
       final l = lookupAppLocalizations(locale);
       if (find.text(l.communityYoutubeCommentMadeForKids).evaluate().isEmpty) {
         problems.add('${locale.toLanguageTag()}：キッズ向けの説明が出ていない');

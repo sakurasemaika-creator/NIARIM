@@ -29,8 +29,7 @@ List<(Uint8List data, int w, int h, bool paper)> morphPictures() {
 /// Pixel sizes the goldens were captured at.
 const morphGoldenSizes = [4, 8];
 
-String morphGoldenName(int index, int size) =>
-    'golden_${index}_size$size.bin';
+String morphGoldenName(int index, int size) => 'golden_${index}_size$size.bin';
 
 Uint8List _morphPicture(math.Random random, int w, int h, {bool paper = true}) {
   final data = Uint8List(w * h * 4);

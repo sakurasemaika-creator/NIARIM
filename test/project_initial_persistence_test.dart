@@ -67,10 +67,7 @@ void main() {
       var notifications = 0;
       service.addListener(() => notifications++);
       documentsAvailable = false;
-      await expectLater(
-        create(service),
-        throwsA(isA<PlatformException>()),
-      );
+      await expectLater(create(service), throwsA(isA<PlatformException>()));
       expect(service.projects, isEmpty);
       expect(notifications, 0);
       documentsAvailable = true;
