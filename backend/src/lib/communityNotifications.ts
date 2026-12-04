@@ -33,7 +33,7 @@ const workId = (value?: string): value is string =>
 const youtubeVisible = (status: unknown) => status === "public" || status === "unlisted";
 const publicWork = (item?: Record<string, unknown>) =>
   item?.itemType === TABLE_ITEM_TYPE.Work && item.isNiarimPublished === true &&
-  youtubeVisible(item.youtubePrivacyStatus);
+  item.moderationHidden !== true && youtubeVisible(item.youtubePrivacyStatus);
 const digest = (...parts: string[]) =>
   createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 32);
 type Image = NonNullable<DynamoDBRecord["dynamodb"]>["NewImage"];
@@ -85,7 +85,9 @@ function recentActivity(record: DynamoDBRecord): Activity | undefined {
   const work = str(image, "workId");
   if (!userId(owner) || !workId(work)) return;
   const visible = image?.isNiarimPublished?.BOOL === true &&
+    image?.moderationHidden?.BOOL !== true &&
     ["public", "unlisted"].includes(str(image, "youtubePrivacyStatus") ?? "");
+  const hidden = image?.moderationHidden?.BOOL === true;
   const scheduledAt = str(image, "scheduledPublishAt");
   if (record.eventName === "INSERT") {
     // A reservation is not a successful publication.
@@ -100,7 +102,7 @@ function recentActivity(record: DynamoDBRecord): Activity | undefined {
   const previouslyVisible = old?.isNiarimPublished?.BOOL === true &&
     ["public", "unlisted"].includes(str(old, "youtubePrivacyStatus") ?? "");
   const confirmedAt = str(image, "scheduledReleaseConfirmedAt");
-  if (str(old, "youtubePrivacyStatus") === "private" &&
+  if (!hidden && str(old, "youtubePrivacyStatus") === "private" &&
       str(image, "youtubePrivacyStatus") === "public" && confirmedAt &&
       confirmedAt !== str(old, "scheduledReleaseConfirmedAt")) {
     return { kind: "scheduledRelease", owner, work, occurredAt: confirmedAt };
@@ -133,12 +135,16 @@ async function storeActivity(activity: Activity): Promise<void> {
       TableName: currentTable, Key: Keys.work(work),
       ConditionExpression: "itemType = :work AND authorId = :owner" +
         (requiresListing
-          ? " AND isNiarimPublished = :on AND youtubePrivacyStatus IN (:public, :unlisted)"
-          : kind === "scheduledRelease" ? " AND youtubePrivacyStatus = :public" : ""),
+          ? " AND isNiarimPublished = :on AND youtubePrivacyStatus IN (:public, :unlisted)" +
+            " AND (attribute_not_exists(moderationHidden) OR moderationHidden = :off)"
+          : kind === "scheduledRelease"
+            ? " AND youtubePrivacyStatus = :public" +
+              " AND (attribute_not_exists(moderationHidden) OR moderationHidden = :off)"
+            : ""),
       ExpressionAttributeValues: {
         ":work": TABLE_ITEM_TYPE.Work, ":owner": owner,
-        ...(requiresListing ? { ":on": true, ":public": "public", ":unlisted": "unlisted" }
-          : kind === "scheduledRelease" ? { ":public": "public" } : {}),
+        ...(requiresListing ? { ":on": true, ":public": "public", ":unlisted": "unlisted", ":off": false }
+          : kind === "scheduledRelease" ? { ":public": "public", ":off": false } : {}),
       },
   } };
   try {
@@ -199,7 +205,8 @@ async function deliver(record: DynamoDBRecord): Promise<void> {
     // Moderation notices are about hidden or suspended works, so the
     // public-listing check below must not swallow them.
     if (!isModerationNoticeKind(type) &&
-        (type === "scheduledRelease" ? !youtubeVisible(Item.youtubePrivacyStatus)
+        (type === "scheduledRelease"
+          ? (!youtubeVisible(Item.youtubePrivacyStatus) || Item.moderationHidden === true)
           : type !== "workPosted" && !publicWork(Item))) return;
     route = communityTarget(type, id);
   }
@@ -273,6 +280,7 @@ async function recordReachedMilestones(record: DynamoDBRecord): Promise<void> {
     return;
   }
   if (type !== TABLE_ITEM_TYPE.Work || image.isNiarimPublished?.BOOL !== true ||
+      image.moderationHidden?.BOOL === true ||
       !youtubeVisible(str(image, "youtubePrivacyStatus")) ||
       str(image, "gsi2pk") !== "BOOKMARK_RANKING") return;
   const owner = str(image, "authorId");

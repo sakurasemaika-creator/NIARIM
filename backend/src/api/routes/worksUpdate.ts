@@ -115,7 +115,8 @@ export async function updateWork(
           ":postedAt": work.postedAt,
           ":latestPk": "LATEST",
         });
-        if (!work.isNiarimPublished && (work.youtubePrivacyStatus === "public" || work.youtubePrivacyStatus === "unlisted")) {
+        if (!work.isNiarimPublished && (work.youtubePrivacyStatus === "public" || work.youtubePrivacyStatus === "unlisted") &&
+            !work.moderationHidden) {
           updates.push("plazaPublicationConfirmedAt = :confirmedAt");
           conditions.push("isNiarimPublished = :wasPublished");
           values[":wasPublished"] = false;
@@ -151,8 +152,11 @@ export async function updateWork(
         }),
       );
       const updated = result.Attributes as WorkItem;
+      // A work the moderators hid must not earn its publication mission by
+      // being flipped off and on again while it stays hidden.
       if (body.isNiarimPublished === true &&
           work.isNiarimPublished !== true &&
+          updated.moderationHidden !== true &&
           updated.gsi2pk === "BOOKMARK_RANKING") {
         try {
           await recordMissionAchievement(auth.niarimUserId, {
