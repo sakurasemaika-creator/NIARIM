@@ -1623,6 +1623,12 @@ abstract class AppLocalizations {
   /// **'保存して戻る'**
   String get timelineBackToProjectListSaveButton;
 
+  /// No description provided for @timelineBackToProjectListQuickSaveButton.
+  ///
+  /// In ja, this message translates to:
+  /// **'前回と同じ場所に保存して戻る'**
+  String get timelineBackToProjectListQuickSaveButton;
+
   /// No description provided for @timelineBackToProjectListDiscardButton.
   ///
   /// In ja, this message translates to:
@@ -20156,6 +20162,24 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'フレーム一覧を開閉'**
   String get canvasFrameStripToggleTooltip;
+
+  /// No description provided for @canvasFirstPanelsHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'ブラシと色のパネルを開いています。パネルの右上の × や、パネルの外をタップすると閉じられます。'**
+  String get canvasFirstPanelsHint;
+
+  /// No description provided for @canvasFirstPanelsHintPc.
+  ///
+  /// In ja, this message translates to:
+  /// **'ブラシと色のパネルを開いています。右上の「PCレイアウト設定」ボタンからパネルを開き閉じできます。'**
+  String get canvasFirstPanelsHintPc;
+
+  /// No description provided for @windowHeightRecommendation.
+  ///
+  /// In ja, this message translates to:
+  /// **'ウィンドウの高さが 800px 未満のため、一部の画面が見切れる場合があります。ウィンドウを高くすることをおすすめします。'**
+  String get windowHeightRecommendation;
 
   /// No description provided for @layerPanelToggleFolderTooltip.
   ///
