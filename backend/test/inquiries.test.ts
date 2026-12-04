@@ -1,0 +1,491 @@
+// お問い合わせ管理 API（第2段階）の単体テスト。FakeDynamo + 本物の
+// authenticateAdmin（Google ID トークン検証と SSM の許可リストだけモック）。
+import type {
+  APIGatewayProxyEventV2,
+  APIGatewayProxyStructuredResultV2,
+} from "aws-lambda";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeDynamo } from "./helpers/fakeDynamo";
+
+const mocks = vi.hoisted(() => ({
+  verifyGoogleIdentity: vi.fn(),
+  readSecureParameter: vi.fn(),
+}));
+vi.mock("../src/lib/auth", () => ({
+  authenticate: vi.fn(),
+  getUser: vi.fn(),
+  verifyGoogleIdentity: mocks.verifyGoogleIdentity,
+  tryAuthenticate: vi.fn(async () => null),
+  cacheChannelInfo: vi.fn(async () => {}),
+}));
+vi.mock("../src/lib/ssmParameters", () => ({
+  readSecureParameter: mocks.readSecureParameter,
+}));
+
+import { ddb } from "../src/lib/dynamo";
+import { handler } from "../src/api/handler";
+
+const fake = new FakeDynamo();
+vi.spyOn(ddb, "send").mockImplementation(fake.send as never);
+
+const ADMIN_PARAM = "/niarim/moderation/admin-emails";
+const ORIGIN = "https://niarim.miranima-studio.com";
+const SECRET = "test-ingest-secret";
+
+function httpEvent(
+  method: string,
+  path: string,
+  options: {
+    body?: unknown;
+    query?: Record<string, string>;
+    origin?: string;
+    token?: boolean;
+    secret?: string;
+  } = {},
+): APIGatewayProxyEventV2 {
+  return {
+    requestContext: { http: { method, path } },
+    headers: {
+      ...(options.token === false
+        ? {}
+        : { authorization: "Bearer <redacted>" }),
+      ...(options.secret !== undefined
+        ? { "x-inquiry-secret": options.secret }
+        : {}),
+      ...(options.origin ? { origin: options.origin } : {}),
+    },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    queryStringParameters: options.query,
+  } as unknown as APIGatewayProxyEventV2;
+}
+
+async function call(
+  method: string,
+  path: string,
+  options: Parameters<typeof httpEvent>[2] = {},
+) {
+  const response = (await handler(
+    httpEvent(method, path, options),
+  )) as APIGatewayProxyStructuredResultV2;
+  return {
+    status: response.statusCode,
+    headers: response.headers ?? {},
+    body: JSON.parse(response.body || "{}"),
+  };
+}
+
+function admin(email = "owner@example.com", verified = true) {
+  mocks.verifyGoogleIdentity.mockResolvedValue({
+    sub: "g",
+    email,
+    email_verified: verified,
+  });
+}
+
+const baseBody = {
+  name: "名倉 瑞月",
+  email: "tukiluna32@gmail.com",
+  kind: "使い方について",
+  subject: "使い方について",
+  message: "テストテスト",
+  attachments: [
+    {
+      name: "スクリーンショット2026-11-13 155517.png",
+      type: "image/png",
+      size: 123456,
+    },
+  ],
+  source: "form",
+  toAddress: "support",
+  receivedAt: "2026-11-19T05:17:00.000Z",
+};
+
+function seedInquiry(
+  id: string,
+  receivedAt: string,
+  extra: Record<string, unknown> = {},
+) {
+  const item = {
+    itemType: "INQUIRY",
+    pk: "INQUIRY",
+    sk: `INQUIRY#${id}`,
+    id,
+    name: "名倉 瑞月",
+    email: "tukiluna32@gmail.com",
+    kind: "使い方について",
+    subject: "件名",
+    message: "本文",
+    attachments: [],
+    source: "form",
+    toAddress: "support",
+    status: "open",
+    receivedAt,
+    createdAt: receivedAt,
+    gsi7pk: "INQUIRY_STATUS#open",
+    gsi7sk: receivedAt,
+    ...extra,
+  };
+  fake.put(item);
+  return item;
+}
+
+beforeEach(() => {
+  fake.items.clear();
+  fake.calls.length = 0;
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
+  vi.stubEnv("TABLE_NAME", "inquiry-test");
+  vi.stubEnv("MODERATION_ADMIN_EMAILS_PARAMETER", ADMIN_PARAM);
+  vi.stubEnv("INQUIRY_INGEST_SECRET", SECRET);
+  mocks.readSecureParameter.mockImplementation(async (name: string) =>
+    name === ADMIN_PARAM
+      ? " Owner@Example.com, helper@example.com "
+      : undefined,
+  );
+  admin();
+});
+
+describe("POST /inquiries (ingest)", () => {
+  it("stores the inquiry and returns 201 with the generated id", async () => {
+    const response = await call("POST", "/inquiries", {
+      body: baseBody,
+      secret: SECRET,
+      token: false,
+    });
+    expect(response.status).toBe(201);
+    expect(response.body.id).toMatch(/^[0-9a-f-]{36}$/);
+    const stored = fake.get("INQUIRY", `INQUIRY#${response.body.id}`);
+    expect(stored).toMatchObject({
+      itemType: "INQUIRY",
+      name: "名倉 瑞月",
+      email: "tukiluna32@gmail.com",
+      kind: "使い方について",
+      subject: "使い方について",
+      message: "テストテスト",
+      source: "form",
+      toAddress: "support",
+      status: "open",
+      receivedAt: "2026-11-19T05:17:00.000Z",
+      gsi7pk: "INQUIRY_STATUS#open",
+      gsi7sk: "2026-11-19T05:17:00.000Z",
+    });
+    expect(stored?.attachments).toEqual(baseBody.attachments);
+  });
+
+  it("defaults source to form and toAddress to support when omitted", async () => {
+    const { name, email, kind, subject, message } = baseBody;
+    const response = await call("POST", "/inquiries", {
+      body: { name, email, kind, subject, message },
+      secret: SECRET,
+      token: false,
+    });
+    expect(response.status).toBe(201);
+    expect(fake.get("INQUIRY", `INQUIRY#${response.body.id}`)).toMatchObject({
+      source: "form",
+      toAddress: "support",
+      attachments: [],
+    });
+  });
+
+  it("refuses a wrong shared secret with 403 and stores nothing", async () => {
+    const response = await call("POST", "/inquiries", {
+      body: baseBody,
+      secret: "wrong",
+      token: false,
+    });
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("INQUIRY_INGEST_FORBIDDEN");
+    expect(fake.items.size).toBe(0);
+  });
+
+  it("refuses ingest with 403 while INQUIRY_INGEST_SECRET is unset", async () => {
+    vi.stubEnv("INQUIRY_INGEST_SECRET", "");
+    const response = await call("POST", "/inquiries", {
+      body: baseBody,
+      secret: SECRET,
+      token: false,
+    });
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("INQUIRY_INGEST_DISABLED");
+  });
+
+  it("rejects invalid bodies with 400", async () => {
+    const cases: [string, unknown][] = [
+      ["missing message", { ...baseBody, message: undefined }],
+      ["bad email", { ...baseBody, email: "not-an-email" }],
+      ["bad source", { ...baseBody, source: "phone" }],
+      ["bad toAddress", { ...baseBody, toAddress: "info" }],
+      ["bad receivedAt", { ...baseBody, receivedAt: "yesterday" }],
+      [
+        "attachment without size",
+        { ...baseBody, attachments: [{ name: "a.png", type: "image/png" }] },
+      ],
+      [
+        "too many attachments",
+        {
+          ...baseBody,
+          attachments: Array.from({ length: 11 }, (_, i) => ({
+            name: `a${i}.png`,
+            type: "image/png",
+            size: 1,
+          })),
+        },
+      ],
+    ];
+    for (const [label, body] of cases) {
+      expect(
+        (
+          await call("POST", "/inquiries", {
+            body,
+            secret: SECRET,
+            token: false,
+          })
+        ).status,
+        label,
+      ).toBe(400);
+    }
+    expect(fake.items.size).toBe(0);
+  });
+
+  it("sends no CORS headers (server-to-server route)", async () => {
+    const response = await call("POST", "/inquiries", {
+      body: baseBody,
+      secret: SECRET,
+      token: false,
+      origin: ORIGIN,
+    });
+    expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+});
+
+describe("GET /admin/inquiries", () => {
+  const id1 = "11111111-1111-4111-8111-111111111111";
+  const id2 = "22222222-2222-4222-8222-222222222222";
+  const id3 = "33333333-3333-4333-8333-333333333333";
+
+  beforeEach(() => {
+    seedInquiry(id1, "2026-11-19T05:17:00.000Z");
+    seedInquiry(id2, "2026-11-19T05:24:00.000Z", {
+      kind: "その他",
+      subject: "その他",
+      message: "動作確認のためのテスト送信です",
+      attachments: [
+        {
+          name: "スクリーンショット2026-11-17 095504.png",
+          type: "image/png",
+          size: 234567,
+        },
+      ],
+    });
+    seedInquiry(id3, "2026-11-18T00:00:00.000Z", {
+      source: "mail",
+      toAddress: "contact",
+    });
+  });
+
+  it("lists open inquiries newest first by default", async () => {
+    const response = await call("GET", "/admin/inquiries");
+    expect(response.status).toBe(200);
+    expect(response.body.inquiries.map((i: any) => i.id)).toEqual([
+      id2,
+      id1,
+      id3,
+    ]);
+    expect(response.body.inquiries[0]).toMatchObject({
+      subject: "その他",
+      status: "open",
+      source: "form",
+      toAddress: "support",
+    });
+  });
+
+  it("filters by status, source and toAddress", async () => {
+    const bySource = await call("GET", "/admin/inquiries", {
+      query: { source: "mail" },
+    });
+    expect(bySource.body.inquiries.map((i: any) => i.id)).toEqual([id3]);
+    const byTo = await call("GET", "/admin/inquiries", {
+      query: { toAddress: "contact" },
+    });
+    expect(byTo.body.inquiries.map((i: any) => i.id)).toEqual([id3]);
+    const resolved = await call("GET", "/admin/inquiries", {
+      query: { status: "resolved" },
+    });
+    expect(resolved.body.inquiries).toEqual([]);
+    const all = await call("GET", "/admin/inquiries", {
+      query: { status: "all" },
+    });
+    expect(all.body.inquiries).toHaveLength(3);
+    expect(all.body.nextCursor).toBeNull();
+  });
+
+  it("supports oldest order and cursor paging on a single status", async () => {
+    const oldest = await call("GET", "/admin/inquiries", {
+      query: { order: "oldest" },
+    });
+    expect(oldest.body.inquiries.map((i: any) => i.id)).toEqual([
+      id3,
+      id1,
+      id2,
+    ]);
+    const first = await call("GET", "/admin/inquiries", {
+      query: { limit: "2" },
+    });
+    expect(first.body.inquiries.map((i: any) => i.id)).toEqual([id2, id1]);
+    expect(first.body.nextCursor).toBeTruthy();
+    const second = await call("GET", "/admin/inquiries", {
+      query: { limit: "2", cursor: first.body.nextCursor },
+    });
+    expect(second.body.inquiries.map((i: any) => i.id)).toEqual([id3]);
+  });
+
+  it("rejects invalid filter values with 400", async () => {
+    const queries: Record<string, string>[] = [
+      { status: "done" },
+      { source: "phone" },
+      { toAddress: "info" },
+      { order: "random" },
+    ];
+    for (const query of queries) {
+      expect(
+        (await call("GET", "/admin/inquiries", { query })).status,
+        JSON.stringify(query),
+      ).toBe(400);
+    }
+  });
+
+  it("refuses non-admin accounts with 403", async () => {
+    admin("stranger@example.com");
+    const response = await call("GET", "/admin/inquiries");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("ADMIN_FORBIDDEN");
+    admin("owner@example.com", false);
+    expect((await call("GET", "/admin/inquiries")).status).toBe(403);
+  });
+
+  it("answers CORS only for the website origin on admin paths", async () => {
+    const preflight = await call("OPTIONS", "/admin/inquiries", {
+      origin: ORIGIN,
+      token: false,
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers["access-control-allow-origin"]).toBe(ORIGIN);
+    const denied = await call("GET", "/admin/inquiries", { origin: ORIGIN });
+    expect(denied.headers["access-control-allow-origin"]).toBe(ORIGIN);
+  });
+});
+
+describe("GET /admin/inquiries/{id} and resolve / reopen", () => {
+  const id = "44444444-4444-4444-8444-444444444444";
+
+  beforeEach(() => {
+    seedInquiry(id, "2026-11-19T05:17:00.000Z");
+  });
+
+  it("returns the detail and 404 for unknown or malformed ids", async () => {
+    const detail = await call("GET", `/admin/inquiries/${id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.inquiry).toMatchObject({
+      id,
+      name: "名倉 瑞月",
+      status: "open",
+    });
+    expect(
+      (
+        await call(
+          "GET",
+          "/admin/inquiries/55555555-5555-4555-8555-555555555555",
+        )
+      ).status,
+    ).toBe(404);
+    expect((await call("GET", "/admin/inquiries/not-an-id")).status).toBe(404);
+  });
+
+  it("resolve moves the inquiry to resolved and reopen brings it back", async () => {
+    const resolved = await call("POST", `/admin/inquiries/${id}/resolve`, {
+      body: {},
+    });
+    expect(resolved.status).toBe(200);
+    expect(resolved.body.inquiry).toMatchObject({
+      status: "resolved",
+      resolvedBy: "owner@example.com",
+    });
+    expect(resolved.body.inquiry.resolvedAt).toBeTruthy();
+    const stored = fake.get("INQUIRY", `INQUIRY#${id}`);
+    expect(stored?.gsi7pk).toBe("INQUIRY_STATUS#resolved");
+
+    const openList = await call("GET", "/admin/inquiries");
+    expect(openList.body.inquiries).toEqual([]);
+    const resolvedList = await call("GET", "/admin/inquiries", {
+      query: { status: "resolved" },
+    });
+    expect(resolvedList.body.inquiries.map((i: any) => i.id)).toEqual([id]);
+
+    const reopened = await call("POST", `/admin/inquiries/${id}/reopen`, {
+      body: {},
+    });
+    expect(reopened.status).toBe(200);
+    expect(reopened.body.inquiry).toMatchObject({
+      status: "open",
+      resolvedAt: null,
+      resolvedBy: null,
+    });
+    expect(fake.get("INQUIRY", `INQUIRY#${id}`)?.gsi7pk).toBe(
+      "INQUIRY_STATUS#open",
+    );
+    expect(
+      (await call("GET", "/admin/inquiries")).body.inquiries.map(
+        (i: any) => i.id,
+      ),
+    ).toEqual([id]);
+  });
+
+  it("resolve and reopen are idempotent and refuse non-admins", async () => {
+    expect(
+      (await call("POST", `/admin/inquiries/${id}/resolve`, { body: {} }))
+        .status,
+    ).toBe(200);
+    expect(
+      (await call("POST", `/admin/inquiries/${id}/resolve`, { body: {} }))
+        .status,
+    ).toBe(200);
+    expect(
+      (await call("POST", `/admin/inquiries/${id}/reopen`, { body: {} }))
+        .status,
+    ).toBe(200);
+    expect(
+      (await call("POST", `/admin/inquiries/${id}/reopen`, { body: {} }))
+        .status,
+    ).toBe(200);
+    admin("stranger@example.com");
+    expect(
+      (await call("POST", `/admin/inquiries/${id}/resolve`, { body: {} }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await call("POST", `/admin/inquiries/${id}/resolve`, { body: {} }))
+        .status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          "POST",
+          `/admin/inquiries/66666666-6666-4666-8666-666666666666/resolve`,
+          { body: {} },
+        )
+      ).status,
+    ).toBe(403);
+  });
+
+  it("resolve on an unknown id is 404 for an admin", async () => {
+    expect(
+      (
+        await call(
+          "POST",
+          "/admin/inquiries/66666666-6666-4666-8666-666666666666/resolve",
+          { body: {} },
+        )
+      ).status,
+    ).toBe(404);
+  });
+});

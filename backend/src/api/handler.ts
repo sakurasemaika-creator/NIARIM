@@ -91,6 +91,13 @@ import {
   submitAdminTriageResults,
   submitTriageBotJudgment,
 } from "./routes/triage";
+import {
+  getAdminInquiry,
+  ingestInquiry,
+  listAdminInquiries,
+  reopenAdminInquiry,
+  resolveAdminInquiry,
+} from "./routes/inquiries";
 
 type Handler = (
   event: APIGatewayProxyEventV2,
@@ -220,10 +227,19 @@ const routes: Route[] = [
   route("GET", "/admin/gifts/presents", (e) => listAdminPresents(e)),
   route("POST", "/admin/gifts/presents", (e) => createAdminPresent(e)),
   route("POST", "/admin/gifts/presents/{id}/deactivate", (e, p) => deactivateAdminPresent(e, p.id)),
+  // Inquiry admin API (browser admin page). Same auth and CORS as /admin/*.
+  route("GET", "/admin/inquiries", (e) => listAdminInquiries(e)),
+  route("GET", "/admin/inquiries/{id}", (e, p) => getAdminInquiry(e, p.id)),
+  route("POST", "/admin/inquiries/{id}/resolve", (e, p) => resolveAdminInquiry(e, p.id)),
+  route("POST", "/admin/inquiries/{id}/reopen", (e, p) => reopenAdminInquiry(e, p.id)),
   route("POST", "/admin/triage/token", (e) => createAdminTriageToken(e)),
   route("POST", "/admin/triage/token/revoke", (e) => revokeAdminTriageToken(e)),
   route("GET", "/admin/triage/prompt", (e) => getAdminTriagePrompt(e)),
   route("POST", "/admin/triage/results", (e) => submitAdminTriageResults(e)),
+
+  // Inquiry ingest: NIARIM-web calls this server-to-server after a
+  // successful Resend send. Shared-secret auth, no CORS (like /triage-bot/*).
+  route("POST", "/inquiries", (e) => ingestInquiry(e)),
 
   // Report triage bot: the bearer-token API a scheduled judge would call,
   // with the bearer token created on the admin page. Server to server, no CORS.

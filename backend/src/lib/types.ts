@@ -36,6 +36,7 @@ export const TABLE_ITEM_TYPE = {
   FollowerRecord: "FOLLOWER_RECORD",
   FollowingRecord: "FOLLOWING_RECORD",
   Report: "REPORT",
+  Inquiry: "INQUIRY",
   Block: "BLOCK",
   /** A message an admin sent to an author (in-app notice + mail). */
   ModerationMessage: "MODERATION_MESSAGE",
@@ -331,6 +332,46 @@ export interface AiTriageRecord {
    */
   source?: "subscription" | "chat";
   triagedAt: string;
+}
+
+/**
+ * お問い合わせ記録（問い合わせ管理・第2段階）。
+ * PK = `INQUIRY` / SK = `INQUIRY#{id}`（新規パーティション）。
+ * 通報と同じく対応状況一覧用にGSI7を張るが、パーティション値は
+ * `INQUIRY_STATUS#{status}` とし、通報の `REPORT_STATUS#…` とは
+ * 衝突しない。gsi7sk は receivedAt（受信日時、ISO 8601）。
+ * 添付はファイル本体ではなく名前・種類・サイズのみ保存する。
+ */
+export type InquiryStatus = "open" | "resolved";
+export type InquirySource = "form" | "mail";
+export type InquiryToAddress = "support" | "contact";
+
+export interface InquiryAttachment {
+  name: string;
+  type: string;
+  size: number;
+}
+
+export interface InquiryItem {
+  itemType: typeof TABLE_ITEM_TYPE.Inquiry;
+  pk: string;
+  sk: string;
+  id: string;
+  name: string;
+  email: string;
+  kind: string;
+  subject: string;
+  message: string;
+  attachments: InquiryAttachment[];
+  source: InquirySource;
+  toAddress: InquiryToAddress;
+  status: InquiryStatus;
+  receivedAt: string;
+  createdAt: string;
+  gsi7pk: string; // `INQUIRY_STATUS#{status}`
+  gsi7sk: string; // receivedAt
+  resolvedAt?: string;
+  resolvedBy?: string;
 }
 
 /**

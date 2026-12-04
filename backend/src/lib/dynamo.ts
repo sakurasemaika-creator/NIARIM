@@ -148,6 +148,8 @@ export const Keys = {
     pk: `USER#${followerId}`,
     sk: `FOLLOWING#${targetId}`,
   }),
+  /** お問い合わせ記録。1件の問い合わせが1アイテム（新規パーティション）。 */
+  inquiry: (inquiryId: string) => ({ pk: "INQUIRY", sk: `INQUIRY#${inquiryId}` }),
   report: (workId: string, reporterId: string, createdAt: string) => ({
     pk: `WORK#${workId}`,
     sk: `REPORT#${reporterId}#${createdAt}`,
