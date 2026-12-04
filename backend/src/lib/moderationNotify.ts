@@ -15,6 +15,12 @@ import { epochSeconds, jstDay, type ModerationConfig } from "./moderation";
  */
 export const SUBJECT_PREFIX = "[NIARIM通報]";
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
+/**
+ * Marks every mail this backend sends. NIARIM-web's Email Worker forwards
+ * mail to support@ as usual but does not copy a mail with this header into
+ * the admin page's inquiries (the report notices are not inquiries).
+ */
+export const SERVICE_MAIL_HEADERS = { "X-Niarim-Origin": "moderation-notice" } as const;
 const DAY_TTL_SECONDS = 3 * 24 * 3600;
 
 export interface ReportMailFacts {
@@ -100,6 +106,7 @@ export function resendMailSender(apiKey: string, config: ModerationConfig): Auth
           to: [to],
           subject,
           text,
+          headers: SERVICE_MAIL_HEADERS,
         }),
       });
       if (!response.ok) console.warn("Author mail was not accepted", response.status);

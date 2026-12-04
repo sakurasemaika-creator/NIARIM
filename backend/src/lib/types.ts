@@ -340,6 +340,11 @@ export interface AiTriageRecord {
  * `INQUIRY_STATUS#{status}` とし、通報の `REPORT_STATUS#…` とは
  * 衝突しない。gsi7sk は receivedAt（受信日時、ISO 8601）。
  * 添付はファイル本体ではなく名前・種類・サイズのみ保存する。
+ *
+ * `source: "mail"` は support@・contact@ へ直接届いたメールの写し
+ *（NIARIM-web の Email Worker が転送の後に送る）。id は宛先と
+ * Message-ID から作るので、同じメールが二度届いても1行のまま。
+ * メールには種別が無いので `kind` を持たない。
  */
 export type InquiryStatus = "open" | "resolved";
 export type InquirySource = "form" | "mail";
@@ -358,7 +363,8 @@ export interface InquiryItem {
   id: string;
   name: string;
   email: string;
-  kind: string;
+  /** The form's inquiry type. Mail has none. */
+  kind?: string;
   subject: string;
   message: string;
   attachments: InquiryAttachment[];
@@ -371,6 +377,12 @@ export interface InquiryItem {
   gsi7sk: string; // receivedAt
   resolvedAt?: string;
   resolvedBy?: string;
+  /**
+   * Mail only, and only when true: the copy is shorter than the mail (a
+   * long body, more than 10 attachments, or a mail too large to read whole).
+   * The whole mail is in the mailbox.
+   */
+  truncated?: boolean;
   /**
    * DynamoDB TTL (epoch seconds): one year after `receivedAt`. Rows stored
    * before 2026-12-04 have none.

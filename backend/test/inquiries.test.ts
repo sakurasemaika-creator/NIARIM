@@ -24,7 +24,11 @@ vi.mock("../src/lib/ssmParameters", () => ({
 
 import { ddb } from "../src/lib/dynamo";
 import { handler } from "../src/api/handler";
-import { inquiryDeleteAtEpochSeconds } from "../src/api/routes/inquiries";
+import {
+  inquiryDeleteAtEpochSeconds,
+  mailInquiryId,
+} from "../src/api/routes/inquiries";
+import { PutCommand } from "@aws-sdk/lib-dynamodb";
 
 const fake = new FakeDynamo();
 vi.spyOn(ddb, "send").mockImplementation(fake.send as never);
@@ -85,8 +89,8 @@ function admin(email = "owner@example.com", verified = true) {
 }
 
 const baseBody = {
-  name: "名倉 瑞月",
-  email: "tukiluna32@gmail.com",
+  name: "山田 花子",
+  email: "hanako@example.com",
   kind: "使い方について",
   subject: "使い方について",
   message: "テストテスト",
@@ -112,8 +116,8 @@ function seedInquiry(
     pk: "INQUIRY",
     sk: `INQUIRY#${id}`,
     id,
-    name: "名倉 瑞月",
-    email: "tukiluna32@gmail.com",
+    name: "山田 花子",
+    email: "hanako@example.com",
     kind: "使い方について",
     subject: "件名",
     message: "本文",
@@ -161,8 +165,8 @@ describe("POST /inquiries (ingest)", () => {
     const stored = fake.get("INQUIRY", `INQUIRY#${response.body.id}`);
     expect(stored).toMatchObject({
       itemType: "INQUIRY",
-      name: "名倉 瑞月",
-      email: "tukiluna32@gmail.com",
+      name: "山田 花子",
+      email: "hanako@example.com",
       kind: "使い方について",
       subject: "使い方について",
       message: "テストテスト",
@@ -391,7 +395,7 @@ describe("GET /admin/inquiries/{id} and resolve / reopen", () => {
     expect(detail.status).toBe(200);
     expect(detail.body.inquiry).toMatchObject({
       id,
-      name: "名倉 瑞月",
+      name: "山田 花子",
       status: "open",
     });
     expect(
@@ -525,5 +529,194 @@ describe("one-year retention", () => {
     const detail = await call("GET", `/admin/inquiries/${id}`);
     expect(detail.status).toBe(200);
     expect(detail.body.inquiry.deleteAt).toBeNull();
+  });
+});
+
+// A mail sent straight to support@ or contact@, as NIARIM-web's Email Worker
+// sends it after forwarding the mail to the mailbox (made-up addresses).
+const mailBody = {
+  source: "mail",
+  toAddress: "contact",
+  name: "Example Sender",
+  email: "sender@example.com",
+  subject: "Collaboration",
+  message: "Hello from the example studio.",
+  attachments: [{ name: "plan.pdf", type: "application/pdf", size: 2048 }],
+  receivedAt: "2026-12-04T01:00:00.000Z",
+  messageId: "<abc.123@mail.example.com>",
+};
+
+function ingestMail(body: Record<string, unknown>) {
+  return call("POST", "/inquiries", { body, secret: SECRET, token: false });
+}
+
+const putCalls = () =>
+  fake.calls.filter((command) => command instanceof PutCommand).length;
+
+describe("POST /inquiries (mail)", () => {
+  it("stores a mail with no type, keyed by its address and Message-ID", async () => {
+    const response = await ingestMail(mailBody);
+    expect(response.status).toBe(201);
+    const id = mailInquiryId("contact", "abc.123@mail.example.com");
+    expect(response.body.id).toBe(id);
+    expect(id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    const stored = fake.get("INQUIRY", `INQUIRY#${id}`)!;
+    expect(stored).toMatchObject({
+      source: "mail",
+      toAddress: "contact",
+      name: "Example Sender",
+      email: "sender@example.com",
+      subject: "Collaboration",
+      message: "Hello from the example studio.",
+      attachments: mailBody.attachments,
+      status: "open",
+      gsi7pk: "INQUIRY_STATUS#open",
+      ttl: Date.parse(mailBody.receivedAt) / 1000 + 365 * 24 * 60 * 60,
+    });
+    // The Message-ID only makes the id; no type and no truncation mark.
+    expect(Object.keys(stored)).not.toContain("messageId");
+    expect(Object.keys(stored)).not.toContain("kind");
+    expect(Object.keys(stored)).not.toContain("truncated");
+    const detail = await call("GET", `/admin/inquiries/${id}`);
+    expect(detail.body.inquiry).toMatchObject({
+      kind: null,
+      truncated: false,
+      subject: "Collaboration",
+    });
+  });
+
+  it("a mail may have no name, subject or text, and keeps a truncation mark", async () => {
+    const response = await ingestMail({
+      ...mailBody,
+      name: "",
+      subject: "   ",
+      message: undefined,
+      truncated: true,
+      messageId: "<empty@mail.example.com>",
+    });
+    expect(response.status).toBe(201);
+    const stored = fake.get("INQUIRY", `INQUIRY#${response.body.id}`);
+    expect(stored).toMatchObject({
+      name: "",
+      subject: "",
+      message: "",
+      truncated: true,
+    });
+    const detail = await call("GET", `/admin/inquiries/${response.body.id}`);
+    expect(detail.body.inquiry.truncated).toBe(true);
+  });
+
+  it("a repeated delivery is stored once and keeps the first row as it is", async () => {
+    const first = await ingestMail(mailBody);
+    expect(first.status).toBe(201);
+    await call("POST", `/admin/inquiries/${first.body.id}/resolve`, {
+      body: {},
+    });
+    const before = putCalls();
+    // Email Routing may deliver the same mail again; the angle brackets and
+    // the text around them do not matter.
+    const again = await ingestMail({
+      ...mailBody,
+      subject: "Collaboration (again)",
+      messageId: "  abc.123@mail.example.com ",
+    });
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual({ id: first.body.id, duplicate: true });
+    expect(putCalls() - before).toBe(1);
+    const rows = [...fake.items.values()].filter(
+      (item) => item.itemType === "INQUIRY",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      subject: "Collaboration",
+      status: "resolved",
+    });
+  });
+
+  it("one mail sent to both addresses is one inquiry in each", async () => {
+    const contact = await ingestMail(mailBody);
+    const support = await ingestMail({ ...mailBody, toAddress: "support" });
+    expect(contact.status).toBe(201);
+    expect(support.status).toBe(201);
+    expect(support.body.id).not.toBe(contact.body.id);
+    expect(fake.get("INQUIRY", `INQUIRY#${support.body.id}`)).toMatchObject({
+      toAddress: "support",
+    });
+  });
+
+  it("a mail without a Message-ID gets a new id each time", async () => {
+    const { messageId: _unused, ...body } = mailBody;
+    const first = await ingestMail(body);
+    const second = await ingestMail(body);
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(second.body.id).not.toBe(first.body.id);
+  });
+
+  it("rejects bad mail fields, and mail-only fields on a form", async () => {
+    const cases: [string, unknown][] = [
+      ["bad sender", { ...mailBody, email: "nobody" }],
+      ["no sender", { ...mailBody, email: undefined }],
+      ["control character in Message-ID", { ...mailBody, messageId: "a\nb@x" }],
+      ["long Message-ID", { ...mailBody, messageId: "a".repeat(999) }],
+      ["Message-ID not a string", { ...mailBody, messageId: 12 }],
+      ["truncated not a boolean", { ...mailBody, truncated: "yes" }],
+      ["long subject", { ...mailBody, subject: "a".repeat(501) }],
+      ["long text", { ...mailBody, message: "a".repeat(10001) }],
+      ["form with a Message-ID", { ...baseBody, messageId: "<x@example.com>" }],
+      ["form with a truncation mark", { ...baseBody, truncated: true }],
+      ["form without a subject", { ...baseBody, subject: "" }],
+    ];
+    for (const [label, body] of cases) {
+      expect((await ingestMail(body as Record<string, unknown>)).status, label).toBe(400);
+    }
+    expect(fake.items.size).toBe(0);
+  });
+});
+
+describe("GET /admin/inquiries for one address", () => {
+  // Newest first: five support inquiries, then two to contact.
+  beforeEach(() => {
+    for (let i = 0; i < 5; i++)
+      seedInquiry(`aaaaaaaa-aaaa-4aaa-8aaa-00000000000${i}`, `2026-12-0${4 - (i % 4)}T0${i}:00:00.000Z`);
+    seedInquiry("cccccccc-cccc-4ccc-8ccc-000000000001", "2026-11-20T00:00:00.000Z", {
+      source: "mail",
+      toAddress: "contact",
+    });
+    seedInquiry("cccccccc-cccc-4ccc-8ccc-000000000002", "2026-11-19T00:00:00.000Z", {
+      toAddress: "contact",
+    });
+  });
+
+  it("keeps reading until the page is full, so older matches are not hidden", async () => {
+    const page = await call("GET", "/admin/inquiries", {
+      query: { toAddress: "contact", limit: "2" },
+    });
+    expect(page.status).toBe(200);
+    expect(page.body.inquiries.map((i: any) => i.id)).toEqual([
+      "cccccccc-cccc-4ccc-8ccc-000000000001",
+      "cccccccc-cccc-4ccc-8ccc-000000000002",
+    ]);
+    const mail = await call("GET", "/admin/inquiries", {
+      query: { toAddress: "contact", source: "mail", limit: "2" },
+    });
+    expect(mail.body.inquiries.map((i: any) => i.source)).toEqual(["mail"]);
+  });
+
+  it("stops after a few reads and hands back a cursor to go on", async () => {
+    // With 1 a page, five reads see only the support inquiries.
+    const first = await call("GET", "/admin/inquiries", {
+      query: { toAddress: "contact", limit: "1" },
+    });
+    expect(first.body.inquiries).toEqual([]);
+    expect(first.body.nextCursor).toBeTruthy();
+    const second = await call("GET", "/admin/inquiries", {
+      query: { toAddress: "contact", limit: "1", cursor: first.body.nextCursor },
+    });
+    expect(second.body.inquiries.map((i: any) => i.id)).toEqual([
+      "cccccccc-cccc-4ccc-8ccc-000000000001",
+    ]);
   });
 });

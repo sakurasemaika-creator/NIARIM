@@ -1,4 +1,5 @@
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import {
   GetCommand,
@@ -26,8 +27,11 @@ import { pageLimit } from "./admin";
  * お問い合わせ管理 API（第2段階）。
  *
  * NIARIM-web の問い合わせハンドラーは Resend 送信の成功後に
- * `POST /inquiries` を呼んで取り込む。管理画面は `/admin/inquiries`
- * 以下から一覧・詳細・対応済み化を行う。返信そのものはここでは送らない。
+ * `POST /inquiries` を呼んで取り込む（`source: "form"`）。support@・
+ * contact@ に届いたメールは、NIARIM-web の Email Worker が写しを
+ * 同じ口へ送る（`source: "mail"`。メールそのものはメールボックスにある）。
+ * 管理画面は `/admin/inquiries` 以下から一覧・詳細・対応済み化を行う。
+ * 返信そのものはここでは送らない。
  *
  * 保存先は通報と同じシングルテーブル、新規パーティション `INQUIRY`
  *（`Keys.inquiry`）。一覧は通報の `listAdminReports` と同じ GSI7 の
@@ -50,6 +54,14 @@ const INQUIRY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_ATTACHMENTS = 10;
 const MAX_ATTACHMENT_SIZE = 100 * 1024 * 1024;
+/** RFC 5322's line limit; a Message-ID is one header line. */
+const MAX_MESSAGE_ID = 998;
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+/**
+ * How many GSI7 pages one list call reads at most while it looks for
+ * `limit` inquiries that match the source and address filters.
+ */
+const MAX_LIST_READS = 5;
 
 function headerValue(event: APIGatewayProxyEventV2, name: string): string | undefined {
   for (const [key, value] of Object.entries(event.headers ?? {})) {
@@ -90,6 +102,24 @@ function requiredString(
   return trimmed;
 }
 
+/** Like requiredString, but an absent or blank value is "". */
+function optionalString(
+  body: Record<string, unknown>,
+  field: string,
+  maxLength: number,
+): string {
+  const value = body[field];
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string") {
+    badRequest(`${field}は文字列で指定してください`, `INVALID_${field.toUpperCase()}`);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > maxLength) {
+    badRequest(`${field}は${maxLength}文字以内で指定してください`, `INVALID_${field.toUpperCase()}`);
+  }
+  return trimmed;
+}
+
 function parseAttachments(body: Record<string, unknown>): InquiryAttachment[] {
   if (body.attachments === undefined) return [];
   if (!Array.isArray(body.attachments)) {
@@ -121,23 +151,38 @@ function parseAttachments(body: Record<string, unknown>): InquiryAttachment[] {
 interface IngestBody {
   name: string;
   email: string;
-  kind: string;
+  kind?: string;
   subject: string;
   message: string;
   attachments: InquiryAttachment[];
   source: InquirySource;
   toAddress: InquiryToAddress;
   receivedAt: string;
+  /** Mail only: the Message-ID, used for the id and not stored. */
+  messageId?: string;
+  /** Mail only: stored only when true. */
+  truncated?: true;
+}
+
+/** The Message-ID without its angle brackets, or undefined when absent. */
+function parseMessageId(body: Record<string, unknown>): string | undefined {
+  if (body.messageId === undefined || body.messageId === null) return undefined;
+  if (typeof body.messageId !== "string") {
+    badRequest("messageIdは文字列で指定してください", "INVALID_MESSAGE_ID");
+  }
+  const value = body.messageId.trim().replace(/^<(.*)>$/s, "$1").trim();
+  if (!value) return undefined;
+  if (value.length > MAX_MESSAGE_ID || CONTROL_CHARACTERS.test(value)) {
+    badRequest(`messageIdは制御文字を含まない${MAX_MESSAGE_ID}文字以内で指定してください`,
+      "INVALID_MESSAGE_ID");
+  }
+  return value;
 }
 
 function parseIngestBody(raw: string | undefined): IngestBody {
   const body = parseJsonObject(raw);
-  const name = requiredString(body, "name", 200);
   const email = requiredString(body, "email", 254);
   if (!EMAIL.test(email)) badRequest("emailの形式が不正です", "INVALID_EMAIL");
-  const kind = requiredString(body, "kind", 100);
-  const subject = requiredString(body, "subject", 500);
-  const message = requiredString(body, "message", 10000);
 
   let source: InquirySource = "form";
   if (body.source !== undefined) {
@@ -146,6 +191,29 @@ function parseIngestBody(raw: string | undefined): IngestBody {
       badRequest("sourceはformかmailです", "INVALID_SOURCE");
     }
     source = body.source as InquirySource;
+  }
+  // A form always has a name, a type, a subject and a message. A mail's
+  // subject and text are whatever the mail had (possibly none), and a mail
+  // has no type.
+  const mail = source === "mail";
+  const name = mail ? optionalString(body, "name", 200) : requiredString(body, "name", 200);
+  const kind = mail ? optionalString(body, "kind", 100) : requiredString(body, "kind", 100);
+  const subject = mail
+    ? optionalString(body, "subject", 500)
+    : requiredString(body, "subject", 500);
+  const message = mail
+    ? optionalString(body, "message", 10000)
+    : requiredString(body, "message", 10000);
+  let messageId: string | undefined;
+  let truncated: true | undefined;
+  if (mail) {
+    messageId = parseMessageId(body);
+    if (body.truncated !== undefined && typeof body.truncated !== "boolean") {
+      badRequest("truncatedは真偽値で指定してください", "INVALID_TRUNCATED");
+    }
+    if (body.truncated === true) truncated = true;
+  } else if (body.messageId !== undefined || body.truncated !== undefined) {
+    badRequest("messageId・truncatedはメールの取り込みだけで指定できます", "INVALID_SOURCE");
   }
   let toAddress: InquiryToAddress = "support";
   if (body.toAddress !== undefined) {
@@ -164,9 +232,30 @@ function parseIngestBody(raw: string | undefined): IngestBody {
     receivedAt = new Date(body.receivedAt).toISOString();
   }
   return {
-    name, email, kind, subject, message,
+    name, email, ...(kind ? { kind } : {}), subject, message,
     attachments: parseAttachments(body), source, toAddress, receivedAt,
+    ...(messageId ? { messageId } : {}),
+    ...(truncated ? { truncated } : {}),
   };
+}
+
+/**
+ * The id of a mail's inquiry: a UUID (version 8) made from the address it
+ * was sent to and its Message-ID, so a mail delivered twice (a retry, or
+ * both directly and as a forwarded copy) is stored once, while one mail
+ * sent to both support@ and contact@ is one inquiry in each. The
+ * Message-ID itself is not stored.
+ */
+export function mailInquiryId(toAddress: InquiryToAddress, messageId: string): string {
+  const hex = createHash("sha256")
+    .update(`niarim-mail-inquiry\n${toAddress}\n${messageId}`, "utf8")
+    .digest("hex")
+    .slice(0, 32)
+    .split("");
+  hex[12] = "8";
+  hex[16] = ((Number.parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  const h = hex.join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 /**
@@ -199,7 +288,7 @@ function inquiryView(item: InquiryItem) {
     id: item.id,
     name: item.name,
     email: item.email,
-    kind: item.kind,
+    kind: item.kind ?? null,
     subject: item.subject,
     message: item.message,
     attachments: item.attachments,
@@ -210,6 +299,7 @@ function inquiryView(item: InquiryItem) {
     createdAt: item.createdAt,
     resolvedAt: item.resolvedAt ?? null,
     resolvedBy: item.resolvedBy ?? null,
+    truncated: item.truncated === true,
     deleteAt: typeof item.ttl === "number" ? new Date(item.ttl * 1000).toISOString() : null,
   };
 }
@@ -235,15 +325,20 @@ async function getInquiryOr404(id: string): Promise<InquiryItem> {
 }
 
 /**
- * POST /inquiries — NIARIM-web の問い合わせハンドラーからの取り込み用。
- * Resend 送信の成功後に呼ばれる。認証は共有シークレット
- *（`X-Inquiry-Secret` ヘッダとSSM SecureString）。
+ * POST /inquiries — NIARIM-web からの取り込み用。フォームは Resend 送信の
+ * 成功後に、メールは Email Worker が写しを作って呼ぶ。
+ * 認証は共有シークレット（`X-Inquiry-Secret` ヘッダとSSM SecureString）。
  * 添付はファイル本体ではなく名前・種類・サイズのみ保存する。
+ *
+ * メールに Message-ID があれば、宛先と Message-ID から id を作り、
+ * 条件付きの Put（`attribute_not_exists(pk)`）で一度だけ書く。同じメールが
+ * もう一度届くと条件で止まり、200 `{ id, duplicate: true }` を返す
+ *（前の行は対応済みでもそのまま。読み取りはしない）。
  */
 export async function ingestInquiry(event: APIGatewayProxyEventV2) {
   await authenticateIngest(event);
-  const body = parseIngestBody(event.body);
-  const id = randomUUID();
+  const { messageId, ...body } = parseIngestBody(event.body);
+  const id = messageId ? mailInquiryId(body.toAddress, messageId) : randomUUID();
   const now = new Date().toISOString();
   const item: InquiryItem = {
     itemType: TABLE_ITEM_TYPE.Inquiry,
@@ -256,11 +351,18 @@ export async function ingestInquiry(event: APIGatewayProxyEventV2) {
     gsi7sk: body.receivedAt,
     ttl: inquiryDeleteAtEpochSeconds(body.receivedAt),
   };
-  await ddb.send(new PutCommand({
-    TableName: tableName(),
-    Item: item,
-    ConditionExpression: "attribute_not_exists(pk)",
-  }));
+  try {
+    await ddb.send(new PutCommand({
+      TableName: tableName(),
+      Item: item,
+      ConditionExpression: "attribute_not_exists(pk)",
+    }));
+  } catch (error) {
+    if (messageId && error instanceof ConditionalCheckFailedException) {
+      return ok({ id, duplicate: true });
+    }
+    throw error;
+  }
   return created({ id });
 }
 
@@ -270,8 +372,13 @@ export async function ingestInquiry(event: APIGatewayProxyEventV2) {
  * 管理画面用。`status=all` は open と resolved の両パーティションを
  * 引いて受信日時順に並べるため、カーソルによるページングは単一
  * status のときだけ有効で、all のとき nextCursor は null になる。
- * source / toAddress の絞り込みは取得後に行うため、1ページの件数が
- * limit より少なくなることがある（問い合わせ件数が少ない前提）。
+ *
+ * source / toAddress の絞り込みは取得後に行う。管理画面は宛先ごとの
+ * タブで一覧を出すので、合う行が `limit` 件そろうか最後まで読むまで、
+ * 1回の呼び出しで最大 MAX_LIST_READS ページ（`limit` 行ずつ）続けて
+ * 読む。それでも足りないときは、それまでの行と続きのカーソルを返す
+ *（1ページの件数は `limit` より少ないことも、最後に読んだページの
+ * 分だけ多いこともある）。
  */
 export async function listAdminInquiries(event: APIGatewayProxyEventV2) {
   await authenticateAdmin(event);
@@ -295,28 +402,39 @@ export async function listAdminInquiries(event: APIGatewayProxyEventV2) {
   const limit = pageLimit(qp.limit);
   const scope = `admin-inquiries|${status}|${source}|${toAddress}|${order}`;
   const statuses: InquiryStatus[] = status === "all" ? ["open", "resolved"] : [status];
+  const matches = (item: InquiryItem) =>
+    item.itemType === TABLE_ITEM_TYPE.Inquiry &&
+    !inquiryExpired(item) &&
+    (source === "all" || item.source === source) &&
+    (toAddress === "all" || item.toAddress === toAddress);
 
-  const pages = await Promise.all(statuses.map((s) => ddb.send(new QueryCommand({
-    TableName: tableName(),
-    IndexName: "GSI7",
-    KeyConditionExpression: "gsi7pk = :status",
-    ExpressionAttributeValues: { ":status": gsi7pk(s) },
-    ScanIndexForward: order === "oldest",
-    Limit: limit,
-    ExclusiveStartKey: status === "all" ? undefined : decodePageCursor(qp.cursor, scope),
-  }))));
-  const items = pages.flatMap((page) => (page.Items ?? [])
-    .filter((item) => item.itemType === TABLE_ITEM_TYPE.Inquiry) as InquiryItem[])
-    .filter((item) => !inquiryExpired(item) &&
-      (source === "all" || item.source === source) &&
-      (toAddress === "all" || item.toAddress === toAddress));
+  const reads = await Promise.all(statuses.map(async (s) => {
+    const found: InquiryItem[] = [];
+    let key = status === "all" ? undefined : decodePageCursor(qp.cursor, scope);
+    for (let read = 0; read < MAX_LIST_READS; read++) {
+      const page = await ddb.send(new QueryCommand({
+        TableName: tableName(),
+        IndexName: "GSI7",
+        KeyConditionExpression: "gsi7pk = :status",
+        ExpressionAttributeValues: { ":status": gsi7pk(s) },
+        ScanIndexForward: order === "oldest",
+        Limit: limit,
+        ExclusiveStartKey: key,
+      }));
+      found.push(...((page.Items ?? []) as InquiryItem[]).filter(matches));
+      key = page.LastEvaluatedKey;
+      if (!key || found.length >= limit) break;
+    }
+    return { found, key };
+  }));
+  const items = reads.flatMap((read) => read.found);
   items.sort((a, b) => order === "oldest"
     ? a.receivedAt.localeCompare(b.receivedAt)
     : b.receivedAt.localeCompare(a.receivedAt));
   const pageItems = status === "all" ? items.slice(0, limit) : items;
   const nextCursor = status === "all"
     ? null
-    : encodePageCursor(pages[0].LastEvaluatedKey, scope);
+    : encodePageCursor(reads[0].key, scope);
   return ok({
     status,
     source,

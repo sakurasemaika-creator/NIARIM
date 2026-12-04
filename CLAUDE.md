@@ -2450,6 +2450,11 @@ onTap: ...)`だったために
   組み込みの28テーマは2つの文字色が同じなので付けず、見た目は変わらない）。欄ごとに
   `floatingLabelStyle`を渡すときは、本文とメニューの文字色が違うテーマで同じ縁取りを
   付けること（`test/floating_label_halo_test.dart`）。
+- **お問い合わせの`POST /inquiries`はフォームとメールの2つの口（2026-12-04）**：メール（`source: "mail"`）はNIARIM-webの
+  Email Workerが写しを送り、宛先と`messageId`から作るidと条件付きのPutで同じメールを二度保存しない（Message-IDは
+  保存しない）。サービスからsupport@・contact@へ送るメールには`X-Niarim-Origin`を付ける（`moderationNotify.ts`の
+  `SERVICE_MAIL_HEADERS`。付けないと管理画面に取り込まれる）。受け取り方の所有者の手順は、受信の経路が分かるまで
+  保留（`backend/README.md`「メールで届いたお問い合わせ」）。
 - **購入・Googleログイン・作品広場への投稿の前は`ensureLegalConsent`（所有者の判断、2026-11-23、DISC489）**：
   `lib/widgets/legal_consent.dart`。絵を描くだけなら聞かない。同意した版（`kLegalDocumentsVersion`）と
   日時をこの端末に保存し（`legal.consent.`、設定の引き継ぎでは移さない）、版が変わったら次の購入・

@@ -231,6 +231,42 @@ Node.jsが入っている）：
 4. もう一度`--write`を付けずに流し、`to set: 0`を確かめる（`already have ttl:`がお問い合わせの数と同じ）。
    途中で止まっても、もう一度流せば残りの行だけを書く。
 
+## メールで届いたお問い合わせ（`source: "mail"`、2026-12-04）
+
+support@・contact@ に届いたメールの写しを、NIARIM-webのEmail Worker（`src/mail-intake.js`。メールを写しにする処理は
+`src/mail-inquiry.js`）が`POST /inquiries`に送る。管理画面（`/admin/`）の「support@」「contact@」のタブに出る。
+受け取り方（Workerで直接受ける・メールボックスのサーバーが写しを転送する）と所有者の手順は、NIARIM-webのREADME
+「メールで届いたお問い合わせの取り込み」。メールそのものはメールボックスにあり、ここに置くのは写しだけ。
+
+- **受け取る形**：フォームと同じ`POST /inquiries`・`X-Inquiry-Secret`。`source: "mail"`のときは`name`・`subject`・
+  `message`が空でもよく（メールに無いことがある）、`kind`は無い（保存しない。一覧・詳細では`kind: null`）。`toAddress`は
+  `support`か`contact`。`messageId`（任意。山括弧を外して998字以内・制御文字なし。違えば400`INVALID_MESSAGE_ID`）と
+  `truncated`（任意の真偽値。違えば400`INVALID_TRUNCATED`）はメールだけ（フォームが付けると400`INVALID_SOURCE`）。
+- **メールの行に保存する項目**：`id`、`name`（送り主の名前、200字まで）、`email`、`subject`（500字まで）、`message`
+  （本文のテキスト、10,000字まで。Workerが切ったときは末尾に印）、`attachments`（名前・種類・大きさ、10件まで）、
+  `source: "mail"`、`toAddress`、`status`、`receivedAt`、`createdAt`、`ttl`（受け取ってから365日、上の「お問い合わせの
+  保存期間」）、`truncated`（一部だけを保存したときだけ）、対応したら`resolvedAt`・`resolvedBy`。Message-ID・HTML・
+  添付の中身・ほかのヘッダーは保存しない。
+- **同じメールを二度保存しない**：`messageId`があれば、idを宛先とMessage-IDから作り（`mailInquiryId`。SHA-256から作る
+  UUIDの版8）、条件付きのPut（`attribute_not_exists(pk)`）で一度だけ書く。同じメールがもう一度届く（再送、直接と転送の
+  写しの両方で届く）と、200`{ id, duplicate: true }`を返す（前の行は対応済みでもそのまま。読み取りはしない）。同じメールを
+  support@とcontact@の両方へ送ったときは、それぞれのタブに1件ずつ。`messageId`の無いメールは毎回ランダムなid。
+- **容量**（GSI・割り当ては足していない。`assertCapacityWithinFreeTier`はそのまま通る）：書き込みは行の大きさ1KBごとに
+  1 WCUを表に、同じだけをGSI7（割り当て1 WCU、全部の項目を写す）に使う。DynamoDB Localのテストで測ると、見本の
+  メールで表4・GSI7 4、上限いっぱいの行で表39・GSI7 39。GSI7の1 WCUを超える分はDynamoDBのバーストの容量（使って
+  いない分を最大300秒ためる）で受けるので、大きなメールが続けて届くと書き込みが絞られることがある（Workerは
+  `backend-rejected`をログに出し、メールはメールボックスに残る）。同じメールの2回目は条件で止まり、AWSの決まりでは
+  表に前の行の大きさ分のWCUを使い（書けなかった書き込みも数える）、GSI7には使わない。読み取りの容量は使わない。
+- **一覧**：管理画面は宛先ごとのタブで`toAddress`を付けて一覧を読む。絞り込みは読んだ後にするので、合う行が`limit`件
+  そろうか最後まで読むまで、1回の呼び出しでGSI7を最大5ページ読む（`MAX_LIST_READS`）。未対応の件数は出していない
+  （数えるには未対応を全部読むか、TTLで消えた行を差し引けない数を持つことになるため）。
+- **サービス自身のメールの印**：通報のお知らせ（Resend）は`X-Niarim-Origin: moderation-notice`、Webのお問い合わせ
+  フォームの送信は`X-Niarim-Origin: contact-form`を付ける。Email Workerはこの印のあるメールを取り込まない（フォームの
+  内容は送ったときに取り込み済み）。
+- **前提**：SSMの`/niarim/inquiry/ingest-secret`とWorkerのSecret`INQUIRY_INGEST_SECRET`が同じ値で、このバックエンドが
+  デプロイ済みであること。違うと`POST /inquiries`は403になり、Workerはログに`backend-rejected`を出すだけ（メールの
+  届き方は変わらない）。
+
 ## 投稿の予約（アップロードの前に投稿枠を取る）
 
 - **予約**：`POST /me/post-reservations`、本文は任意で`{ "requestId": "…" }`（英数字とハイフン

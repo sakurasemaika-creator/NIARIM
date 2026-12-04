@@ -242,7 +242,9 @@ const routes: Route[] = [
   route("POST", "/admin/triage/results", (e) => submitAdminTriageResults(e)),
 
   // Inquiry ingest: NIARIM-web calls this server-to-server after a
-  // successful Resend send. Shared-secret auth, no CORS (like /triage-bot/*).
+  // successful Resend send (the contact form), and its Email Worker calls it
+  // with a copy of mail sent to support@ or contact@. Shared-secret auth, no
+  // CORS (like /triage-bot/*).
   route("POST", "/inquiries", (e) => ingestInquiry(e)),
 
   // Report triage bot: the bearer-token API a scheduled judge would call,
