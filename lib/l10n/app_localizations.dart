@@ -9690,13 +9690,13 @@ abstract class AppLocalizations {
   /// No description provided for @timelineFadeToColor.
   ///
   /// In ja, this message translates to:
-  /// **'絵から色へ（フェードアウト）'**
+  /// **'フェードアウト'**
   String get timelineFadeToColor;
 
   /// No description provided for @timelineFadeFromColor.
   ///
   /// In ja, this message translates to:
-  /// **'色から絵へ（フェードイン）'**
+  /// **'フェードイン'**
   String get timelineFadeFromColor;
 
   /// タイムラインの左の欄の、フェードインの演出フィルターの行の名前（狭い欄なので短く）
@@ -15368,6 +15368,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'予期しない問題が起きました'**
   String get fileFailureReasonOther;
+
+  /// No description provided for @fileFailureReasonEncoding.
+  ///
+  /// In ja, this message translates to:
+  /// **'動画のエンコードに必要な機能がこの端末にありません。'**
+  String get fileFailureReasonEncoding;
 
   /// No description provided for @communityErrorTagLimitExceeded.
   ///
