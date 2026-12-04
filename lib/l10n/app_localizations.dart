@@ -12987,6 +12987,30 @@ abstract class AppLocalizations {
   /// **'リポスト数'**
   String get communityRepostCount;
 
+  /// No description provided for @communityViewCount.
+  ///
+  /// In ja, this message translates to:
+  /// **'再生回数'**
+  String get communityViewCount;
+
+  /// No description provided for @communityLikeCount.
+  ///
+  /// In ja, this message translates to:
+  /// **'高評価数'**
+  String get communityLikeCount;
+
+  /// No description provided for @communityCommentCount.
+  ///
+  /// In ja, this message translates to:
+  /// **'コメント数'**
+  String get communityCommentCount;
+
+  /// No description provided for @communityCountsFetching.
+  ///
+  /// In ja, this message translates to:
+  /// **'取得中'**
+  String get communityCountsFetching;
+
   /// No description provided for @communityRepostButton.
   ///
   /// In ja, this message translates to:
