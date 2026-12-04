@@ -3207,25 +3207,23 @@ class AutoLineartEngine {
   static Float64List _distanceToPaper(Uint8List mask, int width, int height) {
     const far = 1e20;
     final grid = Float64List(width * height);
-    for (var i = 0; i < grid.length; i++) {
-      grid[i] = mask[i] != 0 ? far : 0;
-    }
     final size = math.max(width, height);
-    final f = Float64List(size), d = Float64List(size);
     final v = Int32List(size), z = Float64List(size + 1);
-    void pass(int n) {
+    // The lower envelope of the parabolas over [f] (n values) into [d].
+    void pass(Float64List f, Float64List d, int n) {
       var k = 0;
       v[0] = 0;
       z[0] = -far;
       z[1] = far;
       for (var q = 1; q < n; q++) {
-        double meet(int at) =>
-            ((f[q] + q * q) - (f[at] + at * at)) / (2 * q - 2 * at);
-        var s = meet(v[k]);
+        final fq = f[q] + q * q;
+        var at = v[k];
+        var s = (fq - (f[at] + at * at)) / (2 * q - 2 * at);
         // z[0] is far below any meeting point, so this stops at k = 0.
         while (s <= z[k]) {
           k--;
-          s = meet(v[k]);
+          at = v[k];
+          s = (fq - (f[at] + at * at)) / (2 * q - 2 * at);
         }
         k++;
         v[k] = q;
@@ -3242,26 +3240,51 @@ class AutoLineartEngine {
       }
     }
 
-    for (var x = 0; x < width; x++) {
+    // Down the columns a few at a time, reading and writing the rows a
+    // stretch at once (a whole column at a time steps a row's width
+    // through memory for every pixel).
+    const band = 16;
+    final fs = [for (var c = 0; c < band; c++) Float64List(height)];
+    final ds = [for (var c = 0; c < band; c++) Float64List(height)];
+    for (var x0 = 0; x0 < width; x0 += band) {
+      final columns = math.min(band, width - x0);
       for (var y = 0; y < height; y++) {
-        f[y] = grid[y * width + x];
+        final row = y * width + x0;
+        for (var c = 0; c < columns; c++) {
+          fs[c][y] = mask[row + c] != 0 ? far : 0;
+        }
       }
-      pass(height);
+      for (var c = 0; c < columns; c++) {
+        pass(fs[c], ds[c], height);
+      }
       for (var y = 0; y < height; y++) {
-        grid[y * width + x] = d[y];
+        final row = y * width + x0;
+        for (var c = 0; c < columns; c++) {
+          grid[row + c] = ds[c][y];
+        }
       }
     }
+    final f = Float64List(width), d = Float64List(width);
     for (var y = 0; y < height; y++) {
+      final row = y * width;
       for (var x = 0; x < width; x++) {
-        f[x] = grid[y * width + x];
+        f[x] = grid[row + x];
       }
-      pass(width);
+      pass(f, d, width);
       for (var x = 0; x < width; x++) {
-        grid[y * width + x] = math.sqrt(d[x]);
+        grid[row + x] = math.sqrt(d[x]);
       }
     }
     return grid;
   }
+
+  /// [_distanceToPaper], for tests (it must give the same distances as the
+  /// whole-column passes it replaced).
+  static Float64List debugDistanceToPaper(
+    Uint8List mask,
+    int width,
+    int height,
+  ) => _distanceToPaper(mask, width, height);
 
   /// [mask] with the specks of background inside a stroke filled in: an
   /// enclosed patch at most half the [rough] width across and a third of it
@@ -3277,19 +3300,21 @@ class AutoLineartEngine {
     final n = width * height;
     final maxSide = math.max(2, (rough / 2).floor());
     final maxArea = math.max(4, (rough * rough / 9).floor());
+    // Each patch of background is walked once (side neighbours); a pixel
+    // is put on [patch] when it is first reached.
     final seen = Uint8List(n);
-    final patch = <int>[];
+    final patch = Int32List(n);
     for (var start = 0; start < n; start++) {
       if (mask[start] != 0 || seen[start] != 0) continue;
-      patch
-        ..clear()
-        ..add(start);
+      patch[0] = start;
+      var length = 1;
       seen[start] = 1;
       var enclosed = true;
       var minX = width, minY = height, maxX = -1, maxY = -1;
-      for (var head = 0; head < patch.length; head++) {
+      for (var head = 0; head < length; head++) {
         final p = patch[head];
-        final x = p % width, y = p ~/ width;
+        final y = p ~/ width;
+        final x = p - y * width;
         if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
           enclosed = false;
         }
@@ -3297,22 +3322,52 @@ class AutoLineartEngine {
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
         if (y > maxY) maxY = y;
-        for (final q in [p - 1, p + 1, p - width, p + width]) {
-          if (q < 0 || q >= n) continue;
-          if ((q - p).abs() == 1 && q ~/ width != y) continue;
-          if (mask[q] != 0 || seen[q] != 0) continue;
-          seen[q] = 1;
-          patch.add(q);
+        if (x > 0) {
+          final q = p - 1;
+          if (mask[q] == 0 && seen[q] == 0) {
+            seen[q] = 1;
+            patch[length++] = q;
+          }
+        }
+        if (x < width - 1) {
+          final q = p + 1;
+          if (mask[q] == 0 && seen[q] == 0) {
+            seen[q] = 1;
+            patch[length++] = q;
+          }
+        }
+        if (y > 0) {
+          final q = p - width;
+          if (mask[q] == 0 && seen[q] == 0) {
+            seen[q] = 1;
+            patch[length++] = q;
+          }
+        }
+        if (y < height - 1) {
+          final q = p + width;
+          if (mask[q] == 0 && seen[q] == 0) {
+            seen[q] = 1;
+            patch[length++] = q;
+          }
         }
       }
-      if (!enclosed || patch.length > maxArea) continue;
+      if (!enclosed || length > maxArea) continue;
       if (maxX - minX + 1 > maxSide || maxY - minY + 1 > maxSide) continue;
-      for (final p in patch) {
-        out[p] = 1;
+      for (var i = 0; i < length; i++) {
+        out[patch[i]] = 1;
       }
     }
     return out;
   }
+
+  /// [_fillPinholes], for tests (it must fill the same specks as the walk
+  /// it replaced).
+  static Uint8List debugFillPinholes(
+    Uint8List mask,
+    int width,
+    int height,
+    double rough,
+  ) => _fillPinholes(mask, width, height, rough);
 
   /// Removes, from the thinned line [skeleton], the short branches that
   /// thinning sprouts off a line at a bump or a rounded end: a piece running
@@ -3381,7 +3436,7 @@ class AutoLineartEngine {
     }
   }
 
-  /// [_lineDegree] on a cleaned skeleton (no diagonal steps' extra corner
+  /// [_lineDegreeAt] on a cleaned skeleton (no diagonal steps' extra corner
   /// pixels left): there a pixel touching three or more line pixels is a
   /// junction. Two lines joining at a shallow angle meet in a triangle of
   /// three pixels, each touching the other two and its own line: counted in
@@ -3392,8 +3447,75 @@ class AutoLineartEngine {
     int height,
     int x,
     int y,
+  ) => _branchDegreeTable[_around(skeleton, width, height, x, y)];
+
+  /// The 3 x 3 pixels of [skeleton] round ([x], [y]) as bits: bit k is
+  /// [_neighbors] k, bit 8 the pixel itself (outside the picture, off).
+  /// [_lineDegreeAt] and [_branchDegreeAt] read nothing else, so they are
+  /// looked up by it.
+  static int _around(Uint8List skeleton, int width, int height, int x, int y) {
+    final p = y * width + x;
+    if (x > 0 && y > 0 && x < width - 1 && y < height - 1) {
+      final up = p - width, down = p + width;
+      return (skeleton[up - 1] != 0 ? 1 : 0) |
+          (skeleton[up] != 0 ? 2 : 0) |
+          (skeleton[up + 1] != 0 ? 4 : 0) |
+          (skeleton[p - 1] != 0 ? 8 : 0) |
+          (skeleton[p + 1] != 0 ? 16 : 0) |
+          (skeleton[down - 1] != 0 ? 32 : 0) |
+          (skeleton[down] != 0 ? 64 : 0) |
+          (skeleton[down + 1] != 0 ? 128 : 0) |
+          (skeleton[p] != 0 ? 256 : 0);
+    }
+    var bits = 0;
+    for (var k = 0; k < 8; k++) {
+      final (dx, dy) = _neighbors[k];
+      final nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      if (skeleton[ny * width + nx] != 0) bits |= 1 << k;
+    }
+    if (x >= 0 && y >= 0 && x < width && y < height && skeleton[p] != 0) {
+      bits |= 256;
+    }
+    return bits;
+  }
+
+  /// How many bits of a byte are set.
+  static final Uint8List _bitCount = Uint8List.fromList([
+    for (var b = 0; b < 256; b++)
+      [for (var k = 0; k < 8; k++) (b >> k) & 1].fold<int>(0, (a, c) => a + c),
+  ]);
+
+  /// [_lineDegreeAt] and [_branchDegreeAt] for every 3 x 3 pattern of
+  /// [_around].
+  static final Uint8List _lineDegreeTable = _degreeTable(branch: false);
+  static final Uint8List _branchDegreeTable = _degreeTable(branch: true);
+
+  static Uint8List _degreeTable({required bool branch}) {
+    final table = Uint8List(512);
+    final patch = Uint8List(9);
+    for (var bits = 0; bits < 512; bits++) {
+      for (var k = 0; k < 8; k++) {
+        final (dx, dy) = _neighbors[k];
+        patch[(1 + dy) * 3 + 1 + dx] = bits & (1 << k) != 0 ? 1 : 0;
+      }
+      patch[4] = bits & 256 != 0 ? 1 : 0;
+      table[bits] = branch
+          ? _branchDegreeAt(patch, 3, 3, 1, 1)
+          : _lineDegreeAt(patch, 3, 3, 1, 1);
+    }
+    return table;
+  }
+
+  /// [_branchDegree], worked out from the pixels (for [_degreeTable]).
+  static int _branchDegreeAt(
+    Uint8List skeleton,
+    int width,
+    int height,
+    int x,
+    int y,
   ) {
-    final degree = _lineDegree(skeleton, width, height, x, y);
+    final degree = _lineDegreeAt(skeleton, width, height, x, y);
     if (degree != 2) return degree;
     var count = 0;
     for (final (dx, dy) in _neighbors) {
@@ -3408,7 +3530,8 @@ class AutoLineartEngine {
   /// groups of touching line pixels round it (a diagonal step's corner
   /// pixel touches both sides, so it is one line, not two). A pixel of a
   /// 2 x 2 knot, where thinning leaves two crossing lines, is a junction.
-  static int _lineDegree(
+  /// It is looked up in [_lineDegreeTable].
+  static int _lineDegreeAt(
     Uint8List skeleton,
     int width,
     int height,
@@ -3462,28 +3585,16 @@ class AutoLineartEngine {
       var removed = false;
       for (var p = 0; p < skeleton.length; p++) {
         if (skeleton[p] == 0) continue;
-        final x = p % width, y = p ~/ width;
-        var count = 0;
-        for (final (dx, dy) in _neighbors) {
-          final nx = x + dx, ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-          if (skeleton[ny * width + nx] != 0) count++;
-        }
+        final y = p ~/ width;
+        final around = _around(skeleton, width, height, p - y * width, y);
+        final count = _bitCount[around & 255];
         if (count < 2 || count > 3) continue;
-        if (_lineDegree(skeleton, width, height, x, y) != 1) continue;
+        if (_lineDegreeTable[around] != 1) continue;
         // A step's corner touches the line both above or below and to a
-        // side. A line's end pixel beside the next one does not, and taking
-        // it would shorten the line (a 2 px staircase from its end on).
-        bool on(int dx, int dy) {
-          final nx = x + dx, ny = y + dy;
-          return nx >= 0 &&
-              ny >= 0 &&
-              nx < width &&
-              ny < height &&
-              skeleton[ny * width + nx] != 0;
-        }
-
-        if (!(on(0, -1) || on(0, 1)) || !(on(-1, 0) || on(1, 0))) continue;
+        // side (bits 1 and 6, 3 and 4 of [_around]). A line's end pixel
+        // beside the next one does not, and taking it would shorten the
+        // line (a 2 px staircase from its end on).
+        if (around & (2 | 64) == 0 || around & (8 | 16) == 0) continue;
         skeleton[p] = 0;
         removed = true;
       }
@@ -3541,6 +3652,45 @@ class AutoLineartEngine {
     }
   }
 }
+
+/// [AutoLineartEngine.analyze] of a layer's RGBA ([rgba], [width] ×
+/// [height]) for a rough width, in a background isolate (`compute`): the
+/// filter panel analyses the layer at its own size while it is adjusted,
+/// so the preview and the applied lines come from the same analysis.
+AutoLineartGraph analyzeAutoLineartInIsolate(
+  (Uint8List rgba, int width, int height, double roughWidthPx) args,
+) {
+  final (rgba, width, height, roughWidthPx) = args;
+  return AutoLineartEngine.analyze(
+    rgba,
+    width,
+    height,
+    roughWidthPx: roughWidthPx,
+  );
+}
+
+/// [AutoLineartEngine.render] of [graph] at [width] × [height], in a
+/// background isolate (`compute`): Apply draws the lines the preview
+/// showed at the canvas's size without holding up the screen.
+Uint8List renderAutoLineartInIsolate(
+  ({
+    AutoLineartGraph graph,
+    int width,
+    int height,
+    double outputWidthPx,
+    double taperLengthPx,
+    int color,
+  })
+  args,
+) => AutoLineartEngine.render(
+  args.graph,
+  args.width,
+  args.height,
+  outputWidthPx: args.outputWidthPx,
+  taperLengthPx: args.taperLengthPx,
+  smoothing: 0,
+  color: args.color,
+);
 
 /// A line's end at a junction, cut back to where the junction stops bending
 /// it: [path] and which end, the junction [cluster] and [junction] point,

@@ -3347,6 +3347,20 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   いて、この線が真横に渡るだけなら線にしない（`_bridgesAcross`）。円を並べて
   描くテストのラフでは(1)が再現しなかった（キャンバスと同じアンチエイリアスの
   線で初めて出た）ので、太いペンのテストは`_penRough`で描くこと。
+- **自動線画のプレビューはキャンバスの大きさで解析し、適用はプレビューの線を描く
+  （2026-12-04）**：以前はプレビューだけ長辺150pxに縮めて解析していて、手で
+  動かした点はその粗い線のまま適用され、動かさなければ適用だけ別に解析し直した。
+  今は`filter_panel.dart`がレイヤーをキャンバスの大きさで1回読み
+  （`_autoLineartSource`）、ラフ線幅ごとに裏のisolateで解析する
+  （`analyzeAutoLineartInIsolate`、`_analyseAutoLineart`）。プレビューと適用は同じ
+  解析を待ち合わせ、待つ間に別のラフ線幅を選んだ解析はプレビューに使わない
+  （最新だけ）。解析中はプレビューの右上に小さな印（`auto-lineart-analysing`）。
+  適用は、読み直したレイヤーの画素が解析したものと同じなら、その線（手で動かした
+  点もそのまま）を`renderAutoLineartInIsolate`で描く（違えば今までどおり解析し直す）。
+  制御点はキャンバスの画素の座標なので、オーバーレイ・点の編集はグラフの大きさ
+  （`graph.width`）で写すこと（決まった大きさで割らない）。エンジンを速くするときは
+  結果を1ビットも変えない（`test/engine/auto_lineart_speedup_identity_test.dart`が
+  元の書き方と解析の指紋で見張る）。見張りは`test/auto_lineart_full_size_preview_test.dart`。
 - **ドット絵の色の限り方（`pixel_art_engine.dart`）**：色を限るとき、フィルター
   （描画・演出・プレビュー＝`applyPixelate`の既定`dither: true`）は**規則的な
   ディザリング**（4×4のBayer、Yliluoma式で最大3色）で元の色に近づける。誤差拡散に

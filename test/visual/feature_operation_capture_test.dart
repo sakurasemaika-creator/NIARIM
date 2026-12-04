@@ -575,16 +575,15 @@ void main() {
         final presets = h.context.read<AutofillPresetService>().presets;
         expect(presets.length, 3);
         expect(presets.fold<int>(0, (n, p) => n + p.parts.length), 55);
-        for (final preset in presets) {
-          final id = 'autofill_preset_${preset.id}';
-          if (_captureMatch.isNotEmpty && !id.contains(_captureMatch)) continue;
-          debugPrint('CAPTURE_CASE:$id');
-          await h.project(id, fixture: 'empty');
+        // One line-art layer per preset part. Each layer owns a separate
+        // closed region so a single repaint pass demonstrates the complete
+        // preset rather than producing one PDF page per part.
+        Future<List<model.Layer>> buildScene(
+          String name,
+          AutofillPreset preset,
+        ) async {
+          await h.project(name, fixture: 'empty');
           await h.ps.setEnabledAutofillPresetIds(h.projectId, [preset.id]);
-
-          // One line-art layer per preset part. Each layer owns a separate
-          // closed region so a single repaint pass demonstrates the complete
-          // preset rather than producing one PDF page per part.
           for (var i = 0; i < preset.parts.length; i++) {
             final part = preset.parts[i];
             final lineart = h.ps.addLayer(
@@ -610,14 +609,61 @@ void main() {
             );
           }
           await h.settle(4);
+          return h.layers
+              .where((l) => l.type == model.LayerType.autoFillLineart)
+              .toList();
+        }
+
+        int filled() =>
+            h.layers.where((l) => l.type == model.LayerType.autoFill).length;
+
+        for (final preset in presets) {
+          final id = 'autofill_preset_${preset.id}';
+          if (_captureMatch.isNotEmpty && !id.contains(_captureMatch)) continue;
+          debugPrint('CAPTURE_CASE:$id');
+          final linearts = await buildScene(id, preset);
           final before = await h.art('$id-before');
           await h.capture('$id-before-ui');
 
-          var applied = 0;
-          for (final lineart
-              in h.layers
-                  .where((l) => l.type == model.LayerType.autoFillLineart)
-                  .toList()) {
+          // Each line-art layer through the layer panel's own 「自動塗り実行」,
+          // as a user fills it: ︙ → run auto-fill → repaint → run.
+          for (final lineart in linearts) {
+            final count = filled();
+            await h.layerMenu(lineart.id);
+            await h.tap(find.text(h.l10n.layerPanelMenuRunAutofill));
+            await h.tap(find.text(h.l10n.layerPanelAutofillRepaintTitle));
+            await h.tap(find.text(h.l10n.layerPanelExecuteButton));
+            await h.until(
+              () => filled() == count + 1,
+              '${lineart.name} must get its own fill layer',
+            );
+          }
+          await h.closeLayers();
+          expect(filled(), preset.parts.length);
+          await h.settle(6);
+          final after = await h.art('$id-after');
+          await h.capture('$id-after-ui');
+          final changed = _changedPixels(before, after);
+          expect(changed, greaterThan(100));
+          h.record(
+            id,
+            '${preset.name} / 全${preset.parts.length}パーツ一括確認',
+            changed,
+            settings: {
+              'presetId': preset.id,
+              'presetName': preset.name,
+              'partCount': preset.parts.length,
+              'parts': preset.parts.map((p) => p.toJson()).toList(),
+              'captureLayout': 'one layered scene per preset',
+            },
+            note:
+                'プリセット全パーツを別々の線画レイヤーへ割り当て、'
+                'レイヤーパネルの「自動塗り実行」で1枚ずつ塗った最終結果。',
+          );
+
+          // The same scene filled by calling the runner directly gives the
+          // very same picture.
+          for (final lineart in await buildScene('$id-direct', preset)) {
             // Filling decodes and composites images on the engine's real
             // clock, which FakeAsync never advances: awaited directly, this
             // never finished.
@@ -633,30 +679,13 @@ void main() {
                 mode: AutofillMode.repaint,
               ),
             );
-            if (result == AutofillBatchResult.applied) applied++;
+            expect(result, AutofillBatchResult.applied);
           }
-          expect(applied, preset.parts.length);
           await h.settle(6);
-          final after = await h.art('$id-after');
-          await h.capture('$id-after-ui');
-          final changed = _changedPixels(before, after);
-          expect(changed, greaterThan(100));
           expect(
-            h.layers.where((l) => l.type == model.LayerType.autoFill).length,
-            preset.parts.length,
-          );
-          h.record(
-            id,
-            '${preset.name} / 全${preset.parts.length}パーツ一括確認',
-            changed,
-            settings: {
-              'presetId': preset.id,
-              'presetName': preset.name,
-              'partCount': preset.parts.length,
-              'parts': preset.parts.map((p) => p.toJson()).toList(),
-              'captureLayout': 'one layered scene per preset',
-            },
-            note: 'プリセット全パーツを別々の線画レイヤーへ割り当て、同一キャンバスで一括描画した最終結果。',
+            await h.art(null),
+            orderedEquals(after),
+            reason: 'the button fills exactly as the direct call does',
           );
         }
         await h.finish();
@@ -1288,6 +1317,26 @@ class _Harness {
     final tile = find.byWidgetPredicate(
       (w) => w is ListTile && w.key == ValueKey(layerId),
     );
+    if (tile.evaluate().isEmpty) {
+      // A long layer list builds only the rows on screen: scroll to it.
+      final list = find
+          .descendant(
+            of: find.byType(LayerPanel),
+            matching: find.descendant(
+              of: find.byType(ReorderableListView),
+              matching: find.byType(Scrollable),
+            ),
+          )
+          .first;
+      tester.state<ScrollableState>(list).position.jumpTo(0);
+      await tester.pump();
+      await tester.scrollUntilVisible(
+        tile,
+        120,
+        scrollable: list,
+        maxScrolls: 300,
+      );
+    }
     await tap(
       find.descendant(of: tile, matching: find.byIcon(Icons.more_vert)),
     );
@@ -1374,7 +1423,8 @@ class _Harness {
     },
   ))!;
 
-  Future<Uint8List> art(String name) async => (await tester.runAsync(() async {
+  /// The composited picture, saved as [name].png unless [name] is null.
+  Future<Uint8List> art(String? name) async => (await tester.runAsync(() async {
     final project = ps.projects.firstWhere((p) => p.id == projectId);
     // Blend modes act on the paper too (as on the canvas): give it when a
     // layer is not in the normal mode.
@@ -1390,8 +1440,12 @@ class _Harness {
       ),
     );
     final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    await File('${out.path}/$name.png').writeAsBytes(png!.buffer.asUint8List());
+    if (name != null) {
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      await File(
+        '${out.path}/$name.png',
+      ).writeAsBytes(png!.buffer.asUint8List());
+    }
     image.dispose();
     return rgba!.buffer.asUint8List();
   }))!;

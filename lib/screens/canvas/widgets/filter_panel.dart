@@ -154,10 +154,6 @@ class FilterPanel extends StatefulWidget {
 /// in a background isolate so the controls stay smooth.
 const int kFilterPreviewMaxSide = 640;
 
-/// The longest side auto line art analyses its rough lines at for the
-/// preview (the analysis is the slow part; the lines render at any size).
-const int _kLineartAnalysisMaxSide = 150;
-
 /// The width of a colour setting's name in front of its colour chip when
 /// the panel runs along the bottom of the screen.
 const double _kBottomLabelWidth = 112;
@@ -179,11 +175,22 @@ class _FilterPanelState extends State<FilterPanel> {
   bool _collapsed = false;
 
   Uint8List? _previewBase;
-  // Auto line art's analysis copy of the layer (see _kLineartAnalysisMaxSide).
-  Uint8List? _lineartBase;
-  int _lineartW = 0;
-  int _lineartH = 0;
-  double _lineartScale = 1;
+  // Auto line art analyses the layer at its own size, in the background:
+  // the preview's lines are the lines Apply draws, and the control points
+  // are canvas pixels (moved by hand, they are not coarse on the canvas).
+  // The layer is read when auto line art is first previewed and dropped
+  // when it is left; the session changes then, so that an analysis
+  // finishing afterwards is not used.
+  Uint8List? _lineartSource;
+  Future<Uint8List?>? _lineartSourceLoading;
+  int _lineartSession = 0;
+  // The analysis running or done for a rough width, shared by the preview
+  // and Apply.
+  ({int session, double rough, Future<AutoLineartGraph> graph})?
+  _lineartAnalysis;
+  // How many waits on an analysis there are (the preview shows that it is
+  // being brought up to date).
+  final ValueNotifier<int> _lineartAnalysesWaiting = ValueNotifier(0);
   // Only one preview runs in the background at a time; a change while it
   // runs asks for one more run with the latest settings.
   bool _previewRunning = false;
@@ -361,6 +368,8 @@ class _FilterPanelState extends State<FilterPanel> {
     widget.lensMask?.removeListener(_onLensMaskChanged);
     _previewImage?.dispose();
     _editGroupService?.endFilterEditGroup();
+    _forgetAutoLineartSource();
+    _lineartAnalysesWaiting.dispose();
     super.dispose();
   }
 
@@ -483,25 +492,6 @@ class _FilterPanelState extends State<FilterPanel> {
     final scale = math.min(1.0, maxSize / math.max(width, height));
     final previewWidth = (width * scale).round().clamp(1, maxSize);
     final previewHeight = (height * scale).round().clamp(1, maxSize);
-    final lineartScale = math.min(
-      1.0,
-      _kLineartAnalysisMaxSide / math.max(width, height),
-    );
-    final lineartWidth = (width * lineartScale).round().clamp(
-      1,
-      _kLineartAnalysisMaxSide,
-    );
-    final lineartHeight = (height * lineartScale).round().clamp(
-      1,
-      _kLineartAnalysisMaxSide,
-    );
-    final lineartBytes = await _downscaleToBytes(
-      image.clone(),
-      width,
-      height,
-      lineartWidth,
-      lineartHeight,
-    );
     final bytes = await _downscaleToBytes(
       image,
       width,
@@ -571,10 +561,9 @@ class _FilterPanelState extends State<FilterPanel> {
     _canvasW = width;
     _canvasH = height;
     _previewBase = bytes;
-    _lineartBase = lineartBytes;
-    _lineartW = lineartWidth;
-    _lineartH = lineartHeight;
-    _lineartScale = lineartScale;
+    // The layer may have changed (an applied filter): auto line art reads
+    // it again.
+    _forgetAutoLineartSource();
     _previewMask = maskBytes;
     _previewBackgroundBytes = backgroundBytes;
     _previewW = previewWidth;
@@ -604,7 +593,203 @@ class _FilterPanelState extends State<FilterPanel> {
     _previewRequestedFor = null;
     _previewImage?.dispose();
     _previewImage = null;
+    _forgetAutoLineartSource();
     widget.onCanvasPreviewChanged?.call(null);
+  }
+
+  /// Drops auto line art's full-size copy of the layer and its analysis
+  /// (another filter is chosen, the preview is cancelled or applied, or the
+  /// layer is read again); one still running is not used when it finishes.
+  void _forgetAutoLineartSource() {
+    _lineartSession++;
+    _lineartSource = null;
+    _lineartSourceLoading = null;
+    _lineartAnalysis = null;
+  }
+
+  /// The layer at the canvas's size, as Apply reads it, for auto line art's
+  /// analysis: read once, then kept until it is forgotten. Null when the
+  /// layer is gone or the copy was forgotten while it was read.
+  Future<Uint8List?> _autoLineartSource() {
+    final source = _lineartSource;
+    if (source != null) return Future.value(source);
+    return _lineartSourceLoading ??= () async {
+      final session = _lineartSession;
+      final layerId = widget.layerId;
+      if (layerId == null) return null;
+      final ps = context.read<ProjectService>();
+      final tm = ps.tileManagerOf(widget.projectId);
+      final image = await tm.compositeLayerToImage(
+        ps.tileKeyFor(
+          widget.projectId,
+          widget.sceneId,
+          widget.frameIndex,
+          layerId,
+        ),
+      );
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      image.dispose();
+      if (!mounted || session != _lineartSession || bytes == null) return null;
+      return _lineartSource = bytes.buffer.asUint8List();
+    }();
+  }
+
+  /// Auto line art's analysis of [source] for [rough] (canvas pixels), in a
+  /// background isolate: the one already running or done for this width is
+  /// shared (the preview and Apply may ask at once); a new width starts a
+  /// new one.
+  Future<AutoLineartGraph> _analyseAutoLineart(Uint8List source, double rough) {
+    final known = _lineartAnalysis;
+    if (known != null &&
+        known.session == _lineartSession &&
+        known.rough == rough) {
+      return known.graph;
+    }
+    final tm = context.read<ProjectService>().tileManagerOf(widget.projectId);
+    final graph = compute(analyzeAutoLineartInIsolate, (
+      source,
+      tm.canvasWidth,
+      tm.canvasHeight,
+      rough,
+    ));
+    _lineartAnalysis = (session: _lineartSession, rough: rough, graph: graph);
+    return graph;
+  }
+
+  /// Brings auto line art's lines up to date with [filter]: the layer
+  /// analysed at full size for its rough width, the control points for its
+  /// smoothing, and the points moved by hand carried over to them. False
+  /// when there is nothing to show: the layer could not be read, auto line
+  /// art was left while it was analysed, or (with [latestOnly]) the rough
+  /// width has changed since, for the preview that follows to finish.
+  Future<bool> _syncAutoLineartGraph(
+    FilterDef filter, {
+    bool latestOnly = true,
+  }) async {
+    final session = _lineartSession;
+    final source = _lineartSource ?? await _autoLineartSource();
+    if (source == null || !mounted || session != _lineartSession) {
+      return false;
+    }
+    final rough = filter.autoLineartRoughWidth;
+    final smoothingLevel = filter.autoLineartSmoothing.round().clamp(0, 10);
+    if (_autoLineartBaseGraph == null ||
+        _autoLineartPreviewRoughWidth != rough) {
+      final AutoLineartGraph graph;
+      _lineartAnalysesWaiting.value++;
+      try {
+        graph = await _analyseAutoLineart(source, rough);
+      } finally {
+        if (mounted) _lineartAnalysesWaiting.value--;
+      }
+      if (!mounted || session != _lineartSession) return false;
+      if (latestOnly &&
+          context.read<FilterService>().currentFilter?.autoLineartRoughWidth !=
+              rough) {
+        return false;
+      }
+      // The preview and Apply may both have waited for this analysis.
+      if (_autoLineartBaseGraph == null ||
+          _autoLineartPreviewRoughWidth != rough) {
+        _autoLineartBaseGraph = graph;
+        _autoLineartPreviewRoughWidth = rough;
+        _prepareAutoLineartControls(smoothingLevel);
+      }
+    }
+    if (_autoLineartPreviewSmoothingLevel != smoothingLevel ||
+        _autoLineartPreviewGraph == null) {
+      _prepareAutoLineartControls(smoothingLevel);
+    }
+    return true;
+  }
+
+  /// Auto line art's control points for [smoothingLevel] from the analysed
+  /// lines, with the points moved by hand carried over.
+  void _prepareAutoLineartControls(int smoothingLevel) {
+    final previousBaseline = _autoLineartEditBaselineGraph;
+    final previousEdited = _autoLineartPreviewGraph;
+    final preserveManual =
+        _autoLineartManualEdited &&
+        previousBaseline != null &&
+        previousEdited != null;
+    final prepared = AutoLineartEngine.prepareEditableGraph(
+      _autoLineartBaseGraph!,
+      smoothingLevel: smoothingLevel,
+    );
+    final transferred = preserveManual
+        ? AutoLineartEngine.transferControlEditsWithBaseline(
+            previousBaseline,
+            previousEdited,
+            prepared,
+          )
+        : (graph: prepared, baseline: prepared);
+    _autoLineartPreviewGraph = transferred.graph;
+    _autoLineartEditBaselineGraph = transferred.baseline;
+    _autoLineartPreviewSmoothingLevel = smoothingLevel;
+    _autoLineartManualEdited = preserveManual;
+  }
+
+  /// Auto line art for Apply on this frame, drawn at the canvas's size from
+  /// the lines the preview shows: the points as moved by hand, or else the
+  /// analysis the preview made of these very pixels ([data]). Null when
+  /// there is none to use (the layer has changed since it was read): the
+  /// filter then analyses [data] itself, as the preview would.
+  Future<Uint8List?> _autoLineartForApply(
+    FilterDef filter,
+    Uint8List data,
+    int width,
+    int height,
+  ) async {
+    final bulk = widget.bulkFrameIndices;
+    final editable = bulk == null || bulk.length <= 1;
+    final current =
+        _sameBytes(_lineartSource, data) &&
+        await _syncAutoLineartGraph(filter, latestOnly: false);
+    if (!mounted) return null;
+    final AutoLineartGraph graph;
+    if (editable &&
+        _autoLineartManualEdited &&
+        _autoLineartPreviewGraph != null) {
+      graph = _autoLineartPreviewGraph!;
+    } else if (current && _autoLineartBaseGraph != null) {
+      // In bulk the other frames are analysed as they are: this one is
+      // drawn the same way (without the points moved by hand).
+      graph = AutoLineartEngine.prepareEditableGraph(
+        _autoLineartBaseGraph!,
+        smoothingLevel: filter.autoLineartSmoothing.round().clamp(0, 10),
+      );
+    } else {
+      return null;
+    }
+    return compute(renderAutoLineartInIsolate, (
+      graph: graph,
+      width: width,
+      height: height,
+      outputWidthPx: filter.autoLineartOutputWidth,
+      taperLengthPx: filter.autoLineartTaper
+          ? filter.autoLineartTaperLength
+          : 0.0,
+      color: filter.autoLineartColor,
+    ));
+  }
+
+  /// Whether [a] holds the same bytes as [b] (compared four at a time).
+  static bool _sameBytes(Uint8List? a, Uint8List b) {
+    if (a == null || a.length != b.length) return false;
+    if (a.length % 4 == 0 &&
+        a.offsetInBytes % 4 == 0 &&
+        b.offsetInBytes % 4 == 0) {
+      final wa = a.buffer.asInt32List(a.offsetInBytes, a.length ~/ 4);
+      final wb = b.buffer.asInt32List(b.offsetInBytes, b.length ~/ 4);
+      for (var i = 0; i < wa.length; i++) {
+        if (wa[i] != wb[i]) return false;
+      }
+      return true;
+    }
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   void _chooseFilter(
@@ -685,52 +870,11 @@ class _FilterPanelState extends State<FilterPanel> {
   Future<void> _runPreview(Uint8List base, FilterDef filter) async {
     final previewRevision = ++_autoLineartPreviewRevision;
     final Uint8List filtered;
-    final lineartBase = _lineartBase;
-    if (filter.kind == FilterKind.autoLineart && lineartBase != null) {
-      final smoothingLevel = filter.autoLineartSmoothing.round().clamp(0, 10);
-      final roughChanged =
-          _autoLineartBaseGraph == null ||
-          _autoLineartPreviewRoughWidth != filter.autoLineartRoughWidth;
-      final smoothingChanged =
-          _autoLineartPreviewSmoothingLevel != smoothingLevel;
-      if (roughChanged ||
-          smoothingChanged ||
-          _autoLineartPreviewGraph == null) {
-        final previousBaseline = _autoLineartEditBaselineGraph;
-        final previousEdited = _autoLineartPreviewGraph;
-        final preserveManual =
-            _autoLineartManualEdited &&
-            previousBaseline != null &&
-            previousEdited != null;
-        if (roughChanged) {
-          // Analysed on a small copy; the graph renders at any size.
-          _autoLineartBaseGraph = AutoLineartEngine.analyze(
-            lineartBase,
-            _lineartW,
-            _lineartH,
-            roughWidthPx: math.max(
-              2.0,
-              filter.autoLineartRoughWidth * _lineartScale,
-            ),
-          );
-          _autoLineartPreviewRoughWidth = filter.autoLineartRoughWidth;
-        }
-        final prepared = AutoLineartEngine.prepareEditableGraph(
-          _autoLineartBaseGraph!,
-          smoothingLevel: smoothingLevel,
-        );
-        final transferred = preserveManual
-            ? AutoLineartEngine.transferControlEditsWithBaseline(
-                previousBaseline,
-                previousEdited,
-                prepared,
-              )
-            : (graph: prepared, baseline: prepared);
-        _autoLineartPreviewGraph = transferred.graph;
-        _autoLineartEditBaselineGraph = transferred.baseline;
-        _autoLineartPreviewSmoothingLevel = smoothingLevel;
-        _autoLineartManualEdited = preserveManual;
-      }
+    if (filter.kind == FilterKind.autoLineart) {
+      // The layer analysed at its own size (in the background, when the
+      // rough width changes): the lines are the ones Apply draws, shown
+      // here at the preview's size.
+      if (!await _syncAutoLineartGraph(filter) || !mounted) return;
       final line = AutoLineartEngine.render(
         _autoLineartPreviewGraph!,
         _previewW,
@@ -1883,20 +2027,53 @@ class _FilterPanelState extends State<FilterPanel> {
                           )
                         : ClipRRect(
                             borderRadius: BorderRadius.circular(6),
-                            child:
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
                                 lineartEditor &&
-                                    _autoLineartPreviewGraph != null
-                                ? AutoLineartControlOverlay(
-                                    image: _previewImage!,
-                                    graph: _autoLineartPreviewGraph!,
-                                    mode: _autoLineartControlMode,
-                                    onPointMoved: _moveAutoLineartPoint,
-                                    onGraphChanged: _replaceAutoLineartGraph,
-                                  )
-                                : RawImage(
-                                    image: _previewImage,
-                                    fit: BoxFit.contain,
+                                        _autoLineartPreviewGraph != null
+                                    ? AutoLineartControlOverlay(
+                                        image: _previewImage!,
+                                        graph: _autoLineartPreviewGraph!,
+                                        mode: _autoLineartControlMode,
+                                        onPointMoved: _moveAutoLineartPoint,
+                                        onGraphChanged:
+                                            _replaceAutoLineartGraph,
+                                      )
+                                    : RawImage(
+                                        image: _previewImage,
+                                        fit: BoxFit.contain,
+                                      ),
+                                // Auto line art analysing the layer for a
+                                // new rough width: the lines shown are the
+                                // previous ones until it is done.
+                                if (current.kind == FilterKind.autoLineart)
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: IgnorePointer(
+                                      child: ValueListenableBuilder<int>(
+                                        valueListenable:
+                                            _lineartAnalysesWaiting,
+                                        builder: (context, waiting, _) =>
+                                            waiting == 0
+                                            ? const SizedBox.shrink()
+                                            : const SizedBox(
+                                                key: ValueKey(
+                                                  'auto-lineart-analysing',
+                                                ),
+                                                width: 14,
+                                                height: 14,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                              ),
+                                      ),
+                                    ),
                                   ),
+                              ],
+                            ),
                           ),
                   ),
                 ),
@@ -4079,25 +4256,18 @@ class _FilterPanelState extends State<FilterPanel> {
     final data = byteData.buffer.asUint8List();
 
     Uint8List result;
-    final canUseManualAutoLineart =
-        filter.kind == FilterKind.autoLineart &&
-        _autoLineartManualEdited &&
-        _autoLineartPreviewGraph != null &&
-        frameIndex == widget.frameIndex &&
-        (widget.bulkFrameIndices == null ||
-            widget.bulkFrameIndices!.length <= 1);
-    if (canUseManualAutoLineart) {
-      result = AutoLineartEngine.render(
-        _autoLineartPreviewGraph!,
-        tm.canvasWidth,
-        tm.canvasHeight,
-        outputWidthPx: filter.autoLineartOutputWidth,
-        taperLengthPx: filter.autoLineartTaper
-            ? filter.autoLineartTaperLength
-            : 0,
-        smoothing: 0,
-        color: filter.autoLineartColor,
-      );
+    // Auto line art on this frame draws the lines the preview shows.
+    final lineart =
+        filter.kind == FilterKind.autoLineart && frameIndex == widget.frameIndex
+        ? await _autoLineartForApply(
+            filter,
+            data,
+            tm.canvasWidth,
+            tm.canvasHeight,
+          )
+        : null;
+    if (lineart != null) {
+      result = lineart;
     } else if (_isPrism(filter)) {
       result = await compute(applyPrismFilterInIsolate, (
         data,
