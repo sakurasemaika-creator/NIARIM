@@ -80,7 +80,10 @@ void main() {
     // Changed on purpose again (2026-12-04): two lines of different widths
     // running into one another are told apart, and the two lines of a band
     // (two strokes side by side in one ink) each run down the middle of
-    // their own width rather than an even share of the band.
+    // their own width rather than an even share of the band. Changed on
+    // purpose again (2026-12-04): at a tight hairpin (the stroke turning back
+    // on itself), the line's tip is moved out to the middle of the rough's
+    // round end instead of stopping short inside it.
     const before = <String, int>{
       'character ink 4.0 rough 6.0': 0x7d88cf2ed67239ac,
       'character ink 4.0 rough 12.0': 0x7daee3ad47de90b5,
@@ -93,10 +96,10 @@ void main() {
       'character ink 12.0 rough 20.0': -0x17f360802785e87c,
       'character on white': 0x2ee108cc00fb147a,
       'character 400x220': -0x29cc0e2eddcbe02e,
-      'scribbles 0': 0x6ee90b6f4c0e5ddf,
-      'scribbles 1': -0x22071d83583eef36,
-      'scribbles 2': 0x566a518a3fc1cdb,
-      'scribbles 3': 0x1a8e8cf9ee3a0f14,
+      'scribbles 0': -0x2f9442b0ae82f307,
+      'scribbles 1': -0x7290b89e5805f521,
+      'scribbles 2': -0x7c04d1f624b0fc4c,
+      'scribbles 3': -0x5f1152957837d048,
     };
     for (final (name, rgba, w, h, rough) in _cases()) {
       final graph = AutoLineartEngine.analyze(rgba, w, h, roughWidthPx: rough);

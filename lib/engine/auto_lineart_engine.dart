@@ -66,6 +66,10 @@ class AutoLineartGraph {
 class AutoLineartEngine {
   AutoLineartEngine._();
 
+  /// [_neighbors]' steps across and down, apart.
+  static const _stepX = [-1, 0, 1, -1, 1, -1, 0, 1];
+  static const _stepY = [-1, -1, -1, 0, 0, 1, 1, 1];
+
   static const _neighbors = <(int, int)>[
     (-1, -1),
     (0, -1),
@@ -349,23 +353,33 @@ class AutoLineartEngine {
       if (raw.points.length <= 2) {
         local.addAll(cornered.points);
       } else {
+        final held = {
+          ...cornered.corners,
+          if (raw.startIsJunction) 0,
+          if (raw.endIsJunction) cornered.points.length - 1,
+        };
         final centred = _recentred(
           cornered.points,
-          {
-            ...cornered.corners,
-            if (raw.startIsJunction) 0,
-            if (raw.endIsJunction) cornered.points.length - 1,
-          },
+          held,
           paper,
           localWidth,
           localHeight,
           reach: lineWidth,
         );
+        final turned = _reachTurns(
+          centred.points,
+          centred.single,
+          held,
+          paper,
+          localWidth,
+          localHeight,
+          lineWidth,
+        );
         // Each stretch between two corners on its own, so neither the
         // evening out nor the thinning reaches round a corner.
         var from = 0;
         for (final to in [...cornered.corners, cornered.points.length - 1]) {
-          final span = centred.points.sublist(from, to + 1);
+          final span = turned.sublist(from, to + 1);
           if (local.isNotEmpty) {
             local.removeLast();
             corners.add(local.length);
@@ -650,6 +664,194 @@ class AutoLineartEngine {
       ],
       single: single,
     );
+  }
+
+  /// The sharpest a line may turn (the angle between the line a
+  /// [_reachTurns] arm back and an arm on) for its turn to be measured from
+  /// the outline round it.
+  static const _tightTurn = 100 * math.pi / 180;
+
+  /// Where the line turns tightly (a hairpin whose two sides' ink runs
+  /// together round its turn), thinning turns in the middle of the joined
+  /// ink, inside where the pen turned. The pen's middle is half the line's
+  /// width in from the ink's outline round the turn: the point of each such
+  /// turn (the sharpest, its arms 1.5 line widths back and on at most
+  /// [_tightTurn] apart) moves out to there, the points around it less,
+  /// easing to nothing 1.5 widths along the line. A turn already half a
+  /// width in (the pen turning round wider than its own width) is left as
+  /// it is, as is one whose outline the depth does not reach on its own
+  /// (deeper ink on the way: another stroke). [single] is raised where
+  /// points move, so evening out keeps the turn as tight. [held] points
+  /// (corners, junctions) stay.
+  static List<AutoLineartPoint> _reachTurns(
+    List<AutoLineartPoint> points,
+    Float64List single,
+    Set<int> held,
+    Float64List paper,
+    int width,
+    int height,
+    double lineWidth,
+  ) {
+    final n = points.length;
+    if (n < 5) return points;
+    final along = Float64List(n);
+    for (var i = 1; i < n; i++) {
+      along[i] = along[i - 1] + _distance(points[i - 1], points[i]);
+    }
+    final arm = lineWidth * 1.5;
+    if (along[n - 1] < arm * 2) return points;
+    // The segment the point [d] along the line lies on, read forward from
+    // segment [from], and how far along that segment it is.
+    int segmentAt(double d, int from) {
+      var k = from;
+      while (k < n - 2 && along[k + 1] < d) {
+        k++;
+      }
+      return k;
+    }
+
+    double fraction(double d, int k) {
+      final span = along[k + 1] - along[k];
+      if (span <= 0) return 0.0;
+      final r = (d - along[k]) / span;
+      return r <= 0 ? 0.0 : (r > 1 ? 1.0 : r);
+    }
+
+    // How sharply the line turns at each point (the angle between its arms;
+    // 0 where it has no arm on one side). The segments its arms end on are
+    // kept, to find the way out of the few turns that are moved.
+    final turn = Float64List(n);
+    final backAt = Int32List(n), onAt = Int32List(n);
+    var behind = 0, ahead = 0;
+    final total = along[n - 1];
+    for (var i = 0; i < n; i++) {
+      final here = along[i];
+      if (here < arm || total - here < arm) continue;
+      final px = points[i].x, py = points[i].y;
+      final db = here - arm, df = here + arm;
+      behind = segmentAt(db, behind);
+      ahead = segmentAt(df, ahead);
+      backAt[i] = behind;
+      onAt[i] = ahead;
+      final tb = fraction(db, behind), tf = fraction(df, ahead);
+      final b0 = points[behind], b1 = points[behind + 1];
+      final f0 = points[ahead], f1 = points[ahead + 1];
+      final bvx = b0.x + (b1.x - b0.x) * tb - px;
+      final bvy = b0.y + (b1.y - b0.y) * tb - py;
+      final fvx = f0.x + (f1.x - f0.x) * tf - px;
+      final fvy = f0.y + (f1.y - f0.y) * tf - py;
+      final bl2 = bvx * bvx + bvy * bvy, fl2 = fvx * fvx + fvy * fvy;
+      final raw = bvx * fvx + bvy * fvy;
+      if (bl2 >= 1e-16 &&
+          fl2 >= 1e-16 &&
+          raw < 0 &&
+          raw * raw > .0324 * bl2 * fl2) {
+        // Clearly wider than [_tightTurn] (cos 100.4°): never measured,
+        // nor the sharpest beside a turn that is.
+        turn[i] = math.pi;
+        continue;
+      }
+      final bl = math.sqrt(bl2);
+      if (bl < 1e-9) continue;
+      final fl = math.sqrt(fl2);
+      if (fl < 1e-9) continue;
+      final dot = bvx / bl * (fvx / fl) + bvy / bl * (fvy / fl);
+      turn[i] = math.acos(dot < -1 ? -1.0 : (dot > 1 ? 1.0 : dot));
+    }
+    // The way out of the turn at [i]: away from both its arms.
+    AutoLineartPoint? outOf(int i) {
+      final p = points[i];
+      final db = along[i] - arm, df = along[i] + arm;
+      final kb = backAt[i], kf = onAt[i];
+      final tb = fraction(db, kb), tf = fraction(df, kf);
+      final b = AutoLineartPoint(
+        points[kb].x + (points[kb + 1].x - points[kb].x) * tb,
+        points[kb].y + (points[kb + 1].y - points[kb].y) * tb,
+      );
+      final f = AutoLineartPoint(
+        points[kf].x + (points[kf + 1].x - points[kf].x) * tf,
+        points[kf].y + (points[kf + 1].y - points[kf].y) * tf,
+      );
+      final back = _normalized(AutoLineartPoint(b.x - p.x, b.y - p.y));
+      final on = _normalized(AutoLineartPoint(f.x - p.x, f.y - p.y));
+      if (back == null || on == null) return null;
+      return _normalized(AutoLineartPoint(-(back.x + on.x), -(back.y + on.y)));
+    }
+
+    double? strokeWidth;
+    Float64List? shiftX, shiftY;
+    for (var i = 1; i < n - 1; i++) {
+      if (turn[i] == 0 || turn[i] > _tightTurn || held.contains(i)) continue;
+      var sharpest = true;
+      for (var j = i - 1; j >= 0 && along[i] - along[j] <= arm; j--) {
+        if (turn[j] != 0 && turn[j] < turn[i]) sharpest = false;
+      }
+      for (var j = i + 1; j < n && along[j] - along[i] <= arm; j++) {
+        if (turn[j] != 0 && turn[j] <= turn[i]) sharpest = false;
+      }
+      if (!sharpest) continue;
+      final out = outOf(i);
+      if (out == null) continue;
+      // The line's own width: its ink where it runs down one stroke.
+      strokeWidth ??= () {
+        final own = Float64List.fromList([
+          for (var k = 0; k < n; k++)
+            if (single[k] >= 1)
+              math.max(
+                1.0,
+                2 * _depthAt(paper, width, height, points[k].x, points[k].y) -
+                    1,
+              ),
+        ]);
+        return own.length < 3 ? lineWidth : _select(own, own.length ~/ 2);
+      }();
+      final half = strokeWidth / 2;
+      final p = points[i];
+      final depth = _depthAt(paper, width, height, p.x, p.y);
+      if (depth <= .5) continue;
+      double? edge;
+      var t = 0.0, last = depth;
+      while (t < strokeWidth * 2.5) {
+        final d = _depthAt(
+          paper,
+          width,
+          height,
+          p.x + out.x * (t + .25),
+          p.y + out.y * (t + .25),
+        );
+        if (d > depth + .75) break;
+        if (d <= .5) {
+          edge = t + .25 * (last - .5) / (last - d);
+          break;
+        }
+        last = d;
+        t += .25;
+      }
+      if (edge == null) continue;
+      final move = edge - half;
+      if (move < 1 || move > strokeWidth) continue;
+      final spread = strokeWidth * 1.5;
+      shiftX ??= Float64List(n);
+      shiftY ??= Float64List(n);
+      for (var j = 0; j < n; j++) {
+        final away = (along[j] - along[i]).abs();
+        if (away >= spread || held.contains(j)) continue;
+        final share = .5 + .5 * math.cos(math.pi * away / spread);
+        shiftX[j] += out.x * move * share;
+        shiftY[j] += out.y * move * share;
+        if (share > single[j]) single[j] = share;
+      }
+    }
+    if (shiftX == null || shiftY == null) return points;
+    return [
+      for (var i = 0; i < n; i++)
+        shiftX[i] == 0 && shiftY[i] == 0
+            ? points[i]
+            : AutoLineartPoint(
+                points[i].x + shiftX[i],
+                points[i].y + shiftY[i],
+              ),
+    ];
   }
 
   /// How far the middle of the ink across ([x], [y]) along the unit normal
@@ -5718,35 +5920,64 @@ class AutoLineartEngine {
     int height,
   ) {
     final seen = Uint8List(mask.length);
-    final queue = <int>[];
-    for (var start = 0; start < mask.length; start++) {
-      if (mask[start] == 0 || seen[start] != 0) continue;
-      queue
-        ..clear()
-        ..add(start);
+    final queue = Int32List(mask.length);
+    final offsets = Int32List.fromList([
+      for (var k = 0; k < 8; k++) _stepY[k] * width + _stepX[k],
+    ]);
+    // Walks the blob of [start] from it, neighbours in [_neighbors]' order,
+    // marking it seen; returns how many pixels it has, queued in [queue].
+    // (A loop over the steps: the eight neighbours written out one by one
+    // crashed the Dart VM's JIT.)
+    int walk(int start) {
       seen[start] = 1;
-      var hasCentre = false;
-      var sx = 0.0, sy = 0.0;
-      for (var head = 0; head < queue.length; head++) {
+      queue[0] = start;
+      var tail = 1;
+      for (var head = 0; head < tail; head++) {
         final p = queue[head];
-        if (skeleton[p] != 0) hasCentre = true;
-        final x = p % width, y = p ~/ width;
-        sx += x;
-        sy += y;
-        for (final (dx, dy) in _neighbors) {
-          final nx = x + dx, ny = y + dy;
+        final y = p ~/ width, x = p - y * width;
+        if (x > 0 && y > 0 && x < width - 1 && y < height - 1) {
+          for (var k = 0; k < 8; k++) {
+            final q = p + offsets[k];
+            if (mask[q] == 0 || seen[q] != 0) continue;
+            seen[q] = 1;
+            queue[tail++] = q;
+          }
+          continue;
+        }
+        for (var k = 0; k < 8; k++) {
+          final nx = x + _stepX[k], ny = y + _stepY[k];
           if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
           final q = ny * width + nx;
           if (mask[q] == 0 || seen[q] != 0) continue;
           seen[q] = 1;
-          queue.add(q);
+          queue[tail++] = q;
         }
       }
-      if (hasCentre) continue;
-      final cx = sx / queue.length, cy = sy / queue.length;
-      var best = queue.first;
+      return tail;
+    }
+
+    // Every blob with a centre pixel is left as it is.
+    for (var start = 0; start < mask.length; start++) {
+      if (skeleton[start] != 0 && mask[start] != 0 && seen[start] == 0) {
+        walk(start);
+      }
+    }
+    // Each blob left (walked from its first pixel) gets the pixel nearest
+    // its middle, the first such in the walk.
+    for (var start = 0; start < mask.length; start++) {
+      if (mask[start] == 0 || seen[start] != 0) continue;
+      final count = walk(start);
+      var sx = 0.0, sy = 0.0;
+      for (var k = 0; k < count; k++) {
+        final p = queue[k];
+        sx += p % width;
+        sy += p ~/ width;
+      }
+      final cx = sx / count, cy = sy / count;
+      var best = queue[0];
       var bestDistance = double.infinity;
-      for (final p in queue) {
+      for (var k = 0; k < count; k++) {
+        final p = queue[k];
         final dx = p % width - cx, dy = p ~/ width - cy;
         final d = dx * dx + dy * dy;
         if (d < bestDistance) {
