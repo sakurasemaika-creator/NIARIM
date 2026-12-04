@@ -98,14 +98,28 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     expect((await plaza.call("GET", `/users/${a.id}/social-counts`)).json).toMatchObject({ followerCount: 0 });
   });
 
-  it("blocking hides each other's works and actions both ways, and unblocking restores them", async () => {
+  it("blocking hides each other's works and actions both ways, ends the follows both ways, and unblocking restores the works only", async () => {
     const a = await signIn(plaza, "blocker");
     const b = await signIn(plaza, "blocked");
     const bw = await post(b, { title: "Blocked Work", privacyStatus: "public" });
     const aw = await post(a, { title: "Blocker Work" });
+    // Both follow each other before the block (and a third account follows a).
+    const c = await signIn(plaza, "bystander");
     await b.post(`/users/${a.id}/follow`);
+    await a.post(`/users/${b.id}/follow`);
+    await c.post(`/users/${a.id}/follow`);
+    const socialCounts = async (id: string) => (await plaza.call("GET", `/users/${id}/social-counts`)).json;
+    expect(await socialCounts(a.id)).toEqual({ followerCount: 2, followingCount: 1 });
+    expect(await socialCounts(b.id)).toEqual({ followerCount: 1, followingCount: 1 });
     expect((await a.post("/blocks", { blockedUserId: b.id })).status).toBe(201);
     expect((await a.get("/me/blocks")).json.blockedUserIds).toEqual([b.id]);
+    // Blocking ends the follows both ways, with the counts (owner decision 2026-12-04).
+    expect(await socialCounts(a.id)).toEqual({ followerCount: 1, followingCount: 0 });
+    expect(await socialCounts(b.id)).toEqual({ followerCount: 0, followingCount: 0 });
+    expect(JSON.stringify((await a.get(`/users/${a.id}/following`)).json)).not.toContain(b.id);
+    expect(JSON.stringify((await b.get(`/users/${b.id}/following`)).json)).not.toContain(a.id);
+    expect(JSON.stringify((await a.get(`/users/${a.id}/followers`)).json)).not.toContain(b.id);
+    expect(JSON.stringify((await a.get(`/users/${a.id}/followers`)).json)).toContain(c.id);
     const wb = { workId: bw.workId, authorId: b.id, title: "Blocked Work" };
     const wa = { workId: aw.workId, authorId: a.id, title: "Blocker Work" };
     // Neither sees the other's work; signed-out readers still see both.
@@ -120,8 +134,12 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     expect((await b.post(`/works/${aw.workId}/repost`)).status).toBe(404);
     expect((await b.patch(`/works/${aw.workId}/tags`, { action: "add", tag: "x" })).status).toBe(404);
     expect((await a.post(`/users/${b.id}/follow`)).status).toBe(403);
-    // Unblock.
+    expect((await b.post(`/users/${a.id}/follow`)).status).toBe(403);
+    // Unblock: the follows do not come back.
     expect((await a.del(`/blocks/${b.id}`)).status).toBe(200);
+    expect(await socialCounts(a.id)).toEqual({ followerCount: 1, followingCount: 0 });
+    expect(await socialCounts(b.id)).toEqual({ followerCount: 0, followingCount: 0 });
+    expect(JSON.stringify((await b.get(`/users/${b.id}/following`)).json)).not.toContain(a.id);
     expect(await presence(plaza, wb, a)).toMatchObject({ latest: true, authorPage: true, rankingAll: true });
     expect((await b.post(`/works/${aw.workId}/bookmark`)).status).toBe(200);
     // Self block and unknown accounts.

@@ -12754,7 +12754,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityBlockPrivacyNotice =>
-      'Mientras haya una sesión iniciada en la Plaza de Obras, ninguna de las dos cuentas verá las publicaciones de la otra. No se enviará ninguna notificación.';
+      'Mientras haya una sesión iniciada en la Plaza de Obras, ninguna de las dos cuentas verá las publicaciones de la otra. También se eliminará el seguimiento entre ambas cuentas, que no se recuperará al desbloquear. No se enviará ninguna notificación.';
 
   @override
   String get communityBlockedUsers => 'Cuentas bloqueadas';

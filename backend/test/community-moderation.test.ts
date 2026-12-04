@@ -35,19 +35,25 @@ beforeEach(() => {
 
 describe("community moderation", () => {
   it("blocks and unblocks both views atomically without writing a notification", async () => {
+    // Both accounts, then the two follow records (neither follows the other).
+    send.mockResolvedValueOnce({ Item: { itemType: TABLE_ITEM_TYPE.User } });
     send.mockResolvedValueOnce({ Item: { itemType: TABLE_ITEM_TYPE.User } });
     send.mockResolvedValueOnce({});
+    send.mockResolvedValueOnce({});
+    send.mockResolvedValueOnce({});
     await createBlock(event({ blockedUserId: other }));
-    const operations = send.mock.calls[1][0].input.TransactItems;
+    const operations = send.mock.calls[4][0].input.TransactItems;
     const writes = operations.filter((item: { Put?: unknown }) => item.Put);
     expect(writes).toHaveLength(2);
     expect(writes.map(({ Put }: { Put: { Item: Record<string, unknown> } }) => Put.Item)).toEqual([
       expect.objectContaining({ pk: "USER#" + viewer, sk: "BLOCK#" + other }),
       expect.objectContaining({ pk: "USER#" + other, sk: "BLOCKED_BY#" + viewer }),
     ]);
+    // No follow to end: both follow records are checked to be absent.
+    expect(operations.filter((item: { Delete?: unknown }) => item.Delete)).toHaveLength(0);
     send.mockResolvedValueOnce({});
     await deleteBlock(event(), other);
-    expect(send.mock.calls[2][0].input.TransactItems).toHaveLength(2);
+    expect(send.mock.calls[5][0].input.TransactItems).toHaveLength(2);
   });
 
   it("uses inbound blocks internally without showing callers who blocked them", async () => {

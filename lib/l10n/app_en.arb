@@ -4357,7 +4357,7 @@
   "communityModerationFailed": "Could not complete this action. Try again later.",
   "communityBlockAuthor": "Block creator",
   "communityUnblockAuthor": "Unblock creator",
-  "communityBlockPrivacyNotice": "While signed in to Work Plaza, neither of you will see the other’s posts. The creator won’t be notified.",
+  "communityBlockPrivacyNotice": "While signed in to Work Plaza, neither of you will see the other’s posts. Any follows between you also end and don’t come back if you unblock. The creator won’t be notified.",
   "communityBlockedUsers": "Blocked creators",
   "communityBlockedUsersEmpty": "You haven’t blocked any creators.",
   "canvasViewActions": "Canvas view",

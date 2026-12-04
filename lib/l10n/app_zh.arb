@@ -4315,7 +4315,7 @@
   "communityModerationFailed": "无法完成操作。请稍后重试。",
   "communityBlockAuthor": "屏蔽用户",
   "communityUnblockAuthor": "解除屏蔽",
-  "communityBlockPrivacyNotice": "登录作品广场时，双方都不会看到对方的投稿。对方不会收到通知。",
+  "communityBlockPrivacyNotice": "登录作品广场时，双方都不会看到对方的投稿。双方之间的关注也会取消，即使解除屏蔽也不会恢复。对方不会收到通知。",
   "communityBlockedUsers": "已屏蔽的用户",
   "communityBlockedUsersEmpty": "你还没有屏蔽任何用户。",
   "canvasViewActions": "画布显示",

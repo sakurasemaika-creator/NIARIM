@@ -20394,7 +20394,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityBlockPrivacyNotice.
   ///
   /// In ja, this message translates to:
-  /// **'作品広場にログインしている間、お互いの投稿が表示されなくなります。相手に通知は送られません。'**
+  /// **'作品広場にログインしている間、お互いの投稿が表示されなくなります。お互いのフォローも解除され、ブロックを解除してもフォローは元に戻りません。相手に通知は送られません。'**
   String get communityBlockPrivacyNotice;
 
   /// No description provided for @communityBlockedUsers.

@@ -11755,7 +11755,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityBlockPrivacyNotice =>
-      '작품 광장에 로그인한 상태에서는 서로의 게시물이 표시되지 않습니다. 상대에게 알림을 보내지 않습니다.';
+      '작품 광장에 로그인한 상태에서는 서로의 게시물이 표시되지 않습니다. 서로의 팔로우도 해제되며, 차단을 해제해도 팔로우는 복구되지 않습니다. 상대에게 알림을 보내지 않습니다.';
 
   @override
   String get communityBlockedUsers => '차단한 사용자';

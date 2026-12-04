@@ -1,8 +1,10 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
+import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import type { TransactWriteCommandInput } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { authenticate } from "../../lib/auth";
-import { badRequest, created, notFound, ok } from "../../lib/response";
+import { badRequest, conflict, created, notFound, ok } from "../../lib/response";
 import { parseJsonObject } from "../../lib/request";
 import type { BlockItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
@@ -60,35 +62,119 @@ function userId(value: unknown): string {
   return value;
 }
 
+type Writes = NonNullable<TransactWriteCommandInput["TransactItems"]>;
+
+/** Attempts of the block transaction when a follow changes meanwhile. */
+const BLOCK_ATTEMPTS = 3;
+
+/**
+ * `POST /blocks`. Blocking also ends the follows between the two accounts in
+ * both directions, in the same transaction as the block records, with both
+ * accounts' follower/following counts. Each follow record is either deleted
+ * (it must still exist) or checked to be absent, so a follow or unfollow that
+ * commits meanwhile cancels the transaction and the block is rebuilt from a
+ * fresh read; `toggleFollow` checks that no block exists when it follows.
+ * Unblocking (`DELETE /blocks/{id}`) does not bring the follows back.
+ */
 export async function createBlock(event: APIGatewayProxyEventV2) {
   const auth = await authenticate(event.headers?.authorization ?? event.headers?.Authorization);
   const blockedId = userId(parseJsonObject(event.body).blockedUserId);
   const blockerId = auth.niarimUserId;
   if (blockerId === blockedId) badRequest("自分自身をブロックすることはできません");
   const TableName = tableName();
-  const target = await ddb.send(new GetCommand({
-    TableName, Key: Keys.user(blockedId), ConsistentRead: true,
-  }));
-  if (target.Item?.itemType !== TABLE_ITEM_TYPE.User || target.Item.erasureReceipt) {
-    notFound("アカウントが見つかりません");
+  for (let attempt = 1; ; attempt++) {
+    const read = (Key: Record<string, string>) =>
+      ddb.send(new GetCommand({ TableName, Key, ConsistentRead: true })).then((r) => r.Item);
+    const [blocker, blocked, blockerFollows, blockedFollows] = await Promise.all([
+      read(Keys.user(blockerId)),
+      read(Keys.user(blockedId)),
+      read(Keys.followerRecord(blockedId, blockerId)),
+      read(Keys.followerRecord(blockerId, blockedId)),
+    ]);
+    if (blocked?.itemType !== TABLE_ITEM_TYPE.User || blocked.erasureReceipt) {
+      notFound("アカウントが見つかりません");
+    }
+    const record = { itemType: TABLE_ITEM_TYPE.Block, blockerId, blockedId, createdAt: new Date().toISOString() };
+    const follows = [
+      // [follower, target, the follow exists]
+      [blockerId, blockedId, Boolean(blockerFollows)],
+      [blockedId, blockerId, Boolean(blockedFollows)],
+    ] as const;
+    try {
+      await ddb.send(new TransactWriteCommand({
+        TransactItems: [
+          accountUpdate(blockerId, blocker, {
+            followingCount: follows[0][2], followerCount: follows[1][2],
+          }),
+          accountUpdate(blockedId, blocked, {
+            followingCount: follows[1][2], followerCount: follows[0][2],
+          }),
+          ...follows.flatMap(([follower, target, exists]): Writes => exists
+            ? [
+                { Delete: {
+                  TableName, Key: Keys.followerRecord(target, follower),
+                  ConditionExpression: "attribute_exists(pk)",
+                } },
+                { Delete: { TableName, Key: Keys.followingRecord(follower, target) } },
+              ]
+            : [{ ConditionCheck: {
+                TableName, Key: Keys.followerRecord(target, follower),
+                ConditionExpression: "attribute_not_exists(pk)",
+              } }]),
+          ...[Keys.block(blockerId, blockedId), inboundKey(blockerId, blockedId)].map(Key => ({
+            Put: { TableName, Item: { ...Key, ...record } },
+          })),
+        ],
+      }));
+    } catch (error) {
+      // A follow or unfollow between the two accounts committed meanwhile.
+      if (error instanceof TransactionCanceledException && attempt < BLOCK_ATTEMPTS) continue;
+      if (error instanceof TransactionCanceledException) {
+        conflict("もう一度お試しください", "BLOCK_CONFLICT");
+      }
+      throw error;
+    }
+    // No notifications are emitted for either write.
+    return created({ ok: true });
   }
-  const record = { itemType: TABLE_ITEM_TYPE.Block, blockerId, blockedId, createdAt: new Date().toISOString() };
-  await ddb.send(new TransactWriteCommand({
-    TransactItems: [
-      ...[blockerId, blockedId].map(id => ({
-        ConditionCheck: {
-          TableName, Key: Keys.user(id),
-          ConditionExpression: "itemType = :type AND attribute_not_exists(erasureReceipt)",
-          ExpressionAttributeValues: { ":type": TABLE_ITEM_TYPE.User },
-        },
-      })),
-      ...[Keys.block(blockerId, blockedId), inboundKey(blockerId, blockedId)].map(Key => ({
-        Put: { TableName, Item: { ...Key, ...record } },
-      })),
-    ],
-  }));
-  // No notifications are emitted for either write.
-  return created({ ok: true });
+}
+
+/**
+ * The account's part of the block transaction: it must exist and not be
+ * erased, and a count goes down by one for each follow the block ends. A
+ * count already at zero stays there (as account erasure does).
+ */
+function accountUpdate(
+  id: string,
+  account: Record<string, unknown> | undefined,
+  ended: { followerCount: boolean; followingCount: boolean },
+): Writes[number] {
+  const TableName = tableName();
+  const names: Record<string, string> = {};
+  const parts: string[] = [];
+  const guards: string[] = [];
+  for (const count of ["followerCount", "followingCount"] as const) {
+    const value = account?.[count];
+    if (!ended[count] || typeof value !== "number" || value <= 0) continue;
+    names[`#${count}`] = count;
+    parts.push(`#${count} :minus`);
+    guards.push(`#${count} > :zero`);
+  }
+  const ConditionExpression = ["itemType = :type", "attribute_not_exists(erasureReceipt)", ...guards]
+    .join(" AND ");
+  if (!parts.length) {
+    return { ConditionCheck: {
+      TableName, Key: Keys.user(id), ConditionExpression,
+      ExpressionAttributeValues: { ":type": TABLE_ITEM_TYPE.User },
+    } };
+  }
+  return { Update: {
+    TableName, Key: Keys.user(id),
+    UpdateExpression: `ADD ${parts.join(", ")}`,
+    ConditionExpression,
+    ExpressionAttributeNames: names,
+    ExpressionAttributeValues: { ":type": TABLE_ITEM_TYPE.User, ":minus": -1, ":zero": 0 },
+  } };
 }
 
 export async function deleteBlock(event: APIGatewayProxyEventV2, target: string) {

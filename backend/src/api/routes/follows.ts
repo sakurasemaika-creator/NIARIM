@@ -127,11 +127,21 @@ export async function toggleFollow(
                 ExpressionAttributeValues: { ":plus": 1, ":user": TABLE_ITEM_TYPE.User },
               },
             },
+            // A block committed after the check above must not end up with
+            // a follow beside it (blocking removes follows both ways).
+            ...[
+              Keys.block(auth.niarimUserId, targetId),
+              Keys.block(targetId, auth.niarimUserId),
+            ].map((Key) => ({
+              ConditionCheck: {
+                TableName: tableName(),
+                Key,
+                ConditionExpression: "attribute_not_exists(pk)",
+              },
+            })),
           ],
         }),
       );
-
-
     }
   } catch (err) {
     if (err instanceof TransactionCanceledException) {

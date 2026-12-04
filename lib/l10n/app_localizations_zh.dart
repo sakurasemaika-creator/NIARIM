@@ -11548,7 +11548,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityUnblockAuthor => '解除屏蔽';
 
   @override
-  String get communityBlockPrivacyNotice => '登录作品广场时，双方都不会看到对方的投稿。对方不会收到通知。';
+  String get communityBlockPrivacyNotice =>
+      '登录作品广场时，双方都不会看到对方的投稿。双方之间的关注也会取消，即使解除屏蔽也不会恢复。对方不会收到通知。';
 
   @override
   String get communityBlockedUsers => '已屏蔽的用户';
@@ -23384,7 +23385,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityUnblockAuthor => '解除封鎖';
 
   @override
-  String get communityBlockPrivacyNotice => '登入作品廣場時，雙方都不會看到對方的投稿。對方不會收到通知。';
+  String get communityBlockPrivacyNotice =>
+      '登入作品廣場時，雙方都不會看到對方的投稿。雙方之間的追蹤也會取消，即使解除封鎖也不會恢復。對方不會收到通知。';
 
   @override
   String get communityBlockedUsers => '已封鎖的使用者';

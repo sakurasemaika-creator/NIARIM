@@ -7377,7 +7377,7 @@
   "communityModerationFailed": "操作を完了できませんでした。時間をおいてもう一度お試しください。",
   "communityBlockAuthor": "ブロックする",
   "communityUnblockAuthor": "ブロックを解除",
-  "communityBlockPrivacyNotice": "作品広場にログインしている間、お互いの投稿が表示されなくなります。相手に通知は送られません。",
+  "communityBlockPrivacyNotice": "作品広場にログインしている間、お互いの投稿が表示されなくなります。お互いのフォローも解除され、ブロックを解除してもフォローは元に戻りません。相手に通知は送られません。",
   "communityBlockedUsers": "ブロックしたユーザー",
   "communityBlockedUsersEmpty": "ブロックしたユーザーはいません",
   "canvasViewActions": "キャンバスの表示",

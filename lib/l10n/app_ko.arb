@@ -4315,7 +4315,7 @@
   "communityModerationFailed": "작업을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   "communityBlockAuthor": "사용자 차단",
   "communityUnblockAuthor": "차단 해제",
-  "communityBlockPrivacyNotice": "작품 광장에 로그인한 상태에서는 서로의 게시물이 표시되지 않습니다. 상대에게 알림을 보내지 않습니다.",
+  "communityBlockPrivacyNotice": "작품 광장에 로그인한 상태에서는 서로의 게시물이 표시되지 않습니다. 서로의 팔로우도 해제되며, 차단을 해제해도 팔로우는 복구되지 않습니다. 상대에게 알림을 보내지 않습니다.",
   "communityBlockedUsers": "차단한 사용자",
   "communityBlockedUsersEmpty": "차단한 사용자가 없습니다.",
   "canvasViewActions": "캔버스 보기",

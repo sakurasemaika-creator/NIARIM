@@ -12760,7 +12760,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityBlockPrivacyNotice =>
-      'Une fois connectés, vous ne verrez plus vos publications respectives sur la Place des œuvres. Aucune notification ne sera envoyée.';
+      'Une fois connectés, vous ne verrez plus vos publications respectives sur la Place des œuvres. Les abonnements entre vos deux comptes seront aussi supprimés et ne seront pas rétablis en cas de déblocage. Aucune notification ne sera envoyée.';
 
   @override
   String get communityBlockedUsers => 'Comptes bloqués';

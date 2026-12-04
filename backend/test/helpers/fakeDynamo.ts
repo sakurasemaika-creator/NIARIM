@@ -4,6 +4,7 @@ import {
 } from "@aws-sdk/client-dynamodb";
 import {
   BatchGetCommand,
+  DeleteCommand,
   GetCommand,
   PutCommand,
   QueryCommand,
@@ -13,8 +14,8 @@ import {
 
 /**
  * A tiny in-memory stand-in for the DynamoDB document client, enough for the
- * moderation code paths: Get, Put, Update (SET / REMOVE / ADD), Query (base
- * table and GSIs by partition attribute), BatchGet and TransactWrite, with
+ * moderation code paths: Get, Put, Update (SET / REMOVE / ADD), Delete, Query
+ * (base table and GSIs by partition attribute), BatchGet and TransactWrite, with
  * the condition expressions those paths use (=, <>, <, <=, >, >=, IN, AND,
  * OR, NOT, parentheses, attribute_exists, attribute_not_exists, begins_with,
  * and dotted map paths such as `aiTriage.#status` in conditions).
@@ -227,6 +228,13 @@ export class FakeDynamo {
       const after = this.update(input);
       return input.ReturnValues === "ALL_NEW" ? { Attributes: structuredClone(after) } : {};
     }
+    if (command instanceof DeleteCommand) {
+      const id = this.key(input.Key);
+      if (!Evaluator.check(input.ConditionExpression, this.items.get(id),
+        input.ExpressionAttributeNames, input.ExpressionAttributeValues)) throw this.conditionFailed();
+      this.items.delete(id);
+      return {};
+    }
     if (command instanceof BatchGetCommand) {
       const responses: Record<string, Item[]> = {};
       for (const [table, request] of Object.entries(input.RequestItems as Record<string, { Keys: Item[] }>)) {
@@ -268,7 +276,7 @@ export class FakeDynamo {
       };
     }
     if (command instanceof TransactWriteCommand) {
-      const staged = new Map<string, Item>();
+      const staged = new Map<string, Item | undefined>();
       const reasons: { Code: string }[] = [];
       for (const entry of input.TransactItems as Record<string, any>[]) {
         try {
@@ -278,6 +286,11 @@ export class FakeDynamo {
               c.ExpressionAttributeNames, c.ExpressionAttributeValues)) throw this.conditionFailed();
           } else if (entry.Update) {
             staged.set(this.key(entry.Update.Key), this.update(entry.Update, false));
+          } else if (entry.Delete) {
+            const d = entry.Delete;
+            if (!Evaluator.check(d.ConditionExpression, this.items.get(this.key(d.Key)),
+              d.ExpressionAttributeNames, d.ExpressionAttributeValues)) throw this.conditionFailed();
+            staged.set(this.key(d.Key), undefined);
           } else if (entry.Put) {
             const p = entry.Put;
             if (!Evaluator.check(p.ConditionExpression, this.items.get(this.key(p.Item)),
@@ -295,7 +308,10 @@ export class FakeDynamo {
           message: "Transaction cancelled", $metadata: {}, CancellationReasons: reasons,
         });
       }
-      for (const [id, item] of staged) this.items.set(id, item);
+      for (const [id, item] of staged) {
+        if (item === undefined) this.items.delete(id);
+        else this.items.set(id, item);
+      }
       return {};
     }
     throw new Error(`FakeDynamo does not support ${(command as object).constructor.name}`);

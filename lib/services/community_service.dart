@@ -552,6 +552,21 @@ class CommunityService extends ChangeNotifier {
     );
     if (blocked) {
       _blockedAuthorIds.add(id);
+      // The server ends the follows both ways with the block (and does not
+      // bring them back on unblock): drop the follow here at once and read
+      // both accounts' counts again.
+      final wasFollowing = _favoriteAuthorIds.remove(id);
+      _followedNames.remove(id);
+      _followerCounts.remove(id);
+      _followingCounts.remove(id);
+      final me = _selfId;
+      if (me != null) {
+        _followerCounts.remove(me);
+        _followingCounts.remove(me);
+        unawaited(refreshFollowerCount(me));
+      }
+      unawaited(refreshFollowerCount(id));
+      if (wasFollowing) unawaited(refreshFollowingFeed());
     } else {
       _blockedAuthorIds.remove(id);
     }

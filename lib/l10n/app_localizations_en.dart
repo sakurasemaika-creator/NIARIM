@@ -12568,7 +12568,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityBlockPrivacyNotice =>
-      'While signed in to Work Plaza, neither of you will see the other’s posts. The creator won’t be notified.';
+      'While signed in to Work Plaza, neither of you will see the other’s posts. Any follows between you also end and don’t come back if you unblock. The creator won’t be notified.';
 
   @override
   String get communityBlockedUsers => 'Blocked creators';

@@ -4315,7 +4315,7 @@
   "communityModerationFailed": "Impossible de terminer cette action. Réessayez plus tard.",
   "communityBlockAuthor": "Bloquer ce compte",
   "communityUnblockAuthor": "Débloquer ce compte",
-  "communityBlockPrivacyNotice": "Une fois connectés, vous ne verrez plus vos publications respectives sur la Place des œuvres. Aucune notification ne sera envoyée.",
+  "communityBlockPrivacyNotice": "Une fois connectés, vous ne verrez plus vos publications respectives sur la Place des œuvres. Les abonnements entre vos deux comptes seront aussi supprimés et ne seront pas rétablis en cas de déblocage. Aucune notification ne sera envoyée.",
   "communityBlockedUsers": "Comptes bloqués",
   "communityBlockedUsersEmpty": "Vous n’avez bloqué aucun compte.",
   "canvasViewActions": "Affichage du canevas",

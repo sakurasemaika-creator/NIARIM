@@ -4314,7 +4314,7 @@
   "communityModerationFailed": "無法完成操作。請稍後再試。",
   "communityBlockAuthor": "封鎖使用者",
   "communityUnblockAuthor": "解除封鎖",
-  "communityBlockPrivacyNotice": "登入作品廣場時，雙方都不會看到對方的投稿。對方不會收到通知。",
+  "communityBlockPrivacyNotice": "登入作品廣場時，雙方都不會看到對方的投稿。雙方之間的追蹤也會取消，即使解除封鎖也不會恢復。對方不會收到通知。",
   "communityBlockedUsers": "已封鎖的使用者",
   "communityBlockedUsersEmpty": "你還沒有封鎖任何使用者。",
   "canvasViewActions": "畫布顯示",
