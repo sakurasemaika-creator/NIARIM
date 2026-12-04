@@ -5618,10 +5618,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The video’s picture cannot be shown';
 
   @override
-  String get timelineFadeToColor => 'Picture to color (fade out)';
+  String get timelineFadeToColor => 'Fade out';
 
   @override
-  String get timelineFadeFromColor => 'Color to picture (fade in)';
+  String get timelineFadeFromColor => 'Fade in';
 
   @override
   String get timelineEffectTrackFadeIn => 'Fade in';
@@ -8882,6 +8882,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fileFailureReasonOther => 'An unexpected problem occurred';
+
+  @override
+  String get fileFailureReasonEncoding =>
+      'This device does not have what is needed to encode video';
 
   @override
   String communityErrorTagLimitExceeded(int max) {
