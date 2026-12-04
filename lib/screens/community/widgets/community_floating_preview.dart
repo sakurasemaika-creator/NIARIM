@@ -14,6 +14,7 @@ import '../../../services/api/community_api.dart';
 import 'community_playback_status_view.dart';
 import '../../../widgets/ad_banner_mock_widget.dart';
 import '../../../widgets/drag_handle_bar.dart';
+import '../../../widgets/info_glyph.dart';
 import '../../../widgets/resize_corner_glyph.dart';
 import 'community_youtube_player.dart';
 
@@ -43,8 +44,13 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
   /// small screen does not hit the other one.
   static const double _detailsCloseGap = 8;
 
-  /// The size of Details where it is an icon.
-  static const double _detailsIconSize = 20;
+  /// The round Details button (an "i") where the words would crowd the row:
+  /// its outline and mark. Pressing still has 48 × 48.
+  static const double _detailsRoundSize = 36;
+  static const double _detailsMarkSize = 20;
+
+  /// The row's height; the words are used only where they keep it.
+  static const double _rowHeight = 48;
 
   /// The bottom-right corner, pointer and scale where a resize drag started.
   Offset? _resizeCorner;
@@ -205,19 +211,14 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     // over it), laid out like the focus window's header: resize at the left
     // end, the drag handle in the middle, then Details (the window's own
     // action, where the focus window keeps its menu) and close at the right
-    // end. The whole row moves the preview. Details is words where they fit,
-    // else an icon. Play and pause are YouTube's own controls in the player.
-    // Details is outlined so it reads as a button: the words (or the icon)
-    // with 4px above and below inside the outline.
-    double detailsOutlineHeightFor({required bool detailsAsText}) => math.max(
-      28.0,
-      (detailsAsText ? detailsTextHeight : _detailsIconSize) + 8,
-    );
-    double rowHeightFor({required bool detailsAsText}) => math.max(
-      48.0,
-      detailsOutlineHeightFor(detailsAsText: detailsAsText) + 16,
-    );
-    final textRowHeight = rowHeightFor(detailsAsText: true);
+    // end. The whole row moves the preview. Play and pause are YouTube's own
+    // controls in the player. Details is outlined so it reads as a button:
+    // the words with 4px above and below where they fit in the 48px row
+    // (ordinary text sizes), else a round button with an "i" (large text,
+    // narrow windows), so the row never grows.
+    final detailsOutlineHeight = math.max(28.0, detailsTextHeight + 8);
+    final wordsFitRow = detailsOutlineHeight + 16 <= _rowHeight;
+    const textRowHeight = _rowHeight;
     const minSide = CommunityPreviewService.minSide;
     // The largest scale whose player and row still fit on the screen.
     final fittingScale = math.min(
@@ -262,7 +263,8 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
                 ) -
                 _gripSideRoom),
       );
-      final detailsAsText = centredGrip(detailsWidth) >= _gripShortest;
+      final detailsAsText =
+          wordsFitRow && centredGrip(detailsWidth) >= _gripShortest;
       var gripWidth = centredGrip(detailsAsText ? detailsWidth : 48);
       var gripLeft = (w - gripWidth) / 2;
       if (gripWidth < _gripShortest) {
@@ -275,7 +277,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         );
         gripLeft = left + (slot - gripWidth) / 2;
       }
-      final rowHeight = rowHeightFor(detailsAsText: detailsAsText);
+      const rowHeight = _rowHeight;
       var below = player.height;
       if (!showPlayer) {
         final hint = TextPainter(
@@ -469,14 +471,19 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         onPressed: service.close,
       ),
     );
-    final outlineHeight = detailsOutlineHeightFor(detailsAsText: detailsAsText);
     final detailsStyle = OutlinedButton.styleFrom(
       foregroundColor: controlColor,
       textStyle: detailStyle,
       side: BorderSide(color: Color.lerp(barColor, controlColor, 0.55)!),
-      minimumSize: Size(48, outlineHeight),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      // The outline is drawn at its own height; pressing still has 48 × 48.
+      minimumSize: detailsAsText
+          ? Size(48, detailsOutlineHeight)
+          : const Size.square(_detailsRoundSize),
+      fixedSize: detailsAsText ? null : const Size.square(_detailsRoundSize),
+      padding: detailsAsText
+          ? const EdgeInsets.symmetric(horizontal: 10)
+          : EdgeInsets.zero,
+      shape: detailsAsText ? null : const CircleBorder(),
+      // The outline is drawn at its own size; pressing still has 48 × 48.
       tapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       foregroundBuilder: (context, states, child) =>
@@ -499,10 +506,9 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
                 focusNode: _detailsFocus,
                 style: detailsStyle,
                 onPressed: () => _openDetailsIfAvailable(work.id),
-                child: Icon(
-                  Icons.article_outlined,
-                  size: _detailsIconSize,
-                  semanticLabel: l10n.communityFloatingPreviewDetailButton,
+                child: Semantics(
+                  label: l10n.communityFloatingPreviewDetailButton,
+                  child: InfoGlyph(color: controlColor, size: _detailsMarkSize),
                 ),
               ),
             ),

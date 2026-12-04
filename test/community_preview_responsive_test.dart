@@ -436,6 +436,76 @@ void main() {
   // 所有者の依頼（2026-12-02）：「フローティングプレビューって位置動かすドラッグ
   // ハンドルないんですか？それ付けることで今のまま重なってても動かせるように」。
   // 上辺のつまみ（プレーヤーの外）をつかんで動かすと、プレビューが動く。
+  // 所有者の依頼（2026-12-04）：「詳細へ、という文字ではなくまん丸のボタンで
+  // インフォメーションアイコンみたいなのつけたほうが操作しやすくないですか？
+  // x1なら文字のほうがわかりやすくていいんですけどx2になると窮屈」。Words at
+  // the ordinary text size; with large text Details is a round "i" button and
+  // the row stays 48px.
+  testWidgets('large text turns Details into a round info button', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final theme = ThemeService();
+    await theme.init();
+    final community = CommunityService();
+    final preview = CommunityPreviewService();
+    addTearDown(theme.dispose);
+    addTearDown(community.dispose);
+    addTearDown(preview.dispose);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    preview.show(community.discoverableWorks.first);
+    for (final scale in [1.0, 2.0]) {
+      await tester.pumpWidget(
+        previewHost(
+          theme,
+          community,
+          preview,
+          locale: const Locale('ja'),
+          scale: scale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final details = find.byKey(const Key('communityPreviewDetails'));
+      final row = tester.getRect(
+        find.byKey(const Key('communityPreviewControls')),
+      );
+      expect(row.height, 48, reason: 'x$scale');
+      final words = find.descendant(of: details, matching: find.text('詳細へ'));
+      final outline = tester.getRect(
+        find.descendant(of: details, matching: find.byType(Material)).first,
+      );
+      final hit = tester.getRect(details);
+      expect(hit.width, greaterThanOrEqualTo(48));
+      expect(hit.height, greaterThanOrEqualTo(48));
+      if (scale == 1) {
+        expect(words, findsOneWidget);
+      } else {
+        expect(words, findsNothing);
+        expect(
+          tester
+              .widget<Material>(
+                find
+                    .descendant(of: details, matching: find.byType(Material))
+                    .first,
+              )
+              .shape,
+          isA<CircleBorder>(),
+        );
+        expect(outline.width, closeTo(outline.height, .01));
+        expect(outline.width, lessThan(48));
+        expect(find.bySemanticsLabel('詳細へ'), findsWidgets);
+        expect(
+          find.ancestor(of: details, matching: find.byType(Tooltip)),
+          findsOneWidget,
+        );
+      }
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the grip along the top edge moves the preview', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final theme = ThemeService();
