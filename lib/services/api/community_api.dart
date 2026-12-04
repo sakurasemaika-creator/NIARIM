@@ -809,7 +809,7 @@ class CommunityApi {
       _client.postJson('/reports', body: {'workId': workId, 'reason': reason});
 
   Future<void> blockUser(String targetUserId) =>
-      _client.postJson('/blocks', body: {'targetUserId': targetUserId});
+      _client.postJson('/blocks', body: {'blockedUserId': targetUserId});
 
   Future<bool> putPushToken(
     String userId, {

@@ -521,4 +521,40 @@ void main() {
     // API clients and are verified by their dedicated tests. This contract
     // guarantees all calls made here resolve to actual server routes.
   });
+
+  test('ブロックは、サーバーが読む blockedUserId で相手を送る', () async {
+    // backend/src/api/routes/blocks.ts の createBlock は body.blockedUserId を
+    // 読む。別の名前で送ると「blockedUserIdの形式が不正です」で断られる。
+    final routeSource = File(
+      'backend/src/api/routes/blocks.ts',
+    ).readAsStringSync();
+    expect(routeSource, contains('.blockedUserId'));
+
+    final bodies = <Map<String, dynamic>>[];
+    final client = MockClient((request) async {
+      if (request.method == 'POST' && request.url.path == '/blocks') {
+        bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+      }
+      return http.Response(
+        '{}',
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    final api = CommunityApi(
+      NiarimApiClient(
+        baseUrl: 'https://example.invalid',
+        httpClient: client,
+        tokenProvider: () async => 'T',
+        maxGetRetries: 0,
+        retryBackoff: Duration.zero,
+      ),
+    );
+
+    await api.blockUser('U');
+
+    expect(bodies, [
+      {'blockedUserId': 'U'},
+    ]);
+  });
 }
