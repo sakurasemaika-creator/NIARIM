@@ -83,7 +83,8 @@ class ReferenceWindow extends StatefulWidget {
 
 class _ReferenceWindowState extends State<ReferenceWindow> {
   Offset _position = const Offset(16, 72);
-  Size _size = const Size(220, 240);
+  // Wide enough for the title beside 48px resize, image and close buttons.
+  Size _size = const Size(264, 240);
 
   /// The size when a resize drag started, and the bottom-right corner it
   /// keeps.
@@ -187,7 +188,10 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
             if (startSize == null || corner == null) return;
             setState(() {
               _size = Size(
-                (startSize.width - moved.dx).clamp(160.0, 520.0),
+                (startSize.width - moved.dx).clamp(
+                  FloatingWindowHeader.minWidthFor(actionCount: 1),
+                  520.0,
+                ),
                 (startSize.height - moved.dy).clamp(140.0, 520.0),
               );
               _position = corner - _size.bottomRight(Offset.zero);

@@ -87,7 +87,11 @@ class FocusModeMenu extends StatefulWidget {
 class _FocusModeMenuState extends State<FocusModeMenu> {
   static const double _edgeInset = 12;
   static const double _headerHeight = 48;
-  static const double _minMenuWidth = 180;
+
+  /// Resize, minimize, the panel menu and close at 48px each, the gap before
+  /// close (balanced on the left) and room for the drag handle: small windows
+  /// keep buttons easy to press.
+  static const double _minMenuWidth = 48.0 * 4 + 2 * 8 + 40;
   static const double _minMenuHeight = 124;
   static const double _maxMenuWidth = 640;
 
@@ -310,13 +314,11 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
           final menuWidth = (_menuWidth ?? initialWidth)
               .clamp(minWidth, maxWidth)
               .toDouble();
-          // Keep the four edge actions inside the header even when the user
-          // narrows the window to its minimum width.
-          final headerControlWidth = menuWidth < 240
-              ? 36.0
-              : menuWidth < 300
-              ? 42.0
-              : _headerHeight;
+          // Every header control keeps 48 × 48; only a screen too narrow for
+          // the minimum width squeezes them (never under 36).
+          final headerControlWidth = menuWidth >= _minMenuWidth
+              ? _headerHeight
+              : ((menuWidth - 56) / 4).clamp(36.0, _headerHeight).toDouble();
 
           final maxMenuHeight = math
               .max(0.0, viewportHeight - _edgeInset * 2)
@@ -487,6 +489,11 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
                                         onPressed: _toggleMinimized,
                                       ),
                                     ),
+                                    // Balances the gap before close so the
+                                    // title and handle stay centred.
+                                    if (headerMenuBuilder != null &&
+                                        widget.onClose != null)
+                                      const SizedBox(width: 8),
                                     // Keep the title and move grip compactly
                                     // stacked inside the same single-row header.
                                     Expanded(
@@ -562,6 +569,11 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
                                         height: _headerHeight,
                                         child: headerMenuBuilder(context),
                                       ),
+                                    // A gap so a tap meant for the menu does
+                                    // not close the window.
+                                    if (headerMenuBuilder != null &&
+                                        widget.onClose != null)
+                                      const SizedBox(width: 8),
                                     if (widget.onClose != null)
                                       SizedBox(
                                         width: headerControlWidth,

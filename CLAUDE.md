@@ -4059,8 +4059,7 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   アプリの浮かぶ窓は4つで、どれもこの形：集中モードの窓（`FocusModeMenu`、最小化と見出しの
   メニューも持つ）、キャンバスの資料ウィンドウ（`ReferenceWindow`のスマホの形）とキャンバス
   プレビュー（`FloatingCanvasPreview`、160×140〜480×480）は共通の`lib/widgets/
-  floating_window_header.dart`の`FloatingWindowHeader`（高さ48px、狭い窓では操作を36・42pxに
-  する）、作品広場の浮かぶプレビュー（つまみは窓の左右の真ん中のまま〔所有者の依頼、2026-12-04
+  floating_window_header.dart`の`FloatingWindowHeader`（高さ48px）、作品広場の浮かぶプレビュー（つまみは窓の左右の真ん中のまま〔所有者の依頼、2026-12-04
   「ドラッグハンドルの位置は変えず左右中央のままにしてください」〕、「詳細へ」は閉じるの左。**窓の
   操作〔大きさ・たたむ〕は左、中身の操作〔集中モードの窓の見出しのメニュー・資料ウィンドウの画像の
   追加・プレビューの「詳細へ」〕は閉じるの左**〔所有者の依頼、2026-12-04「スマホだと画面が小さく操作
@@ -4083,7 +4082,12 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   所有者の依頼「デフォルトサイズもっと小さく」〕で持ち、長い辺は640まで。形の違う動画へ移っても同じ倍率。
   画面にその形が入らないときは形を保って縮め、それでも200より短い辺ができるときだけ200にする〔その分は
   YouTubeが動画の上下・左右に帯を出す〕。窓は整数のpxにそろえる〔小数の位置だと48pxの操作が47.99pxに測れた〕）。PCのドックの窓（`PcPane`）は窓ではなく
-  列の区画なので別の作り。新しく浮かぶ窓を作るときは`FloatingWindowHeader`を使うこと
+  列の区画なので別の作り。**どの浮かぶ窓も見出しのボタンは小さな窓でも48×48のまま、中身の操作と
+  閉じるの間は8px空ける**（所有者の依頼、2026-12-04「小さな画面でも誤操作が極力なくなるつくりを
+  心がけてください」。以前は幅300px未満で42px、240px未満で36pxに縮めていた）：窓のいちばん小さい幅を
+  ボタンが入る幅にする（集中モードの窓248px＝大きさ・たたむ・メニュー・閉じる＋8px×2＋つまみ40px、
+  資料ウィンドウ192px〔`FloatingWindowHeader.minWidthFor`〕、最初の幅264px）。画面そのものがその幅より
+  狭いときだけ36pxまで縮める。新しく浮かぶ窓を作るときは`FloatingWindowHeader`を使うこと
   （`floating_window_header_test`・`canvas_card_j16_test`・`community_preview_responsive_test`）。
 - **`dart format lib test tool`は他セッションの未整形ファイルまで書き換える**：
   別セッションがGitHub API経由で未整形のまま入れたファイル

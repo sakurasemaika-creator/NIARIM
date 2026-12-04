@@ -97,6 +97,31 @@ void main() {
     expect(larger.width, closeTo(moved.width + 30, .01));
     expect(larger.height, closeTo(moved.height + 20, .01));
     expect(larger.bottomRight, moved.bottomRight);
+    // 所有者の依頼（2026-12-04）：「小さな画面でも誤操作が極力なくなるつくりを
+    // 心がけてください」。At its smallest the window still gives every header
+    // button 48 × 48, none touching, with 8px between the image button and
+    // close.
+    await tester.drag(resize, const Offset(1000, 0));
+    await tester.pumpAndSettle();
+    final smallest = tester.getRect(window);
+    expect(smallest.width, closeTo(192, .01));
+    final addImage = find.descendant(
+      of: find.byKey(const ValueKey('referenceFloatingWindow')),
+      matching: find.byIcon(Icons.add_photo_alternate_outlined),
+    );
+    final addButton = tester.getRect(
+      find.ancestor(of: addImage, matching: find.byType(IconButton)),
+    );
+    for (final rect in [
+      tester.getRect(resize),
+      addButton,
+      tester.getRect(close),
+    ]) {
+      expect(rect.width, greaterThanOrEqualTo(48));
+      expect(rect.height, greaterThanOrEqualTo(48));
+    }
+    expect(tester.getRect(close).left - addButton.right, closeTo(8, .01));
+    expect(addButton.left, greaterThanOrEqualTo(tester.getRect(resize).right));
     await tester.tap(close);
     await tester.pumpAndSettle();
     expect(closed, isTrue);

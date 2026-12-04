@@ -336,7 +336,20 @@ void main() {
     await tester.pumpAndSettle();
 
     final narrowed = tester.getRect(surface);
-    expect(narrowed.width, closeTo(180, 0.1));
+    // 所有者の依頼（2026-12-04）：「小さな画面でも誤操作が極力なくなるつくりを
+    // 心がけてください」。The narrowest window still gives resize, minimize,
+    // the panel menu and close 48px each (plus the gap before close and room
+    // for the handle).
+    expect(narrowed.width, closeTo(248, 0.1));
+    for (final key in [
+      'focus-mode-menu-resize-handle',
+      'focus-mode-menu-toggle',
+      'focus-mode-menu-close',
+    ]) {
+      final control = tester.getRect(find.byKey(ValueKey(key)));
+      expect(control.width, greaterThanOrEqualTo(48), reason: key);
+      expect(control.height, greaterThanOrEqualTo(48), reason: key);
+    }
     expect(narrowed.right, closeTo(before.right, 0.1));
     expect(
       tester.getRect(find.byKey(const ValueKey('focus-mode-menu-close'))).right,
