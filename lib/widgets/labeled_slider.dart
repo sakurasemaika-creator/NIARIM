@@ -328,13 +328,8 @@ class LabeledRangeSlider extends StatelessWidget {
             constraints: const BoxConstraints(
               minHeight: SteppedSlider.buttonExtent,
             ),
-            child: Row(
-              children: [
-                const SizedBox(width: SteppedSlider.sliderInset),
-                Expanded(child: slider),
-                const SizedBox(width: SteppedSlider.sliderInset),
-              ],
-            ),
+            // ［－］［＋］は下の行にあるので、スライダーは横幅いっぱい。
+            child: slider,
           ),
           // 3行目：開始と終了のつまみを1つずつ動かす［－］［＋］。開始は左端、
           // 終了は右端（終了の［＋］はスライダーの右端の下）。

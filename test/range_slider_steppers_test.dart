@@ -176,6 +176,12 @@ void main() {
       }
       // Nothing reaches past the panel's padding.
       final area = tester.getRect(find.byType(LabeledRangeSlider));
+      // With −/+ under it, the slider spans the whole width (所有者の依頼、
+      // 2026-12-04「範囲スライダーは左右ではなく下にプラスマイナスボタンを
+      // 設けたのならその分スライダーの長さを広げてください」).
+      final track = tester.getRect(find.byType(RangeSlider));
+      expect(track.left, closeTo(area.left, 0.01), reason: '$locale $width');
+      expect(track.right, closeTo(area.right, 0.01), reason: '$locale $width');
       for (final key in ['StartMinus', 'EndPlus']) {
         final rect = tester.getRect(find.byKey(ValueKey('rangeSlider$key')));
         expect(rect.left, greaterThanOrEqualTo(area.left - 0.01));
