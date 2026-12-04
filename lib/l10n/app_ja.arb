@@ -5178,12 +5178,19 @@
   "communityPlazaDeleteHistory": "この検索履歴を削除しますか？",
   "communityPlazaLocalData": "端末保存データ",
   "communityPlazaExactTitle": "検索語を完全一致で検索する",
-  "communityPlazaUnavailablePlaceholder": "この作品は削除または非公開です",
+  "communityPlazaUnavailablePlaceholder": "この作品は表示できません",
+  "communityPlazaUnavailableNote": "削除・非公開・ブロックのいずれかが原因です",
+  "@communityPlazaUnavailableNote": {
+    "description": "作品広場の表示できない枠（削除・非公開・ブロック）の下の注釈。原因を1つに言い切らない。句点なし"
+  },
+  "communityWorkDetailBlockedReadOnlyNote": "ブロックしたユーザーの作品です。ブロックを解除するまで、見ることだけできます。",
+  "@communityWorkDetailBlockedReadOnlyNote": {
+    "description": "ブロックしたユーザーの作品を一時的に表示して開いた詳細画面の上の知らせ。横に「ブロックを解除」のボタン"
+  },
   "communityPlazaBlockedPlaceholder": "ブロックしたユーザーの作品です",
   "communityPlazaBlockedRevealQuestion": "ブロックしたユーザーの作品を表示しますか？",
-  "communityPlazaBlockedRevealNote": "一時的に表示しても、ブロックは解除されません。作品を開くにはブロックを解除してください。",
+  "communityPlazaBlockedRevealNote": "一時的に表示しても、ブロックは解除されません。作品は開けますが、ブックマークやフォローなどはできません。",
   "communityPlazaBlockedRevealTemporary": "一時的に表示する",
-  "communityPlazaBlockedCannotOpen": "ブロックしたユーザーの作品は開けません",
   "communityPlazaSearchTab": "検索",
   "communityPlazaMutePrivacyNotice": "ミュートしても相手に通知は送られません。",
   "communityPostVisibilityHeading": "YouTubeでの公開範囲",
@@ -6917,7 +6924,7 @@
   "@communityPlaybackUnavailableTitle": {
     "description": "再生の状態：利用できない"
   },
-  "communityPlaybackUnavailableBody": "削除または非公開の可能性があります。公開状態は確認できません。",
+  "communityPlaybackUnavailableBody": "削除・非公開・ブロックのいずれかが原因です。",
   "@communityPlaybackUnavailableBody": {
     "description": "再生の状態：利用できない（説明）"
   },

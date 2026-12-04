@@ -1250,10 +1250,17 @@ class _CommunityScreenState extends State<CommunityScreen>
   ) async {
     if (work.isUnavailable || !work.isNiarimPublished) return;
     final service = context.read<CommunityService>();
-    // A work by an author the viewer blocked keeps its place in the ranking
-    // but stays closed (the server refuses it); say why and how to unblock.
+    // A work by an author the viewer blocked keeps its place in the ranking.
+    // Shown for now, it opens read only in the detail screen (the video, the
+    // description and the comments; no bookmark, repost, follow or tags),
+    // not in the vertical mode or the floating player, which carry those
+    // actions. Still a stand-in, it asks first.
     if (service.isAuthorBlocked(work.authorId)) {
-      showBlockedCommunityWorkRefusal(context, work);
+      if (service.opensBlockedAuthorWorkReadOnly(work.id)) {
+        context.push('/community/work/${work.id}');
+      } else {
+        showBlockedCommunityWorkChoices(context, work);
+      }
       return;
     }
     // Fail closed when the privacy check cannot be completed.
@@ -1262,8 +1269,9 @@ class _CommunityScreenState extends State<CommunityScreen>
       if (!mounted) return;
       if (!checked) {
         if (service.isAuthorBlocked(work.authorId)) {
-          // Blocked on another device: the place stays, now as a stand-in.
-          showBlockedCommunityWorkRefusal(context, work);
+          // Blocked on another device: the place stays, now as a stand-in
+          // with its choices.
+          showBlockedCommunityWorkChoices(context, work);
           return;
         }
         // An old row may have been withdrawn; load compact, current ranks.

@@ -16,6 +16,7 @@ import 'community_thumbnail_placeholder.dart';
 import 'community_work_card.dart'
     show
         CommunityCardVeil,
+        CommunityUnavailableSlotText,
         communityWorkTapAction,
         communityWorkVisibilityAction,
         formatDurationLabel;
@@ -335,14 +336,15 @@ class CommunityRankingWorkCard extends StatelessWidget {
     // 画面の文なので切らずに全部出し、語の途中で折らない（横長のカードは
     // 中身の高さに合わせて伸びる）。
     if (_obscured) {
-      return wordsText(
-        context,
-        isUnavailable
+      return CommunityUnavailableSlotText(
+        message: isUnavailable
             ? t.unavailablePlaceholder
             : isBlocked
             ? t.blockedPlaceholder
             : t.mutedPlaceholder,
+        note: isUnavailable ? t.unavailableNote : null,
         style: style,
+        noteColor: scheme.onSurfaceVariant,
       );
     }
     // 韓国語の語を途中で折らず、長音・小書きの仮名を行の頭にしない

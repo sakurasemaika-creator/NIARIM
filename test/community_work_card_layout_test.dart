@@ -122,6 +122,17 @@ void main() {
                     findsOneWidget,
                     reason: 'Unavailable placeholders are locale-aware',
                   );
+                  // The note under it names the possible causes; neither
+                  // line splits a word that fits on a line.
+                  final note = find.byKey(
+                    const Key('communityUnavailableNote'),
+                  );
+                  expect(note, findsOneWidget, reason: scope);
+                  expect(
+                    _splitWords(find.byType(CommunityWorkGrid)),
+                    isEmpty,
+                    reason: scope,
+                  );
                   expect(find.text(work.title), findsNothing, reason: scope);
                   continue;
                 }
@@ -534,4 +545,46 @@ void titleLineStartTests() {
       }
     }
   });
+}
+
+/// Line breaks inside a Latin or Hangul word that fits on one line, in the
+/// paragraphs under [finder].
+List<String> _splitWords(Finder finder) {
+  final word = RegExp("[A-Za-z0-9À-ÖØ-öø-ɏ'’가-힣ᄀ-ᇿ㄰-㆏]");
+  final out = <String>[];
+  void visit(RenderObject object) {
+    if (object is RenderParagraph) {
+      final lines = ParagraphLines(object);
+      final v = lines.visible;
+      for (var i = 1; i < v.length; i++) {
+        final a = lines.lineOf(i - 1);
+        final b = lines.lineOf(i);
+        if (a == null || b == null || a == b) continue;
+        if (!word.hasMatch(v[i - 1]) || !word.hasMatch(v[i])) continue;
+        var start = i - 1;
+        while (start > 0 && word.hasMatch(v[start - 1])) {
+          start--;
+        }
+        var end = i + 1;
+        while (end < v.length && word.hasMatch(v[end])) {
+          end++;
+        }
+        var width = 0.0;
+        for (final box in object.getBoxesForSelection(
+          lines.sourceSelection(start, end),
+        )) {
+          width += box.right - box.left;
+        }
+        if (width > object.size.width + 0.5) continue;
+        out.add('"${v.substring(start, end)}" in "${lines.lines.join(' / ')}"');
+      }
+    }
+    object.visitChildren(visit);
+  }
+
+  for (final element in finder.evaluate()) {
+    final object = element.renderObject;
+    if (object != null) visit(object);
+  }
+  return out;
 }

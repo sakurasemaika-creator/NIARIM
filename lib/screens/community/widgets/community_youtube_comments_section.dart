@@ -76,7 +76,8 @@ class _CommunityYoutubeCommentsSectionState
 
   Future<void> _load() async {
     if (_loading) return;
-    final api = context.read<CommunityService>().api;
+    final service = context.read<CommunityService>();
+    final api = service.api;
     if (api == null) {
       setState(() {
         _loaded = true;
@@ -90,7 +91,12 @@ class _CommunityYoutubeCommentsSectionState
       _failed = false;
     });
     try {
-      final payload = await api.youtubeComments(widget.workId);
+      final payload = await api.youtubeComments(
+        widget.workId,
+        blockedAuthorView: service.opensBlockedAuthorWorkReadOnly(
+          widget.workId,
+        ),
+      );
       if (!mounted || _request != request) return;
       final comments = (payload['comments'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()

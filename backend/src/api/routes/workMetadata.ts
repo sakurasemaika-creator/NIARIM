@@ -1,4 +1,4 @@
-import { isBlockedForViewer } from "./blocks";
+import { blockedReadAccess } from "./blocks";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
@@ -18,7 +18,8 @@ export async function getWorkMetadata(event: APIGatewayProxyEventV2, workId: str
   }));
   if (result.Item?.itemType !== TABLE_ITEM_TYPE.Work) notFound();
   const work = result.Item as WorkItem;
-  if (await isBlockedForViewer(event, work.authorId)) notFound();
+  const access = await blockedReadAccess(event, work.authorId);
+  if (access === "refused") notFound();
   const accessible = work.isNiarimPublished && !work.moderationHidden &&
     work.youtubePrivacyStatus !== "private" &&
     work.youtubePrivacyStatus !== "deleted";
@@ -32,8 +33,11 @@ export async function getWorkMetadata(event: APIGatewayProxyEventV2, workId: str
   const details = await ddb.send(new GetCommand({
     TableName: tableName(), Key: detailKey(workId),
   }));
-  return ok({ title: work.title, description:
-    typeof details.Item?.description === "string" ? details.Item.description : "" });
+  return ok({
+    title: work.title,
+    description: typeof details.Item?.description === "string" ? details.Item.description : "",
+    ...(access === "readOnly" ? { authorBlockedByViewer: true } : {}),
+  });
 }
 
 /** A single atomic owner-checked edit; no YouTube videos.update call. */

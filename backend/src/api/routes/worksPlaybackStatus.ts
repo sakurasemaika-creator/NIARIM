@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { isBlockedForViewer } from "./blocks";
+import { blockedReadAccess } from "./blocks";
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { TABLE_ITEM_TYPE, type WorkItem, type YoutubeHiddenReason } from "../../lib/types";
@@ -52,19 +52,23 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
     return ok({ status: "unavailable" });
   }
   const work = raw as WorkItem;
-  if (event && await isBlockedForViewer(event, work.authorId)) return ok({ status: "unavailable" });
-  if (work.youtubePrivacyStatus === "deleted") return ok({ status: "deleted" });
-  if (work.moderationHidden || !work.isNiarimPublished) return ok({ status: "private" });
+  const access = event ? await blockedReadAccess(event, work.authorId) : "open";
+  if (access === "refused") return ok({ status: "unavailable" });
+  // A viewer reading a work by an author they blocked is told so.
+  const reply = (body: { status: string } & Record<string, unknown>) =>
+    ok(access === "readOnly" ? { ...body, authorBlockedByViewer: true } : body);
+  if (work.youtubePrivacyStatus === "deleted") return reply({ status: "deleted" });
+  if (work.moderationHidden || !work.isNiarimPublished) return reply({ status: "private" });
   const hiddenByCheck = isHiddenForYoutube(work);
   if (work.youtubePrivacyStatus === "private" && !hiddenByCheck) {
-    return ok({ status: "private" });
+    return reply({ status: "private" });
   }
 
   // A stale cached 'public' flag is insufficient: check YouTube on opening,
   // so removals between ranking fetches do not lead into a player error.
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey || apiKey === "REPLACE_ME") {
-    return ok({ status: hiddenByCheck ? hiddenPlaybackStatus(work) : "unknown" });
+    return reply({ status: hiddenByCheck ? hiddenPlaybackStatus(work) : "unknown" });
   }
   let verdict: YoutubeVerdict;
   let answer: YoutubeStatusAnswer;
@@ -72,7 +76,7 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
     answer = await cachedYoutubeAnswer(work.youtubeVideoId, apiKey);
     verdict = youtubeVerdict(work.youtubeVideoId, answer);
   } catch {
-    return ok({ status: hiddenByCheck ? hiddenPlaybackStatus(work) : "unknown" });
+    return reply({ status: hiddenByCheck ? hiddenPlaybackStatus(work) : "unknown" });
   }
 
   // 開くたびの統計更新（再生可否の判定とは独立。public/unlisted のときだけ）。
@@ -106,20 +110,20 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
   if (hiddenByCheck) {
     if (verdict.kind === "visible" &&
         await settle(() => restoreWorkFromYoutube(work.workId, verdict.status))) {
-      return ok({
+      return reply({
         status: verdict.embeddable ? "available" : "unavailable",
         ...(verdict.embeddable ? freshCounts : {}),
         ...(verdict.embeddable && freshMadeForKids ? { youtubeMadeForKids: true } : {}),
         ...(verdict.embeddable && freshAgeRestricted ? { youtubeAgeRestricted: true } : {}),
       });
     }
-    return ok({ status: hiddenPlaybackStatus(work) });
+    return reply({ status: hiddenPlaybackStatus(work) });
   }
   switch (verdict.kind) {
     case "visible":
       // Embedding-disabled videos are still shown on YouTube, yet the
       // embedded player fails with error 101: unplayable here, not hidden.
-      return ok({
+      return reply({
         status: verdict.embeddable ? "available" : "unavailable",
         ...(verdict.embeddable ? freshCounts : {}),
         ...(verdict.embeddable && freshMadeForKids ? { youtubeMadeForKids: true } : {}),
@@ -127,15 +131,15 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
       });
     case "private":
       await hideOnAnswer(work, "private");
-      return ok({ status: "private" });
+      return reply({ status: "private" });
     case "unavailable":
       await hideOnAnswer(work, "unavailable");
-      return ok({ status: "unavailable" });
+      return reply({ status: "unavailable" });
     case "missing":
       // Not trusted enough to hide anything, but the player would fail.
-      return ok({ status: "unavailable" });
+      return reply({ status: "unavailable" });
     default:
-      return ok({ status: "unknown" });
+      return reply({ status: "unknown" });
   }
 }
 

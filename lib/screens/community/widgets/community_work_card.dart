@@ -28,6 +28,51 @@ String formatDurationLabel(int seconds) {
   return '$m:${s.toString().padLeft(2, '0')}';
 }
 
+/// The words standing in for a work the viewer cannot see: [message] in the
+/// card's title face, and under it, for a slot that cannot be shown at all,
+/// a shorter [note] in the body face naming the possible causes (deleted,
+/// private or a block) without saying which one. Every such slot reads the
+/// same, so a slot hidden by a block cannot be told from a deleted one.
+class CommunityUnavailableSlotText extends StatelessWidget {
+  const CommunityUnavailableSlotText({
+    super.key,
+    required this.message,
+    required this.style,
+    required this.noteColor,
+    this.note,
+  });
+
+  final String message;
+  final String? note;
+  final TextStyle style;
+  final Color noteColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = wordsText(context, message, style: style);
+    final note = this.note;
+    if (note == null) return text;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        text,
+        const SizedBox(height: 2),
+        wordsText(
+          context,
+          note,
+          key: const Key('communityUnavailableNote'),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: noteColor,
+            fontSize: 11,
+            height: 1.3,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class CommunityWorkCard extends StatelessWidget {
   final CommunityWork work;
   final bool isBookmarked;
@@ -281,9 +326,8 @@ class CommunityWorkCard extends StatelessWidget {
                               ),
                               child: Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: wordsText(
-                                  context,
-                                  isUnavailable
+                                child: CommunityUnavailableSlotText(
+                                  message: isUnavailable
                                       ? CommunityPlazaLabels.of(
                                           context,
                                         ).unavailablePlaceholder
@@ -294,9 +338,15 @@ class CommunityWorkCard extends StatelessWidget {
                                       : CommunityPlazaLabels.of(
                                           context,
                                         ).mutedPlaceholder,
+                                  note: isUnavailable
+                                      ? CommunityPlazaLabels.of(
+                                          context,
+                                        ).unavailableNote
+                                      : null,
                                   style: collectionTileCaptionStyle(
                                     context,
                                   ).copyWith(color: textColor),
+                                  noteColor: detailColor,
                                 ),
                               ),
                             ),
@@ -674,27 +724,6 @@ Future<void> showBlockedCommunityWorkChoices(
     case null:
       break;
   }
-}
-
-/// Says why a blocked author's work shown for now does not open, with the
-/// way to unblock them. The server keeps such a work closed to the viewer.
-void showBlockedCommunityWorkRefusal(BuildContext context, CommunityWork work) {
-  final texts = CommunityPlazaLabels.of(context);
-  final l10n = AppLocalizations.of(context)!;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      key: ValueKey('communityBlockedWorkRefusal-${work.id}'),
-      content: Text(texts.blockedCannotOpen),
-      persist: false,
-      action: SnackBarAction(
-        label: l10n.communityUnblockAuthor,
-        onPressed: () {
-          if (!context.mounted) return;
-          confirmCommunityBlock(context, work.authorId, blocked: false);
-        },
-      ),
-    ),
-  );
 }
 
 class CommunityWorkGrid extends StatelessWidget {

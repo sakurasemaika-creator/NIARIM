@@ -2692,13 +2692,27 @@ onTap: ...)`だったために
   見る人がブロックした投稿者の作品は中身ごと`authorBlockedByViewer: true`で届き、アプリは同じ枠に順位の印と
   「ブロックしたユーザーの作品です」のカードを出す（`CommunityCardVeil`）。押すと「一時的に表示する」（ミュートの
   一時表示と同じく、タブを替える・投稿者のページや自分の投稿を開く・作品広場を出るまで）・「ブロックを解除」（いつもの確かめ）・キャンセル
-  （`showBlockedCommunityWorkChoices`）。一時的に表示しても作品は開かず、押すと理由とブロックを解除する操作の
-  知らせ（`showBlockedCommunityWorkRefusal`。サーバーが作品の詳細を404で断るため）。見る人をブロックした投稿者の作品は
-  `ranking-hidden-<位置>`の中身の無い枠（順位・縦横だけ、カードは「削除または非公開」と同じ表示）。新着・検索・
+  （`showBlockedCommunityWorkChoices`）。一時的に表示した作品を押すと、見るだけの作品の詳細で開く（所有者の判断、
+  2026-12-04「見るだけ開ける（おすすめ）」。`CommunityService.opensBlockedAuthorWorkReadOnly`→`/community/work/:id`、
+  `CommunityWorkDetailScreen`の`readOnlyBlocked`）：動画・概要・タグ・YouTubeのコメント（読むだけ）・通報・YouTubeで見るは
+  出し、ブックマーク・リポスト・フォロー・タグの追加と編集・ミュート・ブロック・投稿者のページへのリンク・小窓への
+  スワイプは出さない。上に「ブロックしたユーザーの作品です。ブロックを解除するまで、見ることだけできます。」と
+  「ブロックを解除」（いつもの確かめ。解除するとその場で普通の詳細になる）。サーバーは、見る人が投稿者をブロックし、
+  投稿者は見る人をブロックしていないときだけ、アプリが`?blockedAuthor=view`を付けて読む作品の情報・再生の状態・
+  YouTubeのコメントに`authorBlockedByViewer: true`を付けて答える（`backend/src/api/routes/blocks.ts`の
+  `blockedReadAccess`）。印の無い読み・投稿者にブロックされた人には今までどおり404・「表示できない」、書き込み
+  （ブックマーク・リポスト・フォロー・タグ）は今までどおり断る（`blocked-author-read-only.test.ts`）。
+  見る人をブロックした投稿者の作品は`ranking-hidden-<位置>`の中身の無い枠（順位・縦横だけ）。
+  **表示できない作品の枠の文はどれも同じ**（所有者の判断、2026-12-04「この作品は表示できませんと書いて、注釈で…
+  原因としてはこのどれかだよって分かるように」）：削除・非公開の作品、`ranking-hidden`の枠、ブックマークの伏せた作品は
+  「この作品は表示できません」と、その下に注釈「削除・非公開・ブロックのいずれかが原因です」
+  （`CommunityUnavailableSlotText`、キー`communityUnavailableNote`）。再生の欄の「この動画を利用できません」の本文も
+  同じ注釈。ブロックした枠をほかの枠と見分けられる文にしないこと。原因が確かで作品の投稿者だけが見る文（自分の
+  投稿の「YouTubeで削除済み」等）と、YouTubeが答えた削除・非公開の再生の欄はそのまま。新着・検索・
   投稿者のページ・作品の詳細などほかの一覧は今までどおりどちら向きのブロックも出さない（アプリの
   `discoverableWorks`等もブロックした投稿者を外す）。ランキングから知ったブロックは足すだけ
   （`_blockEdits`・`_accountRevision`より古い読みで、解除したばかりのブロックを戻さない）。
-  `community_ranking_blocked_author_test`・`visual/community_ranking_blocked_capture_test`（スマホ/PC×ja/fr×文字1/2倍）・
+  `community_ranking_blocked_author_test`・`visual/community_ranking_blocked_capture_test`（スマホ390/320・PC×ja/fr×文字1/2倍、見るだけの詳細と解除まで）・
   サーバーの`plaza-sides.test.ts`・`plaza-e2e-social`のS5・作品広場のシミュレーション（両向きのブロックの人の
   ランキングを、未ログインの同じ時点の並びと枠ごとに比べる）が見張る。
 - **画面の余白は最新（`e4d3c5b7`・`191ae39b`以降）が正**（所有者の判断、

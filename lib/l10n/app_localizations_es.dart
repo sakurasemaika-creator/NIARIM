@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -10187,7 +10188,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityPlazaUnavailablePlaceholder =>
-      'Esta obra se eliminó o es privada';
+      'Esta obra no se puede mostrar';
+
+  @override
+  String get communityPlazaUnavailableNote =>
+      'Se eliminó, es privada o la oculta un bloqueo';
+
+  @override
+  String get communityWorkDetailBlockedReadOnlyNote =>
+      'Obra de una cuenta que bloqueaste. Hasta que desbloquees la cuenta, solo puedes ver la obra.';
 
   @override
   String get communityPlazaBlockedPlaceholder =>
@@ -10199,14 +10208,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityPlazaBlockedRevealNote =>
-      'Mostrarla temporalmente no desbloquea la cuenta. Para abrir la obra, desbloquéala.';
+      'Mostrarla temporalmente no desbloquea la cuenta. Puedes abrir la obra, pero no marcarla, seguir la cuenta ni hacer acciones similares.';
 
   @override
   String get communityPlazaBlockedRevealTemporary => 'Mostrar temporalmente';
-
-  @override
-  String get communityPlazaBlockedCannotOpen =>
-      'No se pueden abrir las obras de cuentas que bloqueaste';
 
   @override
   String get communityPlazaSearchTab => 'Buscar';
@@ -12235,7 +12240,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityPlaybackUnavailableBody =>
-      'Puede que se haya eliminado o sea privado. No se puede confirmar su estado.';
+      'Se eliminó, es privado o lo oculta un bloqueo.';
 
   @override
   String get communityPlaybackUnknownTitle => 'No se pudo comprobar';

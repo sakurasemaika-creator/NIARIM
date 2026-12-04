@@ -1,7 +1,11 @@
 // Captures of the ranking's stand-in for a work by an author the viewer
-// blocked (its place kept, the rank badge shown) and of its choices dialog,
-// on a phone and a PC window, in Japanese and French, at text scale 1 and 2.
-// Written to build/community-ranking-blocked/.
+// blocked (its place kept, the rank badge shown), of its choices dialog, of
+// the work opened read only after "show for now" (owner decision 2026-12-04
+// 「見るだけ開ける（おすすめ）」) and of the same detail after unblocking from
+// its note, and of the redacted slot that reads as any other work that cannot
+// be shown (「この作品は表示できません」 and the note naming the possible
+// causes). On a phone, a 320px phone and a PC window, in Japanese and French,
+// at text scale 1 and 2. Written to build/community-ranking-blocked/.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -9,11 +13,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/screens/community/community_screen.dart';
+import 'package:niarim/screens/community/community_work_detail_screen.dart';
+import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
 import 'package:niarim/services/api/community_api.dart';
 import 'package:niarim/services/api/niarim_api_client.dart';
 import 'package:niarim/services/community_preview_service.dart';
@@ -26,6 +33,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/load_app_fonts.dart';
+import '../helpers/paragraph_lines.dart';
 
 class _Account implements GoogleSignInAccount {
   @override
@@ -70,7 +78,7 @@ Map<String, dynamic> _work(
   'repostCount': 0,
   'isShort': false,
   'durationSeconds': 42,
-  'tags': <String>[],
+  'tags': blocked ? ['夕方', 'ループ'] : <String>[],
   'lockedTags': <String>[],
   'isNiarimPublished': true,
   'containsGenerativeAiImageOrVideo': false,
@@ -97,52 +105,139 @@ Map<String, dynamic> _hidden(int position, int place) => {
   'rankingPlace': place,
 };
 
-CommunityService _service() => CommunityService(
-  api: CommunityApi(
-    NiarimApiClient(
-      baseUrl: 'https://example.invalid',
-      tokenProvider: () async => 'test-token',
-      httpClient: MockClient((request) async {
-        final body = request.url.path.startsWith('/ranking')
-            ? {
-                'period': 'daily',
-                'windowId': '20270110',
-                'works': [
-                  _work('aaaaaaaaaaa', '夕焼けの坂道', 1),
-                  _work('bbbbbbbbbbb', '雨上がりの駅', 2, blocked: true),
-                  _hidden(3, 3),
-                  _work('ccccccccccc', '風のゆくえ', 4),
+CommunityService _service() {
+  var unblocked = false;
+  return CommunityService(
+    api: CommunityApi(
+      NiarimApiClient(
+        baseUrl: 'https://example.invalid',
+        tokenProvider: () async => 'test-token',
+        httpClient: MockClient((request) async {
+          final path = request.url.path;
+          final blocked =
+              !unblocked &&
+              request.url.queryParameters['blockedAuthor'] == 'view';
+          if (request.method == 'DELETE' && path == '/blocks/author_blocked') {
+            unblocked = true;
+            return http.Response('{"ok":true}', 200, headers: _headers);
+          }
+          if (path == '/ranking/visibility') {
+            final ids = (request.url.queryParameters['ids'] ?? '').split(',');
+            return http.Response(
+              jsonEncode({
+                'visibility': {for (final id in ids) id: true},
+                'authorBlockedByViewer': [
+                  if (!unblocked)
+                    for (final id in ids)
+                      if (id == 'bbbbbbbbbbb') id,
+                ],
+              }),
+              200,
+              headers: _headers,
+            );
+          }
+          if (path == '/works/bbbbbbbbbbb/playback-status') {
+            return http.Response(
+              jsonEncode({
+                'status': 'available',
+                'viewCount': 128,
+                if (blocked) 'authorBlockedByViewer': true,
+              }),
+              200,
+              headers: _headers,
+            );
+          }
+          if (path == '/works/bbbbbbbbbbb/metadata') {
+            return http.Response(
+              jsonEncode({
+                'title': '雨上がりの駅',
+                'description': '雨の上がった夕方の駅を、12コマで描きました。',
+                if (blocked) 'authorBlockedByViewer': true,
+              }),
+              200,
+              headers: _headers,
+            );
+          }
+          if (path == '/works/bbbbbbbbbbb/youtube-comments') {
+            return http.Response(
+              jsonEncode({
+                'comments': [
+                  {'author': 'Viewer', 'avatar': '', 'text': 'すてきな雨の色'},
                 ],
                 'nextCursor': null,
-              }
-            : {'works': <Object>[], 'nextCursor': null};
-        return http.Response(jsonEncode(body), 200, headers: _headers);
-      }),
-      maxGetRetries: 0,
-      retryBackoff: Duration.zero,
+                'unavailable': false,
+                if (blocked) 'authorBlockedByViewer': true,
+              }),
+              200,
+              headers: _headers,
+            );
+          }
+          final body = path.startsWith('/ranking')
+              ? {
+                  'period': 'daily',
+                  'windowId': '20270110',
+                  'works': [
+                    _work('aaaaaaaaaaa', '夕焼けの坂道', 1),
+                    _work('bbbbbbbbbbb', '雨上がりの駅', 2, blocked: true),
+                    _hidden(3, 3),
+                    _work('ccccccccccc', '風のゆくえ', 4),
+                  ],
+                  'nextCursor': null,
+                }
+              : {'works': <Object>[], 'nextCursor': null};
+          return http.Response(jsonEncode(body), 200, headers: _headers);
+        }),
+        maxGetRetries: 0,
+        retryBackoff: Duration.zero,
+      ),
     ),
-  ),
-);
+  );
+}
 
-/// Whether a label of words separated by spaces breaks a line inside a word.
+/// Whether a label breaks a line inside a word that would fit the line whole.
+/// A word wider than the line may break between its letters (the rule the
+/// whole app follows).
 bool _splitsWord(RenderParagraph paragraph) {
-  final text = paragraph.text.toPlainText();
-  double? lastTop;
-  for (var i = 0; i < text.length; i++) {
-    final boxes = paragraph.getBoxesForSelection(
-      TextSelection(baseOffset: i, extentOffset: i + 1),
-    );
-    if (boxes.isEmpty) continue;
-    final top = boxes.first.top;
-    if (lastTop != null &&
-        top > lastTop + 1 &&
-        text[i].trim().isNotEmpty &&
-        text[i - 1].trim().isNotEmpty) {
-      return true;
+  final word = RegExp("[A-Za-z0-9À-ÖØ-öø-ɏ'’]");
+  final lines = ParagraphLines(paragraph);
+  final v = lines.visible;
+  for (var i = 1; i < v.length; i++) {
+    final a = lines.lineOf(i - 1);
+    final b = lines.lineOf(i);
+    if (a == null || b == null || a == b) continue;
+    if (!word.hasMatch(v[i - 1]) || !word.hasMatch(v[i])) continue;
+    var start = i - 1;
+    while (start > 0 && word.hasMatch(v[start - 1])) {
+      start--;
     }
-    lastTop = top;
+    var end = i + 1;
+    while (end < v.length && word.hasMatch(v[end])) {
+      end++;
+    }
+    var width = 0.0;
+    for (final box in paragraph.getBoxesForSelection(
+      lines.sourceSelection(start, end),
+    )) {
+      width += box.right - box.left;
+    }
+    if (width <= paragraph.size.width + 0.5) return true;
   }
   return false;
+}
+
+/// The paragraphs drawn under [finder].
+List<RenderParagraph> _paragraphsUnder(WidgetTester tester, Finder finder) {
+  final out = <RenderParagraph>[];
+  void visit(RenderObject object) {
+    if (object is RenderParagraph) out.add(object);
+    object.visitChildren(visit);
+  }
+
+  for (final element in finder.evaluate()) {
+    final object = element.renderObject;
+    if (object != null) visit(object);
+  }
+  return out;
 }
 
 void main() {
@@ -151,6 +246,11 @@ void main() {
   testWidgets('ranking stand-in and its choices: captures', (tester) async {
     await loadAppFonts(tester);
     debugDisableShadows = false;
+    CommunityYoutubePlayer.debugPlayerBuilder = (context, id, playing) =>
+        const ColoredBox(
+          color: Colors.black,
+          child: Center(child: Icon(Icons.play_arrow, color: Colors.white)),
+        );
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
@@ -162,6 +262,7 @@ void main() {
       for (final layout in const ['horizontal', 'largeThumbnail'])
         for (final device in const [
           (name: 'phone', size: Size(390, 844)),
+          (name: 'phone320', size: Size(320, 720)),
           (name: 'pc', size: Size(1280, 800)),
         ])
           for (final locale in const [Locale('ja'), Locale('fr')])
@@ -178,6 +279,16 @@ void main() {
       tester.view.physicalSize = device.size;
       final service = _service();
       final root = GlobalKey();
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const CommunityScreen()),
+          GoRoute(
+            path: '/community/work/:id',
+            builder: (_, state) =>
+                CommunityWorkDetailScreen(workId: state.pathParameters['id']!),
+          ),
+        ],
+      );
       await tester.pumpWidget(
         RepaintBoundary(
           key: root,
@@ -191,7 +302,7 @@ void main() {
               ),
               ChangeNotifierProvider(create: (_) => CommunityPreviewService()),
             ],
-            child: MaterialApp(
+            child: MaterialApp.router(
               debugShowCheckedModeBanner: false,
               locale: locale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -203,7 +314,7 @@ void main() {
                 ).copyWith(textScaler: TextScaler.linear(scale)),
                 child: child!,
               ),
-              home: const CommunityScreen(),
+              routerConfig: router,
             ),
           ),
         ),
@@ -281,6 +392,61 @@ void main() {
       }
       await capture('placeholder');
 
+      // The redacted slot reads as any work that cannot be shown: the line
+      // and the note naming the possible causes, whole and not split
+      // inside a word.
+      final hiddenKey = ValueKey(
+        layout == 'horizontal'
+            ? 'community-ranking-card-ranking-hidden-3'
+            : 'community-thumbnail-ranking-hidden-3',
+      );
+      final hidden = find.byKey(hiddenKey);
+      await tester.ensureVisible(hidden);
+      await tester.pumpAndSettle();
+      final hiddenCard = layout == 'horizontal'
+          ? hidden
+          : find.ancestor(of: hidden, matching: find.byType(Card)).first;
+      final unavailableLine = find.descendant(
+        of: hiddenCard,
+        matching: find.text(l10n.communityPlazaUnavailablePlaceholder),
+      );
+      final unavailableNote = find.descendant(
+        of: hiddenCard,
+        matching: find.byKey(const Key('communityUnavailableNote')),
+      );
+      if (unavailableLine.evaluate().length != 1 ||
+          unavailableNote.evaluate().length != 1) {
+        failures.add('$name: unavailable slot text');
+      } else {
+        final within = tester.getRect(hiddenCard);
+        // A card too small for the words at large text scrolls them (the
+        // grid's cards have a fixed height).
+        final scroll = find.descendant(
+          of: hiddenCard,
+          matching: find.byType(Scrollable),
+        );
+        final bottom = scroll.evaluate().isEmpty
+            ? within.bottom
+            : tester.getRect(scroll.first).bottom +
+                  tester
+                      .state<ScrollableState>(scroll.first)
+                      .position
+                      .maxScrollExtent;
+        for (final part in [unavailableLine, unavailableNote]) {
+          final box = tester.getRect(part);
+          if (box.bottom > bottom + 0.5 || box.right > within.right + 0.5) {
+            failures.add('$name: unavailable slot text cut $box in $within');
+          }
+          if (locale.languageCode == 'fr' &&
+              _paragraphsUnder(tester, part).any(_splitsWord)) {
+            failures.add('$name: unavailable slot split mid-word');
+          }
+        }
+      }
+      await capture('unavailable');
+      await tester.ensureVisible(stand);
+      await tester.pumpAndSettle();
+
       await tester.tap(stand);
       await tester.pumpAndSettle();
       final dialog = find.byKey(const Key('communityBlockedWorkChoices'));
@@ -318,12 +484,80 @@ void main() {
       await tester.tap(find.byKey(const Key('communityBlockedWorkReveal')));
       await tester.pumpAndSettle();
       await capture('revealed');
+
+      // Tapping the work shown for now opens it read only.
+      await tester.tap(find.text('雨上がりの駅').first);
+      await settle();
+      final note = find.byKey(const Key('communityDetailBlockedReadOnlyNote'));
+      final unblock = find.byKey(
+        const Key('communityDetailBlockedReadOnlyUnblock'),
+      );
+      if (find.byType(CommunityWorkDetailScreen).evaluate().isEmpty ||
+          note.evaluate().length != 1 ||
+          unblock.evaluate().length != 1) {
+        failures.add('$name: read-only detail');
+      } else {
+        final screen = Offset.zero & device.size;
+        final rect = tester.getRect(unblock);
+        if (!screen.contains(rect.topLeft) ||
+            !screen.contains(rect.bottomRight - const Offset(1, 1))) {
+          failures.add('$name: unblock off screen $rect');
+        }
+        if (locale.languageCode == 'fr' &&
+            _paragraphsUnder(tester, note).any(_splitsWord)) {
+          failures.add('$name: read-only note split mid-word');
+        }
+        if (find.text(l10n.communityRepostButton).evaluate().isNotEmpty ||
+            find
+                .text(l10n.communityWorkDetailBookmarkAdd)
+                .evaluate()
+                .isNotEmpty ||
+            find.text(l10n.communityBlockAuthor).evaluate().isNotEmpty ||
+            find.text(l10n.communityAddTagButton).evaluate().isNotEmpty) {
+          failures.add('$name: read-only detail offers a blocked action');
+        }
+        if (find.byType(SnackBar).evaluate().isNotEmpty) {
+          failures.add('$name: read-only detail showed a notice');
+        }
+      }
+      await capture('readonly-detail');
+      final scroller = find.descendant(
+        of: find.byType(CommunityWorkDetailScreen),
+        matching: find.byType(Scrollable),
+      );
+      if (scroller.evaluate().isNotEmpty) {
+        await tester.drag(scroller.first, const Offset(0, -3000));
+        await tester.pumpAndSettle();
+        await capture('readonly-detail-end');
+        await tester.drag(scroller.first, const Offset(0, 3000));
+        await tester.pumpAndSettle();
+      }
+
+      // Unblocking from the note, with the usual confirmation.
+      if (unblock.evaluate().length == 1) {
+        await tester.ensureVisible(unblock);
+        await tester.pumpAndSettle();
+        await tester.tap(unblock);
+        await tester.pumpAndSettle();
+        await capture('unblock-confirm');
+        await tester.tap(
+          find.widgetWithText(FilledButton, l10n.communityUnblockAuthor),
+        );
+        await settle();
+        if (note.evaluate().isNotEmpty ||
+            find.text(l10n.communityBlockAuthor).evaluate().isEmpty) {
+          failures.add('$name: detail not whole after unblocking');
+        }
+        await capture('unblocked-detail');
+      }
       final exception = tester.takeException();
       if (exception != null) failures.add('$name: $exception');
       await tester.pumpWidget(const SizedBox.shrink());
+      router.dispose();
       service.dispose();
     }
     debugDisableShadows = true;
+    CommunityYoutubePlayer.debugPlayerBuilder = null;
     expect(failures, isEmpty, reason: failures.join('\n'));
   });
 }

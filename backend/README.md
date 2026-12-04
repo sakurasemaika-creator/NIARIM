@@ -690,11 +690,19 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
   依頼、2026-12-04「作者をブロックした時も作品ミュートみたいな感じでランキングは詰めずに専用表示するようにして
   一時表示などの選択もできるようにしてくださいね」）。見る人がブロックした投稿者の作品は中身ごと返し、
   `authorBlockedByViewer: true`を付ける（アプリは同じ枠に順位の印と「ブロックしたユーザーの作品です」の代わりの
-  カードを出し、押すと「一時的に表示する」「ブロックを解除」を選べる。一時的に表示しても作品は開かない）。
+  カードを出し、押すと「一時的に表示する」「ブロックを解除」を選べる）。
   見る人をブロックした投稿者の作品は、枠の番号（`ranking-hidden-<位置>`）・`rankingPlace`・`isShort`だけの
   中身の無い枠（`isUnavailable: true`）にする（`src/api/routes/_publicWork.ts`の`toHiddenRankingSlot`）。
   `GET /ranking/visibility`も同じ決まりで、前者は見える・`authorBlockedByViewer`の一覧に入り、後者は見えない。
   新着・検索・投稿者のページ・作品の詳細などほかの道は今までどおりどちら向きのブロックも出さない（404・403）。
+- **見るだけで開く**（所有者の判断、2026-12-04「見るだけ開ける（おすすめ）」）：アプリは一時的に表示した作品を
+  見るだけの詳細で開き、`?blockedAuthor=view`を付けて`GET /works/{id}/metadata`・`/playback-status`・
+  `/youtube-comments`を読む。見る人が投稿者をブロックし、投稿者は見る人をブロックしていないときだけ、
+  ふだんと同じ答えに`authorBlockedByViewer: true`を付けて返す（`src/api/routes/blocks.ts`の`blockedReadAccess`。
+  コメントの共有のキャッシュには印を残さない）。印の無い読み、ほかの値の印、投稿者にブロックされた人には
+  今までどおり404・`{"status":"unavailable"}`。書き込み（ブックマーク・リポスト・フォロー・タグ）は
+  印があっても今までどおり断る。通報はブロックを見ない（`test/blocked-author-read-only.test.ts`・
+  `plaza-e2e-social`のS5）。
 - **容量**：GSI・容量は増やしていない。`side`を付けたページは、その側の作品が足りるまで上位50件を10件以上
   ずつ読む（GSI2のクエリ。上位50件より先は読まない）。DynamoDB Localで測った縦画面の9件のページ（作品6件）：
   表6 RCU・GSI2 0.5 RCU。`side`の無いページの読む量は変わらない。

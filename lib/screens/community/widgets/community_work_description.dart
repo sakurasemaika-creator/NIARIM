@@ -36,13 +36,17 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
 
   Future<void> _load() async {
     final requestedId = widget.workId;
-    final api = context.read<CommunityService>().api;
+    final service = context.read<CommunityService>();
+    final api = service.api;
     if (api == null) {
       if (mounted) setState(() => _description = '');
       return;
     }
     try {
-      final result = await api.workMetadata(requestedId);
+      final result = await api.workMetadata(
+        requestedId,
+        blockedAuthorView: service.opensBlockedAuthorWorkReadOnly(requestedId),
+      );
       if (!mounted || widget.workId != requestedId) return;
       setState(() => _description = result['description'] as String? ?? '');
     } catch (_) {

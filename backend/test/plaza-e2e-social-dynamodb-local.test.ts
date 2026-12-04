@@ -166,6 +166,35 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     expect(JSON.stringify(blockedView)).not.toContain("Blocker Work");
     expect(blockedView.filter((w) => w.authorBlockedByViewer)).toEqual([]);
     expect(await presence(plaza, wb)).toMatchObject({ latest: true, authorPage: true });
+    // Read only (owner decision 2026-12-04): the blocker may open b's work
+    // from the ranking's "show for now" with ?blockedAuthor=view and read
+    // its description, playback status and comments, told it is blocked.
+    // b may not read a's work that way, and without the flag nothing opens.
+    const view = "?blockedAuthor=view";
+    const readMeta = await a.get(`/works/${bw.workId}/metadata${view}`);
+    expect(readMeta.status, readMeta.text).toBe(200);
+    expect(readMeta.json).toMatchObject({ title: "Blocked Work", authorBlockedByViewer: true });
+    const readPlayback = await a.get(`/works/${bw.workId}/playback-status${view}`);
+    expect(readPlayback.json.status).not.toBe("unavailable");
+    expect(readPlayback.json.authorBlockedByViewer).toBe(true);
+    const readComments = await a.get(`/works/${bw.workId}/youtube-comments${view}`);
+    expect(readComments.status, readComments.text).toBe(200);
+    expect(readComments.json).toMatchObject({ authorBlockedByViewer: true });
+    expect((await b.get(`/works/${aw.workId}/metadata${view}`)).status).toBe(404);
+    expect((await b.get(`/works/${aw.workId}/playback-status${view}`)).json).toEqual({ status: "unavailable" });
+    expect((await b.get(`/works/${aw.workId}/youtube-comments${view}`)).status).toBe(404);
+    expect((await a.get(`/works/${bw.workId}/youtube-comments`)).status).toBe(404);
+    expect((await a.get(`/works/${bw.workId}/playback-status`)).json).toEqual({ status: "unavailable" });
+    // Signed-out and unblocked readers are never told about a block.
+    expect((await plaza.call("GET", `/works/${bw.workId}/metadata${view}`)).json.authorBlockedByViewer).toBeUndefined();
+    expect((await c.get(`/works/${bw.workId}/playback-status${view}`)).json.authorBlockedByViewer).toBeUndefined();
+    // The flag opens no write: the blocker still may not bookmark, repost,
+    // tag or follow; reporting is not block-checked and stays open.
+    expect((await a.post(`/works/${bw.workId}/bookmark${view}`)).status).toBe(404);
+    expect((await a.post(`/works/${bw.workId}/repost${view}`)).status).toBe(404);
+    expect((await a.patch(`/works/${bw.workId}/tags${view}`, { action: "add", tag: "x" })).status).toBe(404);
+    expect((await a.post(`/users/${b.id}/follow${view}`)).status).toBe(403);
+    expect((await a.post("/reports", { workId: bw.workId, reason: "read-only report" })).status).toBe(201);
     // No new bookmarks, reposts, tags, follows or reports across the block.
     expect((await b.post(`/works/${aw.workId}/bookmark`)).status).toBe(404);
     expect((await b.post(`/works/${aw.workId}/repost`)).status).toBe(404);

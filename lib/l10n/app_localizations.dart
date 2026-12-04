@@ -16989,8 +16989,20 @@ abstract class AppLocalizations {
   /// No description provided for @communityPlazaUnavailablePlaceholder.
   ///
   /// In ja, this message translates to:
-  /// **'この作品は削除または非公開です'**
+  /// **'この作品は表示できません'**
   String get communityPlazaUnavailablePlaceholder;
+
+  /// 作品広場の表示できない枠（削除・非公開・ブロック）の下の注釈。原因を1つに言い切らない。句点なし
+  ///
+  /// In ja, this message translates to:
+  /// **'削除・非公開・ブロックのいずれかが原因です'**
+  String get communityPlazaUnavailableNote;
+
+  /// ブロックしたユーザーの作品を一時的に表示して開いた詳細画面の上の知らせ。横に「ブロックを解除」のボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'ブロックしたユーザーの作品です。ブロックを解除するまで、見ることだけできます。'**
+  String get communityWorkDetailBlockedReadOnlyNote;
 
   /// No description provided for @communityPlazaBlockedPlaceholder.
   ///
@@ -17007,7 +17019,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityPlazaBlockedRevealNote.
   ///
   /// In ja, this message translates to:
-  /// **'一時的に表示しても、ブロックは解除されません。作品を開くにはブロックを解除してください。'**
+  /// **'一時的に表示しても、ブロックは解除されません。作品は開けますが、ブックマークやフォローなどはできません。'**
   String get communityPlazaBlockedRevealNote;
 
   /// No description provided for @communityPlazaBlockedRevealTemporary.
@@ -17015,12 +17027,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'一時的に表示する'**
   String get communityPlazaBlockedRevealTemporary;
-
-  /// No description provided for @communityPlazaBlockedCannotOpen.
-  ///
-  /// In ja, this message translates to:
-  /// **'ブロックしたユーザーの作品は開けません'**
-  String get communityPlazaBlockedCannotOpen;
 
   /// No description provided for @communityPlazaSearchTab.
   ///
@@ -19491,7 +19497,7 @@ abstract class AppLocalizations {
   /// 再生の状態：利用できない（説明）
   ///
   /// In ja, this message translates to:
-  /// **'削除または非公開の可能性があります。公開状態は確認できません。'**
+  /// **'削除・非公開・ブロックのいずれかが原因です。'**
   String get communityPlaybackUnavailableBody;
 
   /// 再生の状態：確認できなかった

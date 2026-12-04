@@ -65,9 +65,41 @@ export async function isBlockedBetween(first: string, second: string): Promise<b
   return rows.some(row => row.Item?.itemType === TABLE_ITEM_TYPE.Block);
 }
 
-export async function isBlockedForViewer(event: APIGatewayProxyEventV2, authorId: string) {
+/**
+ * The query parameter (`?blockedAuthor=view`) with which the app asks to
+ * read, and only read, a work by an author the viewer blocked: the ranking's
+ * "show for now" opens such a work with it. Every other way in, and every
+ * write, keeps the block's refusal.
+ */
+export const BLOCKED_AUTHOR_VIEW = { param: "blockedAuthor", value: "view" } as const;
+
+/**
+ * How the viewer may read a work by `authorId` (its description, playback
+ * status and YouTube comments):
+ * - `"open"`: no block between them (or no viewer, or the viewer's own work);
+ * - `"readOnly"`: the viewer blocked the author, the author did not block the
+ *   viewer, and the request asked for it ([BLOCKED_AUTHOR_VIEW]); the reply
+ *   says so with `authorBlockedByViewer: true`;
+ * - `"refused"`: the author blocked the viewer, or the viewer blocked the
+ *   author without asking to read the work.
+ * Reads the two outbound block rows, like [isBlockedBetween].
+ */
+export async function blockedReadAccess(
+  event: APIGatewayProxyEventV2,
+  authorId: string,
+): Promise<"open" | "readOnly" | "refused"> {
   const viewer = await readViewer(event);
-  return viewer ? isBlockedBetween(viewer.niarimUserId, authorId) : false;
+  if (!viewer || viewer.niarimUserId === authorId) return "open";
+  const [byViewer, ofViewer] = await Promise.all([
+    Keys.block(viewer.niarimUserId, authorId), Keys.block(authorId, viewer.niarimUserId),
+  ].map(async (Key) => {
+    const row = await ddb.send(new GetCommand({ TableName: tableName(), Key, ConsistentRead: true }));
+    return row.Item?.itemType === TABLE_ITEM_TYPE.Block;
+  }));
+  if (ofViewer) return "refused";
+  if (!byViewer) return "open";
+  const asked = event.queryStringParameters?.[BLOCKED_AUTHOR_VIEW.param] === BLOCKED_AUTHOR_VIEW.value;
+  return asked ? "readOnly" : "refused";
 }
 
 function userId(value: unknown): string {

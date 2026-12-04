@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -9588,7 +9589,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityPlazaExactTitle => '검색어 완전 일치';
 
   @override
-  String get communityPlazaUnavailablePlaceholder => '이 작품은 삭제되었거나 비공개입니다';
+  String get communityPlazaUnavailablePlaceholder => '이 작품을 표시할 수 없습니다';
+
+  @override
+  String get communityPlazaUnavailableNote => '삭제, 비공개, 차단 중 하나가 원인입니다';
+
+  @override
+  String get communityWorkDetailBlockedReadOnlyNote =>
+      '차단한 사용자의 작품입니다. 차단을 해제할 때까지 보기만 할 수 있습니다.';
 
   @override
   String get communityPlazaBlockedPlaceholder => '차단한 사용자의 작품입니다';
@@ -9598,13 +9606,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityPlazaBlockedRevealNote =>
-      '일시적으로 표시해도 차단은 해제되지 않습니다. 작품을 열려면 차단을 해제하세요.';
+      '일시적으로 표시해도 차단은 해제되지 않습니다. 작품은 열 수 있지만 북마크나 팔로우 등은 할 수 없습니다.';
 
   @override
   String get communityPlazaBlockedRevealTemporary => '일시적으로 표시';
-
-  @override
-  String get communityPlazaBlockedCannotOpen => '차단한 사용자의 작품은 열 수 없습니다';
 
   @override
   String get communityPlazaSearchTab => '검색';
@@ -11297,8 +11302,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityPlaybackUnavailableTitle => '동영상을 사용할 수 없음';
 
   @override
-  String get communityPlaybackUnavailableBody =>
-      '삭제되었거나 비공개일 수 있습니다. 상태를 확인할 수 없습니다.';
+  String get communityPlaybackUnavailableBody => '삭제, 비공개, 차단 중 하나가 원인입니다.';
 
   @override
   String get communityPlaybackUnknownTitle => '상태 확인 실패';

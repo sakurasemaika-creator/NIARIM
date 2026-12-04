@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'community_screen.dart' show openCommunityTagSearch;
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/signal_colors.dart';
@@ -18,6 +19,8 @@ import 'widgets/community_youtube_player.dart';
 import 'widgets/community_work_description.dart';
 import 'widgets/community_youtube_comments_section.dart';
 import '../../widgets/keep_together_text.dart';
+import '../../widgets/action_beside_or_below.dart';
+import '../../widgets/icon_notice.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
@@ -28,7 +31,9 @@ import 'community_moderation.dart';
 import 'community_edit_feedback.dart';
 import '../../config/font_fallback.dart';
 import '../../config/accent_text_theme.dart';
+
 import 'package:intl/intl.dart';
+
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/button_row_or_stack.dart';
 import '../../widgets/first_that_fits.dart';
@@ -88,8 +93,14 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// （シークバー）はプレーヤーへ届く。
   /// キッズ向けの作品はミニプレイヤーへ送らない（YouTubeのミニプレイヤー
   /// 制限の趣旨に合わせる）。詳細画面のまま再生させる。
-  Widget _swipeDownToMiniPlayer(CommunityWork work, Widget player) {
-    if (work.isShort || work.youtubeMadeForKids) return player;
+  /// 見る人がブロックした作者の作品を見るだけで開いているときも送らない
+  /// （ミニプレイヤーは作品広場を出ても残り、一時的な表示より長く続く）。
+  Widget _swipeDownToMiniPlayer(
+    CommunityWork work,
+    Widget player, {
+    required bool readOnly,
+  }) {
+    if (readOnly || work.isShort || work.youtubeMadeForKids) return player;
     return GestureDetector(
       key: const Key('communityDetailSwipeToMini'),
       onVerticalDragStart: (_) => _swipeDown = 0,
@@ -721,8 +732,18 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     final isOwner =
         work != null &&
         (ownerFallback != null || communityService.isOwnWork(work));
+    // ブロックした作者の作品を「一時的に表示する」で出したものは、見るだけで
+    // 開く（所有者の判断、2026-12-04「見るだけ開ける」）：動画・説明・
+    // コメントは読め、ブロックで止まる操作（ブックマーク・リポスト・
+    // フォロー・タグ・作者のページ）は出さない。
+    final readOnlyBlocked =
+        work != null &&
+        !isOwner &&
+        communityService.opensBlockedAuthorWorkReadOnly(work.id);
     if (work == null ||
-        (!isOwner && !communityService.isDiscoverableForViewer(work))) {
+        (!isOwner &&
+            !readOnlyBlocked &&
+            !communityService.isDiscoverableForViewer(work))) {
       final hiddenByViewer =
           work != null && work.isNiarimPublished && !work.isUnavailable;
       if (widget.embedded) {
@@ -828,6 +849,26 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (readOnlyBlocked)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: ActionBesideOrBelow(
+              key: const Key('communityDetailBlockedReadOnlyNote'),
+              text: IconNotice(
+                l10n.communityWorkDetailBlockedReadOnlyNote,
+                icon: Icons.block,
+              ),
+              action: OutlinedButton(
+                key: const Key('communityDetailBlockedReadOnlyUnblock'),
+                onPressed: () => confirmCommunityBlock(
+                  context,
+                  work.authorId,
+                  blocked: false,
+                ),
+                child: Text(l10n.communityUnblockAuthor),
+              ),
+            ),
+          ),
         if (!widget.embedded) ...[
           if (!communityService.isBackendConnected)
             Padding(
@@ -842,6 +883,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                 ? _ageRestrictedWatchButton(work, previewHeight)
                 : _swipeDownToMiniPlayer(
                     work,
+                    readOnly: readOnlyBlocked,
                     CommunityYoutubePlayer(
                       key: ValueKey('communityDetailYoutube-${work.id}'),
                       videoId: work.id,
@@ -905,7 +947,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           children: [
             Expanded(
               child: InkWell(
-                onTap: () => _openAuthorWorks(work),
+                // 見るだけの作品では作者のページを開かない（サーバーが
+                // ブロックした作者のページを断る）。名前もリンクの色にしない。
+                onTap: readOnlyBlocked ? null : () => _openAuthorWorks(work),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -931,7 +975,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                           context,
                           TextStyle(
                             fontSize: 14,
-                            color: AccentTextTheme.of(context),
+                            color: readOnlyBlocked
+                                ? scheme.onSurface
+                                : AccentTextTheme.of(context),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -941,7 +987,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                 ),
               ),
             ),
-            if (!isAuthorSelf)
+            if (!isAuthorSelf && !readOnlyBlocked)
               IconButton(
                 onPressed: () => _reportFailedEdit(
                   communityService,
@@ -1011,15 +1057,18 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
               _TagChip(
                 label: tag,
                 isLocked: work.lockedTags.contains(tag),
-                onTap: () => _showTagActions(communityService, work, tag),
+                onTap: readOnlyBlocked
+                    ? null
+                    : () => _showTagActions(communityService, work, tag),
               ),
-            ActionChip(
-              avatar: const Icon(Icons.add, size: 16),
-              label: Text(l10n.communityAddTagButton),
-              onPressed: canAddTag
-                  ? () => _showAddTagDialog(communityService, work.id)
-                  : null,
-            ),
+            if (!readOnlyBlocked)
+              ActionChip(
+                avatar: const Icon(Icons.add, size: 16),
+                label: Text(l10n.communityAddTagButton),
+                onPressed: canAddTag
+                    ? () => _showAddTagDialog(communityService, work.id)
+                    : null,
+              ),
           ],
         ),
         const SizedBox(height: 16),
@@ -1053,59 +1102,62 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                 ),
               ],
             ),
-            FirstThatFits(
-              children: [
-                OutlinedButton.icon(
-                  style: isReposted
-                      ? OutlinedButton.styleFrom(
-                          foregroundColor: repostAccent,
-                          side: BorderSide(color: repostAccent!),
-                        )
-                      : null,
-                  onPressed: () => _reportFailedEdit(
-                    communityService,
-                    communityService.toggleRepost(work.id),
+            if (!readOnlyBlocked)
+              FirstThatFits(
+                children: [
+                  OutlinedButton.icon(
+                    style: isReposted
+                        ? OutlinedButton.styleFrom(
+                            foregroundColor: repostAccent,
+                            side: BorderSide(color: repostAccent!),
+                          )
+                        : null,
+                    onPressed: () => _reportFailedEdit(
+                      communityService,
+                      communityService.toggleRepost(work.id),
+                    ),
+                    icon: const Icon(Icons.repeat),
+                    label: Text(
+                      isReposted
+                          ? l10n.communityRepostedButton
+                          : l10n.communityRepostButton,
+                    ),
                   ),
-                  icon: const Icon(Icons.repeat),
-                  label: Text(
-                    isReposted
+                  IconButton.outlined(
+                    color: repostAccent,
+                    onPressed: () => _reportFailedEdit(
+                      communityService,
+                      communityService.toggleRepost(work.id),
+                    ),
+                    tooltip: isReposted
                         ? l10n.communityRepostedButton
                         : l10n.communityRepostButton,
+                    icon: const Icon(Icons.repeat),
                   ),
+                ],
+              ),
+          ],
+        ),
+        if (!readOnlyBlocked) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FirstThatFits(
+              children: [
+                OutlinedButton.icon(
+                  onPressed: toggleBookmark,
+                  icon: Icon(bookmarkIcon),
+                  label: Text(bookmarkLabel),
                 ),
                 IconButton.outlined(
-                  color: repostAccent,
-                  onPressed: () => _reportFailedEdit(
-                    communityService,
-                    communityService.toggleRepost(work.id),
-                  ),
-                  tooltip: isReposted
-                      ? l10n.communityRepostedButton
-                      : l10n.communityRepostButton,
-                  icon: const Icon(Icons.repeat),
+                  onPressed: toggleBookmark,
+                  tooltip: bookmarkLabel,
+                  icon: Icon(bookmarkIcon),
                 ),
               ],
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: FirstThatFits(
-            children: [
-              OutlinedButton.icon(
-                onPressed: toggleBookmark,
-                icon: Icon(bookmarkIcon),
-                label: Text(bookmarkLabel),
-              ),
-              IconButton.outlined(
-                onPressed: toggleBookmark,
-                tooltip: bookmarkLabel,
-                icon: Icon(bookmarkIcon),
-              ),
-            ],
           ),
-        ),
+        ],
         if (!isOwner) ...[
           const SizedBox(height: 8),
           Wrap(
@@ -1117,17 +1169,20 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                 icon: const Icon(Icons.flag_outlined, size: 18),
                 label: Text(l10n.communityWorkDetailReportButton),
               ),
-              TextButton.icon(
-                onPressed: () => confirmCommunityAuthorMute(
-                  context,
-                  communityService,
-                  work.authorId,
-                  mute: true,
+              // 見るだけの作品では作者をミュート・ブロックする操作も出さない
+              // （もうブロックしている。解除は上の知らせから）。
+              if (!readOnlyBlocked)
+                TextButton.icon(
+                  onPressed: () => confirmCommunityAuthorMute(
+                    context,
+                    communityService,
+                    work.authorId,
+                    mute: true,
+                  ),
+                  icon: const Icon(Icons.visibility_off_outlined, size: 18),
+                  label: Text(l10n.communityMuteConfirmAction),
                 ),
-                icon: const Icon(Icons.visibility_off_outlined, size: 18),
-                label: Text(l10n.communityMuteConfirmAction),
-              ),
-              if (communityService.isBackendConnected)
+              if (communityService.isBackendConnected && !readOnlyBlocked)
                 TextButton.icon(
                   onPressed: () => confirmCommunityBlock(
                     context,
@@ -1258,7 +1313,10 @@ class _ProjectMetaItem extends StatelessWidget {
 class _TagChip extends StatelessWidget {
   final String label;
   final bool isLocked;
-  final VoidCallback onTap;
+
+  /// Null for a work that is only viewed (a blocked author's work shown for
+  /// now): the tag is then a plain label, not a disabled button.
+  final VoidCallback? onTap;
 
   const _TagChip({
     required this.label,
@@ -1270,22 +1328,27 @@ class _TagChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
+    final key = ValueKey('communityDetailTag-$label');
+    Widget mark(IconData icon) => SizedBox(
+      width: 16,
+      height: 16,
+      child: Icon(icon, size: 15, color: scheme.onSurfaceVariant),
+    );
+    final onTap = this.onTap;
     return Semantics(
       label: isLocked ? l10n.communityTagLockedMessage : null,
-      child: ActionChip(
-        key: ValueKey('communityDetailTag-$label'),
-        avatar: SizedBox(
-          width: 16,
-          height: 16,
-          child: Icon(
-            isLocked ? Icons.lock_outline : Icons.edit_outlined,
-            size: 15,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        label: Text(label),
-        onPressed: onTap,
-      ),
+      child: onTap == null
+          ? Chip(
+              key: key,
+              avatar: isLocked ? mark(Icons.lock_outline) : null,
+              label: Text(label),
+            )
+          : ActionChip(
+              key: key,
+              avatar: mark(isLocked ? Icons.lock_outline : Icons.edit_outlined),
+              label: Text(label),
+              onPressed: onTap,
+            ),
     );
   }
 }

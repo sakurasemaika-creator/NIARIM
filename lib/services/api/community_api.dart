@@ -32,6 +32,7 @@ class PlaybackStatusResult {
     this.commentCount,
     this.youtubeMadeForKids,
     this.youtubeAgeRestricted,
+    this.authorBlockedByViewer = false,
   });
 
   final CommunityPlaybackStatus status;
@@ -40,7 +41,17 @@ class PlaybackStatusResult {
   final int? commentCount;
   final bool? youtubeMadeForKids;
   final bool? youtubeAgeRestricted;
+
+  /// The server opened the work read only because the viewer blocked its
+  /// author ([blockedAuthorViewQuery]).
+  final bool authorBlockedByViewer;
 }
+
+/// The query with which the app asks to read, and only read, a work by an
+/// author the viewer blocked (the ranking's "show for now"). The server
+/// answers such reads with `authorBlockedByViewer: true`; every other read
+/// and every write of that work keeps the block's refusal.
+const Map<String, String> blockedAuthorViewQuery = {'blockedAuthor': 'view'};
 
 int? _parseCount(Object? value) {
   if (value is int) return value;
@@ -119,17 +130,26 @@ class CommunityApi {
   }
 
   /// YouTube comments are fetched only after an explicit viewer action.
-  Future<Map<String, dynamic>> youtubeComments(String workId) =>
-      _client.getJson(
-        '/works/${Uri.encodeComponent(workId)}/youtube-comments',
-        authenticated: true,
-        query: const {'limit': '100'},
-      );
+  ///
+  /// [blockedAuthorView] reads a work by an author the viewer blocked
+  /// ([blockedAuthorViewQuery]).
+  Future<Map<String, dynamic>> youtubeComments(
+    String workId, {
+    bool blockedAuthorView = false,
+  }) => _client.getJson(
+    '/works/${Uri.encodeComponent(workId)}/youtube-comments',
+    authenticated: true,
+    query: {'limit': '100', if (blockedAuthorView) ...blockedAuthorViewQuery},
+  );
 
   /// NIARIM-authored description is stored outside the indexing GSIs.
-  Future<Map<String, dynamic>> workMetadata(String workId) => _client.getJson(
+  Future<Map<String, dynamic>> workMetadata(
+    String workId, {
+    bool blockedAuthorView = false,
+  }) => _client.getJson(
     '/works/${Uri.encodeComponent(workId)}/metadata',
     authenticated: true,
+    query: blockedAuthorView ? blockedAuthorViewQuery : null,
   );
 
   Future<Map<String, dynamic>> updateWorkMetadata(
@@ -142,10 +162,14 @@ class CommunityApi {
     retries: 1,
   );
 
-  Future<PlaybackStatusResult> playbackStatus(String workId) async {
+  Future<PlaybackStatusResult> playbackStatus(
+    String workId, {
+    bool blockedAuthorView = false,
+  }) async {
     final json = await _client.getJson(
       '/works/${Uri.encodeComponent(workId)}/playback-status',
       authenticated: true,
+      query: blockedAuthorView ? blockedAuthorViewQuery : null,
     );
     return PlaybackStatusResult(
       status: switch (json['status']) {
@@ -164,6 +188,7 @@ class CommunityApi {
       youtubeAgeRestricted: json['youtubeAgeRestricted'] is bool
           ? json['youtubeAgeRestricted'] as bool
           : null,
+      authorBlockedByViewer: json['authorBlockedByViewer'] == true,
     );
   }
 

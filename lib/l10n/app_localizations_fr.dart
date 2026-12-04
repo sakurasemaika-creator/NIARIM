@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -10208,7 +10209,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityPlazaUnavailablePlaceholder =>
-      'Cette œuvre a été supprimée ou rendue privée';
+      'Impossible d’afficher cette œuvre';
+
+  @override
+  String get communityPlazaUnavailableNote =>
+      'Elle a été supprimée, rendue privée ou masquée par un blocage';
+
+  @override
+  String get communityWorkDetailBlockedReadOnlyNote =>
+      'Œuvre d’un compte que vous avez bloqué. Jusqu’à ce que vous le débloquiez, vous pouvez seulement la regarder.';
 
   @override
   String get communityPlazaBlockedPlaceholder =>
@@ -10220,14 +10229,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityPlazaBlockedRevealNote =>
-      'L’afficher temporairement ne débloque pas le compte. Pour ouvrir l’œuvre, débloquez-le.';
+      'L’afficher temporairement ne débloque pas le compte. Vous pouvez ouvrir l’œuvre, mais vous ne pouvez pas l’ajouter aux favoris, suivre le compte, etc.';
 
   @override
   String get communityPlazaBlockedRevealTemporary => 'Afficher temporairement';
-
-  @override
-  String get communityPlazaBlockedCannotOpen =>
-      'Impossible d’ouvrir les œuvres des comptes que vous avez bloqués';
 
   @override
   String get communityPlazaSearchTab => 'Recherche';
@@ -12287,7 +12292,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityPlaybackUnavailableBody =>
-      'Elle a peut-être été supprimée ou rendue privée. Son statut ne peut pas être confirmé.';
+      'Elle a été supprimée, rendue privée ou masquée par un blocage.';
 
   @override
   String get communityPlaybackUnknownTitle => 'Vérification impossible';

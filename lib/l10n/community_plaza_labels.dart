@@ -26,12 +26,12 @@ class CommunityPlazaLabels {
   String get exactTitle => _l10n.communityPlazaExactTitle;
   String get unavailablePlaceholder =>
       _l10n.communityPlazaUnavailablePlaceholder;
+  String get unavailableNote => _l10n.communityPlazaUnavailableNote;
   String get blockedPlaceholder => _l10n.communityPlazaBlockedPlaceholder;
   String get blockedRevealQuestion => _l10n.communityPlazaBlockedRevealQuestion;
   String get blockedRevealNote => _l10n.communityPlazaBlockedRevealNote;
   String get blockedRevealTemporary =>
       _l10n.communityPlazaBlockedRevealTemporary;
-  String get blockedCannotOpen => _l10n.communityPlazaBlockedCannotOpen;
   String get searchTab => _l10n.communityPlazaSearchTab;
   String get mutePrivacyNotice => _l10n.communityPlazaMutePrivacyNotice;
 }

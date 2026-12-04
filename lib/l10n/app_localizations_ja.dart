@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -9537,7 +9538,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityPlazaExactTitle => '検索語を完全一致で検索する';
 
   @override
-  String get communityPlazaUnavailablePlaceholder => 'この作品は削除または非公開です';
+  String get communityPlazaUnavailablePlaceholder => 'この作品は表示できません';
+
+  @override
+  String get communityPlazaUnavailableNote => '削除・非公開・ブロックのいずれかが原因です';
+
+  @override
+  String get communityWorkDetailBlockedReadOnlyNote =>
+      'ブロックしたユーザーの作品です。ブロックを解除するまで、見ることだけできます。';
 
   @override
   String get communityPlazaBlockedPlaceholder => 'ブロックしたユーザーの作品です';
@@ -9547,13 +9555,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityPlazaBlockedRevealNote =>
-      '一時的に表示しても、ブロックは解除されません。作品を開くにはブロックを解除してください。';
+      '一時的に表示しても、ブロックは解除されません。作品は開けますが、ブックマークやフォローなどはできません。';
 
   @override
   String get communityPlazaBlockedRevealTemporary => '一時的に表示する';
-
-  @override
-  String get communityPlazaBlockedCannotOpen => 'ブロックしたユーザーの作品は開けません';
 
   @override
   String get communityPlazaSearchTab => '検索';
@@ -11241,8 +11246,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityPlaybackUnavailableTitle => 'この動画を利用できません';
 
   @override
-  String get communityPlaybackUnavailableBody =>
-      '削除または非公開の可能性があります。公開状態は確認できません。';
+  String get communityPlaybackUnavailableBody => '削除・非公開・ブロックのいずれかが原因です。';
 
   @override
   String get communityPlaybackUnknownTitle => '再生状態を確認できません';

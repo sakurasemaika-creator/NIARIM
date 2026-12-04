@@ -131,7 +131,10 @@ class CommunityService extends ChangeNotifier {
       );
     }
     try {
-      final result = await api!.playbackStatus(workId);
+      final result = await api!.playbackStatus(
+        workId,
+        blockedAuthorView: opensBlockedAuthorWorkReadOnly(workId),
+      );
       applyRefreshedCounts(
         workId,
         viewCount: result.viewCount,
@@ -704,11 +707,24 @@ class CommunityService extends ChangeNotifier {
       !_revealedBlockedWorkIds.contains(work.id);
 
   /// Whether the viewer chose to see [work], by an author they blocked, for
-  /// now. The block stays: the work still cannot be opened or bookmarked.
+  /// now. The block stays: the work opens read only (see
+  /// [opensBlockedAuthorWorkReadOnly]) and cannot be bookmarked.
   bool isBlockedWorkRevealed(CommunityWork work) =>
       !work.isUnavailable &&
       isAuthorBlocked(work.authorId) &&
       _revealedBlockedWorkIds.contains(work.id);
+
+  /// Whether [workId] is a blocked author's work the viewer chose to see for
+  /// now. Such a work opens read only: its description, playback status and
+  /// comments are asked for with the read-only flag, and every action the
+  /// block forbids (bookmark, repost, follow, tags, the author's page) is
+  /// left out.
+  bool opensBlockedAuthorWorkReadOnly(String workId) {
+    final work = byId(workId);
+    return work != null &&
+        work.isNiarimPublished &&
+        isBlockedWorkRevealed(work);
+  }
 
   void revealBlockedWorkTemporarily(String id) {
     if (_disposed || !_revealedBlockedWorkIds.add(id)) return;

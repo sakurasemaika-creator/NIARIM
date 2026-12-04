@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -10026,8 +10027,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityPlazaExactTitle => 'Match search terms exactly';
 
   @override
-  String get communityPlazaUnavailablePlaceholder =>
-      'This work was deleted or made private';
+  String get communityPlazaUnavailablePlaceholder => 'This work can’t be shown';
+
+  @override
+  String get communityPlazaUnavailableNote =>
+      'It has been deleted, made private or hidden by a block';
+
+  @override
+  String get communityWorkDetailBlockedReadOnlyNote =>
+      'A work by a creator you blocked. Until you unblock them, you can only view it.';
 
   @override
   String get communityPlazaBlockedPlaceholder =>
@@ -10039,14 +10047,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPlazaBlockedRevealNote =>
-      'Showing it temporarily doesn’t unblock the creator. To open the work, unblock them.';
+      'Showing it temporarily doesn’t unblock the creator. You can open the work, but bookmarking, following and similar actions aren’t available.';
 
   @override
   String get communityPlazaBlockedRevealTemporary => 'Show temporarily';
-
-  @override
-  String get communityPlazaBlockedCannotOpen =>
-      'Works by creators you blocked can’t be opened';
 
   @override
   String get communityPlazaSearchTab => 'Search';
@@ -12071,7 +12075,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPlaybackUnavailableBody =>
-      'It may have been deleted or made private. Its status can’t be confirmed.';
+      'It has been deleted, made private or hidden by a block.';
 
   @override
   String get communityPlaybackUnknownTitle => 'Couldn’t check the video';

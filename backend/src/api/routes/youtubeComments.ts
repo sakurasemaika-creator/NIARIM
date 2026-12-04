@@ -1,4 +1,4 @@
-import { isBlockedForViewer } from "./blocks";
+import { blockedReadAccess } from "./blocks";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
@@ -60,7 +60,11 @@ export async function getYoutubeComments(event: APIGatewayProxyEventV2, workId: 
   }));
   if (workRes.Item?.itemType !== TABLE_ITEM_TYPE.Work) notFound();
   const work = workRes.Item as WorkItem;
-  if (await isBlockedForViewer(event, work.authorId)) notFound();
+  const access = await blockedReadAccess(event, work.authorId);
+  if (access === "refused") notFound();
+  // A viewer reading a work by an author they blocked is told so.
+  const respond = (payload: object) =>
+    ok(access === "readOnly" ? { ...payload, authorBlockedByViewer: true } : payload);
   if (work.moderationHidden || !work.isNiarimPublished ||
       work.youtubePrivacyStatus === "private" ||
       work.youtubePrivacyStatus === "deleted") {
@@ -68,7 +72,7 @@ export async function getYoutubeComments(event: APIGatewayProxyEventV2, workId: 
   }
   const cacheKey = `${workId}:${pageSize}:${cursor}`;
   const cached = commentCache.get(cacheKey);
-  if (cached && cached.expiryMs > Date.now()) return ok(cached.payload);
+  if (cached && cached.expiryMs > Date.now()) return respond(cached.payload);
   const key = process.env.YOUTUBE_API_KEY;
   if (!key || key === "REPLACE_ME") {
     throw new ApiError(503, "コメントの表示は一時的に停止しています", "YOUTUBE_NOT_CONFIGURED");
@@ -77,7 +81,7 @@ export async function getYoutubeComments(event: APIGatewayProxyEventV2, workId: 
   // (youtubeQuotaBudget.ts): show the comments this instance read last, or
   // none, instead of failing.
   if (!await takeYoutubeQuota("viewer")) {
-    return ok(cached?.payload ?? { comments: [], nextCursor: null, unavailable: true });
+    return respond(cached?.payload ?? { comments: [], nextCursor: null, unavailable: true });
   }
   if (cached) {
     cacheBytes -= cached.bytes;
@@ -99,7 +103,7 @@ export async function getYoutubeComments(event: APIGatewayProxyEventV2, workId: 
   }
   if (!response.ok) {
     if (response.status === 403 || response.status === 404) {
-      return ok({ comments: [], nextCursor: null, unavailable: true });
+      return respond({ comments: [], nextCursor: null, unavailable: true });
     }
     throw new ApiError(503, "コメントを取得できませんでした", "COMMENT_READ_UNAVAILABLE");
   }
@@ -140,5 +144,5 @@ export async function getYoutubeComments(event: APIGatewayProxyEventV2, workId: 
   cacheBytes -= commentCache.get(cacheKey)?.bytes ?? 0;
   commentCache.set(cacheKey, { expiryMs: Date.now() + 45_000, bytes, payload });
   cacheBytes += bytes;
-  return ok(payload);
+  return respond(payload);
 }
