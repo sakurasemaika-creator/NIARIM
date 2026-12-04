@@ -216,26 +216,6 @@ function parseCount(value: unknown): number | undefined {
   return Number.isSafeInteger(count) ? count : undefined;
 }
 
-/** `videos.delete`（13章：ユーザーが希望した場合のYouTube側削除）。 */
-export async function deleteVideo(
-  videoId: string,
-  accessToken: string,
-): Promise<void> {
-  const url = new URL(`${API_BASE}/videos`);
-  url.searchParams.set("id", videoId);
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(15_000),
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!res.ok && res.status !== 404) {
-    const body = await res.text().catch(() => "");
-    throw new Error(
-      `videos.deleteに失敗しました（status=${res.status}）: ${body}`,
-    );
-  }
-}
-
 export interface YoutubeChannelInfo {
   channelId: string;
   channelName: string;

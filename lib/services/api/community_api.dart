@@ -797,9 +797,6 @@ class CommunityApi {
     return ApiWork.fromJson(_work(json));
   }
 
-  Future<void> deleteWork(String workId) =>
-      _client.deleteJson('/works/${Uri.encodeComponent(workId)}');
-
   Future<ApiWork> updateTag(
     String workId, {
     required CommunityTagAction action,

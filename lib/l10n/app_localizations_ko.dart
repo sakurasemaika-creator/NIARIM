@@ -8220,34 +8220,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityMyWorksPublishInNiarim => 'NIARIM에 공개';
 
   @override
-  String get communityMyWorksDeleteNiarim => 'NIARIM 작품 광장에서 이 작품 삭제';
-
-  @override
-  String get communityMyWorksDeleteConfirmTitle => '이 작품을 삭제할까요?';
-
-  @override
-  String get communityMyWorksDeleteConfirmBody =>
-      'NIARIM에서 작품을 영구 삭제합니다. YouTube 동영상은 삭제되지 않습니다. 이 작업은 취소할 수 없습니다.';
-
-  @override
   String get communityMyWorksOpenYoutubeStudio => 'YouTube Studio에서 동영상 관리';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube 공개 상태와 설정 변경, 동영상 삭제는 YouTube Studio에서 합니다. NIARIM 공개 설정과 별개입니다. 단, YouTube에서 동영상을 삭제하거나 비공개로 하면 작품 광장에도 표시되지 않습니다(보통 하루 이내). 작품 광장에 공개한 작품은 YouTube에서 공개 또는 일부 공개로 되돌리면 작품 광장에도 다시 표시됩니다.';
+      'YouTube 공개 상태와 설정 변경, 동영상 삭제는 YouTube Studio에서 합니다. NIARIM 공개 설정과 별개입니다. 단, YouTube에서 동영상을 삭제하거나 비공개로 하면 작품 광장에도 표시되지 않습니다(보통 하루 이내). 작품 광장에 공개한 작품은 YouTube에서 공개 또는 일부 공개로 되돌리면 작품 광장에도 다시 표시됩니다. 작품 광장에서 작품을 내리려면 \'NIARIM에 공개\'를 끄세요.';
 
   @override
   String get communityMyWorksYoutubeOpenFailed => 'YouTube Studio를 열 수 없습니다';
-
-  @override
-  String get communityMyWorksDeletedTitle => '작품 광장에서 삭제했습니다';
-
-  @override
-  String get communityMyWorksDeletedYoutubeBody =>
-      'YouTube 동영상은 그대로 남아 있습니다. 동영상도 삭제하려면 YouTube Studio에서 삭제하세요.';
-
-  @override
-  String get communityMyWorksDeletedOpenStudio => 'YouTube Studio 열기';
 
   @override
   String communityMyWorksOperationFailed(String reason) {

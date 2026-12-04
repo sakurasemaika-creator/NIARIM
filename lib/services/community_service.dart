@@ -1630,35 +1630,6 @@ class CommunityService extends ChangeNotifier {
     return updated;
   }
 
-  /// Deletes only the poster's NIARIM entry. The YouTube video is deliberately
-  /// left untouched; removing it there requires a separate explicit action.
-  Future<void> deleteOwnWork(String workId) async {
-    final known = byId(workId);
-    if (known == null || !isOwnWork(known)) {
-      throw StateError('Only the poster can delete $workId');
-    }
-    final revision = _accountRevision;
-    final client = api;
-    if (client != null) {
-      await _awaitInAccount(client.deleteWork(workId), revision);
-    }
-    if (!_isCurrentAccount(revision)) {
-      throw const CommunityAccountChangedException();
-    }
-    // Personal bookmark history keeps a redacted entry; rankings omit this
-    // unavailable work immediately on this device and after the next fetch.
-    if (_bookmarkedIds.contains(workId)) {
-      _upsert(CommunityWork.unavailable(workId));
-    } else {
-      _works.removeWhere((work) => work.id == workId);
-    }
-    _ownIds.remove(workId);
-    _latestIds.remove(workId);
-    // Keep bookmarked IDs so the user can still see/remove their old entry.
-    // The backend tombstone prevents this deleted YouTube ID being republished.
-    notifyListeners();
-  }
-
   bool isBookmarked(String workId) => _bookmarkedIds.contains(workId);
 
   /// Bookmarks or un-bookmarks [workId]. Like the follow and repost toggles

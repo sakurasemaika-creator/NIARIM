@@ -486,8 +486,12 @@ void main() {
         tester,
         find.byKey(const Key('communityWorkSettingsVisibility')),
       );
+      // A posted work cannot be deleted in NIARIM (owner decision
+      // 2026-12-04): there is no delete button, the server refuses
+      // DELETE /works/{id}, and the owner takes the work off the plaza by
+      // turning off its visibility.
       await tester.scrollUntilVisible(
-        find.byKey(const Key('communityWorkSettingsDelete')),
+        find.byKey(const Key('communityWorkSettingsYoutubeStudio')),
         300,
         scrollable: find
             .descendant(
@@ -496,45 +500,41 @@ void main() {
             )
             .first,
       );
-      await _tap(tester, find.byKey(const Key('communityWorkSettingsDelete')));
-      await _waitFor(
-        tester,
-        find.byKey(const Key('communityWorkSettingsConfirmDelete')),
+      expect(
+        find.byKey(const Key('communityWorkSettingsDelete')),
+        findsNothing,
       );
-      await shots.take('26-delete-confirm');
-      await _tap(
-        tester,
-        find.byKey(const Key('communityWorkSettingsConfirmDelete')),
-      );
-      await backendSays(() async {
-        final reply = await plaza.api(
-          'GET',
-          '/me/works/$myWorkId',
-          sub: user.sub,
-          email: user.email,
-        );
-        return reply.status == 404;
-      });
-      await _settle(tester, seconds: 2);
-      await shots.take('27-deleted');
-      if (find
-          .byKey(const Key('communityWorkDeletedClose'))
-          .evaluate()
-          .isNotEmpty) {
-        await _tap(tester, find.byKey(const Key('communityWorkDeletedClose')));
-      }
-      expect(await latestFor(), isNot(contains(myWorkId)));
-      final again = await plaza.api(
-        'POST',
-        '/works',
+      await shots.take('26-no-delete');
+      final refused = await plaza.api(
+        'DELETE',
+        '/works/$myWorkId',
         sub: user.sub,
         email: user.email,
-        body: {
-          'youtubeVideoId': myWorkId,
-          'youtubeAccessToken': user.youtubeToken,
-        },
       );
-      expect(again.status, 409);
+      expect(refused.status, 403);
+      expect((refused.json as Map)['code'], 'WORK_DELETION_DISABLED');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('communityWorkSettingsVisibility')),
+        -300,
+        scrollable: find
+            .descendant(
+              of: find.byType(CommunityWorkSettingsScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await _tap(
+        tester,
+        find.byKey(const Key('communityWorkSettingsVisibility')),
+      );
+      await backendSays(
+        () async => (await ownWork())['isNiarimPublished'] == false,
+      );
+      await _settle(tester, seconds: 2);
+      await shots.take('27-made-private');
+      expect(await latestFor(), isNot(contains(myWorkId)));
+      // The work stays the owner's (private); it is not a tombstone.
+      expect((await ownWork())['workId'], myWorkId);
       final captures = await plaza.control('/__local/captures');
       expect(captures['streamFailures'], isEmpty);
       debugPrint('plaza e2e: posted $myWorkId, other ${other.workId}');

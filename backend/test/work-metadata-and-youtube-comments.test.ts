@@ -110,15 +110,12 @@ describe("NIARIM-owned description row", () => {
   });
 });
 
-describe("work deletion with a separate detail row", () => {
-  it("atomically replaces a work with its tombstone and deletes its description", async () => {
-    await deleteWork(event(undefined, true), work.workId);
-    const txn = send.mock.calls.map(([cmd]) => cmd)
-      .find((cmd) => cmd instanceof TransactWriteCommand) as TransactWriteCommand;
-    expect(txn).toBeDefined();
-    expect(txn.input.TransactItems?.[0].Put?.Item?.itemType).toBe("WORK_TOMBSTONE");
-    expect(txn.input.TransactItems?.[1].Delete?.Key)
-      .toEqual({ pk: "WORK#abcdefghijk", sk: "DETAIL" });
+describe("no work deletion from inside NIARIM", () => {
+  it("refuses DELETE /works/{id} without reading or writing anything", async () => {
+    await expect(deleteWork()).rejects.toMatchObject({
+      statusCode: 403, code: "WORK_DELETION_DISABLED",
+    });
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

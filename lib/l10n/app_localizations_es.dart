@@ -8677,37 +8677,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityMyWorksPublishInNiarim => 'Mostrar en NIARIM';
 
   @override
-  String get communityMyWorksDeleteNiarim =>
-      'Eliminar esta obra de la Plaza de Obras de NIARIM';
-
-  @override
-  String get communityMyWorksDeleteConfirmTitle => '¿Eliminar esta obra?';
-
-  @override
-  String get communityMyWorksDeleteConfirmBody =>
-      'La obra se eliminará permanentemente de NIARIM. El vídeo de YouTube se conservará. Esta acción no se puede deshacer.';
-
-  @override
   String get communityMyWorksOpenYoutubeStudio =>
       'Gestionar vídeo en YouTube Studio';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'Cambia la visibilidad y los ajustes de YouTube, o elimina el vídeo, desde YouTube Studio, de forma independiente de NIARIM. Sin embargo, si eliminas el vídeo o lo haces privado en YouTube, la obra también deja de aparecer en la Plaza de Obras (normalmente en un día). Si la obra está visible en la Plaza de Obras, vuelve a aparecer allí cuando el vídeo vuelve a ser público o no listado en YouTube.';
+      'Cambia la visibilidad y los ajustes de YouTube, o elimina el vídeo, desde YouTube Studio, de forma independiente de NIARIM. Sin embargo, si eliminas el vídeo o lo haces privado en YouTube, la obra también deja de aparecer en la Plaza de Obras (normalmente en un día). Si la obra está visible en la Plaza de Obras, vuelve a aparecer allí cuando el vídeo vuelve a ser público o no listado en YouTube. Para retirar una obra de la Plaza de Obras, desactiva «Mostrar en NIARIM».';
 
   @override
   String get communityMyWorksYoutubeOpenFailed =>
       'No se pudo abrir YouTube Studio';
-
-  @override
-  String get communityMyWorksDeletedTitle => 'Se eliminó de la Plaza de Obras';
-
-  @override
-  String get communityMyWorksDeletedYoutubeBody =>
-      'El vídeo sigue en YouTube. Si también quieres eliminarlo, hazlo en YouTube Studio.';
-
-  @override
-  String get communityMyWorksDeletedOpenStudio => 'Abrir YouTube Studio';
 
   @override
   String communityMyWorksOperationFailed(String reason) {

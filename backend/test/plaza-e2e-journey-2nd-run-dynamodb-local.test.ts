@@ -237,16 +237,14 @@ describe.skipIf(!endpoint)("Work Plaza full journey, second run (local stack)", 
     expect((await fan.get(`/users/${fan.id}/bookmarks`)).json.works
       .find((x: any) => x.workId === posted.workId)).toMatchObject({ title: "Blocked And Bookmarked" });
 
-    // Deleting the work leaves a tombstone and cleans readers' lists.
+    // The owner cannot delete the work from NIARIM: it stays, with the readers' lists.
     await fan.post(`/works/${posted.workId}/repost`);
-    expect((await author.del(`/works/${posted.workId}`)).status).toBe(204);
-    expect(await getItem(plaza, { pk: `WORK#${posted.workId}`, sk: "META" })).toMatchObject({ itemType: "WORK_TOMBSTONE" });
-    expect(hiddenEverywhere(await presence(plaza, { workId: posted.workId, authorId: author.id, title: "Blocked And Bookmarked" }))).toBe(true);
+    expect(await author.del(`/works/${posted.workId}`))
+      .toMatchObject({ status: 403, json: { code: "WORK_DELETION_DISABLED" } });
+    expect(await getItem(plaza, { pk: `WORK#${posted.workId}`, sk: "META" })).toMatchObject({ itemType: "WORK" });
     expect((await fan.get(`/users/${fan.id}/bookmarks`)).json.works
-      .find((x: any) => x.workId === posted.workId)).toMatchObject({ isUnavailable: true });
-    expect(JSON.stringify((await plaza.call("GET", `/users/${fan.id}/reposts`)).json)).not.toContain("Blocked And Bookmarked");
-    expect(await author.post("/works", { youtubeVideoId: posted.workId, youtubeAccessToken: author.youtubeToken }))
-      .toMatchObject({ status: 409, json: { code: "WORK_DELETED" } });
+      .find((x: any) => x.workId === posted.workId)).toMatchObject({ title: "Blocked And Bookmarked" });
+    expect(JSON.stringify((await plaza.call("GET", `/users/${fan.id}/reposts`)).json)).toContain("Blocked And Bookmarked");
 
     // Account erasure: works, reactions and follows go, counts on others
     // are fixed, and the old sign-in is refused.
@@ -277,6 +275,11 @@ describe.skipIf(!endpoint)("Work Plaza full journey, second run (local stack)", 
     expect((await plaza.call("POST", "/account-deletion/status", { body: { receipt } })).json.state).toBe("complete");
     expect(hiddenEverywhere(await presence(plaza, { workId: goneWork.workId, authorId: gone.id, title: "Leaving Two" }))).toBe(true);
     expect(await getItem(plaza, { pk: `WORK#${goneWork.workId}`, sk: "META" })).toMatchObject({ itemType: "WORK_TOMBSTONE" });
+    // The erased work's bookmark shows as unavailable, and the video cannot come back.
+    expect((await stay.get(`/users/${stay.id}/bookmarks`)).json.works
+      .find((x: any) => x.workId === goneWork.workId)).toMatchObject({ isUnavailable: true, title: "" });
+    expect(await stay.post("/works", { youtubeVideoId: goneWork.workId, youtubeAccessToken: stay.youtubeToken }))
+      .toMatchObject({ status: 409, json: { code: "WORK_DELETED" } });
     expect(await getItem(plaza, { pk: `WORK#${stayWork.workId}`, sk: "META" }))
       .toMatchObject({ bookmarkCount: 0, gsi2sk: 0, repostCount: 0 });
     expect((await plaza.call("GET", `/users/${stay.id}/social-counts`)).json).toMatchObject({ followerCount: 0, followingCount: 0 });

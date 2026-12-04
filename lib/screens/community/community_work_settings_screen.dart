@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/community_work_metadata_labels.dart';
 import '../../models/community_orientation.dart';
@@ -384,70 +383,6 @@ class _CommunityWorkSettingsScreenState
     }
   }
 
-  Future<void> _deleteWork(CommunityWork work) async {
-    if (_busy) return;
-    final l10n = AppLocalizations.of(context)!;
-    final confirmed = await _showOwnerDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.communityMyWorksDeleteConfirmTitle),
-        content: messageText(l10n.communityMyWorksDeleteConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            style: warningFilledButtonStyle(dialogContext),
-            key: const Key('communityWorkSettingsConfirmDelete'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    setState(() => _busy = true);
-    var deleted = false;
-    try {
-      await context.read<CommunityService>().deleteOwnWork(work.id);
-      deleted = true;
-    } on CommunityAccountChangedException {
-      if (mounted) Navigator.pop(context);
-    } catch (error) {
-      if (mounted) _showError(error);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-    if (!deleted || !mounted) return;
-    // Deleting a post never touches the YouTube video (the app only holds the
-    // upload scope). Point the owner to YouTube Studio, where they can delete
-    // the video themselves.
-    final openStudio = await _showOwnerDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.communityMyWorksDeletedTitle),
-        content: messageText(l10n.communityMyWorksDeletedYoutubeBody),
-        actions: [
-          TextButton(
-            key: const Key('communityWorkDeletedClose'),
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l10n.commonClose),
-          ),
-          FilledButton.icon(
-            key: const Key('communityWorkDeletedOpenStudio'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(l10n.communityMyWorksDeletedOpenStudio),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    if (openStudio == true) await _openYoutubeStudio(work.id);
-    if (mounted) Navigator.pop(context, true);
-  }
-
   Future<void> _openYoutubeStudio(String videoId) async {
     final uri = Uri.parse(
       'https://studio.youtube.com/video/${Uri.encodeComponent(videoId)}/edit',
@@ -725,15 +660,6 @@ class _CommunityWorkSettingsScreenState
                       fontSize: 12,
                       color: scheme.onSurfaceVariant,
                     ),
-                  ),
-                  const SizedBox(height: 28),
-                  OutlinedButton.icon(
-                    key: const Key('communityWorkSettingsDelete'),
-                    onPressed: !ownWork || _busy
-                        ? null
-                        : () => _deleteWork(work),
-                    icon: const Icon(Icons.delete_outline),
-                    label: Text(l10n.communityMyWorksDeleteNiarim),
                   ),
                   if (_busy)
                     const Padding(

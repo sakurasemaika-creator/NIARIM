@@ -8681,38 +8681,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityMyWorksPublishInNiarim => 'Rendre visible dans NIARIM';
 
   @override
-  String get communityMyWorksDeleteNiarim =>
-      'Supprimer cette œuvre de la Place des œuvres NIARIM';
-
-  @override
-  String get communityMyWorksDeleteConfirmTitle => 'Supprimer cette création ?';
-
-  @override
-  String get communityMyWorksDeleteConfirmBody =>
-      'Cette création sera supprimée définitivement de NIARIM. La vidéo YouTube sera conservée. Cette action est irréversible.';
-
-  @override
   String get communityMyWorksOpenYoutubeStudio =>
       'Gérer la vidéo dans YouTube Studio';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'Modifiez la visibilité et les réglages YouTube, ou supprimez la vidéo, dans YouTube Studio, indépendamment de NIARIM. Toutefois, si vous supprimez la vidéo ou la rendez privée sur YouTube, l’œuvre n’apparaît plus non plus sur la Place des œuvres (généralement en moins d’une journée). Si l’œuvre est visible sur la Place des œuvres, elle y réapparaît lorsque vous remettez la vidéo en public ou en non répertorié sur YouTube.';
+      'Modifiez la visibilité et les réglages YouTube, ou supprimez la vidéo, dans YouTube Studio, indépendamment de NIARIM. Toutefois, si vous supprimez la vidéo ou la rendez privée sur YouTube, l’œuvre n’apparaît plus non plus sur la Place des œuvres (généralement en moins d’une journée). Si l’œuvre est visible sur la Place des œuvres, elle y réapparaît lorsque vous remettez la vidéo en public ou en non répertorié sur YouTube. Pour retirer une œuvre de la Place des œuvres, désactivez « Rendre visible dans NIARIM ».';
 
   @override
   String get communityMyWorksYoutubeOpenFailed =>
       'Impossible d’ouvrir YouTube Studio';
-
-  @override
-  String get communityMyWorksDeletedTitle =>
-      'Création retirée de la Place des œuvres';
-
-  @override
-  String get communityMyWorksDeletedYoutubeBody =>
-      'La vidéo est toujours sur YouTube. Pour la supprimer aussi, supprimez-la dans YouTube Studio.';
-
-  @override
-  String get communityMyWorksDeletedOpenStudio => 'Ouvrir YouTube Studio';
 
   @override
   String communityMyWorksOperationFailed(String reason) {

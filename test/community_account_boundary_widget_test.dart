@@ -364,7 +364,7 @@ void main() {
   for (final tag in [true, false]) {
     for (final covered in [false, true]) {
       testWidgets(
-        'owner revision removes ${tag ? 'tag' : 'delete'} modal; preserves unrelated route=$covered',
+        'owner revision removes ${tag ? 'tag' : 'metadata'} modal; preserves unrelated route=$covered',
         (tester) async {
           final requests = <http.Request>[];
           final community = CommunityService(
@@ -404,7 +404,9 @@ void main() {
           );
           await tester.pumpAndSettle();
           final open = find.byKey(
-            Key(tag ? 'communityWorkTagAdd' : 'communityWorkSettingsDelete'),
+            Key(
+              tag ? 'communityWorkTagAdd' : 'communityWorkSettingsEditMetadata',
+            ),
           );
           await tester.scrollUntilVisible(
             open,

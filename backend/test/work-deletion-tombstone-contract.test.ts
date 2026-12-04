@@ -6,6 +6,10 @@ const deleteSource = readFileSync(
   resolve(__dirname, "../src/api/routes/worksDelete.ts"),
   "utf8",
 );
+const erasureSource = readFileSync(
+  resolve(__dirname, "../src/batch/accountErasure.ts"),
+  "utf8",
+);
 const createSource = readFileSync(
   resolve(__dirname, "../src/api/routes/worksCreate.ts"),
   "utf8",
@@ -16,19 +20,17 @@ const statsSource = readFileSync(
 );
 
 describe("work deletion tombstone contract", () => {
-  it("replaces a deleted work with a tombstone on the same WORK key", () => {
-    expect(deleteSource).toContain("const key = Keys.work(workId)");
-    expect(deleteSource).toContain('itemType: "WORK_TOMBSTONE"');
-    expect(deleteSource).toContain("workId,");
-    expect(deleteSource).toContain("deletedAt: new Date().toISOString()");
+  it("the owner-facing DELETE /works/{id} refuses and writes nothing", () => {
+    expect(deleteSource).toContain('"WORK_DELETION_DISABLED"');
+    expect(deleteSource).not.toMatch(/ddb|TransactWriteCommand|DeleteCommand|deleteVideo/);
   });
 
-  it("only tombstones the current author's live WORK item", () => {
-    expect(deleteSource).toContain(
-      'ConditionExpression: "itemType = :workType AND authorId = :authorId"',
+  it("account erasure replaces an erased account's work with an ID-only tombstone on the same WORK key", () => {
+    expect(erasureSource).toContain('itemType: "WORK_TOMBSTONE", workId: row.workId');
+    expect(erasureSource).toContain(
+      'ConditionExpression: "itemType = :work AND authorId = :owner"',
     );
-    expect(deleteSource).toContain('":workType": TABLE_ITEM_TYPE.Work');
-    expect(deleteSource).toContain('":authorId": auth.niarimUserId');
+    expect(erasureSource).toContain("{ Delete: { TableName, Key: Keys.workDetail(row.workId) } }");
   });
 
   it("never allows a deleted YouTube video id to become a new NIARIM work again", () => {

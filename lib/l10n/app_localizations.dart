@@ -14787,24 +14787,6 @@ abstract class AppLocalizations {
   /// **'NIARIM内で公開する'**
   String get communityMyWorksPublishInNiarim;
 
-  /// No description provided for @communityMyWorksDeleteNiarim.
-  ///
-  /// In ja, this message translates to:
-  /// **'NIARIM作品広場からこの作品を削除'**
-  String get communityMyWorksDeleteNiarim;
-
-  /// No description provided for @communityMyWorksDeleteConfirmTitle.
-  ///
-  /// In ja, this message translates to:
-  /// **'この作品を削除しますか？'**
-  String get communityMyWorksDeleteConfirmTitle;
-
-  /// No description provided for @communityMyWorksDeleteConfirmBody.
-  ///
-  /// In ja, this message translates to:
-  /// **'NIARIM内の作品を完全に削除します。YouTube上の動画は削除されません。この操作は取り消せません。'**
-  String get communityMyWorksDeleteConfirmBody;
-
   /// No description provided for @communityMyWorksOpenYoutubeStudio.
   ///
   /// In ja, this message translates to:
@@ -14814,7 +14796,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityMyWorksYoutubeStudioHelp.
   ///
   /// In ja, this message translates to:
-  /// **'YouTube側の公開状態や動画設定の変更、動画の削除はYouTube Studioで行います。NIARIM内の公開設定とは独立しています。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。'**
+  /// **'YouTube側の公開状態や動画設定の変更、動画の削除はYouTube Studioで行います。NIARIM内の公開設定とは独立しています。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。作品広場から作品を外すときは、「NIARIM内で公開する」をオフにしてください。'**
   String get communityMyWorksYoutubeStudioHelp;
 
   /// No description provided for @communityMyWorksYoutubeOpenFailed.
@@ -14822,24 +14804,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'YouTube Studioを開けませんでした'**
   String get communityMyWorksYoutubeOpenFailed;
-
-  /// No description provided for @communityMyWorksDeletedTitle.
-  ///
-  /// In ja, this message translates to:
-  /// **'作品広場から削除しました'**
-  String get communityMyWorksDeletedTitle;
-
-  /// No description provided for @communityMyWorksDeletedYoutubeBody.
-  ///
-  /// In ja, this message translates to:
-  /// **'YouTube上の動画は残っています。動画も削除するときは、YouTube Studioで削除してください。'**
-  String get communityMyWorksDeletedYoutubeBody;
-
-  /// No description provided for @communityMyWorksDeletedOpenStudio.
-  ///
-  /// In ja, this message translates to:
-  /// **'YouTube Studioを開く'**
-  String get communityMyWorksDeletedOpenStudio;
 
   /// No description provided for @communityMyWorksOperationFailed.
   ///

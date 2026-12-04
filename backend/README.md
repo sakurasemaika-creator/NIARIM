@@ -109,7 +109,7 @@ backend/
 | POST     | `/me/post-reservations`         | 12.2節：YouTubeへ上げる前に投稿を予約し、その日の投稿枠を取る（下の「投稿の予約」）                  | 必須                                             |
 | DELETE   | `/me/post-reservations/{id}`    | 12.2節：上げるのをやめた予約を取り消し、投稿枠を戻す                                                 | 必須（本人のみ）                                 |
 | PATCH    | `/works/{id}`                   | 13章                                                                                                 | 必須（投稿者本人）                               |
-| DELETE   | `/works/{id}`                   | 13章                                                                                                 | 必須（投稿者本人）                               |
+| DELETE   | `/works/{id}`                   | 受け付けない（作品は削除できない。403 `WORK_DELETION_DISABLED`。13章）                               | 必須ではない（認証を読まずに断る）               |
 | PATCH    | `/works/{id}/tags`              | 8.7節                                                                                                | 必須（追加/削除は誰でも、ロックは投稿者本人）    |
 | POST     | `/reports`                      | 9章                                                                                                  | 必須                                             |
 | POST     | `/blocks`                       | 9章                                                                                                  | 必須                                             |

@@ -726,16 +726,17 @@ export class PlazaRankingSim {
     }
   }
 
+  /** Owners cannot delete a posted work from NIARIM (owner decision 2026-12-04):
+   * the server refuses, and the work stays as it was. */
   private async deleteWork(): Promise<void> {
     const work = this.pick(this.works.filter((w) => !w.deleted));
     if (!work) return;
     const reply = await this.api("delete", "DELETE", `/works/${work.id}`, work.author, { body: {} });
-    if (reply.status !== 204) {
+    if (reply.status !== 403 || reply.body?.code !== "WORK_DELETION_DISABLED") {
       this.find("delete", `${work.id}: ${reply.status} ${JSON.stringify(reply.body)}`);
       return;
     }
-    work.deleted = true;
-    this.count("delete");
+    this.count("delete refused");
   }
 
   // ----------------------------------------------------------- checks ---

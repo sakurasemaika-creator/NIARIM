@@ -1,6 +1,6 @@
 // Work Plaza end to end over HTTP on DynamoDB Local: posting (reservation,
 // YouTube upload, registration), the daily quota on the YouTube quota day,
-// refusals, deletion with tombstones, notifications and mission side effects.
+// refusals, no deletion from inside NIARIM, notifications and mission side effects.
 // Run with NIARIM_PLAZA_E2E_DYNAMODB (see test/e2e/README.md).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LocalPlaza, localDynamoEndpoint } from "./e2e/localPlaza";
@@ -12,7 +12,7 @@ import { nextYoutubeQuotaReset, youtubeQuotaDay } from "../src/lib/youtubeQuotaD
 const endpoint = localDynamoEndpoint();
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
-describe.skipIf(!endpoint)("Work Plaza posting, quota and deletion (local stack)", () => {
+describe.skipIf(!endpoint)("Work Plaza posting, quota and no deletion (local stack)", () => {
   let plaza: LocalPlaza;
   let viewer: Actor;
 
@@ -234,45 +234,34 @@ describe.skipIf(!endpoint)("Work Plaza posting, quota and deletion (local stack)
     expect((await b.post("/me/missions/claim", { missionId: "work_posted", workId: hidden.workId })).status).toBe(403);
   });
 
-  it("deleting a work leaves a tombstone: it is gone everywhere, cannot come back, keeps the day used, and cleans readers' lists", async () => {
-    const a = await signIn(plaza, "deleter");
-    const posted = await post(a, { title: "Going Away" });
-    const w = { workId: posted.workId, authorId: a.id, title: "Going Away" };
+  it("a posted work cannot be deleted from NIARIM: DELETE is refused for everyone and nothing changes; making it private takes it off the plaza", async () => {
+    const a = await signIn(plaza, "keeper");
+    const posted = await post(a, { title: "Staying Put", description: "kept description" });
+    const w = { workId: posted.workId, authorId: a.id, title: "Staying Put" };
     await viewer.post(`/works/${w.workId}/bookmark`);
     await viewer.post(`/works/${w.workId}/repost`);
-    expect((await viewer.del(`/works/${w.workId}`)).status).toBe(403);
-    expect((await plaza.call("DELETE", `/works/${w.workId}`)).status).toBe(401);
-    expect((await a.del(`/works/${w.workId}`, { deleteYoutubeVideo: true })).status).toBe(400);
-
-    expect((await a.del(`/works/${w.workId}`)).status).toBe(204);
-    expect(await getItem(plaza, { pk: `WORK#${w.workId}`, sk: "META" })).toMatchObject({ itemType: "WORK_TOMBSTONE" });
-    expect(await getItem(plaza, { pk: `WORK#${w.workId}`, sk: "DETAIL" })).toBeUndefined();
-    for (const reader of [undefined, viewer, a]) {
+    const before = await getItem(plaza, { pk: `WORK#${w.workId}`, sk: "META" });
+    for (const reply of [
+      await a.del(`/works/${w.workId}`),
+      await a.del(`/works/${w.workId}`, { deleteYoutubeVideo: true, youtubeAccessToken: a.youtubeToken }),
+      await viewer.del(`/works/${w.workId}`),
+      await plaza.call("DELETE", `/works/${w.workId}`),
+    ]) {
+      expect(reply).toMatchObject({ status: 403, json: { code: "WORK_DELETION_DISABLED" } });
+    }
+    // Nothing changed: the work, its description, the YouTube video and the readers' lists.
+    expect(await getItem(plaza, { pk: `WORK#${w.workId}`, sk: "META" })).toEqual(before);
+    expect(await getItem(plaza, { pk: `WORK#${w.workId}`, sk: "DETAIL" })).toBeDefined();
+    expect(plaza.youtube.videos.get(w.workId)?.deleted).not.toBe(true);
+    expect(await presence(plaza, w)).toMatchObject({ latest: true, authorPage: true });
+    expect((await viewer.get(`/users/${viewer.id}/bookmarks`)).json.works.map((x: any) => x.workId)).toContain(w.workId);
+    // Making it private takes it off every public place and keeps it for the owner.
+    expect((await a.patch(`/works/${w.workId}`, { isNiarimPublished: false })).status).toBe(200);
+    for (const reader of [undefined, viewer]) {
       expect(hiddenEverywhere(await presence(plaza, w, reader))).toBe(true);
     }
-    expect((await a.get("/me/works")).json.works.map((x: any) => x.workId)).not.toContain(w.workId);
-    expect((await a.get(`/me/works/${w.workId}`)).status).toBe(404);
+    expect((await a.get(`/me/works/${w.workId}`)).json.work).toMatchObject({ workId: w.workId, isNiarimPublished: false });
     expect((await a.get("/me/post-quota")).json.used).toBe(1);
-    // The same video cannot be registered again (also not by its owner).
-    expect(await a.post("/works", { youtubeVideoId: w.workId, youtubeAccessToken: a.youtubeToken }))
-      .toMatchObject({ status: 409, json: { code: "WORK_DELETED" } });
-    // Readers: the bookmark shows as unavailable and can be removed; the repost is gone.
-    const bm = (await viewer.get(`/users/${viewer.id}/bookmarks`)).json.works.find((x: any) => x.workId === w.workId);
-    expect(bm).toMatchObject({ isUnavailable: true, title: "" });
-    expect(await viewer.post(`/works/${w.workId}/bookmark`)).toMatchObject({ status: 200, json: { bookmarked: false } });
-    expect((await viewer.get(`/users/${viewer.id}/bookmarks`)).json.works.map((x: any) => x.workId)).not.toContain(w.workId);
-    expect((await viewer.post(`/works/${w.workId}/bookmark`)).status).toBe(404);
-    expect(JSON.stringify((await plaza.call("GET", `/users/${viewer.id}/reposts`)).json)).not.toContain("Going Away");
-    expect((await a.del(`/works/${w.workId}`)).status).toBe(404);
-  });
-
-  it("deleting with deleteYoutubeVideo also deletes the owner's YouTube video", async () => {
-    const a = await signIn(plaza, "wipe");
-    const posted = await post(a, { title: "Wipe Both" });
-    expect((await a.del(`/works/${posted.workId}`, { deleteYoutubeVideo: true, youtubeAccessToken: a.youtubeToken })).status)
-      .toBe(204);
-    expect(plaza.youtube.videos.get(posted.workId)?.deleted).toBe(true);
-    expect((await plaza.call("GET", `/works/${posted.workId}/playback-status`)).json.status).not.toBe("available");
   });
 
   it("the YouTube channel name can be refreshed once a day, only for the linked channel", async () => {

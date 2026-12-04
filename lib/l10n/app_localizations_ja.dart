@@ -8183,34 +8183,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityMyWorksPublishInNiarim => 'NIARIM内で公開する';
 
   @override
-  String get communityMyWorksDeleteNiarim => 'NIARIM作品広場からこの作品を削除';
-
-  @override
-  String get communityMyWorksDeleteConfirmTitle => 'この作品を削除しますか？';
-
-  @override
-  String get communityMyWorksDeleteConfirmBody =>
-      'NIARIM内の作品を完全に削除します。YouTube上の動画は削除されません。この操作は取り消せません。';
-
-  @override
   String get communityMyWorksOpenYoutubeStudio => 'YouTube Studioで動画を管理する';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube側の公開状態や動画設定の変更、動画の削除はYouTube Studioで行います。NIARIM内の公開設定とは独立しています。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。';
+      'YouTube側の公開状態や動画設定の変更、動画の削除はYouTube Studioで行います。NIARIM内の公開設定とは独立しています。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。作品広場から作品を外すときは、「NIARIM内で公開する」をオフにしてください。';
 
   @override
   String get communityMyWorksYoutubeOpenFailed => 'YouTube Studioを開けませんでした';
-
-  @override
-  String get communityMyWorksDeletedTitle => '作品広場から削除しました';
-
-  @override
-  String get communityMyWorksDeletedYoutubeBody =>
-      'YouTube上の動画は残っています。動画も削除するときは、YouTube Studioで削除してください。';
-
-  @override
-  String get communityMyWorksDeletedOpenStudio => 'YouTube Studioを開く';
 
   @override
   String communityMyWorksOperationFailed(String reason) {

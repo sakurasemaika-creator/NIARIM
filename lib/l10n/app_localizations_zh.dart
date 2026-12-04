@@ -8090,34 +8090,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityMyWorksPublishInNiarim => '在 NIARIM 中公开';
 
   @override
-  String get communityMyWorksDeleteNiarim => '从 NIARIM 作品广场删除此作品';
-
-  @override
-  String get communityMyWorksDeleteConfirmTitle => '要删除此作品吗？';
-
-  @override
-  String get communityMyWorksDeleteConfirmBody =>
-      '此作品将从 NIARIM 永久删除，YouTube 视频不会被删除。此操作无法撤销。';
-
-  @override
   String get communityMyWorksOpenYoutubeStudio => '在 YouTube Studio 中管理视频';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube 的可见性和视频设置的更改以及视频的删除，请在 YouTube Studio 中进行，与 NIARIM 设置相互独立。但如果在 YouTube 上删除视频或将其设为私享，该作品也会从作品广场中隐藏（通常在一天内）。在作品广场公开的作品，在 YouTube 上恢复为公开或不公开列出后，会重新显示在作品广场中。';
+      'YouTube 的可见性和视频设置的更改以及视频的删除，请在 YouTube Studio 中进行，与 NIARIM 设置相互独立。但如果在 YouTube 上删除视频或将其设为私享，该作品也会从作品广场中隐藏（通常在一天内）。在作品广场公开的作品，在 YouTube 上恢复为公开或不公开列出后，会重新显示在作品广场中。要将作品从作品广场撤下，请关闭“在 NIARIM 中公开”。';
 
   @override
   String get communityMyWorksYoutubeOpenFailed => '无法打开 YouTube Studio';
-
-  @override
-  String get communityMyWorksDeletedTitle => '已从作品广场删除';
-
-  @override
-  String get communityMyWorksDeletedYoutubeBody =>
-      'YouTube 上的视频仍然保留。如需一并删除视频，请在 YouTube Studio 中删除。';
-
-  @override
-  String get communityMyWorksDeletedOpenStudio => '打开 YouTube Studio';
 
   @override
   String communityMyWorksOperationFailed(String reason) {
@@ -19938,34 +19918,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityMyWorksPublishInNiarim => '在 NIARIM 中公開';
 
   @override
-  String get communityMyWorksDeleteNiarim => '從 NIARIM 作品廣場刪除此作品';
-
-  @override
-  String get communityMyWorksDeleteConfirmTitle => '要刪除此作品嗎？';
-
-  @override
-  String get communityMyWorksDeleteConfirmBody =>
-      '此作品將從 NIARIM 永久刪除，YouTube 影片不會被刪除。此操作無法復原。';
-
-  @override
   String get communityMyWorksOpenYoutubeStudio => '在 YouTube Studio 中管理影片';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube 的公開狀態與影片設定的變更，以及影片的刪除，請在 YouTube Studio 中進行，與 NIARIM 設定相互獨立。但若在 YouTube 上刪除影片或將其設為私人，該作品也會從作品廣場中隱藏（通常在一天內）。在作品廣場公開的作品，在 YouTube 上恢復為公開或不公開列出後，會重新顯示在作品廣場中。';
+      'YouTube 的公開狀態與影片設定的變更，以及影片的刪除，請在 YouTube Studio 中進行，與 NIARIM 設定相互獨立。但若在 YouTube 上刪除影片或將其設為私人，該作品也會從作品廣場中隱藏（通常在一天內）。在作品廣場公開的作品，在 YouTube 上恢復為公開或不公開列出後，會重新顯示在作品廣場中。要將作品從作品廣場撤下，請關閉「在 NIARIM 中公開」。';
 
   @override
   String get communityMyWorksYoutubeOpenFailed => '無法開啟 YouTube Studio';
-
-  @override
-  String get communityMyWorksDeletedTitle => '已從作品廣場刪除';
-
-  @override
-  String get communityMyWorksDeletedYoutubeBody =>
-      'YouTube 上的影片仍會保留。若要一併刪除影片，請在 YouTube Studio 中刪除。';
-
-  @override
-  String get communityMyWorksDeletedOpenStudio => '開啟 YouTube Studio';
 
   @override
   String communityMyWorksOperationFailed(String reason) {

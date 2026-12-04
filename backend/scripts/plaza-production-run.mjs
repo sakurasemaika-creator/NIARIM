@@ -3,8 +3,11 @@
 // sign in as a dedicated test Google account -> reserve -> upload a short
 // unlisted test video to YouTube -> register it (hidden) -> check the owner's
 // lists -> show it briefly and check latest / search / tag / author page /
-// ranking visibility -> edit -> hide -> delete the work AND the YouTube video
-// -> verify both are gone. Every write is on the test account's own work.
+// ranking visibility -> edit -> hide -> delete the YouTube video -> verify the
+// video is gone and the work is out of every public place. A posted work is
+// not deleted from inside NIARIM (owner decision 2026-12-04): the server
+// refuses DELETE /works/{id}, so the work stays as the test account's private
+// work. Every write is on the test account's own work.
 //
 // Disabled unless NIARIM_PROD_E2E_CONFIRM=post-and-delete-one-test-work.
 // The owner's steps (test account, OAuth, network secret) are in
@@ -228,17 +231,16 @@ export async function runProductionCheck({
   async function cleanUp() {
     const { workId } = state;
     if (workId) {
-      // First the backend's own path (NIARIM work + YouTube video in one call).
-      const both = await api("DELETE", `/works/${workId}`, {
-        body: { deleteYoutubeVideo: true, youtubeAccessToken: (await fresh()).access } }).catch((e) => ({ status: 0, text: String(e) }));
-      log("delete work with deleteYoutubeVideo", both.status === 204 || both.status === 404, `HTTP ${both.status}`);
-      if (both.status !== 204 && both.status !== 404) {
-        const only = await api("DELETE", `/works/${workId}`, { body: {} }).catch((e) => ({ status: 0, text: String(e) }));
-        log("delete work (NIARIM only, fallback)", only.status === 204 || only.status === 404, `HTTP ${only.status}`);
+      // NIARIM does not delete a posted work (the server refuses DELETE
+      // /works/{id}); keep it private and delete the video on YouTube.
+      if (state.reservationUsed) {
+        const hide = await api("PATCH", `/works/${workId}`, { body: { isNiarimPublished: false } })
+          .catch((e) => ({ status: 0, text: String(e) }));
+        log("keep the work private in the Work Plaza", hide.status === 200, `HTTP ${hide.status}`);
       }
       if (state.videoUploaded && await youtubeVideoExists(workId).catch(() => true)) {
         const res = await youtube("DELETE", `https://www.googleapis.com/youtube/v3/videos?id=${encodeURIComponent(workId)}`);
-        log("delete YouTube video (direct)", res.status === 204 || res.status === 404, `HTTP ${res.status}`);
+        log("delete YouTube video", res.status === 204 || res.status === 404, `HTTP ${res.status}`);
       }
     }
     if (state.reservationId && !state.reservationUsed) {
@@ -250,19 +252,21 @@ export async function runProductionCheck({
   async function verifyGone() {
     const { workId } = state;
     if (!workId) return true;
+    const refused = await api("DELETE", `/works/${workId}`);
     const checks = {
-      myWork404: (await api("GET", `/me/works/${workId}`)).status === 404,
-      notInMyWorks: !ids(await api("GET", "/me/works")).includes(workId),
+      deleteRefused: refused.status === 403 && refused.json?.code === "WORK_DELETION_DISABLED",
+      privateForOwner: state.reservationUsed
+        ? (await api("GET", `/me/works/${workId}`)).json?.work?.isNiarimPublished === false
+        : (await api("GET", `/me/works/${workId}`)).status === 404,
       notInLatest: !ids(await api("GET", "/works/latest?limit=25", { auth: false })).includes(workId),
       metadata404: (await api("GET", `/works/${workId}/metadata`, { auth: false })).status === 404,
       rankingHidden: (await api("GET", `/ranking/visibility?ids=${workId}`, { auth: false })).json?.visibility?.[workId] !== true,
-      tombstone: (await api("POST", "/works", { body: { youtubeVideoId: workId, youtubeAccessToken: (await fresh()).access } }))
-        .json?.code === "WORK_DELETED",
       youtubeGone: !(await youtubeVideoExists(workId)),
     };
     const quota = await api("GET", "/me/post-quota");
     const ok = Object.values(checks).every(Boolean);
-    log("verify: work and YouTube video are gone", ok, JSON.stringify({ ...checks, quotaUsed: quota.json?.used }));
+    log("verify: the YouTube video is gone and the work is out of every public place", ok,
+      JSON.stringify({ ...checks, quotaUsed: quota.json?.used }));
     return ok;
   }
 
@@ -278,8 +282,8 @@ export async function runProductionCheck({
       if (!(await verifyGone())) failed = true;
     } catch (error) {
       failed = true;
-      log("clean up", false, `${error}. MANUAL CLEAN-UP: delete the work ${state.workId ?? "(none)"} in the app ` +
-        "(自分の投稿 → 作品の設定 → 削除) and the video in YouTube Studio for the test channel.");
+      log("clean up", false, `${error}. MANUAL CLEAN-UP: make the work ${state.workId ?? "(none)"} private in the app ` +
+        "(自分の投稿 → 作品の設定 → NIARIM内で公開する: オフ) and delete the video in YouTube Studio for the test channel.");
     }
     if (REPORT) writeFileSync(REPORT, JSON.stringify({ run, api: API, workId: state.workId, failed, steps }, null, 2));
   }

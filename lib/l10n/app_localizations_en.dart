@@ -8539,37 +8539,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityMyWorksPublishInNiarim => 'Make visible in NIARIM';
 
   @override
-  String get communityMyWorksDeleteNiarim =>
-      'Delete this work from NIARIM Work Plaza';
-
-  @override
-  String get communityMyWorksDeleteConfirmTitle => 'Delete this work?';
-
-  @override
-  String get communityMyWorksDeleteConfirmBody =>
-      'This permanently removes the work from NIARIM. The YouTube video will remain. This cannot be undone.';
-
-  @override
   String get communityMyWorksOpenYoutubeStudio =>
       'Manage video in YouTube Studio';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'Change YouTube visibility and video settings, or delete the video, in YouTube Studio. These are separate from NIARIM visibility. However, if you delete the video or make it private on YouTube, the work also stops appearing in the Work Plaza (usually within a day). A work that is visible in the Work Plaza appears there again once you set the video back to public or unlisted on YouTube.';
+      'Change YouTube visibility and video settings, or delete the video, in YouTube Studio. These are separate from NIARIM visibility. However, if you delete the video or make it private on YouTube, the work also stops appearing in the Work Plaza (usually within a day). A work that is visible in the Work Plaza appears there again once you set the video back to public or unlisted on YouTube. To take a work off the Work Plaza, turn off “Make visible in NIARIM”.';
 
   @override
   String get communityMyWorksYoutubeOpenFailed =>
       'Could not open YouTube Studio';
-
-  @override
-  String get communityMyWorksDeletedTitle => 'Removed from the Work Plaza';
-
-  @override
-  String get communityMyWorksDeletedYoutubeBody =>
-      'The video is still on YouTube. To delete it too, delete it in YouTube Studio.';
-
-  @override
-  String get communityMyWorksDeletedOpenStudio => 'Open YouTube Studio';
 
   @override
   String communityMyWorksOperationFailed(String reason) {

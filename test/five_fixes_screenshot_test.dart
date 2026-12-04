@@ -159,7 +159,8 @@ void main() {
     await tester.tap(find.byKey(const Key('communityMyWorksClearSelection')));
     await tester.pumpAndSettle();
 
-    // The wrench opens per-work settings; deletion always asks confirmation.
+    // The wrench opens per-work settings (there is no delete: a posted work
+    // is taken off the plaza by turning off its visibility).
     final firstWork = community
         .worksByAuthor(kDummySelfAuthorId, includeHidden: true)
         .first;
@@ -172,15 +173,12 @@ void main() {
     expect(find.byType(CommunityWorkSettingsScreen), findsOneWidget);
     await capture(root, '10_individual_work_settings', tester);
     await tester.scrollUntilVisible(
-      find.byKey(const Key('communityWorkSettingsDelete')),
+      find.byKey(const Key('communityWorkSettingsYoutubeStudio')),
       160,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.byKey(const Key('communityWorkSettingsDelete')));
-    await tester.pumpAndSettle();
-    await capture(root, '11_individual_delete_confirmation', tester);
-    await tester.tap(find.text(l10n.commonCancel));
-    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('communityWorkSettingsDelete')), findsNothing);
+    await capture(root, '11_individual_settings_bottom', tester);
     Navigator.of(
       tester.element(find.byType(CommunityWorkSettingsScreen)),
     ).pop();

@@ -1,7 +1,8 @@
 // A dry run of backend/scripts/plaza-production-run.mjs against the local
 // plaza, so the script that will post on PRODUCTION has already done its
 // whole job once: sign in with a refresh token, reserve, upload, register,
-// check, edit, hide, delete the work and the YouTube video, verify. Also the
+// check, edit, hide, delete the YouTube video, verify (the work itself stays
+// private: NIARIM does not delete posted works, owner decision 2026-12-04). Also the
 // failure path: a refused registration must still delete the uploaded video
 // and give the reservation back. Run with NIARIM_PLAZA_E2E_DYNAMODB.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -36,7 +37,7 @@ describe.skipIf(!endpoint)("production run script, dry run on the local plaza", 
     expectedEmail: a.email, clientSecret: undefined,
   });
 
-  it("posts, checks every place, edits, hides, then deletes the work and the YouTube video and proves both are gone", async () => {
+  it("posts, checks every place, edits, hides, deletes the YouTube video and proves the work is out of every public place", async () => {
     const a = account("tester");
     // The proxy's network secret supplies the client secret as HTTP Basic.
     const original = plaza.oauth.handle.bind(plaza.oauth);
@@ -50,13 +51,16 @@ describe.skipIf(!endpoint)("production run script, dry run on the local plaza", 
       expect(plaza.oauth.requests.every((r) => r.basic)).toBe(true);
       const workId = result.workId as string;
       expect(plaza.youtube.videos.get(workId)?.deleted).toBe(true);
-      expect(await getItem(plaza, { pk: `WORK#${workId}`, sk: "META" })).toMatchObject({ itemType: "WORK_TOMBSTONE" });
+      // Not deleted from NIARIM: the test account's private work.
+      expect(await getItem(plaza, { pk: `WORK#${workId}`, sk: "META" }))
+        .toMatchObject({ itemType: "WORK", isNiarimPublished: false });
       expect(result.steps.map((s: any) => s.step)).toEqual(expect.arrayContaining([
         "register (hidden in the Work Plaza)",
         "public: latest, title and tag search, author page, not ranked while unlisted, description",
         "mission: work_posted recorded by the stream",
-        "delete work with deleteYoutubeVideo",
-        "verify: work and YouTube video are gone",
+        "keep the work private in the Work Plaza",
+        "delete YouTube video",
+        "verify: the YouTube video is gone and the work is out of every public place",
       ]));
       // Nothing in the steps leaks a token.
       expect(JSON.stringify(result.steps)).not.toMatch(/ya29\.local|1\/\/local|eyJ/);

@@ -1,11 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/community_work.dart';
 import 'package:niarim/screens/community/community_author_works_screen.dart';
 import 'package:niarim/screens/community/community_my_works_screen.dart';
 import 'package:niarim/screens/community/community_work_settings_screen.dart';
+import 'package:niarim/services/api/community_api.dart';
+import 'package:niarim/services/api/niarim_api_client.dart';
 import 'package:niarim/services/community_preview_service.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/google_auth_service.dart';
@@ -207,70 +213,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('wrench opens per-work settings; AI and delete are individual', (
-    tester,
-  ) async {
-    final (service, _) = await setup(tester);
-    final work = service
-        .worksByAuthor(kDummySelfAuthorId, includeHidden: true)
-        .first;
-    await tester.tap(
-      find.byKey(ValueKey('communityMyWorksSettings-${work.id}')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(CommunityWorkSettingsScreen), findsOneWidget);
-    expect(
-      find.byKey(const Key('communityWorkSettingsVisibility')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('communityWorkSettingsAiFlag')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('communityWorkTagAdd')), findsOneWidget);
-    expect(find.byKey(const Key('communityMyWorksBulkActions')), findsNothing);
+  testWidgets(
+    'wrench opens per-work settings; AI is individual and there is no delete',
+    (tester) async {
+      final (service, _) = await setup(tester);
+      final work = service
+          .worksByAuthor(kDummySelfAuthorId, includeHidden: true)
+          .first;
+      await tester.tap(
+        find.byKey(ValueKey('communityMyWorksSettings-${work.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(CommunityWorkSettingsScreen), findsOneWidget);
+      expect(
+        find.byKey(const Key('communityWorkSettingsVisibility')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('communityWorkSettingsAiFlag')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('communityWorkTagAdd')), findsOneWidget);
+      expect(
+        find.byKey(const Key('communityMyWorksBulkActions')),
+        findsNothing,
+      );
 
-    final before = work.containsGenerativeAiImageOrVideo;
-    await tester.tap(find.byKey(const Key('communityWorkSettingsAiFlag')));
-    await tester.pumpAndSettle();
-    expect(service.byId(work.id)!.containsGenerativeAiImageOrVideo, !before);
+      final before = work.containsGenerativeAiImageOrVideo;
+      await tester.tap(find.byKey(const Key('communityWorkSettingsAiFlag')));
+      await tester.pumpAndSettle();
+      expect(service.byId(work.id)!.containsGenerativeAiImageOrVideo, !before);
 
-    // The button sits at the end of the settings page, below the window.
-    await tester.ensureVisible(
-      find.byKey(const Key('communityWorkSettingsDelete')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('communityWorkSettingsDelete')));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('communityWorkSettingsConfirmDelete')),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('キャンセル'));
-    await tester.pumpAndSettle();
-    expect(service.byId(work.id), isNotNull);
+      // A posted work cannot be deleted in NIARIM (owner decision
+      // 2026-12-04); turning off its visibility takes it off the plaza.
+      expect(
+        find.byKey(const Key('communityWorkSettingsDelete')),
+        findsNothing,
+      );
+      expect(find.textContaining('削除しますか'), findsNothing);
+      final help = find.textContaining('「NIARIM内で公開する」をオフ');
+      await tester.ensureVisible(help);
+      expect(help, findsOneWidget);
+      expect(service.byId(work.id), isNotNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-    await tester.tap(find.byKey(const Key('communityWorkSettingsDelete')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('communityWorkSettingsConfirmDelete')),
-    );
-    await tester.pumpAndSettle();
-    // The post is gone; the YouTube video stays, so the owner is pointed to
-    // YouTube Studio before the settings screen closes.
-    expect(service.byId(work.id), isNull);
-    expect(find.text('作品広場から削除しました'), findsOneWidget);
-    expect(
-      find.byKey(const Key('communityWorkDeletedOpenStudio')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const Key('communityWorkDeletedClose')));
-    await tester.pumpAndSettle();
-    expect(find.byType(CommunityWorkSettingsScreen), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('after deleting a post, YouTube Studio opens on that video', (
+  testWidgets('the YouTube Studio button opens that video in Studio', (
     tester,
   ) async {
     final launched = <String>[];
@@ -285,31 +274,72 @@ void main() {
       return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    final (service, _) = await setup(tester);
-    final work = service
-        .worksByAuthor(kDummySelfAuthorId, includeHidden: true)
-        .first;
-    await tester.tap(
-      find.byKey(ValueKey('communityMyWorksSettings-${work.id}')),
+    tester.view.physicalSize = const Size(800, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    // The button needs the server (Studio manages the owner's real video).
+    final requests = <http.Request>[];
+    final community = CommunityService(
+      api: CommunityApi(
+        NiarimApiClient(
+          baseUrl: 'https://example.invalid',
+          tokenProvider: () async => 'owner',
+          maxGetRetries: 0,
+          httpClient: MockClient((request) async {
+            requests.add(request);
+            return http.Response(
+              jsonEncode({
+                'authorId': 'owner',
+                'works': [
+                  {
+                    'workId': 'studioVideo',
+                    'authorId': 'owner',
+                    'title': 'Studio fixture',
+                    'postedAt': '2026-10-21T00:00:00Z',
+                    'isNiarimPublished': true,
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+        ),
+      ),
+    );
+    await community.loadOwnWorks();
+    addTearDown(community.dispose);
+    expect(community.byId('studioVideo'), isNotNull);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CommunityService>.value(value: community),
+          ChangeNotifierProvider(create: (_) => SettingsService()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('ja'),
+          home: const CommunityWorkSettingsScreen(workId: 'studioVideo'),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
-    // The button sits at the end of the settings page, below the window.
-    await tester.ensureVisible(
-      find.byKey(const Key('communityWorkSettingsDelete')),
-    );
+    final studio = find.byKey(const Key('communityWorkSettingsYoutubeStudio'));
+    await tester.ensureVisible(studio);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('communityWorkSettingsDelete')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('communityWorkSettingsConfirmDelete')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('communityWorkDeletedOpenStudio')));
+    await tester.tap(studio);
     await tester.pumpAndSettle();
     expect(launched, [
-      'https://studio.youtube.com/video/${Uri.encodeComponent(work.id)}/edit',
+      'https://studio.youtube.com/video/${Uri.encodeComponent('studioVideo')}/edit',
     ]);
-    expect(find.byType(CommunityWorkSettingsScreen), findsNothing);
+    // Opening Studio leaves the work and the settings screen as they were,
+    // and sends nothing but reads to the server.
+    expect(find.byType(CommunityWorkSettingsScreen), findsOneWidget);
+    expect(community.byId('studioVideo'), isNotNull);
+    expect(requests.where((r) => r.method != 'GET'), isEmpty);
     expect(tester.takeException(), isNull);
   });
 

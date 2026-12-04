@@ -511,7 +511,6 @@ void main() {
       'W',
       containsGenerativeAiImageOrVideo: true,
     );
-    await api.deleteWork('W');
     await api.updateTag('W', action: CommunityTagAction.add, tag: 'tag');
     await api.toggleBookmark('W');
     await api.toggleRepost('W');
@@ -549,6 +548,20 @@ void main() {
     // Other backend routes (coin, premium, missions, SSV) belong to separate
     // API clients and are verified by their dedicated tests. This contract
     // guarantees all calls made here resolve to actual server routes.
+  });
+
+  test('投稿した作品を削除する呼び出しは無い（作品広場から外すのは非公開）', () {
+    // 所有者の判断（2026-12-04）：NIARIMの中では作品を削除できない。サーバーも
+    // DELETE /works/{id} を 403 WORK_DELETION_DISABLED で断る。
+    final source = File(
+      'lib/services/api/community_api.dart',
+    ).readAsStringSync().replaceAll(RegExp(r'\s+'), '');
+    expect(source, isNot(contains("deleteJson('/works/")));
+    expect(source, isNot(contains('deleteWork(')));
+    final route = File(
+      'backend/src/api/routes/worksDelete.ts',
+    ).readAsStringSync();
+    expect(route, contains('WORK_DELETION_DISABLED'));
   });
 
   test('ブロックは、サーバーが読む blockedUserId で相手を送る', () async {

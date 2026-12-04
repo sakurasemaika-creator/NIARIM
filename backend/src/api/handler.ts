@@ -196,7 +196,7 @@ const routes: Route[] = [
   // Authenticated mutations.
   route("POST", "/works", (e) => createWork(e)),
   route("PATCH", "/works/{id}", (e, p) => updateWork(e, p.id)),
-  route("DELETE", "/works/{id}", (e, p) => deleteWork(e, p.id)),
+  route("DELETE", "/works/{id}", () => deleteWork()),
   route("PATCH", "/works/{id}/tags", (e, p) => updateTags(e, p.id)),
   route("POST", "/reports", (e) => createReport(e)),
   route("GET", "/me/blocks", (e) => getMyBlocks(e)),
