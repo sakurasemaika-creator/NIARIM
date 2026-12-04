@@ -42,7 +42,14 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
         ExclusiveStartKey: key,
       }),
     );
-    const candidates = (result.Items ?? []) as WorkItem[];
+    const indexed = (result.Items ?? []) as WorkItem[];
+    // A search reads again (strongly consistent, for privacy) only the works
+    // whose indexed copy matches; each is matched again on the fresh copy,
+    // so a stale index entry neither shows a work nor adds one. Without this
+    // a search for a rare word read up to 250 works per request.
+    const candidates = query
+      ? indexed.filter((c) => typeof c.title === "string" && matchesSearch(c, query, tagMode, exact))
+      : indexed;
     const active = await currentPublicWorks(candidates);
     for (const candidate of candidates) {
       const work = active.get(candidate.workId);

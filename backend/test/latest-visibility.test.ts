@@ -61,10 +61,26 @@ describe("latest/search public metadata privacy", () => {
   });
 
   it("matches search against current work metadata, not stale indexed title", async () => {
-    const result = body(await getLatestWorks(event("Current title")));
-    expect(result.works.map((w: any) => w.workId)).toEqual([a, c]);
+    // The index copy only chooses which works are read again (a search no
+    // longer reads every scanned work); each is matched again on its current
+    // copy. A stale indexed title neither shows a work nor leaks.
     const stale = body(await getLatestWorks(event("Stale title")));
     expect(stale.works).toEqual([]);
+    expect(JSON.stringify(stale)).not.toContain("Stale title");
+    // Once the index has the current titles, the current title finds them.
+    const caughtUp = send.getMockImplementation()!;
+    send.mockImplementation(async (cmd: unknown) => cmd instanceof QueryCommand
+      ? { Items: [work(a, "public"), work(b, "public"), work(c, "public")] }
+      : caughtUp(cmd));
+    const result = body(await getLatestWorks(event("Current title")));
+    expect(result.works.map((w: any) => w.workId)).toEqual([a, c]);
+    // Only the matching candidates were read again.
+    const keys = send.mock.calls.filter(([cmd]) => cmd instanceof BatchGetCommand)
+      .map(([cmd]) => (cmd as BatchGetCommand).input.RequestItems?.test?.Keys?.length);
+    expect(keys.at(-1)).toBe(3);
+    send.mockClear();
+    body(await getLatestWorks(event("nothing matches")));
+    expect(send.mock.calls.some(([cmd]) => cmd instanceof BatchGetCommand)).toBe(false);
   });
 
   it("matches public author names in keyword search only", async () => {

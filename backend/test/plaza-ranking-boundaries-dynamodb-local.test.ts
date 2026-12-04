@@ -214,6 +214,25 @@ describe.skipIf(!endpoint)("ranking edges (DynamoDB Local)", () => {
     expect(asc.reply.json.works).toHaveLength(9);
   }, TEST_TIMEOUT);
 
+  it("a search reads again only the works that match", async () => {
+    const [author, ...others] = await people("find", 13);
+    const target = (await post(author, { title: "Quokka Sunrise", privacyStatus: "public" })).workId;
+    for (const a of others) await post(a, { title: `Other ${a.name}`, privacyStatus: "public" });
+    const label = `search${randomBytes(2).toString("hex")}`;
+    const reply = await meter.measure(label, () => plaza.call("GET", "/works/latest?q=quokka"));
+    expect(reply.json.works.map((w: any) => w.workId)).toEqual([target]);
+    // One strongly consistent read for the match, none for the other works.
+    expect(meter.byLabel.get(label)?.table?.read ?? 0).toBeLessThanOrEqual(2);
+    // A renamed work is found by its new title and not by the old one.
+    await author.patch(`/works/${target}`, { title: "Wombat Dusk" });
+    expect((await plaza.call("GET", "/works/latest?q=quokka")).json.works).toEqual([]);
+    expect((await plaza.call("GET", "/works/latest?q=wombat")).json.works.map((w: any) => w.workId))
+      .toEqual([target]);
+    // Unpublished: no longer found.
+    await author.patch(`/works/${target}`, { isNiarimPublished: false });
+    expect((await plaza.call("GET", "/works/latest?q=wombat")).json.works).toEqual([]);
+  }, TEST_TIMEOUT);
+
   it("concurrent and repeated claims of a bookmark mission pay once", async () => {
     const [author, ...readers] = await people("claim", 11);
     const work = (await post(author, { title: "Ten Bookmarks", privacyStatus: "public" })).workId;
