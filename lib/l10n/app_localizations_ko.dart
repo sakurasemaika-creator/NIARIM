@@ -7173,7 +7173,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityVisibilityPublishedDesc =>
-      '공개 중: 신작·랭킹·이 게시자의 작품 목록에 표시됩니다.';
+      '공개 중: 신작·이 게시자의 작품 목록에 표시됩니다. YouTube에서 공개한 작품은 랭킹에도 표시됩니다.';
 
   @override
   String get communityVisibilityHiddenDesc =>
@@ -8382,7 +8382,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityPostShowInPlazaHelp =>
-      'YouTube에는 “일부 공개”로 업로드됩니다. 작품 광장에서의 공개 여부는 이와 별도로 관리됩니다.';
+      '작품 광장에서의 공개 여부는 YouTube의 공개 범위와 별도로 관리됩니다.';
 
   @override
   String get communityPostUploadedHeading => 'YouTube에 업로드됨';
@@ -9588,7 +9588,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      'NIARIM 작품 광장에 표시되며 북마크 랭킹에 참여할 수 있습니다.';
+      'NIARIM 작품 광장에 표시되지만 북마크 랭킹에는 참여하지 않습니다.';
 
   @override
   String get communityPostVisibilityPublicTitle => 'YouTube에도 공개 (전체 공개)';
@@ -10359,7 +10359,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String creatorMissionRankDetailsRules(int percent, int rank) {
-    return '【순위 산정】NIARIM에 공개 중인 본인의 작품만 해당합니다. 전체 공개 작품이 100개 이상이며, 작품의 북마크가 기준 이상이고, 랭킹 $rank위 이내이면서 전체 상위 $percent% 이내여야 합니다. 상위 비율 순위는 전체 공개 작품 수 × $percent%를 내림 처리하고 최소 1위로 계산한 뒤, $rank위와 비교해 더 엄격한 조건을 적용합니다. 서버 집계 수치를 사용합니다.';
+    return '【순위 산정】NIARIM에 공개 중이고 YouTube에서도 공개한 본인의 작품만 해당합니다. 전체 공개 작품이 100개 이상이며, 작품의 북마크가 기준 이상이고, 랭킹 $rank위 이내이면서 전체 상위 $percent% 이내여야 합니다. 상위 비율 순위는 전체 공개 작품 수 × $percent%를 내림 처리하고 최소 1위로 계산한 뒤, $rank위와 비교해 더 엄격한 조건을 적용합니다. 서버 집계 수치를 사용합니다.';
   }
 
   @override

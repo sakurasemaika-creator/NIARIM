@@ -7582,7 +7582,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityVisibilityPublishedDesc =>
-      'Visible: aparece en Novedades, Rankings y la lista de obras de este autor.';
+      'Visible: aparece en Novedades y en la lista de obras de este autor. Las obras públicas en YouTube también aparecen en Rankings.';
 
   @override
   String get communityVisibilityHiddenDesc =>
@@ -8851,7 +8851,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityPostShowInPlazaHelp =>
-      'El vídeo se sube a YouTube como «No listado». Su visibilidad en la Plaza de Obras se gestiona por separado.';
+      'Su visibilidad en la Plaza de Obras se gestiona por separado de su visibilidad en YouTube.';
 
   @override
   String get communityPostUploadedHeading => 'Subido a YouTube';
@@ -10188,7 +10188,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      'Visible en NIARIM y apto para la clasificación por marcadores.';
+      'Visible en NIARIM, pero no participa en la clasificación por marcadores.';
 
   @override
   String get communityPostVisibilityPublicTitle =>
@@ -11114,7 +11114,7 @@ class AppLocalizationsEs extends AppLocalizations {
       other: 'en los primeros $rank puestos',
       one: 'en el primer puesto',
     );
-    return 'CÁLCULO: La obra debe ser tuya y estar publicada en NIARIM. Debe haber al menos 100 obras públicas; tu obra debe tener los marcadores requeridos y estar tanto $_temp0 como en el $percent % superior. El límite se calcula redondeando hacia abajo el número de obras públicas × $percent %, con mínimo de 1, y aplicando el límite más estricto. Se usa el recuento del servidor.';
+    return 'CÁLCULO: La obra debe ser tuya, estar publicada en NIARIM y ser pública en YouTube. Debe haber al menos 100 obras públicas; tu obra debe tener los marcadores requeridos y estar tanto $_temp0 como en el $percent % superior. El límite se calcula redondeando hacia abajo el número de obras públicas × $percent %, con mínimo de 1, y aplicando el límite más estricto. Se usa el recuento del servidor.';
   }
 
   @override

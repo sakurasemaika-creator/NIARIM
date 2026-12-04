@@ -12846,7 +12846,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityVisibilityPublishedDesc.
   ///
   /// In ja, this message translates to:
-  /// **'公開中：新着・ランキング・投稿者別作品一覧に表示されています。'**
+  /// **'公開中：新着・投稿者別作品一覧に表示されています。YouTubeで全体公開にしている作品は、ランキングにも表示されます。'**
   String get communityVisibilityPublishedDesc;
 
   /// No description provided for @communityVisibilityHiddenDesc.
@@ -15066,7 +15066,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityPostShowInPlazaHelp.
   ///
   /// In ja, this message translates to:
-  /// **'YouTubeには限定公開でアップロードされます。作品広場での公開・非公開は、これとは別に管理します。'**
+  /// **'作品広場での公開・非公開は、YouTubeでの公開範囲とは別に管理します。'**
   String get communityPostShowInPlazaHelp;
 
   /// No description provided for @communityPostUploadedHeading.
@@ -17004,7 +17004,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityPostVisibilityUnlistedHelp.
   ///
   /// In ja, this message translates to:
-  /// **'※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できます。'**
+  /// **'※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できません。'**
   String get communityPostVisibilityUnlistedHelp;
 
   /// No description provided for @communityPostVisibilityPublicTitle.
@@ -18318,7 +18318,7 @@ abstract class AppLocalizations {
   /// ランキングのミッションの達成条件：順位の計算方法。percentは全体の上位の割合（％）、rankはミッションの順位
   ///
   /// In ja, this message translates to:
-  /// **'【順位の計算方法】NIARIMで公開中の自分の作品が対象です。全体の公開作品が100件以上で、作品のブックマーク数が指定件数以上、かつランキング{rank}位以内・全体の上位{percent}％以内を同時に満たす必要があります。上位割合による順位上限は「全体の公開作品数 × {percent}％」を小数点以下切り捨て（最低1位）で計算し、{rank}位と比較して厳しい方を適用します。公開作品数はサーバーの集計値を使用します。'**
+  /// **'【順位の計算方法】NIARIMで公開中で、YouTubeでも全体公開にしている自分の作品が対象です。全体の公開作品が100件以上で、作品のブックマーク数が指定件数以上、かつランキング{rank}位以内・全体の上位{percent}％以内を同時に満たす必要があります。上位割合による順位上限は「全体の公開作品数 × {percent}％」を小数点以下切り捨て（最低1位）で計算し、{rank}位と比較して厳しい方を適用します。公開作品数はサーバーの集計値を使用します。'**
   String creatorMissionRankDetailsRules(int percent, int rank);
 
   /// ランキングのミッションの達成条件：受け取り時の順位確認

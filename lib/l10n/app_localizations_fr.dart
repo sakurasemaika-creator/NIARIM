@@ -7583,7 +7583,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityVisibilityPublishedDesc =>
-      'Visible : affiché dans Nouveautés, Classements et la liste des œuvres de cet auteur.';
+      'Visible : affiché dans Nouveautés et la liste des œuvres de cet auteur. Les œuvres publiques sur YouTube apparaissent aussi dans Classements.';
 
   @override
   String get communityVisibilityHiddenDesc =>
@@ -7673,7 +7673,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityViewCount => 'Vues';
 
   @override
-  String get communityLikeCount => 'J\'aime';
+  String get communityLikeCount => 'J’aime';
 
   @override
   String get communityCommentCount => 'Commentaires';
@@ -8855,7 +8855,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityPostShowInPlazaHelp =>
-      'La vidéo est mise en ligne sur YouTube en « Non répertoriée ». Sa visibilité sur la Place des œuvres est gérée séparément.';
+      'Sa visibilité sur la Place des œuvres est gérée séparément de sa visibilité sur YouTube.';
 
   @override
   String get communityPostUploadedHeading => 'Vidéo mise en ligne sur YouTube';
@@ -10197,7 +10197,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      'Visible dans NIARIM et éligible au classement des favoris.';
+      'Visible dans NIARIM, mais ne participe pas au classement des favoris.';
 
   @override
   String get communityPostVisibilityPublicTitle =>
@@ -11129,7 +11129,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String creatorMissionRankDetailsRules(int percent, int rank) {
-    return 'CALCUL : Votre œuvre doit être publiée sur NIARIM. Il faut au moins 100 œuvres publiques, assez de favoris sur votre œuvre, une place dans le top $rank et dans le top $percent %. Le seuil de rang est la partie entière de (nombre d’œuvres publiques × $percent %), au minimum 1, puis le rang le plus strict est retenu. Le comptage provient du serveur.';
+    return 'CALCUL : Votre œuvre doit être publiée sur NIARIM et publique sur YouTube. Il faut au moins 100 œuvres publiques, assez de favoris sur votre œuvre, une place dans le top $rank et dans le top $percent %. Le seuil de rang est la partie entière de (nombre d’œuvres publiques × $percent %), au minimum 1, puis le rang le plus strict est retenu. Le comptage provient du serveur.';
   }
 
   @override

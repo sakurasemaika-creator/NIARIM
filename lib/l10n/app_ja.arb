@@ -3834,7 +3834,7 @@
   "communityWorkDetailReportButton": "通報",
   "communityWorkDetailBlockButton": "ブロック",
   "communityVisibilityCardTitle": "作品広場での公開状態",
-  "communityVisibilityPublishedDesc": "公開中：新着・ランキング・投稿者別作品一覧に表示されています。",
+  "communityVisibilityPublishedDesc": "公開中：新着・投稿者別作品一覧に表示されています。YouTubeで全体公開にしている作品は、ランキングにも表示されます。",
   "communityVisibilityHiddenDesc": "非公開中：新着・ランキング・投稿者別作品一覧から非表示です（YouTube側の公開設定とは独立した設定です）。",
   "communityVisibilityHiddenBadge": "非公開",
   "communityWorkDetailTitle": "作品詳細",
@@ -4422,7 +4422,7 @@
   "communityPostOrientationDiffers": "動画の縦横比とは違う向きを選んでいます",
   "communityErrorOrientationNotSaved": "画面の向きを変えられませんでした。時間をおいてもう一度お試しください。",
   "communityPostShowInPlaza": "作品広場で公開",
-  "communityPostShowInPlazaHelp": "YouTubeには限定公開でアップロードされます。作品広場での公開・非公開は、これとは別に管理します。",
+  "communityPostShowInPlazaHelp": "作品広場での公開・非公開は、YouTubeでの公開範囲とは別に管理します。",
   "communityPostUploadedHeading": "YouTubeへアップロード済み",
   "communityPostUploadedAccount": "Googleアカウント: {email}",
   "@communityPostUploadedAccount": {
@@ -5186,7 +5186,7 @@
   "communityPlazaMutePrivacyNotice": "ミュートしても相手に通知は送られません。",
   "communityPostVisibilityHeading": "YouTubeでの公開範囲",
   "communityPostVisibilityUnlistedTitle": "作品広場にのみ投稿する",
-  "communityPostVisibilityUnlistedHelp": "※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できます。",
+  "communityPostVisibilityUnlistedHelp": "※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できません。",
   "communityPostVisibilityPublicTitle": "YouTubeにも同時投稿する",
   "communityPostVisibilityPublicHelp": "※YouTube上では全体公開になります。NIARIMのブックマークランキングには参加できます。",
   "communityPostVisibilityUnlistedDisclosure": "※ 限定公開は非公開ではありません。動画のURLを知る人は、NIARIM外でも視聴・共有できます。",
@@ -5710,7 +5710,7 @@
   "@creatorMissionDetailsClaimRule": {
     "description": "ミッションの達成条件：受け取り時の達成条件の確認"
   },
-  "creatorMissionRankDetailsRules": "【順位の計算方法】NIARIMで公開中の自分の作品が対象です。全体の公開作品が100件以上で、作品のブックマーク数が指定件数以上、かつランキング{rank}位以内・全体の上位{percent}％以内を同時に満たす必要があります。上位割合による順位上限は「全体の公開作品数 × {percent}％」を小数点以下切り捨て（最低1位）で計算し、{rank}位と比較して厳しい方を適用します。公開作品数はサーバーの集計値を使用します。",
+  "creatorMissionRankDetailsRules": "【順位の計算方法】NIARIMで公開中で、YouTubeでも全体公開にしている自分の作品が対象です。全体の公開作品が100件以上で、作品のブックマーク数が指定件数以上、かつランキング{rank}位以内・全体の上位{percent}％以内を同時に満たす必要があります。上位割合による順位上限は「全体の公開作品数 × {percent}％」を小数点以下切り捨て（最低1位）で計算し、{rank}位と比較して厳しい方を適用します。公開作品数はサーバーの集計値を使用します。",
   "@creatorMissionRankDetailsRules": {
     "description": "ランキングのミッションの達成条件：順位の計算方法。percentは全体の上位の割合（％）、rankはミッションの順位",
     "placeholders": {

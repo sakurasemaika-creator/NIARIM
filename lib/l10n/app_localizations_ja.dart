@@ -7138,7 +7138,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityVisibilityPublishedDesc =>
-      '公開中：新着・ランキング・投稿者別作品一覧に表示されています。';
+      '公開中：新着・投稿者別作品一覧に表示されています。YouTubeで全体公開にしている作品は、ランキングにも表示されます。';
 
   @override
   String get communityVisibilityHiddenDesc =>
@@ -8345,7 +8345,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityPostShowInPlazaHelp =>
-      'YouTubeには限定公開でアップロードされます。作品広場での公開・非公開は、これとは別に管理します。';
+      '作品広場での公開・非公開は、YouTubeでの公開範囲とは別に管理します。';
 
   @override
   String get communityPostUploadedHeading => 'YouTubeへアップロード済み';
@@ -9538,7 +9538,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      '※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できます。';
+      '※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できません。';
 
   @override
   String get communityPostVisibilityPublicTitle => 'YouTubeにも同時投稿する';
@@ -10308,7 +10308,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String creatorMissionRankDetailsRules(int percent, int rank) {
-    return '【順位の計算方法】NIARIMで公開中の自分の作品が対象です。全体の公開作品が100件以上で、作品のブックマーク数が指定件数以上、かつランキング$rank位以内・全体の上位$percent％以内を同時に満たす必要があります。上位割合による順位上限は「全体の公開作品数 × $percent％」を小数点以下切り捨て（最低1位）で計算し、$rank位と比較して厳しい方を適用します。公開作品数はサーバーの集計値を使用します。';
+    return '【順位の計算方法】NIARIMで公開中で、YouTubeでも全体公開にしている自分の作品が対象です。全体の公開作品が100件以上で、作品のブックマーク数が指定件数以上、かつランキング$rank位以内・全体の上位$percent％以内を同時に満たす必要があります。上位割合による順位上限は「全体の公開作品数 × $percent％」を小数点以下切り捨て（最低1位）で計算し、$rank位と比較して厳しい方を適用します。公開作品数はサーバーの集計値を使用します。';
   }
 
   @override

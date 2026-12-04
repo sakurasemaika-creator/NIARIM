@@ -7453,7 +7453,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityVisibilityPublishedDesc =>
-      'Visible: shown in the New and Ranking tabs and in this creator’s work list.';
+      'Visible: shown in the New tab and in this creator’s work list. Works that are public on YouTube also appear in the Ranking tab.';
 
   @override
   String get communityVisibilityHiddenDesc =>
@@ -8710,7 +8710,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPostShowInPlazaHelp =>
-      'The video is uploaded to YouTube as “Unlisted”. Its visibility in the Work Plaza is managed separately.';
+      'Visibility in the Work Plaza is managed separately from the visibility on YouTube.';
 
   @override
   String get communityPostUploadedHeading => 'Uploaded to YouTube';
@@ -10027,7 +10027,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      'Note: It will be unlisted on YouTube. It is still eligible for NIARIM bookmark rankings.';
+      'Note: It will be unlisted on YouTube. It is not eligible for NIARIM bookmark rankings.';
 
   @override
   String get communityPostVisibilityPublicTitle =>
@@ -10958,7 +10958,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String creatorMissionRankDetailsRules(int percent, int rank) {
-    return 'RANK CALCULATION: The work must be your own and currently published on NIARIM. At least 100 NIARIM works must be published; your work needs the specified bookmarks; and it must rank both within top $rank and the top $percent% of all published works. The percentile rank limit is floor(published work count × $percent%), at least 1, capped at top $rank. The server-maintained published-work count is used.';
+    return 'RANK CALCULATION: The work must be your own, currently published on NIARIM and public on YouTube. At least 100 NIARIM works must be published; your work needs the specified bookmarks; and it must rank both within top $rank and the top $percent% of all published works. The percentile rank limit is floor(published work count × $percent%), at least 1, capped at top $rank. The server-maintained published-work count is used.';
   }
 
   @override

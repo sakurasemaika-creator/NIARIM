@@ -7058,7 +7058,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityVisibilityCardTitle => '在作品广场的公开状态';
 
   @override
-  String get communityVisibilityPublishedDesc => '公开中：显示在最新、排行榜和该投稿者的作品列表中。';
+  String get communityVisibilityPublishedDesc =>
+      '公开中：显示在最新和该投稿者的作品列表中。在YouTube上公开的作品也会显示在排行榜中。';
 
   @override
   String get communityVisibilityHiddenDesc =>
@@ -8246,8 +8247,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPostShowInPlaza => '在作品广场公开';
 
   @override
-  String get communityPostShowInPlazaHelp =>
-      '视频会以“不公开列出”上传到YouTube，在作品广场是否公开则单独管理。';
+  String get communityPostShowInPlazaHelp => '在作品广场是否公开，与YouTube上的公开范围分开管理。';
 
   @override
   String get communityPostUploadedHeading => '已上传到YouTube';
@@ -9417,7 +9417,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      '※在 YouTube 上将设为“不公开列出”。可参与 NIARIM 的收藏排名。';
+      '※在 YouTube 上将设为“不公开列出”。不参与 NIARIM 的收藏排名。';
 
   @override
   String get communityPostVisibilityPublicTitle => '同时公开到 YouTube';
@@ -10175,7 +10175,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String creatorMissionRankDetailsRules(int percent, int rank) {
-    return '【排名规则】仅限本人在 NIARIM 上公开的作品。全站公开作品至少100件，作品收藏数达到要求，同时排名进入前$rank名及全站前$percent%。百分比排名上限按公开作品总数×$percent%向下取整（最低为第1名），再与前$rank名比较，采用更严格的上限。作品总数以服务器统计为准。';
+    return '【排名规则】仅限本人在 NIARIM 上公开、并在YouTube上公开的作品。全站公开作品至少100件，作品收藏数达到要求，同时排名进入前$rank名及全站前$percent%。百分比排名上限按公开作品总数×$percent%向下取整（最低为第1名），再与前$rank名比较，采用更严格的上限。作品总数以服务器统计为准。';
   }
 
   @override
@@ -18905,7 +18905,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityVisibilityCardTitle => '在作品廣場的公開狀態';
 
   @override
-  String get communityVisibilityPublishedDesc => '公開中：顯示在新作、排行榜和該投稿者的作品清單中。';
+  String get communityVisibilityPublishedDesc =>
+      '公開中：顯示在新作和該投稿者的作品清單中。在YouTube上公開的作品也會顯示在排行榜中。';
 
   @override
   String get communityVisibilityHiddenDesc =>
@@ -20094,8 +20095,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityPostShowInPlaza => '在作品廣場公開';
 
   @override
-  String get communityPostShowInPlazaHelp =>
-      '影片會以「不公開」狀態上傳到YouTube，是否在作品廣場公開則另外管理。';
+  String get communityPostShowInPlazaHelp => '是否在作品廣場公開，與YouTube上的公開範圍分開管理。';
 
   @override
   String get communityPostUploadedHeading => '已上傳到YouTube';
@@ -21266,7 +21266,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      '※在 YouTube 上會設為「不公開列出」。可參與 NIARIM 的收藏排行榜。';
+      '※在 YouTube 上會設為「不公開列出」。不參與 NIARIM 的收藏排行榜。';
 
   @override
   String get communityPostVisibilityPublicTitle => '同時公開至 YouTube';
@@ -22024,7 +22024,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String creatorMissionRankDetailsRules(int percent, int rank) {
-    return '【排名規則】僅限本人在 NIARIM 上公開的作品。全站公開作品至少100件，作品收藏數達到要求，同時排名進入前$rank名及全站前$percent%。百分比排名上限按公開作品總數×$percent%向下取整（最低為第1名），再與前$rank名比較，採用更嚴格的上限。作品總數以伺服器統計為準。';
+    return '【排名規則】僅限本人在 NIARIM 上公開、並在YouTube上公開的作品。全站公開作品至少100件，作品收藏數達到要求，同時排名進入前$rank名及全站前$percent%。百分比排名上限按公開作品總數×$percent%向下取整（最低為第1名），再與前$rank名比較，採用更嚴格的上限。作品總數以伺服器統計為準。';
   }
 
   @override

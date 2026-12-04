@@ -98,9 +98,9 @@ void main() {
   }) => http.Response(
     jsonEncode({
       'status': 'available',
-      if (viewCount != null) 'viewCount': viewCount,
-      if (likeCount != null) 'likeCount': likeCount,
-      if (commentCount != null) 'commentCount': commentCount,
+      'viewCount': ?viewCount,
+      'likeCount': ?likeCount,
+      'commentCount': ?commentCount,
     }),
     200,
     headers: {'content-type': 'application/json'},
