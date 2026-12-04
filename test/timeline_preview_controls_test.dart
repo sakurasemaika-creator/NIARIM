@@ -1927,8 +1927,14 @@ void main() {
     await openSheet('sheet-audio');
     await tester.tap(find.byKey(const ValueKey('timelineClipSheetDelete')));
     await tester.pumpAndSettle();
-    // Deleting asks first, like every other delete.
-    await tester.tap(find.widgetWithText(FilledButton, l10n.commonDelete));
+    // Deleting asks first, like every other delete. The sheet's own delete
+    // button is a filled button too, so press the one in the dialog.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, l10n.commonDelete),
+      ),
+    );
     await pumpRealAsync(tester, const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(
