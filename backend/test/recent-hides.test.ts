@@ -16,6 +16,7 @@ import {
   RECENT_HIDE_OVERLAP_MS, markRecentlyHidden, recentHideBuckets, recentlyHiddenWorkIds,
 } from "../src/lib/recentHides";
 import { readWorksById } from "../src/lib/plazaIndexes";
+import { forgetListedWorks, LIST_WORK_TTL_MS } from "../src/lib/listWorkCache";
 import { autoHideWork } from "../src/lib/moderation";
 import { hideWorkForYoutube, removeGoneWork } from "../src/lib/youtubeStatus";
 
@@ -33,11 +34,11 @@ beforeEach(() => {
 });
 
 describe("the hours a list looks at", () => {
-  it("is the current hour, and the previous one in its first 15 minutes", () => {
+  it("is the current hour, and the previous one in its first 16.5 minutes", () => {
     expect(recentHideBuckets(at("2027-01-01T10:30:00Z"))).toEqual(["2027-01-01T10:00:00.000Z"]);
-    expect(recentHideBuckets(at("2027-01-01T10:14:59Z")))
+    expect(recentHideBuckets(at("2027-01-01T10:16:29Z")))
       .toEqual(["2027-01-01T09:00:00.000Z", "2027-01-01T10:00:00.000Z"]);
-    expect(recentHideBuckets(at("2027-01-01T10:15:00Z"))).toEqual(["2027-01-01T10:00:00.000Z"]);
+    expect(recentHideBuckets(at("2027-01-01T10:16:30Z"))).toEqual(["2027-01-01T10:00:00.000Z"]);
   });
 
   it("and the next one in the last seconds of an hour (another instance's clock may be ahead)", () => {
@@ -46,6 +47,10 @@ describe("the hours a list looks at", () => {
   });
 
   it("covers a mark made up to 15 minutes earlier, longer than a Lambda can run", () => {
+    // A Lambda runs at most 15 minutes, so a hide follows its mark by at most
+    // that. A work read for a list just before the hide is used from memory
+    // for LIST_WORK_TTL_MS more, with a minute left for clock differences.
+    expect(RECENT_HIDE_OVERLAP_MS).toBeGreaterThanOrEqual(15 * 60_000 + LIST_WORK_TTL_MS + 30_000);
     for (let made = at("2027-01-01T09:00:00Z"); made < at("2027-01-01T12:00:00Z"); made += 7 * 60_000) {
       for (const later of [0, 1_000, RECENT_HIDE_OVERLAP_MS - 1]) {
         const mark = new Date(Math.floor(made / HOUR) * HOUR).toISOString();
@@ -114,9 +119,11 @@ describe("readWorksById as a list", () => {
   afterEach(() => vi.useRealTimers());
   beforeEach(() => {
     // Half past the hour: one hour of marks is read (two in the first
-    // 15 minutes of an hour), so the calls do not depend on the clock.
+    // 16.5 minutes of an hour), so the calls do not depend on the clock.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.parse("2027-01-01T10:30:00Z"));
+    // Each test reads its own table, not what the last one left in memory.
+    forgetListedWorks(Array.from({ length: 20 }, (_, n) => id(n)));
     table.clear();
     marked = [];
     send.mockImplementation(async (c: unknown) => {

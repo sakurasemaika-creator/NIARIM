@@ -30,6 +30,9 @@ let attached = false;
 // Present only where author names come from the account; measured the same
 // way on a server without it (there every request is "cold").
 let forgetAll: (() => void) | undefined;
+// The works a Lambda remembers for lists (where present): forgotten before
+// each request, so "warm" differs from "cold" only by the author names.
+let forgetWorks: ((ids: Iterable<string>) => void) | undefined;
 
 async function seed(authorCount: number, worksEach: number) {
   // The table is named after the clock. The previous group left the clock
@@ -42,6 +45,8 @@ async function seed(authorCount: number, worksEach: number) {
     const path = ["..", "src", "lib", "authorProfiles"].join("/");
     const profiles = await import(/* @vite-ignore */ path).catch(() => undefined);
     forgetAll = profiles?.clearAuthorProfileCache;
+    const cachePath = ["..", "src", "lib", "listWorkCache"].join("/");
+    forgetWorks = (await import(/* @vite-ignore */ cachePath).catch(() => undefined))?.forgetListedWorks;
     attached = true;
   }
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -75,7 +80,7 @@ async function seed(authorCount: number, worksEach: number) {
   return { plaza, authors, fan, works };
 }
 
-async function measureAll(name: string, plaza: LocalPlaza, authors: Actor[], fan: Actor) {
+async function measureAll(name: string, plaza: LocalPlaza, authors: Actor[], fan: Actor, works: string[]) {
   const latest = await plaza.call("GET", "/works/latest");
   // A search followed through every "load more" until it has no next page.
   const followAll = (first: string) => async () => {
@@ -124,7 +129,9 @@ async function measureAll(name: string, plaza: LocalPlaza, authors: Actor[], fan
       };
     };
     forgetAll?.();
+    forgetWorks?.(works);
     const cold = await once("cold");
+    forgetWorks?.(works);
     const warm = await once("warm");
     results[label] = { cold, warm };
   }
@@ -153,7 +160,7 @@ describe.skipIf(!endpoint)("author name read cost (DynamoDB Local)", () => {
 
       it("reads each author once per reply, and nothing more while warm", async () => {
         const name = `${authorCount}x${worksEach}`;
-        const m = await measureAll(name, world.plaza, world.authors, world.fan);
+        const m = await measureAll(name, world.plaza, world.authors, world.fan, world.works);
         if (!forgetAll) return; // a server without account names: numbers only
         // A reply of 25 works reads at most its 25 authors (0.5 RCU each) on
         // top of what it read before, and a warm Lambda reads none of them.

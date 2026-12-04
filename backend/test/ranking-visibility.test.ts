@@ -7,6 +7,7 @@ vi.mock("../src/lib/dynamo",async(original)=>({
   ddb:{send},
 }));
 import {getRanking,getRankingVisibility} from "../src/api/routes/ranking";
+import {forgetListedWorks} from "../src/lib/listWorkCache";
 import {isRecentHidesQuery,recentHidesReply} from "./helpers/recentHides";
 const a="aaaaaaaaaaa",b="bbbbbbbbbbb",c="ccccccccccc",d="ddddddddddd";
 const work=(id:string,privacy:"public"|"unlisted"|"private"|"deleted",published=true)=>({
@@ -27,6 +28,8 @@ let works: ReturnType<typeof work>[];
 let staleCopies: ReturnType<typeof work>[];
 let justHidden: string[];
 beforeEach(()=>{
+ // Each test reads its own table, not what the last one left in memory.
+ forgetListedWorks([a,b,c,d]);
  works=[work(a,"public"),work(b,"private"),work(c,"unlisted"),work(d,"deleted")];
  staleCopies=[];
  justHidden=[];
@@ -98,6 +101,8 @@ describe("ranking visibility & compact rank contract",()=>{
    const prior=body(await getRanking(ev(),"daily")).works.map((w:any)=>w.workId);
    expect(prior).toEqual([a]);
    works[0]=work(a,"private");
+   // Unpublishing marks the work as just hidden (lib/recentHides.ts).
+   justHidden=[a];
    const now=body(await getRankingVisibility(ev(undefined,prior.join(","))));
    expect(now.visibility).toEqual({[a]:false});
    expect(JSON.stringify(now)).not.toContain("title:");
@@ -109,6 +114,9 @@ describe("ranking visibility & compact rank contract",()=>{
    const before=body(await getRanking(ev(),"daily")).works.map((w:any)=>w.workId);
    expect(before).toEqual([a]);
    works[2]=work(c,"public");
+   // The write through this Lambda's client forgets the remembered copy
+   // (lib/listWorkCache.ts); another Lambda shows it within 30 seconds.
+   forgetListedWorks([c]);
    const after=body(await getRanking(ev(),"daily"));
    expect(after.works.map((w:any)=>w.workId)).toEqual([a,c]);
    expect(after.works.map((w:any)=>w.periodBookmarkCount)).toEqual([40,38]);

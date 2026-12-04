@@ -9,6 +9,7 @@ vi.mock("../src/lib/dynamo", async (original) => ({
 }));
 import { getLatestWorks } from "../src/api/routes/worksLatest";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
+import { forgetListedWorks } from "../src/lib/listWorkCache";
 import { authorRowsReply } from "./helpers/authorRows";
 import { isRecentHidesQuery, recentHidesReply } from "./helpers/recentHides";
 
@@ -41,6 +42,8 @@ beforeEach(() => {
   process.env.TABLE_NAME = "test";
   send.mockReset();
   clearAuthorProfileCache();
+  // Each test reads its own table, not what the last one left in memory.
+  forgetListedWorks([a, b, c]);
   send.mockImplementation(async (cmd: unknown) => {
     const names = authorRowsReply(cmd, authors);
     if (names) return names;
@@ -94,7 +97,9 @@ describe("latest/search public metadata privacy", () => {
     expect(calls[marks].input.ConsistentRead).toBe(true);
     expect(marks).toBeGreaterThan(calls.indexOf(reads[0]));
     expect(marks).toBeLessThan(calls.indexOf(reads[1]));
-    // Without the mark the stale copy would have been shown.
+    // Without the mark the stale copy would have been shown (by a Lambda
+    // that has not read these works yet).
+    forgetListedWorks([a, b, c]);
     justHidden = [];
     send.mockClear();
     const unmarked = send.getMockImplementation()!;

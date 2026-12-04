@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import { forgetWorksWrittenBy } from "./listWorkCache";
 
 /**
  * DynamoDBクライアント。テーブル名は環境変数`TABLE_NAME`から取る
@@ -12,6 +13,8 @@ export const ddb = DynamoDBDocumentClient.from(client, {
     removeUndefinedValues: true, // GSI属性を省略（undefined）したいケースがあるため
   },
 });
+// 作品を書き換えたら、このLambdaが一覧のために覚えている作品を忘れる（listWorkCache.ts）。
+forgetWorksWrittenBy(ddb);
 
 export function tableName(): string {
   const name = process.env.TABLE_NAME;

@@ -101,7 +101,7 @@ describe("community moderation", () => {
     };
     const visible = { ...publicWork, pk: "WORK#" + "Z".repeat(11), workId: "Z".repeat(11), authorId: unrelated };
     // Half past the hour: one hour of recent-hide marks is read (two in the
-    // first 15 minutes of an hour), so the calls do not depend on the clock.
+    // first 16.5 minutes of an hour), so the calls do not depend on the clock.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.parse("2027-01-01T10:30:00Z"));
     send

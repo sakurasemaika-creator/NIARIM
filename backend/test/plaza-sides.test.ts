@@ -23,6 +23,7 @@ vi.mock("../src/api/routes/blocks", async (original) => ({
 import { getRanking, getRankingVisibility } from "../src/api/routes/ranking";
 import { getLatestWorks } from "../src/api/routes/worksLatest";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
+import { forgetListedWorks } from "../src/lib/listWorkCache";
 import { sidePlaces } from "../src/lib/rankingMissions";
 import { ApiError } from "../src/lib/response";
 import { authorRowsReply } from "./helpers/authorRows";
@@ -73,6 +74,8 @@ beforeEach(() => {
   queries.length = 0;
   process.env.TABLE_NAME = "test";
   clearAuthorProfileCache();
+  // Each test reads its own table, not what the last one left in memory.
+  forgetListedWorks(Array.from({ length: 200 }, (_, n) => id(n)));
   send.mockReset();
   send.mockImplementation(async (cmd: unknown) => {
     const names = authorRowsReply(cmd, authors);

@@ -19,6 +19,7 @@ vi.mock("../src/lib/auth", async (original) => ({
 import { getUserBookmarks } from "../src/api/routes/bookmarks";
 import { getMySocialState } from "../src/api/routes/socialState";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
+import { forgetListedWorks } from "../src/lib/listWorkCache";
 import { newestFirst, timedPage } from "../src/lib/ownLists";
 import { authorRowsReply } from "./helpers/authorRows";
 import { recentHidesReply } from "./helpers/recentHides";
@@ -47,6 +48,8 @@ const workReads = () => send.mock.calls
 beforeEach(() => {
   send.mockReset();
   clearAuthorProfileCache();
+  // Each test reads its own table, not what the last one left in memory.
+  forgetListedWorks(Array.from({ length: 200 }, (_, n) => id(n)));
   process.env.TABLE_NAME = "test-table";
   authenticate.mockResolvedValue({ niarimUserId: me });
   tryAuthenticate.mockResolvedValue({ niarimUserId: me });

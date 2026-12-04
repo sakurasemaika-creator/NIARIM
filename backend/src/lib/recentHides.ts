@@ -1,5 +1,6 @@
 import { BatchWriteCommand, PutCommand, QueryCommand, type QueryCommandOutput } from "@aws-sdk/lib-dynamodb";
 import { ddb, Keys, tableName } from "./dynamo";
+import { forgetListedWorks, LIST_WORK_TTL_MS } from "./listWorkCache";
 
 /**
  * Lets the plaza lists read works with eventually consistent reads (half the
@@ -17,17 +18,22 @@ import { ddb, Keys, tableName } from "./dynamo";
  * comes after sees the mark: a list that starts after a hide finished never
  * shows the hidden work.
  *
- * A mark is read for {@link RECENT_HIDE_OVERLAP_MS} after it was made, longer
- * than any Lambda can run (15 minutes), so the hide that follows a mark in
- * the same invocation always falls inside it. A list therefore reads one
- * hour, or two in the first 15 minutes of an hour (about 1.25 RCU). Marks
- * expire by TTL a day later; nothing reads an old hour.
+ * The lists also take works a Lambda read up to {@link LIST_WORK_TTL_MS}
+ * before from memory (listWorkCache.ts), and check them against the marks in
+ * the same way. A mark is read for {@link RECENT_HIDE_OVERLAP_MS} after it
+ * was made: longer than any Lambda can run (15 minutes), so the hide that
+ * follows a mark in the same invocation always falls inside it, plus the
+ * time a remembered work is used, plus a minute for clock differences and
+ * replication. A work remembered before its hide is therefore still checked
+ * against its mark until it is forgotten. A list reads one hour, or two in
+ * the first 16.5 minutes of an hour (about 1.28 RCU). Marks expire by TTL a
+ * day later; nothing reads an old hour.
  *
  * Writes that make a work visible again (unhiding, republishing) need no
  * mark: a list that shows the work a moment late is still right.
  */
 export const RECENT_HIDE_BUCKET_MS = 60 * 60_000;
-export const RECENT_HIDE_OVERLAP_MS = 15 * 60_000;
+export const RECENT_HIDE_OVERLAP_MS = 15 * 60_000 + LIST_WORK_TTL_MS + 60_000;
 /** Clock difference allowed between two Lambda instances. */
 const CLOCK_SKEW_MS = 5_000;
 const KEEP_MS = 24 * 60 * 60_000;
@@ -54,7 +60,9 @@ export async function markRecentlyHidden(workIds: Iterable<string>, now = Date.n
   const bucket = bucketOf(now);
   const ttl = Math.ceil((Math.floor(now / RECENT_HIDE_BUCKET_MS) * RECENT_HIDE_BUCKET_MS +
     RECENT_HIDE_BUCKET_MS + KEEP_MS) / 1000);
-  const items = [...new Set(workIds)].map((workId) => ({ ...Keys.recentHide(bucket, workId), ttl }));
+  const ids = [...new Set(workIds)];
+  forgetListedWorks(ids);
+  const items = ids.map((workId) => ({ ...Keys.recentHide(bucket, workId), ttl }));
   const table = tableName();
   if (items.length === 1) {
     await ddb.send(new PutCommand({ TableName: table, Item: items[0] }));

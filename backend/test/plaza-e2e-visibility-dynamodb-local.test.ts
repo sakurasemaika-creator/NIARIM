@@ -4,6 +4,7 @@
 // readers, in both directions. Run with NIARIM_PLAZA_E2E_DYNAMODB set to a
 // local DynamoDB (see test/e2e/README.md); skipped otherwise.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { forgetListedWorks } from "../src/lib/listWorkCache";
 import { LocalPlaza, localDynamoEndpoint } from "./e2e/localPlaza";
 import {
   type Actor, getItem, hiddenEverywhere, post, presence, setAttributes, signIn,
@@ -355,8 +356,12 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     expect(hiddenEverywhere(await presence(plaza, wGone))).toBe(true);
     expect((await moderatedAuthor.get(`/me/works/${moderated.workId}`)).json.work)
       .toMatchObject({ youtubePrivacyStatus: "public" });
-    // Lifting the moderation hide later shows it as usual.
+    // Lifting the moderation hide later shows it as usual. (Written straight
+    // to the table here: the admin's unhide through this Lambda's client
+    // forgets the copy it remembers for lists, lib/listWorkCache.ts; other
+    // Lambdas show the work within 30 seconds.)
     await setAttributes(plaza, { pk: `WORK#${moderated.workId}`, sk: "META" }, { moderationHidden: false });
+    forgetListedWorks([moderated.workId]);
     expect(await presence(plaza, wModerated)).toMatchObject({ latest: true, authorPage: true, rankingAll: true });
   });
 
