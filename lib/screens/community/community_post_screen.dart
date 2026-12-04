@@ -1352,14 +1352,20 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     ApiPostReservation reservation;
     try {
       try {
-        reservation = await api.reservePost(requestId);
+        reservation = await api.reservePost(
+          requestId,
+          customThumbnail: _thumbnailFile != null,
+        );
       } on NiarimApiException catch (error) {
         // The saved request already made a reservation that was used, given
         // back or let lapse: ask afresh.
         if (!_unusableReservationCodes.contains(error.code)) rethrow;
         requestId = _newRequestId();
         await prefs.setString(_pendingReservationRequestKey, requestId);
-        reservation = await api.reservePost(requestId);
+        reservation = await api.reservePost(
+          requestId,
+          customThumbnail: _thumbnailFile != null,
+        );
       }
     } on NiarimApiException catch (error) {
       if (error.isNotFound) {

@@ -683,11 +683,18 @@ class CommunityApi {
   /// the app closed during the upload). A full day is refused with
   /// `POST_QUOTA_EXCEEDED` (and `resetsAt`); a server without reservations
   /// answers 404.
-  Future<ApiPostReservation> reservePost(String requestId) async {
+  ///
+  /// [customThumbnail] says whether the app will set the video's thumbnail
+  /// itself (`thumbnails.set` and the processing checks), which the server
+  /// counts in the day's shared YouTube quota.
+  Future<ApiPostReservation> reservePost(
+    String requestId, {
+    required bool customThumbnail,
+  }) async {
     final json = await _client.postJson(
       '/me/post-reservations',
       retries: 1,
-      body: {'requestId': requestId},
+      body: {'requestId': requestId, 'customThumbnail': customThumbnail},
     );
     final id = json['reservationId'];
     if (id is! String || id.isEmpty) {

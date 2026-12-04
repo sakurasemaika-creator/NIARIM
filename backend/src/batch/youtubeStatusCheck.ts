@@ -2,6 +2,7 @@ import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../lib/dynamo";
 import { jstDay } from "../lib/moderation";
+import { takeYoutubeQuota, youtubeQuotaAllows } from "../lib/youtubeQuotaBudget";
 import { TABLE_ITEM_TYPE, type WorkItem } from "../lib/types";
 import {
   YOUTUBE_HIDDEN_PARTITION,
@@ -64,7 +65,9 @@ export interface YoutubeStatusCheckState {
 }
 
 export type YoutubeStatusStepOutcome =
-  | "disabled" | "idle" | "waiting" | "checked" | "retry" | "stopped" | "conflict";
+  | "disabled" | "idle" | "waiting" | "checked" | "retry" | "stopped" | "conflict"
+  /** The day's YouTube quota has no room for the sync; nothing was saved. */
+  | "quota";
 
 export async function runYoutubeStatusCheckStep(
   now = new Date(),
@@ -98,6 +101,10 @@ export async function runYoutubeStatusCheckStep(
     };
   }
   delete state.retryAt;
+  // The day's YouTube quota (youtubeQuotaBudget.ts) has no room for the
+  // sync: nothing is saved, and a later tick (after Pacific midnight at the
+  // latest) carries on from the same page.
+  if (!await youtubeQuotaAllows("system", 1, now)) return "quota";
 
   const page = await ddb.send(new QueryCommand({
     TableName: tableName(),
@@ -124,6 +131,7 @@ export async function runYoutubeStatusCheckStep(
   ) as WorkItem[];
 
   if (works.length) {
+    if (!await takeYoutubeQuota("system", 1, now)) return "quota";
     try {
       const answer = await fetchYoutubeStatuses(
         works.map((work) => work.youtubeVideoId), apiKey,

@@ -43,6 +43,8 @@ export const TABLE_ITEM_TYPE = {
   DeviceToken: "DEVICE_TOKEN",
   BookmarkPeriodScore: "BOOKMARK_PERIOD_SCORE",
   BatchState: "BATCH_STATE",
+  /** The day's shared YouTube Data API count (youtubeQuotaBudget.ts). */
+  YoutubeQuotaDay: "YOUTUBE_QUOTA_DAY",
 } as const;
 
 /** What YouTube answered when the status check hid a work. */

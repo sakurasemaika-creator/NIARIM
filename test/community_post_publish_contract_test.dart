@@ -63,6 +63,16 @@ void main() {
     },
   );
 
+  test('the reservation says whether the app will set a custom thumbnail', () {
+    // The server counts the app's own thumbnails.set and processing checks
+    // in the day's shared YouTube quota when the post is reserved.
+    final reserves = RegExp(
+      r'api\.reservePost\(\s*requestId,\s*customThumbnail: _thumbnailFile != null,',
+    ).allMatches(post);
+    expect(reserves, hasLength(2));
+    expect(api, contains("'customThumbnail': customThumbnail"));
+  });
+
   test(
     'Shorts wait for completed YouTube processing before thumbnail setting',
     () {

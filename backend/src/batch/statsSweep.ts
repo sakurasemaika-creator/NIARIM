@@ -7,6 +7,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../lib/dynamo";
 import { batchGetVideoStats, type YoutubeVideoStats } from "../lib/youtube";
+import { takeYoutubeQuota } from "../lib/youtubeQuotaBudget";
 import type { WorkItem } from "../lib/types";
 import { TABLE_ITEM_TYPE } from "../lib/types";
 
@@ -207,6 +208,10 @@ async function fetchStatsWithRetries(
 ): Promise<Map<string, YoutubeVideoStats> | undefined> {
   let lastError: unknown;
   for (let attempt = 0; attempt < FETCH_ATTEMPTS; attempt++) {
+    // batchGetVideoStatsは統計（専用の枠）に加えて公開状態をvideos.list（通常の
+    // 1日の割り当ての1単位）で読む。割り当ての残りが無ければ取り直さない
+    // （時計は進めず、期限を過ぎた数は今までどおり消す）。
+    if (!await takeYoutubeQuota("system")) return undefined;
     try {
       return await batchGetVideoStats(videoIds, apiKey);
     } catch (error) {

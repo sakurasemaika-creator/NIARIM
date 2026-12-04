@@ -24,6 +24,11 @@ import {
   verifyReservedVideoOwnership,
   verifyVideoOwnership,
 } from "../../lib/youtube";
+import {
+  APP_THUMBNAIL_UNITS,
+  chargeYoutubeQuota,
+  takeYoutubeQuotaOrPause,
+} from "../../lib/youtubeQuotaBudget";
 import { badRequest, conflict, created, forbidden } from "../../lib/response";
 import { parseJsonObject } from "../../lib/request";
 import type { WorkItem } from "../../lib/types";
@@ -121,6 +126,10 @@ export async function createWork(event: APIGatewayProxyEventV2) {
   // Pacific midnight still gives back that day's counter, not the new day's.
   let quotaDay: string | undefined;
   try {
+    // The ownership check below costs 1 unit (videos.list), 2 on the first
+    // post (channels.list too), from the accounts' share of the day's
+    // YouTube quota (youtubeQuotaBudget.ts).
+    await takeYoutubeQuotaOrPause("account", user.youtubeChannelId ? 1 : 2);
     // First post resolves the channel name/avatar once. Later posts reuse the
     // cached channel ID and verify new video ownership via videos.list, avoiding
     // one redundant channels.list unit for each additional upload.
@@ -342,6 +351,10 @@ export async function createWork(event: APIGatewayProxyEventV2) {
 
     // Work row is now committed; a detail write failure must not undo quota.
     quotaReserved = false;
+    // An app without post reservations sets its custom thumbnail itself
+    // with the poster's sign-in; count those calls of the day's YouTube
+    // quota here (with a reservation they were counted when reserving).
+    if (!postReservation) await chargeYoutubeQuota("app", APP_THUMBNAIL_UNITS);
     await saveDescriptionOnce(body.youtubeVideoId, auth.niarimUserId, body.description);
     if (isVisible) {
       // The publication operation already committed. A notification failure

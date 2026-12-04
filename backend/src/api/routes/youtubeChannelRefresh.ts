@@ -4,6 +4,7 @@ import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { authenticate, getUser } from "../../lib/auth";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { getOwnChannelInfo } from "../../lib/youtube";
+import { takeYoutubeQuotaOrPause } from "../../lib/youtubeQuotaBudget";
 import { forgetAuthorProfile } from "../../lib/authorProfiles";
 import { parseJsonObject } from "../../lib/request";
 import { ApiError, badRequest, conflict, forbidden, ok } from "../../lib/response";
@@ -35,6 +36,8 @@ export async function refreshMyYoutubeChannel(event: APIGatewayProxyEventV2) {
     throw new ApiError(429, "チャンネル情報の更新は日本時間で1日1回です", "CHANNEL_REFRESH_DAILY_LIMIT");
   }
 
+  // channels.list (1 unit) of the accounts' share of the day's YouTube quota.
+  await takeYoutubeQuotaOrPause("account");
   const info = await getOwnChannelInfo(token);
   if (!info || info.channelId !== user.youtubeChannelId) {
     forbidden("現在のYouTubeアカウントが連携先と一致しません", "CHANNEL_MISMATCH");

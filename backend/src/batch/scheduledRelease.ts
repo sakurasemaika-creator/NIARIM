@@ -3,6 +3,7 @@ import { QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../lib/dynamo";
 import type { WorkItem } from "../lib/types";
 import { TABLE_ITEM_TYPE } from "../lib/types";
+import { takeYoutubeQuota } from "../lib/youtubeQuotaBudget";
 
 /**
  * EventBridge minute tick: retrieve ONLY due scheduled works through the
@@ -35,6 +36,10 @@ export async function handler(): Promise<void> {
     Date.parse(item.scheduledPublishAt as string) <= now.getTime(),
   ) as WorkItem[];
   if (!due.length) return;
+  // The day's YouTube quota keeps the status sync's and this share
+  // (youtubeQuotaBudget.ts); when it is used up the works wait for a later
+  // minute tick, still unreleased.
+  if (!await takeYoutubeQuota("system", 1, now)) return;
 
   // A single videos.list call covers up to 25 due videos, not 25 calls.
   const url = new URL("https://www.googleapis.com/youtube/v3/videos");

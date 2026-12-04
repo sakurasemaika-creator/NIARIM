@@ -719,6 +719,15 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   （100人が1作品ずつで、1人の名前を最後まで探すのに4回・表51 RCU・GSI4 21 RCU。測り方は
   `plaza-author-name-cost-dynamodb-local.test.ts`）。どの画面でも今の名前が出ることは
   `plaza-e2e-author-names-dynamodb-local.test.ts`。
+- **サーバーのYouTube Data APIの呼び出しは、1日の割り当て（通常の10,000単位）の共有の予算から取る（所有者の判断、
+  2026-12-04「1日の上限を付ける」「割り当て使い切られないように対策入れましょう」）**：呼ぶ前に
+  `backend/src/lib/youtubeQuotaBudget.ts`の`takeYoutubeQuota`（人が待つ要求は`takeYoutubeQuotaOrPause`＝429
+  `YOUTUBE_CHECK_PAUSED`）を通す（`youtube-quota-budget-callers.test.ts`がsrc配下の呼び出しを走査する）。閲覧（作品を
+  開いたときの確かめ・コメント）はその日の合計8,000で止まり、`unknown`・前に読んだコメント・「表示できない」に落とす
+  （エラーにしない）。投稿の確かめ・チャンネル名の更新は合計9,300かこの種類だけで3,000、毎日の公開状態の確認・予約公開・
+  統計の取り直しの公開状態は9,800まで。アプリが自分で呼ぶサムネイルの設定（62単位）は予約（`customThumbnail`）で数える。
+  日は太平洋時間の0時で替わる。数は日ごとの1項目（`YOUTUBE_QUOTA#yyyymmdd`/`DAY`、GSIの属性なし、TTLで消える）へ、
+  インスタンスが25単位か1分ごとに`ADD`する（backend/README.mdの「YouTube Data APIの1日の割り当て」）。
 - **`backend/`のDynamoDB容量はAlways Free枠（25 RCU/25 WCU）の中**：
   `lib/niarim-backend-stack.ts`の`CAPACITY_PLAN`はテーブル本体15＋GSI 6本
   合計8＝23（残り2）。GSIを足すときは25を超えないこと（超えるとProvisioned

@@ -177,6 +177,12 @@ export const Keys = {
   batchState: () => ({ pk: "BATCHSTATE#STATS_UPDATE", sk: "META" }),
   /** Progress of the daily YouTube status check (youtubeStatusCheck.ts). */
   youtubeStatusCheck: () => ({ pk: "BATCHSTATE#YOUTUBE_STATUS", sk: "META" }),
+  /**
+   * The YouTube Data API units the servers used on a Pacific day (yyyymmdd,
+   * `youtubeQuotaDay`), shared by every instance (youtubeQuotaBudget.ts).
+   * No GSI attributes; deleted by TTL three days after the day.
+   */
+  youtubeQuotaDay: (day: string) => ({ pk: `YOUTUBE_QUOTA#${day}`, sk: "DAY" }),
   /** Which closed period ranking windows the ranking missions have settled. */
   rankingSettlement: () => ({ pk: "BATCHSTATE#RANKING_SETTLEMENT", sk: "META" }),
   /** Daily moderation mail / AI counters (JST day, expire by TTL). */

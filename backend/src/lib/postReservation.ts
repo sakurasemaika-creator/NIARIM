@@ -141,6 +141,8 @@ export function usablePostReservation(
 export interface CreatedPostReservation {
   reservation: PostReservationItem;
   resetsAt: Date;
+  /** False when the same requestId's earlier reservation came back. */
+  created: boolean;
 }
 
 /**
@@ -185,7 +187,7 @@ export async function createPostReservation(
         },
       },
     ]);
-    return { reservation: item, resetsAt: quota.resetsAt };
+    return { reservation: item, resetsAt: quota.resetsAt, created: true };
   } catch (err) {
     if (requestId !== undefined) {
       // 前に同じ再送用のIDで作った予約があれば、それを返す（取り消しの理由が
@@ -195,6 +197,7 @@ export async function createPostReservation(
         return {
           reservation: usablePostReservation(existing, now),
           resetsAt: nextYoutubeQuotaReset(now),
+          created: false,
         };
       }
     }

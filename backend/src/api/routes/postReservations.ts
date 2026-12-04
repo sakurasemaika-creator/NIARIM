@@ -9,6 +9,7 @@ import {
   isPostReservationRequestId,
 } from "../../lib/postReservation";
 import { parseJsonObject } from "../../lib/request";
+import { APP_THUMBNAIL_UNITS, chargeYoutubeQuota } from "../../lib/youtubeQuotaBudget";
 import { badRequest, created, forbidden, noContent } from "../../lib/response";
 
 function authorization(event: APIGatewayProxyEventV2) {
@@ -19,6 +20,8 @@ function authorization(event: APIGatewayProxyEventV2) {
  * `POST /me/post-reservations`：YouTubeへアップロードを始める前に、その日の
  * 投稿枠を取って予約する。本文は任意で`{ requestId }`（アプリが付ける再送用の
  * ID。同じIDで送り直すと同じ予約を返し、投稿枠を2回取らない）。
+ *
+ * `customThumbnail`（任意の真偽値）は、アプリが自分でサムネイルを設定するか。
  *
  * `GET /me/post-quota`・`POST /works`と同じ順で確かめる：利用者の記録を読み、
  * 投稿を停止しているアカウントは`POSTING_SUSPENDED`（403）。投稿枠が無ければ
@@ -33,16 +36,30 @@ export async function createMyPostReservation(event: APIGatewayProxyEventV2) {
   ) {
     badRequest("requestIdが不正です", "INVALID_REQUEST_ID");
   }
+  if (
+    body.customThumbnail !== undefined &&
+    typeof body.customThumbnail !== "boolean"
+  ) {
+    badRequest("customThumbnailが不正です", "INVALID_CUSTOM_THUMBNAIL");
+  }
   const user = await getUser(auth.niarimUserId);
   if (!user) forbidden("NIARIMユーザー情報を取得できませんでした");
   assertPostingAllowed(user);
 
-  const { reservation, resetsAt } = await createPostReservation(
+  const { reservation, resetsAt, created: isNew } = await createPostReservation(
     auth.niarimUserId,
     postingMembershipTier(auth.membershipTier, user.membershipTier),
     body.requestId as string | undefined,
     new Date(),
   );
+  // The app sets a custom thumbnail itself with the poster's sign-in
+  // (thumbnails.set and processing checks). The server cannot stop those
+  // calls, so it counts them in the day's YouTube quota now, once per
+  // reservation (youtubeQuotaBudget.ts). An app that does not say counts as
+  // setting one.
+  if (isNew && body.customThumbnail !== false) {
+    await chargeYoutubeQuota("app", APP_THUMBNAIL_UNITS);
+  }
   return created({
     reservationId: reservation.reservationId,
     createdAt: reservation.createdAt,

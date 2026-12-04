@@ -4,6 +4,7 @@ import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { TABLE_ITEM_TYPE, type WorkItem, type YoutubeHiddenReason } from "../../lib/types";
 import { ok } from "../../lib/response";
+import { YoutubeQuotaUsedUp, takeYoutubeQuota } from "../../lib/youtubeQuotaBudget";
 import {
   fetchYoutubeStatuses,
   hiddenPlaybackStatus,
@@ -157,7 +158,7 @@ function cachedYoutubeAnswer(videoId: string, apiKey: string): Promise<YoutubeSt
     return cached.answer;
   }
   answerCache.delete(videoId);
-  const answer = fetchYoutubeStatuses([videoId], apiKey, 8000, /* includeStatistics */ true);
+  const answer = askYoutube(videoId, apiKey);
   const entry = { expiresAtMs: now + PLAYBACK_STATUS_CACHE_MS, answer };
   answerCache.set(videoId, entry);
   if (answerCache.size > MAX_CACHED_PLAYBACK_ANSWERS) {
@@ -168,6 +169,17 @@ function cachedYoutubeAnswer(videoId: string, apiKey: string): Promise<YoutubeSt
     if (answerCache.get(videoId) === entry) answerCache.delete(videoId);
   });
   return answer;
+}
+
+/**
+ * One `videos.list` call (1 unit) of the viewers' share of the day's YouTube
+ * quota (youtubeQuotaBudget.ts). When that share is used up it fails like
+ * an unreachable YouTube: the work is reported "unknown" (or keeps the
+ * status the daily check gave it), and the failure is not cached.
+ */
+async function askYoutube(videoId: string, apiKey: string): Promise<YoutubeStatusAnswer> {
+  if (!await takeYoutubeQuota("viewer")) throw new YoutubeQuotaUsedUp();
+  return fetchYoutubeStatuses([videoId], apiKey, 8000, /* includeStatistics */ true);
 }
 
 /** Test support: forgets every cached YouTube answer. */

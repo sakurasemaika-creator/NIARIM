@@ -565,6 +565,13 @@ void main() {
           .niarimBodies['POST /me/post-reservations']!
           .single['requestId'];
       expect(requestId, matches(RegExp(r'^[0-9a-f]{32}$')));
+      // No thumbnail was chosen: the app sets none itself.
+      expect(
+        harness
+            .niarimBodies['POST /me/post-reservations']!
+            .single['customThumbnail'],
+        isFalse,
+      );
       expect(
         harness.niarimBodies['POST /works']!.single['reservationId'],
         'r1',
