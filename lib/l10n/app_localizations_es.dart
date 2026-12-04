@@ -5446,6 +5446,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get layerPanelRangeEndFrameLabel => 'Fotograma final';
 
   @override
+  String get rangeSliderStartSide => 'Inicio';
+
+  @override
+  String get rangeSliderEndSide => 'Fin';
+
+  @override
   String get layerPanelRangeTilde => '–';
 
   @override

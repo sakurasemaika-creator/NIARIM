@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import 'action_beside_or_below.dart';
 import 'editable_slider_value.dart';
 import 'stepped_slider.dart';
@@ -199,9 +202,10 @@ class LabeledSlider extends StatelessWidget {
 }
 
 /// [LabeledSlider]と同じ形の範囲スライダー（開始と終了の2つのつまみ）。1行目に
-/// 項目名と範囲（押すと開始と終了を打てる）、2行目にスライダー。スライダーの
-/// 通り道は[LabeledSlider]と同じ幅にそろえる（どちらのつまみを動かすか決まら
-/// ないので［－］［＋］は置かず、その場所は空けておく）。
+/// 項目名と範囲（押すと開始と終了を打てる）、2行目にスライダー（通り道は
+/// [LabeledSlider]と同じ幅）。1つの［－］［＋］ではどちらのつまみを動かすか
+/// 決まらないので、3行目に「開始 ［－］値［＋］」「終了 ［－］値［＋］」を
+/// 並べる（入らない幅では2行）。開始は終了を、終了は開始を越えない。
 class LabeledRangeSlider extends StatelessWidget {
   const LabeledRangeSlider({
     super.key,
@@ -218,6 +222,7 @@ class LabeledRangeSlider extends StatelessWidget {
     this.divisions,
     this.labels,
     this.shownOffset = 0,
+    this.sideText,
     this.sliderKey,
     this.valueKey,
     this.padding = const EdgeInsets.symmetric(vertical: 4),
@@ -244,6 +249,10 @@ class LabeledRangeSlider extends StatelessWidget {
 
   /// 画面に出す数とスライダーの値の差。
   final int shownOffset;
+
+  /// 3行目の［－］［＋］の間に出す、つまみ1つの値の文（「F3」等）。nullなら
+  /// スライダーの値に[shownOffset]を足した数。
+  final String Function(double value)? sideText;
 
   /// スライダー本体（[RangeSlider]）と値の文（[Text]）に付けるキー。
   final Key? sliderKey;
@@ -327,8 +336,128 @@ class LabeledRangeSlider extends StatelessWidget {
               ],
             ),
           ),
+          // 3行目：開始と終了のつまみを1つずつ動かす［－］［＋］。開始は左端、
+          // 終了は右端（終了の［＋］はスライダーの右端の下）。
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              _side(context, clamped, start: true),
+              _side(context, clamped, start: false),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  /// ［－］［＋］1回で動く幅（目盛り1つ）。
+  double get _step {
+    final d = divisions;
+    return d != null && d > 0 ? (max - min) / d : 1;
+  }
+
+  String _shown(double v) => sideText?.call(v) ?? '${v.round() + shownOffset}';
+
+  /// 「開始 ［－］F3［＋］」のひとまとまり。
+  Widget _side(BuildContext context, RangeValues at, {required bool start}) {
+    final l10n = AppLocalizations.of(context)!;
+    final name = start ? l10n.rangeSliderStartSide : l10n.rangeSliderEndSide;
+    final step = _step;
+    // 小数の誤差で端の目盛りを押せなくならないように、目盛りの1000分の1を
+    // 余分に見る。
+    final slack = step / 1000;
+    final value = start ? at.start : at.end;
+    final low = start ? min : at.start;
+    final high = start ? at.end : max;
+    final enabled = onChanged != null;
+    const style = TextStyle(fontSize: 13);
+    // 値の欄の幅は一番広い値に合わせ、値が変わっても［＋］が動かないようにする。
+    // 名前と値の欄の幅は開始と終了で同じにする（2行に折れたとき［－］［＋］が
+    // 縦にそろう）。値の欄は一番広い値に合わせ、値が変わっても［＋］が動かない。
+    double widthOf(String text) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width.ceilToDouble();
+    }
+
+    final nameWidth = math.max(
+      widthOf(l10n.rangeSliderStartSide),
+      widthOf(l10n.rangeSliderEndSide),
+    );
+    final valueWidth = math.max(widthOf(_shown(min)), widthOf(_shown(max))) + 8;
+
+    void move(double to) {
+      final snapped = min + ((to - min) / step).round() * step;
+      final next = start
+          ? RangeValues(snapped.clamp(min, at.end), at.end)
+          : RangeValues(at.start, snapped.clamp(at.start, max));
+      onChanged!(next);
+      onChangeEnd?.call(next);
+    }
+
+    Widget button({required bool minus}) {
+      final canMove = minus
+          ? value - step >= low - slack
+          : value + step <= high + slack;
+      return SizedBox(
+        width: SteppedSlider.buttonExtent,
+        height: SteppedSlider.buttonExtent,
+        child: IconButton(
+          key: ValueKey(
+            'rangeSlider${start ? 'Start' : 'End'}${minus ? 'Minus' : 'Plus'}',
+          ),
+          icon: Icon(
+            minus ? Icons.remove_circle_outline : Icons.add_circle_outline,
+            size: 22,
+          ),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(
+            width: SteppedSlider.buttonExtent,
+            height: SteppedSlider.buttonExtent,
+          ),
+          visualDensity: VisualDensity.standard,
+          tooltip: '$name ${minus ? '-' : '+'}1',
+          onPressed: enabled && canMove
+              ? () => move(minus ? value - step : value + step)
+              : null,
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // 名前の始まりは1行目の項目名にそろえる。
+        const SizedBox(width: 4),
+        SizedBox(
+          width: nameWidth,
+          child: Text(name, style: style, maxLines: 1, softWrap: false),
+        ),
+        const SizedBox(width: 4),
+        button(minus: true),
+        SizedBox(
+          width: valueWidth,
+          child: Text(
+            _shown(value),
+            key: ValueKey('rangeSlider${start ? 'Start' : 'End'}Value'),
+            style: style,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+          ),
+        ),
+        button(minus: false),
+      ],
     );
   }
 }

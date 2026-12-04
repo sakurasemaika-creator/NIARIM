@@ -438,6 +438,7 @@ class _ExportScreenState extends State<ExportScreen> {
                     endLabel: l10n.layerPanelRangeEndFrameLabel,
                     orderError: l10n.layerPanelRangeOrderError,
                     shownOffset: 1,
+                    sideText: (v) => 'F${v.round() + 1}',
                     min: 0,
                     max: (rangeScene.frames.length - 1).toDouble(),
                     divisions: rangeScene.frames.length - 1,

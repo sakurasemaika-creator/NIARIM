@@ -2038,6 +2038,8 @@
   "layerPanelRangeDialogTitle": "Plage d’affichage",
   "layerPanelRangeStartFrameLabel": "Image de début",
   "layerPanelRangeEndFrameLabel": "Image de fin",
+  "rangeSliderStartSide": "Début",
+  "rangeSliderEndSide": "Fin",
   "layerPanelRangeTilde": "–",
   "layerPanelRangeUseCurrentButton": "De la première à la dernière image",
   "layerPanelRangeNumberError": "Saisissez des images de début et de fin comprises entre 1 et {count}.",

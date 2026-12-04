@@ -2038,6 +2038,8 @@
   "layerPanelRangeDialogTitle": "표시 범위",
   "layerPanelRangeStartFrameLabel": "시작 프레임",
   "layerPanelRangeEndFrameLabel": "종료 프레임",
+  "rangeSliderStartSide": "시작",
+  "rangeSliderEndSide": "종료",
   "layerPanelRangeTilde": "~",
   "layerPanelRangeUseCurrentButton": "처음부터 마지막 프레임까지",
   "layerPanelRangeNumberError": "시작 프레임과 종료 프레임을 1부터 {count} 사이의 값으로 입력하세요.",

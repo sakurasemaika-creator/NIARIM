@@ -2038,6 +2038,8 @@
   "layerPanelRangeDialogTitle": "显示范围",
   "layerPanelRangeStartFrameLabel": "起始帧",
   "layerPanelRangeEndFrameLabel": "结束帧",
+  "rangeSliderStartSide": "开始",
+  "rangeSliderEndSide": "结束",
   "layerPanelRangeTilde": "～",
   "layerPanelRangeUseCurrentButton": "从第一帧到最后一帧",
   "layerPanelRangeNumberError": "请输入介于 1 和 {count} 之间的开始帧和结束帧。",

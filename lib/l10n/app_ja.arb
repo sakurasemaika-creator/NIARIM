@@ -2724,6 +2724,14 @@
   "layerPanelRangeDialogTitle": "表示範囲",
   "layerPanelRangeStartFrameLabel": "開始フレーム",
   "layerPanelRangeEndFrameLabel": "終了フレーム",
+  "rangeSliderStartSide": "開始",
+  "@rangeSliderStartSide": {
+    "description": "範囲のスライダーの下の段で、開始のつまみを1つずつ動かす［－］［＋］の前の名前。"
+  },
+  "rangeSliderEndSide": "終了",
+  "@rangeSliderEndSide": {
+    "description": "範囲のスライダーの下の段で、終了のつまみを1つずつ動かす［－］［＋］の前の名前。"
+  },
   "layerPanelRangeTilde": "〜",
   "layerPanelRangeUseCurrentButton": "最初から最後のフレームまで",
   "layerPanelRangeNumberError": "開始フレームと終了フレームを1〜{count}の範囲で入力してください。",

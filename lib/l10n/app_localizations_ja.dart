@@ -5127,6 +5127,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get layerPanelRangeEndFrameLabel => '終了フレーム';
 
   @override
+  String get rangeSliderStartSide => '開始';
+
+  @override
+  String get rangeSliderEndSide => '終了';
+
+  @override
   String get layerPanelRangeTilde => '〜';
 
   @override

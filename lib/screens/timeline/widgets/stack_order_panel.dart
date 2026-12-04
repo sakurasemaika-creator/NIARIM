@@ -590,6 +590,7 @@ class _TimelineStackOrderPanelState extends State<TimelineStackOrderPanel> {
           max: math.max(2, lastFrame + 1).toDouble(),
           divisions: math.max(1, lastFrame),
           labels: RangeLabels('F${start + 1}', 'F${end + 1}'),
+          sideText: (v) => 'F${v.round()}',
           onChanged: (v) {
             final newStart = (v.start.round() - 1).clamp(0, lastFrame);
             final newEnd = (v.end.round() - 1).clamp(0, lastFrame);

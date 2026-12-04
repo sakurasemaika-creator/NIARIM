@@ -2038,6 +2038,8 @@
   "layerPanelRangeDialogTitle": "顯示範圍",
   "layerPanelRangeStartFrameLabel": "起始影格",
   "layerPanelRangeEndFrameLabel": "結束影格",
+  "rangeSliderStartSide": "開始",
+  "rangeSliderEndSide": "結束",
   "layerPanelRangeTilde": "～",
   "layerPanelRangeUseCurrentButton": "從第一個影格到最後一個影格",
   "layerPanelRangeNumberError": "請輸入介於 1 和 {count} 之間的起始影格與結束影格。",

@@ -2038,6 +2038,8 @@
   "layerPanelRangeDialogTitle": "Rango de visualización",
   "layerPanelRangeStartFrameLabel": "Fotograma inicial",
   "layerPanelRangeEndFrameLabel": "Fotograma final",
+  "rangeSliderStartSide": "Inicio",
+  "rangeSliderEndSide": "Fin",
   "layerPanelRangeTilde": "–",
   "layerPanelRangeUseCurrentButton": "Del primer al último fotograma",
   "layerPanelRangeNumberError": "Introduce fotogramas de inicio y fin entre 1 y {count}.",

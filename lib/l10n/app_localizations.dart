@@ -9273,6 +9273,18 @@ abstract class AppLocalizations {
   /// **'終了フレーム'**
   String get layerPanelRangeEndFrameLabel;
 
+  /// 範囲のスライダーの下の段で、開始のつまみを1つずつ動かす［－］［＋］の前の名前。
+  ///
+  /// In ja, this message translates to:
+  /// **'開始'**
+  String get rangeSliderStartSide;
+
+  /// 範囲のスライダーの下の段で、終了のつまみを1つずつ動かす［－］［＋］の前の名前。
+  ///
+  /// In ja, this message translates to:
+  /// **'終了'**
+  String get rangeSliderEndSide;
+
   /// No description provided for @layerPanelRangeTilde.
   ///
   /// In ja, this message translates to:

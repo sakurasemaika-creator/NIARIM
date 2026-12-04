@@ -5079,6 +5079,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layerPanelRangeEndFrameLabel => '结束帧';
 
   @override
+  String get rangeSliderStartSide => '开始';
+
+  @override
+  String get rangeSliderEndSide => '结束';
+
+  @override
   String get layerPanelRangeTilde => '～';
 
   @override
@@ -16880,6 +16886,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerPanelRangeEndFrameLabel => '結束影格';
+
+  @override
+  String get rangeSliderStartSide => '開始';
+
+  @override
+  String get rangeSliderEndSide => '結束';
 
   @override
   String get layerPanelRangeTilde => '～';

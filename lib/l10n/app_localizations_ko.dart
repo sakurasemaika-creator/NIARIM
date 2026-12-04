@@ -5151,6 +5151,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get layerPanelRangeEndFrameLabel => '종료 프레임';
 
   @override
+  String get rangeSliderStartSide => '시작';
+
+  @override
+  String get rangeSliderEndSide => '종료';
+
+  @override
   String get layerPanelRangeTilde => '~';
 
   @override

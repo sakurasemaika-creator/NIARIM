@@ -2066,6 +2066,8 @@
   "layerPanelRangeDialogTitle": "Display range",
   "layerPanelRangeStartFrameLabel": "Start frame",
   "layerPanelRangeEndFrameLabel": "End frame",
+  "rangeSliderStartSide": "Start",
+  "rangeSliderEndSide": "End",
   "layerPanelRangeTilde": "–",
   "layerPanelRangeUseCurrentButton": "First to last frame",
   "layerPanelRangeNumberError": "Enter a start and end frame between 1 and {count}.",

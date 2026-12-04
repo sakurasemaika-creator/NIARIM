@@ -5362,6 +5362,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get layerPanelRangeEndFrameLabel => 'End frame';
 
   @override
+  String get rangeSliderStartSide => 'Start';
+
+  @override
+  String get rangeSliderEndSide => 'End';
+
+  @override
   String get layerPanelRangeTilde => '–';
 
   @override
