@@ -7670,6 +7670,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityRepostCount => 'Repartages';
 
   @override
+  String get communityViewCount => 'Vues';
+
+  @override
+  String get communityLikeCount => 'J\'aime';
+
+  @override
+  String get communityCommentCount => 'Commentaires';
+
+  @override
+  String get communityCountsFetching => 'Chargement';
+
+  @override
   String get communityRepostButton => 'Repartager';
 
   @override

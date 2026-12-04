@@ -7222,6 +7222,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityRepostCount => 'リポスト数';
 
   @override
+  String get communityViewCount => '再生回数';
+
+  @override
+  String get communityLikeCount => '高評価数';
+
+  @override
+  String get communityCommentCount => 'コメント数';
+
+  @override
+  String get communityCountsFetching => '取得中';
+
+  @override
   String get communityRepostButton => 'リポスト';
 
   @override
