@@ -31,7 +31,15 @@ final class _WriteProbe extends IOOverrides {
   @override
   File createFile(String path) {
     final real = super.createFile(path);
-    return path.startsWith('$exportsPath/') ? _ProbedExport(real, this) : real;
+    // Probe every file under the exports folder except the frames-staging
+    // folders (gif_export_frames_*, export_frames_*, ...): their writes
+    // are internal, and wrapping them breaks the staging file's open().
+    // The image-staging folder (.export-*) IS probed: the output is
+    // written there as image.part and renamed to its final name.
+    if (!path.startsWith('$exportsPath/')) return real;
+    final relative = path.substring(exportsPath.length + 1);
+    final first = relative.split('/').first;
+    return first.contains('_frames') ? real : _ProbedExport(real, this);
   }
 }
 

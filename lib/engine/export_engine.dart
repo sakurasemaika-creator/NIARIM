@@ -10,7 +10,6 @@ import 'package:ffmpeg_kit_flutter_new_video/ffmpeg_session.dart';
 import 'package:ffmpeg_kit_flutter_new_video/return_code.dart';
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:image/image.dart' as img;
-import 'package:path_provider/path_provider.dart';
 
 import 'corner_logo.dart';
 import 'export_audio.dart';
@@ -259,6 +258,17 @@ class ExportEngine {
   static Future<Directory> exportsDir() async {
     return ExportStorage.createManagedDirectory();
   }
+
+  /// 書き出し中のコマ置き場（`export_frames`・`gif_export_frames`等）の
+  /// 親フォルダ。`getTemporaryDirectory()`（Linux では 512MB の tmpfs）
+  /// には置かない。1920×1080 の RGBA 1コマは約 8MB で、120コマで約 1GB
+  /// になるため、tmpfs では書き出しが途中で「ファイルを読み書きできませ
+  /// んでした」と失敗する。出力先と同じ実ディスク上の管理フォルダを使う。
+  /// 使い終わったフォルダは各書き出しの finally で消し、残ったものは次回
+  /// の `_newFramesDir` が片付ける。一覧はメディアファイルだけを拾うため、
+  /// コマ置き場のサブフォルダは書き出し一覧に出ない。
+  static Future<Directory> _framesParentDir() async =>
+      ExportEngine.exportsDir();
 
   // 直近の一覧結果のキャッシュ。スプラッシュ表示中に先読みしておいた結果を
   // 「作品一覧」タブが再利用することで、タブ表示時のディスクアクセス待ちを
@@ -845,7 +855,7 @@ class ExportEngine {
       return body(null);
     }
     final workDir = _newFramesDir(
-      await getTemporaryDirectory(),
+      await _framesParentDir(),
       'export_video_frames',
     );
     final problemLayers = <String>{};
@@ -980,7 +990,7 @@ class ExportEngine {
       drawingHeight: drawingHeight,
       cancelToken: cancelToken,
       body: (video) async {
-        final tmpDir = await getTemporaryDirectory();
+        final tmpDir = await _framesParentDir();
         // 書き出しごとに別のフォルダ（同時に走る書き出しのコマを消さない）。
         final framesDir = _newFramesDir(tmpDir, 'export_frames');
         String? partialOutput;
@@ -1140,7 +1150,7 @@ class ExportEngine {
             ? {for (final corner in LogoCorner.values) corner: 0.0}
             : null;
         final layerHomes = buildLayerHomeIndex(scenes);
-        final tmpDir = await getTemporaryDirectory();
+        final tmpDir = await _framesParentDir();
         final framesDir = _newFramesDir(tmpDir, 'gif_export_frames');
         final input = File('${framesDir.path}/frames.rgba');
 
@@ -1362,7 +1372,7 @@ class ExportEngine {
       drawingHeight: drawingHeight,
       cancelToken: cancelToken,
       body: (video) async {
-        final tmpDir = await getTemporaryDirectory();
+        final tmpDir = await _framesParentDir();
         // 書き出しごとに別のフォルダ（同時に走る書き出しのコマを消さない）。
         final framesDir = _newFramesDir(tmpDir, 'export_webm_frames');
         String? partialOutput;
@@ -1529,7 +1539,7 @@ class ExportEngine {
       drawingHeight: drawingHeight,
       cancelToken: cancelToken,
       body: (video) async {
-        final tmpDir = await getTemporaryDirectory();
+        final tmpDir = await _framesParentDir();
         // 書き出しごとに別のフォルダ（同時に走る書き出しのコマを消さない）。
         final framesDir = _newFramesDir(tmpDir, 'export_avi_frames');
         String? partialOutput;
