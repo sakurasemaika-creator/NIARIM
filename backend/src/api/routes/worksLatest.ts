@@ -1,9 +1,4 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import {
-  BatchGetCommand,
-  type BatchGetCommandInput, type BatchGetCommandOutput,
-} from "@aws-sdk/lib-dynamodb";
-import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { ok } from "../../lib/response";
 import { decodePageCursor, encodePageCursor, requestedPageSize } from "../../lib/pagination";
 import type { WorkItem } from "../../lib/types";
@@ -14,7 +9,7 @@ import {
 import { isOnSide, plazaSideParam } from "../../lib/plazaSide";
 import { blockedFromViewer } from "./blocks";
 import { toPublicWork } from "./_publicWork";
-import { queryPlazaIndex, type PlazaIndexEntry } from "../../lib/plazaIndexes";
+import { queryPlazaIndex, readWorksById, type PlazaIndexEntry } from "../../lib/plazaIndexes";
 
 /** Author names one search reply may read from the table (0.5 RCU each). */
 const NAME_READ_BUDGET = 25;
@@ -121,8 +116,10 @@ function latestIndexKey(entry: PlazaIndexEntry<"latest">): Record<string, unknow
 
 /**
  * GSI results can contain recently hidden or deleted works. Query results
- * are only identifiers/order hints; only consistent META records supply
- * public titles, thumbnails and search data.
+ * are only identifiers/order hints; only META records read again supply
+ * public titles, thumbnails and search data. They are read eventually
+ * consistently, with works hidden in the last minutes read again strongly
+ * (readWorksById "list"), so a hidden work never comes back.
  */
 async function currentPublicWorks(candidates: PlazaIndexEntry<"latest">[]): Promise<Map<string, WorkItem>> {
   const ids = [...new Set(candidates.map(c => c.workId).filter(
@@ -130,29 +127,15 @@ async function currentPublicWorks(candidates: PlazaIndexEntry<"latest">[]): Prom
       /^[A-Za-z0-9_-]{11}$/.test(id),
   ))];
   if (!ids.length) return new Map();
-  const table = tableName();
-  let requests: BatchGetCommandInput["RequestItems"] = {
-    [table]: { Keys: ids.map(Keys.work), ConsistentRead: true },
-  };
   const visible = new Map<string, WorkItem>();
-  for (let attempt = 0; attempt < 4 && requests &&
-       Object.keys(requests).length; attempt++) {
-    const result: BatchGetCommandOutput = await ddb.send(
-      new BatchGetCommand({ RequestItems: requests }),
-    );
-    for (const raw of result.Responses?.[table] ?? []) {
-      const work = raw as WorkItem;
-      if (work.itemType === TABLE_ITEM_TYPE.Work &&
-          work.isNiarimPublished && !work.moderationHidden &&
-          (work.youtubePrivacyStatus === "public" ||
-           work.youtubePrivacyStatus === "unlisted")) {
-        visible.set(work.workId, work);
-      }
+  for (const raw of (await readWorksById(ids, { consistent: "list" })).values()) {
+    const work = raw as WorkItem;
+    if (work.itemType === TABLE_ITEM_TYPE.Work &&
+        work.isNiarimPublished && !work.moderationHidden &&
+        (work.youtubePrivacyStatus === "public" ||
+         work.youtubePrivacyStatus === "unlisted")) {
+      visible.set(work.workId, work);
     }
-    requests = result.UnprocessedKeys;
-  }
-  if (requests && Object.keys(requests).length) {
-    throw new Error("Latest works privacy check incomplete; retry the request");
   }
   return visible;
 }

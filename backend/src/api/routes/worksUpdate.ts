@@ -17,6 +17,7 @@ import { withAuthor } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
 import { recordMissionAchievement } from "../../lib/missionNotifications";
 import { assertUserMayPost } from "../../lib/moderation";
+import { markRecentlyHidden } from "../../lib/recentHides";
 
 interface UpdateWorkRequestBody {
   isNiarimPublished?: boolean;
@@ -139,6 +140,9 @@ export async function updateWork(
     }
 
     if (updates.length === 0) return ok({ work: await withAuthor(toPublicWork(work)) });
+    // Unpublishing takes the work off the plaza: mark it before the write so
+    // the lists' eventually consistent reads cannot show it (recentHides.ts).
+    if (body.isNiarimPublished === false && work.isNiarimPublished) await markRecentlyHidden([workId]);
     try {
       const result = await ddb.send(
         new UpdateCommand({

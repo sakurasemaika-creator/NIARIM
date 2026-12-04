@@ -5,6 +5,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import type { TransactWriteCommandInput } from "@aws-sdk/lib-dynamodb";
 import { ddb, Keys, tableName } from "../lib/dynamo";
+import { markRecentlyHidden } from "../lib/recentHides";
 import { PERIOD_SCORE_VERSION, periodBookmarkWrites, periodScoreKey, periodsStillInWindow } from "../lib/periodBookmarkRanking";
 import { PRESENT_ITEM_TYPE } from "../lib/opalGifts";
 import { TABLE_ITEM_TYPE } from "../lib/types";
@@ -69,6 +70,9 @@ async function removeWork(row: Row, accountId: string) {
     throw new Error("Invalid work key in account erasure");
   }
   const TableName = tableName();
+  // Before the tombstone, so the lists' eventually consistent reads cannot
+  // show the work once it is gone (recentHides.ts).
+  await markRecentlyHidden([row.workId]);
   try {
     await ddb.send(new TransactWriteCommand({ TransactItems: [
       { Put: {

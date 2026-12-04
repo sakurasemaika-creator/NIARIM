@@ -197,6 +197,12 @@ export const Keys = {
    * No GSI attributes; deleted by TTL three days after the day.
    */
   youtubeQuotaDay: (day: string) => ({ pk: `YOUTUBE_QUOTA#${day}`, sk: "DAY" }),
+  /**
+   * A work taken off the plaza in one hour (`bucket` = the hour's ISO
+   * start), so the lists can read works eventually consistently
+   * (recentHides.ts). No GSI attributes; deleted by TTL a day later.
+   */
+  recentHide: (bucket: string, workId: string) => ({ pk: `RECENT_HIDES#${bucket}`, sk: `WORK#${workId}` }),
   /** Which closed period ranking windows the ranking missions have settled. */
   rankingSettlement: () => ({ pk: "BATCHSTATE#RANKING_SETTLEMENT", sk: "META" }),
   /** Daily moderation mail / AI counters (JST day, expire by TTL). */

@@ -10,6 +10,7 @@ import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { authenticate } from "../../lib/auth";
 import { withAuthors } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
+import { readWorksById } from "../../lib/plazaIndexes";
 import { notFound, ok, badRequest } from "../../lib/response";
 import { requestedPageSize } from "../../lib/pagination";
 import type { RepostItem, WorkItem } from "../../lib/types";
@@ -149,15 +150,11 @@ export async function getUserReposts(
     b.repostedAt.localeCompare(a.repostedAt),
   );
   const visible = async (page: RepostItem[]) => {
-    const works = await Promise.all(
-      page.map((r) =>
-        ddb.send(
-          new GetCommand({ TableName: tableName(), Key: Keys.work(r.workId), ConsistentRead: true }),
-        ),
-      ),
-    );
-    const shown = page.flatMap((record, i) => {
-      const work = works[i].Item as WorkItem | undefined;
+    // Read as a list (readWorksById "list"): a work hidden before this read
+    // started is never shown, other fields can be a moment old.
+    const works = await readWorksById(page.map((r) => r.workId), { consistent: "list" });
+    const shown = page.flatMap((record) => {
+      const work = works.get(record.workId) as WorkItem | undefined;
       return work && isWorkPublic(work) && !blocked.has(work.authorId)
         ? [{ repostedAt: record.repostedAt, work: toPublicWork(work) }]
         : [];
@@ -177,7 +174,7 @@ export async function getUserReposts(
       offset % limit !== 0) {
     badRequest("リポストのページカーソルが不正です", "INVALID_PAGE_CURSOR");
   }
-  // A page reads only its own works (strongly consistent, one each), so a
+  // A page reads only its own works, so a
   // follower's feed costs the same for a user with 30 or 3,000 reposts. The
   // cursor counts repost records: a work hidden since it was reposted makes
   // its page shorter instead of pulling the next record forward.

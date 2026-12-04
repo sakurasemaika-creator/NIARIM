@@ -3,6 +3,7 @@ import {
   type BatchGetCommandOutput, type QueryCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, Keys, tableName } from "./dynamo";
+import { recentlyHiddenWorkIds } from "./recentHides";
 import type { WorkItem } from "./types";
 
 /**
@@ -164,10 +165,32 @@ export async function queryPlazaIndex<K extends PlazaIndex>(
  * item type (a deleted work is a WORK_TOMBSTONE); callers check the type and
  * state. Throws when DynamoDB keeps keys unprocessed, so a throttled read
  * never looks like a missing work.
+ *
+ * `consistent: "list"` is for the plaza lists: the works are read eventually
+ * consistently (half the capacity), and the works taken off the plaza in
+ * the last 15 minutes (recentHides.ts) are read again strongly, so a work
+ * hidden before the read started is never returned as it was. Other fields
+ * (counts, title) can be a moment old. Two works or fewer are read strongly
+ * at once, which costs no more.
  */
 export async function readWorksById(
-  workIds: readonly string[], options: { consistent: boolean },
+  workIds: readonly string[], options: { consistent: boolean | "list" },
 ): Promise<Map<string, TableItem>> {
+  if (options.consistent === "list") {
+    const ids = [...new Set(workIds)];
+    if (ids.length <= 2) return readWorksById(ids, { consistent: true });
+    const found = await readWorksById(ids, { consistent: false });
+    const hidden = await recentlyHiddenWorkIds();
+    const again = ids.filter((id) => hidden.has(id));
+    if (again.length) {
+      const fresh = await readWorksById(again, { consistent: true });
+      for (const id of again) {
+        const item = fresh.get(id);
+        if (item) found.set(id, item); else found.delete(id);
+      }
+    }
+    return found;
+  }
   const ids = [...new Set(workIds.filter((id) => /^[A-Za-z0-9_-]{11}$/.test(id)))];
   const found = new Map<string, TableItem>();
   const table = tableName();

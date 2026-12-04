@@ -7,6 +7,7 @@ vi.mock("../src/lib/dynamo",async(original)=>({
   ddb:{send},
 }));
 import {getRanking,getRankingVisibility} from "../src/api/routes/ranking";
+import {isRecentHidesQuery,recentHidesReply} from "./helpers/recentHides";
 const a="aaaaaaaaaaa",b="bbbbbbbbbbb",c="ccccccccccc",d="ddddddddddd";
 const work=(id:string,privacy:"public"|"unlisted"|"private"|"deleted",published=true)=>({
   pk:"WORK#"+id,sk:"META",itemType:"WORK",workId:id,
@@ -22,11 +23,18 @@ const ev=(period?:string,ids?:string,ascending=false)=>({
 }) as unknown as APIGatewayProxyEventV2;
 const body=(reply:any)=>JSON.parse(reply.body??"{}");
 let works: ReturnType<typeof work>[];
+/** What an eventually consistent read still returns, and the recent-hide marks. */
+let staleCopies: ReturnType<typeof work>[];
+let justHidden: string[];
 beforeEach(()=>{
  works=[work(a,"public"),work(b,"private"),work(c,"unlisted"),work(d,"deleted")];
+ staleCopies=[];
+ justHidden=[];
  process.env.TABLE_NAME="test";
  send.mockReset();
  send.mockImplementation(async(command:any)=>{
+   const marks=recentHidesReply(command,justHidden);
+   if(marks)return marks;
    if(command instanceof QueryCommand){
      const pk=command.input.ExpressionAttributeValues?.[":pk"];
      if(pk==="BOOKMARK_RANKING"){
@@ -38,7 +46,9 @@ beforeEach(()=>{
    }
    if(command instanceof BatchGetCommand){
      const keys=command.input.RequestItems?.test?.Keys??[];
-     return {Responses:{test:works.filter(x=>
+     const strong=command.input.RequestItems?.test?.ConsistentRead===true;
+     const seen=works.map(x=>(!strong&&staleCopies.find(s=>s.pk===x.pk))||x);
+     return {Responses:{test:seen.filter(x=>
        keys.some((k:any)=>k.pk===x.pk))}};
    }
    throw Error("unexpected command "+command.constructor.name);
@@ -51,8 +61,33 @@ describe("ranking visibility & compact rank contract",()=>{
    expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+b);
    expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+c);
    expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+d);
-   expect(send.mock.calls.some(([cmd])=>cmd instanceof BatchGetCommand &&
-     cmd.input.RequestItems?.test?.ConsistentRead===true)).toBe(true);
+   // The works are read again from the table (eventually consistently,
+   // then the recent-hide marks strongly).
+   const calls=send.mock.calls.map(([cmd])=>cmd);
+   expect(calls.some(cmd=>cmd instanceof BatchGetCommand &&
+     cmd.input.RequestItems?.test?.Keys?.some((k:any)=>k.pk==="WORK#"+a))).toBe(true);
+   expect(calls.filter(isRecentHidesQuery).every(cmd=>cmd.input.ConsistentRead===true)).toBe(true);
+   expect(calls.some(isRecentHidesQuery)).toBe(true);
+ });
+ it("a work hidden a moment ago is not ranked from a stale eventually consistent read",async()=>{
+   works[0]=work(a,"private");
+   staleCopies=[work(a,"public")];
+   justHidden=[a];
+   for(const period of ["bookmarks","daily"]){
+     const reply=body(await getRanking(ev(),period));
+     expect(reply.works,period).toEqual([]);
+     expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+a);
+   }
+   // Only the marked work is read again strongly.
+   const strong=send.mock.calls.map(([cmd])=>cmd).filter(cmd=>cmd instanceof BatchGetCommand &&
+     cmd.input.RequestItems?.test?.ConsistentRead===true);
+   expect(strong.map(cmd=>cmd.input.RequestItems.test.Keys.map((k:any)=>k.pk))).toEqual([["WORK#"+a],["WORK#"+a]]);
+ });
+ it("the visibility check of shown ranking slots stays strongly consistent",async()=>{
+   await getRankingVisibility(ev(undefined,[a,b].join(",")));
+   const reads=send.mock.calls.map(([cmd])=>cmd).filter(cmd=>cmd instanceof BatchGetCommand);
+   expect(reads.map(cmd=>cmd.input.RequestItems?.test?.ConsistentRead)).toEqual([true]);
+   expect(send.mock.calls.some(([cmd])=>isRecentHidesQuery(cmd))).toBe(false);
  });
  it("period retrieval filters private/deleted/unlisted BEFORE calculating visible rank",async()=>{
    const reply=body(await getRanking(ev(),"daily"));

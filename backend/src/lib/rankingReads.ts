@@ -5,7 +5,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
 import { bookmarkPeriodPartitionOf, type BookmarkPeriod } from "./periodBookmarkRanking";
-import { queryPlazaIndex } from "./plazaIndexes";
+import { queryPlazaIndex, readWorksById } from "./plazaIndexes";
 import type { WorkItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
 
@@ -27,10 +27,23 @@ export function isRankingVisible(work: WorkItem | undefined): work is WorkItem {
     work.youtubePrivacyStatus === "public");
 }
 
-/** Strongly consistent primary-key reads are required to avoid leaking titles
- * of works that have just become private. A GSI alone is insufficient. */
-export async function publicWorksById(workIds: string[]): Promise<Map<string,WorkItem>> {
+/** Primary-key reads are required to avoid leaking titles of works that
+ * have just become private. A GSI alone is insufficient. Strongly
+ * consistent by default; `"list"` reads eventually consistently with the
+ * works hidden in the last minutes read again strongly (readWorksById), so
+ * a hidden work never comes back either. */
+export async function publicWorksById(
+  workIds: string[], consistent: true | "list" = true,
+): Promise<Map<string,WorkItem>> {
   if (!workIds.length) return new Map();
+  if (consistent === "list") {
+    const found = new Map<string,WorkItem>();
+    for (const item of (await readWorksById(workIds, { consistent: "list" })).values()) {
+      const work = item as WorkItem;
+      if (isRankingVisible(work)) found.set(work.workId, work);
+    }
+    return found;
+  }
   const table = tableName();
   let requests: BatchGetCommandInput["RequestItems"] = {
     [table]: {Keys: workIds.map(Keys.work), ConsistentRead: true},
@@ -61,9 +74,10 @@ export type RankingSource =
 
 /**
  * Walks a ranking from the top and returns its public Top 50 (or the start
- * of it) in ranking order. Each candidate of the index is read again with
- * strong consistency; hidden, private and deleted works are skipped and do
- * not take a place (their titles are never read into the result).
+ * of it) in ranking order. Each candidate of the index is read again from
+ * the table (`consistent`, see publicWorksById; the ranking pages read as a
+ * list); hidden, private and deleted works are skipped and do not take a
+ * place (their titles are never read into the result).
  *
  * `more(entries)` says how many more works the caller still wants (0 when
  * it has enough). It never asks for more than the Top 50 holds.
@@ -71,6 +85,7 @@ export type RankingSource =
 export async function readRankingTop(
   source: RankingSource,
   more: (entries: readonly RankingEntry[]) => number,
+  consistent: true | "list" = "list",
 ): Promise<RankingEntry[]> {
   const collected: RankingEntry[] = [];
   const seen = new Set<string>();
@@ -104,7 +119,7 @@ export async function readRankingTop(
           typeof x.workId==="string" && Number.isSafeInteger(x.score) && x.score!>0
         ? [{workId:x.workId,score:x.score as number|undefined}] : []);
     const byId=await publicWorksById([...new Set(candidates.map(x=>x.workId)
-      .filter(id=>/^[A-Za-z0-9_-]{11}$/.test(id)))]);
+      .filter(id=>/^[A-Za-z0-9_-]{11}$/.test(id)))],consistent);
     for(const candidate of candidates) {
       const work=byId.get(candidate.workId);
       // A work moved between two pages of the index is taken once.
@@ -124,11 +139,12 @@ export async function readRankingTop(
 /**
  * The first `needed` ranked works of a daily/weekly/monthly/yearly window, in
  * ranking order, with their bookmarks in the window (what the ranking
- * missions settle on).
+ * missions settle on). Read strongly: it decides rewards, and it runs only
+ * a few times a day.
  */
 export async function periodRankingEntries(
   period: BookmarkPeriod, windowId: string, needed: number,
 ): Promise<RankingEntry[]> {
   return readRankingTop({kind:"period",period,windowId},
-    (entries)=>needed-entries.length);
+    (entries)=>needed-entries.length,true);
 }

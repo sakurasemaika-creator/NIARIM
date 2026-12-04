@@ -4,6 +4,7 @@ import {
 } from "@aws-sdk/client-dynamodb";
 import { GetCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
+import { markRecentlyHidden } from "./recentHides";
 import {
   TABLE_ITEM_TYPE,
   type WorkItem,
@@ -273,6 +274,9 @@ export async function hideWorkForYoutube(
   gone = false,
 ): Promise<boolean> {
   const at = now.toISOString();
+  // Before the hide, so the lists' eventually consistent reads cannot show
+  // the work once it is hidden (recentHides.ts).
+  await markRecentlyHidden([work.workId], now.getTime());
   try {
     await ddb.send(new UpdateCommand({
       TableName: tableName(),
@@ -491,6 +495,8 @@ export function goneLongEnough(work: Pick<WorkItem, "youtubeGoneAt">, now: Date)
  * its ID-only tombstone (the item account erasure leaves) and deletes its
  * detail. The work must still be hidden by this check with the same video
  * and stamp, so a video that came back, or a second run, changes nothing.
+ * It writes no recent-hide mark (lib/recentHides.ts): the work has been off
+ * the plaza since this check hid it, so an older read sees it hidden too.
  */
 export async function removeGoneWork(
   work: Pick<WorkItem, "workId" | "youtubeVideoId" | "youtubeGoneAt">,

@@ -10,6 +10,7 @@ vi.mock("../src/lib/dynamo", async (original) => ({
 import { getLatestWorks } from "../src/api/routes/worksLatest";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
 import { authorRowsReply } from "./helpers/authorRows";
+import { isRecentHidesQuery, recentHidesReply } from "./helpers/recentHides";
 
 const a = "aaaaaaaaaaa", b = "bbbbbbbbbbb", c = "ccccccccccc";
 const work = (id: string, status: "public" | "unlisted" | "private", published = true) => ({
@@ -32,14 +33,19 @@ const event = (q = "") => ({
   queryStringParameters: q ? { q } : {},
 }) as unknown as APIGatewayProxyEventV2;
 const body = (result: { body?: string }) => JSON.parse(result.body ?? "{}");
+/** Works an eventually consistent read still sees as public, and marked as just hidden. */
+let justHidden: string[] = [];
 
 beforeEach(() => {
+  justHidden = [];
   process.env.TABLE_NAME = "test";
   send.mockReset();
   clearAuthorProfileCache();
   send.mockImplementation(async (cmd: unknown) => {
     const names = authorRowsReply(cmd, authors);
     if (names) return names;
+    const marks = recentHidesReply(cmd, justHidden);
+    if (marks) return marks;
     if (cmd instanceof QueryCommand) {
       // Stale GSI4 has all three works published, and old metadata.
       return { Items: [
@@ -50,9 +56,10 @@ beforeEach(() => {
     }
     if (cmd instanceof BatchGetCommand) {
       const ids = (cmd.input.RequestItems?.test?.Keys ?? []).map((k: any) => k.pk);
+      const stale = cmd.input.RequestItems?.test?.ConsistentRead !== true;
       return { Responses: { test: [
         work(a, "public"),
-        work(b, "private"),
+        work(b, stale && justHidden.includes(b) ? "public" : "private"),
         work(c, "unlisted"),
       ].filter(w => ids.includes(w.pk)) } };
     }
@@ -69,8 +76,37 @@ describe("latest/search public metadata privacy", () => {
     ]);
     expect(JSON.stringify(result)).not.toContain("Stale title");
     expect(JSON.stringify(result)).not.toContain("private-img:" + b);
-    const batch = send.mock.calls.find(([cmd]) => cmd instanceof BatchGetCommand)?.[0];
-    expect(batch?.input.RequestItems?.test?.ConsistentRead).toBe(true);
+  });
+
+  it("reads works eventually consistently and a work hidden just now again strongly", async () => {
+    // b was hidden a moment ago: an eventually consistent read can still
+    // return it public, but its hide left a mark.
+    justHidden = [b];
+    const result = body(await getLatestWorks(event()));
+    expect(result.works.map((w: any) => w.workId)).toEqual([a, c]);
+    expect(JSON.stringify(result)).not.toContain("private-img:" + b);
+    const calls = send.mock.calls.map(([cmd]) => cmd);
+    const reads = calls.filter((cmd) => workKeys(cmd).length > 0);
+    expect(reads.map((cmd) => cmd.input.RequestItems.test.ConsistentRead)).toEqual([false, true]);
+    expect(workKeys(reads[1]).map((k: any) => k.pk)).toEqual(["WORK#" + b]);
+    // The marks are read strongly, after the works and before the re-read.
+    const marks = calls.findIndex(isRecentHidesQuery);
+    expect(calls[marks].input.ConsistentRead).toBe(true);
+    expect(marks).toBeGreaterThan(calls.indexOf(reads[0]));
+    expect(marks).toBeLessThan(calls.indexOf(reads[1]));
+    // Without the mark the stale copy would have been shown.
+    justHidden = [];
+    send.mockClear();
+    const unmarked = send.getMockImplementation()!;
+    send.mockImplementation(async (cmd: unknown) => {
+      if (cmd instanceof BatchGetCommand && workKeys(cmd).length) {
+        const ids = workKeys(cmd).map((k: any) => k.pk);
+        return { Responses: { test: [work(a, "public"), work(b, "public"), work(c, "unlisted")]
+          .filter((w) => ids.includes(w.pk)) } };
+      }
+      return unmarked(cmd);
+    });
+    expect(body(await getLatestWorks(event())).works.map((w: any) => w.workId)).toEqual([a, b, c]);
   });
 
   it("matches search against current work metadata, not stale indexed title", async () => {

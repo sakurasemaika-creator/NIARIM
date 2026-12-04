@@ -6,6 +6,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, Keys, tableName } from "./dynamo";
+import { markRecentlyHidden } from "./recentHides";
 import { conflict, forbidden, notFound } from "./response";
 import type { ReportItem, ReportStatus, UserItem, WorkItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
@@ -155,6 +156,9 @@ export async function autoHideWork(
   reason: "reporters" | "ai",
   now = new Date().toISOString(),
 ): Promise<boolean> {
+  // Before the hide, so the lists' eventually consistent reads cannot show
+  // the work once it is hidden (recentHides.ts).
+  await markRecentlyHidden([workId]);
   try {
     await ddb.send(new UpdateCommand({
       TableName: tableName(),
@@ -407,11 +411,18 @@ export async function hideWorkWithStrike(
   } = {},
 ): Promise<StrikeOutcome> {
   const config = options.config ?? moderationConfig();
+  let marked = false;
   for (let attempt = 0; attempt < 3; attempt++) {
     const work = await getWork(workId);
     if (!work) notFound("作品が見つかりません");
     if (options.expectedAuthorId && work.authorId !== options.expectedAuthorId) {
       conflict("指定した作品は通報されたアカウントの作品ではありません", "WORK_AUTHOR_MISMATCH");
+    }
+    // Before the hide, so the lists' eventually consistent reads cannot show
+    // the work once it is hidden (recentHides.ts).
+    if (!work.moderationHidden && !marked) {
+      await markRecentlyHidden([workId]);
+      marked = true;
     }
     const user = await getUserItem(work.authorId);
     const now = new Date().toISOString();

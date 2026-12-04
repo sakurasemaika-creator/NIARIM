@@ -78,7 +78,7 @@ interface PlacedEntry extends RankingEntry {
  * One page of a ranking. Reads the Top 50 only as far as the page needs: the
  * page and one more work (to know whether another page follows).
  * Smallest-first reverses the whole list, so it reads all of it. Every work
- * is a strongly consistent read, so a short page (the website asks for 9)
+ * is read again from the table, so a short page (the website asks for 9)
  * does not read all 50. A side list reads at least 10 works at a time, as the
  * other side's works in between are not shown. Blocks do not change the
  * slots: every viewer pages the same list (`rankingSlots` redacts).

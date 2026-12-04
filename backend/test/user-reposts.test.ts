@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import type { RepostItem, WorkItem } from "../src/lib/types";
 
@@ -12,6 +12,7 @@ import { getUserReposts } from "../src/api/routes/reposts";
 import { handler } from "../src/api/handler";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
 import { authorRowsReply } from "./helpers/authorRows";
+import { recentHidesReply } from "./helpers/recentHides";
 
 const baseWork: WorkItem = {
   itemType: "WORK",
@@ -66,6 +67,21 @@ const works: Record<string, WorkItem> = {
   ytprivatedd: work("ytprivatedd", { youtubePrivacyStatus: "private" }),
 };
 
+/** The table's reply to a BatchGet of WORK keys, from [workOf]. */
+const workReads = (c: unknown, workOf: (id: string) => WorkItem | undefined) => {
+  if (!(c instanceof BatchGetCommand)) return undefined;
+  const keys = c.input.RequestItems?.["test-table"]?.Keys ?? [];
+  if (!keys.every((key) => String(key.pk).startsWith("WORK#"))) return undefined;
+  return { Responses: { "test-table": keys.flatMap((key) => {
+    const item = workOf(String(key.pk).replace("WORK#", ""));
+    return item ? [item] : [];
+  }) } };
+};
+/** How many WORK items the reads asked for. */
+const workKeysRead = () => send.mock.calls
+  .flatMap(([c]) => c instanceof BatchGetCommand ? c.input.RequestItems?.["test-table"]?.Keys ?? [] : [])
+  .filter((key) => String(key.pk).startsWith("WORK#")).length;
+
 const authors = {
   Nauthor: { channelName: "Channel now", channelAvatarUrl: "https://example.invalid/now.png" },
 };
@@ -77,6 +93,10 @@ beforeEach(() => {
   send.mockImplementation(async (c) => {
     const names = authorRowsReply(c, authors);
     if (names) return names;
+    const marks = recentHidesReply(c);
+    if (marks) return marks;
+    const read = workReads(c, (id) => works[id]);
+    if (read) return read;
     if (c instanceof QueryCommand) {
       return {
         Items: [
@@ -87,10 +107,6 @@ beforeEach(() => {
           repost("gone0000000", "2026-09-07T00:00:00Z"),
         ],
       };
-    }
-    if (c instanceof GetCommand) {
-      const id = String(c.input.Key?.pk).replace("WORK#", "");
-      return { Item: works[id] };
     }
     throw new Error("unexpected command");
   });
@@ -139,16 +155,15 @@ describe("GET /users/{id}/reposts", () => {
     send.mockImplementation(async (c) => {
       const names = authorRowsReply(c, authors);
       if (names) return names;
+      const marks = recentHidesReply(c);
+      if (marks) return marks;
+      const read = workReads(c, (id) => id === "work0000058" ? work(id, { isNiarimPublished: false }) : work(id));
+      if (read) return read;
       if (c instanceof QueryCommand) return { Items: many };
-      if (c instanceof GetCommand) {
-        const id = String(c.input.Key?.pk).replace("WORK#", "");
-        return { Item: id === "work0000058" ? work(id, { isNiarimPublished: false }) : work(id) };
-      }
       throw new Error("unexpected command");
     });
     const first = await getUserReposts({ queryStringParameters: { limit: "25" } } as never, "Nfan");
-    const gets = () => send.mock.calls.filter(([c]) => c instanceof GetCommand).length;
-    expect(gets()).toBe(25);
+    expect(workKeysRead()).toBe(25);
     // Newest first; a work hidden since it was reposted leaves a shorter page.
     expect(body(first).reposts.map((r: { work: { workId: string } }) => r.work.workId).slice(0, 2))
       .toEqual(["work0000059", "work0000057"]);
@@ -156,7 +171,7 @@ describe("GET /users/{id}/reposts", () => {
     expect(body(first).nextCursor).toBe("25");
     send.mockClear();
     const last = await getUserReposts({ queryStringParameters: { limit: "25", cursor: "50" } } as never, "Nfan");
-    expect(gets()).toBe(10);
+    expect(workKeysRead()).toBe(10);
     expect(body(last).reposts).toHaveLength(10);
     expect(body(last).nextCursor).toBeNull();
   });

@@ -9,7 +9,7 @@ import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { withAuthor, withAuthors } from "../../lib/authorProfiles";
 import { isBlockedBetween } from "./blocks";
 import { toPublicWork } from "./_publicWork";
-import { queryAuthorWorks, queryPlazaIndex } from "../../lib/plazaIndexes";
+import { queryAuthorWorks, queryPlazaIndex, readWorksById } from "../../lib/plazaIndexes";
 
 /** The author's own works in every state, newest first. The index gives the
  * order; each work is read from the table (owner-only data such as the
@@ -112,12 +112,14 @@ export async function getAuthorWorks(
   const hints = includeHidden ? [] : (result as { items: { workId?: string }[] }).items
     .flatMap((hint) => typeof hint.workId === "string" ? [hint.workId] : []);
   let works = includeHidden ? (result as { works: WorkItem[] }).works : [];
-  const publicWorks = includeHidden ? [] : await Promise.all(hints.map(async workId => {
-    const reply = await ddb.send(new GetCommand({ TableName: tableName(), Key: Keys.work(workId), ConsistentRead: true }));
-    const work = reply.Item as WorkItem | undefined;
+  // Read as a list (readWorksById "list"): a work hidden before this read
+  // started is never shown, other fields can be a moment old.
+  const read = includeHidden ? new Map() : await readWorksById(hints, { consistent: "list" });
+  const publicWorks = hints.map((workId) => {
+    const work = read.get(workId) as WorkItem | undefined;
     return work?.itemType === TABLE_ITEM_TYPE.Work && work.authorId === authorId && work.isNiarimPublished && !work.moderationHidden &&
       (work.youtubePrivacyStatus === "public" || work.youtubePrivacyStatus === "unlisted") ? work : null;
-  }));
+  });
   if (!includeHidden) works = publicWorks.filter((work): work is WorkItem => work !== null);
   return ok({
     authorId,

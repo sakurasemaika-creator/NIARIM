@@ -14,6 +14,7 @@ import type { BookmarkItem, WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { withAuthors } from "../../lib/authorProfiles";
 import { toPublicWork, toUnavailableWork } from "./_publicWork";
+import { readWorksById } from "../../lib/plazaIndexes";
 import { PER_WORK_MISSIONS } from "../../lib/missionCatalog";
 import { BOOKMARK_PERIODS, periodBookmarkWrites, periodsStillInWindow, PERIOD_SCORE_VERSION } from "../../lib/periodBookmarkRanking";
 import { recordMissionAchievement } from "../../lib/missionNotifications";
@@ -237,18 +238,14 @@ export async function getUserBookmarks(
   const bookmarks = (result.Items ?? []) as BookmarkItem[];
   const blocked = await blockedFromViewer(event);
 
-  const works = await Promise.all(
-    bookmarks.map((b) =>
-      ddb.send(
-        new GetCommand({ TableName: tableName(), Key: Keys.work(b.workId), ConsistentRead: true }),
-      ),
-    ),
-  );
+  // Read as a list (readWorksById "list"): a work hidden before this read
+  // started is never shown, other fields can be a moment old.
+  const works = await readWorksById(bookmarks.map((b) => b.workId), { consistent: "list" });
   // Bookmarks belong to this authenticated user. Preserve their order and
   // count even if the work was deleted, privatized or tombstoned.
   // Never return metadata for a hidden work.
-  const bookmarkWorks = works.map((result, index) => {
-    const raw = result.Item;
+  const bookmarkWorks = bookmarks.map((bookmark, index) => {
+    const raw = works.get(bookmark.workId);
     if (raw?.itemType === TABLE_ITEM_TYPE.Work &&
         isWorkPublic(raw as WorkItem) && !blocked.has((raw as WorkItem).authorId)) {
       return toPublicWork(raw as WorkItem);

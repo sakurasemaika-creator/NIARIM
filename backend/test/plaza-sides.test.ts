@@ -26,6 +26,7 @@ import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
 import { sidePlaces } from "../src/lib/rankingMissions";
 import { ApiError } from "../src/lib/response";
 import { authorRowsReply } from "./helpers/authorRows";
+import { recentHidesReply } from "./helpers/recentHides";
 
 const id = (n: number) => `w${String(n).padStart(10, "0")}`;
 interface Fixture { id: string; isShort: boolean; score: number; author: string; hidden?: boolean }
@@ -76,6 +77,8 @@ beforeEach(() => {
   send.mockImplementation(async (cmd: unknown) => {
     const names = authorRowsReply(cmd, authors);
     if (names) return names;
+    const marks = recentHidesReply(cmd);
+    if (marks) return marks;
     if (cmd instanceof QueryCommand) {
       queries.push(cmd);
       const pk = cmd.input.ExpressionAttributeValues?.[":pk"];

@@ -85,6 +85,8 @@ describe("community moderation", () => {
 
   it("omits posts from a blocked creator and hides moderation-stopped posts without changing the author's settings", async () => {
     const publicWork = {
+      pk: "WORK#" + workId,
+      sk: "META",
       itemType: TABLE_ITEM_TYPE.Work,
       workId,
       authorId: other,
@@ -92,12 +94,16 @@ describe("community moderation", () => {
       youtubePrivacyStatus: "public",
       title: "published",
     };
-    const hidden = { ...publicWork, workId: "Y".repeat(11), authorId: unrelated, moderationHidden: true };
-    const visible = { ...publicWork, workId: "Z".repeat(11), authorId: unrelated };
+    const hidden = {
+      ...publicWork, pk: "WORK#" + "Y".repeat(11), workId: "Y".repeat(11), authorId: unrelated, moderationHidden: true,
+    };
+    const visible = { ...publicWork, pk: "WORK#" + "Z".repeat(11), workId: "Z".repeat(11), authorId: unrelated };
     send
       .mockResolvedValueOnce({ Items: [{ itemType: TABLE_ITEM_TYPE.Block, blockerId: other, blockedId: viewer }] })
       .mockResolvedValueOnce({ Items: [publicWork, hidden, visible] })
       .mockResolvedValueOnce({ Responses: { "moderation-test": [publicWork, hidden, visible] } })
+      // No work was hidden in the last minutes (lib/recentHides.ts).
+      .mockResolvedValueOnce({ Items: [] })
       // The author name of the one work shown (lib/authorProfiles.ts).
       .mockResolvedValueOnce({ Responses: { "moderation-test": [] } });
     const response = await getLatestWorks(event());
