@@ -479,9 +479,11 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     final runs = HoldRuns.of(
       service.sceneOf(widget.projectId, widget.sceneId)?.frames ?? const [],
     );
-    return Container(
+    // 一覧の左右の空き（最初のコマの前・最後のコマの後）は何も無い所なので、
+    // 押した指は下のキャンバスへ届ける（2本指で拡大縮小・移動できる）。
+    // 透明な色で塗ると、塗った所全部が押せる所になって指を止めるので塗らない。
+    return SizedBox(
       height: FrameStripWidget.height,
-      color: scheme.surface.withValues(alpha: 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final sidePadding = ((constraints.maxWidth - _itemExtent) / 2).clamp(
@@ -500,6 +502,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                   child: ListView.builder(
                     controller: _scrollController,
                     scrollDirection: Axis.horizontal,
+                    // コマ（と、その上で始めた横の送り）だけが一覧の操作。
+                    hitTestBehavior: HitTestBehavior.deferToChild,
                     padding: EdgeInsets.symmetric(horizontal: sidePadding),
                     itemExtent: _itemExtent,
                     itemCount: total,
@@ -517,6 +521,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                       final hold = heldCell ? 1 : runs.holdOf(index);
                       return GestureDetector(
                         key: ValueKey('frameStripCell$index'),
+                        // コマの上下の余白（3px）もコマの押せる所・送れる所。
+                        behavior: HitTestBehavior.opaque,
                         onTap: widget.multiSelectMode
                             ? () => widget.onFrameToggle?.call(drawn)
                             : () => widget.onFrameSelected(drawn),
@@ -641,6 +647,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                     // 自動テストがコマを番号指定でタップできるよう
                     // にするためのKey（見た目・挙動には影響しない）。
                     key: const ValueKey('frameStripAddCell'),
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
                       if (!_canAddFrames(context, service, 1)) return;
                       service.addFrame(widget.projectId, widget.sceneId);

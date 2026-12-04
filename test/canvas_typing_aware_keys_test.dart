@@ -21,6 +21,7 @@ import 'package:niarim/services/quick_tool_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 
 /// キャンバスの画面全体のショートカットは、入力欄で打っている間は効かず
@@ -180,6 +181,7 @@ void main() {
       final drawing = canvasDrawingRectFor(
         viewport.size,
         project,
+        lift: canvasPaperLift(tester),
       ).shift(viewport.topLeft);
       Offset position(double x, double y) =>
           drawing.topLeft + Offset(x * drawing.width, y * drawing.height);

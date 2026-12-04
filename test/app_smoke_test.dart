@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/project_storage.dart';
 import 'helpers/pump_real_async.dart';
@@ -898,7 +899,12 @@ void main() {
     expect(canvas.currentTool, DrawingTool.bucket);
     final area = tester.getRect(canvasFinder);
     final fillStart =
-        area.topLeft + canvasDrawingRectFor(area.size, canvas.project).center;
+        area.topLeft +
+        canvasDrawingRectFor(
+          area.size,
+          canvas.project,
+          lift: canvasPaperLift(tester),
+        ).center;
     final undoManagerBefore = tester
         .element(canvasFinder)
         .read<engine.UndoManager>();
@@ -982,7 +988,11 @@ void main() {
         .projects
         .first;
     final canvasWidgetRect = tester.getRect(canvasFinder);
-    final drawingRect = canvasDrawingRectFor(canvasWidgetRect.size, project);
+    final drawingRect = canvasDrawingRectFor(
+      canvasWidgetRect.size,
+      project,
+      lift: canvasPaperLift(tester),
+    );
     final topLeftHandleScreenPos =
         canvasWidgetRect.topLeft + drawingRect.topLeft + const Offset(6, 6);
 
@@ -1054,7 +1064,11 @@ void main() {
         .projects
         .first;
     final canvasWidgetRect = tester.getRect(canvasFinder);
-    final drawingRect = canvasDrawingRectFor(canvasWidgetRect.size, project);
+    final drawingRect = canvasDrawingRectFor(
+      canvasWidgetRect.size,
+      project,
+      lift: canvasPaperLift(tester),
+    );
     final moveHandleScreenPos = canvasWidgetRect.topLeft + drawingRect.center;
 
     final rulerGesture = await tester.startGesture(moveHandleScreenPos);
@@ -1113,7 +1127,11 @@ void main() {
         .projects
         .first;
     final canvasWidgetRect = tester.getRect(canvasFinder);
-    final drawingRect = canvasDrawingRectFor(canvasWidgetRect.size, project);
+    final drawingRect = canvasDrawingRectFor(
+      canvasWidgetRect.size,
+      project,
+      lift: canvasPaperLift(tester),
+    );
     final exportW = project.exportWidth.toDouble();
     final fitScale = drawingRect.width / exportW;
     final rotateHandleScreenPos =
@@ -1180,7 +1198,11 @@ void main() {
         .projects
         .first;
     final canvasWidgetRect = tester.getRect(canvasFinder);
-    final drawingRect = canvasDrawingRectFor(canvasWidgetRect.size, project);
+    final drawingRect = canvasDrawingRectFor(
+      canvasWidgetRect.size,
+      project,
+      lift: canvasPaperLift(tester),
+    );
     final exportW = project.exportWidth.toDouble();
     final fitScale = drawingRect.width / exportW;
     final radiusX = 200.0 * (exportW / 1920.0);

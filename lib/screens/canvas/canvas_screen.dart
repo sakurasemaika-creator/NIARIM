@@ -1970,6 +1970,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       }),
       child: CanvasArea(
         key: _canvasAreaKey,
+        paperLift: isDesktop ? 0 : _phonePaperLift,
         viewRequest: _navigatorViewRequest,
         viewFlipHorizontal: _viewFlipHorizontal,
         viewFlipVertical: _viewFlipVertical,
@@ -2110,24 +2111,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   Positioned.fill(
                     child: ColoredBox(color: kCanvasOutsideColor),
                   ),
-                  // 紙は画面いっぱいに収めた大きさのまま、上部バーと下の段の
-                  // 間の真ん中に置く（画面の真ん中に置くと、紙の上に広い空きが
-                  // 残り、下の端が下の段に隠れた）。下の段の分だけキャンバスの
-                  // 下を空けるが、紙が小さくならない分まで（縦長の紙は今まで
-                  // どおり画面いっぱい）。
-                  Positioned.fill(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => Padding(
-                        padding: EdgeInsets.only(
-                          bottom: _phonePaperInset(
-                            constraints.biggest,
-                            project,
-                          ),
-                        ),
-                        child: canvasView,
-                      ),
-                    ),
-                  ),
+                  // キャンバスは画面いっぱい（バーの何も無い所の押下も届く）。
+                  // 紙だけを上部バーと下の段の間の真ん中へ動かす
+                  // （[_phonePaperLift]）。
+                  Positioned.fill(child: canvasView),
                 ],
                 Column(
                   children: [
@@ -4146,16 +4133,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
     });
   }
 
-  /// スマホのキャンバスの下を空ける高さ。紙（画面[full]いっぱいに収めた
-  /// 大きさ）の真ん中が上部バーと下の段の間の真ん中に来るようにする。
-  /// 紙の上下の空きより多くは空けない（紙を小さくしない、画面からはみ出さ
-  /// ない）。
-  double _phonePaperInset(Size full, Project? project) {
-    if (!full.height.isFinite || full.isEmpty) return 0;
-    final paper = canvasDrawingRectFor(full, project);
-    final slack = math.max(0.0, full.height - paper.height);
-    return (_phoneBottomBarsHeight - _phoneTopBarExtent).clamp(0.0, slack);
-  }
+  /// スマホの紙をキャンバス（画面いっぱい）の真ん中から上へ動かす量。紙
+  /// （画面いっぱいに収めた大きさ）の真ん中が、上部バーと下の段の間の真ん中に
+  /// 来るようにする（画面の真ん中に置くと、紙の上に広い空きが残り、下の端が
+  /// 下の段に隠れた）。紙の上の空きより多くは動かさない（[canvasDrawingRectFor]）。
+  double get _phonePaperLift =>
+      math.max(0.0, (_phoneBottomBarsHeight - _phoneTopBarExtent) / 2);
 
   /// The most space between the top bar's buttons, against mis-taps.
   static const double _topBarGap = 10;

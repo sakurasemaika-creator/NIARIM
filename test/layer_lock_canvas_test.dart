@@ -1,3 +1,4 @@
+import 'helpers/canvas_paper.dart';
 import 'helpers/project_storage.dart';
 
 import 'dart:typed_data';
@@ -157,7 +158,11 @@ void main() {
 
     final area = find.byType(CanvasArea);
     Offset onScreen(Offset canvasPoint) {
-      final rect = canvasDrawingRectFor(tester.getSize(area), p);
+      final rect = canvasDrawingRectFor(
+        tester.getSize(area),
+        p,
+        lift: canvasPaperLift(tester),
+      );
       return tester.getTopLeft(area) +
           rect.topLeft +
           canvasPoint * (rect.width / _w);

@@ -17,6 +17,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/canvas_paper.dart';
 import '../helpers/fill_fixtures.dart';
 import '../helpers/project_storage.dart';
 
@@ -205,7 +206,11 @@ void main() {
       // Use the production CanvasArea hit-test and pointer path, not a direct
       // call to BucketFillEngine. The canvas receives a real bucket gesture.
       final area = find.byType(CanvasArea);
-      final canvasRect = canvasDrawingRectFor(tester.getSize(area), project);
+      final canvasRect = canvasDrawingRectFor(
+        tester.getSize(area),
+        project,
+        lift: canvasPaperLift(tester),
+      );
       final tapPosition =
           tester.getTopLeft(area) +
           canvasRect.topLeft +

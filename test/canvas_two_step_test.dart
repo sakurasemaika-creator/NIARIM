@@ -32,6 +32,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 
 void main() {
@@ -148,7 +149,7 @@ void main() {
     expect(find.byType(CanvasScreen), findsOneWidget);
     return (
       undo: undo,
-      area: tester.getRect(find.byType(CanvasArea)),
+      area: canvasPaperBox(tester),
       service: service,
       id: id,
       sceneId: scene.id,

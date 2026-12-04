@@ -37,6 +37,7 @@ import 'package:niarim/widgets/stepped_slider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/pump_real_async.dart';
 
@@ -588,7 +589,11 @@ void main() {
             .first;
         Future<int?> canvasPixel() {
           final render = tester.renderObject<RenderRepaintBoundary>(boundary);
-          final at = canvasDrawingRectFor(render.size, project).center;
+          final at = canvasDrawingRectFor(
+            render.size,
+            project,
+            lift: canvasPaperLift(tester),
+          ).center;
           return tester.runAsync(() async {
             final image = await render.toImage();
             return readPixel(image, at.dx.round(), at.dy.round());

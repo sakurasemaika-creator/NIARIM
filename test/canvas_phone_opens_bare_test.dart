@@ -13,10 +13,13 @@
 // スマホのキャンバスの上下の段は低く詰め、紙は画面いっぱいに収めた大きさの
 // まま上部バーと下の段の間に置く（所有者の依頼、2026-12-04「キャンバスモードの
 // 各要素は全て距離を縮めて可能な限りキャンバスの表示サイズ、作業領域を広く
-// 取るように」）。どの段のボタンも押せる高さは40px以上。
+// 取るように」）。どの段のボタンも押せる高さは40px以上。キャンバスは画面
+// いっぱいのまま紙だけを上げるので、段の何も無い所（フレーム一覧の左右の空き・
+// 「詳細」の項目名と値の間・段を畳んだ後の帯）を押した指はキャンバスへ届く。
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show HitTestResult;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +43,7 @@ import 'package:niarim/widgets/docked_panel_scope.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
@@ -288,6 +292,7 @@ void main() {
         final paper = canvasDrawingRectFor(
           area.size,
           project,
+          lift: canvasPaperLift(tester),
         ).shift(area.topLeft);
         expect(paper.width, closeTo(width, 0.5));
         expect(paper.center.dy, closeTo((topBar + sizeRow.top) / 2, 1));
@@ -296,6 +301,143 @@ void main() {
       });
     }
   }
+
+  testWidgets('the canvas fills the screen: empty spots of the bottom bars '
+      'reach it and two fingers there zoom the view', (tester) async {
+    final id = await openNewWork(
+      tester,
+      size: const Size(390, 844),
+      firstCanvas: false,
+    );
+    final screen = tester.getRect(find.byType(Scaffold).first);
+    final area = tester.getRect(find.byType(CanvasArea));
+    expect(area.top, closeTo(screen.top, 0.5));
+    expect(area.bottom, closeTo(screen.bottom, 0.5));
+    final project = tester
+        .element(find.byType(MaterialApp).first)
+        .read<ProjectService>()
+        .projects
+        .firstWhere((p) => p.id == id);
+    Rect paperNow() => canvasDrawingRectFor(
+      tester.getSize(find.byType(CanvasArea)),
+      project,
+      lift: canvasPaperLift(tester),
+    ).shift(tester.getTopLeft(find.byType(CanvasArea)));
+    // The paper sits where it did when the canvas was shortened instead
+    // (390x844, 1080x1080: from 155 to 545, between the top bar and the
+    // rows below).
+    final paper = paperNow();
+    expect(paper.top, closeTo(155, 0.5));
+    expect(paper.height, closeTo(390, 0.5));
+
+    // Flipping the view upside down mirrors it about the paper's middle, so
+    // the paper stays between the bars (about the canvas's middle it would
+    // drop behind the rows below).
+    Matrix4 shown() => tester
+        .widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(CanvasArea),
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform;
+    final paperInCanvas = paper.shift(-area.topLeft);
+    await tester.tap(find.byKey(const ValueKey('canvasViewFlipVertical')));
+    await settle(tester, 2);
+    expect(shown().entry(1, 1), -1);
+    expect(
+      MatrixUtils.transformRect(shown(), paperInCanvas),
+      rectMoreOrLessEquals(paperInCanvas, epsilon: 0.5),
+    );
+    await tester.tap(find.byKey(const ValueKey('canvasViewFlipVertical')));
+    await settle(tester, 2);
+    expect(shown().entry(1, 1), 1);
+
+    final canvasRender = tester.renderObject(find.byType(CanvasArea));
+    bool reachesCanvas(Offset at) {
+      final result = HitTestResult();
+      WidgetsBinding.instance.hitTestInView(result, at, tester.view.viewId);
+      return result.path.any((entry) => entry.target == canvasRender);
+    }
+
+    double zoom() => shown().getMaxScaleOnAxis();
+
+    // Two fingers, one at [a] and one at [b], that move apart zoom the view
+    // in (they reach the canvas, not the bar).
+    Future<void> spreadFrom(Offset a, Offset b) async {
+      final before = zoom();
+      final away = (b - a) / (b - a).distance;
+      final first = await tester.startGesture(a, pointer: 7);
+      await tester.pump(const Duration(milliseconds: 16));
+      final second = await tester.startGesture(b, pointer: 8);
+      for (var i = 1; i <= 6; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await first.moveTo(a - away * (6.0 * i));
+        await second.moveTo(b + away * (6.0 * i));
+      }
+      await first.up();
+      await second.up();
+      await settle(tester, 2);
+      expect(
+        zoom(),
+        greaterThan(before * 1.05),
+        reason: 'two fingers at $a and $b zoom the view',
+      );
+    }
+
+    // Left of the first frame in the frame strip (outside the 32px edge
+    // where a touch turns the frame instead).
+    final firstCell = tester.getRect(
+      find.byKey(const ValueKey('frameStripCell0')),
+    );
+    final besideFrames = Offset(60, firstCell.center.dy);
+    expect(besideFrames.dx, lessThan(firstCell.left - 40));
+    expect(reachesCanvas(besideFrames), isTrue);
+    // The frames themselves (and the 3px above and below them) stay the
+    // strip's.
+    expect(reachesCanvas(firstCell.center), isFalse);
+    expect(
+      reachesCanvas(Offset(firstCell.center.dx, firstCell.top + 1)),
+      isFalse,
+    );
+    await spreadFrom(besideFrames, Offset(220, 600));
+
+    // Between the name and the value of the size slider in the details.
+    await tester.tap(find.byKey(const Key('brushSizeSliderExpandButton')));
+    await settle(tester, 2);
+    final sizeName = tester.getRect(
+      find.descendant(
+        of: find.byType(BrushSizeSlider),
+        matching: find.text('サイズ'),
+      ),
+    );
+    final gap = Offset(195, sizeName.center.dy);
+    expect(reachesCanvas(gap), isTrue);
+    expect(reachesCanvas(sizeName.center), isFalse);
+    await tester.tap(find.byKey(const Key('brushSizeSliderExpandButton')));
+    await settle(tester, 2);
+
+    // With the toolbar and the frame strip folded, the band between the
+    // paper and the rows left below is canvas too.
+    await tester.tap(find.byKey(const ValueKey('canvasToolbarToggle')));
+    await settle(tester, 2);
+    await tester.tap(find.byKey(const ValueKey('canvasFrameStripToggle')));
+    await settle(tester, 2);
+    final rows = tester.getRect(find.byType(BrushSizeSlider)).top;
+    final paperAfter = paperNow();
+    final band = Offset(area.center.dx, rows - 20);
+    expect(band.dy, greaterThan(paperAfter.bottom));
+    expect(reachesCanvas(band), isTrue);
+    await spreadFrom(
+      Offset(area.center.dx - 60, rows - 20),
+      Offset(area.center.dx + 60, rows - 30),
+    );
+    // Folding the rows did not move the paper.
+    expect(paperAfter.top, closeTo(155, 0.5));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('the focus window minimize arrow points where it goes', (
     tester,

@@ -210,11 +210,15 @@ void main() {
     // 過去2回とも「バー側へ色を塗る」形で再発しているので、ソースの側でも
     // 見張る。kCanvasOutsideColorをバーの背景として塗り直す変更が入ったら
     // ここで落ちる（Scaffoldの背景で揃える方針から外れるため）。
+    // 値は、透明な色で塗るか。太さ・不透明度の行は透明な色でも塗らない
+    // （塗った所全部が指を止め、行の何も無い所の押下がキャンバスへ届かない。
+    // 2026-12-04）。
     final sources = {
-      'lib/screens/canvas/widgets/toolbar_widget.dart': null,
-      'lib/screens/canvas/widgets/brush_size_slider.dart': null,
+      'lib/screens/canvas/widgets/toolbar_widget.dart': true,
+      'lib/screens/canvas/widgets/brush_size_slider.dart': false,
     };
-    for (final path in sources.keys) {
+    for (final MapEntry(key: path, value: paintsTransparent)
+        in sources.entries) {
       final source = File(path).readAsStringSync();
       expect(
         source.contains('color: kCanvasOutsideColor'),
@@ -223,8 +227,10 @@ void main() {
       );
       expect(
         source.contains('color: Colors.transparent'),
-        isTrue,
-        reason: '$path の背景はColors.transparentであること',
+        paintsTransparent,
+        reason: paintsTransparent
+            ? '$path の背景はColors.transparentであること'
+            : '$path は透明な色でも地を塗らないこと',
       );
     }
   });

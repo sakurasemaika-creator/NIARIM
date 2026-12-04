@@ -25,6 +25,7 @@ import 'package:niarim/services/tone_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/project_storage.dart';
 
 const _w = 480;
@@ -111,7 +112,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     final area = find.byType(CanvasArea);
     Offset at(Offset c) {
-      final r = canvasDrawingRectFor(tester.getSize(area), p);
+      final r = canvasDrawingRectFor(
+        tester.getSize(area),
+        p,
+        lift: canvasPaperLift(tester),
+      );
       return tester.getTopLeft(area) + r.topLeft + c * (r.width / _w);
     }
 

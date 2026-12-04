@@ -303,18 +303,25 @@ Rect visibleWidgetRectFor(Size size, Matrix4 viewTransform) {
   return MatrixUtils.transformRect(inverted, Offset.zero & size);
 }
 
-/// 表示だけの反転（左右・上下）：ウィジェット（[size]）の中心を軸に鏡に
-/// 映す行列。描画範囲（[canvasDrawingRectFor]）はウィジェットの中央に
-/// 置くので、反転しても同じ矩形に重なる（拘束・全体表示はそのまま効く）。
+/// 表示だけの反転（左右・上下）：[centre]（省けばウィジェット（[size]）の
+/// 中心）を軸に鏡に映す行列。紙（[canvasDrawingRectFor]）の真ん中を軸に
+/// すれば、反転しても紙は同じ矩形に重なる（拘束・全体表示はそのまま効く）。
+/// スマホのキャンバスは紙を上げている（[CanvasArea.paperLift]）ので、軸は
+/// ウィジェットの中心ではなく紙の真ん中の高さにすること（ウィジェットの中心で
+/// 上下を反転すると、紙が下の段の下へ下がる）。
 Matrix4 canvasViewFlipMatrix(
   Size size, {
   required bool horizontal,
   required bool vertical,
-}) => Matrix4.identity()
-  ..setEntry(0, 0, horizontal ? -1 : 1)
-  ..setEntry(1, 1, vertical ? -1 : 1)
-  ..setEntry(0, 3, horizontal ? size.width : 0)
-  ..setEntry(1, 3, vertical ? size.height : 0);
+  Offset? centre,
+}) {
+  final axis = centre ?? size.center(Offset.zero);
+  return Matrix4.identity()
+    ..setEntry(0, 0, horizontal ? -1 : 1)
+    ..setEntry(1, 1, vertical ? -1 : 1)
+    ..setEntry(0, 3, horizontal ? 2 * axis.dx : 0)
+    ..setEntry(1, 3, vertical ? 2 * axis.dy : 0);
+}
 
 /// 表示の変換（[view]＝ズーム・パン・回転）に表示の反転を足した、画面に
 /// 実際に映す変換。反転はズーム・パン・回転の内側（ウィジェットの座標）に
@@ -326,10 +333,16 @@ Matrix4 canvasViewWithFlip(
   Size size, {
   required bool horizontal,
   required bool vertical,
+  Offset? centre,
 }) {
   if (!horizontal && !vertical) return view;
   return view.multiplied(
-    canvasViewFlipMatrix(size, horizontal: horizontal, vertical: vertical),
+    canvasViewFlipMatrix(
+      size,
+      horizontal: horizontal,
+      vertical: vertical,
+      centre: centre,
+    ),
   );
 }
 
@@ -378,12 +391,13 @@ FilterCanvasGizmo filterGizmoForView(
   Project? project, {
   double? preferredReachAngle,
   bool reachAngleFixed = false,
+  double paperLift = 0,
 }) {
   if (gizmo.reach == null) return gizmo;
   if (reachAngleFixed && preferredReachAngle != null) {
     return gizmo.copyWith(reachAngle: preferredReachAngle);
   }
-  final drawingRect = canvasDrawingRectFor(size, project);
+  final drawingRect = canvasDrawingRectFor(size, project, lift: paperLift);
   final canvasW = canvasPixelSizeOf(project).width;
   final zoom = viewTransform.getMaxScaleOnAxis();
   final scale = drawingRect.width / canvasW * (zoom > 0 ? zoom : 1);
@@ -421,7 +435,11 @@ Size canvasPixelSizeOf(Project? project) => Size(
 /// 返していたが、（1）描画範囲の縦横比とウィジェットの縦横比が違うと画が
 /// 引き伸ばされ、（2）座標変換が書き出しサイズ基準のままだったため
 /// タップ位置がdrawingAreaScale倍ずれていた。
-Rect canvasDrawingRectFor(Size size, Project? project) {
+///
+/// [lift]は紙をウィジェットの真ん中から上へ動かす量（[CanvasArea.paperLift]）。
+/// 紙の上の空きより多くは動かさない（ウィジェットの上の端より上へ出さず、
+/// 紙も小さくしない）。
+Rect canvasDrawingRectFor(Size size, Project? project, {double lift = 0}) {
   final canvas = canvasPixelSizeOf(project);
   if (canvas.width <= 0 || canvas.height <= 0) {
     return Rect.fromLTWH(0, 0, size.width, size.height);
@@ -435,7 +453,9 @@ Rect canvasDrawingRectFor(Size size, Project? project) {
     w = size.width;
     h = w / aspectRatio;
   }
-  return Rect.fromLTWH((size.width - w) / 2, (size.height - h) / 2, w, h);
+  final top = (size.height - h) / 2;
+  final raise = lift > 0 ? math.min(lift, top) : 0.0;
+  return Rect.fromLTWH((size.width - w) / 2, top - raise, w, h);
 }
 
 /// 拡張描画範囲ONのとき、実際に書き出される範囲（描画範囲の中央
@@ -590,6 +610,13 @@ class CanvasArea extends StatefulWidget {
   final bool viewFlipHorizontal;
   final bool viewFlipVertical;
 
+  /// 紙（[canvasDrawingRectFor]）をウィジェットの真ん中から上へ動かす量
+  /// （画面px）。スマホのキャンバスはウィジェットを画面いっぱいに置いたまま、
+  /// 紙だけを上部バーと下の段の間の真ん中へ動かす（バーの何も無い所の押下も
+  /// キャンバスへ届く）。描画・当たり判定・ハンドル・全体表示はどれもこの
+  /// 動かした紙を使う。
+  final double paperLift;
+
   /// 今の表示の倍率・回転をここへ書く（nullなら書かない）。
   final ValueNotifier<CanvasViewInfo>? viewInfo;
   final ValueNotifier<Rect?>? navigatorViewport;
@@ -607,6 +634,7 @@ class CanvasArea extends StatefulWidget {
 
   const CanvasArea({
     super.key,
+    this.paperLift = 0,
     this.onTapForText,
     this.textBoundsAt,
     this.onMoveText,
@@ -1207,11 +1235,11 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   /// [CanvasArea.viewFlipHorizontal]・[CanvasArea.viewFlipVertical]を表示へ
-  /// 写す。反転は画面の真ん中を軸にして、真ん中に見えていた所（拡大して
-  /// 描いていた所）をそのまま真ん中に残す：変わった向きの反転F（ウィジェットの
-  /// 中心が軸。画面の真ん中もウィジェットの中心）で、表示の変換を F・V・F に
-  /// する（新しい見え方＝F・V・反転（前）・F＝前の見え方を画面の真ん中で
-  /// 鏡に映したもの）。
+  /// 写す。反転は紙の真ん中（[_viewCentre]。スマホでは紙を上げているので
+  /// ウィジェットの中心より上）を軸にして、そこに見えていた所（拡大して
+  /// 描いていた所）をそのまま残す：変わった向きの反転F（同じ軸）で、表示の
+  /// 変換を F・V・F にする（新しい見え方＝F・V・反転（前）・F＝前の見え方を
+  /// 軸で鏡に映したもの）。
   void _syncViewFlip() {
     final horizontal = widget.viewFlipHorizontal;
     final vertical = widget.viewFlipVertical;
@@ -1223,6 +1251,7 @@ class CanvasAreaState extends State<CanvasArea> {
             size,
             horizontal: horizontal != _flipH,
             vertical: vertical != _flipV,
+            centre: _viewCentre(size),
           );
     setState(() {
       _flipH = horizontal;
@@ -1244,14 +1273,30 @@ class CanvasAreaState extends State<CanvasArea> {
     final view = _transformController.value;
     final at = size ?? context.size;
     if (at == null || (!_flipH && !_flipV)) return view;
-    return canvasViewWithFlip(view, at, horizontal: _flipH, vertical: _flipV);
+    return canvasViewWithFlip(
+      view,
+      at,
+      horizontal: _flipH,
+      vertical: _flipV,
+      centre: _viewCentre(at),
+    );
   }
+
+  /// 紙（[canvasDrawingRectFor]に[CanvasArea.paperLift]を渡した矩形）。
+  /// 描画・当たり判定・ハンドル・表示の操作はどれもこれを使う。
+  Rect _paperRect(Size size) =>
+      canvasDrawingRectFor(size, widget.project, lift: widget.paperLift);
+
+  /// 表示の中央：横はウィジェットの真ん中、縦は紙を置いた真ん中（全体表示の
+  /// 紙の真ん中）。
+  Offset _viewCentre(Size size) =>
+      Offset(size.width / 2, _paperRect(size).center.dy);
 
   /// [CanvasViewAction]を表示の中央を基準に行う。
   void _applyViewAction(CanvasViewRequest request) {
     final size = context.size;
     if (size == null || size.isEmpty) return;
-    final center = size.center(Offset.zero);
+    final center = _viewCentre(size);
     final current = _transformController.value;
     Matrix4 around(Matrix4 t) =>
         Matrix4.translationValues(center.dx, center.dy, 0)
@@ -1286,16 +1331,22 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   Matrix4 _viewCenteredOn(Size size, Matrix4 current, Offset normalized) {
-    final drawing = canvasDrawingRectFor(size, widget.project);
+    final drawing = _paperRect(size);
     // 反転した表示では、その点が画面のどこに映っているかを反転込みで求める。
     final target = MatrixUtils.transformPoint(
-      canvasViewWithFlip(current, size, horizontal: _flipH, vertical: _flipV),
+      canvasViewWithFlip(
+        current,
+        size,
+        horizontal: _flipH,
+        vertical: _flipV,
+        centre: _viewCentre(size),
+      ),
       Offset(
         drawing.left + normalized.dx * drawing.width,
         drawing.top + normalized.dy * drawing.height,
       ),
     );
-    final shift = size.center(Offset.zero) - target;
+    final shift = _viewCentre(size) - target;
     return Matrix4.translationValues(shift.dx, shift.dy, 0)..multiply(current);
   }
 
@@ -1303,7 +1354,7 @@ class CanvasAreaState extends State<CanvasArea> {
   double _fitZoom(Size size) {
     final canvas = canvasPixelSizeOf(widget.project);
     if (canvas.width <= 0) return 0;
-    return canvasDrawingRectFor(size, widget.project).width / canvas.width;
+    return _paperRect(size).width / canvas.width;
   }
 
   /// 画面の[screenPixels]が、いまの表示（倍率・ピンチ込み）でキャンバスの
@@ -1329,7 +1380,7 @@ class CanvasAreaState extends State<CanvasArea> {
     );
     final viewport = widget.navigatorViewport;
     if (viewport != null) {
-      final drawing = canvasDrawingRectFor(size, widget.project);
+      final drawing = _paperRect(size);
       final visible = visibleWidgetRectFor(size, _shownView(size));
       if (drawing.isEmpty || !drawing.overlaps(visible)) {
         viewport.value = null;
@@ -1832,7 +1883,7 @@ class CanvasAreaState extends State<CanvasArea> {
   Matrix4 _constrainViewMatrix(Matrix4 candidate) {
     final size = context.size;
     if (size == null) return candidate;
-    final drawingRect = canvasDrawingRectFor(size, widget.project);
+    final drawingRect = _paperRect(size);
     return constrainCanvasViewTransform(size, drawingRect, candidate);
   }
 
@@ -3517,7 +3568,7 @@ class CanvasAreaState extends State<CanvasArea> {
     final size = context.size;
     final canvasW = canvasPixelSizeOf(widget.project).width;
     if (size == null || size.width <= 0 || canvasW <= 0) return 1.0;
-    final rect = canvasDrawingRectFor(size, widget.project);
+    final rect = _paperRect(size);
     if (rect.width <= 0) return 1.0;
     final zoom = _transformController.value.getMaxScaleOnAxis();
     return (rect.width / canvasW) * (zoom > 0 ? zoom : 1.0);
@@ -3534,7 +3585,7 @@ class CanvasAreaState extends State<CanvasArea> {
   Rect? get _reachableCanvasRect {
     final size = context.size;
     if (size == null || size.width <= 0 || size.height <= 0) return null;
-    final rect = canvasDrawingRectFor(size, widget.project);
+    final rect = _paperRect(size);
     if (rect.width <= 0 || rect.height <= 0) return null;
     return reachableCanvasRectFor(
       visibleWidgetRectFor(size, _shownView(size)),
@@ -4573,6 +4624,7 @@ class CanvasAreaState extends State<CanvasArea> {
       widget.project,
       preferredReachAngle: _gizmoReachAngle,
       reachAngleFixed: _gizmoHandle == FilterGizmoHandle.reach,
+      paperLift: widget.paperLift,
     );
   }
 
@@ -4804,7 +4856,7 @@ class CanvasAreaState extends State<CanvasArea> {
     if (size == null || size.width <= 0 || size.height <= 0 || canvasW <= 0) {
       return zoomScale > 0 ? screenPixels / zoomScale : screenPixels;
     }
-    final rect = canvasDrawingRectFor(size, widget.project);
+    final rect = _paperRect(size);
     if (rect.width <= 0) {
       return zoomScale > 0 ? screenPixels / zoomScale : screenPixels;
     }
@@ -4972,7 +5024,7 @@ class CanvasAreaState extends State<CanvasArea> {
   Offset _widgetLocalToCanvasPixel(Offset widgetLocal) {
     final size = context.size;
     if (size == null || size.width <= 0 || size.height <= 0) return widgetLocal;
-    final rect = canvasDrawingRectFor(size, widget.project);
+    final rect = _paperRect(size);
     if (rect.width <= 0 || rect.height <= 0) return widgetLocal;
     final canvasPx = canvasPixelSizeOf(widget.project);
     return Offset(
@@ -5759,7 +5811,7 @@ class CanvasAreaState extends State<CanvasArea> {
         // 計算し、_transformControllerの値を直接更新してTransformで反映する
         // （挙動はInteractiveViewer(constrained:true・既定のClip.hardEdge)
         // と同等）。
-        // 表示の反転はウィジェットの中心が軸なので、ウィジェットの大きさが要る
+        // 表示の反転は紙の真ん中が軸なので、ウィジェットの大きさが要る
         // （ビルド中はcontext.sizeを読めない）。
         child: LayoutBuilder(
           builder: (context, constraints) => AnimatedBuilder(
@@ -5793,6 +5845,7 @@ class CanvasAreaState extends State<CanvasArea> {
         child: CustomPaint(
           painter: _CanvasPainter(
             project: widget.project,
+            paperLift: widget.paperLift,
             background: widget.background,
             transform: view,
             compositeImage: _showSelectionPreview
@@ -5879,6 +5932,7 @@ class CanvasAreaState extends State<CanvasArea> {
           ),
           foregroundPainter: _PixelGridPainter(
             project: widget.project,
+            paperLift: widget.paperLift,
             enabled: pixelBrushActive,
             color: theme.textColor,
             viewTransform: view,
@@ -5928,12 +5982,14 @@ class CanvasAreaState extends State<CanvasArea> {
 /// thumbnails, or exports.
 class _PixelGridPainter extends CustomPainter {
   final Project? project;
+  final double paperLift;
   final bool enabled;
   final Color color;
   final Matrix4 viewTransform;
 
   const _PixelGridPainter({
     required this.project,
+    required this.paperLift,
     required this.enabled,
     required this.color,
     required this.viewTransform,
@@ -5942,7 +5998,7 @@ class _PixelGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (!enabled) return;
-    final drawingRect = canvasDrawingRectFor(size, project);
+    final drawingRect = canvasDrawingRectFor(size, project, lift: paperLift);
     final canvasPx = canvasPixelSizeOf(project);
     if (drawingRect.isEmpty || canvasPx.width <= 0 || canvasPx.height <= 0) {
       return;
@@ -6006,12 +6062,16 @@ class _PixelGridPainter extends CustomPainter {
   bool shouldRepaint(_PixelGridPainter oldDelegate) =>
       oldDelegate.enabled != enabled ||
       oldDelegate.project != project ||
+      oldDelegate.paperLift != paperLift ||
       oldDelegate.color != color ||
       oldDelegate.viewTransform != viewTransform;
 }
 
 class _CanvasPainter extends CustomPainter {
   final Project? project;
+
+  /// 紙を上へ動かす量（[CanvasArea.paperLift]）。
+  final double paperLift;
   final CanvasBackground background;
   final Matrix4 transform;
   final ui.Image? compositeImage;
@@ -6111,6 +6171,7 @@ class _CanvasPainter extends CustomPainter {
   static const double _checkerSize = 16.0;
 
   const _CanvasPainter({
+    this.paperLift = 0,
     required this.background,
     required this.transform,
     required this.onionImages,
@@ -6180,7 +6241,7 @@ class _CanvasPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     // ポインター座標→プロジェクトピクセル座標への変換
     // （CanvasAreaState._widgetLocalToCanvasPixel）と同じ計算元を使う。
-    final drawingRect = canvasDrawingRectFor(size, project);
+    final drawingRect = canvasDrawingRectFor(size, project, lift: paperLift);
 
     // 「枠外」の塗りつぶしは、この描画全体を包む親側（canvas_screen.dart）が
     // 固定背景（kCanvasOutsideColor）として1枚だけ敷いている。ここで
@@ -6666,6 +6727,7 @@ class _CanvasPainter extends CustomPainter {
       project,
       preferredReachAngle: filterGizmoReachAngle,
       reachAngleFixed: filterGizmoReachAngleFixed,
+      paperLift: paperLift,
     );
     final canvasPx = canvasPixelSizeOf(project);
     if (canvasPx.width <= 0 || canvasPx.height <= 0) return;
@@ -7024,6 +7086,7 @@ class _CanvasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CanvasPainter old) =>
+      old.paperLift != paperLift ||
       old.compositeImage != compositeImage ||
       old.belowImage != belowImage ||
       old.abovePicture != abovePicture ||

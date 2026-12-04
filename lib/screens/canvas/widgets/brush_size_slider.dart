@@ -64,9 +64,11 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
       color: fgColor,
       shadows: shadows,
     );
-    return Container(
+    // 透明な色でも塗ると行全体が押せる所になり、下のキャンバスへ指が届かない。
+    // 塗らずに、行の何も無い所（左右の余白・「詳細」の項目名と値の間）の
+    // 押下はキャンバスへ届ける。
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 13),
-      color: Colors.transparent,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

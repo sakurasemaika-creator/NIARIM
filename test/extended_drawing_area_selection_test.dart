@@ -19,6 +19,7 @@ import 'package:niarim/services/theme_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
@@ -125,9 +126,11 @@ void main() {
     Offset at(double x, double y) {
       final rect = tester.getRect(find.byType(CanvasArea));
       final scale = math.min(rect.width / drawSize, rect.height / drawSize);
+      // The phone canvas moves its paper up from the middle (paperLift).
+      final top = (rect.height - drawSize * scale) / 2;
       final origin = Offset(
         rect.left + (rect.width - drawSize * scale) / 2,
-        rect.top + (rect.height - drawSize * scale) / 2,
+        rect.top + top - math.min(canvasPaperLift(tester), top),
       );
       return origin + Offset(x * scale, y * scale);
     }

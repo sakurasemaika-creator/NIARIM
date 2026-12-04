@@ -13,6 +13,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/project_storage.dart';
 import 'helpers/pump_real_async.dart';
@@ -99,7 +100,11 @@ void main() {
           0;
       Offset at(double x, double y) {
         final area = tester.getRect(find.byType(CanvasArea));
-        final drawing = canvasDrawingRectFor(area.size, project);
+        final drawing = canvasDrawingRectFor(
+          area.size,
+          project,
+          lift: canvasPaperLift(tester),
+        );
         return area.topLeft +
             drawing.topLeft +
             Offset(x / width * drawing.width, y / height * drawing.height);
@@ -214,7 +219,11 @@ void main() {
         0;
     Offset at(double x, double y) {
       final area = tester.getRect(find.byType(CanvasArea));
-      final drawing = canvasDrawingRectFor(area.size, project);
+      final drawing = canvasDrawingRectFor(
+        area.size,
+        project,
+        lift: canvasPaperLift(tester),
+      );
       return area.topLeft +
           drawing.topLeft +
           Offset(x / width * drawing.width, y / height * drawing.height);
@@ -319,7 +328,11 @@ void main() {
 
       Offset at(double x, double y) {
         final area = tester.getRect(find.byType(CanvasArea));
-        final drawing = canvasDrawingRectFor(area.size, project);
+        final drawing = canvasDrawingRectFor(
+          area.size,
+          project,
+          lift: canvasPaperLift(tester),
+        );
         return area.topLeft +
             drawing.topLeft +
             Offset(x / width * drawing.width, y / height * drawing.height);

@@ -65,6 +65,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/filter_focus_window.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/pick_filter_card.dart';
@@ -455,7 +456,11 @@ void main() {
   /// The screen position of the work's pixel (x, y).
   Offset toScreen(_Ctx c, Offset p) {
     final areaRect = c.tester.getRect(find.byType(CanvasArea));
-    final drawing = canvasDrawingRectFor(areaRect.size, c.project);
+    final drawing = canvasDrawingRectFor(
+      areaRect.size,
+      c.project,
+      lift: canvasPaperLift(c.tester),
+    );
     final scale = drawing.width / _w;
     final local = drawing.topLeft + p * scale;
     return areaRect.topLeft +
@@ -2287,7 +2292,11 @@ void main() {
           .first,
     );
     final size = boundary.size;
-    final drawing = canvasDrawingRectFor(size, c.project);
+    final drawing = canvasDrawingRectFor(
+      size,
+      c.project,
+      lift: canvasPaperLift(c.tester),
+    );
     final result = await c.tester.runAsync(() async {
       final expected = await LayerCompositor.composite(
         tiles,

@@ -28,6 +28,7 @@ import 'package:niarim/services/theme_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
@@ -158,9 +159,11 @@ void main() {
     Offset at(double x, double y) {
       final rect = tester.getRect(find.byType(CanvasArea));
       final scale = math.min(rect.width / exportSize, rect.height / exportSize);
+      // スマホのキャンバスは紙を真ん中から上へ動かす（paperLift）。
+      final top = (rect.height - exportSize * scale) / 2;
       final origin = Offset(
         rect.left + (rect.width - exportSize * scale) / 2,
-        rect.top + (rect.height - exportSize * scale) / 2,
+        rect.top + top - math.min(canvasPaperLift(tester), top),
       );
       return origin + Offset(x * scale, y * scale);
     }

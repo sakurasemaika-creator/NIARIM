@@ -25,6 +25,7 @@ import 'package:niarim/widgets/app_scroll_behavior.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 import 'helpers/pick_filter_card.dart';
@@ -159,14 +160,23 @@ void main() {
     /// Where canvas pixel [p] is on the screen (the view is not zoomed).
     Offset onScreen(Offset p) {
       final area = tester.getRect(canvasFinder);
-      final rect = canvasDrawingRectFor(area.size, currentProject());
+      final rect = canvasDrawingRectFor(
+        area.size,
+        currentProject(),
+        lift: canvasPaperLift(tester),
+      );
       final scale = rect.width / _size;
       return area.topLeft + rect.topLeft + p * scale;
     }
 
     double screenScale() {
       final area = tester.getRect(canvasFinder);
-      return canvasDrawingRectFor(area.size, currentProject()).width / _size;
+      return canvasDrawingRectFor(
+            area.size,
+            currentProject(),
+            lift: canvasPaperLift(tester),
+          ).width /
+          _size;
     }
 
     Future<void> drag(Offset from, Offset by) async {

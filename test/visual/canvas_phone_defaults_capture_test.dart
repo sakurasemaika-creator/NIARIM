@@ -25,6 +25,7 @@ import 'package:niarim/services/settings_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/canvas_paper.dart';
 import '../helpers/first_use_tooltips.dart';
 import '../helpers/load_app_fonts.dart';
 
@@ -116,6 +117,7 @@ void main() {
           final paper = canvasDrawingRectFor(
             area.size,
             work,
+            lift: canvasPaperLift(tester),
           ).shift(area.topLeft);
           final topBar = tester
               .getRect(find.byTooltip(l10n.commonUndo).first)

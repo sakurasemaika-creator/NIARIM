@@ -14,6 +14,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/fill_fixtures.dart';
 import 'helpers/project_storage.dart';
 
@@ -119,7 +120,11 @@ void main() {
         expect(tester.takeException(), isNull);
 
         final area = find.byType(CanvasArea);
-        final rect = canvasDrawingRectFor(tester.getSize(area), p);
+        final rect = canvasDrawingRectFor(
+          tester.getSize(area),
+          p,
+          lift: canvasPaperLift(tester),
+        );
         final middle =
             tester.getTopLeft(area) +
             rect.topLeft +

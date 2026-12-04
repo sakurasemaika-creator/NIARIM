@@ -1,3 +1,4 @@
+import 'helpers/canvas_paper.dart';
 import 'helpers/project_storage.dart';
 
 import 'package:flutter/gestures.dart';
@@ -77,7 +78,11 @@ void main() {
 
     final area = find.byType(CanvasArea);
     Offset at(Offset c) {
-      final r = canvasDrawingRectFor(tester.getSize(area), p);
+      final r = canvasDrawingRectFor(
+        tester.getSize(area),
+        p,
+        lift: canvasPaperLift(tester),
+      );
       return tester.getTopLeft(area) + r.topLeft + c * (r.width / _w);
     }
 

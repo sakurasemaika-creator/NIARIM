@@ -13,6 +13,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/project_storage.dart';
 import 'helpers/pump_real_async.dart';
@@ -87,7 +88,11 @@ void main() {
 
       final canvas = find.byType(CanvasArea);
       final bounds = tester.getRect(canvas);
-      final paper = canvasDrawingRectFor(bounds.size, project);
+      final paper = canvasDrawingRectFor(
+        bounds.size,
+        project,
+        lift: canvasPaperLift(tester),
+      );
       Offset position(double x, double y) =>
           bounds.topLeft +
           paper.topLeft +

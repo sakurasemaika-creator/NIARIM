@@ -3,8 +3,9 @@
 // - フレーム一覧のコマを長押しすると、そのコマの複製・削除・保持セル数を選べる。
 // - スマホのキャンバスは画面いっぱいに収め、上部バー・ツールバー・フレーム一覧は
 //   その上に浮かべる（ツールを替えても紙は動かない）。紙は画面いっぱいに収めた
-//   大きさのまま、上部バーと下の段の間の真ん中に置く（所有者の依頼、2026-12-04
-//   「可能な限りキャンバスの表示サイズ、作業領域を広く取るように」）。
+//   大きさのまま、上部バーと下の段の間の真ん中へ動かす（キャンバスは画面いっぱい
+//   のまま。所有者の依頼、2026-12-04「可能な限りキャンバスの表示サイズ、作業領域を
+//   広く取るように」）。
 // - テキストツールで既にある文字を押すと編集、つかんで動かすと移動（取り消せる）。
 //   新しい文字は、最後に確定した文字の書式で始まる。
 // - 自作のブラシは設定のシートで名前を変えられる。
@@ -35,6 +36,7 @@ import 'package:niarim/widgets/docked_panel_scope.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
@@ -209,6 +211,7 @@ void main() {
     final paper = canvasDrawingRectFor(
       canvas.size,
       project,
+      lift: canvasPaperLift(tester),
     ).shift(canvas.topLeft);
     final whole = canvasDrawingRectFor(screen.size, project);
     expect(paper.width, closeTo(whole.width, 0.5));
@@ -229,13 +232,14 @@ void main() {
     expect(paper.center.dy, closeTo((topBar + bars) / 2, 1));
     expect(paper.top, greaterThanOrEqualTo(topBar));
     expect(paper.bottom, lessThanOrEqualTo(bars));
-    // The canvas still reaches under the bars (no strip between them where a
-    // touch reaches nothing), and the bars float over it.
-    expect(canvas.bottom, greaterThan(bars));
+    // The canvas itself still fills the screen under the floating bars (a
+    // touch on an empty spot of a bar reaches it); only the paper moves.
+    expect(canvas.bottom, closeTo(screen.bottom, 0.5));
     final toolbar = tester.getRect(find.byType(ToolbarWidget));
     final strip = tester.getRect(find.byType(FrameStripWidget));
+    expect(canvas.contains(toolbar.center), isTrue);
+    expect(canvas.contains(strip.center), isTrue);
     expect(toolbar.top, greaterThan(paper.bottom));
-    expect(strip.bottom, closeTo(screen.bottom, 0.5));
 
     // Switching tools (text, lasso fill) never moves the paper.
     await tester.tap(find.byIcon(Icons.text_fields).first);
@@ -255,7 +259,11 @@ void main() {
 
     Offset screenOf(Offset canvasPx) {
       final area = tester.getRect(find.byType(CanvasArea));
-      final drawing = canvasDrawingRectFor(area.size, project);
+      final drawing = canvasDrawingRectFor(
+        area.size,
+        project,
+        lift: canvasPaperLift(tester),
+      );
       final scale = drawing.width / 320;
       return area.topLeft + drawing.topLeft + canvasPx * scale;
     }

@@ -24,6 +24,7 @@ import 'package:niarim/widgets/labeled_slider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/canvas_paper.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 import 'helpers/pick_filter_card.dart';
@@ -174,7 +175,11 @@ void main() {
         ps.projects.firstWhere((p) => p.id == project.id);
     Offset onScreen(double x, double y) {
       final area = tester.getRect(canvasFinder);
-      final rect = canvasDrawingRectFor(area.size, currentProject());
+      final rect = canvasDrawingRectFor(
+        area.size,
+        currentProject(),
+        lift: canvasPaperLift(tester),
+      );
       return area.topLeft + rect.topLeft + Offset(x, y) * (rect.width / _size);
     }
 
