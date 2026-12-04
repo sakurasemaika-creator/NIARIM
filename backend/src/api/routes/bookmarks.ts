@@ -83,13 +83,23 @@ export async function toggleBookmark(
   // private YouTube video). Republishing and unhiding read the work again
   // from the index, so a score left behind would rank it on stale bookmarks.
   const isVisible = work.gsi2pk === "BOOKMARK_RANKING";
+  // Publication can change between the read above and the write below. The
+  // write must still find the work as it was read, in or out of the index:
+  // otherwise it leaves a sort key on a work outside the index (which then
+  // stops account erasure from correcting the count) or a count on a work
+  // that was deleted meanwhile. A changed work answers "conflict".
+  const rankingIndexCondition = "itemType = :workType AND " + (isVisible
+    ? "gsi2pk = :rankingPk"
+    : "(attribute_not_exists(gsi2pk) OR gsi2pk <> :rankingPk)");
 
   const actionAt = new Date();
   const now = actionAt.toISOString();
-  const periodRemovals = existingBookmark.Item &&
+  const counted = existingBookmark.Item &&
       (existingBookmark.Item as BookmarkItem).periodScoreVersion === PERIOD_SCORE_VERSION
-    ? periodsStillInWindow((existingBookmark.Item as BookmarkItem).periodScoreRecordedAt, actionAt)
-    : [];
+    ? (existingBookmark.Item as BookmarkItem).periodScoreRecordedAt : undefined;
+  const periodRemovals = periodsStillInWindow(counted, actionAt);
+  // The count is taken back from the window it was added to.
+  const countedAt = counted ? new Date(counted) : actionAt;
   const periodAdds = isPublic ? BOOKMARK_PERIODS : [];
 
   try {
@@ -111,11 +121,14 @@ export async function toggleBookmark(
                 UpdateExpression: isVisible
                   ? "ADD bookmarkCount :minus, gsi2sk :minus"
                   : "ADD bookmarkCount :minus",
-                ConditionExpression: "bookmarkCount > :zero",
-                ExpressionAttributeValues: { ":minus": -1, ":zero": 0 },
+                ConditionExpression: `bookmarkCount > :zero AND ${rankingIndexCondition}`,
+                ExpressionAttributeValues: {
+                  ":minus": -1, ":zero": 0, ":workType": TABLE_ITEM_TYPE.Work,
+                  ":rankingPk": "BOOKMARK_RANKING",
+                },
               },
             },
-            ...periodBookmarkWrites(workId, periodRemovals, -1, actionAt),
+            ...periodBookmarkWrites(workId, periodRemovals, -1, actionAt, countedAt),
           ],
         }),
       );
@@ -148,7 +161,10 @@ export async function toggleBookmark(
                 UpdateExpression: isVisible
                   ? "ADD bookmarkCount :plus, gsi2sk :plus"
                   : "ADD bookmarkCount :plus",
-                ExpressionAttributeValues: { ":plus": 1 },
+                ConditionExpression: rankingIndexCondition,
+                ExpressionAttributeValues: {
+                  ":plus": 1, ":workType": TABLE_ITEM_TYPE.Work, ":rankingPk": "BOOKMARK_RANKING",
+                },
               },
             },
             ...periodBookmarkWrites(workId, periodAdds, 1, actionAt),

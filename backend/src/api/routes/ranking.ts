@@ -8,7 +8,7 @@ import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { ok, badRequest } from "../../lib/response";
 import { requestedPageSize } from "../../lib/pagination";
 import { currentWindowId } from "../../lib/ranking";
-import { bookmarkPeriodPartition, isBookmarkPeriod } from "../../lib/periodBookmarkRanking";
+import { bookmarkPeriodPartitionOf, isBookmarkPeriod } from "../../lib/periodBookmarkRanking";
 import type { BookmarkPeriod } from "../../lib/periodBookmarkRanking";
 import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
@@ -29,20 +29,43 @@ const TOP_LIMIT = 50;
 export async function getRanking(event: APIGatewayProxyEventV2, period: string) {
   const qp = event.queryStringParameters ?? {};
   const limit = requestedPageSize(qp.limit);
-  const offset = qp.cursor === undefined ? 0 : Number(qp.cursor);
-  if (!Number.isInteger(offset) || offset < 0 ||
-      offset > TOP_LIMIT || offset % limit !== 0) {
-    badRequest("ランキングのページカーソルが不正です", "INVALID_PAGE_CURSOR");
-  }
   const ascending = qp.ascending === "true";
-  const blocked = await blockedFromViewer(event);
   if (period === "all" || period === "bookmarks") {
+    const { offset } = rankingCursor(qp.cursor, limit);
+    const blocked = await blockedFromViewer(event);
     return getBookmarkRanking(offset, limit, ascending, blocked);
   }
   if (isBookmarkPeriod(period)) {
-    return getPeriodBookmarkRanking(period, offset, limit, ascending, blocked);
+    const { offset, windowId } = rankingCursor(qp.cursor, limit, period);
+    const blocked = await blockedFromViewer(event);
+    return getPeriodBookmarkRanking(period, windowId, offset, limit, ascending, blocked);
   }
   badRequest("ランキング期間が不正です", "INVALID_RANKING_PERIOD");
+}
+
+const WINDOW_ID_FORMAT: Record<BookmarkPeriod, RegExp> = {
+  daily: /^\d{8}$/, weekly: /^\d{4}W\d{2}$/, monthly: /^\d{6}$/, yearly: /^\d{4}$/,
+};
+
+/**
+ * A page cursor is the offset into the Top 50, and for a calendar period also
+ * the window the first page was read from ("25.20261227"). A second page read
+ * after JST midnight (or a Monday, the 1st, New Year) continues the list the
+ * reader is looking at instead of starting the next window's list half way.
+ * A plain number (the cursor of older servers) reads the current window.
+ */
+function rankingCursor(raw: string | undefined, limit: number, period?: BookmarkPeriod) {
+  const current = period ? currentWindowId(period, new Date()) : undefined;
+  if (raw === undefined) return { offset: 0, windowId: current };
+  const match = /^(\d{1,2})(?:\.([0-9W]{4,8}))?$/.exec(raw);
+  const offset = match ? Number(match[1]) : NaN;
+  const windowId = match?.[2] ?? current;
+  if (!match || offset > TOP_LIMIT || offset % limit !== 0 ||
+      (match[2] !== undefined && (!period || !WINDOW_ID_FORMAT[period].test(match[2]) ||
+        match[2] > current!))) {
+    badRequest("ランキングのページカーソルが不正です", "INVALID_PAGE_CURSOR");
+  }
+  return { offset, windowId };
 }
 
 function published(work: WorkItem | undefined): work is WorkItem {
@@ -76,24 +99,35 @@ async function publicWorksById(workIds: string[]): Promise<Map<string,WorkItem>>
   return found;
 }
 
+/**
+ * How many public works a page needs: the page and one more (to know whether
+ * another page follows). Smallest-first reverses the whole Top 50, so it reads
+ * all of it. Each work is a strongly consistent read, so a short page (the
+ * website asks for 9) no longer reads all 50.
+ */
+function worksNeeded(offset: number, limit: number, ascending: boolean): number {
+  return ascending ? TOP_LIMIT : Math.min(TOP_LIMIT, offset + limit + 1);
+}
+
 async function getPeriodBookmarkRanking(
-  period: BookmarkPeriod, offset: number, limit: number, ascending: boolean, blocked: Set<string>,
+  period: BookmarkPeriod, windowId: string | undefined, offset: number, limit: number,
+  ascending: boolean, blocked: Set<string>,
 ) {
-  const now=new Date();
-  const windowId=currentWindowId(period,now);
-  const partition=bookmarkPeriodPartition(period,now);
+  const window=windowId ?? currentWindowId(period,new Date());
+  const partition=bookmarkPeriodPartitionOf(period,window);
+  const needed=worksNeeded(offset,limit,ascending);
   const collected: Array<ReturnType<typeof toPublicWork> & {periodBookmarkCount:number}> = [];
   let nextKey: Record<string,string|number>|undefined;
   // Bounded by the public Top 50. Continue past hidden/deleted works; do NOT
   // leak their titles or accidentally let them occupy ranked slots.
-  for (let page=0; page<20 && collected.length<TOP_LIMIT; page++) {
+  for (let page=0; page<20 && collected.length<needed; page++) {
     const reply=await ddb.send(new QueryCommand({
       TableName:tableName(),IndexName:"GSI2",
       KeyConditionExpression:"gsi2pk = :pk AND gsi2sk > :zero",
       ExpressionAttributeValues:{":pk":partition,":zero":0},
       // Rank the highest-scoring 50 first, also for the ascending UI mode.
       ScanIndexForward:false,
-      Limit:TOP_LIMIT,
+      Limit:needed-collected.length,
       ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
     }));
     const entries=(reply.Items??[]) as Array<{
@@ -106,16 +140,16 @@ async function getPeriodBookmarkRanking(
       const work=byId.get(entry.workId);
       if(!work || blocked.has(work.authorId))continue;
       collected.push({...toPublicWork(work),periodBookmarkCount:entry.score});
-      if(collected.length>=TOP_LIMIT)break;
+      if(collected.length>=needed)break;
     }
     nextKey=reply.LastEvaluatedKey as Record<string,string|number>|undefined;
     if(!nextKey)break;
   }
   const ordered = ascending ? [...collected].reverse() : collected;
   return ok({
-    period,metric:"periodBookmarks",windowId,
+    period,metric:"periodBookmarks",windowId:window,
     works:ordered.slice(offset,offset+limit),
-    nextCursor:offset+limit<ordered.length?String(offset+limit):null,
+    nextCursor:offset+limit<ordered.length?`${offset+limit}.${window}`:null,
   });
 }
 
@@ -143,20 +177,22 @@ export async function getRankingVisibility(event: APIGatewayProxyEventV2) {
   }))});
 }
 
-export async function getAllTimePublicWorks(blocked = new Set<string>()): Promise<WorkItem[]> {
+export async function getAllTimePublicWorks(
+  blocked = new Set<string>(), needed = TOP_LIMIT,
+): Promise<WorkItem[]> {
   const collected: WorkItem[] = [];
   let nextKey: Record<string,string|number>|undefined;
   // GSI2 can lag publication changes. NEVER expose cached GSI metadata
   // without a strongly consistent Work META read. Fill hidden gaps only
   // when building a NEW ranking response; never mutate a client's snapshot.
-  for (let page=0; page<20 && collected.length<TOP_LIMIT; page++) {
+  for (let page=0; page<20 && collected.length<needed; page++) {
     const result=await ddb.send(new QueryCommand({
       TableName:tableName(),
       IndexName:"GSI2",
       KeyConditionExpression:"gsi2pk = :pk",
       ExpressionAttributeValues:{":pk":"BOOKMARK_RANKING"},
       ScanIndexForward:false,
-      Limit:TOP_LIMIT,
+      Limit:needed-collected.length,
       ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
     }));
     const candidates=(result.Items??[]) as WorkItem[];
@@ -166,7 +202,7 @@ export async function getAllTimePublicWorks(blocked = new Set<string>()): Promis
     for(const candidate of candidates) {
       const actual=byId.get(candidate.workId);
       if(actual && !blocked.has(actual.authorId))collected.push(actual);
-      if(collected.length>=TOP_LIMIT)break;
+      if(collected.length>=needed)break;
     }
     nextKey=result.LastEvaluatedKey as Record<string,string|number>|undefined;
     if(!nextKey)break;
@@ -175,7 +211,7 @@ export async function getAllTimePublicWorks(blocked = new Set<string>()): Promis
 }
 
 async function getBookmarkRanking(offset:number,limit:number,ascending:boolean,blocked:Set<string>) {
-  const ordered = await getAllTimePublicWorks(blocked);
+  const ordered = await getAllTimePublicWorks(blocked, worksNeeded(offset, limit, ascending));
   const sorted = ascending ? [...ordered].reverse() : ordered;
   const page = sorted.slice(offset, offset+limit);
   return ok({

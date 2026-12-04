@@ -106,11 +106,12 @@ async function removeReaction(row: Row, accountId: string) {
         typeof row.periodScoreRecordedAt === "string") {
       const now = new Date();
       const periods = periodsStillInWindow(row.periodScoreRecordedAt, now);
+      const countedAt = new Date(row.periodScoreRecordedAt);
       // Older or manually repaired counts may have no corresponding score.
       for (const period of periods) {
-        const score = await get(periodScoreKey(workId, period, now));
+        const score = await get(periodScoreKey(workId, period, countedAt));
         if (typeof score?.score === "number" && score.score > 0) {
-          changes.push(...periodBookmarkWrites(workId, [period], -1, now));
+          changes.push(...periodBookmarkWrites(workId, [period], -1, now, countedAt));
         }
       }
     }
