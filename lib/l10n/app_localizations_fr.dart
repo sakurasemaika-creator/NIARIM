@@ -912,6 +912,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get timelineBackToProjectListSaveButton => 'Enregistrer et revenir';
 
   @override
+  String get timelineBackToProjectListQuickSaveButton =>
+      'Enregistrer au même endroit que la dernière fois et revenir';
+
+  @override
   String get timelineBackToProjectListDiscardButton =>
       'Revenir sans sauvegarde manuelle';
 
@@ -12653,6 +12657,18 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get canvasFrameStripToggleTooltip =>
       'Afficher ou masquer la bande d’images';
+
+  @override
+  String get canvasFirstPanelsHint =>
+      'Les panneaux de pinceau et de couleur sont ouverts. Touchez la × en haut à droite d’un panneau, ou en dehors, pour le fermer.';
+
+  @override
+  String get canvasFirstPanelsHintPc =>
+      'Les panneaux de pinceau et de couleur sont ouverts. Vous pouvez afficher ou masquer les panneaux depuis le bouton « Réglages de disposition PC » en haut à droite.';
+
+  @override
+  String get windowHeightRecommendation =>
+      'La hauteur de la fenêtre est inférieure à 800 px ; certaines parties de l’écran peuvent être coupées. Nous vous recommandons d’agrandir la fenêtre.';
 
   @override
   String get layerPanelToggleFolderTooltip =>

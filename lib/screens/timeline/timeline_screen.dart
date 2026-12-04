@@ -96,6 +96,7 @@ import '../../services/premium_service.dart';
 import '../../services/custom_automation_service.dart';
 import '../../services/project_service.dart';
 import '../../services/save_tree_service.dart';
+import '../save_tree/widgets/save_thumbnail_capture.dart';
 import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../../services/tone_service.dart';
@@ -558,6 +559,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
   double _frameWidthScale = 1.0;
   double? _pcUpperHeight;
   bool _pcTracksAbove = false;
+  // ウィンドウ高さ 800px 未満の推奨表示をこの画面で出したか
+  // （セッション中1回のみ）。
+  bool _shortWindowNoticeShown = false;
   final _pcPaneOrder = [
     _PcTimelineArea.bin,
     _PcTimelineArea.monitor,
@@ -1034,6 +1038,30 @@ class _TimelineScreenState extends State<TimelineScreen> {
         settleOpenedWork(context, widget.projectId, saveEntry: 'timeline');
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // ウィンドウが短い（高さ 800px 未満）ときは、一度だけ高くすることを
+    // おすすめする注記を出す。1280×720 でタイムラインバーのサムネイルが
+    // 下端で切れたという報告の対策。ウィンドウのリサイズでも
+    // MediaQuery の変化でここが呼ばれるので、そのときも一度だけ出す。
+    if (!_shortWindowNoticeShown &&
+        MediaQuery.sizeOf(context).height < 800) {
+      _shortWindowNoticeShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.windowHeightRecommendation,
+            ),
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      });
+    }
   }
 
   List<ScrollController> get _trackScrollCtrls => [
@@ -2173,12 +2201,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
             builder: (context, constraints) {
               const minUpper = 220.0;
               const minTracks = 180.0;
-              final maxUpper = math.max(
-                minUpper,
-                constraints.maxHeight - minTracks - PcDockColumn.splitterHeight,
-              );
+              // 短いウィンドウでは上部ペインの最小高さを下げて、トラック側に
+              // フレーム一覧（50px＋16pxのバー）が収まる余地を残す。従来は
+              // 上部が220px固定で、トラック側が圧迫されてフレーム一覧の
+              // サムネイルが下端で切れていた（1280×720での報告）。
+              // math.min/math.maxは型推論でnumになることがあるため、
+              // clampへ渡す値はdoubleへそろえる。
+              final available =
+                  constraints.maxHeight - PcDockColumn.splitterHeight;
+              final maxUpper =
+                  math.max(0.0, available - minTracks).toDouble();
+              final minUpperForClamp =
+                  math.min(minUpper, maxUpper).toDouble();
               final upper = (_pcUpperHeight ?? constraints.maxHeight * 0.55)
-                  .clamp(minUpper, maxUpper);
+                  .clamp(minUpperForClamp, maxUpper);
               final panes = _pcPaneOrder
                   .where(
                     (pane) => switch (pane) {
@@ -2301,7 +2337,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     onDrag: (dy) => setState(
                       () =>
                           _pcUpperHeight = (upper + (_pcTracksAbove ? -dy : dy))
-                              .clamp(minUpper, maxUpper),
+                              .clamp(minUpperForClamp, maxUpper),
                     ),
                   ),
                   if (_pcTracksAbove) mainPanes else tracks,
@@ -2515,10 +2551,44 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(
-                      l10n.pcBinEmpty,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.mutedOnPane),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.pcBinEmpty,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: colors.mutedOnPane),
+                        ),
+                        // 空のときは追加方法が分からなかったため、種類を選ぶ
+                        // 追加ボタンを置く（上のアイコンだけの4つのボタンと
+                        // 同じ追加先。シーン未選択では押せない）。
+                        const SizedBox(height: 12),
+                        PopupMenuButton<_ClipTrackType>(
+                          key: const ValueKey('pcMaterialBinAdd'),
+                          tooltip: l10n.timelineAddMaterialTooltip,
+                          enabled: _selectedSceneId != null,
+                          onSelected: _addMaterialOfType,
+                          itemBuilder: (_) => [
+                            for (final (type, _, _) in groups)
+                              PopupMenuItem(
+                                value: type,
+                                child: Text(addLabels[type]!),
+                              ),
+                          ],
+                          // 子のボタン自体は押下を受け取らない（メニューを
+                          // 開くのはPopupMenuButton側）。見た目だけボタンにし、
+                          // シーン未選択では押せない色にする。
+                          child: IgnorePointer(
+                            child: FilledButton.icon(
+                              onPressed: _selectedSceneId == null
+                                  ? null
+                                  : () {},
+                              icon: const Icon(Icons.add),
+                              label: Text(l10n.timelineAddMaterialTooltip),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 )
@@ -2686,6 +2756,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// 演出フィルター・カメラ・タイムスタンプ・重なり順・書き出し）のボタンを、
   /// 同じ順のまま1段に並べ、PCではタイムラインの拡大・縮小と、左右の区画の
   /// 表示を足す。再生の操作はプレビューの下にある。
+  ///
+  /// 並びの決まり（キャンバスのPCの上部バーと共通）：左側はキャンバスへ
+  /// 戻る・作品名のあと取り消し・やり直し、右側は窓のメニュー、ホーム、
+  /// 最後に書き出し。ホームは右側で固定（キャンバスではその後に
+  /// タイムラインへの切り替えが右端に来る）。
   Widget _buildPcTimelineTopBar(AppLocalizations l10n) {
     final colors = PcWorkspaceColors.of(context);
     final undo = context.watch<UndoManager>();
@@ -2724,6 +2799,22 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ),
             ),
           ),
+        ),
+        const PcCommandDivider(),
+        // 取り消し・やり直しは左側（キャンバスのPCの上部バーと同じ並び。
+        // 以前は右側にあり、画面を移るたびに探し直す必要があった）。
+        PcToolButton(
+          key: const ValueKey('pcCommandUndo'),
+          longPressTooltip: false,
+          icon: Icons.undo,
+          tooltip: l10n.commonUndo,
+          onPressed: undo.canUndo ? () => _applyHistory(redo: false) : null,
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCommandRedo'),
+          icon: Icons.redo,
+          tooltip: l10n.commonRedo,
+          onPressed: undo.canRedo ? () => _applyHistory(redo: true) : null,
         ),
         const PcCommandDivider(),
         if (!_isSceneCursorActive &&
@@ -2783,19 +2874,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
           icon: Icons.home_outlined,
           tooltip: l10n.timelineBackToProjectListTooltip,
           onPressed: _confirmBackToProjectList,
-        ),
-        PcToolButton(
-          key: const ValueKey('pcCommandUndo'),
-          longPressTooltip: false,
-          icon: Icons.undo,
-          tooltip: l10n.commonUndo,
-          onPressed: undo.canUndo ? () => _applyHistory(redo: false) : null,
-        ),
-        PcToolButton(
-          key: const ValueKey('pcCommandRedo'),
-          icon: Icons.redo,
-          tooltip: l10n.commonRedo,
-          onPressed: undo.canRedo ? () => _applyHistory(redo: true) : null,
         ),
         _moreMenu(l10n, style: barStyle),
         // 上部バーの他のボタンと同じ30pxのボタン・18pxの印（以前は三点
@@ -5791,8 +5869,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 },
               ),
             ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: Text(l10n.timelineSceneDeleteMenuItem),
+              // 削除は警告色で統一する（メニューの項目は文字とアイコンを
+              // 赤くする。ボタン化はしない）。
+              leading: Icon(
+                Icons.delete_outline,
+                color: SignalColors.of(context).warning,
+              ),
+              title: Text(
+                l10n.timelineSceneDeleteMenuItem,
+                style: TextStyle(
+                  color: SignalColors.of(context).warning,
+                ),
+              ),
               // シーンが1件のみの場合は削除不可
               onTap: scenes.length > 1
                   ? () {
@@ -7621,11 +7709,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final canDelete =
         hasSelection &&
         (forClips || count < (forScenes ? scenes.length : total));
-    final actions = <({String label, IconData icon, VoidCallback? run})>[
+    final actions = <({
+      String label,
+      IconData icon,
+      VoidCallback? run,
+      bool destructive,
+    })>[
       (
         label: l10n.layerPanelSelectAll,
         icon: Icons.select_all,
         run: _selectAllFramesOrScenes,
+        destructive: false,
       ),
       if (!forClips) ...[
         (
@@ -7636,6 +7730,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
               : forScenes
               ? () => _startMoveMode(scenes)
               : _startFrameMoveMode,
+          destructive: false,
         ),
         (
           label: l10n.themeDuplicateAction,
@@ -7645,6 +7740,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
               : forScenes
               ? () => _duplicateSelectedScenes(scenes)
               : _duplicateSelectedFrames,
+          destructive: false,
         ),
       ],
       (
@@ -7657,6 +7753,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             : forScenes
             ? _showMultiDeleteConfirm
             : _deleteSelectedFrames,
+        destructive: true,
       ),
     ];
     return _timelineContextBar(
@@ -7691,8 +7788,23 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 enabled: action.run != null,
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(action.icon, size: 19),
-                  title: Text(action.label),
+                  // 削除は警告色で統一する（メニューの項目は文字と
+                  // アイコンを赤くする）。
+                  leading: Icon(
+                    action.icon,
+                    size: 19,
+                    color: action.destructive
+                        ? SignalColors.of(context).warning
+                        : null,
+                  ),
+                  title: Text(
+                    action.label,
+                    style: action.destructive
+                        ? TextStyle(
+                            color: SignalColors.of(context).warning,
+                          )
+                        : null,
+                  ),
                   enabled: action.run != null,
                 ),
               ),
@@ -8673,6 +8785,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       minimumSize: const Size(44, 44),
                       maximumSize: const Size(44, 44),
                       padding: EdgeInsets.zero,
+                      // 削除は警告色で統一する。
+                      foregroundColor: SignalColors.of(context).warning,
                     ),
                     onPressed: sceneId == null
                         ? null
@@ -8912,9 +9026,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
             ),
             actions: [
               if (marker != null)
-                IconButton(
+                // 削除は警告色の塗りのボタンで統一する（押すと確認の
+                // ダイアログが出る）。
+                FilledButton.icon(
+                  style: warningFilledButtonStyle(ctx),
                   icon: const Icon(Icons.delete),
-                  tooltip: l10n.commonDelete,
+                  label: Text(l10n.commonDelete),
                   onPressed: () async {
                     if (await _deleteTimestamp(sceneId, marker) &&
                         ctx.mounted) {
@@ -11165,6 +11282,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
       return;
     }
     final l10n = AppLocalizations.of(context)!;
+    final saves = context.read<SaveTreeService>();
+    // 前回の手動保存があれば、保存の画面を開かずに同じ場所へ1回で
+    // 保存できる選択肢も出す（無ければ「保存して戻る」だけ）。
+    final hasPreviousSave = saves.getNodes(widget.projectId).isNotEmpty;
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -11183,6 +11304,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
             onPressed: () => Navigator.pop(ctx, 'discard'),
             child: messageText(l10n.timelineBackToProjectListDiscardButton),
           ),
+          if (hasPreviousSave)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'quickSave'),
+              child: messageText(
+                l10n.timelineBackToProjectListQuickSaveButton,
+              ),
+            ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, 'save'),
             child: messageText(l10n.timelineBackToProjectListSaveButton),
@@ -11191,6 +11319,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
       ),
     );
     if (choice == null || !mounted) return;
+    if (choice == 'quickSave') {
+      // 前回と同じ場所に1回で保存して戻る。失敗したら知らせて残る。
+      if (await _quickSaveToLatest()) {
+        if (mounted) context.go('/home');
+      }
+      return;
+    }
     if (choice == 'save') {
       // 「保存して戻る」は生データの自動保存ではなく、キャンバス画面の
       // 「保存」ボタンと同じ手動セーブ（セーブツリー）画面を経由させる。
@@ -11200,7 +11335,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // 「保存」導線（三点メニュー等）と同じentry=timelineを指定し、
       // セーブツリー画面から戻ってきたタイミングで、続けてプロジェクト
       // 一覧へ遷移する。
-      final saves = context.read<SaveTreeService>();
       final before = saves.latestSaveOf(widget.projectId);
       await context.push(
         '/save-tree/${widget.projectId}?entry=timeline&then=back',
@@ -11211,6 +11345,68 @@ class _TimelineScreenState extends State<TimelineScreen> {
       if (!saves.savedSince(widget.projectId, before)) return;
     }
     if (mounted) context.go('/home');
+  }
+
+  /// 「前回と同じ場所に保存」：直近の手動保存と同じスロット（スロット方式）
+  /// またはその子（ツリー方式）へ、保存の画面を開かずに保存する。
+  /// 成功すればtrue。サムネイルが作れなくても保存自体は行う。
+  Future<bool> _quickSaveToLatest() async {
+    final saves = context.read<SaveTreeService>();
+    final nodes = saves.getNodes(widget.projectId);
+    if (nodes.isEmpty) return false;
+    final latest = nodes.reduce(
+      (a, b) => a.savedAt.isAfter(b.savedAt) ? a : b,
+    );
+    final ps = context.read<ProjectService>();
+    final project = ps.projects
+        .where((p) => p.id == widget.projectId)
+        .firstOrNull;
+    if (project == null) return false;
+    final scenes = ps.scenesOf(widget.projectId);
+    final tileManager = ps.tileManagerOf(widget.projectId);
+    Uint8List? thumb;
+    try {
+      thumb = await captureSaveThumbnail(ps, widget.projectId);
+    } catch (_) {
+      thumb = null;
+    }
+    try {
+      if (latest.slotIndex >= 0) {
+        await saves.saveToSlot(
+          projectId: widget.projectId,
+          slotIndex: latest.slotIndex,
+          project: project,
+          scenes: scenes,
+          tileManager: tileManager,
+          comment: latest.comment,
+          thumbnailPngBytes: thumb,
+        );
+      } else {
+        await saves.saveAsChild(
+          projectId: widget.projectId,
+          project: project,
+          scenes: scenes,
+          tileManager: tileManager,
+          parentId: latest.id,
+          comment: latest.comment,
+          thumbnailPngBytes: thumb,
+        );
+      }
+      return true;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(
+                context,
+              )!.saveTreeSaveFailedSnackbar('$error'),
+            ),
+          ),
+        );
+      }
+      return false;
+    }
   }
 
   /// 現在タイムラインに表示中のフレーム1枚を、静止画（PNG/JPEG）として
@@ -12144,8 +12340,10 @@ class _PreviewOutputFpsChip extends StatelessWidget {
   }
 }
 
-/// The preview's note that playback is skipping frames: a small card over
-/// the band's corner, its text in the card's own colours.
+/// The preview's note that playback is skipping frames: a prominent card
+/// over the band's corner, in the app's caution colours, so a slow
+/// playback is noticed at a glance instead of looking like one more
+/// grey chip among the preview's other notes.
 class _PlaybackSkipNotice extends StatelessWidget {
   const _PlaybackSkipNotice({
     required this.text,
@@ -12160,25 +12358,27 @@ class _PlaybackSkipNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colour =
-        theme.popupMenuTheme.textStyle?.color ?? theme.colorScheme.onSurface;
+    final signals = SignalColors.of(context);
     return Semantics(
       liveRegion: true,
       child: Material(
         key: noticeKey,
-        color: theme.cardTheme.color ?? theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
+        color: signals.caution,
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 16, color: colour),
-              const SizedBox(width: 6),
+              Icon(icon, size: 20, color: signals.onCaution),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   text,
-                  style: theme.textTheme.bodySmall?.copyWith(color: colour),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: signals.onCaution,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -12697,6 +12897,10 @@ class _EffectFilterSheet extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.delete_outline, size: 18),
               tooltip: l10n.commonDelete,
+              // 削除は警告色で統一する（行の中の印だけのボタンは赤い印で示す）。
+              style: IconButton.styleFrom(
+                foregroundColor: SignalColors.of(context).warning,
+              ),
               onPressed: () async {
                 if (!await confirmDelete(
                   context,
@@ -14463,8 +14667,10 @@ class _ClipDetailSheetState extends State<_ClipDetailSheet> {
                     widget.onDuplicate();
                   },
                 ),
-                TextButton.icon(
+                // 削除は警告色の塗りのボタンで統一する。
+                FilledButton.icon(
                   key: const ValueKey('timelineClipSheetDelete'),
+                  style: warningFilledButtonStyle(context),
                   icon: const Icon(Icons.delete_outline, size: 18),
                   label: Text(l10n.commonDelete),
                   onPressed: () async {
@@ -14713,6 +14919,11 @@ class _CameraKfSheetState extends State<_CameraKfSheet> {
                   IconButton(
                     icon: const Icon(Icons.delete),
                     tooltip: l10n.commonDelete,
+                    // 削除は警告色で統一する（行の中の印だけのボタンは
+                    // 赤い印で示す）。
+                    style: IconButton.styleFrom(
+                      foregroundColor: SignalColors.of(context).warning,
+                    ),
                     onPressed: () async {
                       if (!await confirmDelete(
                         context,
