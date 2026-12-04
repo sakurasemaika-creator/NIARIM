@@ -149,9 +149,10 @@ export class NiarimBackendStack extends Stack {
       writeCapacity: CAPACITY_PLAN.gsi4LatestIndex.write,
     });
 
-    // GSI6: private uploads waiting for a confirmed YouTube public release.
-    // Only scheduled works have these keys, so each minute tick reads a
-    // tiny due-only set instead of scanning all published works.
+    // GSI6: two small sparse lists read by the minute tick instead of a scan.
+    // "SCHEDULED": private uploads waiting for a confirmed YouTube public
+    // release. "YOUTUBE_HIDDEN": works the daily YouTube status check took
+    // off the plaza, rechecked each day so they can come back.
     table.addGlobalSecondaryIndex({
       indexName: "GSI6Scheduled",
       partitionKey: { name: "gsi6pk", type: dynamodb.AttributeType.STRING },
@@ -186,6 +187,17 @@ export class NiarimBackendStack extends Stack {
       FCM_SENDER_SERVICE_ACCOUNT:
         "niarim-fcm-sender@niarim-513201.iam.gserviceaccount.com",
     };
+
+    // Reference video sent with every YouTube status request; a missing work
+    // video counts only when this one comes back. Optional override
+    // (`-c youtubeStatusCanaryVideoId=...`); the code default is used otherwise.
+    const youtubeStatusCanary =
+      String(this.node.tryGetContext("youtubeStatusCanaryVideoId") ?? "").trim();
+    if (youtubeStatusCanary && !/^[A-Za-z0-9_-]{11}$/.test(youtubeStatusCanary)) {
+      throw new Error("youtubeStatusCanaryVideoId must be an 11-character YouTube video id");
+    }
+    const youtubeStatusCanaryEnvironment: Record<string, string> = youtubeStatusCanary
+      ? { YOUTUBE_STATUS_CANARY_VIDEO_ID: youtubeStatusCanary } : {};
 
     // Moderation thresholds (cdk.json context or `-c`).
     const moderationContext = (name: string, fallback: string) =>
@@ -326,6 +338,7 @@ export class NiarimBackendStack extends Stack {
         // Never ship this API key in the Flutter binary or an API response.
         YOUTUBE_API_KEY:
           this.node.tryGetContext("youtubeApiKey") ?? "REPLACE_ME",
+        ...youtubeStatusCanaryEnvironment,
         // All reward issuance remains OFF until real AdMob verification,
         // economics review and explicit human production approval.
         ADMOB_REWARDED_AD_UNIT_ID:
@@ -501,20 +514,24 @@ export class NiarimBackendStack extends Stack {
     });
 
     // This is not the retired video-statistics batch. A low-cost minute
-    // rule queries only scheduled work IDs and confirms YouTube is PUBLIC
-    // before inserting a release into NIARIM's discovery indexes.
+    // rule (1) queries only scheduled work IDs and confirms YouTube is
+    // PUBLIC before inserting a release into NIARIM's discovery indexes, and
+    // (2) runs one page of the daily YouTube status check (privacy status
+    // only, 49 works per videos.list call; see src/batch/youtubeStatusCheck.ts).
+    // The function name stays the same so the deploy role needs no change.
     const releaseFunction = new NodejsFunction(this, "ScheduledReleaseFunction", {
       functionName: "niarim-scheduled-release",
       logRetention: FUNCTION_LOG_RETENTION,
-      entry: path.join(__dirname, "../src/batch/scheduledRelease.ts"),
+      entry: path.join(__dirname, "../src/batch/minuteJobs.ts"),
       handler: "handler",
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 128,
-      timeout: Duration.seconds(30),
+      timeout: Duration.seconds(60),
       environment: {
         TABLE_NAME: table.tableName,
         YOUTUBE_API_KEY:
           this.node.tryGetContext("youtubeApiKey") ?? "REPLACE_ME",
+        ...youtubeStatusCanaryEnvironment,
       },
       bundling: { minify: true, sourceMap: false },
     });
@@ -576,6 +593,7 @@ export class NiarimBackendStack extends Stack {
     }
 
     // YouTube再生数の定期取得は採用しない。統計バッチと定期イベントは作成しない。
+    // （毎日の公開状態の確認は上の分ごとの関数が行い、再生数は取得しない。）
     // ランキングはNIARIM独自ブックマークのGSI2から取得する。
 
     new CfnOutput(this, "ApiFunctionUrl", { value: functionUrl.url });

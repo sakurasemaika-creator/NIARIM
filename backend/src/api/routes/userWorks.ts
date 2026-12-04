@@ -39,6 +39,9 @@ function toOwnerWork(work: WorkItem) {
     ...toPublicWork(work),
     youtubePrivacyStatus: work.youtubePrivacyStatus,
     scheduledPublishAt: work.scheduledPublishAt,
+    // Set while the YouTube status check keeps the work off the plaza.
+    youtubeHiddenReason: work.youtubeHiddenReason,
+    youtubeHiddenAt: work.youtubeHiddenAt,
   };
 }
 

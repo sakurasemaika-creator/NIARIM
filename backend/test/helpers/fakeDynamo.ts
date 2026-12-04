@@ -27,9 +27,19 @@ type Values = Record<string, unknown> | undefined;
 const GSI_KEYS: Record<string, [string, string]> = {
   GSI7: ["gsi7pk", "gsi7sk"],
   GSI3AllStates: ["gsi3AllPk", "gsi3AllSk"],
+  GSI2: ["gsi2pk", "gsi2sk"],
   GSI3: ["gsi3pk", "gsi3sk"],
   GSI4: ["gsi4pk", "gsi4sk"],
+  GSI6Scheduled: ["gsi6pk", "gsi6sk"],
 };
+
+/** Key order of a query: numbers by value, strings by code unit, then the table key. */
+function compareKeyValues(a: unknown, b: unknown): number {
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  const x = String(a);
+  const y = String(b);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
 
 function tokenize(expression: string): string[] {
   return expression.match(
@@ -235,12 +245,16 @@ export class FakeDynamo {
           input.ExpressionAttributeValues) &&
         Evaluator.check(input.FilterExpression, item, input.ExpressionAttributeNames,
           input.ExpressionAttributeValues));
-      matches.sort((a, b) => String(a[rangeKey]).localeCompare(String(b[rangeKey])));
-      if (input.ScanIndexForward === false) matches.reverse();
+      const order = (a: Item, b: Item) =>
+        compareKeyValues(a[rangeKey], b[rangeKey]) ||
+        compareKeyValues(a.pk, b.pk) || compareKeyValues(a.sk, b.sk);
+      const direction = input.ScanIndexForward === false ? -1 : 1;
+      matches.sort((a, b) => direction * order(a, b));
       if (input.ExclusiveStartKey) {
-        const at = matches.findIndex((item) => item.pk === input.ExclusiveStartKey.pk &&
-          item.sk === input.ExclusiveStartKey.sk);
-        matches = matches.slice(at + 1);
+        // Like DynamoDB, continue after the key's position even when the
+        // item it names has since left the index.
+        const start = input.ExclusiveStartKey as Item;
+        matches = matches.filter((item) => direction * order(item, start) > 0);
       }
       const limited = input.Limit ? matches.slice(0, input.Limit) : matches;
       const last = input.Limit && matches.length > input.Limit ? limited.at(-1) : undefined;

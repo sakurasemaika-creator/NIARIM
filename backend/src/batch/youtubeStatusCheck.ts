@@ -1,0 +1,224 @@
+import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
+import { GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { ddb, tableName, Keys } from "../lib/dynamo";
+import { jstDay } from "../lib/moderation";
+import { TABLE_ITEM_TYPE, type WorkItem } from "../lib/types";
+import {
+  YOUTUBE_HIDDEN_PARTITION,
+  MAX_WORK_IDS_PER_STATUS_REQUEST,
+  fetchYoutubeStatuses,
+  hideWorkForYoutube,
+  isHiddenForYoutube,
+  isYoutubeVideoId,
+  pastYoutubeHideGrace,
+  restoreWorkFromYoutube,
+  youtubeVerdict,
+} from "../lib/youtubeStatus";
+
+/**
+ * Daily YouTube status check of the Work Plaza.
+ *
+ * Once per JST day, from 04:00, a pass walks two lists one page per minute
+ * tick (49 works per page, one `videos.list?part=status` call = 1 quota
+ * unit per page):
+ * 1. "hidden": works this check hid earlier (GSI6 `YOUTUBE_HIDDEN`). A work
+ *    whose video YouTube shows again (public/unlisted) comes back.
+ * 2. "plaza": every plaza-listed work (GSI4 `LATEST`). A work whose video
+ *    YouTube no longer shows (missing, or private) is hidden.
+ * Only statuses are read; view counts and statistics are never requested.
+ *
+ * Nothing changes on a failed answer: an HTTP, network or format error, or
+ * a reply without the reference video while a work is missing from it,
+ * keeps the page and retries it later. After repeated failures the pass
+ * stops and the next day's pass starts over.
+ *
+ * Progress lives in one item (Keys.youtubeStatusCheck), replaced with a
+ * revision check so overlapping ticks cannot both move the cursor.
+ */
+
+export const YOUTUBE_STATUS_PASS_START_HOUR_JST = 4;
+export const YOUTUBE_STATUS_RETRY_MS = 15 * 60_000;
+export const YOUTUBE_STATUS_MAX_PAGE_FAILURES = 4;
+
+type Stage = "hidden" | "plaza" | "done";
+
+export interface YoutubeStatusCheckState {
+  itemType: typeof TABLE_ITEM_TYPE.BatchState;
+  pk: string;
+  sk: string;
+  revision: number;
+  /** JST day (yyyymmdd) the latest pass started. */
+  passDay?: string;
+  stage: Stage;
+  pageKey?: Record<string, unknown>;
+  passStartedAt?: string;
+  passCompletedAt?: string;
+  /** Set when a pass stopped on repeated failures. */
+  passStoppedAt?: string;
+  retryAt?: string;
+  failures: number;
+  checkedWorks: number;
+  hiddenWorks: number;
+  restoredWorks: number;
+  lastError?: string;
+}
+
+export type YoutubeStatusStepOutcome =
+  | "disabled" | "idle" | "waiting" | "checked" | "retry" | "stopped" | "conflict";
+
+export async function runYoutubeStatusCheckStep(
+  now = new Date(),
+  apiKey = process.env.YOUTUBE_API_KEY,
+): Promise<YoutubeStatusStepOutcome> {
+  if (!apiKey || apiKey === "REPLACE_ME") return "disabled";
+  const loaded = await ddb.send(new GetCommand({
+    TableName: tableName(), Key: Keys.youtubeStatusCheck(), ConsistentRead: true,
+  }));
+  const saved = loaded.Item as YoutubeStatusCheckState | undefined;
+  if (saved?.retryAt && Date.parse(saved.retryAt) > now.getTime()) return "waiting";
+
+  let state: YoutubeStatusCheckState;
+  if (saved && (saved.stage === "hidden" || saved.stage === "plaza")) {
+    state = { ...saved };
+  } else {
+    const today = jstDay(now);
+    const hour = (now.getUTCHours() + 9) % 24;
+    if (saved?.passDay === today || hour < YOUTUBE_STATUS_PASS_START_HOUR_JST) return "idle";
+    state = {
+      ...Keys.youtubeStatusCheck(),
+      itemType: TABLE_ITEM_TYPE.BatchState,
+      revision: saved?.revision ?? 0,
+      passDay: today,
+      stage: "hidden",
+      passStartedAt: now.toISOString(),
+      failures: 0,
+      checkedWorks: 0,
+      hiddenWorks: 0,
+      restoredWorks: 0,
+    };
+  }
+  delete state.retryAt;
+
+  const page = await ddb.send(new QueryCommand({
+    TableName: tableName(),
+    ...(state.stage === "hidden"
+      ? {
+        IndexName: "GSI6Scheduled",
+        KeyConditionExpression: "gsi6pk = :pk",
+        ExpressionAttributeValues: { ":pk": YOUTUBE_HIDDEN_PARTITION },
+      }
+      : {
+        IndexName: "GSI4",
+        KeyConditionExpression: "gsi4pk = :pk",
+        ExpressionAttributeValues: { ":pk": "LATEST" },
+      }),
+    ScanIndexForward: true,
+    Limit: MAX_WORK_IDS_PER_STATUS_REQUEST,
+    ...(state.pageKey ? { ExclusiveStartKey: state.pageKey } : {}),
+  }));
+  const works = (page.Items ?? []).filter((item) =>
+    item.itemType === TABLE_ITEM_TYPE.Work && isYoutubeVideoId(item.youtubeVideoId) &&
+    (state.stage === "hidden"
+      ? isHiddenForYoutube(item as WorkItem)
+      : item.youtubePrivacyStatus === "public" || item.youtubePrivacyStatus === "unlisted"),
+  ) as WorkItem[];
+
+  if (works.length) {
+    try {
+      const answer = await fetchYoutubeStatuses(
+        works.map((work) => work.youtubeVideoId), apiKey,
+      );
+      if (state.stage === "plaza" && !answer.trusted &&
+          works.some((work) => !answer.statuses.has(work.youtubeVideoId))) {
+        throw new Error("YouTube status reply lacks the reference video");
+      }
+      for (const work of works) {
+        const verdict = youtubeVerdict(work.youtubeVideoId, answer);
+        if (state.stage === "hidden") {
+          if (verdict.kind === "visible" &&
+              await restoreWorkFromYoutube(work.workId, verdict.status)) {
+            state.restoredWorks++;
+          }
+        } else if ((verdict.kind === "private" || verdict.kind === "unavailable") &&
+            pastYoutubeHideGrace(work, now) &&
+            await hideWorkForYoutube(work, verdict.kind, now)) {
+          state.hiddenWorks++;
+        }
+      }
+      state.checkedWorks += works.length;
+    } catch (error) {
+      return await failPage(state, now, error);
+    }
+  }
+
+  state.failures = 0;
+  delete state.lastError;
+  advance(state, page.LastEvaluatedKey, now);
+  if (!await save(state)) return "conflict";
+  if (state.stage === "done") {
+    console.log("YouTube status check finished", JSON.stringify({
+      passDay: state.passDay,
+      checkedWorks: state.checkedWorks,
+      hiddenWorks: state.hiddenWorks,
+      restoredWorks: state.restoredWorks,
+    }));
+  }
+  return "checked";
+}
+
+function advance(
+  state: YoutubeStatusCheckState,
+  nextKey: Record<string, unknown> | undefined,
+  now: Date,
+): void {
+  if (nextKey) {
+    state.pageKey = nextKey;
+    return;
+  }
+  delete state.pageKey;
+  if (state.stage === "hidden") {
+    state.stage = "plaza";
+  } else {
+    state.stage = "done";
+    state.passCompletedAt = now.toISOString();
+  }
+}
+
+async function failPage(
+  state: YoutubeStatusCheckState,
+  now: Date,
+  error: unknown,
+): Promise<YoutubeStatusStepOutcome> {
+  const message = error instanceof Error ? error.message : String(error);
+  state.failures++;
+  state.lastError = message.slice(0, 300);
+  if (state.failures >= YOUTUBE_STATUS_MAX_PAGE_FAILURES) {
+    // Stop the pass rather than skip works; the next JST day starts over.
+    console.error("YouTube status check stopped for today", state.lastError);
+    state.stage = "done";
+    state.failures = 0;
+    state.passStoppedAt = now.toISOString();
+    delete state.pageKey;
+    return await save(state) ? "stopped" : "conflict";
+  }
+  console.warn("YouTube status check will retry", state.lastError);
+  state.retryAt = new Date(now.getTime() + YOUTUBE_STATUS_RETRY_MS).toISOString();
+  return await save(state) ? "retry" : "conflict";
+}
+
+async function save(state: YoutubeStatusCheckState): Promise<boolean> {
+  const previous = state.revision;
+  try {
+    await ddb.send(new PutCommand({
+      TableName: tableName(),
+      Item: { ...state, revision: previous + 1 },
+      ConditionExpression: "attribute_not_exists(pk) OR revision = :revision",
+      ExpressionAttributeValues: { ":revision": previous },
+    }));
+    state.revision = previous + 1;
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
+}

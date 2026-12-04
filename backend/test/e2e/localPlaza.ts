@@ -91,6 +91,7 @@ export class LocalPlaza {
   private consumers: { name: string; filters: unknown[]; handler: StreamHandler }[] = [];
   private accountErasure!: (event: unknown, context: { getRemainingTimeInMillis(): number }) => Promise<void>;
   private scheduledRelease!: () => Promise<void>;
+  private youtubeStatusStep!: (now?: Date, apiKey?: string) => Promise<string>;
   private savedEnv: Record<string, string | undefined> = {};
 
   constructor(private readonly options: LocalPlazaOptions) {}
@@ -146,9 +147,17 @@ export class LocalPlaza {
     const worker = await import("../../src/batch/moderationWorker");
     const erasure = await import("../../src/batch/accountErasure");
     const release = await import("../../src/batch/scheduledRelease");
+    const statusCheck = await import("../../src/batch/youtubeStatusCheck");
+    const { youtubeStatusCanaryVideoId } = await import("../../src/lib/youtubeStatus");
     this.apiHandler = api.handler as unknown as ApiHandler;
     this.accountErasure = erasure.handler as any;
     this.scheduledRelease = release.handler;
+    this.youtubeStatusStep = statusCheck.runYoutubeStatusCheckStep;
+    // The always-public reference video every status request carries.
+    this.youtube.addVideo({
+      id: youtubeStatusCanaryVideoId(), channelId: "UC_reference_channel", privacyStatus: "public",
+      publishedAt: "2005-04-24T03:31:52.000Z",
+    });
     const byFunction: Record<string, StreamHandler> = {
       "niarim-api": api.handler as unknown as StreamHandler,
       "niarim-moderation-worker": worker.handler as unknown as StreamHandler,
@@ -260,6 +269,38 @@ export class LocalPlaza {
   /** One run of the scheduled-release minute job. */
   async runScheduledRelease(): Promise<void> {
     await this.scheduledRelease();
+  }
+
+  /**
+   * One whole daily YouTube status check pass, as the minute ticks would run
+   * it (one page per tick, ticks one minute apart from `start`). `start`
+   * defaults to 04:00 JST of a JST day after the latest pass.
+   */
+  async runYoutubeStatusCheck(start?: Date): Promise<string[]> {
+    let now = start ?? this.nextStatusCheckMorning();
+    const outcomes: string[] = [];
+    for (let tick = 0; tick < 200; tick++) {
+      const outcome = await this.youtubeStatusStep(now, LOCAL_YOUTUBE_API_KEY);
+      outcomes.push(outcome);
+      if (outcome !== "checked") break;
+      const state = await this.dynamo("GetItem", {
+        TableName: this.tableName,
+        Key: { pk: { S: "BATCHSTATE#YOUTUBE_STATUS" }, sk: { S: "META" } },
+        ConsistentRead: true,
+      }) as { Item?: { stage?: { S?: string } } };
+      if (state.Item?.stage?.S === "done") break;
+      now = new Date(now.getTime() + 60_000);
+    }
+    return outcomes;
+  }
+
+  private statusCheckDays = 0;
+
+  private nextStatusCheckMorning(): Date {
+    // 04:00 JST (19:00 UTC the day before), one JST day later per pass.
+    const today = new Date(Date.now() + 9 * 3_600_000);
+    const day = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+    return new Date(day + (++this.statusCheckDays) * 86_400_000 - 5 * 3_600_000);
   }
 
   // ---------------------------------------------------------------- stream
@@ -540,6 +581,8 @@ export class LocalPlaza {
         case "POST /__local/run/scheduled-release":
           await this.runScheduledRelease();
           return send(200, {});
+        case "POST /__local/run/youtube-status-check":
+          return send(200, { outcomes: await this.runYoutubeStatusCheck() });
         case "POST /__local/dynamo":
           return send(200, await this.dynamo(input.action, input.body));
         default:

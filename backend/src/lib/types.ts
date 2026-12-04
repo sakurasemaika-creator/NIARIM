@@ -48,6 +48,9 @@ export const TABLE_ITEM_TYPE = {
   BatchState: "BATCH_STATE",
 } as const;
 
+/** What YouTube answered when the status check hid a work. */
+export type YoutubeHiddenReason = "unavailable" | "private";
+
 /** YouTube側の公開状態（13章の判定表に対応）。 */
 export type YoutubePrivacyStatus =
   | "public"
@@ -126,9 +129,15 @@ export interface WorkItem {
   youtubePrivacyStatus: YoutubePrivacyStatus;
   /** YouTube-confirmed reservation time (owner-only until publication). */
   scheduledPublishAt?: string;
-  // Sparse scheduled-release index. Never exposed by public APIs.
-  gsi6pk?: string; // "SCHEDULED"
-  gsi6sk?: string; // next verification time (ISO8601)
+  // Set while the YouTube status check keeps the work off the plaza because
+  // YouTube no longer shows the video (see youtubeStatus.ts). Owner-only.
+  youtubeHiddenReason?: YoutubeHiddenReason;
+  youtubeHiddenAt?: string;
+  // Sparse GSI6. Never exposed by public APIs.
+  // "SCHEDULED": scheduled release; gsi6sk = next verification time.
+  // "YOUTUBE_HIDDEN": hidden by the YouTube status check; gsi6sk = hide time.
+  gsi6pk?: string;
+  gsi6sk?: string;
 
   // 8.9節：ショート/横動画の判定結果（投稿時にクライアントから受け取る）。
   isShort: boolean;

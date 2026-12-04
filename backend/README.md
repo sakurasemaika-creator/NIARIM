@@ -90,6 +90,9 @@ backend/
 │   │   ├── handler.ts            Lambda Function URLのルーター（16章）
 │   │   └── routes/                各エンドポイントの実装
 │   ├── batch/statsUpdate.ts      統計更新バッチ（8.1節：自己再帰ページング）
+│   ├── batch/minuteJobs.ts       毎分の関数の入口（予約公開＋YouTubeの公開状態の確認を1ページ）
+│   ├── batch/scheduledRelease.ts 予約公開（YouTubeで公開を確かめてから作品広場に出す）
+│   ├── batch/youtubeStatusCheck.ts 毎日のYouTubeの公開状態の確認（下の節）
 │   └── lib/                       DynamoDB・認証・YouTube APIラッパー・共通処理
 └── test/                          vitestによる単体テスト（純粋関数のみ、AWS接続不要）
 ```
@@ -157,6 +160,48 @@ backend/
   `reservePostQuota`の`day`）、`createdAt`・`expiresAt`（とミリ秒の値）、`requestId`、使ったら
   `workId`・`usedAt`、取り消したら`cancelledAt`、`ttl`（作ってから3日で消える）。GSIは使わず、
   容量も変えていない。アカウントの削除では利用者のパーティションの記録として一緒に消える。
+
+## YouTubeの公開状態の確認（作品広場から外す・戻す）
+
+利用規約の「YouTube側で動画が非公開または削除された場合、当該作品は作品広場上でも表示されなくなります」を、
+次の2か所で守る（共通の処理は`src/lib/youtubeStatus.ts`）。
+
+- **毎日の確認**（`src/batch/youtubeStatusCheck.ts`）：今までの毎分の関数`niarim-scheduled-release`（入口は
+  `src/batch/minuteJobs.ts`。予約公開の後に動く）が、日本時間の毎日4時以降に1回の確認を始め、1分に1ページずつ進める。
+  1. 前にこの確認で外した作品（GSI6の区画`YOUTUBE_HIDDEN`）を読み、YouTubeで公開・限定公開に戻った動画の作品を戻す。
+  2. 作品広場に出ている作品（GSI4の`LATEST`）を読み、YouTubeで見つからない（削除か非公開。APIキーでは区別できない）か、
+     非公開と答えた動画の作品を外す。
+
+  1ページは49作品で、`videos.list?part=status`を1回（クォータ1単位）呼ぶ。再生数・統計は取らない。作品広場の作品が
+  N件なら1日に約N÷49単位（1万件で約205単位）、回り終えるまで約N÷49分（1万件で約3時間半）。
+
+- **作品を開いたとき**（`GET /works/{id}/playback-status`）：同じ答えでその場で外す・戻す。開くたびに
+  `videos.list`を1回（1単位）呼ぶのは今までと同じで、この確認で外した作品も開けば1単位で確かめる（以前は呼ばなかった）。
+
+外し方：作品の項目は消さない。`youtubePrivacyStatus`を`private`にし、一覧のキー（GSI2・GSI3・GSI4）を消し、GSI6の
+`YOUTUBE_HIDDEN`に入れ、`youtubeHiddenReason`（`unavailable`＝見つからない、`private`＝非公開と答えた）と
+`youtubeHiddenAt`を書く。公開の読み取りはどれも`private`を出さないので、新着・検索・投稿者のページ・ランキング（期間別・
+表示中の順位の確かめも）・ブックマーク・作品の詳細から消える。アプリの「自分の投稿」は今までの「作品広場で公開中 •
+YouTubeが非公開のため一時的に非表示」を出す（`deleted`は書かない。見つからないだけでは削除と言えない）。再生の確認は
+理由に合わせて`unavailable`か`private`を返す。
+
+戻し方：`youtubePrivacyStatus`をYouTubeの答え（`public`／`unlisted`）に戻し、`YOUTUBE_HIDDEN`と理由を消す。一覧のキーは、
+所有者が作品広場で公開にしているときだけ、その時のブックマーク数で書き直す。通報で非表示にした作品（`moderationHidden`）は
+そのフラグで今までどおり出さない（非表示を解けば出る）。
+
+守り：
+
+- YouTubeの答えが無いとき（HTTPの失敗・クォータ切れ・ネットワーク・形の違う答え）は何も変えない。
+- 見つからない動画を「無い」と数えるのは、同じ答えに、いつも公開の参照の動画（既定はYouTubeで最初の動画`jNQXAC9IVRw`。
+  `-c youtubeStatusCanaryVideoId=…`で変えられる）が入っていたときだけ。入っていなければ、そのページは何も変えない。
+- 答えの無いページは15分後にやり直し、4回続けて答えが無ければその日の確認をやめ、翌日は最初からやり直す。
+- 登録から1時間以内の作品は外さない（上げた直後はAPIキーから見えないことがある）。
+- 予約公開を待つ作品（GSI6の`SCHEDULED`）には触れない。
+- 進み具合は`BATCHSTATE#YOUTUBE_STATUS`の1項目（続きの位置・数・最後のエラー）に置き、版の番号で書き換える。
+
+容量：GSIは足していない（GSI6に区画を1つ足しただけで、`CAPACITY_PLAN`も変えていない）。毎分の読み取りはGSI4の
+49作品（作品の大きさで数RCU〜十数RCU、GSI4の2 RCUのバーストで足りる）と進み具合の1項目で、書くのは外す・戻すときと
+進み具合だけ。関数の名前は変えていないので、デプロイ用のロールの変更は要らない（デプロイはBackend CIの手動実行）。
 
 ## 未実装・既知の制約（デプロイ前に把握しておくべきこと）
 

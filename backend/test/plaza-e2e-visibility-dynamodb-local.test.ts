@@ -286,4 +286,93 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     expect(item.bookmarkCount).toBe(1);
     expect(item.gsi2sk).toBe(item.bookmarkCount);
   });
+
+  it("the daily YouTube status check takes works off the plaza when YouTube no longer shows the video, and brings them back", async () => {
+    const gone = await post(author, { title: "Gone From YouTube" });
+    const hiddenAuthor = await signIn(plaza, "hidden-author");
+    const quiet = await post(hiddenAuthor, { title: "Quiet On YouTube" });
+    const moderatedAuthor = await signIn(plaza, "moderated-author");
+    const moderated = await post(moderatedAuthor, { title: "Moderated Meanwhile" });
+    for (const p of [gone, quiet, moderated]) expect(p.register.status).toBe(201);
+    const wGone = work(gone.workId, "Gone From YouTube");
+    const wQuiet = { workId: quiet.workId, authorId: hiddenAuthor.id, title: "Quiet On YouTube" };
+    const wModerated = { workId: moderated.workId, authorId: moderatedAuthor.id, title: "Moderated Meanwhile" };
+    await bob.post(`/works/${quiet.workId}/bookmark`);
+    await setAttributes(plaza, { pk: `WORK#${moderated.workId}`, sk: "META" }, { moderationHidden: true });
+
+    plaza.youtube.videos.get(gone.workId)!.deleted = true;
+    plaza.youtube.videos.get(quiet.workId)!.privacyStatus = "private";
+    plaza.youtube.videos.get(moderated.workId)!.privacyStatus = "private";
+    const callsBefore = plaza.youtube.calls.length;
+    expect((await plaza.runYoutubeStatusCheck()).every((o) => o === "checked")).toBe(true);
+    // Status only, one call per page of up to 49 works plus the reference video.
+    const checkCalls = plaza.youtube.calls.slice(callsBefore);
+    expect(checkCalls.every((c) => c.method === "videos.list" && c.auth === "key")).toBe(true);
+    expect(checkCalls.every((c) => (c.ids ?? "").split(",").length <= 50)).toBe(true);
+
+    for (const w of [wGone, wQuiet, wModerated]) {
+      for (const reader of [undefined, bob]) {
+        const p = await presence(plaza, w, reader);
+        expect(hiddenEverywhere(p), `${w.title} ${JSON.stringify(p)}`).toBe(true);
+      }
+      expect((await plaza.call("GET", `/works/${w.workId}/metadata`)).status).toBe(404);
+    }
+    expect((await plaza.call("GET", `/works/${gone.workId}/playback-status`)).json.status).toBe("unavailable");
+    // The owner sees the app's existing "hidden while YouTube is private" state.
+    expect((await author.get(`/me/works/${gone.workId}`)).json.work).toMatchObject({
+      isNiarimPublished: true, youtubePrivacyStatus: "private", youtubeHiddenReason: "unavailable",
+    });
+    expect((await bob.get(`/users/${bob.id}/bookmarks`)).json.works.find((x: any) => x.workId === quiet.workId))
+      .toMatchObject({ isUnavailable: true, title: "" });
+    expect(await getItem(plaza, { pk: `WORK#${quiet.workId}`, sk: "META" }))
+      .toMatchObject({ gsi6pk: "YOUTUBE_HIDDEN", bookmarkCount: 1 });
+
+    // YouTube shows two of them again; the next day's pass brings back the
+    // one nothing else hides, with its bookmark. The moderation hide stays.
+    plaza.youtube.videos.get(quiet.workId)!.privacyStatus = "unlisted";
+    plaza.youtube.videos.get(moderated.workId)!.privacyStatus = "public";
+    await plaza.runYoutubeStatusCheck();
+    expect(await presence(plaza, wQuiet, bob)).toMatchObject({
+      latest: true, searchTitle: true, authorPage: true, rankingAll: true, rankingBookmarks: true,
+      rankingVisibility: true, metadata: 200, playback: "available",
+    });
+    const ranked = (await plaza.call("GET", "/ranking/bookmarks")).json.works.find((x: any) => x.workId === quiet.workId);
+    expect(ranked.bookmarkCount).toBe(1);
+    expect(hiddenEverywhere(await presence(plaza, wModerated))).toBe(true);
+    expect(hiddenEverywhere(await presence(plaza, wGone))).toBe(true);
+    expect((await moderatedAuthor.get(`/me/works/${moderated.workId}`)).json.work)
+      .toMatchObject({ youtubePrivacyStatus: "public" });
+    // Lifting the moderation hide later shows it as usual.
+    await setAttributes(plaza, { pk: `WORK#${moderated.workId}`, sk: "META" }, { moderationHidden: false });
+    expect(await presence(plaza, wModerated)).toMatchObject({ latest: true, authorPage: true, rankingAll: true });
+  });
+
+  it("opening a work whose video YouTube no longer shows takes it off the plaza at once", async () => {
+    const posted = await post(author, { title: "Opened After Removal" });
+    const w = work(posted.workId, "Opened After Removal");
+    const key = { pk: `WORK#${posted.workId}`, sk: "META" };
+    // Registered two hours ago (a just-registered work is given an hour).
+    await setAttributes(plaza, key, { createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString() });
+    plaza.youtube.videos.get(posted.workId)!.deleted = true;
+    expect((await plaza.call("GET", `/works/${posted.workId}/playback-status`)).json.status).toBe("unavailable");
+    expect(hiddenEverywhere(await presence(plaza, w))).toBe(true);
+    expect(await getItem(plaza, key)).toMatchObject({ youtubePrivacyStatus: "private", youtubeHiddenReason: "unavailable" });
+
+    // A failing YouTube answer changes nothing.
+    plaza.youtube.videos.get(posted.workId)!.deleted = false;
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
+      String(input).includes("/youtube/v3/videos")
+        ? new Response(JSON.stringify({ error: { code: 403 } }), { status: 403 })
+        : realFetch(input, init)) as typeof fetch;
+    try {
+      expect((await plaza.call("GET", `/works/${posted.workId}/playback-status`)).json.status).toBe("unavailable");
+      expect(await getItem(plaza, key)).toMatchObject({ youtubePrivacyStatus: "private" });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    // YouTube shows it again: opening it brings it back.
+    expect((await plaza.call("GET", `/works/${posted.workId}/playback-status`)).json.status).toBe("available");
+    expect(await presence(plaza, w)).toMatchObject({ latest: true, authorPage: true, rankingAll: true });
+  });
 });
