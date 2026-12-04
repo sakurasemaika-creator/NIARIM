@@ -24,6 +24,7 @@ const _sameEverywhere = {
   'helpCategoryPremium': 'プランの名前（Premium）',
   'premiumScreenTitle': 'プランの名前（Premium）',
   'premiumComparisonPremium': 'プランの名前（Premium）',
+  'textFontBundledNotoSerifJp': 'フォントの名前（Noto Serif JP）',
 };
 
 /// 言語ごとに、英語と同じ綴りでよいもの（その言語でも同じ綴りの語・単位）。
@@ -32,6 +33,7 @@ const _sameEverywhere = {
 /// 仏語は o・Ko・Mo と書くので英語と違う）。
 const _sameInLocale = <String, Set<String>>{
   'es': {
+    'canvasHelpRubyExample', // ルビの例は日本語の漢字と読みのローマ字をそのまま示す。
     'assetTagManga',
     'assetTagPixelArt',
     'autofillSamplePartIris', // 虹彩はこの言語でも Iris と表記する。
@@ -67,6 +69,7 @@ const _sameInLocale = <String, Set<String>>{
     'timelineEffectTypeSepia',
   },
   'fr': {
+    'canvasHelpRubyExample', // ルビの例は日本語の漢字と読みのローマ字をそのまま示す。
     'makingTitle', // メイキングは仏語でも « Making-of » と書く（英語と同じ）。
     // タイムラインは画面のボタン（« Mode timeline »）と同じ借用語にそろえた。
     'premiumFeatureTimeline',
