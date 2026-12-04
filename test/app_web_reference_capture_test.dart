@@ -17,6 +17,8 @@ import 'package:niarim/screens/canvas/widgets/canvas_icon_button.dart';
 import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
 import 'package:niarim/services/project_service.dart';
 
+import 'helpers/first_use_tooltips.dart';
+
 class _FakeFilePicker extends FilePicker {
   @override
   Future<FilePickerResult?> pickFiles({
@@ -42,7 +44,12 @@ void main() {
   late Directory tempDir;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // 初めてキャンバスを開くとブラシと色のパネルが自動で開き、撮りたい
+    // 画面と操作するボタンを覆う。この比較基準はパネルを閉じた画面なので、
+    // その記録だけを済ませておく。
+    SharedPreferences.setMockInitialValues({
+      firstUseTooltipsSeenKey: const ['canvas_first_panels'],
+    });
     appRouter.go('/');
     FilePicker.platform = _FakeFilePicker();
     tempDir = Directory.systemTemp.createTempSync('niarim_web_reference_');
