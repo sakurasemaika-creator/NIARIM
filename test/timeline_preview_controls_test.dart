@@ -876,9 +876,12 @@ void main() {
     expect(timeline, findsOneWidget);
 
     // The queued autosaves use the widget test's clock and real file I/O.
+    // Locally the save ends within about 6 waits; a busy CI runner needed
+    // more than 50 (2 s), so allow up to 15 s. The loop stops as soon as
+    // the save ends.
     var saved = false;
     final save = service.saveProject(id).then((_) => saved = true);
-    for (var attempt = 0; !saved && attempt < 50; attempt++) {
+    for (var attempt = 0; !saved && attempt < 375; attempt++) {
       await pumpRealAsync(tester, const Duration(milliseconds: 40));
     }
     expect(saved, isTrue);
