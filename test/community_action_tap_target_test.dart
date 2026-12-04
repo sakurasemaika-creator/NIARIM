@@ -40,7 +40,6 @@ CommunityWork _work(String id, {int rank = 0}) => CommunityWork(
   title: 'Audit title $id with 日本語 and français',
   authorId: 'creator',
   authorName: 'Audit creator',
-  viewCount: 1234,
   likeCount: 0,
   bookmarkCount: 4321 - rank,
   postedAt: DateTime.utc(2026, 10, 22),

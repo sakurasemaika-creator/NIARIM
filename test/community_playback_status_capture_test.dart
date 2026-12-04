@@ -50,7 +50,6 @@ void main() {
     title: '秋の風景を描いてみた',
     authorId: 'artist-01',
     authorName: '手描きアニメ作家',
-    viewCount: 12847,
     likeCount: 30,
     bookmarkCount: 348,
     postedAt: DateTime.utc(2026, 10, 29),

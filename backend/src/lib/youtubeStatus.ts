@@ -58,6 +58,12 @@ export function youtubeStatusCanaryVideoId(): string {
     ? configured : DEFAULT_YOUTUBE_STATUS_CANARY_VIDEO_ID;
 }
 
+export interface YoutubeVideoStatistics {
+  viewCount?: string;
+  likeCount?: string;
+  commentCount?: string;
+}
+
 export interface YoutubeStatusAnswer {
   /** The reference video came back, so a missing id is a real answer. */
   trusted: boolean;
@@ -65,17 +71,22 @@ export interface YoutubeStatusAnswer {
   statuses: Map<string, string>;
   /** Videos whose owner turned embedding off (`status.embeddable` false). */
   notEmbeddable?: Set<string>;
+  /** `statistics` of every video YouTube returned (only when requested). */
+  statistics?: Map<string, YoutubeVideoStatistics>;
 }
 
 /**
  * One `videos.list?part=status` call (1 quota unit) for up to 49 videos
  * plus the reference video. Throws on any HTTP, network or format problem:
  * callers treat a throw as "no answer" and change nothing.
+ * With `includeStatistics`, the same call also asks for `statistics`
+ * (still 1 quota unit) so callers can refresh counts without a second call.
  */
 export async function fetchYoutubeStatuses(
   videoIds: string[],
   apiKey: string,
   timeoutMs = 10_000,
+  includeStatistics = false,
 ): Promise<YoutubeStatusAnswer> {
   const ids = [...new Set(videoIds)];
   if (ids.length > MAX_WORK_IDS_PER_STATUS_REQUEST) {
@@ -84,7 +95,7 @@ export async function fetchYoutubeStatuses(
   if (!ids.every(isYoutubeVideoId)) throw new Error("Invalid YouTube video id");
   const canary = youtubeStatusCanaryVideoId();
   const url = new URL("https://www.googleapis.com/youtube/v3/videos");
-  url.searchParams.set("part", "status");
+  url.searchParams.set("part", includeStatistics ? "status,statistics" : "status");
   url.searchParams.set("id", [...ids.filter((id) => id !== canary), canary].join(","));
   url.searchParams.set("key", apiKey);
   const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
@@ -92,21 +103,33 @@ export async function fetchYoutubeStatuses(
     throw new Error(`YouTube status request returned ${response.status}`);
   }
   const data = await response.json() as {
-    items?: Array<{ id?: unknown; status?: { privacyStatus?: unknown; embeddable?: unknown } }>;
+    items?: Array<{
+      id?: unknown;
+      status?: { privacyStatus?: unknown; embeddable?: unknown };
+      statistics?: { viewCount?: unknown; likeCount?: unknown; commentCount?: unknown };
+    }>;
   };
   if (!Array.isArray(data?.items)) throw new Error("YouTube status reply has no items");
   const statuses = new Map<string, string>();
   const notEmbeddable = new Set<string>();
+  const statistics = new Map<string, YoutubeVideoStatistics>();
   for (const item of data.items) {
     if (typeof item?.id !== "string") continue;
     const status = item.status?.privacyStatus;
     statuses.set(item.id, typeof status === "string" ? status : "");
     if (item.status?.embeddable === false) notEmbeddable.add(item.id);
+    if (includeStatistics && item.statistics) {
+      const stats: YoutubeVideoStatistics = {};
+      if (typeof item.statistics.viewCount === "string") stats.viewCount = item.statistics.viewCount;
+      if (typeof item.statistics.likeCount === "string") stats.likeCount = item.statistics.likeCount;
+      if (typeof item.statistics.commentCount === "string") stats.commentCount = item.statistics.commentCount;
+      if (Object.keys(stats).length > 0) statistics.set(item.id, stats);
+    }
   }
   const trusted = statuses.get(canary) === "public";
   // The reference video is not a work; never report it unless asked for.
   if (!ids.includes(canary)) statuses.delete(canary);
-  return { trusted, statuses, notEmbeddable };
+  return { trusted, statuses, notEmbeddable, ...(includeStatistics ? { statistics } : {}) };
 }
 
 export type YoutubeVerdict =

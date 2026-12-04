@@ -33,7 +33,6 @@ void main() {
     title: title ?? '作品 $id',
     authorId: author,
     authorName: '作者 $author',
-    viewCount: 0,
     likeCount: 0,
     bookmarkCount: 0,
     postedAt: DateTime(2026, 9, 1),

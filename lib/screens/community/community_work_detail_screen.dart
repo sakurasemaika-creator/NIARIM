@@ -163,11 +163,38 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   Future<CommunityPlaybackStatus> _checkPlaybackStatus() async {
     if (!mounted) return CommunityPlaybackStatus.unknown;
     setState(() => _playbackStatus = CommunityPlaybackStatus.checking);
-    final status = await context.read<CommunityService>().playbackStatus(
+    final result = await context.read<CommunityService>().playbackStatus(
       widget.workId,
     );
-    if (mounted) setState(() => _playbackStatus = status);
-    return status;
+    if (mounted) {
+      setState(() {
+        _playbackStatus = result.status;
+        // Owner-only details are not in the service cache, so refresh
+        // their counts here. Cached works are updated by the service.
+        // The previous counts stay until a fresh observation arrives.
+        _ownerOnlyWork = _applyFreshCounts(_ownerOnlyWork, result);
+      });
+    }
+    return result.status;
+  }
+
+  /// Returns [work] with freshly observed counts applied, or [work]
+  /// unchanged when the check returned no counts.
+  CommunityWork? _applyFreshCounts(
+    CommunityWork? work,
+    PlaybackStatusResult result,
+  ) {
+    if (work == null) return null;
+    if (result.viewCount == null &&
+        result.likeCount == null &&
+        result.commentCount == null) {
+      return work;
+    }
+    return work.copyWith(
+      viewCount: result.viewCount ?? work.viewCount,
+      likeCount: result.likeCount ?? work.likeCount,
+      commentCount: result.commentCount ?? work.commentCount,
+    );
   }
 
   /// The external YouTube button is also an action boundary: never open a
@@ -791,13 +818,20 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                 detailPreviewHeight: previewHeight,
                 handle: _playerHandle,
                 validatePlayback: () async {
-                  final status = await context
+                  final result = await context
                       .read<CommunityService>()
                       .playbackStatus(work.id);
-                  if (mounted &&
-                      widget.workId == work.id &&
-                      status != CommunityPlaybackStatus.available) {
-                    setState(() => _playbackStatus = status);
+                  final status = result.status;
+                  if (mounted && widget.workId == work.id) {
+                    setState(() {
+                      if (status != CommunityPlaybackStatus.available) {
+                        _playbackStatus = status;
+                      }
+                      _ownerOnlyWork = _applyFreshCounts(
+                        _ownerOnlyWork,
+                        result,
+                      );
+                    });
                   }
                   return mounted &&
                       widget.workId == work.id &&

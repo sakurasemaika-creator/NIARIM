@@ -43,7 +43,6 @@ void main() {
     'postedAt': postedAt,
     'youtubeUrl': 'https://www.youtube.com/watch?v=$id',
     'thumbnailUrl': 'https://example.invalid/t.jpg',
-    'viewCount': 10,
     'likeCount': 1,
     'commentCount': 0,
     'bookmarkCount': 0,

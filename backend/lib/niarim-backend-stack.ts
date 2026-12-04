@@ -598,9 +598,47 @@ export class NiarimBackendStack extends Stack {
       });
     }
 
-    // YouTube再生数の定期取得は採用しない。統計バッチと定期イベントは作成しない。
+    // YouTube再生数の定期取得は採用しない。再生数の統計バッチは作成しない。
     // （毎日の公開状態の確認は上の分ごとの関数が行い、再生数は取得しない。）
     // ランキングはNIARIM独自ブックマークのGSI2から取得する。
+    // 高評価数・コメント数の29日掃引（YouTube API開発者ポリシー III.E.4）。
+    // 再生数は取得も保存もしない。掃引は1時間ごとに走り、最終更新から
+    // 29日以上経った作品だけ取り直す（30日の期限まで1日の余裕を持たせる。
+    // 1日1回では29日を迎えた直後の作品が30日を超える恐れがあるため、
+    // 1時間ごとにする）。取り直しに失敗した作品は時計を進めず、期限
+    // （29日経過日の23時・日本時間）を過ぎたら保存されている数を消す。
+    // 開かれたときの更新（playback-status）が主経路で、掃引は誰にも
+    // 開かれなかった作品の受け皿である。
+    const statsSweepFunction = new NodejsFunction(this, "StatsSweepFunction", {
+      functionName: "niarim-stats-sweep",
+      logRetention: FUNCTION_LOG_RETENTION,
+      entry: path.join(__dirname, "../src/batch/statsSweep.ts"),
+      handler: "handler",
+      runtime: lambda.Runtime.NODEJS_22_X,
+      memorySize: 256,
+      timeout: Duration.minutes(5),
+      environment: {
+        TABLE_NAME: table.tableName,
+        YOUTUBE_API_KEY:
+          this.node.tryGetContext("youtubeApiKey") ?? "REPLACE_ME",
+        SELF_FUNCTION_NAME: "niarim-stats-sweep",
+      },
+      bundling: { minify: true, sourceMap: false },
+    });
+    table.grantReadWriteData(statsSweepFunction);
+    // ページングのための自己再帰呼び出しに必要。grantInvoke（ロールへの
+    // ポリシー追加）では関数とロールの依存が循環するため、関数の
+    // リソースポリシーで自分のロールの呼び出しを許可する。
+    const sweepRole = statsSweepFunction.role;
+    if (!sweepRole) throw new Error("StatsSweepFunction role is missing");
+    statsSweepFunction.addPermission("AllowSelfInvoke", {
+      principal: new iam.ArnPrincipal(sweepRole.roleArn),
+      action: "lambda:InvokeFunction",
+    });
+    new events.Rule(this, "StatsSweepHourlyRule", {
+      schedule: events.Schedule.rate(Duration.hours(1)),
+      targets: [new targets.LambdaFunction(statsSweepFunction)],
+    });
 
     new CfnOutput(this, "ApiFunctionUrl", { value: functionUrl.url });
     new CfnOutput(this, "AdmobSsvCallbackUrl", {

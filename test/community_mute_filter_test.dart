@@ -13,7 +13,6 @@ CommunityWork makeWork({
   title: title,
   authorId: 'author_x',
   authorName: authorName,
-  viewCount: 0,
   likeCount: 0,
   bookmarkCount: 0,
   postedAt: DateTime(2026),

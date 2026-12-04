@@ -79,9 +79,10 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
   /// Discard stale replies from previous checks or another preview.
   Future<CommunityPlaybackStatus?> _checkPlayback(String workId) async {
     final epoch = ++_playbackCheckEpoch;
-    final status = await context.read<CommunityService>().playbackStatus(
+    final result = await context.read<CommunityService>().playbackStatus(
       workId,
     );
+    final status = result.status;
     if (!mounted ||
         _lastWorkId != workId ||
         epoch != _playbackCheckEpoch ||

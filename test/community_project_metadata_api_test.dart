@@ -28,7 +28,6 @@ void main() {
     'postedAt': '2026-09-01T00:00:00.000Z',
     'youtubeUrl': 'https://www.youtube.com/watch?v=abcdefghijk',
     'thumbnailUrl': '',
-    'viewCount': 1,
     'likeCount': 2,
     'commentCount': 3,
     'bookmarkCount': 4,

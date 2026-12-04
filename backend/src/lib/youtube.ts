@@ -23,6 +23,12 @@ export interface YoutubeVideoSnippet {
   thumbnailUrl: string;
   privacyStatus: "public" | "unlisted" | "private";
   publishAt?: string;
+  // 投稿時の同じ呼び出しで取る再生回数・高評価数・コメント数。
+  // 取れなかったときは無し（投稿したばかりの作品が「取得中」に
+  // 見えないようにする）。
+  viewCount?: number;
+  likeCount?: number;
+  commentCount?: number;
 }
 
 export interface YoutubeVideoStats {
@@ -56,7 +62,9 @@ async function callYoutubeApi<T>(
 
 /**
  * `videos.list`（6章のvideoId所有者検証・13章の状態確認で使用）。
- * `part=snippet,status`。クォータ消費は通常枠で軽微（10章）。
+ * `part=snippet,status,statistics`。クォータ消費は通常枠で軽微（10章）。
+ * statistics も同じ1回の呼び出しで取る（追加の枠は使わない）ため、
+ * 投稿したばかりの作品に再生回数・高評価数・コメント数がすぐ入る。
  */
 export async function getVideoSnippet(
   videoId: string,
@@ -75,8 +83,9 @@ export async function getVideoSnippet(
         privacyStatus: "public" | "unlisted" | "private";
         publishAt?: string;
       };
+      statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
     }>;
-  }>("videos", { part: "snippet,status", id: videoId }, accessToken);
+  }>("videos", { part: "snippet,status,statistics", id: videoId }, accessToken);
 
   const item = data.items[0];
   if (!item) return null;
@@ -89,6 +98,11 @@ export async function getVideoSnippet(
       item.snippet.thumbnails.high?.url ?? item.snippet.thumbnails.default.url,
     privacyStatus: item.status.privacyStatus,
     publishAt: item.status.publishAt,
+    // 統計が返らなかったとき（コメント無効など）は無し。投稿自体は
+    // 失敗させず、開くときの更新か掃引で後から値が入る。
+    viewCount: parseCount(item.statistics?.viewCount),
+    likeCount: parseCount(item.statistics?.likeCount),
+    commentCount: parseCount(item.statistics?.commentCount),
   };
 }
 
@@ -97,6 +111,10 @@ export async function getVideoSnippet(
  * 10,000ユニット/日、10章）。最大50件ずつ処理する。
  * 統計レスポンスに公開状態は含まれないため、videos.listで別途確認する。
  * 取得失敗を削除と断定せず、取得できた項目のみ更新する。
+ * 再生数・高評価数・コメント数は開いたときの更新と29日掃引で取り直し、
+ * 30日以内に必ず更新する（YouTube API開発者ポリシー III.E.4）。
+ * 再生数のランキング計算（RANKINGSNAPSHOT）は別物で、誰も読んでいない
+ * ため削除したままにする。ここで扱うのは表示する数だけである。
  *
  * サーバー側の統計更新バッチはAPIキー（アプリ用のプロジェクトAPIキー）
  * を使う想定とし、個々の投稿者のOAuthトークンには依存しない
@@ -113,8 +131,11 @@ export async function batchGetVideoStats(
     throw new Error("統計取得は50件以内で指定してください");
   const url = new URL(`${API_BASE}/videos:batchGetStats`);
   url.searchParams.set("part", "statistics");
-  // 同じクォータで再生数だけ返す。不要なレスポンスを減らす。
-  url.searchParams.set("fields", "items(id,statistics/viewCount),summary");
+  // 同じクォータで再生回数・高評価数・コメント数を返す。不要なレスポンスを減らす。
+  url.searchParams.set(
+    "fields",
+    "items(id,statistics/viewCount,statistics/likeCount,statistics/commentCount),summary",
+  );
   url.searchParams.set("id", videoIds.join(","));
   url.searchParams.set("key", apiKey);
 
@@ -129,7 +150,7 @@ export async function batchGetVideoStats(
     items: Array<{
       id: string;
       statistics: {
-        viewCount: string;
+        viewCount?: string;
         likeCount?: string;
         commentCount?: string;
       };

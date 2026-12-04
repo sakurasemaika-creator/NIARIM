@@ -16,6 +16,19 @@ export function toPublicWork(item: WorkWithProjectMetadata) {
     thumbnailUrl: item.thumbnailUrl,
     bookmarkCount: item.bookmarkCount,
     repostCount: item.repostCount,
+    // 再生回数・高評価数・コメント数は YouTube API の統計。30 日以内に
+    // 取り直せなかった場合は属性ごと削除される（期限切れのデータを残さ
+    // ない）ため、存在しないことがある。属性が無いときはキー自体を出さず、
+    // 0 のときは 0 として出す（「数が無い」と「0 件」を区別する）。
+    ...(typeof item.viewCount === "number"
+      ? { viewCount: item.viewCount }
+      : {}),
+    ...(typeof item.likeCount === "number"
+      ? { likeCount: item.likeCount }
+      : {}),
+    ...(typeof item.commentCount === "number"
+      ? { commentCount: item.commentCount }
+      : {}),
     isShort: item.isShort,
     containsGenerativeAiImageOrVideo:
       item.containsGenerativeAiImageOrVideo ?? false,

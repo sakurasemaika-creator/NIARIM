@@ -22,7 +22,6 @@ CommunityWork sample(String id) => CommunityWork(
   title: '手描きアニメの作品タイトル / Animation illustration',
   authorId: 'artist',
   authorName: 'クリエイター / Artist',
-  viewCount: 124567,
   likeCount: 42,
   bookmarkCount: 989,
   postedAt: DateTime.utc(2026, 10, 30),

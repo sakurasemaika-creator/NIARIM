@@ -22,7 +22,6 @@ CommunityWork _work(String id, String title) => CommunityWork(
   title: title,
   authorId: 'user-creator',
   authorName: 'Creator',
-  viewCount: 1,
   likeCount: 0,
   bookmarkCount: 0,
   postedAt: DateTime.utc(2026, 11, 10),

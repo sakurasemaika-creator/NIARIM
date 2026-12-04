@@ -399,10 +399,12 @@ describe("playback check", () => {
     expect(listed(videoId(1))).toEqual(LISTED);
   });
 
-  it("still says available for a visible video and never asks for statistics", async () => {
+  it("still says available for a visible video and asks for statistics on the same call", async () => {
     seedPlazaWork(videoId(1));
     expect(await playback(videoId(1))).toBe("available");
-    expect(requests[0].searchParams.get("part")).toBe("status");
+    // 開くたびの統計更新は同じ videos.list 呼び出しに part=statistics を
+    // 追加するだけ（追加の枠は使わない）ため、再生可否の確認も統計付き。
+    expect(requests[0].searchParams.get("part")).toBe("status,statistics");
     expect(requests[0].searchParams.get("id")).toBe(`${videoId(1)},${CANARY}`);
   });
 });

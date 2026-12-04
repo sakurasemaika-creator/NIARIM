@@ -444,7 +444,8 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
     final id = widget.work.id;
     final epoch = ++_checkEpoch;
     setState(() => _status = CommunityPlaybackStatus.checking);
-    final status = await context.read<CommunityService>().playbackStatus(id);
+    final result = await context.read<CommunityService>().playbackStatus(id);
+    final status = result.status;
     if (!mounted ||
         !widget.isCurrentPage ||
         widget.work.id != id ||
@@ -463,7 +464,8 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
     }
     final id = widget.work.id;
     final epoch = ++_checkEpoch;
-    final status = await context.read<CommunityService>().playbackStatus(id);
+    final result = await context.read<CommunityService>().playbackStatus(id);
+    final status = result.status;
     if (!mounted ||
         !widget.isCurrentPage ||
         !(ModalRoute.isCurrentOf(context) ?? true) ||
@@ -1033,9 +1035,25 @@ class _ShortsFacts extends StatelessWidget {
               l10n.localeName,
             ).format(work.projectCreatedAt!),
           ),
+        // 再生回数・高評価数・コメント数はまだ取れていないとき「取得中」
+        // と出す。取れた結果が 0 のときだけ 0 と出す。
         _InfoItem(
           icon: Icons.play_arrow_rounded,
-          text: formatCompactCount(work.viewCount, languageCode),
+          text: work.viewCount != null
+              ? formatCompactCount(work.viewCount!, languageCode)
+              : l10n.communityCountsFetching,
+        ),
+        _InfoItem(
+          icon: Icons.thumb_up_outlined,
+          text: work.likeCount != null
+              ? formatCompactCount(work.likeCount!, languageCode)
+              : l10n.communityCountsFetching,
+        ),
+        _InfoItem(
+          icon: Icons.comment_outlined,
+          text: work.commentCount != null
+              ? formatCompactCount(work.commentCount!, languageCode)
+              : l10n.communityCountsFetching,
         ),
       ],
     );

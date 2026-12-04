@@ -89,7 +89,7 @@ backend/
 │   ├── api/
 │   │   ├── handler.ts            Lambda Function URLのルーター（16章）
 │   │   └── routes/                各エンドポイントの実装
-│   ├── batch/statsUpdate.ts      統計更新バッチ（8.1節：自己再帰ページング）
+│   ├── batch/statsSweep.ts       高評価数・コメント数の29日掃引（8.1節：自己再帰ページング）
 │   ├── batch/minuteJobs.ts       毎分の関数の入口（予約公開＋YouTubeの公開状態の確認を1ページ）
 │   ├── batch/scheduledRelease.ts 予約公開（YouTubeで公開を確かめてから作品広場に出す）
 │   ├── batch/youtubeStatusCheck.ts 毎日のYouTubeの公開状態の確認（下の節）
@@ -313,7 +313,7 @@ YouTubeが非公開のため一時的に非表示」を出す（`deleted`は書�
 
 ## クリエイターミッションとコイン（追加API・安全な初期設定）
 
-- `GET /me/missions`（認証必須）: 53段階（アカウント共通39、作品ごと14）のカタログとサーバーの本人状態を返す。任意の `?workId=動画ID` を付けると本人の指定作品の達成履歴も確認できる。ブックマーク・作品公開状態などNIARIM独自データで集計し、YouTube再生数・高評価・コメント数の定期取得は行わない。
+- `GET /me/missions`（認証必須）: 53段階（アカウント共通39、作品ごと14）のカタログとサーバーの本人状態を返す。任意の `?workId=動画ID` を付けると本人の指定作品の達成履歴も確認できる。ブックマーク・作品公開状態などNIARIM独自データで集計し、YouTube再生数の取得は行わない（高評価数・コメント数は開いたときの更新と29日掃引で取り直すが、ミッション集計には使わない）。
 - `POST /me/missions/claim`（認証必須）: `{"missionId":"followers_10"}`、作品別ミッションは `{"missionId":"work_bookmarks_10","workId":"YouTube動画ID"}`／`{"missionId":"bookmark_rank_1","workId":"YouTube動画ID"}`。アカウント共通は各階段生涯1回、作品別は同じ段階を**作品ごとに1回**。48時間保留の報酬見積もりを固定し、ウォレットへ重複なく付与。
 - **絶対に重要**: `CREATOR_MISSION_CLAIMS_ENABLED` は既定で未設定＝**false**。インフラや課金の実準備が整うまで真にしない。**制作時間ミッションは別途サーバー検証セッションが実装されるまで、仮に環境フラグを真にしても払い出せない**。
 - ブックマーク・ランキングの達成報酬にはNIARIM独自のブックマーク数だけを使い、YouTubeのいいね・再生回数・チャンネル登録・YouTube由来スコアは使用禁止。

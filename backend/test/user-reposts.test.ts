@@ -27,7 +27,6 @@ const baseWork: WorkItem = {
   createdAt: "2026-09-01T00:00:00Z",
   youtubeUrl: "",
   thumbnailUrl: "",
-  viewCount: 1,
   likeCount: 1,
   commentCount: 0,
   lastFetchedAt: "2026-09-01T00:00:00Z",

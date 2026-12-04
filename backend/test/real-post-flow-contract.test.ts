@@ -7,7 +7,7 @@ const createSource = readFileSync(
   "utf8",
 );
 const statsSource = readFileSync(
-  resolve(__dirname, "../src/batch/statsUpdate.ts"),
+  resolve(__dirname, "../src/batch/statsSweep.ts"),
   "utf8",
 );
 const handlerSource = readFileSync(
@@ -90,11 +90,11 @@ describe("YouTube visibility recovery contract", () => {
     expect(statsSource).toContain('"gsi2pk = :bmPk"');
     expect(statsSource).toContain('"gsi3pk = :authorPk"');
     expect(statsSource).toContain('"gsi4pk = :latestPk"');
-    expect(statsSource).toContain("if (!hasPublicIndexes)");
+    expect(statsSource).toContain("if (hasPublicIndexes(work)) return;");
   });
 
   // Partial failures and unavailable videos are exercised with actual API
-  // responses in youtube-stats.test.ts and batch behavior in stats-update.test.ts.
+  // responses in youtube-stats.test.ts and batch behavior in stats-sweep.test.ts.
   // batchGetStats failure IDs are not proof of deletion.
 });
 

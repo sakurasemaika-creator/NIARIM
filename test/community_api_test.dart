@@ -66,7 +66,7 @@ void main() {
     'postedAt': '2026-08-01T12:00:00.000Z',
     'youtubeUrl': 'https://www.youtube.com/watch?v=$id',
     'thumbnailUrl': 'https://example.invalid/t.jpg',
-    'viewCount': 1200,
+    'viewCount': 250,
     'likeCount': 34,
     'commentCount': 5,
     'bookmarkCount': 7,
@@ -192,6 +192,11 @@ void main() {
       expect(model.authorName, 'テスト作者');
       expect(model.bookmarkCount, 7);
       expect(model.isShort, isTrue);
+      // 3つの数を画面モデルへ引き継ぐ。commentCount は以前ここで
+      // 落ちていたため、viewCount と一緒に確認する。
+      expect(model.viewCount, 250);
+      expect(model.likeCount, 34);
+      expect(model.commentCount, 5);
       // 同じ作品なら毎回同じプレースホルダー配色になる。
       expect(
         model.thumbnailColorIndex,
@@ -272,16 +277,40 @@ void main() {
     test('型が想定と違っても既定値へ倒して画面を壊さない', () {
       final work = ApiWork.fromJson({
         'workId': 'v1',
-        'viewCount': '900', // 文字列で来た
-        'likeCount': null,
+        'likeCount': '900', // 文字列で来た
+        'commentCount': null,
         'tags': ['ok', 123], // 文字列以外が混ざった
         'postedAt': 'これは日付ではない',
       });
-      expect(work.viewCount, 900);
-      expect(work.likeCount, 0);
+      expect(work.likeCount, 900);
+      // キーが無い（期限切れで削除された）ときは null のままにし、
+      // 0 件とは区別する。
+      expect(work.commentCount, isNull);
       expect(work.tags, ['ok']);
       expect(work.title, '');
       expect(work.postedAt.millisecondsSinceEpoch, 0);
+    });
+
+    test('再生回数・高評価数・コメント数は 0 のとき 0、無いとき null', () {
+      final withZero = ApiWork.fromJson({
+        'workId': 'v1',
+        'viewCount': 0,
+        'likeCount': 0,
+        'commentCount': 0,
+      });
+      expect(withZero.viewCount, 0);
+      expect(withZero.likeCount, 0);
+      expect(withZero.commentCount, 0);
+
+      final absent = ApiWork.fromJson({'workId': 'v1'});
+      expect(absent.viewCount, isNull);
+      expect(absent.likeCount, isNull);
+      expect(absent.commentCount, isNull);
+
+      final community = absent.toCommunityWork();
+      expect(community.viewCount, isNull);
+      expect(community.likeCount, isNull);
+      expect(community.commentCount, isNull);
     });
   });
 

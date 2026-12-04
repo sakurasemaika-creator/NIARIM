@@ -20,7 +20,6 @@ const scheduled: WorkItem = {
   createdAt: "2026-11-01T00:00:00Z",
   youtubeUrl: "https://www.youtube.com/watch?v=abcdefghijk",
   thumbnailUrl: "",
-  viewCount: 0, likeCount: 0, commentCount: 0,
   lastFetchedAt: "2026-11-01T00:00:00Z",
   bookmarkCount: 0, repostCount: 0,
   isNiarimPublished: true,

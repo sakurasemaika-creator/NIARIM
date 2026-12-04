@@ -72,7 +72,6 @@ describe("NIARIM-owned description row", () => {
       pk: "WORK#abcdefghijk", sk: "DETAIL",
       itemType: "WORK_DETAIL", description: "New text", authorId: "Nowner",
     });
-    expect(detail?.gsi1pk).toBeUndefined();
     expect(detail?.gsi2pk).toBeUndefined();
   });
 

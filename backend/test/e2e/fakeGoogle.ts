@@ -68,7 +68,8 @@ export interface FakeVideo {
   title: string;
   privacyStatus: "public" | "unlisted" | "private";
   publishAt?: string;
-  viewCount: number;
+  likeCount: number;
+  commentCount: number;
   bytes: number;
   deleted?: boolean;
 }
@@ -115,7 +116,7 @@ export class FakeYouTube {
   addVideo(video: Partial<FakeVideo> & { id: string; channelId: string }): FakeVideo {
     const v: FakeVideo = {
       publishedAt: new Date().toISOString(), title: `Video ${video.id}`,
-      privacyStatus: "unlisted", viewCount: 0, bytes: 0, ...video,
+      privacyStatus: "unlisted", likeCount: 0, commentCount: 0, bytes: 0, ...video,
     };
     this.videos.set(v.id, v);
     return v;
@@ -134,7 +135,7 @@ export class FakeYouTube {
           high: { url: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` } },
       },
       status: { privacyStatus: v.privacyStatus, ...(v.publishAt ? { publishAt: v.publishAt } : {}) },
-      statistics: { viewCount: String(v.viewCount) },
+      statistics: { likeCount: String(v.likeCount), commentCount: String(v.commentCount) },
     };
   }
 
@@ -163,7 +164,7 @@ export class FakeYouTube {
       this.calls.push({ method: "videos.batchGetStats", auth, ids: ids.join(",") });
       const items = ids.map((id) => this.videos.get(id))
         .filter((v): v is FakeVideo => !!v && !v.deleted && v.privacyStatus !== "private")
-        .map((v) => ({ id: v.id, statistics: { viewCount: String(v.viewCount) } }));
+        .map((v) => ({ id: v.id, statistics: { likeCount: String(v.likeCount), commentCount: String(v.commentCount) } }));
       return json(200, { items, summary: {} });
     }
     if (path === "/youtube/v3/videos" && req.method === "DELETE") {

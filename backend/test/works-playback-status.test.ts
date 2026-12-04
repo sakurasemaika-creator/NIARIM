@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import type { WorkItem } from "../src/lib/types";
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
@@ -93,5 +94,191 @@ describe("getPlaybackStatus", () => {
     vi.stubGlobal("fetch", fetchSpy);
     expect(body(await getPlaybackStatus("aaaaaaaaaaa"))).toEqual({ status: "unknown" });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const daysAgo = (days: number) =>
+  new Date(Date.now() - days * DAY_MS).toISOString();
+
+function makeWork(overrides: Partial<WorkItem> = {}): WorkItem {
+  return {
+    itemType: "WORK",
+    pk: "WORK#abcdefghijk",
+    sk: "META",
+    workId: "abcdefghijk",
+    youtubeVideoId: "abcdefghijk",
+    authorId: "Nauthor",
+    youtubeChannelId: "channel",
+    channelName: "Channel",
+    channelAvatarUrl: "",
+    channelInfoCachedAt: "2026-09-01T00:00:00Z",
+    title: "Work",
+    postedAt: "2026-09-01T00:00:00Z",
+    createdAt: "2026-09-01T00:00:00Z",
+    youtubeUrl: "",
+    thumbnailUrl: "",
+    viewCount: 100,
+    likeCount: 5,
+    commentCount: 2,
+    lastFetchedAt: daysAgo(10),
+    bookmarkCount: 4,
+    repostCount: 0,
+    isNiarimPublished: true,
+    youtubePrivacyStatus: "public",
+    isShort: false,
+    tags: [],
+    lockedTags: [],
+    gsi3AllPk: "AUTHOR#Nauthor",
+    gsi3AllSk: "2026-09-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+let currentWork: WorkItem = makeWork();
+let fetchMock: ReturnType<typeof vi.fn>;
+
+function mockYoutube(item: unknown) {
+  fetchMock.mockResolvedValueOnce(Response.json({ items: [item] }));
+}
+
+beforeEach(() => {
+  send.mockReset();
+  process.env.TABLE_NAME = "test-table";
+  process.env.YOUTUBE_API_KEY = "test-key";
+  fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  send.mockImplementation(async (c) => {
+    if (c instanceof GetCommand) return { Item: currentWork };
+    return {};
+  });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+const updates = () =>
+  send.mock.calls
+    .map(([c]) => c)
+    .filter((c) => c instanceof UpdateCommand);
+
+describe("playback-status on-open statistics refresh", () => {
+  it("requests status and statistics in one call and saves the counts", async () => {
+    currentWork = makeWork();
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public" },
+      statistics: { viewCount: "42", likeCount: "9", commentCount: "4" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    expect((res as { body: string }).body).toContain("available");
+    const url = fetchMock.mock.calls[0][0] as URL;
+    expect(url.searchParams.get("part")).toBe("status,statistics");
+    expect(updates()).toHaveLength(1);
+    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({
+      ":views": 42,
+      ":likes": 9,
+      ":comments": 4,
+    });
+    expect(updates()[0].input.UpdateExpression).toContain("lastFetchedAt = :now");
+  });
+
+  it("does not write when the video has no observable statistics", async () => {
+    currentWork = makeWork();
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    expect((res as { body: string }).body).toContain("available");
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("does not write when the counts are unchanged and recently refreshed", async () => {
+    currentWork = makeWork({ lastFetchedAt: new Date().toISOString() });
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public" },
+      statistics: { viewCount: "100", likeCount: "5", commentCount: "2" },
+    });
+    await getPlaybackStatus("abcdefghijk");
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("restores counts deleted as expired when the work is opened", async () => {
+    currentWork = makeWork({
+      viewCount: undefined,
+      likeCount: undefined,
+      commentCount: undefined,
+      lastFetchedAt: daysAgo(30),
+    });
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public" },
+      statistics: { viewCount: "42", likeCount: "9", commentCount: "4" },
+    });
+    await getPlaybackStatus("abcdefghijk");
+    expect(updates()).toHaveLength(1);
+    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({
+      ":views": 42,
+      ":likes": 9,
+      ":comments": 4,
+    });
+  });
+
+  it("returns the freshly observed counts so the screen updates at once", async () => {
+    currentWork = makeWork({
+      viewCount: undefined,
+      likeCount: undefined,
+      commentCount: undefined,
+      lastFetchedAt: daysAgo(10),
+    });
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public" },
+      statistics: { viewCount: "42", likeCount: "9", commentCount: "4" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    const body = JSON.parse((res as { body: string }).body) as Record<
+      string,
+      unknown
+    >;
+    expect(body["status"]).toBe("available");
+    expect(body["viewCount"]).toBe(42);
+    expect(body["likeCount"]).toBe(9);
+    expect(body["commentCount"]).toBe(4);
+  });
+
+  it("omits counts from the response when YouTube returns no statistics", async () => {
+    currentWork = makeWork();
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    const body = JSON.parse((res as { body: string }).body) as Record<
+      string,
+      unknown
+    >;
+    expect(body["status"]).toBe("available");
+    // 画面は前回の数を表示したままにし、一度も取れていないときだけ
+    // 「取得中」になる。
+    expect("likeCount" in body).toBe(false);
+    expect("commentCount" in body).toBe(false);
+  });
+
+  it("does not save counts for an unavailable video", async () => {
+    currentWork = makeWork();
+    mockYoutube({ id: "other-video" });
+    const res = await getPlaybackStatus("abcdefghijk");
+    expect((res as { body: string }).body).toContain("unavailable");
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("does not save counts when the YouTube call fails", async () => {
+    currentWork = makeWork();
+    fetchMock.mockRejectedValueOnce(new Error("network down"));
+    const res = await getPlaybackStatus("abcdefghijk");
+    expect((res as { body: string }).body).toContain("unknown");
+    expect(updates()).toHaveLength(0);
   });
 });

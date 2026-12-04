@@ -178,7 +178,6 @@ void main() {
       ).subtract(Duration(hours: i)).toIso8601String(),
       'youtubeUrl': 'https://www.youtube.com/watch?v=w$i',
       'thumbnailUrl': '',
-      'viewCount': 10,
       'likeCount': 1,
       'commentCount': 0,
       'bookmarkCount': 1,

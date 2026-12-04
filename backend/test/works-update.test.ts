@@ -32,7 +32,6 @@ const work: WorkItem = {
   createdAt: "2026-09-01T00:00:00Z",
   youtubeUrl: "",
   thumbnailUrl: "",
-  viewCount: 100,
   likeCount: 5,
   commentCount: 2,
   lastFetchedAt: "2026-09-01T00:00:00Z",

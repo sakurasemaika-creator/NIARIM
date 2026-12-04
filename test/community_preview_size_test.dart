@@ -9,7 +9,6 @@ CommunityWork _work({int width = 0, int height = 0, bool isShort = false}) =>
       title: 'Preview',
       authorId: 'author',
       authorName: 'Author',
-      viewCount: 0,
       likeCount: 0,
       bookmarkCount: 0,
       postedAt: DateTime.utc(2026),

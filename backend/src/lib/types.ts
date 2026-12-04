@@ -25,8 +25,6 @@
  *   おり、GSIを使わずどちらの向きのクエリもO(1)のPK/SK Queryで済む。
  */
 
-import type { RankingSnapshotEntry, StatsWindows } from "./ranking";
-
 export const TABLE_ITEM_TYPE = {
   Work: "WORK",
   User: "USER",
@@ -43,7 +41,6 @@ export const TABLE_ITEM_TYPE = {
   DailyCounter: "DAILY_COUNTER",
   ReportCounter: "REPORT_COUNTER",
   DeviceToken: "DEVICE_TOKEN",
-  RankingSnapshot: "RANKING_SNAPSHOT",
   BookmarkPeriodScore: "BOOKMARK_PERIOD_SCORE",
   BatchState: "BATCH_STATE",
 } as const;
@@ -88,18 +85,16 @@ export interface WorkItem {
   youtubeUrl: string;
   thumbnailUrl: string;
 
-  // 7章：YouTube側の値をそのまま表示する統計。
-  viewCount: number;
-  likeCount: number;
-  commentCount: number;
+  // 7章：YouTube側の値をそのまま表示する統計。再生数・高評価数・
+  // コメント数は開いたときの更新と29日掃引で取り直す。30日以内に
+  // 取り直せなかった場合は属性ごと削除する（期限切れのデータを残さ
+  // ない）ため、存在しないことがある。再生数のランキング計算
+  // （RANKINGSNAPSHOT）は別物で、誰も読んでいないため削除したまま
+  // にする。表示する数だけを戻す。
+  viewCount?: number;
+  likeCount?: number;
+  commentCount?: number;
   lastFetchedAt: string; // ISO8601
-
-  // 8.1/8.2節：累計ランキング用スコア。非公開/強制非表示のときは
-  // このフィールド自体を書き込まない（GSI1から自動的に除外されるため）。
-  // 計算式はrankingScore()（ranking.ts）を参照。仕様書はrankingScoreの
-  // 厳密な計算式まで定義していないため、ここではview/like/commentの
-  // 加重和という一般的な指標を採用している（要チューニング）。
-  rankingScore?: number;
 
   // 8.5節：NIARIM独自のブックマーク数。0件のときも属性は残す
   // （GSI2用のbookmarkScoreのみ、非公開時に削除する）。
@@ -151,14 +146,7 @@ export interface WorkItem {
 
   createdAt: string; // ISO8601
 
-  // 8.2節：期間別ランキング用の「期間開始時点の統計」スナップショット。
-  // 期間ごとに1点だけ持ち、窓が切り替わったタイミングで統計更新バッチが
-  // 取り直す（ranking.tsのrollStatsWindows参照）。差分＝その期間の伸び。
-  statsWindows?: StatsWindows;
-
   // --- GSI attributes（可視のときのみ存在させる） ---
-  gsi1pk?: string; // "RANKING#ALL"
-  gsi1sk?: number; // rankingScore と同値
   gsi2pk?: string; // "BOOKMARK_RANKING"
   gsi2sk?: number; // bookmarkCount と同値
   gsi3pk?: string; // `AUTHOR#{authorId}`（可視のときのみ。他ユーザーが見る作者別一覧用）
@@ -460,23 +448,6 @@ export interface DeviceTokenItem {
   updatedAt: string;
   ttl: number; // 長期間更新されない端末は自動失効させる（180日）
 }
-
-/**
- * 期間別ランキングの事前計算結果（8.2節）。統計更新バッチが全作品を
- * 走査した最後に書き出す。読み出しはGetItem 1回で済み、期間別GSIを
- * 持たずにランキングを出せる（ranking.tsの設計メモ参照）。
- * PK = `RANKINGSNAPSHOT#{PERIOD}` / SK = `META`
- */
-export interface RankingSnapshotItem {
-  itemType: typeof TABLE_ITEM_TYPE.RankingSnapshot;
-  pk: string;
-  sk: string;
-  period: string;
-  windowId: string;
-  entries: RankingSnapshotEntry[];
-  computedAt: string; // ISO8601
-}
-
 /**
  * One message an admin sent to a work's author about moderation
  * (follow-up after a review). The same text is delivered as an in-app

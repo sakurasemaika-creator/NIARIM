@@ -203,11 +203,6 @@ export const Keys = {
     pk: `USER#${niarimUserId}`,
     sk: `DEVICE#${tokenHash}`,
   }),
-  /** 8.2節：期間別ランキングの事前計算結果（期間ごとに1アイテム）。 */
-  rankingSnapshot: (period: string) => ({
-    pk: `RANKINGSNAPSHOT#${period.toUpperCase()}`,
-    sk: "META",
-  }),
 } as const;
 
 /** 全体投稿カウンター専用のNIARIM User ID（12章：全体上限も同じ形で扱う）。 */

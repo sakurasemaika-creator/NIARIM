@@ -11,9 +11,13 @@ class ApiWork {
   final DateTime postedAt;
   final String youtubeUrl;
   final String thumbnailUrl;
-  final int viewCount;
-  final int likeCount;
-  final int commentCount;
+
+  /// YouTube の再生回数・高評価数・コメント数。30 日以内に取り直せなかった
+  /// 場合は属性ごと削除されるため、無いことがある。無いときは「取得中」
+  /// と表示する（0 件とは区別する）。
+  final int? viewCount;
+  final int? likeCount;
+  final int? commentCount;
   final int bookmarkCount;
 
   /// Bookmarks added during the selected calendar ranking window; absent elsewhere.
@@ -50,9 +54,9 @@ class ApiWork {
     required this.postedAt,
     required this.youtubeUrl,
     required this.thumbnailUrl,
-    required this.viewCount,
-    required this.likeCount,
-    required this.commentCount,
+    this.viewCount,
+    this.likeCount,
+    this.commentCount,
     required this.bookmarkCount,
     this.periodBookmarkCount,
     required this.repostCount,
@@ -81,9 +85,9 @@ class ApiWork {
     postedAt: _dateTime(json['postedAt']),
     youtubeUrl: _string(json['youtubeUrl']),
     thumbnailUrl: _string(json['thumbnailUrl']),
-    viewCount: _int(json['viewCount']),
-    likeCount: _int(json['likeCount']),
-    commentCount: _int(json['commentCount']),
+    likeCount: _nullableInt(json['likeCount']),
+    commentCount: _nullableInt(json['commentCount']),
+    viewCount: _nullableInt(json['viewCount']),
     bookmarkCount: _int(json['bookmarkCount']),
     periodBookmarkCount: json['periodBookmarkCount'] is num
         ? (json['periodBookmarkCount'] as num).toInt()
@@ -119,6 +123,7 @@ class ApiWork {
           authorName: channelName,
           viewCount: viewCount,
           likeCount: likeCount,
+          commentCount: commentCount,
           bookmarkCount: bookmarkCount,
           repostCount: repostCount,
           postedAt: postedAt,
@@ -303,6 +308,14 @@ int _int(Object? raw) {
   if (raw is num) return raw.toInt();
   if (raw is String) return int.tryParse(raw) ?? 0;
   return 0;
+}
+
+/// Absent (expired or never fetched) stays null; 0 is a real count.
+int? _nullableInt(Object? raw) {
+  if (raw is int) return raw;
+  if (raw is num) return raw.toInt();
+  if (raw is String) return int.tryParse(raw);
+  return null;
 }
 
 List<String> _stringList(Object? raw) =>

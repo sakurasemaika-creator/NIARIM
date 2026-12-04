@@ -60,7 +60,6 @@ Map<String, Object> _work(String owner, String title) => {
   'postedAt': '2026-11-01T12:00:00Z',
   'youtubeUrl': 'https://www.youtube.com/watch?v=video00001',
   'thumbnailUrl': 'https://example.invalid/thumb.jpg',
-  'viewCount': 1,
   'bookmarkCount': 0,
   'isNiarimPublished': true,
   'tags': <String>[],

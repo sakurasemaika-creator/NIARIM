@@ -41,7 +41,6 @@ void main() {
       title: 'アニメーション作品・サムネイル表示確認',
       authorId: 'artist',
       authorName: 'アニメ作者',
-      viewCount: 1250,
       likeCount: 42,
       bookmarkCount: 18,
       postedAt: DateTime.utc(2026, 11, 10),

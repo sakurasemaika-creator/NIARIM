@@ -13,6 +13,30 @@ enum CommunityPlaybackStatus {
   unknown,
 }
 
+/// The result of a playback check. [viewCount], [likeCount] and
+/// [commentCount] are the counts freshly observed from YouTube when the
+/// work is opened; they are absent when YouTube did not return them. A
+/// previously shown count stays on screen until a fresh one arrives.
+class PlaybackStatusResult {
+  const PlaybackStatusResult({
+    required this.status,
+    this.viewCount,
+    this.likeCount,
+    this.commentCount,
+  });
+
+  final CommunityPlaybackStatus status;
+  final int? viewCount;
+  final int? likeCount;
+  final int? commentCount;
+}
+
+int? _parseCount(Object? value) {
+  if (value is int) return value;
+  if (value is String) return int.tryParse(value);
+  return null;
+}
+
 enum RankingPeriod {
   all('all'),
   year('yearly'),
@@ -107,18 +131,23 @@ class CommunityApi {
     retries: 1,
   );
 
-  Future<CommunityPlaybackStatus> playbackStatus(String workId) async {
+  Future<PlaybackStatusResult> playbackStatus(String workId) async {
     final json = await _client.getJson(
       '/works/${Uri.encodeComponent(workId)}/playback-status',
       authenticated: true,
     );
-    return switch (json['status']) {
-      'available' => CommunityPlaybackStatus.available,
-      'deleted' => CommunityPlaybackStatus.deleted,
-      'private' => CommunityPlaybackStatus.private,
-      'unavailable' => CommunityPlaybackStatus.unavailable,
-      _ => CommunityPlaybackStatus.unknown,
-    };
+    return PlaybackStatusResult(
+      status: switch (json['status']) {
+        'available' => CommunityPlaybackStatus.available,
+        'deleted' => CommunityPlaybackStatus.deleted,
+        'private' => CommunityPlaybackStatus.private,
+        'unavailable' => CommunityPlaybackStatus.unavailable,
+        _ => CommunityPlaybackStatus.unknown,
+      },
+      likeCount: _parseCount(json['likeCount']),
+      commentCount: _parseCount(json['commentCount']),
+      viewCount: _parseCount(json['viewCount']),
+    );
   }
 
   /// Visibility-only status for ranking slots already on screen.

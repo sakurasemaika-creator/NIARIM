@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createServer, type Server } from "node:http";
 import { LocalPlaza, localDynamoEndpoint } from "./e2e/localPlaza";
 import {
-  getItem, post, signIn, type Actor,
+  getItem, post, setAttributes, signIn, type Actor,
 } from "./e2e/plazaActors";
 
 const endpoint = localDynamoEndpoint();
@@ -37,6 +37,12 @@ describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake c
     (await getItem(plaza, { pk: `WORK#${works.get(name)}`, sk: "META" }))?.youtubePrivacyStatus;
   const storedBookmarks = async (name: string) =>
     (await getItem(plaza, { pk: `WORK#${works.get(name)}`, sk: "META" }))?.bookmarkCount;
+  // The hourly sweep (statsSweep, successor of the daily statsUpdate batch)
+  // only refreshes works whose lastFetchedAt is 29+ days old, so make a work
+  // stale before asking runStats() to re-observe it on YouTube.
+  const makeStale = async (name: string) =>
+    setAttributes(plaza, { pk: `WORK#${works.get(name)}`, sk: "META" },
+      { lastFetchedAt: "2026-08-01T15:00:00Z" }); // 30 days before T0
   const rankIds = async (period: string) => {
     const r = await plaza.call("GET", `/ranking/${period}`);
     expect(r.status, `/ranking/${period}: ${r.text}`).toBe(200);
@@ -61,7 +67,7 @@ describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake c
     process.env.AWS_ENDPOINT_URL_LAMBDA = `http://127.0.0.1:${lambdaPort}`;
     process.env.SELF_FUNCTION_NAME = "local-stats-update";
     plaza = await new LocalPlaza({ dynamoEndpoint: endpoint! }).start();
-    const mod = await import("../src/batch/statsUpdate");
+    const mod = await import("../src/batch/statsSweep");
     runStats = async () => {
       await mod.handler();
       while (lambdaQueue.length) await mod.handler(lambdaQueue.shift() as never);
@@ -105,6 +111,7 @@ describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake c
 
   it("re-publishing B as public brings it back with its bookmark", async () => {
     setPrivacy("B", "public");
+    await makeStale("B");
     await runStats();
     expect(await storedPrivacy("B")).toBe("public");
     const all = await rankIds("all");
@@ -117,11 +124,12 @@ describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake c
   it("a video going private on YouTube is NOT observed by the API-key batch (known gap)", async () => {
     // An API key cannot see a private video at all: videos.list returns no
     // item, so stats.privacyStatus is "unknown" and the batch keeps the
-    // stored status (statsUpdate.ts). The work therefore stays ranked until
+    // stored status (statsSweep.ts). The work therefore stays ranked until
     // the author re-publishes or a moderator hides it; the live
     // playback-status preflight on open is what stops the player from
     // hitting an error for such a work.
     setPrivacy("B", "private");
+    await makeStale("B");
     await runStats();
     expect(await storedPrivacy("B")).toBe("public");
     const daily = await rankIds("daily");

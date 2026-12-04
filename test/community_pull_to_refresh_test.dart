@@ -62,7 +62,6 @@ void main() {
     'postedAt': '2026-08-01T12:00:00.000Z',
     'youtubeUrl': 'https://www.youtube.com/watch?v=vid00000001',
     'thumbnailUrl': 'https://example.invalid/t.jpg',
-    'viewCount': 10,
     'likeCount': 1,
     'commentCount': 0,
     'bookmarkCount': 0,

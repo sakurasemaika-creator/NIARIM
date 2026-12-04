@@ -36,7 +36,6 @@ void main() {
         title: 'Preview video',
         authorId: 'preview-author',
         authorName: 'Creator',
-        viewCount: 0,
         likeCount: 0,
         bookmarkCount: 0,
         postedAt: DateTime.utc(2026),

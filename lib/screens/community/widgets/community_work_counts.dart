@@ -57,7 +57,64 @@ class CommunityWorkCounts extends StatelessWidget {
       );
     }
 
-    final metrics = <Widget>[
+    // 数がまだ取れていないときは「取得中」と出す。取れた結果が 0 の
+    // ときだけ 0 と出す。投稿したばかりで一度も取れていない、期限切れ
+    // で消されたあとで取り直し中、取り直しに失敗した、のどれもが
+    // 0 に見えてしまうのを防ぐ。
+    Widget fetchingMetric(String key, IconData icon, String label) {
+      return Semantics(
+        key: ValueKey('community-$key-count-${work.id}'),
+        label: '$label: ${l10n.communityCountsFetching}',
+        child: ExcludeSemantics(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: fontSize + 2, color: color),
+              const SizedBox(width: 3),
+              Text(
+                l10n.communityCountsFetching,
+                style: TextStyle(fontSize: fontSize, color: color),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final viewGroup = <Widget>[
+      if (work.viewCount case final views?)
+        metric('view', Icons.play_arrow_rounded, l10n.communityViewCount, views)
+      else
+        fetchingMetric(
+          'view',
+          Icons.play_arrow_rounded,
+          l10n.communityViewCount,
+        ),
+    ];
+    final likeComment = <Widget>[
+      if (work.likeCount case final likes?)
+        metric('like', Icons.thumb_up_outlined, l10n.communityLikeCount, likes)
+      else
+        fetchingMetric(
+          'like',
+          Icons.thumb_up_outlined,
+          l10n.communityLikeCount,
+        ),
+      if (work.commentCount case final comments?)
+        metric(
+          'comment',
+          Icons.comment_outlined,
+          l10n.communityCommentCount,
+          comments,
+        )
+      else
+        fetchingMetric(
+          'comment',
+          Icons.comment_outlined,
+          l10n.communityCommentCount,
+        ),
+    ];
+    final bookmarkGroup = <Widget>[
       metric(
         'bookmark',
         Icons.bookmarks_outlined,
@@ -74,6 +131,21 @@ class CommunityWorkCounts extends StatelessWidget {
         ),
     ];
 
+    // Metrics flow in groups so a narrow width (320dp at 200% text
+    // scale) never overflows: the view group, the like/comment group and
+    // the bookmark/repost group each stay on one line, and the whole group
+    // moves to the next line instead of leaving a single count stranded
+    // on a line of its own.
+    Widget group(List<Widget> items) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          items[i],
+        ],
+      ],
+    );
+
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 10,
@@ -85,19 +157,9 @@ class CommunityWorkCounts extends StatelessWidget {
             key: const Key('communityDetailPostedAt'),
             style: TextStyle(fontSize: fontSize, color: color),
           ),
-        // Keep the public metrics together. When a long localized date no
-        // longer fits beside them (for example French at 200% text scale),
-        // move the whole metrics group to the next line instead of leaving
-        // the repost count stranded on a line of its own.
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < metrics.length; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              metrics[i],
-            ],
-          ],
-        ),
+        group(viewGroup),
+        group(likeComment),
+        group(bookmarkGroup),
       ],
     );
   }

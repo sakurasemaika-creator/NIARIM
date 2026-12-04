@@ -42,7 +42,7 @@ vi.mock("../src/lib/youtube", () => ({
   verifyVideoOwnership: vi.fn(() => ({ ok: true })),
 }));
 import { createWork } from "../src/api/routes/worksCreate";
-import { getOwnChannelInfo } from "../src/lib/youtube";
+import { getOwnChannelInfo, getVideoSnippet } from "../src/lib/youtube";
 
 const source = readFileSync(
   resolve(__dirname, "../src/api/routes/worksCreate.ts"),
@@ -163,5 +163,62 @@ describe("work registration AI image/video disclosure", () => {
     expect(
       JSON.parse(result.body ?? "{}").work.containsGenerativeAiImageOrVideo,
     ).toBe(true);
+  });
+
+  it("does not initialize view/like/comment counts when no statistics are returned", async () => {
+    const result = await post({});
+    expect(result.statusCode).toBe(201);
+    // 投稿時の videos.list が統計を返さなかったときは、数を 0 で初期化
+    // せず無しのままにする。取れた結果が 0 と区別がつかなくなるため。
+    // 開くときの更新か 29 日掃引で後から値が入る。
+    expect(storedWork()?.viewCount).toBeUndefined();
+    expect(storedWork()?.likeCount).toBeUndefined();
+    expect(storedWork()?.commentCount).toBeUndefined();
+    const body = JSON.parse(result.body ?? "{}").work as Record<string, unknown>;
+    expect("viewCount" in body).toBe(false);
+    expect("likeCount" in body).toBe(false);
+    expect("commentCount" in body).toBe(false);
+  });
+
+  it("saves view/like/comment counts fetched at posting time", async () => {
+    vi.mocked(getVideoSnippet).mockResolvedValueOnce({
+      id: "abcdefghijk",
+      channelId: "channel",
+      publishedAt: "2026-09-01T00:00:00Z",
+      title: "Work",
+      thumbnailUrl: "",
+      privacyStatus: "public",
+      viewCount: 250,
+      likeCount: 12,
+      commentCount: 3,
+    });
+    const result = await post({});
+    expect(result.statusCode).toBe(201);
+    expect(storedWork()?.viewCount).toBe(250);
+    expect(storedWork()?.likeCount).toBe(12);
+    expect(storedWork()?.commentCount).toBe(3);
+    const body = JSON.parse(result.body ?? "{}").work as Record<
+      string,
+      unknown
+    >;
+    expect(body["viewCount"]).toBe(250);
+    expect(body["likeCount"]).toBe(12);
+    expect(body["commentCount"]).toBe(3);
+  });
+
+  it("still posts when the statistics are not returned", async () => {
+    vi.mocked(getVideoSnippet).mockResolvedValueOnce({
+      id: "abcdefghijk",
+      channelId: "channel",
+      publishedAt: "2026-09-01T00:00:00Z",
+      title: "Work",
+      thumbnailUrl: "",
+      privacyStatus: "public",
+    });
+    const result = await post({});
+    expect(result.statusCode).toBe(201);
+    expect(storedWork()?.viewCount).toBeUndefined();
+    expect(storedWork()?.likeCount).toBeUndefined();
+    expect(storedWork()?.commentCount).toBeUndefined();
   });
 });

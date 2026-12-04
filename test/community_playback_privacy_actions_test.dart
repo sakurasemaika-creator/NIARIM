@@ -27,7 +27,6 @@ CommunityWork _work() => CommunityWork(
   title: _secretTitle,
   authorId: 'different-author',
   authorName: 'Hidden author',
-  viewCount: 0,
   likeCount: 0,
   bookmarkCount: 1,
   durationSeconds: 40,

@@ -18,8 +18,13 @@ class CommunityWork {
   final String title;
   final String authorId;
   final String authorName;
-  final int viewCount;
-  final int likeCount;
+
+  /// YouTube の再生回数・高評価数・コメント数。30 日以内に取り直せなかった
+  /// 場合はサーバー側で属性ごと削除されるため、無いことがある。
+  /// 無いときは「取得中」と表示する（0 件とは区別する）。
+  final int? viewCount;
+  final int? likeCount;
+  final int? commentCount;
   final int bookmarkCount;
   final int repostCount;
   final DateTime postedAt;
@@ -64,8 +69,9 @@ class CommunityWork {
     required this.title,
     required this.authorId,
     required this.authorName,
-    required this.viewCount,
-    required this.likeCount,
+    this.viewCount,
+    this.likeCount,
+    this.commentCount,
     required this.bookmarkCount,
     this.repostCount = 0,
     required this.postedAt,
@@ -92,8 +98,6 @@ class CommunityWork {
     title: '',
     authorId: '',
     authorName: '',
-    viewCount: 0,
-    likeCount: 0,
     bookmarkCount: 0,
     postedAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
     durationSeconds: 0,
@@ -120,14 +124,18 @@ class CommunityWork {
     int? projectCanvasHeight,
     int? bookmarkCount,
     int? repostCount,
+    int? viewCount,
+    int? likeCount,
+    int? commentCount,
   }) {
     return CommunityWork(
       id: id,
       title: title ?? this.title,
       authorId: authorId,
       authorName: authorName ?? this.authorName,
-      viewCount: viewCount,
-      likeCount: likeCount,
+      viewCount: viewCount ?? this.viewCount,
+      likeCount: likeCount ?? this.likeCount,
+      commentCount: commentCount ?? this.commentCount,
       bookmarkCount: bookmarkCount ?? this.bookmarkCount,
       repostCount: repostCount ?? this.repostCount,
       postedAt: postedAt,
@@ -189,7 +197,12 @@ List<CommunityWork> buildDummyCommunityWorks() {
     final author = authors[i % authors.length];
     final title =
         '${titleParts1[i % titleParts1.length]}${titleParts2[(i * 3) % titleParts2.length]}';
-    final views = 50 + random.nextInt(200000);
+    final likes = 5 + random.nextInt(3000);
+    final comments = random.nextInt(500);
+    // 再生回数は乱数を新たに引かず、既に引いた値から決める。
+    // 新しい乱数を引くと後続の乱数の並び（タグ数・タグ・尺など）がずれ、
+    // ダミーに依存する画面テストのレイアウトが変わってしまうため。
+    final views = likes * 6 + comments + 11;
     final tagCount = 2 + random.nextInt(2);
     final tags = <String>{};
     while (tags.length < tagCount) {
@@ -215,8 +228,9 @@ List<CommunityWork> buildDummyCommunityWorks() {
       title: title,
       authorId: author.$1,
       authorName: author.$2,
+      likeCount: likes,
+      commentCount: comments,
       viewCount: views,
-      likeCount: (views * (0.02 + random.nextDouble() * 0.08)).round(),
       bookmarkCount: 5 + random.nextInt(3000),
       postedAt: postedAt,
       durationSeconds: durationSeconds,

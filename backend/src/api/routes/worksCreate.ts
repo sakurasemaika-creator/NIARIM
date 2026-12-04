@@ -213,9 +213,14 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       postedAt: now,
       youtubeUrl: `https://www.youtube.com/watch?v=${body.youtubeVideoId}`,
       thumbnailUrl: snippet.thumbnailUrl,
-      viewCount: 0,
-      likeCount: 0,
-      commentCount: 0,
+      // 再生回数・高評価数・コメント数は投稿時の videos.list で一緒に取る
+      // （追加の枠は使わない）。取れなかったときは初期化しない。
+      // 0 で初期化すると「取れた結果が 0」と区別がつかなくなる。
+      viewCount: snippet.viewCount,
+      likeCount: snippet.likeCount,
+      commentCount: snippet.commentCount,
+      // lastFetchedAt は投稿時の統計取得の時刻。取れなかったときも
+      // 取得を試みた時刻として残し、29日掃引の起点にする。
       lastFetchedAt: now,
       bookmarkCount: 0,
       bookmarkScore: isVisible ? 0 : undefined,

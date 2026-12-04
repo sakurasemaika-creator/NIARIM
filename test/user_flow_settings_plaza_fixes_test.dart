@@ -27,7 +27,6 @@ CommunityWork _work(String id, {String authorId = 'author'}) => CommunityWork(
   title: 'Walk $id',
   authorId: authorId,
   authorName: 'Painter',
-  viewCount: 0,
   likeCount: 0,
   bookmarkCount: 0,
   postedAt: DateTime(2026),

@@ -11,7 +11,7 @@ const createSource = readFileSync(
   "utf8",
 );
 const statsSource = readFileSync(
-  resolve(__dirname, "../src/batch/statsUpdate.ts"),
+  resolve(__dirname, "../src/batch/statsSweep.ts"),
   "utf8",
 );
 

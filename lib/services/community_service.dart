@@ -124,14 +124,48 @@ class CommunityService extends ChangeNotifier {
 
   /// A fresh, metadata-free playback check. In the demo build no remote player
   /// exists; keep the preview available for Flutter UI tests.
-  Future<CommunityPlaybackStatus> playbackStatus(String workId) async {
-    if (api == null) return CommunityPlaybackStatus.available;
+  Future<PlaybackStatusResult> playbackStatus(String workId) async {
+    if (api == null) {
+      return const PlaybackStatusResult(
+        status: CommunityPlaybackStatus.available,
+      );
+    }
     try {
-      return await api!.playbackStatus(workId);
+      final result = await api!.playbackStatus(workId);
+      applyRefreshedCounts(
+        workId,
+        viewCount: result.viewCount,
+        likeCount: result.likeCount,
+        commentCount: result.commentCount,
+      );
+      return result;
     } catch (error) {
       debugPrint('Playback status check failed: $error');
-      return CommunityPlaybackStatus.unknown;
+      return const PlaybackStatusResult(
+        status: CommunityPlaybackStatus.unknown,
+      );
     }
+  }
+
+  /// Applies view/like/comment counts freshly observed when a work is opened.
+  /// The previous counts stay on screen while the check runs; only a fresh
+  /// observation replaces them, so a failed check never blanks the counts.
+  void applyRefreshedCounts(
+    String workId, {
+    int? viewCount,
+    int? likeCount,
+    int? commentCount,
+  }) {
+    if (viewCount == null && likeCount == null && commentCount == null) return;
+    final index = _indexOf(workId);
+    if (index == -1) return;
+    final work = _works[index];
+    _works[index] = work.copyWith(
+      viewCount: viewCount ?? work.viewCount,
+      likeCount: likeCount ?? work.likeCount,
+      commentCount: commentCount ?? work.commentCount,
+    );
+    if (!_disposed) notifyListeners();
   }
 
   /// 直近の取得が失敗した理由（成功していればnull）。画面側で
