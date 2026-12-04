@@ -63,13 +63,14 @@ export const PLAZA_INDEXES = {
    * the author's current name, read by `authorId`) and a side list keeps
    * the works of its side (`isShort`) before reading the candidates again;
    * the daily YouTube status check reads the video id, privacy and creation
-   * time. */
+   * time, and compares the made-for-kids and age-restricted flags with
+   * YouTube's answer (it writes a flag only when it changed). */
   latest: {
     lean: "GSI4Lean", legacy: "GSI4",
     partitionKey: "gsi4pk", sortKey: "gsi4sk", sortKeyType: "S",
     attributes: [
       "itemType", "workId", "authorId", "isShort", "youtubeVideoId", "title", "tags",
-      "youtubePrivacyStatus", "createdAt",
+      "youtubePrivacyStatus", "createdAt", "youtubeMadeForKids", "youtubeAgeRestricted",
     ],
   },
 } as const satisfies Record<string, PlazaIndexSpec>;

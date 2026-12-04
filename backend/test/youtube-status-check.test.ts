@@ -3,6 +3,7 @@
 // back when YouTube shows it again. Nothing changes on a failed answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeDynamo } from "./helpers/fakeDynamo";
+import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 
 import { ddb } from "../src/lib/dynamo";
 import {
@@ -333,6 +334,23 @@ describe("daily YouTube status check", () => {
     await runPass();
     expect(work(videoId(1)).youtubeMadeForKids).toBe(false);
     expect(listed(videoId(1))).toEqual(LISTED);
+  });
+
+  it("writes the made-for-kids and age-restricted flags only when YouTube changed them", async () => {
+    // The pass reads the works from the latest index, so the index has to
+    // carry both flags; otherwise every flagged work is rewritten each day.
+    seedPlazaWork(videoId(1), { youtubeMadeForKids: true, youtubeAgeRestricted: true });
+    seedPlazaWork(videoId(2), { youtubeMadeForKids: false, youtubeAgeRestricted: false });
+    seedPlazaWork(videoId(3));
+    kidsVideos.add(videoId(1));
+    ageRestrictedVideos.add(videoId(1));
+    fake.calls = [];
+    await runPass();
+    const flagWrites = fake.calls.filter((command) => command instanceof UpdateCommand &&
+      /youtubeMadeForKids|youtubeAgeRestricted/.test(command.input.UpdateExpression ?? ""));
+    expect(flagWrites).toEqual([]);
+    expect(work(videoId(1))).toMatchObject({ youtubeMadeForKids: true, youtubeAgeRestricted: true });
+    expect(state()).toMatchObject({ checkedWorks: 3 });
   });
 
   it("runs once per JST day from 04:00, 49 works and one status-only call per minute", async () => {
