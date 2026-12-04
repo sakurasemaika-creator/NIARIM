@@ -4592,7 +4592,11 @@ _HomeTabLabelLayout _homeTabLabelLayout(
       locale: Localizations.localeOf(context),
       maxLines: 1,
     )..layout();
-    final fits = painter.width + stackedBreathingRoom <= cellWidth;
+    // 高さも見る：アイコン24＋間2＋名前が縦並びのタブ（54px）に入るか。
+    // 大きな文字（2倍など）では名前の行が高くなり、タブの下が3pxはみ出した。
+    final fits =
+        painter.width + stackedBreathingRoom <= cellWidth &&
+        iconWidth + 2 + painter.height <= 54;
     painter.dispose();
     return fits;
   });
@@ -4606,11 +4610,9 @@ double _homeTabBarHeight(
   BuildContext context,
   List<String> labels,
   double width,
-) =>
-    _homeTabLabelLayout(context, labels, width) ==
-            _HomeTabLabelLayout.stacked
-        ? 56.0
-        : 48.0;
+) => _homeTabLabelLayout(context, labels, width) == _HomeTabLabelLayout.stacked
+    ? 56.0
+    : 48.0;
 
 class _HomeTabBar extends StatelessWidget {
   const _HomeTabBar({

@@ -433,7 +433,13 @@ class _PerformanceSettingsScreenState extends State<PerformanceSettingsScreen> {
         painter.dispose();
       }
     }
-    return ((width - widest) / 2).clamp(8.0, 16.0);
+    // 見出しは面の行と同じだけ内側（[GroupedSheet.rowInset]）から書き始める。
+    // 測った幅ちょうどの欄では、端数で最後の字が次の行へ落ちることがあるので、
+    // 左右に1pxずつ余らせる。
+    return ((width - widest - 2 * GroupedSheet.rowInset) / 2 - 1).clamp(
+      8.0,
+      16.0,
+    );
   }
 
   void _showUndoLimitDialog(BuildContext context, SettingsService settings) {

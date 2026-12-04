@@ -287,7 +287,7 @@ void main() {
     final home = await _openHome(tester, size: const Size(390, 844));
     home.themes.previewCurrent(preset);
     await _frames(tester, 10);
-    // 幅390pxはアイコンだけ、幅1280pxはアイコンと名前。
+    // 幅390pxはアイコンの下に名前（縦並び）、幅1280pxはアイコンの横に名前。
     for (final width in [390.0, 1280.0]) {
       tester.view.physicalSize = Size(width, 844);
       await _frames(tester, 10);
@@ -323,7 +323,7 @@ void main() {
                 1)
               (label.renderObject! as RenderParagraph).text.style!.color!,
         ];
-        expect(colours, hasLength(width > 1000 ? 2 : 1), reason: 'tab $i');
+        expect(colours, hasLength(2), reason: 'tab $i');
         for (final colour in colours) {
           final where = 'tab $i at ${width.round()}px: $colour on $background';
           if (i == 0) {
