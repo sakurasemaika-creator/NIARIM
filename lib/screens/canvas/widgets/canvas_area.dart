@@ -1556,7 +1556,19 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   /// 選択範囲マスクを確定し、プレビュー用オーバーレイ画像を非同期で生成する。
+  ///
+  /// 面積のないマスク（投げ縄を直線に引いた場合など）は選択範囲として
+  /// 扱わず、選択なしのままにする。空のマスクでパネルを開くと、変形
+  /// スライダーは値だけが動き、絵は一切動かない（bounds が null で
+  // 変形の開始・確定が黙って何もしない）ため、「スライダーがマウスに
+  /// 反応しない」ように見える。変形で画面外へ完全に動かした選択は
+  /// ここを通らない（[_showSelectionMask] を直接呼ぶ）ので、元の場所へ
+  /// 戻せるままである。
   void _setSelectionMask(Uint8List mask, int w, int h) {
+    if (!mask.any((v) => v != 0)) {
+      _clearSelectionMask();
+      return;
+    }
     _resetSelectionTransform();
     _showSelectionMask(mask, w, h);
   }
