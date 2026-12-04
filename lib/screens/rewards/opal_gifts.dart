@@ -74,6 +74,7 @@ String _couponErrorText(AppLocalizations l10n, Object error) {
       case 'COUPON_RATE_LIMITED':
         return l10n.opalCouponErrorRateLimited;
     }
+    if (error.isTooManyActions) return l10n.apiErrorTooManyActions;
     if (error.isUnauthorized) return l10n.opalGiftSignInRequired;
   }
   return l10n.opalGiftClaimFailed;
@@ -474,6 +475,8 @@ class _OpalPresentBoxScreenState extends State<OpalPresentBoxScreen> {
       final text = switch (code) {
         'PRESENT_EXPIRED' => l10n.opalGiftPresentExpired,
         'PRESENT_ENDED' || 'PRESENT_NOT_FOUND' => l10n.opalGiftPresentEnded,
+        _ when error is NiarimApiException && error.isTooManyActions =>
+          l10n.apiErrorTooManyActions,
         _ when error is NiarimApiException && error.isUnauthorized =>
           l10n.opalGiftSignInRequired,
         _ => l10n.opalGiftClaimFailed,

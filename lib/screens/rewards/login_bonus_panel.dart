@@ -9,6 +9,7 @@ import '../../services/google_auth_service.dart';
 import '../../utils/app_locale.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
+import '../community/community_error_text.dart';
 import 'mission_panel_heading.dart';
 import '../../widgets/grouped_sheet.dart';
 
@@ -77,11 +78,14 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (mounted && owner == _owner && identical(api, _api)) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: messageText(LoginBonusLabels.of(context)['failed']),
+            content: messageText(
+              tooManyActionsText(appLocalizationsOf(context), error) ??
+                  LoginBonusLabels.of(context)['failed'],
+            ),
           ),
         );
       }

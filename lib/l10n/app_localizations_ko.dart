@@ -8520,6 +8520,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityErrorRateLimited => '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
 
   @override
+  String get apiErrorTooManyActions =>
+      '짧은 시간에 작업이 너무 많았습니다. 잠시 기다린 후 다시 시도해 주세요.';
+
+  @override
   String get communityErrorServer => '서버에 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.';
 
   @override

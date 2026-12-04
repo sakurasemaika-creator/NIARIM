@@ -73,8 +73,18 @@ String? communityApiErrorCodeText(
     postQuotaResetsAt ?? nextYoutubeQuotaReset(DateTime.now()),
   ),
   'POSTING_SUSPENDED' => l10n.communityErrorPostingSuspended,
+  'RATE_LIMITED' => l10n.apiErrorTooManyActions,
   _ => null,
 };
+
+/// The message for an [error] the server refused because this account sent
+/// too many actions in a short time, or null for any other error. Screens
+/// with their own failure wording use it first, so the person knows waiting
+/// is enough (the server did nothing, so nothing is uncertain).
+String? tooManyActionsText(AppLocalizations l10n, Object? error) =>
+    error is NiarimApiException && error.isTooManyActions
+    ? l10n.apiErrorTooManyActions
+    : null;
 
 /// The day's posts are used up: says when posting is possible again,
 /// [resetsAt] in this device's date and time.

@@ -9007,6 +9007,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Trop de requêtes. Patientez un instant, puis réessayez.';
 
   @override
+  String get apiErrorTooManyActions =>
+      'Trop d’actions en peu de temps. Patientez un instant, puis réessayez.';
+
+  @override
   String get communityErrorServer =>
       'Un problème est survenu sur le serveur. Patientez un peu, puis réessayez.';
 

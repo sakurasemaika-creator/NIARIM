@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config/accent_text_theme.dart';
 import '../../l10n/creator_mission_labels.dart';
 import '../../services/api/community_api.dart';
+import '../../services/api/niarim_api_exception.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/project_service.dart';
@@ -12,6 +13,7 @@ import '../../widgets/sheet_list_segment.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
+import '../community/community_error_text.dart';
 import 'login_bonus_panel.dart';
 import 'recurring_missions_panel.dart';
 import 'plaza_missions_panel.dart';
@@ -107,14 +109,15 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         context,
       ).showSnackBar(SnackBar(content: messageText(message)));
       _refresh(api);
-    } catch (_) {
+    } catch (error) {
       if (mounted &&
           context.read<GoogleAuthService>().account?.id == owner &&
           identical(_api, api)) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: messageText(
-              CreatorMissionLabels.of(context).get('claimFailed'),
+              tooManyActionsText(appLocalizationsOf(context), error) ??
+                  CreatorMissionLabels.of(context).get('claimFailed'),
             ),
           ),
         );
@@ -138,6 +141,9 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
     setState(() => _bulkBusy = true);
     var received = 0;
     var failed = 0;
+    // Set once the server refuses a claim because this account sent too many
+    // actions: the rest would be refused too, so they are left for later.
+    var tooMany = false;
     try {
       bool sameOwner() =>
           mounted &&
@@ -158,7 +164,7 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
       Future<void> collect(
         Future<Map<String, dynamic>> Function() request,
       ) async {
-        if (!sameOwner()) return;
+        if (!sameOwner() || tooMany) return;
         try {
           final receipt = await request();
           if (receipt['claimed'] == true &&
@@ -167,8 +173,12 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
               receipt['awardedCoins'] != 0) {
             received++;
           }
-        } catch (_) {
-          failed++;
+        } catch (error) {
+          if (error is NiarimApiException && error.isTooManyActions) {
+            tooMany = true;
+          } else {
+            failed++;
+          }
         }
       }
 
@@ -241,12 +251,12 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         );
       }
       if (mounted && sameOwner()) {
+        final l10n = appLocalizationsOf(context);
+        final result = l10n.creatorMissionClaimAllResult(received, failed);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: messageText(
-              appLocalizationsOf(
-                context,
-              ).creatorMissionClaimAllResult(received, failed),
+              tooMany ? '$result\n${l10n.apiErrorTooManyActions}' : result,
             ),
           ),
         );

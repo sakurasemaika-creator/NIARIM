@@ -3420,6 +3420,7 @@
   "communityErrorForbidden": "You don’t have permission to do this.",
   "communityErrorNotFound": "It couldn’t be found. It may have been deleted.",
   "communityErrorRateLimited": "Too many requests. Wait a moment and try again.",
+  "apiErrorTooManyActions": "Too many actions in a short time. Wait a moment and try again.",
   "communityErrorServer": "Something went wrong on the server. Wait a while and try again.",
   "communityErrorGeneric": "Something went wrong. Please try again.",
   "fileFailureReasonAccess": "The file could not be read or written",

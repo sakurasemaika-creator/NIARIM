@@ -15321,6 +15321,12 @@ abstract class AppLocalizations {
   /// **'操作が集中しています。しばらく待ってから、もう一度お試しください。'**
   String get communityErrorRateLimited;
 
+  /// No description provided for @apiErrorTooManyActions.
+  ///
+  /// In ja, this message translates to:
+  /// **'操作が多すぎます。少し待ってからもう一度お試しください。'**
+  String get apiErrorTooManyActions;
+
   /// No description provided for @communityErrorServer.
   ///
   /// In ja, this message translates to:

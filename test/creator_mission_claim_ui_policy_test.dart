@@ -180,4 +180,99 @@ void main() {
     ]);
     expect(find.text('まとめて受取：2件完了'), findsOneWidget);
   });
+  testWidgets(
+    'a bulk claim stops at the first too-many-actions refusal and says so',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final auth = _SignedInAuth();
+      final projects = ProjectService();
+      final settings = SettingsService();
+      final claims = <String>[];
+      Map<String, Object> milestone(String workId) => {
+        'missionId': 'work_reposts_10',
+        'workId': workId,
+        'workTitle': 'Work $workId',
+        'kind': 'workReposts',
+        'required': 10,
+        'readyForClaim': true,
+        'claimed': false,
+        'coins': 15,
+      };
+      final community = CommunityService(
+        api: CommunityApi(
+          NiarimApiClient(
+            baseUrl: 'https://example.invalid',
+            tokenProvider: () async => 'non-production-test-token',
+            maxGetRetries: 0,
+            httpClient: MockClient((request) async {
+              final path = request.url.path;
+              if (path == '/me/missions/claim') {
+                final body = jsonDecode(request.body) as Map<String, dynamic>;
+                claims.add(body['workId'] as String);
+                return http.Response(
+                  jsonEncode({
+                    'error': '操作が多すぎます。少し待ってからもう一度お試しください。',
+                    'code': 'RATE_LIMITED',
+                    'retryAfterSeconds': 2,
+                  }),
+                  429,
+                  headers: {
+                    'content-type': 'application/json; charset=utf-8',
+                    'retry-after': '2',
+                  },
+                );
+              }
+              final data = switch (path) {
+                '/me/missions/work-achievements' => {
+                  'items': [milestone('abcdefghijk'), milestone('lmnopqrstuv')],
+                  'rewardEnabled': true,
+                  'nextCursor': null,
+                },
+                '/me/missions' => {'enabled': true, 'missions': []},
+                _ => {'missions': [], 'rewardEnabled': false},
+              };
+              return http.Response(
+                jsonEncode(data),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }),
+          ),
+        ),
+      );
+      addTearDown(auth.dispose);
+      addTearDown(projects.dispose);
+      addTearDown(settings.dispose);
+      addTearDown(community.dispose);
+      await community.contentFiltersReady;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<GoogleAuthService>.value(value: auth),
+            ChangeNotifierProvider<CommunityService>.value(value: community),
+            ChangeNotifierProvider<ProjectService>.value(value: projects),
+            ChangeNotifierProvider<SettingsService>.value(value: settings),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('ja'),
+            home: const CreatorMissionsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final bulkButton = find.byKey(const Key('missionClaimAllButton'));
+      await tester.ensureVisible(bulkButton);
+      await tester.pumpAndSettle();
+      await tester.tap(bulkButton);
+      await tester.pumpAndSettle();
+      // The second claim would be refused too, so it is not sent.
+      expect(claims, ['abcdefghijk']);
+      expect(
+        find.text('まとめて受取：0件完了\n操作が多すぎます。少し待ってからもう一度お試しください。'),
+        findsOneWidget,
+      );
+    },
+  );
 }

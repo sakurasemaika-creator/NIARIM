@@ -8379,6 +8379,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityErrorRateLimited => '请求过于频繁。请稍候再试。';
 
   @override
+  String get apiErrorTooManyActions => '操作过于频繁。请稍候再试。';
+
+  @override
   String get communityErrorServer => '服务器出现问题。请稍后重试。';
 
   @override
@@ -20179,6 +20182,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityErrorRateLimited => '請求過於頻繁。請稍候再試一次。';
+
+  @override
+  String get apiErrorTooManyActions => '操作過於頻繁。請稍候再試一次。';
 
   @override
   String get communityErrorServer => '伺服器發生問題。請稍後再試一次。';

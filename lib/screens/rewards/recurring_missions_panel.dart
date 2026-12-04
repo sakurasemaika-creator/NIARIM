@@ -7,6 +7,7 @@ import '../../services/google_auth_service.dart';
 import '../../utils/app_locale.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
+import '../community/community_error_text.dart';
 import 'mission_panel_heading.dart';
 import '../../widgets/grouped_sheet.dart';
 
@@ -69,12 +70,13 @@ class _RecurringMissionsPanelState extends State<RecurringMissionsPanel> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (mounted && owner == _owner && identical(api, _api)) {
+        final l10n = appLocalizationsOf(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: messageText(
-              appLocalizationsOf(context).missionClaimUnconfirmed,
+              tooManyActionsText(l10n, error) ?? l10n.missionClaimUnconfirmed,
             ),
           ),
         );

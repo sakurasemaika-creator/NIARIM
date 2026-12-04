@@ -8483,6 +8483,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityErrorRateLimited => '操作が集中しています。しばらく待ってから、もう一度お試しください。';
 
   @override
+  String get apiErrorTooManyActions => '操作が多すぎます。少し待ってからもう一度お試しください。';
+
+  @override
   String get communityErrorServer => 'サーバーで問題が発生しました。しばらく待ってから、もう一度お試しください。';
 
   @override

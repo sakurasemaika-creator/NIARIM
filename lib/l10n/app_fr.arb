@@ -3385,6 +3385,7 @@
   "communityErrorForbidden": "Vous n’avez pas l’autorisation d’effectuer cette action.",
   "communityErrorNotFound": "Élément introuvable. Il a peut-être été supprimé.",
   "communityErrorRateLimited": "Trop de requêtes. Patientez un instant, puis réessayez.",
+  "apiErrorTooManyActions": "Trop d’actions en peu de temps. Patientez un instant, puis réessayez.",
   "communityErrorServer": "Un problème est survenu sur le serveur. Patientez un peu, puis réessayez.",
   "communityErrorGeneric": "Un problème est survenu. Veuillez réessayer.",
   "fileFailureReasonAccess": "Impossible de lire ou d’écrire le fichier",

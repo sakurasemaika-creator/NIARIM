@@ -50,6 +50,10 @@ class NiarimApiException implements Exception {
   /// 投稿上限・通報レート制限等に引っかかった。
   bool get isRateLimited => statusCode == 429;
 
+  /// 同じアカウントから短い時間に操作が多すぎて、サーバーが何もせずに
+  /// 断った（`RATE_LIMITED`）。少し待てば同じ操作がそのまま通る。
+  bool get isTooManyActions => statusCode == 429 && code == 'RATE_LIMITED';
+
   /// サーバー側の障害。時間をおけば直る可能性がある。
   bool get isServerError => statusCode >= 500;
 

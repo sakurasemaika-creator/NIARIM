@@ -3385,6 +3385,7 @@
   "communityErrorForbidden": "你没有执行此操作的权限。",
   "communityErrorNotFound": "未找到对象，可能已被删除。",
   "communityErrorRateLimited": "请求过于频繁。请稍候再试。",
+  "apiErrorTooManyActions": "操作过于频繁。请稍候再试。",
   "communityErrorServer": "服务器出现问题。请稍后重试。",
   "communityErrorGeneric": "出现问题。请重试。",
   "fileFailureReasonAccess": "无法读写文件",

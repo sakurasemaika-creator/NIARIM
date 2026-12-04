@@ -4460,6 +4460,7 @@
   "communityErrorForbidden": "この操作を行う権限がありません。",
   "communityErrorNotFound": "対象が見つかりませんでした。削除された可能性があります。",
   "communityErrorRateLimited": "操作が集中しています。しばらく待ってから、もう一度お試しください。",
+  "apiErrorTooManyActions": "操作が多すぎます。少し待ってからもう一度お試しください。",
   "communityErrorServer": "サーバーで問題が発生しました。しばらく待ってから、もう一度お試しください。",
   "communityErrorGeneric": "問題が発生しました。もう一度お試しください。",
   "fileFailureReasonAccess": "ファイルを読み書きできませんでした",

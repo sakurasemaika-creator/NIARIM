@@ -8857,6 +8857,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many requests. Wait a moment and try again.';
 
   @override
+  String get apiErrorTooManyActions =>
+      'Too many actions in a short time. Wait a moment and try again.';
+
+  @override
   String get communityErrorServer =>
       'Something went wrong on the server. Wait a while and try again.';
 

@@ -9,6 +9,7 @@ import '../../utils/app_locale.dart';
 import '../../utils/coin_duration_label.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
+import '../community/community_error_text.dart';
 import 'mission_panel_heading.dart';
 import '../../widgets/grouped_sheet.dart';
 
@@ -76,10 +77,14 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: messageText(_l10n.missionClaimFailed)),
+          SnackBar(
+            content: messageText(
+              tooManyActionsText(_l10n, error) ?? _l10n.missionClaimFailed,
+            ),
+          ),
         );
       }
     } finally {

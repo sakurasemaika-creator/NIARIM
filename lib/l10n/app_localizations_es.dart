@@ -9002,6 +9002,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.';
 
   @override
+  String get apiErrorTooManyActions =>
+      'Demasiadas acciones en poco tiempo. Espera un momento e inténtalo de nuevo.';
+
+  @override
   String get communityErrorServer =>
       'Se produjo un problema en el servidor. Espera un rato e inténtalo de nuevo.';
 

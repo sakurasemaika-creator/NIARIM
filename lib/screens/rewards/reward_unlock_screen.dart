@@ -36,6 +36,8 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../utils/line_break.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/icon_notice.dart';
+import '../../utils/app_locale.dart';
+import '../community/community_error_text.dart';
 import 'opal_gifts.dart';
 import 'rewards_sign_in_button.dart';
 import '../../widgets/drag_handle_bar.dart';
@@ -472,13 +474,14 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           _refreshAfterReward(api, accountId, customData.split('.').last),
         );
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted &&
           context.read<GoogleAuthService>().account?.id == accountId) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: messageText(
-              RewardUnlockLabels.of(context)['rewardUnavailable'],
+              tooManyActionsText(appLocalizationsOf(context), error) ??
+                  RewardUnlockLabels.of(context)['rewardUnavailable'],
             ),
           ),
         );
@@ -618,10 +621,15 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           context,
         ).showSnackBar(SnackBar(content: messageText(done)));
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: messageText(t['redemptionUncertain'])),
+          SnackBar(
+            content: messageText(
+              tooManyActionsText(appLocalizationsOf(context), error) ??
+                  t['redemptionUncertain'],
+            ),
+          ),
         );
       }
     } finally {
@@ -738,10 +746,15 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           context,
         ).showSnackBar(SnackBar(content: messageText(t['redemptionSuccess'])));
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: messageText(t['redemptionUncertain'])),
+          SnackBar(
+            content: messageText(
+              tooManyActionsText(appLocalizationsOf(context), error) ??
+                  t['redemptionUncertain'],
+            ),
+          ),
         );
       }
     } finally {
@@ -855,10 +868,15 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           context,
         ).showSnackBar(SnackBar(content: messageText(done)));
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: messageText(labels['redemptionUncertain'])),
+          SnackBar(
+            content: messageText(
+              tooManyActionsText(appLocalizationsOf(context), error) ??
+                  labels['redemptionUncertain'],
+            ),
+          ),
         );
       }
     } finally {
