@@ -5240,7 +5240,6 @@
   "creatorMissionLoading": "達成状況を確認中…",
   "creatorMissionLoadError": "達成状況を取得できませんでした。",
   "creatorMissionTimeWarning": "制作時間は表示用の記録で、オパールの報酬の対象ではありません。",
-  "creatorMissionRankingWarning": "※順位報酬はNIARIM内のブックマークランキングが対象です。全体の公開作品数・対象作品のブックマーク数・順位・上位割合のすべてに条件があります。詳しくは各ミッションの「内容を確認」をご覧ください。",
   "creatorMissionBudget": "ミッション報酬はそれぞれ1回限りです。",
   "loginBonusTitle": "累計ログインボーナス",
   "loginBonusDaily": "今日のログイン報酬",
@@ -5663,131 +5662,74 @@
   "@creatorMissionDetailsClaimRule": {
     "description": "ミッションの達成条件：受け取り時の達成条件の確認"
   },
-  "creatorMissionRankDetailsRules": "【順位の計算方法】NIARIMで公開中で、YouTubeでも全体公開にしている自分の作品が対象です。全体の公開作品が100件以上で、作品のブックマーク数が指定件数以上、かつランキング{rank}位以内・全体の上位{percent}％以内を同時に満たす必要があります。上位割合による順位上限は「全体の公開作品数 × {percent}％」を小数点以下切り捨て（最低1位）で計算し、{rank}位と比較して厳しい方を適用します。公開作品数はサーバーの集計値を使用します。",
-  "@creatorMissionRankDetailsRules": {
-    "description": "ランキングのミッションの達成条件：順位の計算方法。percentは全体の上位の割合（％）、rankはミッションの順位",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "rank": {
-        "type": "int"
-      }
-    }
-  },
-  "creatorMissionRankDetailsHold": "【ランキング報酬】「受け取る」を押した時点の順位と達成条件をサーバーが確認し、満たしていればすぐに付与します。同じ作品の同じ順位報酬は1回限りです。",
-  "@creatorMissionRankDetailsHold": {
-    "description": "ランキングのミッションの達成条件：受け取り時の順位確認"
-  },
   "creatorMissionRankSelectWork": "作品を選択すると現在の達成状況を確認できます",
   "@creatorMissionRankSelectWork": {
     "description": "ランキングのミッション：作品を選んでいないとき"
   },
-  "creatorMissionRankWorkNotPublic": "この作品は現在公開されていません",
-  "@creatorMissionRankWorkNotPublic": {
-    "description": "ランキングのミッション：作品が公開されていないとき"
-  },
-  "creatorMissionRankCommunityNotMeasured": "全体の公開作品数を集計中です。集計が終わるまで受取できません",
-  "@creatorMissionRankCommunityNotMeasured": {
-    "description": "ランキングのミッション：全体の公開作品数をまだ集計しているとき"
-  },
-  "creatorMissionRankCommunityWait": "公開作品数が不足：現在{count}件／必要{required}件",
-  "@creatorMissionRankCommunityWait": {
-    "description": "ランキングのミッション：全体の公開作品数が足りないとき。countは今の数、requiredは必要な数",
+  "creatorMissionNamedRank": "{rank, plural, =1{{title}がブックマークランキング1位になる} other{{title}がブックマークランキング{rank}位以内に入る}}",
+  "@creatorMissionNamedRank": {
+    "description": "ミッション：作品名入りのブックマークランキングの順位の目標（rankは順位）",
     "placeholders": {
-      "count": {
-        "type": "int"
+      "title": {
+        "type": "String"
       },
-      "required": {
-        "type": "int"
-      }
-    }
-  },
-  "creatorMissionRankBookmarkWait": "ブックマーク不足：現在{count}件／必要{required}件",
-  "@creatorMissionRankBookmarkWait": {
-    "description": "ランキングのミッション：作品のブックマークが足りないとき。countは今の数、requiredは必要な数",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "required": {
-        "type": "int"
-      }
-    }
-  },
-  "creatorMissionRankNotRanked": "対象作品が現在のランキング50位以内に入っていません",
-  "@creatorMissionRankNotRanked": {
-    "description": "ランキングのミッション：作品が上位50位に入っていないとき"
-  },
-  "creatorMissionRankRankWait": "現在{rank}位／条件は{limit}位以内（上位割合も適用）",
-  "@creatorMissionRankRankWait": {
-    "description": "ランキングのミッション：順位が足りないとき。rankは今の順位、limitは必要な順位",
-    "placeholders": {
-      "rank": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
-  },
-  "creatorMissionRankQualified": "すべての条件を達成。受取時に最新の状況を確認します",
-  "@creatorMissionRankQualified": {
-    "description": "ランキングのミッション：すべての条件を満たしたとき"
-  },
-  "creatorMissionRankPoolCurrent": "NIARIM公開作品：現在{count}件",
-  "@creatorMissionRankPoolCurrent": {
-    "description": "ランキングのミッションの達成条件：NIARIM全体の公開作品数",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "creatorMissionRankPoolUnknown": "公開作品数を集計しています。しばらくしてからもう一度ご覧ください。",
-  "@creatorMissionRankPoolUnknown": {
-    "description": "ランキングのミッションの達成条件：全体の公開作品数をまだ集計しているとき"
-  },
-  "creatorMissionRankCurrentUnknown": "この作品は現在の上位50位に入っていません",
-  "@creatorMissionRankCurrentUnknown": {
-    "description": "ランキングのミッション：作品が今の上位50位に入っていないとき"
-  },
-  "creatorMissionEditTimeUnverified": "制作時間は端末で計った記録のため、オパールの報酬の対象ではありません。計った時間は目安です。",
-  "@creatorMissionEditTimeUnverified": {
-    "description": "ミッション：制作時間がオパールの対象にならない理由"
-  },
-  "creatorMissionRankBookmarkCurrent": "対象作品のブックマーク：現在{count}件",
-  "@creatorMissionRankBookmarkCurrent": {
-    "description": "ランキングのミッションの達成条件：作品の今のブックマーク数",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "creatorMissionRankCurrentPlace": "対象作品の現在順位：{rank}位",
-  "@creatorMissionRankCurrentPlace": {
-    "description": "ランキングのミッションの達成条件：作品の今の順位",
-    "placeholders": {
       "rank": {
         "type": "int"
       }
     }
   },
-  "creatorMissionVerifiedMinutes": "サーバー時刻で検証した制作時間: {minutes}分",
-  "@creatorMissionVerifiedMinutes": {
-    "description": "ミッション：サーバーの時刻で確かめた制作時間（分）",
+  "creatorMissionRankWindowDaily": "{date}のデイリーランキング",
+  "@creatorMissionRankWindowDaily": {
+    "description": "ミッション：順位が付いたデイリーランキングの期間（日本時間の日付）",
     "placeholders": {
-      "minutes": {
-        "type": "int"
+      "date": {
+        "type": "DateTime",
+        "format": "yMMMd"
       }
     }
   },
-  "creatorMissionRankingRequirements": "受取条件: NIARIMの公開作品が{works}件以上、この作品のブックマークが{bookmarks}件以上",
-  "@creatorMissionRankingRequirements": {
-    "description": "ランキングのミッションの達成条件：受け取りに要る公開作品数（works）と作品のブックマーク数（bookmarks）",
+  "creatorMissionRankWindowWeekly": "{start}〜{end}の週間ランキング",
+  "@creatorMissionRankWindowWeekly": {
+    "description": "ミッション：順位が付いた週間ランキングの期間（日本時間の月曜日から日曜日）",
     "placeholders": {
-      "works": {
+      "start": {
+        "type": "DateTime",
+        "format": "yMMMd"
+      },
+      "end": {
+        "type": "DateTime",
+        "format": "yMMMd"
+      }
+    }
+  },
+  "creatorMissionRankWindowMonthly": "{month}の月間ランキング",
+  "@creatorMissionRankWindowMonthly": {
+    "description": "ミッション：順位が付いた月間ランキングの期間（日本時間の月）",
+    "placeholders": {
+      "month": {
+        "type": "DateTime",
+        "format": "yMMMM"
+      }
+    }
+  },
+  "creatorMissionRankWindowYearly": "{year}の年間ランキング",
+  "@creatorMissionRankWindowYearly": {
+    "description": "ミッション：順位が付いた年間ランキングの期間（日本時間の年）",
+    "placeholders": {
+      "year": {
+        "type": "DateTime",
+        "format": "y"
+      }
+    }
+  },
+  "creatorMissionRankAchievedIn": "達成した順位：{window}で{place}位（期間中のブックマーク{bookmarks}件）",
+  "@creatorMissionRankAchievedIn": {
+    "description": "ミッションの達成条件：この順位の目標を達成したランキングと順位（windowはcreatorMissionRankWindow*の文、bookmarksはその期間に付いたブックマーク数）",
+    "placeholders": {
+      "window": {
+        "type": "String"
+      },
+      "place": {
         "type": "int"
       },
       "bookmarks": {
@@ -5795,11 +5737,82 @@
       }
     }
   },
-  "creatorMissionRankingEffective": "現在の公開作品数で必要な順位: {rank}位以内",
-  "@creatorMissionRankingEffective": {
-    "description": "ランキングのミッションの達成条件：今の公開作品数で必要な順位",
+  "creatorMissionRankBestIn": "これまでの最高順位：{window}で{place}位（期間中のブックマーク{bookmarks}件）",
+  "@creatorMissionRankBestIn": {
+    "description": "ミッションの達成条件：この作品のこれまでの最高順位（windowはcreatorMissionRankWindow*の文、bookmarksはその期間に付いたブックマーク数）",
+    "placeholders": {
+      "window": {
+        "type": "String"
+      },
+      "place": {
+        "type": "int"
+      },
+      "bookmarks": {
+        "type": "int"
+      }
+    }
+  },
+  "creatorMissionRankAchievedShort": "{period}ランキング{place}位で達成",
+  "@creatorMissionRankAchievedShort": {
+    "description": "ミッションの行：達成したランキングの種類（periodはcommunityRankingPeriod*）と順位",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "creatorMissionRankBestShort": "最高順位：{period}ランキング{place}位",
+  "@creatorMissionRankBestShort": {
+    "description": "ミッションの行：これまでの最高順位のランキングの種類（periodはcommunityRankingPeriod*）と順位",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "creatorMissionRankNotPlaced": "終わった期間のランキングではまだ条件を満たしていません。",
+  "@creatorMissionRankNotPlaced": {
+    "description": "ミッションの達成条件：選んだ作品が終わった期間のランキングでまだこの順位の目標を満たしていない"
+  },
+  "creatorMissionRankNotInRankings": "この作品は今ランキングに表示されていません。ランキングに表示されるのは、作品広場で公開中で、YouTubeでも全体公開にしている作品です。表示されていない間は順位に数えられず、報酬も受け取れません。",
+  "@creatorMissionRankNotInRankings": {
+    "description": "ミッションの達成条件：選んだ作品が今ランキングに表示されていない理由と、その間は順位に数えず受け取れないこと"
+  },
+  "creatorMissionRankRule": "【達成条件】日本時間で区切ったデイリー・週間・月間・年間のブックマークランキングのどれかで、期間が終わった時点の順位が{rank, plural, =1{1位になり} other{{rank}位以内に入り}}、その期間に付いたブックマークが{bookmarks}件以上あれば達成です。順位はランキングのページと同じ並びで決まります。横画面と縦画面の作品は別々に数え、ブックマークの数が同じ作品は同じ順位になります。順位は、期間が終わって10分ほどたつと確定します。",
+  "@creatorMissionRankRule": {
+    "description": "ミッションの達成条件：ランキングの順位の決まり（rankは順位、bookmarksはその期間に必要なブックマーク数）",
     "placeholders": {
       "rank": {
+        "type": "int"
+      },
+      "bookmarks": {
+        "type": "int"
+      }
+    }
+  },
+  "creatorMissionRankClaimRule": "【受取方法】この作品がランキングに表示されている間に「受け取る」を押すと、サーバーが達成を確認し、すぐに報酬を付与します。同じ作品の同じ順位の報酬は1回だけ受け取れます。",
+  "@creatorMissionRankClaimRule": {
+    "description": "ミッションの達成条件：ランキングの順位の報酬の受け取り方"
+  },
+  "creatorMissionRankNotShownButton": "ランキングに出ていません",
+  "@creatorMissionRankNotShownButton": {
+    "description": "ミッションの行：順位の目標を達成したが作品が今ランキングに表示されていないため押せないボタン"
+  },
+  "creatorMissionEditTimeUnverified": "制作時間は端末で計った記録のため、オパールの報酬の対象ではありません。計った時間は目安です。",
+  "@creatorMissionEditTimeUnverified": {
+    "description": "ミッション：制作時間がオパールの対象にならない理由"
+  },
+  "creatorMissionVerifiedMinutes": "サーバー時刻で検証した制作時間: {minutes}分",
+  "@creatorMissionVerifiedMinutes": {
+    "description": "ミッション：サーバーの時刻で確かめた制作時間（分）",
+    "placeholders": {
+      "minutes": {
         "type": "int"
       }
     }

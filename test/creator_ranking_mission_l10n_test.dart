@@ -1,11 +1,16 @@
-// ランキングのミッション（受取の条件・足りない条件・順位の計算方法）と、
-// 期間・作品広場のミッションの「達成条件」ダイアログが、どの言語でもその
-// 言語の文で、数と単位をその言語の単数・複数で出すことを本物の画面で確かめる。
+// ランキングのミッション（達成した順位・これまでの最高順位・ランキングに
+// 出ていない理由・達成条件）と、期間・作品広場のミッションの「達成条件」
+// ダイアログが、どの言語でもその言語の文で、数と単位をその言語の単数・
+// 複数で出すことを本物の画面で確かめる。
 //
 // これらの文言は日本語と英語だけで足され（スペイン語・フランス語・韓国語では
 // 英語が出ていた）、英語でも「1 published works」「1 days」「1 coins」の
 // ように、数と単位の語をコードでつないでいた。日本語の画面は、どの行を
-// どの条件で出すかを含めて元の作りのままであることも確かめる。
+// どの条件で出すかも確かめる。
+//
+// ランキングのミッションは、日本時間で区切ったデイリー・週間・月間・年間の
+// ランキングが閉じたときの順位で判定する（サーバーの確定の記録）。作品を
+// 選んでいない行は作品を選ぶ案内、達成した作品の行は達成した期間と順位を出す。
 //
 // フランス語では「:」「;」「?」「!」「»」の前と「«」の後に空白を入れるが、
 // 普通の空白だとそこで行が変わり、行が「: 37」「: 100)」のように句読点で
@@ -66,6 +71,45 @@ http.Response _json(Object data) => http.Response(
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
 
+Map<String, Object?> _placement(
+  String period,
+  String windowId,
+  int place,
+  int bookmarks,
+) => {
+  'period': period,
+  'windowId': windowId,
+  'place': place,
+  'periodBookmarks': bookmarks,
+};
+
+/// 作品の達成の一覧に入る、ランキングの順位の行（サーバーと同じ形）。
+Map<String, Object?> _rankingItem(
+  int n, {
+  required String workId,
+  required String title,
+  required bool visible,
+  required Map<String, Object?> achievement,
+  required Map<String, Object?> best,
+}) => {
+  'missionId': 'rank_n',
+  'workId': workId,
+  'workTitle': title,
+  'workPostedAt': 1700000000000,
+  'kind': 'niarimBookmarkRanking',
+  'required': n,
+  'bookmarkCount': n,
+  'repostCount': 0,
+  'coins': n,
+  'claimed': false,
+  'claimedAt': null,
+  'readyForClaim': visible,
+  'rankingAchievement': achievement,
+  'rankingBest': best,
+  'rankingWorkVisible': visible,
+  'rewardEnabled': true,
+};
+
 /// [n]を数に使った応答を返すサーバーの代わり。
 CommunityService _server(int n) => CommunityService(
   api: CommunityApi(
@@ -108,38 +152,21 @@ CommunityService _server(int n) => CommunityService(
             'editTimeVerificationReady': false,
             'publishedWorkCount': n,
             'missions': [
-              // 公開作品数・ブックマーク・順位が足りない作品。
+              // ランキングのミッション（作品ごと。作品を選ぶまでは案内だけ）。
               mission(
                 'rank_n',
                 'niarimBookmarkRanking',
                 n,
                 extra: {
-                  'rankingUnmetConditions': [
-                    'communityTooSmall',
-                    'notEnoughBookmarks',
-                    'rankTooLow',
-                  ],
-                  'rankingPopulationKnown': true,
-                  'rankingMinPublishedWorks': n,
-                  'rankingMinBookmarks': n,
-                  'rankingWorkBookmarks': n,
-                  'rankingEffectiveRankLimit': n,
-                  'rankingTopPercent': n,
-                },
-              ),
-              // 作品を選んでいない・公開していない・集計中・圏外。
-              mission(
-                'rank_other_n',
-                'niarimBookmarkRanking',
-                n + 1,
-                extra: {
-                  'progress': 0,
-                  'rankingUnmetConditions': [
-                    'selectWork',
-                    'workNotPublic',
-                    'communityNotMeasured',
-                    'notRanked',
-                  ],
+                  'perWork': true,
+                  'eligible': null,
+                  'claimed': null,
+                  'progress': null,
+                  'rankingPeriods': ['daily', 'weekly', 'monthly', 'yearly'],
+                  'rankingMinPeriodBookmarks': n,
+                  'rankingBest': null,
+                  'rankingAchievement': null,
+                  'rankingWorkVisible': null,
                 },
               ),
               mission('bookmarks_n', 'workBookmarks', n),
@@ -150,7 +177,31 @@ CommunityService _server(int n) => CommunityService(
             ],
           },
           '/me/missions/grid' => {'missions': [], 'rewardEnabled': true},
-          '/me/missions/work-achievements' => {'items': [], 'nextCursor': null},
+          // 閉じた期間のランキングで順位の条件を満たした2つの作品。
+          // Alphaはランキングに出ていて受け取れる。Betaは今ランキングに
+          // 出ていないので、達成していても受け取れない。
+          '/me/missions/work-achievements' => {
+            'items': [
+              _rankingItem(
+                n,
+                workId: 'w1',
+                title: 'Alpha',
+                visible: true,
+                achievement: _placement('weekly', '2026W53', n, n),
+                best: _placement('daily', '20261231', 1, n),
+              ),
+              _rankingItem(
+                n,
+                workId: 'w2',
+                title: 'Beta',
+                visible: false,
+                achievement: _placement('monthly', '202612', n, n),
+                best: _placement('yearly', '2026', n, n),
+              ),
+            ],
+            'nextCursor': null,
+            'rewardEnabled': true,
+          },
           '/me/login-bonus' => {
             'totalDays': n,
             'visitedToday': true,
@@ -266,7 +317,8 @@ Future<String> _details(WidgetTester tester, Key key) async {
 /// ウィークリー／マンスリー・作品広場の欄）。
 const _detailButtons = <Key>[
   ValueKey('missionDetails_rank_n:template'),
-  ValueKey('missionDetails_rank_other_n:template'),
+  ValueKey('missionDetails_rank_n:w1'),
+  ValueKey('missionDetails_rank_n:w2'),
   ValueKey('missionDetails_bookmarks_n:template'),
   ValueKey('missionDetails_works_n:template'),
   ValueKey('missionDetails_followers_n:template'),
@@ -297,22 +349,19 @@ final _japanese = RegExp('[぀-ヿ一-鿿]');
 
 /// 日本語と英語だけで足された文の英語（ほかの言語では訳が出るはず）。
 const _englishOnly = [
-  'Not enough bookmarks',
-  'Community too small',
   'Select a work',
-  'not currently published',
-  'still being counted',
-  'not currently in the top',
-  'Current rank',
-  'Published NIARIM works',
-  'Bookmarks on this work',
-  'Eligibility:',
-  'Required live rank',
+  'Achieved:',
+  'Best so far',
+  'Achieved at #',
+  'daily ranking for',
+  'weekly ranking for',
+  'monthly ranking for',
+  'yearly ranking for',
+  'not shown in the rankings',
+  'Not in rankings',
+  'ranked separately',
   'Server-clock-validated',
   'Local editing activity',
-  'has not finished counting',
-  'RANK CALCULATION',
-  'CLAIM TIMING',
   'WORK BOOKMARKS',
   'MULTIPLE WORKS',
   'FOLLOWERS:',
@@ -435,10 +484,24 @@ void main() {
             n == 1
                 ? 'NIARIM bookmark ranking #1'
                 : 'Top $n on NIARIM bookmark ranking',
-            'Community too small: ${c('published work', 'published works')}'
-                ' / $n required',
-            'Eligibility: at least ${c('published work', 'published works')}'
-                ' and ${c('bookmark', 'bookmarks')} on this work',
+            n == 1
+                ? 'Alpha reaches #1 on the NIARIM bookmark ranking'
+                : 'Alpha reaches the top $n on the NIARIM bookmark ranking',
+            'Achieved at #$n (Weekly)',
+            'Achieved at #$n (Monthly)',
+            'Not in rankings',
+            'Achieved: #$n in the weekly ranking for Dec 28, 2026 – '
+                'Jan 3, 2027 (${c('bookmark', 'bookmarks')} in that period)',
+            'Best so far: #1 in the daily ranking for Dec 31, 2026 '
+                '(${c('bookmark', 'bookmarks')} in that period)',
+            'Achieved: #$n in the monthly ranking for December 2026 '
+                '(${c('bookmark', 'bookmarks')} in that period)',
+            'Best so far: #$n in the yearly ranking for 2026 '
+                '(${c('bookmark', 'bookmarks')} in that period)',
+            'This work is not shown in the rankings right now. The rankings '
+                'show works that are visible in the Work Plaza and public on '
+                'YouTube. While it is not shown, it is not ranked and its '
+                'rewards cannot be claimed.',
             'Sign in on ${c('day', 'days')} this week',
             'Sign in on ${c('day', 'days')} this month',
             'Current progress: $n / ${c('day', 'days')}',
@@ -452,58 +515,86 @@ void main() {
     }
   }
 
-  // 日本語の条件・順位・即時受取の説明が同じ順序で出る。
+  // 日本語のランキングの達成条件が、行の種類ごとに決まった順序で出る。
   for (final n in [1, 2]) {
-    testWidgets('日本語のランキング条件と即時受取の案内（$n）', (tester) async {
+    testWidgets('日本語のランキングの順位と達成条件（$n）', (tester) async {
       await _pump(tester, 'ja', n);
-      final rank = await _details(
+      void inOrder(String text, List<String> lines) {
+        var from = 0;
+        for (final line in lines) {
+          final at = text.indexOf(line, from);
+          expect(at, greaterThanOrEqualTo(0), reason: '「$line」が無い: $text');
+          from = at + line.length;
+        }
+      }
+
+      final rule =
+          '【達成条件】日本時間で区切ったデイリー・週間・月間・年間のブックマーク'
+          'ランキングのどれかで、期間が終わった時点の順位が'
+          '${n == 1 ? '1位になり' : '$n位以内に入り'}、その期間に付いた'
+          'ブックマークが$n件以上あれば達成です。';
+      const claimRule =
+          '【受取方法】この作品がランキングに表示されている間に「受け取る」を'
+          '押すと、サーバーが達成を確認し、すぐに報酬を付与します。';
+      final placed = '期間中のブックマーク$n件';
+
+      // 作品を選んでいない行は、作品を選ぶ案内と決まりだけ。
+      final template = await _details(
         tester,
         const ValueKey('missionDetails_rank_n:template'),
       );
-      final rankLines = [
+      inOrder(template, [
         n == 1 ? 'ブックマークランキング1位' : 'ブックマークランキング$n位以内',
         '未達成',
-        'NIARIM公開作品：現在$n件',
-        '対象作品のブックマーク：現在$n件',
-        '対象作品の現在順位：$n位',
-        '公開作品数が不足：現在$n件／必要$n件',
-        'ブックマーク不足：現在$n件／必要$n件',
-        '現在$n位／条件は$n位以内（上位割合も適用）',
-        '受取条件: NIARIMの公開作品が$n件以上、この作品のブックマークが$n件以上',
-        '現在の公開作品数で必要な順位: $n位以内',
-        '【順位の計算方法】NIARIMで公開中の自分の作品が対象です。全体の公開作品が'
-            '100件以上で、作品のブックマーク数が指定件数以上、かつランキング$n位以内・'
-            '全体の上位$n％以内を同時に満たす必要があります。',
-        '【ランキング報酬】「受け取る」を押した時点の順位と達成条件をサーバーが確認し、満たしていればすぐに付与します。',
-        'この条件の報酬はアカウントにつき1回限りです。',
-      ];
-      var from = 0;
-      for (final line in rankLines) {
-        final at = rank.indexOf(line, from);
-        expect(at, greaterThanOrEqualTo(0), reason: '「$line」が無い: $rank');
-        from = at + line.length;
-      }
-      expect(rank, isNot(contains('【受取方法】')));
-
-      final other = await _details(
-        tester,
-        const ValueKey('missionDetails_rank_other_n:template'),
-      );
-      from = 0;
-      for (final line in [
-        '公開作品数を集計しています。しばらくしてからもう一度ご覧ください。',
         '作品を選択すると現在の達成状況を確認できます',
-        'この作品は現在公開されていません',
-        '全体の公開作品数を集計中です。集計が終わるまで受取できません',
-        '対象作品が現在のランキング50位以内に入っていません',
-        '【ランキング報酬】',
-      ]) {
-        final at = other.indexOf(line, from);
-        expect(at, greaterThanOrEqualTo(0), reason: '「$line」が無い: $other');
-        from = at + line.length;
-      }
-      expect(other, isNot(contains('対象作品の現在順位')));
-      expect(other, isNot(contains('受取条件:')));
+        rule,
+        claimRule,
+      ]);
+      expect(template, isNot(contains('達成した順位')));
+      expect(template, isNot(contains('これまでの最高順位')));
+      // ほかのミッションの受け取り方の文は出ない（順位の受け取り方だけ）。
+      expect(template, isNot(contains('報酬は同じミッションにつき')));
+
+      // ランキングに出ている作品：達成した期間と順位、これまでの最高順位。
+      final alpha = await _details(
+        tester,
+        const ValueKey('missionDetails_rank_n:w1'),
+      );
+      inOrder(alpha, [
+        n == 1 ? 'Alphaがブックマークランキング1位になる' : 'Alphaがブックマークランキング$n位以内に入る',
+        '条件達成',
+        '達成した順位：2026年12月28日〜2027年1月3日の週間ランキングで$n位'
+            '（$placed）',
+        'これまでの最高順位：2026年12月31日のデイリーランキングで1位（$placed）',
+        rule,
+        claimRule,
+      ]);
+      expect(alpha, isNot(contains('ランキングに表示されていません')));
+      expect(alpha, isNot(contains('まだ条件を満たしていません')));
+
+      // ランキングに出ていない作品：達成していても受け取れない理由。
+      final beta = await _details(
+        tester,
+        const ValueKey('missionDetails_rank_n:w2'),
+      );
+      inOrder(beta, [
+        '達成した順位：2026年12月の月間ランキングで$n位（$placed）',
+        'これまでの最高順位：2026年の年間ランキングで$n位（$placed）',
+        'この作品は今ランキングに表示されていません。',
+        rule,
+      ]);
+
+      // 行の下の短い1行と、ランキングに出ていない作品のボタン。
+      final rows = _texts(tester);
+      expect(rows, contains('週間ランキング$n位で達成'));
+      expect(rows, contains('月間ランキング$n位で達成'));
+      expect(rows, contains('ランキングに出ていません'));
+      expect(
+        find.byKey(const ValueKey('claim_rank_n_w1')),
+        findsOneWidget,
+        reason: 'ランキングに出ている作品は受け取れる',
+      );
+      expect(find.byKey(const ValueKey('claim_rank_n_w2')), findsNothing);
 
       // 制作時間はオパールを受け取れないので、行も達成条件も出ない
       // （制作時間は画面の上の行に目安として出る）。

@@ -9,6 +9,7 @@ import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/project_service.dart';
 import '../../utils/app_locale.dart';
+import '../../utils/ranking_window.dart';
 import '../../widgets/sheet_list_segment.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
@@ -343,7 +344,11 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
       'followers' => l10n.creatorMissionFollowers(required),
       'verifiedEditSeconds' => l10n.creatorMissionTime(required ~/ 3600),
       'niarimBookmarkRanking' =>
-        required == 1 ? t.get('rankOne') : l10n.creatorMissionRank(required),
+        workTitle != null
+            ? l10n.creatorMissionNamedRank(workTitle, required)
+            : required == 1
+            ? t.get('rankOne')
+            : l10n.creatorMissionRank(required),
       _ => row['id'] as String? ?? '?',
     };
   }
@@ -357,40 +362,80 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
       ).missionDurationHours(((row['required'] as num?)?.toInt() ?? 0) ~/ 3600),
   ];
 
-  List<String> _rankingMissingReasons(
+  /// The lines of the details of a ranking mission: the place that achieved
+  /// it, the best place so far, why it cannot be claimed yet and the rules.
+  List<String> _rankingDetails(
     CreatorMissionLabels t,
-    Map<String, dynamic> row,
-  ) {
-    if (row['kind'] != 'niarimBookmarkRanking') return const [];
+    Map<String, dynamic> row, {
+    required bool template,
+    required bool earned,
+    required bool claimed,
+  }) {
     final l10n = appLocalizationsOf(context);
-    final raw = row['rankingUnmetConditions'];
-    final codes = raw is List ? raw.whereType<String>() : const <String>[];
-    final count = (row['publishedWorkCount'] as num?)?.toInt() ?? 0;
-    final minPublished =
-        (row['rankingMinPublishedWorks'] as num?)?.toInt() ?? 100;
-    final haveBookmarks = (row['rankingWorkBookmarks'] as num?)?.toInt() ?? 0;
-    final neededBookmarks = (row['rankingMinBookmarks'] as num?)?.toInt() ?? 0;
-    final rank = (row['progress'] as num?)?.toInt() ?? 51;
-    final allowed = (row['rankingEffectiveRankLimit'] as num?)?.toInt() ?? 0;
+    final goal = (row['required'] as num?)?.toInt() ?? 0;
+    final achieved = template
+        ? null
+        : RankingPlacement.parse(row['rankingAchievement']);
+    final best = template ? null : RankingPlacement.parse(row['rankingBest']);
+    final minBookmarks = row['rankingMinPeriodBookmarks'];
     return [
-      for (final code in codes)
-        switch (code) {
-          'selectWork' => t.get('rankSelectWork'),
-          'workNotPublic' => t.get('rankWorkNotPublic'),
-          'communityNotMeasured' => t.get('rankCommunityNotMeasured'),
-          'communityTooSmall' => l10n.creatorMissionRankCommunityWait(
-            count,
-            minPublished,
-          ),
-          'notEnoughBookmarks' => l10n.creatorMissionRankBookmarkWait(
-            haveBookmarks,
-            neededBookmarks,
-          ),
-          'notRanked' => t.get('rankNotRanked'),
-          'rankTooLow' => l10n.creatorMissionRankRankWait(rank, allowed),
-          _ => t.get('notAchieved'),
-        },
+      if (achieved != null)
+        l10n.creatorMissionRankAchievedIn(
+          achieved.windowLabel(l10n),
+          achieved.place,
+          achieved.periodBookmarks,
+        ),
+      if (best != null && (achieved == null || !best.sameAs(achieved)))
+        l10n.creatorMissionRankBestIn(
+          best.windowLabel(l10n),
+          best.place,
+          best.periodBookmarks,
+        ),
+      if (template)
+        t.get('rankSelectWork')
+      else if (!claimed) ...[
+        if (row['rankingWorkVisible'] == false)
+          l10n.creatorMissionRankNotInRankings,
+        if (!earned) l10n.creatorMissionRankNotPlaced,
+      ],
+      if (minBookmarks is num && goal > 0)
+        l10n.creatorMissionRankRule(goal, minBookmarks.toInt()),
+      l10n.creatorMissionRankClaimRule,
     ];
+  }
+
+  /// The dates of the places in [_rankingDetails], so that the details keep
+  /// each date on one line.
+  List<String> _rankingDates(Map<String, dynamic> row) {
+    if (row['kind'] != 'niarimBookmarkRanking' ||
+        row['_genericTemplate'] == true) {
+      return const [];
+    }
+    final l10n = appLocalizationsOf(context);
+    return [
+      for (final raw in [row['rankingAchievement'], row['rankingBest']])
+        ...?RankingPlacement.parse(raw)?.dateTexts(l10n),
+    ];
+  }
+
+  /// One short line under the status of a ranking mission of a work: the
+  /// place that achieved it, or else the best place so far.
+  String? _rankingShortLine(Map<String, dynamic> row) {
+    if (row['kind'] != 'niarimBookmarkRanking' ||
+        row['_genericTemplate'] == true) {
+      return null;
+    }
+    final l10n = appLocalizationsOf(context);
+    final achieved = RankingPlacement.parse(row['rankingAchievement']);
+    if (achieved != null) {
+      return l10n.creatorMissionRankAchievedShort(
+        achieved.periodLabel(l10n),
+        achieved.place,
+      );
+    }
+    final best = RankingPlacement.parse(row['rankingBest']);
+    if (best == null) return null;
+    return l10n.creatorMissionRankBestShort(best.periodLabel(l10n), best.place);
   }
 
   void _showDetails(CreatorMissionLabels t, Map<String, dynamic> row) {
@@ -423,45 +468,14 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         l10n.creatorMissionDetailsRepostProgress(progress, goal),
       if (progress != null && kind == 'followers')
         l10n.creatorMissionDetailsFollowersProgress(progress, goal),
-      if (kind == 'niarimBookmarkRanking' &&
-          row['rankingPopulationKnown'] != true)
-        t.get('rankPoolUnknown'),
-      if (kind == 'niarimBookmarkRanking' &&
-          row['rankingPopulationKnown'] == true)
-        l10n.creatorMissionRankPoolCurrent(
-          (row['publishedWorkCount'] as num?)?.toInt() ?? 0,
+      if (kind == 'niarimBookmarkRanking')
+        ..._rankingDetails(
+          t,
+          row,
+          template: template,
+          earned: earned,
+          claimed: claimed,
         ),
-      if (kind == 'niarimBookmarkRanking' && row['rankingWorkBookmarks'] is num)
-        l10n.creatorMissionRankBookmarkCurrent(
-          (row['rankingWorkBookmarks'] as num).toInt(),
-        ),
-      if (kind == 'niarimBookmarkRanking' &&
-          !template &&
-          row['progress'] is num &&
-          (row['progress'] as num).toInt() > 0 &&
-          (row['progress'] as num).toInt() <= 50)
-        l10n.creatorMissionRankCurrentPlace((row['progress'] as num).toInt()),
-      if (kind == 'niarimBookmarkRanking' && !claimed)
-        ..._rankingMissingReasons(t, row),
-      if (kind == 'niarimBookmarkRanking' &&
-          row['rankingMinPublishedWorks'] is num &&
-          row['rankingMinBookmarks'] is num)
-        l10n.creatorMissionRankingRequirements(
-          (row['rankingMinPublishedWorks'] as num).toInt(),
-          (row['rankingMinBookmarks'] as num).toInt(),
-        ),
-      if (kind == 'niarimBookmarkRanking' &&
-          row['rankingEffectiveRankLimit'] is num &&
-          (row['rankingEffectiveRankLimit'] as num).toInt() > 0)
-        l10n.creatorMissionRankingEffective(
-          (row['rankingEffectiveRankLimit'] as num).toInt(),
-        ),
-      if (kind == 'niarimBookmarkRanking' && row['rankingTopPercent'] is num)
-        l10n.creatorMissionRankDetailsRules(
-          (row['rankingTopPercent'] as num).toInt(),
-          goal,
-        ),
-      if (kind == 'niarimBookmarkRanking') t.get('rankDetailsHold'),
       if (kind == 'workBookmarks') t.get('detailsCreatorBookmarkRule'),
       if (kind == 'workReposts') l10n.creatorMissionDetailsRepostRule,
       if (kind == 'qualifiedWorks') ...[
@@ -486,12 +500,13 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
       l10n.coinAmount(coins),
       t.get('detailsHint'),
     ];
+    final dates = _rankingDates(row);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t.get('detailsTitle')),
         content: SingleChildScrollView(
-          child: messageText(details.join('\n\n')),
+          child: wordsText(ctx, details.join('\n\n'), keep: dates),
         ),
         actions: [
           TextButton(
@@ -550,6 +565,14 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         : row['eligible'] == null && row['kind'] == 'qualifiedWorks'
         ? t.get('reviewing')
         : t.get('notAchieved');
+    final rankLine = _rankingShortLine(row);
+    // A ranking place that is achieved but cannot be claimed while the work
+    // is not shown in the rankings.
+    final rankNotShown =
+        row['kind'] == 'niarimBookmarkRanking' &&
+        eligible &&
+        !ready &&
+        !claimed;
     // ミッションの一覧は1枚の面に行を細い線で区切って並べる（1件ずつ
     // 浮かせたカードにしない）。区切りの線は文の始まり（左の余白8＋印の
     // ボタン48）から引く。
@@ -589,6 +612,12 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
                       style: theme.textTheme.bodyMedium,
                     ),
                     messageText(status, style: theme.textTheme.bodySmall),
+                    if (rankLine != null)
+                      wordsText(
+                        context,
+                        rankLine,
+                        style: theme.textTheme.bodySmall,
+                      ),
                   ],
                 ),
                 action: Column(
@@ -647,6 +676,10 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
                               ? _unavailableLabel(t, row)
                               : pending
                               ? t.get('reviewing')
+                              : rankNotShown
+                              ? appLocalizationsOf(
+                                  context,
+                                ).creatorMissionRankNotShownButton
                               : t.get('notAchieved'),
                         ),
                       ),
@@ -680,9 +713,6 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
           row['rewardEnabled'] != true) {
         continue;
       }
-      if (row['kind'] == 'niarimBookmarkRanking') {
-        row['publishedWorkCount'] = account['publishedWorkCount'] ?? 0;
-      }
       if (widget.workId != null) {
         row['_workId'] = row['perWork'] == true ? widget.workId : null;
         row['_workTitle'] = row['perWork'] == true ? selectedTitle : null;
@@ -700,8 +730,6 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
           'readyForClaim': false,
           'rewardEnabled': false,
           'pendingSince': null,
-          if (row['kind'] == 'niarimBookmarkRanking')
-            'rankingUnmetConditions': const ['selectWork'],
         });
       } else {
         all.add(row);
@@ -714,15 +742,28 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
       ...(works?['items'] as List? ?? const []),
       ...extraWorks ?? _extraWorks,
     ];
+    // The rules of each ranking tier (the bookmarks a period needs) come with
+    // the account's mission of the same id.
+    final rankingRules = <Object?, Object?>{
+      for (final raw in (account['missions'] as List? ?? const []))
+        if (raw is Map && raw['kind'] == 'niarimBookmarkRanking')
+          raw['id']: raw['rankingMinPeriodBookmarks'],
+    };
     for (final raw in earned) {
       if (raw is! Map) continue;
       final row = Map<String, dynamic>.from(raw);
+      final ranking = row['kind'] == 'niarimBookmarkRanking';
+      // A ranking place is listed only while the server pays ranking rewards
+      // (each item says so; the list's own switch covers the other kinds).
+      if (ranking && row['rewardEnabled'] != true) continue;
       all.add({
         ...row,
         'id': row['missionId'],
         'eligible': true,
         'perWork': true,
         'rewardEnabled': works?['rewardEnabled'] == true,
+        if (ranking)
+          'rankingMinPeriodBookmarks': rankingRules[row['missionId']],
         '_workId': row['workId'],
         '_workTitle': row['workTitle'],
       });

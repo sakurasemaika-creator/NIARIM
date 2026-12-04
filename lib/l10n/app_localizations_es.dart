@@ -10436,10 +10436,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'El tiempo de edición es solo orientativo y no da ópalos.';
 
   @override
-  String get creatorMissionRankingWarning =>
-      'Nota: solo cuenta la clasificación de marcadores de NIARIM. Deben cumplirse TODOS los requisitos: número de obras publicadas, marcadores de tu obra, puesto y porcentaje superior. Abre «Ver detalles» en cada misión para ver las reglas exactas.';
-
-  @override
   String get creatorMissionBudget => 'Cada misión se reclama una sola vez.';
 
   @override
@@ -11067,100 +11063,102 @@ class AppLocalizationsEs extends AppLocalizations {
       'COBRO: Al pulsar Reclamar, el servidor comprueba tu progreso y abona la recompensa al instante si cumples los requisitos. Cada misión se puede cobrar una vez por cuenta u obra.';
 
   @override
-  String creatorMissionRankDetailsRules(int percent, int rank) {
-    String _temp0 = intl.Intl.pluralLogic(
-      rank,
-      locale: localeName,
-      other: 'en los primeros $rank puestos',
-      one: 'en el primer puesto',
-    );
-    return 'CÁLCULO: La obra debe ser tuya, estar publicada en NIARIM y ser pública en YouTube. Debe haber al menos 100 obras públicas; tu obra debe tener los marcadores requeridos y estar tanto $_temp0 como en el $percent % superior. El límite se calcula redondeando hacia abajo el número de obras públicas × $percent %, con mínimo de 1, y aplicando el límite más estricto. Se usa el recuento del servidor.';
-  }
-
-  @override
-  String get creatorMissionRankDetailsHold =>
-      'RECOMPENSAS DE CLASIFICACIÓN: Al pulsar Reclamar, el servidor comprueba tu posición actual y los requisitos. Si los cumples, abona la recompensa al instante, una vez por puesto y obra.';
-
-  @override
   String get creatorMissionRankSelectWork =>
       'Selecciona una obra para comprobar si cumple los requisitos de la recompensa de clasificación';
 
   @override
-  String get creatorMissionRankWorkNotPublic =>
-      'Esta obra no está publicada actualmente';
-
-  @override
-  String get creatorMissionRankCommunityNotMeasured =>
-      'Aún se están contando las obras publicadas; no se puede reclamar hasta que termine el recuento';
-
-  @override
-  String creatorMissionRankCommunityWait(int count, int required) {
-    return 'Faltan obras publicadas en NIARIM: hay $count (mínimo: $required)';
-  }
-
-  @override
-  String creatorMissionRankBookmarkWait(int count, int required) {
-    return 'Faltan marcadores: hay $count (mínimo: $required)';
-  }
-
-  @override
-  String get creatorMissionRankNotRanked =>
-      'Esta obra no está ahora entre los 50 primeros puestos de la clasificación';
-
-  @override
-  String creatorMissionRankRankWait(int rank, int limit) {
+  String creatorMissionNamedRank(String title, int rank) {
     String _temp0 = intl.Intl.pluralLogic(
-      limit,
+      rank,
       locale: localeName,
-      other: 'estar entre los $limit primeros',
-      one: 'el primer puesto',
+      other:
+          '$title entra entre los primeros $rank de la clasificación de marcadores',
+      one: '$title alcanza el primer puesto en la clasificación de marcadores',
     );
-    return 'Puesto actual: $rank; se requiere $_temp0 (también se aplica el porcentaje superior)';
+    return '$_temp0';
   }
 
   @override
-  String get creatorMissionRankQualified =>
-      'Se cumplen todos los requisitos. El servidor los comprueba al reclamar.';
+  String creatorMissionRankWindowDaily(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
 
-  @override
-  String creatorMissionRankPoolCurrent(int count) {
-    return 'Obras publicadas en NIARIM: $count';
+    return 'la clasificación diaria del $dateString';
   }
 
   @override
-  String get creatorMissionRankPoolUnknown =>
-      'Se están contando las obras publicadas. Vuelve a consultarlo en un momento.';
+  String creatorMissionRankWindowWeekly(DateTime start, DateTime end) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat endDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String endString = endDateFormat.format(end);
 
-  @override
-  String get creatorMissionRankCurrentUnknown =>
-      'Esta obra no está ahora entre los 50 primeros';
-
-  @override
-  String get creatorMissionEditTimeUnverified =>
-      'El tiempo de edición se mide en tu dispositivo, por lo que no da ópalos. El tiempo mostrado es orientativo.';
-
-  @override
-  String creatorMissionRankBookmarkCurrent(int count) {
-    return 'Marcadores de esta obra: $count';
+    return 'la clasificación semanal del $startString al $endString';
   }
 
   @override
-  String creatorMissionRankCurrentPlace(int rank) {
-    return 'Puesto actual de esta obra: $rank';
+  String creatorMissionRankWindowMonthly(DateTime month) {
+    final intl.DateFormat monthDateFormat = intl.DateFormat.yMMMM(localeName);
+    final String monthString = monthDateFormat.format(month);
+
+    return 'la clasificación mensual de $monthString';
   }
 
   @override
-  String creatorMissionVerifiedMinutes(int minutes) {
-    return 'Tiempo de edición validado con el reloj del servidor: $minutes min';
+  String creatorMissionRankWindowYearly(DateTime year) {
+    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
+    final String yearString = yearDateFormat.format(year);
+
+    return 'la clasificación anual de $yearString';
   }
 
   @override
-  String creatorMissionRankingRequirements(int works, int bookmarks) {
+  String creatorMissionRankAchievedIn(String window, int place, int bookmarks) {
     String _temp0 = intl.Intl.pluralLogic(
-      works,
+      bookmarks,
       locale: localeName,
-      other: '$works obras publicadas',
-      one: '$works obra publicada',
+      other: '$bookmarks marcadores',
+      one: '$bookmarks marcador',
+    );
+    return 'Logrado: puesto $place en $window ($_temp0 en ese periodo)';
+  }
+
+  @override
+  String creatorMissionRankBestIn(String window, int place, int bookmarks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      bookmarks,
+      locale: localeName,
+      other: '$bookmarks marcadores',
+      one: '$bookmarks marcador',
+    );
+    return 'Mejor resultado hasta ahora: puesto $place en $window ($_temp0 en ese periodo)';
+  }
+
+  @override
+  String creatorMissionRankAchievedShort(String period, int place) {
+    return 'Logrado en el puesto $place ($period)';
+  }
+
+  @override
+  String creatorMissionRankBestShort(String period, int place) {
+    return 'Mejor puesto: $place ($period)';
+  }
+
+  @override
+  String get creatorMissionRankNotPlaced =>
+      'Esta obra aún no ha cumplido las condiciones en ningún periodo de clasificación ya terminado.';
+
+  @override
+  String get creatorMissionRankNotInRankings =>
+      'Esta obra no aparece ahora en la clasificación. En la clasificación aparecen las obras visibles en la Plaza de Obras que también son públicas en YouTube. Mientras no aparezca, no obtiene puesto y no puedes reclamar sus recompensas.';
+
+  @override
+  String creatorMissionRankRule(int rank, int bookmarks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: 'está entre los primeros $rank',
+      one: 'ocupa el primer puesto',
     );
     String _temp1 = intl.Intl.pluralLogic(
       bookmarks,
@@ -11168,18 +11166,23 @@ class AppLocalizationsEs extends AppLocalizations {
       other: '$bookmarks marcadores',
       one: '$bookmarks marcador',
     );
-    return 'Requisitos: al menos $_temp0 en NIARIM y $_temp1 en esta obra';
+    return 'CONDICIONES: Se logra si, en alguna de las clasificaciones de marcadores diaria, semanal, mensual o anual (divididas según la hora de Japón), la obra $_temp0 al terminar el periodo y recibió $_temp1 o más durante ese periodo. Los puestos siguen el mismo orden que la página de clasificación. Las obras horizontales y verticales se clasifican por separado, y las obras con el mismo número de marcadores comparten puesto. Los puestos son definitivos unos 10 minutos después de que termine el periodo.';
   }
 
   @override
-  String creatorMissionRankingEffective(int rank) {
-    String _temp0 = intl.Intl.pluralLogic(
-      rank,
-      locale: localeName,
-      other: 'entre los $rank primeros',
-      one: 'el primero',
-    );
-    return 'Puesto necesario con el número actual de obras publicadas: $_temp0';
+  String get creatorMissionRankClaimRule =>
+      'COBRO: Mientras esta obra aparezca en la clasificación, pulsa Reclamar y el servidor comprobará el logro y abonará la recompensa al instante. Cada recompensa de puesto se puede cobrar una vez por obra.';
+
+  @override
+  String get creatorMissionRankNotShownButton => 'Fuera de la clasificación';
+
+  @override
+  String get creatorMissionEditTimeUnverified =>
+      'El tiempo de edición se mide en tu dispositivo, por lo que no da ópalos. El tiempo mostrado es orientativo.';
+
+  @override
+  String creatorMissionVerifiedMinutes(int minutes) {
+    return 'Tiempo de edición validado con el reloj del servidor: $minutes min';
   }
 
   @override

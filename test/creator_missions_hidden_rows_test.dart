@@ -4,7 +4,9 @@
 // 検証を有効にしておらず、どれだけ制作してもオパールを受け取れない。それでも
 // 一覧にオパールの数つきで15件並んでいた。ランキング
 // （`niarimBookmarkRanking`）の報酬は、サーバーが有効にするまで受け取れない
-// ので、有効になった行だけを出す（有効になれば一覧に現れる）。
+// ので、有効になった行だけを出す（有効になれば一覧に現れる）。閉じた期間の
+// ランキングで順位の条件を満たした作品の行（作品の達成の一覧）も同じで、
+// 行ごとの`rewardEnabled`が真の行だけを出す。
 //
 // 作品を選んでいないとき（作品ごとのひな形）と、作品を選んだときの両方で
 // 確かめる。
@@ -73,6 +75,38 @@ Map<String, Object?> _mission(
   'perWork': perWork,
 };
 
+/// 閉じた期間のランキングで順位の条件を満たした作品の行（サーバーと同じ形）。
+Map<String, Object?> _rankingItem(
+  String missionId,
+  String workId, {
+  required bool rewardEnabled,
+}) => {
+  'missionId': missionId,
+  'workId': workId,
+  'workTitle': 'Work $workId',
+  'kind': 'niarimBookmarkRanking',
+  'required': 20,
+  'bookmarkCount': 40,
+  'coins': 80,
+  'claimed': false,
+  'claimedAt': null,
+  'readyForClaim': true,
+  'rankingAchievement': {
+    'period': 'daily',
+    'windowId': '20261227',
+    'place': 4,
+    'periodBookmarks': 30,
+  },
+  'rankingBest': {
+    'period': 'daily',
+    'windowId': '20261227',
+    'place': 4,
+    'periodBookmarks': 30,
+  },
+  'rankingWorkVisible': true,
+  'rewardEnabled': rewardEnabled,
+};
+
 /// 制作時間（達成して受け取れる見た目の行も含む）・報酬の有効と無効の
 /// ランキング（アカウントごと・作品ごと）・フォロワーを返すサーバー。
 CommunityService _server() => CommunityService(
@@ -114,7 +148,14 @@ CommunityService _server() => CommunityService(
             ],
           },
           '/me/missions/grid' => {'missions': [], 'rewardEnabled': true},
-          '/me/missions/work-achievements' => {'items': [], 'nextCursor': null},
+          '/me/missions/work-achievements' => {
+            'items': [
+              _rankingItem('rank_work_on', 'w_on', rewardEnabled: true),
+              _rankingItem('rank_work_off', 'w_off', rewardEnabled: false),
+            ],
+            'nextCursor': null,
+            'rewardEnabled': true,
+          },
           '/me/login-bonus' => {
             'totalDays': 1,
             'visitedToday': true,
@@ -195,6 +236,25 @@ void main() {
       expect(_row('rank_work_on', workId: workId), findsOneWidget);
       expect(find.text(l10n.creatorMissionRank(3)), findsOneWidget);
       expect(find.text(l10n.creatorMissionRank(20)), findsOneWidget);
+
+      // 作品の達成の一覧の順位の行：行ごとに報酬が有効なものだけを出し、
+      // 受け取るボタンを付ける（作品を選んだ画面は作品の一覧を読まない）。
+      if (workId == null) {
+        expect(_row('rank_work_on', workId: 'w_on'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('claim_rank_work_on_w_on')),
+          findsOneWidget,
+        );
+        expect(
+          find.text(l10n.creatorMissionNamedRank('Work w_on', 20)),
+          findsOneWidget,
+        );
+        expect(_row('rank_work_off', workId: 'w_off'), findsNothing);
+        expect(
+          find.text(l10n.creatorMissionNamedRank('Work w_off', 20)),
+          findsNothing,
+        );
+      }
 
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

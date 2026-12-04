@@ -9766,10 +9766,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get creatorMissionTimeWarning => '制作時間は表示用の記録で、オパールの報酬の対象ではありません。';
 
   @override
-  String get creatorMissionRankingWarning =>
-      '※順位報酬はNIARIM内のブックマークランキングが対象です。全体の公開作品数・対象作品のブックマーク数・順位・上位割合のすべてに条件があります。詳しくは各ミッションの「内容を確認」をご覧ください。';
-
-  @override
   String get creatorMissionBudget => 'ミッション報酬はそれぞれ1回限りです。';
 
   @override
@@ -10267,84 +10263,105 @@ class AppLocalizationsJa extends AppLocalizations {
       '【受取方法】「受け取る」を押すとサーバーが達成条件を確認し、満たしていればすぐに報酬を付与します。報酬は同じミッションにつきアカウントまたは作品ごとに1回限りです。';
 
   @override
-  String creatorMissionRankDetailsRules(int percent, int rank) {
-    return '【順位の計算方法】NIARIMで公開中で、YouTubeでも全体公開にしている自分の作品が対象です。全体の公開作品が100件以上で、作品のブックマーク数が指定件数以上、かつランキング$rank位以内・全体の上位$percent％以内を同時に満たす必要があります。上位割合による順位上限は「全体の公開作品数 × $percent％」を小数点以下切り捨て（最低1位）で計算し、$rank位と比較して厳しい方を適用します。公開作品数はサーバーの集計値を使用します。';
-  }
-
-  @override
-  String get creatorMissionRankDetailsHold =>
-      '【ランキング報酬】「受け取る」を押した時点の順位と達成条件をサーバーが確認し、満たしていればすぐに付与します。同じ作品の同じ順位報酬は1回限りです。';
-
-  @override
   String get creatorMissionRankSelectWork => '作品を選択すると現在の達成状況を確認できます';
 
   @override
-  String get creatorMissionRankWorkNotPublic => 'この作品は現在公開されていません';
-
-  @override
-  String get creatorMissionRankCommunityNotMeasured =>
-      '全体の公開作品数を集計中です。集計が終わるまで受取できません';
-
-  @override
-  String creatorMissionRankCommunityWait(int count, int required) {
-    return '公開作品数が不足：現在$count件／必要$required件';
+  String creatorMissionNamedRank(String title, int rank) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: '$titleがブックマークランキング$rank位以内に入る',
+      one: '$titleがブックマークランキング1位になる',
+    );
+    return '$_temp0';
   }
 
   @override
-  String creatorMissionRankBookmarkWait(int count, int required) {
-    return 'ブックマーク不足：現在$count件／必要$required件';
+  String creatorMissionRankWindowDaily(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateStringのデイリーランキング';
   }
 
   @override
-  String get creatorMissionRankNotRanked => '対象作品が現在のランキング50位以内に入っていません';
+  String creatorMissionRankWindowWeekly(DateTime start, DateTime end) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat endDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String endString = endDateFormat.format(end);
 
-  @override
-  String creatorMissionRankRankWait(int rank, int limit) {
-    return '現在$rank位／条件は$limit位以内（上位割合も適用）';
+    return '$startString〜$endStringの週間ランキング';
   }
 
   @override
-  String get creatorMissionRankQualified => 'すべての条件を達成。受取時に最新の状況を確認します';
+  String creatorMissionRankWindowMonthly(DateTime month) {
+    final intl.DateFormat monthDateFormat = intl.DateFormat.yMMMM(localeName);
+    final String monthString = monthDateFormat.format(month);
 
-  @override
-  String creatorMissionRankPoolCurrent(int count) {
-    return 'NIARIM公開作品：現在$count件';
+    return '$monthStringの月間ランキング';
   }
 
   @override
-  String get creatorMissionRankPoolUnknown =>
-      '公開作品数を集計しています。しばらくしてからもう一度ご覧ください。';
+  String creatorMissionRankWindowYearly(DateTime year) {
+    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
+    final String yearString = yearDateFormat.format(year);
+
+    return '$yearStringの年間ランキング';
+  }
 
   @override
-  String get creatorMissionRankCurrentUnknown => 'この作品は現在の上位50位に入っていません';
+  String creatorMissionRankAchievedIn(String window, int place, int bookmarks) {
+    return '達成した順位：$windowで$place位（期間中のブックマーク$bookmarks件）';
+  }
+
+  @override
+  String creatorMissionRankBestIn(String window, int place, int bookmarks) {
+    return 'これまでの最高順位：$windowで$place位（期間中のブックマーク$bookmarks件）';
+  }
+
+  @override
+  String creatorMissionRankAchievedShort(String period, int place) {
+    return '$periodランキング$place位で達成';
+  }
+
+  @override
+  String creatorMissionRankBestShort(String period, int place) {
+    return '最高順位：$periodランキング$place位';
+  }
+
+  @override
+  String get creatorMissionRankNotPlaced => '終わった期間のランキングではまだ条件を満たしていません。';
+
+  @override
+  String get creatorMissionRankNotInRankings =>
+      'この作品は今ランキングに表示されていません。ランキングに表示されるのは、作品広場で公開中で、YouTubeでも全体公開にしている作品です。表示されていない間は順位に数えられず、報酬も受け取れません。';
+
+  @override
+  String creatorMissionRankRule(int rank, int bookmarks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: '$rank位以内に入り',
+      one: '1位になり',
+    );
+    return '【達成条件】日本時間で区切ったデイリー・週間・月間・年間のブックマークランキングのどれかで、期間が終わった時点の順位が$_temp0、その期間に付いたブックマークが$bookmarks件以上あれば達成です。順位はランキングのページと同じ並びで決まります。横画面と縦画面の作品は別々に数え、ブックマークの数が同じ作品は同じ順位になります。順位は、期間が終わって10分ほどたつと確定します。';
+  }
+
+  @override
+  String get creatorMissionRankClaimRule =>
+      '【受取方法】この作品がランキングに表示されている間に「受け取る」を押すと、サーバーが達成を確認し、すぐに報酬を付与します。同じ作品の同じ順位の報酬は1回だけ受け取れます。';
+
+  @override
+  String get creatorMissionRankNotShownButton => 'ランキングに出ていません';
 
   @override
   String get creatorMissionEditTimeUnverified =>
       '制作時間は端末で計った記録のため、オパールの報酬の対象ではありません。計った時間は目安です。';
 
   @override
-  String creatorMissionRankBookmarkCurrent(int count) {
-    return '対象作品のブックマーク：現在$count件';
-  }
-
-  @override
-  String creatorMissionRankCurrentPlace(int rank) {
-    return '対象作品の現在順位：$rank位';
-  }
-
-  @override
   String creatorMissionVerifiedMinutes(int minutes) {
     return 'サーバー時刻で検証した制作時間: $minutes分';
-  }
-
-  @override
-  String creatorMissionRankingRequirements(int works, int bookmarks) {
-    return '受取条件: NIARIMの公開作品が$works件以上、この作品のブックマークが$bookmarks件以上';
-  }
-
-  @override
-  String creatorMissionRankingEffective(int rank) {
-    return '現在の公開作品数で必要な順位: $rank位以内';
   }
 
   @override

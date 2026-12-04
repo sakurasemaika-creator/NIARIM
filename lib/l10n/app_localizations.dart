@@ -17457,12 +17457,6 @@ abstract class AppLocalizations {
   /// **'制作時間は表示用の記録で、オパールの報酬の対象ではありません。'**
   String get creatorMissionTimeWarning;
 
-  /// No description provided for @creatorMissionRankingWarning.
-  ///
-  /// In ja, this message translates to:
-  /// **'※順位報酬はNIARIM内のブックマークランキングが対象です。全体の公開作品数・対象作品のブックマーク数・順位・上位割合のすべてに条件があります。詳しくは各ミッションの「内容を確認」をご覧ください。'**
-  String get creatorMissionRankingWarning;
-
   /// No description provided for @creatorMissionBudget.
   ///
   /// In ja, this message translates to:
@@ -18279,83 +18273,95 @@ abstract class AppLocalizations {
   /// **'【受取方法】「受け取る」を押すとサーバーが達成条件を確認し、満たしていればすぐに報酬を付与します。報酬は同じミッションにつきアカウントまたは作品ごとに1回限りです。'**
   String get creatorMissionDetailsClaimRule;
 
-  /// ランキングのミッションの達成条件：順位の計算方法。percentは全体の上位の割合（％）、rankはミッションの順位
-  ///
-  /// In ja, this message translates to:
-  /// **'【順位の計算方法】NIARIMで公開中で、YouTubeでも全体公開にしている自分の作品が対象です。全体の公開作品が100件以上で、作品のブックマーク数が指定件数以上、かつランキング{rank}位以内・全体の上位{percent}％以内を同時に満たす必要があります。上位割合による順位上限は「全体の公開作品数 × {percent}％」を小数点以下切り捨て（最低1位）で計算し、{rank}位と比較して厳しい方を適用します。公開作品数はサーバーの集計値を使用します。'**
-  String creatorMissionRankDetailsRules(int percent, int rank);
-
-  /// ランキングのミッションの達成条件：受け取り時の順位確認
-  ///
-  /// In ja, this message translates to:
-  /// **'【ランキング報酬】「受け取る」を押した時点の順位と達成条件をサーバーが確認し、満たしていればすぐに付与します。同じ作品の同じ順位報酬は1回限りです。'**
-  String get creatorMissionRankDetailsHold;
-
   /// ランキングのミッション：作品を選んでいないとき
   ///
   /// In ja, this message translates to:
   /// **'作品を選択すると現在の達成状況を確認できます'**
   String get creatorMissionRankSelectWork;
 
-  /// ランキングのミッション：作品が公開されていないとき
+  /// ミッション：作品名入りのブックマークランキングの順位の目標（rankは順位）
   ///
   /// In ja, this message translates to:
-  /// **'この作品は現在公開されていません'**
-  String get creatorMissionRankWorkNotPublic;
+  /// **'{rank, plural, =1{{title}がブックマークランキング1位になる} other{{title}がブックマークランキング{rank}位以内に入る}}'**
+  String creatorMissionNamedRank(String title, int rank);
 
-  /// ランキングのミッション：全体の公開作品数をまだ集計しているとき
+  /// ミッション：順位が付いたデイリーランキングの期間（日本時間の日付）
   ///
   /// In ja, this message translates to:
-  /// **'全体の公開作品数を集計中です。集計が終わるまで受取できません'**
-  String get creatorMissionRankCommunityNotMeasured;
+  /// **'{date}のデイリーランキング'**
+  String creatorMissionRankWindowDaily(DateTime date);
 
-  /// ランキングのミッション：全体の公開作品数が足りないとき。countは今の数、requiredは必要な数
+  /// ミッション：順位が付いた週間ランキングの期間（日本時間の月曜日から日曜日）
   ///
   /// In ja, this message translates to:
-  /// **'公開作品数が不足：現在{count}件／必要{required}件'**
-  String creatorMissionRankCommunityWait(int count, int required);
+  /// **'{start}〜{end}の週間ランキング'**
+  String creatorMissionRankWindowWeekly(DateTime start, DateTime end);
 
-  /// ランキングのミッション：作品のブックマークが足りないとき。countは今の数、requiredは必要な数
+  /// ミッション：順位が付いた月間ランキングの期間（日本時間の月）
   ///
   /// In ja, this message translates to:
-  /// **'ブックマーク不足：現在{count}件／必要{required}件'**
-  String creatorMissionRankBookmarkWait(int count, int required);
+  /// **'{month}の月間ランキング'**
+  String creatorMissionRankWindowMonthly(DateTime month);
 
-  /// ランキングのミッション：作品が上位50位に入っていないとき
+  /// ミッション：順位が付いた年間ランキングの期間（日本時間の年）
   ///
   /// In ja, this message translates to:
-  /// **'対象作品が現在のランキング50位以内に入っていません'**
-  String get creatorMissionRankNotRanked;
+  /// **'{year}の年間ランキング'**
+  String creatorMissionRankWindowYearly(DateTime year);
 
-  /// ランキングのミッション：順位が足りないとき。rankは今の順位、limitは必要な順位
+  /// ミッションの達成条件：この順位の目標を達成したランキングと順位（windowはcreatorMissionRankWindow*の文、bookmarksはその期間に付いたブックマーク数）
   ///
   /// In ja, this message translates to:
-  /// **'現在{rank}位／条件は{limit}位以内（上位割合も適用）'**
-  String creatorMissionRankRankWait(int rank, int limit);
+  /// **'達成した順位：{window}で{place}位（期間中のブックマーク{bookmarks}件）'**
+  String creatorMissionRankAchievedIn(String window, int place, int bookmarks);
 
-  /// ランキングのミッション：すべての条件を満たしたとき
+  /// ミッションの達成条件：この作品のこれまでの最高順位（windowはcreatorMissionRankWindow*の文、bookmarksはその期間に付いたブックマーク数）
   ///
   /// In ja, this message translates to:
-  /// **'すべての条件を達成。受取時に最新の状況を確認します'**
-  String get creatorMissionRankQualified;
+  /// **'これまでの最高順位：{window}で{place}位（期間中のブックマーク{bookmarks}件）'**
+  String creatorMissionRankBestIn(String window, int place, int bookmarks);
 
-  /// ランキングのミッションの達成条件：NIARIM全体の公開作品数
+  /// ミッションの行：達成したランキングの種類（periodはcommunityRankingPeriod*）と順位
   ///
   /// In ja, this message translates to:
-  /// **'NIARIM公開作品：現在{count}件'**
-  String creatorMissionRankPoolCurrent(int count);
+  /// **'{period}ランキング{place}位で達成'**
+  String creatorMissionRankAchievedShort(String period, int place);
 
-  /// ランキングのミッションの達成条件：全体の公開作品数をまだ集計しているとき
+  /// ミッションの行：これまでの最高順位のランキングの種類（periodはcommunityRankingPeriod*）と順位
   ///
   /// In ja, this message translates to:
-  /// **'公開作品数を集計しています。しばらくしてからもう一度ご覧ください。'**
-  String get creatorMissionRankPoolUnknown;
+  /// **'最高順位：{period}ランキング{place}位'**
+  String creatorMissionRankBestShort(String period, int place);
 
-  /// ランキングのミッション：作品が今の上位50位に入っていないとき
+  /// ミッションの達成条件：選んだ作品が終わった期間のランキングでまだこの順位の目標を満たしていない
   ///
   /// In ja, this message translates to:
-  /// **'この作品は現在の上位50位に入っていません'**
-  String get creatorMissionRankCurrentUnknown;
+  /// **'終わった期間のランキングではまだ条件を満たしていません。'**
+  String get creatorMissionRankNotPlaced;
+
+  /// ミッションの達成条件：選んだ作品が今ランキングに表示されていない理由と、その間は順位に数えず受け取れないこと
+  ///
+  /// In ja, this message translates to:
+  /// **'この作品は今ランキングに表示されていません。ランキングに表示されるのは、作品広場で公開中で、YouTubeでも全体公開にしている作品です。表示されていない間は順位に数えられず、報酬も受け取れません。'**
+  String get creatorMissionRankNotInRankings;
+
+  /// ミッションの達成条件：ランキングの順位の決まり（rankは順位、bookmarksはその期間に必要なブックマーク数）
+  ///
+  /// In ja, this message translates to:
+  /// **'【達成条件】日本時間で区切ったデイリー・週間・月間・年間のブックマークランキングのどれかで、期間が終わった時点の順位が{rank, plural, =1{1位になり} other{{rank}位以内に入り}}、その期間に付いたブックマークが{bookmarks}件以上あれば達成です。順位はランキングのページと同じ並びで決まります。横画面と縦画面の作品は別々に数え、ブックマークの数が同じ作品は同じ順位になります。順位は、期間が終わって10分ほどたつと確定します。'**
+  String creatorMissionRankRule(int rank, int bookmarks);
+
+  /// ミッションの達成条件：ランキングの順位の報酬の受け取り方
+  ///
+  /// In ja, this message translates to:
+  /// **'【受取方法】この作品がランキングに表示されている間に「受け取る」を押すと、サーバーが達成を確認し、すぐに報酬を付与します。同じ作品の同じ順位の報酬は1回だけ受け取れます。'**
+  String get creatorMissionRankClaimRule;
+
+  /// ミッションの行：順位の目標を達成したが作品が今ランキングに表示されていないため押せないボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'ランキングに出ていません'**
+  String get creatorMissionRankNotShownButton;
 
   /// ミッション：制作時間がオパールの対象にならない理由
   ///
@@ -18363,35 +18369,11 @@ abstract class AppLocalizations {
   /// **'制作時間は端末で計った記録のため、オパールの報酬の対象ではありません。計った時間は目安です。'**
   String get creatorMissionEditTimeUnverified;
 
-  /// ランキングのミッションの達成条件：作品の今のブックマーク数
-  ///
-  /// In ja, this message translates to:
-  /// **'対象作品のブックマーク：現在{count}件'**
-  String creatorMissionRankBookmarkCurrent(int count);
-
-  /// ランキングのミッションの達成条件：作品の今の順位
-  ///
-  /// In ja, this message translates to:
-  /// **'対象作品の現在順位：{rank}位'**
-  String creatorMissionRankCurrentPlace(int rank);
-
   /// ミッション：サーバーの時刻で確かめた制作時間（分）
   ///
   /// In ja, this message translates to:
   /// **'サーバー時刻で検証した制作時間: {minutes}分'**
   String creatorMissionVerifiedMinutes(int minutes);
-
-  /// ランキングのミッションの達成条件：受け取りに要る公開作品数（works）と作品のブックマーク数（bookmarks）
-  ///
-  /// In ja, this message translates to:
-  /// **'受取条件: NIARIMの公開作品が{works}件以上、この作品のブックマークが{bookmarks}件以上'**
-  String creatorMissionRankingRequirements(int works, int bookmarks);
-
-  /// ランキングのミッションの達成条件：今の公開作品数で必要な順位
-  ///
-  /// In ja, this message translates to:
-  /// **'現在の公開作品数で必要な順位: {rank}位以内'**
-  String creatorMissionRankingEffective(int rank);
 
   /// 累計ログインボーナス：累計ログイン日数
   ///

@@ -9817,10 +9817,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get creatorMissionTimeWarning => '제작 시간은 표시용 기록이며 오팔 보상 대상이 아닙니다.';
 
   @override
-  String get creatorMissionRankingWarning =>
-      '참고: 순위 보상은 NIARIM 북마크 랭킹만 대상입니다. 전체 공개 작품 수, 작품의 북마크 수, 순위, 상위 비율 모두에 조건이 있습니다. 자세한 내용은 각 미션의 “자세히 보기”를 확인하세요.';
-
-  @override
   String get creatorMissionBudget => '각 미션은 한 번만 보상됩니다.';
 
   @override
@@ -10319,84 +10315,105 @@ class AppLocalizationsKo extends AppLocalizations {
       '【수령 방법】받기를 누르면 서버가 달성 조건을 확인하고, 조건을 충족하면 즉시 보상을 지급합니다. 같은 미션의 보상은 계정 또는 작품별로 한 번만 받을 수 있습니다.';
 
   @override
-  String creatorMissionRankDetailsRules(int percent, int rank) {
-    return '【순위 산정】NIARIM에 공개 중이고 YouTube에서도 공개한 본인의 작품만 해당합니다. 전체 공개 작품이 100개 이상이며, 작품의 북마크가 기준 이상이고, 랭킹 $rank위 이내이면서 전체 상위 $percent% 이내여야 합니다. 상위 비율 순위는 전체 공개 작품 수 × $percent%를 내림 처리하고 최소 1위로 계산한 뒤, $rank위와 비교해 더 엄격한 조건을 적용합니다. 서버 집계 수치를 사용합니다.';
-  }
-
-  @override
-  String get creatorMissionRankDetailsHold =>
-      '【순위 보상】받기를 누른 시점의 순위와 달성 조건을 서버가 확인합니다. 충족 시 작품별로 같은 순위의 보상을 한 번 즉시 지급합니다.';
-
-  @override
   String get creatorMissionRankSelectWork => '작품을 선택하면 현재 달성 상황을 확인할 수 있습니다';
 
   @override
-  String get creatorMissionRankWorkNotPublic => '이 작품은 현재 공개되어 있지 않습니다';
-
-  @override
-  String get creatorMissionRankCommunityNotMeasured =>
-      '전체 공개 작품 수를 집계하고 있습니다. 집계가 끝날 때까지 받을 수 없습니다';
-
-  @override
-  String creatorMissionRankCommunityWait(int count, int required) {
-    return '공개 작품 수 부족: 현재 $count개 / 필요 $required개';
+  String creatorMissionNamedRank(String title, int rank) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: '$title의 북마크 순위 $rank위 이내 달성',
+      one: '$title의 북마크 랭킹 1위 달성',
+    );
+    return '$_temp0';
   }
 
   @override
-  String creatorMissionRankBookmarkWait(int count, int required) {
-    return '북마크 부족: 현재 $count개 / 필요 $required개';
+  String creatorMissionRankWindowDaily(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateString 일간 랭킹';
   }
 
   @override
-  String get creatorMissionRankNotRanked => '이 작품은 현재 랭킹 50위 안에 들지 않았습니다';
+  String creatorMissionRankWindowWeekly(DateTime start, DateTime end) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat endDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String endString = endDateFormat.format(end);
 
-  @override
-  String creatorMissionRankRankWait(int rank, int limit) {
-    return '현재 $rank위 / 조건은 $limit위 이내(상위 비율도 적용)';
+    return '$startString~$endString 주간 랭킹';
   }
 
   @override
-  String get creatorMissionRankQualified => '모든 조건을 달성했습니다. 수령 시 최신 조건을 확인합니다.';
+  String creatorMissionRankWindowMonthly(DateTime month) {
+    final intl.DateFormat monthDateFormat = intl.DateFormat.yMMMM(localeName);
+    final String monthString = monthDateFormat.format(month);
 
-  @override
-  String creatorMissionRankPoolCurrent(int count) {
-    return 'NIARIM 공개 작품: 현재 $count개';
+    return '$monthString 월간 랭킹';
   }
 
   @override
-  String get creatorMissionRankPoolUnknown =>
-      '공개 작품 수를 집계하고 있습니다. 잠시 후 다시 확인해 주세요.';
+  String creatorMissionRankWindowYearly(DateTime year) {
+    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
+    final String yearString = yearDateFormat.format(year);
+
+    return '$yearString 연간 랭킹';
+  }
 
   @override
-  String get creatorMissionRankCurrentUnknown => '이 작품은 현재 상위 50위 안에 없습니다';
+  String creatorMissionRankAchievedIn(String window, int place, int bookmarks) {
+    return '달성한 순위: $window에서 $place위 (기간 중 북마크 $bookmarks개)';
+  }
+
+  @override
+  String creatorMissionRankBestIn(String window, int place, int bookmarks) {
+    return '지금까지의 최고 순위: $window에서 $place위 (기간 중 북마크 $bookmarks개)';
+  }
+
+  @override
+  String creatorMissionRankAchievedShort(String period, int place) {
+    return '$period 랭킹 $place위로 달성';
+  }
+
+  @override
+  String creatorMissionRankBestShort(String period, int place) {
+    return '최고 순위: $period 랭킹 $place위';
+  }
+
+  @override
+  String get creatorMissionRankNotPlaced => '종료된 기간의 랭킹에서는 아직 조건을 충족하지 못했습니다.';
+
+  @override
+  String get creatorMissionRankNotInRankings =>
+      '이 작품은 현재 랭킹에 표시되지 않습니다. 랭킹에는 작품 광장에서 공개 중이며 YouTube에서도 공개한 작품이 표시됩니다. 표시되지 않는 동안에는 순위에 포함되지 않으며 보상도 받을 수 없습니다.';
+
+  @override
+  String creatorMissionRankRule(int rank, int bookmarks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: '$rank위 이내이며',
+      one: '1위이고',
+    );
+    return '【달성 조건】일본 시간으로 구분한 일간·주간·월간·연간 북마크 랭킹 중 하나에서 기간이 끝난 시점의 순위가 $_temp0, 그 기간에 받은 북마크가 $bookmarks개 이상이면 달성입니다. 순위는 랭킹 페이지와 같은 순서로 정해집니다. 가로 화면과 세로 화면 작품은 따로 집계하며, 북마크 수가 같은 작품은 같은 순위가 됩니다. 순위는 기간이 끝나고 약 10분 후에 확정됩니다.';
+  }
+
+  @override
+  String get creatorMissionRankClaimRule =>
+      '【수령 방법】이 작품이 랭킹에 표시되는 동안 받기를 누르면 서버가 달성을 확인하고 즉시 보상을 지급합니다. 같은 작품의 같은 순위 보상은 한 번만 받을 수 있습니다.';
+
+  @override
+  String get creatorMissionRankNotShownButton => '랭킹에 표시 안 됨';
 
   @override
   String get creatorMissionEditTimeUnverified =>
       '제작 시간은 기기에서 측정한 기록이므로 오팔 보상 대상이 아닙니다. 측정한 시간은 참고용입니다.';
 
   @override
-  String creatorMissionRankBookmarkCurrent(int count) {
-    return '이 작품의 북마크: 현재 $count개';
-  }
-
-  @override
-  String creatorMissionRankCurrentPlace(int rank) {
-    return '이 작품의 현재 순위: $rank위';
-  }
-
-  @override
   String creatorMissionVerifiedMinutes(int minutes) {
     return '서버 시각으로 검증한 제작 시간: $minutes분';
-  }
-
-  @override
-  String creatorMissionRankingRequirements(int works, int bookmarks) {
-    return '수령 조건: NIARIM 공개 작품 $works개 이상, 이 작품의 북마크 $bookmarks개 이상';
-  }
-
-  @override
-  String creatorMissionRankingEffective(int rank) {
-    return '현재 공개 작품 수 기준 필요 순위: $rank위 이내';
   }
 
   @override

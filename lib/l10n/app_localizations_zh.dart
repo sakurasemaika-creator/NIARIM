@@ -9637,10 +9637,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creatorMissionTimeWarning => '创作时间仅供显示，不计入欧泊奖励。';
 
   @override
-  String get creatorMissionRankingWarning =>
-      '注：排名奖励仅以 NIARIM 内的收藏榜为准。全站公开作品数、作品收藏数、名次和前百分比均有条件。详情请查看各任务的“查看详情”。';
-
-  @override
   String get creatorMissionBudget => '每项任务仅可领取一次。';
 
   @override
@@ -10134,82 +10130,105 @@ class AppLocalizationsZh extends AppLocalizations {
       '【领取方式】点击领取时，服务器会验证达成条件。符合条件时立即发放奖励。每项任务按账号或作品仅可领取一次。';
 
   @override
-  String creatorMissionRankDetailsRules(int percent, int rank) {
-    return '【排名规则】仅限本人在 NIARIM 上公开、并在YouTube上公开的作品。全站公开作品至少100件，作品收藏数达到要求，同时排名进入前$rank名及全站前$percent%。百分比排名上限按公开作品总数×$percent%向下取整（最低为第1名），再与前$rank名比较，采用更严格的上限。作品总数以服务器统计为准。';
-  }
-
-  @override
-  String get creatorMissionRankDetailsHold =>
-      '【排名奖励】点击领取时，服务器会验证当前排名和达成条件。符合条件时立即发放，同一作品的同一排名奖励仅可领取一次。';
-
-  @override
   String get creatorMissionRankSelectWork => '选择作品后即可查看当前的达成情况';
 
   @override
-  String get creatorMissionRankWorkNotPublic => '该作品目前未公开';
-
-  @override
-  String get creatorMissionRankCommunityNotMeasured => '正在统计全站公开作品数，统计完成前无法领取';
-
-  @override
-  String creatorMissionRankCommunityWait(int count, int required) {
-    return '公开作品数不足：当前$count件（需要$required件）';
+  String creatorMissionNamedRank(String title, int rank) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: '$title 进入 NIARIM 收藏榜前$rank名',
+      one: '$title 获得 NIARIM 收藏榜第1名',
+    );
+    return '$_temp0';
   }
 
   @override
-  String creatorMissionRankBookmarkWait(int count, int required) {
-    return '收藏数不足：当前$count个（需要$required个）';
+  String creatorMissionRankWindowDaily(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateString的每日排行榜';
   }
 
   @override
-  String get creatorMissionRankNotRanked => '该作品目前未进入排行榜前50名';
+  String creatorMissionRankWindowWeekly(DateTime start, DateTime end) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat endDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String endString = endDateFormat.format(end);
 
-  @override
-  String creatorMissionRankRankWait(int rank, int limit) {
-    return '当前第$rank名／需进入前$limit名（同时适用全站前百分比限制）';
+    return '$startString至$endString的每周排行榜';
   }
 
   @override
-  String get creatorMissionRankQualified => '已满足全部条件。领取时将验证最新状态。';
+  String creatorMissionRankWindowMonthly(DateTime month) {
+    final intl.DateFormat monthDateFormat = intl.DateFormat.yMMMM(localeName);
+    final String monthString = monthDateFormat.format(month);
 
-  @override
-  String creatorMissionRankPoolCurrent(int count) {
-    return 'NIARIM 公开作品：当前$count件';
+    return '$monthString的月度排行榜';
   }
 
   @override
-  String get creatorMissionRankPoolUnknown => '正在统计公开作品数。请稍后再查看。';
+  String creatorMissionRankWindowYearly(DateTime year) {
+    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
+    final String yearString = yearDateFormat.format(year);
+
+    return '$yearString的年度排行榜';
+  }
 
   @override
-  String get creatorMissionRankCurrentUnknown => '该作品目前不在前50名内';
+  String creatorMissionRankAchievedIn(String window, int place, int bookmarks) {
+    return '达成名次：$window第$place名（期间内收藏$bookmarks个）';
+  }
+
+  @override
+  String creatorMissionRankBestIn(String window, int place, int bookmarks) {
+    return '目前最高名次：$window第$place名（期间内收藏$bookmarks个）';
+  }
+
+  @override
+  String creatorMissionRankAchievedShort(String period, int place) {
+    return '以$period排行榜第$place名达成';
+  }
+
+  @override
+  String creatorMissionRankBestShort(String period, int place) {
+    return '最高名次：$period排行榜第$place名';
+  }
+
+  @override
+  String get creatorMissionRankNotPlaced => '在已结束的排行榜期间中尚未满足条件。';
+
+  @override
+  String get creatorMissionRankNotInRankings =>
+      '此作品目前未显示在排行榜中。排行榜显示的是在作品广场公开中、并且在YouTube上公开的作品。未显示期间不计入名次，也无法领取奖励。';
+
+  @override
+  String creatorMissionRankRule(int rank, int bookmarks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: '在前$rank名以内',
+      one: '为第1名',
+    );
+    return '【达成条件】在按日本时间划分的每日、每周、月度、年度收藏榜中的任意一个里，期间结束时的名次$_temp0，并且该期间内获得的收藏达到$bookmarks个以上，即为达成。名次与排行榜页面的顺序相同。横屏作品和竖屏作品分别计算，收藏数相同的作品名次相同。名次在期间结束约10分钟后确定。';
+  }
+
+  @override
+  String get creatorMissionRankClaimRule =>
+      '【领取方式】在此作品显示于排行榜期间点击领取，服务器会确认达成情况并立即发放奖励。同一作品的同一名次奖励仅可领取一次。';
+
+  @override
+  String get creatorMissionRankNotShownButton => '未在排行榜显示';
 
   @override
   String get creatorMissionEditTimeUnverified =>
       '创作时间是在设备上计量的记录，因此不计入欧泊奖励。显示的时间仅供参考。';
 
   @override
-  String creatorMissionRankBookmarkCurrent(int count) {
-    return '该作品的收藏：当前$count个';
-  }
-
-  @override
-  String creatorMissionRankCurrentPlace(int rank) {
-    return '该作品的当前排名：第$rank名';
-  }
-
-  @override
   String creatorMissionVerifiedMinutes(int minutes) {
     return '经服务器时间验证的创作时间：$minutes分钟';
-  }
-
-  @override
-  String creatorMissionRankingRequirements(int works, int bookmarks) {
-    return '领取条件：NIARIM 公开作品至少$works件，且该作品收藏至少$bookmarks个';
-  }
-
-  @override
-  String creatorMissionRankingEffective(int rank) {
-    return '按当前公开作品数所需排名：前$rank名';
   }
 
   @override
@@ -21449,10 +21468,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get creatorMissionTimeWarning => '創作時間僅供顯示，不計入歐泊獎勵。';
 
   @override
-  String get creatorMissionRankingWarning =>
-      '註：排名獎勵僅以 NIARIM 內的收藏榜為準。全站公開作品數、作品收藏數、名次和前百分比均有條件。詳情請查看各任務的「查看詳情」。';
-
-  @override
   String get creatorMissionBudget => '每項任務僅可領取一次。';
 
   @override
@@ -21946,82 +21961,105 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '【領取方式】點擊領取時，伺服器會驗證達成條件。符合條件時立即發放獎勵。每項任務按帳號或作品僅可領取一次。';
 
   @override
-  String creatorMissionRankDetailsRules(int percent, int rank) {
-    return '【排名規則】僅限本人在 NIARIM 上公開、並在YouTube上公開的作品。全站公開作品至少100件，作品收藏數達到要求，同時排名進入前$rank名及全站前$percent%。百分比排名上限按公開作品總數×$percent%向下取整（最低為第1名），再與前$rank名比較，採用更嚴格的上限。作品總數以伺服器統計為準。';
-  }
-
-  @override
-  String get creatorMissionRankDetailsHold =>
-      '【排名獎勵】點擊領取時，伺服器會驗證目前排名和達成條件。符合條件時立即發放，同一作品的同一排名獎勵僅可領取一次。';
-
-  @override
   String get creatorMissionRankSelectWork => '選擇作品後即可查看目前的達成情況';
 
   @override
-  String get creatorMissionRankWorkNotPublic => '該作品目前未公開';
-
-  @override
-  String get creatorMissionRankCommunityNotMeasured => '正在統計全站公開作品數，統計完成前無法領取';
-
-  @override
-  String creatorMissionRankCommunityWait(int count, int required) {
-    return '公開作品數不足：目前$count件（需要$required件）';
+  String creatorMissionNamedRank(String title, int rank) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: '$title 進入 NIARIM 收藏榜前$rank名',
+      one: '$title 獲得 NIARIM 收藏榜第1名',
+    );
+    return '$_temp0';
   }
 
   @override
-  String creatorMissionRankBookmarkWait(int count, int required) {
-    return '收藏數不足：目前$count個（需要$required個）';
+  String creatorMissionRankWindowDaily(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateString的每日排行榜';
   }
 
   @override
-  String get creatorMissionRankNotRanked => '該作品目前未進入排行榜前50名';
+  String creatorMissionRankWindowWeekly(DateTime start, DateTime end) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat endDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String endString = endDateFormat.format(end);
 
-  @override
-  String creatorMissionRankRankWait(int rank, int limit) {
-    return '目前第$rank名／需進入前$limit名（同時適用全站前百分比限制）';
+    return '$startString至$endString的每週排行榜';
   }
 
   @override
-  String get creatorMissionRankQualified => '已滿足全部條件。領取時將驗證最新狀態。';
+  String creatorMissionRankWindowMonthly(DateTime month) {
+    final intl.DateFormat monthDateFormat = intl.DateFormat.yMMMM(localeName);
+    final String monthString = monthDateFormat.format(month);
 
-  @override
-  String creatorMissionRankPoolCurrent(int count) {
-    return 'NIARIM 公開作品：目前$count件';
+    return '$monthString的月度排行榜';
   }
 
   @override
-  String get creatorMissionRankPoolUnknown => '正在統計公開作品數。請稍後再查看。';
+  String creatorMissionRankWindowYearly(DateTime year) {
+    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
+    final String yearString = yearDateFormat.format(year);
+
+    return '$yearString的年度排行榜';
+  }
 
   @override
-  String get creatorMissionRankCurrentUnknown => '該作品目前不在前50名內';
+  String creatorMissionRankAchievedIn(String window, int place, int bookmarks) {
+    return '達成名次：$window第$place名（期間內收藏$bookmarks個）';
+  }
+
+  @override
+  String creatorMissionRankBestIn(String window, int place, int bookmarks) {
+    return '目前最高名次：$window第$place名（期間內收藏$bookmarks個）';
+  }
+
+  @override
+  String creatorMissionRankAchievedShort(String period, int place) {
+    return '以$period排行榜第$place名達成';
+  }
+
+  @override
+  String creatorMissionRankBestShort(String period, int place) {
+    return '最高名次：$period排行榜第$place名';
+  }
+
+  @override
+  String get creatorMissionRankNotPlaced => '在已結束的排行榜期間中尚未滿足條件。';
+
+  @override
+  String get creatorMissionRankNotInRankings =>
+      '此作品目前未顯示在排行榜中。排行榜顯示的是在作品廣場公開中、並且在YouTube上公開的作品。未顯示期間不計入名次，也無法領取獎勵。';
+
+  @override
+  String creatorMissionRankRule(int rank, int bookmarks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: '在前$rank名以內',
+      one: '為第1名',
+    );
+    return '【達成條件】在按日本時間劃分的每日、每週、月度、年度收藏榜中的任意一個裡，期間結束時的名次$_temp0，並且該期間內獲得的收藏達到$bookmarks個以上，即為達成。名次與排行榜頁面的順序相同。橫向作品和直向作品分別計算，收藏數相同的作品名次相同。名次在期間結束約10分鐘後確定。';
+  }
+
+  @override
+  String get creatorMissionRankClaimRule =>
+      '【領取方式】在此作品顯示於排行榜期間點擊領取，伺服器會確認達成情況並立即發放獎勵。同一作品的同一名次獎勵僅可領取一次。';
+
+  @override
+  String get creatorMissionRankNotShownButton => '未在排行榜顯示';
 
   @override
   String get creatorMissionEditTimeUnverified =>
       '創作時間是在裝置上計量的紀錄，因此不計入歐泊獎勵。顯示的時間僅供參考。';
 
   @override
-  String creatorMissionRankBookmarkCurrent(int count) {
-    return '該作品的收藏：目前$count個';
-  }
-
-  @override
-  String creatorMissionRankCurrentPlace(int rank) {
-    return '該作品的目前排名：第$rank名';
-  }
-
-  @override
   String creatorMissionVerifiedMinutes(int minutes) {
     return '經伺服器時間驗證的創作時間：$minutes分鐘';
-  }
-
-  @override
-  String creatorMissionRankingRequirements(int works, int bookmarks) {
-    return '領取條件：NIARIM 公開作品至少$works件，且該作品收藏至少$bookmarks個';
-  }
-
-  @override
-  String creatorMissionRankingEffective(int rank) {
-    return '按目前公開作品數所需排名：前$rank名';
   }
 
   @override

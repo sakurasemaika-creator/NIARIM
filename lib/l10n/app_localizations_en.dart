@@ -10272,10 +10272,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Editing time is for display only and doesn’t earn Opals.';
 
   @override
-  String get creatorMissionRankingWarning =>
-      'Note: only the NIARIM bookmark ranking counts. Published-work population, bookmarks on your work, rank and top-percentile requirements must ALL be met. Open mission details for the exact rules.';
-
-  @override
   String get creatorMissionBudget =>
       'Each creator mission can be claimed once.';
 
@@ -10917,94 +10913,101 @@ class AppLocalizationsEn extends AppLocalizations {
       'CLAIMING: When you tap Claim, the server checks your progress and awards the reward immediately if you qualify. Each mission can be claimed once per account or work.';
 
   @override
-  String creatorMissionRankDetailsRules(int percent, int rank) {
-    return 'RANK CALCULATION: The work must be your own, currently published on NIARIM and public on YouTube. At least 100 NIARIM works must be published; your work needs the specified bookmarks; and it must rank both within top $rank and the top $percent% of all published works. The percentile rank limit is floor(published work count × $percent%), at least 1, capped at top $rank. The server-maintained published-work count is used.';
-  }
-
-  @override
-  String get creatorMissionRankDetailsHold =>
-      'RANKING REWARDS: The server checks your current rank and eligibility when you tap Claim. If you qualify, the reward is credited immediately, once per rank and work.';
-
-  @override
   String get creatorMissionRankSelectWork =>
       'Select a work to check its ranking reward eligibility';
 
   @override
-  String get creatorMissionRankWorkNotPublic =>
-      'This work is not currently published';
-
-  @override
-  String get creatorMissionRankCommunityNotMeasured =>
-      'Published works are still being counted; claims are unavailable until complete';
-
-  @override
-  String creatorMissionRankCommunityWait(int count, int required) {
+  String creatorMissionNamedRank(String title, int rank) {
     String _temp0 = intl.Intl.pluralLogic(
-      count,
+      rank,
       locale: localeName,
-      other: '$count published works',
-      one: '$count published work',
+      other: '$title reaches the top $rank on the NIARIM bookmark ranking',
+      one: '$title reaches #1 on the NIARIM bookmark ranking',
     );
-    return 'Community too small: $_temp0 / $required required';
+    return '$_temp0';
   }
 
   @override
-  String creatorMissionRankBookmarkWait(int count, int required) {
-    return 'Not enough bookmarks: $count / $required required';
+  String creatorMissionRankWindowDaily(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'the daily ranking for $dateString';
   }
 
   @override
-  String get creatorMissionRankNotRanked =>
-      'This work is not currently in the top 50';
+  String creatorMissionRankWindowWeekly(DateTime start, DateTime end) {
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String startString = startDateFormat.format(start);
+    final intl.DateFormat endDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String endString = endDateFormat.format(end);
 
-  @override
-  String creatorMissionRankRankWait(int rank, int limit) {
-    return 'Current rank: $rank; required: top $limit by percentile';
+    return 'the weekly ranking for $startString – $endString';
   }
 
   @override
-  String get creatorMissionRankQualified =>
-      'All conditions met. The server checks current eligibility when you claim.';
+  String creatorMissionRankWindowMonthly(DateTime month) {
+    final intl.DateFormat monthDateFormat = intl.DateFormat.yMMMM(localeName);
+    final String monthString = monthDateFormat.format(month);
 
-  @override
-  String creatorMissionRankPoolCurrent(int count) {
-    return 'Published NIARIM works: $count';
+    return 'the monthly ranking for $monthString';
   }
 
   @override
-  String get creatorMissionRankPoolUnknown =>
-      'Published works are being counted. Please check back shortly.';
+  String creatorMissionRankWindowYearly(DateTime year) {
+    final intl.DateFormat yearDateFormat = intl.DateFormat.y(localeName);
+    final String yearString = yearDateFormat.format(year);
 
-  @override
-  String get creatorMissionRankCurrentUnknown =>
-      'This work is not currently in the top 50';
-
-  @override
-  String get creatorMissionEditTimeUnverified =>
-      'Editing time is measured on your device, so it doesn’t earn Opals. The time shown is a guide.';
-
-  @override
-  String creatorMissionRankBookmarkCurrent(int count) {
-    return 'Bookmarks on this work: $count';
+    return 'the yearly ranking for $yearString';
   }
 
   @override
-  String creatorMissionRankCurrentPlace(int rank) {
-    return 'Current rank for this work: $rank';
-  }
-
-  @override
-  String creatorMissionVerifiedMinutes(int minutes) {
-    return 'Server-clock-validated editing time: $minutes min';
-  }
-
-  @override
-  String creatorMissionRankingRequirements(int works, int bookmarks) {
+  String creatorMissionRankAchievedIn(String window, int place, int bookmarks) {
     String _temp0 = intl.Intl.pluralLogic(
-      works,
+      bookmarks,
       locale: localeName,
-      other: '$works published works',
-      one: '$works published work',
+      other: '$bookmarks bookmarks',
+      one: '$bookmarks bookmark',
+    );
+    return 'Achieved: #$place in $window ($_temp0 in that period)';
+  }
+
+  @override
+  String creatorMissionRankBestIn(String window, int place, int bookmarks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      bookmarks,
+      locale: localeName,
+      other: '$bookmarks bookmarks',
+      one: '$bookmarks bookmark',
+    );
+    return 'Best so far: #$place in $window ($_temp0 in that period)';
+  }
+
+  @override
+  String creatorMissionRankAchievedShort(String period, int place) {
+    return 'Achieved at #$place ($period)';
+  }
+
+  @override
+  String creatorMissionRankBestShort(String period, int place) {
+    return 'Best: #$place ($period)';
+  }
+
+  @override
+  String get creatorMissionRankNotPlaced =>
+      'This work has not yet met the conditions in a ranking period that has ended.';
+
+  @override
+  String get creatorMissionRankNotInRankings =>
+      'This work is not shown in the rankings right now. The rankings show works that are visible in the Work Plaza and public on YouTube. While it is not shown, it is not ranked and its rewards cannot be claimed.';
+
+  @override
+  String creatorMissionRankRule(int rank, int bookmarks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rank,
+      locale: localeName,
+      other: 'is in the top $rank',
+      one: 'is #1',
     );
     String _temp1 = intl.Intl.pluralLogic(
       bookmarks,
@@ -11012,12 +11015,23 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$bookmarks bookmarks',
       one: '$bookmarks bookmark',
     );
-    return 'Eligibility: at least $_temp0 and $_temp1 on this work';
+    return 'CONDITIONS: Achieved when, in any of the daily, weekly, monthly or yearly bookmark rankings (divided by Japan time), the work $_temp0 when the period ends and received $_temp1 or more during that period. Places follow the same order as the ranking page. Landscape and portrait works are ranked separately, and works with the same number of bookmarks share a place. Places are final about 10 minutes after the period ends.';
   }
 
   @override
-  String creatorMissionRankingEffective(int rank) {
-    return 'Required live rank with the current community size: top $rank';
+  String get creatorMissionRankClaimRule =>
+      'CLAIMING: While this work is shown in the rankings, tap Claim and the server checks the achievement and awards the reward immediately. Each place reward can be claimed once per work.';
+
+  @override
+  String get creatorMissionRankNotShownButton => 'Not in rankings';
+
+  @override
+  String get creatorMissionEditTimeUnverified =>
+      'Editing time is measured on your device, so it doesn’t earn Opals. The time shown is a guide.';
+
+  @override
+  String creatorMissionVerifiedMinutes(int minutes) {
+    return 'Server-clock-validated editing time: $minutes min';
   }
 
   @override

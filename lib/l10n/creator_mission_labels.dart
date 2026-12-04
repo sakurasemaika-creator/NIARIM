@@ -61,7 +61,6 @@ class CreatorMissionLabels {
     'loading' => _l10n.creatorMissionLoading,
     'loadError' => _l10n.creatorMissionLoadError,
     'timeWarning' => _l10n.creatorMissionTimeWarning,
-    'rankingWarning' => _l10n.creatorMissionRankingWarning,
     'budget' => _l10n.creatorMissionBudget,
     'rankOne' => _l10n.creatorMissionRankOne,
     'detailsCreatorBookmarkRule' => _l10n.creatorMissionDetailsBookmarkRule,
@@ -69,14 +68,7 @@ class CreatorMissionLabels {
     'detailsCreatorFollowerRule' => _l10n.creatorMissionDetailsFollowerRule,
     'detailsCreatorTimeRule' => _l10n.creatorMissionDetailsTimeRule,
     'detailsCreatorClaimRule' => _l10n.creatorMissionDetailsClaimRule,
-    'rankDetailsHold' => _l10n.creatorMissionRankDetailsHold,
     'rankSelectWork' => _l10n.creatorMissionRankSelectWork,
-    'rankWorkNotPublic' => _l10n.creatorMissionRankWorkNotPublic,
-    'rankCommunityNotMeasured' => _l10n.creatorMissionRankCommunityNotMeasured,
-    'rankNotRanked' => _l10n.creatorMissionRankNotRanked,
-    'rankQualified' => _l10n.creatorMissionRankQualified,
-    'rankPoolUnknown' => _l10n.creatorMissionRankPoolUnknown,
-    'rankCurrentUnknown' => _l10n.creatorMissionRankCurrentUnknown,
     'editTimeUnverified' => _l10n.creatorMissionEditTimeUnverified,
     _ => key,
   };
@@ -106,19 +98,6 @@ class CreatorMissionLabels {
       'localTime' => _l10n.creatorMissionLocalTime(n),
       'candidateMinutes' => _l10n.creatorMissionCandidateMinutes(n),
       'verifiedMinutes' => _l10n.creatorMissionVerifiedMinutes(n),
-      // nは全体の上位の割合（％）、eachはミッションの順位。
-      'rankDetailsRules' => _l10n.creatorMissionRankDetailsRules(n, other),
-      'rankCommunityWait' => _l10n.creatorMissionRankCommunityWait(n, other),
-      'rankBookmarkWait' => _l10n.creatorMissionRankBookmarkWait(n, other),
-      'rankRankWait' => _l10n.creatorMissionRankRankWait(n, other),
-      'rankPoolCurrent' => _l10n.creatorMissionRankPoolCurrent(n),
-      'rankBookmarkCurrent' => _l10n.creatorMissionRankBookmarkCurrent(n),
-      'rankCurrentPlace' => _l10n.creatorMissionRankCurrentPlace(n),
-      'rankingRequirements' => _l10n.creatorMissionRankingRequirements(
-        n,
-        other,
-      ),
-      'rankingEffective' => _l10n.creatorMissionRankingEffective(n),
       _ => get(key),
     };
   }
