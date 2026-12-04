@@ -1136,6 +1136,17 @@ void main() {
     );
     await tester.drag(sheetList, const Offset(0, -400));
     await tester.pumpAndSettle();
+    // The frame slider is the list's last row (how far depends on the rows'
+    // height): bring it into view rather than counting on one drag.
+    await tester.scrollUntilVisible(
+      slider,
+      100,
+      scrollable: find.descendant(
+        of: sheetList,
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
     tester.widget<LabeledSlider>(slider).onChanged!(1);
     await tester.pump();
     expect(tester.widget<FilledButton>(apply).onPressed, isNull);

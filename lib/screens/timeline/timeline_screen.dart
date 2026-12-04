@@ -106,6 +106,7 @@ import '../canvas/widgets/color_picker_panel.dart';
 import '../../widgets/confirm_delete.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/grab_pan_gesture_recognizer.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/layer_range_dialog.dart';
 import '../../widgets/playback_controls.dart';
@@ -11827,30 +11828,45 @@ class _CanvasSizeChangeDialogState extends State<_CanvasSizeChangeDialog> {
     final cropH = newH * scale;
     const handleRadius = _handleSize / 2;
 
-    Widget cornerHandle(_CropCorner corner, double left, double top) =>
-        Positioned(
-          left: left,
-          top: top,
-          width: _handleSize,
-          height: _handleSize,
-          child: GestureDetector(
-            // 自律テスト（Task#128）がハンドルを一意に特定できるようキーを
-            // 付与。
-            key: ValueKey('canvasSizeCorner_${corner.name}'),
-            behavior: HitTestBehavior.opaque,
-            onPanUpdate: (d) => _dragCorner(corner, d.delta / scale),
-            child: Container(
-              decoration: BoxDecoration(
-                color: markColor,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: ThemeService.activeColorScheme.onSurface,
-                  width: 2,
-                ),
+    Widget cornerHandle(
+      _CropCorner corner,
+      double left,
+      double top,
+    ) => Positioned(
+      left: left,
+      top: top,
+      width: _handleSize,
+      height: _handleSize,
+      // The dialog scrolls on a small screen; a grabbed corner takes
+      // the drag from it (a plain pan lost to the scroll with touch).
+      child: RawGestureDetector(
+        // 自律テスト（Task#128）がハンドルを一意に特定できるようキーを
+        // 付与。
+        key: ValueKey('canvasSizeCorner_${corner.name}'),
+        behavior: HitTestBehavior.opaque,
+        gestures: {
+          GrabPanGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<GrabPanGestureRecognizer>(
+                GrabPanGestureRecognizer.new,
+                (recognizer) {
+                  recognizer.grabs = (_) => true;
+                  recognizer.onUpdate = (d) =>
+                      _dragCorner(corner, d.delta / scale);
+                },
               ),
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            color: markColor,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: ThemeService.activeColorScheme.onSurface,
+              width: 2,
             ),
           ),
-        );
+        ),
+      ),
+    );
 
     return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),

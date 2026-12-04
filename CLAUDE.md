@@ -3875,6 +3875,16 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   `insetPadding`と`SizedBox(width: 480)`で広げる。キャンバスに浮かぶ
   太さ・不透明度のスライダーは既に横幅いっぱいでラベルが無いので例外。
   `test/labeled_slider_layout_test.dart`が配置を見張る。
+  **スライダーの－・＋（`SteppedSlider`）は押せる所が48×48**（所有者の判断、
+  2026-12-04「ボタンを大きくしてもスライダーは今のままの横幅のままで、
+  スライダーとボタンの間の余白が少なくなる方向で」）：スライダーの左右には
+  ボタンが40pxだった頃の40px（`SteppedSlider.sliderInset`）を空けたままにし、
+  48pxのボタンはスライダーの端の、つまみの動かない余白に重ねる（つまみが
+  動く範囲は以前と同じ）。つまみが端に来てボタンに重なった所は
+  スライダーへ譲る（`_YieldToThumb`。重なった所から押してもつまみを
+  動かせる）。行の高さは48px以上（以前は40px）。キャンバスの太さ・不透明度の
+  2本の行も48pxずつ（以前は28px。隣の行のボタンと押せる所が重なるため）。
+  ±を自前で並べず、この部品を使うこと（`test/stepped_slider_tap_target_test.dart`）。
 - **水彩境界（`lib/engine/watercolor_border_engine.dart`）は「縁がくっきり
   した所ほど濃く溜める」**：縁は不透明度が0付近まで落ちる所（半分を
   またぐ所で取ると、紙の目のある薄いウォッシュの内側に斑点状の縁が

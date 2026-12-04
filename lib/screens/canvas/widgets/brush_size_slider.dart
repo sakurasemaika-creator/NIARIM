@@ -8,7 +8,8 @@ import 'canvas_icon_button.dart';
 /// ブラシの太さ・不透明度スライダー。描画エリアを圧迫しないよう、
 /// デフォルトでは折りたたまれた1行の要約表示にし、ユーザーが開閉
 /// ボタンをタップした時だけ2本のスライダーを展開する（描画エリア最大化のため）。
-/// 展開時もスライダー同士の縦の間隔を詰め、省スペースにしている。
+/// 展開した行の高さは±ボタンの押せる所（48×48、[SteppedSlider.buttonExtent]）。
+/// 隣の行のボタンと押せる所が重ならないようにするため。
 ///
 /// キャンバス上の常設UIとして、帯状の背景は持たせず完全に透過する。
 /// 文字・アイコン色は現在のテーマから取得する。
@@ -127,7 +128,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    height: 28,
+                    height: SteppedSlider.buttonExtent,
                     child: Row(
                       children: [
                         Expanded(
@@ -163,7 +164,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                     ),
                   ),
                   SizedBox(
-                    height: 28,
+                    height: SteppedSlider.buttonExtent,
                     child: Row(
                       children: [
                         Expanded(
