@@ -4520,6 +4520,13 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
   }
 }
 
+/// 縦並びのタブの名前の行の高さ（字の大きさに対する倍率）。上部バーの中の
+/// 文は上部バーの文の書式（bodyMedium、20/14）の行の高さを受け継ぐので、
+/// 同じ値を描く書式と測る書式の両方に書く（測る所は上部バーの外にあり、
+/// 受け継がない。測った名前の行が描いた行より低く、文字2倍でタブの下が
+/// 3pxはみ出した）。
+const double _homeTabStackedLabelHeight = 20 / 14;
+
 /// ホームのタブの項目名の出し方。
 enum _HomeTabLabelLayout {
   /// アイコンの横に 14px の項目名を出す。
@@ -4581,6 +4588,7 @@ _HomeTabLabelLayout _homeTabLabelLayout(
       fontSize: 11,
       fontWeight: FontWeight.w600,
       letterSpacing: letterSpacing,
+      height: _homeTabStackedLabelHeight,
     ),
   );
   const stackedBreathingRoom = 2.0;
@@ -4642,7 +4650,11 @@ class _HomeTabBar extends StatelessWidget {
     // 縦並びのときの項目名の書式（アイコンの下に 11px で出す）。
     final stackedLabelStyle = localizedHeadingStyle(
       context,
-      const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+      const TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        height: _homeTabStackedLabelHeight,
+      ),
     );
     const iconWidth = 24.0;
     const gap = 8.0;
