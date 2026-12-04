@@ -143,19 +143,32 @@ bool _crossesViewSizeEdge(int a, int b) => _viewSizeEdges.any(
 /// 小120・中200・大300、PC〔1000以上〕は小142・中212・大322、間隔8）で
 /// 並ぶ数を切り上げ、小は幅76px以上のカードが3列並ぶ間は3列、中は小より、
 /// 大は中より少なくとも1列少なくする（どの幅でも大・中・小が違って見える）。
+/// 1400px以上の広い画面では、一覧を 1400px までにして中央に寄せ、カードの
+/// 間隔を 24px にする（1px単位の改善提案、2026-12-03：1920pxで4列・
+/// カード約340px・間隔24px、コンテンツ最大幅1400pxで中央寄せ）。そのとき
+/// の一覧の幅は 1400-16=1384px、間隔24pxで数える。
 int _expectedColumns(
   ProjectViewMode mode,
   double gridWidth, [
   double textScale = 1,
 ]) {
-  final width = textScale > 1 ? gridWidth / textScale : gridWidth;
-  int fit(double extent) => math.max(1, (width / (extent + 8)).ceil());
+  final screenWidth = gridWidth + 16;
+  final isWideList = screenWidth >= 1400;
+  final spacing = isWideList ? 24.0 : 8.0;
+  final effectiveGridWidth = isWideList ? 1384.0 : gridWidth;
+  final width = textScale > 1
+      ? effectiveGridWidth / textScale
+      : effectiveGridWidth;
+  int fit(double extent) => math.max(1, (width / (extent + spacing)).ceil());
   final (s, m, l) = width + 16 >= 1000
       ? (142.0, 212.0, 322.0)
       : width + 16 >= 600
       ? (120.0, 200.0, 300.0)
       : (130.0, 170.0, 240.0);
-  final small = math.max(fit(s), math.min(3, ((width + 8) / (76 + 8)).floor()));
+  final small = math.max(
+    fit(s),
+    math.min(3, ((width + spacing) / (76 + spacing)).floor()),
+  );
   final medium = math.max(1, math.min(fit(m), small - 1));
   final large = math.max(1, math.min(fit(l), medium - 1));
   return switch (mode) {
@@ -172,6 +185,15 @@ int _expectedColumns(
 /// titleSmallに重ねて描く（字間0.1が加わる）。
 const _tabLabelStyle = TextStyle(
   fontSize: 14,
+  fontWeight: FontWeight.w600,
+  fontFamily: 'Kuramubon',
+  fontFamilyFallback: kHeadingFontFallback,
+);
+
+/// 縦並びのタブ名の書式（見出しのくらむぼん、11px、w600）。アイコンの下に
+/// 出す（1px単位の改善提案、2026-12-03）。
+const _tabStackedLabelStyle = TextStyle(
+  fontSize: 11,
   fontWeight: FontWeight.w600,
   fontFamily: 'Kuramubon',
   fontFamilyFallback: kHeadingFontFallback,
@@ -579,6 +601,19 @@ Future<void> _sweep(
       textScaler,
       locale,
     );
+    // 縦並びのタブ名（11px）の幅。TabBarが足す字間は横並びと同じく
+    // 0.1px/字で、縦並びの余白8pxの中に収まる。
+    final tabStackedStyle = Theme.of(
+      homeElement,
+    ).textTheme.titleSmall!.merge(_tabStackedLabelStyle);
+    final tabStackedLabelWidths = <String, double>{};
+    double tabStackedLabelWidth(String label) =>
+        tabStackedLabelWidths[label] ??= _textWidth(
+          label,
+          tabStackedStyle,
+          textScaler,
+          locale,
+        );
     final toolbarWidths = <String, double>{};
 
     // ---- 1歩ごとの確かめ ----
@@ -819,9 +854,13 @@ Future<void> _sweep(
       }
 
       // タブ名は、4つとも「アイコン24＋間8＋名前＋余白16」がタブの幅に
-      // 入るときだけ出し、入らないときだけアイコンにする。ホームは名前を
-      // TabBarが足す字間（1字0.1px）を除いて測るので、2pxまでは余白の内で
-      // ずれてよい（余白16pxがあるので名前は切れない。切れれば上で分かる）。
+      // 入るときはアイコンの横に 14px で出し、入らないときはアイコンの
+      // 下に 11px で出す縦並びにし、11px の名前もタブの幅に入らないとき
+      // だけアイコンにする（1px単位の改善提案、2026-12-03：390px のタブは
+      // アイコンのみ 44px → アイコン24px＋ラベル11px、タブの高さ56px）。
+      // ホームは名前を TabBarが足す字間（1字0.1px）を除いて測るので、2px
+      // までは余白の内でずれてよい（余白があるので名前は切れない。切れれば
+      // 上で分かる）。縦並びの余白は左右 1px ずつ（計2px）。
       if (scan.tabBars.length == 1) {
         final cellWidth =
             (scan.tabBars.single.renderObject! as RenderBox).size.width / 4;
@@ -832,30 +871,47 @@ Future<void> _sweep(
         if (labels.any((l) => l == null || l.isEmpty)) {
           found.add('tab names unknown $labels');
         } else {
-          final needed = labels
+          final horizontalNeeded = labels
               .map((l) => 24 + 8 + tabLabelWidth(l!) + 16)
               .reduce(math.max);
-          if (layout.tabLabels && needed > cellWidth + 2) {
+          final stackedNeeded = labels
+              .map((l) => tabStackedLabelWidth(l!) + 2)
+              .reduce(math.max);
+          // 横並びは TabBarが足す字間（1字0.1px）を除いて測るので 2px まで
+          // ずれてよい。縦並びの名前は書式どおりに測るので余白を足さない。
+          final expectLabels =
+              horizontalNeeded <= cellWidth + 2 ||
+              stackedNeeded <= cellWidth;
+          if (layout.tabLabels && !expectLabels) {
             found.add(
               'tab names shown although they need '
-              '${needed.toStringAsFixed(1)} of ${cellWidth.toStringAsFixed(1)}px',
+              '${horizontalNeeded.toStringAsFixed(1)} (横) / '
+              '${stackedNeeded.toStringAsFixed(1)} (縦) of '
+              '${cellWidth.toStringAsFixed(1)}px',
             );
-          } else if (!layout.tabLabels && needed <= cellWidth - 2) {
+          } else if (!layout.tabLabels && expectLabels) {
             found.add(
               'tab names hidden although they need '
-              '${needed.toStringAsFixed(1)} of ${cellWidth.toStringAsFixed(1)}px',
+              '${horizontalNeeded.toStringAsFixed(1)} (横) / '
+              '${stackedNeeded.toStringAsFixed(1)} (縦) of '
+              '${cellWidth.toStringAsFixed(1)}px',
             );
           }
           // 測った幅が描いた文字と同じ（測り方がずれていたら上の確かめは
-          // 意味が無い）。
+          // 意味が無い）。縦並びの名前は 11px、横並びは 14px で測る。
           for (final e in scan.tabTexts) {
             final p = e.renderObject! as RenderParagraph;
             final text = p.text.toPlainText();
             final drawn = p.getMaxIntrinsicWidth(double.infinity);
-            if ((drawn - tabLabelWidth(text)).abs() > 0.5) {
+            final stacked =
+                (e.widget as Text).style?.fontSize == 11;
+            final measured = stacked
+                ? tabStackedLabelWidth(text)
+                : tabLabelWidth(text);
+            if ((drawn - measured).abs() > 0.5) {
               found.add(
                 'tab name "$text" drawn ${drawn.toStringAsFixed(1)}px, '
-                'measured ${tabLabelWidth(text).toStringAsFixed(1)}px',
+                'measured ${measured.toStringAsFixed(1)}px',
               );
             }
           }

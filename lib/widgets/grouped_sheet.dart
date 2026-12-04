@@ -94,8 +94,9 @@ class GroupedSheet extends StatelessWidget {
                 style: localizedHeadingStyle(
                   context,
                   TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     height: 1.35,
+                    letterSpacing: 0.5,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -144,7 +145,7 @@ class GroupedSheet extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 height: 1.5,
-                color: scheme.onSurfaceVariant,
+                color: scheme.onSurface.withValues(alpha: 0.87),
               ),
             ),
           ),

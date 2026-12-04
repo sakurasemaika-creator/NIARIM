@@ -10,16 +10,21 @@ import 'collection_action_controls.dart';
 
 /// Projects, exported works, shared files and folders use the same grid
 /// geometry even when accessibility text scaling increases.
+///
+/// [spacing]はカードの間隔。既定は 8px。広い画面の一覧では 24px にして
+/// カードの間を広く取る（1px単位の改善提案、2026-12-03：1920pxで
+/// カード約340px・間隔24px）。
 class CollectionTileGridDelegate
     extends SliverGridDelegateWithMaxCrossAxisExtent {
   const CollectionTileGridDelegate({
     required double maxExtent,
     required this.minHeight,
     this.textScale = 1,
+    this.spacing = 8,
   }) : super(
          maxCrossAxisExtent: maxExtent,
-         crossAxisSpacing: 8,
-         mainAxisSpacing: 8,
+         crossAxisSpacing: spacing,
+         mainAxisSpacing: spacing,
          childAspectRatio: 16 / 12,
        );
 
@@ -27,6 +32,9 @@ class CollectionTileGridDelegate
 
   /// 文字の倍率（[collectionTileColumnCount]）。
   final double textScale;
+
+  /// カードの間隔（縦・横とも）。
+  final double spacing;
 
   @override
   SliverGridLayout getLayout(SliverConstraints constraints) {
@@ -36,6 +44,7 @@ class CollectionTileGridDelegate
                 maxCrossAxisExtent,
                 constraints.crossAxisExtent,
                 textScale: textScale,
+                spacing: crossAxisSpacing,
               ),
               crossAxisSpacing: crossAxisSpacing,
               mainAxisSpacing: mainAxisSpacing,
@@ -62,6 +71,7 @@ class CollectionTileGridDelegate
   bool shouldRelayout(covariant CollectionTileGridDelegate oldDelegate) =>
       minHeight != oldDelegate.minHeight ||
       textScale != oldDelegate.textScale ||
+      spacing != oldDelegate.spacing ||
       super.shouldRelayout(oldDelegate);
 }
 
@@ -188,13 +198,15 @@ int collectionTileColumnCount(
   double maxExtent,
   double width, {
   double textScale = 1,
+  double spacing = 8,
 }) {
   if (textScale > 1) width /= textScale;
-  int fit(double extent) => math.max(1, (width / (extent + 8)).ceil());
+  int fit(double extent) => math.max(1, (width / (extent + spacing)).ceil());
   if (maxExtent < kCollectionTileSmallExtent) return fit(maxExtent);
   final extents = _tileExtentsFor(width);
   // 幅[kCollectionTileMinWidth]以上のカードが並ぶ列の数。
-  final roomy = ((width + 8) / (kCollectionTileMinWidth + 8)).floor();
+  final roomy = ((width + spacing) / (kCollectionTileMinWidth + spacing))
+      .floor();
   final small = math.max(fit(extents.small), math.min(3, roomy));
   if (maxExtent <= kCollectionTileSmallExtent) return small;
   final medium = math.max(1, math.min(fit(extents.medium), small - 1));
@@ -222,6 +234,7 @@ CollectionTileGridDelegate collectionTileGridDelegate(
   bool locationRow = false,
   double actionBandHeight = 0,
   int nameLines = kCollectionTileNameLines,
+  double spacing = 8,
 }) {
   final minimumHeight =
       kCollectionTilePictureMinHeight +
@@ -233,6 +246,7 @@ CollectionTileGridDelegate collectionTileGridDelegate(
     maxExtent: maxExtent,
     minHeight: minimumHeight,
     textScale: MediaQuery.textScalerOf(context).scale(1),
+    spacing: spacing,
   );
 }
 

@@ -529,8 +529,9 @@ class _StorageScreenState extends State<StorageScreen> {
       style: localizedHeadingStyle(
         context,
         TextStyle(
-          fontSize: 13,
+          fontSize: 14,
           height: 1.35,
+          letterSpacing: 0.5,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),

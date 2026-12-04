@@ -1259,6 +1259,21 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // タブの項目名をアイコンの横に並べられる幅ならタブの高さは 48px、
+    // 並べられない幅（390pxなど）では項目名をアイコンの下に出す縦並びに
+    // して 56px にする。11px の名前も入らない狭い幅ではアイコンのみで
+    // 48px に戻る（1px単位の改善提案、2026-12-03）。
+    final tabLabels = [
+      l10n.homeTabProjects,
+      l10n.homeTabWorks,
+      l10n.homeTabShared,
+      l10n.homeTabTrash,
+    ];
+    final tabBarHeight = _homeTabBarHeight(
+      context,
+      tabLabels,
+      MediaQuery.sizeOf(context).width,
+    );
     // On very short viewports the floating add button can cover most of the
     // trailing card's menu. Reserve a footer so their hit areas stay separate.
     final useProjectFooter = _usesProjectFooter(context);
@@ -1468,18 +1483,13 @@ class _HomeScreenState extends State<HomeScreen>
             // 実際の描画幅を計測し、その比率でタブ幅を配分する独自実装へ
             // 差し替える（TabControllerはTabBarViewと共通）。
             bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(_kHomeTabBarHeight),
+              preferredSize: Size.fromHeight(tabBarHeight),
               child: KeyedSubtree(
                 key: _tabBarKey,
                 child: _HomeTabBar(
                   controller: _tabController,
                   currentIndex: _currentTabIndex,
-                  labels: [
-                    l10n.homeTabProjects,
-                    l10n.homeTabWorks,
-                    l10n.homeTabShared,
-                    l10n.homeTabTrash,
-                  ],
+                  labels: tabLabels,
                 ),
               ),
             ),
@@ -3978,9 +3988,6 @@ class _TraversalStep {
   bool forward = true;
 }
 
-/// ホームの上部バーの下のタブの列の高さ。
-const double _kHomeTabBarHeight = 48;
-
 /// ホームの上部バーのボタン（戻る・表示サイズ・検索・メニュー・検索中の
 /// 切り替えと閉じる）の吹き出しは、すぐ下のタブの列の下に出す。吹き出しの
 /// 既定の位置（ボタンの真ん中から24px下）はタブの列の上で、検索を閉じる
@@ -3995,14 +4002,31 @@ class _TooltipsBelowTabs extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => TooltipTheme(
-    data: TooltipTheme.of(context).copyWith(
-      preferBelow: true,
-      // ボタンは上部バーの縦の真ん中にあり、その下にタブの列が続く。
-      verticalOffset: kToolbarHeight / 2 + _kHomeTabBarHeight + 8,
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    // タブの列の高さに合わせる（横並び・アイコンのみは 48px、
+    // 縦並びは 56px）。ボタンは上部バーの縦の真ん中にあり、
+    // その下にタブの列が続く。
+    final l10n = AppLocalizations.of(context)!;
+    final tabLabels = [
+      l10n.homeTabProjects,
+      l10n.homeTabWorks,
+      l10n.homeTabShared,
+      l10n.homeTabTrash,
+    ];
+    final tabBarHeight = _homeTabBarHeight(
+      context,
+      tabLabels,
+      MediaQuery.sizeOf(context).width,
+    );
+    return TooltipTheme(
+      data: TooltipTheme.of(context).copyWith(
+        preferBelow: true,
+        // ボタンは上部バーの縦の真ん中にあり、その下にタブの列が続く。
+        verticalOffset: kToolbarHeight / 2 + tabBarHeight + 8,
+      ),
+      child: child,
+    );
+  }
 }
 
 /// 横向きで左右にカメラの切り欠き・3ボタンの帯がある端末でも、ホームの本文
@@ -4496,6 +4520,98 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
   }
 }
 
+/// ホームのタブの項目名の出し方。
+enum _HomeTabLabelLayout {
+  /// アイコンの横に 14px の項目名を出す。
+  horizontal,
+
+  /// アイコンの下に 11px の項目名を出す縦並び。
+  stacked,
+
+  /// アイコンのみ（項目名を出さない）。
+  iconOnly,
+}
+
+/// タブの項目名の出し方を決める。横並び（アイコン24＋間8＋名前14px＋
+/// 余白16）がタブの幅に入れば横並び、入らなければ縦並び（アイコンの下に
+/// 11px）を試し、11px の名前もタブの幅に入らなければアイコンのみにする
+/// （1px単位の改善提案、2026-12-03：390px のタブはアイコンのみ 44px →
+/// アイコン24px＋ラベル11px、タブの高さ56px。狭すぎて 11px の名前も
+/// 切れる幅では、切れた名前を出すよりアイコンのみにする）。
+_HomeTabLabelLayout _homeTabLabelLayout(
+  BuildContext context,
+  List<String> labels,
+  double width,
+) {
+  final textScale = MediaQuery.textScalerOf(context);
+  final cellWidth = width / labels.length;
+  const iconWidth = 24.0;
+  const gap = 8.0;
+  const breathingRoom = 16.0;
+  // TabBarが足す字間（1字0.1px）も入れて測る。TabBarはテーマの
+  // titleSmall（字間0.1）を土台に名前を描くので、字間を入れないと
+  // 測った幅が描いた幅より 0.1px/字だけ狭くなる。
+  const letterSpacing = 0.1;
+  // 横並び：アイコン＋間＋名前（14px）＋余白がタブの幅に入るか。
+  final horizontalStyle = localizedHeadingStyle(
+    context,
+    const TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      letterSpacing: letterSpacing,
+    ),
+  );
+  final horizontalFits = labels.every((label) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: horizontalStyle),
+      textDirection: Directionality.of(context),
+      textScaler: textScale,
+      locale: Localizations.localeOf(context),
+      maxLines: 1,
+    )..layout();
+    final fits = iconWidth + gap + painter.width + breathingRoom <= cellWidth;
+    painter.dispose();
+    return fits;
+  });
+  if (horizontalFits) return _HomeTabLabelLayout.horizontal;
+  // 縦並び：11px の名前がタブの幅に入るか（左右に 1px ずつの余白を残す）。
+  final stackedStyle = localizedHeadingStyle(
+    context,
+    const TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+      letterSpacing: letterSpacing,
+    ),
+  );
+  const stackedBreathingRoom = 2.0;
+  final stackedFits = labels.every((label) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: stackedStyle),
+      textDirection: Directionality.of(context),
+      textScaler: textScale,
+      locale: Localizations.localeOf(context),
+      maxLines: 1,
+    )..layout();
+    final fits = painter.width + stackedBreathingRoom <= cellWidth;
+    painter.dispose();
+    return fits;
+  });
+  if (stackedFits) return _HomeTabLabelLayout.stacked;
+  return _HomeTabLabelLayout.iconOnly;
+}
+
+/// [_homeTabLabelLayout]のときのタブの列の高さ（AppBar の bottom）。
+/// 縦並びだけ 56px、横並びとアイコンのみは今までどおり 48px。
+double _homeTabBarHeight(
+  BuildContext context,
+  List<String> labels,
+  double width,
+) =>
+    _homeTabLabelLayout(context, labels, width) ==
+            _HomeTabLabelLayout.stacked
+        ? 56.0
+        : 48.0;
+
 class _HomeTabBar extends StatelessWidget {
   const _HomeTabBar({
     required this.controller,
@@ -4521,26 +4637,30 @@ class _HomeTabBar extends StatelessWidget {
       context,
       const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
     );
+    // 縦並びのときの項目名の書式（アイコンの下に 11px で出す）。
+    final stackedLabelStyle = localizedHeadingStyle(
+      context,
+      const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+    );
+    const iconWidth = 24.0;
+    const gap = 8.0;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final textScale = MediaQuery.textScalerOf(context);
-        final cellWidth = constraints.maxWidth / labels.length;
-        const iconWidth = 24.0;
-        const gap = 8.0;
-        const breathingRoom = 16.0;
-        final showLabels = labels.every((label) {
-          final painter = TextPainter(
-            text: TextSpan(text: label, style: labelStyle),
-            textDirection: Directionality.of(context),
-            textScaler: textScale,
-            locale: Localizations.localeOf(context),
-            maxLines: 1,
-          )..layout();
-          final fits =
-              iconWidth + gap + painter.width + breathingRoom <= cellWidth;
-          painter.dispose();
-          return fits;
-        });
+        // 項目名の出し方：横並び・縦並び・アイコンのみの3通り。
+        // 横並びは今までどおり（アイコン＋14pxの名前、タブ48px）。
+        // 横に並べられない幅（390pxなど）では、アイコンの下に 11px の
+        // 項目名を出す縦並びにし、タブの高さを 56px にする。アイコンの
+        // だけにしない（1px単位の改善提案、2026-12-03）。
+        // 11px の名前もタブの幅に入らない狭い幅では、切れた名前を出すより
+        // アイコンのみにする（タブ48px）。
+        // TabBar の高さはタブの高さ＋下線 2px なので、縦並びのタブは 54px
+        // にして全体で 56px にする。
+        final layout = _homeTabLabelLayout(
+          context,
+          labels,
+          constraints.maxWidth,
+        );
+        final tabHeight = layout == _HomeTabLabelLayout.stacked ? 54.0 : 48.0;
         return TabBar(
           controller: controller,
           isScrollable: false,
@@ -4561,7 +4681,7 @@ class _HomeTabBar extends StatelessWidget {
           tabs: [
             for (var i = 0; i < labels.length; i++)
               Tab(
-                height: 48,
+                height: tabHeight,
                 child: Semantics(
                   key: ValueKey('home_tab_$i'),
                   button: true,
@@ -4571,23 +4691,41 @@ class _HomeTabBar extends StatelessWidget {
                     message: labels[i],
                     triggerMode: TooltipTriggerMode.longPress,
                     child: Center(
-                      child: showLabels
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(_icons[i], size: iconWidth),
-                                const SizedBox(width: gap),
-                                Flexible(
-                                  child: Text(
-                                    labels[i],
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    overflow: TextOverflow.clip,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Icon(_icons[i], size: iconWidth),
+                      child: switch (layout) {
+                        _HomeTabLabelLayout.horizontal => Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(_icons[i], size: iconWidth),
+                            const SizedBox(width: gap),
+                            Flexible(
+                              child: Text(
+                                labels[i],
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.clip,
+                              ),
+                            ),
+                          ],
+                        ),
+                        _HomeTabLabelLayout.stacked => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(_icons[i], size: iconWidth),
+                            const SizedBox(height: 2),
+                            Text(
+                              labels[i],
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.clip,
+                              style: stackedLabelStyle,
+                            ),
+                          ],
+                        ),
+                        _HomeTabLabelLayout.iconOnly => Icon(
+                          _icons[i],
+                          size: iconWidth,
+                        ),
+                      },
                     ),
                   ),
                 ),

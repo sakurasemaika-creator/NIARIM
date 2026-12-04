@@ -405,7 +405,7 @@ class _PerformanceSettingsScreenState extends State<PerformanceSettingsScreen> {
   /// まとまりの名前の書式（[GroupedSheet]の名前と同じ）。
   TextStyle _sectionTitleStyle(BuildContext context) => localizedHeadingStyle(
     context,
-    const TextStyle(fontSize: 13, height: 1.35),
+    const TextStyle(fontSize: 14, height: 1.35, letterSpacing: 0.5),
   );
 
   /// 左右の余白：ふだんは16px。[headings]の1語が入らないときだけ、入るまで

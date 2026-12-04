@@ -54,6 +54,11 @@ bool canShowPanTool(BuildContext context, {bool listen = true}) {
 /// 設定画面等のリスト系コンテンツを、広い画面で中央に配置する。
 /// 幅の上限はタッチ操作のタブレットにも適用する。
 ///
+/// 幅の上限は画面の幅で決める。1440px以上の広い画面では 880px まで広げ、
+/// それより狭い画面では今までどおり 720px にする（1px単位の改善提案、
+/// 2026-12-03：詳細・設定の中央カラムを 1440px以上で 880px に広げる）。
+/// [maxWidth]を指定した呼び出し元は、その指定を優先する。
+///
 /// あわせて、Android標準のジェスチャーナビゲーション/戻るボタン等の
 /// システムUIとアプリ内のボタン・テキストが重なる不具合対策として
 /// SafeAreaで包む（Scaffoldはbody全体を自動ではセーフエリア化しないため、
@@ -62,16 +67,18 @@ bool canShowPanTool(BuildContext context, {bool listen = true}) {
 Widget desktopCentered(
   BuildContext context,
   Widget child, {
-  double maxWidth = 720,
+  double? maxWidth,
 }) {
-  if (MediaQuery.sizeOf(context).width <= maxWidth) {
+  final width = MediaQuery.sizeOf(context).width;
+  final effectiveMaxWidth = maxWidth ?? (width >= 1440 ? 880 : 720);
+  if (width <= effectiveMaxWidth) {
     return SafeArea(child: child);
   }
   return SafeArea(
     child: Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
+        constraints: BoxConstraints(maxWidth: effectiveMaxWidth),
         child: child,
       ),
     ),
@@ -79,15 +86,19 @@ Widget desktopCentered(
 }
 
 /// Align a trailing floating action with the end of [desktopCentered] content.
+/// [maxWidth]を指定しないときは [desktopCentered] と同じ幅（1440px以上で
+/// 880px、それより狭い画面で 720px）を使う。
 Widget desktopCenteredFloatingAction(
   BuildContext context,
   Widget child, {
-  double maxWidth = 720,
+  double? maxWidth,
 }) {
+  final width = MediaQuery.sizeOf(context).width;
+  final effectiveMaxWidth = maxWidth ?? (width >= 1440 ? 880 : 720);
   final availableWidth =
-      MediaQuery.sizeOf(context).width -
-      MediaQuery.paddingOf(context).horizontal;
-  final inset = ((availableWidth - maxWidth) / 2).clamp(0.0, double.infinity);
+      width - MediaQuery.paddingOf(context).horizontal;
+  final inset =
+      ((availableWidth - effectiveMaxWidth) / 2).clamp(0.0, double.infinity);
   return Padding(
     padding: EdgeInsetsDirectional.only(end: inset),
     child: child,

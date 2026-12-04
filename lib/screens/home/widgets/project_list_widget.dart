@@ -556,6 +556,13 @@ class ProjectListWidget extends StatelessWidget {
 
     // カード基準サイズ（大/中/小）を軸に、画面幅に応じて列数が自然に増減する
     // グリッドを使う（PC/DeXモードの広い画面でも余白だらけにならないように）。
+    //
+    // 1920pxのような広い画面では、コンテンツの幅を 1400px までにして
+    // 中央に寄せ、カードの間隔を 24px にする（1px単位の改善提案、
+    // 2026-12-03：1920pxで4列・カード約340px・間隔24px、コンテンツ最大幅
+    // 1400pxで中央寄せ）。1400px以下では今までどおりの幅・間隔8pxで出す。
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isWideList = screenWidth >= 1400;
     final targetExtent = viewMode.tileExtent;
     // 検索の結果には、入っているフォルダの場所の行を添える。
     final gridDelegate = collectionTileGridDelegate(
@@ -565,44 +572,60 @@ class ProjectListWidget extends StatelessWidget {
       actionBandHeight: onPickProject == null
           ? CollectionActionFrame.targetExtent
           : 0,
+      spacing: isWideList ? 24 : 8,
     );
+    // 広い画面では一覧を 1400px までにして中央に寄せる。狭い画面では
+    // そのままの幅で出す。
+    Widget wideCentered(Widget child) => isWideList
+        ? Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1400),
+              child: child,
+            ),
+          )
+        : child;
     if (header != null) {
-      return CustomScrollView(
-        controller: scrollController,
-        slivers: [
-          SliverToBoxAdapter(child: header!),
-          SliverPadding(
-            padding: const EdgeInsets.all(8),
-            sliver: SliverGrid.builder(
-              gridDelegate: gridDelegate,
-              itemCount: sorted.length,
-              itemBuilder: (context, index) => _withCutFeedback(
-                context,
-                sorted[index],
-                _gridCard(context, sorted[index]),
+      return wideCentered(
+        CustomScrollView(
+          controller: scrollController,
+          slivers: [
+            SliverToBoxAdapter(child: header!),
+            SliverPadding(
+              padding: const EdgeInsets.all(8),
+              sliver: SliverGrid.builder(
+                gridDelegate: gridDelegate,
+                itemCount: sorted.length,
+                itemBuilder: (context, index) => _withCutFeedback(
+                  context,
+                  sorted[index],
+                  _gridCard(context, sorted[index]),
+                ),
               ),
             ),
-          ),
-          // 画面の下の帯の分も空ける（詳細の一覧と同じ）。
-          SliverToBoxAdapter(
-            child: SizedBox(
-              key: const Key('homeProjectListEndClearance'),
-              height:
-                  bottomClearance ?? 104 + MediaQuery.paddingOf(context).bottom,
+            // 画面の下の帯の分も空ける（詳細の一覧と同じ）。
+            SliverToBoxAdapter(
+              child: SizedBox(
+                key: const Key('homeProjectListEndClearance'),
+                height:
+                    bottomClearance ??
+                    104 + MediaQuery.paddingOf(context).bottom,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
-    return GridView.builder(
-      controller: scrollController,
-      padding: const EdgeInsets.all(8),
-      gridDelegate: gridDelegate,
-      itemCount: sorted.length,
-      itemBuilder: (context, index) => _withCutFeedback(
-        context,
-        sorted[index],
-        _gridCard(context, sorted[index]),
+    return wideCentered(
+      GridView.builder(
+        controller: scrollController,
+        padding: const EdgeInsets.all(8),
+        gridDelegate: gridDelegate,
+        itemCount: sorted.length,
+        itemBuilder: (context, index) => _withCutFeedback(
+          context,
+          sorted[index],
+          _gridCard(context, sorted[index]),
+        ),
       ),
     );
   }
