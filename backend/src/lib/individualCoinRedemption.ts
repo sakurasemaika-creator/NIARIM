@@ -46,7 +46,7 @@ export async function redeemIndividualCoins(
   niarimUserId: string,body: IndividualCoinRedemptionBody,
 ) {
   if (!individualCoinRedemptionEnabled()) {
-    forbidden("個別特典の交換は準備中です","REDEMPTION_DISABLED");
+    forbidden("特典の交換は一時的に停止しています","REDEMPTION_DISABLED");
   }
   if (!Array.isArray(body.targets) || body.targets.length < 1 ||
       body.targets.length > 11 ||
@@ -70,7 +70,7 @@ export async function redeemIndividualCoins(
   });
   // A full bundle is handled exclusively by the verified Premium route.
   if (quote.targets.includes("fullPremium")) {
-    badRequest("この交換内容は未対応です","REDEMPTION_NOT_AVAILABLE");
+    badRequest("この内容とは交換できません","REDEMPTION_NOT_AVAILABLE");
   }
   const receiptKey=Keys.coinTransaction(niarimUserId,`redeem-${requestId}`);
   const existing=await ddb.send(new GetCommand({
@@ -112,7 +112,7 @@ export async function redeemIndividualCoins(
     user.playPremiumExpiresAtEpochMs > now;
   if (!user || user.itemType !== "USER" ||
       user.membershipTier !== "free" || playActive) {
-    forbidden("プレミアム加入中の特典交換は現在未対応です",
+    forbidden("Google Playでプレミアムに加入している間は、特典と交換できません",
       "REDEMPTION_SUBSCRIPTION_CONFLICT");
   }
 

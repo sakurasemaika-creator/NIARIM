@@ -109,7 +109,7 @@ export async function claimMyPlazaMission(event:APIGatewayProxyEventV2) {
   const auth=await authenticate(
     event.headers["authorization"]??event.headers["Authorization"]);
   if(!plazaMissionEnabled())
-    forbidden("作品広場ミッション報酬は準備中です","PLAZA_PAYOUT_DISABLED");
+    forbidden("作品広場ミッションの報酬の受け取りは一時的に停止しています","PLAZA_PAYOUT_DISABLED");
   const body=parseJsonObject(event.body);
   const mission=PLAZA_MISSIONS.find(m=>m.id===body.missionId);
   if(!mission)badRequest("不明なミッションです","PLAZA_MISSION_INVALID");

@@ -88,7 +88,7 @@ export async function scanMyQualifiedWorks(event: APIGatewayProxyEventV2) {
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
   if (process.env.CREATOR_QUALIFIED_WORK_SCAN_ENABLED !== "true") {
-    forbidden("大量作品の進捗計測は準備中です", "MISSION_SCAN_DISABLED");
+    forbidden("作品の進み具合の計測は一時的に停止しています", "MISSION_SCAN_DISABLED");
   }
   const body = parseJsonObject(event.body, { allowEmpty: true });
   if (body.restart !== undefined && typeof body.restart !== "boolean") {

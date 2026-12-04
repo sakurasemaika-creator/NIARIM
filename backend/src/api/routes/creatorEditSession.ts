@@ -65,7 +65,7 @@ export async function editSessionAction(event: APIGatewayProxyEventV2) {
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
   if (!pilotEnabled()) {
-    forbidden("制作時間のサーバー計測は準備中です", "EDIT_SESSION_PILOT_DISABLED");
+    forbidden("制作時間の計測は一時的に停止しています", "EDIT_SESSION_PILOT_DISABLED");
   }
   const body = parseJsonObject(event.body);
   const action = body.action;

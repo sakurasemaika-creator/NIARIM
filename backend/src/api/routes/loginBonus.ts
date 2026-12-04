@@ -187,7 +187,7 @@ export async function claimMyLoginBonus(event: APIGatewayProxyEventV2) {
     badRequest("受取種別が不正です", "LOGIN_BONUS_INVALID_KIND");
   }
   if (!loginBonusRewardEnabled()) {
-    forbidden("ログイン報酬の公開準備中です", "LOGIN_BONUS_PAYOUTS_DISABLED");
+    forbidden("ログインボーナスの受け取りは一時的に停止しています", "LOGIN_BONUS_PAYOUTS_DISABLED");
   }
   const today=jstLoginDay();
   const table=tableName();

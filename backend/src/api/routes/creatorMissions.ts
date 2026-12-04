@@ -369,7 +369,7 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
   if (!enabled()) {
-    forbidden("ミッション報酬は公開準備中です", "CREATOR_MISSIONS_DISABLED");
+    forbidden("ミッションの報酬の受け取りは一時的に停止しています", "CREATOR_MISSIONS_DISABLED");
   }
   const body = parseJsonObject(event.body);
   const id = body.missionId;
@@ -426,7 +426,7 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
     ? {count:51,authoritative:true,bookmarks:0}
     : await measuredProgress(auth.niarimUserId,mission,itemWorkId);
   if (!progress.authoritative) {
-    forbidden("このミッションの安全な計測は準備中です", "MISSION_VERIFICATION_PENDING");
+    forbidden("このミッションの進み具合を確かめられないため、今は受け取れません", "MISSION_VERIFICATION_PENDING");
   }
   const eligible = mission.kind === "niarimBookmarkRanking"
     ? rankingMissionEligible({

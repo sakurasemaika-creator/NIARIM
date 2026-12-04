@@ -54,7 +54,7 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
     return redeemIndividualCoins(auth.niarimUserId,body);
   }
   if (body.target !== "fullPremium") {
-    badRequest("この交換内容は準備中です", "REDEMPTION_NOT_AVAILABLE");
+    badRequest("この内容とは交換できません", "REDEMPTION_NOT_AVAILABLE");
   }
   const duration = body.duration === undefined ? "month" : body.duration;
   const quantity = body.quantity ?? body.months ?? 1;
@@ -73,7 +73,7 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
   const months = catalog.duration === "month" ? catalog.quantity : 0;
   if (!offer.enabled || offer.priceCoins === null ||
       offer.priceVersion === null) {
-    forbidden("コイン交換は準備中です", "REDEMPTION_DISABLED");
+    forbidden("オパールの交換は一時的に停止しています", "REDEMPTION_DISABLED");
   }
   const requestId = body.requestId;
   if (typeof requestId !== "string" ||
@@ -124,7 +124,7 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
       user.membershipTier !== "free" || playTermNotExpired) {
     // A coin-funded Premium membership is allowed to add another month.
     // An active Play subscription still requires separate pause/resume logic.
-    forbidden("購入済み会員の交換延長は準備中です",
+    forbidden("Google Playでプレミアムに加入している間は、オパールで延長できません",
       "REDEMPTION_SUBSCRIPTION_CONFLICT");
   }
 
@@ -157,7 +157,7 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
       forbidden("特典データに不整合があります", "ENTITLEMENT_TYPE_CONFLICT");
     }
     if (row.status === "paused") {
-      conflict("一時停止中の特典の延長は準備中です",
+      conflict("一時停止している特典は延長できません",
         "REDEMPTION_PAUSED_ENTITLEMENT");
     }
     const expiry = row.expiresAtEpochMs;

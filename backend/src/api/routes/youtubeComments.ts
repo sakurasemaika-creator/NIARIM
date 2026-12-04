@@ -74,7 +74,7 @@ export async function getYoutubeComments(event: APIGatewayProxyEventV2, workId: 
   }
   const key = process.env.YOUTUBE_API_KEY;
   if (!key || key === "REPLACE_ME") {
-    throw new ApiError(503, "コメント機能を利用できません", "YOUTUBE_NOT_CONFIGURED");
+    throw new ApiError(503, "コメントの表示は一時的に停止しています", "YOUTUBE_NOT_CONFIGURED");
   }
   const url = new URL("https://www.googleapis.com/youtube/v3/commentThreads");
   url.searchParams.set("part", "snippet,replies");

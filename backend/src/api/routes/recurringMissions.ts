@@ -121,7 +121,7 @@ export async function claimMyRecurringMission(event: APIGatewayProxyEventV2) {
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
   if (!recurringMissionPayoutEnabled()) {
-    forbidden("期間ミッションのコイン受取は公開準備中です", "RECURRING_PAYOUT_DISABLED");
+    forbidden("期間ミッションの報酬の受け取りは一時的に停止しています", "RECURRING_PAYOUT_DISABLED");
   }
   const body = parseJsonObject(event.body);
   const mission = RECURRING_MISSIONS.find((m) => m.id === body.missionId);

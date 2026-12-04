@@ -66,7 +66,7 @@ export async function startRewardedAdSession(event: APIGatewayProxyEventV2) {
   const config = await regionalRewardAdOffer(
     rewardedAdConfiguration(), event.requestContext?.http?.sourceIp, now,
   );
-  if (!config.enabled) forbidden("報酬広告は準備中です", "REWARDED_AD_DISABLED");
+  if (!config.enabled) forbidden("リワード広告は一時的に停止しています", "REWARDED_AD_DISABLED");
   const quote = event.body ? parseJsonObject(event.body) : {};
   if ((quote.offerVersion !== undefined || config.version !== INITIAL_REWARD_OFFER_VERSION) &&
       (quote.offerVersion !== config.version || quote.rewardCoins !== config.amount)) {
