@@ -548,14 +548,14 @@ export class NiarimBackendStack extends Stack {
     // YouTube再生数の定期取得は採用しない。再生数の統計バッチは作成しない。
     // （毎日の公開状態の確認は上の分ごとの関数が行い、再生数は取得しない。）
     // ランキングはNIARIM独自ブックマークのGSI2から取得する。
-    // 高評価数・コメント数の29日掃引（YouTube API開発者ポリシー III.E.4）。
-    // 再生数は取得も保存もしない。掃引は1時間ごとに走り、最終更新から
-    // 29日以上経った作品だけ取り直す（30日の期限まで1日の余裕を持たせる。
-    // 1日1回では29日を迎えた直後の作品が30日を超える恐れがあるため、
-    // 1時間ごとにする）。取り直しに失敗した作品は時計を進めず、期限
-    // （29日経過日の23時・日本時間）を過ぎたら保存されている数を消す。
-    // 開かれたときの更新（playback-status）が主経路で、掃引は誰にも
-    // 開かれなかった作品の受け皿である。
+    // 再生回数・高評価数・コメント数の29日掃引（YouTube API開発者ポリシー
+    // III.E.4、src/batch/statsSweep.ts）。開かれたときの更新
+    // （playback-status）と合わせ、APIキーで取った数を30日以内に取り直すか
+    // 消す。作品ごとの小さな印（STATS_DUE、GSIの属性なし）に次に見る時刻を
+    // 持ち、1時間ごとの実行は期限の来た印だけを読む（表全体は読まない）。
+    // 取り直せないまま期限（29日経過日の23時・日本時間）を過ぎた数は消す。
+    // 28日ごとに表を一巡して印を書き直し、公開中の作品の欠けた索引のキーを
+    // 直す。読み書きは一定の速さに抑え、実行は重ならない（表のリース）。
     const statsSweepFunction = new NodejsFunction(this, "StatsSweepFunction", {
       functionName: "niarim-stats-sweep",
       logRetention: FUNCTION_LOG_RETENTION,
@@ -573,7 +573,7 @@ export class NiarimBackendStack extends Stack {
       bundling: { minify: true, sourceMap: false },
     });
     table.grantReadWriteData(statsSweepFunction);
-    // ページングのための自己再帰呼び出しに必要。grantInvoke（ロールへの
+    // 残りがある実行が続きを始める自己呼び出しに必要。grantInvoke（ロールへの
     // ポリシー追加）では関数とロールの依存が循環するため、関数の
     // リソースポリシーで自分のロールの呼び出しを許可する。
     const sweepRole = statsSweepFunction.role;

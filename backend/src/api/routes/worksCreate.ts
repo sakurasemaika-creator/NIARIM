@@ -38,6 +38,7 @@ import { withAuthor } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
 import { recordMissionAchievement } from "../../lib/missionNotifications";
 import { assertPostingAllowed } from "../../lib/moderation";
+import { statsDueMarkerFor } from "../../lib/statsDue";
 
 interface CreateWorkRequestBody {
   youtubeVideoId: string;
@@ -276,6 +277,16 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       gsi4pk: isVisible ? "LATEST" : undefined,
       gsi4sk: isVisible ? now : undefined,
     };
+
+    // The hourly statistics sweep reads only works whose marker is due
+    // (lib/statsDue.ts). Written before the work, so a work never lacks
+    // one; a marker left by a put that then fails is deleted by the sweep.
+    await ddb.send(
+      new PutCommand({
+        TableName: tableName(),
+        Item: statsDueMarkerFor(work, Date.parse(now)),
+      }),
+    );
 
     try {
       if (postReservation) {

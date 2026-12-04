@@ -1,401 +1,942 @@
-import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
+import { randomUUID } from "node:crypto";
+import { performance } from "node:perf_hooks";
+import {
+  ConditionalCheckFailedException,
+  type ConsumedCapacity,
+} from "@aws-sdk/client-dynamodb";
 import { LambdaClient, InvokeCommand } from "@aws-sdk/client-lambda";
 import {
+  BatchGetCommand,
+  DeleteCommand,
   GetCommand,
+  PutCommand,
+  QueryCommand,
   ScanCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../lib/dynamo";
+import {
+  forceDeleteDeadlineMs,
+  hasStoredCounts,
+  refreshDueMs,
+  statsDueMarkerFor,
+  type StatsDueMarker,
+} from "../lib/statsDue";
+import { markRecentlyHidden } from "../lib/recentHides";
 import { batchGetVideoStats, type YoutubeVideoStats } from "../lib/youtube";
 import { takeYoutubeQuota } from "../lib/youtubeQuotaBudget";
-import type { WorkItem } from "../lib/types";
+import type { BatchStateItem, WorkItem } from "../lib/types";
 import { TABLE_ITEM_TYPE } from "../lib/types";
 
-/**
- * 再生回数・高評価数・コメント数の29日掃引（YouTube API開発者ポリシー III.E.4）。
- *
- * APIキーで取った統計は30日以内に削除するか取り直さなければならない。
- * そのため作品は、開かれたときの更新（worksPlaybackStatus）と、この掃引
- * のどちらかで、必ず30日以内に取り直される。
- *
- * - 掃引は1時間ごとに走り、テーブルを25件ずつ自己再帰で巡回する
- *   （statsUpdate の全件同期と同じページング方式。読み取りコストを
- *   抑えるため1ページずつ処理する）。
- * - `lastFetchedAt` が29日以上前の作品だけ取り直す。29日で動かすのは、
- *   30日の期限まで1日の余裕を持たせるため。1時間ごとの実行なら、29日を
- *   迎えた作品は遅くとも1時間後には取り直される（1日1回では、29日を迎えた
- *   直後の作品が次の実行までに30日を超える恐れがあるため不十分）。
- * - 取り直しに失敗しても時計はリセットしない（`lastFetchedAt` は成功時
- *   にだけ更新する）。失敗した作品は次の1時間ごとの掃引で再試行する。
- *   同じ呼び出しの中でも、短い間隔で数回やり直す。
- * - それでも取り直せず、期限（最終更新から29日経過した日の23時・
- *   日本時間）を過ぎた作品は、保存されている再生回数・高評価数・
- *   コメント数を属性ごと削除する。期限切れのデータを残さないため。
- *   23時59分では、削除の実行が少し遅れただけで30日の期限を超える
- *   恐れがあるため（最終更新が0時ちょうどの場合、30日の期限は30日目
- *   の0時ちょうど）、1時間の余裕を持たせて23時にする。1日1回の固定
- *   時刻の実行だけには頼らず、1時間ごとの掃引がそのたびに期限を過ぎた
- *   データを消す。消したあとは、次に作品が開かれたときの更新で取り直す。
- * - 再生数のランキング計算（RANKINGSNAPSHOT）はここでは扱わない。
- *   あれは誰も読んでいないため削除したままで、表示する数だけを取り直す。
- *
- * 旧 statsUpdate（毎日全作品を更新する全件同期）はこの掃引に置き換えた。
- * 旧バッチが担っていた他の仕事の行き先：
- * - 予約公開の検知：毎分の scheduledRelease バッチが担っている
- *   （GSI6Scheduled から期限到来の作品だけ確認する）。掃引は予約公開
- *   には触らない。公開状態の更新も、予約公開待ちの作品は対象外とする
- *   （毎分のバッチが `youtubePrivacyStatus === "private"` を条件に
- *   しているため、掃引が先に "public" へ書き換えると公開処理が
- *   動かなくなる）。
- * - 公開 GSI（GSI2/3/4）の補完：掃引が担い続ける。公開中の作品で索引が
- *   欠けているものは、巡回のついでに復旧する（作成時は worksCreate、
- *   公開切替時は worksUpdate、モデレーションの隠し・解除は索引に触らず
- *   読み取り時に弾くため、ここが唯一の修復経路である）。
- */
-const PAGE_SIZE = 25;
+export { forceDeleteDeadlineMs, STALE_AFTER_MS } from "../lib/statsDue";
 
 /**
- * 無限ループ事故を防ぐガード。50万作品 ÷ PAGE_SIZE(25) =
- * 20,000ページ相当を上限の目安とし、余裕を持たせて設定している。
+ * The like, comment and view counts of the Work Plaza, kept within 30 days
+ * (YouTube API Developer Policy III.E.4: counts fetched with an API key are
+ * refreshed or deleted within 30 days). Works are refreshed when someone
+ * opens them (worksPlaybackStatus) and by this sweep, which runs every hour:
+ *
+ * - Every work has a `STATS_DUE` marker (lib/statsDue.ts) saying when the
+ *   sweep must look at it again: 29 days after its counts were fetched (and
+ *   at least 6 hours before the deletion deadline), or the next weekly try
+ *   for a work YouTube gives no counts for. worksCreate writes the first
+ *   one. Each run reads only the markers that are due, so a run costs what
+ *   is due, not the size of the table (before, every run read the whole
+ *   table 25 items at a time).
+ * - A due work is fetched again (50 to a call) and gets the counts YouTube
+ *   returned with a new `lastFetchedAt`; stored counts YouTube did not
+ *   return are removed, so every stored count was seen at `lastFetchedAt`.
+ *   When fetching fails, `lastFetchedAt` stays, and the next run tries
+ *   again.
+ * - Past the deletion deadline (23:00 Japan time on the 29th day after the
+ *   fetch, lib/statsDue.ts) counts that could not be refreshed are deleted.
+ *   When the day's YouTube budget is used up or YouTube keeps failing, the
+ *   run stops fetching but still deletes counts whose deadline has passed
+ *   (each marker carries the deadline, so once fetching has stopped the
+ *   others are not even read).
+ * - Works pending a scheduled release (`gsi6pk` SCHEDULED) are not
+ *   fetched or changed; only counts past their deadline would be deleted.
+ *   The privacy status is changed only between public and unlisted (both
+ *   stay on the plaza), never from or to private: hiding and restoring are
+ *   the daily status check's and the scheduled release's. Unlisted works
+ *   are left out of the rankings, so a change to unlisted is marked in
+ *   lib/recentHides.ts before it is written.
+ * - Every 28 days the run also walks the whole table, paced: it rewrites
+ *   every work's marker (so a work without one gets it; this is also how
+ *   works from before the markers get theirs) and restores the public index
+ *   keys (GSI2/3/4) of a visible work that lacks them.
+ * - Reads and writes are paced (by default 2 RCU and 2 WCU a second on the
+ *   table and 0.5 WCU a second on each index), runs never overlap (a lease
+ *   in `BATCHSTATE#STATS_SWEEP`), and a run with more left starts the next
+ *   one at once (at most 12 in a row; the hourly run picks up the rest).
+ *
+ * Ranking by views (RANKINGSNAPSHOT) is not computed here; the counts are
+ * only shown.
  */
-const MAX_PAGES = 25_000;
-const MAX_VISIBILITY_CONFLICT_RETRIES = 2;
 
-/** 取り直しの対象になる age：最終更新から29日。 */
-export const STALE_AFTER_MS = 29 * 24 * 60 * 60 * 1000;
+const SECOND = 1000;
+const DAY_MS = 24 * 60 * 60 * SECOND;
 
-const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+/** How long one run works at most (the function's timeout is 5 minutes). */
+const MAX_BUDGET_MS = 240 * SECOND;
+/** Time kept back from the Lambda's remaining time. */
+const CONTEXT_RESERVE_MS = 45 * SECOND;
+/** How long a run holds the lease; longer than the function's timeout. */
+const LEASE_MS = 330 * SECOND;
+/** Runs started one after another before the hourly run takes over. */
+const MAX_CHAIN_LINKS = 12;
+/** Markers read at a time (one statistics call takes 50 videos). */
+const DUE_PAGE = 50;
+/** Items a page of the table walk reads (before keeping only works). */
+const PASS_PAGE = 100;
+/** How often the table walk starts. */
+const PASS_EVERY_MS = 28 * DAY_MS;
+/** How often an unfinished walk saves where it is. */
+const CURSOR_SAVE_MS = 30 * SECOND;
+const MAX_CONFLICT_RETRIES = 2;
+const BATCH_GET_ATTEMPTS = 4;
+const COUNT_FIELDS = ["viewCount", "likeCount", "commentCount"] as const;
 
-/**
- * 強制削除の期限：最終更新日の日本時間カレンダーで29日後の日の23時。
- * 例：最終更新が11月1日10時なら、期限は11月30日23時。30日の期限は
- * 12月1日10時なので、それより前に消える。最終更新が11月1日0時ちょうど
- * の場合、30日の期限は12月1日0時ちょうどで、23時なら1時間の余裕がある。
- * 記録なし・不正な日付は期限切れとみなす（期限を過ぎたものとして扱う）。
- */
-export function forceDeleteDeadlineMs(
-  lastFetchedAt: string | undefined,
-): number {
-  if (!lastFetchedAt) return 0;
-  const fetched = Date.parse(lastFetchedAt);
-  if (Number.isNaN(fetched)) return 0;
-  const jst = new Date(fetched + JST_OFFSET_MS);
-  const deadlineUtcMs = Date.UTC(
-    jst.getUTCFullYear(),
-    jst.getUTCMonth(),
-    jst.getUTCDate() + 29,
-    23, 0, 0, 0,
-  );
-  return deadlineUtcMs - JST_OFFSET_MS;
-}
-/** 1チャンクの取り直しの試行回数（初回＋リトライ）。 */
+/** Tries for one call of 50 videos (the first and the retries). */
 export const FETCH_ATTEMPTS = 3;
-/** リトライの間隔。テストでは STATS_SWEEP_RETRY_DELAY_MS=0 にする。 */
+/** The wait between tries. Tests set STATS_SWEEP_RETRY_DELAY_MS=0. */
 export function retryDelayMs(): number {
   const raw = Number(process.env.STATS_SWEEP_RETRY_DELAY_MS ?? "60000");
   return Number.isSafeInteger(raw) && raw >= 0 ? raw : 60_000;
 }
 
-interface SweepPayload {
-  lastEvaluatedKey?: Record<string, unknown>;
-  pageIndex?: number;
+/** Capacity units a second the sweep keeps to on average. */
+export interface SweepPace {
+  tableReadPerSecond: number;
+  tableWritePerSecond: number;
+  indexWritePerSecond: number;
+}
+
+export const DEFAULT_SWEEP_PACE: SweepPace = {
+  tableReadPerSecond: 2,
+  tableWritePerSecond: 2,
+  indexWritePerSecond: 0.5,
+};
+
+/**
+ * Seconds of the pace a run may use at once before it waits, so a run with
+ * little to do is not slowed down (DynamoDB keeps up to 5 minutes of unused
+ * capacity for short bursts).
+ */
+const PACE_BURST_SECONDS = 10;
+
+export interface StatsSweepOptions {
+  /** The time the run decides by (the Lambda's start). */
+  now?: Date;
+  /** How long the run may work. */
+  budgetMs?: number;
+  /** How many runs started this one in a row. */
+  chainLink?: number;
+  /** Whether a run with more left starts the next one (the Lambda does). */
+  chain?: boolean;
+  pace?: Partial<SweepPace>;
+}
+
+export interface SweepCapacity {
+  tableRead: number;
+  tableWrite: number;
+  indexWrite: Record<string, number>;
+}
+
+export interface StatsSweepSummary {
+  chainLink: number;
+  leaseBusy: boolean;
+  /** Due markers read. */
+  dueMarkers: number;
+  refreshed: number;
+  expired: number;
+  /** Fetched without counts before the deadline: tried again next run. */
+  waiting: number;
+  /** No counts stored or returned: tried again next week. */
+  countless: number;
+  /** Not due after all (refreshed when opened): marker moved on. */
+  rescheduled: number;
+  /** Markers of a work that no longer exists, deleted. */
+  orphanMarkers: number;
+  /** Markers left while fetching was stopped. */
+  skippedWhileStopped: number;
+  conflicts: number;
+  fetchFailed: boolean;
+  quotaStopped: boolean;
+  youtubeCalls: number;
+  passWorks: number;
+  passMarkers: number;
+  indexesAdded: number;
+  passCompleted: boolean;
+  /** A table walk was due and has not finished: the next run goes on with it. */
+  passPending: boolean;
+  /** Due work left for the next run. */
+  backlog: boolean;
+  chained: boolean;
+  capacity: SweepCapacity;
+}
+
+interface SweepEvent {
+  chainLink?: number;
+}
+
+interface LambdaContextLike {
+  getRemainingTimeInMillis?: () => number;
 }
 
 const sleep = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function handler(
-  event: SweepPayload = {},
-  now: Date = new Date(),
-): Promise<void> {
-  const pageIndex = event.pageIndex ?? 0;
-  if (pageIndex >= MAX_PAGES) {
-    console.error(
-      `統計掃引が最大反復回数（${MAX_PAGES}）に達したため中断します。`,
-    );
-    return;
-  }
+  event?: SweepEvent | null,
+  context?: LambdaContextLike,
+): Promise<StatsSweepSummary> {
+  const remaining = context?.getRemainingTimeInMillis?.();
+  const budgetMs = typeof remaining === "number" && Number.isFinite(remaining)
+    ? Math.min(MAX_BUDGET_MS, remaining - CONTEXT_RESERVE_MS)
+    : MAX_BUDGET_MS;
+  const link = event?.chainLink;
+  const chainLink = typeof link === "number" && Number.isSafeInteger(link) && link > 0
+    ? link
+    : 0;
+  const summary = await runStatsSweep({ budgetMs, chainLink });
+  console.log(JSON.stringify({ statsSweep: summary }));
+  return summary;
+}
 
+/** One run of the sweep; the Lambda handler and the tests call this. */
+export async function runStatsSweep(
+  options: StatsSweepOptions = {},
+): Promise<StatsSweepSummary> {
   const apiKey = requireEnv("YOUTUBE_API_KEY");
-
-  const scanResult = await ddb.send(
-    new ScanCommand({
-      TableName: tableName(),
-      FilterExpression: "itemType = :type",
-      ExpressionAttributeValues: { ":type": TABLE_ITEM_TYPE.Work },
-      Limit: PAGE_SIZE,
-      ExclusiveStartKey: event.lastEvaluatedKey as never,
-    }),
-  );
-
-  const works = (scanResult.Items ?? []) as WorkItem[];
-  await processPage(works, apiKey, now);
-
-  if (scanResult.LastEvaluatedKey) {
-    await invokeSelfAsync({
-      lastEvaluatedKey: scanResult.LastEvaluatedKey,
-      pageIndex: pageIndex + 1,
-    });
-    return;
-  }
-
-  await ddb.send(
-    new UpdateCommand({
-      TableName: tableName(),
-      Key: Keys.batchState(),
-      UpdateExpression:
-        "SET itemType = :type, lastCompletedAt = :now, inProgress = :false",
-      ExpressionAttributeValues: {
-        ":type": "BATCH_STATE",
-        ":now": now.toISOString(),
-        ":false": false,
-      },
-    }),
-  );
+  const run = new SweepRun(options, apiKey);
+  await run.run();
+  return run.summary;
 }
 
-async function processPage(
-  works: WorkItem[],
-  apiKey: string,
-  now: Date,
-): Promise<void> {
-  if (works.length === 0) return;
+class Pacer {
+  private readonly started = performance.now();
 
-  const stale = works.filter((work) => isStale(work, now));
-  const fresh = works.filter((work) => !isStale(work, now));
-  // 取り直しが不要な作品でも、公開中の索引欠けだけは修復する。
-  await Promise.all(fresh.map((work) => backfillPublicIndexes(work)));
-  if (stale.length === 0) return;
+  constructor(
+    private readonly pace: SweepPace,
+    private readonly timeLeft: () => number,
+    private readonly tally: SweepCapacity,
+  ) {}
 
-  const chunks = chunk(stale, 50);
-  for (const workChunk of chunks) {
-    const stats = await fetchStatsWithRetries(
-      workChunk.map((w) => w.youtubeVideoId),
-      apiKey,
-    );
-    await Promise.all(
-      workChunk.map((work) =>
-        refreshWork(work, stats?.get(work.youtubeVideoId), now),
-      ),
-    );
-  }
-}
-
-/** 最終更新から29日以上経過（または記録なし）なら取り直しの対象。 */
-export function isStale(work: WorkItem, now: Date): boolean {
-  return ageMs(work, now) >= STALE_AFTER_MS;
-}
-
-/** 期限切れとして数を消す対象かどうか。記録なしは期限切れとみなす。 */
-export function isExpired(work: WorkItem, now: Date): boolean {
-  return now.getTime() > forceDeleteDeadlineMs(work.lastFetchedAt);
-}
-
-function ageMs(work: WorkItem, now: Date): number {
-  if (!work.lastFetchedAt) return Number.POSITIVE_INFINITY;
-  const fetchedAt = Date.parse(work.lastFetchedAt);
-  if (Number.isNaN(fetchedAt)) return Number.POSITIVE_INFINITY;
-  return now.getTime() - fetchedAt;
-}
-
-/**
- * 1チャンクの統計取得。失敗したら短い間隔でやり直す（初回＋リトライ）。
- * すべて失敗したら undefined を返し、呼び出し元は時計を進めない。
- */
-async function fetchStatsWithRetries(
-  videoIds: string[],
-  apiKey: string,
-): Promise<Map<string, YoutubeVideoStats> | undefined> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < FETCH_ATTEMPTS; attempt++) {
-    // batchGetVideoStatsは統計（専用の枠）に加えて公開状態をvideos.list（通常の
-    // 1日の割り当ての1単位）で読む。割り当ての残りが無ければ取り直さない
-    // （時計は進めず、期限を過ぎた数は今までどおり消す）。
-    if (!await takeYoutubeQuota("system")) return undefined;
-    try {
-      return await batchGetVideoStats(videoIds, apiKey);
-    } catch (error) {
-      lastError = error;
-      if (attempt + 1 < FETCH_ATTEMPTS) await sleep(retryDelayMs());
+  record(
+    consumed: ConsumedCapacity | ConsumedCapacity[] | undefined,
+    kind: "read" | "write",
+  ): void {
+    for (const item of [consumed ?? []].flat()) {
+      const table = item.Table?.CapacityUnits ??
+        (item.GlobalSecondaryIndexes ? 0 : item.CapacityUnits ?? 0);
+      if (kind === "read") this.tally.tableRead += table;
+      else this.tally.tableWrite += table;
+      for (const [index, used] of Object.entries(item.GlobalSecondaryIndexes ?? {})) {
+        if (kind === "write") {
+          this.tally.indexWrite[index] =
+            (this.tally.indexWrite[index] ?? 0) + (used.CapacityUnits ?? 0);
+        }
+      }
     }
   }
-  console.warn(
-    `統計の取り直しに${FETCH_ATTEMPTS}回失敗しました（${videoIds.length}件）:`,
-    lastError,
-  );
-  return undefined;
+
+  /** A write refused by its condition still uses a unit. */
+  recordRefusedWrite(): void {
+    this.recordWrite(1);
+  }
+
+  /** Units a write that reports no consumed capacity used on the table. */
+  recordWrite(units: number): void {
+    this.tally.tableWrite += units;
+  }
+
+  /** Waits until the units used so far fit the pace (not past the budget). */
+  async wait(): Promise<void> {
+    const after = (used: number, perSecond: number) =>
+      used / perSecond - PACE_BURST_SECONDS;
+    const seconds = Math.max(
+      0,
+      after(this.tally.tableRead, this.pace.tableReadPerSecond),
+      after(this.tally.tableWrite, this.pace.tableWritePerSecond),
+      ...Object.values(this.tally.indexWrite)
+        .map((used) => after(used, this.pace.indexWritePerSecond)),
+    );
+    const ahead = seconds * SECOND - (performance.now() - this.started);
+    const ms = Math.min(ahead, this.timeLeft());
+    if (ms > 0) await sleep(ms);
+  }
 }
 
-async function refreshWork(
-  work: WorkItem,
-  stats: YoutubeVideoStats | undefined,
-  now: Date,
-  conflictAttempt = 0,
-): Promise<void> {
-  // 取得できなかった作品（通信失敗・非公開・削除など）は、時計を進めず
-  // 数も消さない。ただし期限を超えている場合は数を消す。
-  if (!stats ||
-    (stats.viewCount === undefined && stats.likeCount === undefined && stats.commentCount === undefined)) {
-    if (isExpired(work, now)) await expireCounts(work);
-    return;
-  }
-  const nowIso = now.toISOString();
+interface PassToRun {
+  cursor?: Record<string, unknown>;
+  startedAt: string;
+}
 
-  // 予約公開待ちの作品の公開状態は毎分の scheduledRelease バッチが
-  // 扱うため、掃引では書き換えない（先に "public" にすると公開処理が
-  // 動かなくなる）。それ以外の作品は、観測できた公開状態を保存する。
-  // "unknown"（APIキーでは見えない非公開・削除）のときは保存値を維持する。
-  const pendingScheduledRelease = work.gsi6pk === "SCHEDULED";
-  const youtubePrivacyStatus = pendingScheduledRelease ||
-      stats.privacyStatus === "unknown"
-    ? work.youtubePrivacyStatus
-    : stats.privacyStatus;
-  const likeCount = stats.likeCount ?? work.likeCount;
-  const commentCount = stats.commentCount ?? work.commentCount;
-  const viewCount = stats.viewCount ?? work.viewCount;
+type Outcome =
+  | { kind: "written"; work: WorkItem }
+  | { kind: "unchanged" }
+  | { kind: "conflict" };
 
-  // 取れた数だけ書く（片方だけ欠けているとき、もう片方の保存値もなければ
-  // その項目は SET に含めない。未定義の値を渡すと更新が失敗するため）。
-  const setParts = ["lastFetchedAt = :now", "youtubePrivacyStatus = :status"];
-  const values: Record<string, unknown> = {
-    ":now": nowIso,
-    ":status": youtubePrivacyStatus,
-    ":expectedType": TABLE_ITEM_TYPE.Work,
-    ":expectedPublished": work.isNiarimPublished,
-  };
-  if (viewCount !== undefined) {
-    setParts.push("viewCount = :views");
-    values[":views"] = viewCount;
-  }
-  if (likeCount !== undefined) {
-    setParts.push("likeCount = :likes");
-    values[":likes"] = likeCount;
-  }
-  if (commentCount !== undefined) {
-    setParts.push("commentCount = :comments");
-    values[":comments"] = commentCount;
-  }
-  const removes: string[] = [];
-  const conditions = [
-    "itemType = :expectedType",
-    "isNiarimPublished = :expectedPublished",
-  ];
+class SweepRun {
+  readonly summary: StatsSweepSummary;
+  private readonly now: Date;
+  private readonly nowMs: number;
+  private readonly nowIso: string;
+  private readonly started = performance.now();
+  private readonly budgetMs: number;
+  private readonly pacer: Pacer;
+  private readonly owner = randomUUID();
+  private readonly duePartition = Keys.statsDue("", "").pk;
+  /** Works settled in this run and the marker key each was left with. */
+  private readonly settled = new Map<string, string>();
+  private fetchStopped = false;
+  /** The table walk wrote markers that are already due. */
+  private madeDue = false;
+  private pass: PassToRun | undefined;
 
-  const forcedHidden = youtubePrivacyStatus === "private" ||
-    youtubePrivacyStatus === "deleted";
-  const isVisible = work.isNiarimPublished && !forcedHidden;
-  if (isVisible) {
-    appendBackfill(work, setParts, values, conditions);
-  } else {
-    removes.push(
-      "gsi2pk",
-      "gsi2sk",
-      "gsi3pk",
-      "gsi3sk",
-      "gsi4pk",
-      "gsi4sk",
+  constructor(private readonly options: StatsSweepOptions, private readonly apiKey: string) {
+    this.now = options.now ?? new Date();
+    this.nowMs = this.now.getTime();
+    this.nowIso = this.now.toISOString();
+    this.budgetMs = Math.max(0, options.budgetMs ?? MAX_BUDGET_MS);
+    this.summary = {
+      chainLink: options.chainLink ?? 0,
+      leaseBusy: false,
+      dueMarkers: 0,
+      refreshed: 0,
+      expired: 0,
+      waiting: 0,
+      countless: 0,
+      rescheduled: 0,
+      orphanMarkers: 0,
+      skippedWhileStopped: 0,
+      conflicts: 0,
+      fetchFailed: false,
+      quotaStopped: false,
+      youtubeCalls: 0,
+      passWorks: 0,
+      passMarkers: 0,
+      indexesAdded: 0,
+      passCompleted: false,
+      passPending: false,
+      backlog: false,
+      chained: false,
+      capacity: { tableRead: 0, tableWrite: 0, indexWrite: {} },
+    };
+    this.pacer = new Pacer(
+      { ...DEFAULT_SWEEP_PACE, ...options.pace },
+      () => this.timeLeft(),
+      this.summary.capacity,
     );
   }
 
-  const updateExpression =
-    `SET ${setParts.join(", ")}` +
-    (removes.length ? ` REMOVE ${removes.join(", ")}` : "");
+  private timeLeft(): number {
+    return this.budgetMs - (performance.now() - this.started);
+  }
 
-  try {
-    await ddb.send(
-      new UpdateCommand({
+  async run(): Promise<void> {
+    const state = await this.takeLease();
+    if (!state) {
+      this.summary.leaseBusy = true;
+      return;
+    }
+    this.pass = passToRun(state, this.nowMs, this.nowIso);
+    try {
+      let dueLeft = await this.settleDue();
+      if (this.pass && !dueLeft) {
+        await this.walkTable(this.pass);
+        if (this.madeDue) dueLeft = await this.settleDue();
+      }
+      this.summary.backlog = dueLeft;
+    } finally {
+      await this.releaseLease();
+    }
+    this.summary.passPending = this.pass !== undefined && !this.summary.passCompleted;
+    const more = this.summary.backlog || this.summary.passPending;
+    if (more && this.options.chain !== false && this.summary.chainLink < MAX_CHAIN_LINKS) {
+      try {
+        await invokeSelfAsync({ chainLink: this.summary.chainLink + 1 });
+        this.summary.chained = true;
+      } catch (error) {
+        // The next hourly run goes on.
+        console.warn("統計の掃引の続きを始められませんでした:", error);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ DynamoDB
+
+  private async call<R extends { ConsumedCapacity?: ConsumedCapacity | ConsumedCapacity[] }>(
+    kind: "read" | "write",
+    send: () => Promise<R>,
+  ): Promise<R> {
+    try {
+      const result = await send();
+      this.pacer.record(result.ConsumedCapacity, kind);
+      return result;
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) this.pacer.recordRefusedWrite();
+      throw error;
+    } finally {
+      await this.pacer.wait();
+    }
+  }
+
+  private async takeLease(): Promise<BatchStateItem | undefined> {
+    try {
+      const result = await this.call("write", () => ddb.send(new UpdateCommand({
         TableName: tableName(),
-        Key: Keys.work(work.workId),
+        Key: Keys.statsSweepState(),
+        UpdateExpression:
+          "SET itemType = :type, leaseUntil = :until, leaseOwner = :owner",
+        ConditionExpression: "attribute_not_exists(leaseUntil) OR leaseUntil < :now",
+        ExpressionAttributeValues: {
+          ":type": TABLE_ITEM_TYPE.BatchState,
+          ":until": this.nowMs + LEASE_MS,
+          ":owner": this.owner,
+          ":now": this.nowMs,
+        },
+        ReturnValues: "ALL_NEW",
+        ReturnConsumedCapacity: "INDEXES",
+      })));
+      return result.Attributes as BatchStateItem;
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) return undefined;
+      throw error;
+    }
+  }
+
+  /** Saves where the walk is (or that it finished) and gives up the lease. */
+  private async releaseLease(): Promise<void> {
+    const sets: string[] = [];
+    const removes = ["leaseUntil", "leaseOwner"];
+    const values: Record<string, unknown> = { ":owner": this.owner };
+    if (this.pass && this.summary.passCompleted) {
+      sets.push("lastPassCompletedAt = :passStartedAt");
+      values[":passStartedAt"] = this.pass.startedAt;
+      removes.push("passCursor", "passStartedAt");
+    } else if (this.pass) {
+      sets.push("passStartedAt = :passStartedAt");
+      values[":passStartedAt"] = this.pass.startedAt;
+      if (this.pass.cursor) {
+        sets.push("passCursor = :cursor");
+        values[":cursor"] = this.pass.cursor;
+      }
+    }
+    try {
+      await this.call("write", () => ddb.send(new UpdateCommand({
+        TableName: tableName(),
+        Key: Keys.statsSweepState(),
+        UpdateExpression:
+          (sets.length ? `SET ${sets.join(", ")} ` : "") + `REMOVE ${removes.join(", ")}`,
+        ConditionExpression: "leaseOwner = :owner",
+        ExpressionAttributeValues: values,
+        ReturnConsumedCapacity: "INDEXES",
+      })));
+    } catch (error) {
+      // Taken over after the lease ran out: that run goes on.
+      if (!(error instanceof ConditionalCheckFailedException)) throw error;
+    }
+  }
+
+  private async saveCursor(pass: PassToRun): Promise<void> {
+    if (!pass.cursor) return;
+    try {
+      await this.call("write", () => ddb.send(new UpdateCommand({
+        TableName: tableName(),
+        Key: Keys.statsSweepState(),
+        UpdateExpression: "SET passCursor = :cursor, passStartedAt = :passStartedAt",
+        ConditionExpression: "leaseOwner = :owner",
+        ExpressionAttributeValues: {
+          ":cursor": pass.cursor,
+          ":passStartedAt": pass.startedAt,
+          ":owner": this.owner,
+        },
+        ReturnConsumedCapacity: "INDEXES",
+      })));
+    } catch (error) {
+      if (!(error instanceof ConditionalCheckFailedException)) throw error;
+    }
+  }
+
+  private async putMarker(marker: StatsDueMarker): Promise<void> {
+    await this.call("write", () => ddb.send(new PutCommand({
+      TableName: tableName(),
+      Item: marker,
+      ReturnConsumedCapacity: "INDEXES",
+    })));
+  }
+
+  private async deleteMarker(marker: StatsDueMarker): Promise<void> {
+    await this.call("write", () => ddb.send(new DeleteCommand({
+      TableName: tableName(),
+      Key: { pk: marker.pk, sk: marker.sk },
+      ReturnConsumedCapacity: "INDEXES",
+    })));
+  }
+
+  /**
+   * Reads the works (eventually consistent: every write below checks what
+   * it read). Ids it could not read after retries are in `unread`.
+   */
+  private async readWorks(workIds: string[]): Promise<{
+    items: Map<string, Record<string, unknown>>;
+    unread: Set<string>;
+  }> {
+    const items = new Map<string, Record<string, unknown>>();
+    let keys: Record<string, unknown>[] = workIds.map((id) => Keys.work(id));
+    for (let attempt = 0; attempt < BATCH_GET_ATTEMPTS && keys.length; attempt++) {
+      if (attempt > 0) await sleep(Math.min(100 * 2 ** attempt, Math.max(0, this.timeLeft())));
+      const requested = keys;
+      const result = await this.call("read", () => ddb.send(new BatchGetCommand({
+        RequestItems: { [tableName()]: { Keys: requested } },
+        ReturnConsumedCapacity: "INDEXES",
+      })));
+      for (const item of result.Responses?.[tableName()] ?? []) {
+        if (typeof item.workId === "string") items.set(item.workId, item);
+        else if (typeof item.pk === "string") items.set(item.pk.replace(/^WORK#/, ""), item);
+      }
+      keys = (result.UnprocessedKeys?.[tableName()]?.Keys ?? []) as Record<string, unknown>[];
+    }
+    const unread = new Set(
+      keys.map((key) => String(key.pk).replace(/^WORK#/, "")),
+    );
+    return { items, unread };
+  }
+
+  private async readWorkNow(workId: string): Promise<Record<string, unknown> | undefined> {
+    const result = await this.call("read", () => ddb.send(new GetCommand({
+      TableName: tableName(),
+      Key: Keys.work(workId),
+      ConsistentRead: true,
+      ReturnConsumedCapacity: "INDEXES",
+    })));
+    return result.Item;
+  }
+
+  // ---------------------------------------------------------- due works
+
+  /** Settles the due markers; true when some are left for the next run. */
+  private async settleDue(): Promise<boolean> {
+    let startKey: Record<string, unknown> | undefined;
+    for (;;) {
+      if (this.timeLeft() <= 0) return true;
+      const page = await this.call("read", () => ddb.send(new QueryCommand({
+        TableName: tableName(),
+        // Marker keys are `{due time}#{workId}`: everything due by now.
+        KeyConditionExpression: "pk = :pk AND sk < :until",
+        ExpressionAttributeValues: {
+          ":pk": this.duePartition,
+          ":until": `${this.nowIso}$`,
+        },
+        Limit: DUE_PAGE,
+        ExclusiveStartKey: startKey,
+        ReturnConsumedCapacity: "INDEXES",
+      })));
+      const markers = (page.Items ?? []) as StatsDueMarker[];
+      this.summary.dueMarkers += markers.length;
+      if (markers.length && !(await this.settleMarkers(markers))) return true;
+      if (!page.LastEvaluatedKey) return false;
+      startKey = page.LastEvaluatedKey;
+    }
+  }
+
+  /**
+   * While fetching is stopped, a marker whose counts cannot run out yet is
+   * left for the next run without reading its work.
+   */
+  private canWait(marker: StatsDueMarker): boolean {
+    return typeof marker.deadline === "number" && marker.deadline > this.nowMs;
+  }
+
+  /** Settles one page of markers; false when the time ran out first. */
+  private async settleMarkers(markers: StatsDueMarker[]): Promise<boolean> {
+    const groups = new Map<string, StatsDueMarker[]>();
+    for (const marker of markers) {
+      const workId = typeof marker.workId === "string" ? marker.workId : "";
+      if (!workId) {
+        await this.deleteMarker(marker);
+        this.summary.orphanMarkers++;
+        continue;
+      }
+      const kept = this.settled.get(workId);
+      if (kept !== undefined) {
+        // A second marker of a work settled in this run.
+        if (marker.sk !== kept) await this.deleteMarker(marker);
+        continue;
+      }
+      groups.set(workId, [...(groups.get(workId) ?? []), marker]);
+    }
+    const pending = [...groups].filter(([, held]) => this.mustSettleNow(held));
+    if (!pending.length) return true;
+    if (this.timeLeft() <= 0) return false;
+
+    const { items, unread } = await this.readWorks(pending.map(([workId]) => workId));
+    const toFetch: [WorkItem, StatsDueMarker[]][] = [];
+    for (const [workId, held] of pending) {
+      if (unread.has(workId)) continue;
+      const item = items.get(workId);
+      if (item?.itemType !== TABLE_ITEM_TYPE.Work) {
+        // Gone, or an ID-only tombstone: nothing to refresh any more.
+        for (const marker of held) await this.deleteMarker(marker);
+        this.summary.orphanMarkers += held.length;
+        continue;
+      }
+      const work = item as unknown as WorkItem;
+      if (refreshDueMs(work) > this.nowMs || work.gsi6pk === "SCHEDULED" || this.fetchStopped) {
+        await this.settleWork(work, held, undefined, false);
+      } else {
+        toFetch.push([work, held]);
+      }
+    }
+    if (!toFetch.length) return true;
+    const stats = this.fetchStopped
+      ? undefined
+      : await this.fetchStats(toFetch.map(([work]) => work.youtubeVideoId ?? work.workId));
+    for (const [work, held] of toFetch) {
+      if (!stats && !this.mustSettleNow(held)) continue;
+      await this.settleWork(work, held, stats?.get(work.youtubeVideoId ?? work.workId), stats !== undefined);
+    }
+    return true;
+  }
+
+  private mustSettleNow(held: StatsDueMarker[]): boolean {
+    if (!this.fetchStopped || !held.every((marker) => this.canWait(marker))) return true;
+    this.summary.skippedWhileStopped += held.length;
+    return false;
+  }
+
+  /**
+   * One statistics call (with retries) for up to 50 videos. Undefined when
+   * the day's budget is used up or every try failed; the run then stops
+   * fetching.
+   */
+  private async fetchStats(videoIds: string[]): Promise<Map<string, YoutubeVideoStats> | undefined> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < FETCH_ATTEMPTS; attempt++) {
+      // batchGetVideoStats reads the counts (their own bucket) and the
+      // privacy status with videos.list (1 unit of the daily quota).
+      if (!(await takeYoutubeQuota("system", 1, this.now))) {
+        this.summary.quotaStopped = true;
+        this.fetchStopped = true;
+        return undefined;
+      }
+      this.summary.youtubeCalls++;
+      try {
+        return await batchGetVideoStats(videoIds, this.apiKey);
+      } catch (error) {
+        lastError = error;
+        if (attempt + 1 >= FETCH_ATTEMPTS) break;
+        const delay = retryDelayMs();
+        if (delay > this.timeLeft()) break;
+        await sleep(delay);
+      }
+    }
+    console.warn(
+      `統計の取り直しに失敗しました（${videoIds.length}件）:`,
+      lastError,
+    );
+    this.summary.fetchFailed = true;
+    this.fetchStopped = true;
+    return undefined;
+  }
+
+  /**
+   * Writes what the work needs and moves its markers to its next time. A
+   * write refused because the work changed since it was read is decided
+   * again from a strongly consistent read.
+   */
+  private async settleWork(
+    read: WorkItem,
+    held: StatsDueMarker[],
+    stats: YoutubeVideoStats | undefined,
+    fetched: boolean,
+  ): Promise<void> {
+    let work = read;
+    for (let attempt = 0; ; attempt++) {
+      const outcome = await this.writeWork(work, stats, fetched, attempt === MAX_CONFLICT_RETRIES);
+      if (outcome.kind === "written") {
+        work = outcome.work;
+        break;
+      }
+      if (outcome.kind === "unchanged") break;
+      this.summary.conflicts++;
+      if (attempt >= MAX_CONFLICT_RETRIES) {
+        // Still changing: the markers stay for the next run.
+        this.settled.set(work.workId, held[0].sk);
+        return;
+      }
+      const latestRaw = await this.readWorkNow(work.workId);
+      if (latestRaw?.itemType === TABLE_ITEM_TYPE.Work) {
+        work = latestRaw as unknown as WorkItem;
+        continue;
+      }
+      // Replaced by an ID-only tombstone since it was read: nothing to do.
+      for (const marker of held) await this.deleteMarker(marker);
+      this.summary.orphanMarkers += held.length;
+      return;
+    }
+    await this.moveMarkers(work.workId, held, statsDueMarkerFor(work, this.nowMs));
+  }
+
+  private async writeWork(
+    work: WorkItem,
+    stats: YoutubeVideoStats | undefined,
+    fetched: boolean,
+    lastAttempt: boolean,
+  ): Promise<Outcome> {
+    if (refreshDueMs(work) > this.nowMs) {
+      this.summary.rescheduled++;
+      return { kind: "unchanged" };
+    }
+    const scheduled = work.gsi6pk === "SCHEDULED";
+    const returned = fetched && !scheduled && stats !== undefined &&
+      COUNT_FIELDS.some((field) => stats[field] !== undefined);
+    if (returned) return this.refresh(work, stats!, lastAttempt);
+    if (!hasStoredCounts(work)) {
+      this.summary.countless++;
+      return { kind: "unchanged" };
+    }
+    if (this.nowMs <= forceDeleteDeadlineMs(work.lastFetchedAt)) {
+      this.summary.waiting++;
+      return { kind: "unchanged" };
+    }
+    return this.expire(work);
+  }
+
+  /** The condition that the work's counts are still the ones it was read with. */
+  private fetchedUnchanged(work: WorkItem, values: Record<string, unknown>): string {
+    if (work.lastFetchedAt === undefined) return "attribute_not_exists(lastFetchedAt)";
+    values[":seenFetchedAt"] = work.lastFetchedAt;
+    return "lastFetchedAt = :seenFetchedAt";
+  }
+
+  private async refresh(
+    work: WorkItem,
+    stats: YoutubeVideoStats,
+    lastAttempt: boolean,
+  ): Promise<Outcome> {
+    const sets = ["lastFetchedAt = :fetchedAt"];
+    const removes: string[] = [];
+    const values: Record<string, unknown> = {
+      ":fetchedAt": this.nowIso,
+      ":expectedType": TABLE_ITEM_TYPE.Work,
+    };
+    const conditions = ["itemType = :expectedType", this.fetchedUnchanged(work, values)];
+    const updated: WorkItem = { ...work, lastFetchedAt: this.nowIso };
+    for (const field of COUNT_FIELDS) {
+      const value = stats[field];
+      if (value !== undefined) {
+        sets.push(`${field} = :${field}`);
+        values[`:${field}`] = value;
+        updated[field] = value;
+      } else if (work[field] !== undefined) {
+        // Not returned this time: a count seen earlier would otherwise
+        // carry over under the new fetch time.
+        removes.push(field);
+        delete updated[field];
+      }
+    }
+    // Public and unlisted works both stay on the plaza, so the observed one
+    // is kept. A private work is the status check's or the scheduled
+    // release's ("unknown" means the API key cannot see the video).
+    const observed = stats.privacyStatus;
+    if (!lastAttempt && work.gsi6pk === undefined &&
+      isOpenPrivacy(work.youtubePrivacyStatus) && isOpenPrivacy(observed) &&
+      observed !== work.youtubePrivacyStatus) {
+      sets.push("youtubePrivacyStatus = :status");
+      values[":status"] = observed;
+      values[":storedStatus"] = work.youtubePrivacyStatus;
+      conditions.push("youtubePrivacyStatus = :storedStatus", "attribute_not_exists(gsi6pk)");
+      updated.youtubePrivacyStatus = observed;
+    }
+    // Unlisted works are left out of the rankings: mark the work first so the
+    // lists' eventually consistent reads cannot show it (recentHides.ts). A
+    // failure stops the write; the marker stays due and the next run retries.
+    if (updated.youtubePrivacyStatus !== work.youtubePrivacyStatus &&
+      updated.youtubePrivacyStatus === "unlisted") {
+      await this.markHidden(work.workId);
+    }
+    const written = await this.updateWork(
+      work.workId,
+      `SET ${sets.join(", ")}` + (removes.length ? ` REMOVE ${removes.join(", ")}` : ""),
+      conditions,
+      values,
+    );
+    if (!written) return { kind: "conflict" };
+    this.summary.refreshed++;
+    return { kind: "written", work: updated };
+  }
+
+  /**
+   * Deletes counts past their deadline. `lastFetchedAt` stays, so the next
+   * try comes next week (and opening the work fetches them again).
+   */
+  private async expire(work: WorkItem): Promise<Outcome> {
+    const values: Record<string, unknown> = { ":expectedType": TABLE_ITEM_TYPE.Work };
+    const conditions = ["itemType = :expectedType", this.fetchedUnchanged(work, values)];
+    const written = await this.updateWork(
+      work.workId,
+      "REMOVE viewCount, likeCount, commentCount",
+      conditions,
+      values,
+    );
+    if (!written) return { kind: "conflict" };
+    this.summary.expired++;
+    const updated: WorkItem = { ...work };
+    for (const field of COUNT_FIELDS) delete updated[field];
+    return { kind: "written", work: updated };
+  }
+
+  /** Marks a work just taken off a list (one small put, paced as 1 WCU). */
+  private async markHidden(workId: string): Promise<void> {
+    try {
+      await markRecentlyHidden([workId], this.nowMs);
+    } finally {
+      this.pacer.recordWrite(1);
+      await this.pacer.wait();
+    }
+  }
+
+  private async updateWork(
+    workId: string,
+    updateExpression: string,
+    conditions: string[],
+    values: Record<string, unknown>,
+  ): Promise<boolean> {
+    try {
+      await this.call("write", () => ddb.send(new UpdateCommand({
+        TableName: tableName(),
+        Key: Keys.work(workId),
         UpdateExpression: updateExpression,
         ConditionExpression: conditions.join(" AND "),
         ExpressionAttributeValues: values,
-      }),
-    );
-  } catch (error) {
-    if (
-      error instanceof ConditionalCheckFailedException &&
-      conflictAttempt < MAX_VISIBILITY_CONFLICT_RETRIES
-    ) {
-      const latestResult = await ddb.send(
-        new GetCommand({
-          TableName: tableName(),
-          Key: Keys.work(work.workId),
-          ConsistentRead: true,
-        }),
-      );
-      const latestRaw = latestResult.Item;
-      // Scan後に作品が削除され墓標へ置換された場合は、墓標をWorkItemとして
-      // 再試行しない。統計掃引から完全に除外し、次サイクルのScanにも載らない。
-      if (latestRaw?.itemType === TABLE_ITEM_TYPE.Work) {
-        await refreshWork(latestRaw as WorkItem, stats, now, conflictAttempt + 1);
-      }
-      return;
+        ReturnConsumedCapacity: "INDEXES",
+      })));
+      return true;
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) return false;
+      throw error;
     }
-    if (error instanceof ConditionalCheckFailedException) {
-      console.warn(
-        `作品${work.workId}の統計更新を公開設定競合のためスキップしました`,
-      );
-      return;
-    }
-    throw error;
   }
-}
 
-/**
- * 期限切れの数を消す。時計（lastFetchedAt）は進めないため、次回の掃引
- * でも取り直しを試みる。開かれたときの更新でも取り直される。
- */
-async function expireCounts(work: WorkItem): Promise<void> {
-  try {
-    await ddb.send(
-      new UpdateCommand({
+  /** Writes the work's next marker (unless held) and deletes the others held. */
+  private async moveMarkers(
+    workId: string,
+    held: StatsDueMarker[],
+    target: StatsDueMarker,
+  ): Promise<void> {
+    const kept = held.some((marker) =>
+      marker.sk === target.sk && marker.deadline === target.deadline);
+    if (!kept) await this.putMarker(target);
+    for (const marker of held) {
+      if (marker.sk !== target.sk) await this.deleteMarker(marker);
+    }
+    this.settled.set(workId, target.sk);
+  }
+
+  // --------------------------------------------------------- table walk
+
+  /**
+   * Walks the table (paced, from where the last run stopped): rewrites each
+   * work's marker and restores missing public index keys. Finishes the
+   * page it is on even when the time runs out.
+   */
+  private async walkTable(pass: PassToRun): Promise<void> {
+    let lastSaved = performance.now();
+    for (;;) {
+      if (this.timeLeft() <= 0) return;
+      const cursor = pass.cursor;
+      const page = await this.call("read", () => ddb.send(new ScanCommand({
         TableName: tableName(),
-        Key: Keys.work(work.workId),
-        UpdateExpression: "REMOVE viewCount, likeCount, commentCount",
-        ConditionExpression: "itemType = :type",
+        FilterExpression: "itemType = :type",
         ExpressionAttributeValues: { ":type": TABLE_ITEM_TYPE.Work },
-      }),
+        Limit: PASS_PAGE,
+        ExclusiveStartKey: cursor,
+        ReturnConsumedCapacity: "INDEXES",
+      })));
+      for (const item of page.Items ?? []) {
+        const work = item as WorkItem;
+        if (typeof work.workId !== "string" || !work.workId) continue;
+        this.summary.passWorks++;
+        await this.backfillPublicIndexes(work);
+        const marker = statsDueMarkerFor(work, this.nowMs);
+        await this.putMarker(marker);
+        this.summary.passMarkers++;
+        if (marker.sk < `${this.nowIso}$`) this.madeDue = true;
+      }
+      if (!page.LastEvaluatedKey) {
+        pass.cursor = undefined;
+        this.summary.passCompleted = true;
+        return;
+      }
+      pass.cursor = page.LastEvaluatedKey;
+      if (performance.now() - lastSaved >= CURSOR_SAVE_MS) {
+        await this.saveCursor(pass);
+        lastSaved = performance.now();
+      }
+    }
+  }
+
+  /**
+   * Restores the public index keys (GSI2/3/4) of a visible work that lacks
+   * them. Every writer sets and removes them with the work's visibility;
+   * this catches a work that ended up without them. Works pending a
+   * scheduled release or hidden for YouTube (`gsi6pk`) are left alone.
+   */
+  private async backfillPublicIndexes(work: WorkItem): Promise<void> {
+    if (work.gsi6pk !== undefined) return;
+    if (typeof work.isNiarimPublished !== "boolean" ||
+      typeof work.youtubePrivacyStatus !== "string") return;
+    const forcedHidden = work.youtubePrivacyStatus === "private" ||
+      work.youtubePrivacyStatus === "deleted";
+    const isVisible = work.isNiarimPublished && !forcedHidden;
+    if (!isVisible) return;
+    if (hasPublicIndexes(work)) return;
+    if (typeof work.bookmarkCount !== "number" || !work.authorId || !work.postedAt) return;
+    const written = await this.updateWork(
+      work.workId,
+      "SET " + [
+        "gsi2pk = :bmPk", "gsi2sk = :bm",
+        "gsi3pk = :authorPk", "gsi3sk = :postedAt",
+        "gsi4pk = :latestPk", "gsi4sk = :postedAt",
+      ].join(", "),
+      [
+        "itemType = :expectedType",
+        "isNiarimPublished = :expectedPublished",
+        "youtubePrivacyStatus = :expectedStatus",
+        "attribute_not_exists(gsi6pk)",
+        // The ranking key is written from the count read here.
+        "bookmarkCount = :expectedBookmarkCount",
+      ],
+      {
+        ":expectedType": TABLE_ITEM_TYPE.Work,
+        ":expectedPublished": true,
+        ":expectedStatus": work.youtubePrivacyStatus,
+        ":expectedBookmarkCount": work.bookmarkCount,
+        ":bmPk": "BOOKMARK_RANKING",
+        ":bm": work.bookmarkCount,
+        ":authorPk": `AUTHOR#${work.authorId}`,
+        ":postedAt": work.postedAt,
+        ":latestPk": "LATEST",
+      },
     );
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) return;
-    throw error;
+    if (written) this.summary.indexesAdded++;
   }
 }
 
-/**
- * 公開中の作品で公開索引（GSI2/3/4）が欠けている場合に復旧する。
- * 取り直しが不要な作品の巡回ついでにも行う。
- */
-async function backfillPublicIndexes(work: WorkItem): Promise<void> {
-  const isVisible = work.isNiarimPublished &&
-    work.youtubePrivacyStatus !== "private" &&
-    work.youtubePrivacyStatus !== "deleted";
-  if (!isVisible) return;
-  if (hasPublicIndexes(work)) return;
-  const setParts: string[] = [];
-  const values: Record<string, unknown> = {
-    ":expectedType": TABLE_ITEM_TYPE.Work,
-    ":expectedPublished": work.isNiarimPublished,
-  };
-  const conditions = [
-    "itemType = :expectedType",
-    "isNiarimPublished = :expectedPublished",
-  ];
-  appendBackfill(work, setParts, values, conditions);
-  try {
-    await ddb.send(
-      new UpdateCommand({
-        TableName: tableName(),
-        Key: Keys.work(work.workId),
-        UpdateExpression: `SET ${setParts.join(", ")}`,
-        ConditionExpression: conditions.join(" AND "),
-        ExpressionAttributeValues: values,
-      }),
-    );
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) return;
-    throw error;
+function passToRun(state: BatchStateItem, nowMs: number, nowIso: string): PassToRun | undefined {
+  if (state.passCursor) {
+    return { cursor: state.passCursor, startedAt: state.passStartedAt ?? nowIso };
   }
+  const last = state.lastPassCompletedAt ? Date.parse(state.lastPassCompletedAt) : NaN;
+  if (Number.isNaN(last) || last + PASS_EVERY_MS <= nowMs) return { startedAt: nowIso };
+  return undefined;
+}
+
+function isOpenPrivacy(status: unknown): status is "public" | "unlisted" {
+  return status === "public" || status === "unlisted";
 }
 
 function hasPublicIndexes(work: WorkItem): boolean {
@@ -407,31 +948,7 @@ function hasPublicIndexes(work: WorkItem): boolean {
     work.gsi4sk != null;
 }
 
-function appendBackfill(
-  work: WorkItem,
-  setParts: string[],
-  values: Record<string, unknown>,
-  conditions: string[],
-): void {
-  if (hasPublicIndexes(work)) return;
-  setParts.push(
-    "gsi2pk = :bmPk",
-    "gsi2sk = :bm",
-    "gsi3pk = :authorPk",
-    "gsi3sk = :postedAt",
-    "gsi4pk = :latestPk",
-    "gsi4sk = :postedAt",
-  );
-  values[":bmPk"] = "BOOKMARK_RANKING";
-  values[":bm"] = work.bookmarkCount;
-  values[":authorPk"] = `AUTHOR#${work.authorId}`;
-  values[":postedAt"] = work.postedAt;
-  values[":latestPk"] = "LATEST";
-  values[":expectedBookmarkCount"] = work.bookmarkCount;
-  conditions.push("bookmarkCount = :expectedBookmarkCount");
-}
-
-async function invokeSelfAsync(payload: SweepPayload): Promise<void> {
+async function invokeSelfAsync(payload: SweepEvent): Promise<void> {
   const functionName = requireEnv("SELF_FUNCTION_NAME");
   const client = new LambdaClient({});
   await client.send(
@@ -441,13 +958,6 @@ async function invokeSelfAsync(payload: SweepPayload): Promise<void> {
       Payload: Buffer.from(JSON.stringify(payload)),
     }),
   );
-}
-
-function chunk<T>(items: T[], size: number): T[][] {
-  const result: T[][] = [];
-  for (let i = 0; i < items.length; i += size)
-    result.push(items.slice(i, i + size));
-  return result;
 }
 
 function requireEnv(name: string): string {

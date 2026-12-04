@@ -1,44 +1,63 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
+import { performance } from "node:perf_hooks";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  GetCommand,
+  BatchGetCommand,
+  PutCommand,
+  QueryCommand,
   ScanCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import type { WorkItem } from "../src/lib/types";
+import { FakeDynamo } from "./helpers/fakeDynamo";
 
-const { send, stats } = vi.hoisted(() => ({ send: vi.fn(), stats: vi.fn() }));
+const { db, stats, quota, invoke } = vi.hoisted(() => ({
+  db: { current: undefined as unknown as { send: (c: unknown) => Promise<unknown> } },
+  stats: vi.fn(),
+  quota: vi.fn(),
+  invoke: vi.fn(),
+}));
 vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
-  ddb: { send },
+  ddb: { send: (command: unknown) => db.current.send(command) },
 }));
 vi.mock("../src/lib/youtube", () => ({ batchGetVideoStats: stats }));
+vi.mock("../src/lib/youtubeQuotaBudget", () => ({ takeYoutubeQuota: quota }));
+vi.mock("@aws-sdk/client-lambda", () => ({
+  LambdaClient: class { send = invoke; },
+  InvokeCommand: class { constructor(public input: unknown) {} },
+}));
 import {
   forceDeleteDeadlineMs,
   handler,
-  isExpired,
+  runStatsSweep,
+  type StatsSweepOptions,
 } from "../src/batch/statsSweep";
+import {
+  countlessRetryMs,
+  refreshDueMs,
+  statsDueMarkerFor,
+} from "../src/lib/statsDue";
 
-// 固定時刻で検証する。最終更新は11月1日10時（日本時間）。
-// 29日経過日は11月30日で、強制削除の期限はその日の23時。
-// 30日の期限は12月1日10時なので、それより前に消える。
+// Fetched 1 Nov 10:00 in Japan: due 30 Nov 10:00, deleted after 30 Nov 23:00
+// (the 30 days end 1 Dec 10:00).
 const FETCHED_AT = "2026-11-01T10:00:00+09:00";
-const NOW_29TH_NOON = new Date("2026-11-30T12:00:00+09:00");
-const NOW_BEFORE_DEADLINE = new Date("2026-11-30T22:00:00+09:00");
-const NOW_PAST_DEADLINE = new Date("2026-11-30T23:30:00+09:00");
+const CREATED_MS = Date.parse(FETCHED_AT);
+const BEFORE_DUE = new Date("2026-11-30T09:00:00+09:00");
+const DUE_NOON = new Date("2026-11-30T12:00:00+09:00");
+const BEFORE_DEADLINE = new Date("2026-11-30T22:00:00+09:00");
+const PAST_DEADLINE = new Date("2026-11-30T23:30:00+09:00");
 
-function makeWork(overrides: Partial<WorkItem> = {}): WorkItem {
+let fake: FakeDynamo;
+
+function makeWork(id: string, overrides: Partial<WorkItem> = {}): WorkItem {
   return {
     itemType: "WORK",
-    pk: "WORK#abcdefghijk",
+    pk: `WORK#${id}`,
     sk: "META",
-    workId: "abcdefghijk",
-    youtubeVideoId: "abcdefghijk",
+    workId: id,
+    youtubeVideoId: id,
     authorId: "Nauthor",
     youtubeChannelId: "channel",
-    channelName: "Channel",
-    channelAvatarUrl: "",
-    channelInfoCachedAt: "2026-09-01T00:00:00Z",
     title: "Work",
     postedAt: "2026-09-01T00:00:00Z",
     createdAt: "2026-09-01T00:00:00Z",
@@ -64,253 +83,569 @@ function makeWork(overrides: Partial<WorkItem> = {}): WorkItem {
     gsi3AllPk: "AUTHOR#Nauthor",
     gsi3AllSk: "2026-09-01T00:00:00Z",
     ...overrides,
-  };
+  } as WorkItem;
 }
 
-const updatesFor = (work: WorkItem) =>
-  send.mock.calls
-    .map(([c]) => c)
-    .filter(
-      (c) => c instanceof UpdateCommand && c.input.Key?.pk === work.pk,
-    );
+/** A work as posted, with the marker worksCreate writes. */
+function seed(work: WorkItem, markedAtMs = CREATED_MS): WorkItem {
+  fake.put(work as unknown as Record<string, unknown>);
+  fake.put(statsDueMarkerFor(work, markedAtMs) as unknown as Record<string, unknown>);
+  return work;
+}
 
-let currentWork: WorkItem = makeWork();
+const workOf = (id: string) => fake.get(`WORK#${id}`, "META") as WorkItem & Record<string, unknown>;
+const markers = () =>
+  [...fake.items.values()].filter((item) => item.pk === "STATS_DUE") as {
+    sk: string; workId: string; deadline: number;
+  }[];
+const markersOf = (id: string) => markers().filter((m) => m.workId === id);
+const workWrites = (id: string) =>
+  fake.calls.filter((c) => c instanceof UpdateCommand && c.input.Key?.pk === `WORK#${id}`);
+const state = () => fake.get("BATCHSTATE#STATS_SWEEP", "STATE") ?? {};
+
+/** The table walk counts as done, so a run settles due markers only. */
+function walkedAt(at: Date) {
+  fake.put({ pk: "BATCHSTATE#STATS_SWEEP", sk: "STATE", itemType: "BATCH_STATE",
+    lastPassCompletedAt: at.toISOString() });
+}
+
+const answer = (entries: Record<string, Partial<{ viewCount: number; likeCount: number;
+  commentCount: number; privacyStatus: string }>>) =>
+  async (ids: string[]) => new Map(ids.filter((id) => entries[id]).map((id) => [id,
+    { id, privacyStatus: "public", ...entries[id] }]));
+
+const run = (now: Date, options: StatsSweepOptions = {}) =>
+  runStatsSweep({ now, chain: false, ...options });
 
 beforeEach(() => {
-  send.mockReset();
+  fake = new FakeDynamo();
+  db.current = fake;
   stats.mockReset();
+  quota.mockReset();
+  quota.mockResolvedValue(true);
+  invoke.mockReset();
+  invoke.mockResolvedValue({});
   process.env.TABLE_NAME = "test-table";
   process.env.YOUTUBE_API_KEY = "test-key";
+  process.env.SELF_FUNCTION_NAME = "niarim-stats-sweep";
   process.env.STATS_SWEEP_RETRY_DELAY_MS = "0";
-  send.mockImplementation(async (c) =>
-    c instanceof ScanCommand ? { Items: [currentWork] } : {},
-  );
 });
 
-describe("force-delete deadline (23:00 on the 29th day, JST)", () => {
-  it("is 23:00 on the 29th calendar day after the last fetch", () => {
-    expect(forceDeleteDeadlineMs("2026-11-01T10:00:00+09:00")).toBe(
-      new Date("2026-11-30T23:00:00+09:00").getTime(),
-    );
-    // 最終更新が0時ちょうどの場合も同じ日の23時（30日の期限は翌日0時）。
-    expect(forceDeleteDeadlineMs("2026-11-01T00:00:00+09:00")).toBe(
-      new Date("2026-11-30T23:00:00+09:00").getTime(),
-    );
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("deadlines and markers", () => {
+  it("deletes at 23:00 Japan time on the 29th day after the fetch", () => {
+    expect(forceDeleteDeadlineMs("2026-11-01T10:00:00+09:00"))
+      .toBe(Date.parse("2026-11-30T23:00:00+09:00"));
+    // A fetch at midnight still leaves an hour before the 30 days end.
+    expect(forceDeleteDeadlineMs("2026-11-01T00:00:00+09:00"))
+      .toBe(Date.parse("2026-11-30T23:00:00+09:00"));
     expect(forceDeleteDeadlineMs(undefined)).toBe(0);
+    expect(forceDeleteDeadlineMs("not a time")).toBe(0);
   });
 
-  it("expires only after 23:00 on the 29th day", () => {
-    const work = makeWork();
-    expect(isExpired(work, NOW_BEFORE_DEADLINE)).toBe(false);
-    expect(isExpired(work, new Date("2026-11-30T23:00:00+09:00"))).toBe(false);
-    expect(isExpired(work, NOW_PAST_DEADLINE)).toBe(true);
+  it("refreshes after 29 days, and at least 6 hours before the deadline", () => {
+    expect(refreshDueMs(makeWork("a"))).toBe(Date.parse("2026-11-30T10:00:00+09:00"));
+    // Fetched late in a Japanese day: 29 days end after the deadline.
+    expect(refreshDueMs(makeWork("a", { lastFetchedAt: "2026-11-01T23:30:00+09:00" })))
+      .toBe(Date.parse("2026-11-30T17:00:00+09:00"));
+    expect(refreshDueMs(makeWork("a", { lastFetchedAt: "" }))).toBe(0);
+  });
+
+  it("puts a marker at the refresh time with the deadline of the stored counts", () => {
+    const marker = statsDueMarkerFor(makeWork("abc"), CREATED_MS);
+    expect(marker).toEqual({
+      pk: "STATS_DUE",
+      sk: `${new Date(Date.parse("2026-11-30T10:00:00+09:00")).toISOString()}#abc`,
+      itemType: "STATS_DUE",
+      workId: "abc",
+      deadline: Date.parse("2026-11-30T23:00:00+09:00"),
+    });
+    // No GSI attribute: a marker never writes to an index.
+    expect(Object.keys(marker).some((key) => key.startsWith("gsi"))).toBe(false);
+  });
+
+  it("tries a work without counts once a week, each work at its own time", () => {
+    const countless = makeWork("abc", { viewCount: undefined, likeCount: undefined,
+      commentCount: undefined });
+    const now = DUE_NOON.getTime();
+    const marker = statsDueMarkerFor(countless, now);
+    const at = Date.parse(marker.sk.split("#")[0]);
+    expect(at).toBeGreaterThan(now);
+    expect(at).toBeLessThanOrEqual(now + 7 * 86_400_000);
+    expect(countlessRetryMs("abc", at)).toBe(at + 7 * 86_400_000);
+    expect(marker.deadline).toBe(now + 28 * 86_400_000);
+    const spread = new Set(Array.from({ length: 50 }, (_, i) =>
+      Math.floor((countlessRetryMs(`w${i}`, now) - now) / 3_600_000)));
+    expect(spread.size).toBeGreaterThan(30);
   });
 });
 
-describe("29-day statistics sweep", () => {
-  it("refreshes view, like and comment counts and the fetch timestamp for a stale work", async () => {
-    currentWork = makeWork();
-    stats.mockResolvedValue(new Map([[currentWork.workId, {
-      id: currentWork.workId, privacyStatus: "public", viewCount: 42, likeCount: 9, commentCount: 4,
-    }]]));
-    await handler({}, NOW_29TH_NOON);
-    const input = updatesFor(currentWork)[0].input;
-    expect(input.ExpressionAttributeValues).toMatchObject({
-      ":views": 42,
-      ":likes": 9,
-      ":comments": 4,
-      ":status": "public",
-    });
-    expect(input.UpdateExpression).toContain("lastFetchedAt = :now");
-    expect(input.UpdateExpression).toContain("viewCount = :views");
-  });
+describe("due works", () => {
+  beforeEach(() => walkedAt(DUE_NOON));
 
-  it("overwrites counts when refresh succeeds past the deadline instead of deleting them", async () => {
-    currentWork = makeWork({ lastFetchedAt: "2026-10-31T10:00:00+09:00" });
-    stats.mockResolvedValue(new Map([[currentWork.workId, {
-      id: currentWork.workId, privacyStatus: "public", viewCount: 42, likeCount: 9, commentCount: 4,
-    }]]));
-    await handler({}, NOW_29TH_NOON);
-    const input = updatesFor(currentWork)[0].input;
-    expect(input.ExpressionAttributeValues).toMatchObject({
-      ":views": 42,
-      ":likes": 9,
-      ":comments": 4,
-    });
-    expect(input.UpdateExpression).toContain("lastFetchedAt = :now");
-    expect(input.UpdateExpression).not.toContain("REMOVE likeCount");
-  });
-
-  it("leaves a fresh work untouched", async () => {
-    currentWork = makeWork({ lastFetchedAt: "2026-11-30T11:00:00+09:00" });
-    await handler({}, NOW_29TH_NOON);
+  it("reads only due markers: nothing before the refresh time", async () => {
+    seed(makeWork("abc"));
+    const summary = await run(BEFORE_DUE);
+    expect(summary.dueMarkers).toBe(0);
     expect(stats).not.toHaveBeenCalled();
-    expect(updatesFor(currentWork)).toHaveLength(0);
+    expect(fake.calls.some((c) => c instanceof ScanCommand)).toBe(false);
+    expect(fake.calls.some((c) => c instanceof BatchGetCommand)).toBe(false);
   });
 
-  it("does not write or reset the clock when the fetch returns no counts", async () => {
-    currentWork = makeWork();
-    stats.mockResolvedValue(
-      new Map([[currentWork.workId, { id: currentWork.workId, privacyStatus: "public" }]]),
-    );
-    await handler({}, NOW_29TH_NOON);
-    expect(updatesFor(currentWork)).toHaveLength(0);
+  it("refreshes the counts and the fetch time, and moves the marker", async () => {
+    seed(makeWork("abc"));
+    stats.mockImplementation(answer({ abc: { viewCount: 42, likeCount: 9, commentCount: 4 } }));
+    const summary = await run(DUE_NOON);
+    expect(summary).toMatchObject({ dueMarkers: 1, refreshed: 1, youtubeCalls: 1 });
+    expect(workOf("abc")).toMatchObject({ viewCount: 42, likeCount: 9, commentCount: 4,
+      lastFetchedAt: DUE_NOON.toISOString() });
+    expect(markersOf("abc")).toEqual([
+      expect.objectContaining(statsDueMarkerFor(workOf("abc"), DUE_NOON.getTime())),
+    ]);
+    // The next refresh is 29 days later.
+    expect(Date.parse(markersOf("abc")[0].sk.split("#")[0]))
+      .toBe(DUE_NOON.getTime() + 29 * 86_400_000);
+    expect(quota).toHaveBeenCalledWith("system", 1, DUE_NOON);
   });
 
-  it("retries a failed fetch immediately and still does not reset the clock", async () => {
-    currentWork = makeWork();
-    stats.mockRejectedValue(new Error("YouTube APIが応答しませんでした"));
-    await handler({}, NOW_29TH_NOON);
+  it("removes a stored count YouTube no longer returns instead of keeping it under the new time", async () => {
+    seed(makeWork("abc"));
+    stats.mockImplementation(answer({ abc: { likeCount: 9, commentCount: 4 } }));
+    await run(DUE_NOON);
+    const work = workOf("abc");
+    expect(work.viewCount).toBeUndefined();
+    expect(work).toMatchObject({ likeCount: 9, commentCount: 4,
+      lastFetchedAt: DUE_NOON.toISOString() });
+  });
+
+  it("refreshes rather than deletes when the refresh succeeds past the deadline", async () => {
+    seed(makeWork("abc"));
+    stats.mockImplementation(answer({ abc: { viewCount: 42, likeCount: 9, commentCount: 4 } }));
+    await run(PAST_DEADLINE);
+    expect(workOf("abc")).toMatchObject({ viewCount: 42, likeCount: 9, commentCount: 4 });
+  });
+
+  it("moves on without fetching a work refreshed since the marker was made", async () => {
+    seed(makeWork("abc"));
+    // Opened in the app the day before: refreshed then.
+    fake.put({ ...workOf("abc"), lastFetchedAt: "2026-11-29T12:00:00+09:00" });
+    const summary = await run(DUE_NOON);
+    expect(summary).toMatchObject({ rescheduled: 1, youtubeCalls: 0 });
+    expect(stats).not.toHaveBeenCalled();
+    expect(workWrites("abc")).toHaveLength(0);
+    expect(markersOf("abc").map((m) => m.sk))
+      .toEqual([`${new Date(Date.parse("2026-12-28T12:00:00+09:00")).toISOString()}#abc`]);
+  });
+
+  it("keeps counts and their time when YouTube returns none before the deadline", async () => {
+    seed(makeWork("abc"));
+    stats.mockImplementation(answer({ abc: { privacyStatus: "unknown" } }));
+    const before = markersOf("abc");
+    const summary = await run(BEFORE_DEADLINE);
+    expect(summary.waiting).toBe(1);
+    expect(workWrites("abc")).toHaveLength(0);
+    // The marker stays due, so the next hourly run asks again.
+    expect(markersOf("abc")).toEqual(before);
+  });
+
+  it("retries a failed fetch and keeps everything before the deadline", async () => {
+    seed(makeWork("abc"));
+    stats.mockRejectedValue(new Error("YouTube did not answer"));
+    const summary = await run(BEFORE_DEADLINE);
     expect(stats).toHaveBeenCalledTimes(3);
-    expect(updatesFor(currentWork)).toHaveLength(0);
+    expect(summary).toMatchObject({ fetchFailed: true, youtubeCalls: 3 });
+    expect(workWrites("abc")).toHaveLength(0);
+    expect(workOf("abc").likeCount).toBe(5);
   });
 
-  it("does not delete counts before 23:00 on the 29th day", async () => {
-    currentWork = makeWork();
-    stats.mockRejectedValue(new Error("YouTube APIが応答しませんでした"));
-    await handler({}, NOW_BEFORE_DEADLINE);
-    expect(updatesFor(currentWork)).toHaveLength(0);
+  it("deletes counts past the deadline when fetching keeps failing", async () => {
+    seed(makeWork("abc"));
+    stats.mockRejectedValue(new Error("YouTube did not answer"));
+    const summary = await run(PAST_DEADLINE);
+    expect(summary.expired).toBe(1);
+    const work = workOf("abc");
+    expect([work.viewCount, work.likeCount, work.commentCount]).toEqual([undefined, undefined, undefined]);
+    // The time stays: the next try is the weekly one.
+    expect(work.lastFetchedAt).toBe(FETCHED_AT);
+    const at = Date.parse(markersOf("abc")[0].sk.split("#")[0]);
+    expect(at).toBeGreaterThan(PAST_DEADLINE.getTime());
+    expect(at).toBeLessThanOrEqual(PAST_DEADLINE.getTime() + 7 * 86_400_000);
   });
 
-  it("deletes expired counts when refresh keeps failing past the deadline", async () => {
-    currentWork = makeWork();
-    stats.mockRejectedValue(new Error("YouTube APIが応答しませんでした"));
-    await handler({}, NOW_PAST_DEADLINE);
-    const input = updatesFor(currentWork)[0].input;
-    expect(input.UpdateExpression).toContain("REMOVE viewCount, likeCount, commentCount");
-    expect(input.UpdateExpression).not.toContain("lastFetchedAt");
+  it("deletes counts past the deadline when the video cannot be seen", async () => {
+    seed(makeWork("abc"));
+    stats.mockImplementation(answer({ abc: { privacyStatus: "unknown" } }));
+    await run(PAST_DEADLINE);
+    expect(workOf("abc").likeCount).toBeUndefined();
   });
 
-  it("deletes expired counts when the video is no longer observable", async () => {
-    currentWork = makeWork();
-    stats.mockResolvedValue(new Map([[currentWork.workId, {
-      id: currentWork.workId, privacyStatus: "unknown",
-    }]]));
-    await handler({}, NOW_PAST_DEADLINE);
-    const input = updatesFor(currentWork)[0].input;
-    expect(input.UpdateExpression).toContain("REMOVE viewCount, likeCount, commentCount");
-  });
-
-  it("restores missing public indexes for a visible fresh work", async () => {
-    currentWork = makeWork({
-      lastFetchedAt: "2026-11-30T11:00:00+09:00",
-      gsi2pk: undefined,
-      gsi2sk: undefined,
-      gsi3pk: undefined,
-      gsi3sk: undefined,
-      gsi4pk: undefined,
-      gsi4sk: undefined,
-    });
-    await handler({}, NOW_29TH_NOON);
+  it("stops fetching when the day's YouTube budget is used up but still deletes what has run out", async () => {
+    quota.mockResolvedValue(false);
+    // Fetched the day before: their deadline (29 Nov 23:00) has passed.
+    for (let i = 0; i < 50; i++) {
+      seed(makeWork(`a${String(i).padStart(2, "0")}`, { lastFetchedAt: "2026-10-31T09:00:00+09:00" }));
+    }
+    seed(makeWork("old", { lastFetchedAt: "2026-10-31T11:00:00+09:00" }));
+    // Due after the first page, with its deadline ahead: once fetching has
+    // stopped, it is not even read.
+    seed(makeWork("young"));
+    const summary = await run(DUE_NOON);
+    expect(summary).toMatchObject({ quotaStopped: true, expired: 51, youtubeCalls: 0,
+      skippedWhileStopped: 1 });
     expect(stats).not.toHaveBeenCalled();
-    const input = updatesFor(currentWork)[0].input;
-    expect(input.UpdateExpression).toContain("gsi2pk = :bmPk");
-    expect(input.UpdateExpression).not.toContain("likeCount =");
+    expect(workOf("a00").likeCount).toBeUndefined();
+    expect(workOf("old").likeCount).toBeUndefined();
+    expect(workOf("young").likeCount).toBe(5);
+    const read = fake.calls.filter((c) => c instanceof BatchGetCommand)
+      .flatMap((c) => (Object.values(c.input.RequestItems!)[0].Keys as { pk: string }[]).map((k) => k.pk));
+    expect(read).not.toContain("WORK#young");
   });
 
-  it("does not rewrite the privacy status of a scheduled-release work", async () => {
-    currentWork = makeWork({
-      youtubePrivacyStatus: "private",
-      gsi6pk: "SCHEDULED",
-      gsi6sk: "2026-09-02T00:00:00Z",
-      scheduledPublishAt: "2026-09-02T00:00:00Z",
+  it("asks YouTube about at most 50 videos a call", async () => {
+    for (let i = 0; i < 120; i++) seed(makeWork(`w${String(i).padStart(3, "0")}`));
+    stats.mockImplementation(async (ids: string[]) =>
+      new Map(ids.map((id) => [id, { id, privacyStatus: "public", likeCount: 1, commentCount: 1 }])));
+    const summary = await run(DUE_NOON);
+    expect(summary.refreshed).toBe(120);
+    expect(stats.mock.calls.map(([ids]) => ids.length)).toEqual([50, 50, 20]);
+    expect(markers().every((m) => Date.parse(m.sk.split("#")[0]) > DUE_NOON.getTime())).toBe(true);
+  });
+
+  it("tries a work without counts again next week, not every hour", async () => {
+    seed(makeWork("abc", { viewCount: undefined, likeCount: undefined, commentCount: undefined }));
+    stats.mockImplementation(answer({ abc: { privacyStatus: "unknown" } }));
+    const summary = await run(DUE_NOON);
+    expect(summary.countless).toBe(1);
+    expect(workWrites("abc")).toHaveLength(0);
+    const at = Date.parse(markersOf("abc")[0].sk.split("#")[0]);
+    expect(at).toBeGreaterThan(DUE_NOON.getTime());
+    stats.mockClear();
+    await run(new Date(DUE_NOON.getTime() + 3_600_000));
+    expect(stats).not.toHaveBeenCalled();
+  });
+
+  it("deletes the marker of a work that is gone or replaced by a tombstone", async () => {
+    seed(makeWork("gone"));
+    fake.items.delete(`WORK#gone\u0000META`);
+    seed(makeWork("tomb"));
+    fake.put({ pk: "WORK#tomb", sk: "META", itemType: "WORK_TOMBSTONE", workId: "tomb" });
+    const summary = await run(DUE_NOON);
+    expect(summary.orphanMarkers).toBe(2);
+    expect(markers()).toEqual([]);
+    expect(stats).not.toHaveBeenCalled();
+  });
+
+  it("keeps one marker when a work has two", async () => {
+    seed(makeWork("abc"));
+    seed(makeWork("abc"), CREATED_MS - 86_400_000 * 3);
+    fake.put({ ...statsDueMarkerFor(makeWork("abc"), CREATED_MS), sk: "2026-11-30T00:00:00.000Z#abc" });
+    stats.mockImplementation(answer({ abc: { likeCount: 1, commentCount: 1 } }));
+    const summary = await run(DUE_NOON);
+    expect(summary.refreshed).toBe(1);
+    expect(markersOf("abc")).toHaveLength(1);
+  });
+});
+
+describe("scheduled releases and privacy", () => {
+  beforeEach(() => walkedAt(DUE_NOON));
+
+  it("never fetches or changes a work pending a scheduled release", async () => {
+    seed(makeWork("abc", { youtubePrivacyStatus: "private", gsi6pk: "SCHEDULED",
+      gsi6sk: "2027-01-01T00:00:00Z", scheduledPublishAt: "2027-01-01T00:00:00Z",
+      gsi2pk: undefined, gsi2sk: undefined, gsi3pk: undefined, gsi3sk: undefined,
+      gsi4pk: undefined, gsi4sk: undefined }));
+    const before = workOf("abc");
+    await run(BEFORE_DEADLINE);
+    expect(stats).not.toHaveBeenCalled();
+    expect(workOf("abc")).toEqual(before);
+  });
+
+  it("still deletes counts of a scheduled work past the deadline (and nothing else)", async () => {
+    seed(makeWork("abc", { youtubePrivacyStatus: "private", gsi6pk: "SCHEDULED",
+      gsi6sk: "2027-01-01T00:00:00Z", scheduledPublishAt: "2027-01-01T00:00:00Z",
+      gsi2pk: undefined, gsi2sk: undefined, gsi3pk: undefined, gsi3sk: undefined,
+      gsi4pk: undefined, gsi4sk: undefined }));
+    const before = workOf("abc");
+    await run(PAST_DEADLINE);
+    expect(stats).not.toHaveBeenCalled();
+    const { viewCount: _v, likeCount: _l, commentCount: _c, ...rest } = before;
+    expect(workOf("abc")).toEqual(rest);
+  });
+
+  it("keeps public and unlisted alike: follows the video between them without touching indexes", async () => {
+    seed(makeWork("abc"));
+    stats.mockImplementation(answer({ abc: { privacyStatus: "unlisted", likeCount: 1 } }));
+    await run(DUE_NOON);
+    expect(workOf("abc")).toMatchObject({ youtubePrivacyStatus: "unlisted", gsi2pk: "BOOKMARK_RANKING",
+      gsi4pk: "LATEST" });
+    const update = (workWrites("abc")[0] as UpdateCommand).input;
+    expect(update.UpdateExpression).not.toMatch(/gsi/);
+  });
+
+  it("marks a work it changes to unlisted (out of the rankings) before writing it", async () => {
+    seed(makeWork("abc"));
+    stats.mockImplementation(answer({ abc: { privacyStatus: "unlisted", likeCount: 1 } }));
+    await run(DUE_NOON);
+    const writes: unknown[] = fake.calls.filter((c) => c instanceof PutCommand || c instanceof UpdateCommand);
+    const mark = writes.findIndex((c) => c instanceof PutCommand &&
+      String(c.input.Item?.pk).startsWith("RECENT_HIDES#"));
+    expect(mark).toBeGreaterThanOrEqual(0);
+    expect((writes[mark] as PutCommand).input.Item).toMatchObject({
+      pk: "RECENT_HIDES#2026-11-30T03:00:00.000Z", sk: "WORK#abc" });
+    expect(mark).toBeLessThan(writes.indexOf(workWrites("abc")[0]));
+  });
+
+  it.each([
+    ["stays public", "public", "public"],
+    ["becomes public again", "unlisted", "public"],
+    ["stays unlisted", "unlisted", "unlisted"],
+  ])("writes no mark when the work %s", async (_label, stored, observed) => {
+    seed(makeWork("abc", { youtubePrivacyStatus: stored } as Partial<WorkItem>));
+    stats.mockImplementation(answer({ abc: { privacyStatus: observed, likeCount: 1 } }));
+    await run(DUE_NOON);
+    expect(workOf("abc")).toMatchObject({ youtubePrivacyStatus: observed, likeCount: 1 });
+    expect([...fake.items.values()].some((item) => String(item.pk).startsWith("RECENT_HIDES#")))
+      .toBe(false);
+  });
+
+  it("leaves the work and its marker as they were when the mark cannot be written", async () => {
+    seed(makeWork("abc"));
+    const marker = markersOf("abc")[0].sk;
+    stats.mockImplementation(answer({ abc: { privacyStatus: "unlisted", likeCount: 1 } }));
+    db.current = {
+      send: async (command: unknown) => {
+        if (command instanceof PutCommand && String(command.input.Item?.pk).startsWith("RECENT_HIDES#")) {
+          throw new Error("throttled");
+        }
+        return fake.send(command);
+      },
+    };
+    await expect(run(DUE_NOON)).rejects.toThrow("throttled");
+    expect(workOf("abc")).toMatchObject({ youtubePrivacyStatus: "public", likeCount: 5,
+      lastFetchedAt: FETCHED_AT });
+    expect(markersOf("abc").map((m) => m.sk)).toEqual([marker]);
+    // The next run writes the mark and the change.
+    db.current = fake;
+    await run(DUE_NOON);
+    expect(workOf("abc")).toMatchObject({ youtubePrivacyStatus: "unlisted", likeCount: 1 });
+    expect(fake.get("RECENT_HIDES#2026-11-30T03:00:00.000Z", "WORK#abc")).toBeDefined();
+  });
+
+  it.each([
+    ["stored private", { youtubePrivacyStatus: "private" }],
+    ["hidden for YouTube", { youtubePrivacyStatus: "private", gsi6pk: "YOUTUBE_HIDDEN",
+      gsi6sk: "2026-11-01T00:00:00Z" }],
+  ])("never flips a %s work to public", async (_label, overrides) => {
+    seed(makeWork("abc", { ...overrides, gsi2pk: undefined, gsi2sk: undefined, gsi3pk: undefined,
+      gsi3sk: undefined, gsi4pk: undefined, gsi4sk: undefined } as Partial<WorkItem>));
+    stats.mockImplementation(answer({ abc: { privacyStatus: "public", likeCount: 7 } }));
+    await run(DUE_NOON);
+    expect(workOf("abc")).toMatchObject({ youtubePrivacyStatus: "private", likeCount: 7 });
+    expect(workOf("abc").gsi4pk).toBeUndefined();
+  });
+
+  it("does not flip privacy over a status check that hid the work meanwhile", async () => {
+    seed(makeWork("abc"));
+    stats.mockImplementation(async (ids: string[]) => {
+      // The daily status check hides the work while the sweep is fetching.
+      const work = workOf("abc");
+      fake.put({ ...work, youtubePrivacyStatus: "private", gsi6pk: "YOUTUBE_HIDDEN",
+        gsi6sk: DUE_NOON.toISOString(), gsi2pk: undefined, gsi2sk: undefined, gsi3pk: undefined,
+        gsi3sk: undefined, gsi4pk: undefined, gsi4sk: undefined });
+      return answer({ abc: { privacyStatus: "unlisted", likeCount: 3 } })(ids);
     });
-    stats.mockResolvedValue(new Map([[currentWork.workId, {
-      id: currentWork.workId, privacyStatus: "public", likeCount: 9, commentCount: 4,
-    }]]));
-    await handler({}, NOW_29TH_NOON);
-    const input = updatesFor(currentWork)[0].input;
-    // 公開状態は毎分の scheduledRelease バッチが扱うため、掃引では
-    // 保存値の "private" のままにする。
-    expect(input.ExpressionAttributeValues[":status"]).toBe("private");
-    expect(input.ExpressionAttributeValues).toMatchObject({
-      ":likes": 9,
-      ":comments": 4,
+    const summary = await run(DUE_NOON);
+    expect(summary.conflicts).toBe(1);
+    expect(workOf("abc")).toMatchObject({ youtubePrivacyStatus: "private", gsi6pk: "YOUTUBE_HIDDEN",
+      likeCount: 3 });
+    expect(workOf("abc").gsi4pk).toBeUndefined();
+  });
+
+  it("writes nothing over a work that became a tombstone meanwhile", async () => {
+    seed(makeWork("abc"));
+    stats.mockImplementation(async (ids: string[]) => {
+      fake.put({ pk: "WORK#abc", sk: "META", itemType: "WORK_TOMBSTONE", workId: "abc" });
+      return answer({ abc: { likeCount: 3 } })(ids);
     });
+    await run(DUE_NOON);
+    expect(workOf("abc")).toEqual({ pk: "WORK#abc", sk: "META", itemType: "WORK_TOMBSTONE",
+      workId: "abc" });
+    expect(markers()).toEqual([]);
+  });
+});
+
+describe("table walk", () => {
+  const hiddenKeys = { gsi2pk: undefined, gsi2sk: undefined, gsi3pk: undefined, gsi3sk: undefined,
+    gsi4pk: undefined, gsi4sk: undefined };
+
+  it("gives every work a marker and restores missing public keys of visible works only", async () => {
+    // Works from before the markers: none has one.
+    const put = (w: WorkItem) => fake.put(w as unknown as Record<string, unknown>);
+    put(makeWork("fresh", { lastFetchedAt: "2026-11-20T10:00:00+09:00" }));
+    put(makeWork("lost", { ...hiddenKeys, lastFetchedAt: "2026-11-20T10:00:00+09:00" }));
+    put(makeWork("unlisted", { ...hiddenKeys, youtubePrivacyStatus: "unlisted",
+      lastFetchedAt: "2026-11-20T10:00:00+09:00" }));
+    put(makeWork("off", { ...hiddenKeys, isNiarimPublished: false }));
+    put(makeWork("private", { ...hiddenKeys, youtubePrivacyStatus: "private" }));
+    put(makeWork("ythidden", { ...hiddenKeys, youtubePrivacyStatus: "private",
+      gsi6pk: "YOUTUBE_HIDDEN", gsi6sk: "2026-11-01T00:00:00Z" }));
+    put(makeWork("scheduled", { ...hiddenKeys, youtubePrivacyStatus: "private",
+      gsi6pk: "SCHEDULED", gsi6sk: "2027-01-01T00:00:00Z", scheduledPublishAt: "2027-01-01T00:00:00Z" }));
+    // A visible work with keys left over is not changed: no key is removed.
+    put(makeWork("odd", { isNiarimPublished: false }));
+    fake.put({ pk: "USER#x", sk: "META", itemType: "USER" });
+    stats.mockImplementation(async (ids: string[]) =>
+      new Map(ids.map((id) => [id, { id, privacyStatus: "public", likeCount: 1, commentCount: 1 }])));
+    const summary = await run(DUE_NOON);
+    expect(summary).toMatchObject({ passWorks: 8, passMarkers: 8, indexesAdded: 2, passCompleted: true });
+    for (const id of ["fresh", "lost", "unlisted", "off", "private", "ythidden", "scheduled", "odd"]) {
+      expect(markersOf(id), id).toHaveLength(1);
+    }
+    expect(workOf("lost")).toMatchObject({ gsi2pk: "BOOKMARK_RANKING", gsi2sk: 4,
+      gsi3pk: "AUTHOR#Nauthor", gsi3sk: "2026-09-01T00:00:00Z", gsi4pk: "LATEST",
+      gsi4sk: "2026-09-01T00:00:00Z" });
+    expect(workOf("unlisted").gsi4pk).toBe("LATEST");
+    for (const id of ["off", "private", "ythidden", "scheduled"]) {
+      expect(workOf(id).gsi2pk, id).toBeUndefined();
+      expect(workOf(id).gsi4pk, id).toBeUndefined();
+    }
+    expect(workOf("odd").gsi4pk).toBe("LATEST");
+    expect(state()).toMatchObject({ lastPassCompletedAt: DUE_NOON.toISOString() });
+    expect(state().passCursor).toBeUndefined();
+    expect(state().leaseUntil).toBeUndefined();
+    // Works already due are settled in the same run.
+    for (const id of ["off", "private", "ythidden", "odd"]) {
+      expect(Date.parse(markersOf(id)[0].sk.split("#")[0]), id).toBeGreaterThan(DUE_NOON.getTime());
+    }
+    // Not fetched before its release: its counts wait for the deadline.
+    expect(workOf("scheduled").likeCount).toBe(5);
+    expect(Date.parse(markersOf("scheduled")[0].sk.split("#")[0])).toBeLessThan(DUE_NOON.getTime());
   });
 
-  it("keeps an unlisted video discoverable", async () => {
-    currentWork = makeWork();
-    stats.mockResolvedValue(new Map([[currentWork.workId, {
-      id: currentWork.workId, privacyStatus: "unlisted", likeCount: 9, commentCount: 4,
-    }]]));
-    await handler({}, NOW_29TH_NOON);
-    const input = updatesFor(currentWork)[0].input;
-    expect(input.ExpressionAttributeValues[":status"]).toBe("unlisted");
-    expect(input.UpdateExpression).not.toContain("gsi2pk");
+  it("does not restore keys from a bookmark count that changed meanwhile", async () => {
+    fake.put(makeWork("lost", { ...hiddenKeys, lastFetchedAt: "2026-11-20T10:00:00+09:00" }) as never);
+    const original = fake.send;
+    fake.send = async (command: unknown) => {
+      if (command instanceof UpdateCommand && command.input.Key?.pk === "WORK#lost") {
+        fake.put({ ...workOf("lost"), bookmarkCount: 5 });
+      }
+      return original(command);
+    };
+    const summary = await run(DUE_NOON);
+    expect(summary.indexesAdded).toBe(0);
+    expect(workOf("lost").gsi2pk).toBeUndefined();
   });
 
-  it("does not treat an unobservable video as deleted", async () => {
-    currentWork = makeWork({ youtubePrivacyStatus: "unlisted" });
-    stats.mockResolvedValue(new Map([[currentWork.workId, {
-      id: currentWork.workId, privacyStatus: "unknown",
-    }]]));
-    await handler({}, NOW_29TH_NOON);
-    // 29日経過日の23時前なので、数は消さず、公開状態も維持する。
-    expect(updatesFor(currentWork)).toHaveLength(0);
+  it("walks the table again only after 28 days", async () => {
+    seed(makeWork("abc", { lastFetchedAt: "2026-11-20T10:00:00+09:00" }));
+    await run(DUE_NOON);
+    expect(fake.calls.filter((c) => c instanceof ScanCommand)).toHaveLength(1);
+    await run(new Date(DUE_NOON.getTime() + 27 * 86_400_000));
+    expect(fake.calls.filter((c) => c instanceof ScanCommand)).toHaveLength(1);
+    await run(new Date(DUE_NOON.getTime() + 28 * 86_400_000));
+    expect(fake.calls.filter((c) => c instanceof ScanCommand)).toHaveLength(2);
   });
 
-  it("hides an inaccessible video while preserving the owner's publication preference", async () => {
-    currentWork = makeWork();
-    stats.mockResolvedValue(
-      new Map([[currentWork.workId, { id: currentWork.workId, privacyStatus: "private", likeCount: 9, commentCount: 4 }]]),
-    );
-    await handler({}, NOW_29TH_NOON);
-    const input = updatesFor(currentWork)[0].input;
-    expect(input.ExpressionAttributeValues[":status"]).toBe("private");
-    expect(input.UpdateExpression).not.toContain("isNiarimPublished =");
-    for (const key of [
-      "gsi2pk",
-      "gsi2sk",
-      "gsi3pk",
-      "gsi3sk",
-      "gsi4pk",
-      "gsi4sk",
-    ]) {
-      expect(input.UpdateExpression.split(" REMOVE ")[1]).toContain(key);
+  it("goes on from where a run stopped", async () => {
+    for (let i = 0; i < 250; i++) {
+      fake.put(makeWork(`w${String(i).padStart(3, "0")}`,
+        { lastFetchedAt: "2026-11-20T10:00:00+09:00" }) as never);
+    }
+    // Each page of the walk takes 50 seconds of the run's time.
+    let clock = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
+    const original = fake.send;
+    fake.send = async (command: unknown) => {
+      if (command instanceof ScanCommand) clock += 50_000;
+      return original(command);
+    };
+    const first = await run(DUE_NOON, { budgetMs: 90_000 });
+    // Two pages of 100 items (the first holds the sweep's own state item).
+    expect(first).toMatchObject({ passCompleted: false, passMarkers: 199 });
+    expect(state().passCursor).toBeDefined();
+    expect(state().passStartedAt).toBe(DUE_NOON.toISOString());
+    const later = new Date(DUE_NOON.getTime() + 3_600_000);
+    const second = await run(later, { budgetMs: 90_000 });
+    expect(second).toMatchObject({ passCompleted: true, passMarkers: 51 });
+    expect(markers()).toHaveLength(250);
+    // The 28 days count from when the walk started.
+    expect(state()).toMatchObject({ lastPassCompletedAt: DUE_NOON.toISOString() });
+  });
+});
+
+describe("runs", () => {
+  it("does nothing while another run holds the lease", async () => {
+    walkedAt(DUE_NOON);
+    seed(makeWork("abc"));
+    fake.put({ ...state(), leaseUntil: DUE_NOON.getTime() + 60_000, leaseOwner: "other" });
+    const summary = await run(DUE_NOON);
+    expect(summary.leaseBusy).toBe(true);
+    expect(fake.calls.some((c) => c instanceof QueryCommand)).toBe(false);
+    expect(stats).not.toHaveBeenCalled();
+    // A lease left by a run that died runs out.
+    const later = await run(new Date(DUE_NOON.getTime() + 120_000));
+    expect(later.refreshed + later.waiting).toBe(1);
+  });
+
+  it("starts the next run when work is left, up to 12 in a row", async () => {
+    for (let i = 0; i < 3; i++) seed(makeWork(`w${i}`));
+    const summary = await runStatsSweep({ now: DUE_NOON, budgetMs: 0 });
+    expect(summary).toMatchObject({ backlog: true, chained: true });
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(Buffer.from(invoke.mock.calls[0][0].input.Payload).toString()))
+      .toEqual({ chainLink: 1 });
+    invoke.mockClear();
+    const last = await runStatsSweep({ now: DUE_NOON, budgetMs: 0, chainLink: 12 });
+    expect(last).toMatchObject({ backlog: true, chained: false });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("does not start another run when nothing is left", async () => {
+    walkedAt(DUE_NOON);
+    seed(makeWork("abc"));
+    stats.mockImplementation(answer({ abc: { likeCount: 1 } }));
+    const summary = await runStatsSweep({ now: DUE_NOON });
+    expect(summary).toMatchObject({ backlog: false, chained: false });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("runs as a Lambda with the scheduled event and its context", async () => {
+    walkedAt(new Date());
+    seed(makeWork("abc"), Date.now() - 40 * 86_400_000);
+    stats.mockImplementation(answer({ abc: { likeCount: 1 } }));
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const summary = await handler({ "detail-type": "Scheduled Event" } as never,
+      { getRemainingTimeInMillis: () => 300_000 });
+    expect(summary).toMatchObject({ chainLink: 0, refreshed: 1 });
+    expect(JSON.parse(log.mock.calls[0][0] as string).statsSweep.refreshed).toBe(1);
+    const chained = await handler({ chainLink: 3 }, { getRemainingTimeInMillis: () => 300_000 });
+    expect(chained.chainLink).toBe(3);
+    expect((await handler()).chainLink).toBe(0);
+  });
+
+  it("keeps every work's public keys present exactly when it is visible", async () => {
+    const states: Partial<WorkItem>[] = [
+      {}, { youtubePrivacyStatus: "unlisted" }, { isNiarimPublished: false },
+      { youtubePrivacyStatus: "private" },
+    ];
+    for (const [i, s] of states.entries()) {
+      const visible = (s.isNiarimPublished ?? true) && s.youtubePrivacyStatus !== "private";
+      seed(makeWork(`w${i}`, { ...s, ...(visible ? {} : { gsi2pk: undefined, gsi2sk: undefined,
+        gsi3pk: undefined, gsi3sk: undefined, gsi4pk: undefined, gsi4sk: undefined }) }));
+    }
+    stats.mockImplementation(async (ids: string[]) => new Map(ids.map((id, i) =>
+      [id, { id, privacyStatus: i % 2 ? "unlisted" : "public", likeCount: 2 }])));
+    await run(DUE_NOON);
+    await run(PAST_DEADLINE);
+    for (const [i] of states.entries()) {
+      const work = workOf(`w${i}`);
+      const visible = work.isNiarimPublished && !["private", "deleted"].includes(work.youtubePrivacyStatus);
+      for (const key of ["gsi2pk", "gsi2sk", "gsi3pk", "gsi3sk", "gsi4pk", "gsi4sk"]) {
+        expect(work[key] !== undefined, `w${i} ${key}`).toBe(visible);
+      }
     }
   });
-
-  it.each(["hidden", "tombstone"])(
-    "does not republish a concurrent %s work",
-    async (state) => {
-      currentWork = makeWork();
-      stats.mockResolvedValue(
-        new Map([
-          [
-            currentWork.workId,
-            { id: currentWork.workId, privacyStatus: "public", likeCount: 9, commentCount: 4 },
-          ],
-        ]),
-      );
-      let attempts = 0;
-      send.mockImplementation(async (command) => {
-        if (command instanceof ScanCommand) return { Items: [currentWork] };
-        if (command instanceof GetCommand) {
-          expect(command.input.ConsistentRead).toBe(true);
-          return {
-            Item:
-              state === "hidden"
-                ? { ...currentWork, isNiarimPublished: false }
-                : { itemType: "WORK_TOMBSTONE" },
-          };
-        }
-        if (
-          command instanceof UpdateCommand &&
-          command.input.Key?.pk === currentWork.pk &&
-          attempts++ === 0
-        ) {
-          throw new ConditionalCheckFailedException({
-            message: "changed",
-            $metadata: {},
-          });
-        }
-        return {};
-      });
-      await handler({}, NOW_29TH_NOON);
-      expect(updatesFor(currentWork)).toHaveLength(state === "hidden" ? 2 : 1);
-      if (state === "hidden")
-        expect(updatesFor(currentWork)[1].input.UpdateExpression).toContain(" REMOVE ");
-    },
-  );
 });

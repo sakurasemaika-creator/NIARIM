@@ -174,7 +174,17 @@ export const Keys = {
     pk: `COUNTER#${niarimUserId}#PT${youtubeQuotaDay}`,
     sk: "META",
   }),
-  batchState: () => ({ pk: "BATCHSTATE#STATS_UPDATE", sk: "META" }),
+  /**
+   * The hourly statistics sweep's lease and table pass (statsSweep.ts).
+   * No GSI attributes.
+   */
+  statsSweepState: () => ({ pk: "BATCHSTATE#STATS_SWEEP", sk: "STATE" }),
+  /**
+   * When the statistics sweep looks at a work next (`dueIso` = that time,
+   * statsDue.ts). One partition, read up to the current time. No GSI
+   * attributes.
+   */
+  statsDue: (dueIso: string, workId: string) => ({ pk: "STATS_DUE", sk: `${dueIso}#${workId}` }),
   /** Progress of the daily YouTube status check (youtubeStatusCheck.ts). */
   youtubeStatusCheck: () => ({ pk: "BATCHSTATE#YOUTUBE_STATUS", sk: "META" }),
   /**

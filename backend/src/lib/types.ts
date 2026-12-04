@@ -45,6 +45,8 @@ export const TABLE_ITEM_TYPE = {
   BatchState: "BATCH_STATE",
   /** The day's shared YouTube Data API count (youtubeQuotaBudget.ts). */
   YoutubeQuotaDay: "YOUTUBE_QUOTA_DAY",
+  /** When the statistics sweep looks at a work next (statsDue.ts). */
+  StatsDue: "STATS_DUE",
 } as const;
 
 /** What YouTube answered when the status check hid a work. */
@@ -457,16 +459,21 @@ export interface DailyCounterItem {
 }
 
 /**
- * 統計更新バッチの進行状態（8.1節：自己再帰呼び出しの引き継ぎ・
- * 完了印）。
- * PK = `BATCHSTATE#STATS_UPDATE` / SK = `META`
+ * 統計の掃引の進行状態（statsSweep.ts：重ならないための借り・表の巡回の
+ * 続きと完了印）。
+ * PK = `BATCHSTATE#STATS_SWEEP` / SK = `STATE`
  */
 export interface BatchStateItem {
   itemType: typeof TABLE_ITEM_TYPE.BatchState;
   pk: string;
   sk: string;
-  lastCompletedAt?: string; // 8.1節の「最終更新完了日時」
-  inProgress: boolean;
+  /** Until when the run holding the lease may run (epoch ms). */
+  leaseUntil?: number;
+  leaseOwner?: string;
+  /** Where the unfinished table pass goes on (the Scan's LastEvaluatedKey). */
+  passCursor?: Record<string, unknown>;
+  passStartedAt?: string;
+  lastPassCompletedAt?: string;
 }
 
 /**

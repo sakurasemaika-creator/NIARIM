@@ -229,8 +229,8 @@ async function settle(write: () => Promise<boolean>): Promise<boolean> {
 export const PLAYBACK_COUNTS_WRITE_INTERVAL_MS = 10 * 60_000;
 
 /**
- * 開いたときの再生回数・高評価数・コメント数の保存。観測できた数だけ保存し、
- * `lastFetchedAt` を更新する。書き込みを抑えるため、次の場合にだけ書く。
+ * 開いたときの再生回数・高評価数・コメント数の保存。観測できた数だけ保存し
+ * （返らなかった数は保存してあっても消す）、`lastFetchedAt` を更新する。書き込みを抑えるため、次の場合にだけ書く。
  * - 保存されていない数をYouTubeが返した（期限切れで消されたあと等）
  * - 前回の取り直しから24時間以上経っている（時計の更新）
  * - 保存されている数と違い、前回の取り直しから
@@ -278,33 +278,34 @@ async function refreshCountsOnOpen(
   const due = ageMs >= 24 * 60 * 60 * 1000 || filled ||
     (changed && ageMs >= PLAYBACK_COUNTS_WRITE_INTERVAL_MS);
   if (!due && !kidsChanged && !ageChanged) return;
-  // 取れた数だけ書く（片方だけ欠けているとき、もう片方の保存値もなければ
-  // その項目は SET に含めない。未定義の値を渡すと更新が失敗するため）。
-  const views = viewCount ?? work.viewCount;
-  const likes = likeCount ?? work.likeCount;
-  const comments = commentCount ?? work.commentCount;
-  const hasCounts = views !== undefined || likes !== undefined || comments !== undefined;
-  if (!hasCounts && !kidsChanged && !ageChanged) return;
+  // 取れた数だけ書き、取れなかった数は保存してあっても消す。`lastFetchedAt`
+  // はそこにある数を取った時刻なので、前に取った数を新しい時刻のまま残すと、
+  // 30日を過ぎても消されない（統計の掃引は `lastFetchedAt` で期限を決める）。
+  // 数を1つも取れなかったとき（判定だけが変わったとき）は時刻も数も変えない。
+  const returned =
+    viewCount !== undefined || likeCount !== undefined || commentCount !== undefined;
   const setParts: string[] = [];
+  const removeParts: string[] = [];
   const values: Record<string, unknown> = {
     ":type": TABLE_ITEM_TYPE.Work,
   };
   const seen = typeof work.lastFetchedAt === "string" ? work.lastFetchedAt : undefined;
   if (seen !== undefined) values[":seen"] = seen;
-  if (hasCounts) {
+  if (returned) {
     setParts.push("lastFetchedAt = :now");
     values[":now"] = now.toISOString();
-    if (views !== undefined) {
-      setParts.push("viewCount = :views");
-      values[":views"] = views;
-    }
-    if (likes !== undefined) {
-      setParts.push("likeCount = :likes");
-      values[":likes"] = likes;
-    }
-    if (comments !== undefined) {
-      setParts.push("commentCount = :comments");
-      values[":comments"] = comments;
+    const counts: [string, string, number | undefined, number | undefined][] = [
+      ["viewCount", ":views", viewCount, work.viewCount],
+      ["likeCount", ":likes", likeCount, work.likeCount],
+      ["commentCount", ":comments", commentCount, work.commentCount],
+    ];
+    for (const [field, name, fresh, stored] of counts) {
+      if (fresh !== undefined) {
+        setParts.push(`${field} = ${name}`);
+        values[name] = fresh;
+      } else if (stored !== undefined) {
+        removeParts.push(field);
+      }
     }
   }
   if (kidsChanged) {
@@ -319,7 +320,8 @@ async function refreshCountsOnOpen(
     await ddb.send(new UpdateCommand({
       TableName: tableName(),
       Key: Keys.work(work.workId),
-      UpdateExpression: `SET ${setParts.join(", ")}`,
+      UpdateExpression: `SET ${setParts.join(", ")}` +
+        (removeParts.length ? ` REMOVE ${removeParts.join(", ")}` : ""),
       ConditionExpression: seen !== undefined
         ? "itemType = :type AND lastFetchedAt = :seen"
         : "itemType = :type AND attribute_not_exists(lastFetchedAt)",

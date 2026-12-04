@@ -22,6 +22,8 @@ import type {
 } from "aws-lambda";
 import { FakeOAuth, FakeYouTube, FcmCapture, LocalGoogleIdentity, MailCapture, type FakeRequest, type FakeResponse, type MintClaims } from "./fakeGoogle";
 import { matchesPattern, stackDefinitions } from "./stack";
+// Types only: the sweep itself is imported once the environment is set.
+import type { StatsSweepOptions, StatsSweepSummary } from "../../src/batch/statsSweep";
 
 export interface LocalPlazaOptions {
   /** DynamoDB Local, e.g. http://127.0.0.1:8701 */
@@ -100,6 +102,7 @@ export class LocalPlaza {
   private scheduledRelease!: () => Promise<void>;
   private youtubeStatusStep!: (now?: Date, apiKey?: string) => Promise<string>;
   private rankingSettlementStep!: (now?: Date) => Promise<string>;
+  private statsSweepRun!: (options: StatsSweepOptions) => Promise<StatsSweepSummary>;
   private savedEnv: Record<string, string | undefined> = {};
 
   constructor(private readonly options: LocalPlazaOptions) {}
@@ -139,6 +142,8 @@ export class LocalPlaza {
       AWS_ENDPOINT_URL_SSM: this.controlUrl,
       // Any other AWS client goes nowhere.
       AWS_ENDPOINT_URL: "http://127.0.0.1:9",
+      // The statistics sweep tries a failed YouTube call again at once.
+      STATS_SWEEP_RETRY_DELAY_MS: "0",
       ...this.options.environment,
     });
     for (const [name, value] of Object.entries(env)) {
@@ -157,6 +162,7 @@ export class LocalPlaza {
     const release = await import("../../src/batch/scheduledRelease");
     const statusCheck = await import("../../src/batch/youtubeStatusCheck");
     const settlement = await import("../../src/batch/rankingSettlement");
+    const sweep = await import("../../src/batch/statsSweep");
     const { youtubeStatusCanaryVideoId } = await import("../../src/lib/youtubeStatus");
     this.apiHandler = api.handler as unknown as ApiHandler;
     // The tests change the fake YouTube between requests and expect the next
@@ -168,6 +174,7 @@ export class LocalPlaza {
     this.scheduledRelease = release.handler;
     this.youtubeStatusStep = statusCheck.runYoutubeStatusCheckStep;
     this.rankingSettlementStep = settlement.runRankingSettlementStep;
+    this.statsSweepRun = sweep.runStatsSweep;
     // The always-public reference video every status request carries.
     this.youtube.addVideo({
       id: youtubeStatusCanaryVideoId(), channelId: "UC_reference_channel", privacyStatus: "public",
@@ -323,6 +330,25 @@ export class LocalPlaza {
       if (outcome === "idle") break;
     }
     return outcomes;
+  }
+
+  /**
+   * The hourly statistics sweep at `now`: runs one after another as the
+   * Lambda chains them, until no due work or unfinished table walk is left
+   * (at most `maxRuns`). The pace is lifted so a run never waits; the units
+   * each run used are in its summary. Returns every run's summary.
+   */
+  async runStatsSweep(now: Date, maxRuns = 20): Promise<StatsSweepSummary[]> {
+    const summaries: StatsSweepSummary[] = [];
+    for (let link = 0; link < maxRuns; link++) {
+      const summary = await this.statsSweepRun({
+        now, chain: false, chainLink: link,
+        pace: { tableReadPerSecond: 1e9, tableWritePerSecond: 1e9, indexWritePerSecond: 1e9 },
+      });
+      summaries.push(summary);
+      if (summary.leaseBusy || !(summary.backlog || summary.passPending)) break;
+    }
+    return summaries;
   }
 
   /** One tick of the ranking-mission settlement at `now`. */

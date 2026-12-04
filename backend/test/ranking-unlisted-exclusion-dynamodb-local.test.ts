@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createServer, type Server } from "node:http";
 import { LocalPlaza, localDynamoEndpoint } from "./e2e/localPlaza";
 import {
-  getItem, post, setAttributes, signIn, type Actor,
+  getItem, post, putItem, setAttributes, signIn, type Actor,
 } from "./e2e/plazaActors";
 
 const endpoint = localDynamoEndpoint();
@@ -20,6 +20,9 @@ const T0 = "2026-08-31T15:00:00Z";
 describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake clock)", () => {
   let plaza: LocalPlaza;
   let runStats: () => Promise<void>;
+  // Imported once the plaza has set the environment (lib/statsDue loads the
+  // DynamoDB client).
+  let statsDueMarker: typeof import("../src/lib/statsDue").statsDueMarker;
   let lambdaServer: Server;
   let lambdaPort = 0;
   /** Self-invoke payloads the batch queued (one per extra scan page). */
@@ -38,11 +41,14 @@ describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake c
   const storedBookmarks = async (name: string) =>
     (await getItem(plaza, { pk: `WORK#${works.get(name)}`, sk: "META" }))?.bookmarkCount;
   // The hourly sweep (statsSweep, successor of the daily statsUpdate batch)
-  // only refreshes works whose lastFetchedAt is 29+ days old, so make a work
-  // stale before asking runStats() to re-observe it on YouTube.
-  const makeStale = async (name: string) =>
-    setAttributes(plaza, { pk: `WORK#${works.get(name)}`, sk: "META" },
+  // only refreshes works whose lastFetchedAt is 29+ days old, read through
+  // their due markers (lib/statsDue.ts), so make a work stale and due
+  // before asking runStats() to re-observe it on YouTube.
+  const makeStale = async (name: string) => {
+    await setAttributes(plaza, { pk: `WORK#${works.get(name)}`, sk: "META" },
       { lastFetchedAt: "2026-08-01T15:00:00Z" }); // 30 days before T0
+    await putItem(plaza, { ...statsDueMarker(works.get(name)!, Date.now() - 1000, Date.now() + 86_400_000) });
+  };
   const rankIds = async (period: string) => {
     const r = await plaza.call("GET", `/ranking/${period}`);
     expect(r.status, `/ranking/${period}: ${r.text}`).toBe(200);
@@ -68,6 +74,7 @@ describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake c
     process.env.SELF_FUNCTION_NAME = "local-stats-update";
     plaza = await new LocalPlaza({ dynamoEndpoint: endpoint! }).start();
     const mod = await import("../src/batch/statsSweep");
+    statsDueMarker = (await import("../src/lib/statsDue")).statsDueMarker;
     runStats = async () => {
       await mod.handler();
       while (lambdaQueue.length) await mod.handler(lambdaQueue.shift() as never);

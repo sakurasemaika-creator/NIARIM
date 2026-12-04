@@ -495,14 +495,19 @@ export function goneLongEnough(work: Pick<WorkItem, "youtubeGoneAt">, now: Date)
  * its ID-only tombstone (the item account erasure leaves) and deletes its
  * detail. The work must still be hidden by this check with the same video
  * and stamp, so a video that came back, or a second run, changes nothing.
- * It writes no recent-hide mark (lib/recentHides.ts): the work has been off
- * the plaza since this check hid it, so an older read sees it hidden too.
+ * The work has been off the plaza since this check hid it; it is marked in
+ * lib/recentHides.ts all the same, like every write that takes a work off
+ * the plaza, so whatever defers to the marks (the lists' strong re-reads
+ * and their short-lived caches) also drops it.
  */
 export async function removeGoneWork(
   work: Pick<WorkItem, "workId" | "youtubeVideoId" | "youtubeGoneAt">,
+  now = new Date(),
 ): Promise<boolean> {
   if (!work.youtubeGoneAt) return false;
   const key = Keys.work(work.workId);
+  // Before the removal; a failure stops it (the next daily check retries).
+  await markRecentlyHidden([work.workId], now.getTime());
   try {
     await ddb.send(new TransactWriteCommand({ TransactItems: [
       { Put: {

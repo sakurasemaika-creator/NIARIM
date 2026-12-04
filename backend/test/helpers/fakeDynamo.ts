@@ -8,6 +8,7 @@ import {
   GetCommand,
   PutCommand,
   QueryCommand,
+  ScanCommand,
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
@@ -15,7 +16,9 @@ import {
 /**
  * A tiny in-memory stand-in for the DynamoDB document client, enough for the
  * moderation code paths: Get, Put, Update (SET / REMOVE / ADD), Delete, Query
- * (base table and GSIs by partition attribute), BatchGet and TransactWrite
+ * (base table and GSIs by partition attribute), Scan (base table, in key order;
+ * `Limit` counts the items read before the filter, as in DynamoDB), BatchGet
+ * and TransactWrite
  * (SET also takes `if_not_exists(path, :value)`), with
  * the condition expressions those paths use (=, <>, <, <=, >, >=, BETWEEN, IN, AND,
  * OR, NOT, parentheses, attribute_exists, attribute_not_exists, begins_with,
@@ -310,6 +313,26 @@ export class FakeDynamo {
           pk: last.pk, sk: last.sk,
           ...(input.IndexName ? { [hashKey]: last[hashKey], [rangeKey]: last[rangeKey] } : {}),
         } : undefined,
+      };
+    }
+    if (command instanceof ScanCommand) {
+      if (input.IndexName) throw new Error("FakeDynamo scans only the base table");
+      const order = (a: Item, b: Item) =>
+        compareKeyValues(a.pk, b.pk) || compareKeyValues(a.sk, b.sk);
+      let all = [...this.items.values()].sort(order);
+      if (input.ExclusiveStartKey) {
+        const start = input.ExclusiveStartKey as Item;
+        all = all.filter((item) => order(item, start) > 0);
+      }
+      const read = input.Limit ? all.slice(0, input.Limit) : all;
+      const last = input.Limit && all.length > input.Limit ? read.at(-1) : undefined;
+      const kept = read.filter((item) => Evaluator.check(input.FilterExpression, item,
+        input.ExpressionAttributeNames, input.ExpressionAttributeValues));
+      return {
+        Items: kept.map((item) => structuredClone(item)),
+        Count: kept.length,
+        ScannedCount: read.length,
+        LastEvaluatedKey: last ? { pk: last.pk, sk: last.sk } : undefined,
       };
     }
     if (command instanceof TransactWriteCommand) {

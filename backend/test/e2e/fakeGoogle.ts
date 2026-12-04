@@ -70,6 +70,8 @@ export interface FakeVideo {
   publishAt?: string;
   likeCount: number;
   commentCount: number;
+  /** Returned by videos.batchGetStats only when set (it is often hidden). */
+  viewCount?: number;
   bytes: number;
   deleted?: boolean;
 }
@@ -100,6 +102,8 @@ export class FakeYouTube {
   oembedDown = false;
   /** Videos oEmbed answers 503 for. */
   readonly oembedFailures = new Set<string>();
+  /** videos.batchGetStats answers 503 (an outage of the statistics bucket). */
+  statsDown = false;
 
   /** Units of the default 10,000/day bucket the calls so far would use. */
   standardQuotaUnits(): number {
@@ -184,9 +188,13 @@ export class FakeYouTube {
     if (path === "/youtube/v3/videos:batchGetStats") {
       const ids = (req.url.searchParams.get("id") ?? "").split(",").filter(Boolean);
       this.calls.push({ method: "videos.batchGetStats", auth, ids: ids.join(",") });
+      if (this.statsDown) return json(503, { error: { code: 503, status: "UNAVAILABLE" } });
       const items = ids.map((id) => this.videos.get(id))
         .filter((v): v is FakeVideo => !!v && !v.deleted && v.privacyStatus !== "private")
-        .map((v) => ({ id: v.id, statistics: { likeCount: String(v.likeCount), commentCount: String(v.commentCount) } }));
+        .map((v) => ({ id: v.id, statistics: {
+          ...(v.viewCount !== undefined ? { viewCount: String(v.viewCount) } : {}),
+          likeCount: String(v.likeCount), commentCount: String(v.commentCount),
+        } }));
       return json(200, { items, summary: {} });
     }
     if (path === "/youtube/v3/videos" && req.method === "DELETE") {

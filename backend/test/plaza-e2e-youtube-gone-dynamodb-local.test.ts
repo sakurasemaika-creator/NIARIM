@@ -28,6 +28,11 @@ describe.skipIf(!endpoint)("works whose YouTube video was deleted (local stack)"
   afterAll(async () => { await plaza?.stop(); });
 
   const work = (id: string) => getItem(plaza, { pk: `WORK#${id}`, sk: "META" });
+  /** Whether the work was marked in lib/recentHides.ts in the hour of [at]. */
+  const markedAt = async (at: Date, id: string) => {
+    const hour = new Date(Math.floor(at.getTime() / 3_600_000) * 3_600_000).toISOString();
+    return (await getItem(plaza, { pk: `RECENT_HIDES#${hour}`, sk: `WORK#${id}` })) !== undefined;
+  };
 
   it("removes a deleted video's work after two answers a day apart, and nothing else", async () => {
     const author = await signIn(plaza, "gone-author");
@@ -63,6 +68,11 @@ describe.skipIf(!endpoint)("works whose YouTube video was deleted (local stack)"
     expect((await work(ids.private)).youtubeGoneAt).toBeUndefined();
     expect((await work(ids.silent)).youtubeGoneAt).toBeUndefined();
     expect(await work(ids.kept)).toMatchObject({ youtubePrivacyStatus: "public", gsi4pk: "LATEST" });
+    // Each hide was marked for the lists' strong re-reads (recentHides.ts).
+    for (const name of ["deleted", "private", "back", "silent"]) {
+      expect(await markedAt(morning(40), ids[name]), name).toBe(true);
+    }
+    expect(await markedAt(morning(40), ids.kept)).toBe(false);
 
     // The video came back on YouTube before the next day.
     video("back").deleted = false;
@@ -81,6 +91,9 @@ describe.skipIf(!endpoint)("works whose YouTube video was deleted (local stack)"
       pk: `WORK#${ids.deleted}`, sk: "META", itemType: "WORK_TOMBSTONE", workId: ids.deleted,
     });
     expect(await getItem(plaza, { pk: `WORK#${ids.deleted}`, sk: "DETAIL" })).toBeUndefined();
+    // The removal is marked too, like every write that takes a work off the plaza.
+    expect(await markedAt(morning(42), ids.deleted)).toBe(true);
+    expect(await markedAt(morning(42), ids.private)).toBe(false);
     expect((await plaza.call("GET", `/works/${ids.deleted}/playback-status`)).json.status).toBe("deleted");
     expect((await plaza.call("GET", `/works/${ids.deleted}/metadata`)).status).toBe(404);
     // A bookmark of it stays in its place without anything of the work, as
@@ -109,6 +122,7 @@ describe.skipIf(!endpoint)("works whose YouTube video was deleted (local stack)"
     // Days missed in between: the next pass that runs removes it.
     await plaza.runYoutubeStatusCheck(morning(46));
     expect((await work(ids.silent)).itemType).toBe("WORK_TOMBSTONE");
+    expect(await markedAt(morning(46), ids.silent)).toBe(true);
     expect((await work(ids.private)).itemType).toBe("WORK");
     expect((await work(ids.back)).itemType).toBe("WORK");
     expect((await work(ids.kept)).itemType).toBe("WORK");

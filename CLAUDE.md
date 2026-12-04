@@ -750,6 +750,21 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   つながらない・遅い・5xx・割り当て切れでは何も変えない。**消した作品は戻せないので、確かめ方を変えるときもこの2つの守り
   （2回・24時間と参照の動画）を外さないこと**（`plaza-e2e-youtube-gone-dynamodb-local.test.ts`・`youtube-status-check.test.ts`。
   oEmbedの答え方を手元で確かめる手順はbackend/README.mdの「YouTubeで削除された動画の作品を消す」）。
+- **毎時の統計の掃引は作品ごとの印で動く（2026-12-04）**：YouTube APIの開発者ポリシー（III.E.4）で、APIキーで取った
+  再生回数・高評価数・コメント数は30日以内に取り直すか消す。`niarim-stats-sweep`（`backend/src/batch/statsSweep.ts`）は
+  作品ごとの印（`STATS_DUE`／`<次に見る時刻>#<作品ID>`、GSIの属性なし、`src/lib/statsDue.ts`）の時刻が来た作品だけを
+  1時間に1回の`Query`で読み、29日で取り直すか期限（29日目の23時・日本時間）で消す（予約公開を待つ作品は取り直さない）。
+  表全体は28日ごとの一巡（時刻の来た印が無い実行だけ）で読み、印と公開中の作品の欠けた索引のキーを直す。読み書きは
+  一定の速さ（表の読み2 RCU/秒・書き2 WCU/秒・索引1つに0.5 WCU/秒）に抑え、実行は表の借りで重ならない。以前は表全体を
+  毎時25件ずつ`Scan`し、1年で表の読み約6.5 RCU/秒・Lambda月約1,700万回の見込みだった（今は約0.017 RCU/秒・月約790回。
+  README「表の中身の手入れ」）。決まり：（1）作品の行を作る処理を足すときは、`worksCreate.ts`と同じく作品より先に
+  `statsDueMarkerFor`の印を書く（書かないと次の一巡まで最大28日、その作品は掃引に見られない）。数を書くほかの処理
+  （作品を開いたときの取り直し）は印を動かさなくてよい（掃引が時刻の来た印を見て、29日たっていなければ印を移すだけ）。
+  （2）YouTubeが返さなかった数を、前の数のまま新しい`lastFetchedAt`で残さない（期限が延びて30日を過ぎても消えない）。
+  （3）作品を一覧から外す書き込み（非公開・墓標・ランキングから外れる公開→限定公開）の前に`markRecentlyHidden`
+  （`lib/recentHides.ts`）を呼び、失敗したら書かない（`test/recent-hides.test.ts`がソースを走査する）。見張りは
+  `stats-sweep.test.ts`・`stats-sweep-contract.test.ts`・`plaza-e2e-stats-sweep-dynamodb-local.test.ts`（取り直しと削除の
+  期限・予約公開・索引の修復・限定公開の印）。量は`stats-sweep-cost-dynamodb-local.test.ts`で測る（README）。
 - **`backend/`のDynamoDB容量はAlways Free枠（25 RCU/25 WCU）の中**：
   表・索引・割り当ては`lib/plazaIndexLayout.ts`の段階（`backend/cdk.json`の
   `plazaIndexStage`、0〜9）で決まる。段階0は2026-12-04までの本番と同じ（テーブル
@@ -770,8 +785,9 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   次のページのカーソルは読んだ期間を持つ（`"25.20261227"`、0時をまたいでも
   同じ期間の続き）。再生数のランキング（`RANKINGSNAPSHOT`）と毎日の全件同期
   （`statsUpdate`）は廃止された（`36ad1360`）。代わりに1時間ごとの`niarim-stats-sweep`
-  （`src/batch/statsSweep.ts`）が表を25件ずつ巡り、29日たった作品のYouTubeの
-  数を取り直し、公開中の作品の欠けた索引のキーを直す。同種の機能を足すときも、
+  （`src/batch/statsSweep.ts`）が、作品ごとの印（`STATS_DUE`、`src/lib/statsDue.ts`）の
+  時刻が来た作品だけ、YouTubeの数を29日で取り直すか期限で消し、28日ごとに表を一巡して印と
+  公開中の作品の欠けた索引のキーを直す（下の「毎時の統計の掃引」の段落）。同種の機能を足すときも、
   まずGSIを使わずに済ませられないか検討すること。
   **作品広場の一覧の索引は、コードが読む項目だけを写す（`INCLUDE`）**：
   DynamoDBは索引に写した項目が変わったときだけ索引の行を書き直すので、
@@ -788,9 +804,7 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   読む）、出す作品の項目は表から読み直す。早送りの試験で測ると、
   ブックマーク1回の索引への書き込みは段階0（`ALL`）の計13.9 WCU（GSI2 8.0）から
   段階9の`GSI2Lean` 4.5 WCUだけになり、リポスト・作品を開いたときの数の保存・
-  統計の掃引の数の更新は索引に書かない。毎時の統計の掃引は表全体を25件ずつ
-  読むので、読みとLambdaの呼び出しは表の項目数に比例して増える（README
-  「表の中身の手入れ」。1年で表の読み約6.5 RCU/秒・月約1,700万回の見込み）。
+  統計の掃引の数の更新は索引に書かない。
   作品の行に一覧で使う項目を足すときは`attributes`に足し、新しい名前の索引を
   作る段階を足すこと（その索引を作る段階をまだデプロイしていなければ、
   `attributes`に足すだけでよい）。頻繁に変わる項目は写さない。

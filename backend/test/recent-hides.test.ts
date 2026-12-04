@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  BatchGetCommand, BatchWriteCommand, PutCommand, QueryCommand, UpdateCommand,
+  BatchGetCommand, BatchWriteCommand, PutCommand, QueryCommand, TransactWriteCommand, UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
@@ -17,7 +17,7 @@ import {
 } from "../src/lib/recentHides";
 import { readWorksById } from "../src/lib/plazaIndexes";
 import { autoHideWork } from "../src/lib/moderation";
-import { hideWorkForYoutube } from "../src/lib/youtubeStatus";
+import { hideWorkForYoutube, removeGoneWork } from "../src/lib/youtubeStatus";
 
 const HOUR = 60 * 60_000;
 const at = (iso: string) => Date.parse(iso);
@@ -202,6 +202,17 @@ describe("every hide marks the work before it is written", () => {
     expect(calls().map((c) => c.constructor.name)).toEqual(["PutCommand", "UpdateCommand"]);
   });
 
+  it("the removal of a work whose video YouTube deleted", async () => {
+    send.mockResolvedValue({});
+    const work = { workId: "aaaaaaaaaaa", youtubeVideoId: "aaaaaaaaaaa",
+      youtubeGoneAt: "2027-01-01T00:00:00.000Z" };
+    expect(await removeGoneWork(work, new Date("2027-01-02T10:20:00Z"))).toBe(true);
+    expect(calls().map((c) => c.constructor.name)).toEqual(["PutCommand", "TransactWriteCommand"]);
+    expect((calls()[0] as PutCommand).input.Item).toMatchObject({
+      pk: "RECENT_HIDES#2027-01-02T10:00:00.000Z", sk: "WORK#aaaaaaaaaaa",
+    });
+  });
+
   it("and a mark that cannot be written stops the hide (the caller retries)", async () => {
     send.mockImplementation(async (c: unknown) => {
       if (c instanceof PutCommand) throw new Error("throttled");
@@ -210,17 +221,22 @@ describe("every hide marks the work before it is written", () => {
     await expect(autoHideWork("aaaaaaaaaaa", "ai")).rejects.toThrow("throttled");
     await expect(hideWorkForYoutube({ workId: "aaaaaaaaaaa", youtubeVideoId: "aaaaaaaaaaa" }, "private"))
       .rejects.toThrow("throttled");
-    expect(calls().some((c) => c instanceof UpdateCommand)).toBe(false);
+    await expect(removeGoneWork({ workId: "aaaaaaaaaaa", youtubeVideoId: "aaaaaaaaaaa",
+      youtubeGoneAt: "2027-01-01T00:00:00.000Z" })).rejects.toThrow("throttled");
+    expect(calls().some((c) => c instanceof UpdateCommand || c instanceof TransactWriteCommand)).toBe(false);
   });
 
   it("the server's source has no hide that does not mark first", () => {
     // Writes that take a work off the plaza: moderation, YouTube, the
-    // owner unpublishing, account erasure. Each file that writes one marks.
+    // owner unpublishing, account erasure, and the statistics sweep's
+    // change to unlisted (out of the rankings). Each file that writes one
+    // marks.
     const hides = [
       /"SET moderationHidden = :on/,
       /"SET youtubePrivacyStatus = :private/,
       /itemType: "WORK_TOMBSTONE"/,
       /"isNiarimPublished = :pub"/,
+      /"youtubePrivacyStatus = :status"/,
     ];
     const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
       const path = join(dir, name);
@@ -229,7 +245,8 @@ describe("every hide marks the work before it is written", () => {
     const writers = files(join(__dirname, "../src")).filter((path) =>
       hides.some((pattern) => pattern.test(readFileSync(path, "utf8"))));
     expect(writers.map((path) => path.replace(/.*\/src\//, "")).sort()).toEqual([
-      "api/routes/worksUpdate.ts", "batch/accountErasure.ts", "lib/moderation.ts", "lib/youtubeStatus.ts",
+      "api/routes/worksUpdate.ts", "batch/accountErasure.ts", "batch/statsSweep.ts", "lib/moderation.ts",
+      "lib/youtubeStatus.ts",
     ]);
     for (const path of writers) {
       expect(readFileSync(path, "utf8"), path).toMatch(/await markRecentlyHidden\(/);

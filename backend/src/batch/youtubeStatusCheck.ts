@@ -189,7 +189,7 @@ export async function runYoutubeStatusCheckStep(
           } else if (verdict.kind === "unavailable" && exists(work) === "gone") {
             if (!work.youtubeGoneAt) {
               if (await markYoutubeGone(work, now)) count(state, "goneMarked");
-            } else if (goneLongEnough(work, now) && await removeGoneWork(work)) {
+            } else if (goneLongEnough(work, now) && await removeGoneWork(work, now)) {
               count(state, "removedWorks");
             }
           } else if (verdict.kind === "private" ||

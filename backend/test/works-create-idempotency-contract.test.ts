@@ -110,11 +110,12 @@ describe("work registration AI image/video disclosure", () => {
         ...extra,
       }),
     } as APIGatewayProxyEventV2);
-  const storedWork = () =>
+  // The statistics sweep's marker (lib/statsDue.ts) is put before the work.
+  const workPuts = () =>
     send.mock.calls
       .map(([c]) => c)
-      .filter((c) => c instanceof PutCommand)
-      .map((c) => c.input.Item)[0];
+      .filter((c) => c instanceof PutCommand && c.input.Item?.itemType !== "STATS_DUE") as PutCommand[];
+  const storedWork = () => workPuts().map((c) => c.input.Item)[0];
 
   beforeEach(() => {
     send.mockReset();
@@ -134,8 +135,7 @@ describe("work registration AI image/video disclosure", () => {
       title: "My animation", description: "This was hand drawn",
     });
     expect(result.statusCode).toBe(201);
-    const puts = send.mock.calls.map(([cmd]) => cmd)
-      .filter((cmd) => cmd instanceof PutCommand) as PutCommand[];
+    const puts = workPuts();
     expect(puts).toHaveLength(2);
     expect(puts[0].input.Item?.title).toBe("My animation");
     expect(puts[0].input.Item?.description).toBeUndefined();
@@ -145,6 +145,19 @@ describe("work registration AI image/video disclosure", () => {
       authorId: "Nauthor",
     });
     expect(puts[1].input.Item?.gsi2pk).toBeUndefined();
+  });
+
+  it("puts the statistics sweep's marker before the work", async () => {
+    const result = await post({});
+    expect(result.statusCode).toBe(201);
+    const puts = send.mock.calls.map(([c]) => c)
+      .filter((c) => c instanceof PutCommand) as PutCommand[];
+    const marker = puts.findIndex((c) => c.input.Item?.itemType === "STATS_DUE");
+    const work = puts.findIndex((c) => c.input.Item?.itemType === "WORK");
+    expect(marker).toBeGreaterThanOrEqual(0);
+    expect(marker).toBeLessThan(work);
+    expect(puts[marker].input.Item).toMatchObject({ pk: "STATS_DUE", workId: "abcdefghijk" });
+    expect(typeof puts[marker].input.Item?.deadline).toBe("number");
   });
 
   it("stores the flag as false when the poster omits it", async () => {
