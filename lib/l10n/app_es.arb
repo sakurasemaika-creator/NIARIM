@@ -4365,5 +4365,14 @@
   "opalCouponErrorNotEligible": "Esta cuenta no puede usar este cupón.",
   "opalCouponErrorRateLimited": "Demasiados intentos. Espera alrededor de una hora y vuelve a intentarlo.",
   "rewardUnlockHistoryPresent": "Regalo",
-  "rewardUnlockHistoryCoupon": "Cupón"
+  "rewardUnlockHistoryCoupon": "Cupón",
+  "loginAdDoubleEarned": "Has ganado {amount}",
+  "loginAdDoubleOffer": "Mira un anuncio y gana {amount} más, el doble que un anuncio normal",
+  "loginAdDoubleRemaining": "{count, plural, one{Hoy puedes ver {count} anuncio más con recompensa doble} other{Hoy puedes ver {count} anuncios más con recompensa doble}}",
+  "loginAdDoubleWatch": "Ver anuncio",
+  "loginAdDoubleCheckAgain": "Comprobar de nuevo",
+  "loginAdDoubleEnded": "Los anuncios con recompensa doble han terminado. Vuelven cuando cobres tu próximo bono de acceso.",
+  "loginAdDoublePaused": "Los anuncios con recompensa doble están en pausa temporalmente",
+  "loginAdDoubleOfferChanged": "La recompensa del anuncio ha cambiado. Comprueba la nueva cantidad e inténtalo de nuevo.",
+  "rewardUnlockHistoryAdDouble": "Anuncio con recompensa (doble)"
 }

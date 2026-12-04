@@ -15,6 +15,7 @@ import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
 import '../community/community_error_text.dart';
+import 'login_bonus_earned_dialog.dart';
 import 'login_bonus_panel.dart';
 import 'recurring_missions_panel.dart';
 import 'plaza_missions_panel.dart';
@@ -162,12 +163,17 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
       final recurring = statuses[1];
       final plaza = statuses[2];
 
+      // The day's login bonus is shown with its double-reward ad offer
+      // after all claims, before the summary.
+      Map<String, dynamic>? dailyReceipt;
       Future<void> collect(
-        Future<Map<String, dynamic>> Function() request,
-      ) async {
+        Future<Map<String, dynamic>> Function() request, {
+        bool daily = false,
+      }) async {
         if (!sameOwner() || tooMany) return;
         try {
           final receipt = await request();
+          if (daily) dailyReceipt = receipt;
           if (receipt['claimed'] == true &&
               receipt['duplicate'] != true &&
               receipt['pending'] != true &&
@@ -206,7 +212,7 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
 
       if (login['rewardEnabled'] == true) {
         if (login['visitedToday'] == true && login['dailyClaimed'] != true) {
-          await collect(() => api.claimLoginBonus(kind: 'daily'));
+          await collect(() => api.claimLoginBonus(kind: 'daily'), daily: true);
         }
         for (final row in (login['milestones'] as List? ?? const [])) {
           if (row is! Map ||
@@ -249,6 +255,21 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         if (!attempted.add((id, workId))) continue;
         await collect(
           () => api.claimCreatorMission(missionId: id, workId: workId),
+        );
+      }
+      final daily = dailyReceipt;
+      final dailyCoins = daily?['awardedCoins'];
+      if (mounted &&
+          sameOwner() &&
+          daily?['claimed'] == true &&
+          dailyCoins is int &&
+          dailyCoins > 0) {
+        await showLoginBonusEarnedDialog(
+          context,
+          api: api,
+          owner: owner,
+          amount: dailyCoins,
+          offer: LoginAdDoubleOffer.fromJson(daily?['adDouble']),
         );
       }
       if (mounted && sameOwner()) {

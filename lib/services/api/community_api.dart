@@ -302,6 +302,23 @@ class CommunityApi {
     body: {'rewardCoins': rewardCoins, 'offerVersion': offerVersion},
   );
 
+  /// Starts a double-reward ad from the login bonus chain. The ticket comes
+  /// from the daily claim (or the previous double reward); the server decides
+  /// the amount and refuses a ticket that is used, replaced or out of date.
+  Future<Map<String, dynamic>> beginLoginAdDoubleSession({
+    required String ticket,
+    required int rewardCoins,
+    required String offerVersion,
+  }) => _client.postJson(
+    '/me/login-bonus/ad-session',
+    authenticated: true,
+    body: {
+      'ticket': ticket,
+      'rewardCoins': rewardCoins,
+      'offerVersion': offerVersion,
+    },
+  );
+
   /// GET never creates a grant; consumedAtMs is committed with the wallet.
   Future<Map<String, dynamic>> rewardedAdStatus(String nonce) =>
       _client.getJson(

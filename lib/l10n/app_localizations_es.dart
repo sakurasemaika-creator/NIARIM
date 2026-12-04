@@ -13135,4 +13135,46 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rewardUnlockHistoryCoupon => 'Cupón';
+
+  @override
+  String loginAdDoubleEarned(String amount) {
+    return 'Has ganado $amount';
+  }
+
+  @override
+  String loginAdDoubleOffer(String amount) {
+    return 'Mira un anuncio y gana $amount más, el doble que un anuncio normal';
+  }
+
+  @override
+  String loginAdDoubleRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hoy puedes ver $count anuncios más con recompensa doble',
+      one: 'Hoy puedes ver $count anuncio más con recompensa doble',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loginAdDoubleWatch => 'Ver anuncio';
+
+  @override
+  String get loginAdDoubleCheckAgain => 'Comprobar de nuevo';
+
+  @override
+  String get loginAdDoubleEnded =>
+      'Los anuncios con recompensa doble han terminado. Vuelven cuando cobres tu próximo bono de acceso.';
+
+  @override
+  String get loginAdDoublePaused =>
+      'Los anuncios con recompensa doble están en pausa temporalmente';
+
+  @override
+  String get loginAdDoubleOfferChanged =>
+      'La recompensa del anuncio ha cambiado. Comprueba la nueva cantidad e inténtalo de nuevo.';
+
+  @override
+  String get rewardUnlockHistoryAdDouble => 'Anuncio con recompensa (doble)';
 }

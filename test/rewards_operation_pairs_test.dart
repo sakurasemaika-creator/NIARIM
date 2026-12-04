@@ -605,6 +605,20 @@ void main() {
     if (c.tab != 0) await showTab(c, 0);
   }
 
+  /// The daily login bonus opens a dialog with what it paid (and, when the
+  /// server offers it, a double-reward ad). The operation ends by closing it.
+  Future<void> closeEarnedDialog(_RCtx c) async {
+    final close = find.byKey(const Key('loginBonusEarnedClose'));
+    for (var i = 0; i < 6 && close.evaluate().isEmpty; i++) {
+      await settle(c, 1);
+    }
+    if (close.evaluate().isEmpty) {
+      c.problem('the daily login bonus showed no dialog');
+      return;
+    }
+    await tapF(c, close, rounds: 8);
+  }
+
   /// Back to the rewards screen: closes dialogs, sheets and screens.
   Future<void> backToRewards(_RCtx c) async {
     for (var i = 0; i < 5 && !c.onRewards; i++) {
@@ -990,6 +1004,7 @@ void main() {
         return;
       }
       await tapF(c, claim, rounds: 10);
+      await closeEarnedDialog(c);
     }),
     _Op('recurringClaim', (c) async {
       await missionsTab(c);
@@ -1002,7 +1017,12 @@ void main() {
     }),
     _Op('claimAll', (c) async {
       await missionsTab(c);
+      final dailyBefore = c.server.dailyClaimed;
       await tapF(c, find.byKey(const Key('missionClaimAllButton')), rounds: 14);
+      if (!dailyBefore && c.server.dailyClaimed) {
+        await closeEarnedDialog(c);
+        await settle(c, 6);
+      }
     }),
     _Op('membership', (c) async {
       if (c.tab != 2) await showTab(c, 2);

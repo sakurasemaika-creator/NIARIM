@@ -4364,5 +4364,14 @@
   "opalCouponErrorNotEligible": "此帳號無法使用此兌換碼。",
   "opalCouponErrorRateLimited": "輸入次數過多，已暫停受理。請約1小時後再輸入。",
   "rewardUnlockHistoryPresent": "禮物",
-  "rewardUnlockHistoryCoupon": "兌換碼"
+  "rewardUnlockHistoryCoupon": "兌換碼",
+  "loginAdDoubleEarned": "獲得了{amount}",
+  "loginAdDoubleOffer": "觀看廣告，可再獲得一般廣告2倍的{amount}",
+  "loginAdDoubleRemaining": "今天還可以觀看{count}次雙倍獎勵廣告",
+  "loginAdDoubleWatch": "觀看廣告",
+  "loginAdDoubleCheckAgain": "再次確認",
+  "loginAdDoubleEnded": "雙倍獎勵廣告已結束。領取下一次登入獎勵後即可再次觀看。",
+  "loginAdDoublePaused": "雙倍獎勵廣告暫時停止",
+  "loginAdDoubleOfferChanged": "廣告獎勵已變更。請確認新的數量後再試一次。",
+  "rewardUnlockHistoryAdDouble": "獎勵廣告（雙倍）"
 }

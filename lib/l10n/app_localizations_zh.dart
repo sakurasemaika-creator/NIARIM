@@ -11912,6 +11912,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rewardUnlockHistoryCoupon => '兑换码';
+
+  @override
+  String loginAdDoubleEarned(String amount) {
+    return '获得了$amount';
+  }
+
+  @override
+  String loginAdDoubleOffer(String amount) {
+    return '观看广告，可再获得普通广告2倍的$amount';
+  }
+
+  @override
+  String loginAdDoubleRemaining(int count) {
+    return '今天还可以观看$count次双倍奖励广告';
+  }
+
+  @override
+  String get loginAdDoubleWatch => '观看广告';
+
+  @override
+  String get loginAdDoubleCheckAgain => '再次确认';
+
+  @override
+  String get loginAdDoubleEnded => '双倍奖励广告已结束。领取下一次登录奖励后即可再次观看。';
+
+  @override
+  String get loginAdDoublePaused => '双倍奖励广告暂时停止';
+
+  @override
+  String get loginAdDoubleOfferChanged => '广告奖励已变更。请确认新的数量后重试。';
+
+  @override
+  String get rewardUnlockHistoryAdDouble => '激励广告（双倍）';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -23825,4 +23858,37 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rewardUnlockHistoryCoupon => '兌換碼';
+
+  @override
+  String loginAdDoubleEarned(String amount) {
+    return '獲得了$amount';
+  }
+
+  @override
+  String loginAdDoubleOffer(String amount) {
+    return '觀看廣告，可再獲得一般廣告2倍的$amount';
+  }
+
+  @override
+  String loginAdDoubleRemaining(int count) {
+    return '今天還可以觀看$count次雙倍獎勵廣告';
+  }
+
+  @override
+  String get loginAdDoubleWatch => '觀看廣告';
+
+  @override
+  String get loginAdDoubleCheckAgain => '再次確認';
+
+  @override
+  String get loginAdDoubleEnded => '雙倍獎勵廣告已結束。領取下一次登入獎勵後即可再次觀看。';
+
+  @override
+  String get loginAdDoublePaused => '雙倍獎勵廣告暫時停止';
+
+  @override
+  String get loginAdDoubleOfferChanged => '廣告獎勵已變更。請確認新的數量後再試一次。';
+
+  @override
+  String get rewardUnlockHistoryAdDouble => '獎勵廣告（雙倍）';
 }

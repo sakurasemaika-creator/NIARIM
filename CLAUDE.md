@@ -2610,6 +2610,17 @@ onTap: ...)`だったために
   「自分の投稿」からログインした直後、作って1時間以内のアカウントには1度だけクーポンの入力を案内する
   （この端末の記録`opal.couponOffer.v1.<NIARIM User ID>`、引き継ぎでは移さない）。`test/opal_gifts_test.dart`・
   `backend/test/opal-gifts.test.ts`が見張る。
+- **ログインボーナスの後の報酬が2倍の広告（所有者の依頼、2026-12-04「ここから再生する広告限定で通常のリワード広告の
+  2倍もらえるようにしてほしいです」「2倍報酬のこのループは一日最大15回までできるようにしてください」）**：毎日のログイン
+  ボーナスの受け取りの返事の`adDouble`（1回だけ使える番号・額・残り回数）と、2倍の広告の後の`GET /me/rewards/ad-status`の
+  `adDouble`だけが案内の元で、額はサーバーが決める（普通の報酬広告の額のちょうど2倍。アプリに数を書かない）。アプリは
+  `lib/screens/rewards/login_bonus_earned_dialog.dart`の`showLoginBonusEarnedDialog`（「〇オパールを獲得しました」・下に
+  案内と「広告を見る」・閉じる）を、ログインボーナスの欄の「受け取る」（毎日の分）と「まとめて受取」の後に出す。広告の後は
+  同じダイアログの額と案内が替わり、その日の15回目の後は閉じるだけ。閉じたら次の日の受け取りまで出す手段は無い（端末に
+  何も覚えない）。広告が出なかった・途中で閉じた・つながらない・確認待ちはダイアログの中で知らせ（`IconNotice`）、番号は
+  そのまま使える。サーバーの決まり（番号・1日15回・SSVの確かめ・回数の上限）は`backend/README.md`の「ログインボーナスの
+  後の2倍報酬の広告」。新しいテーブル・GSI・フラグは無い。`test/login_bonus_earned_dialog_test.dart`・
+  `test/visual/login_ad_double_capture_test.dart`（`build/login-ad-double/`）・`backend/test/login-ad-double*.test.ts`が見張る。
 - **プレミアムの年額プランのカードに、1か月あたりの額と、月額プランの12か月分より安い額を出す
   （所有者の依頼、2026-12-02「月あたりの額とお得になる額を出してください」）**：
   `lib/utils/yearly_plan_value.dart`の`YearlyPlanValue.of`が店（Google Play）の価格

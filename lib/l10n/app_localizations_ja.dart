@@ -12069,4 +12069,37 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rewardUnlockHistoryCoupon => 'クーポン';
+
+  @override
+  String loginAdDoubleEarned(String amount) {
+    return '$amountを獲得しました';
+  }
+
+  @override
+  String loginAdDoubleOffer(String amount) {
+    return '広告を見ると、通常の広告の2倍の$amountをさらに獲得できます';
+  }
+
+  @override
+  String loginAdDoubleRemaining(int count) {
+    return '報酬が2倍の広告は今日あと$count回見られます';
+  }
+
+  @override
+  String get loginAdDoubleWatch => '広告を見る';
+
+  @override
+  String get loginAdDoubleCheckAgain => '再確認する';
+
+  @override
+  String get loginAdDoubleEnded => '報酬が2倍の広告は終わりました。次のログインボーナスを受け取ると、また見られます。';
+
+  @override
+  String get loginAdDoublePaused => '報酬が2倍の広告は一時的に停止しています';
+
+  @override
+  String get loginAdDoubleOfferChanged => '広告の報酬が変わりました。新しい額を確かめて、もう一度お試しください。';
+
+  @override
+  String get rewardUnlockHistoryAdDouble => '広告視聴（2倍）';
 }

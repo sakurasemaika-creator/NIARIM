@@ -4407,5 +4407,14 @@
   "opalCouponErrorNotEligible": "This account cannot use this coupon.",
   "opalCouponErrorRateLimited": "Too many attempts. Wait about an hour, then try again.",
   "rewardUnlockHistoryPresent": "Present",
-  "rewardUnlockHistoryCoupon": "Coupon"
+  "rewardUnlockHistoryCoupon": "Coupon",
+  "loginAdDoubleEarned": "You earned {amount}",
+  "loginAdDoubleOffer": "Watch an ad to earn {amount} more, double the usual ad reward",
+  "loginAdDoubleRemaining": "{count, plural, one{You can watch {count} more double-reward ad today} other{You can watch {count} more double-reward ads today}}",
+  "loginAdDoubleWatch": "Watch ad",
+  "loginAdDoubleCheckAgain": "Check again",
+  "loginAdDoubleEnded": "Double-reward ads have ended. They come back when you claim your next login bonus.",
+  "loginAdDoublePaused": "Double-reward ads are temporarily paused",
+  "loginAdDoubleOfferChanged": "The ad reward has changed. Check the new amount and try again.",
+  "rewardUnlockHistoryAdDouble": "Rewarded ad (double)"
 }

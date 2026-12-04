@@ -20999,6 +20999,60 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'クーポン'**
   String get rewardUnlockHistoryCoupon;
+
+  /// ログインボーナス・報酬が2倍の広告で受け取った後のダイアログの題。amountはcoinAmount（「20オパール」）
+  ///
+  /// In ja, this message translates to:
+  /// **'{amount}を獲得しました'**
+  String loginAdDoubleEarned(String amount);
+
+  /// ログインボーナスの後のダイアログの下側：報酬が2倍の広告の案内。amountはcoinAmount（2倍の額）
+  ///
+  /// In ja, this message translates to:
+  /// **'広告を見ると、通常の広告の2倍の{amount}をさらに獲得できます'**
+  String loginAdDoubleOffer(String amount);
+
+  /// 報酬が2倍の広告を今日あと何回見られるか（1日15回まで、日本時間の0時で切り替え）
+  ///
+  /// In ja, this message translates to:
+  /// **'報酬が2倍の広告は今日あと{count}回見られます'**
+  String loginAdDoubleRemaining(int count);
+
+  /// 報酬が2倍の広告を始めるボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'広告を見る'**
+  String get loginAdDoubleWatch;
+
+  /// 広告の報酬の確認待ちのとき、受け取れたかをもう一度問い合わせるボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'再確認する'**
+  String get loginAdDoubleCheckAgain;
+
+  /// 受け取り番号が使用済み・日付が変わった・その日に15回受け取ったとき
+  ///
+  /// In ja, this message translates to:
+  /// **'報酬が2倍の広告は終わりました。次のログインボーナスを受け取ると、また見られます。'**
+  String get loginAdDoubleEnded;
+
+  /// サーバーがログインボーナスの受け取りか報酬広告を止めているとき
+  ///
+  /// In ja, this message translates to:
+  /// **'報酬が2倍の広告は一時的に停止しています'**
+  String get loginAdDoublePaused;
+
+  /// 報酬が2倍の広告の額がサーバーで変わったとき（新しい額をボタンの上に出し直す）
+  ///
+  /// In ja, this message translates to:
+  /// **'広告の報酬が変わりました。新しい額を確かめて、もう一度お試しください。'**
+  String get loginAdDoubleOfferChanged;
+
+  /// オパールの履歴：ログインボーナスの後の報酬が2倍の広告
+  ///
+  /// In ja, this message translates to:
+  /// **'広告視聴（2倍）'**
+  String get rewardUnlockHistoryAdDouble;
 }
 
 class _AppLocalizationsDelegate

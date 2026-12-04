@@ -12131,4 +12131,39 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rewardUnlockHistoryCoupon => '쿠폰';
+
+  @override
+  String loginAdDoubleEarned(String amount) {
+    return '$amount을 획득했습니다';
+  }
+
+  @override
+  String loginAdDoubleOffer(String amount) {
+    return '광고를 보면 일반 광고의 2배인 $amount을 추가로 획득할 수 있습니다';
+  }
+
+  @override
+  String loginAdDoubleRemaining(int count) {
+    return '오늘 보상 2배 광고를 $count번 더 볼 수 있습니다';
+  }
+
+  @override
+  String get loginAdDoubleWatch => '광고 보기';
+
+  @override
+  String get loginAdDoubleCheckAgain => '다시 확인';
+
+  @override
+  String get loginAdDoubleEnded =>
+      '보상 2배 광고가 끝났습니다. 다음 로그인 보너스를 받으면 다시 볼 수 있습니다.';
+
+  @override
+  String get loginAdDoublePaused => '보상 2배 광고는 일시적으로 중지되었습니다';
+
+  @override
+  String get loginAdDoubleOfferChanged =>
+      '광고 보상이 바뀌었습니다. 새 금액을 확인하고 다시 시도해 주세요.';
+
+  @override
+  String get rewardUnlockHistoryAdDouble => '보상형 광고(2배)';
 }

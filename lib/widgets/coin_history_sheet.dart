@@ -158,6 +158,7 @@ class _CoinHistorySheetState extends State<CoinHistorySheet> {
       'present' => l10n.rewardUnlockHistoryPresent,
       'coupon' => l10n.rewardUnlockHistoryCoupon,
       'rewarded-ad' => t['historyAd'],
+      'rewarded-ad-double' => l10n.rewardUnlockHistoryAdDouble,
       'plaza-mission' => l10n.plazaMissionsTitle,
       'recurring-mission' => l10n.recurringMissionsTitle,
       'creator-mission' || 'creator-grid' => t['historyMission'],

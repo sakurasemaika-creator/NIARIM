@@ -1606,6 +1606,10 @@ void main() {
           1,
           '広告を見た後、サーバーの確認を間を空けて問い合わせる',
         ),
+        'lib/screens/rewards/login_bonus_earned_dialog.dart': (
+          1,
+          '報酬が2倍の広告を見た後、サーバーの確認を間を空けて問い合わせる',
+        ),
         'lib/screens/settings/storage_screen.dart': (
           2,
           '集計・空き容量の問い合わせを待つ時間の上限',

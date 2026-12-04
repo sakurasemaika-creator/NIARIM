@@ -12960,4 +12960,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rewardUnlockHistoryCoupon => 'Coupon';
+
+  @override
+  String loginAdDoubleEarned(String amount) {
+    return 'You earned $amount';
+  }
+
+  @override
+  String loginAdDoubleOffer(String amount) {
+    return 'Watch an ad to earn $amount more, double the usual ad reward';
+  }
+
+  @override
+  String loginAdDoubleRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can watch $count more double-reward ads today',
+      one: 'You can watch $count more double-reward ad today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loginAdDoubleWatch => 'Watch ad';
+
+  @override
+  String get loginAdDoubleCheckAgain => 'Check again';
+
+  @override
+  String get loginAdDoubleEnded =>
+      'Double-reward ads have ended. They come back when you claim your next login bonus.';
+
+  @override
+  String get loginAdDoublePaused => 'Double-reward ads are temporarily paused';
+
+  @override
+  String get loginAdDoubleOfferChanged =>
+      'The ad reward has changed. Check the new amount and try again.';
+
+  @override
+  String get rewardUnlockHistoryAdDouble => 'Rewarded ad (double)';
 }
