@@ -17,6 +17,21 @@ import 'helpers/load_app_fonts.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  // パンくずの行の中だけを、見えていないときに送る。tester.ensureVisible は
+  // 外側のスクロールにも左端へそろえる送りを掛け、PCの画面ではタブのページが
+  // 横へずれて隣のタブ（作品一覧）が作られ、その読み込みの印が回り続けた。
+  Future<void> reveal(WidgetTester tester, Finder finder) async {
+    final element = tester.element(finder);
+    for (final policy in [
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    ]) {
+      await Scrollable.ensureVisible(element, alignmentPolicy: policy);
+    }
+    await tester.pumpAndSettle();
+  }
+
   testWidgets(
     'folder breadcrumbs offer named 48px navigation in every locale',
     (tester) async {
@@ -101,7 +116,7 @@ void main() {
           expect(parentButton, findsOneWidget);
           expect(tester.getSize(parentButton).height, greaterThanOrEqualTo(48));
           expect(tester.getSize(parentButton).width, greaterThanOrEqualTo(48));
-          await tester.ensureVisible(parentButton);
+          await reveal(tester, parentButton);
           await tester.tap(parentButton);
           await tester.pumpAndSettle();
           expect(
@@ -111,7 +126,8 @@ void main() {
             ),
             findsOneWidget,
           );
-          await tester.ensureVisible(
+          await reveal(
+            tester,
             find.byTooltip(l10n.projectListFolderRootOption),
           );
           await tester.tap(find.byTooltip(l10n.projectListFolderRootOption));
