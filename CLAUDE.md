@@ -65,8 +65,10 @@
    `debugPrint`を使う。以前はdev_branchの
    `lib/screens/settings/theme_preview_gallery_screen.dart`に7件あったが、
    2026-10-30にdev_branch `4751cbe`を取り込んだ時点で無くなり、例外なしの0件）
-3. `flutter test`（ベースライン：2026-12-02、dev_branch `f13538f4`で
-   **成功7349・スキップ46・失敗3**（1170ファイル、`-j 4`で約1時間40分）。失敗の3件は書き込みを権限（chmod）で
+3. `flutter test`（ベースライン：2026-12-05、dev_branch `34c6ae5d`で
+   **成功約8117・スキップ45・失敗3**（1265ファイル、`-j 3`で約2時間30分。`b959c461`で流して
+   成功8109・失敗11、うち8件は`a7346e63`・`660ef655`・`34c6ae5d`でtest・文言を直してファイルごとに
+   流し直した）。失敗の3件は書き込みを権限（chmod）で
    断るtest（`project_favorite_delete_guard_test`の2件・
    `storage_cache_isolation_test`の1件）で、rootで流すと権限が効かず落ちる
    （このリモート実行環境はroot。CIは一般ユーザーで流す）。この2ファイルは
