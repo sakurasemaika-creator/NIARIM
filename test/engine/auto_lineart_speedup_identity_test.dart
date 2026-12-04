@@ -77,6 +77,10 @@ void main() {
     // pixels wide half a pixel up or to the left of it), its free ends are
     // aimed along the stroke's curve rather than its chord, and smoothing
     // no longer pulls a tight curve (a small smile) in towards its inside.
+    // Changed on purpose again (2026-12-04): two lines of different widths
+    // running into one another are told apart, and the two lines of a band
+    // (two strokes side by side in one ink) each run down the middle of
+    // their own width rather than an even share of the band.
     const before = <String, int>{
       'character ink 4.0 rough 6.0': 0x7d88cf2ed67239ac,
       'character ink 4.0 rough 12.0': 0x7daee3ad47de90b5,
@@ -90,9 +94,9 @@ void main() {
       'character on white': 0x2ee108cc00fb147a,
       'character 400x220': -0x29cc0e2eddcbe02e,
       'scribbles 0': 0x6ee90b6f4c0e5ddf,
-      'scribbles 1': 0x1b5c09b78f13d545,
-      'scribbles 2': -0x277f5e3cf3fda258,
-      'scribbles 3': -0x199a7e9e952808c6,
+      'scribbles 1': -0x22071d83583eef36,
+      'scribbles 2': 0x566a518a3fc1cdb,
+      'scribbles 3': 0x1a8e8cf9ee3a0f14,
     };
     for (final (name, rgba, w, h, rough) in _cases()) {
       final graph = AutoLineartEngine.analyze(rgba, w, h, roughWidthPx: rough);

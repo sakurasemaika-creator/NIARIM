@@ -2491,15 +2491,29 @@ class AutoLineartEngine {
     }
 
     var result = List<_RawPath>.of(paths);
+    // Junctions found to be no merge, with the lines that settled it: a
+    // junction whose lines are all still the same is no merge again.
+    final misses = <(double, double), List<Object>>{};
     // Each merge replaces three paths (and leaves a junction that is no
     // merge); a line may meet the next merge further on, so look again
     // until nothing changes.
     for (var round = 0; round < paths.length; round++) {
-      final merge = _findMerge(result, inkWidth, paper, width, height);
+      final merge = _findMerge(result, inkWidth, paper, width, height, misses);
       if (merge == null) break;
       result = merge;
     }
     return result;
+  }
+
+  /// Whether [a] and [b] hold the same objects (lines by identity, flags
+  /// and coordinates by value) in the same order.
+  static bool _sameObjects(List<Object> a, List<Object> b) {
+    if (a.length != b.length) return false;
+    for (var k = 0; k < a.length; k++) {
+      final x = a[k], y = b[k];
+      if (x is _RawPath ? !identical(x, y) : x != y) return false;
+    }
+    return true;
   }
 
   /// The ink's depth ([paper]) between pixels, read off the four around.
@@ -2526,23 +2540,52 @@ class AutoLineartEngine {
     Float64List paper,
     int width,
     int height,
+    Map<(double, double), List<Object>> misses,
   ) {
     final ends = <(double, double), List<(int, bool)>>{};
+    // Every line end marked a junction (as [_crossingArms] finds them).
+    final junctionEnds = <(double, double), List<(int, bool)>>{};
     for (var i = 0; i < paths.length; i++) {
       final path = paths[i];
-      if (path.points.length < 2) continue;
+      if (path.points.isEmpty) continue;
       if (path.startIsJunction) {
         final p = path.points.first;
-        (ends[(p.x, p.y)] ??= []).add((i, true));
+        (junctionEnds[(p.x, p.y)] ??= []).add((i, true));
+        if (path.points.length >= 2) (ends[(p.x, p.y)] ??= []).add((i, true));
       }
       if (path.endIsJunction) {
         final p = path.points.last;
-        (ends[(p.x, p.y)] ??= []).add((i, false));
+        (junctionEnds[(p.x, p.y)] ??= []).add((i, false));
+        if (path.points.length >= 2) {
+          (ends[(p.x, p.y)] ??= []).add((i, false));
+        }
       }
     }
     for (final MapEntry(key: (jx, jy), value: meeting) in ends.entries) {
       if (meeting.length != 3) continue;
       if ({for (final (i, _) in meeting) i}.length != 3) continue;
+      // What settles this junction: its three lines, and the lines at each
+      // one's far end (the merged line's far junction is looked at).
+      final settledBy = <Object>[
+        for (final (i, atStart) in meeting) ...[paths[i], atStart],
+        for (final (i, atStart) in meeting)
+          ...() {
+            final points = paths[i].points;
+            final far = atStart ? points.last : points.first;
+            return [
+              far.x,
+              far.y,
+              for (final (j, jAtStart)
+                  in junctionEnds[(far.x, far.y)] ?? const <(int, bool)>[]) ...[
+                paths[j],
+                jAtStart,
+              ],
+            ];
+          }(),
+      ];
+      final missed = misses[(jx, jy)];
+      if (missed != null && _sameObjects(missed, settledBy)) continue;
+      misses[(jx, jy)] = settledBy;
       final junction = AutoLineartPoint(jx, jy);
       final across = inkWidth(junction);
       // Each line from the junction outwards.
@@ -2579,11 +2622,20 @@ class AutoLineartEngine {
       // One line's width: the two coming in, away from the junction.
       final widthA = _medianWidth(lines[a], across * 1.5, inkWidth);
       final widthB = _medianWidth(lines[b], across * 1.5, inkWidth);
-      // One of them already two lines side by side (a hair outline coming
-      // down just outside the head, meeting the hairline at its tip): no
-      // merge of two lines; _resolveJunctions splits that band into its
-      // two lines.
-      if (math.max(widthA, widthB) >= math.min(widthA, widthB) * 1.4) continue;
+      // Two lines of clearly different widths: a thick pen's line running
+      // into a thin one, or one of them already two lines side by side (a
+      // hair outline coming down just outside the head, meeting the
+      // hairline at its tip). Two lines merging run on into ink at least as
+      // wide as the wider of them; a band meeting a line at its tip leaves
+      // the junction one line wide, and is no merge: _resolveJunctions
+      // splits that band into its two lines.
+      final wider = math.max(widthA, widthB);
+      final narrower = math.min(widthA, widthB);
+      final unequal = wider >= narrower * 1.4;
+      if (unequal &&
+          _medianWidth(lines[c], across * 1.5, inkWidth) < wider * .85) {
+        continue;
+      }
       final lineWidth = (widthA + widthB) / 2;
       if (across < lineWidth * 1.3) continue;
       final merged = lines[c];
@@ -2613,25 +2665,46 @@ class AutoLineartEngine {
         if (crossing || _overlapping(merged, lineWidth, inkWidth)) continue;
       }
       // Each side of the merged ink, along the line leaving it, half the
-      // extra width out from its middle.
-      final raw = [
-        for (final p in merged) math.max(0.0, (inkWidth(p) - lineWidth) / 2),
-      ];
-      final offsets = List<double>.generate(count, (k) {
-        var sum = 0.0, n = 0;
-        for (var o = -2; o <= 2; o++) {
-          final i = k + o;
-          if (i < 0 || i >= count) continue;
-          sum += raw[i];
-          n++;
-        }
-        return sum / n;
-      });
-      offsets[0] = raw[0];
+      // extra width out from its middle. Lines of different widths each
+      // keep their own half width in from their own edge of the ink: the
+      // wider one half the width past its own out from the middle, the
+      // narrower one further, until the ink narrows to the wider line's
+      // width and the narrower one is inside it.
+      List<double> sideOffsets(double ownWidth) {
+        final raw = [
+          for (final p in merged)
+            () {
+              final w = inkWidth(p);
+              if (!unequal) return math.max(0.0, (w - lineWidth) / 2);
+              final extra = math.max(0.0, w - wider);
+              return ownWidth >= wider
+                  ? extra / 2
+                  : extra / 2 +
+                        (wider - narrower) /
+                            2 *
+                            math.min(1.0, extra / narrower);
+            }(),
+        ];
+        final offsets = List<double>.generate(count, (k) {
+          var sum = 0.0, n = 0;
+          for (var o = -2; o <= 2; o++) {
+            final i = k + o;
+            if (i < 0 || i >= count) continue;
+            sum += raw[i];
+            n++;
+          }
+          return sum / n;
+        });
+        offsets[0] = raw[0];
+        return offsets;
+      }
+
+      final offsetsA = sideOffsets(widthA);
+      final offsetsB = unequal ? sideOffsets(widthB) : offsetsA;
       // Where the two have come together (the ink one line wide).
       var meet = count - 1;
       for (var k = 1; k < count; k++) {
-        if (offsets[k] <= .5) {
+        if (offsetsA[k] <= .5 && offsetsB[k] <= .5) {
           meet = k;
           break;
         }
@@ -2651,7 +2724,7 @@ class AutoLineartEngine {
           leaving.x * heading.y - leaving.y * heading.x >= 0 ? 1 : -1;
       final sideA = side(headings[a]!), sideB = side(headings[b]!);
       if (sideA == sideB) continue;
-      List<AutoLineartPoint> along(double sign) => [
+      List<AutoLineartPoint> along(double sign, List<double> offsets) => [
         for (var k = 0; k <= meet; k++)
           () {
             final t = tangentAt(k);
@@ -2674,15 +2747,20 @@ class AutoLineartEngine {
 
       final inA = trimmed(lines[a]), inB = trimmed(lines[b]);
       if (inA == null || inB == null) continue;
-      final together = offsets[meet] <= .5;
+      final together = offsetsA[meet] <= .5 && offsetsB[meet] <= .5;
       final rest = meet < count - 1;
-      _RawPath incoming(int which, List<AutoLineartPoint> line, double sign) {
+      _RawPath incoming(
+        int which,
+        List<AutoLineartPoint> line,
+        double sign,
+        List<double> offsets,
+      ) {
         final path = paths[meeting[which].$1];
         // The line's own far end keeps what it was.
         final farEnd = meeting[which].$2
             ? path.endIsJunction
             : path.startIsJunction;
-        final points = [...line, ...along(sign)];
+        final points = [...line, ...along(sign, offsets)];
         return _RawPath(
           points: points,
           startIsJunction: farEnd,
@@ -2696,7 +2774,8 @@ class AutoLineartEngine {
       // of a V (a pen turning sharply back on itself, or two lines drawn to
       // a point), one line round it; _restoreCorners puts the point back.
       if (!farIsJunction &&
-          offsets[meet] <= math.max(.5, lineWidth / 4) &&
+          math.max(offsetsA[meet], offsetsB[meet]) <=
+              math.max(.5, lineWidth / 4) &&
           _lengthOf(merged.sublist(meet)) <= lineWidth) {
         final farA = meeting[a].$2
             ? paths[meeting[a].$1].endIsJunction
@@ -2727,9 +2806,9 @@ class AutoLineartEngine {
         );
         final points = [
           ...inA,
-          ...along(sideA),
+          ...along(sideA, offsetsA),
           tip,
-          ...along(sideB).reversed,
+          ...along(sideB, offsetsB).reversed,
           ...inB.reversed,
         ];
         return [
@@ -2752,8 +2831,8 @@ class AutoLineartEngine {
       return [
         for (var i = 0; i < paths.length; i++)
           if (!replaced.contains(i)) paths[i],
-        incoming(a, inA, sideA),
-        incoming(b, inB, sideB),
+        incoming(a, inA, sideA, offsetsA),
+        incoming(b, inB, sideB, offsetsB),
         if (rest)
           _RawPath(
             points: merged.sublist(meet),
@@ -3718,6 +3797,57 @@ class AutoLineartEngine {
             const AutoLineartPoint(1, 0);
       }
 
+      final normals = [
+        for (var k = 0; k < count; k++)
+          () {
+            final t = tangentAt(k);
+            return AutoLineartPoint(-t.y, t.x);
+          }(),
+      ];
+      // Each side line's own width: that of the lines running into the band
+      // on its side at either end (a thick pen's line beside a thin one's),
+      // or the picture's line width where none does or they are about it.
+      final sideWidths = <double, List<double>>{1: [], -1: []};
+      for (final atStart in const [true, false]) {
+        final junction = atStart ? first : last;
+        final k = atStart ? 0 : count - 1;
+        final along = tangentAt(k);
+        for (var j = 0; j < input.length; j++) {
+          if (j == i || role[j] == link) continue;
+          final other = paths[j];
+          for (final otherAtStart in const [true, false]) {
+            if (otherAtStart ? !other.startIsJunction : !other.endIsJunction) {
+              continue;
+            }
+            final end = otherAtStart ? other.points.first : other.points.last;
+            if (end.x != junction.x || end.y != junction.y) continue;
+            final outward = otherAtStart
+                ? other.points
+                : other.points.reversed.toList(growable: false);
+            final out = _headingFrom(outward, line * 1.5);
+            // Lines carrying on the band's way, not crossing it.
+            if (out == null || _dot(out, along).abs() < .5) continue;
+            final away = _alongFrom(outward, 0, line * 1.5);
+            final across = _dot(
+              AutoLineartPoint(away.x - junction.x, away.y - junction.y),
+              normals[k],
+            );
+            if (across == 0) continue;
+            sideWidths[across > 0 ? 1.0 : -1.0]!.add(
+              _medianWidth(outward, line * 1.5, inkWidth),
+            );
+          }
+        }
+      }
+      double sideWidth(double sign) {
+        final widths = sideWidths[sign]!;
+        if (widths.isEmpty) return line;
+        final own = widths.reduce((a, b) => a + b) / widths.length;
+        return (own - line).abs() > line * .2 ? own : line;
+      }
+
+      final plusWidth = sideWidth(1), minusWidth = sideWidth(-1);
+      final pairWidth = (plusWidth + minusWidth) / 2;
       // How far the ink reaches to each side, across the band.
       double edge(AutoLineartPoint p, AutoLineartPoint normal) {
         var d = 0.0;
@@ -3739,13 +3869,6 @@ class AutoLineartEngine {
             }
             return sum / n;
           });
-      final normals = [
-        for (var k = 0; k < count; k++)
-          () {
-            final t = tangentAt(k);
-            return AutoLineartPoint(-t.y, t.x);
-          }(),
-      ];
       // Where a turn pressed into this line lies over its ink (a smile's
       // bottom on a collar), the edge on that side is the turn's, not this
       // line's: there the line's edge runs on straight between where it
@@ -3796,6 +3919,7 @@ class AutoLineartEngine {
       }
 
       List<double> edges(double sign) {
+        final ownWidth = sign > 0 ? plusWidth : minusWidth;
         final raw = <double?>[];
         for (var k = 0; k < count; k++) {
           final p = points[inner[k]];
@@ -3804,7 +3928,7 @@ class AutoLineartEngine {
             normals[k].y * sign,
           );
           if (pressed == null) {
-            raw.add(edge(p, normal) + .5 - line / 2);
+            raw.add(edge(p, normal) + .5 - ownWidth / 2);
             continue;
           }
           double? reached = 0.0;
@@ -3818,7 +3942,7 @@ class AutoLineartEngine {
             }
             reached += .5;
           }
-          raw.add(reached == null ? null : reached + .5 - line / 2);
+          raw.add(reached == null ? null : reached + .5 - ownWidth / 2);
         }
         if (pressed == null) return [for (final e in raw) e!];
         final known = [
@@ -3852,7 +3976,7 @@ class AutoLineartEngine {
       // by side may come together or cross towards one end, where one turns
       // away, and another line's ink may widen a band's ends, so those are
       // left out.)
-      double separation(int k) => plus[k] + minus[k];
+      double separation(int k) => plus[k] + minus[k] + pairWidth - line;
       final lo = (count * .15).ceil(), hi = (count * .85).floor() - 1;
       var least = double.infinity;
       for (var k = lo; k <= hi; k++) {
@@ -3936,8 +4060,7 @@ class AutoLineartEngine {
       // Two lines: the two centres mostly at least 1.5 px apart (they may
       // come together at an end, where they merge or cross).
       final separations = [
-        for (var k = runStart; k < runStart + runLength; k++)
-          plus[k] + minus[k],
+        for (var k = runStart; k < runStart + runLength; k++) separation(k),
       ]..sort();
       final apart =
           runLength >= 4 && separations[separations.length ~/ 2] >= 1.5;
