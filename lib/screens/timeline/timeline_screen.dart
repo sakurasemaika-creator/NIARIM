@@ -121,6 +121,7 @@ import '../../widgets/premium_lock_widget.dart';
 import '../../widgets/progress_dialog.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/help_button.dart';
+import '../../widgets/fit_or_hide_title.dart';
 import '../../config/font_fallback.dart';
 import '../../utils/duplicate_name.dart';
 import '../../utils/reorder_index.dart';
@@ -1999,12 +2000,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         // トラックの下の空白になった）。
                         Expanded(
                           child: CustomMultiChildLayout(
-                            delegate: _PhoneTimelineLayout(),
+                            delegate: _PhoneTimelineLayout(
+                              previewBonus: _phonePreviewBonus(
+                                outerConstraints,
+                              ),
+                            ),
                             children: [
                               LayoutId(
                                 id: _PhoneTimelineSlot.preview,
                                 child: _buildPreviewWithHandle(
                                   outerConstraints.maxHeight,
+                                  bonus: _phonePreviewBonus(outerConstraints),
                                 ),
                               ),
                               LayoutId(
@@ -3630,7 +3636,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  Widget _moreMenu(AppLocalizations l10n, {ButtonStyle? style}) =>
+  /// [help]：上部バーにヘルプのボタンを置けない狭い幅では、ヘルプを
+  /// このメニューの最後の項目にする。
+  Widget _moreMenu(AppLocalizations l10n, {ButtonStyle? style, bool? help}) =>
       PopupMenuButton<String>(
         key: const ValueKey('timelineMoreMenu'),
         style: style,
@@ -3652,6 +3660,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
           if (action == 'export_frame') _exportCurrentFrameImage();
           if (action == 'duration') _showDurationChangeDialog();
           if (action == 'canvas_size') _showCanvasSizeChangeDialog();
+          if (action == 'help') {
+            context.push('/help?topic=${Uri.encodeComponent('タイムライン')}');
+          }
         },
         itemBuilder: (_) {
           final iconColor = PopupMenuTheme.of(context).iconColor;
@@ -3700,10 +3711,28 @@ class _TimelineScreenState extends State<TimelineScreen> {
               Icons.image_outlined,
               l10n.timelineExportFrameMenuItem,
             ),
+            if (help == true)
+              item('help', Icons.help_outline, l10n.layerPanelHelpTooltip),
           ];
         },
       );
 
+  /// スマホの上部バーのボタンの幅：キャンバスへ戻る（2つの印）・取り消し・
+  /// やり直し・ホーム・三点・ヘルプ。
+  static const double _phoneTopBarButtons = 58.0 + 5 * kMinInteractiveDimension;
+
+  /// ヘルプを三点メニューへ入れたときのボタンの幅。
+  static const double _phoneTopBarFoldedButtons =
+      _phoneTopBarButtons - kMinInteractiveDimension;
+
+  /// スマホの上部バー（所有者の判断、2026-12-04「1行にまとめて、作品名が
+  /// 入らない場合は無理に表示しなくていいとおもいます。作品名は出せる余裕が
+  /// ある時だけで」）。どの幅・文字の大きさでも1行で、ボタンはキャンバスの
+  /// 上部バーと同じ側に置く（取り消し・やり直しは左、ホーム・メニューは右）。
+  /// 作品名はその間の残りの幅に入るときだけ出し、入らなければ出さない
+  /// （省略記号で切らない。読み上げと長押し・マウスの吹き出しは作品名）。
+  /// ボタンが1行に入らない幅（320pxより狭い窓）では、ヘルプを三点メニューの
+  /// 最後の項目へ移す。それでも入らなければ横にスクロールする。
   Widget _buildTopBar() {
     final l10n = AppLocalizations.of(context)!;
     final projectName =
@@ -3726,89 +3755,79 @@ class _TimelineScreenState extends State<TimelineScreen> {
       tooltip: l10n.timelineBackToCanvasTooltip,
       onPressed: _saveAndGoToCanvas,
     );
-    final title = Text(
-      projectName,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: localizedHeadingStyle(
-        context,
-        const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-      ),
+    final undo = IconButton(
+      icon: const Icon(Icons.undo),
+      tooltip: l10n.commonUndo,
+      onPressed: undoManager.canUndo ? () => _applyHistory(redo: false) : null,
+    );
+    final redo = IconButton(
+      icon: const Icon(Icons.redo),
+      tooltip: l10n.commonRedo,
+      onPressed: undoManager.canRedo ? () => _applyHistory(redo: true) : null,
     );
     final home = IconButton(
       icon: const Icon(Icons.home_outlined),
       tooltip: l10n.timelineBackToProjectListTooltip,
       onPressed: _confirmBackToProjectList,
     );
-    final actions = <Widget>[
-      IconButton(
-        icon: const Icon(Icons.undo),
-        tooltip: l10n.commonUndo,
-        onPressed: undoManager.canUndo
-            ? () => _applyHistory(redo: false)
-            : null,
+    // 作品名は画面の読み上げの1つの見出しにする（containerが無いと、見出しの
+    // 印と作品名が画面全体の読み上げにまざった）。
+    final title = Semantics(
+      container: true,
+      header: true,
+      child: DefaultTextStyle.merge(
+        style: localizedHeadingStyle(
+          context,
+          const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+        ),
+        maxLines: 1,
+        softWrap: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: FitOrHideTitle(
+            projectName,
+            key: const Key('timelineTopBarTitle'),
+          ),
+        ),
       ),
-      IconButton(
-        icon: const Icon(Icons.redo),
-        tooltip: l10n.commonRedo,
-        onPressed: undoManager.canRedo ? () => _applyHistory(redo: true) : null,
-      ),
-      // 三点メニュー（保存ボタン・プロジェクト保存ボタンはセーブツリー
-      // （設定によってはセーブスロット）と役割が被っていた
-      // ため削除し、セーブツリー/スロット・自動塗り実行・書き出しの
-      // 3項目のみに整理した）。
-      _moreMenu(l10n),
-      const HelpButton(topic: 'タイムライン'),
-    ];
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // ボタン（キャンバスへ戻る〔2つの印〕・ホーム・取り消し・やり直し・
-          // 三点・ヘルプ）を1行に並べると作品名に残る幅。作品名が数文字しか
-          // 出ない幅（360pxで「散…」の1字だった）では2行にし、1行目に
-          // 戻る・作品名・ホーム、2行目の左に取り消し・やり直し（キャンバスの
-          // 上部バーと同じ側）、右に三点・ヘルプを置く。
-          // 素材の編集・重なり順のパネルを開いている間は1行のまま（パネルは
-          // タイムラインの場所に出るので、上部バーを2行にするとパネルが
-          // 48px低くなる。パネルの見出しが編集している物の名前を出す）。
-          const buttons = 58.0 + 5 * kMinInteractiveDimension;
-          final titleRoom = constraints.maxWidth - buttons;
-          final panelOpen = _editingMaterialId != null || _showStackOrder;
-          if (titleRoom < 8 ||
-              (!panelOpen &&
-                  titleRoom < MediaQuery.textScalerOf(context).scale(112))) {
-            return Column(
-              children: [
-                Row(
-                  children: [
-                    backToCanvas,
-                    Expanded(child: title),
-                    home,
-                  ],
-                ),
-                Row(
-                  children: [
-                    ...actions.take(2),
-                    const Spacer(),
-                    ...actions.skip(2),
-                  ],
-                ),
-              ],
-            );
-          }
-          return Row(
+          final helpInMenu = constraints.maxWidth < _phoneTopBarButtons;
+          final row = Row(
+            key: const Key('timelineTopBar'),
             children: [
               backToCanvas,
-              Expanded(child: title),
+              undo,
+              redo,
+              if (constraints.maxWidth > _phoneTopBarFoldedButtons)
+                Expanded(child: title),
               home,
-              ...actions,
+              _moreMenu(l10n, help: helpInMenu),
+              if (!helpInMenu) const HelpButton(topic: 'タイムライン'),
             ],
+          );
+          if (constraints.maxWidth >= _phoneTopBarFoldedButtons) return row;
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: row,
           );
         },
       ),
     );
   }
+
+  /// 縦向きのスマホで、プレビューの高さに足す分。上部バーは以前、縦向きの
+  /// スマホ（幅約450px未満）では作品名とボタンが1行に入らず2行になって
+  /// いて、プレビューの高さの割合（既定は画面の高さの42%）と、トラックに
+  /// 残す4分の1は、その2行目がある画面で決めてあった。上部バーを1行にして
+  /// 空いた1行（48px）をプレビューへ渡し、その下の段（シークバーから
+  /// トラックまで）は前と同じ位置に残す。横向きの上部バーは以前から1行なので
+  /// 足さない。
+  static double _phonePreviewBonus(BoxConstraints outer) =>
+      outer.maxHeight > outer.maxWidth ? kMinInteractiveDimension : 0;
 
   /// プレビューの絵。フレーム数と全画面操作は画像外ではなく
   /// _buildPreviewBandの端に固定し、絵との重なりを許容する。
@@ -4071,17 +4090,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// SettingsServiceへ保存され、作業を中断したり別プロジェクトへ移動しても
   /// 最後に設定した位置が引き継がれる。ドラッグ中は指を離すまでローカル
   /// 状態のみを更新し、離した瞬間に確定値を保存する。
-  Widget _buildPreviewWithHandle(double maxAvailableHeight) {
+  /// [bonus]：保存した割合の高さに足す分（[_phonePreviewBonus]）。つまみで
+  /// 決めた高さを保存するときは、この分を除いた割合で保存する。
+  Widget _buildPreviewWithHandle(
+    double maxAvailableHeight, {
+    double bonus = 0,
+  }) {
     final settings = context.watch<SettingsService>();
     final aspect = _previewAspect(context.watch<ProjectService>());
     final maxH = maxAvailableHeight > 0 ? maxAvailableHeight : 600.0;
     // The drag handle determines the preview band height. The canvas ratio
     // must never force extra control gutters or limit this drag range.
     final maxPreviewHeight = maxH;
-    final baseHeight = (maxH * settings.timelinePreviewHeightFraction).clamp(
-      0.0,
-      maxPreviewHeight,
-    );
+    final baseHeight = (maxH * settings.timelinePreviewHeightFraction + bonus)
+        .clamp(0.0, maxPreviewHeight);
     final previewHeight = (_previewHeightDragOverride ?? baseHeight).clamp(
       0.0,
       maxPreviewHeight,
@@ -4141,7 +4163,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     if (h != null) {
                       context
                           .read<SettingsService>()
-                          .setTimelinePreviewHeightFraction(h / maxH);
+                          .setTimelinePreviewHeightFraction((h - bonus) / maxH);
                     }
                   },
                   child: const SizedBox(
@@ -15218,9 +15240,13 @@ enum _PhoneTimelineSlot { preview, fixed, tracks }
 
 /// スマホのタイムライン：プレビュー・高さの決まった行（シークバーから
 /// フレーム一覧まで）・トラックの一覧を上から並べる。プレビューは
-/// 残りの高さの4分の3までで、使わなかった高さはすべてトラックへ渡す。
+/// 残りの高さから[previewBonus]を除いた4分の3に[previewBonus]を足した
+/// 高さまでで（トラックに残す高さは上部バーが2行だった頃と同じ）、使わな
+/// かった高さはすべてトラックへ渡す。
 class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
-  _PhoneTimelineLayout();
+  _PhoneTimelineLayout({required this.previewBonus});
+
+  final double previewBonus;
 
   @override
   void performLayout(Size size) {
@@ -15230,9 +15256,13 @@ class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
       BoxConstraints.tightFor(width: width),
     );
     final free = math.max(0.0, size.height - fixed.height);
+    final previewRoom = math.min(
+      free,
+      math.max(0.0, free - previewBonus) * 0.75 + previewBonus,
+    );
     final preview = layoutChild(
       _PhoneTimelineSlot.preview,
-      BoxConstraints(maxWidth: width, maxHeight: free * 0.75),
+      BoxConstraints(maxWidth: width, maxHeight: previewRoom),
     );
     final tracksHeight = math.max(0.0, free - preview.height);
     layoutChild(
@@ -15251,5 +15281,6 @@ class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
   }
 
   @override
-  bool shouldRelayout(_PhoneTimelineLayout oldDelegate) => false;
+  bool shouldRelayout(_PhoneTimelineLayout oldDelegate) =>
+      oldDelegate.previewBonus != previewBonus;
 }

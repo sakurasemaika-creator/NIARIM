@@ -119,7 +119,14 @@ void main() {
       reason:
           'Timeline must render without any Flutter layout/runtime exception at 320 logical px',
     );
-    expect(find.text('timeline-overflow-probe'), findsOneWidget);
+    // The header is one row: the work name shows only when it fits beside
+    // the buttons, and otherwise stays reachable through its tooltip and
+    // screen-reader label instead of being cut.
+    expect(
+      find.text('timeline-overflow-probe').evaluate().length +
+          find.byTooltip('timeline-overflow-probe').evaluate().length,
+      1,
+    );
     // The frame counter remains in the preview, while the duplicated loop
     // control was intentionally removed from its bottom-right corner.
     final frameCount = find.byKey(const Key('timelinePreviewFrameCount'));
@@ -203,11 +210,19 @@ void main() {
     tester.view.physicalSize = const Size(840, 1710);
     await tester.pump(const Duration(milliseconds: 100));
     expect(tester.takeException(), isNull, reason: '280 logical pixels');
-    expect(find.byIcon(Icons.help_outline).hitTestable(), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('timelineMoreMenu')).hitTestable(),
-      findsOneWidget,
-    );
+    // Below 320px the help button moves into the ⋮ menu as its last item.
+    final more = find.byKey(const ValueKey('timelineMoreMenu')).hitTestable();
+    expect(more, findsOneWidget);
+    expect(find.byIcon(Icons.help_outline), findsNothing);
+    await tester.tap(more);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final helpItem = find.byIcon(Icons.help_outline).hitTestable();
+    expect(helpItem, findsOneWidget);
+    Navigator.of(tester.element(helpItem)).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byIcon(Icons.help_outline), findsNothing);
 
     // Switch modes on the open editor, as when moving a window to DeX.
     await tester.tap(find.byIcon(Icons.fast_forward));
