@@ -53,6 +53,8 @@ export const TABLE_ITEM_TYPE = {
   YoutubeQuotaDay: "YOUTUBE_QUOTA_DAY",
   /** When the statistics sweep looks at a work next (statsDue.ts). */
   StatsDue: "STATS_DUE",
+  /** A change the following feed must see (feedChanges.ts). */
+  FeedChange: "FEED_CHANGE",
 } as const;
 
 /** What YouTube answered when the status check hid a work. */

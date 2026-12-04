@@ -9,6 +9,7 @@ import { forgetAuthorProfile } from "../../lib/authorProfiles";
 import { parseJsonObject } from "../../lib/request";
 import { ApiError, badRequest, conflict, forbidden, ok } from "../../lib/response";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
+import { noteFeedChanges } from "../../lib/feedChanges";
 
 /**
  * YouTubeチャンネル名・アイコンを所有者が手動で更新する。
@@ -68,6 +69,9 @@ export async function refreshMyYoutubeChannel(event: APIGatewayProxyEventV2) {
     throw error;
   }
   forgetAuthorProfile(caller.niarimUserId);
+  if (info.channelName !== user.channelName || info.channelAvatarUrl !== user.channelAvatarUrl) {
+    await noteFeedChanges([{ kind: "author", userId: caller.niarimUserId }]);
+  }
   return ok({
     channelName: info.channelName,
     channelAvatarUrl: info.channelAvatarUrl,

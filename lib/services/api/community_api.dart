@@ -652,6 +652,18 @@ class CommunityApi {
     return ApiRepostPage.fromJson(json);
   }
 
+  /// What changed for the following feed since [since] (the `asOf` of the
+  /// last reply), or only the time and the blocks digest without it
+  /// (`GET /me/feed-changes`).
+  Future<ApiFeedChanges> feedChanges({String? since}) async =>
+      ApiFeedChanges.fromJson(
+        await _client.getJson(
+          '/me/feed-changes',
+          authenticated: true,
+          query: {'since': ?since},
+        ),
+      );
+
   /// Public totals only. This API does not return any follower identities.
   Future<({int followers, int following})> socialCounts(String userId) async {
     final json = await _client.getJson(

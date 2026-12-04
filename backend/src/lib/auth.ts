@@ -12,6 +12,7 @@ import type { GoogleSubLookupItem, MembershipTier, UserItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
 import { ApiError, conflict, unauthorized } from "./response";
 import { chargeRateLimit } from "./rateLimit";
+import { noteFeedChanges } from "./feedChanges";
 
 /**
  * Google IDトークンの検証＋NIARIM User IDの発行・再利用（4章）。
@@ -226,7 +227,7 @@ export async function cacheChannelInfo(
     channelAvatarUrl: string;
   },
 ): Promise<void> {
-  await ddb.send(
+  const result = await ddb.send(
     new UpdateCommand({
       TableName: tableName(),
       Key: Keys.user(niarimUserId),
@@ -240,9 +241,15 @@ export async function cacheChannelInfo(
         ":avatar": info.channelAvatarUrl,
         ":now": new Date().toISOString(),
       },
+      ReturnValues: "UPDATED_OLD",
     }),
   );
   forgetAuthorProfile(niarimUserId);
+  // The name and icon show on the account's pages and on its works elsewhere.
+  const before = result?.Attributes;
+  if (before?.channelName !== info.channelName || before?.channelAvatarUrl !== info.channelAvatarUrl) {
+    await noteFeedChanges([{ kind: "author", userId: niarimUserId }]);
+  }
 }
 
 /**

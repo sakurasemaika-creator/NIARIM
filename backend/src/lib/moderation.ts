@@ -10,6 +10,7 @@ import { markRecentlyHidden } from "./recentHides";
 import { conflict, forbidden, notFound } from "./response";
 import type { ReportItem, ReportStatus, UserItem, WorkItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
+import { noteFeedChanges } from "./feedChanges";
 
 /**
  * Work Plaza moderation: automatic temporary hiding, strikes, posting
@@ -379,6 +380,7 @@ export async function dismissReport(
         },
       }));
       unhidden = true;
+      await noteFeedChanges([{ kind: "work", userId: work.authorId, workId: report.workId }]);
       break;
     } catch (error) {
       if (!(error instanceof ConditionalCheckFailedException)) throw error;
@@ -581,6 +583,7 @@ export async function unhideWork(
           },
         } }] : []),
       ] }));
+      await noteFeedChanges([{ kind: "work", userId: work.authorId, workId }]);
       const resolved = await resolveOpenReportsFor(Keys.work(workId).pk, "unhide", by, options.note, now);
       return {
         unhidden: true, strikeRemoved: removeStrike,

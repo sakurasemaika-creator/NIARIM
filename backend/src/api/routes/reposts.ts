@@ -15,6 +15,7 @@ import { requestedPageSize } from "../../lib/pagination";
 import { ownListPage, recordedTime, type TimedList } from "../../lib/ownLists";
 import type { OwnListTimeKeyItem, RepostItem, WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
+import { feedWorkKey, noteFeedChanges } from "../../lib/feedChanges";
 
 function isWorkPublic(work: WorkItem): boolean {
   return (
@@ -78,6 +79,7 @@ export async function toggleRepost(
       if (err instanceof TransactionCanceledException) return ok({ reposted: false, conflict: true });
       throw err;
     }
+    await noteFeedChanges([{ kind: "repost", userId: auth.niarimUserId }]);
     return ok({ reposted: false });
   }
   const work = existingWork.Item as WorkItem;
@@ -149,6 +151,7 @@ export async function toggleRepost(
     throw err;
   }
 
+  await noteFeedChanges([{ kind: "repost", userId: auth.niarimUserId }]);
   return ok({ reposted: !isReposted });
 }
 
@@ -191,6 +194,15 @@ export async function getUserReposts(
       ? [{ repostedAt: entry.at, work: toPublicWork(work) }]
       : [];
   });
+  // Works left out because they are hidden or not public now, as hashed keys
+  // (feedChanges.ts): the following feed asks for this page again when one of
+  // them is shown again.
+  const hiddenWorkKeys = page.flatMap((entry) => {
+    const work = works.get(entry.workId) as WorkItem | undefined;
+    return work?.itemType === TABLE_ITEM_TYPE.Work && !isWorkPublic(work)
+      ? [feedWorkKey(entry.workId)]
+      : [];
+  });
   // The reposter's current name (for 「○○さんがリポスト」) is read in the
   // same BatchGet as the works' authors, which withAuthors then reuses.
   const profiles = await authorProfiles([userId, ...shown.map((entry) => entry.work.authorId)]);
@@ -200,5 +212,6 @@ export async function getUserReposts(
     channelName: profiles.get(userId)?.channelName ?? "",
     reposts: shown.map((entry, i) => ({ repostedAt: entry.repostedAt, work: named[i] })),
     nextCursor,
+    ...(hiddenWorkKeys.length ? { hiddenWorkKeys } : {}),
   });
 }

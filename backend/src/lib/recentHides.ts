@@ -84,8 +84,27 @@ export async function markRecentlyHidden(workIds: Iterable<string>, now = Date.n
  * strongly. Call it after the eventually consistent reads it checks.
  */
 export async function recentlyHiddenWorkIds(nowMs = Date.now()): Promise<Set<string>> {
+  return hiddenWorkIdsIn(recentHideBuckets(nowMs));
+}
+
+/**
+ * Every hour from the one holding [fromMs] to the one holding [toMs] plus the
+ * allowed clock difference, oldest first (the following feed's changes since
+ * its last read, feedChanges.ts).
+ */
+export function recentHideBucketsBetween(fromMs: number, toMs: number): string[] {
+  const buckets: string[] = [];
+  const last = Math.floor((toMs + CLOCK_SKEW_MS) / RECENT_HIDE_BUCKET_MS);
+  for (let hour = Math.floor(fromMs / RECENT_HIDE_BUCKET_MS); hour <= last; hour++) {
+    buckets.push(bucketOf(hour * RECENT_HIDE_BUCKET_MS));
+  }
+  return buckets;
+}
+
+/** The works marked in [buckets], read strongly. */
+export async function hiddenWorkIdsIn(buckets: Iterable<string>): Promise<Set<string>> {
   const hidden = new Set<string>();
-  for (const bucket of recentHideBuckets(nowMs)) {
+  for (const bucket of buckets) {
     let start: Record<string, unknown> | undefined;
     do {
       const result: QueryCommandOutput = await ddb.send(new QueryCommand({

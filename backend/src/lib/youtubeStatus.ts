@@ -11,6 +11,7 @@ import {
   type WorkItem,
   type YoutubeHiddenReason,
 } from "./types";
+import { noteFeedChanges } from "./feedChanges";
 
 /**
  * Hiding a Work Plaza work whose YouTube video the public can no longer see,
@@ -406,6 +407,9 @@ export async function restoreWorkFromYoutube(
         ConditionExpression: conditions.join(" AND "),
         ExpressionAttributeValues: values,
       }));
+      if (work.isNiarimPublished) {
+        await noteFeedChanges([{ kind: "work", userId: work.authorId, workId }]);
+      }
       return true;
     } catch (error) {
       if (!(error instanceof ConditionalCheckFailedException)) throw error;
@@ -436,6 +440,8 @@ export async function refreshMadeForKids(
         ":work": TABLE_ITEM_TYPE.Work,
       },
     }));
+    // The app's content filters read the flag on the pages that list it.
+    await noteFeedChanges([{ kind: "work", workId }]);
     return true;
   } catch (error) {
     if (error instanceof ConditionalCheckFailedException) return false;
@@ -467,6 +473,7 @@ export async function refreshAgeRestricted(
         ":work": TABLE_ITEM_TYPE.Work,
       },
     }));
+    await noteFeedChanges([{ kind: "work", workId }]);
     return true;
   } catch (error) {
     if (error instanceof ConditionalCheckFailedException) return false;

@@ -28,9 +28,17 @@ export async function blocksAroundViewer(
   event: APIGatewayProxyEventV2,
 ): Promise<{ byViewer: Set<string>; ofViewer: Set<string> }> {
   const viewer = await readViewer(event);
+  if (!viewer) return { byViewer: new Set<string>(), ofViewer: new Set<string>() };
+  return blocksAroundAccount(viewer.niarimUserId);
+}
+
+/** [blocksAroundViewer] for an account already signed in. */
+export async function blocksAroundAccount(
+  accountId: string,
+): Promise<{ byViewer: Set<string>; ofViewer: Set<string> }> {
+  const viewer = { niarimUserId: accountId };
   const byViewer = new Set<string>();
   const ofViewer = new Set<string>();
-  if (!viewer) return { byViewer, ofViewer };
   let cursor: Record<string, unknown> | undefined;
   do {
     const page = await ddb.send(new QueryCommand({

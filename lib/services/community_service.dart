@@ -10,6 +10,7 @@ import '../models/community_orientation.dart';
 import '../models/community_repost.dart';
 import '../models/community_work.dart';
 import 'api/community_api.dart';
+import 'api/feed_keys.dart';
 import 'api/niarim_api_exception.dart';
 import 'api/niarim_api_models.dart';
 import '../utils/tolerant_preferences.dart';
@@ -221,6 +222,15 @@ class CommunityService extends ChangeNotifier {
   final Map<String, String?> _authorCursors = {};
   final Map<String, String?> _feedAuthorCursors = {};
   final Map<String, String?> _feedRepostCursors = {};
+
+  /// The first page of each followed author's works and reposts as last
+  /// read, and the server's time of that read ([refreshFollowingFeed]).
+  final Map<String, _FollowedWorksPage> _feedWorks = {};
+  final Map<String, _FollowedRepostsPage> _feedReposts = {};
+  String? _feedAsOf;
+  String? _feedBlocks;
+  Future<bool>? _feedRefreshRun;
+  Future<bool>? _feedRefreshQueued;
   bool _fetchingMoreLatest = false;
   bool _fetchingMoreRanking = false;
   bool _fetchingMoreSearch = false;
@@ -1482,56 +1492,149 @@ class CommunityService extends ChangeNotifier {
   /// like to every other surface. The viewer's own reposts (for
   /// 「リポスト済み」) come from [loadSocial]. Without a backend the dummy
   /// feed stays.
-  Future<bool> refreshFollowingFeed() async {
+  ///
+  /// The first read of a session reads the first page of every followed
+  /// author's works and reposts. Later reads ask the server what changed
+  /// since then (`GET /me/feed-changes`) and read only the pages that
+  /// changed, keeping the others as last read (their counts can be a little
+  /// old). The feed comes out the same as reading every page. A call made
+  /// while one runs waits for it and reads once more after it.
+  Future<bool> refreshFollowingFeed() {
+    if (_feedRefreshRun == null) return _startFeedRefresh();
+    return _feedRefreshQueued ??= _refreshAfterRunning();
+  }
+
+  Future<bool> _refreshAfterRunning() async {
+    final running = _feedRefreshRun;
+    if (running != null) {
+      try {
+        await running;
+      } catch (_) {}
+    }
+    _feedRefreshQueued = null;
+    return _startFeedRefresh();
+  }
+
+  Future<bool> _startFeedRefresh() {
+    final run = _refreshFollowingFeedOnce();
+    _feedRefreshRun = run;
+    void clear() {
+      if (identical(_feedRefreshRun, run)) _feedRefreshRun = null;
+    }
+
+    run.then((_) => clear(), onError: (Object _) => clear());
+    return run;
+  }
+
+  Future<bool> _refreshFollowingFeedOnce() async {
     final client = api;
     if (client == null) return false;
     final revision = _accountRevision;
     final me = _currentUserId;
     final authors = {..._favoriteAuthorIds}..remove(me);
     try {
+      ApiFeedChanges? changes;
+      if (authors.isNotEmpty) {
+        try {
+          changes = await client.feedChanges(since: _feedAsOf);
+        } on NiarimApiException catch (error) {
+          // A server without the changes (404) or failing to read them:
+          // every page is read, as before.
+          if (!error.isNotFound && !error.isServerError) rethrow;
+        } on FormatException {
+          changes = null;
+        }
+        if (!_isCurrentAccount(revision)) return false;
+      }
+      final known =
+          changes != null &&
+          changes.complete &&
+          _feedAsOf != null &&
+          changes.blocks == _feedBlocks;
+      final keyOf = feedUserKey;
+      final worksToRead = [
+        for (final id in authors)
+          if (!known ||
+              _feedWorks[id] == null ||
+              _feedWorks[id]!.changedBy(keyOf(id), changes))
+            id,
+      ];
+      final repostsToRead = [
+        for (final id in authors)
+          if (!known ||
+              _feedReposts[id] == null ||
+              _feedReposts[id]!.changedBy(keyOf(id), changes))
+            id,
+      ];
       final pages = await Future.wait([
-        for (final id in authors) client.worksByAuthorPage(id),
+        for (final id in worksToRead) client.worksByAuthorPage(id),
       ]);
       if (!_isCurrentAccount(revision)) return false;
+      final reposts = await Future.wait<ApiRepostPage>([
+        for (final id in repostsToRead) client.repostsOfPage(id),
+      ]);
+      if (!_isCurrentAccount(revision)) return false;
+
+      final freshWorks = <String, _FollowedWorksPage>{
+        for (var i = 0; i < worksToRead.length; i++)
+          worksToRead[i]: _FollowedWorksPage.of(pages[i], _plazaCopy),
+      };
+      final freshReposts = <String, _FollowedRepostsPage>{
+        for (var i = 0; i < repostsToRead.length; i++)
+          repostsToRead[i]: _FollowedRepostsPage.of(reposts[i], _plazaCopy),
+      };
+      final works = <String, _FollowedWorksPage>{
+        for (final id in authors) id: freshWorks[id] ?? _feedWorks[id]!,
+      };
+      final repostPages = <String, _FollowedRepostsPage>{
+        for (final id in authors) id: freshReposts[id] ?? _feedReposts[id]!,
+      };
+      _feedWorks
+        ..clear()
+        ..addAll(works);
+      _feedReposts
+        ..clear()
+        ..addAll(repostPages);
+      _feedAsOf = changes?.asOf;
+      _feedBlocks = changes?.blocks;
+
       _feedAuthorCursors
         ..clear()
-        ..addEntries(
-          authors.toList().asMap().entries.map(
-            (entry) => MapEntry(entry.value, pages[entry.key].nextCursor),
-          ),
-        );
-      if (!_isCurrentAccount(revision)) return false;
-      final reposters = [...authors];
-      final reposts = await Future.wait<ApiRepostPage>([
-        for (final id in reposters) client.repostsOfPage(id),
-      ]);
-      if (!_isCurrentAccount(revision)) return false;
+        ..addEntries(authors.map((id) => MapEntry(id, works[id]!.nextCursor)));
       _feedRepostCursors
         ..clear()
         ..addEntries(
-          reposters.asMap().entries.map(
-            (entry) => MapEntry(entry.value, reposts[entry.key].nextCursor),
-          ),
+          authors.map((id) => MapEntry(id, repostPages[id]!.nextCursor)),
         );
+      // A page read now replaces the stored copies of its works; one kept
+      // from an earlier read only brings back a work the store let go.
+      final stored = {for (final work in _works) work.id};
+      void keep(CommunityWork work, {required bool fresh}) {
+        if (fresh || stored.add(work.id)) _upsert(work);
+      }
+
       final feed = <String>{};
-      for (final page in pages) {
-        for (final apiWork in page.works) {
-          final work = _plazaCopy(apiWork);
-          _upsert(work);
+      for (final id in authors) {
+        final fresh = freshWorks.containsKey(id);
+        for (final work in works[id]!.works) {
+          keep(work, fresh: fresh);
           feed.add(work.id);
         }
       }
       // The viewer's own reposts stay: they are not part of the feed.
       _reposts.removeWhere((r) => r.reposterId != me);
-      for (var i = 0; i < reposters.length; i++) {
-        final reposterId = reposters[i];
+      for (final reposterId in authors) {
+        final page = repostPages[reposterId]!;
+        final fresh = freshReposts.containsKey(reposterId);
         final reposterName = _rememberReposterName(
           reposterId,
-          reposts[i].reposterName,
+          fresh || !_followedNames.containsKey(reposterId)
+              ? page.reposterName
+              : null,
         );
-        for (final entry in reposts[i].reposts) {
-          final work = _plazaCopy(entry.work);
-          _upsert(work);
+        for (final entry in page.entries) {
+          final work = entry.work;
+          keep(work, fresh: fresh);
           feed.add(work.id);
           _reposts.add(
             CommunityRepost(
@@ -1747,6 +1850,10 @@ class CommunityService extends ChangeNotifier {
       _authorCursors.clear();
       _feedAuthorCursors.clear();
       _feedRepostCursors.clear();
+      _feedWorks.clear();
+      _feedReposts.clear();
+      _feedAsOf = null;
+      _feedBlocks = null;
       _ownCursor = null;
       _searchEpoch++;
       _searchIds.clear();
@@ -2771,4 +2878,84 @@ class _LocalToggles {
     _latest.clear();
     _onTheirWay.clear();
   }
+}
+
+/// The first page of a followed author's works as the following feed last
+/// read it.
+class _FollowedWorksPage {
+  final List<CommunityWork> works;
+  final String? nextCursor;
+  final Set<String> workKeys;
+
+  const _FollowedWorksPage(this.works, this.nextCursor, this.workKeys);
+
+  factory _FollowedWorksPage.of(
+    ApiWorkPage page,
+    CommunityWork Function(ApiWork) copy,
+  ) {
+    final works = [for (final work in page.works) copy(work)];
+    return _FollowedWorksPage(works, page.nextCursor, {
+      for (final work in works) feedWorkKey(work.id),
+    });
+  }
+
+  /// Whether the page may differ from this copy after [changes]: the author
+  /// posted, published or changed name, or one of its works changed.
+  bool changedBy(String authorKey, ApiFeedChanges? changes) =>
+      changes == null ||
+      changes.authors.contains(authorKey) ||
+      changes.renamed.contains(authorKey) ||
+      workKeys.any(changes.works.contains);
+}
+
+/// The first page of a followed account's reposts as the following feed
+/// last read it.
+class _FollowedRepostsPage {
+  final List<({CommunityWork work, DateTime repostedAt})> entries;
+  final String? nextCursor;
+  final String? reposterName;
+
+  /// The works on the page and the ones it left out as hidden.
+  final Set<String> workKeys;
+
+  /// The authors of the works on the page.
+  final Set<String> authorKeys;
+
+  const _FollowedRepostsPage(
+    this.entries,
+    this.nextCursor,
+    this.reposterName,
+    this.workKeys,
+    this.authorKeys,
+  );
+
+  factory _FollowedRepostsPage.of(
+    ApiRepostPage page,
+    CommunityWork Function(ApiWork) copy,
+  ) {
+    final entries = [
+      for (final entry in page.reposts)
+        (work: copy(entry.work), repostedAt: entry.repostedAt),
+    ];
+    return _FollowedRepostsPage(
+      entries,
+      page.nextCursor,
+      page.reposterName,
+      {
+        for (final entry in entries) feedWorkKey(entry.work.id),
+        ...page.hiddenWorkKeys,
+      },
+      {for (final entry in entries) feedUserKey(entry.work.authorId)},
+    );
+  }
+
+  /// Whether the page may differ from this copy after [changes]: the
+  /// account reposted or undid one, it or a reposted work's author changed
+  /// name, or a work on it (or left out of it) changed.
+  bool changedBy(String reposterKey, ApiFeedChanges? changes) =>
+      changes == null ||
+      changes.reposters.contains(reposterKey) ||
+      changes.renamed.contains(reposterKey) ||
+      workKeys.any(changes.works.contains) ||
+      authorKeys.any(changes.renamed.contains);
 }

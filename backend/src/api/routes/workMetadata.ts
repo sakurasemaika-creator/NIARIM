@@ -7,6 +7,7 @@ import { badRequest, forbidden, notFound, ok, conflict } from "../../lib/respons
 import { parseJsonObject } from "../../lib/request";
 import { TABLE_ITEM_TYPE, type WorkItem } from "../../lib/types";
 import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
+import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
 
 /** Description lives in a non-indexed detail row, never in ProjectionType.ALL GSIs. */
 export const detailKey = (id: string) => ({ ...Keys.work(id), sk: "DETAIL" });
@@ -116,5 +117,7 @@ export async function updateWorkMetadata(event: APIGatewayProxyEventV2, workId: 
     }
     throw error;
   }
+  // A new title shows on the author's works page; the overview does not.
+  if (title !== work.title) await noteFeedChanges(feedChangeForListedWork(work));
   return ok({ title, description });
 }

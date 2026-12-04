@@ -228,6 +228,12 @@ export const Keys = {
    * (recentHides.ts). No GSI attributes; deleted by TTL a day later.
    */
   recentHide: (bucket: string, workId: string) => ({ pk: `RECENT_HIDES#${bucket}`, sk: `WORK#${workId}` }),
+  /**
+   * One change the following feed must see (feedChanges.ts), in the UTC day
+   * it was noted (yyyymmdd), ordered by time. No GSI attributes; deleted by
+   * TTL three days later.
+   */
+  feedChange: (day: string, sortKey: string) => ({ pk: `FEED_CHANGES#${day}`, sk: sortKey }),
   /** Which closed period ranking windows the ranking missions have settled. */
   rankingSettlement: () => ({ pk: "BATCHSTATE#RANKING_SETTLEMENT", sk: "META" }),
   /** Daily moderation mail / AI counters (JST day, expire by TTL). */

@@ -18,6 +18,7 @@ import { toPublicWork } from "./_publicWork";
 import { recordMissionAchievement } from "../../lib/missionNotifications";
 import { assertUserMayPost } from "../../lib/moderation";
 import { markRecentlyHidden } from "../../lib/recentHides";
+import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
 
 interface UpdateWorkRequestBody {
   isNiarimPublished?: boolean;
@@ -161,6 +162,7 @@ export async function updateWork(
         }),
       );
       const updated = result.Attributes as WorkItem;
+      await noteFeedChanges(feedChangeForListedWork(updated));
       // A work the moderators hid must not earn its publication mission by
       // being flipped off and on again while it stays hidden.
       if (body.isNiarimPublished === true &&

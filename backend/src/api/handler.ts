@@ -55,6 +55,7 @@ import {
 } from "./routes/bookmarks";
 import { getUserReposts, toggleRepost } from "./routes/reposts";
 import { getMySocialState } from "./routes/socialState";
+import { getMyFeedChanges } from "./routes/feedChanges";
 import {
   toggleFollow,
   getFollowing,
@@ -160,6 +161,7 @@ const routes: Route[] = [
   // callers do not need to know or persist the generated NIARIM user id.
   route("GET", "/me/works", (e) => getMyWorks(e)),
   route("GET", "/me/social", (e) => getMySocialState(e)),
+  route("GET", "/me/feed-changes", (e) => getMyFeedChanges(e)),
   route("POST", "/account-deletion/verify", (e) => verifyAccountDeletion(e)),
   route("POST", "/account-deletion/submit", (e) => startAccountDeletion(e)),
   route("POST", "/account-deletion/status", (e) => getAccountDeletionStatus(e)),

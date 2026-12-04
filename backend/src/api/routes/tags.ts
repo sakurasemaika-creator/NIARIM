@@ -16,6 +16,7 @@ import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { withAuthor } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
+import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
 
 type TagAction =
   | { action: "add"; tag: string }
@@ -143,7 +144,9 @@ export async function updateTags(
         }),
       );
 
-      return ok({ work: await withAuthor(toPublicWork(result.Attributes as WorkItem)) });
+      const updated = result.Attributes as WorkItem;
+      await noteFeedChanges(feedChangeForListedWork(updated));
+      return ok({ work: await withAuthor(toPublicWork(updated)) });
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) {
         if (attempt + 1 < MAX_CONFLICT_RETRIES) {

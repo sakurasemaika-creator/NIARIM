@@ -16,6 +16,7 @@ import {
   type YoutubeStatusAnswer,
   type YoutubeVerdict,
 } from "../../lib/youtubeStatus";
+import { noteFeedChanges } from "../../lib/feedChanges";
 
 /**
  * Cheap, metadata-free preflight before opening a video. Public YouTube API
@@ -329,7 +330,10 @@ async function refreshCountsOnOpen(
     }));
   } catch {
     // 保存の失敗は再生可否に影響させない。次回か掃引で取り直す。
+    return;
   }
+  // The app's content filters read these flags on the pages that list it.
+  if (kidsChanged || ageChanged) await noteFeedChanges([{ kind: "work", workId: work.workId }]);
 }
 
 function parseCount(value: unknown): number | undefined {

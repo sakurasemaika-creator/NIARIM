@@ -110,11 +110,13 @@ describe("work registration AI image/video disclosure", () => {
         ...extra,
       }),
     } as APIGatewayProxyEventV2);
-  // The statistics sweep's marker (lib/statsDue.ts) is put before the work.
+  // The statistics sweep's marker (lib/statsDue.ts) is put before the work,
+  // and the following feed's change (lib/feedChanges.ts) after it.
   const workPuts = () =>
     send.mock.calls
       .map(([c]) => c)
-      .filter((c) => c instanceof PutCommand && c.input.Item?.itemType !== "STATS_DUE") as PutCommand[];
+      .filter((c) => c instanceof PutCommand &&
+        c.input.Item?.itemType !== "STATS_DUE" && c.input.Item?.itemType !== "FEED_CHANGE") as PutCommand[];
   const storedWork = () => workPuts().map((c) => c.input.Item)[0];
 
   beforeEach(() => {

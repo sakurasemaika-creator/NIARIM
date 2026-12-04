@@ -286,10 +286,17 @@ class ApiRepostPage {
 
   /// The reposter's current name (sent with a page that has reposts).
   final String? reposterName;
+
+  /// The hashed keys (as in [ApiFeedChanges.works]) of the reposted works
+  /// this page left out because they are hidden or not public now. The
+  /// following feed reads the page again when one of them changes.
+  final Set<String> hiddenWorkKeys;
+
   const ApiRepostPage({
     required this.reposts,
     this.nextCursor,
     this.reposterName,
+    this.hiddenWorkKeys = const {},
   });
 
   factory ApiRepostPage.fromJson(Map<String, dynamic> json) => ApiRepostPage(
@@ -302,7 +309,79 @@ class ApiRepostPage {
       final String name when name.isNotEmpty => name,
       _ => null,
     },
+    hiddenWorkKeys: {
+      ...(json['hiddenWorkKeys'] as List? ?? const []).whereType<String>(),
+    },
   );
+}
+
+/// GET /me/feed-changes: what changed for the following feed since the
+/// app's last read of it, so a refresh reads only the followed authors'
+/// pages that changed. Accounts and works are named by hashed keys
+/// (`feedUserKey`/`feedWorkKey` on the server): the first 16 hex digits of
+/// the SHA-256 of `user:{id}` or `work:{id}`.
+class ApiFeedChanges {
+  /// The server's time of the reply: the `since` of the next read.
+  final String asOf;
+
+  /// False when the changes cannot be told (the first read of a session, a
+  /// `since` too old, or too many changes): every page is read.
+  final bool complete;
+
+  /// A digest of the blocks around the viewer; a different one than last
+  /// time means every page is read.
+  final String blocks;
+
+  /// Accounts whose works page changed.
+  final Set<String> authors;
+
+  /// Accounts whose reposts page changed.
+  final Set<String> reposters;
+
+  /// Accounts whose name or icon changed.
+  final Set<String> renamed;
+
+  /// Works that changed, or were hidden or shown again.
+  final Set<String> works;
+
+  const ApiFeedChanges({
+    required this.asOf,
+    required this.complete,
+    required this.blocks,
+    this.authors = const {},
+    this.reposters = const {},
+    this.renamed = const {},
+    this.works = const {},
+  });
+
+  factory ApiFeedChanges.fromJson(Map<String, dynamic> json) {
+    final asOf = json['asOf'];
+    final complete = json['complete'];
+    final blocks = json['blocks'];
+    if (asOf is! String ||
+        asOf.isEmpty ||
+        complete is! bool ||
+        blocks is! String) {
+      throw const FormatException('Invalid feed changes response');
+    }
+    Set<String> keys(String name) {
+      final raw = json[name];
+      if (raw is! List || raw.any((key) => key is! String)) {
+        throw const FormatException('Invalid feed changes response');
+      }
+      return {...raw.cast<String>()};
+    }
+
+    return ApiFeedChanges(
+      asOf: asOf,
+      complete: complete,
+      blocks: blocks,
+      authors: keys('authors'),
+      reposters: keys('reposters'),
+      renamed: keys('renamed'),
+      works: keys('works'),
+    );
+  }
 }
 
 /// GET /me/social: which works the signed-in account bookmarked and reposted

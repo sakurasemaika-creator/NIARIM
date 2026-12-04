@@ -39,6 +39,7 @@ import { toPublicWork } from "./_publicWork";
 import { recordMissionAchievement } from "../../lib/missionNotifications";
 import { assertPostingAllowed } from "../../lib/moderation";
 import { statsDueMarkerFor } from "../../lib/statsDue";
+import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
 
 interface CreateWorkRequestBody {
   youtubeVideoId: string;
@@ -385,6 +386,7 @@ export async function createWork(event: APIGatewayProxyEventV2) {
     if (!postReservation) await chargeYoutubeQuota("app", APP_THUMBNAIL_UNITS);
     await saveDescriptionOnce(body.youtubeVideoId, auth.niarimUserId, body.description);
     if (isVisible) {
+      await noteFeedChanges(feedChangeForListedWork(work));
       // The publication operation already committed. A notification failure
       // MUST NOT roll back the work or release the user's posting quota.
       try {

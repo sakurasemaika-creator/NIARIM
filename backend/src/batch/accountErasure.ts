@@ -10,6 +10,7 @@ import { markRecentlyHidden } from "../lib/recentHides";
 import { PERIOD_SCORE_VERSION, periodBookmarkWrites, periodScoreKey, periodsStillInWindow } from "../lib/periodBookmarkRanking";
 import { PRESENT_ITEM_TYPE } from "../lib/opalGifts";
 import { TABLE_ITEM_TYPE } from "../lib/types";
+import { noteFeedChanges } from "../lib/feedChanges";
 
 type Key = { pk: string; sk: string };
 type Row = Record<string, unknown> & Key;
@@ -131,6 +132,9 @@ async function removeReaction(row: Row, accountId: string) {
       : Keys.repostTime(accountId, recordedTime(row, "repostedAt"), workId),
   } });
   await removeWith(rowKey(row), changes);
+  // The repost leaves the account's reposts page, which its followers' feeds
+  // hold; the change names only the work, not the account being erased.
+  if (!bookmark) await noteFeedChanges([{ kind: "repost", workId }]);
 }
 
 async function removeFollowMirror(row: Row, accountId: string) {
@@ -197,6 +201,9 @@ async function eraseRow(row: Row, accountId: string) {
 
   if (row.itemType === "WORK_DETAIL" && row.authorId === accountId) {
     return remove(rowKey(row), "authorId", accountId);
+  }
+  if (row.itemType === TABLE_ITEM_TYPE.FeedChange && row.feedUserId === accountId) {
+    return remove(rowKey(row), "feedUserId", accountId);
   }
   if (row.itemType === PRESENT_ITEM_TYPE) return forgetPresentAddressee(row, accountId);
   const notice = moderationNoticePrefix(accountId);
@@ -311,6 +318,7 @@ export async function handler(_event: unknown, context: Context): Promise<void> 
       FilterExpression:
         "pk = :userKey OR niarimUserId = :id OR authorId = :id OR " +
         "#owner = :id OR reporterId = :id OR blockedId = :id OR blockerId = :id OR targetId = :id OR followerId = :id OR " +
+        "feedUserId = :id OR " +
         "begins_with(pk, :notice) OR contains(eligibility.accountIds, :id)",
       ExpressionAttributeNames: { "#owner": "owner" },
       ExpressionAttributeValues: {

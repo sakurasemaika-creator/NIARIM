@@ -4,6 +4,7 @@ import { ddb, tableName, Keys } from "../lib/dynamo";
 import type { WorkItem } from "../lib/types";
 import { TABLE_ITEM_TYPE } from "../lib/types";
 import { takeYoutubeQuota } from "../lib/youtubeQuotaBudget";
+import { noteFeedChanges } from "../lib/feedChanges";
 
 /**
  * EventBridge minute tick: retrieve ONLY due scheduled works through the
@@ -126,6 +127,7 @@ async function releaseWork(work: WorkItem): Promise<void> {
     }
     throw error;
   }
+  if (visible) await noteFeedChanges([{ kind: "work", userId: work.authorId, workId: work.workId }]);
 }
 
 async function retryLater(work: WorkItem, time: Date): Promise<void> {
