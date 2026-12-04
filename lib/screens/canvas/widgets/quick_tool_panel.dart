@@ -10,9 +10,8 @@ import '../../../models/brush.dart';
 import '../../../models/quick_tool_entry.dart';
 import '../../../services/brush_service.dart';
 import '../../../services/quick_tool_service.dart';
-import '../../../widgets/editable_slider_value.dart';
+import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/keep_together_text.dart';
-import '../../../widgets/stepped_slider.dart';
 import '../canvas_screen.dart' show DrawingTool;
 import '../../../widgets/docked_panel_scope.dart';
 import 'docked_panel_close_scope.dart';
@@ -370,28 +369,14 @@ class QuickToolPanel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 14),
-                    child: EditableSliderValue(
-                      text: '${size.round()}px',
-                      title: AppLocalizations.of(
-                        context,
-                      )!.brushSettingsSizeLabel,
-                      textAlign: TextAlign.right,
-                      value: size,
-                      min: 1,
-                      max: 200,
-                      onChanged: (v) => setS(() => size = v.toDouble()),
-                    ),
-                  ),
-                ),
-                SteppedSlider(
+                LabeledSlider(
+                  label: AppLocalizations.of(context)!.brushSettingsSizeLabel,
+                  valueText: '${size.round()}px',
+                  unit: 'px',
                   value: size.clamp(1, 200),
                   min: 1,
                   max: 200,
-                  label: '${size.round()}px',
+                  sliderLabel: '${size.round()}px',
                   onChanged: (v) => setS(() => size = v),
                 ),
               ],

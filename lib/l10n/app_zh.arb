@@ -975,7 +975,6 @@
   "exportFormatSection": "格式",
   "exportRangeSection": "导出范围",
   "exportRangeAllScenes": "所有场景",
-  "exportRangeFrames": "帧 F{start}–F{end}",
   "exportSizeQualitySection": "尺寸与画质",
   "exportQualitySmall": "文件更小",
   "exportQualityHigh": "画面更清晰",
@@ -1615,8 +1614,8 @@
   "autofillPartFillColorLabel": "填充颜色",
   "autofillPartSelectColorButton": "选择颜色",
   "autofillPartOutlineLabel": "用指定颜色描边",
-  "autofillPartOutlineWidthLabel": "描边粗细：{value}px",
-  "autofillPartLineGapLabel": "填补线稿与填色之间的缝隙：{value}",
+  "autofillPartOutlineWidthName": "描边粗细",
+  "autofillPartLineGapName": "填补线稿与填色之间的缝隙",
   "autofillPartLineGapHint": "数值越大，越会填充到线条较淡的边缘下方，线稿与填色之间的缝隙越小（用于调整描边或线稿颜色与填色相同时可见的缝隙）。",
   "fillJoinOpenStrokesTitle": "连接断开的线条后填充",
   "fillJoinOpenStrokesHint": "当线条的起点和终点没有相接，或线条的末端停在另一条线条前面一点时，会先把线条的末端按原来的方向和弯曲程度延长，连到碰到的地方再填充。延长后碰不到任何线条时，会用直线把缺口连起来。相距较远的线条不会被连接。连接只用于确定填充范围，画好的线条不会改变。",
@@ -1638,47 +1637,12 @@
   "autofillThumbnailSetSnackbar": "已设置缩略图",
   "autofillPartGradientSetButton": "设置渐变",
   "autofillPartGradientEditButton": "编辑渐变",
-  "autofillPartFillOpacityLabel": "不透明度（填色图层）：{value}%",
-  "@autofillPartFillOpacityLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
+  "autofillPartFillOpacityName": "不透明度（填色图层）",
   "autofillPartLineColorLabel": "线稿颜色",
-  "autofillPartTraceHueLabel": "色相：{value}",
-  "@autofillPartTraceHueLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "autofillPartTraceSaturationLabel": "饱和度：{value}",
-  "@autofillPartTraceSaturationLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "autofillPartTraceLightnessLabel": "明度：{value}",
-  "@autofillPartTraceLightnessLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "autofillPartLineOpacityLabel": "不透明度（线稿图层）：{value}%",
-  "@autofillPartLineOpacityLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
+  "autofillPartTraceHueName": "色相",
+  "autofillPartTraceSaturationName": "饱和度",
+  "autofillPartTraceLightnessName": "明度",
+  "autofillPartLineOpacityName": "不透明度（线稿图层）",
   "autofillPartToneLabel": "网点",
   "autofillPartUseToneCheckbox": "使用网点",
   "autofillPartBlendModeLabel": "混合模式",
@@ -1702,17 +1666,11 @@
       }
     }
   },
+  "autofillPartGradientAngleName": "角度",
   "autofillPartGradientColorLabel": "颜色",
   "autofillPartGradientAddColorButton": "添加颜色",
   "autofillPartGradientRemoveButton": "解除渐变",
-  "autofillPartGradientFeatherLabel": "模糊强度: {value}%",
-  "@autofillPartGradientFeatherLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
+  "autofillPartGradientFeatherName": "模糊强度",
   "autofillPartGradientDragHint": "拖动右侧的手柄可调整颜色顺序",
   "autofillPartGradientStopLabel": "切换位置: {value}%",
   "@autofillPartGradientStopLabel": {
@@ -2521,8 +2479,6 @@
   "timelineClipUseStartLabel": "使用起始帧",
   "timelineClipUseEndLabel": "使用结束帧",
   "timelineClipSpeedLabel": "速度",
-  "timelineClipSpeedInputLabel": "输入倍速",
-  "timelineClipSpeedInputHint": "0.01~100",
   "timelineClipSpeedInvalid": "请输入 0.01 到 100 之间的数",
   "timelineClipSpeedOverlap": "未更改：使用此速度会与同一行的其他片段重叠。",
   "timelineClipSpeedPastSceneEnd": "未更改：使用此速度会超出场景的结尾。请先延长场景。",
@@ -2998,14 +2954,6 @@
   "pixelColorModePalette": "从调色板选择",
   "pixelColorModeExplicit": "指定颜色",
   "pixelColorModeCount": "指定颜色数",
-  "pixelColorLevelsLabel": "颜色数：{count}",
-  "@pixelColorLevelsLabel": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "pixelColorChipDeleteTooltip": "删除该颜色",
   "pixelColorChipAddButton": "添加颜色",
   "pixelArtPaletteNameRequiredError": "请输入调色板名称",
@@ -4170,6 +4118,7 @@
   "communityPostThumbnailTooLarge": "缩略图图片不能超过{mb}MB",
   "communityPostThumbnailPickFailed": "无法选择图片。请选择其他图片。",
   "communityPostFramePickerTitle": "选择用作缩略图的帧",
+  "communityPostFramePickerTimeLabel": "位置",
   "communityPostFramePickerPosition": "{current} / {total}秒",
   "communityPostFramePickerUse": "使用此帧",
   "communityPostVideoLengthUnavailable": "无法获取视频时长",

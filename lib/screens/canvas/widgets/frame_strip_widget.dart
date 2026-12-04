@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../../../widgets/app_toast_messenger.dart';
 import '../../../widgets/project_duration_limit_dialog.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../engine/layer_compositor.dart';
@@ -16,7 +15,7 @@ import '../../../models/layer.dart';
 import '../../../models/scene.dart';
 import '../../../services/premium_service.dart';
 import '../../../services/project_service.dart';
-import '../../../widgets/dispose_on_unmount.dart';
+import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/frame_hold_marks.dart';
 import '../../../widgets/frame_preview_background.dart';
 import '../../../widgets/keep_together_text.dart';
@@ -181,133 +180,68 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
   void _showBatchAddDialog(BuildContext context, ProjectService service) {
     final l10n = AppLocalizations.of(context)!;
     var count = 2;
-    final controller = TextEditingController(text: '$count');
-    void syncController() {
-      final text = '$count';
-      if (controller.text != text) {
-        controller.value = TextEditingValue(
-          text: text,
-          selection: TextSelection.collapsed(offset: text.length),
-        );
-      }
-    }
-
     showDialog<void>(
       context: context,
-      // 閉じるアニメーション中もTextFieldがcontrollerを使うので、ダイアログが
-      // 外れるまで破棄を待つ。
-      builder: (ctx) => DisposeOnUnmount(
-        controller: controller,
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setS) {
-            void setCount(int value) {
-              setS(() {
-                count = value.clamp(1, 100);
-                syncController();
-              });
-            }
-
-            return AlertDialog(
-              // スライダーを画面の横幅いっぱいに使えるよう、ダイアログを
-              // 既定（左右40px空け、内容が狭ければ幅280）より広く取る。
-              insetPadding: typingDialogInsetPadding(
-                ctx,
-                usual: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-              ),
-              title: Row(
-                children: [
-                  Icon(
-                    Icons.library_add_rounded,
-                    color: AccentTextTheme.of(ctx),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(l10n.frameStripBulkAddTitle)),
-                ],
-              ),
-              content: SizedBox(
-                width: 480,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Slider(
-                      value: count.toDouble(),
-                      min: 1,
-                      max: 100,
-                      divisions: 99,
-                      label: '$count',
-                      onChanged: (v) => setCount(v.round()),
-                    ),
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.remove_rounded),
-                          tooltip: l10n.commonDecrease,
-                          onPressed: count > 1
-                              ? () => setCount(count - 1)
-                              : null,
-                        ),
-                        Expanded(
-                          child: TextField(
-                            controller: controller,
-                            textAlign: TextAlign.center,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            decoration: InputDecoration(
-                              suffixText: l10n.frameStripBulkAddUnit,
-                              isDense: true,
-                            ),
-                            onChanged: (value) {
-                              final parsed = int.tryParse(value);
-                              if (parsed != null) {
-                                setS(() => count = parsed.clamp(1, 100));
-                              }
-                            },
-                            onSubmitted: (_) => syncController(),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.add_rounded),
-                          tooltip: l10n.commonIncrease,
-                          onPressed: count < 100
-                              ? () => setCount(count + 1)
-                              : null,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(l10n.commonCancel),
-                ),
-                FilledButton.icon(
-                  icon: const Icon(Icons.add_rounded),
-                  onPressed: () {
-                    final parsed = int.tryParse(controller.text);
-                    final addCount = (parsed ?? count).clamp(1, 100);
-                    if (!_canAddFrames(context, service, addCount)) return;
-                    service.editTimeline(
-                      widget.projectId,
-                      l10n.frameStripBulkAddTitle,
-                      () {
-                        for (var i = 0; i < addCount; i++) {
-                          service.addFrame(widget.projectId, widget.sceneId);
-                        }
-                      },
-                      changesTiles: false,
-                    );
-                    Navigator.pop(ctx);
-                  },
-                  label: Text(l10n.commonOk),
-                ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) {
+          return AlertDialog(
+            // スライダーを画面の横幅いっぱいに使えるよう、ダイアログを
+            // 既定（左右40px空け、内容が狭ければ幅280）より広く取る。
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 24,
+            ),
+            title: Row(
+              children: [
+                Icon(Icons.library_add_rounded, color: AccentTextTheme.of(ctx)),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l10n.frameStripBulkAddTitle)),
               ],
-            );
-          },
-        ),
+            ),
+            // アプリのほかのスライダーと同じ形：1行目に名前と枚数（押すと
+            // 打てる）、2行目に［－］スライダー［＋］。
+            content: SizedBox(
+              width: 480,
+              child: LabeledSlider(
+                key: const ValueKey('frameStripBulkAddCount'),
+                label: l10n.timelineDurationFramesLabel,
+                valueText: '$count',
+                unit: l10n.frameStripBulkAddUnit,
+                value: count.toDouble(),
+                min: 1,
+                max: 100,
+                divisions: 99,
+                sliderLabel: '$count',
+                onChanged: (v) => setS(() => count = v.round().clamp(1, 100)),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton.icon(
+                icon: const Icon(Icons.add_rounded),
+                onPressed: () {
+                  final addCount = count.clamp(1, 100);
+                  if (!_canAddFrames(context, service, addCount)) return;
+                  service.editTimeline(
+                    widget.projectId,
+                    l10n.frameStripBulkAddTitle,
+                    () {
+                      for (var i = 0; i < addCount; i++) {
+                        service.addFrame(widget.projectId, widget.sceneId);
+                      }
+                    },
+                    changesTiles: false,
+                  );
+                  Navigator.pop(ctx);
+                },
+                label: Text(l10n.commonOk),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

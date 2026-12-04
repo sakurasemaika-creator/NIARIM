@@ -11327,84 +11327,91 @@ class _TimelineScreenState extends State<TimelineScreen> {
           controller: secondsController,
           builder: (ctx) => StatefulBuilder(
             builder: (ctx, setS) => AlertDialog(
-              insetPadding: typingDialogInsetPadding(ctx),
+              // The slider spans the screen like the app's other sliders.
+              insetPadding: typingDialogInsetPadding(
+                ctx,
+                usual: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              ),
               title: Text(l10n.timelineDurationChangeMenuItem),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The frame rate the seconds are counted at (the work's).
-                  Text(
-                    l10n.pcStatusFps(fps),
-                    key: const ValueKey('durationDialogFps'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+              content: SizedBox(
+                width: 480,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // The frame rate the seconds are counted at (the work's).
+                    Text(
+                      l10n.pcStatusFps(fps),
+                      key: const ValueKey('durationDialogFps'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  SteppedSlider(
-                    value: frames.toDouble(),
-                    min: 1,
-                    max: math.max(sliderMax, frames).toDouble(),
-                    compact: true,
-                    onChanged: (v) => setS(() {
-                      frames = v.round();
-                      framesController.text = '$frames';
-                      secondsController.text = (frames / fps).toStringAsFixed(
-                        1,
-                      );
-                    }),
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: framesController,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            labelText: l10n.timelineDurationFramesLabel,
+                    SteppedSlider(
+                      value: frames.toDouble(),
+                      min: 1,
+                      max: math.max(sliderMax, frames).toDouble(),
+                      compact: true,
+                      onChanged: (v) => setS(() {
+                        frames = v.round();
+                        framesController.text = '$frames';
+                        secondsController.text = (frames / fps).toStringAsFixed(
+                          1,
+                        );
+                      }),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: framesController,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            decoration: InputDecoration(
+                              isDense: true,
+                              labelText: l10n.timelineDurationFramesLabel,
+                            ),
+                            onChanged: (v) {
+                              final parsed = int.tryParse(v);
+                              if (parsed == null) return;
+                              setS(() {
+                                frames = parsed.clamp(1, maxFrames);
+                                secondsController.text = (frames / fps)
+                                    .toStringAsFixed(1);
+                              });
+                            },
                           ),
-                          onChanged: (v) {
-                            final parsed = int.tryParse(v);
-                            if (parsed == null) return;
-                            setS(() {
-                              frames = parsed.clamp(1, maxFrames);
-                              secondsController.text = (frames / fps)
-                                  .toStringAsFixed(1);
-                            });
-                          },
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: secondsController,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: secondsController,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textAlign: TextAlign.center,
+                            decoration: InputDecoration(
+                              isDense: true,
+                              labelText: l10n.timelineDurationSecondsLabel,
+                            ),
+                            onChanged: (v) {
+                              final parsed = double.tryParse(v);
+                              if (parsed == null) return;
+                              setS(() {
+                                frames = (parsed * fps).round().clamp(
+                                  1,
+                                  maxFrames,
+                                );
+                                framesController.text = '$frames';
+                              });
+                            },
                           ),
-                          textAlign: TextAlign.center,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            labelText: l10n.timelineDurationSecondsLabel,
-                          ),
-                          onChanged: (v) {
-                            final parsed = double.tryParse(v);
-                            if (parsed == null) return;
-                            setS(() {
-                              frames = (parsed * fps).round().clamp(
-                                1,
-                                maxFrames,
-                              );
-                              framesController.text = '$frames';
-                            });
-                          },
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
               actions: [
                 TextButton(
@@ -12001,6 +12008,8 @@ class _CanvasSizeChangeDialogState extends State<_CanvasSizeChangeDialog> {
                 max: _maxEdge.toDouble(),
                 value: newW.clamp(_minEdge, _maxEdge).toDouble(),
                 sliderLabel: '${newW}px',
+                valueText: '${newW}px',
+                unit: 'px',
                 onChanged: (v) => setState(() => newW = v.round()),
               ),
               LabeledSlider(
@@ -12009,6 +12018,8 @@ class _CanvasSizeChangeDialogState extends State<_CanvasSizeChangeDialog> {
                 max: _maxEdge.toDouble(),
                 value: newH.clamp(_minEdge, _maxEdge).toDouble(),
                 sliderLabel: '${newH}px',
+                valueText: '${newH}px',
+                unit: 'px',
                 onChanged: (v) => setState(() => newH = v.round()),
               ),
               LabeledSlider(
@@ -12017,7 +12028,11 @@ class _CanvasSizeChangeDialogState extends State<_CanvasSizeChangeDialog> {
                 max: 180,
                 value: angle,
                 sliderLabel: '${angle.round()}°',
+                valueText: '${angle.round()}°',
+                unit: '°',
+                // Dragging snaps to 0° near it; a typed angle is kept as typed.
                 onChanged: (v) => setState(() => angle = v.abs() <= 2 ? 0 : v),
+                onTyped: (v) => setState(() => angle = v),
               ),
               Text(
                 '$newW × $newH px',

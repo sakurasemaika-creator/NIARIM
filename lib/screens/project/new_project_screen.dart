@@ -20,7 +20,6 @@ import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/frame_preview_background.dart';
 import '../../widgets/name_entry_dialog.dart';
-import '../../widgets/stepped_slider.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
@@ -77,12 +76,10 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
   List<String>? _enabledPresetIds;
   // 長さ（秒）の数字入力欄（スライダーだけでなく
   // 数字入力でも指定できるようにする）。
-  late final TextEditingController _durationController;
   // 数字の欄から出たら、実際に使う値（範囲に収めた値）を欄へ書き戻す。
   // 書き戻さないと、5000と打った欄が1920で作られるのに5000のまま見えた。
   final _widthFocus = FocusNode();
   final _heightFocus = FocusNode();
-  final _durationFocus = FocusNode();
 
   /// 数字の欄に打てるのは4桁までの数字だけ。
   static final _numberInput = <TextInputFormatter>[
@@ -125,8 +122,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     _drawingAreaScale = settings.defaultDrawingAreaScale;
     _customWidthController = TextEditingController(text: '$_exportWidth');
     _customHeightController = TextEditingController(text: '$_exportHeight');
-    _durationController = TextEditingController(text: '$_durationSeconds');
-    for (final focus in [_widthFocus, _heightFocus, _durationFocus]) {
+    for (final focus in [_widthFocus, _heightFocus]) {
       focus.addListener(() {
         if (!focus.hasFocus) _commitNumberFields();
       });
@@ -139,7 +135,6 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     setState(() {
       _customWidthController.text = '$_exportWidth';
       _customHeightController.text = '$_exportHeight';
-      _durationController.text = '$_durationSeconds';
     });
   }
 
@@ -171,40 +166,9 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     _nameController.dispose();
     _customWidthController.dispose();
     _customHeightController.dispose();
-    _durationController.dispose();
     _widthFocus.dispose();
     _heightFocus.dispose();
-    _durationFocus.dispose();
     super.dispose();
-  }
-
-  /// 「項目名（説明）」の文を、見出しの項目名と、下に小さく出す説明に分けて
-  /// 描く（括弧の無い文はそのまま見出し）。
-  Widget _headingWithNote(BuildContext context, String text) {
-    final parts = RegExp(r'^(.*?)\s*[（(](.*)[）)]$').firstMatch(text);
-    final heading = localizedHeadingStyle(
-      context,
-      const TextStyle(fontWeight: FontWeight.bold),
-    );
-    if (parts == null) return Text(text, style: heading);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(parts.group(1)!, style: heading),
-        const SizedBox(height: 2),
-        messageText(
-          parts.group(2)!,
-          keepLineStarts: true,
-          keepLastPhrase: true,
-          style: TextStyle(
-            fontSize: 12,
-            height: 1.4,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
   }
 
   // サイズプリセットの表示文言をロケールに応じて取得する。
@@ -728,107 +692,52 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (mounted) {
                         setState(() => _durationSeconds = maxDuration);
-                        _durationController.text = '$maxDuration';
                       }
                     });
                   }
                   final maxDurationText = _formatDuration(l10n, maxDuration);
-                  final durationError = _rangeError(
-                    l10n,
-                    _durationController,
-                    1,
-                    maxDuration,
-                  );
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 1行目：項目名と数字入力欄、2行目：スライダーだけで
-                      // 横幅いっぱいを使う。
-                      Row(
-                        children: [
-                          // 項目名は見出し、括弧の中の上限の説明は下に小さく
-                          // （1つの見出しのまま太字で2行に折れ、項目名と説明の
-                          // 区別が付かなかった）。
-                          Expanded(
-                            child: _headingWithNote(
-                              context,
-                              hasLongDuration
-                                  ? l10n.newProjectDurationLabel(
-                                      maxDurationText,
-                                    )
-                                  : l10n.newProjectDurationLabelWithPremiumHint(
-                                      maxDurationText,
-                                    ),
+                  final heading = hasLongDuration
+                      ? l10n.newProjectDurationLabel(maxDurationText)
+                      : l10n.newProjectDurationLabelWithPremiumHint(
+                          maxDurationText,
+                        );
+                  // 「項目名（上限の説明）」は、見出しの項目名と下に小さく出す説明。
+                  final parts = RegExp(
+                    r'^(.*?)\s*[（(](.*)[）)]$',
+                  ).firstMatch(heading);
+                  // アプリのほかのスライダーと同じ形：1行目に項目名と長さ
+                  // （押すと秒で打てる）、2行目に［－］スライダー［＋］。
+                  return LabeledSlider(
+                    key: const ValueKey('new-project-duration'),
+                    padding: EdgeInsets.zero,
+                    label: parts?.group(1) ?? heading,
+                    labelStyle: localizedHeadingStyle(
+                      context,
+                      const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    hint: parts == null
+                        ? null
+                        : messageText(
+                            parts.group(2)!,
+                            keepLineStarts: true,
+                            keepLastPhrase: true,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          // 数字入力欄（秒単位。スライダーだけでなく
-                          // 数字入力でも長さを指定できるようにする）。プレミアム会員は
-                          // 最大7200（4桁）まで入力できるため、幅は「秒」の
-                          // 接尾辞込みで4桁の数字がすべて見える広さを確保する
-                          // （以前は64pxで、4桁の数字が入ると欄内で見切れて
-                          // 実際の値と表示が食い違って見えることがあった）。
-                          SizedBox(
-                            width: 88,
-                            child: TextField(
-                              controller: _durationController,
-                              focusNode: _durationFocus,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: _numberInput,
-                              textAlign: TextAlign.center,
-                              decoration: InputDecoration(
-                                isDense: true,
-                                suffixText: l10n.newProjectDurationUnit,
-                                // 欄が狭いので、範囲の文は欄の下の行に出す。
-                                error: durationError == null
-                                    ? null
-                                    : const SizedBox.shrink(),
-                              ),
-                              onChanged: (v) {
-                                final parsed = int.tryParse(v);
-                                setState(() {
-                                  if (parsed != null) {
-                                    _durationSeconds = parsed.clamp(
-                                      1,
-                                      maxDuration,
-                                    );
-                                  }
-                                });
-                              },
-                              onSubmitted: (_) => _commitNumberFields(),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (durationError != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: IconNotice(durationError, fontSize: 12),
-                        ),
-                      const SizedBox(height: 4),
-                      SteppedSlider(
-                        min: 1,
-                        max: maxDuration.toDouble(),
-                        value: _durationSeconds
-                            .clamp(1, maxDuration)
-                            .toDouble(),
-                        divisions: maxDuration - 1,
-                        compact: true,
-                        label: _formatDuration(l10n, _durationSeconds),
-                        onChanged: (v) => setState(() {
-                          _durationSeconds = v.round();
-                          _durationController.text = '$_durationSeconds';
-                        }),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _formatDuration(l10n, _durationSeconds),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                    valueText: _formatDuration(l10n, _durationSeconds),
+                    unit: l10n.newProjectDurationUnit,
+                    min: 1,
+                    max: maxDuration.toDouble(),
+                    value: _durationSeconds.clamp(1, maxDuration).toDouble(),
+                    divisions: maxDuration - 1,
+                    sliderLabel: _formatDuration(l10n, _durationSeconds),
+                    onChanged: (v) =>
+                        setState(() => _durationSeconds = v.round()),
                   );
                 },
               ),

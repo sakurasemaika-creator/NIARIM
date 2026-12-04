@@ -40,14 +40,13 @@ import '../../../widgets/layer_locked_notice.dart';
 import '../../../widgets/filter_sample_preview.dart';
 import '../../../widgets/confirm_delete.dart';
 import '../../../widgets/frame_preview_background.dart';
-import '../../../widgets/editable_slider_value.dart';
+import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/grab_pan_gesture_recognizer.dart';
 import '../../../widgets/name_entry_dialog.dart';
 import '../../../widgets/pixel_color_mode_selector.dart';
 import '../../../widgets/premium_lock_widget.dart';
 import '../../../widgets/progress_dialog.dart';
 import '../../../widgets/docked_panel_scope.dart';
-import '../../../widgets/stepped_slider.dart';
 import 'auto_lineart_control_overlay.dart';
 import 'canvas_icon_button.dart';
 import 'color_picker_panel.dart';
@@ -3991,42 +3990,21 @@ class _FilterPanelState extends State<FilterPanel> {
         : shownValue != null && shown != shown.roundToDouble()
         ? shown.toStringAsFixed(1)
         : shown.round().toString();
-    // The name and value (tap to type it) on a line of their own, along the
-    // bottom of the screen too, so the slider spans the whole row between
-    // its −/+ buttons (beside the name it was left a sliver on a phone).
-    return Padding(
+    // The app's one slider layout: the name and value (tap to type it) on a
+    // line of their own, the slider across the whole row between −/+.
+    return LabeledSlider(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          EditableSliderValue(
-            text: AppLocalizations.of(
-              context,
-            )!.commonLabelWithValue(label, valueLabel),
-            title: label,
-            style: const TextStyle(fontSize: 13),
-            value: safeValue,
-            min: min,
-            max: max,
-            isInt: decimals == 0,
-            onChanged: (v) {
-              onChanged(v.toDouble());
-              _updatePreview();
-            },
-          ),
-          SteppedSlider(
-            value: safeValue,
-            min: min,
-            max: max,
-            step: decimals > 0 ? 0.1 : 1,
-            compact: widget.bottomBar,
-            onChanged: (v) {
-              onChanged(v);
-              _updatePreview();
-            },
-          ),
-        ],
-      ),
+      label: label,
+      value: safeValue,
+      min: min,
+      max: max,
+      valueText: valueLabel,
+      isInt: decimals == 0,
+      step: decimals > 0 ? 0.1 : 1,
+      onChanged: (v) {
+        onChanged(v);
+        _updatePreview();
+      },
     );
   }
 
@@ -4052,47 +4030,17 @@ class _FilterPanelState extends State<FilterPanel> {
     }
 
     final shown = normalize(value);
-    // The name on a line of its own, along the bottom of the screen too, so
-    // the slider spans the whole row between the −/+ buttons.
-    return Padding(
+    return LabeledSlider(
       key: key,
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            AppLocalizations.of(
-              context,
-            )!.commonLabelWithValue(label, '$shown$suffix'),
-            style: const TextStyle(fontSize: 13),
-          ),
-          Row(
-            children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.remove_rounded, size: 18),
-                tooltip: AppLocalizations.of(context)!.commonDecrease,
-                onPressed: wrap || shown > min ? () => change(shown - 1) : null,
-              ),
-              Expanded(
-                child: SteppedSlider(
-                  value: shown.toDouble(),
-                  min: min.toDouble(),
-                  max: max.toDouble(),
-                  step: 1,
-                  onChanged: (v) => change(v.round()),
-                ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                tooltip: AppLocalizations.of(context)!.commonIncrease,
-                onPressed: wrap || shown < max ? () => change(shown + 1) : null,
-              ),
-            ],
-          ),
-        ],
-      ),
+      label: label,
+      value: shown.toDouble(),
+      min: min.toDouble(),
+      max: max.toDouble(),
+      valueText: '$shown$suffix',
+      unit: suffix.isEmpty ? null : suffix,
+      wrap: wrap,
+      onChanged: (v) => change(v.round()),
     );
   }
 

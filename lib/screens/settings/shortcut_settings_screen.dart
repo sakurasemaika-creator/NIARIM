@@ -11,13 +11,12 @@ import '../../models/shortcut_binding.dart';
 import '../../services/brush_service.dart';
 import '../../services/shortcut_service.dart';
 import '../../utils/line_break.dart' show containsHangul;
+import '../../widgets/labeled_slider.dart';
 import '../../widgets/action_beside_or_below.dart' show widestUnbreakableWidth;
 import '../../widgets/confirm_delete.dart';
-import '../../widgets/editable_slider_value.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
-import '../../widgets/stepped_slider.dart';
 import '../../config/font_fallback.dart';
 import '../../widgets/scrollable_sheet_body.dart';
 import 'widgets/settings_choice_sheet.dart';
@@ -701,38 +700,27 @@ class ShortcutSettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
+          // スライダーを画面の横幅いっぱいに使えるよう、ダイアログを既定
+          // （左右40px空け、内容が狭ければ幅280）より広く取る。
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
           title: messageText(l10n.quickToolSizeDialogTitle(brushName)),
-          // 項目名はダイアログのタイトルが兼ねるので、値だけを上の行の
-          // 右端へ置き、スライダーは下の行で横幅いっぱいを使う。
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                // 鉛筆マークが値の右へはみ出して描かれるぶん空ける。
-                padding: const EdgeInsetsDirectional.only(end: 14),
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: EditableSliderValue(
-                    text: '${size.round()}px',
-                    title: AppLocalizations.of(context)!.brushSettingsSizeLabel,
-                    textAlign: TextAlign.right,
-                    value: size,
-                    min: 1,
-                    max: 200,
-                    onChanged: (v) => setS(() => size = v.toDouble()),
-                  ),
-                ),
-              ),
-              SteppedSlider(
-                value: size.clamp(1, 200),
-                min: 1,
-                max: 200,
-                compact: true,
-                label: '${size.round()}px',
-                onChanged: (v) => setS(() => size = v),
-              ),
-            ],
+          // アプリのほかのスライダーと同じ形：1行目に項目名と値（押すと
+          // 打てる）、2行目に［－］スライダー［＋］。
+          content: SizedBox(
+            width: 480,
+            child: LabeledSlider(
+              label: AppLocalizations.of(context)!.brushSettingsSizeLabel,
+              valueText: '${size.round()}px',
+              unit: 'px',
+              value: size.clamp(1, 200),
+              min: 1,
+              max: 200,
+              sliderLabel: '${size.round()}px',
+              onChanged: (v) => setS(() => size = v),
+            ),
           ),
           actions: [
             TextButton(

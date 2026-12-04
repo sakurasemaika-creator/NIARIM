@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../../widgets/editable_slider_value.dart';
+import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/stepped_slider.dart';
 import 'canvas_icon_button.dart';
 
 /// ブラシの太さ・不透明度スライダー。描画エリアを圧迫しないよう、
 /// デフォルトでは折りたたまれた1行の要約表示にし、ユーザーが開閉
 /// ボタンをタップした時だけ2本のスライダーを展開する（描画エリア最大化のため）。
-/// 展開した行の高さは±ボタンの押せる所（48×48、[SteppedSlider.buttonExtent]）。
-/// 隣の行のボタンと押せる所が重ならないようにするため。
+/// 展開した2本はアプリのほかのスライダーと同じ形（[LabeledSlider]：1行目に
+/// 名前と値、2行目に［－］スライダー［＋］）。スライダーの行の高さは±ボタンの
+/// 押せる所（48×48、[SteppedSlider.buttonExtent]）。
 ///
 /// キャンバス上の常設UIとして、帯状の背景は持たせず完全に透過する。
 /// 文字・アイコン色は現在のテーマから取得する。
@@ -52,6 +53,12 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
     final variantShadows = CanvasIconButton.foregroundShadows(
       fgColorVariant,
       scheme,
+    );
+    final labelStyle = TextStyle(
+      fontSize: 13,
+      height: 1.35,
+      color: fgColor,
+      shadows: shadows,
     );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 2),
@@ -117,92 +124,36 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
               ),
             ),
           ),
-          if (_expanded)
-            SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 2,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                overlayShape: SliderComponentShape.noOverlay,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: SteppedSlider.buttonExtent,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: SteppedSlider(
-                            min: 1,
-                            max: 500,
-                            value: widget.brushSize,
-                            onChanged: widget.onSizeChanged,
-                            onChangeEnd: (_) => widget.onChangeEnd?.call(),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 47,
-                          child: EditableSliderValue(
-                            text: '${widget.brushSize.round()}',
-                            title: l10n.brushSettingsSizeLabel,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: fgColor,
-                              shadows: shadows,
-                            ),
-                            value: widget.brushSize,
-                            min: 1,
-                            max: 500,
-                            onChanged: (v) {
-                              widget.onSizeChanged(v.toDouble());
-                              widget.onChangeEnd?.call();
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    height: SteppedSlider.buttonExtent,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: SteppedSlider(
-                            min: 1,
-                            max: 100,
-                            value: widget.opacity.toDouble(),
-                            onChanged: (v) =>
-                                widget.onOpacityChanged(v.round()),
-                            onChangeEnd: (_) => widget.onChangeEnd?.call(),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 47,
-                          child: EditableSliderValue(
-                            text: '${widget.opacity}%',
-                            title: l10n.brushSettingsOpacityLabel,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: fgColor,
-                              shadows: shadows,
-                            ),
-                            value: widget.opacity,
-                            min: 1,
-                            max: 100,
-                            onChanged: (v) {
-                              widget.onOpacityChanged(v.round());
-                              widget.onChangeEnd?.call();
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+          if (_expanded) ...[
+            // The app's one slider layout (the name and value on a line of
+            // their own, the slider across the row between −/+). Over the
+            // artwork the words carry the same outline as the toolbar.
+            LabeledSlider(
+              padding: EdgeInsets.zero,
+              label: l10n.brushSettingsSizeLabel,
+              labelStyle: labelStyle,
+              valueStyle: labelStyle,
+              valueText: '${widget.brushSize.round()}',
+              value: widget.brushSize,
+              min: 1,
+              max: 500,
+              onChanged: widget.onSizeChanged,
+              onChangeEnd: (_) => widget.onChangeEnd?.call(),
             ),
+            LabeledSlider(
+              padding: EdgeInsets.zero,
+              label: l10n.brushSettingsOpacityLabel,
+              labelStyle: labelStyle,
+              valueStyle: labelStyle,
+              valueText: '${widget.opacity}%',
+              unit: '%',
+              value: widget.opacity.toDouble(),
+              min: 1,
+              max: 100,
+              onChanged: (v) => widget.onOpacityChanged(v.round()),
+              onChangeEnd: (_) => widget.onChangeEnd?.call(),
+            ),
+          ],
         ],
       ),
     );

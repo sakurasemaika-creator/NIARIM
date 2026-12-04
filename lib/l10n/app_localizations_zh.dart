@@ -3017,11 +3017,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportRangeAllScenes => '所有场景';
 
   @override
-  String exportRangeFrames(int start, int end) {
-    return '帧 F$start–F$end';
-  }
-
-  @override
   String get exportSizeQualitySection => '尺寸与画质';
 
   @override
@@ -4351,14 +4346,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autofillPartOutlineLabel => '用指定颜色描边';
 
   @override
-  String autofillPartOutlineWidthLabel(int value) {
-    return '描边粗细：${value}px';
-  }
+  String get autofillPartOutlineWidthName => '描边粗细';
 
   @override
-  String autofillPartLineGapLabel(int value) {
-    return '填补线稿与填色之间的缝隙：$value';
-  }
+  String get autofillPartLineGapName => '填补线稿与填色之间的缝隙';
 
   @override
   String get autofillPartLineGapHint =>
@@ -4426,32 +4417,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autofillPartGradientEditButton => '编辑渐变';
 
   @override
-  String autofillPartFillOpacityLabel(int value) {
-    return '不透明度（填色图层）：$value%';
-  }
+  String get autofillPartFillOpacityName => '不透明度（填色图层）';
 
   @override
   String get autofillPartLineColorLabel => '线稿颜色';
 
   @override
-  String autofillPartTraceHueLabel(int value) {
-    return '色相：$value';
-  }
+  String get autofillPartTraceHueName => '色相';
 
   @override
-  String autofillPartTraceSaturationLabel(int value) {
-    return '饱和度：$value';
-  }
+  String get autofillPartTraceSaturationName => '饱和度';
 
   @override
-  String autofillPartTraceLightnessLabel(int value) {
-    return '明度：$value';
-  }
+  String get autofillPartTraceLightnessName => '明度';
 
   @override
-  String autofillPartLineOpacityLabel(int value) {
-    return '不透明度（线稿图层）：$value%';
-  }
+  String get autofillPartLineOpacityName => '不透明度（线稿图层）';
 
   @override
   String get autofillPartToneLabel => '网点';
@@ -4491,6 +4472,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get autofillPartGradientAngleName => '角度';
+
+  @override
   String get autofillPartGradientColorLabel => '颜色';
 
   @override
@@ -4500,9 +4484,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autofillPartGradientRemoveButton => '解除渐变';
 
   @override
-  String autofillPartGradientFeatherLabel(int value) {
-    return '模糊强度: $value%';
-  }
+  String get autofillPartGradientFeatherName => '模糊强度';
 
   @override
   String get autofillPartGradientDragHint => '拖动右侧的手柄可调整颜色顺序';
@@ -6051,12 +6033,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineClipSpeedLabel => '速度';
 
   @override
-  String get timelineClipSpeedInputLabel => '输入倍速';
-
-  @override
-  String get timelineClipSpeedInputHint => '0.01~100';
-
-  @override
   String get timelineClipSpeedInvalid => '请输入 0.01 到 100 之间的数';
 
   @override
@@ -7230,11 +7206,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pixelColorModeCount => '指定颜色数';
-
-  @override
-  String pixelColorLevelsLabel(int count) {
-    return '颜色数：$count';
-  }
 
   @override
   String get pixelColorChipDeleteTooltip => '删除该颜色';
@@ -11084,6 +11055,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPostFramePickerTitle => '选择用作缩略图的帧';
 
   @override
+  String get communityPostFramePickerTimeLabel => '位置';
+
+  @override
   String communityPostFramePickerPosition(String current, String total) {
     return '$current / $total秒';
   }
@@ -14844,11 +14818,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get exportRangeAllScenes => '所有場景';
 
   @override
-  String exportRangeFrames(int start, int end) {
-    return '影格 F$start–F$end';
-  }
-
-  @override
   String get exportSizeQualitySection => '尺寸與畫質';
 
   @override
@@ -16177,14 +16146,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get autofillPartOutlineLabel => '用指定顏色描邊';
 
   @override
-  String autofillPartOutlineWidthLabel(int value) {
-    return '描邊粗細：${value}px';
-  }
+  String get autofillPartOutlineWidthName => '描邊粗細';
 
   @override
-  String autofillPartLineGapLabel(int value) {
-    return '填補線稿與填色之間的縫隙：$value';
-  }
+  String get autofillPartLineGapName => '填補線稿與填色之間的縫隙';
 
   @override
   String get autofillPartLineGapHint =>
@@ -16252,32 +16217,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get autofillPartGradientEditButton => '編輯漸層';
 
   @override
-  String autofillPartFillOpacityLabel(int value) {
-    return '不透明度（填色圖層）：$value%';
-  }
+  String get autofillPartFillOpacityName => '不透明度（填色圖層）';
 
   @override
   String get autofillPartLineColorLabel => '線稿顏色';
 
   @override
-  String autofillPartTraceHueLabel(int value) {
-    return '色相：$value';
-  }
+  String get autofillPartTraceHueName => '色相';
 
   @override
-  String autofillPartTraceSaturationLabel(int value) {
-    return '飽和度：$value';
-  }
+  String get autofillPartTraceSaturationName => '飽和度';
 
   @override
-  String autofillPartTraceLightnessLabel(int value) {
-    return '明度：$value';
-  }
+  String get autofillPartTraceLightnessName => '明度';
 
   @override
-  String autofillPartLineOpacityLabel(int value) {
-    return '不透明度（線稿圖層）：$value%';
-  }
+  String get autofillPartLineOpacityName => '不透明度（線稿圖層）';
 
   @override
   String get autofillPartToneLabel => '網點';
@@ -16317,6 +16272,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get autofillPartGradientAngleName => '角度';
+
+  @override
   String get autofillPartGradientColorLabel => '顏色';
 
   @override
@@ -16326,9 +16284,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get autofillPartGradientRemoveButton => '解除漸層';
 
   @override
-  String autofillPartGradientFeatherLabel(int value) {
-    return '模糊強度: $value%';
-  }
+  String get autofillPartGradientFeatherName => '模糊強度';
 
   @override
   String get autofillPartGradientDragHint => '拖曳右側的把手可調整顏色順序';
@@ -17878,12 +17834,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get timelineClipSpeedLabel => '速度';
 
   @override
-  String get timelineClipSpeedInputLabel => '輸入倍速';
-
-  @override
-  String get timelineClipSpeedInputHint => '0.01~100';
-
-  @override
   String get timelineClipSpeedInvalid => '請輸入 0.01 到 100 之間的數';
 
   @override
@@ -19057,11 +19007,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pixelColorModeCount => '指定顏色數';
-
-  @override
-  String pixelColorLevelsLabel(int count) {
-    return '顏色數：$count';
-  }
 
   @override
   String get pixelColorChipDeleteTooltip => '刪除此顏色';
@@ -22911,6 +22856,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityPostFramePickerTitle => '選擇用作縮圖的影格';
+
+  @override
+  String get communityPostFramePickerTimeLabel => '位置';
 
   @override
   String communityPostFramePickerPosition(String current, String total) {

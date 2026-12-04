@@ -28,6 +28,7 @@ import '../../services/google_auth_service.dart';
 import '../../services/api/community_api.dart' show RankingPeriod, CommunityApi;
 import '../../l10n/community_ranking_layout_labels.dart';
 import 'widgets/community_ranking_work_list.dart';
+import '../../widgets/labeled_slider.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/mission_completion_dialog.dart';
@@ -3240,18 +3241,22 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                     ),
                   ),
                 ),
-                if (_durationMode == _DurationFilterMode.upTo) ...[
-                  Text(l10n.communityDurationUpToMinutes(_upToMinutes.round())),
-                  Slider(
-                    key: const Key('communityDurationSlider'),
+                // アプリのほかのスライダーと同じ形（1行目に名前と長さ〔押すと
+                // 打てる〕、2行目に［－］スライダー［＋］）。
+                if (_durationMode == _DurationFilterMode.upTo)
+                  LabeledSlider(
+                    sliderKey: const Key('communityDurationSlider'),
+                    label: l10n.communityDurationMaximum,
+                    valueText: l10n.communityDurationUpToMinutes(
+                      _upToMinutes.round(),
+                    ),
                     value: _upToMinutes,
                     min: 1,
                     max: 60,
                     divisions: 59,
-                    label: '${_upToMinutes.round()}',
+                    sliderLabel: '${_upToMinutes.round()}',
                     onChanged: (value) => setState(() => _upToMinutes = value),
                   ),
-                ],
                 if (_durationMode == _DurationFilterMode.range)
                   Row(
                     children: [

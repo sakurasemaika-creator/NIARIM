@@ -28,7 +28,6 @@ import '../../widgets/autofill_share_import.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/confirm_delete.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
-import '../../widgets/editable_slider_value.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/name_entry_dialog.dart';
 import '../../widgets/typing_aware_shortcuts.dart';
@@ -36,7 +35,7 @@ import '../../widgets/export_share_feedback.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/responsive.dart';
-import '../../widgets/stepped_slider.dart';
+import '../../widgets/labeled_slider.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/image_eyedropper_dialog.dart';
 import '../../widgets/info_icon_tooltip.dart';
@@ -1654,11 +1653,16 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
           final lineColorModeLabels = _lineColorModeLabels(l10n);
           final blendModeLabels = _blendModeLabels(l10n);
           return AlertDialog(
+            // The sliders span the screen like the app's other sliders.
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 24,
+            ),
             title: Text(
               l10n.autofillPartDetailDialogTitle(part.displayName(l10n)),
             ),
             content: SizedBox(
-              width: 340,
+              width: 480,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1734,23 +1738,14 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    EditableSliderValue(
-                      text: l10n.autofillPartFillOpacityLabel(current.opacity),
-                      style: const TextStyle(fontSize: 12),
-                      value: current.opacity,
-                      min: 0,
-                      max: 100,
-                      title: l10n.autofillPartFillOpacityLabel(current.opacity),
-                      onChanged: (v) => setS(
-                        () => current = current.copyWith(opacity: v.round()),
-                      ),
-                    ),
-                    SteppedSlider(
+                    LabeledSlider(
+                      label: l10n.autofillPartFillOpacityName,
+                      valueText: '${current.opacity}%',
+                      unit: '%',
+                      divisions: 100,
                       value: current.opacity.toDouble(),
                       min: 0,
                       max: 100,
-                      compact: true,
-                      divisions: 100,
                       onChanged: (v) => setS(
                         () => current = current.copyWith(opacity: v.round()),
                       ),
@@ -1805,28 +1800,13 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      EditableSliderValue(
-                        text: l10n.autofillPartOutlineWidthLabel(
-                          current.outlineWidth.round(),
-                        ),
-                        style: const TextStyle(fontSize: 12),
+                      LabeledSlider(
+                        label: l10n.autofillPartOutlineWidthName,
+                        valueText: '${current.outlineWidth.round()}px',
+                        unit: 'px',
                         value: current.outlineWidth,
                         min: 1,
                         max: 100,
-                        title: l10n.autofillPartOutlineWidthLabel(
-                          current.outlineWidth.round(),
-                        ),
-                        onChanged: (v) => setS(
-                          () => current = current.copyWith(
-                            outlineWidth: v.toDouble(),
-                          ),
-                        ),
-                      ),
-                      SteppedSlider(
-                        value: current.outlineWidth,
-                        min: 1,
-                        max: 100,
-                        compact: true,
                         onChanged: (v) => setS(
                           () => current = current.copyWith(outlineWidth: v),
                         ),
@@ -1944,73 +1924,31 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                     ],
                     if (current.lineColorMode ==
                         AutofillLineColorMode.traceAdjust) ...[
-                      EditableSliderValue(
-                        text: l10n.autofillPartTraceHueLabel(
-                          current.traceHue.round(),
-                        ),
-                        style: const TextStyle(fontSize: 11),
+                      LabeledSlider(
+                        label: l10n.autofillPartTraceHueName,
+                        valueText: '${current.traceHue.round()}',
                         value: current.traceHue,
                         min: -180,
                         max: 180,
-                        isInt: false,
-                        onChanged: (v) => setS(
-                          () => current = current.copyWith(
-                            traceHue: v.toDouble(),
-                          ),
-                        ),
-                      ),
-                      SteppedSlider(
-                        value: current.traceHue,
-                        min: -180,
-                        max: 180,
-                        compact: true,
                         onChanged: (v) =>
                             setS(() => current = current.copyWith(traceHue: v)),
                       ),
-                      EditableSliderValue(
-                        text: l10n.autofillPartTraceSaturationLabel(
-                          current.traceSaturation.round(),
-                        ),
-                        style: const TextStyle(fontSize: 11),
+                      LabeledSlider(
+                        label: l10n.autofillPartTraceSaturationName,
+                        valueText: '${current.traceSaturation.round()}',
                         value: current.traceSaturation,
                         min: -100,
                         max: 100,
-                        isInt: false,
-                        onChanged: (v) => setS(
-                          () => current = current.copyWith(
-                            traceSaturation: v.toDouble(),
-                          ),
-                        ),
-                      ),
-                      SteppedSlider(
-                        value: current.traceSaturation,
-                        min: -100,
-                        max: 100,
-                        compact: true,
                         onChanged: (v) => setS(
                           () => current = current.copyWith(traceSaturation: v),
                         ),
                       ),
-                      EditableSliderValue(
-                        text: l10n.autofillPartTraceLightnessLabel(
-                          current.traceLightness.round(),
-                        ),
-                        style: const TextStyle(fontSize: 11),
+                      LabeledSlider(
+                        label: l10n.autofillPartTraceLightnessName,
+                        valueText: '${current.traceLightness.round()}',
                         value: current.traceLightness,
                         min: -100,
                         max: 100,
-                        isInt: false,
-                        onChanged: (v) => setS(
-                          () => current = current.copyWith(
-                            traceLightness: v.toDouble(),
-                          ),
-                        ),
-                      ),
-                      SteppedSlider(
-                        value: current.traceLightness,
-                        min: -100,
-                        max: 100,
-                        compact: true,
                         onChanged: (v) => setS(
                           () => current = current.copyWith(traceLightness: v),
                         ),
@@ -2039,25 +1977,14 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                         ),
                       ),
                     ],
-                    EditableSliderValue(
-                      text: l10n.autofillPartLineOpacityLabel(
-                        current.lineOpacity,
-                      ),
-                      style: const TextStyle(fontSize: 12),
-                      value: current.lineOpacity,
-                      min: 0,
-                      max: 100,
-                      onChanged: (v) => setS(
-                        () =>
-                            current = current.copyWith(lineOpacity: v.round()),
-                      ),
-                    ),
-                    SteppedSlider(
+                    LabeledSlider(
+                      label: l10n.autofillPartLineOpacityName,
+                      valueText: '${current.lineOpacity}%',
+                      unit: '%',
+                      divisions: 100,
                       value: current.lineOpacity.toDouble(),
                       min: 0,
                       max: 100,
-                      compact: true,
-                      divisions: 100,
                       onChanged: (v) => setS(
                         () =>
                             current = current.copyWith(lineOpacity: v.round()),
@@ -2065,27 +1992,13 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                     ),
                     // How far the fill reaches under the line's soft edge
                     // (the gap between line and fill).
-                    EditableSliderValue(
-                      key: const ValueKey('autofill-line-gap'),
-                      text: l10n.autofillPartLineGapLabel(
-                        current.lineGapFill.round(),
-                      ),
-                      style: const TextStyle(fontSize: 12),
-                      value: current.lineGapFill,
-                      min: 0,
-                      max: 100,
-                      onChanged: (v) => setS(
-                        () => current = current.copyWith(
-                          lineGapFill: v.toDouble(),
-                        ),
-                      ),
-                    ),
-                    SteppedSlider(
-                      value: current.lineGapFill,
-                      min: 0,
-                      max: 100,
-                      compact: true,
+                    LabeledSlider(
+                      label: l10n.autofillPartLineGapName,
+                      valueText: '${current.lineGapFill.round()}',
                       divisions: 100,
+                      value: current.lineGapFill,
+                      min: 0,
+                      max: 100,
                       onChanged: (v) => setS(
                         () => current = current.copyWith(lineGapFill: v),
                       ),
@@ -2397,11 +2310,15 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
               setStopAt(i, isOutCenter ? 1 - t : t);
 
           return AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 24,
+            ),
             title: Text(
               l10n.autofillPartGradientDialogTitle(part.displayName(l10n)),
             ),
             content: SizedBox(
-              width: 320,
+              width: 480,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -2628,24 +2545,14 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                     ),
                     if (gradient.type == AutofillGradientType.linear) ...[
                       const SizedBox(height: 8),
-                      EditableSliderValue(
-                        text: l10n.autofillPartGradientAngleLabel(
-                          gradient.angle.round(),
-                        ),
-                        style: const TextStyle(fontSize: 12),
+                      LabeledSlider(
+                        label: l10n.autofillPartGradientAngleName,
+                        valueText: '${gradient.angle.round()}°',
+                        unit: '°',
+                        wrap: true,
                         value: gradient.angle,
                         min: 0,
                         max: 359,
-                        onChanged: (v) => setS(
-                          () =>
-                              gradient = gradient.copyWith(angle: v.toDouble()),
-                        ),
-                      ),
-                      SteppedSlider(
-                        value: gradient.angle,
-                        min: 0,
-                        max: 359,
-                        compact: true,
                         onChanged: (v) =>
                             setS(() => gradient = gradient.copyWith(angle: v)),
                       ),
@@ -2653,40 +2560,22 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                     const SizedBox(height: 8),
                     // ぼかしの強さ：0%＝境界がはっきりした帯状、
                     // 100%＝滑らかなブレンド。
-                    Row(
-                      children: [
-                        // Flexibleで文字の幅に縮め、鉛筆マークを数値のすぐ右へ
-                        // 出す（Expandedだと行の右端の説明アイコンに重なる）。
-                        Flexible(
-                          child: EditableSliderValue(
-                            text: l10n.autofillPartGradientFeatherLabel(
-                              (gradient.feather * 100).round(),
-                            ),
-                            style: const TextStyle(fontSize: 12),
-                            value: (gradient.feather * 100).round(),
-                            min: 0,
-                            max: 100,
-                            onChanged: (v) => setS(
-                              () => gradient = gradient.copyWith(
-                                feather: v / 100,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        InfoIconTooltip(
+                    LabeledSlider(
+                      label: l10n.autofillPartGradientFeatherName,
+                      labelTrailing: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 4),
+                        child: InfoIconTooltip(
                           message: l10n.autofillPartGradientFeatherInfo,
                         ),
-                      ],
-                    ),
-                    SteppedSlider(
-                      value: gradient.feather,
+                      ),
+                      valueText: '${(gradient.feather * 100).round()}%',
+                      unit: '%',
+                      value: gradient.feather * 100,
                       min: 0,
-                      max: 1,
-                      compact: true,
-                      step: 0.01,
-                      onChanged: (v) =>
-                          setS(() => gradient = gradient.copyWith(feather: v)),
+                      max: 100,
+                      onChanged: (v) => setS(
+                        () => gradient = gradient.copyWith(feather: v / 100),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Row(

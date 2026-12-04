@@ -26,6 +26,7 @@ import 'widgets/community_post_copy_button.dart';
 import 'widgets/community_orientation_switch.dart';
 import 'widgets/community_post_video_sheet.dart';
 import '../export/export_screen.dart';
+import '../../widgets/labeled_slider.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
@@ -738,23 +739,21 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
             title: Text(l10n.communityPostFramePickerTitle),
             content: SizedBox(
               width: 480,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l10n.communityPostFramePickerPosition(
-                      selectedSeconds.toStringAsFixed(1),
-                      duration.toStringAsFixed(1),
-                    ),
-                  ),
-                  Slider(
-                    key: const Key('communityPostFrameSlider'),
-                    min: 0,
-                    max: duration,
-                    value: selectedSeconds.clamp(0.0, duration),
-                    onChanged: (v) => update(() => selectedSeconds = v),
-                  ),
-                ],
+              // アプリのほかのスライダーと同じ形（1行目に名前と位置〔押すと
+              // 秒で打てる〕、2行目に［－］スライダー［＋］。±は0.1秒）。
+              child: LabeledSlider(
+                sliderKey: const Key('communityPostFrameSlider'),
+                label: l10n.communityPostFramePickerTimeLabel,
+                valueText: l10n.communityPostFramePickerPosition(
+                  selectedSeconds.toStringAsFixed(1),
+                  duration.toStringAsFixed(1),
+                ),
+                isInt: false,
+                step: 0.1,
+                min: 0,
+                max: duration,
+                value: selectedSeconds.clamp(0.0, duration),
+                onChanged: (v) => update(() => selectedSeconds = v),
               ),
             ),
             actions: [

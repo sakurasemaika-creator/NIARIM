@@ -3059,11 +3059,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportRangeAllScenes => '모든 장면';
 
   @override
-  String exportRangeFrames(int start, int end) {
-    return '프레임 F$start~F$end';
-  }
-
-  @override
   String get exportSizeQualitySection => '크기·화질';
 
   @override
@@ -4410,14 +4405,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get autofillPartOutlineLabel => '지정 색상으로 테두리';
 
   @override
-  String autofillPartOutlineWidthLabel(int value) {
-    return '테두리 두께: ${value}px';
-  }
+  String get autofillPartOutlineWidthName => '테두리 두께';
 
   @override
-  String autofillPartLineGapLabel(int value) {
-    return '선화와 채색 사이의 틈 메우기: $value';
-  }
+  String get autofillPartLineGapName => '선화와 채색 사이의 틈 메우기';
 
   @override
   String get autofillPartLineGapHint =>
@@ -4489,32 +4480,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get autofillPartGradientEditButton => '그라데이션 편집';
 
   @override
-  String autofillPartFillOpacityLabel(int value) {
-    return '불투명도(채우기 레이어): $value%';
-  }
+  String get autofillPartFillOpacityName => '불투명도(채우기 레이어)';
 
   @override
   String get autofillPartLineColorLabel => '선화 색상';
 
   @override
-  String autofillPartTraceHueLabel(int value) {
-    return '색조: $value';
-  }
+  String get autofillPartTraceHueName => '색조';
 
   @override
-  String autofillPartTraceSaturationLabel(int value) {
-    return '채도: $value';
-  }
+  String get autofillPartTraceSaturationName => '채도';
 
   @override
-  String autofillPartTraceLightnessLabel(int value) {
-    return '명도: $value';
-  }
+  String get autofillPartTraceLightnessName => '명도';
 
   @override
-  String autofillPartLineOpacityLabel(int value) {
-    return '불투명도(선화 레이어): $value%';
-  }
+  String get autofillPartLineOpacityName => '불투명도(선화 레이어)';
 
   @override
   String get autofillPartToneLabel => '스크린톤';
@@ -4554,6 +4535,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get autofillPartGradientAngleName => '각도';
+
+  @override
   String get autofillPartGradientColorLabel => '색상';
 
   @override
@@ -4563,9 +4547,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get autofillPartGradientRemoveButton => '그라데이션 해제';
 
   @override
-  String autofillPartGradientFeatherLabel(int value) {
-    return '흐림 강도: $value%';
-  }
+  String get autofillPartGradientFeatherName => '흐림 강도';
 
   @override
   String get autofillPartGradientDragHint => '오른쪽 핸들을 드래그하여 색상 순서를 바꿀 수 있습니다';
@@ -6155,12 +6137,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineClipSpeedLabel => '속도';
 
   @override
-  String get timelineClipSpeedInputLabel => '배속 입력';
-
-  @override
-  String get timelineClipSpeedInputHint => '0.01~100';
-
-  @override
   String get timelineClipSpeedInvalid => '0.01~100 사이의 수를 입력하세요';
 
   @override
@@ -7348,11 +7324,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pixelColorModeCount => '색상 수 지정';
-
-  @override
-  String pixelColorLevelsLabel(int count) {
-    return '색상 수: $count';
-  }
 
   @override
   String get pixelColorChipDeleteTooltip => '이 색상 삭제';
@@ -11278,6 +11249,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityPostFramePickerTitle => '썸네일로 쓸 프레임 선택';
+
+  @override
+  String get communityPostFramePickerTimeLabel => '위치';
 
   @override
   String communityPostFramePickerPosition(String current, String total) {

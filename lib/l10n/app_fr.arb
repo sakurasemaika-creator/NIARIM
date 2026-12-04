@@ -975,7 +975,6 @@
   "exportFormatSection": "Format",
   "exportRangeSection": "Ce qu’il faut exporter",
   "exportRangeAllScenes": "Toutes les scènes",
-  "exportRangeFrames": "Images F{start}–F{end}",
   "exportSizeQualitySection": "Taille et qualité",
   "exportQualitySmall": "Fichier plus léger",
   "exportQualityHigh": "Image plus nette",
@@ -1615,8 +1614,8 @@
   "autofillPartFillColorLabel": "Couleur de remplissage",
   "autofillPartSelectColorButton": "Choisir une couleur",
   "autofillPartOutlineLabel": "Contour avec une couleur définie",
-  "autofillPartOutlineWidthLabel": "Épaisseur du contour : {value}px",
-  "autofillPartLineGapLabel": "Combler l’écart entre traits et aplat : {value}",
+  "autofillPartOutlineWidthName": "Épaisseur du contour",
+  "autofillPartLineGapName": "Combler l’écart entre traits et aplat",
   "autofillPartLineGapHint": "Plus la valeur est élevée, plus le remplissage passe sous le bord adouci des traits et plus l’écart entre le trait et l’aplat se réduit (utile quand un contour ou une couleur de trait identique à l’aplat rend l’écart visible).",
   "fillJoinOpenStrokesTitle": "Relier les traits ouverts et remplir",
   "fillJoinOpenStrokesHint": "Lorsque le début et la fin d’un trait ne se rejoignent pas, ou qu’un trait s’arrête juste avant un autre, l’extrémité du trait est prolongée avec le même angle et la même courbure jusqu’à rencontrer un trait ou l’autre extrémité prolongée, ce qui ferme l’écart avant le remplissage. Si les extrémités prolongées ne rencontrent rien, l’écart est fermé par une ligne droite. Les traits éloignés les uns des autres ne sont jamais reliés. Ces liaisons servent seulement à déterminer la zone à remplir ; les traits que vous avez dessinés restent inchangés.",
@@ -1638,47 +1637,12 @@
   "autofillThumbnailSetSnackbar": "Image miniature définie",
   "autofillPartGradientSetButton": "Définir le dégradé",
   "autofillPartGradientEditButton": "Modifier le dégradé",
-  "autofillPartFillOpacityLabel": "Opacité (calque de remplissage) : {value}%",
-  "@autofillPartFillOpacityLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
+  "autofillPartFillOpacityName": "Opacité (calque de remplissage)",
   "autofillPartLineColorLabel": "Couleur du trait",
-  "autofillPartTraceHueLabel": "Teinte : {value}",
-  "@autofillPartTraceHueLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "autofillPartTraceSaturationLabel": "Saturation : {value}",
-  "@autofillPartTraceSaturationLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "autofillPartTraceLightnessLabel": "Luminosité : {value}",
-  "@autofillPartTraceLightnessLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "autofillPartLineOpacityLabel": "Opacité (calque de trait) : {value}%",
-  "@autofillPartLineOpacityLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
+  "autofillPartTraceHueName": "Teinte",
+  "autofillPartTraceSaturationName": "Saturation",
+  "autofillPartTraceLightnessName": "Luminosité",
+  "autofillPartLineOpacityName": "Opacité (calque de trait)",
   "autofillPartToneLabel": "Trame",
   "autofillPartUseToneCheckbox": "Utiliser une trame",
   "autofillPartBlendModeLabel": "Mode de fusion",
@@ -1702,17 +1666,11 @@
       }
     }
   },
+  "autofillPartGradientAngleName": "Angle",
   "autofillPartGradientColorLabel": "Couleurs",
   "autofillPartGradientAddColorButton": "Ajouter une couleur",
   "autofillPartGradientRemoveButton": "Supprimer le dégradé",
-  "autofillPartGradientFeatherLabel": "Intensité du flou : {value}%",
-  "@autofillPartGradientFeatherLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
+  "autofillPartGradientFeatherName": "Intensité du flou",
   "autofillPartGradientDragHint": "Faites glisser la poignée à droite pour réorganiser les couleurs",
   "autofillPartGradientStopLabel": "Position : {value}%",
   "@autofillPartGradientStopLabel": {
@@ -2521,8 +2479,6 @@
   "timelineClipUseStartLabel": "Début utilisé F",
   "timelineClipUseEndLabel": "Fin utilisée F",
   "timelineClipSpeedLabel": "Vitesse",
-  "timelineClipSpeedInputLabel": "Saisir la vitesse",
-  "timelineClipSpeedInputHint": "0,01–100",
   "timelineClipSpeedInvalid": "Saisissez un nombre entre 0,01 et 100",
   "timelineClipSpeedOverlap": "Non modifié : à cette vitesse, le clip chevaucherait un autre clip de la même piste.",
   "timelineClipSpeedPastSceneEnd": "Non modifié : à cette vitesse, le clip dépasserait la fin de la scène. Allongez d’abord la scène.",
@@ -2998,14 +2954,6 @@
   "pixelColorModePalette": "Choisir dans une palette",
   "pixelColorModeExplicit": "Spécifier les couleurs",
   "pixelColorModeCount": "Spécifier le nombre de couleurs",
-  "pixelColorLevelsLabel": "Couleurs : {count}",
-  "@pixelColorLevelsLabel": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "pixelColorChipDeleteTooltip": "Supprimer cette couleur",
   "pixelColorChipAddButton": "Ajouter une couleur",
   "pixelArtPaletteNameRequiredError": "Veuillez saisir un nom de palette",
@@ -4170,6 +4118,7 @@
   "communityPostThumbnailTooLarge": "L’image de la miniature ne doit pas dépasser {mb} Mo",
   "communityPostThumbnailPickFailed": "Impossible d’utiliser l’image. Choisissez une autre image.",
   "communityPostFramePickerTitle": "Choisissez une image pour la miniature",
+  "communityPostFramePickerTimeLabel": "Position",
   "communityPostFramePickerPosition": "{current} / {total} s",
   "communityPostFramePickerUse": "Utiliser cette image",
   "communityPostVideoLengthUnavailable": "Impossible de lire la durée de la vidéo",

@@ -424,15 +424,20 @@ class _ExportScreenState extends State<ExportScreen> {
                 ),
                 if (rangeScene != null && rangeScene.frames.length > 1) ...[
                   const SizedBox(height: 8),
-                  Text(
-                    l10n.exportRangeFrames(
+                  // アプリのほかのスライダーと同じ形（1行目に名前と範囲〔押すと
+                  // 開始と終了を打てる〕、2行目にほかのスライダーと同じ幅の帯）。
+                  LabeledRangeSlider(
+                    sliderKey: const ValueKey('exportRangeFrames'),
+                    valueKey: const ValueKey('exportRangeFramesText'),
+                    label: l10n.timelineStackScopeRange,
+                    valueText: l10n.layerPanelRangeFrameSpan(
                       (window?.start ?? 0) + 1,
                       (window?.end ?? 0) + 1,
                     ),
-                    key: const ValueKey('exportRangeFramesText'),
-                  ),
-                  RangeSlider(
-                    key: const ValueKey('exportRangeFrames'),
+                    startLabel: l10n.layerPanelRangeStartFrameLabel,
+                    endLabel: l10n.layerPanelRangeEndFrameLabel,
+                    orderError: l10n.layerPanelRangeOrderError,
+                    shownOffset: 1,
                     min: 0,
                     max: (rangeScene.frames.length - 1).toDouble(),
                     divisions: rangeScene.frames.length - 1,

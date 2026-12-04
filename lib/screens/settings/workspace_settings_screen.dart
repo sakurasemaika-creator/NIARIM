@@ -86,7 +86,6 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                         min: 1,
                         max: 5,
                         divisions: 4,
-                        editable: false,
                         sliderLabel: '${settings.toolbarSizeLevel}/5',
                         valueText: '${settings.toolbarSizeLevel}/5',
                         onChanged: (value) =>
@@ -324,7 +323,6 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                         min: 1,
                         max: 5,
                         divisions: 4,
-                        editable: false,
                         sliderLabel: '${settings.timelineTrackHeightLevel}/5',
                         valueText: '${settings.timelineTrackHeightLevel}/5',
                         onChanged: (v) =>

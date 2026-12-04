@@ -3048,11 +3048,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportRangeAllScenes => 'すべてのシーン';
 
   @override
-  String exportRangeFrames(int start, int end) {
-    return 'フレーム F$start〜F$end';
-  }
-
-  @override
   String get exportSizeQualitySection => '大きさ・画質';
 
   @override
@@ -4389,14 +4384,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get autofillPartOutlineLabel => '指定色で縁取り';
 
   @override
-  String autofillPartOutlineWidthLabel(int value) {
-    return '縁取り太さ: ${value}px';
-  }
+  String get autofillPartOutlineWidthName => '縁取り太さ';
 
   @override
-  String autofillPartLineGapLabel(int value) {
-    return '線画と塗りの隙間を埋める: $value';
-  }
+  String get autofillPartLineGapName => '線画と塗りの隙間を埋める';
 
   @override
   String get autofillPartLineGapHint =>
@@ -4465,32 +4456,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get autofillPartGradientEditButton => 'グラデーション編集';
 
   @override
-  String autofillPartFillOpacityLabel(int value) {
-    return '不透明度（塗りレイヤー）: $value%';
-  }
+  String get autofillPartFillOpacityName => '不透明度（塗りレイヤー）';
 
   @override
   String get autofillPartLineColorLabel => '線画色';
 
   @override
-  String autofillPartTraceHueLabel(int value) {
-    return '色相: $value';
-  }
+  String get autofillPartTraceHueName => '色相';
 
   @override
-  String autofillPartTraceSaturationLabel(int value) {
-    return '彩度: $value';
-  }
+  String get autofillPartTraceSaturationName => '彩度';
 
   @override
-  String autofillPartTraceLightnessLabel(int value) {
-    return '明度: $value';
-  }
+  String get autofillPartTraceLightnessName => '明度';
 
   @override
-  String autofillPartLineOpacityLabel(int value) {
-    return '不透明度（線画レイヤー）: $value%';
-  }
+  String get autofillPartLineOpacityName => '不透明度（線画レイヤー）';
 
   @override
   String get autofillPartToneLabel => 'トーン';
@@ -4530,6 +4511,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get autofillPartGradientAngleName => '角度';
+
+  @override
   String get autofillPartGradientColorLabel => '色';
 
   @override
@@ -4539,9 +4523,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get autofillPartGradientRemoveButton => 'グラデーション解除';
 
   @override
-  String autofillPartGradientFeatherLabel(int value) {
-    return 'ぼかしの強さ: $value%';
-  }
+  String get autofillPartGradientFeatherName => 'ぼかしの強さ';
 
   @override
   String get autofillPartGradientDragHint => 'ドラッグ（右端のハンドル）で色の順番を入れ替えられます';
@@ -6124,12 +6106,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineClipSpeedLabel => '速度';
 
   @override
-  String get timelineClipSpeedInputLabel => '倍率を入力';
-
-  @override
-  String get timelineClipSpeedInputHint => '0.01〜100';
-
-  @override
   String get timelineClipSpeedInvalid => '0.01〜100の数を入力してください';
 
   @override
@@ -7313,11 +7289,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pixelColorModeCount => '色数を指定する';
-
-  @override
-  String pixelColorLevelsLabel(int count) {
-    return '色数: $count';
-  }
 
   @override
   String get pixelColorChipDeleteTooltip => 'この色を削除';
@@ -11221,6 +11192,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityPostFramePickerTitle => 'サムネイルにするフレームを選択';
+
+  @override
+  String get communityPostFramePickerTimeLabel => '位置';
 
   @override
   String communityPostFramePickerPosition(String current, String total) {

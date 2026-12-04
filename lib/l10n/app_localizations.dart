@@ -5565,12 +5565,6 @@ abstract class AppLocalizations {
   /// **'すべてのシーン'**
   String get exportRangeAllScenes;
 
-  /// 書き出しの範囲：選んだシーンのフレームの範囲
-  ///
-  /// In ja, this message translates to:
-  /// **'フレーム F{start}〜F{end}'**
-  String exportRangeFrames(int start, int end);
-
   /// No description provided for @exportSizeQualitySection.
   ///
   /// In ja, this message translates to:
@@ -7959,17 +7953,17 @@ abstract class AppLocalizations {
   /// **'指定色で縁取り'**
   String get autofillPartOutlineLabel;
 
-  /// No description provided for @autofillPartOutlineWidthLabel.
+  /// Name of a slider in the auto-fill part editor (its value is shown beside it).
   ///
   /// In ja, this message translates to:
-  /// **'縁取り太さ: {value}px'**
-  String autofillPartOutlineWidthLabel(int value);
+  /// **'縁取り太さ'**
+  String get autofillPartOutlineWidthName;
 
-  /// No description provided for @autofillPartLineGapLabel.
+  /// Name of a slider in the auto-fill part editor (its value is shown beside it).
   ///
   /// In ja, this message translates to:
-  /// **'線画と塗りの隙間を埋める: {value}'**
-  String autofillPartLineGapLabel(int value);
+  /// **'線画と塗りの隙間を埋める'**
+  String get autofillPartLineGapName;
 
   /// No description provided for @autofillPartLineGapHint.
   ///
@@ -8097,11 +8091,11 @@ abstract class AppLocalizations {
   /// **'グラデーション編集'**
   String get autofillPartGradientEditButton;
 
-  /// No description provided for @autofillPartFillOpacityLabel.
+  /// Name of a slider in the auto-fill part editor (its value is shown beside it).
   ///
   /// In ja, this message translates to:
-  /// **'不透明度（塗りレイヤー）: {value}%'**
-  String autofillPartFillOpacityLabel(int value);
+  /// **'不透明度（塗りレイヤー）'**
+  String get autofillPartFillOpacityName;
 
   /// No description provided for @autofillPartLineColorLabel.
   ///
@@ -8109,29 +8103,29 @@ abstract class AppLocalizations {
   /// **'線画色'**
   String get autofillPartLineColorLabel;
 
-  /// No description provided for @autofillPartTraceHueLabel.
+  /// Name of a slider in the auto-fill part editor (its value is shown beside it).
   ///
   /// In ja, this message translates to:
-  /// **'色相: {value}'**
-  String autofillPartTraceHueLabel(int value);
+  /// **'色相'**
+  String get autofillPartTraceHueName;
 
-  /// No description provided for @autofillPartTraceSaturationLabel.
+  /// Name of a slider in the auto-fill part editor (its value is shown beside it).
   ///
   /// In ja, this message translates to:
-  /// **'彩度: {value}'**
-  String autofillPartTraceSaturationLabel(int value);
+  /// **'彩度'**
+  String get autofillPartTraceSaturationName;
 
-  /// No description provided for @autofillPartTraceLightnessLabel.
+  /// Name of a slider in the auto-fill part editor (its value is shown beside it).
   ///
   /// In ja, this message translates to:
-  /// **'明度: {value}'**
-  String autofillPartTraceLightnessLabel(int value);
+  /// **'明度'**
+  String get autofillPartTraceLightnessName;
 
-  /// No description provided for @autofillPartLineOpacityLabel.
+  /// Name of a slider in the auto-fill part editor (its value is shown beside it).
   ///
   /// In ja, this message translates to:
-  /// **'不透明度（線画レイヤー）: {value}%'**
-  String autofillPartLineOpacityLabel(int value);
+  /// **'不透明度（線画レイヤー）'**
+  String get autofillPartLineOpacityName;
 
   /// No description provided for @autofillPartToneLabel.
   ///
@@ -8193,6 +8187,12 @@ abstract class AppLocalizations {
   /// **'角度: {value}°'**
   String autofillPartGradientAngleLabel(int value);
 
+  /// Name of a slider in the auto-fill part editor (its value is shown beside it).
+  ///
+  /// In ja, this message translates to:
+  /// **'角度'**
+  String get autofillPartGradientAngleName;
+
   /// No description provided for @autofillPartGradientColorLabel.
   ///
   /// In ja, this message translates to:
@@ -8211,11 +8211,11 @@ abstract class AppLocalizations {
   /// **'グラデーション解除'**
   String get autofillPartGradientRemoveButton;
 
-  /// No description provided for @autofillPartGradientFeatherLabel.
+  /// Name of a slider in the auto-fill part editor (its value is shown beside it).
   ///
   /// In ja, this message translates to:
-  /// **'ぼかしの強さ: {value}%'**
-  String autofillPartGradientFeatherLabel(int value);
+  /// **'ぼかしの強さ'**
+  String get autofillPartGradientFeatherName;
 
   /// No description provided for @autofillPartGradientDragHint.
   ///
@@ -11019,18 +11019,6 @@ abstract class AppLocalizations {
   /// **'速度'**
   String get timelineClipSpeedLabel;
 
-  /// No description provided for @timelineClipSpeedInputLabel.
-  ///
-  /// In ja, this message translates to:
-  /// **'倍率を入力'**
-  String get timelineClipSpeedInputLabel;
-
-  /// No description provided for @timelineClipSpeedInputHint.
-  ///
-  /// In ja, this message translates to:
-  /// **'0.01〜100'**
-  String get timelineClipSpeedInputHint;
-
   /// No description provided for @timelineClipSpeedInvalid.
   ///
   /// In ja, this message translates to:
@@ -13166,12 +13154,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'色数を指定する'**
   String get pixelColorModeCount;
-
-  /// No description provided for @pixelColorLevelsLabel.
-  ///
-  /// In ja, this message translates to:
-  /// **'色数: {count}'**
-  String pixelColorLevelsLabel(int count);
 
   /// No description provided for @pixelColorChipDeleteTooltip.
   ///
@@ -19520,6 +19502,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'サムネイルにするフレームを選択'**
   String get communityPostFramePickerTitle;
+
+  /// Name of the slider that picks the moment of the video to use as the thumbnail.
+  ///
+  /// In ja, this message translates to:
+  /// **'位置'**
+  String get communityPostFramePickerTimeLabel;
 
   /// 投稿の画面：選んでいる位置と動画の長さ（秒。小数1桁にした文字列）
   ///

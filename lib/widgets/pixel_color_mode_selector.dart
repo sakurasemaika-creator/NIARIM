@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/pixel_color_mode.dart';
-import 'editable_slider_value.dart';
 import 'pixel_art_palette_picker_dialog.dart';
 import 'pixel_color_chip_list.dart';
-import 'stepped_slider.dart';
 import 'menu_surface.dart';
+import 'labeled_slider.dart';
 
 /// ブラシのピクセルモード・ドット絵フィルター（描画・演出）共通の配色方式
 /// セレクター。プルダウンで「色を指定しない／パレットから選ぶ／色を
@@ -98,27 +97,16 @@ class PixelColorModeSelector extends StatelessWidget {
         ),
         if (mode == PixelColorMode.count) ...[
           const SizedBox(height: 8),
-          EditableSliderValue(
-            text: l10n.pixelColorLevelsLabel(colorLevels),
-            title: l10n.filterColorLevels,
-            style: const TextStyle(fontSize: 11),
-            value: colorLevels,
+          // The app's one slider layout: the name and count (tap to type
+          // it), then the slider across the row between −/+.
+          LabeledSlider(
+            padding: EdgeInsets.zero,
+            label: l10n.filterColorLevels,
+            valueText: '$colorLevels',
+            value: colorLevels.toDouble().clamp(1, maxColorLevels.toDouble()),
             min: 1,
-            max: maxColorLevels,
+            max: maxColorLevels.toDouble(),
             onChanged: (v) => onColorLevelsChanged(v.round()),
-          ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 2,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-            ),
-            child: SteppedSlider(
-              value: colorLevels.toDouble().clamp(1, maxColorLevels.toDouble()),
-              min: 1,
-              max: maxColorLevels.toDouble(),
-              step: 1,
-              onChanged: (v) => onColorLevelsChanged(v.round()),
-            ),
           ),
         ] else if (mode == PixelColorMode.explicit) ...[
           const SizedBox(height: 8),

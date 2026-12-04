@@ -975,7 +975,6 @@
   "exportFormatSection": "格式",
   "exportRangeSection": "匯出範圍",
   "exportRangeAllScenes": "所有場景",
-  "exportRangeFrames": "影格 F{start}–F{end}",
   "exportSizeQualitySection": "尺寸與畫質",
   "exportQualitySmall": "檔案更小",
   "exportQualityHigh": "畫面更清晰",
@@ -1615,8 +1614,8 @@
   "autofillPartFillColorLabel": "填色",
   "autofillPartSelectColorButton": "選擇顏色",
   "autofillPartOutlineLabel": "用指定顏色描邊",
-  "autofillPartOutlineWidthLabel": "描邊粗細：{value}px",
-  "autofillPartLineGapLabel": "填補線稿與填色之間的縫隙：{value}",
+  "autofillPartOutlineWidthName": "描邊粗細",
+  "autofillPartLineGapName": "填補線稿與填色之間的縫隙",
   "autofillPartLineGapHint": "數值越大，越會填色到線條較淡的邊緣下方，線稿與填色之間的縫隙越小（用於調整外框或線稿顏色與填色相同時可見的縫隙）。",
   "fillJoinOpenStrokesTitle": "連接斷開的線條後填色",
   "fillJoinOpenStrokesHint": "當線條的起點和終點沒有相接，或線條的末端停在另一條線條前面一點時，會先把線條的末端依原本的方向和彎曲程度延長，連到碰到的地方再填色。延長後碰不到任何線條時，會用直線把缺口連起來。相距較遠的線條不會被連接。連接只用於決定填色範圍，畫好的線條不會改變。",
@@ -1638,47 +1637,12 @@
   "autofillThumbnailSetSnackbar": "已設定縮圖",
   "autofillPartGradientSetButton": "設定漸層",
   "autofillPartGradientEditButton": "編輯漸層",
-  "autofillPartFillOpacityLabel": "不透明度（填色圖層）：{value}%",
-  "@autofillPartFillOpacityLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
+  "autofillPartFillOpacityName": "不透明度（填色圖層）",
   "autofillPartLineColorLabel": "線稿顏色",
-  "autofillPartTraceHueLabel": "色相：{value}",
-  "@autofillPartTraceHueLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "autofillPartTraceSaturationLabel": "飽和度：{value}",
-  "@autofillPartTraceSaturationLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "autofillPartTraceLightnessLabel": "明度：{value}",
-  "@autofillPartTraceLightnessLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "autofillPartLineOpacityLabel": "不透明度（線稿圖層）：{value}%",
-  "@autofillPartLineOpacityLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
+  "autofillPartTraceHueName": "色相",
+  "autofillPartTraceSaturationName": "飽和度",
+  "autofillPartTraceLightnessName": "明度",
+  "autofillPartLineOpacityName": "不透明度（線稿圖層）",
   "autofillPartToneLabel": "網點",
   "autofillPartUseToneCheckbox": "使用網點",
   "autofillPartBlendModeLabel": "混合模式",
@@ -1702,17 +1666,11 @@
       }
     }
   },
+  "autofillPartGradientAngleName": "角度",
   "autofillPartGradientColorLabel": "顏色",
   "autofillPartGradientAddColorButton": "新增顏色",
   "autofillPartGradientRemoveButton": "解除漸層",
-  "autofillPartGradientFeatherLabel": "模糊強度: {value}%",
-  "@autofillPartGradientFeatherLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
+  "autofillPartGradientFeatherName": "模糊強度",
   "autofillPartGradientDragHint": "拖曳右側的把手可調整顏色順序",
   "autofillPartGradientStopLabel": "切換位置: {value}%",
   "@autofillPartGradientStopLabel": {
@@ -2520,8 +2478,6 @@
   "timelineClipUseStartLabel": "使用起始影格",
   "timelineClipUseEndLabel": "使用結束影格",
   "timelineClipSpeedLabel": "速度",
-  "timelineClipSpeedInputLabel": "輸入倍速",
-  "timelineClipSpeedInputHint": "0.01~100",
   "timelineClipSpeedInvalid": "請輸入 0.01 到 100 之間的數",
   "timelineClipSpeedOverlap": "未變更：使用此速度會與同一列的其他片段重疊。",
   "timelineClipSpeedPastSceneEnd": "未變更：使用此速度會超出場景的結尾。請先延長場景。",
@@ -2996,14 +2952,6 @@
   "pixelColorModePalette": "從調色盤選擇",
   "pixelColorModeExplicit": "指定顏色",
   "pixelColorModeCount": "指定顏色數",
-  "pixelColorLevelsLabel": "顏色數：{count}",
-  "@pixelColorLevelsLabel": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "pixelColorChipDeleteTooltip": "刪除此顏色",
   "pixelColorChipAddButton": "新增顏色",
   "pixelArtPaletteNameRequiredError": "請輸入調色盤名稱",
@@ -4169,6 +4117,7 @@
   "communityPostThumbnailTooLarge": "縮圖圖片不能超過{mb}MB",
   "communityPostThumbnailPickFailed": "無法選擇圖片。請選擇其他圖片。",
   "communityPostFramePickerTitle": "選擇用作縮圖的影格",
+  "communityPostFramePickerTimeLabel": "位置",
   "communityPostFramePickerPosition": "{current} / {total}秒",
   "communityPostFramePickerUse": "使用此影格",
   "communityPostVideoLengthUnavailable": "無法取得影片長度",

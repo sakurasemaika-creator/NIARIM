@@ -1394,18 +1394,6 @@
   "exportFormatSection": "形式",
   "exportRangeSection": "書き出す範囲",
   "exportRangeAllScenes": "すべてのシーン",
-  "exportRangeFrames": "フレーム F{start}〜F{end}",
-  "@exportRangeFrames": {
-    "description": "書き出しの範囲：選んだシーンのフレームの範囲",
-    "placeholders": {
-      "start": {
-        "type": "int"
-      },
-      "end": {
-        "type": "int"
-      }
-    }
-  },
   "exportSizeQualitySection": "大きさ・画質",
   "exportQualitySmall": "ファイルを小さく",
   "exportQualityHigh": "きれいに",
@@ -2234,21 +2222,13 @@
   "autofillPartFillColorLabel": "塗り色",
   "autofillPartSelectColorButton": "色を選択",
   "autofillPartOutlineLabel": "指定色で縁取り",
-  "autofillPartOutlineWidthLabel": "縁取り太さ: {value}px",
-  "@autofillPartOutlineWidthLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
+  "autofillPartOutlineWidthName": "縁取り太さ",
+  "@autofillPartOutlineWidthName": {
+    "description": "Name of a slider in the auto-fill part editor (its value is shown beside it)."
   },
-  "autofillPartLineGapLabel": "線画と塗りの隙間を埋める: {value}",
-  "@autofillPartLineGapLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
+  "autofillPartLineGapName": "線画と塗りの隙間を埋める",
+  "@autofillPartLineGapName": {
+    "description": "Name of a slider in the auto-fill part editor (its value is shown beside it)."
   },
   "autofillPartLineGapHint": "大きいほど線の薄いふちの下まで塗り、線画と塗りの間の隙間が小さくなります（縁取りや、塗り色と同じ線画色のときに見える隙間の調整用）。",
   "fillJoinOpenStrokesTitle": "途切れた線をつないで塗る",
@@ -2271,46 +2251,26 @@
   "autofillThumbnailSetSnackbar": "サムネイル画像を設定しました",
   "autofillPartGradientSetButton": "グラデーション設定",
   "autofillPartGradientEditButton": "グラデーション編集",
-  "autofillPartFillOpacityLabel": "不透明度（塗りレイヤー）: {value}%",
-  "@autofillPartFillOpacityLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
+  "autofillPartFillOpacityName": "不透明度（塗りレイヤー）",
+  "@autofillPartFillOpacityName": {
+    "description": "Name of a slider in the auto-fill part editor (its value is shown beside it)."
   },
   "autofillPartLineColorLabel": "線画色",
-  "autofillPartTraceHueLabel": "色相: {value}",
-  "@autofillPartTraceHueLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
+  "autofillPartTraceHueName": "色相",
+  "@autofillPartTraceHueName": {
+    "description": "Name of a slider in the auto-fill part editor (its value is shown beside it)."
   },
-  "autofillPartTraceSaturationLabel": "彩度: {value}",
-  "@autofillPartTraceSaturationLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
+  "autofillPartTraceSaturationName": "彩度",
+  "@autofillPartTraceSaturationName": {
+    "description": "Name of a slider in the auto-fill part editor (its value is shown beside it)."
   },
-  "autofillPartTraceLightnessLabel": "明度: {value}",
-  "@autofillPartTraceLightnessLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
+  "autofillPartTraceLightnessName": "明度",
+  "@autofillPartTraceLightnessName": {
+    "description": "Name of a slider in the auto-fill part editor (its value is shown beside it)."
   },
-  "autofillPartLineOpacityLabel": "不透明度（線画レイヤー）: {value}%",
-  "@autofillPartLineOpacityLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
+  "autofillPartLineOpacityName": "不透明度（線画レイヤー）",
+  "@autofillPartLineOpacityName": {
+    "description": "Name of a slider in the auto-fill part editor (its value is shown beside it)."
   },
   "autofillPartToneLabel": "トーン",
   "autofillPartUseToneCheckbox": "トーンを使用",
@@ -2336,16 +2296,16 @@
       }
     }
   },
+  "autofillPartGradientAngleName": "角度",
+  "@autofillPartGradientAngleName": {
+    "description": "Name of a slider in the auto-fill part editor (its value is shown beside it)."
+  },
   "autofillPartGradientColorLabel": "色",
   "autofillPartGradientAddColorButton": "色を追加",
   "autofillPartGradientRemoveButton": "グラデーション解除",
-  "autofillPartGradientFeatherLabel": "ぼかしの強さ: {value}%",
-  "@autofillPartGradientFeatherLabel": {
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
+  "autofillPartGradientFeatherName": "ぼかしの強さ",
+  "@autofillPartGradientFeatherName": {
+    "description": "Name of a slider in the auto-fill part editor (its value is shown beside it)."
   },
   "autofillPartGradientDragHint": "ドラッグ（右端のハンドル）で色の順番を入れ替えられます",
   "autofillPartGradientStopLabel": "切り替え位置: {value}%",
@@ -3336,8 +3296,6 @@
   "timelineClipUseStartLabel": "使用開始F",
   "timelineClipUseEndLabel": "使用終了F",
   "timelineClipSpeedLabel": "速度",
-  "timelineClipSpeedInputLabel": "倍率を入力",
-  "timelineClipSpeedInputHint": "0.01〜100",
   "timelineClipSpeedInvalid": "0.01〜100の数を入力してください",
   "timelineClipSpeedOverlap": "この速度にすると同じ列の別のクリップと重なるため、変更しませんでした。",
   "timelineClipSpeedPastSceneEnd": "この速度にするとシーンの終わりを超えるため、変更しませんでした。先にシーンを長くしてください。",
@@ -3922,14 +3880,6 @@
   "pixelColorModePalette": "パレットから選ぶ",
   "pixelColorModeExplicit": "色を指定する",
   "pixelColorModeCount": "色数を指定する",
-  "pixelColorLevelsLabel": "色数: {count}",
-  "@pixelColorLevelsLabel": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "pixelColorChipDeleteTooltip": "この色を削除",
   "pixelColorChipAddButton": "色を追加",
   "pixelArtPaletteNameRequiredError": "パレット名を入力してください",
@@ -6967,6 +6917,10 @@
   "communityPostFramePickerTitle": "サムネイルにするフレームを選択",
   "@communityPostFramePickerTitle": {
     "description": "投稿の画面：サムネイルにする動画の位置を選ぶダイアログの見出し"
+  },
+  "communityPostFramePickerTimeLabel": "位置",
+  "@communityPostFramePickerTimeLabel": {
+    "description": "Name of the slider that picks the moment of the video to use as the thumbnail."
   },
   "communityPostFramePickerPosition": "{current} / {total} 秒",
   "@communityPostFramePickerPosition": {

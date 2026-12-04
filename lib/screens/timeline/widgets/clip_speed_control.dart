@@ -6,8 +6,9 @@ import '../../../widgets/icon_notice.dart';
 import '../../../widgets/labeled_slider.dart';
 
 /// The speed of a video, audio or read-aloud clip: a logarithmic slider for
-/// the usual range, one-tap speeds, and a field for any speed from 0.01× to
-/// 100×. The clip's end before and after is shown while a speed is chosen.
+/// the usual range (its −/+ step between round speeds), one-tap speeds, and
+/// any speed from 0.01× to 100× typed by tapping the value, like every other
+/// slider. The clip's end before and after is shown while a speed is chosen.
 ///
 /// [onApply] changes the speed and returns null, or returns why it was not
 /// changed (the clip would overlap another, pass the scene's end, or two
@@ -40,40 +41,30 @@ class ClipSpeedControl extends StatefulWidget {
 }
 
 class _ClipSpeedControlState extends State<ClipSpeedControl> {
-  final TextEditingController _field = TextEditingController();
-  final FocusNode _fieldFocus = FocusNode();
-
   /// The speed being dragged on the slider (applied when released).
   double? _dragging;
   String? _problem;
-  bool _invalidEntry = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _field.text = _plain(widget.rate);
-    _fieldFocus.addListener(() {
-      if (!_fieldFocus.hasFocus) _submitField();
-    });
-  }
+  /// The round speeds −/+ step between on the slider.
+  static const List<double> _steps = [
+    0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4, 8, 16, //
+  ];
 
-  @override
-  void didUpdateWidget(ClipSpeedControl oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.rate != widget.rate && !_fieldFocus.hasFocus) {
-      _field.text = _plain(widget.rate);
+  /// The round speed after [rate] towards slower ([minus]) or faster, or
+  /// null at the slider's end. A typed speed beyond the slider steps back
+  /// onto it.
+  static double? _nextRate(double rate, {required bool minus}) {
+    if (minus) {
+      for (final step in _steps.reversed) {
+        if (step < rate - 1e-9) return step;
+      }
+    } else {
+      for (final step in _steps) {
+        if (step > rate + 1e-9) return step;
+      }
     }
+    return null;
   }
-
-  @override
-  void dispose() {
-    _field.dispose();
-    _fieldFocus.dispose();
-    super.dispose();
-  }
-
-  static String _plain(double rate) =>
-      formatPlaybackRate(rate).replaceFirst(RegExp(r'x$'), '');
 
   void _apply(double rate) {
     if (rate == widget.rate) {
@@ -81,20 +72,7 @@ class _ClipSpeedControlState extends State<ClipSpeedControl> {
       return;
     }
     final problem = widget.onApply(rate);
-    setState(() {
-      _problem = problem;
-      _field.text = _plain(problem == null ? rate : widget.rate);
-    });
-  }
-
-  void _submitField() {
-    final rate = parsePlaybackRate(_field.text);
-    if (rate == null) {
-      setState(() => _invalidEntry = _field.text.trim().isNotEmpty);
-      return;
-    }
-    setState(() => _invalidEntry = false);
-    _apply(rate);
+    setState(() => _problem = problem);
   }
 
   @override
@@ -112,9 +90,24 @@ class _ClipSpeedControlState extends State<ClipSpeedControl> {
           value: playbackRateToSlider(shown) * 1000,
           min: 0,
           max: 1000,
-          editable: false,
-          showSteppers: false,
           valueText: formatPlaybackRate(shown),
+          unit: 'x',
+          isInt: false,
+          // Typed as a speed (0.01×–100×), not as a slider position.
+          typedValue: widget.rate,
+          typedMin: minPlaybackRate,
+          typedMax: maxPlaybackRate,
+          onTyped: (rate) => _apply((rate * 100).round() / 100),
+          stepFrom: (_, {required minus}) {
+            final next = _nextRate(widget.rate, minus: minus);
+            return next == null ? null : playbackRateToSlider(next) * 1000;
+          },
+          stepTooltip: ({required minus}) {
+            final next = _nextRate(widget.rate, minus: minus);
+            return next == null
+                ? (minus ? '−' : '+')
+                : formatPlaybackRate(next);
+          },
           onChanged: (position) =>
               setState(() => _dragging = sliderToPlaybackRate(position / 1000)),
           onChangeEnd: (position) {
@@ -145,24 +138,6 @@ class _ClipSpeedControlState extends State<ClipSpeedControl> {
                 onSelected: (_) => _apply(rate),
               ),
           ],
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          key: const ValueKey('clipSpeedField'),
-          controller: _field,
-          focusNode: _fieldFocus,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            labelText: l10n.timelineClipSpeedInputLabel,
-            hintText: l10n.timelineClipSpeedInputHint,
-            suffixText: 'x',
-            errorText: _invalidEntry ? l10n.timelineClipSpeedInvalid : null,
-            isDense: true,
-          ),
-          onSubmitted: (_) => _submitField(),
-          // Keep the keyboard and the focus in the field after Enter.
-          onEditingComplete: () {},
         ),
         if (_problem != null) ...[
           const SizedBox(height: 8),

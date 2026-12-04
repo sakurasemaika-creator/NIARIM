@@ -3,12 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/settings_service.dart';
+import '../../widgets/labeled_slider.dart';
 import '../../widgets/menu_surface.dart';
-import '../../widgets/action_beside_or_below.dart';
-import '../../widgets/editable_slider_value.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/help_button.dart';
-import '../../widgets/stepped_slider.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -50,22 +48,10 @@ class BucketFillSettingsScreen extends StatelessWidget {
                   context,
                   title: l10n.bucketSettingsToleranceSection,
                   hint: l10n.bucketSettingsToleranceHint,
-                  value: EditableSliderValue(
-                    text: '${settings.bucketTolerance.round()} / 100',
-                    value: settings.bucketTolerance,
-                    min: 0,
-                    max: 100,
-                    title: l10n.bucketSettingsToleranceSection,
-                    onChanged: (v) => settings.setBucketTolerance(v.toDouble()),
-                  ),
-                  slider: SteppedSlider(
-                    value: settings.bucketTolerance,
-                    min: 0,
-                    max: 100,
-                    divisions: 100,
-                    compact: true,
-                    onChanged: (v) => settings.setBucketTolerance(v),
-                  ),
+                  valueText: '${settings.bucketTolerance.round()} / 100',
+                  value: settings.bucketTolerance,
+                  max: 100,
+                  onChanged: (v) => settings.setBucketTolerance(v),
                 ),
               ],
             ),
@@ -76,23 +62,11 @@ class BucketFillSettingsScreen extends StatelessWidget {
                   context,
                   title: l10n.bucketSettingsExpandSection,
                   hint: l10n.bucketSettingsExpandHint,
-                  value: EditableSliderValue(
-                    text: '${settings.bucketExpandPx}px',
-                    value: settings.bucketExpandPx,
-                    min: 0,
-                    max: 10,
-                    title: l10n.bucketSettingsExpandSection,
-                    unit: 'px',
-                    onChanged: (v) => settings.setBucketExpandPx(v.round()),
-                  ),
-                  slider: SteppedSlider(
-                    value: settings.bucketExpandPx.toDouble(),
-                    min: 0,
-                    max: 10,
-                    divisions: 10,
-                    compact: true,
-                    onChanged: (v) => settings.setBucketExpandPx(v.round()),
-                  ),
+                  valueText: '${settings.bucketExpandPx}px',
+                  unit: 'px',
+                  value: settings.bucketExpandPx.toDouble(),
+                  max: 10,
+                  onChanged: (v) => settings.setBucketExpandPx(v.round()),
                 ),
                 SheetSwitchRow(
                   title: l10n.bucketSettingsUnderLineTitle,
@@ -122,58 +96,41 @@ class BucketFillSettingsScreen extends StatelessWidget {
     );
   }
 
-  /// 欄の中の1項目：題と値（並べて入らなければ値を下へ）、説明、横幅いっぱいの
-  /// スライダー。題・説明はスイッチの行と同じ16pxから始める。
+  /// 欄の中の1項目：アプリのほかのスライダーと同じ形（1行目に題と値〔押すと
+  /// 打てる。並べて入らなければ値を下へ〕、説明、2行目に［－］スライダー
+  /// ［＋］を横幅いっぱい）。題・説明はスイッチの行と同じ16pxから始める。
   Widget _sliderBlock(
     BuildContext context, {
     required String title,
     required String hint,
-    required Widget value,
-    required Widget slider,
+    required String valueText,
+    required double value,
+    required double max,
+    required ValueChanged<double> onChanged,
+    String? unit,
   }) {
     // The block sits on the sheet (the menu background).
     final theme = menuSurfaceThemeData(context);
-    // 左右の空きはLabeledSliderを欄に置いたとき（12px＋項目名の4px）と
-    // そろえ、ジェスチャー・パフォーマンスのスライダーと同じ位置に－・＋を置く。
-    return Padding(
+    return LabeledSlider(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            // 値の右の鉛筆マークは右へはみ出して描かれるので、そのぶん空ける。
-            padding: const EdgeInsetsDirectional.only(
-              start: 4,
-              end: 9,
-              bottom: 4,
-            ),
-            child: ActionBesideOrBelow(
-              gap: 12,
-              spacing: 4,
-              text: Text(
-                title,
-                style:
-                    theme.listTileTheme.titleTextStyle ??
-                    theme.textTheme.titleMedium,
-              ),
-              action: value,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
-            child: messageText(
-              hint,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.45,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          slider,
-        ],
+      label: title,
+      labelStyle:
+          theme.listTileTheme.titleTextStyle ?? theme.textTheme.titleMedium,
+      hint: messageText(
+        hint,
+        style: TextStyle(
+          fontSize: 13,
+          height: 1.45,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
+      valueText: valueText,
+      unit: unit,
+      value: value,
+      min: 0,
+      max: max,
+      divisions: max.round(),
+      onChanged: onChanged,
     );
   }
 }

@@ -2,11 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/font_fallback.dart';
 import '../../../engine/timeline_stack.dart';
+import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/responsive.dart';
 import '../../../widgets/menu_surface.dart';
 import '../../../l10n/app_localizations.dart';
@@ -577,37 +577,14 @@ class _TimelineStackOrderPanelState extends State<TimelineStackOrderPanel> {
         _hint(l10n.timelineStackRangeEmpty)
       else ...[
         const SizedBox(height: 10),
-        // Typed frame numbers (○フレーム目〜○フレーム目), and a two-thumb
-        // slider for dragging them.
-        Row(
-          children: [
-            Expanded(
-              child: _FrameNumberField(
-                key: ValueKey('range-start-$selected'),
-                label: l10n.layerPanelRangeStartFrameLabel,
-                value: start + 1,
-                max: lastFrame + 1,
-                onChanged: (v) =>
-                    _setBounds(ps, scene, selected!, lastFrame, start: v - 1),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(l10n.layerPanelRangeTilde),
-            ),
-            Expanded(
-              child: _FrameNumberField(
-                key: ValueKey('range-end-$selected'),
-                label: l10n.layerPanelRangeEndFrameLabel,
-                value: end + 1,
-                max: lastFrame + 1,
-                onChanged: (v) =>
-                    _setBounds(ps, scene, selected!, lastFrame, end: v - 1),
-              ),
-            ),
-          ],
-        ),
-        RangeSlider(
+        // The app's one slider layout: the name and the frames (tap them to
+        // type the start and end), a two-thumb slider as wide as the others.
+        LabeledRangeSlider(
+          label: l10n.timelineStackScopeRange,
+          valueText: l10n.layerPanelRangeFrameSpan(start + 1, end + 1),
+          startLabel: l10n.layerPanelRangeStartFrameLabel,
+          endLabel: l10n.layerPanelRangeEndFrameLabel,
+          orderError: l10n.layerPanelRangeOrderError,
           values: RangeValues((start + 1).toDouble(), (end + 1).toDouble()),
           min: 1,
           max: math.max(2, lastFrame + 1).toDouble(),
@@ -616,7 +593,16 @@ class _TimelineStackOrderPanelState extends State<TimelineStackOrderPanel> {
           onChanged: (v) {
             final newStart = (v.start.round() - 1).clamp(0, lastFrame);
             final newEnd = (v.end.round() - 1).clamp(0, lastFrame);
-            if (newStart != start) {
+            if (newStart != start && newEnd != end) {
+              _setBounds(
+                ps,
+                scene,
+                selected!,
+                lastFrame,
+                start: newStart,
+                end: newEnd,
+              );
+            } else if (newStart != start) {
               _setBounds(ps, scene, selected!, lastFrame, start: newStart);
             } else if (newEnd != end) {
               _setBounds(ps, scene, selected!, lastFrame, end: newEnd);
@@ -846,87 +832,4 @@ class _TimelineStackOrderPanelState extends State<TimelineStackOrderPanel> {
     );
     return pc ? panel : MenuSurface(child: panel);
   }
-}
-
-/// A frame number typed by hand (1 to [max]): taken when the keyboard's
-/// done key is pressed or the field is left, and following [value] when it
-/// changes elsewhere (the slider) while the field is not being typed in.
-class _FrameNumberField extends StatefulWidget {
-  const _FrameNumberField({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.max,
-    required this.onChanged,
-  });
-
-  final String label;
-  final int value;
-  final int max;
-  final ValueChanged<int> onChanged;
-
-  @override
-  State<_FrameNumberField> createState() => _FrameNumberFieldState();
-}
-
-class _FrameNumberFieldState extends State<_FrameNumberField> {
-  late final TextEditingController _ctrl = TextEditingController(
-    text: '${widget.value}',
-  );
-  final FocusNode _focus = FocusNode();
-
-  void _onFocus() {
-    if (!_focus.hasFocus) _commit();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(_onFocus);
-  }
-
-  @override
-  void didUpdateWidget(covariant _FrameNumberField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!_focus.hasFocus && _ctrl.text != '${widget.value}') {
-      _ctrl.text = '${widget.value}';
-    }
-  }
-
-  void _commit() {
-    if (!mounted) return;
-    final typed = int.tryParse(_ctrl.text);
-    if (typed == null) {
-      _ctrl.text = '${widget.value}';
-      return;
-    }
-    final v = typed.clamp(1, widget.max);
-    _ctrl.text = '$v';
-    if (v != widget.value) widget.onChanged(v);
-  }
-
-  @override
-  void dispose() {
-    _focus
-      ..removeListener(_onFocus)
-      ..dispose();
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => TextField(
-    controller: _ctrl,
-    focusNode: _focus,
-    keyboardType: TextInputType.number,
-    textInputAction: TextInputAction.done,
-    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-    decoration: InputDecoration(
-      labelText: widget.label,
-      prefixText: 'F',
-      border: const OutlineInputBorder(),
-      isDense: true,
-    ),
-    onSubmitted: (_) => _commit(),
-  );
 }

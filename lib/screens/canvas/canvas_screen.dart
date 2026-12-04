@@ -33,11 +33,9 @@ import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/background_color_picker.dart';
 import '../../widgets/project_not_found_view.dart';
 import '../../widgets/dispose_on_unmount.dart';
-import '../../widgets/editable_slider_value.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/labeled_slider.dart';
-import '../../widgets/stepped_slider.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/immersive_mode.dart';
 import '../../utils/app_error_reporter.dart';
@@ -4433,53 +4431,21 @@ class _CanvasScreenState extends State<CanvasScreen> {
             ),
           ),
         ),
-        // 1行目に項目名と値、2行目にスライダーだけを置き、
-        // スライダーを横幅いっぱいに広げる。
+        // アプリのほかのスライダーと同じ形（1行目に項目名と値、2行目に
+        // ［－］スライダー［＋］を横幅いっぱい）。
         if (settings.lassoSnapToLines)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 12, end: 2),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.canvasLassoGapTolerance,
-                          style: labelStyle,
-                        ),
-                      ),
-                      EditableSliderValue(
-                        text: '${settings.lassoGapTolerancePx}',
-                        style: labelStyle,
-                        value: settings.lassoGapTolerancePx.toDouble(),
-                        min: 0,
-                        max: 12,
-                        title: l10n.canvasLassoGapTolerance,
-                        onChanged: (value) =>
-                            settings.setLassoGapTolerancePx(value.round()),
-                      ),
-                      const SizedBox(width: 4),
-                      const Text('px', style: labelStyle),
-                    ],
-                  ),
-                ),
-                SteppedSlider(
-                  key: const ValueKey('lasso-gap-tolerance'),
-                  value: settings.lassoGapTolerancePx.toDouble(),
-                  min: 0,
-                  max: 12,
-                  divisions: 12,
-                  showSteppers: false,
-                  compact: true,
-                  onChanged: (value) =>
-                      settings.setLassoGapTolerancePx(value.round()),
-                ),
-              ],
-            ),
+          LabeledSlider(
+            key: const ValueKey('lasso-gap-tolerance'),
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            label: l10n.canvasLassoGapTolerance,
+            valueText: '${settings.lassoGapTolerancePx}px',
+            unit: 'px',
+            value: settings.lassoGapTolerancePx.toDouble(),
+            min: 0,
+            max: 12,
+            divisions: 12,
+            onChanged: (value) =>
+                settings.setLassoGapTolerancePx(value.round()),
           ),
       ],
     );
@@ -4549,7 +4515,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
       min: 1,
       max: 10,
       divisions: 9,
-      editable: false,
       valueText: '$_meshDensity×$_meshDensity',
       labelStyle: TextStyle(fontSize: 13, color: scheme.onSurface),
       valueStyle: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),

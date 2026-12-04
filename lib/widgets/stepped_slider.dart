@@ -33,6 +33,21 @@ class SteppedSlider extends StatelessWidget {
   final bool showSteppers;
   final bool compact;
 
+  /// スライダー本体（[Slider]）に付けるキー。
+  final Key? sliderKey;
+
+  /// ［－］［＋］が端で反対の端へ回るか（359°→0°のような角度）。回るときは
+  /// 端でもボタンを押せる。
+  final bool wrap;
+
+  /// ［－］［＋］で移る先を自分で決めるとき（対数の目盛りで区切りのよい
+  /// 値へ移る等）。[from]はスライダーの位置、返すのも位置。nullを返す向きの
+  /// ボタンは押せない。
+  final double? Function(double from, {required bool minus})? stepFrom;
+
+  /// [stepFrom]を使うときの±ボタンの吹き出し（移る先の値など）。
+  final String Function({required bool minus})? stepTooltip;
+
   /// スライダーの左右に空けておく幅。ボタンが40pxだった頃の幅のままに
   /// して、スライダーの横幅を変えない。
   static const double sliderInset = 40;
@@ -54,12 +69,17 @@ class SteppedSlider extends StatelessWidget {
     this.label,
     this.showSteppers = true,
     this.compact = false,
+    this.sliderKey,
+    this.wrap = false,
+    this.stepFrom,
+    this.stepTooltip,
   });
 
   @override
   Widget build(BuildContext context) {
     final clamped = value.clamp(min, max);
     final slider = Slider(
+      key: sliderKey,
       value: clamped,
       min: min,
       max: max,
@@ -71,16 +91,6 @@ class SteppedSlider extends StatelessWidget {
       onChangeEnd: onChangeEnd,
     );
 
-    // 一部の整数コントロールは、循環（359°→0°など）を扱うために外側で
-    // remove/addボタンを持つ。そこへSteppedSlider自身の±まで出すとボタンが
-    // 二重になるので、既存の外部ステッパー構成だけを検出してSlider本体に
-    // 退避する。通常のSteppedSlider利用では従来どおり内蔵±を表示する。
-    final outerRow = context.findAncestorWidgetOfExactType<Row>();
-    final hasExternalSteppers =
-        outerRow != null &&
-        outerRow.children.length == 3 &&
-        _isIconButton(outerRow.children.first, Icons.remove_rounded) &&
-        _isIconButton(outerRow.children.last, Icons.add_rounded);
     final baseTheme = SliderTheme.of(context);
     final sliderTheme = compact
         ? baseTheme.copyWith(overlayShape: SliderComponentShape.noOverlay)
@@ -88,7 +98,7 @@ class SteppedSlider extends StatelessWidget {
     final sliderWidget = compact
         ? SliderTheme(data: sliderTheme, child: slider)
         : slider;
-    if (!showSteppers || hasExternalSteppers) return sliderWidget;
+    if (!showSteppers) return sliderWidget;
 
     final enabled = onChanged != null;
     final discrete = divisions != null;
@@ -110,7 +120,10 @@ class SteppedSlider extends StatelessWidget {
     );
 
     Widget stepper({required bool minus}) {
-      final atEnd = minus ? clamped <= min : clamped >= max;
+      final custom = stepFrom?.call(clamped, minus: minus);
+      final atEnd = stepFrom != null
+          ? custom == null
+          : !wrap && (minus ? clamped <= min : clamped >= max);
       return _YieldToThumb(
         thumb: thumb,
         child: Center(
@@ -128,14 +141,15 @@ class SteppedSlider extends StatelessWidget {
                 height: buttonExtent,
               ),
               visualDensity: VisualDensity.standard,
-              tooltip: minus ? '-$step' : '+$step',
+              tooltip:
+                  stepTooltip?.call(minus: minus) ??
+                  (minus ? '-$step' : '+$step'),
               onPressed: (onChanged == null || atEnd)
                   ? null
                   : () {
-                      final v = (minus ? clamped - step : clamped + step).clamp(
-                        min,
-                        max,
-                      );
+                      final v = custom != null
+                          ? custom.clamp(min, max)
+                          : _stepped(clamped, minus: minus);
                       onChanged!(v);
                       onChangeEnd?.call(v);
                     },
@@ -176,10 +190,15 @@ class SteppedSlider extends StatelessWidget {
     );
   }
 
-  bool _isIconButton(Widget widget, IconData iconData) {
-    if (widget is! IconButton) return false;
-    final icon = widget.icon;
-    return icon is Icon && icon.icon == iconData;
+  /// One step down or up from [from]. With [wrap], stepping past an end
+  /// comes round to the other end (359° + 1 → 0°).
+  double _stepped(double from, {required bool minus}) {
+    final next = minus ? from - step : from + step;
+    if (wrap) {
+      if (next > max) return min;
+      if (next < min) return max;
+    }
+    return next.clamp(min, max);
   }
 }
 

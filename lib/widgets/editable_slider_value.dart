@@ -132,10 +132,12 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
   // 「Infinity」も数として読めるので、そのまま渡すと太さが数でなくなった）。
   // 全角の数字・記号は半角へ寄せる。
   num? _parse(String s) {
-    final text = s.trim().replaceAllMapped(
-      RegExp('[０-９．－]'),
+    var text = s.trim().replaceAllMapped(
+      RegExp('[０-９．－，]'),
       (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFEE0),
     );
+    // 小数点をコンマで書く言語（フランス語・スペイン語）の「0,5」も読む。
+    if (!widget.isInt) text = text.replaceAll(',', '.');
     final value = widget.isInt ? int.tryParse(text) : double.tryParse(text);
     if (value == null || !value.isFinite) return null;
     if (value < widget.min || value > widget.max) return null;
@@ -203,6 +205,245 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
           onPressed: () => _submit(_controller.text),
           child: Text(l10n.commonOk),
         ),
+      ],
+    );
+  }
+}
+
+/// 範囲スライダー（開始と終了の2つのつまみ）の値。押すと開始と終了を打てる。
+/// 打つ数は画面に出す数（スライダーの値＋[shownOffset]）。
+class EditableRangeValue extends StatelessWidget {
+  const EditableRangeValue({
+    super.key,
+    required this.text,
+    required this.values,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    required this.startLabel,
+    required this.endLabel,
+    required this.orderError,
+    this.title,
+    this.style,
+    this.textAlign,
+    this.shownOffset = 0,
+    this.textKey,
+  });
+
+  final String text;
+  final RangeValues values;
+  final double min;
+  final double max;
+  final ValueChanged<RangeValues> onChanged;
+
+  /// 開始・終了の欄の名前。
+  final String startLabel;
+  final String endLabel;
+
+  /// 終了が開始より前のときの文。
+  final String orderError;
+  final String? title;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+
+  /// 画面に出す数とスライダーの値の差（0から数えるコマを1から出すなら1）。
+  final int shownOffset;
+
+  /// 値の文（[Text]）に付けるキー。
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () async {
+        final result = await showDialog<RangeValues>(
+          context: context,
+          builder: (_) => _RangeInputDialog(
+            title: title,
+            startLabel: startLabel,
+            endLabel: endLabel,
+            orderError: orderError,
+            initial: values,
+            min: min,
+            max: max,
+            shownOffset: shownOffset,
+          ),
+        );
+        if (result != null) onChanged(result);
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(text, key: textKey, style: style, textAlign: textAlign),
+          ),
+          const SizedBox(width: 2),
+          Icon(
+            Icons.edit,
+            size: 9,
+            color:
+                (style?.color ?? Theme.of(context).colorScheme.onSurfaceVariant)
+                    .withValues(alpha: 0.7),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RangeInputDialog extends StatefulWidget {
+  const _RangeInputDialog({
+    required this.title,
+    required this.startLabel,
+    required this.endLabel,
+    required this.orderError,
+    required this.initial,
+    required this.min,
+    required this.max,
+    required this.shownOffset,
+  });
+
+  final String? title;
+  final String startLabel;
+  final String endLabel;
+  final String orderError;
+  final RangeValues initial;
+  final double min;
+  final double max;
+  final int shownOffset;
+
+  @override
+  State<_RangeInputDialog> createState() => _RangeInputDialogState();
+}
+
+class _RangeInputDialogState extends State<_RangeInputDialog> {
+  late final TextEditingController _start;
+  late final TextEditingController _end;
+  final FocusNode _endFocus = FocusNode();
+  String? _startError;
+  String? _endError;
+
+  int get _lowest => widget.min.round() + widget.shownOffset;
+  int get _highest => widget.max.round() + widget.shownOffset;
+
+  @override
+  void initState() {
+    super.initState();
+    _start = TextEditingController(
+      text: '${widget.initial.start.round() + widget.shownOffset}',
+    );
+    _end = TextEditingController(
+      text: '${widget.initial.end.round() + widget.shownOffset}',
+    );
+  }
+
+  @override
+  void dispose() {
+    _start.dispose();
+    _end.dispose();
+    _endFocus.dispose();
+    super.dispose();
+  }
+
+  int? _parse(String s) {
+    final text = s.trim().replaceAllMapped(
+      RegExp('[０-９－]'),
+      (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFEE0),
+    );
+    final value = int.tryParse(text);
+    if (value == null || value < _lowest || value > _highest) return null;
+    return value;
+  }
+
+  String _rangeText() => AppLocalizations.of(
+    context,
+  )!.numberInputRangeError('$_lowest', '$_highest');
+
+  void _submit() {
+    final start = _parse(_start.text);
+    final end = _parse(_end.text);
+    setState(() {
+      _startError = start == null ? _rangeText() : null;
+      _endError = end == null
+          ? _rangeText()
+          : start != null && end < start
+          ? widget.orderError
+          : null;
+    });
+    if (start == null || end == null || end < start) return;
+    Navigator.pop(
+      context,
+      RangeValues(
+        (start - widget.shownOffset).toDouble(),
+        (end - widget.shownOffset).toDouble(),
+      ),
+    );
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label,
+    String? error, {
+    FocusNode? focusNode,
+    bool autofocus = false,
+    bool last = false,
+  }) {
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      keyboardType: TextInputType.number,
+      textInputAction: last ? TextInputAction.done : TextInputAction.next,
+      decoration: InputDecoration(labelText: label, errorText: error),
+      onChanged: (_) {
+        if (_startError != null || _endError != null) {
+          setState(() => _startError = _endError = null);
+        }
+      },
+      // 確定できなかったときに欄からフォーカスが外れないように。
+      onEditingComplete: () {},
+      onSubmitted: (_) => last ? _submit() : _endFocus.requestFocus(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      insetPadding: typingDialogInsetPadding(context),
+      title: widget.title != null ? Text(widget.title!) : null,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _field(_start, widget.startLabel, _startError, autofocus: true),
+            const SizedBox(height: 12),
+            _field(
+              _end,
+              widget.endLabel,
+              _endError,
+              focusNode: _endFocus,
+              last: true,
+            ),
+            if (_startError == null && _endError == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _rangeText(),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(l10n.commonOk)),
       ],
     );
   }

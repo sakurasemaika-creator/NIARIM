@@ -32,6 +32,15 @@ class LabeledSlider extends StatelessWidget {
     this.labelStyle,
     this.valueStyle,
     this.padding = const EdgeInsets.symmetric(vertical: 4),
+    this.hint,
+    this.wrap = false,
+    this.sliderKey,
+    this.stepFrom,
+    this.stepTooltip,
+    this.typedValue,
+    this.typedMin,
+    this.typedMax,
+    this.onTyped,
   });
 
   /// 1行目に出す項目名。
@@ -69,6 +78,27 @@ class LabeledSlider extends StatelessWidget {
   final TextStyle? labelStyle;
   final TextStyle? valueStyle;
   final EdgeInsetsGeometry padding;
+
+  /// 項目名の行とスライダーの間に出す説明。
+  final Widget? hint;
+
+  /// ［－］［＋］が端で反対の端へ回るか（角度など）。
+  final bool wrap;
+
+  /// スライダー本体（[Slider]）に付けるキー。
+  final Key? sliderKey;
+
+  /// ［－］［＋］で移る先（[SteppedSlider.stepFrom]）。
+  final double? Function(double from, {required bool minus})? stepFrom;
+  final String Function({required bool minus})? stepTooltip;
+
+  /// 打つ値がスライダーの位置と違う尺度のとき（対数の目盛り等）の、打つ欄の
+  /// 値・範囲と受け取り先。[onTyped]があれば、打った値は[onChanged]ではなく
+  /// こちらへ渡す。
+  final double? typedValue;
+  final double? typedMin;
+  final double? typedMax;
+  final ValueChanged<double>? onTyped;
 
   @override
   Widget build(BuildContext context) {
@@ -113,11 +143,15 @@ class LabeledSlider extends StatelessWidget {
                       textAlign: TextAlign.end,
                       title: label,
                       unit: unit,
-                      value: value,
-                      min: min,
-                      max: max,
+                      value: onTyped != null ? (typedValue ?? value) : value,
+                      min: onTyped != null ? (typedMin ?? min) : min,
+                      max: onTyped != null ? (typedMax ?? max) : max,
                       isInt: isInt,
                       onChanged: (v) {
+                        if (onTyped case final typed?) {
+                          typed(v.toDouble());
+                          return;
+                        }
                         final next = v.toDouble().clamp(min, max);
                         onChanged!(next);
                         onChangeEnd?.call(next);
@@ -130,8 +164,21 @@ class LabeledSlider extends StatelessWidget {
                     ),
             ),
           ),
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: 4,
+                end: 9,
+                top: 2,
+              ),
+              child: hint!,
+            ),
           // 2行目：－・スライダー・＋だけで横幅いっぱいを使う。
           SteppedSlider(
+            sliderKey: sliderKey,
+            wrap: wrap,
+            stepFrom: stepFrom,
+            stepTooltip: stepTooltip,
             value: value.clamp(min, max),
             min: min,
             max: max,
@@ -144,6 +191,141 @@ class LabeledSlider extends StatelessWidget {
             showSteppers: showSteppers,
             onChanged: onChanged,
             onChangeEnd: onChangeEnd,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// [LabeledSlider]と同じ形の範囲スライダー（開始と終了の2つのつまみ）。1行目に
+/// 項目名と範囲（押すと開始と終了を打てる）、2行目にスライダー。スライダーの
+/// 通り道は[LabeledSlider]と同じ幅にそろえる（どちらのつまみを動かすか決まら
+/// ないので［－］［＋］は置かず、その場所は空けておく）。
+class LabeledRangeSlider extends StatelessWidget {
+  const LabeledRangeSlider({
+    super.key,
+    required this.label,
+    required this.values,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    required this.valueText,
+    required this.startLabel,
+    required this.endLabel,
+    required this.orderError,
+    this.onChangeEnd,
+    this.divisions,
+    this.labels,
+    this.shownOffset = 0,
+    this.sliderKey,
+    this.valueKey,
+    this.padding = const EdgeInsets.symmetric(vertical: 4),
+  });
+
+  final String label;
+  final RangeValues values;
+  final double min;
+  final double max;
+  final ValueChanged<RangeValues>? onChanged;
+  final ValueChanged<RangeValues>? onChangeEnd;
+
+  /// 1行目の右端に出す範囲。
+  final String valueText;
+
+  /// 打つダイアログの開始・終了の欄の名前と、終了が開始より前のときの文。
+  final String startLabel;
+  final String endLabel;
+  final String orderError;
+  final int? divisions;
+
+  /// つまみを動かしている間の吹き出し。
+  final RangeLabels? labels;
+
+  /// 画面に出す数とスライダーの値の差。
+  final int shownOffset;
+
+  /// スライダー本体（[RangeSlider]）と値の文（[Text]）に付けるキー。
+  final Key? sliderKey;
+  final Key? valueKey;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    const valueTextStyle = TextStyle(fontSize: 13);
+    final clamped = RangeValues(
+      values.start.clamp(min, max),
+      values.end.clamp(min, max),
+    );
+    final slider = SliderTheme(
+      data: SliderTheme.of(
+        context,
+      ).copyWith(overlayShape: SliderComponentShape.noOverlay),
+      child: RangeSlider(
+        key: sliderKey,
+        values: clamped,
+        min: min,
+        max: max,
+        divisions: divisions,
+        labels: labels,
+        onChanged: onChanged,
+        onChangeEnd: onChangeEnd,
+      ),
+    );
+    return Padding(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, end: 9),
+            child: ActionBesideOrBelow(
+              minTextFraction: 0,
+              gap: 8,
+              spacing: 2,
+              text: Text(
+                label,
+                style: const TextStyle(fontSize: 13, height: 1.35),
+              ),
+              action: onChanged == null
+                  ? Text(
+                      valueText,
+                      key: valueKey,
+                      style: valueTextStyle,
+                      textAlign: TextAlign.end,
+                    )
+                  : EditableRangeValue(
+                      text: valueText,
+                      textKey: valueKey,
+                      style: valueTextStyle,
+                      textAlign: TextAlign.end,
+                      title: label,
+                      values: clamped,
+                      min: min,
+                      max: max,
+                      shownOffset: shownOffset,
+                      startLabel: startLabel,
+                      endLabel: endLabel,
+                      orderError: orderError,
+                      onChanged: (v) {
+                        onChanged!(v);
+                        onChangeEnd?.call(v);
+                      },
+                    ),
+            ),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: SteppedSlider.buttonExtent,
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: SteppedSlider.sliderInset),
+                Expanded(child: slider),
+                const SizedBox(width: SteppedSlider.sliderInset),
+              ],
+            ),
           ),
         ],
       ),

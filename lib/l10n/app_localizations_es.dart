@@ -3222,11 +3222,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportRangeAllScenes => 'Todas las escenas';
 
   @override
-  String exportRangeFrames(int start, int end) {
-    return 'Fotogramas F$start–F$end';
-  }
-
-  @override
   String get exportSizeQualitySection => 'Tamaño y calidad';
 
   @override
@@ -4671,14 +4666,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get autofillPartOutlineLabel => 'Contorno con color especificado';
 
   @override
-  String autofillPartOutlineWidthLabel(int value) {
-    return 'Grosor del contorno: ${value}px';
-  }
+  String get autofillPartOutlineWidthName => 'Grosor del contorno';
 
   @override
-  String autofillPartLineGapLabel(int value) {
-    return 'Cerrar el hueco entre líneas y relleno: $value';
-  }
+  String get autofillPartLineGapName =>
+      'Cerrar el hueco entre líneas y relleno';
 
   @override
   String get autofillPartLineGapHint =>
@@ -4754,32 +4746,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get autofillPartGradientEditButton => 'Editar degradado';
 
   @override
-  String autofillPartFillOpacityLabel(int value) {
-    return 'Opacidad (capa de relleno): $value%';
-  }
+  String get autofillPartFillOpacityName => 'Opacidad (capa de relleno)';
 
   @override
   String get autofillPartLineColorLabel => 'Color del trazo';
 
   @override
-  String autofillPartTraceHueLabel(int value) {
-    return 'Tono: $value';
-  }
+  String get autofillPartTraceHueName => 'Tono';
 
   @override
-  String autofillPartTraceSaturationLabel(int value) {
-    return 'Saturación: $value';
-  }
+  String get autofillPartTraceSaturationName => 'Saturación';
 
   @override
-  String autofillPartTraceLightnessLabel(int value) {
-    return 'Luminosidad: $value';
-  }
+  String get autofillPartTraceLightnessName => 'Luminosidad';
 
   @override
-  String autofillPartLineOpacityLabel(int value) {
-    return 'Opacidad (capa de trazo): $value%';
-  }
+  String get autofillPartLineOpacityName => 'Opacidad (capa de trazo)';
 
   @override
   String get autofillPartToneLabel => 'Trama';
@@ -4819,6 +4801,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get autofillPartGradientAngleName => 'Ángulo';
+
+  @override
   String get autofillPartGradientColorLabel => 'Colores';
 
   @override
@@ -4828,9 +4813,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get autofillPartGradientRemoveButton => 'Quitar degradado';
 
   @override
-  String autofillPartGradientFeatherLabel(int value) {
-    return 'Intensidad del desenfoque: $value%';
-  }
+  String get autofillPartGradientFeatherName => 'Intensidad del desenfoque';
 
   @override
   String get autofillPartGradientDragHint =>
@@ -6497,12 +6480,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timelineClipSpeedLabel => 'Velocidad';
 
   @override
-  String get timelineClipSpeedInputLabel => 'Introducir velocidad';
-
-  @override
-  String get timelineClipSpeedInputHint => '0,01–100';
-
-  @override
   String get timelineClipSpeedInvalid => 'Introduce un número entre 0,01 y 100';
 
   @override
@@ -7763,11 +7740,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pixelColorModeCount => 'Especificar número de colores';
-
-  @override
-  String pixelColorLevelsLabel(int count) {
-    return 'Colores: $count';
-  }
 
   @override
   String get pixelColorChipDeleteTooltip => 'Eliminar este color';
@@ -12228,6 +12200,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get communityPostFramePickerTitle =>
       'Elige un fotograma para la miniatura';
+
+  @override
+  String get communityPostFramePickerTimeLabel => 'Posición';
 
   @override
   String communityPostFramePickerPosition(String current, String total) {
