@@ -97,6 +97,7 @@ import {
   ingestInquiry,
   listAdminInquiries,
   reopenAdminInquiry,
+  replyAdminInquiry,
   resolveAdminInquiry,
 } from "./routes/inquiries";
 
@@ -236,6 +237,7 @@ const routes: Route[] = [
   route("GET", "/admin/inquiries/{id}", (e, p) => getAdminInquiry(e, p.id)),
   route("POST", "/admin/inquiries/{id}/resolve", (e, p) => resolveAdminInquiry(e, p.id)),
   route("POST", "/admin/inquiries/{id}/reopen", (e, p) => reopenAdminInquiry(e, p.id)),
+  route("POST", "/admin/inquiries/{id}/reply", (e, p) => replyAdminInquiry(e, p.id)),
   route("POST", "/admin/triage/token", (e) => createAdminTriageToken(e)),
   route("POST", "/admin/triage/token/revoke", (e) => revokeAdminTriageToken(e)),
   route("GET", "/admin/triage/prompt", (e) => getAdminTriagePrompt(e)),

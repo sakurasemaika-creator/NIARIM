@@ -4,7 +4,7 @@ import type {
   APIGatewayProxyEventV2,
   APIGatewayProxyStructuredResultV2,
 } from "aws-lambda";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeDynamo } from "./helpers/fakeDynamo";
 
 const mocks = vi.hoisted(() => ({
@@ -35,6 +35,8 @@ vi.spyOn(ddb, "send").mockImplementation(fake.send as never);
 
 const ADMIN_PARAM = "/niarim/moderation/admin-emails";
 const INGEST_PARAM = "/niarim/inquiry/ingest-secret";
+const RESEND_PARAM = "/niarim/moderation/resend-api-key";
+const RESEND_KEY = "test-resend-key";
 const ORIGIN = "https://niarim.miranima-studio.com";
 const SECRET = "test-ingest-secret";
 
@@ -143,12 +145,15 @@ beforeEach(() => {
   vi.stubEnv("TABLE_NAME", "inquiry-test");
   vi.stubEnv("MODERATION_ADMIN_EMAILS_PARAMETER", ADMIN_PARAM);
   vi.stubEnv("INQUIRY_INGEST_SECRET_PARAMETER", INGEST_PARAM);
+  vi.stubEnv("MODERATION_RESEND_API_KEY_PARAMETER", RESEND_PARAM);
   mocks.readSecureParameter.mockImplementation(async (name: string) =>
     name === ADMIN_PARAM
       ? " Owner@Example.com, helper@example.com "
       : name === INGEST_PARAM
         ? SECRET
-        : undefined,
+        : name === RESEND_PARAM
+          ? RESEND_KEY
+          : undefined,
   );
   admin();
 });
@@ -718,5 +723,171 @@ describe("GET /admin/inquiries for one address", () => {
     expect(second.body.inquiries.map((i: any) => i.id)).toEqual([
       "cccccccc-cccc-4ccc-8ccc-000000000001",
     ]);
+  });
+});
+
+describe("POST /admin/inquiries/{id}/reply", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    seedInquiry(id, "2026-11-19T05:17:00.000Z");
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function sentMail() {
+    const init = fetchMock.mock.calls[0]?.[1] as
+      | { headers?: Record<string, string>; body?: string }
+      | undefined;
+    return {
+      url: fetchMock.mock.calls[0]?.[0] as string | undefined,
+      headers: init?.headers ?? {},
+      body: init?.body ? JSON.parse(init.body) : undefined,
+    };
+  }
+
+  it("sends the reply from support, records it and resolves the inquiry", async () => {
+    const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: { text: "承知しました。確認してご連絡します。", from: "support@miranima-studio.com" },
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.inquiry).toMatchObject({
+      status: "resolved",
+      resolvedBy: "owner@example.com",
+    });
+    expect(response.body.inquiry.resolvedAt).toBeTruthy();
+    expect(response.body.inquiry.replies).toHaveLength(1);
+    expect(response.body.inquiry.replies[0]).toMatchObject({
+      from: "support@miranima-studio.com",
+      text: "承知しました。確認してご連絡します。",
+      sentBy: "owner@example.com",
+    });
+    expect(response.body.inquiry.replies[0].sentAt).toBeTruthy();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const mail = sentMail();
+    expect(mail.url).toBe("https://api.resend.com/emails");
+    expect(mail.headers.Authorization).toBe(`Bearer ${RESEND_KEY}`);
+    expect(mail.body).toMatchObject({
+      from: "NIARIM <support@miranima-studio.com>",
+      to: ["hanako@example.com"],
+      subject: "Re: 件名",
+    });
+    expect(mail.body.text).toContain("承知しました。確認してご連絡します。");
+    expect(mail.body.text).toContain("山田 花子");
+
+    const stored = fake.get("INQUIRY", `INQUIRY#${id}`);
+    expect(stored?.status).toBe("resolved");
+    expect(stored?.gsi7pk).toBe("INQUIRY_STATUS#resolved");
+    expect(stored?.replies).toHaveLength(1);
+  });
+
+  it("sends from contact when asked", async () => {
+    const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: { text: "ご連絡ありがとうございます。", from: "contact@miranima-studio.com" },
+    });
+    expect(response.status).toBe(200);
+    expect(sentMail().body.from).toBe("NIARIM <contact@miranima-studio.com>");
+    expect(response.body.inquiry.replies[0].from).toBe(
+      "contact@miranima-studio.com",
+    );
+  });
+
+  it("appends a second reply instead of replacing the first", async () => {
+    await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: { text: "1通目です。", from: "support@miranima-studio.com" },
+    });
+    const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: { text: "2通目です。", from: "contact@miranima-studio.com" },
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.inquiry.replies).toHaveLength(2);
+    expect(response.body.inquiry.replies[0].text).toBe("1通目です。");
+    expect(response.body.inquiry.replies[1]).toMatchObject({
+      text: "2通目です。",
+      from: "contact@miranima-studio.com",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves everything unchanged when Resend refuses the mail", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 400 });
+    const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: { text: "届きません。", from: "support@miranima-studio.com" },
+    });
+    expect(response.status).toBe(502);
+    expect(response.body.code).toBe("INQUIRY_REPLY_FAILED");
+    const stored = fake.get("INQUIRY", `INQUIRY#${id}`);
+    expect(stored?.status).toBe("open");
+    expect(stored?.replies).toBeUndefined();
+  });
+
+  it("leaves everything unchanged when the send throws", async () => {
+    fetchMock.mockRejectedValue(new Error("network down"));
+    const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: { text: "届きません。", from: "support@miranima-studio.com" },
+    });
+    expect(response.status).toBe(502);
+    expect(response.body.code).toBe("INQUIRY_REPLY_FAILED");
+    expect(fake.get("INQUIRY", `INQUIRY#${id}`)?.status).toBe("open");
+  });
+
+  it("returns 503 when the Resend key is not configured", async () => {
+    mocks.readSecureParameter.mockImplementation(async (name: string) =>
+      name === ADMIN_PARAM
+        ? " Owner@Example.com, helper@example.com "
+        : undefined,
+    );
+    const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: { text: "送れません。", from: "support@miranima-studio.com" },
+    });
+    expect(response.status).toBe(503);
+    expect(response.body.code).toBe("INQUIRY_REPLY_UNAVAILABLE");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fake.get("INQUIRY", `INQUIRY#${id}`)?.status).toBe("open");
+  });
+
+  it("refuses an unknown from address with 400 and sends nothing", async () => {
+    const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: { text: "送りません。", from: "other@example.com" },
+    });
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("INVALID_FROM");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fake.get("INQUIRY", `INQUIRY#${id}`)?.status).toBe("open");
+  });
+
+  it("refuses missing or empty text with 400", async () => {
+    for (const body of [{ from: "support@miranima-studio.com" }, { text: "  ", from: "support@miranima-studio.com" }]) {
+      const response = await call("POST", `/admin/inquiries/${id}/reply`, { body });
+      expect(response.status).toBe(400);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses non-admin accounts with 403 and sends nothing", async () => {
+    admin("stranger@example.com");
+    const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: { text: "送りません。", from: "support@miranima-studio.com" },
+    });
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("ADMIN_FORBIDDEN");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for an unknown id and sends nothing", async () => {
+    const response = await call(
+      "POST",
+      "/admin/inquiries/66666666-6666-4666-8666-666666666666/reply",
+      { body: { text: "送りません。", from: "support@miranima-studio.com" } },
+    );
+    expect(response.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

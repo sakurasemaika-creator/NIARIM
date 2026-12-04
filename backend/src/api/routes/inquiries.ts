@@ -9,13 +9,23 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { authenticateAdmin } from "../../lib/adminAuth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
+import { moderationConfig } from "../../lib/moderation";
+import { resendMailSender } from "../../lib/moderationNotify";
 import { decodePageCursor, encodePageCursor } from "../../lib/pagination";
 import { parseJsonObject } from "../../lib/request";
+import {
+  ApiError,
+  badRequest,
+  created,
+  forbidden,
+  notFound,
+  ok,
+} from "../../lib/response";
 import { readSecureParameter } from "../../lib/ssmParameters";
-import { badRequest, created, forbidden, notFound, ok } from "../../lib/response";
 import type {
   InquiryAttachment,
   InquiryItem,
+  InquiryReply,
   InquirySource,
   InquiryStatus,
   InquiryToAddress,
@@ -24,14 +34,15 @@ import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { pageLimit } from "./admin";
 
 /**
- * お問い合わせ管理 API（第2段階）。
+ * お問い合わせ管理 API（第2段階＋返信）。
  *
  * NIARIM-web の問い合わせハンドラーは Resend 送信の成功後に
  * `POST /inquiries` を呼んで取り込む（`source: "form"`）。support@・
  * contact@ に届いたメールは、NIARIM-web の Email Worker が写しを
  * 同じ口へ送る（`source: "mail"`。メールそのものはメールボックスにある）。
- * 管理画面は `/admin/inquiries` 以下から一覧・詳細・対応済み化を行う。
- * 返信そのものはここでは送らない。
+ * 管理画面は `/admin/inquiries` 以下から一覧・詳細・対応済み化を行う。返信は
+ * `POST /admin/inquiries/{id}/reply` から Resend 経由で送り、送信に
+ * 成功したものだけを問い合わせに記録して対応済みにする。
  *
  * 保存先は通報と同じシングルテーブル、新規パーティション `INQUIRY`
  *（`Keys.inquiry`）。一覧は通報の `listAdminReports` と同じ GSI7 の
@@ -50,6 +61,12 @@ import { pageLimit } from "./admin";
 const INQUIRY_STATUSES: InquiryStatus[] = ["open", "resolved"];
 const INQUIRY_SOURCES: InquirySource[] = ["form", "mail"];
 const INQUIRY_TO_ADDRESSES: InquiryToAddress[] = ["support", "contact"];
+/** 管理画面からの返信で送信元に選べるアドレス（Resend の送信ドメイン）。 */
+const INQUIRY_REPLY_FROM_ADDRESSES = [
+  "support@miranima-studio.com",
+  "contact@miranima-studio.com",
+] as const;
+const MAX_REPLY_TEXT = 10000;
 const INQUIRY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_ATTACHMENTS = 10;
@@ -301,6 +318,7 @@ function inquiryView(item: InquiryItem) {
     resolvedBy: item.resolvedBy ?? null,
     truncated: item.truncated === true,
     deleteAt: typeof item.ttl === "number" ? new Date(item.ttl * 1000).toISOString() : null,
+    replies: item.replies ?? [],
   };
 }
 
@@ -507,4 +525,96 @@ export async function reopenAdminInquiry(event: APIGatewayProxyEventV2, inquiryI
   await getInquiryOr404(id);
   const item = await setInquiryStatus(id, "open", admin.email);
   return ok({ ok: true, inquiry: inquiryView(item) });
+}
+
+/** 返信メールの件名と本文。件名は元の件名を引き継ぎ、種類も分かる。 */
+export function inquiryReplyMail(item: InquiryItem, text: string) {
+  const subject = item.subject
+    ? `Re: ${item.subject}`
+    : "Re: NIARIM お問い合わせ";
+  const body = [
+    `${item.name} 様`,
+    "",
+    "お問い合わせありがとうございます。",
+    "",
+    text,
+    "",
+    "---",
+    "NIARIM運営",
+    "https://niarim.miranima-studio.com/",
+  ].join("\n");
+  return { subject, text: body };
+}
+
+/**
+ * POST /admin/inquiries/{id}/reply — 管理画面から返信する。
+ * 送信先は問い合わせのメールアドレス。送信元は `from` で
+ * support@miranima-studio.com か contact@miranima-studio.com を選ぶ。
+ * 送信は Resend 経由。成功したときだけ返信の記録を追加し、問い合わせを
+ * 対応済みにする。送信に失敗したときは何も変えずにエラーを返す。
+ * 返信の記録は複数回分残る（新しいものほど後ろ）。
+ */
+export async function replyAdminInquiry(event: APIGatewayProxyEventV2, inquiryId: string) {
+  const admin = await authenticateAdmin(event);
+  const body = parseJsonObject(event.body);
+  const text = requiredString(body, "text", MAX_REPLY_TEXT);
+  const from = body.from;
+  if (typeof from !== "string" ||
+      !(INQUIRY_REPLY_FROM_ADDRESSES as readonly string[]).includes(from)) {
+    badRequest(
+      "fromはsupport@miranima-studio.comかcontact@miranima-studio.comです",
+      "INVALID_FROM",
+    );
+  }
+  const id = inquiryIdParam(inquiryId);
+  const item = await getInquiryOr404(id);
+
+  const config = moderationConfig();
+  const resendKey = await readSecureParameter(config.resendApiKeyParameter);
+  if (!resendKey) {
+    throw new ApiError(
+      503,
+      "返信メールの送信が設定されていません",
+      "INQUIRY_REPLY_UNAVAILABLE",
+    );
+  }
+  const mail = inquiryReplyMail(item, text);
+  const sent = await resendMailSender(resendKey, config)({
+    to: item.email,
+    subject: mail.subject,
+    text: mail.text,
+    from: `NIARIM <${from}>`,
+  });
+  if (!sent) {
+    throw new ApiError(
+      502,
+      "返信メールの送信に失敗しました。もう一度お試しください",
+      "INQUIRY_REPLY_FAILED",
+    );
+  }
+
+  // 送信に成功したものだけを記録する。読み取った一覧に新しい返信を
+  // 足して丸ごと書き戻す（管理者の返信は人の手で送るため、同時送信の
+  // 競合は想定しない）。
+  const now = new Date().toISOString();
+  const reply: InquiryReply = { from, text, sentAt: now, sentBy: admin.email };
+  await ddb.send(new UpdateCommand({
+    TableName: tableName(),
+    Key: Keys.inquiry(id),
+    UpdateExpression:
+      "SET replies = :replies, #status = :status, gsi7pk = :gsi7pk, " +
+      "resolvedAt = :now, resolvedBy = :by",
+    ConditionExpression: "attribute_exists(pk) AND itemType = :type",
+    ExpressionAttributeNames: { "#status": "status" },
+    ExpressionAttributeValues: {
+      ":replies": [...(item.replies ?? []), reply],
+      ":status": "resolved",
+      ":gsi7pk": gsi7pk("resolved"),
+      ":now": now,
+      ":by": admin.email,
+      ":type": TABLE_ITEM_TYPE.Inquiry,
+    },
+  }));
+  const updated = await getInquiryOr404(id);
+  return ok({ ok: true, inquiry: inquiryView(updated) });
 }

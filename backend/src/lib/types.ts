@@ -358,6 +358,17 @@ export interface InquiryAttachment {
   size: number;
 }
 
+/**
+ * 管理画面からの返信1件。送信に成功したものだけを残し、新しいものほど
+ * 後ろに追加する（`replies` は送信順）。本文は管理者が書いた原文。
+ */
+export interface InquiryReply {
+  from: string;
+  text: string;
+  sentAt: string;
+  sentBy: string;
+}
+
 export interface InquiryItem {
   itemType: typeof TABLE_ITEM_TYPE.Inquiry;
   pk: string;
@@ -390,6 +401,8 @@ export interface InquiryItem {
    * before 2026-12-04 have none.
    */
   ttl?: number;
+  /** 管理画面から送った返信（送信順）。未送信なら未設定。 */
+  replies?: InquiryReply[];
 }
 
 /**

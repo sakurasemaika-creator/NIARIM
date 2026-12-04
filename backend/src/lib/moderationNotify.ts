@@ -89,10 +89,16 @@ export function floodMail(config: ModerationConfig) {
 export type MailSender = (mail: { subject: string; text: string }) => Promise<boolean>;
 
 /** Sends one mail to any address (author notices). Returns false on failure, never throws. */
-export type AuthorMailSender = (mail: { to: string; subject: string; text: string }) => Promise<boolean>;
+export type AuthorMailSender = (mail: {
+  to: string;
+  subject: string;
+  text: string;
+  /** 送信元。未指定なら `config.notifyFrom`。 */
+  from?: string;
+}) => Promise<boolean>;
 
 export function resendMailSender(apiKey: string, config: ModerationConfig): AuthorMailSender {
-  return async ({ to, subject, text }) => {
+  return async ({ to, subject, text, from }) => {
     try {
       const response = await fetch(RESEND_ENDPOINT, {
         method: "POST",
@@ -102,7 +108,7 @@ export function resendMailSender(apiKey: string, config: ModerationConfig): Auth
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: config.notifyFrom,
+          from: from ?? config.notifyFrom,
           to: [to],
           subject,
           text,
