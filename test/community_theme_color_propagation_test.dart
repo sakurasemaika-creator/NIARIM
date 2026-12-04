@@ -73,6 +73,9 @@ void main() {
       ]) {
         themes.previewCurrent(preset);
         preview.show(work);
+        // Wide enough for the words "Details" in the test font (each letter
+        // a square) beside a handle in the middle of the window.
+        preview.updateScale(2);
         await tester.pumpWidget(
           quality.host(
             themes,

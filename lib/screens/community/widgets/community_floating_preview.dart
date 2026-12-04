@@ -39,9 +39,6 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
   static const double _gripShortest = 24;
   static const double _gripSideRoom = 8;
 
-  /// The least width left for the drag handle between resize and Details.
-  static const double _gripMinWidth = _gripShortest + 2 * _gripSideRoom;
-
   /// The size of Details where it is an icon.
   static const double _detailsIconSize = 20;
 
@@ -249,9 +246,26 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
           player.width <= availableWidth &&
           player.height + textRowHeight <= availableHeight;
       final w = math.min(player.width, availableWidth);
-      final iconButtons = 1 + (showPlayer ? 1 : 0);
-      final detailsAsText =
-          w - iconButtons * 48 - _gripMinWidth >= detailsWidth;
+      // The drag handle stays in the middle of the window with room on both
+      // sides; Details is words where that still leaves the handle room.
+      final left = showPlayer ? 48.0 : 0.0;
+      double centredGrip(double detailsHit) => math.min(
+        DragHandleBar.barWidth,
+        2 * (math.min(w / 2 - left, w / 2 - detailsHit - 48) - _gripSideRoom),
+      );
+      final detailsAsText = centredGrip(detailsWidth) >= _gripShortest;
+      var gripWidth = centredGrip(detailsAsText ? detailsWidth : 48);
+      var gripLeft = (w - gripWidth) / 2;
+      if (gripWidth < _gripShortest) {
+        // Too narrow for the middle: the handle sits between resize and
+        // Details.
+        final slot = w - left - 48 - 48;
+        gripWidth = (slot - 2 * _gripSideRoom).clamp(
+          math.min(_gripShortest, math.max(0.0, slot)),
+          DragHandleBar.barWidth,
+        );
+        gripLeft = left + (slot - gripWidth) / 2;
+      }
       final rowHeight = rowHeightFor(detailsAsText: detailsAsText);
       var below = player.height;
       if (!showPlayer) {
@@ -270,6 +284,8 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       return _PreviewLayout(
         showPlayer: showPlayer,
         detailsAsText: detailsAsText,
+        gripWidth: gripWidth,
+        gripLeft: gripLeft,
         rowHeight: rowHeight,
         playerHeight: player.height,
         size: Size(w, math.min(availableHeight, rowHeight + below)),
@@ -482,30 +498,20 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
               ),
             ),
     );
-    // The drag handle marks the middle of the row; the whole row moves the
-    // preview.
-    final middle = Expanded(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final barWidth = (constraints.maxWidth - 2 * _gripSideRoom).clamp(
-            _gripShortest,
-            DragHandleBar.barWidth,
-          );
-          return Center(
-            child: Semantics(
-              hint: l10n.communityFloatingPreviewMoveHint,
-              child: SizedBox(
-                width: barWidth,
-                height: DragHandleBar.barHeight,
-                child: DragHandleBar(
-                  gap: 0,
-                  width: barWidth,
-                  barKey: const Key('communityPreviewGripBar'),
-                ),
-              ),
-            ),
-          );
-        },
+    // The drag handle marks the middle of the window; the whole row moves
+    // the preview.
+    final grip = Positioned(
+      left: layout.gripLeft,
+      top: (rowHeight - DragHandleBar.barHeight) / 2,
+      width: layout.gripWidth,
+      height: DragHandleBar.barHeight,
+      child: Semantics(
+        hint: l10n.communityFloatingPreviewMoveHint,
+        child: DragHandleBar(
+          gap: 0,
+          width: layout.gripWidth,
+          barKey: const Key('communityPreviewGripBar'),
+        ),
       ),
     );
     // The row is the grip: drag it (anywhere but on a button) to move the
@@ -522,12 +528,17 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
           color: barColor,
           child: SizedBox(
             height: rowHeight,
-            child: Row(
+            child: Stack(
               children: [
-                if (showPlayer) resizeControl,
-                middle,
-                detailButton,
-                close,
+                Row(
+                  children: [
+                    if (showPlayer) resizeControl,
+                    const Spacer(),
+                    detailButton,
+                    close,
+                  ],
+                ),
+                grip,
               ],
             ),
           ),
@@ -670,6 +681,8 @@ class _PreviewLayout {
   const _PreviewLayout({
     required this.showPlayer,
     required this.detailsAsText,
+    required this.gripWidth,
+    required this.gripLeft,
     required this.rowHeight,
     required this.playerHeight,
     required this.size,
@@ -677,6 +690,10 @@ class _PreviewLayout {
 
   final bool showPlayer;
   final bool detailsAsText;
+
+  /// The drag handle's width and where it starts in the row.
+  final double gripWidth;
+  final double gripLeft;
   final double rowHeight;
   final double playerHeight;
   final Size size;

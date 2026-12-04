@@ -287,6 +287,16 @@ void main() {
             detailsHit.left - handle.right < 8 - .01) {
           failures.add('$tag handle crowded $handle $detailsHit');
         }
+        // 所有者の依頼（2026-12-04）：「ドラッグハンドルの位置は変えず左右中央の
+        // ままにしてください」。The handle is in the middle of the window
+        // wherever a 24px handle fits there with 8px on both sides.
+        final half = rowTop.width / 2;
+        final fitsCentred =
+            half - (handleStart - rowTop.left) - 8 >= 12 - .01 &&
+            half - (rowTop.right - detailsHit.left) - 8 >= 12 - .01;
+        if (fitsCentred && (handle.center.dx - rowTop.center.dx).abs() > .5) {
+          failures.add('$tag handle off centre $handle $rowTop');
+        }
         final bar = tester.widget<Container>(
           find.byKey(const Key('communityPreviewControls')),
         );
@@ -458,7 +468,8 @@ void main() {
     // しましょう。…集中モードとかだとボタンって右か左どっちにおいてます？
     // それに合わせてほしい」。集中モードの窓は窓の操作（大きさ・たたむ）を
     // 左、中身の操作（メニュー）を閉じるの左に置くので、「詳細へ」は閉じるの
-    // 左、つまみは間の真ん中。
+    // 左。所有者の依頼（2026-12-04）：「ドラッグハンドルの位置は変えず左右
+    // 中央のままにしてください」。つまみは窓の左右の真ん中。
     expect(gripRect.height, 48);
     final resizeRect = tester.getRect(
       find.byKey(const Key('communityPreviewResize')),
@@ -476,7 +487,7 @@ void main() {
     expect(hit.right, closeTo(closeRect.left, .5));
     expect(hit.height, greaterThanOrEqualTo(48));
     expect(hit.width, greaterThanOrEqualTo(48));
-    expect(bar.center.dx, closeTo((resizeRect.right + hit.left) / 2, .5));
+    expect(bar.center.dx, closeTo(before.center.dx, .5));
     expect(bar.left - resizeRect.right, greaterThanOrEqualTo(8));
     expect(hit.left - bar.right, greaterThanOrEqualTo(8));
     expect(bar.center.dy, closeTo(gripRect.center.dy, .5));
