@@ -8,10 +8,20 @@ import 'package:flutter/material.dart';
 /// 出ている間も押せる（本文の最後に置いていた頃は知らせが重なった）。
 /// 広い画面では本文と同じ720pxの幅に収める。
 class BottomActionBar extends StatelessWidget {
-  const BottomActionBar({super.key, required this.child});
+  const BottomActionBar({
+    super.key,
+    required this.child,
+    this.bottomPadding = 8,
+  });
 
   /// 段に置く操作（ボタン1つか、ボタンを並べた`Wrap`）。
   final Widget child;
+
+  /// 下端の余白。既定は8px。書き出し画面だけ24pxにする（1280×1000で
+  /// 「書き出し開始」ボタンが画面の下端に接して見えたため）。引き継ぎ・
+  /// 新規プロジェクトは従来の8pxのまま（横向きの短い画面で一覧の項目が
+  /// 隠れるため、そちらは変えない）。
+  final double bottomPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +38,8 @@ class BottomActionBar extends StatelessWidget {
           child: SizedBox(
             width: 720,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              // システムの下端の余白は外側のSafeAreaが足す。
+              padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPadding),
               child: child,
             ),
           ),

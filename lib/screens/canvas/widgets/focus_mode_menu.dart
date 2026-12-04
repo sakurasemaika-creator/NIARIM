@@ -400,7 +400,11 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
                       borderRadius: BorderRadius.circular(11),
                     ),
                     child: AnimatedSize(
-                      duration: const Duration(milliseconds: 160),
+                      // OSの「動きを減らす」設定では大きさの変化の
+                      // アニメーションを出さない。
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 160),
                       curve: Curves.easeOut,
                       alignment: Alignment.topCenter,
                       child: Column(

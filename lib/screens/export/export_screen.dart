@@ -167,6 +167,9 @@ class _ExportScreenState extends State<ExportScreen> {
       ),
       body: _buildSettings(l10n, premium),
       bottomNavigationBar: BottomActionBar(
+        // 下端の余白は24px（以前は8pxで、1280×1000では「書き出し開始」
+        // ボタンが画面の下端に接して見えた）。
+        bottomPadding: 24,
         child: FilledButton.icon(
           onPressed:
               _isExporting || _startingExport || premium.isCheckingBenefits
@@ -271,8 +274,11 @@ class _ExportScreenState extends State<ExportScreen> {
       ),
       // 「カスタム」選択時のみ詳細設定を展開表示する（初心者はプリセットを
       // 選ぶだけで書き出しが完了する。詳細設定は「カスタム」タップ時のみ表示）。
+      // OSの「動きを減らす」設定では展開のアニメーションを出さない。
       AnimatedSize(
-        duration: const Duration(milliseconds: 200),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
         child: _preset != ExportPreset.custom
             ? const SizedBox.shrink()
             : Padding(

@@ -434,11 +434,30 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 child: _buildPreviewImage(project, totalFrames: flat.length),
               ),
               _buildSeekBar(flat),
-              // 再生の操作は絵のすぐ下の用紙の上に並べる（灰色の帯を敷くと、
-              // 絵・情報の面とは別の3つ目の面ができ、どれがまとまりなのか
-              // 読みにくかった）。中央の再生ボタンだけ差し色の円で強調する
+              // 再生の操作は絵のすぐ下の用紙の上に並べる。以前は帯も枠も無く、
+              // 「編集開始」ボタンとの間の16pxの隙間が反応しない余白に
+              // 見えたため、再生の操作だけを細い線の枠の容器に入れ、
+              // 「編集開始」とは別の操作だと分かるようにする。面は増やさない
+              // （灰色の帯を敷くと、絵・情報の面とは別の3つ目の面ができた）。
+              // 中央の再生ボタンだけ差し色の円で強調する
               // （タイムライン・作品広場の詳細と同じ共通の部品）。
-              _buildPlaybackBar(projectService, flat, project),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.outlineVariant.withValues(alpha: .6),
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: _buildPlaybackBar(projectService, flat, project),
+                ),
+              ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () => context.push('/canvas/${widget.projectId}'),

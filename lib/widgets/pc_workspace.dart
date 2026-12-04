@@ -185,6 +185,9 @@ class PcToolButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        // Tabキーで移動したときのフォーカスは、テーマ既定の薄い塗りでは
+        // 30pxのボタンでは見えなかったため、差し色の濃い塗りにする。
+        focusColor: colors.accentText.withValues(alpha: 0.28),
       ),
     );
     return Padding(
@@ -212,6 +215,9 @@ ButtonStyle pcBarButtonStyle(BuildContext context) {
     padding: EdgeInsets.zero,
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+    // Tabキーで移動したときのフォーカスは、テーマ既定の薄い塗りでは
+    // 30pxのボタンでは見えなかったため、差し色の濃い塗りにする。
+    focusColor: colors.accentText.withValues(alpha: 0.28),
   );
 }
 

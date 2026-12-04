@@ -275,9 +275,13 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
         PopupMenuItem(
           key: const Key('frameStripMenuDuplicate'),
           value: _FrameMenuAction.duplicate,
+          // 行の高さ56px・文字16px（既定の48px・約15pxでは、長押しの
+          // 一覧が詰まって見え、誤タップしやすかった）。
+          height: 56,
           child: MenuActionLabel(
             icon: Icons.copy_all_outlined,
             label: l10n.commonDuplicate,
+            fontSize: 16,
           ),
         ),
         PopupMenuItem(
@@ -285,17 +289,22 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
           value: _FrameMenuAction.delete,
           // 最後の1コマは消せない（ProjectService.removeFrameも残す）。
           enabled: total > 1,
+          height: 56,
           child: MenuActionLabel(
             icon: Icons.delete_outline,
             label: l10n.commonDelete,
+            fontSize: 16,
+            destructive: true,
           ),
         ),
         PopupMenuItem(
           key: const Key('frameStripMenuHold'),
           value: _FrameMenuAction.hold,
+          height: 56,
           child: MenuActionLabel(
             icon: Icons.timer_outlined,
             label: l10n.frameStripHoldMenuItem,
+            fontSize: 16,
           ),
         ),
       ],

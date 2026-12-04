@@ -17,6 +17,7 @@ class MenuActionLabel extends StatelessWidget {
     required this.icon,
     required this.label,
     this.destructive = false,
+    this.fontSize,
   });
 
   final IconData icon;
@@ -24,6 +25,9 @@ class MenuActionLabel extends StatelessWidget {
 
   /// 取り消せない操作の項目か（警告色で書く）。
   final bool destructive;
+
+  /// 項目名の文字の大きさ。nullならメニューの既定の書式のまま。
+  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -44,13 +48,14 @@ class MenuActionLabel extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: warning == null
-                ? null
-                : TextStyle(
-                    color: warning.withValues(
+            style: TextStyle(
+              fontSize: fontSize,
+              color: warning == null
+                  ? null
+                  : warning.withValues(
                       alpha: warning.a * (itemInk?.a ?? 1),
                     ),
-                  ),
+            ),
           ),
         ),
       ],

@@ -223,6 +223,9 @@ class CanvasIconButton extends StatelessWidget {
         onSecondaryTap: longPress,
         containedInkWell: true,
         customBorder: const StadiumBorder(),
+        // Tabキーで移動したときのフォーカスは、テーマ既定の薄い塗りでは
+        // 紙の上では見えなかったため、差し色の濃い塗りにする。
+        focusColor: scheme.primary.withValues(alpha: 0.25),
         child: buttonChild,
       ),
     );

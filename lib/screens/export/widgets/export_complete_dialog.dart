@@ -99,6 +99,36 @@ class _ExportCompleteDialogState extends State<ExportCompleteDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 書き出し完了の特別な瞬間：差し色の丸に白いチェックを、少し
+          // 弾むように出す（新しい素材は使わず、既存の色とアイコンだけの
+          // 変化）。OSの「動きを減らす」設定ではアニメーションせず、
+          // 最終の大きさで出す。
+          Center(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.7, end: 1.0),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 350),
+              curve: Curves.easeOutBack,
+              builder: (context, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: Container(
+                key: const ValueKey('exportCompleteCelebration'),
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.check,
+                  size: 40,
+                  color: theme.colorScheme.onPrimary,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Text(l10n.exportCompleteFramesBody(widget.frames)),
           if (widget.soundsLeftOut > 0) ...[
             const SizedBox(height: 8),
