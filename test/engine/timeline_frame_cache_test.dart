@@ -7,6 +7,7 @@ import 'package:niarim/engine/layer_compositor.dart';
 import 'package:niarim/engine/tile_manager.dart';
 import 'package:niarim/engine/timeline_frame_renderer.dart';
 import 'package:niarim/models/layer.dart';
+import 'package:niarim/models/layer_crop.dart';
 
 /// The composed-frame cache in [TimelineFrameRenderer.compose] is keyed on
 /// the rendered content, not the frame index: a still drawing held for many
@@ -210,4 +211,38 @@ void main() {
       expect(await render(0xFFFF0000), first);
     },
   );
+
+  test('a layer crop change changes the picture, even after caching', () async {
+    final tiles = TileManager(canvasWidth: _w, canvasHeight: _h);
+    addTearDown(tiles.dispose);
+    String key(String id) => frameLayerKey('S', 0, id);
+    _fill(tiles, key('Ink'), 5);
+    final renderer = TimelineFrameRenderer();
+    const whole = Layer(id: 'Ink', name: 'Ink', type: LayerType.normal);
+    final cropped = whole.copyWith(
+      crop: const LayerCrop(left: .25, top: .25, right: .75, bottom: .75),
+    );
+    Future<Uint8List> render(Layer layer) => renderer.renderRgba(
+      TimelineFrameRequest(
+        tileManager: tiles,
+        layers: [layer],
+        keyOf: (l) => key(l.id),
+        frameIndex: 0,
+        drawingWidth: _w,
+        drawingHeight: _h,
+        outputWidth: _w,
+        outputHeight: _h,
+        backgroundColor: 0xFFFFFFFF,
+      ),
+    );
+    final before = await render(whole);
+    // The cache fills in the background; let it finish.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final again = await render(whole);
+    expect(again, before);
+    expect(renderer.debugComposeCount, 1, reason: 'the second frame is cached');
+    final after = await render(cropped);
+    expect(after, isNot(before));
+    expect(renderer.debugComposeCount, 2);
+  });
 }

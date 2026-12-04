@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 
 import '../models/camera_keyframe.dart';
 import '../models/effect_filter_instance.dart';
@@ -91,20 +91,22 @@ class TimelineFrameRenderer {
   static const int _frameCacheMax = 4;
   final Map<int, _CachedFrame> _frameCache = <int, _CachedFrame>{};
 
-  /// Key for [_frameCache]: everything [compose] actually draws. The frame
-  /// index itself is NOT in the key (except for video frames and the noise
-  /// effect, whose picture differs every frame), so frames that show the
-  /// same picture share one entry even when their indices differ. The tile
-  /// revision covers tile edits; the layers' own fields cover opacity /
-  /// visibility / blend changes (layers are immutable, so a change is a new
-  /// object with different fields); the resolved tile key plus the
-  /// interpolated keyframe values cover what each layer shows at this frame.
-  int _cacheKey(TimelineFrameRequest request) {
+  /// Everything [compose] actually draws, compared in full on a hit (the
+  /// map key is only its hash, and a collision must not show another
+  /// frame). The frame index itself is NOT here (except for video frames
+  /// and the noise effect, whose picture differs every frame), so frames
+  /// that show the same picture share one entry even when their indices
+  /// differ. The tile revision covers tile edits; the layer objects cover
+  /// every layer field the compositor reads (layers are immutable, so any
+  /// change - opacity, mask, crop, region edits, folder - is a new object);
+  /// the resolved tile key plus the interpolated keyframe values cover what
+  /// each layer shows at this frame.
+  List<Object?> _cacheParts(TimelineFrameRequest request) {
     final drawsAnew = request.effectFilters.any(
       (e) => e.type == EffectFilterType.noise,
     );
-    var key = Object.hash(
-      identityHashCode(request.tileManager),
+    final parts = <Object?>[
+      request.tileManager,
       request.tileManager.rasterRevision,
       request.outputWidth,
       request.outputHeight,
@@ -113,59 +115,53 @@ class TimelineFrameRenderer {
       request.backgroundColor,
       request.pixelsOf == null ? 0 : request.frameIndex,
       drawsAnew ? request.frameIndex : 0,
-      identityHashCode(request.maskGroups),
-      identityHashCode(request.groups),
-    );
+      request.maskGroups,
+      request.groups,
+    ];
     for (final layer in request.layers) {
-      key = Object.hash(
-        key,
-        layer.id,
-        layer.opacity,
-        layer.blendMode,
-        layer.isVisible,
-        layer.hasClipping,
-        request.keyOf(layer),
-      );
+      parts
+        ..add(layer)
+        ..add(request.keyOf(layer));
       if (layer.keyframes.isNotEmpty) {
         final kf = _layerKeyframeEngine.valueAt(
           layer.keyframes,
           request.frameIndex,
         );
-        key = Object.hash(
-          key,
+        parts.addAll([
           kf.x,
           kf.y,
           kf.scale,
           kf.rotation,
           kf.rotationX,
           kf.rotationY,
-        );
+        ]);
       }
       final groupKf = _groupKeyframeOf(request, layer);
       if (groupKf != null) {
-        key = Object.hash(
-          key,
+        parts.addAll([
           groupKf.x,
           groupKf.y,
           groupKf.scale,
           groupKf.rotation,
           groupKf.rotationX,
           groupKf.rotationY,
-        );
+        ]);
       }
     }
     final camera = _cameraEngine.valueAt(
       request.cameraKeyframes,
       request.frameIndex,
     );
-    return Object.hash(key, camera.x, camera.y, camera.zoom, camera.rotation);
+    parts.addAll([camera.x, camera.y, camera.zoom, camera.rotation]);
+    return parts;
   }
 
   /// The frame before effect filters, at the output size.
   Future<ui.Image> compose(TimelineFrameRequest request) async {
-    final key = _cacheKey(request);
+    final parts = _cacheParts(request);
+    final key = Object.hashAll(parts);
     final cached = _frameCache[key];
-    if (cached != null) {
+    if (cached != null && _sameParts(cached.parts, parts)) {
       // Most recently used goes last; the oldest entry is dropped first.
       _frameCache.remove(key);
       _frameCache[key] = cached;
@@ -180,29 +176,60 @@ class TimelineFrameRenderer {
       return completer.future;
     }
     final image = await _compose(request);
-    // Best-effort: a failure to read the bytes back must not break the
-    // frame. The export reads the bytes again for its own output; the
-    // extra readback here (~10-30ms) is repaid the first time the same
-    // picture is asked for again (~200ms of compositing saved).
-    try {
-      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      if (data != null) {
+    _remember(key, parts, image);
+    return image;
+  }
+
+  /// Reads the frame's bytes into the cache in the background, from a
+  /// clone: the caller gets the frame (and may dispose it) without waiting
+  /// for the readback, so a frame that is not cached yet is shown as soon
+  /// as before. Best-effort: a failed readback only means no cache entry.
+  void _remember(int key, List<Object?> parts, ui.Image image) {
+    final copy = image.clone();
+    unawaited(() async {
+      try {
+        final data = await copy.toByteData(format: ui.ImageByteFormat.rawRgba);
+        if (data == null) return;
+        _frameCache.remove(key);
         _frameCache[key] = _CachedFrame(
+          parts,
           data.buffer.asUint8List(),
-          image.width,
-          image.height,
+          copy.width,
+          copy.height,
         );
         while (_frameCache.length > _frameCacheMax) {
           _frameCache.remove(_frameCache.keys.first);
         }
+      } catch (_) {
+        // Ignore: the frame itself is already composed.
+      } finally {
+        copy.dispose();
       }
-    } catch (_) {
-      // Ignore: the frame itself is already composed.
-    }
-    return image;
+    }());
   }
 
+  static bool _sameParts(List<Object?> a, List<Object?> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      final x = a[i];
+      final y = b[i];
+      // Objects by identity (layers, groups, the tile manager); values by
+      // equality.
+      if (x is num || x is String || x is bool || x == null) {
+        if (x != y) return false;
+      } else if (!identical(x, y)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// How many frames this renderer has composited (cache misses), for tests.
+  @visibleForTesting
+  int debugComposeCount = 0;
+
   Future<ui.Image> _compose(TimelineFrameRequest request) async {
+    debugComposeCount++;
     final drawing = await LayerCompositor.composite(
       request.tileManager,
       request.layers,
@@ -352,8 +379,9 @@ Uint8List _applyEffectsApart(
 /// One entry of the composed-frame cache: the RGBA bytes of a frame plus
 /// its size, so a hit can rebuild the image without compositing again.
 class _CachedFrame {
-  const _CachedFrame(this.bytes, this.width, this.height);
+  const _CachedFrame(this.parts, this.bytes, this.width, this.height);
 
+  final List<Object?> parts;
   final Uint8List bytes;
   final int width;
   final int height;
