@@ -25,6 +25,7 @@ import 'package:niarim/screens/export/widgets/export_complete_dialog.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/screens/home/widgets/exported_work_card.dart';
 
+import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
 class _CaptureAccount implements GoogleSignInAccount {
@@ -64,7 +65,11 @@ void main() {
   late Directory tempDir;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // 書き出しの流れを見るtestなので、初回の吹き出しとキャンバスの初回の
+    // パネル（ブラシ・色を開いて上部バーを覆う）は表示済みにしておく。
+    SharedPreferences.setMockInitialValues({
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+    });
     appRouter.go('/');
     FilePicker.platform = _FakeFilePicker();
     tempDir = Directory.systemTemp.createTempSync('niarim_export_exact_');

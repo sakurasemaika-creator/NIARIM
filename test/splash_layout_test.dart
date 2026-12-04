@@ -495,9 +495,11 @@ void main() {
       return (a: tiles[0], b: tiles[1], logo: logo);
     }
 
-    // PC 1280×800：ボタンは幅の約2割、ロゴはボタンより小さい。
+    // PC 1280×800：ボタンは幅の約2割、ロゴはボタンより小さい。3つの間隔を
+    // 広げた（33027cc、PCの間隔34→80px・拡大は2.0倍まで）ので、1280pxでは
+    // ボタンが約239px（幅の約19%）になる。
     final pcRow = await layout(const Size(1280, 800), true);
-    expect(pcRow.a.width, inInclusiveRange(240, 300));
+    expect(pcRow.a.width, inInclusiveRange(230, 300));
     expect(pcRow.logo.width, lessThan(pcRow.a.width * 0.6));
     final groupWidth = pcRow.b.right - pcRow.a.left;
     expect(groupWidth / 1280, inInclusiveRange(0.7, 0.85));
@@ -512,7 +514,7 @@ void main() {
     expect(land.logo.left - land.a.right, greaterThanOrEqualTo(56));
     // タブレット（短辺600dp以上）はスマホモードでもPCと同じ釣り合い。
     final tablet = await layout(const Size(1280, 800), false);
-    expect(tablet.a.width, inInclusiveRange(240, 300));
+    expect(tablet.a.width, inInclusiveRange(230, 300));
     await tester.runAsync(() => settings.setForcePcMode(null));
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

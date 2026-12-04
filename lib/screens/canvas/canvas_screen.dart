@@ -1718,9 +1718,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
   void _maybeShowFirstCanvasPanels(bool wide) {
     final firstUse = context.read<FirstUseTooltipService>();
     if (firstUse.hasSeen(_canvasPanelsFirstUseKey)) return;
-    unawaited(firstUse.markSeen(_canvasPanelsFirstUseKey));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // 記録は組み立ての後に付ける。markSeenはすぐ聞き手へ知らせるので、
+      // didChangeDependencies（組み立ての途中）から呼ぶと、記録を見ている
+      // 部品の作り直しが組み立ての途中に起き、例外になった。
+      unawaited(firstUse.markSeen(_canvasPanelsFirstUseKey));
       final l10n = AppLocalizations.of(context)!;
       setState(() {
         if (!wide) {
