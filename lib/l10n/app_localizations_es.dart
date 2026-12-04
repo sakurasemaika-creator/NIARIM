@@ -912,6 +912,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timelineBackToProjectListSaveButton => 'Guardar y volver';
 
   @override
+  String get timelineBackToProjectListQuickSaveButton =>
+      'Guardar en el mismo lugar que la vez anterior y volver';
+
+  @override
   String get timelineBackToProjectListDiscardButton =>
       'Volver sin guardar manualmente';
 
@@ -12606,6 +12610,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get canvasFrameStripToggleTooltip =>
       'Mostrar u ocultar la tira de fotogramas';
+
+  @override
+  String get canvasFirstPanelsHint =>
+      'Los paneles de pincel y color están abiertos. Toca la × en la parte superior derecha de un panel o fuera de él para cerrarlo.';
+
+  @override
+  String get canvasFirstPanelsHintPc =>
+      'Los paneles de pincel y color están abiertos. Puedes mostrar u ocultar paneles desde el botón «Ajustes de diseño para PC» en la parte superior derecha.';
+
+  @override
+  String get windowHeightRecommendation =>
+      'La altura de la ventana es inferior a 800 px, por lo que es posible que algunas partes de la pantalla se corten. Te recomendamos aumentar la altura de la ventana.';
 
   @override
   String get layerPanelToggleFolderTooltip => 'Expandir o contraer la carpeta';

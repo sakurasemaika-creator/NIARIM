@@ -864,6 +864,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineBackToProjectListSaveButton => '保存して戻る';
 
   @override
+  String get timelineBackToProjectListQuickSaveButton => '前回と同じ場所に保存して戻る';
+
+  @override
   String get timelineBackToProjectListDiscardButton => '手動保存せずに戻る';
 
   @override
@@ -11572,6 +11575,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get canvasFrameStripToggleTooltip => 'フレーム一覧を開閉';
+
+  @override
+  String get canvasFirstPanelsHint =>
+      'ブラシと色のパネルを開いています。パネルの右上の × や、パネルの外をタップすると閉じられます。';
+
+  @override
+  String get canvasFirstPanelsHintPc =>
+      'ブラシと色のパネルを開いています。右上の「PCレイアウト設定」ボタンからパネルを開き閉じできます。';
+
+  @override
+  String get windowHeightRecommendation =>
+      'ウィンドウの高さが 800px 未満のため、一部の画面が見切れる場合があります。ウィンドウを高くすることをおすすめします。';
 
   @override
   String get layerPanelToggleFolderTooltip => 'フォルダを開閉';
