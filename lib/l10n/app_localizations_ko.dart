@@ -9015,6 +9015,51 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String communityNoticeRankingPlaced(
+    String title,
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': '일간',
+      'weekly': '주간',
+      'monthly': '월간',
+      'other': '연간',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': '세로 화면',
+      'other': '가로 화면',
+    });
+    return '“$title” 작품이 $_temp0 랭킹($_temp1)에서 $place위에 올랐습니다';
+  }
+
+  @override
+  String communityNoticeRankingPlacedNoTitle(
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': '일간',
+      'weekly': '주간',
+      'monthly': '월간',
+      'other': '연간',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': '세로 화면',
+      'other': '가로 화면',
+    });
+    return '작품이 $_temp0 랭킹($_temp1)에서 $place위에 올랐습니다';
+  }
+
+  @override
+  String get communityNoticeRankingPlacedGeneric => '작품이 랭킹에 올랐습니다';
+
+  @override
+  String get communityPushRankingLabel => '랭킹 진입 알림';
+
+  @override
   String get communitySearchHistory => '검색 기록';
 
   @override

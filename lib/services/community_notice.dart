@@ -5,7 +5,10 @@ const communityNotificationSettingsRoute = '/settings/notifications';
 const communityMyWorksRoute = '/community/my-works';
 
 enum CommunityPushCategory {
-  publication;
+  publication,
+
+  /// A work of the account's placed in a closed bookmark ranking.
+  ranking;
 
   String get preferenceKey => 'push_notice_$name';
 }
@@ -126,15 +129,59 @@ const _noticeTextIndices = {
   'moderationFollowUp': 9,
 };
 
+const rankingPlacedKind = 'rankingPlaced';
+
 bool supportsNotificationType(Object? kind) =>
-    kind == null || _noticeTextIndices.containsKey(kind);
+    kind == null ||
+    kind == rankingPlacedKind ||
+    _noticeTextIndices.containsKey(kind);
 
 String? communityNoticeText(AppLocalizations l10n, Object? kind) {
+  if (kind == rankingPlacedKind) {
+    return l10n.communityNoticeRankingPlacedGeneric;
+  }
   final index = _noticeTextIndices[kind];
   return index == null ? null : _for(l10n)[index];
 }
 
+const _rankingPeriods = {'daily', 'weekly', 'monthly', 'yearly'};
+const _rankingSides = {'landscape', 'portrait'};
+
+/// The text of a ranking notice: the work, the period, its place within its
+/// side of the plaza and the side. A notice whose period, place or side is
+/// missing or unknown gets the text without them.
+String rankingNoticeText(AppLocalizations l10n, Map<String, dynamic> event) {
+  final period = event['rankPeriod'];
+  final side = event['rankSide'];
+  final place = event['rankPlace'];
+  if (!_rankingPeriods.contains(period) ||
+      !_rankingSides.contains(side) ||
+      place is! num ||
+      place != place.roundToDouble() ||
+      place < 1 ||
+      place > 50) {
+    return l10n.communityNoticeRankingPlacedGeneric;
+  }
+  final title = event['workTitle'];
+  final rank = place.toInt();
+  return title is String && title.trim().isNotEmpty
+      ? l10n.communityNoticeRankingPlaced(
+          title.trim(),
+          period as String,
+          side as String,
+          rank,
+        )
+      : l10n.communityNoticeRankingPlacedNoTitle(
+          period as String,
+          side as String,
+          rank,
+        );
+}
+
 String publicationPushLabel(AppLocalizations l10n) => _for(l10n)[6];
+
+String rankingPushLabel(AppLocalizations l10n) =>
+    l10n.communityPushRankingLabel;
 
 String? notificationRoute(Object? route) {
   if (route == communityNotificationsRoute ||

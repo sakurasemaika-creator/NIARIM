@@ -3565,6 +3565,10 @@
       }
     }
   },
+  "communityNoticeRankingPlaced": "作品《{title}》在{period, select, daily{每日} weekly{每周} monthly{月度} other{年度}}排行榜（{side, select, portrait{竖屏} other{横屏}}）中获得第{place}名",
+  "communityNoticeRankingPlacedNoTitle": "你的作品在{period, select, daily{每日} weekly{每周} monthly{月度} other{年度}}排行榜（{side, select, portrait{竖屏} other{横屏}}）中获得第{place}名",
+  "communityNoticeRankingPlacedGeneric": "你的作品已进入排行榜",
+  "communityPushRankingLabel": "排行榜上榜通知",
   "communitySearchHistory": "搜索历史",
   "communitySearchHistoryEmpty": "暂无搜索历史",
   "communityDeleteSavedSearchConfirm": "删除此保存的搜索条件？",

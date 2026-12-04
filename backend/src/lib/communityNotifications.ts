@@ -6,12 +6,14 @@ import { ddb, Keys, tableName } from "./dynamo";
 import { sendPushToUser } from "./push";
 import { ACCOUNT_MISSIONS, PER_WORK_MISSIONS, REPOST_MISSIONS } from "./missionCatalog";
 import { recordMissionAchievement } from "./missionNotifications";
+import { RANKING_NOTICE_KIND, rankingNoticeFields } from "./rankingNotices";
+export { RANKING_NOTICE_KIND, rankingNoticeFields };
 import { TABLE_ITEM_TYPE } from "./types";
 
 export const communityActivityType = "COMMUNITY_ACTIVITY_V1";
 export const missionActivityType = "MISSION_ACTIVITY_V1";
 export const notificationStreamMaxAgeMs = 15 * 60_000;
-export const communityKinds = ["scheduledRelease", "workPosted", "workPublicationConfirmed", "workAutoHidden", "workAutoHiddenAi", "postingSuspended", "moderationFollowUp"] as const;
+export const communityKinds = ["scheduledRelease", "workPosted", "workPublicationConfirmed", "workAutoHidden", "workAutoHiddenAi", "postingSuspended", "moderationFollowUp", "rankingPlaced"] as const;
 type Kind = typeof communityKinds[number];
 
 /** In-app moderation notices to an author (moderationNotices.ts). */
@@ -53,6 +55,8 @@ export const communityNoticeContent: Record<Kind | "mission_achievement", { body
   workAutoHiddenAi: { body: "内容の確認のため、一時的に非表示にしています。運営が内容を確認し、問題がないか判断いたします。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。", key: "push_work_auto_hidden_ai" },
   postingSuspended: { body: "作品広場への投稿を一時的に停止しています。運営からのお知らせを確認してください", key: "push_posting_suspended" },
   moderationFollowUp: { body: "運営からのお知らせがあります", key: "push_moderation_followup" },
+  // The device writes the period, side and place from the data fields.
+  rankingPlaced: { body: "作品がランキングに入りました", key: "push_ranking_placed" },
   mission_achievement: { body: "新しいミッション達成通知があります", key: "push_mission_achievement" },
 };
 
@@ -229,12 +233,20 @@ async function deliver(record: DynamoDBRecord): Promise<void> {
   if (!eventId || !Number.isFinite(when)) return;
   const occurredAt = new Date(when).toISOString();
   const displayKey = str(image, "displayKey") ?? eventId;
+  const ranking = type === RANKING_NOTICE_KIND ? rankingNoticeFields({
+    rankPeriod: str(image, "rankPeriod"), rankWindowId: str(image, "rankWindowId"),
+    rankPlace: image?.rankPlace?.N === undefined ? undefined : Number(image.rankPlace.N),
+    rankSide: str(image, "rankSide"),
+  }) : undefined;
   await sendPushToUser(owner, {
     title: "NIARIM", body: message.body, androidBodyLocKey: message.key,
     deviceHandled: true,
     allowLegacy: isMission,
     data: {
       targetRoute: route, type, owner, eventId, occurredAt, displayKey,
+      ...(ranking ? {
+        rankPeriod: ranking.period, rankPlace: String(ranking.place), rankSide: ranking.side,
+      } : {}),
       niarimNoticeVersion: "1",
     },
   });

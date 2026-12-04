@@ -9520,6 +9520,52 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String communityNoticeRankingPlaced(
+    String title,
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': 'diaria',
+      'weekly': 'semanal',
+      'monthly': 'mensual',
+      'other': 'anual',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': 'vertical',
+      'other': 'horizontal',
+    });
+    return '«$title» quedó en el puesto $place de la clasificación $_temp0 ($_temp1)';
+  }
+
+  @override
+  String communityNoticeRankingPlacedNoTitle(
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': 'diaria',
+      'weekly': 'semanal',
+      'monthly': 'mensual',
+      'other': 'anual',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': 'vertical',
+      'other': 'horizontal',
+    });
+    return 'Tu obra quedó en el puesto $place de la clasificación $_temp0 ($_temp1)';
+  }
+
+  @override
+  String get communityNoticeRankingPlacedGeneric =>
+      'Tu obra entró en la clasificación';
+
+  @override
+  String get communityPushRankingLabel => 'Puestos en la clasificación';
+
+  @override
   String get communitySearchHistory => 'Historial de búsqueda';
 
   @override

@@ -3565,6 +3565,10 @@
       }
     }
   },
+  "communityNoticeRankingPlaced": "«{title}» quedó en el puesto {place} de la clasificación {period, select, daily{diaria} weekly{semanal} monthly{mensual} other{anual}} ({side, select, portrait{vertical} other{horizontal}})",
+  "communityNoticeRankingPlacedNoTitle": "Tu obra quedó en el puesto {place} de la clasificación {period, select, daily{diaria} weekly{semanal} monthly{mensual} other{anual}} ({side, select, portrait{vertical} other{horizontal}})",
+  "communityNoticeRankingPlacedGeneric": "Tu obra entró en la clasificación",
+  "communityPushRankingLabel": "Puestos en la clasificación",
   "communitySearchHistory": "Historial de búsqueda",
   "communitySearchHistoryEmpty": "No hay historial",
   "communityDeleteSavedSearchConfirm": "¿Eliminar esta búsqueda guardada?",

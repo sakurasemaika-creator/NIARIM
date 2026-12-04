@@ -2,7 +2,10 @@ import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { authenticate } from "../../lib/auth";
 import { ddb, tableName } from "../../lib/dynamo";
-import { communityActivityType, communityKinds, communityTarget, isCommunityKind, isModerationNoticeKind } from "../../lib/communityNotifications";
+import {
+  communityActivityType, communityKinds, communityTarget, isCommunityKind,
+  isModerationNoticeKind, RANKING_NOTICE_KIND, rankingNoticeFields,
+} from "../../lib/communityNotifications";
 import { badRequest, ok } from "../../lib/response";
 
 /** Read the author's durable mission activity, newest first, 1–50 per page. */
@@ -70,12 +73,23 @@ export async function getMyMissionActivity(event: APIGatewayProxyEventV2) {
       }];
       if (!includeCommunity || x.itemType !== communityActivityType ||
           !isCommunityKind(x.kind) || !(x.ttl > Math.floor(Date.now() / 1000))) return [];
+      // A ranking notice carries the work, its title when it was settled
+      // and where it placed (period, window, side, place).
+      const ranking = x.kind === RANKING_NOTICE_KIND ? rankingNoticeFields(x) : undefined;
       return [{
         eventId: x.eventId, kind: x.kind, occurredAt: x.occurredAt,
         // Moderation notices carry the work and, for follow-ups, the
         // admin's message. Older kinds keep their exact response shape.
         ...(isModerationNoticeKind(x.kind) && x.workId ? { workId: x.workId } : {}),
         ...(isModerationNoticeKind(x.kind) && typeof x.message === "string" && x.message ? { message: x.message } : {}),
+        ...(x.kind === RANKING_NOTICE_KIND ? {
+          workId: x.workId ?? null,
+          workTitle: typeof x.workTitle === "string" && x.workTitle ? x.workTitle : null,
+          ...(ranking ? {
+            rankPeriod: ranking.period, rankWindowId: ranking.windowId,
+            rankPlace: ranking.place, rankSide: ranking.side,
+          } : {}),
+        } : {}),
         targetRoute: communityTarget(x.kind, x.workId),
       }];
     }),

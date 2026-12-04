@@ -6,6 +6,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/services/community_notice.dart';
 
 const _kotlin =
     'android/app/src/main/kotlin/com/niarim/niarim/CommunityNotices.kt';
@@ -82,4 +83,58 @@ void main() {
       }
     }
   });
+
+  test('each notice setting Android reads is a switch in the app', () {
+    // Android reads `push_notice_<category>`, the key the app's switch
+    // writes; a category without a switch could never be turned off.
+    final appKeys = {
+      for (final category in CommunityPushCategory.values)
+        category.preferenceKey,
+    };
+    for (final notice in notices.values) {
+      if (notice.category == 'null') continue;
+      final name = notice.category.replaceAll('"', '');
+      expect(appKeys, contains('push_notice_$name'), reason: name);
+    }
+    expect(notices['rankingPlaced']?.category, '"ranking"');
+  });
+
+  test(
+    'the ranking notice names its period, place and side in all seven languages',
+    () {
+      // The fields the server's push carries, read by Android.
+      for (final field in ['rankPeriod', 'rankPlace', 'rankSide']) {
+        expect(server, contains('$field: '), reason: field);
+        expect(kotlin, contains('data["$field"]'), reason: field);
+      }
+      for (final dir in _resourceDirs) {
+        final xml = File(
+          'android/app/src/main/res/$dir/push_notifications.xml',
+        ).readAsStringSync();
+        for (final period in ['daily', 'weekly', 'monthly', 'yearly']) {
+          expect(kotlin, contains('R.plurals.push_ranking_placed_$period'));
+          final plural = RegExp(
+            '<plurals name="push_ranking_placed_$period">(.*?)</plurals>',
+            dotAll: true,
+          ).firstMatch(xml);
+          expect(plural, isNotNull, reason: '$dir $period');
+          final items = RegExp(
+            r'<item quantity="([a-z]+)">([^<]*)</item>',
+          ).allMatches(plural!.group(1)!).toList();
+          expect(
+            items.map((item) => item.group(1)),
+            contains('other'),
+            reason: '$dir $period',
+          );
+          for (final item in items) {
+            expect(item.group(2), contains(r'%1$d'), reason: '$dir $period');
+            expect(item.group(2), contains(r'%2$s'), reason: '$dir $period');
+          }
+        }
+        for (final side in ['landscape', 'portrait']) {
+          expect(xml, contains('name="push_ranking_side_$side"'));
+        }
+      }
+    },
+  );
 }

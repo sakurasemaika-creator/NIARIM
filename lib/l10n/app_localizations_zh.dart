@@ -8857,6 +8857,51 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String communityNoticeRankingPlaced(
+    String title,
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': '每日',
+      'weekly': '每周',
+      'monthly': '月度',
+      'other': '年度',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': '竖屏',
+      'other': '横屏',
+    });
+    return '作品《$title》在$_temp0排行榜（$_temp1）中获得第$place名';
+  }
+
+  @override
+  String communityNoticeRankingPlacedNoTitle(
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': '每日',
+      'weekly': '每周',
+      'monthly': '月度',
+      'other': '年度',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': '竖屏',
+      'other': '横屏',
+    });
+    return '你的作品在$_temp0排行榜（$_temp1）中获得第$place名';
+  }
+
+  @override
+  String get communityNoticeRankingPlacedGeneric => '你的作品已进入排行榜';
+
+  @override
+  String get communityPushRankingLabel => '排行榜上榜通知';
+
+  @override
   String get communitySearchHistory => '搜索历史';
 
   @override
@@ -20701,6 +20746,51 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String communityBookmarkMilestone(String title, String count) {
     return '作品《$title》的收藏達到 $count 個';
   }
+
+  @override
+  String communityNoticeRankingPlaced(
+    String title,
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': '每日',
+      'weekly': '每週',
+      'monthly': '月度',
+      'other': '年度',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': '直向',
+      'other': '橫向',
+    });
+    return '作品《$title》在$_temp0排行榜（$_temp1）中獲得第$place名';
+  }
+
+  @override
+  String communityNoticeRankingPlacedNoTitle(
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': '每日',
+      'weekly': '每週',
+      'monthly': '月度',
+      'other': '年度',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': '直向',
+      'other': '橫向',
+    });
+    return '你的作品在$_temp0排行榜（$_temp1）中獲得第$place名';
+  }
+
+  @override
+  String get communityNoticeRankingPlacedGeneric => '你的作品已進入排行榜';
+
+  @override
+  String get communityPushRankingLabel => '排行榜上榜通知';
 
   @override
   String get communitySearchHistory => '搜尋紀錄';

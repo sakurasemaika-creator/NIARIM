@@ -4717,6 +4717,47 @@
       }
     }
   },
+  "communityNoticeRankingPlaced": "作品「{title}」が{period, select, daily{デイリー} weekly{週間} monthly{月間} other{年間}}ランキング（{side, select, portrait{縦画面} other{横画面}}）の{place}位に入りました",
+  "@communityNoticeRankingPlaced": {
+    "description": "ランキングに入った知らせ（作品広場の通知の一覧）。periodはdaily・weekly・monthly・yearly、sideはlandscape・portrait、placeは横画面・縦画面ごとの順位（1〜50）",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "side": {
+        "type": "String"
+      },
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "communityNoticeRankingPlacedNoTitle": "作品が{period, select, daily{デイリー} weekly{週間} monthly{月間} other{年間}}ランキング（{side, select, portrait{縦画面} other{横画面}}）の{place}位に入りました",
+  "@communityNoticeRankingPlacedNoTitle": {
+    "description": "作品名の無いランキングに入った知らせ。項目はcommunityNoticeRankingPlacedと同じ",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "side": {
+        "type": "String"
+      },
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "communityNoticeRankingPlacedGeneric": "作品がランキングに入りました",
+  "@communityNoticeRankingPlacedGeneric": {
+    "description": "期間・順位・画面の向きを読めないときのランキングに入った知らせ"
+  },
+  "communityPushRankingLabel": "ランキング入りの通知",
+  "@communityPushRankingLabel": {
+    "description": "作品広場の通知の設定で、ランキングに入った知らせのプッシュ通知を切り替えるスイッチの名前"
+  },
   "communitySearchHistory": "検索履歴",
   "communitySearchHistoryEmpty": "検索履歴はありません",
   "communityDeleteSavedSearchConfirm": "保存した検索条件を削除しますか？",

@@ -3564,6 +3564,10 @@
       }
     }
   },
+  "communityNoticeRankingPlaced": "作品《{title}》在{period, select, daily{每日} weekly{每週} monthly{月度} other{年度}}排行榜（{side, select, portrait{直向} other{橫向}}）中獲得第{place}名",
+  "communityNoticeRankingPlacedNoTitle": "你的作品在{period, select, daily{每日} weekly{每週} monthly{月度} other{年度}}排行榜（{side, select, portrait{直向} other{橫向}}）中獲得第{place}名",
+  "communityNoticeRankingPlacedGeneric": "你的作品已進入排行榜",
+  "communityPushRankingLabel": "排行榜上榜通知",
   "communitySearchHistory": "搜尋紀錄",
   "communitySearchHistoryEmpty": "尚無搜尋紀錄",
   "communityDeleteSavedSearchConfirm": "要刪除這個已儲存的搜尋條件嗎？",

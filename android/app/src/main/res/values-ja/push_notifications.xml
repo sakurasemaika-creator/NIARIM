@@ -9,5 +9,20 @@
     <string name="push_work_auto_hidden_ai">内容の確認のため、一時的に非表示にしています。運営が内容を確認し、問題がないか判断いたします。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。</string>
     <string name="push_posting_suspended">作品広場への投稿を一時的に停止しています。運営からのお知らせを確認してください</string>
     <string name="push_moderation_followup">運営からのお知らせがあります</string>
+    <string name="push_ranking_placed">作品がランキングに入りました</string>
+    <plurals name="push_ranking_placed_daily">
+        <item quantity="other">作品がデイリーランキング（%2$s）の%1$d位に入りました</item>
+    </plurals>
+    <plurals name="push_ranking_placed_weekly">
+        <item quantity="other">作品が週間ランキング（%2$s）の%1$d位に入りました</item>
+    </plurals>
+    <plurals name="push_ranking_placed_monthly">
+        <item quantity="other">作品が月間ランキング（%2$s）の%1$d位に入りました</item>
+    </plurals>
+    <plurals name="push_ranking_placed_yearly">
+        <item quantity="other">作品が年間ランキング（%2$s）の%1$d位に入りました</item>
+    </plurals>
+    <string name="push_ranking_side_landscape">横画面</string>
+    <string name="push_ranking_side_portrait">縦画面</string>
     <string name="push_activity_channel">作品広場とミッションの通知</string>
 </resources>

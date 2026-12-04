@@ -9,5 +9,20 @@
     <string name="push_work_auto_hidden_ai">내용 확인을 위해 작품이 일시적으로 비공개 처리되었습니다. 운영팀이 내용을 확인하고 문제가 없는지 판단하겠습니다. 주말과 일본 공휴일을 제외한 영업일 기준 10일 이내에 답변하는 것을 목표로 합니다.</string>
     <string name="push_posting_suspended">작품 광장 게시가 일시적으로 정지되었습니다. 운영팀의 메시지를 확인해 주세요</string>
     <string name="push_moderation_followup">NIARIM 운영팀의 메시지가 있습니다</string>
+    <string name="push_ranking_placed">작품이 랭킹에 올랐습니다</string>
+    <plurals name="push_ranking_placed_daily">
+        <item quantity="other">작품이 일간 랭킹(%2$s)에서 %1$d위에 올랐습니다</item>
+    </plurals>
+    <plurals name="push_ranking_placed_weekly">
+        <item quantity="other">작품이 주간 랭킹(%2$s)에서 %1$d위에 올랐습니다</item>
+    </plurals>
+    <plurals name="push_ranking_placed_monthly">
+        <item quantity="other">작품이 월간 랭킹(%2$s)에서 %1$d위에 올랐습니다</item>
+    </plurals>
+    <plurals name="push_ranking_placed_yearly">
+        <item quantity="other">작품이 연간 랭킹(%2$s)에서 %1$d위에 올랐습니다</item>
+    </plurals>
+    <string name="push_ranking_side_landscape">가로 화면</string>
+    <string name="push_ranking_side_portrait">세로 화면</string>
     <string name="push_activity_channel">작품 광장 및 미션 알림</string>
 </resources>

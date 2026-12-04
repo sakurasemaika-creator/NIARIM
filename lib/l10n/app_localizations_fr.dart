@@ -9528,6 +9528,64 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String communityNoticeRankingPlaced(
+    String title,
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      place,
+      locale: localeName,
+      other: '${place}e',
+      one: '${place}re',
+    );
+    String _temp1 = intl.Intl.selectLogic(period, {
+      'daily': 'quotidien',
+      'weekly': 'hebdomadaire',
+      'monthly': 'mensuel',
+      'other': 'annuel',
+    });
+    String _temp2 = intl.Intl.selectLogic(side, {
+      'portrait': 'vertical',
+      'other': 'horizontal',
+    });
+    return 'Votre œuvre « $title » s’est classée $_temp0 au classement $_temp1 ($_temp2)';
+  }
+
+  @override
+  String communityNoticeRankingPlacedNoTitle(
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      place,
+      locale: localeName,
+      other: '${place}e',
+      one: '${place}re',
+    );
+    String _temp1 = intl.Intl.selectLogic(period, {
+      'daily': 'quotidien',
+      'weekly': 'hebdomadaire',
+      'monthly': 'mensuel',
+      'other': 'annuel',
+    });
+    String _temp2 = intl.Intl.selectLogic(side, {
+      'portrait': 'vertical',
+      'other': 'horizontal',
+    });
+    return 'Votre œuvre s’est classée $_temp0 au classement $_temp1 ($_temp2)';
+  }
+
+  @override
+  String get communityNoticeRankingPlacedGeneric =>
+      'Votre œuvre est entrée au classement';
+
+  @override
+  String get communityPushRankingLabel => 'Places au classement';
+
+  @override
   String get communitySearchHistory => 'Historique de recherche';
 
   @override

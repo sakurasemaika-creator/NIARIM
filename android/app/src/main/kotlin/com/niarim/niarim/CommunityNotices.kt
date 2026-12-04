@@ -69,7 +69,33 @@ internal object CommunityNotices {
         "workAutoHiddenAi" to Notice(null, R.string.push_work_auto_hidden_ai),
         "postingSuspended" to Notice(null, R.string.push_posting_suspended),
         "moderationFollowUp" to Notice(null, R.string.push_moderation_followup),
+        "rankingPlaced" to Notice("ranking", R.string.push_ranking_placed),
     )
+
+    // A ranking notice names the period, the work's place within its side and
+    // the side. The plain text is shown when one of them is missing or unknown.
+    private val rankingTexts = mapOf(
+        "daily" to R.plurals.push_ranking_placed_daily,
+        "weekly" to R.plurals.push_ranking_placed_weekly,
+        "monthly" to R.plurals.push_ranking_placed_monthly,
+        "yearly" to R.plurals.push_ranking_placed_yearly,
+    )
+    private val rankingSides = mapOf(
+        "landscape" to R.string.push_ranking_side_landscape,
+        "portrait" to R.string.push_ranking_side_portrait,
+    )
+    private val rankingPlace = Regex("[1-9][0-9]?")
+
+    private fun rankingText(data: Map<String, String>): ((Context) -> String)? {
+        if (data["type"] != "rankingPlaced") return null
+        val text = rankingTexts[data["rankPeriod"]] ?: return null
+        val side = rankingSides[data["rankSide"]] ?: return null
+        val place = data["rankPlace"]?.takeIf(rankingPlace::matches)?.toInt()
+            ?.takeIf { it <= 50 } ?: return null
+        return { localized ->
+            localized.resources.getQuantityString(text, place, place, localized.getString(side))
+        }
+    }
 
     // The server opens these on the author's own works list, never a work page.
     private val moderationKinds = setOf(
@@ -114,7 +140,7 @@ internal object CommunityNotices {
             val now = System.currentTimeMillis()
             val whenMs = date(data["occurredAt"] ?: return) ?: return
             if (whenMs <= 0 || whenMs > now + DAY_MS) return
-            show(context, owner, display, route, notice, whenMs)
+            show(context, owner, display, route, notice, whenMs, rankingText(data))
         } catch (error: Exception) {
             Log.w("CommunityNotices", "Notification unavailable: ${error.javaClass.simpleName}")
         }
@@ -130,7 +156,7 @@ internal object CommunityNotices {
     }
 
     private fun show(context: Context, owner: String, display: String, route: String,
-                     notice: Notice, whenMs: Long) {
+                     notice: Notice, whenMs: Long, bodyText: ((Context) -> String)? = null) {
         if (!enabled(context, notice.category)) return
         val active = prefs(context).getString("flutter.$ACTIVE_OWNER", null)
         if (active != null && active != owner) return
@@ -172,7 +198,7 @@ internal object CommunityNotices {
         val localized = context.createConfigurationContext(
             Configuration(context.resources.configuration).apply { setLocale(locale) },
         )
-        val body = localized.getString(notice.body)
+        val body = bodyText?.invoke(localized) ?: localized.getString(notice.body)
         val timestamp = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
             .format(Date(whenMs))
         val text = "$body · $timestamp"

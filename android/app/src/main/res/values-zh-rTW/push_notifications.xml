@@ -9,5 +9,20 @@
     <string name="push_work_auto_hidden_ai">你的作品因內容確認需要暫時隱藏。我們將確認內容並判斷是否存在問題。我們的目標是在10個工作日內（不含週末和日本節假日）回覆。</string>
     <string name="push_posting_suspended">作品廣場的發佈已暫時停止，請查看營運團隊的訊息</string>
     <string name="push_moderation_followup">你有一則來自 NIARIM 營運團隊的訊息</string>
+    <string name="push_ranking_placed">你的作品已進入排行榜</string>
+    <plurals name="push_ranking_placed_daily">
+        <item quantity="other">你的作品在每日排行榜（%2$s）中獲得第%1$d名</item>
+    </plurals>
+    <plurals name="push_ranking_placed_weekly">
+        <item quantity="other">你的作品在每週排行榜（%2$s）中獲得第%1$d名</item>
+    </plurals>
+    <plurals name="push_ranking_placed_monthly">
+        <item quantity="other">你的作品在月度排行榜（%2$s）中獲得第%1$d名</item>
+    </plurals>
+    <plurals name="push_ranking_placed_yearly">
+        <item quantity="other">你的作品在年度排行榜（%2$s）中獲得第%1$d名</item>
+    </plurals>
+    <string name="push_ranking_side_landscape">橫向</string>
+    <string name="push_ranking_side_portrait">直向</string>
     <string name="push_activity_channel">作品廣場和任務通知</string>
 </resources>

@@ -768,7 +768,11 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   `rankAchievements`）に残す。受け取りはこの記録だけを見る（今の順位・上位の割合・48時間の保留は使わない）。
   確定は期間の集計（GSI2の`BOOKMARK_PERIOD#…`）の`ttl`の6時間前までで、止まっていて過ぎた期間は記録だけ残して
   飛ばす。報酬は`creatorRankingRewardsReviewApproved`（cdk.json）が入っているときだけで、切っている間も確定は
-  続き、アプリはランキングの行を出さない（`rewardEnabled`）。期間の区切り・TTL・順位の数え方を変えたら、
+  続き、アプリはランキングの行を出さない（`rewardEnabled`）。確定は順位を記録した作品の持ち主へ、作品・期間ごとに
+  1回だけ知らせる（`src/lib/rankingNotices.ts`、作品広場のお知らせ`rankingPlaced`と、閉じて1日以内ならプッシュ。
+  所有者の判断、2026-12-04「アプリ内のお知らせとプッシュ通知 (Recommended)」。通知の設定は`push_notice_ranking`）。
+  作品広場のランキング・新着は`side=landscape|portrait`で分けて読み、各作品の`rankingPlace`はこの確定と同じ
+  側ごとの順位（サイトも縦・横で分ける）。期間の区切り・TTL・順位の数え方を変えたら、
   `rankingSettlement.ts`の締め切りとアプリの`lib/utils/ranking_window.dart`も合わせること
   （`backend/test/ranking-settlement.test.ts`・`ranking-missions.test.ts`・
   `plaza-ranking-missions-dynamodb-local.test.ts`、手順はREADME「ランキングのミッション」）。

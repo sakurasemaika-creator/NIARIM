@@ -3565,6 +3565,10 @@
       }
     }
   },
+  "communityNoticeRankingPlaced": "“{title}” 작품이 {period, select, daily{일간} weekly{주간} monthly{월간} other{연간}} 랭킹({side, select, portrait{세로 화면} other{가로 화면}})에서 {place}위에 올랐습니다",
+  "communityNoticeRankingPlacedNoTitle": "작품이 {period, select, daily{일간} weekly{주간} monthly{월간} other{연간}} 랭킹({side, select, portrait{세로 화면} other{가로 화면}})에서 {place}위에 올랐습니다",
+  "communityNoticeRankingPlacedGeneric": "작품이 랭킹에 올랐습니다",
+  "communityPushRankingLabel": "랭킹 진입 알림",
   "communitySearchHistory": "검색 기록",
   "communitySearchHistoryEmpty": "검색 기록이 없습니다",
   "communityDeleteSavedSearchConfirm": "저장된 검색 조건을 삭제할까요?",

@@ -8972,6 +8972,51 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String communityNoticeRankingPlaced(
+    String title,
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': 'デイリー',
+      'weekly': '週間',
+      'monthly': '月間',
+      'other': '年間',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': '縦画面',
+      'other': '横画面',
+    });
+    return '作品「$title」が$_temp0ランキング（$_temp1）の$place位に入りました';
+  }
+
+  @override
+  String communityNoticeRankingPlacedNoTitle(
+    String period,
+    String side,
+    int place,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'daily': 'デイリー',
+      'weekly': '週間',
+      'monthly': '月間',
+      'other': '年間',
+    });
+    String _temp1 = intl.Intl.selectLogic(side, {
+      'portrait': '縦画面',
+      'other': '横画面',
+    });
+    return '作品が$_temp0ランキング（$_temp1）の$place位に入りました';
+  }
+
+  @override
+  String get communityNoticeRankingPlacedGeneric => '作品がランキングに入りました';
+
+  @override
+  String get communityPushRankingLabel => 'ランキング入りの通知';
+
+  @override
   String get communitySearchHistory => '検索履歴';
 
   @override

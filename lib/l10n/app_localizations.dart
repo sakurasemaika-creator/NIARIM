@@ -16215,6 +16215,39 @@ abstract class AppLocalizations {
   /// **'作品「{title}」のブックマークが{count}件に達しました'**
   String communityBookmarkMilestone(String title, String count);
 
+  /// ランキングに入った知らせ（作品広場の通知の一覧）。periodはdaily・weekly・monthly・yearly、sideはlandscape・portrait、placeは横画面・縦画面ごとの順位（1〜50）
+  ///
+  /// In ja, this message translates to:
+  /// **'作品「{title}」が{period, select, daily{デイリー} weekly{週間} monthly{月間} other{年間}}ランキング（{side, select, portrait{縦画面} other{横画面}}）の{place}位に入りました'**
+  String communityNoticeRankingPlaced(
+    String title,
+    String period,
+    String side,
+    int place,
+  );
+
+  /// 作品名の無いランキングに入った知らせ。項目はcommunityNoticeRankingPlacedと同じ
+  ///
+  /// In ja, this message translates to:
+  /// **'作品が{period, select, daily{デイリー} weekly{週間} monthly{月間} other{年間}}ランキング（{side, select, portrait{縦画面} other{横画面}}）の{place}位に入りました'**
+  String communityNoticeRankingPlacedNoTitle(
+    String period,
+    String side,
+    int place,
+  );
+
+  /// 期間・順位・画面の向きを読めないときのランキングに入った知らせ
+  ///
+  /// In ja, this message translates to:
+  /// **'作品がランキングに入りました'**
+  String get communityNoticeRankingPlacedGeneric;
+
+  /// 作品広場の通知の設定で、ランキングに入った知らせのプッシュ通知を切り替えるスイッチの名前
+  ///
+  /// In ja, this message translates to:
+  /// **'ランキング入りの通知'**
+  String get communityPushRankingLabel;
+
   /// No description provided for @communitySearchHistory.
   ///
   /// In ja, this message translates to:

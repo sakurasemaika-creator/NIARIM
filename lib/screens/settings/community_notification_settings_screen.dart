@@ -59,6 +59,19 @@ class CommunityNotificationSettingsScreen extends StatelessWidget {
                         )
                       : null,
                 ),
+                SheetSwitchRow(
+                  tileKey: ValueKey(
+                    CommunityPushCategory.ranking.preferenceKey,
+                  ),
+                  title: rankingPushLabel(l10n),
+                  value: settings.pushEnabledFor(CommunityPushCategory.ranking),
+                  onChanged: settings.pushNotificationsEnabled
+                      ? (value) => settings.setPushCategory(
+                          CommunityPushCategory.ranking,
+                          value,
+                        )
+                      : null,
+                ),
               ],
             ),
           ],

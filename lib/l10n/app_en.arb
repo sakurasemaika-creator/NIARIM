@@ -3600,6 +3600,10 @@
       }
     }
   },
+  "communityNoticeRankingPlaced": "“{title}” ranked #{place} in the {period, select, daily{daily} weekly{weekly} monthly{monthly} other{yearly}} ranking ({side, select, portrait{Portrait} other{Landscape}})",
+  "communityNoticeRankingPlacedNoTitle": "Your work ranked #{place} in the {period, select, daily{daily} weekly{weekly} monthly{monthly} other{yearly}} ranking ({side, select, portrait{Portrait} other{Landscape}})",
+  "communityNoticeRankingPlacedGeneric": "Your work entered the ranking",
+  "communityPushRankingLabel": "Ranking placements",
   "communitySearchHistory": "Search history",
   "communitySearchHistoryEmpty": "No search history",
   "communityDeleteSavedSearchConfirm": "Delete this saved search?",

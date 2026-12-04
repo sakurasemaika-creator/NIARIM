@@ -188,6 +188,9 @@ class _CommunityFollowNotificationsScreenState
         (event['message'] as String).trim().isNotEmpty) {
       return (event['message'] as String).trim();
     }
+    if (event['kind'] == rankingPlacedKind) {
+      return rankingNoticeText(l10n, event);
+    }
     final community = communityNoticeText(l10n, event['kind']);
     if (community != null) return community;
     final required = event['required'] is num
@@ -398,12 +401,15 @@ class _CommunityFollowNotificationsScreenState
                         'workPosted' ||
                         'workPublicationConfirmed' ||
                         'workPublished' => Icons.movie_creation_outlined,
-                        'workAutoHidden' || 'workAutoHiddenAi' => Icons.visibility_off_outlined,
+                        'workAutoHidden' ||
+                        'workAutoHiddenAi' => Icons.visibility_off_outlined,
                         'postingSuspended' => Icons.pause_circle_outlined,
-                        'moderationFollowUp' => Icons.mark_email_unread_outlined,
+                        'moderationFollowUp' =>
+                          Icons.mark_email_unread_outlined,
                         'workBookmarks' => Icons.bookmarks_outlined,
                         'workReposts' => Icons.repeat,
                         'qualifiedWorks' => Icons.emoji_events_outlined,
+                        rankingPlacedKind => Icons.leaderboard_outlined,
                         'followers' => Icons.people_outline,
                         'loginMilestone' => Icons.calendar_month_outlined,
                         _ => Icons.flag_outlined,

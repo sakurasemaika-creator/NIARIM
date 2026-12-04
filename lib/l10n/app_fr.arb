@@ -3565,6 +3565,10 @@
       }
     }
   },
+  "communityNoticeRankingPlaced": "Votre œuvre « {title} » s’est classée {place, plural, =1{{place}re} other{{place}e}} au classement {period, select, daily{quotidien} weekly{hebdomadaire} monthly{mensuel} other{annuel}} ({side, select, portrait{vertical} other{horizontal}})",
+  "communityNoticeRankingPlacedNoTitle": "Votre œuvre s’est classée {place, plural, =1{{place}re} other{{place}e}} au classement {period, select, daily{quotidien} weekly{hebdomadaire} monthly{mensuel} other{annuel}} ({side, select, portrait{vertical} other{horizontal}})",
+  "communityNoticeRankingPlacedGeneric": "Votre œuvre est entrée au classement",
+  "communityPushRankingLabel": "Places au classement",
   "communitySearchHistory": "Historique de recherche",
   "communitySearchHistoryEmpty": "Aucun historique",
   "communityDeleteSavedSearchConfirm": "Supprimer cette recherche enregistrée ?",

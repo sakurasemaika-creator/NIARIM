@@ -17,6 +17,7 @@ import {
   parseRankingPlacement, rankingMissionsReached, sidePlaces,
   type RankingPlacement,
 } from "../lib/rankingMissions";
+import { storeRankingNotice } from "../lib/rankingNotices";
 import { TABLE_ITEM_TYPE } from "../lib/types";
 
 /**
@@ -46,6 +47,9 @@ import { TABLE_ITEM_TYPE } from "../lib/types";
  * - The first run starts from the windows that close after it: windows that
  *   ended before the job existed are not settled.
  * - An account being erased (or erased) gets no new record.
+ * - Each placed work's author also gets one notice for the window (in the
+ *   app, and a push when the window closed within a day; rankingNotices.ts),
+ *   written after the record, so a retried window adds none twice.
  */
 export const RANKING_SETTLEMENT_GRACE_MS = 10 * 60_000;
 /** Margin before the first period score of a window could expire. */
@@ -67,7 +71,7 @@ export interface RankingSettlementState {
   lastWindow?: {
     period: BookmarkPeriod; windowId: string; settledAt: string;
     rankedWorks: number; placedWorks: number; recordedWorks: number;
-    skippedAccounts: number;
+    skippedAccounts: number; notifiedWorks?: number;
   };
   /** Windows that could not be settled before their scores could expire. */
   skipped?: Array<{ period: BookmarkPeriod; windowId: string; at: string }>;
@@ -151,7 +155,7 @@ export async function settleRankingWindow(period: BookmarkPeriod, windowId: stri
   const ranked = await periodRankingEntries(period, windowId, TOP_LIMIT);
   const placed = sidePlaces(ranked.map(({ work, score }) => ({
     workId: work.workId, authorId: work.authorId,
-    isShort: work.isShort === true, score,
+    isShort: work.isShort === true, score, title: work.title,
   }))).map((entry) => ({
     ...entry,
     placement: {
@@ -164,6 +168,7 @@ export async function settleRankingWindow(period: BookmarkPeriod, windowId: stri
     Keys.creatorWorkMissionState(entry.authorId, entry.workId)));
   let recordedWorks = 0;
   let skippedAccounts = 0;
+  let notifiedWorks = 0;
   for (const entry of placed) {
     const key = Keys.creatorWorkMissionState(entry.authorId, entry.workId);
     const outcome = await recordPlacement(
@@ -171,11 +176,22 @@ export async function settleRankingWindow(period: BookmarkPeriod, windowId: stri
       entry.reached.map((m) => m.bit), records.get(key.sk + "|" + key.pk),
     );
     if (outcome === "recorded") recordedWorks++;
-    if (outcome === "accountGone") skippedAccounts++;
+    if (outcome === "accountGone") {
+      skippedAccounts++;
+      continue;
+    }
+    const notice = await storeRankingNotice({
+      owner: entry.authorId, workId: entry.workId,
+      workTitle: typeof entry.title === "string" ? entry.title : undefined,
+      period, windowId, place: entry.place,
+      side: entry.isShort ? "portrait" : "landscape",
+      periodBookmarks: entry.score,
+    });
+    if (notice === "stored") notifiedWorks++;
   }
   return {
     rankedWorks: ranked.length, placedWorks: placed.length,
-    recordedWorks, skippedAccounts,
+    recordedWorks, skippedAccounts, notifiedWorks,
   };
 }
 
