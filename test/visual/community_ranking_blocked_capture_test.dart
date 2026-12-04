@@ -466,7 +466,7 @@ void main() {
             failures.add('$name: $key off screen $rect');
           }
           for (final text in tester.widgetList<Text>(
-            find.descendant(of: button, matching: find.byType(Text)),
+            find.descendant(of: button, matching: find.bySubtype<Text>()),
           )) {
             final paragraph = tester.renderObject<RenderParagraph>(
               find.byWidget(text),

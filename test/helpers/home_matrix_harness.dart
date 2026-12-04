@@ -390,7 +390,10 @@ class HomeMatrix {
       if (call.method == 'getApplicationDocumentsDirectory') {
         final gate = holdDocuments;
         if (gate != null) await gate.future;
-        if (failDocuments) return null;
+        // 保存先を読めない端末と同じく、プラットフォームの失敗で返す
+        // （nullは「場所が無い」で、appDocumentsDirectoryがLinuxの
+        // フォールバックへ回して成功してしまう）。
+        if (failDocuments) throw PlatformException(code: 'unavailable');
       }
       return _directory.path;
     });

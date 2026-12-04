@@ -234,7 +234,7 @@ void main() {
         ),
       ),
     );
-    final text = tester.widget<Text>(find.byType(Text)).data!;
+    final text = tester.widget<Text>(find.bySubtype<Text>()).data!;
     expect(text, startsWith('達成名次：'));
     expect(text, contains('每週排行榜第3名'));
     expect(text, contains('期間內收藏31個'));
