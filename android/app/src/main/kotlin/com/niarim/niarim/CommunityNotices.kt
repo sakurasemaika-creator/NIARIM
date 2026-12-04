@@ -64,6 +64,16 @@ internal object CommunityNotices {
         "workPublicationConfirmed" to Notice("publication", R.string.push_work_published),
         "scheduledRelease" to Notice("publication", R.string.push_scheduled_release),
         "mission_achievement" to Notice(null, R.string.push_mission_achievement),
+        // Moderation notices to the author: always shown (no category toggle).
+        "workAutoHidden" to Notice(null, R.string.push_work_auto_hidden),
+        "workAutoHiddenAi" to Notice(null, R.string.push_work_auto_hidden_ai),
+        "postingSuspended" to Notice(null, R.string.push_posting_suspended),
+        "moderationFollowUp" to Notice(null, R.string.push_moderation_followup),
+    )
+
+    // The server opens these on the author's own works list, never a work page.
+    private val moderationKinds = setOf(
+        "workAutoHidden", "workAutoHiddenAi", "postingSuspended", "moderationFollowUp",
     )
 
     private fun enabled(context: Context, category: String?): Boolean =
@@ -84,6 +94,7 @@ internal object CommunityNotices {
     private fun routeValid(kind: String, route: String) = when (kind) {
         "workPosted" -> route == MY_WORKS
         "mission_achievement" -> route == MISSIONS
+        in moderationKinds -> route == MY_WORKS
         else -> workRoute.matches(route)
     }
 
