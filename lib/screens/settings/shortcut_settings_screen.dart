@@ -53,6 +53,8 @@ Map<ShortcutCommand, String> shortcutCommandLabels(AppLocalizations l10n) => {
   ShortcutCommand.canvasRotateLeft: l10n.canvasViewRotateLeft,
   ShortcutCommand.canvasRotateRight: l10n.canvasViewRotateRight,
   ShortcutCommand.canvasResetRotation: l10n.canvasViewResetRotation,
+  ShortcutCommand.canvasFlipHorizontal: l10n.canvasViewFlipHorizontal,
+  ShortcutCommand.canvasFlipVertical: l10n.canvasViewFlipVertical,
 };
 
 /// 一覧・確認・引き継ぎの知らせに出すショートカット名。

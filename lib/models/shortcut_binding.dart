@@ -21,6 +21,9 @@ enum ShortcutCommand {
   canvasRotateLeft,
   canvasRotateRight,
   canvasResetRotation,
+  // 表示だけの左右・上下の反転（キャンバス。既定のキーは無い）。
+  canvasFlipHorizontal,
+  canvasFlipVertical,
 }
 
 /// キーボード・左手デバイス用ショートカットの1件分の割り当て。

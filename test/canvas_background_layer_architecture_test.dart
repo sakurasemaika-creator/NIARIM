@@ -38,7 +38,10 @@ void main() {
     ).readAsStringSync();
 
     expect(area, contains('child: Transform('));
-    expect(area, contains('transform: _transformController.value'));
+    // 画面に映す変換はズーム・パン・回転に表示の反転を足したもの
+    // （_shownView）。Transformと描画の変換は同じ値を使う。
+    expect(area, contains('? _shownView(constraints.biggest)'));
+    expect(area, contains('transform: view,'));
     expect(area, contains('_paintBackground(canvas, drawingRect);'));
     expect(
       area,

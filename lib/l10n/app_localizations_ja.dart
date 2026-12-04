@@ -11827,6 +11827,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get canvasViewResetRotation => '回転を戻す';
 
   @override
+  String get canvasViewFlipHorizontal => '表示を左右反転';
+
+  @override
+  String get canvasViewFlipVertical => '表示を上下反転';
+
+  @override
   String get projectDetailShowPlaybackControls => '再生メニューを表示';
 
   @override

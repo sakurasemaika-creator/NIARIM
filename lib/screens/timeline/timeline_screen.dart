@@ -1470,6 +1470,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
         case ShortcutCommand.canvasRotateLeft:
         case ShortcutCommand.canvasRotateRight:
         case ShortcutCommand.canvasResetRotation:
+        case ShortcutCommand.canvasFlipHorizontal:
+        case ShortcutCommand.canvasFlipVertical:
         case null:
           // 素材クリップ（動画・画像・音声）のコピー・切り取り・貼り付けは
           // タイムラインモードでは未対応。キャンバス専用の操作、または

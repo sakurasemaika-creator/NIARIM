@@ -36,6 +36,7 @@ import '../../../engine/tile_manager.dart';
 import '../../../engine/tone_engine.dart';
 import '../../../engine/undo_manager.dart' as app_undo;
 import '../../../utils/app_error_reporter.dart';
+import '../../../models/app_theme_preset.dart';
 import '../../../models/filter_canvas_gizmo.dart';
 import '../../../models/layer.dart';
 import '../../../models/layer_keyframe.dart';
@@ -302,6 +303,36 @@ Rect visibleWidgetRectFor(Size size, Matrix4 viewTransform) {
   return MatrixUtils.transformRect(inverted, Offset.zero & size);
 }
 
+/// 表示だけの反転（左右・上下）：ウィジェット（[size]）の中心を軸に鏡に
+/// 映す行列。描画範囲（[canvasDrawingRectFor]）はウィジェットの中央に
+/// 置くので、反転しても同じ矩形に重なる（拘束・全体表示はそのまま効く）。
+Matrix4 canvasViewFlipMatrix(
+  Size size, {
+  required bool horizontal,
+  required bool vertical,
+}) => Matrix4.identity()
+  ..setEntry(0, 0, horizontal ? -1 : 1)
+  ..setEntry(1, 1, vertical ? -1 : 1)
+  ..setEntry(0, 3, horizontal ? size.width : 0)
+  ..setEntry(1, 3, vertical ? size.height : 0);
+
+/// 表示の変換（[view]＝ズーム・パン・回転）に表示の反転を足した、画面に
+/// 実際に映す変換。反転はズーム・パン・回転の内側（ウィジェットの座標）に
+/// かけるので、画面の上で行う指の操作（パン・ピンチ・ホイール）は[view]を
+/// 左から掛けるまま反転と食い違わない。画面とキャンバスの座標の行き来・
+/// 見えている範囲は、どれもこの変換で求める。
+Matrix4 canvasViewWithFlip(
+  Matrix4 view,
+  Size size, {
+  required bool horizontal,
+  required bool vertical,
+}) {
+  if (!horizontal && !vertical) return view;
+  return view.multiplied(
+    canvasViewFlipMatrix(size, horizontal: horizontal, vertical: vertical),
+  );
+}
+
 /// 指が届く範囲を、キャンバスpxへ直した矩形。
 ///
 /// アスペクト比フィットで置かれる描画エリア（[canvasDrawingRectFor]）の
@@ -554,6 +585,11 @@ class CanvasArea extends StatefulWidget {
   /// 表示の操作（拡大・縮小・全体表示・回転）。serialが変わったら行う。
   final CanvasViewRequest? viewRequest;
 
+  /// 表示だけの左右・上下の反転（作品の絵・書き出しは変えない）。変わったら
+  /// 次のフレームで、画面の真ん中に見えている所を残したまま反転する。
+  final bool viewFlipHorizontal;
+  final bool viewFlipVertical;
+
   /// 今の表示の倍率・回転をここへ書く（nullなら書かない）。
   final ValueNotifier<CanvasViewInfo>? viewInfo;
   final ValueNotifier<Rect?>? navigatorViewport;
@@ -632,6 +668,8 @@ class CanvasArea extends StatefulWidget {
     this.selectionTransformCommitValues,
     this.selectionTransformCancelToken = 0,
     this.viewRequest,
+    this.viewFlipHorizontal = false,
+    this.viewFlipVertical = false,
     this.viewInfo,
     this.navigatorViewport,
     this.onLockedLayerEdit,
@@ -655,6 +693,12 @@ class _BucketGesture {
 class CanvasAreaState extends State<CanvasArea> {
   final TransformationController _transformController =
       TransformationController();
+
+  /// いま画面に映している表示の反転。[CanvasArea.viewFlipHorizontal]等が
+  /// 変わったら、次のフレームで表示の変換と一緒に写す（[_syncViewFlip]）。
+  /// [_transformController]は反転を含まない（ズーム・パン・回転だけ）。
+  bool _flipH = false;
+  bool _flipV = false;
   final InputHandler _inputHandler = InputHandler();
   final OnionSkinEngine _onionSkinEngine = OnionSkinEngine();
   final RulerEngine _rulerEngine = RulerEngine();
@@ -919,6 +963,8 @@ class CanvasAreaState extends State<CanvasArea> {
     // 描き直すようにしてある（下のbuild()参照）。
     widget.filterLensMask?.addListener(_onLensMaskChanged);
     _onLensMaskChanged();
+    _flipH = widget.viewFlipHorizontal;
+    _flipV = widget.viewFlipVertical;
     // ステータスバーへ出す倍率・回転だけを書く（画面は作り直さない）。
     _transformController.addListener(_publishViewInfo);
   }
@@ -1151,6 +1197,54 @@ class CanvasAreaState extends State<CanvasArea> {
         if (mounted) _applyViewAction(view);
       });
     }
+    if (oldWidget.viewFlipHorizontal != widget.viewFlipHorizontal ||
+        oldWidget.viewFlipVertical != widget.viewFlipVertical) {
+      // 表示の変換と同じく、ビルド中には変えず次のフレームで写す。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncViewFlip();
+      });
+    }
+  }
+
+  /// [CanvasArea.viewFlipHorizontal]・[CanvasArea.viewFlipVertical]を表示へ
+  /// 写す。反転は画面の真ん中を軸にして、真ん中に見えていた所（拡大して
+  /// 描いていた所）をそのまま真ん中に残す：変わった向きの反転F（ウィジェットの
+  /// 中心が軸。画面の真ん中もウィジェットの中心）で、表示の変換を F・V・F に
+  /// する（新しい見え方＝F・V・反転（前）・F＝前の見え方を画面の真ん中で
+  /// 鏡に映したもの）。
+  void _syncViewFlip() {
+    final horizontal = widget.viewFlipHorizontal;
+    final vertical = widget.viewFlipVertical;
+    if (horizontal == _flipH && vertical == _flipV) return;
+    final size = context.size;
+    final toggled = size == null || size.isEmpty
+        ? null
+        : canvasViewFlipMatrix(
+            size,
+            horizontal: horizontal != _flipH,
+            vertical: vertical != _flipV,
+          );
+    setState(() {
+      _flipH = horizontal;
+      _flipV = vertical;
+    });
+    if (toggled != null) {
+      _transformController.value = _constrainViewMatrix(
+        toggled.multiplied(_transformController.value).multiplied(toggled),
+      );
+    } else {
+      _publishViewInfo();
+    }
+  }
+
+  /// 画面に映している変換（表示の変換＋表示の反転）。画面とキャンバスの
+  /// 座標の行き来・見えている範囲はこれで求めること（[_transformController]の
+  /// 値だけを使うと、反転した表示で押した所と描く所が鏡の位置にずれる）。
+  Matrix4 _shownView([Size? size]) {
+    final view = _transformController.value;
+    final at = size ?? context.size;
+    if (at == null || (!_flipH && !_flipV)) return view;
+    return canvasViewWithFlip(view, at, horizontal: _flipH, vertical: _flipV);
   }
 
   /// [CanvasViewAction]を表示の中央を基準に行う。
@@ -1193,8 +1287,9 @@ class CanvasAreaState extends State<CanvasArea> {
 
   Matrix4 _viewCenteredOn(Size size, Matrix4 current, Offset normalized) {
     final drawing = canvasDrawingRectFor(size, widget.project);
+    // 反転した表示では、その点が画面のどこに映っているかを反転込みで求める。
     final target = MatrixUtils.transformPoint(
-      current,
+      canvasViewWithFlip(current, size, horizontal: _flipH, vertical: _flipV),
       Offset(
         drawing.left + normalized.dx * drawing.width,
         drawing.top + normalized.dy * drawing.height,
@@ -1235,7 +1330,7 @@ class CanvasAreaState extends State<CanvasArea> {
     final viewport = widget.navigatorViewport;
     if (viewport != null) {
       final drawing = canvasDrawingRectFor(size, widget.project);
-      final visible = visibleWidgetRectFor(size, matrix);
+      final visible = visibleWidgetRectFor(size, _shownView(size));
       if (drawing.isEmpty || !drawing.overlaps(visible)) {
         viewport.value = null;
       } else {
@@ -3442,7 +3537,7 @@ class CanvasAreaState extends State<CanvasArea> {
     final rect = canvasDrawingRectFor(size, widget.project);
     if (rect.width <= 0 || rect.height <= 0) return null;
     return reachableCanvasRectFor(
-      visibleWidgetRectFor(size, _transformController.value),
+      visibleWidgetRectFor(size, _shownView(size)),
       rect,
       widget.project,
     );
@@ -4474,7 +4569,7 @@ class CanvasAreaState extends State<CanvasArea> {
     return filterGizmoForView(
       gizmo,
       size,
-      _transformController.value,
+      _shownView(size),
       widget.project,
       preferredReachAngle: _gizmoReachAngle,
       reachAngleFixed: _gizmoHandle == FilterGizmoHandle.reach,
@@ -4887,21 +4982,22 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   StrokePoint _toCanvasPoint(StrokePoint screen) {
-    final inv = Matrix4.inverted(_transformController.value);
+    final inv = Matrix4.inverted(_shownView());
     final local = MatrixUtils.transformPoint(inv, Offset(screen.x, screen.y));
     final canvasPos = _widgetLocalToCanvasPixel(local);
     return StrokePoint(
       x: canvasPos.dx,
       y: canvasPos.dy,
       pressure: screen.pressure,
-      tiltX: screen.tiltX,
-      tiltY: screen.tiltY,
+      // ペンの傾きの向きも画面の上の向きなので、反転した表示では鏡に映す。
+      tiltX: _flipH ? -screen.tiltX : screen.tiltX,
+      tiltY: _flipV ? -screen.tiltY : screen.tiltY,
       inputType: screen.inputType,
     );
   }
 
   Offset _canvasPosition(Offset screenPos) {
-    final inv = Matrix4.inverted(_transformController.value);
+    final inv = Matrix4.inverted(_shownView());
     final local = MatrixUtils.transformPoint(inv, screenPos);
     return _widgetLocalToCanvasPixel(local);
   }
@@ -5663,121 +5759,135 @@ class CanvasAreaState extends State<CanvasArea> {
         // 計算し、_transformControllerの値を直接更新してTransformで反映する
         // （挙動はInteractiveViewer(constrained:true・既定のClip.hardEdge)
         // と同等）。
-        child: AnimatedBuilder(
-          animation: _transformController,
-          builder: (context, _) => ClipRect(
-            child: Transform(
-              transform: _transformController.value,
-              // 低スペック端末対策：キャンバスの再描画を他ウィジェットから分離し、
-              // ストローク中の再描画コストを最小限に抑える。
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _CanvasPainter(
-                    project: widget.project,
-                    background: widget.background,
-                    transform: _transformController.value,
-                    compositeImage: _showSelectionPreview
-                        ? _selectionBasePreview
-                        : widget.currentLayerPreview ?? _compositeImage,
-                    belowImage: _belowImage,
-                    abovePicture: _abovePicture,
-                    exactCurrentBlend:
-                        !_showSelectionPreview &&
-                            _exactBlendKey != null &&
-                            _exactBlendKey == _exactBlendInputs
-                        ? _exactBlend
-                        : null,
-                    currentLayerOpacity: _currentDisplayOpacity,
-                    currentLayerTint: _currentCheckTint,
-                    currentLayerBlendMode:
-                        (widget.currentLayerPreview != null
-                            ? widget.currentLayerPreviewBlendMode
-                            : null) ??
-                        _layers
-                            .where((l) => l.id == _layerId)
-                            .firstOrNull
-                            ?.blendMode ??
-                        LayerBlendMode.normal,
-                    onionImages: _onionImagesView,
-                    onionSettings: widget.onionSkinSettings,
-                    onionEngine: _onionSkinEngine,
-                    selectionStart: _selectionStart,
-                    selectionEnd: _selectionEnd,
-                    selectionOverlayImage: _selectionOverlayImage,
-                    selectionClip: _selectionClip,
-                    selectionLayerOverlayImage: _selectionLayerOverlayImage,
-                    currentIsSelectionLayer: _layers.any(
-                      (l) => l.id == _layerId && l.type == LayerType.selection,
-                    ),
-                    lensMaskImage: widget.filterLensMask == null
-                        ? null
-                        : _lensMaskImage,
-                    lensStroke: _lensStroke,
-                    lensStrokeScreenRadius:
-                        widget.filterLensMask?.brushRadius ?? 0,
-                    lensStrokeErases:
-                        widget.filterLensMask?.tool ==
-                        FilterLensMaskTool.eraser,
-                    lassoPoints: _lassoPoints,
-                    subToolStrokePoints: _subToolStrokePoints,
-                    activeRuler: widget.activeRuler,
-                    shapeKind: widget.shapeKind,
-                    shapeStart: _shapeStart,
-                    shapeEnd: _shapeEnd,
-                    moveDelta: _moveStart == null ? null : _moveDelta,
-                    textDragRect: _textDragDelta == null
-                        ? null
-                        : _textGrabbed?.shift(_textDragDelta!),
-                    floatingSelectionImage: _showSelectionPreview
-                        ? _floatingSelectionImage
-                        : null,
-                    selectionTransformLive: _selectionTransformLive,
-                    selectionTransformBounds: _selectionTransformBounds,
-                    selectionOverlayTransform: _selectionOverlayFollow,
-                    // 選択範囲がある間は、掴む前からハンドルを描いておく
-                    // （何ができるか画面に出ていないと使われないため）。
-                    // 変形中は上のselectionTransformBoundsの枠を描くので出さない。
-                    // While a filter is adjusted its own UI has the canvas.
-                    selectionAffordanceBounds:
-                        _isSelectionTool &&
-                            !_selectionTransformActive &&
-                            !widget.lockToolInput
-                        ? _selectionMaskBounds()
-                        : null,
-                    meshRows: meshRows,
-                    meshCols: meshCols,
-                    meshControlPoints: meshControlPoints,
-                    meshSourceImage: meshSourceImage,
-                    meshBaseImage: _meshBaseImage,
-                    meshSourceBounds: _meshSourceBounds,
-                    showMeshHandles:
-                        widget.currentTool == DrawingTool.meshTransform,
-                    handleColor: theme.selectionColor,
-                    handleOutlineColor: theme.menuBgColor,
-                    // 書き出されない所があることを知らせる枠（何も失われない
-                    // 注意）なので注意色。
-                    extendedAreaWarningColor: SignalColors.of(context).caution,
-                    viewTransform: _transformController.value,
-                    filterGizmo: widget.filterGizmo,
-                    filterGizmoReachAngle: _gizmoReachAngle,
-                    filterGizmoReachAngleFixed:
-                        _gizmoHandle == FilterGizmoHandle.reach,
-                  ),
-                  foregroundPainter: _PixelGridPainter(
-                    project: widget.project,
-                    enabled: pixelBrushActive,
-                    color: theme.textColor,
-                    viewTransform: _transformController.value,
-                  ),
-                  size: Size.infinite,
-                ),
-              ),
+        // 表示の反転はウィジェットの中心が軸なので、ウィジェットの大きさが要る
+        // （ビルド中はcontext.sizeを読めない）。
+        child: LayoutBuilder(
+          builder: (context, constraints) => AnimatedBuilder(
+            animation: _transformController,
+            builder: (context, _) => _buildCanvasView(
+              context,
+              theme: theme,
+              pixelBrushActive: pixelBrushActive,
+              view: constraints.hasBoundedWidth && constraints.hasBoundedHeight
+                  ? _shownView(constraints.biggest)
+                  : _transformController.value,
             ),
           ),
         ),
       ),
     );
   }
+
+  /// キャンバスの絵（[view]＝画面に映す変換。表示の反転を含む）。
+  Widget _buildCanvasView(
+    BuildContext context, {
+    required AppThemePreset theme,
+    required bool pixelBrushActive,
+    required Matrix4 view,
+  }) => ClipRect(
+    child: Transform(
+      transform: view,
+      // 低スペック端末対策：キャンバスの再描画を他ウィジェットから分離し、
+      // ストローク中の再描画コストを最小限に抑える。
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _CanvasPainter(
+            project: widget.project,
+            background: widget.background,
+            transform: view,
+            compositeImage: _showSelectionPreview
+                ? _selectionBasePreview
+                : widget.currentLayerPreview ?? _compositeImage,
+            belowImage: _belowImage,
+            abovePicture: _abovePicture,
+            exactCurrentBlend:
+                !_showSelectionPreview &&
+                    _exactBlendKey != null &&
+                    _exactBlendKey == _exactBlendInputs
+                ? _exactBlend
+                : null,
+            currentLayerOpacity: _currentDisplayOpacity,
+            currentLayerTint: _currentCheckTint,
+            currentLayerBlendMode:
+                (widget.currentLayerPreview != null
+                    ? widget.currentLayerPreviewBlendMode
+                    : null) ??
+                _layers.where((l) => l.id == _layerId).firstOrNull?.blendMode ??
+                LayerBlendMode.normal,
+            onionImages: _onionImagesView,
+            onionSettings: widget.onionSkinSettings,
+            onionEngine: _onionSkinEngine,
+            selectionStart: _selectionStart,
+            selectionEnd: _selectionEnd,
+            selectionOverlayImage: _selectionOverlayImage,
+            selectionClip: _selectionClip,
+            selectionLayerOverlayImage: _selectionLayerOverlayImage,
+            currentIsSelectionLayer: _layers.any(
+              (l) => l.id == _layerId && l.type == LayerType.selection,
+            ),
+            lensMaskImage: widget.filterLensMask == null
+                ? null
+                : _lensMaskImage,
+            lensStroke: _lensStroke,
+            lensStrokeScreenRadius: widget.filterLensMask?.brushRadius ?? 0,
+            lensStrokeErases:
+                widget.filterLensMask?.tool == FilterLensMaskTool.eraser,
+            lassoPoints: _lassoPoints,
+            subToolStrokePoints: _subToolStrokePoints,
+            activeRuler: widget.activeRuler,
+            shapeKind: widget.shapeKind,
+            shapeStart: _shapeStart,
+            shapeEnd: _shapeEnd,
+            moveDelta: _moveStart == null ? null : _moveDelta,
+            textDragRect: _textDragDelta == null
+                ? null
+                : _textGrabbed?.shift(_textDragDelta!),
+            floatingSelectionImage: _showSelectionPreview
+                ? _floatingSelectionImage
+                : null,
+            selectionTransformLive: _selectionTransformLive,
+            selectionTransformBounds: _selectionTransformBounds,
+            selectionOverlayTransform: _selectionOverlayFollow,
+            // 選択範囲がある間は、掴む前からハンドルを描いておく
+            // （何ができるか画面に出ていないと使われないため）。
+            // 変形中は上のselectionTransformBoundsの枠を描くので出さない。
+            // While a filter is adjusted its own UI has the canvas.
+            selectionAffordanceBounds:
+                _isSelectionTool &&
+                    !_selectionTransformActive &&
+                    !widget.lockToolInput
+                ? _selectionMaskBounds()
+                : null,
+            meshRows: meshRows,
+            meshCols: meshCols,
+            meshControlPoints: meshControlPoints,
+            meshSourceImage: meshSourceImage,
+            meshBaseImage: _meshBaseImage,
+            meshSourceBounds: _meshSourceBounds,
+            showMeshHandles: widget.currentTool == DrawingTool.meshTransform,
+            handleColor: theme.selectionColor,
+            handleOutlineColor: theme.menuBgColor,
+            // 書き出されない所があることを知らせる枠（何も失われない
+            // 注意）なので注意色。
+            extendedAreaWarningColor: SignalColors.of(context).caution,
+            viewTransform: view,
+            viewFlipHorizontal: _flipH,
+            viewFlipVertical: _flipV,
+            filterGizmo: widget.filterGizmo,
+            filterGizmoReachAngle: _gizmoReachAngle,
+            filterGizmoReachAngleFixed: _gizmoHandle == FilterGizmoHandle.reach,
+          ),
+          foregroundPainter: _PixelGridPainter(
+            project: widget.project,
+            enabled: pixelBrushActive,
+            color: theme.textColor,
+            viewTransform: view,
+          ),
+          size: Size.infinite,
+        ),
+      ),
+    ),
+  );
 
   void _handleGesture(BuildContext context, GestureAction action) {
     final undoManager = context.read<app_undo.UndoManager>();
@@ -5988,6 +6098,10 @@ class _CanvasPainter extends CustomPainter {
   // いまのピンチズーム・パンの行列。回転ハンドルを「指が届く範囲」の内側へ
   // 寄せる計算に使う（縮小すれば余白が増え、拡大すれば減るため）。
   final Matrix4 viewTransform;
+  // 表示の反転（[viewTransform]に含まれている）。ハンドルの印（十字・回転の
+  // 矢印）だけは鏡に映さずに描くために使う。
+  final bool viewFlipHorizontal;
+  final bool viewFlipVertical;
   // 編集中のフィルターのつまみ（無ければnull）。
   final FilterCanvasGizmo? filterGizmo;
   // 効く範囲の円のつまみの向き（filterGizmoForViewへ渡す）。
@@ -6044,6 +6158,8 @@ class _CanvasPainter extends CustomPainter {
     required this.handleOutlineColor,
     required this.extendedAreaWarningColor,
     required this.viewTransform,
+    this.viewFlipHorizontal = false,
+    this.viewFlipVertical = false,
     this.filterGizmo,
     this.filterGizmoReachAngle,
     this.filterGizmoReachAngleFixed = false,
@@ -6450,10 +6566,19 @@ class _CanvasPainter extends CustomPainter {
           ),
           textDirection: TextDirection.ltr,
         )..layout();
+        // 印は画面の上の部品なので、表示を反転していても鏡に映さない。
+        final mirrored = viewFlipHorizontal || viewFlipVertical;
+        if (mirrored) {
+          canvas.save();
+          canvas.translate(center.dx, center.dy);
+          canvas.scale(viewFlipHorizontal ? -1 : 1, viewFlipVertical ? -1 : 1);
+          canvas.translate(-center.dx, -center.dy);
+        }
         painter.paint(
           canvas,
           center - Offset(painter.width / 2, painter.height / 2),
         );
+        if (mirrored) canvas.restore();
       }
 
       iconHandle(ts(bounds.center), Icons.open_with, screenR + 2);
@@ -6945,6 +7070,8 @@ class _CanvasPainter extends CustomPainter {
       old.showMeshHandles != showMeshHandles ||
       old.project?.drawingAreaScale != project?.drawingAreaScale ||
       old.viewTransform != viewTransform ||
+      old.viewFlipHorizontal != viewFlipHorizontal ||
+      old.viewFlipVertical != viewFlipVertical ||
       old.project?.exportWidth != project?.exportWidth ||
       old.project?.exportHeight != project?.exportHeight ||
       old.project?.drawingAreaScale != project?.drawingAreaScale ||

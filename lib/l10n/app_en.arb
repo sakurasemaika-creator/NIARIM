@@ -4337,6 +4337,8 @@
   "canvasViewRotateLeft": "Rotate left",
   "canvasViewRotateRight": "Rotate right",
   "canvasViewResetRotation": "Reset rotation",
+  "canvasViewFlipHorizontal": "Flip view horizontally",
+  "canvasViewFlipVertical": "Flip view vertically",
   "projectDetailShowPlaybackControls": "Show playback controls",
   "projectDetailHidePlaybackControls": "Hide playback controls",
   "filterSaveSettings": "Save these settings",

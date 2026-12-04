@@ -4295,6 +4295,8 @@
   "canvasViewRotateLeft": "Tourner à gauche",
   "canvasViewRotateRight": "Tourner à droite",
   "canvasViewResetRotation": "Réinitialiser la rotation",
+  "canvasViewFlipHorizontal": "Retourner l’affichage horizontalement",
+  "canvasViewFlipVertical": "Retourner l’affichage verticalement",
   "projectDetailShowPlaybackControls": "Afficher les commandes de lecture",
   "projectDetailHidePlaybackControls": "Masquer les commandes de lecture",
   "filterSaveSettings": "Enregistrer ces réglages",

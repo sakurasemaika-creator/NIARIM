@@ -7428,6 +7428,8 @@
   "canvasViewRotateLeft": "左に回転",
   "canvasViewRotateRight": "右に回転",
   "canvasViewResetRotation": "回転を戻す",
+  "canvasViewFlipHorizontal": "表示を左右反転",
+  "canvasViewFlipVertical": "表示を上下反転",
   "projectDetailShowPlaybackControls": "再生メニューを表示",
   "projectDetailHidePlaybackControls": "再生メニューを非表示",
   "filterSaveSettings": "この設定を保存する",

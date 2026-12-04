@@ -12705,6 +12705,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get canvasViewResetRotation => 'Reset rotation';
 
   @override
+  String get canvasViewFlipHorizontal => 'Flip view horizontally';
+
+  @override
+  String get canvasViewFlipVertical => 'Flip view vertically';
+
+  @override
   String get projectDetailShowPlaybackControls => 'Show playback controls';
 
   @override

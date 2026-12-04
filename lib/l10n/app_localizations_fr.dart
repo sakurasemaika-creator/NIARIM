@@ -12939,6 +12939,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get canvasViewResetRotation => 'Réinitialiser la rotation';
 
   @override
+  String get canvasViewFlipHorizontal =>
+      'Retourner l’affichage horizontalement';
+
+  @override
+  String get canvasViewFlipVertical => 'Retourner l’affichage verticalement';
+
+  @override
   String get projectDetailShowPlaybackControls =>
       'Afficher les commandes de lecture';
 

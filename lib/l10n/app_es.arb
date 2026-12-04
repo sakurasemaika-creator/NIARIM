@@ -4295,6 +4295,8 @@
   "canvasViewRotateLeft": "Girar a la izquierda",
   "canvasViewRotateRight": "Girar a la derecha",
   "canvasViewResetRotation": "Restablecer giro",
+  "canvasViewFlipHorizontal": "Voltear la vista horizontalmente",
+  "canvasViewFlipVertical": "Voltear la vista verticalmente",
   "projectDetailShowPlaybackControls": "Mostrar controles de reproducción",
   "projectDetailHidePlaybackControls": "Ocultar controles de reproducción",
   "filterSaveSettings": "Guardar estos ajustes",

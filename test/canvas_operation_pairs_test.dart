@@ -366,6 +366,34 @@ const _guardPairs = {
   'filterApply>twoFingerUndo',
   'addLayer>switchFrame',
   'timeline>pen',
+  // The view flips (only how the canvas is shown) and the layer flips (the
+  // layer's own pixels), 2026-12-04: drawing, selecting, moving text and
+  // pinching in a flipped view land where the pointer is.
+  'viewFlipH>pen',
+  'viewFlipV>eraser',
+  'viewFlipH>selectRectMove',
+  'viewFlipV>textMove',
+  'viewFlipH>pinchZoom',
+  'pinchZoom>viewFlipV',
+  'viewFlipH>viewFlipV',
+  'viewFlipH>switchFrame',
+  'pen>layerFlipH',
+  'layerFlipV>undo',
+  'lockLayer>layerFlipH',
+  'textPlace>layerFlipV',
+};
+
+/// Operations whose lasting check looks for what they drew at its place on
+/// the current layer: the layer flips (layerFlipH, layerFlipV) rightly move
+/// it to the mirrored place.
+const _movedByLayerFlip = {
+  'pen',
+  'eraser',
+  'selectRectMove',
+  'copyPaste',
+  'bucket',
+  'lassoFill',
+  'shapeRect',
 };
 
 /// Variants of the screen (PAIRS_WIDTH, PAIRS_SCALE).
@@ -1975,6 +2003,156 @@ void main() {
       },
       undoable: false,
     ),
+    // 表示だけの左右・上下の反転（上部バーの切り替え）。作品は変えない。
+    for (final horizontal in const [true, false])
+      _Op(
+        horizontal ? 'viewFlipH' : 'viewFlipV',
+        (c) async {
+          final name = horizontal ? 'viewFlipH' : 'viewFlipV';
+          c.notes['$name.was'] = horizontal
+              ? c.area.viewFlipHorizontal
+              : c.area.viewFlipVertical;
+          c.notes['$name.undo'] = c.undo.undoCount;
+          final button = find.byKey(
+            ValueKey(
+              c.desktop
+                  ? (horizontal
+                        ? 'pcCanvasViewFlipHorizontal'
+                        : 'pcCanvasViewFlipVertical')
+                  : (horizontal
+                        ? 'canvasViewFlipHorizontal'
+                        : 'canvasViewFlipVertical'),
+            ),
+          );
+          if (button.evaluate().isEmpty) {
+            c.problem('no view flip button on the top bar');
+            return;
+          }
+          await waitHittable(c, button.first);
+          await c.tester.tap(button.first);
+          await settle(c, 4);
+        },
+        check: (c, b, a) {
+          final name = horizontal ? 'viewFlipH' : 'viewFlipV';
+          final now = horizontal
+              ? c.area.viewFlipHorizontal
+              : c.area.viewFlipVertical;
+          if (now == c.notes['$name.was']) {
+            c.problem('the view flip button did nothing');
+          }
+          if (a.differences(b).isNotEmpty) {
+            c.problem(
+              'flipping the view changed the work: ${a.differences(b)}',
+            );
+          }
+          if (c.undo.undoCount != c.notes['$name.undo']) {
+            c.problem('flipping the view added a step to the history');
+          }
+          // The shown view is a mirror image exactly when one flip is on.
+          final m = viewTransform(c);
+          final det =
+              m.entry(0, 0) * m.entry(1, 1) - m.entry(0, 1) * m.entry(1, 0);
+          final mirrored = c.area.viewFlipHorizontal != c.area.viewFlipVertical;
+          if ((det < 0) != mirrored) {
+            c.problem('the canvas is not shown as the flips say (det $det)');
+          }
+        },
+        lastingCheck: (c, b, a) {
+          final name = horizontal ? 'viewFlipH' : 'viewFlipV';
+          final now = horizontal
+              ? c.area.viewFlipHorizontal
+              : c.area.viewFlipVertical;
+          if (now == c.notes['$name.was']) {
+            c.problem('the view flip is undone by the next operation');
+          }
+        },
+        // Leaving the canvas for the timeline starts it unflipped again (a
+        // view setting of the open canvas, like the zoom).
+        lostBy: {horizontal ? 'viewFlipH' : 'viewFlipV', 'timeline'},
+        undoable: false,
+      ),
+    // レイヤーの⋮の「左右反転」「上下反転」：今のレイヤーの絵を反転する。
+    for (final horizontal in const [true, false])
+      _Op(
+        horizontal ? 'layerFlipH' : 'layerFlipV',
+        (c) async {
+          final name = horizontal ? 'layerFlipH' : 'layerFlipV';
+          final id = c.area.currentLayerId!;
+          c.notes['$name.key'] = c.currentKey;
+          c.notes['$name.layer'] = c.currentLayer;
+          c.notes['$name.absent'] = false;
+          await openLayerPanel(c);
+          final menu = find.byKey(ValueKey('canvasLayerMenu_$id'));
+          if (menu.evaluate().isEmpty) {
+            c.problem('no ⋮ on the current layer row');
+            await closePanel(c, LayerPanel);
+            return;
+          }
+          await c.tester.tap(menu.first);
+          await settle(c, 3);
+          final item = find.byKey(
+            ValueKey(
+              horizontal
+                  ? 'layerOptionsFlipHorizontal'
+                  : 'layerOptionsFlipVertical',
+            ),
+          );
+          if (item.evaluate().isEmpty) {
+            c.notes['$name.absent'] = true;
+            c.log.add('$name: no flip in the menu of this layer');
+            await c.tester.tapAt(const Offset(195, 60));
+            await settle(c, 3);
+          } else {
+            await c.tester.ensureVisible(item.first);
+            await c.tester.pump();
+            await c.tester.tap(item.first);
+            await settle(c, 4);
+          }
+          await closePanel(c, LayerPanel);
+        },
+        check: (c, b, a) {
+          final name = horizontal ? 'layerFlipH' : 'layerFlipV';
+          final layer = c.notes['$name.layer'] as model.Layer?;
+          final key = c.notes['$name.key'] as String?;
+          if (layer == null || key == null) return;
+          final absent = c.notes['$name.absent'] == true;
+          final flippable = ProjectService.canFlipLayerPixels(layer.type);
+          if (flippable == absent) {
+            c.problem(
+              'the flips are ${absent ? 'missing from' : 'in'} the menu of '
+              'a ${layer.type.name} layer',
+            );
+          }
+          final changed = a.changedKeys(b);
+          if (absent || layer.isLocked) {
+            if (changed.isNotEmpty) {
+              c.problem('$name on a layer it may not flip changed $changed');
+            }
+            return;
+          }
+          if (changed.difference({key}).isNotEmpty) {
+            c.problem('$name changed other layers: $changed');
+          }
+          var wrong = 0;
+          for (var y = 0; y < _h; y++) {
+            for (var x = 0; x < _w; x++) {
+              final was = horizontal
+                  ? b._px(key, _w - 1 - x, y)
+                  : b._px(key, x, _h - 1 - y);
+              final now = a._px(key, x, y);
+              if (!listEquals(
+                was ?? const [0, 0, 0, 0],
+                now ?? const [0, 0, 0, 0],
+              )) {
+                wrong++;
+              }
+            }
+          }
+          if (wrong > 0) {
+            c.problem('$name: $wrong pixels are not the mirrored ones');
+          }
+        },
+      ),
     _Op(
       'onionToggle',
       (c) async {
@@ -2558,6 +2736,8 @@ void main() {
         b.check?.call(c, afterA, afterB);
         final aLost =
             a.lostBy.contains(b.name) ||
+            (b.name.startsWith('layerFlip') &&
+                _movedByLayerFlip.contains(a.name)) ||
             ((b.name == 'undo' || b.name == 'twoFingerUndo') && a.undoable) ||
             (b.name == 'redo' &&
                 (a.name == 'undo' || a.name == 'twoFingerUndo'));
@@ -2686,6 +2866,8 @@ void main() {
           if (previous != null) {
             final lost =
                 previous.lostBy.contains(op.name) ||
+                (op.name.startsWith('layerFlip') &&
+                    _movedByLayerFlip.contains(previous.name)) ||
                 ((op.name == 'undo' || op.name == 'twoFingerUndo') &&
                     previous.undoable) ||
                 (op.name == 'redo' &&

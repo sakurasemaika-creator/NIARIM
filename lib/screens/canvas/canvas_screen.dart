@@ -213,6 +213,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
   );
   final _navigatorViewport = ValueNotifier<Rect?>(null);
   CanvasViewRequest? _navigatorViewRequest;
+  // 表示だけの左右・上下の反転（上部バーの切り替え）。作品の絵・書き出し・
+  // 保存は変えない。この画面を開いている間だけ覚え、コマを替えても残る。
+  bool _viewFlipHorizontal = false;
+  bool _viewFlipVertical = false;
   // The canvas selection (drawing filters apply only inside it) and the
   // glasses filter's lens area, painted on the canvas while it is adjusted.
   Uint8List? _canvasSelectionMask;
@@ -1967,6 +1971,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
       child: CanvasArea(
         key: _canvasAreaKey,
         viewRequest: _navigatorViewRequest,
+        viewFlipHorizontal: _viewFlipHorizontal,
+        viewFlipVertical: _viewFlipVertical,
         navigatorViewport: _navigatorViewport,
         onTapForText: _currentTool == DrawingTool.text
             ? onCanvasTapForText
@@ -3975,6 +3981,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
     );
   });
 
+  /// 表示だけを左右（[horizontal]）・上下に反転する／戻す（作品は変えない）。
+  void _toggleViewFlip({required bool horizontal}) => setState(() {
+    if (horizontal) {
+      _viewFlipHorizontal = !_viewFlipHorizontal;
+    } else {
+      _viewFlipVertical = !_viewFlipVertical;
+    }
+  });
+
   void _toggleLayerPanel() =>
       _toggleDesktopOrMobileDockPanel(CanvasDockPanel.layer);
 
@@ -4029,6 +4044,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
         case ShortcutCommand.canvasResetRotation:
           result[b.activator] = () =>
               _requestCanvasView(CanvasViewAction.resetRotation);
+        case ShortcutCommand.canvasFlipHorizontal:
+          result[b.activator] = () => _toggleViewFlip(horizontal: true);
+        case ShortcutCommand.canvasFlipVertical:
+          result[b.activator] = () => _toggleViewFlip(horizontal: false);
         case ShortcutCommand.cut:
         case ShortcutCommand.playPause:
         case ShortcutCommand.previousFrame:
@@ -4061,25 +4080,32 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// _borderedIconButtonと同じ考え方）：背景なし・アイコンだけが浮かび、
   /// アイコンの形にぴったり沿う半透明の黒い縁取りを持つ（実装は
   /// CanvasIconButtonへ集約）。
-  /// The top bar's buttons: a 26px icon in a 48px square, so a thumb on a
-  /// phone hits the one it means.
+  /// The top bar's buttons: a 26px icon in a [target]-wide target (48px where
+  /// the bar has room, down to [_topBarMinTarget] on a 320px phone) as tall as
+  /// the bar, so a thumb on a phone hits the one it means.
   static Widget _topBarIconButton(
     BuildContext context,
-    IconData icon, {
+    IconData? icon, {
+    Key? key,
     required VoidCallback? onPressed,
     required String tooltip,
     bool selected = false,
     double iconSize = 26,
+    double target = _topBarMaxTarget,
     bool longPressTooltip = true,
+    Widget Function(Color foreground, Color outline)? outlinedIconBuilder,
   }) {
     return CanvasIconButton(
+      key: key,
       icon: icon,
+      outlinedIconBuilder: outlinedIconBuilder,
       onPressed: onPressed,
       tooltip: tooltip,
       selected: selected,
       iconSize: iconSize,
-      padding: (48 - iconSize) / 2,
-      // 横は48px、縦は上部バーの高さ（押せる所は48×44）。
+      padding: (target - iconSize) / 2,
+      // 横は[target]、縦は上部バーの高さ（押せる所は48×44、詰めた幅では
+      // 横だけ40pxまで）。
       verticalPadding: (_phoneTopBarHeight - iconSize) / 2,
       longPressTooltip: longPressTooltip,
     );
@@ -4131,8 +4157,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
     return (_phoneBottomBarsHeight - _phoneTopBarExtent).clamp(0.0, slack);
   }
 
-  /// The space between the top bar's buttons, against mis-taps.
+  /// The most space between the top bar's buttons, against mis-taps.
   static const double _topBarGap = 10;
+
+  /// The top bar's buttons are 48px wide where there is room, and never
+  /// narrower than 40px (a 320px phone: seven buttons with the two view flips).
+  static const double _topBarMaxTarget = 48;
+  static const double _topBarMinTarget = 40;
+
+  /// The timeline button is this much wider than the others (its arrow).
+  static const double _topBarTimelineExtra = 20;
 
   Widget _buildSelectionControls(BuildContext context) {
     // 窓に入らない高さ（低い画面・大きな文字）では窓の中でスクロールする
@@ -4740,6 +4774,25 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
       ],
       trailing: [
+        // 表示だけの左右・上下の反転（スマホの上部バーと同じ切り替え）。
+        for (final horizontal in const [true, false])
+          Semantics(
+            toggled: horizontal ? _viewFlipHorizontal : _viewFlipVertical,
+            child: PcToolButton(
+              key: ValueKey(
+                horizontal
+                    ? 'pcCanvasViewFlipHorizontal'
+                    : 'pcCanvasViewFlipVertical',
+              ),
+              icon: Icons.flip,
+              iconQuarterTurns: horizontal ? 0 : 1,
+              tooltip: horizontal
+                  ? l10n.canvasViewFlipHorizontal
+                  : l10n.canvasViewFlipVertical,
+              selected: horizontal ? _viewFlipHorizontal : _viewFlipVertical,
+              onPressed: () => _toggleViewFlip(horizontal: horizontal),
+            ),
+          ),
         PopupMenuButton<CanvasViewAction>(
           tooltip: l10n.canvasViewActions,
           style: barStyle,
@@ -4815,79 +4868,137 @@ class _CanvasScreenState extends State<CanvasScreen> {
     if (desktop) {
       return _buildPcTopBar(l10n, canUndo: canUndo, canRedo: canRedo);
     }
-    final history = <Widget>[
-      // プロジェクト一覧へ戻るボタンはタイムラインモード側へ移した。
-      // キャンバスモードの画面左上（元は戻るボタンの
-      // 位置）にはUndo/Redoを配置する。
-      _topBarIconButton(
-        context,
-        Icons.undo,
-        onPressed: canUndo ? () => _applyArtworkHistory(redo: false) : null,
-        tooltip: l10n.commonUndo,
-      ),
-      _topBarIconButton(
-        context,
-        Icons.redo,
-        onPressed: canRedo ? () => _applyArtworkHistory(redo: true) : null,
-        tooltip: l10n.commonRedo,
-      ),
-    ];
-    final tools = <Widget>[
-      // 設定/編集メニュー（背景色・オニオンスキン・
-      // フィルター・フレーム範囲選択を集約）。
-      _topBarIconButton(
-        context,
-        Icons.settings,
-        onPressed: () => _showEditMenu(context),
-        tooltip: l10n.canvasSettingsMenuTooltip,
-      ),
-      // 定規・ヘルプはツールバー内へ移設したため、この右上には
-      // プロジェクト一覧へ戻るホームボタンを設置する
-      // （タイムライン画面の同ボタンと同じ挙動：保存して戻る／
-      // 保存せず戻るを選べる確認ダイアログを経由する）。
-      _topBarIconButton(
-        context,
-        Icons.home_outlined,
-        iconSize: 27,
-        onPressed: _confirmBackToProjectList,
-        tooltip: l10n.timelineBackToProjectListTooltip,
-      ),
-      // Direction cue beside the timeline symbol, sharing one hit target.
-      // CanvasIconButton keeps both glyphs transparent and theme-colored.
-      CanvasIconButton(
-        key: _timelineModeButtonKey,
-        iconSize: 26,
-        iconWidth: 46,
-        padding: 11,
-        verticalPadding: (_phoneTopBarHeight - 26) / 2,
-        outlinedIconBuilder: (color, outline) => Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.movie_filter_outlined,
-              size: 25,
-              color: color,
-              shadows: CanvasIconButton.outlineShadows(outline),
+    // 上部バーのボタン：取り消し・やり直し｜表示の左右・上下の反転｜設定/編集・
+    // ホーム・タイムラインへ。ボタンの押せる所は横[target]×縦は上部バーの
+    // 高さ（タイムラインへは矢印の分だけ広い）。所有者の依頼（2026-12-04「キャンバスモードの
+    // 上部メニューのアイコンを全部詰めたら見た目反転ボタン追加できますかね」）で
+    // 反転の2つを足し、入らない幅ではボタンの間を詰めてから押せる所を40pxまで
+    // 縮める（320pxの電話で7つが1行に入る）。
+    List<Widget> buttons(double target) {
+      Widget flip({required bool horizontal}) {
+        final on = horizontal ? _viewFlipHorizontal : _viewFlipVertical;
+        return Semantics(
+          toggled: on,
+          child: _topBarIconButton(
+            context,
+            horizontal ? Icons.flip : null,
+            key: ValueKey(
+              horizontal
+                  ? 'canvasViewFlipHorizontal'
+                  : 'canvasViewFlipVertical',
             ),
-            const SizedBox(width: 2),
-            Icon(
-              Icons.arrow_forward,
-              size: 19,
-              color: color,
-              shadows: CanvasIconButton.outlineShadows(outline),
-            ),
-          ],
+            target: target,
+            selected: on,
+            // 上下は左右の印を90度回したもの（タイムラインの素材の反転と同じ）。
+            outlinedIconBuilder: horizontal
+                ? null
+                : (color, outline) => RotatedBox(
+                    quarterTurns: 1,
+                    child: Icon(
+                      Icons.flip,
+                      size: 26,
+                      color: color,
+                      shadows: CanvasIconButton.outlineShadows(outline),
+                    ),
+                  ),
+            onPressed: () => _toggleViewFlip(horizontal: horizontal),
+            tooltip: horizontal
+                ? l10n.canvasViewFlipHorizontal
+                : l10n.canvasViewFlipVertical,
+          ),
+        );
+      }
+
+      return [
+        // プロジェクト一覧へ戻るボタンはタイムラインモード側へ移した。
+        // キャンバスモードの画面左上（元は戻るボタンの
+        // 位置）にはUndo/Redoを配置する。
+        _topBarIconButton(
+          context,
+          Icons.undo,
+          target: target,
+          onPressed: canUndo ? () => _applyArtworkHistory(redo: false) : null,
+          tooltip: l10n.commonUndo,
         ),
-        onPressed: _openTimelineMode,
-        tooltip: l10n.canvasTimelineModeTooltip,
-        longPressTooltip: false,
-      ),
-    ];
+        _topBarIconButton(
+          context,
+          Icons.redo,
+          target: target,
+          onPressed: canRedo ? () => _applyArtworkHistory(redo: true) : null,
+          tooltip: l10n.commonRedo,
+        ),
+        flip(horizontal: true),
+        flip(horizontal: false),
+        // 設定/編集メニュー（背景色・オニオンスキン・
+        // フィルター・フレーム範囲選択を集約）。
+        _topBarIconButton(
+          context,
+          Icons.settings,
+          target: target,
+          onPressed: () => _showEditMenu(context),
+          tooltip: l10n.canvasSettingsMenuTooltip,
+        ),
+        // 定規・ヘルプはツールバー内へ移設したため、この右上には
+        // プロジェクト一覧へ戻るホームボタンを設置する
+        // （タイムライン画面の同ボタンと同じ挙動：保存して戻る／
+        // 保存せず戻るを選べる確認ダイアログを経由する）。
+        _topBarIconButton(
+          context,
+          Icons.home_outlined,
+          iconSize: 27,
+          target: target,
+          onPressed: _confirmBackToProjectList,
+          tooltip: l10n.timelineBackToProjectListTooltip,
+        ),
+        // Direction cue beside the timeline symbol, sharing one hit target.
+        // CanvasIconButton keeps both glyphs transparent and theme-colored.
+        CanvasIconButton(
+          key: _timelineModeButtonKey,
+          iconSize: 26,
+          iconWidth: 46,
+          padding: (target - 26) / 2,
+          verticalPadding: (_phoneTopBarHeight - 26) / 2,
+          outlinedIconBuilder: (color, outline) => Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.movie_filter_outlined,
+                size: 25,
+                color: color,
+                shadows: CanvasIconButton.outlineShadows(outline),
+              ),
+              const SizedBox(width: 2),
+              Icon(
+                Icons.arrow_forward,
+                size: 19,
+                color: color,
+                shadows: CanvasIconButton.outlineShadows(outline),
+              ),
+            ],
+          ),
+          onPressed: _openTimelineMode,
+          tooltip: l10n.canvasTimelineModeTooltip,
+          longPressTooltip: false,
+        ),
+      ];
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Four 48px action targets and the 68px mode-switch target.
-        final controlsWidth = 4 * 48.0 + 68;
-        if (constraints.maxWidth < controlsWidth + 8) {
+        final width = constraints.maxWidth;
+        final inset = width >= 400 ? 8.0 : 4.0;
+        final room = width - inset * 2;
+        // 6つの正方形とタイムラインへ（矢印の分だけ広い）、間は少なくとも3px。
+        const count = 7;
+        const leastGap = 3.0;
+        final target = width.isFinite
+            ? ((room - _topBarTimelineExtra - (count - 1) * leastGap) / count)
+                  .floorToDouble()
+                  .clamp(_topBarMinTarget, _topBarMaxTarget)
+            : _topBarMaxTarget;
+        final controlsWidth = count * target + _topBarTimelineExtra;
+        final items = buttons(target);
+        if (!width.isFinite || room < controlsWidth) {
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Column(
@@ -4896,25 +5007,31 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [...history, ...tools],
+                  children: items,
                 ),
               ],
             ),
           );
         }
-        final remaining = constraints.maxWidth - controlsWidth;
-        final inset = remaining >= 46 ? 8.0 : 4.0;
-        final gap = math.min(_topBarGap, (remaining - inset * 2) / 3);
+        // 余りは、まずボタンの間（最大10px）へ、残りを3つのまとまりの間へ。
+        final gap = math.min(_topBarGap, (room - controlsWidth) / (count - 1));
         final toolbar = Row(
           children: [
-            history[0],
+            items[0],
             SizedBox(width: gap),
-            history[1],
+            items[1],
+            SizedBox(width: gap),
             const Spacer(),
-            for (var i = 0; i < tools.length; i++) ...[
-              if (i > 0 && i >= tools.length - 2) SizedBox(width: gap),
-              tools[i],
-            ],
+            items[2],
+            SizedBox(width: gap),
+            items[3],
+            const Spacer(),
+            SizedBox(width: gap),
+            items[4],
+            SizedBox(width: gap),
+            items[5],
+            SizedBox(width: gap),
+            items[6],
           ],
         );
         return Padding(

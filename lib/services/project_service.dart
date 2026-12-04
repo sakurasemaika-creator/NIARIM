@@ -2883,6 +2883,52 @@ class ProjectService extends ChangeNotifier {
     );
   }
 
+  /// レイヤーパネルの「左右反転」「上下反転」：このフレームのレイヤーの絵を、
+  /// キャンバスの中心を軸に左右（[horizontal]が真）または上下に反転する
+  /// （1回の取り消しで戻る）。選択範囲があってもレイヤー全体。表示だけの
+  /// 反転（キャンバスの上部バー）とは別で、作品の絵が変わる。
+  ///
+  /// ロックしたレイヤーは変えずに[LayerLockedException]を投げる。不透明度
+  /// ロックは止めない（移動・変形と同じく、絵を動かすだけで画素の不透明度を
+  /// 作り替えない操作のため）。自分のデータから絵を作り直すレイヤー（文字・
+  /// タイムラインの素材・ウォーターマーク）とフォルダは変えずにfalseを返す
+  /// （反転しても、文字や素材を直したときに元の向きで描き直される）。
+  bool flipLayerPixels({
+    required String projectId,
+    required String sceneId,
+    required int frameIndex,
+    required String layerId,
+    required bool horizontal,
+  }) {
+    final layer = layersOf(
+      projectId,
+      sceneId,
+      frameIndex,
+    ).where((layer) => layer.id == layerId).firstOrNull;
+    if (layer == null || !canFlipLayerPixels(layer.type)) return false;
+    if (layer.isLocked) throw LayerLockedException();
+    final key = tileKeyFor(projectId, sceneId, frameIndex, layerId);
+    final pixels = tileManagerOf(
+      projectId,
+    ).flippedLayerPixels(key, horizontal: horizontal);
+    return replaceLayerPixels(
+      projectId: projectId,
+      sceneId: sceneId,
+      frameIndex: frameIndex,
+      layerId: layerId,
+      pixels: pixels,
+    );
+  }
+
+  /// [type]のレイヤーの絵を「左右反転」「上下反転」できるか（絵を利用者が
+  /// 描くレイヤーだけ。文字・タイムラインの素材・ウォーターマークは自分の
+  /// データから絵を作り直し、フォルダは絵を持たない）。
+  static bool canFlipLayerPixels(LayerType type) =>
+      type != LayerType.folder &&
+      type != LayerType.text &&
+      type != LayerType.watermark &&
+      !isTimelineMaterialLayerType(type);
+
   /// レイヤーを並び替える。[oldIndex]が現在フレームに物理的に存在しない
   /// レイヤー（他フレームがホームの表示範囲レイヤー）を指す場合は、この
   /// フレームでの並び替え対象外として何もしない（表示リストの末尾に

@@ -11679,6 +11679,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasViewResetRotation => '重置旋转';
 
   @override
+  String get canvasViewFlipHorizontal => '水平翻转显示';
+
+  @override
+  String get canvasViewFlipVertical => '垂直翻转显示';
+
+  @override
   String get projectDetailShowPlaybackControls => '显示播放控制';
 
   @override
@@ -23680,6 +23686,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get canvasViewResetRotation => '重設旋轉';
+
+  @override
+  String get canvasViewFlipHorizontal => '水平翻轉顯示';
+
+  @override
+  String get canvasViewFlipVertical => '垂直翻轉顯示';
 
   @override
   String get projectDetailShowPlaybackControls => '顯示播放控制';

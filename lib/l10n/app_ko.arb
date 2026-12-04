@@ -4295,6 +4295,8 @@
   "canvasViewRotateLeft": "왼쪽으로 회전",
   "canvasViewRotateRight": "오른쪽으로 회전",
   "canvasViewResetRotation": "회전 초기화",
+  "canvasViewFlipHorizontal": "보기 좌우 반전",
+  "canvasViewFlipVertical": "보기 상하 반전",
   "projectDetailShowPlaybackControls": "재생 컨트롤 표시",
   "projectDetailHidePlaybackControls": "재생 컨트롤 숨기기",
   "filterSaveSettings": "이 설정 저장",

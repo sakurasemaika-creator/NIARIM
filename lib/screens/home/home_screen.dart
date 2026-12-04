@@ -2762,6 +2762,8 @@ class _HomeScreenState extends State<HomeScreen>
         case ShortcutCommand.canvasRotateLeft:
         case ShortcutCommand.canvasRotateRight:
         case ShortcutCommand.canvasResetRotation:
+        case ShortcutCommand.canvasFlipHorizontal:
+        case ShortcutCommand.canvasFlipVertical:
         case null:
           // キャンバス・タイムライン専用の操作、または未割り当て。
           break;

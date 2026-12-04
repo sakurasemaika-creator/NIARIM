@@ -11890,6 +11890,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get canvasViewResetRotation => '회전 초기화';
 
   @override
+  String get canvasViewFlipHorizontal => '보기 좌우 반전';
+
+  @override
+  String get canvasViewFlipVertical => '보기 상하 반전';
+
+  @override
   String get projectDetailShowPlaybackControls => '재생 컨트롤 표시';
 
   @override

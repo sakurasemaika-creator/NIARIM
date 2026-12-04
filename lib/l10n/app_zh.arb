@@ -4295,6 +4295,8 @@
   "canvasViewRotateLeft": "向左旋转",
   "canvasViewRotateRight": "向右旋转",
   "canvasViewResetRotation": "重置旋转",
+  "canvasViewFlipHorizontal": "水平翻转显示",
+  "canvasViewFlipVertical": "垂直翻转显示",
   "projectDetailShowPlaybackControls": "显示播放控制",
   "projectDetailHidePlaybackControls": "隐藏播放控制",
   "filterSaveSettings": "保存此设置",

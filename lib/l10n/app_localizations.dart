@@ -20574,6 +20574,18 @@ abstract class AppLocalizations {
   /// **'回転を戻す'**
   String get canvasViewResetRotation;
 
+  /// No description provided for @canvasViewFlipHorizontal.
+  ///
+  /// In ja, this message translates to:
+  /// **'表示を左右反転'**
+  String get canvasViewFlipHorizontal;
+
+  /// No description provided for @canvasViewFlipVertical.
+  ///
+  /// In ja, this message translates to:
+  /// **'表示を上下反転'**
+  String get canvasViewFlipVertical;
+
   /// No description provided for @projectDetailShowPlaybackControls.
   ///
   /// In ja, this message translates to:

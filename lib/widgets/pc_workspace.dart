@@ -138,9 +138,13 @@ class PcToolButton extends StatelessWidget {
     this.iconSize = 18,
     this.trailingIcon,
     this.longPressTooltip = true,
+    this.iconQuarterTurns = 0,
   });
 
   final IconData icon;
+
+  /// [icon]を90度ずつ回して描く回数（左右反転の印を回した上下反転など）。
+  final int iconQuarterTurns;
 
   /// [icon]の右に小さく添えるアイコン（行き先の向きなど）。ボタンは横に広がる。
   final IconData? trailingIcon;
@@ -162,13 +166,19 @@ class PcToolButton extends StatelessWidget {
     final colors = PcWorkspaceColors.of(context);
     final fg = onPane ? colors.onPane : colors.onChrome;
     final base = onPane ? colors.pane : colors.chrome;
+    final glyph = iconQuarterTurns == 0
+        ? Icon(icon, size: iconSize)
+        : RotatedBox(
+            quarterTurns: iconQuarterTurns,
+            child: Icon(icon, size: iconSize),
+          );
     final button = IconButton(
       icon: trailingIcon == null
-          ? Icon(icon, size: iconSize)
+          ? glyph
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: iconSize),
+                glyph,
                 const SizedBox(width: 2),
                 Icon(trailingIcon, size: iconSize * 0.75),
               ],

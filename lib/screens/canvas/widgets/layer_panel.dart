@@ -2508,6 +2508,35 @@ class _LayerPanelState extends State<LayerPanel> {
                 _showLayerFolderPicker(layer);
               },
             ),
+          // レイヤーの絵そのものを左右・上下に反転する（キャンバスの上部
+          // バーの反転は表示だけ。所有者の依頼、2026-12-04「実際に反転
+          // するのはレイヤーパレット内とかでいい」）。選択範囲があっても
+          // レイヤー全体。文字のレイヤーは文字から描き直すので出さない。
+          if (ProjectService.canFlipLayerPixels(layer.type))
+            for (final horizontal in const [true, false])
+              ListTile(
+                key: ValueKey(
+                  horizontal
+                      ? 'layerOptionsFlipHorizontal'
+                      : 'layerOptionsFlipVertical',
+                ),
+                leading: horizontal
+                    ? const Icon(Icons.flip)
+                    : const RotatedBox(
+                        quarterTurns: 1,
+                        child: Icon(Icons.flip),
+                      ),
+                title: wordsText(
+                  context,
+                  horizontal
+                      ? l10n.timelineRegionFlipHorizontal
+                      : l10n.timelineRegionFlipVertical,
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _flipLayer(context, layer, horizontal: horizontal);
+                },
+              ),
           // 線画レイヤーを消して残った自動塗りレイヤー：最新の色で
           // 塗り直す（以前はタイムラインの︙にだけあり、自動塗りレイヤーの
           // ︙で開くこのシートからは選べなかった）。
@@ -2854,6 +2883,30 @@ class _LayerPanelState extends State<LayerPanel> {
             ),
         ],
       ),
+    );
+  }
+
+  /// レイヤーの絵を左右・上下に反転し、サムネイルを更新する。ロックした
+  /// レイヤーは変えずに知らせる（不透明度ロックは止めない：絵を動かすだけ）。
+  void _flipLayer(
+    BuildContext context,
+    model.Layer layer, {
+    required bool horizontal,
+  }) {
+    try {
+      context.read<ProjectService>().flipLayerPixels(
+        projectId: widget.projectId,
+        sceneId: widget.sceneId,
+        frameIndex: widget.frameIndex,
+        layerId: layer.id,
+        horizontal: horizontal,
+      );
+    } on LayerLockedException {
+      showLayerLockedNotice(context);
+      return;
+    }
+    setState(
+      () => _thumbRevision[layer.id] = (_thumbRevision[layer.id] ?? 0) + 1,
     );
   }
 

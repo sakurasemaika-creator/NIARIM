@@ -7,9 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/engine/undo_manager.dart' as app_undo;
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/canvas_screen.dart';
+import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_icon_button.dart';
 import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
@@ -20,12 +22,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
-/// The canvas's top bar (undo, redo, settings, home, timeline) on a phone:
-/// each button is a 48px-wide, 44px-tall target with room between
-/// neighbours, so a thumb hits the one it means (owner's request: bigger
-/// icons, wider spacing). The bar itself is only as tall as the buttons, to
-/// leave the canvas as much room as possible (owner's request, 2026-12-04).
-/// The arrow after the timeline symbol opens the timeline too.
+/// The canvas's top bar on a phone (undo, redo, the two view flips,
+/// settings, home, timeline): one row of separate targets, 48px wide where
+/// the bar has room and at least 40px wide on a 320px phone (owner's
+/// request, 2026-12-04: tighten the top bar so the view flips fit), and as
+/// tall as the bar (44px; the bar is only as tall as the buttons, to leave
+/// the canvas as much room as possible). The flips turn only how the canvas
+/// is shown. The arrow after the timeline symbol opens the timeline too.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
@@ -58,14 +61,30 @@ void main() {
     }
   }
 
-  for (final width in const [390.0, 320.0]) {
-    testWidgets('top bar buttons are 48x44 targets with gaps at ${width}px', (
-      tester,
-    ) async {
+  // (width, language, text scale): the bar must hold its seven buttons on
+  // a 320px phone too, and the buttons are icons, so a large text size must
+  // not push them out.
+  for (final (width, language, scale) in const [
+    (390.0, 'ja', 1.0),
+    (360.0, 'ja', 1.0),
+    (320.0, 'ja', 1.0),
+    (360.0, 'fr', 1.0),
+    (320.0, 'fr', 2.0),
+    (320.0, 'ja', 2.0),
+  ]) {
+    testWidgets('top bar holds its buttons as separate targets at '
+        '${width.toInt()}px ($language, text x$scale)', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+        'first_launch': false,
+        'language': language,
+      });
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await loadAppFonts(tester);
       final boundary = GlobalKey();
       final providers = (await tester.runAsync(buildAppProviders))!;
@@ -86,45 +105,84 @@ void main() {
           fps: 2,
           durationSeconds: 1,
           backgroundColor: 0xFFFFFFFF,
-          exportWidth: 64,
-          exportHeight: 36,
+          exportWidth: 320,
+          exportHeight: 180,
         )).id;
       });
+      // A drawing that looks different mirrored: an "F" in the upper left.
+      final scene = service.scenesOf(id).first;
+      final layer = service.layersOf(id, scene.id, 0).first;
+      final key = service.tileKeyFor(id, scene.id, 0, layer.id);
+      final drawing = Uint8List(320 * 180 * 4);
+      void box(int x0, int y0, int x1, int y1, int r, int g, int b) {
+        for (var y = y0; y < y1; y++) {
+          for (var x = x0; x < x1; x++) {
+            final i = (y * 320 + x) * 4;
+            drawing
+              ..[i] = r
+              ..[i + 1] = g
+              ..[i + 2] = b
+              ..[i + 3] = 255;
+          }
+        }
+      }
+
+      box(30, 20, 50, 160, 30, 30, 30);
+      box(30, 20, 130, 40, 30, 30, 30);
+      box(30, 80, 100, 100, 30, 30, 30);
+      box(220, 120, 290, 160, 230, 60, 60);
+      service.tileManagerOf(id).replaceLayerPixels(key, drawing);
       appRouter.go('/canvas/$id');
       await settleIo(tester);
       final l10n = AppLocalizations.of(
         tester.element(find.byType(CanvasScreen)),
       )!;
+      final tag = '${width.toInt()}_${language}_x${scale.toInt()}';
+      Future<void> capture(String name) async {
+        await tester.runAsync(() async {
+          final render =
+              boundary.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await render.toImage(pixelRatio: 1);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          image.dispose();
+          final out = Directory('build/canvas-top-bar')
+            ..createSync(recursive: true);
+          File(
+            '${out.path}/canvas_${tag}_$name.png',
+          ).writeAsBytesSync(png!.buffer.asUint8List());
+        });
+      }
 
       Rect rectOf(Finder finder) => tester.getRect(
         find.descendant(of: finder, matching: find.byType(InkResponse)).first,
       );
+      const flipH = Key('canvasViewFlipHorizontal');
+      const flipV = Key('canvasViewFlipVertical');
       final rects = [
         rectOf(find.byTooltip(l10n.commonUndo)),
         rectOf(find.byTooltip(l10n.commonRedo)),
+        rectOf(find.byKey(flipH)),
+        rectOf(find.byKey(flipV)),
         rectOf(find.byTooltip(l10n.canvasSettingsMenuTooltip)),
         rectOf(find.byTooltip(l10n.timelineBackToProjectListTooltip)),
-        tester.getRect(
-          find
-              .descendant(
-                of: find.byKey(const Key('canvasTimelineModeButton')),
-                matching: find.byType(InkResponse),
-              )
-              .first,
-        ),
+        rectOf(find.byKey(const Key('canvasTimelineModeButton'))),
       ];
+      final least = width >= 390 ? 48.0 : 40.0;
       for (final rect in rects) {
-        expect(rect.width, greaterThanOrEqualTo(48), reason: '$rect');
+        expect(rect.width, greaterThanOrEqualTo(least), reason: '$rect');
         expect(rect.height, greaterThanOrEqualTo(44), reason: '$rect');
         expect(rect.top, greaterThanOrEqualTo(0), reason: '$rect');
+        expect(rect.left, greaterThanOrEqualTo(0), reason: '$rect');
         expect(rect.right, lessThanOrEqualTo(width), reason: '$rect');
       }
-      // undo-redo, settings-home, home-timeline sit apart.
-      for (final (a, b) in [(0, 1), (2, 3), (3, 4)]) {
+      // One row, left to right, and no two targets overlap.
+      for (var i = 1; i < rects.length; i++) {
+        expect(rects[i].center.dy, closeTo(rects[0].center.dy, 0.5));
         expect(
-          rects[b].left - rects[a].right,
-          greaterThanOrEqualTo(8),
-          reason: 'gap between buttons $a and $b',
+          rects[i].left,
+          greaterThanOrEqualTo(rects[i - 1].right - 0.01),
+          reason: 'buttons ${i - 1} and $i overlap',
         );
       }
       expect(
@@ -135,20 +193,69 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
-      // Capture for the owner (half scale).
-      await tester.runAsync(() async {
-        final render =
-            boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary;
-        final image = await render.toImage(pixelRatio: 1);
-        final png = await image.toByteData(format: ui.ImageByteFormat.png);
-        image.dispose();
-        final out = Directory('build/canvas-top-bar')
-          ..createSync(recursive: true);
-        File(
-          '${out.path}/canvas_${width.toInt()}.png',
-        ).writeAsBytesSync(png!.buffer.asUint8List());
-      });
+      await capture('plain');
+
+      // The flips change only how the canvas is shown.
+      CanvasArea area() => tester.widget<CanvasArea>(find.byType(CanvasArea));
+      Matrix4 shown() => tester
+          .widget<Transform>(
+            find
+                .ancestor(
+                  of: find
+                      .descendant(
+                        of: find.byType(CanvasArea),
+                        matching: find.byType(RepaintBoundary),
+                      )
+                      .first,
+                  matching: find.byType(Transform),
+                )
+                .first,
+          )
+          .transform;
+      final tiles = service.tileManagerOf(id);
+      final before = Uint8List.fromList(tiles.getTile(key, 0, 0)!);
+      final handle = tester.ensureSemantics();
+      expect(area().viewFlipHorizontal, isFalse);
+      expect(
+        tester.getSemantics(find.byKey(flipH)),
+        isSemantics(hasToggledState: true, isToggled: false),
+      );
+      await tester.tap(find.byKey(flipH));
+      await settleIo(tester, 2);
+      expect(area().viewFlipHorizontal, isTrue);
+      expect(area().viewFlipVertical, isFalse);
+      expect(shown().entry(0, 0), lessThan(0));
+      expect(
+        tester.getSemantics(find.byKey(flipH)),
+        isSemantics(hasToggledState: true, isToggled: true),
+      );
+      await capture('flip_horizontal');
+      await tester.tap(find.byKey(flipV));
+      await settleIo(tester, 2);
+      expect(area().viewFlipVertical, isTrue);
+      expect(shown().entry(1, 1), lessThan(0));
+      await capture('flip_both');
+      expect(
+        tiles.getTile(key, 0, 0),
+        before,
+        reason: 'the drawing itself is not changed',
+      );
+      expect(
+        tester
+            .element(find.byType(CanvasScreen))
+            .read<app_undo.UndoManager>()
+            .canUndoFor(id),
+        isFalse,
+        reason: 'turning the view is not an edit',
+      );
+      await tester.tap(find.byKey(flipH));
+      await tester.tap(find.byKey(flipV));
+      await settleIo(tester, 2);
+      expect(area().viewFlipHorizontal, isFalse);
+      expect(area().viewFlipVertical, isFalse);
+      expect(shown().entry(0, 0), greaterThan(0));
+      expect(shown().entry(1, 1), greaterThan(0));
+      handle.dispose();
 
       // The arrow is part of the timeline button: tapping it opens the
       // timeline.
@@ -160,6 +267,91 @@ void main() {
       await settleIo(tester);
       expect(find.byType(TimelineScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  // The PC workspace's top bar has the same two switches.
+  for (final (width, language, scale) in const [
+    (1280.0, 'ja', 1.0),
+    (600.0, 'fr', 1.0),
+    (600.0, 'ja', 2.0),
+  ]) {
+    testWidgets('PC top bar flips the view at ${width.toInt()}px '
+        '($language, text x$scale)', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+        'first_launch': false,
+        'language': language,
+        'force_pc_mode': 1,
+      });
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await loadAppFonts(tester);
+      final boundary = GlobalKey();
+      final providers = (await tester.runAsync(buildAppProviders))!;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: providers,
+          child: RepaintBoundary(key: boundary, child: const NiarimApp()),
+        ),
+      );
+      await settleIo(tester, 4);
+      final service = tester
+          .element(find.byType(HomeScreen))
+          .read<ProjectService>();
+      late String id;
+      await tester.runAsync(() async {
+        id = (await service.createProject(
+          name: 'PC',
+          fps: 2,
+          durationSeconds: 1,
+          backgroundColor: 0xFFFFFFFF,
+          exportWidth: 320,
+          exportHeight: 180,
+        )).id;
+      });
+      appRouter.go('/canvas/$id');
+      await settleIo(tester, 12);
+      expect(tester.takeException(), isNull);
+      const flipH = Key('pcCanvasViewFlipHorizontal');
+      const flipV = Key('pcCanvasViewFlipVertical');
+      expect(find.byKey(flipH), findsOneWidget);
+      expect(find.byKey(flipV), findsOneWidget);
+      for (final key in [flipH, flipV]) {
+        final rect = tester.getRect(find.byKey(key));
+        expect(rect.left, greaterThanOrEqualTo(0), reason: '$rect');
+        expect(rect.right, lessThanOrEqualTo(width), reason: '$rect');
+      }
+      CanvasArea area() => tester.widget<CanvasArea>(find.byType(CanvasArea));
+      await tester.tap(find.byKey(flipH));
+      await settleIo(tester, 2);
+      expect(area().viewFlipHorizontal, isTrue);
+      await tester.tap(find.byKey(flipV));
+      await settleIo(tester, 2);
+      expect(area().viewFlipVertical, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(() async {
+        final render =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final image = await render.toImage(pixelRatio: 1);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        final out = Directory('build/canvas-top-bar')
+          ..createSync(recursive: true);
+        File(
+          '${out.path}/pc_${width.toInt()}_${language}_x${scale.toInt()}_flipped.png',
+        ).writeAsBytesSync(png!.buffer.asUint8List());
+      });
+      await tester.tap(find.byKey(flipH));
+      await tester.tap(find.byKey(flipV));
+      await settleIo(tester, 2);
+      expect(area().viewFlipHorizontal, isFalse);
+      expect(area().viewFlipVertical, isFalse);
     });
   }
 }

@@ -1276,6 +1276,55 @@ class TileManager {
     );
   }
 
+  /// レイヤー全体の画素（乗算済みRGBA、キャンバスの大きさ）を、キャンバスの
+  /// 中心を軸に左右（[horizontal]が真）または上下に反転したもの。タイルは
+  /// 書き換えない（書くのは[replaceLayerPixels]で）。画素は並べ替えるだけで
+  /// 値は1つも変えない（GPUで描き直さない）。
+  Uint8List flippedLayerPixels(String layerId, {required bool horizontal}) {
+    final out = Uint8List(canvasWidth * canvasHeight * 4);
+    final tiles = _tiles[layerId];
+    if (tiles == null) return out;
+    for (int ty = 0; ty < tilesY; ty++) {
+      for (int tx = 0; tx < tilesX; tx++) {
+        final stored = tiles[_tileKey(tx, ty)];
+        if (stored == null) continue;
+        final pixels = _peek(stored);
+        final originX = tx * tileSize;
+        final originY = ty * tileSize;
+        final width = canvasWidth - originX < tileSize
+            ? canvasWidth - originX
+            : tileSize;
+        final height = canvasHeight - originY < tileSize
+            ? canvasHeight - originY
+            : tileSize;
+        for (int y = 0; y < height; y++) {
+          final worldY = originY + y;
+          final targetY = horizontal ? worldY : canvasHeight - 1 - worldY;
+          final rowSrc = y * tileSize * 4;
+          final rowDst = targetY * canvasWidth * 4;
+          if (!horizontal) {
+            out.setRange(
+              rowDst + originX * 4,
+              rowDst + (originX + width) * 4,
+              pixels,
+              rowSrc,
+            );
+            continue;
+          }
+          for (int x = 0; x < width; x++) {
+            final src = rowSrc + x * 4;
+            final dst = rowDst + (canvasWidth - 1 - originX - x) * 4;
+            out[dst] = pixels[src];
+            out[dst + 1] = pixels[src + 1];
+            out[dst + 2] = pixels[src + 2];
+            out[dst + 3] = pixels[src + 3];
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   /// [dx]・[dy]だけ平行移動する行列（[transformLayer]と同じ形）。
   static Float64List translationMatrix(double dx, double dy) {
     final m = Float64List(16);
