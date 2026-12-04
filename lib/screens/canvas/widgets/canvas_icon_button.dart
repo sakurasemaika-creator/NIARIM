@@ -57,6 +57,9 @@ class CanvasIconButton extends StatelessWidget {
   /// アイコンの周りの余白。押せる範囲はアイコン＋この余白の四方。
   final double padding;
 
+  /// 上下だけ別の余白にするとき（横は[padding]のまま）。nullなら[padding]。
+  final double? verticalPadding;
+
   /// 長押しでツールチップを出すかどうか。
   final bool longPressTooltip;
   final VoidCallback? onTooltipLongPress;
@@ -72,6 +75,7 @@ class CanvasIconButton extends StatelessWidget {
     this.selected = false,
     this.iconSize = 20,
     this.padding = 6,
+    this.verticalPadding,
     this.longPressTooltip = true,
     this.onTooltipLongPress,
   }) : assert(
@@ -179,9 +183,13 @@ class CanvasIconButton extends StatelessWidget {
     final toolbarMetrics = CanvasToolbarMetrics.maybeOf(context);
     final toolbarTarget = toolbarMetrics?.targetSize;
     final icon = _renderIcon(iconColor, outline);
+    final insets = EdgeInsets.symmetric(
+      horizontal: padding,
+      vertical: verticalPadding ?? padding,
+    );
     final buttonChild = toolbarMetrics == null
         ? Padding(
-            padding: EdgeInsets.all(padding),
+            padding: insets,
             child: SizedBox(
               width: iconWidth ?? iconSize,
               height: iconSize,
@@ -195,7 +203,7 @@ class CanvasIconButton extends StatelessWidget {
               child: Transform.scale(
                 scale: toolbarMetrics.iconScale,
                 child: Padding(
-                  padding: EdgeInsets.all(padding),
+                  padding: insets,
                   child: SizedBox(
                     width: iconWidth ?? iconSize,
                     height: iconSize,

@@ -4,9 +4,10 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/screens/canvas/widgets/brush_size_slider.dart';
 
 /// ブラシの太さ・不透明度スライダーの展開トグルの回帰テスト。
-/// 行の高さが約21pxしかなく指で押せなかったため、44px以上に広げ、
-/// 矢印自体もボタン化した。行のタップ・矢印ボタンのどちらでも開閉
-/// できることを見張る。
+/// 行の高さが約21pxしかなく指で押せなかったため、40px以上に広げ、
+/// 矢印自体もボタン化した（44pxから40pxへ詰めたのは、キャンバスを広く
+/// 取るため。所有者の依頼、2026-12-04）。行のタップ・矢印ボタンのどちらでも
+/// 開閉できることを見張る。
 void main() {
   Future<void> pumpSlider(WidgetTester tester) async {
     await tester.pumpWidget(
@@ -27,11 +28,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('トグル行は44px以上あり、タップで開閉する', (tester) async {
+  testWidgets('トグル行は40px以上あり、タップで開閉する', (tester) async {
     await pumpSlider(tester);
     final toggle = find.byKey(const Key('brushSizeSliderToggle'));
     expect(toggle, findsOneWidget);
-    expect(tester.getSize(toggle).height, greaterThanOrEqualTo(44));
+    expect(tester.getSize(toggle).height, greaterThanOrEqualTo(40));
     // 折りたたみ時はスライダーが無い。
     expect(find.byType(Slider), findsNothing);
     await tester.tap(toggle);
@@ -47,7 +48,7 @@ void main() {
     await pumpSlider(tester);
     final button = find.byKey(const Key('brushSizeSliderExpandButton'));
     expect(button, findsOneWidget);
-    expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(40));
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(find.byType(Slider), findsNWidgets(2));

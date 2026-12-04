@@ -1922,6 +1922,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // サブツール系パネル（ブラシ・トーン・スタンプ等）もPCモード版では互いに
     // 排他にせず、開いているものをすべて縦に積んで同時表示する。
     final isDesktop = isWideScreen(context);
+    if (!isDesktop) _measurePhoneTopBar();
     final filterAdjusting = shouldUseImmersiveFilterUi(
       panelOpen: _showFilterPanel,
       desktop: isDesktop,
@@ -2103,7 +2104,24 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   Positioned.fill(
                     child: ColoredBox(color: kCanvasOutsideColor),
                   ),
-                  Positioned.fill(child: canvasView),
+                  // 紙は画面いっぱいに収めた大きさのまま、上部バーと下の段の
+                  // 間の真ん中に置く（画面の真ん中に置くと、紙の上に広い空きが
+                  // 残り、下の端が下の段に隠れた）。下の段の分だけキャンバスの
+                  // 下を空けるが、紙が小さくならない分まで（縦長の紙は今まで
+                  // どおり画面いっぱい）。
+                  Positioned.fill(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => Padding(
+                        padding: EdgeInsets.only(
+                          bottom: _phonePaperInset(
+                            constraints.biggest,
+                            project,
+                          ),
+                        ),
+                        child: canvasView,
+                      ),
+                    ),
+                  ),
                 ],
                 Column(
                   children: [
@@ -2111,7 +2129,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     // フレーム一覧を畳み、調整パネルを画面下部へ横幅いっぱいに
                     // 出す（プレビューはキャンバスそのものに出る）。Undo/Redoも
                     // 調整パネル側だけにして、同じ役割のボタンを重ねて出さない。
-                    if (!immersiveAdjusting) _buildTopBar(),
+                    if (!immersiveAdjusting)
+                      KeyedSubtree(key: _phoneTopBarKey, child: _buildTopBar()),
                     Expanded(
                       child: LayoutBuilder(
                         builder: (context, dockRowConstraints) => Row(
@@ -2451,10 +2470,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     // 背景をキャンバス外周色に揃えてあるため、透過した先は
                     // キャンバス外周と地続きに見える）。
                     //
-                    // 【タップしやすさ改善】高さ16→28pxへ拡大（アイコンも
-                    // 16→22pxへ）。フルの48px（Material推奨タップ領域）まで
-                    // 広げると常時表示のバーとして描画領域を圧迫しすぎるため、
-                    // 誤タップしにくくなる範囲での妥協値としている。
+                    // 高さは[_barHandleHeight]で、画面の幅いっぱいが押せる。
+                    // 以前の16pxは押しにくく、28pxは下の段を高くして紙の
+                    // 見える所を狭めていた（所有者の依頼、2026-12-04「各要素は
+                    // 全て距離を縮めて」）。
                     if (!isDesktop && !immersiveAdjusting)
                       Visibility(
                         visible: !focusControlsActive,
@@ -2471,14 +2490,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
                             onTap: () =>
                                 setState(() => _showToolbar = !_showToolbar),
                             child: Container(
-                              height: 28,
+                              height: _barHandleHeight,
                               alignment: Alignment.center,
                               color: Colors.transparent,
                               child: Icon(
                                 _showToolbar
                                     ? Icons.keyboard_arrow_down
                                     : Icons.keyboard_arrow_up,
-                                size: 22,
+                                size: 20,
                                 color: Theme.of(context).colorScheme.onSurface,
                                 shadows: CanvasIconButton.foregroundShadows(
                                   Theme.of(context).colorScheme.onSurface,
@@ -2505,8 +2524,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       _buildFrameMultiSelectBar(),
                     // フレーム一覧の折りたたみ用ハンドル（描画領域を
                     // できるだけ広げるため、任意のタイミングで開閉できるようにする）。
-                    // 高さ16→28px・アイコン16→22pxへ拡大（ツールバー折りたたみ
-                    // ハンドルと同様、タップしやすさ改善のため）。
+                    // 高さ・印の大きさはツールバーの開閉と同じ。
                     //
                     // 選択ツール使用中は、キャンバス左下の操作バーへ集中できるよう
                     // ツールバー・フレーム一覧ごと畳む（開閉ハンドルも隠す）。
@@ -2527,14 +2545,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
                               () => _showFrameStrip = !_showFrameStrip,
                             ),
                             child: Container(
-                              height: 28,
+                              height: _barHandleHeight,
                               alignment: Alignment.center,
                               color: Colors.transparent,
                               child: Icon(
                                 _showFrameStrip
                                     ? Icons.keyboard_arrow_down
                                     : Icons.keyboard_arrow_up,
-                                size: 22,
+                                size: 20,
                                 // 色固定をやめ、テーマの文字色と連動させる（CanvasIconButton・
                                 // ToolbarWidgetの色連動と同じ方針）。
                                 color: Theme.of(context).colorScheme.onSurface,
@@ -4061,8 +4079,56 @@ class _CanvasScreenState extends State<CanvasScreen> {
       selected: selected,
       iconSize: iconSize,
       padding: (48 - iconSize) / 2,
+      // 横は48px、縦は上部バーの高さ（押せる所は48×44）。
+      verticalPadding: (_phoneTopBarHeight - iconSize) / 2,
       longPressTooltip: longPressTooltip,
     );
+  }
+
+  /// スマホの上部バーの高さ（ボタンの縦の押せる所）。上下に余白を足さない
+  /// （以前はボタン48px＋上下2pxの52pxで、紙の上の帯が高かった）。
+  static const double _phoneTopBarHeight = 44;
+
+  /// ツールバー・フレーム一覧の開閉の段の高さ（画面の幅いっぱいが押せる）。
+  static const double _barHandleHeight = 24;
+
+  /// スマホの下の段（太さ・不透明度の行・ツールバー・フレーム一覧と2つの
+  /// 開閉の段）を全部出したときの高さ。段の出し入れ・ツールの切り替えでは
+  /// 紙を動かさないので、いつもこの高さで紙の置き場を決める。
+  static const double _phoneBottomBarsHeight =
+      BrushSizeSlider.summaryHeight +
+      _barHandleHeight +
+      ToolbarWidget.horizontalItemExtent +
+      _barHandleHeight +
+      FrameStripWidget.height;
+
+  /// スマホの上部バー。紙の置き場を決めるため、組み立てた後に高さを測る
+  /// （狭い幅では2段に折り返すことがある）。
+  final GlobalKey _phoneTopBarKey = GlobalKey();
+  double _phoneTopBarExtent = _phoneTopBarHeight;
+  bool _phoneTopBarMeasureQueued = false;
+
+  void _measurePhoneTopBar() {
+    if (_phoneTopBarMeasureQueued) return;
+    _phoneTopBarMeasureQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _phoneTopBarMeasureQueued = false;
+      if (!mounted) return;
+      final height = _phoneTopBarKey.currentContext?.size?.height;
+      if (height == null || (height - _phoneTopBarExtent).abs() < 0.5) return;
+      setState(() => _phoneTopBarExtent = height);
+    });
+  }
+
+  /// スマホのキャンバスの下を空ける高さ。紙（画面[full]いっぱいに収めた
+  /// 大きさ）の真ん中が上部バーと下の段の間の真ん中に来るようにする。
+  /// 紙の上下の空きより多くは空けない（紙を小さくしない、画面からはみ出さ
+  /// ない）。
+  double _phonePaperInset(Size full, Project? project) {
+    if (!full.height.isFinite || full.isEmpty) return 0;
+    final paper = canvasDrawingRectFor(full, project);
+    final slack = math.max(0.0, full.height - paper.height);
+    return (_phoneBottomBarsHeight - _phoneTopBarExtent).clamp(0.0, slack);
   }
 
   /// The space between the top bar's buttons, against mis-taps.
@@ -4793,6 +4859,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         iconSize: 26,
         iconWidth: 46,
         padding: 11,
+        verticalPadding: (_phoneTopBarHeight - 26) / 2,
         outlinedIconBuilder: (color, outline) => Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -4822,7 +4889,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         final controlsWidth = 4 * 48.0 + 68;
         if (constraints.maxWidth < controlsWidth + 8) {
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -4851,7 +4918,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           ],
         );
         return Padding(
-          padding: EdgeInsets.symmetric(horizontal: inset, vertical: 2),
+          padding: EdgeInsets.symmetric(horizontal: inset),
           child: toolbar,
         );
       },

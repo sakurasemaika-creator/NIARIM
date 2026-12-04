@@ -2,7 +2,9 @@
 //
 // - フレーム一覧のコマを長押しすると、そのコマの複製・削除・保持セル数を選べる。
 // - スマホのキャンバスは画面いっぱいに収め、上部バー・ツールバー・フレーム一覧は
-//   その上に浮かべる（ツールを替えても紙は動かない）。
+//   その上に浮かべる（ツールを替えても紙は動かない）。紙は画面いっぱいに収めた
+//   大きさのまま、上部バーと下の段の間の真ん中に置く（所有者の依頼、2026-12-04
+//   「可能な限りキャンバスの表示サイズ、作業領域を広く取るように」）。
 // - テキストツールで既にある文字を押すと編集、つかんで動かすと移動（取り消せる）。
 //   新しい文字は、最後に確定した文字の書式で始まる。
 // - 自作のブラシは設定のシートで名前を変えられる。
@@ -21,6 +23,7 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/project.dart';
 import 'package:niarim/screens/canvas/canvas_screen.dart';
 import 'package:niarim/screens/canvas/widgets/brush_panel.dart';
+import 'package:niarim/screens/canvas/widgets/brush_size_slider.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
 import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
@@ -197,16 +200,42 @@ void main() {
   testWidgets('the phone canvas fills the screen under the floating bars', (
     tester,
   ) async {
-    await openCanvas(tester);
+    final (_, project) = await openCanvas(tester);
     final screen = tester.getRect(find.byType(CanvasScreen));
     final canvas = tester.getRect(find.byType(CanvasArea));
     expect(canvas.top, closeTo(screen.top, 0.5));
-    expect(canvas.bottom, closeTo(screen.bottom, 0.5));
     expect(canvas.width, closeTo(screen.width, 0.5));
+    // The paper keeps the size it has on the whole screen…
+    final paper = canvasDrawingRectFor(
+      canvas.size,
+      project,
+    ).shift(canvas.topLeft);
+    final whole = canvasDrawingRectFor(screen.size, project);
+    expect(paper.width, closeTo(whole.width, 0.5));
+    expect(paper.height, closeTo(whole.height, 0.5));
+    // …and sits in the middle between the top bar and the bars below, so no
+    // wide empty band is left above it and its bottom is not hidden.
+    final topBar = tester
+        .getRect(
+          find
+              .descendant(
+                of: find.byTooltip(l10n.commonUndo),
+                matching: find.byType(InkResponse),
+              )
+              .first,
+        )
+        .bottom;
+    final bars = tester.getRect(find.byType(BrushSizeSlider)).top;
+    expect(paper.center.dy, closeTo((topBar + bars) / 2, 1));
+    expect(paper.top, greaterThanOrEqualTo(topBar));
+    expect(paper.bottom, lessThanOrEqualTo(bars));
+    // The canvas still reaches under the bars (no strip between them where a
+    // touch reaches nothing), and the bars float over it.
+    expect(canvas.bottom, greaterThan(bars));
     final toolbar = tester.getRect(find.byType(ToolbarWidget));
     final strip = tester.getRect(find.byType(FrameStripWidget));
-    expect(canvas.contains(toolbar.center), isTrue);
-    expect(canvas.contains(strip.center), isTrue);
+    expect(toolbar.top, greaterThan(paper.bottom));
+    expect(strip.bottom, closeTo(screen.bottom, 0.5));
 
     // Switching tools (text, lasso fill) never moves the paper.
     await tester.tap(find.byIcon(Icons.text_fields).first);

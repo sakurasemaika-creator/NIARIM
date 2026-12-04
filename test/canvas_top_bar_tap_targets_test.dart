@@ -21,8 +21,10 @@ import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
 /// The canvas's top bar (undo, redo, settings, home, timeline) on a phone:
-/// each button is a 48x48 target with room between neighbours, so a thumb
-/// hits the one it means (owner's request: bigger icons, wider spacing).
+/// each button is a 48px-wide, 44px-tall target with room between
+/// neighbours, so a thumb hits the one it means (owner's request: bigger
+/// icons, wider spacing). The bar itself is only as tall as the buttons, to
+/// leave the canvas as much room as possible (owner's request, 2026-12-04).
 /// The arrow after the timeline symbol opens the timeline too.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,7 +59,7 @@ void main() {
   }
 
   for (final width in const [390.0, 320.0]) {
-    testWidgets('top bar buttons are 48px targets with gaps at ${width}px', (
+    testWidgets('top bar buttons are 48x44 targets with gaps at ${width}px', (
       tester,
     ) async {
       tester.view.physicalSize = Size(width, 844);
@@ -113,7 +115,8 @@ void main() {
       ];
       for (final rect in rects) {
         expect(rect.width, greaterThanOrEqualTo(48), reason: '$rect');
-        expect(rect.height, greaterThanOrEqualTo(48), reason: '$rect');
+        expect(rect.height, greaterThanOrEqualTo(44), reason: '$rect');
+        expect(rect.top, greaterThanOrEqualTo(0), reason: '$rect');
         expect(rect.right, lessThanOrEqualTo(width), reason: '$rect');
       }
       // undo-redo, settings-home, home-timeline sit apart.

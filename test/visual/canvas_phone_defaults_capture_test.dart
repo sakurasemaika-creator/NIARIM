@@ -2,7 +2,10 @@
 // （太さ・不透明度の「詳細」・ツールバー・フレーム一覧）を、閉じた・開いた
 // 状態で撮る（目で確かめるための画像。画素は比べない）。
 //
+// あわせて、紙の位置・大きさと、上下のバーの縁（dp）を metrics_*.json に書く。
+//
 // 出力先は環境変数 CANVAS_DEFAULTS_OUT（無ければ build/canvas-phone-defaults）。
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -12,7 +15,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/models/project.dart';
 import 'package:niarim/router.dart';
+import 'package:niarim/screens/canvas/widgets/brush_size_slider.dart';
+import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/settings_service.dart';
 import 'package:provider/provider.dart';
@@ -100,6 +107,37 @@ void main() {
           );
         }
 
+        final l10n = lookupAppLocalizations(const Locale('ja'));
+        final metrics = <String, Object>{};
+
+        /// 紙（描く範囲）の画面の上の矩形と、上部バー・下の段の縁。
+        void measure(String label, Project work) {
+          final area = tester.getRect(find.byType(CanvasArea));
+          final paper = canvasDrawingRectFor(
+            area.size,
+            work,
+          ).shift(area.topLeft);
+          final topBar = tester
+              .getRect(find.byTooltip(l10n.commonUndo).first)
+              .bottom;
+          final bars = tester.getRect(find.byType(BrushSizeSlider)).top;
+          double round(double v) => (v * 10).roundToDouble() / 10;
+          metrics[label] = {
+            'paper': [
+              round(paper.left),
+              round(paper.top),
+              round(paper.width),
+              round(paper.height),
+            ],
+            'topBarBottom': round(topBar),
+            'bottomBarsTop': round(bars),
+            'paperUncovered': round(
+              (paper.bottom < bars ? paper.bottom : bars) -
+                  (paper.top > topBar ? paper.top : topBar),
+            ),
+          };
+        }
+
         final context = tester.element(find.byType(MaterialApp).first);
         final projects = context.read<ProjectService>();
         await context.read<SettingsService>().markFirstLaunchDone();
@@ -123,11 +161,13 @@ void main() {
         appRouter.go('/canvas/${work.id}');
         await settle(14);
         await shot('02_second_open');
+        measure('collapsed', work);
 
         // Everything open: the size/opacity details, the toolbar and the
         // frame strip.
         await tester.tap(find.byKey(const Key('brushSizeSliderExpandButton')));
         await shot('03_bars_open');
+        measure('expanded', work);
 
         // Everything closed.
         await tester.tap(find.byKey(const Key('brushSizeSliderExpandButton')));
@@ -136,6 +176,35 @@ void main() {
         await tester.pump();
         await tester.tap(find.byKey(const ValueKey('canvasFrameStripToggle')));
         await shot('04_bars_closed');
+        // 開き直しておく（開閉は覚えられ、次の作品でもそのまま）。
+        await tester.tap(find.byKey(const ValueKey('canvasToolbarToggle')));
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('canvasFrameStripToggle')));
+        await settle(2);
+
+        // 縦長（9:16）の作品。
+        final tall = (await tester.runAsync(
+          () => projects.createProject(
+            name: '縦長の作品',
+            fps: 12,
+            durationSeconds: 1,
+            backgroundColor: 0xFFFFFFFF,
+            exportWidth: 1080,
+            exportHeight: 1920,
+          ),
+        ))!;
+        appRouter.go('/canvas/${tall.id}');
+        await settle(14);
+        await shot('05_tall_collapsed');
+        measure('tallCollapsed', tall);
+        await tester.tap(find.byKey(const Key('brushSizeSliderExpandButton')));
+        await shot('06_tall_expanded');
+        measure('tallExpanded', tall);
+        await tester.runAsync(
+          () => File(
+            '${out.path}/metrics_$name.json',
+          ).writeAsString(const JsonEncoder.withIndent('  ').convert(metrics)),
+        );
         debugDisableShadows = true;
       });
     }

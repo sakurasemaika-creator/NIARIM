@@ -162,15 +162,17 @@ void main() {
     final canvasBounds = tester.getRect(canvas);
     expect(canvasBounds.left, closeTo(canvasBoundsBeforeSelection.left, 0.1));
     expect(canvasBounds.right, closeTo(canvasBoundsBeforeSelection.right, 0.1));
-    expect(canvasBounds.bottom, closeTo(canvasScreenHeight, 1));
-    // スマホのキャンバスは画面いっぱいの層で、ツールバー・フレーム一覧は
-    // その上に浮かぶ。畳んでもキャンバスは動かない（2026-11-27）。
+    // スマホのキャンバスは画面の上から始まる一番下の層で、ツールバー・
+    // フレーム一覧はその上に浮かぶ。畳んでもキャンバスは動かない
+    // （2026-11-27）。キャンバスの下は、紙を上部バーと下の段の間の真ん中に
+    // 置くため、下の段の分だけ空ける（2026-12-04）。
+    expect(canvasBounds.top, closeTo(0, 1));
     expect(
       canvasBounds,
       rectMoreOrLessEquals(canvasBoundsBeforeSelection, epsilon: 0.1),
-      reason: 'the canvas fills the screen and stays put as the bars fold',
+      reason: 'the canvas stays put as the bars fold',
     );
-    expect(canvasBoundsBeforeSelection.bottom, closeTo(canvasScreenHeight, 1));
+    expect(canvasBoundsBeforeSelection.bottom, lessThan(canvasScreenHeight));
     final selectAll = find.text(l10n.canvasSelectAllButton);
     final selectAllBounds = tester.getRect(selectAll);
 

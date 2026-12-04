@@ -46,6 +46,11 @@ class FrameStripWidget extends StatefulWidget {
     this.onFrameToggle,
     this.showTransparency = false,
   });
+
+  /// フレーム一覧の高さ（50pxのコマ＋上下3px）。以前は上下7pxの64pxで、
+  /// キャンバスの下の段が高かった。
+  static const double height = 56;
+
   @override
   State<FrameStripWidget> createState() => _FrameStripWidgetState();
 }
@@ -475,7 +480,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
       service.sceneOf(widget.projectId, widget.sceneId)?.frames ?? const [],
     );
     return Container(
-      height: 64,
+      height: FrameStripWidget.height,
       color: scheme.surface.withValues(alpha: 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -521,7 +526,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                         child: Container(
                           width: 50,
                           height: 50,
-                          margin: const EdgeInsets.symmetric(vertical: 7),
+                          margin: const EdgeInsets.symmetric(vertical: 3),
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? scheme.surfaceContainerHighest
@@ -650,7 +655,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                     child: Container(
                       width: 50,
                       height: 50,
-                      margin: const EdgeInsets.symmetric(vertical: 7),
+                      margin: const EdgeInsets.symmetric(vertical: 3),
                       decoration: BoxDecoration(
                         border: Border.all(color: scheme.outline),
                         borderRadius: BorderRadius.circular(4),

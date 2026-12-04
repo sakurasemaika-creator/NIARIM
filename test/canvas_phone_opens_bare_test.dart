@@ -9,7 +9,13 @@
 // （所有者の依頼、2026-12-04「下部メニューの3種類の折りたたみアイコンが
 // 閉じるの矢印の向きと開くの矢印の向きが揃ってない」）。閉じている間は
 // 開く向き（上）、開いている間は閉じる向き（下）。
+//
+// スマホのキャンバスの上下の段は低く詰め、紙は画面いっぱいに収めた大きさの
+// まま上部バーと下の段の間に置く（所有者の依頼、2026-12-04「キャンバスモードの
+// 各要素は全て距離を縮めて可能な限りキャンバスの表示サイズ、作業領域を広く
+// 取るように」）。どの段のボタンも押せる高さは40px以上。
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,10 +25,15 @@ import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/widgets/brush_panel.dart';
+import 'package:niarim/screens/canvas/widgets/brush_size_slider.dart';
+import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
+import 'package:niarim/screens/canvas/widgets/canvas_icon_button.dart';
 import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
 import 'package:niarim/screens/canvas/widgets/focus_mode_menu.dart';
+import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/screens/canvas/widgets/pen_sub_tool_panel.dart';
+import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
 import 'package:niarim/services/first_use_tooltip_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/widgets/docked_panel_scope.dart';
@@ -208,6 +219,83 @@ void main() {
     await settle(tester, 2);
     expect(iconOf(tester, frames), Icons.keyboard_arrow_down);
   });
+
+  for (final width in const [320.0, 430.0]) {
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('the phone canvas bars are low and the paper sits between '
+          'them (${width}px, text x$scale)', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final id = await openNewWork(
+          tester,
+          size: Size(width, 760),
+          firstCanvas: false,
+        );
+        expect(tester.takeException(), isNull);
+
+        // Every button in the top bar and the toolbar is at least 40px tall,
+        // and the top bar's buttons do not overlap.
+        final topBarButtons = <Rect>[];
+        for (final button in find.byType(CanvasIconButton).evaluate()) {
+          final ink = find
+              .descendant(
+                of: find.byWidget(button.widget),
+                matching: find.byType(InkResponse),
+              )
+              .first;
+          final rect = tester.getRect(ink);
+          if (rect.bottom <= 0 || rect.top >= 760) continue;
+          expect(rect.height, greaterThanOrEqualTo(40), reason: '$rect');
+          if (rect.top < 60) topBarButtons.add(rect);
+        }
+        expect(topBarButtons.length, greaterThanOrEqualTo(4));
+        for (var i = 0; i < topBarButtons.length; i++) {
+          for (var j = i + 1; j < topBarButtons.length; j++) {
+            final both = topBarButtons[i].intersect(topBarButtons[j]);
+            expect(
+              both.width <= 0 || both.height <= 0,
+              isTrue,
+              reason: '${topBarButtons[i]} ${topBarButtons[j]}',
+            );
+          }
+        }
+        final topBar = topBarButtons.map((r) => r.bottom).reduce(math.max);
+        expect(topBar, lessThanOrEqualTo(44.5));
+
+        // The rows below: the size row, the two handles, the toolbar and the
+        // frame strip, 188px in all.
+        final sizeRow = tester.getRect(find.byType(BrushSizeSlider));
+        expect(sizeRow.height, closeTo(BrushSizeSlider.summaryHeight, 0.5));
+        expect(
+          tester.getRect(find.byKey(const Key('brushSizeSliderExpandButton'))),
+          predicate<Rect>((r) => r.height >= 40 && r.width >= 40),
+        );
+        expect(
+          tester.getRect(find.byType(ToolbarWidget)).height,
+          closeTo(ToolbarWidget.horizontalItemExtent, 0.5),
+        );
+        final strip = tester.getRect(find.byType(FrameStripWidget));
+        expect(strip.height, closeTo(FrameStripWidget.height, 0.5));
+        expect(strip.bottom - sizeRow.top, closeTo(188, 0.5));
+
+        // The paper keeps its whole-screen size and sits between the bars.
+        final area = tester.getRect(find.byType(CanvasArea));
+        final project = tester
+            .element(find.byType(MaterialApp).first)
+            .read<ProjectService>()
+            .projects
+            .firstWhere((p) => p.id == id);
+        final paper = canvasDrawingRectFor(
+          area.size,
+          project,
+        ).shift(area.topLeft);
+        expect(paper.width, closeTo(width, 0.5));
+        expect(paper.center.dy, closeTo((topBar + sizeRow.top) / 2, 1));
+        expect(paper.top, greaterThanOrEqualTo(topBar));
+        expect(paper.bottom, lessThanOrEqualTo(sizeRow.top));
+      });
+    }
+  }
 
   testWidgets('the focus window minimize arrow points where it goes', (
     tester,

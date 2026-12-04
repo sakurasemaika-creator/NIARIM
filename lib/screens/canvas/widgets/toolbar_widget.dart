@@ -354,7 +354,7 @@ class ToolbarWidget extends StatelessWidget {
     // 間隔を44pxから36pxまで詰める（PCは液タブ・大きなモニターで使うので、
     // スマホより小さくてよい。所有者の判断）。48pxずつでは1280×800の窓で
     // 早替え・保存・定規・ヘルプのボタンが送らないと見えなかった。36pxでも
-    // 入らない窓では送る。スマホの横のツールバーは48pxのまま。
+    // 入らない窓では送る。スマホの横のツールバーは[horizontalItemExtent]。
     Widget bar(double itemExtent) {
       final scaledItems = [
         for (final item in items)
@@ -368,7 +368,7 @@ class ToolbarWidget extends StatelessWidget {
             ),
       ];
       return Container(
-        height: vertical ? null : 48,
+        height: vertical ? null : horizontalItemExtent,
         width: vertical ? 48 : null,
         padding: EdgeInsets.symmetric(
           horizontal: vertical ? 0 : 4,
@@ -390,7 +390,7 @@ class ToolbarWidget extends StatelessWidget {
       );
     }
 
-    if (!vertical) return bar(48);
+    if (!vertical) return bar(horizontalItemExtent);
     final buttons = items.where((item) => !identical(item, spacer)).length;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -407,6 +407,11 @@ class ToolbarWidget extends StatelessWidget {
       },
     );
   }
+
+  /// スマホの横のツールバーの高さとボタンの間隔（押せる所は44×44）。48pxでは
+  /// キャンバスの下の段が高く、紙の見える所が狭かった（所有者の依頼、
+  /// 2026-12-04）。
+  static const double horizontalItemExtent = 44;
 
   /// The vertical (PC) toolbar's button pitch: the largest that fits the
   /// window, between these two.

@@ -34,6 +34,10 @@ class BrushSizeSlider extends StatefulWidget {
     this.onChangeEnd,
   });
 
+  /// 太さ・不透明度の行（閉じているときの全体）の高さ。押せる所の高さでも
+  /// ある（40px以上）。
+  static const double summaryHeight = 40;
+
   @override
   State<BrushSizeSlider> createState() => _BrushSizeSliderState();
 }
@@ -70,12 +74,12 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             key: const Key('brushSizeSliderToggle'),
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _expanded = !_expanded),
-            // 行の高さが約21pxしかなく、指で押すには小さすぎた（開かないと
-            // 見える不具合の原因になりうる）。押せる高さはちょうど44px：
-            // 行の高さは矢印のボタン（44×44）で決め、上下に余白を足さない
-            // （余白を足すと74pxになり、PCの縦のツールバーが短くなった）。
+            // 押せる高さは行の高さ（[summaryHeight]）。行の高さは矢印の
+            // ボタンで決め、上下に余白を足さない（余白を足すと74pxになり、
+            // PCの縦のツールバーが短くなった）。以前の約21pxは指で押すには
+            // 小さすぎ、44pxはキャンバスの下の段を高くしていた。
             child: SizedBox(
-              height: 44,
+              height: BrushSizeSlider.summaryHeight,
               child: Row(
                 children: [
                   Icon(Icons.circle, size: 8, color: fgColor, shadows: shadows),
@@ -117,17 +121,17 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                     ),
                   ),
                   const SizedBox(width: 2),
-                  // 行全体のタップとは別に、矢印自体も44px以上のボタンにする
+                  // 行全体のタップとは別に、矢印自体も行の高さのボタンにする
                   // （内側のタップが勝ち、行のタップと二重にはならない）。
                   IconButton(
                     key: const Key('brushSizeSliderExpandButton'),
                     iconSize: 18,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
+                      minWidth: BrushSizeSlider.summaryHeight,
+                      minHeight: BrushSizeSlider.summaryHeight,
                     ),
-                    // 既定の押せる所（48px）へ広げず、行と同じ44pxにする。
+                    // 既定の押せる所（48px）へ広げず、行と同じ高さにする。
                     style: const ButtonStyle(
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
