@@ -2088,7 +2088,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumHeroTitle.
   ///
   /// In ja, this message translates to:
-  /// **'プレミアムで、もっと自由な制作を'**
+  /// **'尺は最大2時間。エンドマークも消せます。'**
   String get premiumHeroTitle;
 
   /// No description provided for @premiumHeroHighlightDuration.
