@@ -296,8 +296,9 @@ class PcStatusItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = PcWorkspaceColors.of(context);
-    final style = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(fontSize: 11.5, color: colors.onChrome);
+    final style = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(fontSize: 11.5, color: colors.onChrome);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -751,8 +752,8 @@ class _PcDockPaneView extends StatelessWidget {
     final active = pane.tabs[activeIndex];
     final locale = Localizations.maybeLocaleOf(context);
     final titleStyle = TextStyle(
-      fontFamily: headingFontForSize(locale, 12),
-      fontFamilyFallback: headingFallbackForSize(locale, 12),
+      fontFamily: headingFontFamilyFor(locale),
+      fontFamilyFallback: headingFontFallbackFor(locale),
       fontSize: 12,
       color: colors.onPane,
     );

@@ -712,7 +712,7 @@ void main() {
     expect(afterLogin.mutedAuthorIds, contains('author_02'));
   });
 
-  testWidgets('localized section headings use the sans-serif heading font', (
+  testWidgets('localized section headings use the Kuramubon font', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -728,8 +728,7 @@ void main() {
     for (final label in [l10n.communityMutedWords, l10n.communityMutedTags]) {
       expect(
         tester.widget<Text>(find.text(label)).style?.fontFamily,
-        // 14px の見出しはサンセリフ（Roboto）。くらむぼんは 24px 以上だけ。
-        'Roboto',
+        'Kuramubon',
       );
     }
     expect(find.text(l10n.communityMuteAddNew), findsNWidgets(2));

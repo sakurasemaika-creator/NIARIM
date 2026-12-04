@@ -90,10 +90,9 @@ class ExportedWorkCard extends StatelessWidget {
     final background = theme.cardTheme.color ?? theme.colorScheme.surface;
     final titleStyle = theme.textTheme.bodyLarge!.copyWith(
       color: foreground,
-      fontFamily: headingFontForSize(Localizations.maybeLocaleOf(context), 16),
-      fontFamilyFallback: headingFallbackForSize(
+      fontFamily: headingFontFamilyFor(Localizations.maybeLocaleOf(context)),
+      fontFamilyFallback: headingFontFallbackFor(
         Localizations.maybeLocaleOf(context),
-        16,
       ),
       height: kWrappedNameLineHeight,
     );
@@ -113,8 +112,9 @@ class ExportedWorkCard extends StatelessWidget {
     // 「本）.png」と折れていた）。欄に入らないほど長いときは、印の字の間で
     // だけ折り返す（かたまりのままだと「(コピー 12).gi / f」とどこかで切れた）。
     final copy = copyMarkSplit(name);
-    final measuredTitleStyle = DefaultTextStyle.of(context).style
-        .merge(titleStyle);
+    final measuredTitleStyle = DefaultTextStyle.of(
+      context,
+    ).style.merge(titleStyle);
     TextPainter measureName(String text, {int? maxLines}) => TextPainter(
       text: TextSpan(
         text: text,

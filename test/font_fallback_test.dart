@@ -108,21 +108,16 @@ void main() {
     );
   });
 
-  testWidgets('heading styles use Kuramubon only at 24px and above', (
+  testWidgets('visible heading styles follow ja, ko and both Chinese locales', (
     tester,
   ) async {
-    // 24px 以上だけくらむぼん、それより小さい見出しは Roboto（サンセリフ）。
-    // 中国語・韓国語はどの大きさでも本文と同じ書体。
-    for (final (locale, size) in [
-      (const Locale('ja'), 18.0),
-      (const Locale('ja'), 24.0),
-      (const Locale('ja'), 32.0),
-      (const Locale('en'), 18.0),
-      (const Locale('ko'), 18.0),
-      (const Locale('zh'), 18.0),
+    for (final (locale, family) in [
+      (const Locale('ja'), 'Kuramubon'),
+      (const Locale('ko'), 'NotoSerifKRSubset'),
+      (const Locale('zh'), 'NotoSerifSCSubset'),
       (
         const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-        18.0,
+        'NotoSerifSCSubset',
       ),
     ]) {
       await tester.pumpWidget(
@@ -136,7 +131,7 @@ void main() {
                 inDelaOnly,
                 style: localizedHeadingStyle(
                   context,
-                  TextStyle(fontSize: size, fontWeight: FontWeight.w700),
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -144,46 +139,10 @@ void main() {
         ),
       );
       final actual = tester.widget<Text>(find.text(inDelaOnly)).style!;
-      expect(
-        actual.fontFamily,
-        headingFontForSize(locale, size),
-        reason: locale.toLanguageTag(),
-      );
-      expect(
-        actual.fontFamilyFallback,
-        headingFallbackForSize(locale, size),
-        reason: locale.toLanguageTag(),
-      );
-      expect(actual.fontSize, size);
+      expect(actual.fontFamily, family, reason: locale.toLanguageTag());
+      expect(actual.fontFamilyFallback, headingFontFallbackFor(locale));
+      expect(actual.fontSize, 18);
       expect(actual.fontWeight, FontWeight.w700);
-    }
-  });
-
-  test('headings below 24px use Roboto, 24px and above use Kuramubon', () {
-    for (final size in [8.0, 13.0, 18.0, 22.0, 23.0]) {
-      expect(headingFontForSize(const Locale('ja'), size), 'Roboto');
-      expect(
-        headingFallbackForSize(const Locale('ja'), size),
-        kSansHeadingFontFallback,
-      );
-    }
-    for (final size in [24.0, 28.0, 32.0]) {
-      expect(headingFontForSize(const Locale('ja'), size), 'Kuramubon');
-      expect(
-        headingFallbackForSize(const Locale('ja'), size),
-        kHeadingFontFallback,
-      );
-    }
-    // サイズ未指定は既定 14px 相当とみなしサンセリフ。
-    expect(headingFontForSize(const Locale('ja'), null), 'Roboto');
-    // 中国語・韓国語はどの大きさでも本文と同じ書体。
-    for (final locale in [const Locale('ko'), const Locale('zh')]) {
-      expect(headingFontForSize(locale, 18), bodyFontFamilyFor(locale));
-      expect(headingFontForSize(locale, 32), bodyFontFamilyFor(locale));
-      expect(
-        headingFallbackForSize(locale, 18),
-        headingFontFallbackFor(locale),
-      );
     }
   });
 

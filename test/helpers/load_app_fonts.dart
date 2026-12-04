@@ -4,9 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// スクリーンショットを撮るテストで、同梱フォント（ツールバーの印の書体
-/// NiarimToolGlyphsを含む）・Materialアイコン・Roboto（サンセリフの見出し・
-/// ボタンの書体。Android のシステムフォントで同梱はしていないが、幅の測定に
-/// 実物が必要なため SDK のキャッシュから読む）をまとめて読み込む。
+/// NiarimToolGlyphsを含む）・Materialアイコンをまとめて読み込む。
 ///
 /// `flutter test`は既定でフォントを一切読み込まないため、撮ったPNGは
 /// 文字もアイコンも豆腐（□）になり、**文字が読めない＝目視監査にならない**。
@@ -75,34 +73,6 @@ Future<void> loadAppFonts(WidgetTester tester) async {
           ..addFont(Future<ByteData>.value(data));
         futures.add(loader.load());
       }
-
-      // Roboto はアプリのサンセリフの見出し・ボタンの書体（Android の
-      // システムフォントで、同梱フォントではない）。`flutter test` は既定で
-      // フォントを一切読み込まないため、Roboto を読まないと Latin の字は
-      // テスト用の Ahem（1字＝1em）で測られ、実際の Roboto（小文字は約
-      // 0.5em）の2倍近い幅になる。幅の見張り（タイムラインの行の名前など）
-      // が実機と違う幅で壊れるので、MaterialIcons と同じく SDK の
-      // キャッシュから読む。ファイルが無い環境では従来どおり Ahem になる。
-      const robotoFiles = <String>[
-        'Roboto-Regular.ttf',
-        'Roboto-Medium.ttf',
-        'Roboto-Bold.ttf',
-      ];
-      final robotoLoader = FontLoader('Roboto');
-      var robotoAdded = 0;
-      for (final name in robotoFiles) {
-        final robotoFile = File(
-          '$flutterRoot/bin/cache/artifacts/material_fonts/$name',
-        );
-        if (!robotoFile.existsSync()) continue;
-        robotoLoader.addFont(
-          Future<ByteData>.value(
-            ByteData.sublistView(robotoFile.readAsBytesSync()),
-          ),
-        );
-        robotoAdded++;
-      }
-      if (robotoAdded > 0) futures.add(robotoLoader.load());
     }
 
     await Future.wait(futures);

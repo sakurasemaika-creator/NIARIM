@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-
 import 'community_moderation.dart';
 import '../../config/signal_colors.dart';
 import '../../utils/tolerant_preferences.dart';
@@ -17,7 +16,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../router.dart' show appRouter;
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -1151,10 +1149,9 @@ class _CommunityScreenState extends State<CommunityScreen>
     final query = _searchQuery.trim().toLowerCase();
     if (!includeQuery || query.isEmpty) return typeFiltered;
     // Positive terms must all match; -term excludes; quoted phrases supported.
-    final terms = RegExp(r'-?"[^"]+"|-?\S+')
-        .allMatches(query)
-        .map((m) => m.group(0)!)
-        .toList();
+    final terms = RegExp(
+      r'-?"[^"]+"|-?\S+',
+    ).allMatches(query).map((m) => m.group(0)!).toList();
     bool matches(CommunityWork work, String raw) {
       final term = raw.replaceAll('"', '').replaceFirst(RegExp(r'^#'), '');
       if (term.isEmpty) return false;
@@ -1504,13 +1501,9 @@ class _CommunityScreenState extends State<CommunityScreen>
         theme.inputDecorationTheme.fillColor ?? scheme.surfaceContainerLow;
     Widget searchRowFor(int tab) {
       final headingStyle = theme.textTheme.titleSmall?.copyWith(
-        fontFamily: headingFontForSize(
+        fontFamily: headingFontFamilyFor(Localizations.maybeLocaleOf(context)),
+        fontFamilyFallback: headingFontFallbackFor(
           Localizations.maybeLocaleOf(context),
-          14,
-        ),
-        fontFamilyFallback: headingFallbackForSize(
-          Localizations.maybeLocaleOf(context),
-          14,
         ),
       );
 
@@ -2229,8 +2222,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                           PopupMenuButton<CommunityRankingLayout>(
                             key: const Key('communityRankingLayoutButton'),
                             iconColor: paperMenuButtonInk(context),
-                            tooltip: CommunityRankingLayoutLabels.of(context)
-                                .title,
+                            tooltip: CommunityRankingLayoutLabels.of(
+                              context,
+                            ).title,
                             icon: Icon(
                               _rankingLayout ==
                                       CommunityRankingLayout.horizontal
@@ -2923,13 +2917,11 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
       title: Text(
         title,
         style: theme.textTheme.titleSmall?.copyWith(
-          fontFamily: headingFontForSize(
+          fontFamily: headingFontFamilyFor(
             Localizations.maybeLocaleOf(context),
-            14,
           ),
-          fontFamilyFallback: headingFallbackForSize(
+          fontFamilyFallback: headingFontFallbackFor(
             Localizations.maybeLocaleOf(context),
-            14,
           ),
         ),
       ),
@@ -3177,13 +3169,11 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                 Text(
                   l10n.communityPostPeriodTitle,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontFamily: headingFontForSize(
+                    fontFamily: headingFontFamilyFor(
                       Localizations.maybeLocaleOf(context),
-                      14,
                     ),
-                    fontFamilyFallback: headingFallbackForSize(
+                    fontFamilyFallback: headingFontFallbackFor(
                       Localizations.maybeLocaleOf(context),
-                      14,
                     ),
                   ),
                 ),
@@ -3225,13 +3215,11 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                 Text(
                   l10n.communityDurationFilterTitle,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontFamily: headingFontForSize(
+                    fontFamily: headingFontFamilyFor(
                       Localizations.maybeLocaleOf(context),
-                      14,
                     ),
-                    fontFamilyFallback: headingFallbackForSize(
+                    fontFamilyFallback: headingFontFallbackFor(
                       Localizations.maybeLocaleOf(context),
-                      14,
                     ),
                   ),
                 ),
@@ -3306,13 +3294,11 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                         ? l10n.communityMinimumViews
                         : l10n.communityMinimumBookmarks,
                     style: theme.textTheme.titleSmall?.copyWith(
-                      fontFamily: headingFontForSize(
+                      fontFamily: headingFontFamilyFor(
                         Localizations.maybeLocaleOf(context),
-                        14,
                       ),
-                      fontFamilyFallback: headingFallbackForSize(
+                      fontFamilyFallback: headingFontFallbackFor(
                         Localizations.maybeLocaleOf(context),
-                        14,
                       ),
                     ),
                   ),
@@ -3387,13 +3373,11 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                       Text(
                         l10n.communityMutedAuthors,
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontFamily: headingFontForSize(
+                          fontFamily: headingFontFamilyFor(
                             Localizations.maybeLocaleOf(context),
-                            14,
                           ),
-                          fontFamilyFallback: headingFallbackForSize(
+                          fontFamilyFallback: headingFontFallbackFor(
                             Localizations.maybeLocaleOf(context),
-                            14,
                           ),
                         ),
                       ),

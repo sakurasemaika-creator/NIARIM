@@ -22,13 +22,6 @@
 /// | 本文 | 白光明朝（Noto Serif JP派生） | Noto Serif KR / SC（同じSource Han Serif系で骨格・字幅が揃う） |
 /// | 見出し | くらむぼん（Dela Gothic派生） | Noto Sans KR / SC の Black(900)（太さを合わせる） |
 ///
-/// ## 24px 未満の見出しはサンセリフ
-///
-/// くらむぼんは 24px 以上の大きな見出しだけに使う。24px 未満の見出しは
-/// Roboto（サンセリフ）で描く（[headingFontForSize]）。小さい字で
-/// くらむぼんを使うと「Work Plaza」の o が 0 に見えるなど読めない文字に
-/// なるため。中国語・韓国語はどの大きさでも本文と同じ書体（明朝）のまま。
-///
 /// ## カバー判定は本文用・見出し用それぞれで見ること
 ///
 /// 本文用スタックと見出し用スタックは別物なので、**片方が持っていても
@@ -86,28 +79,6 @@ const List<String> kHeadingFontFallback = <String>[
   'NotoSansKRBlackSubset',
   'NotoSansSCBlackSubset',
 ];
-
-/// 24px 未満の小さい見出し用の代替フォント列（サンセリフ）。
-///
-/// 主フォントは Roboto（Android のシステムフォント。キャンバスのテキスト
-/// オブジェクトや透かしの既定と同じ決まりで、新しいフォント資産の追加は
-/// 不要）。Roboto には日本語の字が無いため、日本語のかな・漢字は端末の
-/// システムフォント（Android では Noto Sans CJK＝ゴシック）が受け持つ。
-/// 韓国語・簡体字は同梱の Black サブセットで補う（太さは 900 だが、UI の字に
-/// 混ざるのは利用者の名前などごく一部のため許容する）。
-///
-/// `DelaGothicOne` は含めない。含めると、Roboto に無い日本語の字が極太の
-/// Dela Gothic One で描かれて浮いてしまう。
-const List<String> kSansHeadingFontFallback = <String>[
-  'NotoSansKRBlackSubset',
-  'NotoSansSCBlackSubset',
-];
-
-/// くらむぼんを使う見出しの最小サイズ。24px 未満の見出しは Roboto
-/// （サンセリフ）で描く。24px 以上の使用箇所は現在1つも無く、18px の
-/// 「Work Plaza」のように読めない例が 17〜23px の帯にあるため、この帯も
-/// サンセリフへ変更する（賞レベル評価 D1）。
-const double kDecorativeHeadingMinFontSize = 24;
 
 /// 中国語（簡体字・繁体字）の画面の本文の代替フォント列。主フォントは
 /// [bodyFontFamilyFor]が返すNoto Serif SC（サブセット）。
@@ -228,27 +199,6 @@ List<String> headingFontFallbackFor(Locale? locale) =>
       _ => kHeadingFontFallback,
     };
 
-/// 大きさ [fontSize] の見出しの主フォント。
-///
-/// 24px 以上だけくらむぼん、それより小さい見出しは Roboto（サンセリフ）。
-/// 中国語・韓国語はどの大きさでも本文と同じ書体（明朝で統一する意図が
-/// 文書化されており、zh/ko の問題はくらむぼんの濫用ではないため）。
-/// [fontSize] が未指定のときは既定 14px 相当とみなす（サンセリフ）。
-String headingFontForSize(Locale? locale, double? fontSize) {
-  if (_usesUnifiedHeadingFont(locale)) return headingFontFamilyFor(locale);
-  return (fontSize ?? 14) >= kDecorativeHeadingMinFontSize
-      ? 'Kuramubon'
-      : 'Roboto';
-}
-
-/// 大きさ [fontSize] の見出しの代替フォント列（[headingFontForSize] と組で使う）。
-List<String> headingFallbackForSize(Locale? locale, double? fontSize) {
-  if (_usesUnifiedHeadingFont(locale)) return headingFontFallbackFor(locale);
-  return (fontSize ?? 14) >= kDecorativeHeadingMinFontSize
-      ? kHeadingFontFallback
-      : kSansHeadingFontFallback;
-}
-
 /// 見出しの太さ。日本語・欧文の見出しは太い見出しの書体（くらむぼん）なので
 /// [weight]のまま。中国語・韓国語の見出しは本文と同じ書体なので、太字（700
 /// 以上）で本文と分ける（所有者の判断、2026-12-02「太さが混ざるのは避け
@@ -261,13 +211,9 @@ FontWeight? headingWeightFor(Locale? locale, FontWeight? weight) {
 }
 
 /// Keeps the visual settings of a heading and applies the supplied locale.
-///
-/// 大きさで書体を分ける：24px 以上だけくらむぼん、それより小さい見出しは
-/// Roboto（サンセリフ）。中国語・韓国語はどの大きさでも本文と同じ書体。
-/// [style.fontSize] が未指定のときは既定 14px 相当とみなす（サンセリフ）。
 TextStyle headingStyleFor(Locale? locale, TextStyle style) => style.copyWith(
-  fontFamily: headingFontForSize(locale, style.fontSize),
-  fontFamilyFallback: headingFallbackForSize(locale, style.fontSize),
+  fontFamily: headingFontFamilyFor(locale),
+  fontFamilyFallback: headingFontFallbackFor(locale),
   fontWeight: headingWeightFor(locale, style.fontWeight),
 );
 

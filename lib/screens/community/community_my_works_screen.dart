@@ -301,8 +301,9 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
 
   void _showSnackBar(String message) {
     // SnackBarThemeData owns the same 18px rounded, shadow-free appearance.
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Why a Google sign-in step failed. A refusal because another account
@@ -976,8 +977,9 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
                                       ),
                                     )
                                   : const Icon(Icons.refresh_outlined),
-                              title: CommunityChannelRefreshLabels.of(context)
-                                  .button,
+                              title: CommunityChannelRefreshLabels.of(
+                                context,
+                              ).button,
                               showChevron: false,
                               onTap: _refreshingYouTubeChannel
                                   ? null
@@ -1010,13 +1012,11 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
                         key: const Key('communityMyWorksManagementHeading'),
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
-                              fontFamily: headingFontForSize(
+                              fontFamily: headingFontFamilyFor(
                                 Localizations.maybeLocaleOf(context),
-                                16,
                               ),
-                              fontFamilyFallback: headingFallbackForSize(
+                              fontFamilyFallback: headingFontFallbackFor(
                                 Localizations.maybeLocaleOf(context),
-                                16,
                               ),
                             ),
                       ),
@@ -1126,8 +1126,9 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
                           Icon(
                             Icons.video_library_outlined,
                             size: 56,
-                            color: AccentTextTheme.of(context)
-                                .withValues(alpha: 0.55),
+                            color: AccentTextTheme.of(
+                              context,
+                            ).withValues(alpha: 0.55),
                           ),
                           const SizedBox(height: 12),
                           Text(

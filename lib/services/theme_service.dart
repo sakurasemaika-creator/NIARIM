@@ -914,8 +914,8 @@ class ThemeService extends ChangeNotifier {
     SignalColors? signals,
   }) {
     final bodyFont = bodyFontFamilyFor(locale);
-    // 見出しの書体は大きさで決める（headingFontForSize）。24px 以上だけ
-    // くらむぼん、それより小さい見出しは Roboto（サンセリフ）。
+    final headingFont = headingFontFamilyFor(locale);
+    final headingFallback = headingFontFallbackFor(locale);
     // 明暗（Brightness）は、以前は独立した「ベーステーマ」設定から決めて
     // いたが、プリセット自身の文字色・背景色と噛み合わない組み合わせを
     // 選べてしまい、暗い文字が暗い背景に埋もれて読めなくなる不具合の
@@ -1063,12 +1063,17 @@ class ThemeService extends ChangeNotifier {
         bodyFontFallbackFor(locale),
       ),
     );
-    // フォントの使い分け：24px 以上の大きな見出し（display/headline）は
-    // くらむぼん、それより小さい見出し（title）は Roboto（サンセリフ）、
-    // 説明文・通常サイズの文字（body/label）はすべて白光明朝、という
-    // 切り分け（従来はくらむぼんをチュートリアル説明の吹き出し専用に
-    // していたが、それは廃止しこの規則へ統一する）。
-    final headingTextTheme = _applyHeadingFont(bodyTextTheme, locale);
+    // フォントの使い分け：項目名・見出しなど文字サイズが
+    // 大きく目立たせたい箇所（display/headline/title）はくらむぼん、
+    // それ以外の説明文・通常サイズの文字（body/label）はすべて白光明朝、
+    // という切り分けに変更した（従来はくらむぼんをチュートリアル説明の
+    // 吹き出し専用にしていたが、それは廃止しこの規則へ統一する）。
+    final headingTextTheme = _applyHeadingFont(
+      bodyTextTheme,
+      headingFont,
+      headingFallback,
+      locale,
+    );
     // 入力欄に打った文字（Material 3 の TextField は bodyLarge で書く）。
     // 入力欄はメニューの背景色で塗る（inputDecorationTheme）ので、メニューの
     // 文字色で書く。本文の文字色のままだと、メニューを暗く・本文の文字を
@@ -1080,13 +1085,12 @@ class ThemeService extends ChangeNotifier {
     final textTheme = headingTextTheme.copyWith(
       bodyLarge: headingTextTheme.bodyLarge?.copyWith(color: menuForeground),
     );
-    // ボタンのラベルは 14px（labelLarge）なので Roboto（サンセリフ）。
-    // 中国語・韓国語は本文と同じ書体（headingFontForSize が返す）。
-    // 折り返したラベルの行の間に余裕を持たせる（高さ 1.4）。
+    // Kuramubon's accented capitals and descenders extend beyond its 1em
+    // metrics. Give wrapped action labels room between their baselines.
     final buttonLabelStyle = (textTheme.labelLarge ?? const TextStyle())
         .copyWith(
-          fontFamily: headingFontForSize(locale, 14),
-          fontFamilyFallback: headingFallbackForSize(locale, 14),
+          fontFamily: headingFont,
+          fontFamilyFallback: headingFallback,
           fontWeight: FontWeight.w700,
           height: 1.4,
         );
@@ -1161,8 +1165,8 @@ class ThemeService extends ChangeNotifier {
               fontWeight: FontWeight.w700,
             ) ??
             TextStyle(
-              fontFamily: headingFontForSize(locale, 18),
-              fontFamilyFallback: headingFallbackForSize(locale, 18),
+              fontFamily: headingFont,
+              fontFamilyFallback: headingFallback,
               color: menuForeground,
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -1468,11 +1472,11 @@ class ThemeService extends ChangeNotifier {
       // menu with dark body text.
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          // 切り替えボタンのラベルも他のボタンと同じく Roboto（14px）。
+          // 切り替えボタンのラベルも他のボタンと同じくくらむぼん。
           textStyle: WidgetStatePropertyAll(
             textTheme.labelLarge?.copyWith(
-              fontFamily: headingFontForSize(locale, 14),
-              fontFamilyFallback: headingFallbackForSize(locale, 14),
+              fontFamily: headingFont,
+              fontFamilyFallback: headingFallback,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1525,12 +1529,12 @@ class ThemeService extends ChangeNotifier {
         // 定番のFAB形状。
         shape: const CircleBorder(),
         // 文字つきの浮かぶボタン（FloatingActionButton.extended）のラベルも
-        // ほかのボタンと同じく Roboto（14px）。指定しないとMaterialの既定の
+        // ほかのボタンと同じくくらむぼん。指定しないとMaterialの既定の
         // labelLarge（本文の書体の白光明朝）で描かれた。大きさは labelLarge の
         // まま、色はボタンが前景色で上書きする。
         extendedTextStyle: textTheme.labelLarge?.copyWith(
-          fontFamily: headingFontForSize(locale, 14),
-          fontFamilyFallback: headingFallbackForSize(locale, 14),
+          fontFamily: headingFont,
+          fontFamilyFallback: headingFallback,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -1581,20 +1585,22 @@ class ThemeService extends ChangeNotifier {
     );
   }
 
-  /// display/headline（24px 以上）の見出しだけくらむぼんへ差し替え、
-  /// title（22px 以下）は Roboto（サンセリフ）にする（フォントの使い分け
-  /// ルール）。中国語・韓国語はどの大きさでも本文と同じ書体なので、
-  /// headingFontForSize が本文の書体を返す。body/label（説明文・通常サイズ
-  /// の文字）はそのまま（白光明朝）にする。
-  TextTheme _applyHeadingFont(TextTheme textTheme, Locale? locale) {
+  /// display/headline/title（見出し・項目名として使われるサイズ）のみ
+  /// [fontFamily]（くらむぼん）へ差し替え、body/label（説明文・通常サイズの
+  /// 文字）はそのまま（白光明朝）にする（フォントの使い分けルール）。
+  TextTheme _applyHeadingFont(
+    TextTheme textTheme,
+    String fontFamily,
+    List<String> fontFamilyFallback,
+    Locale? locale,
+  ) {
     // 見出し用フォント（くらむぼん）は本文用より収録文字が少ないため、
     // 代替フォント列は消さずに引き継ぐ（以前はnullで消しており、
     // くらむぼんに無い文字が豆腐（□）になっていた）。中国語・韓国語の
     // 見出しは本文と同じ書体なので太字で分ける（headingWeightFor）。
-    // サイズ未指定のスロットは既定 14px 相当とみなしサンセリフにする。
     TextStyle? heading(TextStyle? style) => style?.copyWith(
-      fontFamily: headingFontForSize(locale, style.fontSize),
-      fontFamilyFallback: headingFallbackForSize(locale, style.fontSize),
+      fontFamily: fontFamily,
+      fontFamilyFallback: fontFamilyFallback,
       fontWeight: headingWeightFor(locale, style.fontWeight),
     );
     return textTheme.copyWith(

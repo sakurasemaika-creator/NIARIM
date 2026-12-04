@@ -257,8 +257,8 @@ class _ExportScreenState extends State<ExportScreen> {
           style: TextStyle(
             fontSize: 13,
             color: colors.onSurfaceVariant,
-            fontFamily: headingFontForSize(locale, 13),
-            fontFamilyFallback: headingFallbackForSize(locale, 13),
+            fontFamily: headingFontFamilyFor(locale),
+            fontFamilyFallback: headingFontFallbackFor(locale),
           ),
         ),
       ),
@@ -295,10 +295,9 @@ class _ExportScreenState extends State<ExportScreen> {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              fontFamily: headingFontForSize(locale, 13),
-                              fontFamilyFallback: headingFallbackForSize(
+                              fontFamily: headingFontFamilyFor(locale),
+                              fontFamilyFallback: headingFontFallbackFor(
                                 locale,
-                                13,
                               ),
                             ),
                           ),
@@ -360,8 +359,8 @@ class _ExportScreenState extends State<ExportScreen> {
                     color: _format == format
                         ? accentText
                         : sheetColors.onSurface,
-                    fontFamily: headingFontForSize(locale, 15),
-                    fontFamilyFallback: headingFallbackForSize(locale, 15),
+                    fontFamily: headingFontFamilyFor(locale),
+                    fontFamilyFallback: headingFontFallbackFor(locale),
                   ),
                 ),
                 subtitle: wordsText(

@@ -56,8 +56,7 @@ void main() {
     ]) {
       expect(
         targets[button]?.fontFamily,
-        // ボタンのラベルは 14px（labelLarge）なので Roboto（サンセリフ）。
-        'Roboto',
+        'Kuramubon',
         reason: '$button must use the specified action-label font',
       );
     }
@@ -92,12 +91,11 @@ void main() {
     }
   });
 
-  // 書体の決まり（2026-10-23 ユーザー指定から、2026-12-04 の大きさの規則へ
-  // 変更）：24px 以上の大きな見出しだけくらむぼん、24px 未満の見出し・
-  // タイトル・ボタンは Roboto（サンセリフ）、説明文・本文・エラー文・注釈は
-  // 白光明朝。実際に描かれる TextSpanの書体で確かめる（ThemeDataの値では
-  // なく、ウィジェットツリーで解決された最終形）。
-  testWidgets('ボタンは Roboto、SnackBarとダイアログの本文は白光明朝', (tester) async {
+  // 書体の決まり（2026-10-23 ユーザー指定）：見出し・タイトル・ボタンは
+  // くらむぼん、説明文・本文・エラー文・注釈は白光明朝。実際に描かれる
+  // TextSpanの書体で確かめる（ThemeDataの値ではなく、ウィジェットツリーで
+  // 解決された最終形）。
+  testWidgets('ボタンはくらむぼん、SnackBarとダイアログの本文は白光明朝', (tester) async {
     final theme = ThemeService().themeData;
     late BuildContext ctx;
     await tester.pumpWidget(
@@ -149,10 +147,9 @@ void main() {
     for (final label in ['塗り', '淡い塗り', '文字', '枠', '浮き', '文字つきの浮き']) {
       final style = spanStyle(label);
       expect(style, isNotNull, reason: '$labelのラベルが見つからない');
-      // ボタンのラベルは 14px（labelLarge）なので Roboto（サンセリフ）。
-      expect(style!.fontFamily, 'Roboto', reason: '$labelのボタン');
-      // 小さい見出し用の代替列（DelaGothicOne を含まない）。
-      expect(style.fontFamilyFallback, kSansHeadingFontFallback, reason: label);
+      expect(style!.fontFamily, 'Kuramubon', reason: '$labelのボタン');
+      // 見出し用の代替列（明朝を含まない）。
+      expect(style.fontFamilyFallback, kHeadingFontFallback, reason: label);
     }
 
     expect(spanStyle('塗り')?.color, theme.colorScheme.onPrimary);
@@ -176,8 +173,7 @@ void main() {
           const AlertDialog(title: Text('ダイアログの題'), content: Text('ダイアログの説明文')),
     );
     await tester.pumpAndSettle();
-    // ダイアログの題は titleLarge（22px）なので Roboto（サンセリフ）。
-    expect(spanStyle('ダイアログの題')?.fontFamily, 'Roboto');
+    expect(spanStyle('ダイアログの題')?.fontFamily, 'Kuramubon');
     expect(spanStyle('ダイアログの説明文')?.fontFamily, 'HakkouMincho');
   });
 
@@ -197,7 +193,7 @@ void main() {
   });
 
   // 文字つきの浮かぶボタン（「Ajouter」「追加」「新增」）のラベルも、ほかの
-  // ボタンと同じく Roboto（14px、DISC224）。テーマに extendedTextStyle が無く、
+  // ボタンと同じくくらむぼん（DISC224）。テーマに extendedTextStyle が無く、
   // Materialの既定（labelLarge＝本文の書体の白光明朝。中国語は Noto Serif SC）
   // で描かれていた。言語ごとのテーマ（themeDataFor）で本物のボタンを描き、
   // ラベルの書体・代替の列と、ボタンの色・高さ・形が変わらないことを見る。
@@ -244,11 +240,11 @@ void main() {
       );
       final style = label.text.style!;
       final problems = <String>[
-        if (style.fontFamily != headingFontForSize(locale, 14))
+        if (style.fontFamily != headingFontFamilyFor(locale))
           '「${l10n.commonAdd}」is drawn in ${style.fontFamily}',
         if (!listEquals(
           style.fontFamilyFallback,
-          headingFallbackForSize(locale, 14),
+          headingFontFallbackFor(locale),
         ))
           '「${l10n.commonAdd}」falls back to ${style.fontFamilyFallback}',
         // ラベルの色・大きさはボタンの決まりのまま（色は前景色、大きさは
