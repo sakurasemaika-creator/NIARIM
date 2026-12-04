@@ -72,7 +72,10 @@ describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake c
       await mod.handler();
       while (lambdaQueue.length) await mod.handler(lambdaQueue.shift() as never);
     };
-    vi.useFakeTimers();
+    // Only the clock is faked: the SDK's retry backoff and the local
+    // servers keep real timers, so a throttled call under load is retried
+    // instead of waiting for a timer that never fires.
+    vi.useFakeTimers({ toFake: ["Date"] });
     setTime(T0);
   }, 180_000);
   afterAll(async () => {
