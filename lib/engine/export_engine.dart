@@ -59,9 +59,10 @@ class ExportCancelledException implements Exception {
   String toString() => 'ExportCancelledException: 書き出しがキャンセルされました';
 }
 
-/// FFmpeg のセッション自体を作れなかったことを示す（この端末に
-/// エンコード機能が無い等）。エンコード中の失敗（戻り値が非成功）とは
-/// 区別する。AVI・WebM の書き出しがこの原因で失敗したとき、画面には
+/// FFmpeg によるエンコードがこの端末でできないことを示す。セッション自体を
+/// 作れなかった場合と、セッションは作れてエンコードが走ったものの戻り値が
+/// 非成功だった場合の両方で使う（後者は Linux で必要なエンコーダーが無い
+/// ときに起きる）。AVI・WebM の書き出しがこの原因で失敗したとき、画面には
 /// 汎用の「予期しない問題」ではなく「エンコードに必要な機能が無い」
 /// という理由を出す（[fileFailureReason]）。
 class ExportEncodingUnavailableException implements Exception {
@@ -898,12 +899,21 @@ class ExportEngine {
     if (cancelToken?.isCancelled == true) {
       throw const ExportCancelledException();
     }
-    final mix = await mixExportAudio(
-      plan: audio,
-      totalSeconds: totalSeconds,
-      workDir: workDir,
-      cancelled: () => cancelToken?.isCancelled == true,
-    );
+    final ExportAudioMix mix;
+    try {
+      mix = await mixExportAudio(
+        plan: audio,
+        totalSeconds: totalSeconds,
+        workDir: workDir,
+        cancelled: () => cancelToken?.isCancelled == true,
+      );
+    } catch (e) {
+      // 音声のミックスで FFmpeg のセッション自体を作れなかった（この端末に
+      // FFmpegKit が無い等）。ffmpeg_kit はセッション作成失敗を文字列の
+      // Future.error で返すため、Exception だけでなく Object 全体を捕ま
+      // える。ここで止めなければ汎用の「予期しない問題」になってしまう。
+      throw ExportEncodingUnavailableException(e);
+    }
     if (cancelToken?.isCancelled == true) {
       throw const ExportCancelledException();
     }
@@ -934,9 +944,14 @@ class ExportEngine {
           if (withSound) ...soundCodec,
           outputPath,
         ]);
-      } on Exception catch (e) {
+      } catch (e) {
         // セッション自体を作れなかった（この端末に FFmpegKit が無い等）。
         // 戻り値の失敗とは区別し、画面に具体的な理由を出す。
+        // ffmpeg_kit はセッション作成失敗を文字列の Future.error
+        // ("createFFmpegSession failed.") で返すため、Exception だけ
+        // でなく Object 全体を捕まえる（String は Exception ではない
+        // ので on Exception では素通りし、汎用の「予期しない問題」に
+        // 落ちてしまう）。
         throw ExportEncodingUnavailableException(e);
       }
     }
@@ -959,7 +974,12 @@ class ExportEngine {
       returnCode = await returnCodeOf(session);
     }
     if (!ReturnCode.isSuccess(returnCode)) {
-      throw Exception('FFmpeg failed: ${await session.getOutput()}');
+      // 戻り値が非成功（セッションは作れてエンコードが走ったが、途中で
+      // 失敗した）。Linux では必要なエンコーダーが無いためにここで失敗
+      // するため、汎用の「予期しない問題」ではなく「エンコードに必要な
+      // 機能が無い」と画面に出す。FFmpeg の出力は原因として残し、
+      // 「エラーの記録」から確認できる。
+      throw ExportEncodingUnavailableException(await session.getOutput());
     }
   }
 
