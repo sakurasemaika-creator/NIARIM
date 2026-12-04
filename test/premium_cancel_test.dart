@@ -90,8 +90,7 @@ Map<String, dynamic> _answer({required bool autoRenewing}) {
     'verified': true,
     'productId': PremiumService.monthlyProductId,
     'expiresAtEpochMs': server + const Duration(days: 30).inMilliseconds,
-    'verifiedUntilEpochMs':
-        server + const Duration(minutes: 15).inMilliseconds,
+    'verifiedUntilEpochMs': server + const Duration(minutes: 15).inMilliseconds,
     'serverTimeEpochMs': server,
     'autoRenewing': autoRenewing,
   };
@@ -191,20 +190,22 @@ void main() {
       expect(premium.verifiedAutoRenewing, isFalse);
     });
 
-    test('a failed cancellation keeps the renewal and names the failure',
-        () async {
-      await start();
-      store.updates.add([_purchase(PurchaseStatus.purchased)]);
-      await _settle();
-      cancelFails = true;
+    test(
+      'a failed cancellation keeps the renewal and names the failure',
+      () async {
+        await start();
+        store.updates.add([_purchase(PurchaseStatus.purchased)]);
+        await _settle();
+        cancelFails = true;
 
-      final result = await premium.cancelPlaySubscription();
+        final result = await premium.cancelPlaySubscription();
 
-      expect(result, PlayCancelResult.failed);
-      expect(premium.purchaseError, PremiumService.cancelFailed);
-      expect(premium.verifiedAutoRenewing, isTrue);
-      expect(premium.isPremium, isTrue);
-    });
+        expect(result, PlayCancelResult.failed);
+        expect(premium.purchaseError, PremiumService.cancelFailed);
+        expect(premium.verifiedAutoRenewing, isTrue);
+        expect(premium.isPremium, isTrue);
+      },
+    );
 
     test('cancelling needs a signed-in account', () async {
       await start(signedIn: false);
@@ -241,8 +242,9 @@ void main() {
       return AppLocalizations.of(tester.element(find.byType(PremiumScreen)))!;
     }
 
-    testWidgets('shows next to the manage button while auto-renewal runs',
-        (tester) async {
+    testWidgets('shows next to the manage button while auto-renewal runs', (
+      tester,
+    ) async {
       final member = _Member(renewing: true);
       await show(tester, member);
       expect(
@@ -255,8 +257,9 @@ void main() {
       );
     });
 
-    testWidgets('is hidden once the subscription no longer renews',
-        (tester) async {
+    testWidgets('is hidden once the subscription no longer renews', (
+      tester,
+    ) async {
       final member = _Member(renewing: false);
       final words = await show(tester, member);
       expect(
@@ -277,8 +280,9 @@ void main() {
       );
     });
 
-    testWidgets('asks first, and only the confirm button cancels',
-        (tester) async {
+    testWidgets('asks first, and only the confirm button cancels', (
+      tester,
+    ) async {
       final member = _Member(renewing: true);
       final words = await show(tester, member);
       await tester.tap(
@@ -286,10 +290,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(words.premiumCancelDialogTitle), findsOneWidget);
-      expect(
-        find.textContaining('keep using Premium until'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('keep using Premium until'), findsOneWidget);
 
       // Going back changes nothing.
       await tester.tap(find.text(words.premiumCancelDialogBack));
@@ -339,8 +340,7 @@ class _Member extends PremiumService {
       purchased ? PremiumService.monthlyProductId : null;
 
   @override
-  DateTime? get purchaseDate =>
-      purchased ? DateTime(2026, 12, 1, 14, 3) : null;
+  DateTime? get purchaseDate => purchased ? DateTime(2026, 12, 1, 14, 3) : null;
 
   @override
   DateTime? get nextRenewalDate =>

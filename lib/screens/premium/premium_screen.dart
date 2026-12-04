@@ -168,9 +168,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           if (premium.verifiedAutoRenewing == true) ...[
                             const SizedBox(height: 4),
                             TextButton(
-                              key: const Key(
-                                'premiumCancelSubscriptionButton',
-                              ),
+                              key: const Key('premiumCancelSubscriptionButton'),
                               onPressed: premium.cancelPending
                                   ? null
                                   : () => _confirmCancelSubscription(

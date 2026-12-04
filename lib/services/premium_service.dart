@@ -881,8 +881,8 @@ class PremiumService extends ChangeNotifier {
     notifyListeners();
     try {
       var productId = verifiedSubscriptionProductId;
-      var token = productId != null &&
-              _verifiedPurchaseTokenProductId == productId
+      var token =
+          productId != null && _verifiedPurchaseTokenProductId == productId
           ? _verifiedPurchaseToken
           : null;
       if (productId == null || token == null) {
@@ -894,8 +894,8 @@ class PremiumService extends ChangeNotifier {
           return PlayCancelResult.failed;
         }
         productId = verifiedSubscriptionProductId;
-        token = productId != null &&
-                _verifiedPurchaseTokenProductId == productId
+        token =
+            productId != null && _verifiedPurchaseTokenProductId == productId
             ? _verifiedPurchaseToken
             : null;
       }
