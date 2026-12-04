@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 import '../../../config/font_fallback.dart';
@@ -131,6 +134,21 @@ class CommunityRankBadge extends StatelessWidget {
       _ => (scheme.surface, scheme.onSurface),
     };
     final size = small ? 32.0 : 38.0;
+    final digits = _RankDigits(
+      diameter: size,
+      fontSize: MediaQuery.textScalerOf(context).scale(small ? 16 : 19),
+      child: Text(
+        '$rank',
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          color: ink,
+          shadows: top ? null : CanvasIconButton.outlineShadows(fill),
+          fontSize: small ? 16 : 19,
+          fontWeight: top ? FontWeight.w900 : FontWeight.bold,
+        ),
+      ),
+    );
     return Semantics(
       label: words.rankedPlace(rank),
       // 中の数字は絵の一部。「3位」のあとに「3」を続けて読まない。
@@ -140,39 +158,160 @@ class CommunityRankBadge extends StatelessWidget {
               key: ValueKey('communityRankMedal-$rank'),
               height: size,
               width: size,
-              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: fill,
                 shape: BoxShape.circle,
                 border: Border.all(color: scheme.outline, width: 1.6),
               ),
-              child: Text(
-                '$rank',
-                style: TextStyle(
-                  color: ink,
-                  fontSize: small ? 16 : 19,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
+              child: digits,
             )
           : SizedBox(
               key: ValueKey('communityRankNumber-$rank'),
               width: size,
               height: size,
-              child: Center(
-                child: Text(
-                  '$rank',
-                  style: TextStyle(
-                    color: ink,
-                    shadows: CanvasIconButton.outlineShadows(fill),
-                    fontSize: small ? 16 : 19,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+              child: digits,
             ),
     );
   }
+}
+
+/// The number of a place, drawn inside the circle of its badge whatever the
+/// text scale: the badge keeps its size in the card, so the number grows
+/// with the text scale only while its ink stays inside the circle (at most
+/// half of the circle's height, and clear of the circle's line), and
+/// shrinks otherwise. The ink of the digits (from the baseline up to the
+/// top of the digits, not the line's ascent and descent) is put at the
+/// centre of the circle.
+class _RankDigits extends SingleChildRenderObjectWidget {
+  const _RankDigits({
+    required this.diameter,
+    required this.fontSize,
+    required Widget super.child,
+  });
+
+  /// The circle's diameter (the size of this box).
+  final double diameter;
+
+  /// The size the child's text is drawn at (with the text scale).
+  final double fontSize;
+
+  @override
+  _RenderRankDigits createRenderObject(BuildContext context) =>
+      _RenderRankDigits(diameter, fontSize);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderRankDigits renderObject,
+  ) {
+    renderObject
+      ..diameter = diameter
+      ..fontSize = fontSize;
+  }
+}
+
+class _RenderRankDigits extends RenderProxyBox {
+  _RenderRankDigits(this._diameter, this._fontSize);
+
+  /// How far above the baseline the digits reach, in ems (0.73–0.75 in the
+  /// app's text faces; their digits sit on the baseline).
+  static const double digitTop = 0.745;
+
+  /// The room kept between the ink and the circle's outer edge: the line of
+  /// the circle (1.6) and a little space (the outline of a bare number is
+  /// 1 wide).
+  static const double inset = 3.1;
+
+  double get diameter => _diameter;
+  double _diameter;
+  set diameter(double value) {
+    if (value == _diameter) return;
+    _diameter = value;
+    markNeedsLayout();
+  }
+
+  double get fontSize => _fontSize;
+  double _fontSize;
+  set fontSize(double value) {
+    if (value == _fontSize) return;
+    _fontSize = value;
+    markNeedsLayout();
+  }
+
+  double _scale = 1;
+  double _baseline = 0;
+  Offset _origin = Offset.zero;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(Size.square(diameter));
+
+  @override
+  double computeMinIntrinsicWidth(double height) => diameter;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => diameter;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => diameter;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => diameter;
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      child == null ? null : _origin.dy + _baseline * _scale;
+
+  @override
+  void performLayout() {
+    // Inside the line of a circle, the box is smaller than the circle; its
+    // centre is the circle's.
+    size = constraints.constrain(Size.square(diameter));
+    final child = this.child;
+    if (child == null) return;
+    child.layout(const BoxConstraints(), parentUsesSize: true);
+    _baseline =
+        child.getDistanceToBaseline(TextBaseline.alphabetic) ??
+        child.size.height;
+    final inkWidth = child.size.width;
+    final inkHeight = digitTop * fontSize;
+    final radius = math.max(1.0, diameter / 2 - inset);
+    final halfDiagonal = math.sqrt(
+      inkWidth * inkWidth / 4 + inkHeight * inkHeight / 4,
+    );
+    _scale = [
+      1.0,
+      if (inkHeight > 0) diameter / 2 / inkHeight,
+      if (halfDiagonal > 0) radius / halfDiagonal,
+    ].reduce(math.min);
+    final inkCentre = Offset(inkWidth / 2, _baseline - inkHeight / 2);
+    _origin = size.center(Offset.zero) - inkCentre * _scale;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null) return;
+    context.pushTransform(
+      needsCompositing,
+      offset,
+      _transform,
+      (context, offset) => context.paintChild(child, offset),
+    );
+  }
+
+  Matrix4 get _transform => Matrix4.identity()
+    ..translateByDouble(_origin.dx, _origin.dy, 0, 1)
+    ..scaleByDouble(_scale, _scale, 1, 1);
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    transform.multiply(_transform);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      false;
 }
 
 class CommunityRankingWorkCard extends StatelessWidget {
