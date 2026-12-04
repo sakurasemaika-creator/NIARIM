@@ -23,7 +23,23 @@ import {
   type StatsDueMarker,
 } from "../lib/statsDue";
 import { markRecentlyHidden } from "../lib/recentHides";
-import { batchGetVideoStats, type YoutubeVideoStats } from "../lib/youtube";
+import {
+  batchGetVideoStats,
+  MAX_VIDEOS_PER_STATS_REQUEST,
+  type YoutubeVideoStats,
+} from "../lib/youtube";
+import {
+  clearYoutubeGone,
+  goneLongEnough,
+  isOffPlazaForYoutube,
+  isYoutubeVideoId,
+  markYoutubeGone,
+  pastYoutubeHideGrace,
+  removeGoneWork,
+  youtubeVideoExistence,
+  type YoutubeExistence,
+  type YoutubeGoneWriteOptions,
+} from "../lib/youtubeStatus";
 import { takeYoutubeQuota } from "../lib/youtubeQuotaBudget";
 import type { BatchStateItem, WorkItem } from "../lib/types";
 import { TABLE_ITEM_TYPE } from "../lib/types";
@@ -43,7 +59,7 @@ export { forceDeleteDeadlineMs, STALE_AFTER_MS } from "../lib/statsDue";
  *   one. Each run reads only the markers that are due, so a run costs what
  *   is due, not the size of the table (before, every run read the whole
  *   table 25 items at a time).
- * - A due work is fetched again (50 to a call) and gets the counts YouTube
+ * - A due work is fetched again (49 to a call) and gets the counts YouTube
  *   returned with a new `lastFetchedAt`; stored counts YouTube did not
  *   return are removed, so every stored count was seen at `lastFetchedAt`.
  *   When fetching fails, `lastFetchedAt` stays, and the next run tries
@@ -61,6 +77,15 @@ export { forceDeleteDeadlineMs, STALE_AFTER_MS } from "../lib/statsDue";
  *   the daily status check's and the scheduled release's. Unlisted works
  *   are left out of the rankings, so a change to unlisted is marked in
  *   lib/recentHides.ts before it is written.
+ * - A work off the plaza (no latest-index key and no `gsi6pk`: made private
+ *   in the app, or never shown) is not read by the daily YouTube status
+ *   check, so this sweep applies its rule for a video deleted on YouTube:
+ *   a video missing from the `videos.list` answer (which also returned the
+ *   reference video) is asked about at oEmbed (no quota); the first "gone"
+ *   stamps `youtubeGoneAt` and brings the work's next look forward to 25
+ *   hours later, a second "gone" at least 24 hours after the first replaces
+ *   the work with its ID-only tombstone, and a video that exists clears the
+ *   stamp (lib/youtubeStatus.ts). "Unknown" changes nothing.
  * - Every 28 days the run also walks the whole table, paced: it rewrites
  *   every work's marker (so a work without one gets it; this is also how
  *   works from before the markers get theirs) and restores the public index
@@ -85,8 +110,11 @@ const CONTEXT_RESERVE_MS = 45 * SECOND;
 const LEASE_MS = 330 * SECOND;
 /** Runs started one after another before the hourly run takes over. */
 const MAX_CHAIN_LINKS = 12;
-/** Markers read at a time (one statistics call takes 50 videos). */
-const DUE_PAGE = 50;
+/**
+ * Markers read at a time (one statistics call takes 49 videos; its
+ * `videos.list` call also asks about the reference video).
+ */
+const DUE_PAGE = MAX_VIDEOS_PER_STATS_REQUEST;
 /** Items a page of the table walk reads (before keeping only works). */
 const PASS_PAGE = 100;
 /** How often the table walk starts. */
@@ -97,7 +125,7 @@ const MAX_CONFLICT_RETRIES = 2;
 const BATCH_GET_ATTEMPTS = 4;
 const COUNT_FIELDS = ["viewCount", "likeCount", "commentCount"] as const;
 
-/** Tries for one call of 50 videos (the first and the retries). */
+/** Tries for one call of 49 videos (the first and the retries). */
 export const FETCH_ATTEMPTS = 3;
 /** The wait between tries. Tests set STATS_SWEEP_RETRY_DELAY_MS=0. */
 export function retryDelayMs(): number {
@@ -158,6 +186,14 @@ export interface StatsSweepSummary {
   rescheduled: number;
   /** Markers of a work that no longer exists, deleted. */
   orphanMarkers: number;
+  /** Videos of works off the plaza asked about at oEmbed. */
+  goneAsked: number;
+  /** Works off the plaza stamped with a first "gone" answer. */
+  goneMarked: number;
+  /** Stamps dropped: the video exists after all. */
+  goneCleared: number;
+  /** Works off the plaza replaced with their tombstone (gone twice, a day apart). */
+  removedWorks: number;
   /** Markers left while fetching was stopped. */
   skippedWhileStopped: number;
   conflicts: number;
@@ -310,6 +346,10 @@ class SweepRun {
       countless: 0,
       rescheduled: 0,
       orphanMarkers: 0,
+      goneAsked: 0,
+      goneMarked: 0,
+      goneCleared: 0,
+      removedWorks: 0,
       skippedWhileStopped: 0,
       conflicts: 0,
       fetchFailed: false,
@@ -584,7 +624,7 @@ class SweepRun {
         continue;
       }
       const work = item as unknown as WorkItem;
-      if (refreshDueMs(work) > this.nowMs || work.gsi6pk === "SCHEDULED" || this.fetchStopped) {
+      if (!this.dueForFetch(work) || work.gsi6pk === "SCHEDULED" || this.fetchStopped) {
         await this.settleWork(work, held, undefined, false);
       } else {
         toFetch.push([work, held]);
@@ -594,11 +634,46 @@ class SweepRun {
     const stats = this.fetchStopped
       ? undefined
       : await this.fetchStats(toFetch.map(([work]) => work.youtubeVideoId ?? work.workId));
+    const existence = stats ? await this.askOembed(toFetch.map(([work]) => work), stats) : undefined;
     for (const [work, held] of toFetch) {
       if (!stats && !this.mustSettleNow(held)) continue;
-      await this.settleWork(work, held, stats?.get(work.youtubeVideoId ?? work.workId), stats !== undefined);
+      const videoId = work.youtubeVideoId ?? work.workId;
+      await this.settleWork(work, held, stats?.get(videoId), stats !== undefined,
+        existence?.get(videoId));
     }
     return true;
+  }
+
+  /**
+   * The counts are due, or the work is off the plaza with a "gone" stamp a
+   * day old (the second answer that removes it).
+   */
+  private dueForFetch(work: WorkItem): boolean {
+    return refreshDueMs(work) <= this.nowMs ||
+      (isOffPlazaForYoutube(work) && goneLongEnough(work, this.now));
+  }
+
+  /** Whether a video this check may act on is missing from a trusted answer. */
+  private missingOffPlaza(work: WorkItem, stats: YoutubeVideoStats | undefined): boolean {
+    return stats?.missingFromTrustedAnswer === true && isOffPlazaForYoutube(work) &&
+      isYoutubeVideoId(work.youtubeVideoId) && pastYoutubeHideGrace(work, this.now);
+  }
+
+  /**
+   * Asks oEmbed (no quota) whether the videos of works off the plaza that
+   * `videos.list` left out still exist. Every answer is "unknown" unless the
+   * reference video answers first (youtubeVideoExistence).
+   */
+  private async askOembed(
+    works: WorkItem[],
+    stats: Map<string, YoutubeVideoStats>,
+  ): Promise<Map<string, YoutubeExistence> | undefined> {
+    const videoIds = works
+      .filter((work) => this.missingOffPlaza(work, stats.get(work.youtubeVideoId)))
+      .map((work) => work.youtubeVideoId);
+    if (!videoIds.length) return undefined;
+    this.summary.goneAsked += videoIds.length;
+    return youtubeVideoExistence(videoIds);
   }
 
   private mustSettleNow(held: StatsDueMarker[]): boolean {
@@ -608,7 +683,7 @@ class SweepRun {
   }
 
   /**
-   * One statistics call (with retries) for up to 50 videos. Undefined when
+   * One statistics call (with retries) for up to 49 videos. Undefined when
    * the day's budget is used up or every try failed; the run then stops
    * fetching.
    */
@@ -652,8 +727,17 @@ class SweepRun {
     held: StatsDueMarker[],
     stats: YoutubeVideoStats | undefined,
     fetched: boolean,
+    existence?: YoutubeExistence,
   ): Promise<void> {
     let work = read;
+    if (fetched) {
+      const settled = await this.settleGone(work, stats, existence);
+      if (settled === "removed") {
+        for (const marker of held) await this.deleteMarker(marker);
+        return;
+      }
+      work = settled;
+    }
     for (let attempt = 0; ; attempt++) {
       const outcome = await this.writeWork(work, stats, fetched, attempt === MAX_CONFLICT_RETRIES);
       if (outcome.kind === "written") {
@@ -678,6 +762,67 @@ class SweepRun {
       return;
     }
     await this.moveMarkers(work.workId, held, statsDueMarkerFor(work, this.nowMs));
+  }
+
+  /**
+   * The daily status check's rule for a video deleted on YouTube, for a work
+   * off the plaza (see the class comment). Writes that the work refuses
+   * because it changed since it was read are left for the next look.
+   */
+  private async settleGone(
+    work: WorkItem,
+    stats: YoutubeVideoStats | undefined,
+    existence: YoutubeExistence | undefined,
+  ): Promise<WorkItem | "removed"> {
+    if (!stats || !isOffPlazaForYoutube(work)) return work;
+    const missing = this.missingOffPlaza(work, stats);
+    // Returned by videos.list in any state, or answered by oEmbed: it exists.
+    if (stats.privacyStatus !== "unknown" || (missing && existence === "exists")) {
+      if (!work.youtubeGoneAt) return work;
+      if (!(await this.goneWrite((options) => clearYoutubeGone(work, options)))) return work;
+      this.summary.goneCleared++;
+      const cleared = { ...work };
+      delete cleared.youtubeGoneAt;
+      return cleared;
+    }
+    if (!missing || existence !== "gone") return work;
+    if (!work.youtubeGoneAt) {
+      if (!(await this.goneWrite((options) => markYoutubeGone(work, this.now, options)))) return work;
+      this.summary.goneMarked++;
+      return { ...work, youtubeGoneAt: this.nowIso };
+    }
+    if (!goneLongEnough(work, this.now)) return work;
+    // removeGoneWork marks the work in lib/recentHides.ts first (a small put).
+    this.pacer.recordWrite(1);
+    const removed = await this.goneWrite((options) => removeGoneWork(work, this.now, options), 2);
+    if (!removed) return work;
+    this.summary.removedWorks++;
+    return "removed";
+  }
+
+  /**
+   * One write of lib/youtubeStatus.ts on a work off the plaza, paced like the
+   * sweep's own. [refusedUnits]: what a refused write is counted as (it
+   * reports no capacity; a refused transaction uses two units an item).
+   */
+  private async goneWrite(
+    write: (options: YoutubeGoneWriteOptions) => Promise<boolean>,
+    refusedUnits = 1,
+  ): Promise<boolean> {
+    let reported = false;
+    try {
+      const written = await write({
+        scope: "offPlaza",
+        onConsumed: (consumed) => {
+          reported = true;
+          this.pacer.record(consumed, "write");
+        },
+      });
+      if (!reported) this.pacer.recordWrite(refusedUnits);
+      return written;
+    } finally {
+      await this.pacer.wait();
+    }
   }
 
   private async writeWork(
@@ -901,7 +1046,10 @@ class SweepRun {
         "gsi2pk = :bmPk", "gsi2sk = :bm",
         "gsi3pk = :authorPk", "gsi3sk = :postedAt",
         "gsi4pk = :latestPk", "gsi4sk = :postedAt",
-      ].join(", "),
+      ].join(", ") +
+      // A "gone" stamp made while the work was off the plaza does not belong
+      // to the daily check once the work is listed (lib/youtubeStatus.ts).
+      " REMOVE youtubeGoneAt",
       [
         "itemType = :expectedType",
         "isNiarimPublished = :expectedPublished",

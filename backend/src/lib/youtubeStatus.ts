@@ -1,6 +1,7 @@
 import {
   ConditionalCheckFailedException,
   TransactionCanceledException,
+  type ConsumedCapacity,
 } from "@aws-sdk/client-dynamodb";
 import { GetCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
@@ -39,6 +40,15 @@ import {
  * the work with its ID-only tombstone, the item account erasure leaves. A
  * video that exists again in between clears the stamp, and a failed or
  * untrusted answer changes nothing.
+ *
+ * The same rule removes a work on no plaza list and not in GSI6 (made
+ * private in the app, or never shown): the daily check does not read those,
+ * so the hourly statistics sweep (batch/statsSweep.ts), whose `videos.list`
+ * call already asks about every work, stamps and removes them (the
+ * "offPlaza" {@link YoutubeGoneScope}). A work that goes on the plaza loses
+ * its stamp (the owner publishing it, the sweep restoring its listing keys,
+ * a hide without a "gone" answer), so the daily check never confirms a
+ * stamp it did not make.
  */
 
 /** GSI6 partition of works hidden by the YouTube status check. */
@@ -62,6 +72,35 @@ export const MAX_WORK_IDS_PER_STATUS_REQUEST = 49;
 
 /** Two "gone" answers at least this far apart remove a work. */
 export const YOUTUBE_GONE_CONFIRM_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Which works a "gone" stamp is written on and acted on:
+ * - "hidden": hidden by this check (`gsi6pk` YOUTUBE_HIDDEN, private).
+ * - "offPlaza": on no plaza list and not in GSI6 ({@link isOffPlazaForYoutube}).
+ */
+export type YoutubeGoneScope = "hidden" | "offPlaza";
+
+export interface YoutubeGoneWriteOptions {
+  scope?: YoutubeGoneScope;
+  /** Called with the capacity a write used (the statistics sweep paces by it). */
+  onConsumed?: (consumed: ConsumedCapacity | ConsumedCapacity[] | undefined) => void;
+}
+
+/**
+ * A work the daily check does not read: not in the latest index (GSI4, so on
+ * no plaza list) and not in GSI6 (neither hidden by this check nor waiting
+ * for a scheduled release).
+ */
+export function isOffPlazaForYoutube(work: Pick<WorkItem, "gsi4pk" | "gsi6pk">): boolean {
+  return work.gsi4pk == null && work.gsi6pk == null;
+}
+
+function goneScopeCondition(scope: YoutubeGoneScope, values: Record<string, unknown>): string {
+  if (scope === "offPlaza") return "attribute_not_exists(gsi4pk) AND attribute_not_exists(gsi6pk)";
+  values[":hiddenPk"] = YOUTUBE_HIDDEN_PARTITION;
+  values[":private"] = "private";
+  return "gsi6pk = :hiddenPk AND youtubePrivacyStatus = :private";
+}
 
 /** oEmbed questions in flight at once. */
 const OEMBED_CONCURRENCY = 8;
@@ -285,7 +324,9 @@ export async function hideWorkForYoutube(
         "SET youtubePrivacyStatus = :private, youtubeHiddenAt = :at, " +
         "youtubeHiddenReason = :reason, gsi6pk = :hiddenPk, gsi6sk = :at" +
         (gone ? ", youtubeGoneAt = :at " : " ") +
-        "REMOVE gsi2pk, gsi2sk, gsi3pk, gsi3sk, gsi4pk, gsi4sk",
+        "REMOVE gsi2pk, gsi2sk, gsi3pk, gsi3sk, gsi4pk, gsi4sk" +
+        // A stamp left from before the work was listed does not belong to this check.
+        (gone ? "" : ", youtubeGoneAt"),
       ConditionExpression:
         "itemType = :work AND youtubeVideoId = :video " +
         "AND youtubePrivacyStatus IN (:public, :unlisted) " +
@@ -434,29 +475,32 @@ export async function refreshAgeRestricted(
 }
 
 /**
- * Stamps the first "gone" answer on a work this check hid. Only a hidden work
- * of the same video without a stamp changes, so repeating it is harmless.
+ * Stamps the first "gone" answer on a work this check hid (or, with the
+ * "offPlaza" scope, on a work off the plaza). Only a work of the same video
+ * in the scope without a stamp changes, so repeating it is harmless.
  */
 export async function markYoutubeGone(
   work: Pick<WorkItem, "workId" | "youtubeVideoId">,
   now: Date,
+  { scope = "hidden", onConsumed }: YoutubeGoneWriteOptions = {},
 ): Promise<boolean> {
+  const values: Record<string, unknown> = {
+    ":at": now.toISOString(),
+    ":work": TABLE_ITEM_TYPE.Work,
+    ":video": work.youtubeVideoId,
+  };
+  const condition = "itemType = :work AND youtubeVideoId = :video AND " +
+    goneScopeCondition(scope, values) + " AND attribute_not_exists(youtubeGoneAt)";
   try {
-    await ddb.send(new UpdateCommand({
+    const result = await ddb.send(new UpdateCommand({
       TableName: tableName(),
       Key: Keys.work(work.workId),
       UpdateExpression: "SET youtubeGoneAt = :at",
-      ConditionExpression:
-        "itemType = :work AND youtubeVideoId = :video AND gsi6pk = :hiddenPk " +
-        "AND youtubePrivacyStatus = :private AND attribute_not_exists(youtubeGoneAt)",
-      ExpressionAttributeValues: {
-        ":at": now.toISOString(),
-        ":work": TABLE_ITEM_TYPE.Work,
-        ":video": work.youtubeVideoId,
-        ":hiddenPk": YOUTUBE_HIDDEN_PARTITION,
-        ":private": "private",
-      },
+      ConditionExpression: condition,
+      ExpressionAttributeValues: values,
+      ...(onConsumed ? { ReturnConsumedCapacity: "INDEXES" as const } : {}),
     }));
+    onConsumed?.(result?.ConsumedCapacity);
     return true;
   } catch (error) {
     if (error instanceof ConditionalCheckFailedException) return false;
@@ -464,19 +508,29 @@ export async function markYoutubeGone(
   }
 }
 
-/** Drops the "gone" stamp: YouTube says the video exists after all. */
+/**
+ * Drops the "gone" stamp: YouTube says the video exists after all. With the
+ * "offPlaza" scope, only while the work is off the plaza.
+ */
 export async function clearYoutubeGone(
   work: Pick<WorkItem, "workId" | "youtubeGoneAt">,
+  { scope, onConsumed }: YoutubeGoneWriteOptions = {},
 ): Promise<boolean> {
   if (!work.youtubeGoneAt) return false;
+  const values: Record<string, unknown> = {
+    ":work": TABLE_ITEM_TYPE.Work, ":goneAt": work.youtubeGoneAt,
+  };
   try {
-    await ddb.send(new UpdateCommand({
+    const result = await ddb.send(new UpdateCommand({
       TableName: tableName(),
       Key: Keys.work(work.workId),
       UpdateExpression: "REMOVE youtubeGoneAt",
-      ConditionExpression: "itemType = :work AND youtubeGoneAt = :goneAt",
-      ExpressionAttributeValues: { ":work": TABLE_ITEM_TYPE.Work, ":goneAt": work.youtubeGoneAt },
+      ConditionExpression: "itemType = :work AND youtubeGoneAt = :goneAt" +
+        (scope === "offPlaza" ? ` AND ${goneScopeCondition(scope, values)}` : ""),
+      ExpressionAttributeValues: values,
+      ...(onConsumed ? { ReturnConsumedCapacity: "INDEXES" as const } : {}),
     }));
+    onConsumed?.(result?.ConsumedCapacity);
     return true;
   } catch (error) {
     if (error instanceof ConditionalCheckFailedException) return false;
@@ -493,39 +547,44 @@ export function goneLongEnough(work: Pick<WorkItem, "youtubeGoneAt">, now: Date)
 /**
  * Replaces a work whose video YouTube said was gone twice, a day apart, with
  * its ID-only tombstone (the item account erasure leaves) and deletes its
- * detail. The work must still be hidden by this check with the same video
- * and stamp, so a video that came back, or a second run, changes nothing.
- * The work has been off the plaza since this check hid it; it is marked in
- * lib/recentHides.ts all the same, like every write that takes a work off
- * the plaza, so whatever defers to the marks (the lists' strong re-reads
- * and their short-lived caches) also drops it.
+ * detail. The work must still be hidden by this check (or, with the
+ * "offPlaza" scope, still off the plaza) with the same video and stamp, so a
+ * video that came back, or a second run, changes nothing. The work is
+ * already off the plaza; it is marked in lib/recentHides.ts all the same,
+ * like every write that takes a work off a list, so whatever defers to the
+ * marks (the lists' strong re-reads and their short-lived caches) also
+ * drops it.
  */
 export async function removeGoneWork(
   work: Pick<WorkItem, "workId" | "youtubeVideoId" | "youtubeGoneAt">,
   now = new Date(),
+  { scope = "hidden", onConsumed }: YoutubeGoneWriteOptions = {},
 ): Promise<boolean> {
   if (!work.youtubeGoneAt) return false;
   const key = Keys.work(work.workId);
-  // Before the removal; a failure stops it (the next daily check retries).
+  // Before the removal; a failure stops it (the next check retries).
   await markRecentlyHidden([work.workId], now.getTime());
+  const values: Record<string, unknown> = {
+    ":work": TABLE_ITEM_TYPE.Work,
+    ":video": work.youtubeVideoId,
+    ":goneAt": work.youtubeGoneAt,
+  };
+  const condition = "itemType = :work AND youtubeVideoId = :video AND youtubeGoneAt = :goneAt " +
+    "AND " + goneScopeCondition(scope, values);
   try {
-    await ddb.send(new TransactWriteCommand({ TransactItems: [
-      { Put: {
-        TableName: tableName(),
-        Item: { ...key, itemType: "WORK_TOMBSTONE", workId: work.workId },
-        ConditionExpression:
-          "itemType = :work AND youtubeVideoId = :video AND youtubeGoneAt = :goneAt " +
-          "AND gsi6pk = :hiddenPk AND youtubePrivacyStatus = :private",
-        ExpressionAttributeValues: {
-          ":work": TABLE_ITEM_TYPE.Work,
-          ":video": work.youtubeVideoId,
-          ":goneAt": work.youtubeGoneAt,
-          ":hiddenPk": YOUTUBE_HIDDEN_PARTITION,
-          ":private": "private",
-        },
-      } },
-      { Delete: { TableName: tableName(), Key: Keys.workDetail(work.workId) } },
-    ] }));
+    const result = await ddb.send(new TransactWriteCommand({
+      TransactItems: [
+        { Put: {
+          TableName: tableName(),
+          Item: { ...key, itemType: "WORK_TOMBSTONE", workId: work.workId },
+          ConditionExpression: condition,
+          ExpressionAttributeValues: values,
+        } },
+        { Delete: { TableName: tableName(), Key: Keys.workDetail(work.workId) } },
+      ],
+      ...(onConsumed ? { ReturnConsumedCapacity: "INDEXES" as const } : {}),
+    }));
+    onConsumed?.(result?.ConsumedCapacity);
     return true;
   } catch (error) {
     if (error instanceof TransactionCanceledException) return false;

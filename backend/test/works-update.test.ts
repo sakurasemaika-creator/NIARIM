@@ -178,6 +178,30 @@ describe("work editing concurrency", () => {
     expect(input.ConditionExpression).toContain("bookmarkCount = :bookmarkCount");
   });
 
+  it("drops a gone stamp made off the plaza when the owner lists the work again, and only then", async () => {
+    // Stamped by the statistics sweep while the work was private in the app.
+    const stamped = { ...work, isNiarimPublished: false, youtubeGoneAt: "2026-11-30T03:00:00.000Z" };
+    send.mockImplementation(async (c) =>
+      c instanceof GetCommand ? { Item: { ...stamped } } : { Attributes: { ...stamped } });
+    await updateWork(event({ isNiarimPublished: true }), work.workId);
+    const listed = updates()[0].input.UpdateExpression ?? "";
+    expect(listed).toContain("gsi4pk = :latestPk");
+    expect(listed.split(" REMOVE ")[1]?.split(", ")).toEqual(["youtubeGoneAt"]);
+    // A work the status check hid stays off the plaza and keeps its stamp.
+    send.mockClear();
+    const hidden = { ...stamped, youtubePrivacyStatus: "private", gsi6pk: "YOUTUBE_HIDDEN" };
+    send.mockImplementation(async (c) =>
+      c instanceof GetCommand ? { Item: { ...hidden } } : { Attributes: { ...hidden } });
+    await updateWork(event({ isNiarimPublished: true }), work.workId);
+    expect(updates()[0].input.UpdateExpression).not.toContain("youtubeGoneAt");
+    // Taking a work off the plaza leaves it alone too.
+    send.mockClear();
+    send.mockImplementation(async (c) =>
+      c instanceof GetCommand ? { Item: { ...work } } : { Attributes: { ...work } });
+    await updateWork(event({ isNiarimPublished: false }), work.workId);
+    expect(updates()[0].input.UpdateExpression).not.toContain("youtubeGoneAt");
+  });
+
   it("never recreates a work deleted between the read and update", async () => {
     let reads = 0;
     send.mockImplementation(async (c) => {

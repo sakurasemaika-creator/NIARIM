@@ -13,7 +13,13 @@
  * https://developers.google.com/youtube/v3/docs/videos/batchGetStats
  */
 
+import { youtubeStatusCanaryVideoId } from "./youtubeStatus";
+
 const API_BASE = "https://www.googleapis.com/youtube/v3";
+
+/** 統計の取り直しの1回の動画数。公開状態の`videos.list`には参照用の動画を
+ * 1つ足す（50件まで）ので、49件。 */
+export const MAX_VIDEOS_PER_STATS_REQUEST = 49;
 
 export interface YoutubeVideoSnippet {
   id: string;
@@ -45,6 +51,13 @@ export interface YoutubeVideoStats {
   likeCount?: number;
   commentCount?: number;
   privacyStatus: "public" | "unlisted" | "private" | "unknown";
+  /**
+   * 公開状態の`videos.list`が参照用の動画（いつも公開）を返したのに、この
+   * 動画を返さなかった。APIキーでは削除・非公開・その他の理由で見られない
+   * 動画が同じに見えるので、削除かどうかはoEmbedで確かめる
+   * （youtubeStatus.ts の`youtubeVideoExistence`）。
+   */
+  missingFromTrustedAnswer?: true;
 }
 
 async function callYoutubeApi<T>(
@@ -131,8 +144,12 @@ export async function getVideoSnippet(
 
 /**
  * `videos.batchGetStats`（8.1節の統計更新バッチで使用。専用バケット
- * 10,000ユニット/日、10章）。最大50件ずつ処理する。
- * 統計レスポンスに公開状態は含まれないため、videos.listで別途確認する。
+ * 10,000ユニット/日、10章）。最大49件ずつ処理する。
+ * 統計レスポンスに公開状態は含まれないため、videos.listで別途確認する
+ * （1ユニット）。その呼び出しには参照用の動画（youtubeStatus.ts、いつも
+ * 公開）を1つ足し、それが返ったときだけ、返らなかった動画に
+ * `missingFromTrustedAnswer`を付ける（同じ1ユニットのまま。中身を失った
+ * 応答で動画が消えたと読まないため）。
  * 取得失敗を削除と断定せず、取得できた項目のみ更新する。
  * 再生数・高評価数・コメント数は開いたときの更新と29日掃引で取り直し、
  * 30日以内に必ず更新する（YouTube API開発者ポリシー III.E.4）。
@@ -150,8 +167,10 @@ export async function batchGetVideoStats(
 ): Promise<Map<string, YoutubeVideoStats>> {
   if (videoIds.length === 0) return new Map();
 
-  if (videoIds.length > 50)
-    throw new Error("統計取得は50件以内で指定してください");
+  const canary = youtubeStatusCanaryVideoId();
+  const statusIds = [...new Set([...videoIds.filter((id) => id !== canary), canary])];
+  if (statusIds.length > MAX_VIDEOS_PER_STATS_REQUEST + 1)
+    throw new Error(`統計取得は${MAX_VIDEOS_PER_STATS_REQUEST}件以内で指定してください`);
   const url = new URL(`${API_BASE}/videos:batchGetStats`);
   url.searchParams.set("part", "statistics");
   // 同じクォータで再生回数・高評価数・コメント数を返す。不要なレスポンスを減らす。
@@ -184,7 +203,7 @@ export async function batchGetVideoStats(
     throw new Error("YouTube統計レスポンスが不正です");
   const statusUrl = new URL(`${API_BASE}/videos`);
   statusUrl.searchParams.set("part", "status");
-  statusUrl.searchParams.set("id", videoIds.join(","));
+  statusUrl.searchParams.set("id", statusIds.join(","));
   statusUrl.searchParams.set("key", apiKey);
   const statusResponse = await fetch(statusUrl, {
     signal: AbortSignal.timeout(15_000),
@@ -204,6 +223,7 @@ export async function batchGetVideoStats(
   const statuses = new Map(
     statusData.items.map((item) => [item.id, item.status?.privacyStatus]),
   );
+  const trusted = statuses.get(canary) === "public";
   const statistics = new Map(
     data.items.map((item) => [item.id, item.statistics]),
   );
@@ -227,6 +247,7 @@ export async function batchGetVideoStats(
       viewCount: parseCount(stats?.viewCount),
       likeCount: parseCount(stats?.likeCount),
       commentCount: parseCount(stats?.commentCount),
+      ...(trusted && !statuses.has(id) ? { missingFromTrustedAnswer: true as const } : {}),
     });
   }
   return result;

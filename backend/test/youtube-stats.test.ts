@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { batchGetVideoStats } from "../src/lib/youtube";
+import { DEFAULT_YOUTUBE_STATUS_CANARY_VIDEO_ID as CANARY } from "../src/lib/youtubeStatus";
 
 afterEach(() => vi.unstubAllGlobals());
 function mockResponses(stats: unknown, statuses: unknown) {
@@ -63,6 +64,39 @@ describe("YouTube statistics and visibility", () => {
     expect(
       (await batchGetVideoStats(["video"], "key")).get("video")?.privacyStatus,
     ).toBe("unknown");
+  });
+
+  it("carries the reference video in the status call and flags a video missing from a trusted answer", async () => {
+    const fetch = mockResponses(
+      { items: [{ id: "kept0000001", statistics: { likeCount: "1" } }] },
+      { items: [
+        { id: "kept0000001", status: { privacyStatus: "public" } },
+        { id: CANARY, status: { privacyStatus: "public" } },
+      ] },
+    );
+    const result = await batchGetVideoStats(["kept0000001", "gone0000001"], "key");
+    // The statistics call asks about the works only; the status call (still
+    // 1 unit) adds the reference video.
+    expect((fetch.mock.calls[0][0] as URL).searchParams.get("id")).toBe("kept0000001,gone0000001");
+    expect((fetch.mock.calls[1][0] as URL).searchParams.get("id"))
+      .toBe(`kept0000001,gone0000001,${CANARY}`);
+    expect(result.get("gone0000001")).toEqual({ id: "gone0000001", privacyStatus: "unknown",
+      missingFromTrustedAnswer: true });
+    expect(result.get("kept0000001")?.missingFromTrustedAnswer).toBeUndefined();
+    expect(result.has(CANARY)).toBe(false);
+  });
+
+  it("flags nothing when the answer lacks the reference video", async () => {
+    mockResponses({ items: [] }, { items: [] });
+    const stats = (await batchGetVideoStats(["gone0000001"], "key")).get("gone0000001");
+    expect(stats).toEqual({ id: "gone0000001", privacyStatus: "unknown" });
+    expect("missingFromTrustedAnswer" in stats!).toBe(false);
+  });
+
+  it("takes at most 49 videos a call", async () => {
+    mockResponses({ items: [] }, { items: [] });
+    const ids = Array.from({ length: 50 }, (_, i) => `v${String(i).padStart(10, "0")}`);
+    await expect(batchGetVideoStats(ids, "key")).rejects.toThrow("49件以内");
   });
 
   it("rejects an unknown privacy response instead of treating it as public", async () => {

@@ -41,6 +41,13 @@ describe("YouTube status check infrastructure", () => {
     });
   });
 
+  it("passes the reference video to the statistics sweep, which checks works off the plaza", () => {
+    template.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "niarim-stats-sweep",
+      Environment: { Variables: { YOUTUBE_STATUS_CANARY_VIDEO_ID: "abcdefghijk" } },
+    });
+  });
+
   it("adds no index and stays within the free capacity", () => {
     const [table] = Object.values(template.findResources("AWS::DynamoDB::Table")) as Array<{
       Properties: {

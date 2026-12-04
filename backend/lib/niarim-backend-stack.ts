@@ -569,6 +569,9 @@ export class NiarimBackendStack extends Stack {
         YOUTUBE_API_KEY:
           this.node.tryGetContext("youtubeApiKey") ?? "REPLACE_ME",
         SELF_FUNCTION_NAME: "niarim-stats-sweep",
+        // 作品広場にない作品の「YouTubeで削除」の判定に使う公開状態の
+        // 取得でも、毎日の確認と同じ参照の動画で答えを確かめる。
+        ...youtubeStatusCanaryEnvironment,
       },
       bundling: { minify: true, sourceMap: false },
     });

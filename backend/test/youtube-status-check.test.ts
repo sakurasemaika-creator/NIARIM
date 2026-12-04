@@ -220,6 +220,21 @@ describe("daily YouTube status check", () => {
     expect(work(videoId(2)).youtubeGoneAt).toBeUndefined();
   });
 
+  it("replaces a stamp left from before the work was listed: dropped on a hide that is not gone", async () => {
+    // Stamped by the statistics sweep while the work was off the plaza.
+    const left = "2026-10-01T00:00:00.000Z";
+    seedPlazaWork(videoId(1), { youtubeGoneAt: left });
+    seedPlazaWork(videoId(2), { youtubeGoneAt: left });
+    videos.set(videoId(1), "private");
+    videos.set(videoId(2), "gone");
+    await runPass();
+    expect(work(videoId(1))).toMatchObject({ gsi6pk: YOUTUBE_HIDDEN_PARTITION });
+    expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
+    // A gone answer stamps the work with today's.
+    expect(work(videoId(2))).toMatchObject({ gsi6pk: YOUTUBE_HIDDEN_PARTITION,
+      youtubeGoneAt: new Date(MORNING.getTime() + 60_000).toISOString() });
+  });
+
   it("does not hide a work whose video became age-restricted, and records the flag", async () => {
     // A video YouTube restricted after it was posted stays in the plaza.
     // The app shows a "Watch on YouTube" button instead of the embedded

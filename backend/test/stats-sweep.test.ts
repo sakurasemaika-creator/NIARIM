@@ -5,6 +5,7 @@ import {
   PutCommand,
   QueryCommand,
   ScanCommand,
+  TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import type { WorkItem } from "../src/lib/types";
@@ -20,7 +21,7 @@ vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
   ddb: { send: (command: unknown) => db.current.send(command) },
 }));
-vi.mock("../src/lib/youtube", () => ({ batchGetVideoStats: stats }));
+vi.mock("../src/lib/youtube", () => ({ batchGetVideoStats: stats, MAX_VIDEOS_PER_STATS_REQUEST: 49 }));
 vi.mock("../src/lib/youtubeQuotaBudget", () => ({ takeYoutubeQuota: quota }));
 vi.mock("@aws-sdk/client-lambda", () => ({
   LambdaClient: class { send = invoke; },
@@ -34,9 +35,13 @@ import {
 } from "../src/batch/statsSweep";
 import {
   countlessRetryMs,
+  GONE_RECHECK_MS,
+  markerTimeMs,
   refreshDueMs,
   statsDueMarkerFor,
 } from "../src/lib/statsDue";
+import type { YoutubeVideoStats } from "../src/lib/youtube";
+import { DEFAULT_YOUTUBE_STATUS_CANARY_VIDEO_ID as CANARY } from "../src/lib/youtubeStatus";
 
 // Fetched 1 Nov 10:00 in Japan: due 30 Nov 10:00, deleted after 30 Nov 23:00
 // (the 30 days end 1 Dec 10:00).
@@ -181,6 +186,27 @@ describe("deadlines and markers", () => {
       Math.floor((countlessRetryMs(`w${i}`, now) - now) / 3_600_000)));
     expect(spread.size).toBeGreaterThan(30);
   });
+
+  it("looks again 25 hours after a first gone answer for a work off the plaza, then every 25 hours", () => {
+    const stamp = DUE_NOON.toISOString();
+    const offPlaza = makeWork("abc", { isNiarimPublished: false, viewCount: undefined,
+      likeCount: undefined, commentCount: undefined, gsi2pk: undefined, gsi2sk: undefined,
+      gsi3pk: undefined, gsi3sk: undefined, gsi4pk: undefined, gsi4sk: undefined,
+      youtubeGoneAt: stamp });
+    const now = DUE_NOON.getTime();
+    expect(GONE_RECHECK_MS).toBe(25 * 3_600_000);
+    expect(markerTimeMs(offPlaza, now)).toBe(now + GONE_RECHECK_MS);
+    // A look that settled nothing: the next one.
+    expect(markerTimeMs(offPlaza, now + GONE_RECHECK_MS)).toBe(now + 2 * GONE_RECHECK_MS);
+    // A refresh due earlier still comes first.
+    const counted = { ...offPlaza, viewCount: 1, lastFetchedAt: "2026-11-02T00:00:00+09:00" };
+    expect(markerTimeMs(counted, now)).toBe(refreshDueMs(counted));
+    // The daily check's works keep their own schedule.
+    for (const listed of [makeWork("abc", { youtubeGoneAt: stamp }),
+      { ...offPlaza, gsi6pk: "YOUTUBE_HIDDEN" }, { ...offPlaza, gsi6pk: "SCHEDULED" }]) {
+      expect(markerTimeMs(listed, now)).toBe(markerTimeMs({ ...listed, youtubeGoneAt: undefined }, now));
+    }
+  });
 });
 
 describe("due works", () => {
@@ -304,13 +330,13 @@ describe("due works", () => {
     expect(read).not.toContain("WORK#young");
   });
 
-  it("asks YouTube about at most 50 videos a call", async () => {
+  it("asks YouTube about at most 49 videos a call (its status call also carries the reference video)", async () => {
     for (let i = 0; i < 120; i++) seed(makeWork(`w${String(i).padStart(3, "0")}`));
     stats.mockImplementation(async (ids: string[]) =>
       new Map(ids.map((id) => [id, { id, privacyStatus: "public", likeCount: 1, commentCount: 1 }])));
     const summary = await run(DUE_NOON);
     expect(summary.refreshed).toBe(120);
-    expect(stats.mock.calls.map(([ids]) => ids.length)).toEqual([50, 50, 20]);
+    expect(stats.mock.calls.map(([ids]) => ids.length)).toEqual([49, 49, 22]);
     expect(markers().every((m) => Date.parse(m.sk.split("#")[0]) > DUE_NOON.getTime())).toBe(true);
   });
 
@@ -647,5 +673,227 @@ describe("runs", () => {
         expect(work[key] !== undefined, `w${i} ${key}`).toBe(visible);
       }
     }
+  });
+});
+
+describe("works off the plaza whose video was deleted on YouTube", () => {
+  const HOUR = 3_600_000;
+  /** oEmbed's answer per video (200 when not set); the reference video answers 200. */
+  const oembed = new Map<string, number>();
+  let oembedDown = false;
+  let oembedAsked: string[] = [];
+  const id = (n: number) => `g${String(n).padStart(10, "0")}`;
+  const at = (marker: { sk: string }) => Date.parse(marker.sk.split("#")[0]);
+  const withoutUndefined = (work: WorkItem): WorkItem => {
+    for (const [key, value] of Object.entries(work)) {
+      if (value === undefined) delete (work as unknown as Record<string, unknown>)[key];
+    }
+    return work;
+  };
+  const offList = { gsi2pk: undefined, gsi2sk: undefined, gsi3pk: undefined, gsi3sk: undefined,
+    gsi4pk: undefined, gsi4sk: undefined };
+  /** A work the owner made private in the app: on no list and not in GSI6. */
+  const offPlaza = (n: number, overrides: Partial<WorkItem> = {}) =>
+    seed(withoutUndefined(makeWork(id(n), { isNiarimPublished: false, ...offList, ...overrides })));
+  /**
+   * videos.list as the API key sees it: the videos in [listed], and the
+   * others missing (from an answer with the reference video unless [untrusted]).
+   */
+  const listAnswer = (listed: Record<string, Partial<YoutubeVideoStats>>, untrusted = false) =>
+    async (ids: string[]) => new Map(ids.map((v) => [v, listed[v]
+      ? { id: v, privacyStatus: "public", ...listed[v] }
+      : { id: v, privacyStatus: "unknown", ...(untrusted ? {} : { missingFromTrustedAnswer: true }) }]));
+
+  beforeEach(() => {
+    walkedAt(DUE_NOON);
+    oembed.clear();
+    oembedDown = false;
+    oembedAsked = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: unknown) => {
+      const url = new URL(String(input));
+      expect(url.hostname).toBe("www.youtube.com");
+      const video = new URL(url.searchParams.get("url") ?? "").searchParams.get("v") ?? "";
+      oembedAsked.push(video);
+      if (oembedDown) return new Response("Service Unavailable", { status: 503 });
+      return new Response("", { status: video === CANARY ? 200 : oembed.get(video) ?? 200 });
+    }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stamps the first gone answer, looks again 25 hours later and then leaves only the tombstone", async () => {
+    offPlaza(1);
+    fake.put({ pk: `WORK#${id(1)}`, sk: "DETAIL", itemType: "WORK_DETAIL", workId: id(1) });
+    // On the plaza: the daily status check's.
+    seed(makeWork(id(2)));
+    oembed.set(id(1), 404);
+    oembed.set(id(2), 404);
+    stats.mockImplementation(listAnswer({}));
+
+    const first = await run(DUE_NOON);
+    expect(first).toMatchObject({ goneAsked: 1, goneMarked: 1, removedWorks: 0, waiting: 2,
+      youtubeCalls: 1 });
+    expect(oembedAsked).toEqual([CANARY, id(1)]);
+    expect(workOf(id(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: DUE_NOON.toISOString(),
+      likeCount: 5 });
+    expect(workOf(id(2)).youtubeGoneAt).toBeUndefined();
+
+    // Later the same day: less than 24 hours after the first answer.
+    const evening = await run(PAST_DEADLINE);
+    expect(evening).toMatchObject({ goneMarked: 0, removedWorks: 0, expired: 2 });
+    expect(workOf(id(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: DUE_NOON.toISOString() });
+    // The next look comes 25 hours after the first answer, not next week.
+    expect(markersOf(id(1)).map(at)).toEqual([DUE_NOON.getTime() + 25 * HOUR]);
+
+    const next = new Date(DUE_NOON.getTime() + 25 * HOUR);
+    const second = await run(next);
+    expect(second).toMatchObject({ removedWorks: 1 });
+    expect(workOf(id(1))).toEqual({ pk: `WORK#${id(1)}`, sk: "META", itemType: "WORK_TOMBSTONE",
+      workId: id(1) });
+    expect(fake.get(`WORK#${id(1)}`, "DETAIL")).toBeUndefined();
+    expect(markersOf(id(1))).toEqual([]);
+    // Marked for the lists' strong re-reads before it was replaced (recentHides.ts).
+    expect(fake.get("RECENT_HIDES#2026-12-01T04:00:00.000Z", `WORK#${id(1)}`)).toBeDefined();
+    const writes = fake.calls.filter((c) => c instanceof PutCommand || c instanceof UpdateCommand ||
+      c instanceof TransactWriteCommand);
+    const mark = writes.findIndex((c) => c instanceof PutCommand &&
+      String(c.input.Item?.pk).startsWith("RECENT_HIDES#2026-12-01"));
+    expect(mark).toBeGreaterThanOrEqual(0);
+    expect(mark).toBeLessThan(writes.findIndex((c) => c instanceof TransactWriteCommand));
+    expect(workOf(id(2))).toMatchObject({ itemType: "WORK" });
+    expect(workOf(id(2)).youtubeGoneAt).toBeUndefined();
+    // Later runs find nothing of it.
+    expect((await run(new Date(next.getTime() + 30 * 86_400_000))).removedWorks).toBe(0);
+  });
+
+  it("drops the stamp when the video turns out to exist, and goes back to the counts' schedule", async () => {
+    const stamp = new Date(DUE_NOON.getTime() - 25 * HOUR).toISOString();
+    offPlaza(1, { youtubeGoneAt: stamp });
+    offPlaza(2, { youtubeGoneAt: stamp });
+    offPlaza(3, { youtubeGoneAt: stamp });
+    // Listed again on YouTube; private there (oEmbed 401); unlisted with embedding off (403).
+    oembed.set(id(2), 401);
+    oembed.set(id(3), 403);
+    stats.mockImplementation(listAnswer({ [id(1)]: { privacyStatus: "unlisted", likeCount: 8 } }));
+    const summary = await run(DUE_NOON);
+    expect(summary).toMatchObject({ goneAsked: 2, goneCleared: 3, goneMarked: 0, removedWorks: 0,
+      refreshed: 1, waiting: 2 });
+    for (const n of [1, 2, 3]) {
+      expect(workOf(id(n)).itemType).toBe("WORK");
+      expect(workOf(id(n)).youtubeGoneAt, String(n)).toBeUndefined();
+    }
+    expect(markersOf(id(1)).map(at)).toEqual([DUE_NOON.getTime() + 29 * 86_400_000]);
+    // A later gone answer starts the 24 hours again.
+    oembed.set(id(2), 404);
+    stats.mockImplementation(listAnswer({}));
+    const later = new Date(DUE_NOON.getTime() + HOUR);
+    // Refreshed a moment ago, the first is not looked at; the third exists.
+    expect(await run(later)).toMatchObject({ goneMarked: 1, removedWorks: 0 });
+    expect(workOf(id(2)).youtubeGoneAt).toBe(later.toISOString());
+  });
+
+  it("removes nothing on an answer that settles nothing", async () => {
+    const stamp = new Date(DUE_NOON.getTime() - 25 * HOUR).toISOString();
+    offPlaza(1, { youtubeGoneAt: stamp });
+    oembed.set(id(1), 404);
+    stats.mockImplementation(listAnswer({}));
+    const hour = (n: number) => new Date(DUE_NOON.getTime() + n * HOUR);
+
+    // oEmbed does not answer for the reference video.
+    oembedDown = true;
+    expect(await run(hour(0))).toMatchObject({ goneAsked: 1, removedWorks: 0 });
+    oembedDown = false;
+    // oEmbed fails for the video itself.
+    oembed.set(id(1), 500);
+    expect(await run(hour(1))).toMatchObject({ goneAsked: 1, removedWorks: 0 });
+    oembed.set(id(1), 404);
+    // videos.list did not return the reference video: oEmbed is not asked.
+    oembedAsked = [];
+    stats.mockImplementation(listAnswer({}, true));
+    expect(await run(hour(2))).toMatchObject({ goneAsked: 0, removedWorks: 0 });
+    expect(oembedAsked).toEqual([]);
+    // videos.list failed.
+    stats.mockRejectedValue(new Error("YouTube did not answer"));
+    expect(await run(hour(3))).toMatchObject({ fetchFailed: true, goneAsked: 0, removedWorks: 0 });
+    expect(oembedAsked).toEqual([]);
+    expect(workOf(id(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: stamp, likeCount: 5 });
+
+    // A good answer at last.
+    stats.mockImplementation(listAnswer({}));
+    expect(await run(hour(4))).toMatchObject({ removedWorks: 1 });
+    expect(workOf(id(1)).itemType).toBe("WORK_TOMBSTONE");
+  });
+
+  it("leaves the daily check's works, works pending release and new works alone", async () => {
+    const stamp = new Date(DUE_NOON.getTime() - 25 * HOUR).toISOString();
+    // On the plaza, also when hidden by moderation.
+    seed(makeWork(id(1)));
+    seed(makeWork(id(2), { moderationHidden: true } as Partial<WorkItem>));
+    // Hidden by the daily check, stamped by it.
+    offPlaza(3, { youtubePrivacyStatus: "private", gsi6pk: "YOUTUBE_HIDDEN",
+      gsi6sk: "2026-11-01T00:00:00Z", youtubeGoneAt: stamp });
+    // Pending a scheduled release.
+    offPlaza(4, { youtubePrivacyStatus: "private", gsi6pk: "SCHEDULED",
+      gsi6sk: "2027-01-01T00:00:00Z", scheduledPublishAt: "2027-01-01T00:00:00Z" });
+    // Registered within the last hour.
+    offPlaza(5, { createdAt: new Date(DUE_NOON.getTime() - 30 * 60_000).toISOString() });
+    // Not a YouTube video id.
+    seed(withoutUndefined(makeWork("short", { isNiarimPublished: false, ...offList })));
+    for (const n of [1, 2, 3, 4, 5]) oembed.set(id(n), 404);
+    stats.mockImplementation(listAnswer({}));
+    const before = [1, 2, 3, 4, 5].map((n) => workOf(id(n)));
+    const summary = await run(DUE_NOON);
+    expect(summary).toMatchObject({ goneAsked: 0, goneMarked: 0, goneCleared: 0, removedWorks: 0 });
+    expect(oembedAsked).toEqual([]);
+    expect(stats.mock.calls.flatMap(([ids]) => ids)).not.toContain(id(4));
+    for (const [i, n] of [1, 2, 3, 4, 5].entries()) {
+      expect(workOf(id(n)).itemType).toBe("WORK");
+      expect(workOf(id(n)).youtubeGoneAt, String(n)).toBe(before[i].youtubeGoneAt);
+    }
+    expect(workOf("short").youtubeGoneAt).toBeUndefined();
+    // The daily check's stamp and its work stay even when the video is listed again.
+    stats.mockImplementation(listAnswer({ [id(3)]: { privacyStatus: "public", likeCount: 1 } }));
+    await run(new Date(DUE_NOON.getTime() + HOUR));
+    expect(workOf(id(3))).toMatchObject({ youtubeGoneAt: stamp, gsi6pk: "YOUTUBE_HIDDEN" });
+  });
+
+  it("drops a stamp made off the plaza when the walk lists the work again", async () => {
+    fake.items.delete("BATCHSTATE#STATS_SWEEP\u0000STATE");
+    fake.put(withoutUndefined(makeWork(id(1), { ...offList,
+      lastFetchedAt: "2026-11-20T10:00:00+09:00",
+      youtubeGoneAt: new Date(DUE_NOON.getTime() - HOUR).toISOString() })) as never);
+    const summary = await run(DUE_NOON);
+    expect(summary).toMatchObject({ indexesAdded: 1, passCompleted: true });
+    expect(workOf(id(1)).gsi4pk).toBe("LATEST");
+    expect(workOf(id(1)).youtubeGoneAt).toBeUndefined();
+  });
+
+  it("paces its writes like the sweep's own", async () => {
+    offPlaza(1, { youtubeGoneAt: new Date(DUE_NOON.getTime() - 25 * HOUR).toISOString() });
+    offPlaza(2);
+    oembed.set(id(1), 404);
+    oembed.set(id(2), 404);
+    stats.mockImplementation(listAnswer({}));
+    // The stamp and the removal report what they used; nothing else does here.
+    const used = (units: number) => ({ ConsumedCapacity: [{ TableName: "test-table",
+      CapacityUnits: units, Table: { CapacityUnits: units } }] });
+    db.current = {
+      send: async (command: unknown) => {
+        const result = await fake.send(command);
+        const input = (command as { input: Record<string, unknown> }).input;
+        if (command instanceof TransactWriteCommand) {
+          expect(input.ReturnConsumedCapacity).toBe("INDEXES");
+          return { ...result, ...used(7) };
+        }
+        if (command instanceof UpdateCommand && input.UpdateExpression === "SET youtubeGoneAt = :at") {
+          expect(input.ReturnConsumedCapacity).toBe("INDEXES");
+          return { ...result, ...used(5) };
+        }
+        return result;
+      },
+    };
+    const summary = await run(DUE_NOON);
+    expect(summary).toMatchObject({ goneMarked: 1, removedWorks: 1 });
+    // 5 for the stamp, 7 for the removal and 1 for its mark in recentHides.ts.
+    expect(summary.capacity.tableWrite).toBe(13);
   });
 });

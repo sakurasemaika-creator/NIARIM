@@ -4,11 +4,14 @@
 // still exists, and replaces the work with its ID-only tombstone after two
 // "gone" answers at least 24 hours apart. A private video, a video that comes
 // back, an oEmbed that does not answer and a missed or repeated day never
-// remove a work. Run with NIARIM_PLAZA_E2E_DYNAMODB set to a local DynamoDB
-// (see test/e2e/README.md); skipped otherwise.
+// remove a work. A work its owner made private in the app (off the plaza,
+// which the daily check does not read) is removed the same way by the hourly
+// statistics sweep. Run with NIARIM_PLAZA_E2E_DYNAMODB set to a local
+// DynamoDB (see test/e2e/README.md); skipped otherwise.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LocalPlaza, localDynamoEndpoint } from "./e2e/localPlaza";
-import { getItem, post, signIn } from "./e2e/plazaActors";
+import { getItem, post, signIn, type Actor } from "./e2e/plazaActors";
+import type { StatsSweepSummary } from "../src/batch/statsSweep";
 
 const endpoint = localDynamoEndpoint();
 
@@ -127,4 +130,70 @@ describe.skipIf(!endpoint)("works whose YouTube video was deleted (local stack)"
     expect((await work(ids.back)).itemType).toBe("WORK");
     expect((await work(ids.kept)).itemType).toBe("WORK");
   });
+
+  it("removes a work made private in the app from the hourly statistics sweep, the same way", async () => {
+    const HOUR = 3_600_000;
+    const ids: Record<string, string> = {};
+    const owners: Record<string, Actor> = {};
+    for (const name of ["offDeleted", "offPrivate", "offBack", "plazaDeleted"]) {
+      owners[name] = await signIn(plaza, `sweep-${name}`);
+      const posted = await post(owners[name], { title: `Sweep ${name}`, privacyStatus: "public" });
+      expect(posted.register.status).toBe(201);
+      ids[name] = posted.workId;
+    }
+    // Three owners make theirs private in the app: off the plaza.
+    for (const name of ["offDeleted", "offPrivate", "offBack"]) {
+      expect((await owners[name].patch(`/works/${ids[name]}`, { isNiarimPublished: false })).status)
+        .toBe(200);
+      expect((await work(ids[name])).gsi4pk).toBeUndefined();
+    }
+    await plaza.drain();
+    const video = (name: string) => plaza.youtube.videos.get(ids[name])!;
+    video("offDeleted").deleted = true;
+    video("offPrivate").privacyStatus = "private";
+    video("offBack").deleted = true;
+    video("plazaDeleted").deleted = true;
+    const sweep = async (at: number) => {
+      const runs: StatsSweepSummary[] = await plaza.runStatsSweep(new Date(at));
+      const sum = (key: "goneAsked" | "goneMarked" | "goneCleared" | "removedWorks") =>
+        runs.reduce((total, run) => total + run[key], 0);
+      return { goneAsked: sum("goneAsked"), goneMarked: sum("goneMarked"),
+        goneCleared: sum("goneCleared"), removedWorks: sum("removedWorks") };
+    };
+
+    // The sweep looks at them when their counts are due, 29 days after the post.
+    const first = Date.parse((await work(ids.offDeleted)).lastFetchedAt) + 29 * 86_400_000 + 60_000;
+    expect(await sweep(first)).toEqual({ goneAsked: 3, goneMarked: 2, goneCleared: 0, removedWorks: 0 });
+    expect(await work(ids.offDeleted)).toMatchObject({ itemType: "WORK",
+      youtubeGoneAt: new Date(first).toISOString() });
+    expect((await work(ids.offBack)).youtubeGoneAt).toEqual(expect.any(String));
+    // Private on YouTube (oEmbed 401) exists; a work on the plaza is the daily check's.
+    expect((await work(ids.offPrivate)).youtubeGoneAt).toBeUndefined();
+    expect(await work(ids.plazaDeleted)).toMatchObject({ itemType: "WORK", gsi4pk: "LATEST" });
+    expect((await work(ids.plazaDeleted)).youtubeGoneAt).toBeUndefined();
+
+    // One video comes back on YouTube before the next look, 25 hours later.
+    video("offBack").deleted = false;
+    const second = first + 25 * HOUR;
+    expect(await sweep(second)).toMatchObject({ goneMarked: 0, goneCleared: 1, removedWorks: 1 });
+    expect(await work(ids.offDeleted)).toEqual({
+      pk: `WORK#${ids.offDeleted}`, sk: "META", itemType: "WORK_TOMBSTONE", workId: ids.offDeleted,
+    });
+    expect(await getItem(plaza, { pk: `WORK#${ids.offDeleted}`, sk: "DETAIL" })).toBeUndefined();
+    expect(await markedAt(new Date(second), ids.offDeleted)).toBe(true);
+    expect((await plaza.call("GET", `/works/${ids.offDeleted}/playback-status`)).json.status)
+      .toBe("deleted");
+    expect((await plaza.call("GET", `/works/${ids.offDeleted}/metadata`)).status).toBe(404);
+    // Its owner can never post the same video again.
+    expect((await owners.offDeleted.post("/works", { youtubeVideoId: ids.offDeleted,
+      youtubeAccessToken: owners.offDeleted.youtubeToken, title: "Again", description: "",
+      isShort: false, isNiarimPublished: true, containsGenerativeAiImageOrVideo: false })).status)
+      .toBe(409);
+    const back = await work(ids.offBack);
+    expect(back.itemType).toBe("WORK");
+    expect(back.youtubeGoneAt).toBeUndefined();
+    for (const name of ["offPrivate", "plazaDeleted"]) {
+      expect((await work(ids[name])).itemType, name).toBe("WORK");
+    }
+  }, 120_000);
 });

@@ -1,6 +1,7 @@
 import { Keys } from "./dynamo";
 import type { WorkItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
+import { isOffPlazaForYoutube, YOUTUBE_GONE_CONFIRM_MS } from "./youtubeStatus";
 
 /**
  * When the hourly statistics sweep (batch/statsSweep.ts) must look at a work
@@ -13,6 +14,10 @@ import { TABLE_ITEM_TYPE } from "./types";
  * at its `lastFetchedAt` (every write that sets the time sets the counts
  * YouTube returned and removes the ones it did not), so the time alone says
  * when they run out.
+ *
+ * A work off the plaza whose video the sweep found gone from YouTube
+ * (`youtubeGoneAt`, lib/youtubeStatus.ts) is looked at again a little more
+ * than a day later, when a second "gone" answer removes it.
  */
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -95,15 +100,43 @@ export function countlessRetryMs(workId: string, nowMs: number): number {
 }
 
 /**
+ * How long after the first "gone" answer for a work off the plaza the sweep
+ * asks again: the second answer must come at least
+ * {@link YOUTUBE_GONE_CONFIRM_MS} later, and the hour keeps an hourly run a
+ * little late from missing it.
+ */
+export const GONE_RECHECK_MS = YOUTUBE_GONE_CONFIRM_MS + HOUR_MS;
+
+/**
+ * The next time after [nowMs] the sweep asks again about a work off the
+ * plaza stamped gone: {@link GONE_RECHECK_MS} after the stamp, then every
+ * {@link GONE_RECHECK_MS} while the answers settle nothing. Undefined for
+ * any other work.
+ */
+export function goneRecheckMs(
+  work: Pick<WorkItem, "youtubeGoneAt" | "gsi4pk" | "gsi6pk">,
+  nowMs: number,
+): number | undefined {
+  if (!isOffPlazaForYoutube(work)) return undefined;
+  const gone = Date.parse(work.youtubeGoneAt ?? "");
+  if (!Number.isFinite(gone)) return undefined;
+  if (gone + GONE_RECHECK_MS > nowMs) return gone + GONE_RECHECK_MS;
+  return gone + (Math.floor((nowMs - gone) / GONE_RECHECK_MS) + 1) * GONE_RECHECK_MS;
+}
+
+/**
  * Where [work]'s marker belongs at [nowMs]: its refresh time while that is
  * ahead; once it has passed, the same (past, so due) time while counts are
- * stored, or the next weekly try when there are none.
+ * stored, or the next weekly try when there are none. A work off the plaza
+ * stamped gone comes no later than its next {@link goneRecheckMs}.
  */
 export function markerTimeMs(work: WorkItem, nowMs: number): number {
+  const recheck = goneRecheckMs(work, nowMs);
   const due = refreshDueMs(work);
-  if (due > nowMs) return due;
-  if (hasStoredCounts(work)) return Math.max(due, 0);
-  return countlessRetryMs(work.workId, nowMs);
+  const time = due > nowMs ? due
+    : hasStoredCounts(work) ? Math.max(due, 0)
+    : countlessRetryMs(work.workId, nowMs);
+  return recheck === undefined ? time : Math.min(time, recheck);
 }
 
 /**

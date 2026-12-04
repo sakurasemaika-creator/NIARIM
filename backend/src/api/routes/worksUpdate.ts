@@ -127,6 +127,10 @@ export async function updateWork(
         // ブックマーク変更と公開状態変更の競合は防止する。
         conditions.push("bookmarkCount = :bookmarkCount");
         values[":bookmarkCount"] = work.bookmarkCount;
+        // 作品広場にない間に統計の掃引が付けた「YouTubeで削除」の1回目の
+        // 印は、一覧に戻ると毎日の確認の印ではなくなるので外す
+        // （lib/youtubeStatus.ts）。
+        removes.push("youtubeGoneAt");
       } else {
         removes.push(
           "gsi2pk",
