@@ -21,7 +21,7 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
 
   it("bookmarks count once per account, rank the work, show in the bookmarker's own list only, and undo cleanly", async () => {
     const a = await signIn(plaza, "bmauthor");
-    const posted = await post(a, { title: "Bookmark Me" });
+    const posted = await post(a, { title: "Bookmark Me", privacyStatus: "public" });
     const fans = [await signIn(plaza, "fan1"), await signIn(plaza, "fan2")];
     for (const f of fans) expect((await f.post(`/works/${posted.workId}/bookmark`)).json).toEqual({ bookmarked: true });
     expect((await rankOf("/ranking/all", posted.workId)).bookmarkCount).toBe(2);
@@ -47,7 +47,7 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
   it("the bookmark ranking orders by bookmarks and, ascending, from the fewest", async () => {
     const authors = [await signIn(plaza, "r1"), await signIn(plaza, "r2"), await signIn(plaza, "r3")];
     const works: string[] = [];
-    for (const [i, a] of authors.entries()) works.push((await post(a, { title: `Ranked ${i}` })).workId);
+    for (const [i, a] of authors.entries()) works.push((await post(a, { title: `Ranked ${i}`, privacyStatus: "public" })).workId);
     const fans: Actor[] = [];
     for (let i = 0; i < 3; i++) fans.push(await signIn(plaza, `rf${i}`));
     // works[2] gets 3, works[0] gets 2, works[1] gets 1.
@@ -101,7 +101,7 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
   it("blocking hides each other's works and actions both ways, and unblocking restores them", async () => {
     const a = await signIn(plaza, "blocker");
     const b = await signIn(plaza, "blocked");
-    const bw = await post(b, { title: "Blocked Work", });
+    const bw = await post(b, { title: "Blocked Work", privacyStatus: "public" });
     const aw = await post(a, { title: "Blocker Work" });
     await b.post(`/users/${a.id}/follow`);
     expect((await a.post("/blocks", { blockedUserId: b.id })).status).toBe(201);

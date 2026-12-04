@@ -29,7 +29,7 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     ({ workId, authorId: author.id, title, tag });
 
   it("a published work is everywhere; unpublish hides it everywhere; publish again brings it back with its bookmarks", async () => {
-    const posted = await post(author, { title: "Round Trip Cat" });
+    const posted = await post(author, { title: "Round Trip Cat", privacyStatus: "public" });
     expect(posted.register.status).toBe(201);
     const w = work(posted.workId, "Round Trip Cat");
     expect(await bob.post(`/works/${w.workId}/bookmark`)).toMatchObject({ status: 200 });
@@ -85,7 +85,7 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
   });
 
   it("a work registered unpublished is only in the owner's lists until it is published", async () => {
-    const posted = await post(author, { title: "Quiet Start", isNiarimPublished: false });
+    const posted = await post(author, { title: "Quiet Start", isNiarimPublished: false, privacyStatus: "public" });
     expect(posted.register.status).toBe(201);
     const w = work(posted.workId, "Quiet Start");
     expect(hiddenEverywhere(await presence(plaza, w))).toBe(true);
@@ -149,7 +149,7 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
   });
 
   it("orientation (isShort) and the AI disclosure change in every list, in both directions, without touching publication", async () => {
-    const posted = await post(author, { title: "Turns Around" });
+    const posted = await post(author, { title: "Turns Around", privacyStatus: "public" });
     const w = work(posted.workId, "Turns Around");
     const pick = async (path: string, reader?: Actor) => {
       const r = await plaza.call("GET", path, reader ? { auth: reader.auth() } : {});
@@ -176,7 +176,7 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
   });
 
   it("title and description edits are searchable at once; the old title is not; limits match the create rules", async () => {
-    const posted = await post(author, { title: "Old Name", description: "first words" });
+    const posted = await post(author, { title: "Old Name", description: "first words", privacyStatus: "public" });
     const w = work(posted.workId, "Old Name");
     expect((await plaza.call("GET", `/works/${w.workId}/metadata`)).json).toMatchObject({ description: "first words" });
     const edit = await author.patch(`/works/${w.workId}/metadata`, { title: "Brand New Name", description: "second words" });

@@ -72,8 +72,7 @@ function published(work: WorkItem | undefined): work is WorkItem {
   return Boolean(work &&
     work.itemType === TABLE_ITEM_TYPE.Work &&
     work.isNiarimPublished && !work.moderationHidden &&
-    (work.youtubePrivacyStatus === "public" ||
-     work.youtubePrivacyStatus === "unlisted"));
+    work.youtubePrivacyStatus === "public");
 }
 
 /** Strongly consistent primary-key reads are required to avoid leaking titles

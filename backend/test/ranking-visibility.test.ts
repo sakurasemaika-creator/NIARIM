@@ -45,33 +45,42 @@ beforeEach(()=>{
  });
 });
 describe("ranking visibility & compact rank contract",()=>{
- it("all-time fresh retrieval excludes private and deleted, includes public/unlisted",async()=>{
+ it("all-time fresh retrieval excludes private, deleted and unlisted, includes public only",async()=>{
    const reply=body(await getRanking(ev(),"bookmarks"));
-   expect(reply.works.map((w:any)=>w.workId)).toEqual([a,c]);
+   expect(reply.works.map((w:any)=>w.workId)).toEqual([a]);
    expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+b);
+   expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+c);
    expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+d);
    expect(send.mock.calls.some(([cmd])=>cmd instanceof BatchGetCommand &&
      cmd.input.RequestItems?.test?.ConsistentRead===true)).toBe(true);
  });
- it("period retrieval filters private/deleted BEFORE calculating visible rank",async()=>{
+ it("period retrieval filters private/deleted/unlisted BEFORE calculating visible rank",async()=>{
    const reply=body(await getRanking(ev(),"daily"));
-   expect(reply.works.map((w:any)=>w.workId)).toEqual([a,c]);
-   expect(reply.works.map((w:any)=>w.periodBookmarkCount)).toEqual([40,38]);
+   expect(reply.works.map((w:any)=>w.workId)).toEqual([a]);
+   expect(reply.works.map((w:any)=>w.periodBookmarkCount)).toEqual([40]);
  });
  it("hidden works are omitted on the next read, without exposing metadata",async()=>{
    const prior=body(await getRanking(ev(),"daily")).works.map((w:any)=>w.workId);
-   expect(prior).toEqual([a,c]);
-   works[2]=work(c,"private");
+   expect(prior).toEqual([a]);
+   works[0]=work(a,"private");
    const now=body(await getRankingVisibility(ev(undefined,prior.join(","))));
-   expect(now.visibility).toEqual({[a]:true,[c]:false});
+   expect(now.visibility).toEqual({[a]:false});
    expect(JSON.stringify(now)).not.toContain("title:");
    const refreshed=body(await getRanking(ev(),"daily"));
-   expect(refreshed.works.map((w:any)=>w.workId)).toEqual([a]);
-   expect(JSON.stringify(refreshed)).not.toContain("private-thumbnail:"+c);
+   expect(refreshed.works.map((w:any)=>w.workId)).toEqual([]);
+   expect(JSON.stringify(refreshed)).not.toContain("private-thumbnail:"+a);
+ });
+ it("an unlisted work returns to the ranking when re-published as public",async()=>{
+   const before=body(await getRanking(ev(),"daily")).works.map((w:any)=>w.workId);
+   expect(before).toEqual([a]);
+   works[2]=work(c,"public");
+   const after=body(await getRanking(ev(),"daily"));
+   expect(after.works.map((w:any)=>w.workId)).toEqual([a,c]);
+   expect(after.works.map((w:any)=>w.periodBookmarkCount)).toEqual([40,38]);
  });
  it("ascending daily order reverses eligible Top 50 instead of querying bottom 50",async()=>{
    const result=body(await getRanking(ev(undefined,undefined,true),"daily"));
-   expect(result.works.map((w:any)=>w.workId)).toEqual([c,a]);
+   expect(result.works.map((w:any)=>w.workId)).toEqual([a]);
    const query=send.mock.calls.find(([cmd])=>cmd instanceof QueryCommand)?.[0];
    expect(query?.input.ScanIndexForward).toBe(false);
  });

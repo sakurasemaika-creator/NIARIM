@@ -44,13 +44,19 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return ok({ status: "unknown" });
     const data = (await res.json()) as {
-      items?: Array<{ id: string; status?: { privacyStatus?: string } }>;
+      items?: Array<{ id: string; status?: { privacyStatus?: string; embeddable?: boolean } }>;
     };
     if (!Array.isArray(data.items)) return ok({ status: "unknown" });
     const item = data.items.find((x) => x.id === work.youtubeVideoId);
     if (!item) return ok({ status: "unavailable" });
     if (item.status?.privacyStatus === "private") {
       return ok({ status: "private" });
+    }
+    // Embedding-disabled videos pass the privacy check above, yet the
+    // embedded player fails with error 101. status.embeddable is part of
+    // the same videos.list response, so refuse them here at no extra quota.
+    if (item.status?.embeddable === false) {
+      return ok({ status: "unavailable" });
     }
     if (item.status?.privacyStatus === "public" ||
         item.status?.privacyStatus === "unlisted") {
