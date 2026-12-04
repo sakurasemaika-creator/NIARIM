@@ -730,6 +730,16 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   `test/plaza-ranking-sim-dynamodb-local.test.ts`（ローカルの作品広場を何日分も
   早送りする試験、動かし方は`backend/README.md`の「作品広場をローカルで動かして
   確かめる」）の`NIARIM_PLAZA_SIM_REPORT`で要求ごとに測れる。
+- **サーバーの書き込みのAPIはアカウントごとの回数の上限を通る（所有者の判断、2026-12-04）**：
+  `backend/src/lib/rateLimit.ts`がログインした利用者ごと・種類ごとにLambdaのメモリで数え（表は使わない）、
+  超えたら429・`Retry-After`・`code: "RATE_LIMITED"`。**書き込みのルートを足したら`RATE_LIMITED_ROUTES`に種類を
+  書くこと**（管理・下見のボット・お問い合わせの受付・AdMobのSSVだけは数えない。`backend/test/rate-limit.test.ts`が
+  全ルートを見張る）。アプリは`RATE_LIMITED`を`apiErrorTooManyActions`（`community_error_text.dart`の
+  `tooManyActionsText`）で出す。作品を開いたときのYouTubeの確かめは動画ごとに5分覚える（`worksPlaybackStatus.ts`）。
+  サーバーに保存したお問い合わせは`ttl`＝受け取った時刻＋365日で消える（プライバシーポリシー第9条4項。前からある
+  本番の行はデプロイの後に`backend/scripts/backfill-inquiry-ttl.mjs`で足す、`backend/README.md`）。本番のフラグを
+  オフからオンにするときは、`cdk.json`と同じコミットで`backend/deploy-activations.json`の`activate`に名前を足す
+  （デプロイの前の確かめが一覧のフラグだけを通す。README「本番のフラグを入れる・戻す」）。
 - **依存パッケージのバージョン固定には必ず理由がある**：`pubspec.yaml`の
   `file_picker: 10.3.10`・`share_plus: ^12.0.2`・
   `ffmpeg_kit_flutter_new_video`等は、AARメタデータ不整合やAndroidビルド
