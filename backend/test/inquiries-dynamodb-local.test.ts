@@ -56,8 +56,11 @@ describe.skipIf(!endpoint)("inquiries admin API on DynamoDB Local", () => {
     plaza = await new LocalPlaza({
       dynamoEndpoint: endpoint!,
       adminEmails: [ADMIN],
-      environment: { INQUIRY_INGEST_SECRET: SECRET },
+      environment: {
+        INQUIRY_INGEST_SECRET_PARAMETER: "/niarim/inquiry/ingest-secret",
+      },
     }).start();
+    plaza.ssm.set("/niarim/inquiry/ingest-secret", SECRET);
     adminAuth = plaza.bearer("google-moderator", {
       email: ADMIN,
       emailVerified: true,

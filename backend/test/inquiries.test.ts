@@ -29,6 +29,7 @@ const fake = new FakeDynamo();
 vi.spyOn(ddb, "send").mockImplementation(fake.send as never);
 
 const ADMIN_PARAM = "/niarim/moderation/admin-emails";
+const INGEST_PARAM = "/niarim/inquiry/ingest-secret";
 const ORIGIN = "https://niarim.miranima-studio.com";
 const SECRET = "test-ingest-secret";
 
@@ -136,11 +137,13 @@ beforeEach(() => {
   vi.unstubAllEnvs();
   vi.stubEnv("TABLE_NAME", "inquiry-test");
   vi.stubEnv("MODERATION_ADMIN_EMAILS_PARAMETER", ADMIN_PARAM);
-  vi.stubEnv("INQUIRY_INGEST_SECRET", SECRET);
+  vi.stubEnv("INQUIRY_INGEST_SECRET_PARAMETER", INGEST_PARAM);
   mocks.readSecureParameter.mockImplementation(async (name: string) =>
     name === ADMIN_PARAM
       ? " Owner@Example.com, helper@example.com "
-      : undefined,
+      : name === INGEST_PARAM
+        ? SECRET
+        : undefined,
   );
   admin();
 });
@@ -198,8 +201,8 @@ describe("POST /inquiries (ingest)", () => {
     expect(fake.items.size).toBe(0);
   });
 
-  it("refuses ingest with 403 while INQUIRY_INGEST_SECRET is unset", async () => {
-    vi.stubEnv("INQUIRY_INGEST_SECRET", "");
+  it("refuses ingest with 403 while the SSM parameter name is unset", async () => {
+    vi.stubEnv("INQUIRY_INGEST_SECRET_PARAMETER", "");
     const response = await call("POST", "/inquiries", {
       body: baseBody,
       secret: SECRET,

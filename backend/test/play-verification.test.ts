@@ -75,6 +75,15 @@ describe("Google Play purchase verification", () => {
     });
     expect(send).not.toHaveBeenCalled();
   });
+  it("shows the temporary suspension message while purchase verification is off", async () => {
+    await expect(verifyMyPlayPremium(request({productId,purchaseToken})))
+      .rejects.toMatchObject({
+        code: "PLAY_VERIFICATION_DISABLED",
+        message: "Google Playでの購入確認は一時的に停止しています",
+      });
+    expect(googleLookup).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
   it("is fail-closed by default", async () => {
     await expect(verifyMyPlayPremium(request({productId,purchaseToken})))
       .rejects.toMatchObject({code: "PLAY_VERIFICATION_DISABLED"});

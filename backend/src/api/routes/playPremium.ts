@@ -39,7 +39,7 @@ export async function verifyMyPlayPremium(event: APIGatewayProxyEventV2) {
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
   if (!playVerificationEnabled()) {
-    forbidden("Google Play購入検証は準備中です", "PLAY_VERIFICATION_DISABLED");
+    forbidden("Google Playでの購入確認は一時的に停止しています", "PLAY_VERIFICATION_DISABLED");
   }
   const body = parseJsonObject(event.body);
   if (typeof body.productId !== "string" ||

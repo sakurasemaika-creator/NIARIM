@@ -10,6 +10,7 @@ import { authenticateAdmin } from "../../lib/adminAuth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { decodePageCursor, encodePageCursor } from "../../lib/pagination";
 import { parseJsonObject } from "../../lib/request";
+import { readSecureParameter } from "../../lib/ssmParameters";
 import { badRequest, created, forbidden, notFound, ok } from "../../lib/response";
 import type {
   InquiryAttachment,
@@ -37,9 +38,9 @@ import { pageLimit } from "./admin";
  * webhook 等の共有シークレットはなく、近いものは triage bot の
  * DynamoDB にハッシュ保存する bearer token と、SSM SecureString を
  * 使う管理者メール許可リストだった。NIARIM-web 側との契約どおり、
- * ここでは環境変数 `INQUIRY_INGEST_SECRET` とヘッダ
- * `X-Inquiry-Secret` の一致で認証する（本番では Lambda の環境変数に
- * 設定する。値そのものはリポジトリに置かない）。
+ * ここではSSM SecureString `/niarim/inquiry/ingest-secret` とヘッダ
+ * `X-Inquiry-Secret` の一致で認証する。Lambda環境変数にはパラメーター名
+ * だけを置き、値は既存の `readSecureParameter` で取得する。
  */
 
 const INQUIRY_STATUSES: InquiryStatus[] = ["open", "resolved"];
@@ -58,8 +59,10 @@ function headerValue(event: APIGatewayProxyEventV2, name: string): string | unde
 }
 
 /** 共有シークレット認証。未設定なら機能自体が無効（403）。 */
-function authenticateIngest(event: APIGatewayProxyEventV2): void {
-  const secret = process.env.INQUIRY_INGEST_SECRET;
+async function authenticateIngest(event: APIGatewayProxyEventV2): Promise<void> {
+  const secret = await readSecureParameter(
+    process.env.INQUIRY_INGEST_SECRET_PARAMETER,
+  );
   if (!secret) {
     forbidden("問い合わせの取り込みは設定されていません", "INQUIRY_INGEST_DISABLED");
   }
@@ -208,11 +211,11 @@ async function getInquiryOr404(id: string): Promise<InquiryItem> {
 /**
  * POST /inquiries — NIARIM-web の問い合わせハンドラーからの取り込み用。
  * Resend 送信の成功後に呼ばれる。認証は共有シークレット
- *（`X-Inquiry-Secret` ヘッダと `INQUIRY_INGEST_SECRET`）。
+ *（`X-Inquiry-Secret` ヘッダとSSM SecureString）。
  * 添付はファイル本体ではなく名前・種類・サイズのみ保存する。
  */
 export async function ingestInquiry(event: APIGatewayProxyEventV2) {
-  authenticateIngest(event);
+  await authenticateIngest(event);
   const body = parseIngestBody(event.body);
   const id = randomUUID();
   const now = new Date().toISOString();

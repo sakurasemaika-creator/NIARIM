@@ -216,6 +216,7 @@ export class NiarimBackendStack extends Stack {
       MODERATION_NOTIFY_TO: "support@miranima-studio.com",
       MODERATION_NOTIFY_FROM: "NIARIM <support@miranima-studio.com>",
     };
+    const inquiryIngestSecretParameter = "/niarim/inquiry/ingest-secret";
     const parameterArn = (name: string) => this.formatArn({
       service: "ssm",
       resource: "parameter",
@@ -267,6 +268,7 @@ export class NiarimBackendStack extends Stack {
         ...commonEnvironment,
         ...moderationEnvironment,
         MODERATION_ADMIN_EMAILS_PARAMETER: MODERATION_PARAMETERS.adminEmails,
+        INQUIRY_INGEST_SECRET_PARAMETER: inquiryIngestSecretParameter,
         ADMIN_ALLOWED_ORIGINS: "https://niarim.miranima-studio.com",
         NOTIFICATION_STREAM_ENABLED: "true",
         // Default-off. ADC must be provisioned using a Google-to-AWS
@@ -396,7 +398,10 @@ export class NiarimBackendStack extends Stack {
     // through SSM for this account (a customer managed key needs kms:Decrypt).
     apiFunction.addToRolePolicy(new iam.PolicyStatement({
       actions: ["ssm:GetParameter"],
-      resources: [parameterArn(MODERATION_PARAMETERS.adminEmails)],
+      resources: [
+        parameterArn(MODERATION_PARAMETERS.adminEmails),
+        parameterArn(inquiryIngestSecretParameter),
+      ],
     }));
 
     const notificationFailures = new s3.Bucket(this, "NotificationStreamFailures", {

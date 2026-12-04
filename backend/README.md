@@ -233,9 +233,19 @@ YouTubeが非公開のため一時的に非表示」を出す（`deleted`は書�
    送信しない。通知履歴は独立して保存される。
 5. **Google Play購入検証APIは実装済み・本番接続未確認**：
    `/me/premium/play/verify`でPlayの購入状態をサーバー確認するが、
-   `PLAY_PURCHASE_VERIFICATION_ENABLED`とパッケージ名が
-   正しく設定されるまでは購入を許可しない。Play Consoleの実商品・
-   認証資格情報・テスト購入とのE2E確認は別途必要。
+   `PLAY_PURCHASE_VERIFICATION_ENABLED`、パッケージ名、
+   `PLAY_WIF_AUDIENCE`、`PLAY_VERIFIER_SERVICE_ACCOUNT`が
+   正しく設定されるまでは購入を許可しない。実運用前に次を完了する。
+   - Google Cloudプロジェクト`niarim-513201`でAndroid Publisher APIを有効化する。
+   - FCM送信用とは別の、購入確認専用サービスアカウントを作る。サービスアカウント鍵JSONは発行・保存しない。
+   - AWS Lambda実行ロール`niarim-api`だけを許可するWorkload Identity FederationのPool/Providerを設定し、
+     専用サービスアカウントへの`roles/iam.workloadIdentityUser`を付与する。
+   - Google Play Consoleで同サービスアカウントに対象アプリ`com.niarim.niarim`の購入・定期購入確認権限を付与する。
+   - その後に限り、公開識別子の`playPurchaseVerificationEnabled`、`playWifAudience`、
+     `playVerifierServiceAccount`を`backend/cdk.json`へ設定する。
+   - Playのライセンステスターで月額・年額をそれぞれ購入し、Premium付与、解約・返金後の権利失効を実機確認する。
+   商品IDは`niarim_premium_monthly`（月額550円）・`niarim_premium_yearly`（年額5,500円）から変更しない。
+   FCMのWorkload Identityや送信サービスアカウントを購入確認に流用しない。
 6. **通報レート制限の窓は固定境界**：`src/lib/reportQuota.ts`は10分窓と
    1日窓の2段構えで、いずれも固定境界（スライディングウィンドウではない）。
    窓の境目では短時間に最大2倍まで通り得るが、1回のUpdateItemで判定できる
@@ -526,6 +536,11 @@ AI事業者のAPIキーは使わない（所有者の判断、2026-11-25。2026-
 
 #### 所有者が作るSSMのパラメーター（値はリポジトリ・CloudFormationに置かない）
 
+お問い合わせ取り込み用シークレットは、Cloudflare Workerの `INQUIRY_INGEST_SECRET` と
+同じ値をSecureStringへ登録する。Lambdaには `INQUIRY_INGEST_SECRET_PARAMETER` として
+パラメーター名だけを渡し、値は `readSecureParameter` で取得する。値をソース・設定ファイル・
+ログ・チャットに転記しない。
+
 AWSコンソール → **Systems Manager** → **パラメータストア** → **パラメータの作成**で、リージョンは
 **アジアパシフィック（東京）ap-northeast-1**、利用枠は「標準」、タイプは **SecureString**、
 KMSのキーは既定の **`alias/aws/ssm`**（自分のKMSキーにする場合はLambdaのロールに `kms:Decrypt` を足す）。
@@ -535,6 +550,7 @@ KMSのキーは既定の **`alias/aws/ssm`**（自分のKMSキーにする場合
 | ----------------------------------- | ---------------------------------------------------------------------- | ---------------------------- |
 | `/niarim/moderation/admin-emails`   | 管理ページを使うGoogleアカウントのメールアドレス（複数はカンマ区切り） | 管理APIはすべて403           |
 | `/niarim/moderation/resend-api-key` | ResendのAPIキー（`re_`で始まる。送信だけの権限のキーを作る）           | メールを送らない（ログだけ） |
+| `/niarim/inquiry/ingest-secret` | Cloudflare Worker `niarim-web` のSecret `INQUIRY_INGEST_SECRET` と同じランダム値 | `POST /inquiries` は403 |
 
 あわせて、Google Cloud ConsoleでアプリのOAuthクライアント（`GOOGLE_CLIENT_ID`と同じWebクライアント）の
 「承認済みのJavaScript生成元」に `https://niarim.miranima-studio.com` を足す（管理ページのGoogleログインのため）。

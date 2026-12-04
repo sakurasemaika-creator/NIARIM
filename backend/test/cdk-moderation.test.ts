@@ -36,12 +36,13 @@ describe("moderation infrastructure", () => {
     });
   });
 
-  it("grants SSM reads only for the two named parameters, and keeps values out of the template", () => {
+  it("grants SSM reads only for the three named parameters, and keeps values out of the template", () => {
     const ssm = policyStatements().filter((s) => JSON.stringify(s.Action).includes("ssm"));
     const resources = JSON.stringify(ssm.map((s) => s.Resource));
     expect(ssm.every((s) => s.Action === "ssm:GetParameter")).toBe(true);
     expect(resources).toContain(":parameter/niarim/moderation/admin-emails");
     expect(resources).toContain(":parameter/niarim/moderation/resend-api-key");
+    expect(resources).toContain(":parameter/niarim/inquiry/ingest-secret");
     // No AI provider API key: Muse judges reports in the owner's own chat.
     expect(resources).not.toContain("anthropic");
     expect(resources).not.toContain("*");
@@ -49,6 +50,7 @@ describe("moderation infrastructure", () => {
       FunctionName: "niarim-api",
       Environment: { Variables: {
         MODERATION_ADMIN_EMAILS_PARAMETER: "/niarim/moderation/admin-emails",
+        INQUIRY_INGEST_SECRET_PARAMETER: "/niarim/inquiry/ingest-secret",
         ADMIN_ALLOWED_ORIGINS: "https://niarim.miranima-studio.com",
         MODERATION_REPORT_HIDE_THRESHOLD: "3",
         MODERATION_STRIKE_SUSPEND_THRESHOLD: "3",
