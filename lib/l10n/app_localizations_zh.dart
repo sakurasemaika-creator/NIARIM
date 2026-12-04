@@ -7139,6 +7139,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityRepostCount => '转发';
 
   @override
+  String get communityViewCount => '播放量';
+
+  @override
+  String get communityLikeCount => '点赞';
+
+  @override
+  String get communityCommentCount => '评论';
+
+  @override
+  String get communityCountsFetching => '加载中';
+
+  @override
   String get communityRepostButton => '转发';
 
   @override
@@ -18972,6 +18984,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityRepostCount => '轉發';
+
+  @override
+  String get communityViewCount => '播放次數';
+
+  @override
+  String get communityLikeCount => '讚';
+
+  @override
+  String get communityCommentCount => '留言';
+
+  @override
+  String get communityCountsFetching => '載入中';
 
   @override
   String get communityRepostButton => '轉發';
