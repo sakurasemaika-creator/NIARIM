@@ -1111,7 +1111,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get premiumVsTitle => '無料版 vs プレミアム';
 
   @override
-  String get premiumHeroTitle => 'プレミアムで、もっと自由な制作を';
+  String get premiumHeroTitle => '尺は最大2時間。エンドマークも消せます。';
 
   @override
   String get premiumHeroHighlightDuration => '尺は最大2時間';

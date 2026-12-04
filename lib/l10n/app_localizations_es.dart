@@ -1173,7 +1173,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get premiumVsTitle => 'Gratis vs Premium';
 
   @override
-  String get premiumHeroTitle => 'Más libertad con Premium';
+  String get premiumHeroTitle => 'Hasta 2 horas. Sin marca final.';
 
   @override
   String get premiumHeroHighlightDuration => 'Hasta 2 horas';
