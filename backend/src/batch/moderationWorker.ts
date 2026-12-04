@@ -9,6 +9,7 @@ import {
   type ModerationConfig,
 } from "../lib/moderation";
 import { notifyNewReport, resendSender, type MailSender } from "../lib/moderationNotify";
+import { notifyAuthorAutoHidden } from "../lib/moderationNotices";
 import { readSecureParameter } from "../lib/ssmParameters";
 import type { WorkItem } from "../lib/types";
 import { TABLE_ITEM_TYPE } from "../lib/types";
@@ -52,6 +53,13 @@ export async function processNewReport(
   const work = report.workId ? await getWork(report.workId) : undefined;
   const autoHidden: "reporters" | "ai" | undefined =
     work?.moderationAutoHidden ? work.moderationAutoHiddenReason ?? "reporters" : undefined;
+  // Tell the author their work was hidden pending review (in-app notice
+  // + mail). Once only: the work records when it was notified. The
+  // wording follows the reason the work was hidden, so the "3 or more
+  // reports" wording is only sent when reporters hid it.
+  if (work && autoHidden && !work.moderationAuthorNotifiedAt) {
+    await notifyAuthorAutoHidden(work, { reason: autoHidden });
+  }
 
   const resendKey = await readSecureParameter(config.resendApiKeyParameter);
   const send = resendKey

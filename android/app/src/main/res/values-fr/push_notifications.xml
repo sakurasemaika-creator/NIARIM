@@ -5,5 +5,9 @@
     <string name="push_work_posted">Votre œuvre a été enregistrée</string>
     <string name="push_work_published">Votre œuvre a été publiée</string>
     <string name="push_work_reserved">Votre publication programmée a été acceptée</string>
+    <string name="push_work_auto_hidden">Votre œuvre a reçu 3 signalements ou plus comme publication pouvant contenir du contenu inapproprié. Elle est masquée temporairement pendant la vérification. Notre objectif est de répondre sous 10 jours ouvrés, hors week-ends et jours fériés japonais.</string>
+    <string name="push_work_auto_hidden_ai">Votre œuvre est masquée temporairement pendant que nous examinons son contenu. Nous vérifierons le contenu et déciderons s\'il pose un problème. Notre objectif est de répondre sous 10 jours ouvrés, hors week-ends et jours fériés japonais.</string>
+    <string name="push_posting_suspended">La publication sur la place est temporairement suspendue. Veuillez consulter le message reçu.</string>
+    <string name="push_moderation_followup">Vous avez un message de NIARIM.</string>
     <string name="push_activity_channel">Notifications de la place et des missions</string>
 </resources>

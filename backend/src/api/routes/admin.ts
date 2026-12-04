@@ -24,6 +24,12 @@ import { decodePageCursor, encodePageCursor } from "../../lib/pagination";
 import { parseJsonObject } from "../../lib/request";
 import { badRequest, notFound, ok } from "../../lib/response";
 import { triageBotStatus } from "../../lib/triageBot";
+import {
+  listAdminMessagesToAuthor,
+  MODERATION_MESSAGE_TEMPLATES,
+  notifyAuthorSuspended,
+  sendAdminMessageToAuthor,
+} from "../../lib/moderationNotices";
 import type { ReportItem, ReportStatus, UserItem, WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 
@@ -59,6 +65,7 @@ function workView(workId: string, work: TableRow | undefined, detail: TableRow |
     autoHidden: w.moderationAutoHidden === true,
     autoHiddenReason: w.moderationAutoHiddenReason ?? null,
     autoHiddenAt: w.moderationAutoHiddenAt ?? null,
+    authorNotifiedAt: w.moderationAuthorNotifiedAt ?? null,
     hiddenAt: w.moderationHiddenAt ?? null,
     hiddenBy: w.moderationHiddenBy ?? null,
     strikeRecorded: typeof w.moderationStrikeAt === "string",
@@ -78,6 +85,7 @@ function userView(userId: string, user: TableRow | undefined, fallbackName?: str
     youtubeChannelId: u.youtubeChannelId ?? null,
     strikeCount: u.moderationStrikeCount ?? 0,
     lastStrikeAt: u.moderationLastStrikeAt ?? null,
+    suspensionNotifiedAt: u.moderationSuspendNotifiedAt ?? null,
     postingSuspended: u.postingSuspended === true,
     postingSuspendedAt: u.postingSuspendedAt ?? null,
     postingSuspendedReason: u.postingSuspendedReason ?? null,
@@ -183,8 +191,29 @@ export async function adminSettings() {
     reportHideThreshold: config.reportHideThreshold,
     strikeSuspendThreshold: config.strikeSuspendThreshold,
     mailDailyCap: config.mailDailyCap,
+    reportCounts: await reportCountsByStatus(),
     triageBot: await triageBotStatus(),
   };
+}
+
+/** Unresolved report counts per status, for the admin dashboard. Best effort. */
+async function reportCountsByStatus(): Promise<{ pending: number; reviewing: number }> {
+  const counts = { pending: 0, reviewing: 0 };
+  for (const status of ["pending", "reviewing"] as const) {
+    try {
+      const result = await ddb.send(new QueryCommand({
+        TableName: tableName(),
+        IndexName: "GSI7",
+        KeyConditionExpression: "gsi7pk = :status",
+        ExpressionAttributeValues: { ":status": `REPORT_STATUS#${status}` },
+        Select: "COUNT",
+      }));
+      counts[status] = result.Count ?? 0;
+    } catch {
+      // Counts are a convenience; the lists themselves stay authoritative.
+    }
+  }
+  return counts;
 }
 
 /** GET /admin/reports?status=pending|reviewing|resolved&order=oldest|newest&limit=&cursor= */
@@ -260,6 +289,13 @@ export async function hideAdminReport(event: APIGatewayProxyEventV2, reportId: s
   const outcome = await hideReport(key, admin.email, {
     workId: body.workId as string | undefined, note: optionalNote(body),
   });
+  // The strike threshold can suspend posting in the same decision: tell
+  // the author (in-app notice + mail) so they are not left wondering.
+  if (outcome.suspendedNow) {
+    const view = await singleReportView(key);
+    const authorId = view.author?.userId ?? view.targetUserId ?? null;
+    if (authorId) await notifyAuthorSuspended(authorId, outcome.strikeCount);
+  }
   return ok({ ok: true, ...outcome, report: await singleReportView(key) });
 }
 
@@ -310,7 +346,10 @@ export async function suspendAdminUser(event: APIGatewayProxyEventV2, userId: st
     badRequest("reasonは1〜500文字で指定してください", "INVALID_REASON");
   }
   await suspendPosting(userId, admin.email, body.reason.trim());
-  return ok({ ok: true, user: await userState(userId) });
+  const user = await userState(userId);
+  // Tell the author about the suspension (in-app notice + mail).
+  await notifyAuthorSuspended(userId, user.strikeCount ?? 0);
+  return ok({ ok: true, user });
 }
 
 /** POST /admin/users/{userId}/unsuspend  body: { resetStrikes? } */
@@ -323,4 +362,58 @@ export async function unsuspendAdminUser(event: APIGatewayProxyEventV2, userId: 
   }
   await liftPostingSuspension(userId, admin.email, { resetStrikes: body.resetStrikes === true });
   return ok({ ok: true, user: await userState(userId) });
+}
+
+const MESSAGE_KINDS = ["cleared", "upheld", "info"] as const;
+
+/** POST /admin/users/{userId}/message  body: { kind, message, workId?, workTitle? } */
+export async function sendAdminMessage(event: APIGatewayProxyEventV2, userId: string) {
+  const admin = await authenticateAdmin(event);
+  if (!isUserId(userId)) notFound("アカウントが見つかりません");
+  const body = parseJsonObject(event.body);
+  const kind = body.kind;
+  if (typeof kind !== "string" || !(MESSAGE_KINDS as readonly string[]).includes(kind)) {
+    badRequest("kindはcleared・upheld・infoのいずれかです", "INVALID_MESSAGE_KIND");
+  }
+  if (typeof body.message !== "string" || !body.message.trim() || body.message.length > 1000) {
+    badRequest("messageは1〜1000文字で指定してください", "INVALID_MESSAGE");
+  }
+  const workId = body.workId;
+  if (workId !== undefined && !isWorkId(workId)) {
+    badRequest("workIdの形式が不正です", "INVALID_WORK_ID");
+  }
+  const workTitle = body.workTitle;
+  if (workTitle !== undefined && (typeof workTitle !== "string" || workTitle.length > 200)) {
+    badRequest("workTitleは200文字以内の文字列です", "INVALID_WORK_TITLE");
+  }
+  const outcome = await sendAdminMessageToAuthor({
+    toUserId: userId,
+    by: admin.email,
+    kind: kind as (typeof MESSAGE_KINDS)[number],
+    message: body.message,
+    ...(workId ? { workId: workId as string } : {}),
+    ...(workTitle ? { workTitle: workTitle as string } : {}),
+  });
+  return ok({ ok: true, ...outcome, templates: MODERATION_MESSAGE_TEMPLATES });
+}
+
+/** GET /admin/users/{userId}/messages */
+export async function listAdminMessages(event: APIGatewayProxyEventV2, userId: string) {
+  await authenticateAdmin(event);
+  if (!isUserId(userId)) notFound("アカウントが見つかりません");
+  const messages = await listAdminMessagesToAuthor(userId);
+  return ok({
+    userId,
+    messages: messages.map((m) => ({
+      messageId: m.messageId,
+      kind: m.kind,
+      message: m.message,
+      workId: m.workId ?? null,
+      workTitle: m.workTitle ?? null,
+      sentAt: m.sentAt,
+      sentBy: m.sentBy,
+      inAppSent: m.inAppSent,
+      emailSent: m.emailSent,
+    })),
+  });
 }

@@ -182,6 +182,12 @@ class _CommunityFollowNotificationsScreenState
 
   String _message(CreatorMissionLabels t, Map<String, dynamic> event) {
     final l10n = AppLocalizations.of(context)!;
+    // A follow-up from the admin is shown with the admin's own wording.
+    if (event['kind'] == 'moderationFollowUp' &&
+        event['message'] is String &&
+        (event['message'] as String).trim().isNotEmpty) {
+      return (event['message'] as String).trim();
+    }
     final community = communityNoticeText(l10n, event['kind']);
     if (community != null) return community;
     final required = event['required'] is num
@@ -392,6 +398,9 @@ class _CommunityFollowNotificationsScreenState
                         'workPosted' ||
                         'workPublicationConfirmed' ||
                         'workPublished' => Icons.movie_creation_outlined,
+                        'workAutoHidden' || 'workAutoHiddenAi' => Icons.visibility_off_outlined,
+                        'postingSuspended' => Icons.pause_circle_outlined,
+                        'moderationFollowUp' => Icons.mark_email_unread_outlined,
                         'workBookmarks' => Icons.bookmarks_outlined,
                         'workReposts' => Icons.repeat,
                         'qualifiedWorks' => Icons.emoji_events_outlined,

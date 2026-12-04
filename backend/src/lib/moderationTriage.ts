@@ -1,8 +1,9 @@
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { batchGetItems, itemKey } from "./batchGetItems";
 import { ddb, Keys, tableName } from "./dynamo";
 import { autoHideWork, encodeReportId, getReport, reportStatsForTarget } from "./moderation";
+import { notifyAuthorAutoHidden } from "./moderationNotices";
 import {
   clipTriageText,
   TRIAGE_ACTIONS,
@@ -286,7 +287,30 @@ export async function applyTriageJudgment(
   const autoHidden = report.workId !== undefined && judgment.severity === "critical"
     ? await autoHideWork(report.workId, "ai")
     : false;
+  if (autoHidden && report.workId !== undefined) {
+    // Tell the author from the triage itself: no new report arrives to
+    // wake the moderation worker, so without this the author would hear
+    // nothing until another report comes in. The once-only flag keeps
+    // the worker from notifying again afterwards.
+    await notifyAuthorOfTriageHide(report.workId);
+  }
   return { autoHidden };
+}
+
+/** Notifies the author when a critical triage hid their work. Best effort: a failed notice must not fail the judgment. */
+async function notifyAuthorOfTriageHide(workId: string): Promise<void> {
+  try {
+    const result = await ddb.send(new GetCommand({
+      TableName: tableName(), Key: Keys.work(workId), ConsistentRead: true,
+    }));
+    const work = result?.Item?.itemType === TABLE_ITEM_TYPE.Work
+      ? (result.Item as WorkItem) : undefined;
+    if (work && !work.moderationAuthorNotifiedAt) {
+      await notifyAuthorAutoHidden(work, { reason: "ai" });
+    }
+  } catch (error) {
+    console.warn("Triage auto-hide notice skipped", error instanceof Error ? error.name : "UnknownError");
+  }
 }
 
 // --- The prompt for a Muse chat ------------------------------------------------

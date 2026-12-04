@@ -34,8 +34,11 @@ export interface AuthenticatedUser {
 export async function authenticate(
   authorizationHeader: string | undefined,
 ): Promise<AuthenticatedUser> {
-  const { sub, iat } = await verifyGoogleIdentity(authorizationHeader);
-  const user = await findOrCreateUser(sub, iat);
+  const { sub, iat, email, email_verified } = await verifyGoogleIdentity(authorizationHeader);
+  const contactEmail = email_verified === true && typeof email === "string" && email.includes("@")
+    ? email.trim().toLowerCase()
+    : undefined;
+  const user = await findOrCreateUser(sub, iat, contactEmail);
   return {
     niarimUserId: user.niarimUserId,
     googleSub: sub,
@@ -84,7 +87,7 @@ export async function verifyGoogleIdentity(authorizationHeader: string | undefin
  * 会員種別（membershipTier）は課金基盤（未実装）と連携するまでの間、
  * 既定で'free'とする。
  */
-async function findOrCreateUser(sub: string, issuedAt: number): Promise<UserItem> {
+async function findOrCreateUser(sub: string, issuedAt: number, contactEmail?: string): Promise<UserItem> {
   const lookupKey = Keys.googleSubLookup(sub);
   // 競合後も強い整合性で読み直す。読み取りの遅延を「未登録」と扱って
   // lookupを上書きすると、同じGoogleアカウントの履歴が別IDへ分裂する。
@@ -114,7 +117,25 @@ async function findOrCreateUser(sub: string, issuedAt: number): Promise<UserItem
     const niarimUserId = existing?.niarimUserId ?? generateNiarimUserId();
     if (existing) {
       const user = await getUser(niarimUserId);
-      if (user) return user;
+      if (user) {
+        // Keep the contact address fresh for moderation notices, without
+        // ever failing sign-in when the best-effort write fails.
+        if (contactEmail && user.contactEmail !== contactEmail) {
+          try {
+            await ddb.send(new UpdateCommand({
+              TableName: tableName(),
+              Key: Keys.user(niarimUserId),
+              UpdateExpression: "SET contactEmail = :email",
+              ConditionExpression: "itemType = :type",
+              ExpressionAttributeValues: { ":email": contactEmail, ":type": TABLE_ITEM_TYPE.User },
+            }));
+            return { ...user, contactEmail };
+          } catch {
+            return user;
+          }
+        }
+        return user;
+      }
     }
 
     const newUser: UserItem = {
@@ -122,6 +143,7 @@ async function findOrCreateUser(sub: string, issuedAt: number): Promise<UserItem
       ...Keys.user(niarimUserId),
       niarimUserId,
       googleSub: sub,
+      ...(contactEmail ? { contactEmail } : {}),
       membershipTier: "free",
       followerCount: 0,
       followingCount: 0,

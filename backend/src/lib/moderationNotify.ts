@@ -82,8 +82,11 @@ export function floodMail(config: ModerationConfig) {
 
 export type MailSender = (mail: { subject: string; text: string }) => Promise<boolean>;
 
-export function resendSender(apiKey: string, config: ModerationConfig): MailSender {
-  return async ({ subject, text }) => {
+/** Sends one mail to any address (author notices). Returns false on failure, never throws. */
+export type AuthorMailSender = (mail: { to: string; subject: string; text: string }) => Promise<boolean>;
+
+export function resendMailSender(apiKey: string, config: ModerationConfig): AuthorMailSender {
+  return async ({ to, subject, text }) => {
     try {
       const response = await fetch(RESEND_ENDPOINT, {
         method: "POST",
@@ -94,22 +97,27 @@ export function resendSender(apiKey: string, config: ModerationConfig): MailSend
         },
         body: JSON.stringify({
           from: config.notifyFrom,
-          to: [config.notifyTo],
+          to: [to],
           subject,
           text,
         }),
       });
-      if (!response.ok) console.warn("Report mail was not accepted", response.status);
+      if (!response.ok) console.warn("Author mail was not accepted", response.status);
       return response.ok;
     } catch (error) {
-      console.warn("Report mail failed", error instanceof Error ? error.name : "UnknownError");
+      console.warn("Author mail failed", error instanceof Error ? error.name : "UnknownError");
       return false;
     }
   };
 }
 
+export function resendSender(apiKey: string, config: ModerationConfig): MailSender {
+  const sendTo = resendMailSender(apiKey, config);
+  return async ({ subject, text }) => sendTo({ to: config.notifyTo, subject, text });
+}
+
 /** Claims this target's hourly mail slot. False when a mail went out recently. */
-async function claimTargetSlot(targetPk: string, config: ModerationConfig, now: number): Promise<boolean> {
+export async function claimTargetSlot(targetPk: string, config: ModerationConfig, now: number): Promise<boolean> {
   try {
     await ddb.send(new UpdateCommand({
       TableName: tableName(),
@@ -132,7 +140,7 @@ async function claimTargetSlot(targetPk: string, config: ModerationConfig, now: 
 
 /** Takes one unit of a daily counter on the JST-day item. False at the cap. */
 export async function takeDailyUnit(
-  counter: "mailCount",
+  counter: "mailCount" | "authorMailCount",
   cap: number,
   now = Date.now(),
 ): Promise<boolean> {

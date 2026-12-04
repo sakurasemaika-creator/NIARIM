@@ -21,6 +21,10 @@ const _labels = <String, List<String>>{
     "作品が投稿されました",
     "作品が公開されました",
     "作品の投稿・公開通知",
+    "不適切な内容の可能性がある投稿としての通報が3件以上届いたため、確認まで一時的に非表示にしています。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。",
+    "作品広場への投稿を一時的に停止しています。運営からのお知らせを確認してください",
+    "運営からのお知らせがあります",
+    "内容の確認のため、一時的に非表示にしています。運営が内容を確認し、問題がないか判断いたします。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。",
   ],
   'en': [
     "Push notifications on this device",
@@ -30,6 +34,10 @@ const _labels = <String, List<String>>{
     "Your work was posted",
     "Your work was published",
     "Work posts and publications",
+    "Because 3 or more reports were received for your work as a post that may contain inappropriate content, it has been temporarily hidden until review. Our aim is to respond within 10 business days (excluding weekends and Japanese public holidays).",
+    "Posting to the Work Plaza is temporarily suspended. Please check the message from the NIARIM team",
+    "You have a message from the NIARIM team",
+    "Your work has been temporarily hidden while we review its content. We will check the content and decide whether there is a problem. Our aim is to respond within 10 business days, excluding weekends and Japanese public holidays.",
   ],
   'es': [
     "Notificaciones push en este dispositivo",
@@ -39,6 +47,10 @@ const _labels = <String, List<String>>{
     "Se registró tu obra",
     "Se publicó tu obra",
     "Registro y publicación de obras",
+    "Se recibieron 3 o más reportes sobre tu obra como publicación que podría contener contenido inapropiado, por lo que está oculta temporalmente hasta que termine la revisión. Nuestro objetivo es responder en un plazo de 10 días hábiles, sin contar fines de semana ni festivos japoneses.",
+    "La publicación en la plaza está suspendida temporalmente. Revisa el mensaje del equipo",
+    "Tienes un mensaje del equipo de NIARIM",
+    "Tu obra está oculta temporalmente mientras revisamos su contenido. Revisaremos el contenido y decidiremos si hay algún problema. Nuestro objetivo es responder en un plazo de 10 días hábiles, sin contar fines de semana ni festivos japoneses.",
   ],
   'fr': [
     "Notifications push sur cet appareil",
@@ -48,6 +60,10 @@ const _labels = <String, List<String>>{
     "Votre œuvre a été enregistrée",
     "Votre œuvre a été publiée",
     "Enregistrement et publication des œuvres",
+    "Votre œuvre a reçu 3 signalements ou plus comme publication pouvant contenir du contenu inapproprié. Elle est masquée temporairement pendant la vérification. Notre objectif est de répondre sous 10 jours ouvrés, hors week-ends et jours fériés japonais.",
+    "La publication sur la place est temporairement suspendue. Veuillez consulter le message reçu.",
+    "Vous avez un message de NIARIM.",
+    "Votre œuvre est masquée temporairement pendant que nous examinons son contenu. Nous vérifierons le contenu et déciderons s'il pose un problème. Notre objectif est de répondre sous 10 jours ouvrés, hors week-ends et jours fériés japonais.",
   ],
   'ko': [
     "이 기기의 푸시 알림",
@@ -57,6 +73,10 @@ const _labels = <String, List<String>>{
     "작품이 게시되었습니다",
     "작품이 공개되었습니다",
     "작품 게시 및 공개 알림",
+    "부적절한 내용을 포함할 가능성이 있는 게시물로 신고가 3건 이상 접수되어, 확인이 끝날 때까지 작품이 일시적으로 비공개 처리되었습니다. 주말과 일본 공휴일을 제외한 영업일 기준 10일 이내에 답변하는 것을 목표로 합니다.",
+    "작품 광장 게시가 일시적으로 정지되었습니다. 운영팀의 메시지를 확인해 주세요",
+    "NIARIM 운영팀의 메시지가 있습니다",
+    "내용 확인을 위해 작품이 일시적으로 비공개 처리되었습니다. 운영팀이 내용을 확인하고 문제가 없는지 판단하겠습니다. 주말과 일본 공휴일을 제외한 영업일 기준 10일 이내에 답변하는 것을 목표로 합니다.",
   ],
   'zh': [
     "此设备的推送通知",
@@ -66,6 +86,10 @@ const _labels = <String, List<String>>{
     "你的作品已投稿",
     "你的作品已公开",
     "作品投稿与公开",
+    "你的作品作为可能含有不当内容的帖子收到了3起以上举报，在确认结束前将暂时隐藏。我们的目标是在10个工作日内（不含周末和日本节假日）回复。",
+    "作品广场的发布已暂时停止，请查看运营团队的消息",
+    "你有一条来自 NIARIM 运营团队的消息",
+    "你的作品因内容确认需要暂时隐藏。我们将确认内容并判断是否存在问题。我们的目标是在10个工作日内（不含周末和日本节假日）回复。",
   ],
   'zh_Hant': [
     "此裝置的推播通知",
@@ -75,6 +99,10 @@ const _labels = <String, List<String>>{
     "你的作品已投稿",
     "你的作品已公開",
     "作品投稿與公開",
+    "你的作品作為可能含有不當內容的貼文收到了3宗以上檢舉，在確認結束前將暫時隱藏。我們的目標是在10個工作日內（不含週末和日本節假日）回覆。",
+    "作品廣場的發佈已暫時停止，請查看營運團隊的訊息",
+    "你有一則來自 NIARIM 營運團隊的訊息",
+    "你的作品因內容確認需要暫時隱藏。我們將確認內容並判斷是否存在問題。我們的目標是在10個工作日內（不含週末和日本節假日）回覆。",
   ],
 };
 
@@ -92,6 +120,10 @@ const _noticeTextIndices = {
   'mission_achievement': 3,
   'workPosted': 4,
   'workPublicationConfirmed': 5,
+  'workAutoHidden': 7,
+  'workAutoHiddenAi': 10,
+  'postingSuspended': 8,
+  'moderationFollowUp': 9,
 };
 
 bool supportsNotificationType(Object? kind) =>

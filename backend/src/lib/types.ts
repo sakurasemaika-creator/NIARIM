@@ -37,6 +37,8 @@ export const TABLE_ITEM_TYPE = {
   FollowingRecord: "FOLLOWING_RECORD",
   Report: "REPORT",
   Block: "BLOCK",
+  /** A message an admin sent to an author (in-app notice + mail). */
+  ModerationMessage: "MODERATION_MESSAGE",
   DailyCounter: "DAILY_COUNTER",
   ReportCounter: "REPORT_COUNTER",
   DeviceToken: "DEVICE_TOKEN",
@@ -113,6 +115,8 @@ export interface WorkItem {
   moderationAutoHidden?: boolean;
   moderationAutoHiddenAt?: string;
   moderationAutoHiddenReason?: "reporters" | "ai";
+  /** When the author was told about the automatic hiding (in-app + mail). */
+  moderationAuthorNotifiedAt?: string;
   moderationHiddenAt?: string;
   moderationHiddenBy?: string;
   moderationStrikeAt?: string;
@@ -167,6 +171,15 @@ export interface UserItem {
 
   niarimUserId: string;
   googleSub: string;
+  /**
+   * The Google account's email address, stored only so the operator can
+   * send moderation notices (auto-hide, suspension, follow-ups) to the
+   * author by mail as well as in the app. Set from the verified ID token
+   * at sign-in; never shown to other users; deleted with the account.
+   * Absent for accounts created before this was introduced, until their
+   * next sign-in.
+   */
+  contactEmail?: string;
   membershipTier: MembershipTier;
   erasureReceipt?: string;
   // Play purchases are authenticated by Google, never by local preferences.
@@ -194,6 +207,8 @@ export interface UserItem {
   // moderator can also suspend or lift it (their email in postingSuspendedBy).
   moderationStrikeCount?: number;
   moderationLastStrikeAt?: string;
+  /** When the author was told posting was suspended (in-app + mail). */
+  moderationSuspendNotifiedAt?: string;
   postingSuspended?: boolean;
   postingSuspendedAt?: string;
   postingSuspendedReason?: string;
@@ -410,4 +425,32 @@ export interface RankingSnapshotItem {
   windowId: string;
   entries: RankingSnapshotEntry[];
   computedAt: string; // ISO8601
+}
+
+/**
+ * One message an admin sent to a work's author about moderation
+ * (follow-up after a review). The same text is delivered as an in-app
+ * notice and, when the author has a stored contact email, by mail.
+ * PK = `USER#{authorId}` / SK = `MODERATION_MESSAGE#{sentAt}#{messageId}`.
+ * The text is the admin's own wording (Japanese); it must not call the
+ * work a violation before a decision is made.
+ */
+export type ModerationMessageKind = "cleared" | "upheld" | "info";
+
+export interface ModerationMessageItem {
+  itemType: typeof TABLE_ITEM_TYPE.ModerationMessage;
+  pk: string;
+  sk: string;
+  messageId: string;
+  toUserId: string;
+  kind: ModerationMessageKind;
+  message: string;
+  workId?: string;
+  workTitle?: string;
+  sentAt: string;
+  sentBy: string;
+  /** Whether the in-app notice was stored. */
+  inAppSent: boolean;
+  /** Whether the mail was accepted by Resend (false when no address/key). */
+  emailSent: boolean;
 }

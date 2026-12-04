@@ -29,6 +29,8 @@ export interface ModerationConfig {
   /** Strikes (works hidden by a moderator) that suspend posting (0 = never). */
   strikeSuspendThreshold: number;
   mailDailyCap: number;
+  /** Daily cap for mails to authors about moderation (auto-hide, suspension, follow-ups). */
+  authorMailDailyCap: number;
   /** One report mail per target within this window. */
   mailPerTargetIntervalMs: number;
   notifyTo: string;
@@ -49,6 +51,7 @@ export function moderationConfig(): ModerationConfig {
     reportHideThreshold: nonNegativeInt(process.env.MODERATION_REPORT_HIDE_THRESHOLD, 3, 1000),
     strikeSuspendThreshold: nonNegativeInt(process.env.MODERATION_STRIKE_SUSPEND_THRESHOLD, 3, 1000),
     mailDailyCap: nonNegativeInt(process.env.MODERATION_MAIL_DAILY_CAP, 30, 10_000),
+    authorMailDailyCap: nonNegativeInt(process.env.MODERATION_AUTHOR_MAIL_DAILY_CAP, 100, 10_000),
     mailPerTargetIntervalMs: 60 * 60_000,
     notifyTo: process.env.MODERATION_NOTIFY_TO?.trim() || "support@miranima-studio.com",
     notifyFrom: process.env.MODERATION_NOTIFY_FROM?.trim() || "NIARIM <support@miranima-studio.com>",
@@ -196,7 +199,7 @@ export const POSTING_SUSPENDED_CODE = "POSTING_SUSPENDED";
 export function assertPostingAllowed(user: Pick<UserItem, "postingSuspended"> | undefined): void {
   if (user?.postingSuspended === true) {
     forbidden(
-      "規約に反する投稿が続いたため、作品広場への投稿を停止しています",
+      "不適切な内容の可能性がある投稿が続いたため、作品広場への投稿を停止しています",
       POSTING_SUSPENDED_CODE,
     );
   }
@@ -318,23 +321,6 @@ export async function markReviewing(key: { pk: string; sk: string }, by: string)
   }
 }
 
-/**
- * A hidden work keeps its ranking index keys. Older versions changed its
- * bookmark count without the ranking sort key while it was hidden, so a work
- * coming back could rank by a stale number: put the sort key back in step
- * with the count (only while the work is in the index, so no stray sort key
- * is left on a work that is not).
- */
-function rankingSortResync(work: WorkItem): string {
-  return typeof work.gsi2pk === "string" ? ", gsi2sk = bookmarkCount" : "";
-}
-
-function rankingIndexUnchanged(work: WorkItem): string {
-  return typeof work.gsi2pk === "string"
-    ? " AND attribute_exists(gsi2pk) AND attribute_exists(bookmarkCount)"
-    : " AND attribute_not_exists(gsi2pk)";
-}
-
 function targetPkOf(report: ReportItem): string {
   return report.workId ? Keys.work(report.workId).pk : report.pk;
 }
@@ -355,24 +341,19 @@ export async function dismissReport(
   const now = new Date().toISOString();
   const resolved = await resolveOpenReportsFor(targetPkOf(report), "dismiss", by, note, now);
   let unhidden = false;
-  // Re-read on a conflict: the owner may change publication meanwhile, and
-  // the ranking sort key is put back in step only while the work is indexed.
-  for (let attempt = 0; report.workId && attempt < 2; attempt++) {
-    const work = await getWork(report.workId);
-    if (work?.moderationAutoHidden !== true) break;
+  if (report.workId) {
     try {
       await ddb.send(new UpdateCommand({
         TableName: tableName(), Key: Keys.work(report.workId),
         UpdateExpression:
-          "SET moderationUnhiddenAt = :now, moderationUnhiddenBy = :by" + rankingSortResync(work) + " " +
+          "SET moderationUnhiddenAt = :now, moderationUnhiddenBy = :by " +
           "REMOVE moderationHidden, moderationAutoHidden, moderationAutoHiddenAt, moderationAutoHiddenReason",
-        ConditionExpression: "itemType = :work AND moderationAutoHidden = :on" + rankingIndexUnchanged(work),
+        ConditionExpression: "itemType = :work AND moderationAutoHidden = :on",
         ExpressionAttributeValues: {
           ":work": TABLE_ITEM_TYPE.Work, ":on": true, ":now": now, ":by": by,
         },
       }));
       unhidden = true;
-      break;
     } catch (error) {
       if (!(error instanceof ConditionalCheckFailedException)) throw error;
     }
@@ -542,12 +523,10 @@ export async function unhideWork(
         { Update: {
           TableName: tableName(), Key: Keys.work(workId),
           UpdateExpression:
-            "SET moderationUnhiddenAt = :now, moderationUnhiddenBy = :by" +
-            rankingSortResync(work) + " REMOVE moderationHidden, " +
+            "SET moderationUnhiddenAt = :now, moderationUnhiddenBy = :by REMOVE moderationHidden, " +
             "moderationAutoHidden, moderationAutoHiddenAt, moderationAutoHiddenReason, " +
             "moderationHiddenAt, moderationHiddenBy" + (removeStrike ? ", moderationStrikeAt" : ""),
           ConditionExpression: "itemType = :work AND moderationHidden = :on" +
-            rankingIndexUnchanged(work) +
             (removeStrike ? " AND moderationStrikeAt = :strikeAt" : ""),
           ExpressionAttributeValues: {
             ":work": TABLE_ITEM_TYPE.Work, ":on": true, ":now": now, ":by": by,

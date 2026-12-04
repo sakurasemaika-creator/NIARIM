@@ -11,8 +11,17 @@ import { TABLE_ITEM_TYPE } from "./types";
 export const communityActivityType = "COMMUNITY_ACTIVITY_V1";
 export const missionActivityType = "MISSION_ACTIVITY_V1";
 export const notificationStreamMaxAgeMs = 15 * 60_000;
-export const communityKinds = ["scheduledRelease", "workPosted", "workPublicationConfirmed"] as const;
+export const communityKinds = ["scheduledRelease", "workPosted", "workPublicationConfirmed", "workAutoHidden", "workAutoHiddenAi", "postingSuspended", "moderationFollowUp"] as const;
 type Kind = typeof communityKinds[number];
+
+/** In-app moderation notices to an author (moderationNotices.ts). */
+export const moderationNoticeKinds = ["workAutoHidden", "workAutoHiddenAi", "postingSuspended", "moderationFollowUp"] as const;
+export type ModerationNoticeKind = typeof moderationNoticeKinds[number];
+
+export function isModerationNoticeKind(kind: unknown): kind is ModerationNoticeKind {
+  return typeof kind === "string" &&
+    (moderationNoticeKinds as readonly string[]).includes(kind);
+}
 const day = 86_400_000;
 
 // Publication notices use the same user-owned index as mission activity.
@@ -30,10 +39,20 @@ const digest = (...parts: string[]) =>
 type Image = NonNullable<DynamoDBRecord["dynamodb"]>["NewImage"];
 const str = (image: Image, key: string) => image?.[key]?.S;
 
-const content: Record<Kind | "mission_achievement", { body: string; key: string }> = {
+export const communityNoticeContent: Record<Kind | "mission_achievement", { body: string; key: string }> = {
   scheduledRelease: { body: "予約していた作品が公開されました", key: "push_scheduled_release" },
   workPosted: { body: "作品の投稿が完了しました", key: "push_work_posted" },
   workPublicationConfirmed: { body: "作品が公開されました", key: "push_work_published" },
+  // User-facing moderation wording never calls the work a violation:
+  // "a post that may contain inappropriate content" (不適切な内容の
+  // 可能性がある投稿) until a moderator has decided. The auto-hide
+  // notice has one kind per reason: workAutoHidden when 3 or more
+  // reporters hid the work, workAutoHiddenAi when a critical AI
+  // triage hid it, so neither wording states a count it cannot back.
+  workAutoHidden: { body: "不適切な内容の可能性がある投稿としての通報が3件以上届いたため、確認まで一時的に非表示にしています。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。", key: "push_work_auto_hidden" },
+  workAutoHiddenAi: { body: "内容の確認のため、一時的に非表示にしています。運営が内容を確認し、問題がないか判断いたします。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。", key: "push_work_auto_hidden_ai" },
+  postingSuspended: { body: "作品広場への投稿を一時的に停止しています。運営からのお知らせを確認してください", key: "push_posting_suspended" },
+  moderationFollowUp: { body: "運営からのお知らせがあります", key: "push_moderation_followup" },
   mission_achievement: { body: "新しいミッション達成通知があります", key: "push_mission_achievement" },
 };
 
@@ -42,8 +61,10 @@ export function isCommunityKind(kind: unknown): kind is Kind {
 }
 
 /** Recheck the current work before exposing a detail link. The inbox is safe
- * even if a work has since been deleted or made private. */
+ * even if a work has since been deleted or made private. Moderation notices
+ * always land on the author's own list, never on a hidden work's page. */
 export function communityTarget(kind: Kind, id?: string): string {
+  if (isModerationNoticeKind(kind)) return myWorks;
   return kind !== "workPosted" && workId(id)
     ? `/community/work/${id}` : myWorks;
 }
@@ -175,8 +196,11 @@ async function deliver(record: DynamoDBRecord): Promise<void> {
       TableName: tableName(), Key: Keys.work(id), ConsistentRead: true,
     }));
     if (Item?.itemType !== TABLE_ITEM_TYPE.Work || Item.authorId !== owner) return;
-    if (type === "scheduledRelease" ? !youtubeVisible(Item.youtubePrivacyStatus)
-      : type !== "workPosted" && !publicWork(Item)) return;
+    // Moderation notices are about hidden or suspended works, so the
+    // public-listing check below must not swallow them.
+    if (!isModerationNoticeKind(type) &&
+        (type === "scheduledRelease" ? !youtubeVisible(Item.youtubePrivacyStatus)
+          : type !== "workPosted" && !publicWork(Item))) return;
     route = communityTarget(type, id);
   }
   // Claim once before the external request. FCM can accept a message even
@@ -192,7 +216,7 @@ async function deliver(record: DynamoDBRecord): Promise<void> {
     if (error instanceof ConditionalCheckFailedException) return;
     throw error;
   }
-  const message = content[type];
+  const message = communityNoticeContent[type];
   const eventId = str(image, "eventId");
   const when = Date.parse(str(image, "occurredAt") ?? "");
   if (!eventId || !Number.isFinite(when)) return;

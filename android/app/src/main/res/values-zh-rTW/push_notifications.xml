@@ -5,5 +5,9 @@
     <string name="push_work_posted">你的作品已投稿</string>
     <string name="push_work_published">你的作品已公開</string>
     <string name="push_work_reserved">已接受你的預約投稿</string>
+    <string name="push_work_auto_hidden">你的作品作為可能含有不當內容的貼文收到了3宗以上檢舉，在確認結束前將暫時隱藏。我們的目標是在10個工作日內（不含週末和日本節假日）回覆。</string>
+    <string name="push_work_auto_hidden_ai">你的作品因內容確認需要暫時隱藏。我們將確認內容並判斷是否存在問題。我們的目標是在10個工作日內（不含週末和日本節假日）回覆。</string>
+    <string name="push_posting_suspended">作品廣場的發佈已暫時停止，請查看營運團隊的訊息</string>
+    <string name="push_moderation_followup">你有一則來自 NIARIM 營運團隊的訊息</string>
     <string name="push_activity_channel">作品廣場和任務通知</string>
 </resources>

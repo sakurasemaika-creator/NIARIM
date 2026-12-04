@@ -5,5 +5,9 @@
     <string name="push_work_posted">Se registró tu obra</string>
     <string name="push_work_published">Se publicó tu obra</string>
     <string name="push_work_reserved">Se aceptó tu publicación programada</string>
+    <string name="push_work_auto_hidden">Se recibieron 3 o más reportes sobre tu obra como publicación que podría contener contenido inapropiado, por lo que está oculta temporalmente hasta que termine la revisión. Nuestro objetivo es responder en un plazo de 10 días hábiles, sin contar fines de semana ni festivos japoneses</string>
+    <string name="push_work_auto_hidden_ai">Tu obra está oculta temporalmente mientras revisamos su contenido. Revisaremos el contenido y decidiremos si hay algún problema. Nuestro objetivo es responder en un plazo de 10 días hábiles, sin contar fines de semana ni festivos japoneses</string>
+    <string name="push_posting_suspended">La publicación en la plaza está suspendida temporalmente. Revisa el mensaje del equipo</string>
+    <string name="push_moderation_followup">Tienes un mensaje del equipo de NIARIM</string>
     <string name="push_activity_channel">Notificaciones de la plaza y las misiones</string>
 </resources>

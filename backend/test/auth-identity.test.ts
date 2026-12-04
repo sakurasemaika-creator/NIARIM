@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 
-const { send } = vi.hoisted(() => ({ send: vi.fn() }));
+const { send, tokenPayload } = vi.hoisted(() => ({
+  send: vi.fn(),
+  tokenPayload: { sub: "google-sub", iat: 1500 } as Record<string, unknown>,
+}));
 vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
   ddb: { send },
@@ -10,7 +13,7 @@ vi.mock("../src/lib/dynamo", async (original) => ({
 vi.mock("google-auth-library", () => ({
   OAuth2Client: class {
     async verifyIdToken() {
-      return { getPayload: () => ({ sub: "google-sub", iat: 1500 }) };
+      return { getPayload: () => tokenPayload };
     }
   },
 }));
@@ -23,6 +26,8 @@ const conflict = () =>
 
 beforeEach(() => {
   send.mockReset();
+  for (const key of Object.keys(tokenPayload)) delete tokenPayload[key];
+  Object.assign(tokenPayload, { sub: "google-sub", iat: 1500 });
   process.env.GOOGLE_CLIENT_ID = "test-client";
   process.env.TABLE_NAME = "test-table";
 });
@@ -107,5 +112,56 @@ describe("stable account identity", () => {
     await expect(authenticate("Bearer token")).rejects.toMatchObject({ statusCode: 410, code: "ACCOUNT_ERASED" });
     send.mockResolvedValueOnce({ Item: { ...lookup, rejectIssuedAtOrBefore: 1500 } });
     await expect(authenticate("Bearer token")).rejects.toMatchObject({ statusCode: 410, code: "ACCOUNT_ERASED" });
+  });
+});
+
+describe("contact email for moderation notices", () => {
+  it("stores a verified email when creating an account", async () => {
+    tokenPayload.email = "author@example.com";
+    tokenPayload.email_verified = true;
+    send.mockResolvedValueOnce({}).mockResolvedValueOnce({}).mockResolvedValueOnce({});
+    await authenticate("Bearer token");
+    const writes = send.mock.calls
+      .map(([c]) => c)
+      .filter((c) => c instanceof TransactWriteCommand);
+    expect(writes).toHaveLength(1);
+    const userPut = writes[0].input.TransactItems?.find((a) => a.Put?.Item?.itemType === "USER");
+    expect(userPut?.Put?.Item?.contactEmail).toBe("author@example.com");
+  });
+
+  it("does not store an unverified email", async () => {
+    tokenPayload.email = "author@example.com";
+    tokenPayload.email_verified = false;
+    send.mockResolvedValueOnce({}).mockResolvedValueOnce({}).mockResolvedValueOnce({});
+    await authenticate("Bearer token");
+    const writes = send.mock.calls
+      .map(([c]) => c)
+      .filter((c) => c instanceof TransactWriteCommand);
+    const userPut = writes[0].input.TransactItems?.find((a) => a.Put?.Item?.itemType === "USER");
+    expect(userPut?.Put?.Item?.contactEmail).toBeUndefined();
+  });
+
+  it("updates the stored email when it changes at sign-in", async () => {
+    tokenPayload.email = "new@example.com";
+    tokenPayload.email_verified = true;
+    send
+      .mockResolvedValueOnce({ Item: lookup })
+      .mockResolvedValueOnce({ Item: { ...user, contactEmail: "old@example.com" } })
+      .mockResolvedValueOnce({});
+    await authenticate("Bearer token");
+    const updates = send.mock.calls.map(([c]) => c).filter((c) => c.constructor.name === "UpdateCommand");
+    expect(updates).toHaveLength(1);
+    expect(updates[0].input.UpdateExpression).toContain("contactEmail");
+    expect(updates[0].input.ExpressionAttributeValues[":email"]).toBe("new@example.com");
+  });
+
+  it("writes nothing extra when the stored email is unchanged", async () => {
+    tokenPayload.email = "author@example.com";
+    tokenPayload.email_verified = true;
+    send
+      .mockResolvedValueOnce({ Item: lookup })
+      .mockResolvedValueOnce({ Item: { ...user, contactEmail: "author@example.com" } });
+    await authenticate("Bearer token");
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });
