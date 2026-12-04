@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:niarim/engine/auto_lineart_engine.dart';
 import 'package:niarim/engine/filter_engine.dart';
 import 'package:niarim/models/filter_def.dart';
 
@@ -171,11 +172,75 @@ void main() {
     expect(painted / circumference, inInclusiveRange(1.5, 4.5));
   });
 
+  test("a line's free ends reach the outline of the rough's ink", () {
+    // 所有者の依頼、2026-12-04「ストロークの始点終点はブラシの太さに合わせた
+    // 中央位置で線画を切るのではなくラフの線のアウトラインまで伸ばす」.
+    // The line's ends are where the rough's stroke ends, half its thickness
+    // past the ends of its centre line, at any angle; the drawn line (with
+    // 入り抜き on or off) ends there too, not short of it nor past it.
+    const reach = 60.0;
+    final problems = <String>[];
+    for (final thickness in [6.0, 10.0, 16.0, 20.0]) {
+      for (final degrees in [0.0, 30.0, 45.0, 72.0, 90.0]) {
+        final ux = math.cos(degrees * math.pi / 180);
+        final uy = math.sin(degrees * math.pi / 180);
+        final rough = _Rough()
+          ..stroke([
+            (110 - ux * reach, 90 - uy * reach),
+            (110 + ux * reach, 90 + uy * reach),
+          ], thickness);
+        final outline = reach + thickness / 2;
+        final name = '$thickness px at $degrees°';
+        final graph = AutoLineartEngine.analyze(
+          rough.rgba,
+          _w,
+          _h,
+          roughWidthPx: 12,
+        );
+        for (final path in graph.paths) {
+          for (final end in [path.points.first, path.points.last]) {
+            final along = (end.x - 110) * ux + (end.y - 90) * uy;
+            if ((along.abs() - outline).abs() > 1) {
+              problems.add(
+                '$name: the line ends at ${along.toStringAsFixed(1)}, '
+                'the outline at ±$outline',
+              );
+            }
+          }
+        }
+        for (final taper in [false, true]) {
+          final out = _autoLineart(rough.rgba, taper: taper);
+          var from = double.infinity, to = -double.infinity;
+          for (var y = 0; y < _h; y++) {
+            for (var x = 0; x < _w; x++) {
+              if (out[(y * _w + x) * 4 + 3] == 0) continue;
+              final along = (x + .5 - 110) * ux + (y + .5 - 90) * uy;
+              from = math.min(from, along);
+              to = math.max(to, along);
+            }
+          }
+          // Pixels are sampled at their centres: a thin end can fall up to
+          // a pixel's diagonal short of where it is drawn to.
+          for (final reached in [to, -from]) {
+            if (reached < outline - 1.5 || reached > outline + 1) {
+              problems.add(
+                '$name (入り抜き $taper): ink reaches '
+                '${reached.toStringAsFixed(1)}, the outline is at $outline',
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(problems, isEmpty);
+  });
+
   test('入り抜き can be turned off: the ends keep the full width', () {
     final rough = _Rough()..stroke([(30, 90), (190, 90)], 8);
+    // The line reaches the rough's ink outline at x = 26.
     double inkNearEnd(Uint8List out) {
       var sum = 0.0;
-      for (var x = 28; x <= 36; x++) {
+      for (var x = 26; x <= 32; x++) {
         for (var y = 84; y <= 96; y++) {
           sum += out[(y * _w + x) * 4 + 3] / 255;
         }

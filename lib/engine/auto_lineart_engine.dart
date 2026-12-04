@@ -269,13 +269,13 @@ class AutoLineartEngine {
     );
     _removeRedundantSteps(skeleton, localWidth, localHeight);
     _keepVanishedDots(cleaned, skeleton, localWidth, localHeight);
-    _pruneBranches(skeleton, localWidth, localHeight, rough);
-    // A branch taken off a junction can leave a corner pixel there.
-    _removeRedundantSteps(skeleton, localWidth, localHeight);
-
     // How far each pixel of the ink is from the paper: the ink's width
     // along the lines, where they merge and overlap.
     final paper = _distanceToPaper(cleaned, localWidth, localHeight);
+    _pruneBranches(skeleton, localWidth, localHeight, rough, paper);
+    // A branch taken off a junction can leave a corner pixel there.
+    _removeRedundantSteps(skeleton, localWidth, localHeight);
+
     final rawPaths = _resolveJunctions(
       _separateMerges(
         _unpressTurns(
@@ -320,8 +320,9 @@ class AutoLineartEngine {
         : _select(inkWidths, inkWidths.length ~/ 2);
 
     final paths = <AutoLineartPath>[];
-    for (final raw in rawPaths) {
-      if (raw.points.length < 2) continue;
+    for (final unreached in rawPaths) {
+      if (unreached.points.length < 2) continue;
+      final raw = _reachOutline(unreached, paper, localWidth, localHeight);
       const persistence = 1.0;
 
       // Corners put back, the line evened out between them, then thinned to
@@ -348,16 +349,37 @@ class AutoLineartEngine {
       if (raw.points.length <= 2) {
         local.addAll(cornered.points);
       } else {
+        final centred = _recentred(
+          cornered.points,
+          {
+            ...cornered.corners,
+            if (raw.startIsJunction) 0,
+            if (raw.endIsJunction) cornered.points.length - 1,
+          },
+          paper,
+          localWidth,
+          localHeight,
+          reach: lineWidth,
+        );
         // Each stretch between two corners on its own, so neither the
         // evening out nor the thinning reaches round a corner.
         var from = 0;
         for (final to in [...cornered.corners, cornered.points.length - 1]) {
-          final span = cornered.points.sublist(from, to + 1);
+          final span = centred.points.sublist(from, to + 1);
           if (local.isNotEmpty) {
             local.removeLast();
             corners.add(local.length);
           }
-          local.addAll(_keepShape(_evenOut(span, lineWidth), .3));
+          local.addAll(
+            _keepShape(
+              _evenOut(
+                span,
+                lineWidth,
+                single: centred.single.sublist(from, to + 1),
+              ),
+              .3,
+            ),
+          );
           from = to;
         }
       }
@@ -406,6 +428,302 @@ class AutoLineartEngine {
       analysisWidth: localWidth,
       analysisHeight: localHeight,
     );
+  }
+
+  /// [raw] with each free end (not a junction) carried on the way the line
+  /// is going out to the outline of the rough's ink. Thinning ends a line
+  /// at the middle of the pen's round tip, half the pen's width short of
+  /// where the rough's stroke ends. The line goes on along its own tangent
+  /// at the end (a curve's, not the chord of its last pixels: the chord of
+  /// a tight curve points out of it, and the line came out at the outer
+  /// edge of the tip), kept on the middle of the ink across it, to the tip
+  /// of the ink. An end whose ink does not end within twice its depth (an
+  /// end inside a blob) stays where it is; so does a dot.
+  static _RawPath _reachOutline(
+    _RawPath raw,
+    Float64List paper,
+    int width,
+    int height,
+  ) {
+    final points = raw.points;
+    final length = _lengthOf(points);
+    if (length < 1) return raw;
+    AutoLineartPoint? reached(List<AutoLineartPoint> fromEnd) {
+      final end = fromEnd.first;
+      final depth = _depthAt(paper, width, height, end.x, end.y);
+      if (depth <= .5) return null;
+      final span = math.min(length / 2, math.max(6.0, depth * 4));
+      // Read off the line's own middle (see [_recentred]): a stroke an
+      // even number of pixels wide thins half a pixel to one side, and a
+      // diagonal one steps from side to side, which tips the tangent.
+      var reach = 0;
+      for (var k = 1; k < fromEnd.length; k++) {
+        reach = k;
+        if (_distance(fromEnd.first, fromEnd[k]) > span + 2) break;
+      }
+      final centred = _recentred(
+        fromEnd.sublist(0, reach + 1),
+        const {},
+        paper,
+        width,
+        height,
+        reach: depth * 2,
+      ).points;
+      final out = _endTangent(centred, span);
+      if (out == null) return null;
+      final nx = -out.y, ny = out.x;
+      final limit = depth * 2 + 2;
+      var x = centred.first.x, y = centred.first.y;
+      var at = _depthAt(paper, width, height, x, y);
+      if (at <= .5) return null;
+      var travelled = 0.0;
+      while (true) {
+        final ax = x + out.x * .25, ay = y + out.y * .25;
+        final ahead = _depthAt(paper, width, height, ax, ay);
+        if (ahead <= .5) {
+          // Where the depth passes the outline between the two.
+          final f = (at - .5) / (at - ahead);
+          x += out.x * .25 * f;
+          y += out.y * .25 * f;
+          travelled += .25 * f;
+          break;
+        }
+        x = ax;
+        y = ay;
+        travelled += .25;
+        if (travelled > limit) return null;
+        // A round tip is the same on either side of the stroke's own
+        // tangent at its end: kept on the middle of the ink across, the
+        // line reaches the tip's middle even when it set off a little to
+        // one side.
+        final off = _offCentre(
+          paper,
+          width,
+          height,
+          x,
+          y,
+          nx,
+          ny,
+          oneStroke: false,
+        );
+        if (off != null) {
+          final shift = off.clamp(-.25, .25);
+          x += nx * shift;
+          y += ny * shift;
+        }
+        at = _depthAt(paper, width, height, x, y);
+        if (at <= .5) break;
+      }
+      if (travelled < .25) return null;
+      return AutoLineartPoint(x, y);
+    }
+
+    final start = raw.startIsJunction ? null : reached(points);
+    final end = raw.endIsJunction
+        ? null
+        : reached(points.reversed.toList(growable: false));
+    if (start == null && end == null) return raw;
+    return _RawPath(
+      points: [?start, ...points, ?end],
+      startIsJunction: raw.startIsJunction,
+      endIsJunction: raw.endIsJunction,
+      pressedBy: raw.pressedBy,
+      tips: raw.tips,
+    );
+  }
+
+  /// [raw] with its points moved across the line onto the middle of the
+  /// rough's ink. Thinning keeps one pixel of a stroke an even number of
+  /// pixels wide, always the upper or the left one of the middle two, so
+  /// the line ran half a pixel up and to the left of the stroke's middle
+  /// (and a diagonal one stepped from side to side of it). A point is
+  /// measured only where the ink across it is one stroke (as wide as the
+  /// point's depth says: not where another stroke crosses, merges or runs
+  /// beside it); the points between are moved as much as the measured
+  /// points around them, easing to nothing at a junction or the point of a
+  /// V (which stay where they are, the lines meeting there).
+  ///
+  /// [single] says, for each point, how far the line there runs down one
+  /// stroke of its own (1) rather than where strokes merge or cross (0):
+  /// how much of a measured point's move the point takes.
+  static ({List<AutoLineartPoint> points, Float64List single}) _recentred(
+    List<AutoLineartPoint> points,
+    Set<int> held,
+    Float64List paper,
+    int width,
+    int height, {
+    required double reach,
+  }) {
+    final n = points.length;
+    final single = Float64List(n);
+    if (n < 3) return (points: points, single: single..fillRange(0, n, 1));
+    final shiftX = Float64List(n), shiftY = Float64List(n);
+    // 1: measured, 2: held where it is, 0: neither (filled in below).
+    final known = Uint8List(n);
+    var moves = false;
+    for (var i = 0; i < n; i++) {
+      final p = points[i];
+      if (held.contains(i)) {
+        known[i] = 2;
+        continue;
+      }
+      final a = points[math.max(0, i - 2)], b = points[math.min(n - 1, i + 2)];
+      final dx = b.x - a.x, dy = b.y - a.y;
+      final length = math.sqrt(dx * dx + dy * dy);
+      if (length < 1e-9) continue;
+      final nx = -dy / length, ny = dx / length;
+      final off = _offCentre(paper, width, height, p.x, p.y, nx, ny);
+      if (off == null || off.abs() > .6) continue;
+      known[i] = 1;
+      single[i] = 1;
+      shiftX[i] = nx * off;
+      shiftY[i] = ny * off;
+      if (off != 0) moves = true;
+    }
+    // The points not measured: between the known points around them by
+    // length along the line where they are at most two [reach]es apart,
+    // otherwise moved as much as the nearer one only within half a
+    // [reach] of it, easing to nothing a [reach] away. A long stretch
+    // without a measured point lies where strokes merge or cross, and
+    // the line there was laid by the strokes' outlines, not by thinning.
+    final along = Float64List(n);
+    for (var i = 1; i < n; i++) {
+      along[i] = along[i - 1] + _distance(points[i - 1], points[i]);
+    }
+    double fall(double away) => away <= reach / 2
+        ? 1
+        : away >= reach
+        ? 0
+        : 2 - 2 * away / reach;
+    var before = -1;
+    for (var i = 0; i < n; i++) {
+      if (known[i] != 0) {
+        before = i;
+        continue;
+      }
+      var after = i + 1;
+      while (after < n && known[after] == 0) {
+        after++;
+      }
+      final close =
+          before >= 0 && after < n && along[after] - along[before] <= 2 * reach;
+      for (var j = i; j < after; j++) {
+        if (close) {
+          final span = along[after] - along[before];
+          final t = span <= 0 ? 0.0 : (along[j] - along[before]) / span;
+          shiftX[j] = shiftX[before] + (shiftX[after] - shiftX[before]) * t;
+          shiftY[j] = shiftY[before] + (shiftY[after] - shiftY[before]) * t;
+          single[j] = 1;
+          continue;
+        }
+        final fromBefore = before < 0 ? 0.0 : fall(along[j] - along[before]);
+        final fromAfter = after >= n ? 0.0 : fall(along[after] - along[j]);
+        single[j] = math.max(
+          before >= 0 && known[before] == 1 ? fromBefore : 0,
+          after < n && known[after] == 1 ? fromAfter : 0,
+        );
+        if (fromBefore > 0) {
+          shiftX[j] += shiftX[before] * fromBefore;
+          shiftY[j] += shiftY[before] * fromBefore;
+        }
+        if (fromAfter > 0) {
+          shiftX[j] += shiftX[after] * fromAfter;
+          shiftY[j] += shiftY[after] * fromAfter;
+        }
+      }
+      i = after - 1;
+    }
+    // A corner between single-stroke points is on one stroke too.
+    for (var i = 1; i < n - 1; i++) {
+      if (known[i] == 2) single[i] = math.min(single[i - 1], single[i + 1]);
+    }
+    if (!moves) return (points: points, single: single);
+    return (
+      points: [
+        for (var i = 0; i < n; i++)
+          known[i] == 2 || (shiftX[i] == 0 && shiftY[i] == 0)
+              ? points[i]
+              : AutoLineartPoint(
+                  points[i].x + shiftX[i],
+                  points[i].y + shiftY[i],
+                ),
+      ],
+      single: single,
+    );
+  }
+
+  /// How far the middle of the ink across ([x], [y]) along the unit normal
+  /// ([nx], [ny]) is from it (positive along the normal): halfway between
+  /// where the depth passes the outline on either side. Null where the ink
+  /// across is not one stroke: deeper ink beside the point (another stroke
+  /// crossing or running beside it), no outline within the depth, or (when
+  /// [oneStroke]) a width the point's depth does not match.
+  static double? _offCentre(
+    Float64List paper,
+    int width,
+    int height,
+    double x,
+    double y,
+    double nx,
+    double ny, {
+    bool oneStroke = true,
+  }) {
+    final depth = _depthAt(paper, width, height, x, y);
+    if (depth <= .5) return null;
+    final reach = depth + 2;
+    double? side(double sign) {
+      var last = depth;
+      for (var t = 1.0; t <= reach; t += 1) {
+        final d = _depthAt(
+          paper,
+          width,
+          height,
+          x + nx * t * sign,
+          y + ny * t * sign,
+        );
+        if (d > depth + .75) return null;
+        if (d <= .5) return t - 1 + (last - .5) / (last - d);
+        last = d;
+      }
+      return null;
+    }
+
+    final ahead = side(1);
+    if (ahead == null) return null;
+    final behind = side(-1);
+    if (behind == null) return null;
+    if (oneStroke && ((ahead + behind) / 2 - depth).abs() > .6) return null;
+    return (ahead - behind) / 2;
+  }
+
+  /// The unit direction a line leaves its first point in, out of the line:
+  /// the tangent there of the circle through that point and the points
+  /// [span] / 2 and [span] px along (straight on from the chord where they
+  /// lie in a line), or null for a line with no length.
+  static AutoLineartPoint? _endTangent(
+    List<AutoLineartPoint> fromEnd,
+    double span,
+  ) {
+    final a = fromEnd.first;
+    final b = _alongFrom(fromEnd, 0, span / 2);
+    final c = _alongFrom(fromEnd, 0, span);
+    final bx = b.x - a.x, by = b.y - a.y;
+    final cx = c.x - a.x, cy = c.y - a.y;
+    final chord = _normalized(AutoLineartPoint(-cx, -cy));
+    if (chord == null) return null;
+    final det = 2 * (bx * cy - by * cx);
+    if (det.abs() < 1e-9) return chord;
+    final b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
+    // The circle's centre, from the first point.
+    final ox = (cy * b2 - by * c2) / det, oy = (bx * c2 - cx * b2) / det;
+    final radius = math.sqrt(ox * ox + oy * oy);
+    if (radius > 1e5) return chord;
+    var tx = -oy / radius, ty = ox / radius;
+    if (tx * cx + ty * cy > 0) {
+      tx = -tx;
+      ty = -ty;
+    }
+    return AutoLineartPoint(tx, ty);
   }
 
   /// Converts an analyzed topology graph into the temporary editable control
@@ -810,6 +1128,18 @@ class AutoLineartEngine {
       points = _curveThrough(points, corners: corners);
       // A dot is filled at its own size, never thinner than the lines.
       final dot = path.dotRadius > 0;
+      if (!dot && (!path.startIsJunction || !path.endIsJunction)) {
+        // A free end is where the rough's stroke ends: the line drawn there
+        // ends at it, its round end inside the point rather than half the
+        // line's width past it (as thin as a tapered end is drawn, or the
+        // line's own width).
+        final endRadius = math.max(.35, lineWidth * (taper > 0 ? .08 : 1) * .5);
+        points = _trimEnds(
+          points,
+          path.startIsJunction ? 0 : endRadius,
+          path.endIsJunction ? 0 : endRadius,
+        );
+      }
       _rasterizePath(
         out,
         width,
@@ -827,6 +1157,41 @@ class AutoLineartEngine {
     return out;
   }
 
+  /// [points] with [fromStart] px cut off its start and [fromEnd] px off
+  /// its end, each no more than a quarter of the line.
+  static List<AutoLineartPoint> _trimEnds(
+    List<AutoLineartPoint> points,
+    double fromStart,
+    double fromEnd,
+  ) {
+    final total = _lengthOf(points);
+    if (total <= 1e-6) return points;
+    final a = math.min(fromStart, total / 4);
+    final b = total - math.min(fromEnd, total / 4);
+    final out = <AutoLineartPoint>[];
+    var travelled = 0.0;
+    for (var i = 1; i < points.length; i++) {
+      final p = points[i - 1], q = points[i];
+      final step = _distance(p, q);
+      final next = travelled + step;
+      AutoLineartPoint at(double s) {
+        final t = step <= 1e-9 ? 0.0 : ((s - travelled) / step).clamp(0.0, 1.0);
+        return AutoLineartPoint(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t);
+      }
+
+      if (out.isEmpty && next >= a) out.add(at(a));
+      if (out.isNotEmpty) {
+        if (next >= b) {
+          out.add(at(b));
+          break;
+        }
+        out.add(q);
+      }
+      travelled = next;
+    }
+    return out.length < 2 ? points : out;
+  }
+
   static List<AutoLineartPoint> _smoothPath(
     List<AutoLineartPoint> points,
     double smoothing, {
@@ -836,26 +1201,36 @@ class AutoLineartEngine {
     if (smoothing <= 0 || points.length < 3) return points;
 
     // Resample first so smoothing behaves similarly on diagonal and axial
-    // skeleton segments. Junction/end anchors remain exact endpoints.
-    var work = _resample(points, 1.5);
+    // skeleton segments. Junction/end anchors remain exact endpoints. The
+    // points are taken along the curve through the line's points, not the
+    // straight runs between them: a curve kept as a few points is a polygon
+    // inside it, and smoothing that pulled the line in off the rough's
+    // middle (a third of a pixel round a small mouth).
+    var work = _resample(_curveThrough(points), 1.5);
     final passes = (1 + smoothing / 18).round().clamp(1, 7);
     final amount = (0.18 + smoothing / 100 * 0.32).clamp(0.18, 0.50);
+    // Each pass moves the points towards their neighbours and then back
+    // away a little more (Taubin): the wobble smooths out while a curve
+    // keeps its size, instead of shrinking into the inside of its turns.
+    final inflate = 1 / (.1 - 1 / amount);
     for (var pass = 0; pass < passes; pass++) {
-      final next = List<AutoLineartPoint>.from(work);
-      for (var i = 1; i < work.length - 1; i++) {
-        final prev = work[i - 1];
-        final cur = work[i];
-        final after = work[i + 1];
-        final targetX = (prev.x + after.x) * 0.5;
-        final targetY = (prev.y + after.y) * 0.5;
-        next[i] = AutoLineartPoint(
-          cur.x + (targetX - cur.x) * amount,
-          cur.y + (targetY - cur.y) * amount,
-        );
+      for (final step in [amount, inflate]) {
+        final next = List<AutoLineartPoint>.from(work);
+        for (var i = 1; i < work.length - 1; i++) {
+          final prev = work[i - 1];
+          final cur = work[i];
+          final after = work[i + 1];
+          final targetX = (prev.x + after.x) * 0.5;
+          final targetY = (prev.y + after.y) * 0.5;
+          next[i] = AutoLineartPoint(
+            cur.x + (targetX - cur.x) * step,
+            cur.y + (targetY - cur.y) * step,
+          );
+        }
+        if (lockStart) next[0] = points.first;
+        if (lockEnd) next[next.length - 1] = points.last;
+        work = next;
       }
-      if (lockStart) next[0] = points.first;
-      if (lockEnd) next[next.length - 1] = points.last;
-      work = next;
     }
     return work;
   }
@@ -1746,8 +2121,9 @@ class AutoLineartEngine {
   /// towards them.
   static List<AutoLineartPoint> _evenOut(
     List<AutoLineartPoint> points,
-    double width,
-  ) {
+    double width, {
+    Float64List? single,
+  }) {
     final dense = _resample(points, 1);
     final n = dense.length;
     if (n < 5) return points;
@@ -1776,35 +2152,95 @@ class AutoLineartEngine {
       if (peak) anchors.add(i);
     }
     anchors.add(n - 1);
-    final out = <AutoLineartPoint>[];
     final reach = (sigma * 2).ceil();
-    for (var a = 0; a + 1 < anchors.length; a++) {
-      final from = anchors[a], to = anchors[a + 1];
-      for (var i = from; i < to; i++) {
-        final ease = (math.min(i - from, to - i) / (sigma * 2)).clamp(0.0, 1.0);
-        if (ease == 0) {
-          out.add(dense[i]);
-          continue;
-        }
-        var sx = 0.0, sy = 0.0, total = 0.0;
-        for (var o = -reach; o <= reach; o++) {
-          final j = i + o;
-          if (j < from || j > to) continue;
-          final w = math.exp(-o * o / (2 * sigma * sigma));
-          sx += dense[j].x * w;
-          sy += dense[j].y * w;
-          total += w;
-        }
-        out.add(
-          AutoLineartPoint(
-            dense[i].x + (sx / total - dense[i].x) * ease,
-            dense[i].y + (sy / total - dense[i].y) * ease,
-          ),
-        );
-      }
+    final weights = Float64List(2 * reach + 1);
+    for (var o = -reach; o <= reach; o++) {
+      weights[o + reach] = math.exp(-o * o / (2 * sigma * sigma));
     }
-    out.add(dense.last);
-    return out;
+    final xs = Float64List(n), ys = Float64List(n);
+    for (var i = 0; i < n; i++) {
+      xs[i] = dense[i].x;
+      ys[i] = dense[i].y;
+    }
+    // One Gaussian pass between the anchors, easing to nothing at them.
+    void blur(Float64List x, Float64List y, Float64List toX, Float64List toY) {
+      for (var a = 0; a + 1 < anchors.length; a++) {
+        final from = anchors[a], to = anchors[a + 1];
+        for (var i = from; i < to; i++) {
+          final ease = (math.min(i - from, to - i) / (sigma * 2)).clamp(
+            0.0,
+            1.0,
+          );
+          if (ease == 0) {
+            toX[i] = x[i];
+            toY[i] = y[i];
+            continue;
+          }
+          var sx = 0.0, sy = 0.0, total = 0.0;
+          final lo = math.max(from, i - reach), hi = math.min(to, i + reach);
+          for (var j = lo; j <= hi; j++) {
+            final w = weights[j - i + reach];
+            sx += x[j] * w;
+            sy += y[j] * w;
+            total += w;
+          }
+          toX[i] = x[i] + (sx / total - x[i]) * ease;
+          toY[i] = y[i] + (sy / total - y[i]) * ease;
+        }
+      }
+      toX[n - 1] = x[n - 1];
+      toY[n - 1] = y[n - 1];
+    }
+
+    // Blurring a curve also pulls it in towards the inside of each turn
+    // (a circle of radius r by r·(1 − e^(−σ²/2r²)), well over half a pixel
+    // round a small mouth): blurred twice, and the second blur's pull
+    // added back to the first, the line keeps the rough's curves where
+    // they are and only loses the wobble. Only down one stroke of its own
+    // ([single], one per point of [points]) as far as the blur reaches:
+    // where strokes merge or cross the line was laid from their
+    // outlines, and the pull added back there would bend the lines
+    // meeting at a merge in sooner.
+    final onceX = Float64List(n), onceY = Float64List(n);
+    blur(xs, ys, onceX, onceY);
+    final twiceX = Float64List(n), twiceY = Float64List(n);
+    blur(onceX, onceY, twiceX, twiceY);
+    final keep = Float64List(n)..fillRange(0, n, 1);
+    if (single != null && single.length == points.length) {
+      // [dense] lies one px apart along [points]: each takes the share
+      // of the input points it lies between.
+      var at = 0.0;
+      var k = 0;
+      for (var i = 1; i < points.length && k < n; i++) {
+        final length = _distance(points[i - 1], points[i]);
+        if (length <= 1e-6) continue;
+        while (k < n - 1 && k <= at + length) {
+          final t = ((k - at) / length).clamp(0.0, 1.0);
+          keep[k] = single[i - 1] + (single[i] - single[i - 1]) * t;
+          k++;
+        }
+        at += length;
+      }
+      keep[n - 1] = single.last;
+      // The pull at a point comes from the blur's whole reach round it.
+      final spread = Float64List(n);
+      for (var i = 0; i < n; i++) {
+        var least = keep[i];
+        final lo = math.max(0, i - reach), hi = math.min(n - 1, i + reach);
+        for (var j = lo; j <= hi && least > 0; j++) {
+          if (keep[j] < least) least = keep[j];
+        }
+        spread[i] = least;
+      }
+      keep.setAll(0, spread);
+    }
+    return [
+      for (var i = 0; i < n; i++)
+        AutoLineartPoint(
+          onceX[i] + (onceX[i] - twiceX[i]) * keep[i],
+          onceY[i] + (onceY[i] - twiceY[i]) * keep[i],
+        ),
+    ];
   }
 
   /// [points] thinned to those that keep its shape within [tolerance] px
@@ -3920,30 +4356,33 @@ class AutoLineartEngine {
 
     // The middle line of overlapping lines goes only when the joins run
     // through its ink.
+    _PointGrid? through;
     for (var i = 0; i < paths.length; i++) {
       if (role[i] != overlap || sides.containsKey(i)) continue;
-      final through = [for (final j in joined.values) ...j.$2];
+      through ??= _PointGrid([for (final j in joined.values) ...j.$2]);
       var covered = 0;
       for (final p in paths[i].points) {
         final reach = inkWidth(p) / 2 + 1;
-        if (through.any((q) => _distance(p, q) <= reach)) covered++;
+        if (through.any(p, reach, (q) => _distance(p, q) <= reach)) covered++;
       }
       if (covered < paths[i].points.length * .8) role[i] = keep;
     }
 
     // A line end left over runs straight on until it meets another line.
-    final others = <AutoLineartPoint>[
+    final others = _PointGrid([
       for (final j in joined.values) ...j.$2,
       for (var i = 0; i < paths.length; i++)
         if (role[i] == keep)
           for (var k = trims[i][0]; k <= trims[i][1]; k++) paths[i].points[k],
-    ];
+    ]);
+    final ownPoints = <int, Set<AutoLineartPoint>>{};
     final extended = <int, List<AutoLineartPoint>>{};
     for (var e = 0; e < ends.length; e++) {
       if (joined.containsKey(e)) continue;
       final end = ends[e];
       final reach = _distance(end.point, end.junction) * 2.5 + 1;
-      final own = paths[end.path].points;
+      final own = ownPoints[end.path] ??= Set<AutoLineartPoint>.identity()
+        ..addAll(paths[end.path].points);
       AutoLineartPoint? meets;
       for (var step = 1.0; step <= reach && meets == null; step += .5) {
         final q = AutoLineartPoint(
@@ -3951,11 +4390,12 @@ class AutoLineartEngine {
           end.point.y + end.heading.y * step,
         );
         if (paperAt(q.x, q.y) < 1) break;
-        for (final o in others) {
-          if (_distance(o, q) <= .75 && !own.contains(o)) {
-            meets = q;
-            break;
-          }
+        if (others.any(
+          q,
+          .75,
+          (o) => _distance(o, q) <= .75 && !own.contains(o),
+        )) {
+          meets = q;
         }
       }
       extended[e] = [meets ?? end.junction];
@@ -4714,13 +5154,17 @@ class AutoLineartEngine {
 
   /// Removes, from the thinned line [skeleton], the short branches that
   /// thinning sprouts off a line at a bump or a rounded end: a piece running
-  /// from a free end to a junction in fewer than [rough] pixels. A short
-  /// stroke on its own (no junction) stays.
+  /// from a free end to a junction in fewer than [rough] pixels whose ink
+  /// ([paper], the depth of each pixel) stays inside the ink round the
+  /// junction. A short stroke on its own (no junction) stays, and so does a
+  /// short line drawn on from a junction (a stroke ending just past
+  /// another).
   static void _pruneBranches(
     Uint8List skeleton,
     int width,
     int height,
     double rough,
+    Float64List paper,
   ) {
     bool on(int x, int y) =>
         x >= 0 &&
@@ -4772,6 +5216,20 @@ class AutoLineartEngine {
           current = next;
         }
         if (!reachedJunction) continue;
+        // A branch thinning sprouts at a bump or a rounded end stays inside
+        // the ink round the junction: the branch and the ink beyond its end
+        // reach no further from the junction than the ink's depth there.
+        // A line drawn on from the junction reaches past it, by more than
+        // half its own width (the ink of a thick line's sharp turn reaches
+        // a little past the ink where its two arms meet: a corner, which
+        // the arms make, not a line). So does thinning's line into the
+        // point of a thick pen's sharp turn, which ends where the two arms,
+        // carried on, meet: that is the corner, not a line.
+        final beyond = length + paper[p] - paper[joint];
+        if (beyond >= math.max(2.5, paper[p] * .5) &&
+            !_spurIsCorner(skeleton, width, height, walked, joint, paper[p])) {
+          continue;
+        }
         // Thinning's line into the point of a sharp V drawn with a pen
         // thinner than the rough width is no bump: _findMerge makes the
         // point of it.
@@ -4785,6 +5243,107 @@ class AutoLineartEngine {
       }
       if (!removed) break;
     }
+  }
+
+  /// Whether [branch] (a short line of [skeleton] from its free end to just
+  /// before the junction [joint]) is thinning's line into the point of a
+  /// thick pen's turn: thinning cuts the turn short, joining the two arms
+  /// some way inside it, and runs a line from there out to the point. The
+  /// junction's two other lines, followed out past where thinning bends
+  /// them ([depth], the ink's depth at the branch's end, sets how far) and
+  /// carried on straight back, meet at the branch's end; each runs on alone
+  /// that far (no other line joins it). A line drawn on from a junction
+  /// does not: the lines it leaves meet at the junction (or run on as one
+  /// line).
+  static bool _spurIsCorner(
+    Uint8List skeleton,
+    int width,
+    int height,
+    List<int> branch,
+    int joint,
+    double depth,
+  ) {
+    final jx = joint % width, jy = joint ~/ width;
+    final tx = branch.first % width, ty = branch.first ~/ width;
+    final spur = math.sqrt(
+      ((tx - jx) * (tx - jx) + (ty - jy) * (ty - jy)).toDouble(),
+    );
+    // Thinning cuts a turn short by about the pen's half width for a turn
+    // of 40° or more (at the point of a narrower V or a fold, the line into
+    // it is the point, which _findMerge makes).
+    if (spur < 2 || spur > depth * 2) return false;
+    final reach = math.max(8, (3 * depth).ceil());
+    final half = reach ~/ 2;
+    // Each line from the junction followed step by step, keeping where it
+    // is halfway out and at the end.
+    final line = <int, int>{};
+    final seen = <int>{...branch, joint};
+    var frontier = <int>[joint];
+    final sums = <int, List<double>>{};
+    for (var step = 1; step <= reach; step++) {
+      final next = <int>[];
+      for (final q in frontier) {
+        final qx = q % width, qy = q ~/ width;
+        for (final (dx, dy) in _neighbors) {
+          final nx = qx + dx, ny = qy + dy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          final n = ny * width + nx;
+          if (skeleton[n] == 0 || !seen.add(n)) continue;
+          // Past the junction's own pixels, each arm runs on alone to
+          // [reach]: a line meeting another there is no arm of a turn.
+          if (step > 2 && _branchDegree(skeleton, width, height, nx, ny) >= 3) {
+            return false;
+          }
+          line[n] = step == 1 ? n : line[q]!;
+          next.add(n);
+        }
+      }
+      if (next.isEmpty) return false;
+      if (step == half || step == reach) {
+        final at = <int, List<double>>{};
+        for (final n in next) {
+          (at[line[n]!] ??= [0, 0, 0])
+            ..[0] += n % width
+            ..[1] += n ~/ width
+            ..[2] += 1;
+        }
+        if (step == half) {
+          sums.addAll({for (final e in at.entries) -1 - e.key: e.value});
+        } else {
+          // Exactly two lines got this far: the turn's two arms.
+          if (at.length != 2) return false;
+          sums.addAll(at);
+        }
+      }
+      frontier = next;
+    }
+    final arms = [
+      for (final e in sums.entries)
+        if (e.key >= 0) e.key,
+    ];
+    final ends = <(double, double, double, double)>[];
+    for (final arm in arms) {
+      final far = sums[arm]!, mid = sums[-1 - arm];
+      if (mid == null) return false;
+      final fx = far[0] / far[2], fy = far[1] / far[2];
+      var dx = mid[0] / mid[2] - fx, dy = mid[1] / mid[2] - fy;
+      final d = math.sqrt(dx * dx + dy * dy);
+      if (d == 0) return false;
+      dx /= d;
+      dy /= d;
+      ends.add((fx, fy, dx, dy));
+    }
+    // Where the two arms, carried on straight back, meet.
+    final (ax, ay, adx, ady) = ends[0];
+    final (bx, by, bdx, bdy) = ends[1];
+    final cross = adx * bdy - ady * bdx;
+    if (cross.abs() < math.sin(15 * math.pi / 180)) return false;
+    final s = ((bx - ax) * bdy - (by - ay) * bdx) / cross;
+    final u = ((bx - ax) * ady - (by - ay) * adx) / cross;
+    if (s <= 0 || u <= 0) return false;
+    final mx = ax + adx * s, my = ay + ady * s;
+    final miss = math.sqrt((mx - tx) * (mx - tx) + (my - ty) * (my - ty));
+    return miss <= math.max(1.0, spur * .3);
   }
 
   /// Whether [branch] (a short line of [skeleton] from its free end to just
@@ -5258,4 +5817,44 @@ class _Corner {
     required this.from,
     required this.to,
   });
+}
+
+/// Points bucketed by where they lie, to find those near a point without
+/// looking at every one.
+class _PointGrid {
+  _PointGrid(Iterable<AutoLineartPoint> points) {
+    for (final p in points) {
+      (_cells[_key(_cellOf(p.x), _cellOf(p.y))] ??= []).add(p);
+    }
+  }
+
+  static const double _size = 4;
+  final _cells = <int, List<AutoLineartPoint>>{};
+
+  static int _cellOf(double v) => (v / _size).floor();
+
+  // Two cells may share a key only far outside any picture; their points
+  // are still each tested by the caller, so a shared key costs only time.
+  static int _key(int cx, int cy) => cx * 1000003 + cy;
+
+  /// Whether a point within [radius] of [at] passes [test] (every point
+  /// that near is offered to [test]; some farther ones may be too).
+  bool any(
+    AutoLineartPoint at,
+    double radius,
+    bool Function(AutoLineartPoint) test,
+  ) {
+    final x0 = _cellOf(at.x - radius) - 1, x1 = _cellOf(at.x + radius) + 1;
+    final y0 = _cellOf(at.y - radius) - 1, y1 = _cellOf(at.y + radius) + 1;
+    for (var cx = x0; cx <= x1; cx++) {
+      for (var cy = y0; cy <= y1; cy++) {
+        final cell = _cells[_key(cx, cy)];
+        if (cell == null) continue;
+        for (final p in cell) {
+          if (test(p)) return true;
+        }
+      }
+    }
+    return false;
+  }
 }

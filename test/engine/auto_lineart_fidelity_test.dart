@@ -678,9 +678,12 @@ void main() {
               ? 0
               : 1;
           for (final p in path.points) {
+            // The ends reach the outline of the stroke's ink (its round
+            // end, half the thickness past its centre line's end).
+            final end = identical(p, first) || identical(p, last);
             expect(
               toStroke(own, p.x, p.y),
-              lessThan(1.5),
+              lessThan(end ? thickness / 2 + .5 : 1.5),
               reason: '$reason: (${p.x}, ${p.y})',
             );
           }

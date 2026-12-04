@@ -67,23 +67,32 @@ void main() {
     // as a bump, and a shaky hand's sharp V is split into its two lines
     // (scribbles 2: where two strokes cross close to both their ends, each
     // now runs on to its own end as the rough does, instead of the two
-    // being bent into one corner).
+    // being bent into one corner). Changed on purpose again (2026-12-04):
+    // a line's free ends reach the outline of the rough's ink instead of
+    // stopping half the pen's width short at the middle of its round end,
+    // and a short line drawn on past a junction (a stroke ending just past
+    // another) stays instead of being cut off as a bump. Changed on purpose
+    // again (2026-12-04): the line runs down the middle of the rough's ink
+    // where it is one stroke (thinning left a stroke an even number of
+    // pixels wide half a pixel up or to the left of it), its free ends are
+    // aimed along the stroke's curve rather than its chord, and smoothing
+    // no longer pulls a tight curve (a small smile) in towards its inside.
     const before = <String, int>{
-      'character ink 4.0 rough 6.0': 0x631a34be11a6a1d2,
-      'character ink 4.0 rough 12.0': -0x7472f195f49f6219,
-      'character ink 4.0 rough 20.0': 0x22a4dba631d6d0f5,
-      'character ink 8.0 rough 6.0': -0x1de7787f1dd34b0d,
-      'character ink 8.0 rough 12.0': -0x659850b44158197c,
-      'character ink 8.0 rough 20.0': -0x181e32e9e3b16fe1,
-      'character ink 12.0 rough 6.0': -0x415bab31be9754cd,
-      'character ink 12.0 rough 12.0': 0x783427e96e9d1e46,
-      'character ink 12.0 rough 20.0': -0x61f3c76c38d5987c,
-      'character on white': 0x2379b1b6e3da4ddd,
-      'character 400x220': 0xd51f853751d2a04,
-      'scribbles 0': -0x727d1735a0e1a59e,
-      'scribbles 1': 0x8841e159813bfe8,
-      'scribbles 2': 0x7398ad4c85d6d7b2,
-      'scribbles 3': 0x70d33eafffe9e157,
+      'character ink 4.0 rough 6.0': 0x7d88cf2ed67239ac,
+      'character ink 4.0 rough 12.0': 0x7daee3ad47de90b5,
+      'character ink 4.0 rough 20.0': 0x7b9fa9019a9b037,
+      'character ink 8.0 rough 6.0': 0x3b19d0400a3426f3,
+      'character ink 8.0 rough 12.0': 0x7cdbf87026e89e92,
+      'character ink 8.0 rough 20.0': -0x33a9401c9fc8530b,
+      'character ink 12.0 rough 6.0': -0x2dd9475cccaabf97,
+      'character ink 12.0 rough 12.0': 0x139a7e0e42c75a6a,
+      'character ink 12.0 rough 20.0': -0x17f360802785e87c,
+      'character on white': 0x2ee108cc00fb147a,
+      'character 400x220': -0x29cc0e2eddcbe02e,
+      'scribbles 0': 0x6ee90b6f4c0e5ddf,
+      'scribbles 1': 0x1b5c09b78f13d545,
+      'scribbles 2': -0x277f5e3cf3fda258,
+      'scribbles 3': -0x199a7e9e952808c6,
     };
     for (final (name, rgba, w, h, rough) in _cases()) {
       final graph = AutoLineartEngine.analyze(rgba, w, h, roughWidthPx: rough);
