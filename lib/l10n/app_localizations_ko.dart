@@ -867,6 +867,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineBackToProjectListSaveButton => '저장하고 돌아가기';
 
   @override
+  String get timelineBackToProjectListQuickSaveButton =>
+      '지난번과 같은 위치에 저장하고 돌아가기';
+
+  @override
   String get timelineBackToProjectListDiscardButton => '수동 저장 없이 돌아가기';
 
   @override
@@ -11632,6 +11636,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get canvasFrameStripToggleTooltip => '프레임 목록 열기 또는 닫기';
+
+  @override
+  String get canvasFirstPanelsHint =>
+      '브러시와 색상 패널이 열려 있습니다. 패널 오른쪽 위의 ×를 누르거나 패널 밖을 눌러 닫을 수 있습니다.';
+
+  @override
+  String get canvasFirstPanelsHintPc =>
+      '브러시와 색상 패널이 열려 있습니다. 오른쪽 위의 “PC 레이아웃 설정” 버튼에서 패널을 열거나 닫을 수 있습니다.';
+
+  @override
+  String get windowHeightRecommendation =>
+      '창 높이가 800px 미만이라 화면 일부가 잘릴 수 있습니다. 창을 더 높게 해 주세요.';
 
   @override
   String get layerPanelToggleFolderTooltip => '폴더 펼치기 또는 접기';

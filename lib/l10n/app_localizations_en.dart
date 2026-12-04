@@ -892,6 +892,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineBackToProjectListSaveButton => 'Save and go back';
 
   @override
+  String get timelineBackToProjectListQuickSaveButton =>
+      'Save to the same place as last time and go back';
+
+  @override
   String get timelineBackToProjectListDiscardButton =>
       'Go back without saving manually';
 
@@ -12432,6 +12436,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get canvasFrameStripToggleTooltip => 'Show or hide the frame strip';
+
+  @override
+  String get canvasFirstPanelsHint =>
+      'The brush and colour panels are open. Tap the × at the top right of a panel, or tap outside it, to close it.';
+
+  @override
+  String get canvasFirstPanelsHintPc =>
+      'The brush and colour panels are open. You can show or hide panels from the “PC layout settings” button at the top right.';
+
+  @override
+  String get windowHeightRecommendation =>
+      'The window height is below 800 px, so parts of the screen may be cut off. We recommend making the window taller.';
 
   @override
   String get layerPanelToggleFolderTooltip => 'Expand or collapse the folder';
