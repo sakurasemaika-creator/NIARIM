@@ -3,13 +3,15 @@ import type { WorkWithProjectMetadata } from "../../lib/workProjectMetadata";
 /**
  * 作品アイテムからクライアントへ公開してよいフィールドだけを抜き出す。
  * DynamoDBの内部キー（pk/sk/gsi*）・itemTypeはレスポンスに含めない。
+ *
+ * 投稿者名・アイコン（channelName・channelAvatarUrl）は入れない。返す前に
+ * `withAuthors`／`withAuthor`（lib/authorProfiles.ts）で投稿者のUSERの行から
+ * 足す（作品の行に残っている古い写しは読まない）。
  */
 export function toPublicWork(item: WorkWithProjectMetadata) {
   return {
     workId: item.workId,
     authorId: item.authorId,
-    channelName: item.channelName,
-    channelAvatarUrl: item.channelAvatarUrl,
     title: item.title,
     postedAt: item.postedAt,
     youtubeUrl: item.youtubeUrl,

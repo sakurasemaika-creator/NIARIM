@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { authenticateAdmin } from "../../lib/adminAuth";
+import { authorProfiles } from "../../lib/authorProfiles";
 import { batchGetItems, itemKey, type TableRow } from "../../lib/batchGetItems";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import {
@@ -42,7 +43,14 @@ import { TABLE_ITEM_TYPE } from "../../lib/types";
 
 const STATUSES: ReportStatus[] = ["pending", "reviewing", "resolved"];
 
-function workView(workId: string, work: TableRow | undefined, detail: TableRow | undefined) {
+/**
+ * [authorName] is the author's current name from their USER item, the same
+ * name every Work Plaza screen shows; a work does not carry a copy of it.
+ */
+function workView(
+  workId: string, work: TableRow | undefined, detail: TableRow | undefined,
+  authorName: string,
+) {
   if (!work || work.itemType !== TABLE_ITEM_TYPE.Work) {
     return { workId, available: false, deleted: work?.itemType === "WORK_TOMBSTONE" };
   }
@@ -57,7 +65,7 @@ function workView(workId: string, work: TableRow | undefined, detail: TableRow |
     youtubeUrl: w.youtubeUrl,
     thumbnailUrl: w.thumbnailUrl,
     authorId: w.authorId,
-    channelName: w.channelName ?? "",
+    channelName: authorName,
     postedAt: w.postedAt,
     isNiarimPublished: w.isNiarimPublished === true,
     youtubePrivacyStatus: w.youtubePrivacyStatus,
@@ -72,7 +80,13 @@ function workView(workId: string, work: TableRow | undefined, detail: TableRow |
   };
 }
 
-function userView(userId: string, user: TableRow | undefined, fallbackName?: string) {
+/** The current name on a USER row; empty for a missing or erased account. */
+function liveUserName(user: TableRow | undefined): string {
+  return user?.itemType === TABLE_ITEM_TYPE.User && !user.erasureReceipt &&
+    typeof user.channelName === "string" ? user.channelName : "";
+}
+
+function userView(userId: string, user: TableRow | undefined) {
   if (!user || user.itemType !== TABLE_ITEM_TYPE.User || user.erasureReceipt) {
     return { userId, available: false };
   }
@@ -80,7 +94,7 @@ function userView(userId: string, user: TableRow | undefined, fallbackName?: str
   return {
     userId,
     available: true,
-    displayName: u.channelName ?? fallbackName ?? "",
+    displayName: u.channelName ?? "",
     avatarUrl: u.channelAvatarUrl ?? "",
     youtubeChannelId: u.youtubeChannelId ?? null,
     strikeCount: u.moderationStrikeCount ?? 0,
@@ -125,11 +139,27 @@ async function reportViews(reports: ReportItem[]) {
       [pk, await reportStatsForTarget(pk)] as const)),
   ]);
   const stats = new Map<string, ReportStats>(statsList);
+  // A work report names its author in targetId, so the author's USER row is
+  // normally in the batch above; read any other author separately.
+  const authorOf = (report: ReportItem) => {
+    const work = report.workId ? items.get(itemKey(Keys.work(report.workId))) : undefined;
+    return (work?.itemType === TABLE_ITEM_TYPE.Work ? work.authorId as string : undefined) ??
+      report.targetId;
+  };
+  const requested = new Set(keys.map(itemKey));
+  const unread = reports.map(authorOf).filter((id): id is string =>
+    typeof id === "string" && !requested.has(itemKey(Keys.user(id))));
+  const otherAuthors = await authorProfiles(unread);
+  const authorNameOf = (authorId: string | undefined) => {
+    if (!authorId) return "";
+    return requested.has(itemKey(Keys.user(authorId)))
+      ? liveUserName(items.get(itemKey(Keys.user(authorId))))
+      : otherAuthors.get(authorId)?.channelName ?? "";
+  };
   return reports.map((report) => {
     const work = report.workId ? items.get(itemKey(Keys.work(report.workId))) : undefined;
     const detail = report.workId ? items.get(itemKey(Keys.workDetail(report.workId))) : undefined;
-    const authorId = (work?.itemType === TABLE_ITEM_TYPE.Work ? work.authorId as string : undefined) ??
-      report.targetId;
+    const authorId = authorOf(report);
     const s = stats.get(targetPkOf(report)) ?? { reporters: 0, open: 0, total: 0 };
     return {
       ...reportSummary(report),
@@ -139,10 +169,11 @@ async function reportViews(reports: ReportItem[]) {
       reporterCount: s.reporters,
       openReportCount: s.open,
       totalReportCount: s.total,
-      work: report.workId ? workView(report.workId, work, detail) : null,
+      work: report.workId
+        ? workView(report.workId, work, detail, authorNameOf(authorId))
+        : null,
       author: authorId
-        ? userView(authorId, items.get(itemKey(Keys.user(authorId))),
-          typeof work?.channelName === "string" ? work.channelName : undefined)
+        ? userView(authorId, items.get(itemKey(Keys.user(authorId))))
         : null,
     };
   });
@@ -304,7 +335,12 @@ async function workState(workId: string) {
     ddb.send(new GetCommand({ TableName: tableName(), Key: Keys.work(workId), ConsistentRead: true })),
     ddb.send(new GetCommand({ TableName: tableName(), Key: Keys.workDetail(workId) })),
   ]);
-  return workView(workId, work?.Item, detail?.Item);
+  const authorId = work?.Item?.itemType === TABLE_ITEM_TYPE.Work
+    ? work.Item.authorId as string : undefined;
+  const authorName = authorId
+    ? (await authorProfiles([authorId])).get(authorId)?.channelName ?? ""
+    : "";
+  return workView(workId, work?.Item, detail?.Item, authorName);
 }
 
 async function userState(userId: string) {

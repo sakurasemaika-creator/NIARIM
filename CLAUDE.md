@@ -708,6 +708,17 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   `CommunityNotices.kt`の表と7言語の文字列にも足すこと（知らない種類は端末で捨てられる。運営からの知らせ4種類が
   出ていなかった。`test/android_push_notice_kinds_test.dart`が見張る）。一覧をページで返すAPIは、そのページに
   要る行だけを読む（リポストの一覧は全部の作品を読んでから切っていた。`user-reposts.test.ts`が読む回数を見張る）。
+- **作品広場の投稿者名・アイコンは投稿者のアカウントの行（`USER#{id}/META`）だけが元（所有者の判断、2026-12-04
+  「作品広場内で使われる投稿者名やアイコンはすべて管理画面に出る内容で統一してください」）**：作品の行に名前を
+  写さない（`toPublicWork`は名前を入れず、返す前に`backend/src/lib/authorProfiles.ts`の`withAuthors`／`withAuthor`が
+  その返事に出る投稿者を1回のBatchGet〔最大100件ずつ・読み残しは読み直す・結果的整合性で1人0.5 RCU〕で足す。
+  動いているLambdaは60秒覚える、名前を更新したLambdaはその人を忘れる）。以前の版が作品の行に残した写しは読まない。
+  作品を返す道を足すときは`withAuthors`を通すこと（`author-profile-single-source.test.ts`がソースを走査する）。
+  名前での検索（`worksLatest.ts`）は今の名前で探す：1回の返事で読む名前は25人（12.5 RCU）までで、名前の要る作品の
+  手前で止めてそこからの続きのカーソルを返す（作品を飛ばさない）。名前の多い検索は「もっと見る」で何回かに分かれる
+  （100人が1作品ずつで、1人の名前を最後まで探すのに4回・表51 RCU・GSI4 21 RCU。測り方は
+  `plaza-author-name-cost-dynamodb-local.test.ts`）。どの画面でも今の名前が出ることは
+  `plaza-e2e-author-names-dynamodb-local.test.ts`。
 - **`backend/`のDynamoDB容量はAlways Free枠（25 RCU/25 WCU）の中**：
   `lib/niarim-backend-stack.ts`の`CAPACITY_PLAN`はテーブル本体15＋GSI 6本
   合計8＝23（残り2）。GSIを足すときは25を超えないこと（超えるとProvisioned

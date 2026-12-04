@@ -75,10 +75,12 @@ export interface WorkItem {
   youtubeChannelId: string;
   youtubeVideoId: string;
 
-  // 23章：公開プロフィール用にキャッシュしたチャンネル情報。
-  channelName: string;
-  channelAvatarUrl: string;
-  channelInfoCachedAt: string; // ISO8601
+  // 以前の版が作品の行へ写していた投稿者名・アイコン。新しい作品には書かず、
+  // 読みもしない（投稿者名・アイコンは投稿者のUSERの行だけが持つ。
+  // lib/authorProfiles.ts）。古い作品に残っていても害は無い。
+  channelName?: string;
+  channelAvatarUrl?: string;
+  channelInfoCachedAt?: string; // ISO8601
 
   title: string;
   postedAt: string; // ISO8601

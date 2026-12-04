@@ -4,6 +4,7 @@ import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { authenticate, getUser } from "../../lib/auth";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { getOwnChannelInfo } from "../../lib/youtube";
+import { forgetAuthorProfile } from "../../lib/authorProfiles";
 import { parseJsonObject } from "../../lib/request";
 import { ApiError, badRequest, conflict, forbidden, ok } from "../../lib/response";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
@@ -63,6 +64,7 @@ export async function refreshMyYoutubeChannel(event: APIGatewayProxyEventV2) {
     }
     throw error;
   }
+  forgetAuthorProfile(caller.niarimUserId);
   return ok({
     channelName: info.channelName,
     channelAvatarUrl: info.channelAvatarUrl,

@@ -106,9 +106,11 @@ export class FakeYouTube {
     return this.calls.filter((c) => c.method === method).length;
   }
 
-  linkChannel(accessToken: string, channelId: string, title: string): void {
+  /** Links [accessToken] to a channel; linking again renames it (and, with
+   * [avatarUrl], changes its icon). */
+  linkChannel(accessToken: string, channelId: string, title: string, avatarUrl?: string): void {
     this.channels.set(accessToken, {
-      channelId, title, avatarUrl: `https://yt3.ggpht.com/local/${channelId}`,
+      channelId, title, avatarUrl: avatarUrl ?? `https://yt3.ggpht.com/local/${channelId}`,
     });
   }
 

@@ -8,8 +8,14 @@ import { ok } from "../../lib/response";
 import { decodePageCursor, encodePageCursor, requestedPageSize } from "../../lib/pagination";
 import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
+import {
+  type AuthorReads, authorProfiles, rememberedAuthorProfiles, withAuthors,
+} from "../../lib/authorProfiles";
 import { blockedFromViewer } from "./blocks";
 import { toPublicWork } from "./_publicWork";
+
+/** Author names one search reply may read from the table (0.5 RCU each). */
+const NAME_READ_BUDGET = 25;
 
 /**
  * GSI4 keyset paging. Each reply contains at most 25 works, even for search.
@@ -27,8 +33,32 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
   const scope = `latest|${query}|${tagMode}|${exact}`;
   let key = decodePageCursor(qp.cursor, scope);
   const blocked = await blockedFromViewer(event);
+  const terms = searchTerms(query);
+  // The author part of a search matches the author's current name (their
+  // USER item). Only works a title or tag cannot decide need it; a warm
+  // Lambda reuses the names it remembers, and one reply reads at most
+  // NAME_READ_BUDGET names from the table. When that runs out the reply
+  // stops before the first work it cannot decide, and its cursor continues
+  // from there, so the next reply goes on without skipping a work.
+  const names = new Map<string, string>();
+  const nameReads: AuthorReads = { keys: 0 };
+  const needsName = (work: WorkItem) =>
+    matchesSearch(work, terms, tagMode, exact, undefined) === undefined &&
+    !names.has(work.authorId);
+  const learn = (profiles: Map<string, { channelName: string }>) => {
+    for (const [id, profile] of profiles) names.set(id, profile.channelName);
+  };
+  const readNames = async (items: WorkItem[], budget: number) => {
+    const unknown = () => items.filter(needsName).map((work) => work.authorId);
+    learn(rememberedAuthorProfiles(unknown()));
+    const missing = [...new Set(unknown())].slice(0, budget);
+    if (missing.length) learn(await authorProfiles(missing, nameReads));
+  };
+  const matches = (work: WorkItem) =>
+    matchesSearch(work, terms, tagMode, exact, names.get(work.authorId) ?? "") === true;
   const works: WorkItem[] = [];
-  // Bound Lambda read cost even for a rare query with few matches.
+  // Bound Lambda read cost even for a rare query with few matches: at most
+  // 10 index pages and NAME_READ_BUDGET names per reply.
   let more = true;
   for (let scan = 0; scan < 10 && works.length < limit && more; scan++) {
     const result = await ddb.send(
@@ -43,25 +73,45 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
       }),
     );
     const indexed = (result.Items ?? []) as WorkItem[];
+    let decided = indexed;
+    if (query) {
+      await readNames(indexed, NAME_READ_BUDGET - nameReads.keys);
+      const stop = indexed.findIndex(needsName);
+      if (stop >= 0) decided = indexed.slice(0, stop);
+    }
     // A search reads again (strongly consistent, for privacy) only the works
     // whose indexed copy matches; each is matched again on the fresh copy,
     // so a stale index entry neither shows a work nor adds one. Without this
     // a search for a rare word read up to 250 works per request.
-    const candidates = query
-      ? indexed.filter((c) => typeof c.title === "string" && matchesSearch(c, query, tagMode, exact))
-      : indexed;
+    const listed = decided.filter((c) => typeof c.title === "string");
+    const candidates = query ? listed.filter(matches) : decided;
     const active = await currentPublicWorks(candidates);
+    // A fresh copy whose title no longer matches may need its author's name.
+    if (query) await readNames([...active.values()], Number.POSITIVE_INFINITY);
     for (const candidate of candidates) {
       const work = active.get(candidate.workId);
-      if (work && !blocked.has(work.authorId) && matchesSearch(work, query, tagMode, exact)) works.push(work);
+      if (work && !blocked.has(work.authorId) && (!query || matches(work))) works.push(work);
+    }
+    if (decided.length < indexed.length) {
+      // Out of names: continue right after the last work this reply decided.
+      const last = decided[decided.length - 1];
+      if (last) key = latestIndexKey(last);
+      more = true;
+      break;
     }
     key = result.LastEvaluatedKey;
     more = Boolean(key);
   }
   return ok({
-    works: works.map(toPublicWork),
+    works: await withAuthors(works.map(toPublicWork)),
     nextCursor: more ? encodePageCursor(key, scope) : null,
   });
+}
+
+/** The GSI4 position of [work], to start the next page right after it. */
+function latestIndexKey(work: WorkItem): Record<string, unknown> {
+  const item = work as unknown as Record<string, unknown>;
+  return { pk: item.pk, sk: item.sk, gsi4pk: item.gsi4pk, gsi4sk: item.gsi4sk };
 }
 
 /**
@@ -102,23 +152,54 @@ async function currentPublicWorks(candidates: WorkItem[]): Promise<Map<string, W
   return visible;
 }
 
-function matchesSearch(work: WorkItem, query: string, tagMode: boolean, exact: boolean) {
-  if (!query) return true;
-  const terms = query.match(/-?"[^"]+"|-?\S+/g) ?? [];
-  return terms.every((raw) => {
+interface SearchTerm {
+  negative: boolean;
+  term: string;
+}
+
+function searchTerms(query: string): SearchTerm[] {
+  return (query.match(/-?"[^"]+"|-?\S+/g) ?? []).map((raw) => {
     const negative = raw.startsWith("-") && raw.length > 1;
-    const term = (negative ? raw.slice(1) : raw).replace(/"/g, "").replace(/^#/, "");
+    return {
+      negative,
+      term: (negative ? raw.slice(1) : raw).replace(/"/g, "").replace(/^#/, ""),
+    };
+  });
+}
+
+/**
+ * Whether [work] matches every term. [author] is the author's current name;
+ * when it is not known yet (undefined) the answer is undefined if the name
+ * could still change it, so the caller reads names only for those works.
+ */
+function matchesSearch(
+  work: WorkItem, terms: SearchTerm[], tagMode: boolean, exact: boolean,
+  author: string | undefined,
+): boolean | undefined {
+  if (!terms.length) return true;
+  const title = work.title.toLowerCase();
+  const name = author?.toLowerCase();
+  let unknown = false;
+  for (const { negative, term } of terms) {
     const foundTag = (work.tags ?? []).some((tag) => {
       const normalized = tag.toLowerCase().replace(/^[#＃]/, "");
       return exact ? normalized === term : normalized.includes(term);
     });
-    const title = work.title.toLowerCase();
-    const author = (work.channelName ?? "").toLowerCase();
-    const found = tagMode
-      ? foundTag
-      : foundTag || (exact
-        ? title === term || author === term
-        : title.includes(term) || author.includes(term));
-    return negative ? !found : found;
-  });
+    let found: boolean | undefined;
+    if (tagMode) {
+      found = foundTag;
+    } else if (foundTag || (exact ? title === term : title.includes(term))) {
+      found = true;
+    } else if (name === undefined) {
+      found = undefined;
+    } else {
+      found = exact ? name === term : name.includes(term);
+    }
+    if (found === undefined) {
+      unknown = true;
+    } else if (negative ? found : !found) {
+      return false;
+    }
+  }
+  return unknown ? undefined : true;
 }

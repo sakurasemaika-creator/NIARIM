@@ -7,6 +7,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
+import { forgetAuthorProfile } from "./authorProfiles";
 import type { GoogleSubLookupItem, MembershipTier, UserItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
 import { ApiError, conflict, unauthorized } from "./response";
@@ -241,6 +242,7 @@ export async function cacheChannelInfo(
       },
     }),
   );
+  forgetAuthorProfile(niarimUserId);
 }
 
 /**

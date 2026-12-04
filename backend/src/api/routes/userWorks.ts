@@ -6,6 +6,7 @@ import { decodePageCursor, encodePageCursor, requestedPageSize } from "../../lib
 import { authenticate, tryAuthenticate } from "../../lib/auth";
 import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
+import { withAuthor, withAuthors } from "../../lib/authorProfiles";
 import { isBlockedBetween } from "./blocks";
 import { toPublicWork } from "./_publicWork";
 
@@ -66,7 +67,7 @@ export async function getMyWork(
       work.authorId !== caller.niarimUserId) {
     notFound("作品が見つかりません");
   }
-  return ok({ work: toOwnerWork(work) });
+  return ok({ work: await withAuthor(toOwnerWork(work)) });
 }
 
 /** GET /me/works. Authentication selects the NIARIM user id server-side. */
@@ -77,7 +78,7 @@ export async function getMyWorks(event: APIGatewayProxyEventV2) {
   const page = await allWorksForAuthor(caller.niarimUserId, event);
   return ok({
     authorId: caller.niarimUserId,
-    works: page.works.map(toOwnerWork),
+    works: await withAuthors(page.works.map(toOwnerWork)),
     nextCursor: page.nextCursor,
   });
 }
@@ -123,7 +124,9 @@ export async function getAuthorWorks(
   if (!includeHidden) works = publicWorks.filter((work): work is WorkItem => work !== null);
   return ok({
     authorId,
-    works: includeHidden ? works.map(toOwnerWork) : works.map(toPublicWork),
+    works: await withAuthors(
+      includeHidden ? works.map(toOwnerWork) : works.map(toPublicWork),
+    ),
     nextCursor: includeHidden
       ? (result as { nextCursor: string | null }).nextCursor
       : encodePageCursor((result as { LastEvaluatedKey?: Record<string, unknown> }).LastEvaluatedKey, scope),

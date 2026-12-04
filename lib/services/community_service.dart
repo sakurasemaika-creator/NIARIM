@@ -1442,7 +1442,8 @@ class CommunityService extends ChangeNotifier {
   }
 
   /// 手動YouTubeプロフィール更新後に、読み込み済みの自分の作品だけ即時表示更新。
-  /// サーバーの旧作品メタデータを書き換えないためWCUを増やさない。
+  /// サーバーは作品ごとに投稿者名を持たず、返すたびにアカウントの今の名前を
+  /// 付けるので、次に読み込んだ一覧は新しい名前で届く。
   void applyMyYoutubeChannelName(String channelName) {
     final ownerId = _currentUserId;
     if (ownerId == null || channelName.trim().isEmpty) return;

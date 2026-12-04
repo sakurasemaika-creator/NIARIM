@@ -9,6 +9,7 @@ import type { BookmarkPeriod } from "../../lib/periodBookmarkRanking";
 import { periodRankingEntries, publicWorksById, TOP_LIMIT } from "../../lib/rankingReads";
 import type { WorkItem } from "../../lib/types";
 import { blockedFromViewer } from "./blocks";
+import { withAuthors } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
 
 /**
@@ -83,7 +84,7 @@ async function getPeriodBookmarkRanking(
   const ordered = ascending ? [...collected].reverse() : collected;
   return ok({
     period,metric:"periodBookmarks",windowId:window,
-    works:ordered.slice(offset,offset+limit),
+    works:await withAuthors(ordered.slice(offset,offset+limit)),
     nextCursor:offset+limit<ordered.length?`${offset+limit}.${window}`:null,
   });
 }
@@ -150,7 +151,7 @@ async function getBookmarkRanking(offset:number,limit:number,ascending:boolean,b
   const page = sorted.slice(offset, offset+limit);
   return ok({
     period:"bookmarks",metric:"bookmarks",
-    works:page.map(toPublicWork),
+    works:await withAuthors(page.map(toPublicWork)),
     nextCursor:offset+limit<sorted.length?String(offset+limit):null,
   });
 }

@@ -1,5 +1,6 @@
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { authorProfiles } from "./authorProfiles";
 import { batchGetItems, itemKey } from "./batchGetItems";
 import { ddb, Keys, tableName } from "./dynamo";
 import { autoHideWork, encodeReportId, getReport, reportStatsForTarget } from "./moderation";
@@ -197,13 +198,23 @@ export async function triageReportViews(reports: ReportItem[]): Promise<TriageRe
       [pk, (await reportStatsForTarget(pk)).reporters] as const)),
   ]);
   const reporters = new Map<string, number>(statsList);
+  // A work's author name is the author's current USER name (the work never
+  // carries one), read once per distinct author for the whole page.
+  const authorIdOf = (report: ReportItem): string | undefined => {
+    if (!report.workId) return undefined;
+    const item = items.get(itemKey(Keys.work(report.workId))) as WorkItem | undefined;
+    return item?.itemType === TABLE_ITEM_TYPE.Work ? item.authorId : undefined;
+  };
+  const profiles = await authorProfiles(reports.map(authorIdOf));
   return reports.map((report) => {
     let work: TriageWorkView | null = null;
     let authorName: string | null = null;
     if (report.workId) {
       const item = items.get(itemKey(Keys.work(report.workId)));
       work = triageWorkView(item, items.get(itemKey(Keys.workDetail(report.workId))));
-      authorName = work.available ? nameOf(item?.channelName) : null;
+      const authorId = authorIdOf(report);
+      authorName = work.available && authorId
+        ? nameOf(profiles.get(authorId)?.channelName) : null;
     } else if (report.targetId) {
       const user = items.get(itemKey(Keys.user(report.targetId)));
       authorName = user?.itemType === TABLE_ITEM_TYPE.User && !user.erasureReceipt

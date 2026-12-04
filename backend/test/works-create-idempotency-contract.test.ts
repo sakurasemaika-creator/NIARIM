@@ -60,14 +60,14 @@ describe("work registration idempotency contract", () => {
     expect(source).toContain("if (existing) {");
     expect(source).toContain("existing.authorId !== auth.niarimUserId");
     expect(source).toContain(
-      "return created({ work: toPublicWork(existing) })",
+      "return created({ work: await withAuthor(toPublicWork(existing)) })",
     );
     expect(source).not.toContain("new UpdateCommand");
   });
 
   it("does not reserve post quota before the duplicate-POST early return", () => {
     const duplicateReturn = source.indexOf(
-      "return created({ work: toPublicWork(existing) })",
+      "return created({ work: await withAuthor(toPublicWork(existing)) })",
     );
     const quotaReservation = source.indexOf("await reservePostQuota");
     expect(duplicateReturn).toBeGreaterThan(-1);
@@ -76,7 +76,7 @@ describe("work registration idempotency contract", () => {
 
   it("applies the recent-upload ownership check only to a new work", () => {
     const duplicateReturn = source.indexOf(
-      "return created({ work: toPublicWork(existing) })",
+      "return created({ work: await withAuthor(toPublicWork(existing)) })",
     );
     const ownershipCheck = source.indexOf("const verification = ");
     expect(ownershipCheck).toBeGreaterThan(duplicateReturn);

@@ -29,6 +29,7 @@ import { parseJsonObject } from "../../lib/request";
 import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 import type { WorkWithProjectMetadata } from "../../lib/workProjectMetadata";
+import { withAuthor } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
 import { recordMissionAchievement } from "../../lib/missionNotifications";
 import { assertPostingAllowed } from "../../lib/moderation";
@@ -97,7 +98,7 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       );
     }
     await saveDescriptionOnce(body.youtubeVideoId, auth.niarimUserId, body.description);
-    return created({ work: toPublicWork(existing) });
+    return created({ work: await withAuthor(toPublicWork(existing)) });
   }
 
   const user = await getUser(auth.niarimUserId);
@@ -205,10 +206,8 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       authorId: auth.niarimUserId,
       youtubeChannelId: snippet.channelId,
       youtubeVideoId: body.youtubeVideoId,
-      channelName: channelInfo?.channelName ?? user.channelName ?? "",
-      channelAvatarUrl:
-        channelInfo?.channelAvatarUrl ?? user.channelAvatarUrl ?? "",
-      channelInfoCachedAt: now,
+      // The author's name and icon are not copied here: every reply reads
+      // them from the author's USER item (lib/authorProfiles.ts).
       title: body.title ?? snippet.title,
       postedAt: now,
       youtubeUrl: `https://www.youtube.com/watch?v=${body.youtubeVideoId}`,
@@ -312,7 +311,7 @@ export async function createWork(event: APIGatewayProxyEventV2) {
               quotaReserved = false;
             }
             await saveDescriptionOnce(body.youtubeVideoId, auth.niarimUserId, body.description);
-            return created({ work: toPublicWork(racedWork) });
+            return created({ work: await withAuthor(toPublicWork(racedWork)) });
           }
           conflict(
             "この動画は既に別のユーザーによってNIARIMへ登録されています",
@@ -358,7 +357,7 @@ export async function createWork(event: APIGatewayProxyEventV2) {
           noticeError);
       }
     }
-    return created({ work: toPublicWork(work) });
+    return created({ work: await withAuthor(toPublicWork(work)) });
   } catch (err) {
     if (quotaReserved) {
       await releasePostQuota(auth.niarimUserId, quotaDay).catch(() => {});

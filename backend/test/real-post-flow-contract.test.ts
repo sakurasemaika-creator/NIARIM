@@ -30,7 +30,7 @@ describe("real posting flow contract", () => {
     expect(createSource).toContain("if (existing)");
     expect(createSource).toContain("existing.authorId !== auth.niarimUserId");
     expect(createSource).toContain(
-      "return created({ work: toPublicWork(existing) })",
+      "return created({ work: await withAuthor(toPublicWork(existing)) })",
     );
   });
 
@@ -42,7 +42,7 @@ describe("real posting flow contract", () => {
       "await releasePostQuota(auth.niarimUserId, quotaDay)",
     );
     expect(createSource).toContain(
-      "return created({ work: toPublicWork(racedWork) })",
+      "return created({ work: await withAuthor(toPublicWork(racedWork)) })",
     );
   });
 
@@ -117,9 +117,9 @@ describe("current-user works contract", () => {
     expect(userWorksSource).toContain(
       "youtubePrivacyStatus: work.youtubePrivacyStatus",
     );
-    expect(userWorksSource).toContain("works: page.works.map(toOwnerWork)");
+    expect(userWorksSource).toContain("works: await withAuthors(page.works.map(toOwnerWork))");
     expect(userWorksSource).toContain(
-      "works: includeHidden ? works.map(toOwnerWork) : works.map(toPublicWork)",
+      "includeHidden ? works.map(toOwnerWork) : works.map(toPublicWork)",
     );
   });
 });

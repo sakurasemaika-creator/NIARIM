@@ -10,6 +10,8 @@ vi.mock("../src/lib/dynamo", async (original) => ({
 }));
 import { getUserReposts } from "../src/api/routes/reposts";
 import { handler } from "../src/api/handler";
+import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
+import { authorRowsReply } from "./helpers/authorRows";
 
 const baseWork: WorkItem = {
   itemType: "WORK",
@@ -19,8 +21,9 @@ const baseWork: WorkItem = {
   youtubeVideoId: "aaaaaaaaaaa",
   authorId: "Nauthor",
   youtubeChannelId: "channel",
-  channelName: "Channel",
-  channelAvatarUrl: "",
+  // A copy older works may still carry; it is never shown.
+  channelName: "Old channel copy",
+  channelAvatarUrl: "https://example.invalid/old.png",
   channelInfoCachedAt: "2026-09-01T00:00:00Z",
   title: "Work",
   postedAt: "2026-09-01T00:00:00Z",
@@ -63,10 +66,17 @@ const works: Record<string, WorkItem> = {
   ytprivatedd: work("ytprivatedd", { youtubePrivacyStatus: "private" }),
 };
 
+const authors = {
+  Nauthor: { channelName: "Channel now", channelAvatarUrl: "https://example.invalid/now.png" },
+};
+
 beforeEach(() => {
   send.mockReset();
+  clearAuthorProfileCache();
   process.env.TABLE_NAME = "test-table";
   send.mockImplementation(async (c) => {
+    const names = authorRowsReply(c, authors);
+    if (names) return names;
     if (c instanceof QueryCommand) {
       return {
         Items: [
@@ -103,6 +113,13 @@ describe("GET /users/{id}/reposts", () => {
     // The public shape carries the poster's AI declaration so the app's
     // filters apply to reposted works too.
     expect(json.reposts[0].work.containsGenerativeAiImageOrVideo).toBe(true);
+    // The author's name and icon are the account's current ones, not the
+    // copy an older work still carries; one read serves the whole page.
+    expect(json.reposts.map((r: { work: { channelName: string } }) => r.work.channelName))
+      .toEqual(["Channel now", "Channel now"]);
+    expect(json.reposts[0].work.channelAvatarUrl).toBe("https://example.invalid/now.png");
+    const authorReads = send.mock.calls.filter(([c]) => authorRowsReply(c, {}) !== undefined);
+    expect(authorReads).toHaveLength(1);
     const query = send.mock.calls
       .map(([c]) => c)
       .find((c) => c instanceof QueryCommand)!;
@@ -120,6 +137,8 @@ describe("GET /users/{id}/reposts", () => {
     const many = Array.from({ length: 60 }, (_, i) =>
       repost(`work${String(i).padStart(7, "0")}`, `2026-09-01T00:${String(i).padStart(2, "0")}:00Z`));
     send.mockImplementation(async (c) => {
+      const names = authorRowsReply(c, authors);
+      if (names) return names;
       if (c instanceof QueryCommand) return { Items: many };
       if (c instanceof GetCommand) {
         const id = String(c.input.Key?.pk).replace("WORK#", "");

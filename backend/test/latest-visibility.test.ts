@@ -8,16 +8,26 @@ vi.mock("../src/lib/dynamo", async (original) => ({
   ddb: { send },
 }));
 import { getLatestWorks } from "../src/api/routes/worksLatest";
+import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
+import { authorRowsReply } from "./helpers/authorRows";
 
 const a = "aaaaaaaaaaa", b = "bbbbbbbbbbb", c = "ccccccccccc";
 const work = (id: string, status: "public" | "unlisted" | "private", published = true) => ({
   pk: "WORK#" + id, sk: "META", itemType: "WORK", workId: id,
-  title: "Current title " + id, channelName: "Creator " + id, authorId: "author",
+  // Older works may still carry a copy of the author's name; it is never
+  // matched or shown. The name is the author's USER row (`authors`).
+  title: "Current title " + id, channelName: "Stale copy " + id, authorId: "author-" + id,
   postedAt: "2026-11-09T12:00:00.000Z", tags: [], lockedTags: [],
   bookmarkCount: 2, isNiarimPublished: published,
   youtubePrivacyStatus: status,
   thumbnailUrl: "private-img:" + id,
 });
+const authors = Object.fromEntries([a, b, c].map((id) => [
+  "author-" + id, { channelName: "Creator " + id, channelAvatarUrl: "https://example.invalid/" + id },
+]));
+const workKeys = (cmd: unknown) => cmd instanceof BatchGetCommand
+  ? (cmd.input.RequestItems?.test?.Keys ?? []).filter((k: any) => String(k.pk).startsWith("WORK#"))
+  : [];
 const event = (q = "") => ({
   queryStringParameters: q ? { q } : {},
 }) as unknown as APIGatewayProxyEventV2;
@@ -26,7 +36,10 @@ const body = (result: { body?: string }) => JSON.parse(result.body ?? "{}");
 beforeEach(() => {
   process.env.TABLE_NAME = "test";
   send.mockReset();
+  clearAuthorProfileCache();
   send.mockImplementation(async (cmd: unknown) => {
+    const names = authorRowsReply(cmd, authors);
+    if (names) return names;
     if (cmd instanceof QueryCommand) {
       // Stale GSI4 has all three works published, and old metadata.
       return { Items: [
@@ -75,12 +88,11 @@ describe("latest/search public metadata privacy", () => {
     const result = body(await getLatestWorks(event("Current title")));
     expect(result.works.map((w: any) => w.workId)).toEqual([a, c]);
     // Only the matching candidates were read again.
-    const keys = send.mock.calls.filter(([cmd]) => cmd instanceof BatchGetCommand)
-      .map(([cmd]) => (cmd as BatchGetCommand).input.RequestItems?.test?.Keys?.length);
+    const keys = send.mock.calls.map(([cmd]) => workKeys(cmd).length).filter((n) => n > 0);
     expect(keys.at(-1)).toBe(3);
     send.mockClear();
     body(await getLatestWorks(event("nothing matches")));
-    expect(send.mock.calls.some(([cmd]) => cmd instanceof BatchGetCommand)).toBe(false);
+    expect(send.mock.calls.some(([cmd]) => workKeys(cmd).length > 0)).toBe(false);
   });
 
   it("matches public author names in keyword search only", async () => {
@@ -92,5 +104,27 @@ describe("latest/search public metadata privacy", () => {
     expect(body(await search('"Creator aaaaaaaaaaa"', { exact: "true" })).works
       .map((w: any) => w.workId)).toEqual([a]);
     expect(body(await search("Creator", { tagMode: "true" })).works).toEqual([]);
+  });
+
+  it("matches and shows the author's current name, never a copy an older work carries", async () => {
+    const search = (q: string) =>
+      getLatestWorks({ ...event(q), queryStringParameters: { q } });
+    expect(body(await search("Stale copy")).works).toEqual([]);
+    const found = body(await search("creator aaaa")).works;
+    expect(found.map((w: any) => [w.workId, w.channelName, w.channelAvatarUrl]))
+      .toEqual([[a, "Creator " + a, "https://example.invalid/" + a]]);
+    // A rename reaches search and the listing once this Lambda forgets the
+    // old name (the account's own refresh does that; others after a minute).
+    const before = authors["author-" + a];
+    authors["author-" + a] = { channelName: "Renamed", channelAvatarUrl: "" };
+    try {
+      clearAuthorProfileCache();
+      expect(body(await search("renamed")).works.map((w: any) => w.workId)).toEqual([a]);
+      expect(body(await search("creator aaaa")).works).toEqual([]);
+      expect(body(await getLatestWorks(event())).works.map((w: any) => w.channelName))
+        .toEqual(["Renamed", "Creator " + c]);
+    } finally {
+      authors["author-" + a] = before;
+    }
   });
 });

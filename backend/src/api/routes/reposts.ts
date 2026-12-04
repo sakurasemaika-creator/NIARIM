@@ -8,6 +8,7 @@ import {
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { authenticate } from "../../lib/auth";
+import { withAuthors } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
 import { notFound, ok, badRequest } from "../../lib/response";
 import { requestedPageSize } from "../../lib/pagination";
@@ -155,12 +156,14 @@ export async function getUserReposts(
         ),
       ),
     );
-    return page.flatMap((record, i) => {
+    const shown = page.flatMap((record, i) => {
       const work = works[i].Item as WorkItem | undefined;
       return work && isWorkPublic(work) && !blocked.has(work.authorId)
         ? [{ repostedAt: record.repostedAt, work: toPublicWork(work) }]
         : [];
     });
+    const named = await withAuthors(shown.map((entry) => entry.work));
+    return shown.map((entry, i) => ({ repostedAt: entry.repostedAt, work: named[i] }));
   };
   const qp = event.queryStringParameters ?? {};
   if (qp.limit === undefined && qp.cursor === undefined) {

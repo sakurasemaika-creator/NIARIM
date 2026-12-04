@@ -12,6 +12,7 @@ import { authenticate, tryAuthenticate } from "../../lib/auth";
 import { forbidden, notFound, ok } from "../../lib/response";
 import type { BookmarkItem, WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
+import { withAuthors } from "../../lib/authorProfiles";
 import { toPublicWork, toUnavailableWork } from "./_publicWork";
 import { PER_WORK_MISSIONS } from "../../lib/missionCatalog";
 import { BOOKMARK_PERIODS, periodBookmarkWrites, periodsStillInWindow, PERIOD_SCORE_VERSION } from "../../lib/periodBookmarkRanking";
@@ -255,5 +256,5 @@ export async function getUserBookmarks(
     return toUnavailableWork(bookmarks[index].workId);
   });
 
-  return ok({ userId: targetUserId, works: bookmarkWorks });
+  return ok({ userId: targetUserId, works: await withAuthors(bookmarkWorks) });
 }

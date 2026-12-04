@@ -13,6 +13,7 @@ import {
 import { parseJsonObject } from "../../lib/request";
 import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
+import { withAuthor } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
 import { recordMissionAchievement } from "../../lib/missionNotifications";
 import { assertUserMayPost } from "../../lib/moderation";
@@ -137,7 +138,7 @@ export async function updateWork(
       }
     }
 
-    if (updates.length === 0) return ok({ work: toPublicWork(work) });
+    if (updates.length === 0) return ok({ work: await withAuthor(toPublicWork(work)) });
     try {
       const result = await ddb.send(
         new UpdateCommand({
@@ -169,7 +170,7 @@ export async function updateWork(
             noticeError);
         }
       }
-      return ok({ work: toPublicWork(updated) });
+      return ok({ work: await withAuthor(toPublicWork(updated)) });
     } catch (error) {
       if (!(error instanceof ConditionalCheckFailedException)) throw error;
     }

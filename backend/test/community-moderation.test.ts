@@ -12,6 +12,7 @@ import { TABLE_ITEM_TYPE } from "../src/lib/types";
 import { blockedFromViewer, createBlock, deleteBlock, getMyBlocks } from "../src/api/routes/blocks";
 import { getLatestWorks } from "../src/api/routes/worksLatest";
 import { createReport } from "../src/api/routes/reports";
+import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
 
 vi.spyOn(ddb, "send").mockImplementation(send);
 const viewer = "N" + "a".repeat(32);
@@ -29,6 +30,7 @@ function event(body?: Record<string, unknown>, signedIn = true) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearAuthorProfileCache();
   vi.stubEnv("TABLE_NAME", "moderation-test");
   authenticate.mockResolvedValue({ niarimUserId: viewer });
 });
@@ -82,7 +84,9 @@ describe("community moderation", () => {
     send
       .mockResolvedValueOnce({ Items: [{ itemType: TABLE_ITEM_TYPE.Block, blockerId: other, blockedId: viewer }] })
       .mockResolvedValueOnce({ Items: [publicWork, hidden, visible] })
-      .mockResolvedValueOnce({ Responses: { "moderation-test": [publicWork, hidden, visible] } });
+      .mockResolvedValueOnce({ Responses: { "moderation-test": [publicWork, hidden, visible] } })
+      // The author name of the one work shown (lib/authorProfiles.ts).
+      .mockResolvedValueOnce({ Responses: { "moderation-test": [] } });
     const response = await getLatestWorks(event());
     expect(JSON.parse(response.body!).works.map((work: { workId: string }) => work.workId)).toEqual([visible.workId]);
     expect(hidden.isNiarimPublished).toBe(true);

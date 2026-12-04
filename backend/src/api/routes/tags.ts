@@ -14,6 +14,7 @@ import {
 import { parseJsonObject } from "../../lib/request";
 import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
+import { withAuthor } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
 
 type TagAction =
@@ -142,7 +143,7 @@ export async function updateTags(
         }),
       );
 
-      return ok({ work: toPublicWork(result.Attributes as WorkItem) });
+      return ok({ work: await withAuthor(toPublicWork(result.Attributes as WorkItem)) });
     } catch (error) {
       if (error instanceof ConditionalCheckFailedException) {
         if (attempt + 1 < MAX_CONFLICT_RETRIES) {
