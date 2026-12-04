@@ -60,6 +60,23 @@ class ExportCancelledException implements Exception {
   String toString() => 'ExportCancelledException: 書き出しがキャンセルされました';
 }
 
+/// FFmpeg のセッション自体を作れなかったことを示す（この端末に
+/// エンコード機能が無い等）。エンコード中の失敗（戻り値が非成功）とは
+/// 区別する。AVI・WebM の書き出しがこの原因で失敗したとき、画面には
+/// 汎用の「予期しない問題」ではなく「エンコードに必要な機能が無い」
+/// という理由を出す（[fileFailureReason]）。
+class ExportEncodingUnavailableException implements Exception {
+  const ExportEncodingUnavailableException([this.cause]);
+
+  /// セッション作成時に投げられた元の例外（あれば）。
+  final Object? cause;
+
+  @override
+  String toString() =>
+      'ExportEncodingUnavailableException: FFmpeg session could not be created'
+      '${cause == null ? '' : ': $cause'}';
+}
+
 /// An export listing and the metadata read during the same storage scan.
 class ExportedFileListing {
   ExportedFileListing._(this.files, this.stats);
@@ -230,7 +247,7 @@ class ExportEngine {
 
   /// 書き出し結果（MP4/GIF/WebM）の保存先。`getTemporaryDirectory()`
   /// （OSがいつ削除してもよいキャッシュ領域）ではなく、他の保存データと
-  /// 同じ永続領域（`getApplicationDocumentsDirectory()`配下）に固定の
+  /// 同じ永続領域（`appDocumentsDirectory()`配下）に固定の
   /// アプリ専用の`niarim/exports`フォルダを作り、そこへ保存する。
   /// 以前の共有`exports`フォルダは一覧で引き続き読み取るが初期化で削除しない。
   /// フレーム生成用の中間PNGファイルは一時領域（`export_frames`等）を使い、
@@ -896,8 +913,9 @@ class ExportEngine {
     required ExportAudioPlan audio,
     required String outputPath,
   }) async {
-    Future<FFmpegSession> run(bool withSound) =>
-        FFmpegKit.executeWithArguments([
+    Future<FFmpegSession> run(bool withSound) async {
+      try {
+        return await FFmpegKit.executeWithArguments([
           '-y',
           ...video,
           if (withSound) ...['-i', sound.path!],
@@ -906,14 +924,31 @@ class ExportEngine {
           if (withSound) ...soundCodec,
           outputPath,
         ]);
+      } on Exception catch (e) {
+        // セッション自体を作れなかった（この端末に FFmpegKit が無い等）。
+        // 戻り値の失敗とは区別し、画面に具体的な理由を出す。
+        throw ExportEncodingUnavailableException(e);
+      }
+    }
+
+    Future<ReturnCode> returnCodeOf(FFmpegSession session) async {
+      final code = await session.getReturnCode();
+      if (code == null) {
+        // 実行されなかったセッション（作成に失敗したのと同じ扱い）。
+        throw const ExportEncodingUnavailableException();
+      }
+      return code;
+    }
+
     var session = await run(sound.path != null);
-    if (sound.path != null &&
-        !ReturnCode.isSuccess(await session.getReturnCode())) {
+    var returnCode = await returnCodeOf(session);
+    if (sound.path != null && !ReturnCode.isSuccess(returnCode)) {
       await _discardPartialVideo(outputPath);
       audioLeftOut = audio.sources.length + audio.missing;
       session = await run(false);
+      returnCode = await returnCodeOf(session);
     }
-    if (!ReturnCode.isSuccess(await session.getReturnCode())) {
+    if (!ReturnCode.isSuccess(returnCode)) {
       throw Exception('FFmpeg failed: ${await session.getOutput()}');
     }
   }

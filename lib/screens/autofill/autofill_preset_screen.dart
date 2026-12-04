@@ -1,4 +1,5 @@
 import '../../config/signal_colors.dart';
+import '../../services/app_directories.dart';
 import '../../services/shared_asset_card_service.dart';
 import 'package:niarim/services/theme_service.dart';
 
@@ -1295,7 +1296,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
     if (picked.path != null) {
       // デスクトップ/モバイル：画面を離れる際に削除するスクラッチ領域へ
       // コピーしてから開く。
-      final base = await getApplicationDocumentsDirectory();
+      final base = await appDocumentsDirectory();
       final dir = Directory('${base.path}/niarim/autofill_scratch');
       if (!dir.existsSync()) dir.createSync(recursive: true);
       final sourcePath = picked.path!;

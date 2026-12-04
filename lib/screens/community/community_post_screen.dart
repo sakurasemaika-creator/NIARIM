@@ -6,7 +6,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
 
 import '../../config/signal_colors.dart';
@@ -15,6 +14,7 @@ import '../../models/community_orientation.dart';
 import '../../services/api/community_api.dart';
 import '../../services/api/niarim_api_exception.dart';
 import '../../services/api/niarim_api_models.dart';
+import '../../services/app_directories.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/youtube_upload_service.dart';
@@ -667,7 +667,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     if (length == 0 || length > _maxThumbnailMegabytes * 1024 * 1024) {
       throw _ThumbnailProblem.tooLarge;
     }
-    final base = await getApplicationSupportDirectory();
+    final base = await appSupportDirectory();
     final directory = Directory('${base.path}/post_thumbnails');
     await directory.create(recursive: true);
     final ext = lower.endsWith('.png') ? '.png' : '.jpg';

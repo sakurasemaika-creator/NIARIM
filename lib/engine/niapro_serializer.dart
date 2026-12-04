@@ -8,11 +8,11 @@ import 'dart:ui' show Color, Offset, TextAlign;
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:image/image.dart' as thumbnail_image;
-import 'package:path_provider/path_provider.dart';
 
 import '../models/audio_clip.dart';
 import '../models/autofill_preset.dart';
 import '../models/video_track_display.dart';
+import '../services/app_directories.dart';
 import 'clip_speed.dart';
 import '../models/camera_keyframe.dart';
 import '../models/effect_filter_instance.dart';
@@ -2372,14 +2372,14 @@ class NiaproSerializer {
   // ─── ヘルパー ─────────────────────────────────────────────────────────
 
   static Future<Directory> _projectDir(String projectId) async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final dir = Directory('${base.path}/niarim/projects/$projectId');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;
   }
 
   static Future<String> projectsBasePath() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     return '${base.path}/niarim/projects';
   }
 }

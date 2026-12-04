@@ -38,6 +38,7 @@ import '../../widgets/keep_together_text.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/immersive_mode.dart';
+import '../../utils/text_contrast.dart';
 import '../../utils/app_error_reporter.dart';
 import '../../utils/custom_automation_labels.dart';
 import '../../utils/filter_display_name.dart';
@@ -5346,6 +5347,20 @@ class _CanvasScreenState extends State<CanvasScreen> {
           canvasTiles.canvasHeight,
         );
     int color = format?.color.toARGB32() ?? 0xFF000000;
+    // 新しい文字は、前回確定した書式の色をそのまま引き継ぐと、白い背景に
+    // 白字（見えない）のまま始まることがあった。背景とのコントラストで
+    // 決め直す（既にある文字の編集では、選んだ色を変えない）。
+    if (existing == null) {
+      final project = context
+          .read<ProjectService>()
+          .projects
+          .where((p) => p.id == widget.projectId)
+          .firstOrNull;
+      color = readableTextColor(
+        Color(color),
+        Color(project?.backgroundColor ?? 0xFFFFFFFF),
+      ).toARGB32();
+    }
     bool isBold = format?.isBold ?? false;
     bool isItalic = format?.isItalic ?? false;
     String fontFamily = format?.fontFamily ?? 'Roboto';

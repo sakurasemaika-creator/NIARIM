@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/app_error_reporter.dart';
@@ -21,6 +20,7 @@ import '../utils/duplicate_name.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
+import 'app_directories.dart';
 
 /// ブラシ管理サービス。
 /// SharedPreferencesへ永続化する（端末単位。プロジェクトファイルには含めない）。
@@ -1842,7 +1842,7 @@ class BrushService extends ChangeNotifier {
   // ─── 自作ブラシ（画像からの新規作成） ────────────────────────────────────
 
   Future<Directory> _brushesDir() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final dir = Directory('${base.path}/niarim/Brushes');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;
@@ -2071,7 +2071,7 @@ class BrushService extends ChangeNotifier {
   /// 書き出す。共有シートで送るためのFileを返す。
   Future<File> exportBrush(String id) async {
     final brush = _brushes.firstWhere((b) => b.id == id);
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final safeName = brush.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     return exportBrushToPath(id, '${base.path}/$safeName.niabrush');
   }

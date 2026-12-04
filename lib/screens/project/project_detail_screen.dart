@@ -227,8 +227,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       return;
     }
     // ループOFFで最終フレームから再生を押した場合は先頭から再開する。
-    if (!_loopPlayback && _frameIndex >= flat.length - 1) {
-      _seekTo(ps, flat, 0);
+    // 末尾の判定も押したときの並びではなく今の並びで見る（読み込みで
+    // 増えた後に押すと、古い並びの末尾と見なして先頭へ戻ってしまった）。
+    final current = _flatten(ps);
+    if (!_loopPlayback &&
+        current.isNotEmpty &&
+        _frameIndex >= current.length - 1) {
+      _seekTo(ps, current, 0);
     }
     setState(() => _isPlaying = true);
     final safeFps = fps > 0 ? fps : 24;
@@ -248,13 +253,22 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         setState(() => _isPlaying = false);
         return;
       }
-      if (!_loopPlayback && _frameIndex >= flat.length - 1) {
+      // フレーム数は再生開始時に固定しない。シーンの読み込みが遅れて
+      // 押したときの並びより増えた場合、押したときの古い並び（61件）の
+      // 末尾で止まり、表示の総数（120件）と食い違った。毎回読み直す。
+      final frames = _flatten(ps);
+      if (frames.isEmpty) {
         timer.cancel();
         setState(() => _isPlaying = false);
         return;
       }
-      setState(() => _frameIndex = (_frameIndex + 1) % flat.length);
-      _renderFrame(ps, flat);
+      if (!_loopPlayback && _frameIndex >= frames.length - 1) {
+        timer.cancel();
+        setState(() => _isPlaying = false);
+        return;
+      }
+      setState(() => _frameIndex = (_frameIndex + 1) % frames.length);
+      _renderFrame(ps, frames);
     });
   }
 

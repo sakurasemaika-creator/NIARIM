@@ -6527,12 +6527,16 @@ class ProjectService extends ChangeNotifier {
       h,
       keyframeOf: keyframes.keyframeOf,
       groupKeyframeOf: keyframes.groupKeyframeOf,
-      // 加算・スクリーン等のレイヤーは用紙（背景色）にも効くので、そのときは
-      // 背景色を敷いてから合成する（キャンバスと同じ見え方にする）。
-      paperColor: LayerCompositor.paperForBlendModes(
-        layers,
-        _projects[idx].backgroundColor,
-      ),
+      // 一覧のサムネイルは単独で表示される：背景色を焼き込まないと透明に
+      // なり、黒い下地の上で真っ黒に見えることがあった（ホーム画面
+      // ウィジェットの compositeFrameThumbnail と同じ前例）。背景色が
+      // 不透明なときはそれを敷き、透明なときだけ従来の判定に任せる。
+      paperColor: (_projects[idx].backgroundColor >>> 24) == 0xFF
+          ? _projects[idx].backgroundColor
+          : LayerCompositor.paperForBlendModes(
+              layers,
+              _projects[idx].backgroundColor,
+            ),
     );
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);

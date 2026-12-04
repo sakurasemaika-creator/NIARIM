@@ -145,7 +145,9 @@ class _Home {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_pathChannel, (call) async {
       if (failing && call.method == 'getApplicationDocumentsDirectory') {
-        return null;
+        // 書類フォルダが本当に使えない場合。null（＝xdg-user-dirs 不在）は
+        // フォールバックで回復するため、ここでは使わない。
+        throw PlatformException(code: 'unavailable');
       }
       return directory.path;
     });

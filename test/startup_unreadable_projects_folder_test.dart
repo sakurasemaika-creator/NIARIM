@@ -5288,7 +5288,9 @@ class _Storage {
         .setMockMethodCallHandler(_channel, (call) async {
           if (failDocuments &&
               call.method == 'getApplicationDocumentsDirectory') {
-            return null;
+            // 書類フォルダが本当に使えない場合。null（＝xdg-user-dirs 不在）は
+            // フォールバックで回復するため、ここでは使わない。
+            throw PlatformException(code: 'unavailable');
           }
           return directory.path;
         });
