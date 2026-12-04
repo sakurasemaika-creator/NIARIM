@@ -61,29 +61,44 @@
      `openid email https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl`
    - Step 2の「Exchange authorization code for tokens」→ 出てきた**Refresh token**を控える。
    - 終わったら2.で足したリダイレクトURIを消してよい（作ったrefresh tokenはそのまま使える）。
-4. **このプロジェクトのクラウド環境**（claude.aiのセッションの環境「NIARIM」→ 編集）：
-   - **ネットワークの秘密（Network secrets）**：ホスト`oauth2.googleapis.com`、パス`/token`、
-     種類はBasic（ユーザー名＝WebクライアントID、パスワード＝クライアントシークレット）。
-     プロキシがトークンの更新の要求にだけ`Authorization: Basic …`を付ける。シークレットは
-     セッションから見えない。
-   - **環境変数**（GoogleのトークンエンドポイントはrefreshトークンをHTTPの本文でしか受け取らないので、
-     ヘッダーに入れるネットワークの秘密には入れられない。refresh tokenだけではクライアント
-     シークレットが無いと使えない）：
-     - `NIARIM_PROD_E2E_REFRESH_TOKEN`＝3.のRefresh token
-     - `NIARIM_PROD_E2E_CLIENT_ID`＝WebクライアントID（秘密ではない）
-     - `NIARIM_PROD_E2E_EXPECTED_EMAIL`＝テスト用アカウントのメールアドレス（取り違えの防止）
-     - `NIARIM_PROD_E2E_API`＝本番のFunction URL（`backend/README.md`の現行のURL、末尾の`/`なし）
-   - **許可するホスト**：`oauth2.googleapis.com`・`www.googleapis.com`と、Function URLのホスト
-     （通報の判定ボットの秘密を入れたときに足してあれば済み）。
-5. 新しいセッションで「本番の作品広場の確かめを流して」と頼む。セッションは次を流す：
-   `cd backend && NIARIM_PROD_E2E_CONFIRM=post-and-delete-one-test-work node scripts/plaza-production-run.mjs`
+4. **流す場所を選ぶ**。refresh tokenはクライアントシークレットと合わせるとテスト用アカウントのYouTubeを
+   操作できる秘密なので、**おすすめは所有者のパソコンで流す**（A）。クラウドの環境の「環境変数」は
+   平文で保存され、その環境を編集できる人から見えるので、使うなら（B）の注意を守る。
+   - **（A）所有者のパソコンで流す（おすすめ）**：Node.js 22とffmpegを入れ、このリポジトリの`backend`で
+     `npm ci`。トークンはそのターミナルの中だけに置く（ファイル・履歴に残さない。例：`read -s`で読む）。
+     ```bash
+     cd backend
+     read -s NIARIM_PROD_E2E_REFRESH_TOKEN; export NIARIM_PROD_E2E_REFRESH_TOKEN
+     read -s NIARIM_PROD_E2E_CLIENT_SECRET; export NIARIM_PROD_E2E_CLIENT_SECRET
+     export NIARIM_PROD_E2E_CLIENT_ID=<WebクライアントID>
+     export NIARIM_PROD_E2E_EXPECTED_EMAIL=<テスト用アカウントのメールアドレス>
+     export NIARIM_PROD_E2E_API=<本番のFunction URL、末尾の/なし>
+     NIARIM_PROD_E2E_CONFIRM=post-and-delete-one-test-work node scripts/plaza-production-run.mjs
+     ```
+     ffmpegが無ければ、3秒ほどの手持ちのmp4を`NIARIM_PROD_E2E_VIDEO=<ファイル>`で渡す。結果は
+     `plaza-production-run.json`（トークンは入らない）。終わったらターミナルを閉じる。
+   - **（B）claude.aiのセッションで流す**（クラウドの環境「NIARIM」→ 編集）：
+     - **ネットワークの秘密（Network secrets）**：ホスト`oauth2.googleapis.com`、パス`/token`、
+       種類はBasic（ユーザー名＝WebクライアントID、パスワード＝クライアントシークレット）。
+       プロキシがトークンの更新の要求にだけ`Authorization: Basic …`を付け、シークレットは
+       セッションから見えない。
+     - **環境変数**：`NIARIM_PROD_E2E_REFRESH_TOKEN`（3.のRefresh token。Googleのトークンの口は
+       refresh tokenをHTTPの本文でしか受け取らないので、ヘッダーに入れるネットワークの秘密には
+       入れられない）・`NIARIM_PROD_E2E_CLIENT_ID`・`NIARIM_PROD_E2E_EXPECTED_EMAIL`・
+       `NIARIM_PROD_E2E_API`。**環境変数は平文で保存される**ので、流し終えたらすぐ
+       `NIARIM_PROD_E2E_REFRESH_TOKEN`を消し、`https://myaccount.google.com/permissions`
+       （テスト用アカウント）でアクセスを外してrefresh tokenを無効にする。組織で共有している
+       環境には入れない。
+     - **許可するホスト**：`oauth2.googleapis.com`・`www.googleapis.com`と、Function URLのホスト。
+     - 新しいセッションで「本番の作品広場の確かめを流して」と頼む。セッションは次を流す：
+       `cd backend && NIARIM_PROD_E2E_CONFIRM=post-and-delete-one-test-work node scripts/plaza-production-run.mjs`
 
 ## 有効期間
 
 - IDトークン・YouTubeのアクセストークン：1時間。実行ごとにスクリプトが作り、保存しない。
 - refresh token：OAuth同意画面が「本番環境」なら取り消すまで有効（6か月使わない・テスト用アカウントの
   パスワードを変える・`https://myaccount.google.com/permissions`でアクセスを外すと無効）。「テスト」なら7日。
-  終わったら外してよい。
+  **流し終えたら外す**（上の`permissions`のページ）。
 
 ## 使う量（本番への影響）
 
