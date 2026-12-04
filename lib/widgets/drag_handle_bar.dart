@@ -9,7 +9,12 @@ import 'package:flutter/material.dart';
 /// タイムラインのプレビュー（22px）と上下が空きすぎていた（所有者の指定、
 /// 2026-12-01「アプリ全体でドラッグハンドルの上下ちょっと余白とりすぎ」）。
 class DragHandleBar extends StatelessWidget {
-  const DragHandleBar({super.key, this.gap = sheetGap, this.barKey});
+  const DragHandleBar({
+    super.key,
+    this.gap = sheetGap,
+    this.barKey,
+    this.width = barWidth,
+  });
 
   /// シート（中身のどこでも動かせる）のつまみの上下の空き。
   static const double sheetGap = 6;
@@ -26,13 +31,16 @@ class DragHandleBar extends StatelessWidget {
   final double gap;
   final Key? barKey;
 
+  /// The bar's width ([barWidth] unless a narrow window has less room).
+  final double width;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(vertical: gap),
     child: Center(
       child: Container(
         key: barKey,
-        width: barWidth,
+        width: width,
         height: barHeight,
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.outlineVariant,

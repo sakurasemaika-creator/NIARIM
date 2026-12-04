@@ -98,6 +98,15 @@ void main() {
           find.descendant(of: bar, matching: find.text('Details')),
         );
         expect(details.text.style!.color, preset.menuTextColor);
+        // The outline that makes Details read as a button is drawn between
+        // the menu text and background colours.
+        final detailsButton = tester.widget<OutlinedButton>(
+          find.descendant(of: bar, matching: find.byType(OutlinedButton)),
+        );
+        expect(
+          detailsButton.style!.side!.resolve(<WidgetState>{})!.color,
+          Color.lerp(preset.menuBgColor, preset.menuTextColor, .55),
+        );
         final card = find.byType(CommunityWorkCard).first;
         expect(
           tester

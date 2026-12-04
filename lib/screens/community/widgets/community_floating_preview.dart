@@ -34,8 +34,13 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
   /// plaza's floating buttons (16px margin, a 56px button and 16px).
   static const double _defaultBottomGap = 88;
 
-  /// The drag handle above Details and the space below it.
-  static const double _gripBlock = DragHandleBar.barHeight + 4;
+  /// The shortest drag handle (a narrow window shortens it from
+  /// [DragHandleBar.barWidth]) and the room kept on each side of it.
+  static const double _gripShortest = 24;
+  static const double _gripSideRoom = 8;
+
+  /// The least width left for the drag handle between resize and Details.
+  static const double _gripMinWidth = _gripShortest + 2 * _gripSideRoom;
 
   /// The size of Details where it is an icon.
   static const double _detailsIconSize = 20;
@@ -191,19 +196,25 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       locale: locale,
       textDirection: direction,
     )..layout();
-    final detailsWidth = math.max(64.0, text.width + 24);
+    final detailsWidth = math.max(48.0, text.width + 20);
     final detailsTextHeight = text.height;
     text.dispose();
     final hintStyle = theme.textTheme.bodySmall;
     // Every control is on one row along the top edge, above the player (never
     // over it), laid out like the focus window's header: resize at the left
-    // end, the drag handle stacked above Details in the middle, and close at
-    // the right end. The whole row moves the preview. Details is words where
-    // they fit there, else an icon. Play and pause are YouTube's own controls
-    // in the player.
+    // end, the drag handle in the middle, then Details (the window's own
+    // action, where the focus window keeps its menu) and close at the right
+    // end. The whole row moves the preview. Details is words where they fit,
+    // else an icon. Play and pause are YouTube's own controls in the player.
+    // Details is outlined so it reads as a button: the words (or the icon)
+    // with 4px above and below inside the outline.
+    double detailsOutlineHeightFor({required bool detailsAsText}) => math.max(
+      28.0,
+      (detailsAsText ? detailsTextHeight : _detailsIconSize) + 8,
+    );
     double rowHeightFor({required bool detailsAsText}) => math.max(
       48.0,
-      _gripBlock + (detailsAsText ? detailsTextHeight : _detailsIconSize) + 16,
+      detailsOutlineHeightFor(detailsAsText: detailsAsText) + 16,
     );
     final textRowHeight = rowHeightFor(detailsAsText: true);
     const minSide = CommunityPreviewService.minSide;
@@ -239,7 +250,8 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
           player.height + textRowHeight <= availableHeight;
       final w = math.min(player.width, availableWidth);
       final iconButtons = 1 + (showPlayer ? 1 : 0);
-      final detailsAsText = w - iconButtons * 48 >= detailsWidth;
+      final detailsAsText =
+          w - iconButtons * 48 - _gripMinWidth >= detailsWidth;
       final rowHeight = rowHeightFor(detailsAsText: detailsAsText);
       var below = player.height;
       if (!showPlayer) {
@@ -432,88 +444,68 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         onPressed: service.close,
       ),
     );
+    final outlineHeight = detailsOutlineHeightFor(detailsAsText: detailsAsText);
+    final detailsStyle = OutlinedButton.styleFrom(
+      foregroundColor: controlColor,
+      textStyle: detailStyle,
+      side: BorderSide(color: Color.lerp(barColor, controlColor, 0.55)!),
+      minimumSize: Size(48, outlineHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      // The outline is drawn at its own height; pressing still has 48 × 48.
+      tapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
+      foregroundBuilder: (context, states, child) =>
+          child ?? const SizedBox.shrink(),
+    );
     final detailButton = KeyedSubtree(
       key: _detailsFocusKey,
       child: detailsAsText
-          ? TextButton(
+          ? OutlinedButton(
               key: const Key('communityPreviewDetails'),
               focusNode: _detailsFocus,
-              style: TextButton.styleFrom(
-                foregroundColor: controlColor,
-                textStyle: detailStyle,
-                minimumSize: Size(64, rowHeight),
-                // The words sit below the drag handle.
-                padding: const EdgeInsets.fromLTRB(12, _gripBlock, 12, 0),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.standard,
-              ),
+              style: detailsStyle,
               onPressed: () => _openDetailsIfAvailable(work.id),
               child: Text(l10n.communityFloatingPreviewDetailButton),
             )
-          : IconButton(
-              key: const Key('communityPreviewDetails'),
-              focusNode: _detailsFocus,
-              tooltip: l10n.communityFloatingPreviewDetailButton,
-              constraints: BoxConstraints.tightFor(
-                width: 48,
-                height: rowHeight,
-              ),
-              padding: const EdgeInsets.only(top: _gripBlock),
-              visualDensity: VisualDensity.standard,
-              icon: Icon(
-                Icons.article_outlined,
-                size: _detailsIconSize,
-                color: controlColor,
-              ),
-              onPressed: () => _openDetailsIfAvailable(work.id),
-            ),
-    );
-    // The drag handle and Details are one group centred in the row, the
-    // handle just above the words (or the icon).
-    final gripTop =
-        (rowHeight -
-            _gripBlock -
-            (detailsAsText ? detailsTextHeight : _detailsIconSize)) /
-        2;
-    final gripStripTop = math.max(0.0, gripTop - 4);
-    final middle = Expanded(
-      child: SizedBox(
-        height: rowHeight,
-        child: Stack(
-          children: [
-            Center(child: detailButton),
-            // Pressing the handle moves the preview and never opens Details.
-            Positioned(
-              top: gripStripTop,
-              left: 0,
-              right: 0,
-              height: gripTop - gripStripTop + DragHandleBar.barHeight + 2,
-              child: Center(
-                child: AbsorbPointer(
-                  child: Semantics(
-                    hint: l10n.communityFloatingPreviewMoveHint,
-                    child: SizedBox(
-                      width: DragHandleBar.barWidth + 16,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(height: gripTop - gripStripTop),
-                          const SizedBox(
-                            height: DragHandleBar.barHeight,
-                            child: DragHandleBar(
-                              gap: 0,
-                              barKey: Key('communityPreviewGripBar'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+          : Tooltip(
+              message: l10n.communityFloatingPreviewDetailButton,
+              child: OutlinedButton(
+                key: const Key('communityPreviewDetails'),
+                focusNode: _detailsFocus,
+                style: detailsStyle,
+                onPressed: () => _openDetailsIfAvailable(work.id),
+                child: Icon(
+                  Icons.article_outlined,
+                  size: _detailsIconSize,
+                  semanticLabel: l10n.communityFloatingPreviewDetailButton,
                 ),
               ),
             ),
-          ],
-        ),
+    );
+    // The drag handle marks the middle of the row; the whole row moves the
+    // preview.
+    final middle = Expanded(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final barWidth = (constraints.maxWidth - 2 * _gripSideRoom).clamp(
+            _gripShortest,
+            DragHandleBar.barWidth,
+          );
+          return Center(
+            child: Semantics(
+              hint: l10n.communityFloatingPreviewMoveHint,
+              child: SizedBox(
+                width: barWidth,
+                height: DragHandleBar.barHeight,
+                child: DragHandleBar(
+                  gap: 0,
+                  width: barWidth,
+                  barKey: const Key('communityPreviewGripBar'),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
     // The row is the grip: drag it (anywhere but on a button) to move the
@@ -531,7 +523,12 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
           child: SizedBox(
             height: rowHeight,
             child: Row(
-              children: [if (showPlayer) resizeControl, middle, close],
+              children: [
+                if (showPlayer) resizeControl,
+                middle,
+                detailButton,
+                close,
+              ],
             ),
           ),
         ),

@@ -245,7 +245,7 @@ void main() {
             failures.add('$tag target $hit');
           }
         }
-        // Details is words where they fit under the grip, else an icon (the
+        // Details is words where they fit left of close, else an icon (the
         // words in its tooltip and screen-reader label).
         final detailsText = find.descendant(
           of: find.byKey(const Key('communityPreviewDetails')),
@@ -268,6 +268,24 @@ void main() {
           if (hit.top < rowTop.top - .01 || hit.bottom > rowTop.bottom + .01) {
             failures.add('$tag control off the row');
           }
+        }
+        // The drag handle keeps room on both sides between resize (or the
+        // left edge) and Details.
+        final handle = tester.getRect(
+          find.byKey(const Key('communityPreviewGripBar')),
+        );
+        final detailsHit = tester.getRect(
+          find.byKey(const Key('communityPreviewDetails')),
+        );
+        final handleStart = player.evaluate().isNotEmpty
+            ? tester
+                  .getRect(find.byKey(const Key('communityPreviewResize')))
+                  .right
+            : rowTop.left;
+        if (handle.width < 24 - .01 ||
+            handle.left - handleStart < 8 - .01 ||
+            detailsHit.left - handle.right < 8 - .01) {
+          failures.add('$tag handle crowded $handle $detailsHit');
         }
         final bar = tester.widget<Container>(
           find.byKey(const Key('communityPreviewControls')),
@@ -433,10 +451,14 @@ void main() {
       expect(control.top, greaterThanOrEqualTo(gripRect.top));
       expect(control.bottom, lessThanOrEqualTo(gripRect.bottom));
     }
-    // 所有者の依頼（2026-12-02）：「閉じると大きさを入れ替えて、詳細への上に
-    // ドラッグハンドルを付ける…行を増やすのではなく1行の中に立てに積んで」
-    // （集中モードの窓と同じ並び）。大きさは左端、閉じるは右端、つまみは
-    // 「詳細へ」の真上で、行は1行（48px）のまま。
+    // 所有者の依頼（2026-12-02）：「閉じると大きさを入れ替えて…」
+    // （集中モードの窓と同じ並び）。大きさは左端、閉じるは右端で、行は
+    // 1行（48px）のまま。所有者の依頼（2026-12-04）：「スマホだと画面が小さく
+    // 操作難しいと思うので、詳細へボタンをリサイズの右か閉じるの左に移動
+    // しましょう。…集中モードとかだとボタンって右か左どっちにおいてます？
+    // それに合わせてほしい」。集中モードの窓は窓の操作（大きさ・たたむ）を
+    // 左、中身の操作（メニュー）を閉じるの左に置くので、「詳細へ」は閉じるの
+    // 左、つまみは間の真ん中。
     expect(gripRect.height, 48);
     final resizeRect = tester.getRect(
       find.byKey(const Key('communityPreviewResize')),
@@ -449,16 +471,46 @@ void main() {
     final bar = tester.getRect(
       find.byKey(const Key('communityPreviewGripBar')),
     );
+    final details = find.byKey(const Key('communityPreviewDetails'));
+    final hit = tester.getRect(details);
+    expect(hit.right, closeTo(closeRect.left, .5));
+    expect(hit.height, greaterThanOrEqualTo(48));
+    expect(hit.width, greaterThanOrEqualTo(48));
+    expect(bar.center.dx, closeTo((resizeRect.right + hit.left) / 2, .5));
+    expect(bar.left - resizeRect.right, greaterThanOrEqualTo(8));
+    expect(hit.left - bar.right, greaterThanOrEqualTo(8));
+    expect(bar.center.dy, closeTo(gripRect.center.dy, .5));
     final detailsWords = tester.getRect(
-      find.descendant(
-        of: find.byKey(const Key('communityPreviewDetails')),
-        matching: find.text('詳細へ'),
+      find.descendant(of: details, matching: find.text('詳細へ')),
+    );
+    // 所有者の依頼（2026-12-04）：「「詳細へ」がボタンに見えないのでこの
+    // まわりを楕円か角丸の四角で囲んでボタンらしくしましょう」。Details is
+    // outlined (the theme's rounded button shape), level with resize and
+    // close; pressing still has 48 × 48.
+    final detailsButton = tester.widget<OutlinedButton>(details);
+    final side = detailsButton.style!.side!.resolve(<WidgetState>{})!;
+    expect(side.width, greaterThan(0));
+    expect(side.color.a, 1);
+    final outlineMaterial = find
+        .descendant(of: details, matching: find.byType(Material))
+        .first;
+    final outline = tester.getRect(outlineMaterial);
+    expect(outline.height, lessThan(48));
+    expect(outline.contains(detailsWords.center), isTrue);
+    expect(outline.center.dy, closeTo(closeRect.center.dy, .5));
+    expect(outline.center.dy, closeTo(resizeRect.center.dy, .5));
+    final shape = tester.widget<Material>(outlineMaterial).shape;
+    expect(shape, isA<OutlinedBorder>());
+    expect(
+      shape,
+      isNot(
+        isA<RoundedRectangleBorder>().having(
+          (border) => border.borderRadius,
+          'radius',
+          BorderRadius.zero,
+        ),
       ),
     );
-    expect(bar.center.dx, closeTo(detailsWords.center.dx, .5));
-    expect(bar.bottom, lessThanOrEqualTo(detailsWords.top));
-    expect(detailsWords.top - bar.bottom, lessThanOrEqualTo(8));
-    expect(bar.top, greaterThanOrEqualTo(gripRect.top));
     // Pressing the handle without moving does not open Details.
     await tester.tapAt(bar.center);
     await tester.pumpAndSettle();
