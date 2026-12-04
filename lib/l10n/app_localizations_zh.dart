@@ -5307,10 +5307,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineVideoFrameUnavailable => '无法显示视频画面';
 
   @override
-  String get timelineFadeToColor => '从画面到颜色（淡出）';
+  String get timelineFadeToColor => '淡出';
 
   @override
-  String get timelineFadeFromColor => '从颜色到画面（淡入）';
+  String get timelineFadeFromColor => '淡入';
 
   @override
   String get timelineEffectTrackFadeIn => '淡入';
@@ -8401,6 +8401,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fileFailureReasonOther => '发生了意外的问题';
+
+  @override
+  String get fileFailureReasonEncoding => '此设备不具备编码视频所需的功能';
 
   @override
   String communityErrorTagLimitExceeded(int max) {
@@ -17136,10 +17139,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get timelineVideoFrameUnavailable => '無法顯示影片畫面';
 
   @override
-  String get timelineFadeToColor => '從畫面到顏色（淡出）';
+  String get timelineFadeToColor => '淡出';
 
   @override
-  String get timelineFadeFromColor => '從顏色到畫面（淡入）';
+  String get timelineFadeFromColor => '淡入';
 
   @override
   String get timelineEffectTrackFadeIn => '淡入';
@@ -20231,6 +20234,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get fileFailureReasonOther => '發生了意外的問題';
+
+  @override
+  String get fileFailureReasonEncoding => '此裝置不具備編碼影片所需的功能';
 
   @override
   String communityErrorTagLimitExceeded(int max) {

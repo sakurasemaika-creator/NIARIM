@@ -2873,8 +2873,8 @@
   "timelineSplitModeHint": "押して選んだクリップを再生位置で分割します（選ばなければ全部）",
   "timelineClipMoveTip": "長押ししたまま左右へ動かすと、クリップを移動できます。押すと設定が開きます。",
   "timelineVideoFrameUnavailable": "動画の絵を表示できません",
-  "timelineFadeToColor": "絵から色へ（フェードアウト）",
-  "timelineFadeFromColor": "色から絵へ（フェードイン）",
+  "timelineFadeToColor": "フェードアウト",
+  "timelineFadeFromColor": "フェードイン",
   "timelineEffectTrackFadeIn": "フェードイン",
   "@timelineEffectTrackFadeIn": {
     "description": "タイムラインの左の欄の、フェードインの演出フィルターの行の名前（狭い欄なので短く）"
@@ -4483,6 +4483,7 @@
   "@fileFailureReasonOther": {
     "description": "Reason shown after a failed export/import/save for any other cause."
   },
+  "fileFailureReasonEncoding": "動画のエンコードに必要な機能がこの端末にありません。",
   "communityErrorTagLimitExceeded": "タグは1作品につき{max}個までです。",
   "@communityErrorTagLimitExceeded": {
     "placeholders": {
