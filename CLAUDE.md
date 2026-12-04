@@ -4184,13 +4184,7 @@ AIによるコード修正だけでは完結せず、所有者（事業者）の
    一時非表示、違反の記録3つで投稿停止。`backend/README.md`の通報の節）。管理画面はWebの
    `/admin/`。**AnthropicのAPIキーは使わない**（所有者の判断、2026-11-25「AnthropicのAPIキーは
    使わない方針に」。APIキーでの判定・管理画面の入切・`@anthropic-ai/sdk`・SSMの
-   `anthropic-api-key`は外した。通報のワーカーはAIを呼ばない）。**AIの判定はClaudeの
-   サブスクで行う**（所有者の指定、2026-11-25「サブスクでも使えるように」）：管理画面の
-   「下見の鍵」（`nrtb_…`、サーバーにはハッシュだけ）を持つ定期実行のClaude Codeのセッションが
-   `GET /triage-bot/reports`で未判定の通報を読み、`POST /triage-bot/reports/{id}/triage`で
-   見立てを書く（できるのはこの2つだけ。重大は一時非表示）。管理画面の
-   「AIに頼む文をコピー」→チャット→答えを貼り戻す道もある。鍵はチャットに貼らせず、
-   環境のネットワークの秘密で渡す（2026-11-25に設定済み：クラウドの「NIARIM」環境のネットワークの秘密〔許可ウェブサイトはLambdaのホスト、パスは`/triage-bot/`、`Authorization: Bearer`〕。ホスト名が65文字で`request_credential`の欄の上限64文字を超えるため、所有者が環境の設定画面から入れた。同じ環境に`i.ytimg.com`も許可。毎日20:43〔日本時間〕に新しいセッションで動く予定「NIARIM 通報の自動の下見」が、この2つの窓口だけを使う。**所有者の指定〔2026-11-25「下見はアプリのリリースと同時に開始」「とりあえず2027年1月1日開始」〕で、それまで予定は止めてある〔無効〕。2027-01-01 10:07〔日本時間〕に1回だけ動く予定「NIARIM 通報の下見を開始（2027-01-01）」が有効にする**〔リリースの日が変わったら、この予定の日付を変えるか、claude.aiの定期実行の画面で有効・無効を切り替える〕）。所有者の作業：SSMの
+   `anthropic-api-key`は外した。通報のワーカーはAIを呼ばない）。**AIの判定はMuseで行う**（2026-12-03にClaudeからMuseへ切り替え。手順は`backend/README.md`の「Museでの判定」）：管理画面の「AIに頼む文をコピー」→Museとのチャット→答えを`POST /admin/triage/results`で貼り戻す。`/triage-bot/...`のAPIと管理画面の「下見の鍵」（`nrtb_…`、サーバーにはハッシュだけ）は残してあるが、何も動かしていない。Claude Codeの定期実行の予定「NIARIM 通報の自動の下見」と「NIARIM 通報の下見を開始（2027-01-01）」は所有者の指定（2026-12-04「claudeの予定は消しちゃっていいです」）で消した。クラウドの「NIARIM」環境のネットワークの秘密（Lambdaのホストの`/triage-bot/`に`Authorization: Bearer`）と`i.ytimg.com`の許可は残っている（要らなければ所有者が環境の設定画面で外す）。所有者の作業：SSMの
    SecureString（`/niarim/moderation/admin-emails`・`resend-api-key`とも作成済み、
    2026-11-25）、Backend CIの手動のデプロイ（デプロイ用のロールに
    `lambda:GetFunctionConfiguration`が要る。`backend/README.md`のCI/CD）、GoogleのOAuth
