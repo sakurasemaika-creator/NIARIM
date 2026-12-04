@@ -62,6 +62,10 @@ on:
         description: "単品特典・年間コンプリートパックのオパール交換を有効化する"
         type: boolean
         default: false
+      run_plaza_e2e:
+        description: "作品広場のDynamoDB Local E2E（通常のPush/PRでは実行しない）"
+        type: boolean
+        default: false
 
 defaults:
   run:
@@ -90,11 +94,57 @@ jobs:
         # コンテキスト未設定による分岐差が出ないようにする。
         run: npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
 
+  plaza_e2e:
+    name: 作品広場 DynamoDB Local E2E
+    needs: ci
+    # 10分以上かかるローカル統合テストは、手動実行で明示的に選んだときだけ。
+    if: github.event_name == 'workflow_dispatch' && inputs.run_plaza_e2e && github.ref == 'refs/heads/dev_branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8000:8000
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: DynamoDB Local の起動確認
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:8000/shell/ >/dev/null; then
+              echo "DynamoDB Local is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::DynamoDB Local did not become ready."
+          exit 1
+      - name: 作品広場 E2E・ランキング統合テスト
+        run: npx vitest run test/plaza-e2e- test/plaza-ranking-
+        env:
+          NIARIM_PLAZA_E2E_DYNAMODB: http://127.0.0.1:8000
+
   deploy:
     name: AWSへデプロイ
-    needs: ci
-    # 手動実行でdeploy=trueを選んだときだけ動く。Push/PRでは走らない。
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/dev_branch'
+    needs: [ci, plaza_e2e]
+    # 手動実行でdeploy=trueを選んだときだけ。E2Eも選んだ場合は、その成功後に進む。
+    if: >-
+      always() &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.deploy &&
+      github.ref == 'refs/heads/dev_branch' &&
+      needs.ci.result == 'success' &&
+      (needs.plaza_e2e.result == 'success' || needs.plaza_e2e.result == 'skipped')
     runs-on: ubuntu-latest
     env:
       NIARIM_REWARDED_AD_COUNTRY_DATA: ${{ vars.NIARIM_REWARDED_AD_COUNTRY_DATA }}

@@ -29,8 +29,12 @@ docker stop niarim-ddb
 ```
 
 `NIARIM_PLAZA_E2E_DYNAMODB`が無い（または`127.0.0.1`・`localhost`以外の）ときは
-`plaza-e2e-*-dynamodb-local.test.ts`は飛ばす（いつもの`npm test`・CIでは動かない）。
-テストごとに新しい表を作り、終わったら消す。
+`plaza-e2e-*-dynamodb-local.test.ts`・`plaza-ranking-*-dynamodb-local.test.ts`は飛ばす。
+通常の`npm test`・Push/PRのBackend CIでは動かない。テストごとに新しい表を作り、終わったら消す。
+
+GitHub ActionsのBackend CIでは、手動実行（Actions → Backend CI → Run workflow）で
+`run_plaza_e2e`を有効にしたときだけ、別ジョブでDynamoDB Localを起動して両方のテスト群を実行する。
+既定値はOFF。通常のCIの時間と料金には影響しない。AWS/GCPの認証情報は使わない。
 
 見る場所は`plazaActors.ts`の`presence()`：新着・題の検索・タグの検索・投稿者のページ・
 ランキング（総合・ブックマーク・日・週・月・年）・ランキングの表示の確かめ・概要欄・
