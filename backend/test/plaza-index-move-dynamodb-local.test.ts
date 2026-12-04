@@ -11,6 +11,7 @@
 //
 // Runs only with NIARIM_PLAZA_E2E_DYNAMODB set (see backend/README.md
 // 「作品広場をローカルで動かして確かめる」). Nothing reaches AWS or Google.
+import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -30,7 +31,10 @@ const meter = new CapacityMeter();
 let meterAttached = false;
 async function startPlaza(stage: number, name: string): Promise<LocalPlaza> {
   const plaza = await new LocalPlaza({
-    dynamoEndpoint: endpoint!, tableName: `niarim-index-${name}-${Date.now()}`, indexStage: stage,
+    // Not the clock alone: the tests fix it, so every run would ask for the same name and fail on a
+    // table that a stopped earlier run left in DynamoDB Local.
+    dynamoEndpoint: endpoint!, tableName: `niarim-index-${name}-${Date.now()}-${randomUUID().slice(0, 8)}`,
+    indexStage: stage,
   }).start();
   if (!meterAttached) {
     meter.attach((await import("../src/lib/dynamo")).ddb);

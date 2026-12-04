@@ -215,6 +215,10 @@ void main() {
         find.byKey(ValueKey('canvasLayerMenu_$layerId')).hitTestable(),
       );
       await tester.pumpAndSettle();
+      // The sheet opens at three quarters of the screen; the lock rows sit
+      // below the flip and transform rows, so scroll them into view first.
+      await tester.ensureVisible(find.widgetWithText(SwitchListTile, label));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(SwitchListTile, label).hitTestable(),
       );
