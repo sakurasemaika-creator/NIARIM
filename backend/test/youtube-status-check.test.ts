@@ -10,6 +10,7 @@ import {
   DEFAULT_YOUTUBE_STATUS_CANARY_VIDEO_ID as CANARY,
   YOUTUBE_GONE_CONFIRM_MS,
   YOUTUBE_HIDDEN_PARTITION,
+  YOUTUBE_UNPUBLISHED_PARTITION,
   removeGoneWork,
   youtubeVideoExistence,
 } from "../src/lib/youtubeStatus";
@@ -111,6 +112,18 @@ function seedPlazaWork(id: string, extra: Record<string, unknown> = {}) {
       gsi3pk: `AUTHOR#${AUTHOR}`, gsi3sk: POSTED,
       gsi4pk: "LATEST", gsi4sk: POSTED,
     } : {}),
+    ...extra,
+  });
+}
+
+function seedUnpublishedWork(id: string, extra: Record<string, unknown> = {}) {
+  fake.put({
+    itemType: "WORK", pk: `WORK#${id}`, sk: "META", workId: id, youtubeVideoId: id,
+    authorId: AUTHOR, title: `Title ${id}`, tags: [], lockedTags: [], channelName: "Channel",
+    isNiarimPublished: false, youtubePrivacyStatus: "public",
+    postedAt: POSTED, createdAt: POSTED, bookmarkCount: 0, repostCount: 0, isShort: false,
+    gsi3AllPk: `AUTHOR_ALL#${AUTHOR}`, gsi3AllSk: POSTED,
+    gsi6pk: YOUTUBE_UNPUBLISHED_PARTITION, gsi6sk: POSTED,
     ...extra,
   });
 }
@@ -363,7 +376,11 @@ describe("daily YouTube status check", () => {
     videos.set(videoId(1), "public");
     await runPass(new Date(MORNING.getTime() + 86_400_000));
     expect(work(videoId(1))).toMatchObject({ youtubePrivacyStatus: "public", isNiarimPublished: false });
-    expect(work(videoId(1)).gsi6pk).toBeUndefined();
+    // Restored, but the owner took it off the plaza: it stays tracked,
+    // filed under YOUTUBE_UNPUBLISHED, so the daily check keeps watching it.
+    expect(work(videoId(1))).toMatchObject({
+      gsi6pk: YOUTUBE_UNPUBLISHED_PARTITION, gsi6sk: POSTED,
+    });
     expect(listed(videoId(1))).toEqual(NOT_LISTED);
   });
 
@@ -387,6 +404,75 @@ describe("daily YouTube status check", () => {
     await runPass();
     expect(work(videoId(1))).toMatchObject({ youtubePrivacyStatus: "private", gsi6pk: "SCHEDULED" });
     expect(requests).toHaveLength(0);
+  });
+
+  it("moves an unpublished work whose video was deleted to hidden with a stamp", async () => {
+    seedUnpublishedWork(videoId(1));
+    seedUnpublishedWork(videoId(2));
+    videos.set(videoId(1), "gone");
+    await runPass();
+    // Third tick: the first two walk the (empty) hidden and plaza lists.
+    const at = new Date(MORNING.getTime() + 2 * 60_000).toISOString();
+    expect(work(videoId(1))).toMatchObject({
+      youtubePrivacyStatus: "private",
+      youtubeHiddenReason: "unavailable",
+      youtubeHiddenAt: at,
+      gsi6pk: YOUTUBE_HIDDEN_PARTITION,
+      isNiarimPublished: false,
+      // oEmbed also says the video does not exist: the first "gone" answer.
+      youtubeGoneAt: at,
+    });
+    expect(listed(videoId(1))).toEqual(NOT_LISTED);
+    // Untouched neighbour.
+    expect(work(videoId(2))).toMatchObject({
+      youtubePrivacyStatus: "public", gsi6pk: YOUTUBE_UNPUBLISHED_PARTITION,
+    });
+    // The work was not on the plaza, so it is not counted as hidden.
+    expect(state()).toMatchObject({
+      stage: "done", checkedWorks: 2, hiddenWorks: 0, restoredWorks: 0, goneMarked: 1, removedWorks: 0,
+    });
+  });
+
+  it("leaves an unpublished work whose video is private alone", async () => {
+    // Created with a private video: the stored status is private, and the
+    // video still exists (oEmbed 401). A private video is not deleted.
+    seedUnpublishedWork(videoId(1), { youtubePrivacyStatus: "private" });
+    videos.set(videoId(1), "private");
+    await runPass();
+    expect(work(videoId(1))).toMatchObject({
+      youtubePrivacyStatus: "private", gsi6pk: YOUTUBE_UNPUBLISHED_PARTITION,
+    });
+    expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
+    expect(work(videoId(1)).youtubeHiddenAt).toBeUndefined();
+    expect(state()).toMatchObject({ checkedWorks: 1, goneMarked: 0, removedWorks: 0 });
+  });
+
+  it("leaves an unpublished work whose video is public alone", async () => {
+    seedUnpublishedWork(videoId(1));
+    await runPass();
+    expect(work(videoId(1))).toMatchObject({
+      youtubePrivacyStatus: "public", gsi6pk: YOUTUBE_UNPUBLISHED_PARTITION,
+    });
+    expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
+    expect(state()).toMatchObject({ checkedWorks: 1, goneMarked: 0, removedWorks: 0 });
+  });
+
+  it("does not read a work filed before the unpublished partition existed", async () => {
+    // Neither plaza-listed nor filed in GSI6: no stage reads it, so a
+    // deleted video leaves the record. Only works filed after this change
+    // (creation, unpublishing, scheduled release, restore) are tracked.
+    fake.put({
+      itemType: "WORK", pk: `WORK#${videoId(1)}`, sk: "META", workId: videoId(1), youtubeVideoId: videoId(1),
+      authorId: AUTHOR, isNiarimPublished: false, youtubePrivacyStatus: "public",
+      postedAt: POSTED, createdAt: POSTED, bookmarkCount: 0,
+      gsi3AllPk: `AUTHOR_ALL#${AUTHOR}`, gsi3AllSk: POSTED,
+    });
+    videos.set(videoId(1), "gone");
+    await runPass();
+    expect(work(videoId(1))).toMatchObject({ youtubePrivacyStatus: "public" });
+    expect(work(videoId(1)).gsi6pk).toBeUndefined();
+    expect(requests).toHaveLength(0);
+    expect(state()).toMatchObject({ checkedWorks: 0 });
   });
 
   it("saves the made-for-kids flag when YouTube reports a video as made for kids", async () => {
@@ -428,8 +514,9 @@ describe("daily YouTube status check", () => {
     expect(await runYoutubeStatusCheckStep(new Date("2026-12-04T18:59:00.000Z"), "test-key")).toBe("idle");
     expect(state()).toBeUndefined();
     const outcomes = await runPass();
-    // One (empty) hidden page, then three plaza pages.
-    expect(outcomes).toEqual(["checked", "checked", "checked", "checked"]);
+    // One (empty) hidden page, then three plaza pages, then one (empty)
+    // unpublished page.
+    expect(outcomes).toEqual(["checked", "checked", "checked", "checked", "checked"]);
     expect(requests).toHaveLength(3);
     for (const url of requests) {
       expect(url.pathname).toBe("/youtube/v3/videos");
@@ -580,6 +667,54 @@ describe("videos deleted on YouTube", () => {
     expect(oembedAsked).toEqual([]);
     expect(requests.flatMap((url) => url.searchParams.get("id")!.split(","))).not.toContain(videoId(1));
     expect(work(videoId(1)).itemType).toBe("WORK_TOMBSTONE");
+  });
+
+  it("removes an unpublished work whose video is still gone a day after the first answer", async () => {
+    expect(YOUTUBE_GONE_CONFIRM_MS).toBe(86_400_000);
+    seedUnpublishedWork(videoId(1));
+    seedUnpublishedWork(videoId(2));
+    seedDetail(videoId(1));
+    seedDetail(videoId(2));
+    videos.set(videoId(1), "gone");
+    await runPass(day(0));
+    // Third tick: the first two walk the (empty) hidden and plaza lists.
+    const stamp = new Date(MORNING.getTime() + 2 * 60_000).toISOString();
+    expect(work(videoId(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: stamp });
+    expect(work(videoId(1)).gsi6pk).toBe(YOUTUBE_HIDDEN_PARTITION);
+    // The next morning is less than 24 hours after the stamp: kept.
+    await runPass(day(1));
+    expect(work(videoId(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: stamp, gsi6pk: YOUTUBE_HIDDEN_PARTITION });
+    expect(state()).toMatchObject({ removedWorks: 0, goneMarked: 0 });
+    await runPass(day(2));
+    expect(work(videoId(1))).toEqual({
+      pk: `WORK#${videoId(1)}`, sk: "META", itemType: "WORK_TOMBSTONE", workId: videoId(1),
+    });
+    expect(fake.get(`WORK#${videoId(1)}`, "DETAIL")).toBeUndefined();
+    expect(state()).toMatchObject({ removedWorks: 1, hiddenWorks: 0 });
+    expect(await playback(videoId(1))).toBe("deleted");
+    // The neighbour is untouched, still filed as unpublished.
+    expect(work(videoId(2))).toMatchObject({ gsi6pk: YOUTUBE_UNPUBLISHED_PARTITION });
+    expect(fake.get(`WORK#${videoId(2)}`, "DETAIL")).toBeDefined();
+  });
+
+  it("brings an unpublished work back to its partition when the video exists again", async () => {
+    seedUnpublishedWork(videoId(1));
+    videos.set(videoId(1), "gone");
+    await runPass(day(0));
+    expect(work(videoId(1))).toMatchObject({ itemType: "WORK", gsi6pk: YOUTUBE_HIDDEN_PARTITION });
+    expect(work(videoId(1)).youtubeGoneAt).toEqual(expect.any(String));
+    // The video is back: the hidden stage clears the stamp and files the
+    // work under YOUTUBE_UNPUBLISHED again, without listing it.
+    videos.set(videoId(1), "public");
+    await runPass(day(1));
+    expect(work(videoId(1))).toMatchObject({
+      itemType: "WORK", youtubePrivacyStatus: "public", isNiarimPublished: false,
+      gsi6pk: YOUTUBE_UNPUBLISHED_PARTITION, gsi6sk: POSTED,
+    });
+    expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
+    expect(work(videoId(1)).youtubeHiddenAt).toBeUndefined();
+    expect(listed(videoId(1))).toEqual(NOT_LISTED);
+    expect(state()).toMatchObject({ restoredWorks: 1, removedWorks: 0 });
   });
 
   it("keeps the work when YouTube says the video exists again before the second answer", async () => {

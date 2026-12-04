@@ -4,6 +4,7 @@ import { ddb, tableName, Keys } from "../lib/dynamo";
 import type { WorkItem } from "../lib/types";
 import { TABLE_ITEM_TYPE } from "../lib/types";
 import { takeYoutubeQuota } from "../lib/youtubeQuotaBudget";
+import { YOUTUBE_UNPUBLISHED_PARTITION } from "../lib/youtubeStatus";
 import { noteFeedChanges } from "../lib/feedChanges";
 
 /**
@@ -81,7 +82,7 @@ async function releaseWork(work: WorkItem): Promise<void> {
     "gsi3AllSk = :releasedAt",
     "scheduledReleaseConfirmedAt = :confirmedAt",
   ];
-  const removes = ["gsi6pk", "gsi6sk"];
+  const removes: string[] = [];
   const values: Record<string, unknown> = {
     ":workType": TABLE_ITEM_TYPE.Work,
     ":private": "private",
@@ -104,9 +105,15 @@ async function releaseWork(work: WorkItem): Promise<void> {
       ":authorPk": `AUTHOR#${work.authorId}`,
       ":latestPk": "LATEST",
     });
+    removes.push("gsi6pk", "gsi6sk");
   } else {
     removes.push("gsi2pk", "gsi2sk", "gsi3pk", "gsi3sk",
       "gsi4pk", "gsi4sk");
+    // Released but off the plaza (the owner unpublished it): file it under
+    // YOUTUBE_UNPUBLISHED so the daily YouTube status check watches its
+    // video, instead of dropping it from every tracking list.
+    updates.push("gsi6pk = :unpubPk", "gsi6sk = :releasedAt");
+    values[":unpubPk"] = YOUTUBE_UNPUBLISHED_PARTITION;
   }
 
   try {

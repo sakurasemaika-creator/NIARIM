@@ -100,6 +100,12 @@ describe("scheduled release private-safety", () => {
     )));
     await handler();
     expect(updates()[0].UpdateExpression).not.toContain("gsi4pk = :latestPk");
-    expect(updates()[0].UpdateExpression).toContain("REMOVE gsi6pk, gsi6sk");
+    // Released but off the plaza: filed under YOUTUBE_UNPUBLISHED so the
+    // daily YouTube status check watches its video, instead of dropping it.
+    expect(updates()[0].UpdateExpression).toContain("gsi6pk = :unpubPk");
+    expect(updates()[0].UpdateExpression).not.toContain("REMOVE gsi6pk, gsi6sk");
+    expect(updates()[0].ExpressionAttributeValues?.[":unpubPk"]).toBe("YOUTUBE_UNPUBLISHED");
+    expect(updates()[0].ExpressionAttributeValues?.[":releasedAt"])
+      .toBe(scheduled.scheduledPublishAt);
   });
 });

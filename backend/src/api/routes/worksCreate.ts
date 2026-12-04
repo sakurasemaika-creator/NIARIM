@@ -30,6 +30,7 @@ import {
   takeYoutubeQuotaOrPause,
 } from "../../lib/youtubeQuotaBudget";
 import { badRequest, conflict, created, forbidden } from "../../lib/response";
+import { YOUTUBE_UNPUBLISHED_PARTITION } from "../../lib/youtubeStatus";
 import { parseJsonObject } from "../../lib/request";
 import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
@@ -255,8 +256,15 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       // 更新と日次チェックで true に取り直す。
       youtubeAgeRestricted: snippet.ageRestricted,
       scheduledPublishAt,
-      gsi6pk: scheduledPublishAt ? "SCHEDULED" : undefined,
-      gsi6sk: scheduledPublishAt,
+      // Off the plaza but with a video: filed under YOUTUBE_UNPUBLISHED so
+      // the daily YouTube status check watches its video (a scheduled work
+      // is filed under SCHEDULED instead, and filed here when released).
+      gsi6pk: scheduledPublishAt
+        ? "SCHEDULED"
+        : !isVisible
+          ? YOUTUBE_UNPUBLISHED_PARTITION
+          : undefined,
+      gsi6sk: scheduledPublishAt ?? (!isVisible ? now : undefined),
       isShort: body.isShort ?? false,
       containsGenerativeAiImageOrVideo:
         body.containsGenerativeAiImageOrVideo ?? false,

@@ -13,6 +13,7 @@ vi.mock("../src/lib/auth", () => ({
   authenticate: vi.fn(async () => ({ niarimUserId: "Nauthor" })),
 }));
 import { authenticate } from "../src/lib/auth";
+import { YOUTUBE_UNPUBLISHED_PARTITION } from "../src/lib/youtubeStatus";
 import { updateTags } from "../src/api/routes/tags";
 import { updateWork } from "../src/api/routes/worksUpdate";
 
@@ -200,6 +201,50 @@ describe("work editing concurrency", () => {
       c instanceof GetCommand ? { Item: { ...work } } : { Attributes: { ...work } });
     await updateWork(event({ isNiarimPublished: false }), work.workId);
     expect(updates()[0].input.UpdateExpression).not.toContain("youtubeGoneAt");
+  });
+
+  it("files an unpublished work under YOUTUBE_UNPUBLISHED", async () => {
+    await updateWork(event({ isNiarimPublished: false }), work.workId);
+    const input = updates()[0].input;
+    expect(input.UpdateExpression).toContain("gsi6pk = :unpubPk");
+    expect(input.ExpressionAttributeValues?.[":unpubPk"]).toBe(YOUTUBE_UNPUBLISHED_PARTITION);
+    expect(input.ExpressionAttributeValues?.[":postedAt"]).toBe(work.postedAt);
+    const removed = input.UpdateExpression?.split(" REMOVE ")[1]?.split(", ");
+    expect(removed).toEqual(
+      expect.arrayContaining([
+        "gsi2pk",
+        "gsi2sk",
+        "gsi3pk",
+        "gsi3sk",
+        "gsi4pk",
+        "gsi4sk",
+      ]),
+    );
+  });
+
+  it("removes the unpublished filing when the work is published again", async () => {
+    send.mockImplementation(async (c) =>
+      c instanceof GetCommand
+        ? { Item: { ...work, isNiarimPublished: false, gsi6pk: YOUTUBE_UNPUBLISHED_PARTITION, gsi6sk: work.postedAt } }
+        : { Attributes: { ...work } },
+    );
+    await updateWork(event({ isNiarimPublished: true }), work.workId);
+    const input = updates()[0].input;
+    expect(input.UpdateExpression).toContain("gsi4pk = :latestPk");
+    const removed = input.UpdateExpression?.split(" REMOVE ")[1]?.split(", ");
+    expect(removed).toEqual(expect.arrayContaining(["gsi6pk", "gsi6sk"]));
+  });
+
+  it("keeps a hidden work's filing when the owner unpublishes it", async () => {
+    send.mockImplementation(async (c) =>
+      c instanceof GetCommand
+        ? { Item: { ...work, gsi6pk: "YOUTUBE_HIDDEN", gsi6sk: work.postedAt } }
+        : { Attributes: { ...work } },
+    );
+    await updateWork(event({ isNiarimPublished: false }), work.workId);
+    const input = updates()[0].input;
+    expect(input.UpdateExpression).not.toContain("gsi6pk = :unpubPk");
+    expect(input.ExpressionAttributeValues?.[":unpubPk"]).toBeUndefined();
   });
 
   it("never recreates a work deleted between the read and update", async () => {

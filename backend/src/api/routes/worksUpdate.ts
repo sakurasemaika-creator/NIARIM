@@ -18,6 +18,7 @@ import { toPublicWork } from "./_publicWork";
 import { recordMissionAchievement } from "../../lib/missionNotifications";
 import { assertUserMayPost } from "../../lib/moderation";
 import { markRecentlyHidden } from "../../lib/recentHides";
+import { YOUTUBE_UNPUBLISHED_PARTITION } from "../../lib/youtubeStatus";
 import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
 
 interface UpdateWorkRequestBody {
@@ -132,6 +133,10 @@ export async function updateWork(
         // 印は、一覧に戻ると毎日の確認の印ではなくなるので外す
         // （lib/youtubeStatus.ts）。
         removes.push("youtubeGoneAt");
+        // Back on the plaza: leave the unpublished filing, if it had one.
+        if (work.gsi6pk === YOUTUBE_UNPUBLISHED_PARTITION) {
+          removes.push("gsi6pk", "gsi6sk");
+        }
       } else {
         removes.push(
           "gsi2pk",
@@ -141,6 +146,15 @@ export async function updateWork(
           "gsi4pk",
           "gsi4sk",
         );
+        // Off the plaza but with a video: file it under
+        // YOUTUBE_UNPUBLISHED so the daily YouTube status check watches
+        // its video. A work already filed (scheduled, or hidden by the
+        // check) keeps its filing.
+        if (work.gsi6pk === undefined) {
+          updates.push("gsi6pk = :unpubPk", "gsi6sk = :postedAt");
+          values[":unpubPk"] = YOUTUBE_UNPUBLISHED_PARTITION;
+          values[":postedAt"] = work.postedAt;
+        }
       }
     }
 

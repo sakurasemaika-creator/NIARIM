@@ -166,6 +166,9 @@ export interface WorkItem {
   // Sparse GSI6. Never exposed by public APIs.
   // "SCHEDULED": scheduled release; gsi6sk = next verification time.
   // "YOUTUBE_HIDDEN": hidden by the YouTube status check; gsi6sk = hide time.
+  // "YOUTUBE_UNPUBLISHED": owner unpublished it (a video, but off the plaza);
+  //   gsi6sk = postedAt. The daily YouTube status check reads this partition
+  //   so a deleted video still removes the record.
   gsi6pk?: string;
   gsi6sk?: string;
 

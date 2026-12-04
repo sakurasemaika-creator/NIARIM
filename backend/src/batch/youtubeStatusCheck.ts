@@ -7,10 +7,12 @@ import { queryPlazaIndex } from "../lib/plazaIndexes";
 import { TABLE_ITEM_TYPE, type WorkItem } from "../lib/types";
 import {
   YOUTUBE_HIDDEN_PARTITION,
+  YOUTUBE_UNPUBLISHED_PARTITION,
   MAX_WORK_IDS_PER_STATUS_REQUEST,
   clearYoutubeGone,
   fetchYoutubeStatuses,
   goneLongEnough,
+  hideUnpublishedWorkForYoutube,
   hideWorkForYoutube,
   isHiddenForYoutube,
   isYoutubeVideoId,
@@ -28,7 +30,7 @@ import {
 /**
  * Daily YouTube status check of the Work Plaza.
  *
- * Once per JST day, from 04:00, a pass walks two lists one page per minute
+ * Once per JST day, from 04:00, a pass walks three lists one page per minute
  * tick (49 works per page, one `videos.list?part=status,contentDetails`
  * call = 1 quota unit per page):
  * 1. "hidden": works this check hid earlier (GSI6 `YOUTUBE_HIDDEN`). A work
@@ -38,6 +40,11 @@ import {
  *    age-restricted video is NOT hidden: it stays listed, and the app shows
  *    a "Watch on YouTube" button instead of the embedded player. Only
  *    its flag is refreshed.
+ * 3. "unpublished": works their owner unpublished (GSI6
+ *    `YOUTUBE_UNPUBLISHED`). Only a video YouTube deleted moves one: it is
+ *    filed under `YOUTUBE_HIDDEN` with a first "gone" stamp, and the
+ *    "hidden" stage removes it. A private video is not deleted, so the
+ *    record stays.
  * Only statuses and the age-restriction flag are read; view counts and
  * statistics are never requested.
  *
@@ -46,7 +53,9 @@ import {
  * gone from YouTube twice, at least 24 hours apart, removes the work from
  * NIARIM (ID-only tombstone, see youtubeStatus.ts). The "plaza" stage stamps
  * the first answer when it hides a work; the "hidden" stage stamps, confirms
- * or clears it. A question oEmbed did not answer is asked again the next day.
+ * or clears it; the "unpublished" stage moves a gone unpublished work to
+ * "hidden" with its first stamp. A question oEmbed did not answer is asked
+ * again the next day.
  *
  * Nothing changes on a failed answer: an HTTP, network or format error, or
  * a reply without the reference video while a work is missing from it,
@@ -61,7 +70,7 @@ export const YOUTUBE_STATUS_PASS_START_HOUR_JST = 4;
 export const YOUTUBE_STATUS_RETRY_MS = 15 * 60_000;
 export const YOUTUBE_STATUS_MAX_PAGE_FAILURES = 4;
 
-type Stage = "hidden" | "plaza" | "done";
+type Stage = "hidden" | "plaza" | "unpublished" | "done";
 
 export interface YoutubeStatusCheckState {
   itemType: typeof TABLE_ITEM_TYPE.BatchState;
@@ -107,7 +116,7 @@ export async function runYoutubeStatusCheckStep(
   if (saved?.retryAt && Date.parse(saved.retryAt) > now.getTime()) return "waiting";
 
   let state: YoutubeStatusCheckState;
-  if (saved && (saved.stage === "hidden" || saved.stage === "plaza")) {
+  if (saved && (saved.stage === "hidden" || saved.stage === "plaza" || saved.stage === "unpublished")) {
     state = { ...saved };
   } else {
     const today = jstDay(now);
@@ -142,13 +151,15 @@ export async function runYoutubeStatusCheckStep(
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const page: { Items?: Record<string, any>[]; LastEvaluatedKey?: Record<string, unknown> } =
-    state.stage === "hidden"
+    state.stage === "hidden" || state.stage === "unpublished"
       ? await ddb.send(new QueryCommand({
         ...pageInput,
         TableName: tableName(),
         IndexName: "GSI6Scheduled",
         KeyConditionExpression: "gsi6pk = :pk",
-        ExpressionAttributeValues: { ":pk": YOUTUBE_HIDDEN_PARTITION },
+        ExpressionAttributeValues: {
+          ":pk": state.stage === "hidden" ? YOUTUBE_HIDDEN_PARTITION : YOUTUBE_UNPUBLISHED_PARTITION,
+        },
       }))
       // The latest index carries the video id, privacy and creation time.
       : await queryPlazaIndex("latest", {
@@ -160,7 +171,12 @@ export async function runYoutubeStatusCheckStep(
     item.itemType === TABLE_ITEM_TYPE.Work && isYoutubeVideoId(item.youtubeVideoId) &&
     (state.stage === "hidden"
       ? isHiddenForYoutube(item as WorkItem)
-      : item.youtubePrivacyStatus === "public" || item.youtubePrivacyStatus === "unlisted"),
+      : state.stage === "unpublished"
+        // An unpublished work is not plaza-listed; its stored privacy may
+        // be "private" (created with a private video), so the video's
+        // deletion, not the stored status, decides.
+        ? item.gsi4pk == null
+        : item.youtubePrivacyStatus === "public" || item.youtubePrivacyStatus === "unlisted"),
   ) as WorkItem[];
 
   if (works.length) {
@@ -195,6 +211,17 @@ export async function runYoutubeStatusCheckStep(
           } else if (verdict.kind === "private" ||
               (verdict.kind === "unavailable" && exists(work) === "exists")) {
             if (await clearYoutubeGone(work)) count(state, "goneCleared");
+          }
+        } else if (state.stage === "unpublished") {
+          // Only a deleted video removes an unpublished work: a private
+          // video is not deleted, and the work is already off the plaza.
+          // The move stamps the first "gone" answer; the hidden stage
+          // confirms it and removes the work.
+          if (verdict.kind === "unavailable" && exists(work) === "gone" &&
+              pastYoutubeHideGrace(work, now)) {
+            if (await hideUnpublishedWorkForYoutube(work, "unavailable", now, true)) {
+              count(state, "goneMarked");
+            }
           }
         } else if ((verdict.kind === "private" || verdict.kind === "unavailable") &&
             pastYoutubeHideGrace(work, now)) {
@@ -274,6 +301,8 @@ function advance(
   delete state.pageKey;
   if (state.stage === "hidden") {
     state.stage = "plaza";
+  } else if (state.stage === "plaza") {
+    state.stage = "unpublished";
   } else {
     state.stage = "done";
     state.passCompletedAt = now.toISOString();

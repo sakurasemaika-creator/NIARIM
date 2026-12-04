@@ -42,18 +42,23 @@ import { noteFeedChanges } from "./feedChanges";
  * video that exists again in between clears the stamp, and a failed or
  * untrusted answer changes nothing.
  *
- * The same rule removes a work on no plaza list and not in GSI6 (made
- * private in the app, or never shown): the daily check does not read those,
- * so the hourly statistics sweep (batch/statsSweep.ts), whose `videos.list`
- * call already asks about every work, stamps and removes them (the
- * "offPlaza" {@link YoutubeGoneScope}). A work that goes on the plaza loses
- * its stamp (the owner publishing it, the sweep restoring its listing keys,
- * a hide without a "gone" answer), so the daily check never confirms a
- * stamp it did not make.
+ * A work its owner unpublished is filed under the `YOUTUBE_UNPUBLISHED`
+ * partition of the same GSI6 index, so the daily check reads it in its
+ * third stage. When its video is gone the check moves it to
+ * `YOUTUBE_HIDDEN` with a stamp, and the hidden stage removes it, like any
+ * hidden work. A work that goes back on the plaza leaves the partition (the
+ * owner publishing it), and a work hidden without a "gone" answer loses its
+ * stamp, so the daily check never confirms a stamp it did not make. Works
+ * filed before this partition existed (and works on no list at all) are not
+ * read; the "offPlaza" {@link YoutubeGoneScope} is for the hourly statistics
+ * sweep, which does not yet use it.
  */
 
 /** GSI6 partition of works hidden by the YouTube status check. */
 export const YOUTUBE_HIDDEN_PARTITION = "YOUTUBE_HIDDEN";
+
+/** GSI6 partition of works their owner unpublished (a video, but off the plaza). */
+export const YOUTUBE_UNPUBLISHED_PARTITION = "YOUTUBE_UNPUBLISHED";
 
 /**
  * Works registered less than this long ago are not hidden for a missing or
@@ -353,6 +358,57 @@ export async function hideWorkForYoutube(
 }
 
 /**
+ * Moves a work its owner unpublished (filed under `YOUTUBE_UNPUBLISHED`)
+ * to `YOUTUBE_HIDDEN` when YouTube no longer shows its video. Only a work
+ * filed under `YOUTUBE_UNPUBLISHED`, past the grace period, changes, so
+ * repeating it is harmless. The stored `youtubePrivacyStatus` is not
+ * checked: an unpublished work may have been created with a private video,
+ * so only the oEmbed "gone" answer matters. The hidden stage then confirms
+ * the stamp and removes the work, like any hidden work.
+ * [gone]: oEmbed also said the video does not exist (the first such answer).
+ */
+export async function hideUnpublishedWorkForYoutube(
+  work: Pick<WorkItem, "workId" | "youtubeVideoId">,
+  reason: YoutubeHiddenReason,
+  now = new Date(),
+  gone = false,
+): Promise<boolean> {
+  const at = now.toISOString();
+  // Before the move, so the lists' eventually consistent reads cannot show
+  // the work once it is hidden (recentHides.ts).
+  await markRecentlyHidden([work.workId], now.getTime());
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.work(work.workId),
+      UpdateExpression:
+        "SET youtubePrivacyStatus = :private, youtubeHiddenAt = :at, " +
+        "youtubeHiddenReason = :reason, gsi6pk = :hiddenPk, gsi6sk = :at" +
+        (gone ? ", youtubeGoneAt = :at " : " ") +
+        "REMOVE gsi2pk, gsi2sk, gsi3pk, gsi3sk, gsi4pk, gsi4sk",
+      ConditionExpression:
+        "itemType = :work AND youtubeVideoId = :video " +
+        "AND gsi6pk = :unpublishedPk " +
+        "AND (attribute_not_exists(createdAt) OR createdAt <= :graceEdge)",
+      ExpressionAttributeValues: {
+        ":private": "private",
+        ":at": at,
+        ":reason": reason,
+        ":hiddenPk": YOUTUBE_HIDDEN_PARTITION,
+        ":unpublishedPk": YOUTUBE_UNPUBLISHED_PARTITION,
+        ":work": TABLE_ITEM_TYPE.Work,
+        ":video": work.youtubeVideoId,
+        ":graceEdge": new Date(now.getTime() - YOUTUBE_HIDE_GRACE_MS).toISOString(),
+      },
+    }));
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
+}
+
+/**
  * Shows a work hidden by this check again once YouTube shows its video.
  * The YouTube state comes back in any case; the listing keys come back only
  * while the owner keeps it published on the Work Plaza. A moderation hide
@@ -396,6 +452,15 @@ export async function restoreWorkFromYoutube(
       });
       // The ranking score is written from the count read above.
       conditions.push("bookmarkCount = :bm");
+    } else {
+      // The owner took the work off the plaza while it was hidden: it
+      // stays tracked, filed under YOUTUBE_UNPUBLISHED, so the daily check
+      // keeps watching its video instead of dropping it from every list.
+      sets.push("gsi6pk = :unpublishedPk", "gsi6sk = :postedAt");
+      Object.assign(values, {
+        ":unpublishedPk": YOUTUBE_UNPUBLISHED_PARTITION,
+        ":postedAt": work.postedAt,
+      });
     }
     try {
       await ddb.send(new UpdateCommand({
@@ -403,7 +468,9 @@ export async function restoreWorkFromYoutube(
         Key: Keys.work(workId),
         UpdateExpression:
           `SET ${sets.join(", ")} ` +
-          "REMOVE gsi6pk, gsi6sk, youtubeHiddenAt, youtubeHiddenReason, youtubeGoneAt",
+          (work.isNiarimPublished
+            ? "REMOVE gsi6pk, gsi6sk, youtubeHiddenAt, youtubeHiddenReason, youtubeGoneAt"
+            : "REMOVE youtubeHiddenAt, youtubeHiddenReason, youtubeGoneAt"),
         ConditionExpression: conditions.join(" AND "),
         ExpressionAttributeValues: values,
       }));

@@ -191,7 +191,9 @@ describe("the sync and the scheduled release keep the rest of the day", () => {
   it("the status sync runs past the viewers' stop and waits at its own", async () => {
     seedWork("eeeeeeeeeee");
     usedElsewhere({ units: 8_500, viewer: 8_000 });
-    // The hidden list (empty here), then the plaza's one page.
+    // The hidden list (empty here), then the plaza's one page, then the
+    // unpublished list (empty here).
+    expect(await runYoutubeStatusCheckStep(NOW, "test-key")).toBe("checked");
     expect(await runYoutubeStatusCheckStep(NOW, "test-key")).toBe("checked");
     expect(await runYoutubeStatusCheckStep(NOW, "test-key")).toBe("checked");
     expect(fake.get("BATCHSTATE#YOUTUBE_STATUS", "META")?.stage).toBe("done");
