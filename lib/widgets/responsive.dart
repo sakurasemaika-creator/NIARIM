@@ -64,11 +64,7 @@ bool canShowPanTool(BuildContext context, {bool listen = true}) {
 /// SafeAreaで包む（Scaffoldはbody全体を自動ではセーフエリア化しないため、
 /// 画面下端のボタンがシステムナビゲーションバーと重なる場合がある）。
 /// この関数を使う画面はここで一括対応される。
-Widget desktopCentered(
-  BuildContext context,
-  Widget child, {
-  double? maxWidth,
-}) {
+Widget desktopCentered(BuildContext context, Widget child, {double? maxWidth}) {
   final width = MediaQuery.sizeOf(context).width;
   final effectiveMaxWidth = maxWidth ?? (width >= 1440 ? 880 : 720);
   if (width <= effectiveMaxWidth) {
@@ -95,10 +91,11 @@ Widget desktopCenteredFloatingAction(
 }) {
   final width = MediaQuery.sizeOf(context).width;
   final effectiveMaxWidth = maxWidth ?? (width >= 1440 ? 880 : 720);
-  final availableWidth =
-      width - MediaQuery.paddingOf(context).horizontal;
-  final inset =
-      ((availableWidth - effectiveMaxWidth) / 2).clamp(0.0, double.infinity);
+  final availableWidth = width - MediaQuery.paddingOf(context).horizontal;
+  final inset = ((availableWidth - effectiveMaxWidth) / 2).clamp(
+    0.0,
+    double.infinity,
+  );
   return Padding(
     padding: EdgeInsetsDirectional.only(end: inset),
     child: child,

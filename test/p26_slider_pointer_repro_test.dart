@@ -133,8 +133,10 @@ void main() {
           if (alpha(x, 30) == 255) x,
       ];
       // ignore: avoid_print
-      print('P26 after drag: sliderValue='
-          '${tester.widget<Slider>(slider).value} markedXsAtY30=$movedXs');
+      print(
+        'P26 after drag: sliderValue='
+        '${tester.widget<Slider>(slider).value} markedXsAtY30=$movedXs',
+      );
       expect(alpha(27, 30), 0, reason: 'real drag: pixels moved right');
       expect(movedXs.isNotEmpty, isTrue);
       expect(movedXs.first, greaterThan(27));
@@ -159,123 +161,124 @@ void main() {
     },
   );
 
-  testWidgets(
-    'P2-6: real pointer drag on the transform sliders moves pixels '
-    '(512x512 multi-tile canvas)',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({
-        firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
-      });
-      tester.view.physicalSize = const Size(1280, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final open = ValueNotifier<String?>(null);
-      addTearDown(open.dispose);
-      final projects = await _pumpCanvas(tester, open);
-      const width = 512;
-      const height = 512;
-      final project = (await tester.runAsync(
-        () => projects.createProject(
-          name: 'p26 slider repro large',
-          exportWidth: width,
-          exportHeight: height,
-          fps: 1,
-          durationSeconds: 1,
-          backgroundColor: 0xFFFFFFFF,
-        ),
-      ))!;
-      final scene = projects.scenesOf(project.id).first;
-      final layer = scene.frames.first.layers.first;
-      final key = projects.tileKeyFor(project.id, scene.id, 0, layer.id);
-      final tiles = projects.tileManagerOf(project.id);
-      final pixels = Uint8List(width * height * 4);
-      void mark(int x, int y) =>
-          pixels.setAll((y * width + x) * 4, [255, 0, 0, 255]);
-      for (var y = 200; y <= 220; y++) {
-        mark(300, y);
-      }
-      for (var x = 300; x <= 320; x++) {
-        mark(x, 220);
-      }
-      tiles.replaceLayerPixels(key, pixels);
-      open.value = project.id;
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
+  testWidgets('P2-6: real pointer drag on the transform sliders moves pixels '
+      '(512x512 multi-tile canvas)', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+    });
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final open = ValueNotifier<String?>(null);
+    addTearDown(open.dispose);
+    final projects = await _pumpCanvas(tester, open);
+    const width = 512;
+    const height = 512;
+    final project = (await tester.runAsync(
+      () => projects.createProject(
+        name: 'p26 slider repro large',
+        exportWidth: width,
+        exportHeight: height,
+        fps: 1,
+        durationSeconds: 1,
+        backgroundColor: 0xFFFFFFFF,
+      ),
+    ))!;
+    final scene = projects.scenesOf(project.id).first;
+    final layer = scene.frames.first.layers.first;
+    final key = projects.tileKeyFor(project.id, scene.id, 0, layer.id);
+    final tiles = projects.tileManagerOf(project.id);
+    final pixels = Uint8List(width * height * 4);
+    void mark(int x, int y) =>
+        pixels.setAll((y * width + x) * 4, [255, 0, 0, 255]);
+    for (var y = 200; y <= 220; y++) {
+      mark(300, y);
+    }
+    for (var x = 300; x <= 320; x++) {
+      mark(x, 220);
+    }
+    tiles.replaceLayerPixels(key, pixels);
+    open.value = project.id;
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
 
-      int alpha(int x, int y) =>
-          tiles.getTile(key, x ~/ TileManager.tileSize,
-                  y ~/ TileManager.tileSize)?[(((y % TileManager.tileSize) *
-                              TileManager.tileSize +
-                          (x % TileManager.tileSize)) *
-                      4) +
-                  3] ??
-          0;
-      Offset at(double x, double y) {
-        final area = tester.getRect(find.byType(CanvasArea));
-        final drawing = canvasDrawingRectFor(area.size, project);
-        return area.topLeft +
-            drawing.topLeft +
-            Offset(x / width * drawing.width, y / height * drawing.height);
-      }
+    int alpha(int x, int y) =>
+        tiles.getTile(
+          key,
+          x ~/ TileManager.tileSize,
+          y ~/ TileManager.tileSize,
+        )?[(((y % TileManager.tileSize) * TileManager.tileSize +
+                    (x % TileManager.tileSize)) *
+                4) +
+            3] ??
+        0;
+    Offset at(double x, double y) {
+      final area = tester.getRect(find.byType(CanvasArea));
+      final drawing = canvasDrawingRectFor(area.size, project);
+      return area.topLeft +
+          drawing.topLeft +
+          Offset(x / width * drawing.width, y / height * drawing.height);
+    }
 
-      await tester.tap(find.byIcon(Icons.highlight_alt).hitTestable().first);
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.pumpAndSettle();
-      final lasso = await tester.startGesture(
-        at(200, 150),
-        kind: PointerDeviceKind.mouse,
-      );
-      for (final point in [
-        at(400, 150),
-        at(400, 300),
-        at(200, 300),
-        at(200, 150),
-      ]) {
-        await lasso.moveTo(point);
-        await tester.pump();
-      }
-      await lasso.up();
-      await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.highlight_alt).hitTestable().first);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    final lasso = await tester.startGesture(
+      at(200, 150),
+      kind: PointerDeviceKind.mouse,
+    );
+    for (final point in [
+      at(400, 150),
+      at(400, 300),
+      at(200, 300),
+      at(200, 150),
+    ]) {
+      await lasso.moveTo(point);
+      await tester.pump();
+    }
+    await lasso.up();
+    await tester.pumpAndSettle();
 
-      final panel = find.byType(SelectionTransformSliders);
-      expect(panel, findsOneWidget);
-      final slider = find
-          .descendant(of: panel, matching: find.byType(Slider))
-          .first;
+    final panel = find.byType(SelectionTransformSliders);
+    expect(panel, findsOneWidget);
+    final slider = find
+        .descendant(of: panel, matching: find.byType(Slider))
+        .first;
 
-      await tester.drag(slider, const Offset(60, 0));
-      await tester.pumpAndSettle();
-      await pumpRealAsync(tester, const Duration(milliseconds: 300));
-      final movedXs = [
-        for (var x = 0; x < width; x++)
-          if (alpha(x, 210) == 255) x,
-      ];
-      // ignore: avoid_print
-      print('P26 large after drag: sliderValue='
-          '${tester.widget<Slider>(slider).value} markedXsAtY210=$movedXs');
-      expect(alpha(300, 210), 0, reason: 'large drag: pixels moved right');
-      expect(movedXs.isNotEmpty, isTrue);
-      expect(movedXs.first, greaterThan(300));
+    await tester.drag(slider, const Offset(60, 0));
+    await tester.pumpAndSettle();
+    await pumpRealAsync(tester, const Duration(milliseconds: 300));
+    final movedXs = [
+      for (var x = 0; x < width; x++)
+        if (alpha(x, 210) == 255) x,
+    ];
+    // ignore: avoid_print
+    print(
+      'P26 large after drag: sliderValue='
+      '${tester.widget<Slider>(slider).value} markedXsAtY210=$movedXs',
+    );
+    expect(alpha(300, 210), 0, reason: 'large drag: pixels moved right');
+    expect(movedXs.isNotEmpty, isTrue);
+    expect(movedXs.first, greaterThan(300));
 
-      await tester.tap(find.byIcon(Icons.add_circle_outline).first);
-      await tester.pumpAndSettle();
-      await pumpRealAsync(tester, const Duration(milliseconds: 300));
-      final afterPlusXs = [
-        for (var x = 0; x < width; x++)
-          if (alpha(x, 210) == 255) x,
-      ];
-      // ignore: avoid_print
-      print('P26 large after + tap: markedXsAtY210=$afterPlusXs');
-      expect(afterPlusXs.isNotEmpty, isTrue);
-      expect(
-        afterPlusXs.first,
-        movedXs.first + 1,
-        reason: 'large + tap: moved one more px',
-      );
+    await tester.tap(find.byIcon(Icons.add_circle_outline).first);
+    await tester.pumpAndSettle();
+    await pumpRealAsync(tester, const Duration(milliseconds: 300));
+    final afterPlusXs = [
+      for (var x = 0; x < width; x++)
+        if (alpha(x, 210) == 255) x,
+    ];
+    // ignore: avoid_print
+    print('P26 large after + tap: markedXsAtY210=$afterPlusXs');
+    expect(afterPlusXs.isNotEmpty, isTrue);
+    expect(
+      afterPlusXs.first,
+      movedXs.first + 1,
+      reason: 'large + tap: moved one more px',
+    );
 
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'P2-6: a straight-line lasso drag selects nothing (no dead panel)',

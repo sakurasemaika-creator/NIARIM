@@ -880,8 +880,7 @@ Future<void> _sweep(
           // 横並びは TabBarが足す字間（1字0.1px）を除いて測るので 2px まで
           // ずれてよい。縦並びの名前は書式どおりに測るので余白を足さない。
           final expectLabels =
-              horizontalNeeded <= cellWidth + 2 ||
-              stackedNeeded <= cellWidth;
+              horizontalNeeded <= cellWidth + 2 || stackedNeeded <= cellWidth;
           if (layout.tabLabels && !expectLabels) {
             found.add(
               'tab names shown although they need '
@@ -903,8 +902,7 @@ Future<void> _sweep(
             final p = e.renderObject! as RenderParagraph;
             final text = p.text.toPlainText();
             final drawn = p.getMaxIntrinsicWidth(double.infinity);
-            final stacked =
-                (e.widget as Text).style?.fontSize == 11;
+            final stacked = (e.widget as Text).style?.fontSize == 11;
             final measured = stacked
                 ? tabStackedLabelWidth(text)
                 : tabLabelWidth(text);
