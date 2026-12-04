@@ -9,6 +9,7 @@ on:
       - "lib/utils/desktop_dock_column_fit.dart"
       - "lib/services/layer_thumbnail_renderer.dart"
       - "lib/screens/timeline/timeline_screen.dart"
+      - "lib/engine/timeline_frame_renderer.dart"
       - "test/canvas_dock_compact_interaction_test.dart"
       - "test/desktop_dock_gap_test.dart"
       - "test/layer_thumbnail_renderer_test.dart"
