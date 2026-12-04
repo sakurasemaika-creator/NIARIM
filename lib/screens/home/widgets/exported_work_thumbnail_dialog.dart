@@ -11,11 +11,11 @@ import 'package:ffmpeg_kit_flutter_new_video/return_code.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as image_codec;
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../services/app_directories.dart';
 import '../../../utils/tolerant_preferences.dart';
 import '../../../widgets/playback_controls.dart';
 import '../../../widgets/icon_notice.dart';
@@ -87,7 +87,7 @@ class ExportedWorkCoverStore {
   }.contains(file.path.split('.').last.toLowerCase());
 
   static Future<File> _newCacheFile(String prefix, String extension) async {
-    final support = await getApplicationSupportDirectory();
+    final support = await appSupportDirectory();
     final dir = Directory('${support.path}/exported_covers');
     await dir.create(recursive: true);
     return File(
@@ -296,7 +296,7 @@ class ExportedWorkCoverStore {
           (entry) => entry is Map && entry['imagePath'] == oldPath,
         )) {
       try {
-        final support = await getApplicationSupportDirectory();
+        final support = await appSupportDirectory();
         final cache = Directory('${support.path}/exported_covers');
         final candidate = File(oldPath);
         final name = candidate.uri.pathSegments.last;

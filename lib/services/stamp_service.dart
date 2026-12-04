@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine/procedural_texture.dart';
@@ -16,6 +15,7 @@ import '../utils/duplicate_name.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
+import 'app_directories.dart';
 
 class StampFolder {
   final String id;
@@ -700,7 +700,7 @@ class StampService extends ChangeNotifier {
   // ─── 自作スタンプ（画像からの新規作成） ─────────────────────────
 
   Future<Directory> _stampsDir() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final dir = Directory('${base.path}/niarim/Stamps');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;
@@ -756,7 +756,7 @@ class StampService extends ChangeNotifier {
 
   Future<File> exportStamp(String id) async {
     final stamp = _stamps.firstWhere((s) => s.id == id);
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final safeName = stamp.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     final filePath = '${base.path}/$safeName.niastamp';
     final encoder = ZipFileEncoder();

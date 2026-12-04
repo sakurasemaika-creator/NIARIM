@@ -28,14 +28,20 @@ bool _bodyFocused(Element card) {
   }
 
   if (focused is Element) check(focused);
-  focused.visitAncestorElements((element) {
-    if (identical(element, card)) {
-      inCard = true;
-      return false;
-    }
-    check(element);
-    return onBody;
-  });
+  // 止まっている要素が外れた・壊れた状態でも落ちないよう、歩くときの
+  // 例外は「本体に止まっていない」と扱う。
+  try {
+    focused.visitAncestorElements((element) {
+      if (identical(element, card)) {
+        inCard = true;
+        return false;
+      }
+      check(element);
+      return onBody;
+    });
+  } catch (_) {
+    return false;
+  }
   return inCard && onBody;
 }
 

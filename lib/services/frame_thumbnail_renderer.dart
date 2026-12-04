@@ -139,6 +139,9 @@ Future<String?> saveArtworkWidgetThumbnail(
 
   final dir = await getTemporaryDirectory();
   final file = File('${dir.path}/home_widget_artwork_thumb.png');
+  // テストの tearDown 等で一時ディレクトリごと消された後でも書けるよう、
+  // 書き込み前に親を作り直す（無いまま書くと PathNotFoundException）。
+  await file.parent.create(recursive: true);
   await file.writeAsBytes(bytes, flush: true);
   return file.path;
 }

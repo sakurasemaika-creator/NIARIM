@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../engine/export_engine.dart';
 import '../l10n/app_localizations.dart';
 import 'app_error_reporter.dart';
 
@@ -25,6 +26,9 @@ String fileFailureReason(
       error is UnsupportedError ||
       error is MissingPluginException) {
     return l10n.communityErrorUnsupported;
+  }
+  if (error is ExportEncodingUnavailableException) {
+    return l10n.fileFailureReasonEncoding;
   }
   return l10n.fileFailureReasonOther;
 }

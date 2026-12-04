@@ -100,7 +100,9 @@ void main() {
         .setMockMethodCallHandler(pathChannel, (call) async {
           if (failDocuments &&
               call.method == 'getApplicationDocumentsDirectory') {
-            return null;
+            // 書類フォルダが本当に使えない場合。null（＝xdg-user-dirs 不在）は
+            // フォールバックで回復するため、ここでは使わない。
+            throw PlatformException(code: 'unavailable');
           }
           return directory.path;
         });
@@ -159,7 +161,7 @@ void main() {
     expect(failures, isEmpty, reason: 'start-up stopped');
     expect(created.whereType<ProjectService>(), hasLength(1));
     expect(
-      recordedFromTrash('MissingPlatformDirectoryException'),
+      recordedFromTrash('PlatformException'),
       isTrue,
       reason: 'the Trash that could not be read was not recorded',
     );

@@ -11,6 +11,7 @@ import '../utils/app_error_reporter.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import 'advertising_service.dart';
+import 'app_directories.dart';
 import 'export_storage.dart';
 import 'layer_clipboard_service.dart';
 import 'local_file_trash_service.dart';
@@ -260,7 +261,7 @@ class StorageInfoService {
   static Future<void> _probeLayout(Set<String> trashedProjectIds) async {
     final epoch = _epoch;
     try {
-      final docs = await getApplicationDocumentsDirectory();
+      final docs = await appDocumentsDirectory();
       final niarim = '${docs.path}/niarim';
       final found = <StorageCategory>{StorageCategory.cache};
 
@@ -464,7 +465,7 @@ class StorageInfoService {
 
     Directory? docs;
     try {
-      docs = await getApplicationDocumentsDirectory();
+      docs = await appDocumentsDirectory();
     } catch (error, stack) {
       unreadable(_documentsCategories, error, stack);
     }
@@ -646,7 +647,7 @@ class StorageInfoService {
     }
 
     try {
-      final docs = await getApplicationDocumentsDirectory();
+      final docs = await appDocumentsDirectory();
       await remove(Directory('${docs.path}/niarim'));
       try {
         await for (final entry in docs.list(followLinks: false)) {
@@ -659,7 +660,7 @@ class StorageInfoService {
       }
       ExportStorage.invalidate();
       try {
-        final support = await getApplicationSupportDirectory();
+        final support = await appSupportDirectory();
         for (final folder in _supportFolders) {
           await remove(Directory('${support.path}/$folder'));
         }

@@ -31,7 +31,9 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
           if (failDocuments &&
               call.method == 'getApplicationDocumentsDirectory') {
-            return null;
+            // 書類フォルダが本当に使えない場合。null（＝xdg-user-dirs 不在）は
+            // フォールバックで回復するため、ここでは使わない。
+            throw PlatformException(code: 'unavailable');
           }
           return directory.path;
         });
@@ -96,7 +98,9 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
           if (failDocuments &&
               call.method == 'getApplicationDocumentsDirectory') {
-            return null;
+            // 書類フォルダが本当に使えない場合。null（＝xdg-user-dirs 不在）は
+            // フォールバックで回復するため、ここでは使わない。
+            throw PlatformException(code: 'unavailable');
           }
           return directory.path;
         });
@@ -478,7 +482,9 @@ class _FailingDocuments {
           final wait = delay;
           if (wait != null) await Future<void>.delayed(wait);
           if (fail && call.method == 'getApplicationDocumentsDirectory') {
-            return null;
+            // 書類フォルダが本当に使えない場合。null（＝xdg-user-dirs 不在）は
+            // フォールバックで回復するため、ここでは使わない。
+            throw PlatformException(code: 'unavailable');
           }
           return directory.path;
         });

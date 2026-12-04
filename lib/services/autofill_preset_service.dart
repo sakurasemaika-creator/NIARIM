@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/autofill_preset.dart';
@@ -11,6 +10,7 @@ import '../models/scene.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
+import 'app_directories.dart';
 
 /// 受け取った自動塗り設定（.niashare・.niafill）と同じIDの設定がこの端末に
 /// あって、中身が違うときの選び方。
@@ -774,7 +774,7 @@ class AutofillPresetService extends ChangeNotifier {
   }
 
   Future<Directory> _thumbnailsDir() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final dir = Directory('${base.path}/niarim/autofill_thumbnails');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;

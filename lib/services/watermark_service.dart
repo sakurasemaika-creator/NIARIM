@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/watermark_asset.dart';
@@ -13,6 +12,7 @@ import '../utils/duplicate_name.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
+import 'app_directories.dart';
 
 /// ユーザーウォーターマーク管理サービス（プレミアム限定）。
 /// ウォーターマークは専用機能ではなく画像素材と同じタイムライン素材として
@@ -26,7 +26,7 @@ class WatermarkService extends ChangeNotifier {
   List<WatermarkAsset> get assets => List.unmodifiable(_assets);
 
   Future<Directory> _watermarksDir() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final dir = Directory('${base.path}/niarim/watermarks');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;

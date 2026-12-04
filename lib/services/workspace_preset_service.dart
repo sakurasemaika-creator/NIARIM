@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/workspace_preset.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
+import 'app_directories.dart';
 
 /// ワークスペース（左利き設定・PC/DeXモード）を名前を付けて保存・読込・削除する
 /// （ワークスペース保存・読込。例：アニメ用／線画用／背景用）。
@@ -214,7 +214,7 @@ class WorkspacePresetService extends ChangeNotifier {
 
   Future<File> exportPreset(String id) async {
     final preset = _presets.firstWhere((p) => p.id == id);
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final safeName = preset.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     final file = File('${base.path}/$safeName.niaworkspace');
     await file.writeAsString(jsonEncode(preset.toJson()));

@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine/procedural_texture.dart';
@@ -16,6 +15,7 @@ import '../utils/duplicate_name.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
+import 'app_directories.dart';
 
 class ToneFolder {
   final String id;
@@ -1105,7 +1105,7 @@ class ToneService extends ChangeNotifier {
   // ─── 自作トーン（画像からの新規作成） ──────────────────────────
 
   Future<Directory> _tonesDir() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final dir = Directory('${base.path}/niarim/Tones');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;
@@ -1155,7 +1155,7 @@ class ToneService extends ChangeNotifier {
 
   Future<File> exportTone(String id) async {
     final tone = _tones.firstWhere((t) => t.id == id);
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final safeName = tone.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     final filePath = '${base.path}/$safeName.niatone';
     final encoder = ZipFileEncoder();

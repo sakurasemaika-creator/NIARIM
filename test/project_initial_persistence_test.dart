@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/models/project.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -20,7 +19,9 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
           if (!documentsAvailable &&
               call.method == 'getApplicationDocumentsDirectory') {
-            return null;
+            // 書類フォルダが本当に使えない場合。null（＝xdg-user-dirs 不在）は
+            // フォールバックで回復するため、ここでは使わない。
+            throw PlatformException(code: 'unavailable');
           }
           return directory.path;
         });
@@ -68,7 +69,7 @@ void main() {
       documentsAvailable = false;
       await expectLater(
         create(service),
-        throwsA(isA<MissingPlatformDirectoryException>()),
+        throwsA(isA<PlatformException>()),
       );
       expect(service.projects, isEmpty);
       expect(notifications, 0);

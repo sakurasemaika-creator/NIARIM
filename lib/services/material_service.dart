@@ -4,11 +4,11 @@ import 'dart:ui' as ui;
 
 import 'package:ffmpeg_kit_flutter_new_video/ffprobe_kit.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../models/material_asset.dart';
 import '../engine/video_material_snapshot.dart';
 import '../utils/app_error_reporter.dart';
+import 'app_directories.dart';
 import 'storage_info_service.dart';
 
 /// 素材管理サービス（MaterialID方式）。
@@ -39,7 +39,7 @@ class MaterialService extends ChangeNotifier {
       List.unmodifiable(_materials[projectId] ?? const []);
 
   Future<Directory> _materialsDir(String projectId) async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final dir = Directory('${base.path}/niarim/projects/$projectId/Materials');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;

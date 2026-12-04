@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/color_palette.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
+import 'app_directories.dart';
 import 'palette_service.dart' show paletteMergeRules;
 
 /// ドット絵専用パレット（ブラシのピクセルモード・ドット絵フィルターの
@@ -118,7 +118,7 @@ class PixelArtPaletteService extends ChangeNotifier {
 
   Future<File> exportPalette(String id) async {
     final palette = _palettes.firstWhere((p) => p.id == id);
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final safeName = palette.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     final file = File('${base.path}/$safeName.niapixelpalette');
     await file.writeAsString(jsonEncode(palette.toJson()));

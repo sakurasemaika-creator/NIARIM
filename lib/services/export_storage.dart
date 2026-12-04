@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:path_provider/path_provider.dart';
 
 import '../utils/app_error_reporter.dart';
+import 'app_directories.dart';
 
 /// 保存・初期化でNIARIMが所有する領域と、以前の共有保存先を分ける。
 abstract final class ExportStorage {
@@ -17,7 +17,7 @@ abstract final class ExportStorage {
 
   static Future<Directory> createManagedDirectory() async {
     final directory = managedDirectoryIn(
-      await getApplicationDocumentsDirectory(),
+      await appDocumentsDirectory(),
     );
     await directory.create(recursive: true);
     return directory;
@@ -30,7 +30,7 @@ abstract final class ExportStorage {
     var changed = false;
     try {
       final directory = managedDirectoryIn(
-        await getApplicationDocumentsDirectory(),
+        await appDocumentsDirectory(),
       );
       if (!await directory.exists()) return;
       await for (final entry in directory.list(followLinks: false)) {
@@ -53,7 +53,7 @@ abstract final class ExportStorage {
 
   /// 以前のファイルを移動・削除せず、新旧両方の保存先を読み取る。
   static Future<List<File>> listFiles() async {
-    final documents = await getApplicationDocumentsDirectory();
+    final documents = await appDocumentsDirectory();
     final managed = managedDirectoryIn(documents);
     await managed.create(recursive: true);
     final files = <File>[];

@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path_provider/path_provider.dart';
 
 import '../engine/making_log.dart';
+import 'app_directories.dart';
 import 'making_recorder.dart';
 import 'storage_info_service.dart';
 
@@ -50,7 +50,7 @@ abstract final class MakingService {
     if (!RegExp(r'^[A-Za-z0-9_-]{1,100}$').hasMatch(projectId)) {
       throw ArgumentError.value(projectId, 'projectId');
     }
-    final documents = await getApplicationDocumentsDirectory();
+    final documents = await appDocumentsDirectory();
     final dir = Directory(
       '${documents.path}/niarim/projects/$projectId/Making',
     );

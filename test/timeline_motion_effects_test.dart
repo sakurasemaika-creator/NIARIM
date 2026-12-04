@@ -337,12 +337,27 @@ void main() {
       AnimatedNoiseKind.filmGrain,
     );
 
+    // The sheet opens at 0.45 of a 360x760 screen, so only the first
+    // rows are built: ensureVisible throws "No element" for rows below
+    // the fold. Scroll the sheet's list until the row exists instead.
+    Future<void> scrollToEffect(Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pump();
+    }
+
     // The noise's kind: open its settings and choose the old film.
     final noiseRow = find.widgetWithText(
       ExpansionTile,
       l10n.timelineEffectTypeAnimatedNoise,
     );
-    await tester.ensureVisible(noiseRow);
+    await scrollToEffect(noiseRow);
     await tester.pump();
     await tester.tap(
       find
@@ -354,7 +369,7 @@ void main() {
     );
     await settle(rounds: 3);
     final oldFilm = find.byKey(const ValueKey('effectKind.oldFilm'));
-    await tester.ensureVisible(oldFilm);
+    await scrollToEffect(oldFilm);
     await tester.pump();
     expect(find.text(l10n.timelineEffectNoiseHintFilmGrain), findsOneWidget);
     await tester.tap(oldFilm);

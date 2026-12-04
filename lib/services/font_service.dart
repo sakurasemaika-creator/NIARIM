@@ -4,12 +4,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/downloadable_font.dart';
 import '../models/font_asset.dart';
 import '../utils/tolerant_preferences.dart';
+import 'app_directories.dart';
 import 'storage_info_service.dart';
 
 /// フォント管理サービス（ユーザーフォント追加）。
@@ -34,7 +34,7 @@ class FontService extends ChangeNotifier {
   static const _nextIdKey = 'user_font_next_id';
 
   Future<Directory> _fontsDir() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await appDocumentsDirectory();
     final dir = Directory('${base.path}/niarim/Fonts');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;

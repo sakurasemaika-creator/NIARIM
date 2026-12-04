@@ -67,10 +67,13 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
         mainAxisSize: MainAxisSize.min,
         children: [
           GestureDetector(
+            key: const Key('brushSizeSliderToggle'),
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _expanded = !_expanded),
+            // 行の高さが約21pxしかなく、指で押すには小さすぎた（開かないと
+            // 見える不具合の原因になりうる）。44px以上にして押せるようにする。
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(vertical: 13),
               child: Row(
                 children: [
                   Icon(Icons.circle, size: 8, color: fgColor, shadows: shadows),
@@ -112,13 +115,27 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                     ),
                   ),
                   const SizedBox(width: 2),
-                  Icon(
-                    _expanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    size: 18,
-                    color: fgColor,
-                    shadows: shadows,
+                  // 行全体のタップとは別に、矢印自体も44px以上のボタンにする
+                  // （内側のタップが勝ち、行のタップと二重にはならない）。
+                  IconButton(
+                    key: const Key('brushSizeSliderExpandButton'),
+                    iconSize: 18,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
+                    tooltip: l10n.canvasBrushSliderToggleLabel,
+                    onPressed: () =>
+                        setState(() => _expanded = !_expanded),
+                    icon: Icon(
+                      _expanded
+                          ? Icons.keyboard_arrow_up
+                          : Icons.keyboard_arrow_down,
+                      size: 18,
+                      color: fgColor,
+                      shadows: shadows,
+                    ),
                   ),
                 ],
               ),

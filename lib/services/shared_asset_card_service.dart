@@ -21,6 +21,7 @@ import '../models/tone.dart';
 import '../models/workspace_preset.dart';
 import '../utils/creative_image_source.dart';
 import '../utils/custom_automation_labels.dart';
+import 'app_directories.dart';
 import 'brush_service.dart';
 import 'stamp_service.dart';
 import 'tone_service.dart';
@@ -753,7 +754,7 @@ class SharedAssetCardService {
     if (check.digest != digest) {
       throw StateError('Shared asset card failed its own verification');
     }
-    final outDir = await getApplicationDocumentsDirectory();
+    final outDir = await appDocumentsDirectory();
     final safeName = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_');
     final short = digest.substring(0, 12);
     final stamp = DateTime.now().microsecondsSinceEpoch;

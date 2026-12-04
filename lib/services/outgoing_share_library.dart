@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
 
 import '../engine/niapro_serializer.dart';
 import '../engine/tile_manager.dart';
@@ -9,6 +8,7 @@ import '../models/autofill_preset.dart';
 import '../models/project.dart';
 import '../models/scene.dart';
 import '../utils/app_error_reporter.dart';
+import 'app_directories.dart';
 
 /// An immutable .niashare snapshot, independent of its source project.
 class SavedOutgoingShare {
@@ -29,7 +29,7 @@ class SavedOutgoingShare {
 /// editing the source project never silently changes a stored share.
 abstract final class OutgoingShareLibrary {
   static Future<Directory> _root() async {
-    final documents = await getApplicationDocumentsDirectory();
+    final documents = await appDocumentsDirectory();
     return Directory('${documents.path}/niarim/shared/outgoing');
   }
 

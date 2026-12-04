@@ -3,9 +3,9 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../utils/app_error_reporter.dart';
+import 'app_directories.dart';
 import 'export_storage.dart';
 import 'project_service.dart' show ProjectFolder;
 import 'storage_info_service.dart';
@@ -84,7 +84,7 @@ abstract final class LocalFileTrashService {
   }
 
   static Future<Directory> _root() async =>
-      _rootIn(await getApplicationDocumentsDirectory());
+      _rootIn(await appDocumentsDirectory());
 
   static Directory _rootIn(Directory documents) =>
       Directory('${documents.path}/niarim/trash/files');

@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
-import 'package:path_provider/path_provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/autofill_preset.dart';
@@ -13,6 +12,7 @@ import '../models/brush.dart';
 import '../models/stamp.dart';
 import '../models/tone.dart';
 import '../models/watermark_asset.dart';
+import '../services/app_directories.dart';
 import '../services/autofill_preset_service.dart';
 import '../services/brush_service.dart';
 import '../services/stamp_service.dart';
@@ -265,7 +265,7 @@ class NiatraAssetBundle {
 
     final String? basePath =
         restoreBasePath ??
-        (kIsWeb ? null : (await getApplicationDocumentsDirectory()).path);
+        (kIsWeb ? null : (await appDocumentsDirectory()).path);
     // この読み込みで新しく書いた画像。
     final written = <String>{};
     try {

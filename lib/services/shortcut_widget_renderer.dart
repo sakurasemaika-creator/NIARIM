@@ -350,6 +350,9 @@ Future<String?> saveShortcutWidgetImage({
   );
   _bakedSignatures.remove(file.path);
   _bakedSignatures.remove(target.path);
+  // テストの tearDown 等で一時ディレクトリごと消された後でも書けるよう、
+  // 書き込み前に親を作り直す（無いまま書くと PathNotFoundException）。
+  await target.parent.create(recursive: true);
   await target.writeAsBytes(bytes, flush: true);
   _bakedSignatures[target.path] = signature;
   return target.path;
@@ -778,6 +781,9 @@ Future<String?> saveArtworkWidgetImage({
   final file = File(
     '${dir.path}/home_widget_artwork_${kind.name}_${shape.name}.png',
   );
+  // テストの tearDown 等で一時ディレクトリごと消された後でも書けるよう、
+  // 書き込み前に親を作り直す（無いまま書くと PathNotFoundException）。
+  await file.parent.create(recursive: true);
   await file.writeAsBytes(bytes, flush: true);
   return file.path;
 }

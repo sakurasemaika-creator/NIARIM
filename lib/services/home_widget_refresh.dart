@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -126,6 +128,9 @@ Future<void> _writeWidgetContent(
           );
           if (path != null) (artworkImagePaths[kind] ??= {})[shape] = path;
         }
+      } on FileSystemException {
+        // この種類の画像を書けなかった（一時ディレクトリが消えた等）。
+        // 残りの種類は続ける。
       } finally {
         frame.dispose();
       }
@@ -137,19 +142,24 @@ Future<void> _writeWidgetContent(
     // 作る数を減らす。フレームを読めなかった種類は意匠で表示するので焼く）。
     for (final kind in HomeWidgetKind.values) {
       if (artworkImagePaths.containsKey(kind)) continue;
-      for (final shape in ShortcutWidgetShape.values) {
-        final path = await saveShortcutWidgetImage(
-          kind: kind,
-          icon: shortcutWidgetIcon(kind),
-          logo: kind == HomeWidgetKind.artwork ? await loadLogo() : null,
-          label: shortcutWidgetLabel(l10n, kind),
-          subLabel: shortcutWidgetSubLabel(l10n, kind),
-          locale: locale,
-          colors: shortcutWidgetColors(widgets, kind),
-          foreground: shortcutWidgetForeground(widgets, theme, kind),
-          shape: shape,
-        );
-        if (path != null) (shortcutImagePaths[kind] ??= {})[shape] = path;
+      try {
+        for (final shape in ShortcutWidgetShape.values) {
+          final path = await saveShortcutWidgetImage(
+            kind: kind,
+            icon: shortcutWidgetIcon(kind),
+            logo: kind == HomeWidgetKind.artwork ? await loadLogo() : null,
+            label: shortcutWidgetLabel(l10n, kind),
+            subLabel: shortcutWidgetSubLabel(l10n, kind),
+            locale: locale,
+            colors: shortcutWidgetColors(widgets, kind),
+            foreground: shortcutWidgetForeground(widgets, theme, kind),
+            shape: shape,
+          );
+          if (path != null) (shortcutImagePaths[kind] ??= {})[shape] = path;
+        }
+      } on FileSystemException {
+        // この種類の画像を書けなかった（一時ディレクトリが消えた等）。
+        // 残りの種類は続ける。
       }
     }
   } finally {

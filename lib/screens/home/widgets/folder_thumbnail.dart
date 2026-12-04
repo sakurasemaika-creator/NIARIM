@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../models/project.dart';
+import '../../../services/app_directories.dart';
 import '../../../services/project_service.dart';
 import '../../../widgets/icon_notice.dart';
 
@@ -727,7 +728,7 @@ Future<void> showFolderThumbnailDialog(
                       String? path = mode == 'custom' ? customPath : null;
                       if (mode == 'custom' && pickedBytes != null) {
                         final dir = Directory(
-                          '${(await getApplicationSupportDirectory()).path}/folder_thumbnails',
+                          '${(await appSupportDirectory()).path}/folder_thumbnails',
                         );
                         await dir.create(recursive: true);
                         final safeId = folder.id.replaceAll(
