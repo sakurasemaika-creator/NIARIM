@@ -363,7 +363,7 @@ function reportBlock(view: TriageReportView): string {
 
 /**
  * A self-contained prompt for pasting into a Muse chat. Muse's answer (one
- * ```json block) is pasted back into POST /admin/triage/results. Empty when
+ * ```json block) is the judgment the owner reads and applies. Empty when
  * there is nothing to triage.
  */
 export function buildChatTriagePrompt(views: TriageReportView[]): string {

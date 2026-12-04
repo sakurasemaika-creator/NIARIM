@@ -207,7 +207,6 @@ describe("triage bot token on the admin page", () => {
     expect(denied.body.code).toBe("ADMIN_FORBIDDEN");
     expect((await call("POST", "/admin/triage/token/revoke")).status).toBe(403);
     expect((await call("GET", "/admin/triage/prompt")).status).toBe(403);
-    expect((await call("POST", "/admin/triage/results", { body: { results: [judgment()] } })).status).toBe(403);
     expect(fake.get("MODERATION_SETTINGS", "META")).toBeUndefined();
 
     const preflight = await call("OPTIONS", "/admin/triage/token", { origin: ORIGIN, headers: {} });
@@ -520,59 +519,6 @@ describe("Muse chat copy and paste on the admin page", () => {
     const response = await call("GET", "/admin/triage/prompt");
     expect(response.body).toEqual({ prompt: "", reportCount: 0, reportIds: [] });
     expect(buildChatTriagePrompt([])).toBe("");
-  });
-
-  it("applies pasted results item by item with mixed outcomes", async () => {
-    for (const workId of workIds.slice(0, 2)) seedWork(workId);
-    const critical = encodeReportId(seedReport(workIds[0], reporters[0], "2026-11-25T01:00:00.000Z"));
-    const low = encodeReportId(seedReport(workIds[1], reporters[0], "2026-11-25T02:00:00.000Z"));
-    const resolved = encodeReportId(seedReport(workIds[1], reporters[1], "2026-11-25T03:00:00.000Z", {
-      status: "resolved",
-    }));
-    const triaged = encodeReportId(seedReport(workIds[1], reporters[2], "2026-11-25T04:00:00.000Z", {
-      aiTriage: { status: "ok", severity: "low", recommendedAction: "keep", triagedAt: "x" },
-    }));
-    const missing = encodeReportId({ pk: `WORK#${workIds[3]}`, sk: `REPORT#${reporters[0]}#2026-11-25T01:00:00.000Z` });
-
-    const response = await call("POST", "/admin/triage/results", { body: { results: [
-      { reportId: critical, ...judgment({ severity: "critical", category: "child_safety", recommendedAction: "hide" }) },
-      { reportId: low, ...judgment({ severity: "bad" }) },
-      { reportId: low, ...judgment() },
-      { reportId: resolved, ...judgment() },
-      { reportId: triaged, ...judgment() },
-      { reportId: missing, ...judgment() },
-      { reportId: "garbage!", ...judgment() },
-      { reportId: critical, ...judgment() },
-      "not an object",
-      judgment(),
-    ] } });
-    expect(response.status).toBe(200);
-    expect(response.body.results).toEqual([
-      { reportId: critical, ok: true, autoHidden: true },
-      { reportId: low, ok: false, code: "INVALID_TRIAGE" },
-      { reportId: low, ok: true, autoHidden: false },
-      { reportId: resolved, ok: false, code: "REPORT_RESOLVED" },
-      { reportId: triaged, ok: false, code: "ALREADY_TRIAGED" },
-      { reportId: missing, ok: false, code: "NOT_FOUND" },
-      { reportId: "garbage!", ok: false, code: "NOT_FOUND" },
-      { reportId: critical, ok: false, code: "ALREADY_TRIAGED" },
-      { reportId: null, ok: false, code: "INVALID_TRIAGE" },
-      { reportId: null, ok: false, code: "INVALID_TRIAGE" },
-    ]);
-    const stored = [...fake.items.values()].find((item) => encodeReportId(item as never) === critical)!;
-    expect(stored.aiTriage).toMatchObject({
-      status: "ok", severity: "critical", category: "child_safety", model: "muse-chat", source: "chat",
-    });
-    expect(fake.get(`WORK#${workIds[0]}`, "META")).toMatchObject({ moderationAutoHiddenReason: "ai" });
-    expect(fake.get(`WORK#${workIds[1]}`, "META")!.moderationHidden).toBeUndefined();
-  });
-
-  it("refuses a results body that is not 1 to 50 items", async () => {
-    for (const body of [{}, { results: [] }, { results: "x" }, { results: Array(51).fill(judgment()) }]) {
-      const response = await call("POST", "/admin/triage/results", { body });
-      expect(response.status).toBe(400);
-      expect(response.body.code).toBe("INVALID_RESULTS");
-    }
   });
 });
 

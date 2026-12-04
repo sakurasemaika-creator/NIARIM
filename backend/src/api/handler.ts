@@ -89,7 +89,6 @@ import {
   getAdminTriagePrompt,
   listTriageBotReports,
   revokeAdminTriageToken,
-  submitAdminTriageResults,
   submitTriageBotJudgment,
 } from "./routes/triage";
 import {
@@ -241,7 +240,6 @@ const routes: Route[] = [
   route("POST", "/admin/triage/token", (e) => createAdminTriageToken(e)),
   route("POST", "/admin/triage/token/revoke", (e) => revokeAdminTriageToken(e)),
   route("GET", "/admin/triage/prompt", (e) => getAdminTriagePrompt(e)),
-  route("POST", "/admin/triage/results", (e) => submitAdminTriageResults(e)),
 
   // Inquiry ingest: NIARIM-web calls this server-to-server after a
   // successful Resend send (the contact form), and its Email Worker calls it
