@@ -206,6 +206,14 @@ export async function setAttributes(plaza: LocalPlaza, key: { pk: string; sk: st
   });
 }
 
+/** Puts a whole item (for records only Google can sign, such as an AdMob receipt). */
+export async function putItem(plaza: LocalPlaza, item: Record<string, unknown>): Promise<void> {
+  await plaza.dynamo("PutItem", {
+    TableName: plaza.tableName,
+    Item: Object.fromEntries(Object.entries(item).map(([k, v]) => [k, toAttr(v)])),
+  });
+}
+
 export async function getItem(plaza: LocalPlaza, key: { pk: string; sk: string }): Promise<any> {
   const r = await plaza.dynamo("GetItem", {
     TableName: plaza.tableName, Key: { pk: { S: key.pk }, sk: { S: key.sk } }, ConsistentRead: true,

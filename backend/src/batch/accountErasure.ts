@@ -6,6 +6,7 @@ import {
 import type { TransactWriteCommandInput } from "@aws-sdk/lib-dynamodb";
 import { ddb, Keys, tableName } from "../lib/dynamo";
 import { PERIOD_SCORE_VERSION, periodBookmarkWrites, periodScoreKey, periodsStillInWindow } from "../lib/periodBookmarkRanking";
+import { PRESENT_ITEM_TYPE } from "../lib/opalGifts";
 import { TABLE_ITEM_TYPE } from "../lib/types";
 
 type Key = { pk: string; sk: string };
@@ -137,6 +138,32 @@ async function removeFollowMirror(row: Row, accountId: string) {
   await removeWith(rowKey(row), changes);
 }
 
+/** A present addressed to listed accounts keeps every other account on it. */
+async function forgetPresentAddressee(row: Row, accountId: string) {
+  const eligibility = row.eligibility as { accountIds?: unknown } | undefined;
+  const ids = Array.isArray(eligibility?.accountIds) ? eligibility.accountIds : [];
+  if (!ids.includes(accountId)) return;
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(), Key: rowKey(row),
+      UpdateExpression: "SET eligibility.accountIds = :rest",
+      ConditionExpression: "itemType = :type AND eligibility.accountIds = :ids",
+      ExpressionAttributeValues: {
+        ":rest": ids.filter((id) => id !== accountId), ":ids": ids, ":type": PRESENT_ITEM_TYPE,
+      },
+    }));
+  } catch (error) {
+    // A present changed while erasing: the next run of the job reads it again.
+    if (!(error instanceof ConditionalCheckFailedException)) throw error;
+    throw new Error("Present changed during account erasure");
+  }
+}
+
+/** Report-mail throttle markers for the account (`MODERATION_NOTICE#USER#{id}…`). */
+function moderationNoticePrefix(accountId: string): string {
+  return Keys.moderationNotice(Keys.user(accountId).pk).pk;
+}
+
 async function eraseRow(row: Row, accountId: string) {
   const ownPartition = row.pk === Keys.user(accountId).pk;
   const ownedWork = row.authorId === accountId && row.itemType === TABLE_ITEM_TYPE.Work;
@@ -157,6 +184,11 @@ async function eraseRow(row: Row, accountId: string) {
 
   if (row.itemType === "WORK_DETAIL" && row.authorId === accountId) {
     return remove(rowKey(row), "authorId", accountId);
+  }
+  if (row.itemType === PRESENT_ITEM_TYPE) return forgetPresentAddressee(row, accountId);
+  const notice = moderationNoticePrefix(accountId);
+  if (row.pk === notice || row.pk.startsWith(notice + "#")) {
+    return remove(rowKey(row), "pk", row.pk);
   }
   if (row.itemType === "DEVICE_OWNER_V1" && row.owner === accountId) {
     return remove(rowKey(row), "owner", accountId);
@@ -265,9 +297,12 @@ export async function handler(_event: unknown, context: Context): Promise<void> 
       ExclusiveStartKey: cursor,
       FilterExpression:
         "pk = :userKey OR niarimUserId = :id OR authorId = :id OR " +
-        "#owner = :id OR reporterId = :id OR blockedId = :id OR blockerId = :id OR targetId = :id OR followerId = :id",
+        "#owner = :id OR reporterId = :id OR blockedId = :id OR blockerId = :id OR targetId = :id OR followerId = :id OR " +
+        "begins_with(pk, :notice) OR contains(eligibility.accountIds, :id)",
       ExpressionAttributeNames: { "#owner": "owner" },
-      ExpressionAttributeValues: { ":userKey": Keys.user(accountId).pk, ":id": accountId },
+      ExpressionAttributeValues: {
+        ":userKey": Keys.user(accountId).pk, ":id": accountId, ":notice": moderationNoticePrefix(accountId),
+      },
     }));
     for (const row of (batch.Items ?? []) as Row[]) {
       if (context.getRemainingTimeInMillis() < 4000) return;
