@@ -62,8 +62,12 @@ void main() {
       'character ink 8.0 rough 6.0': 0x4c0967f2e6b51c49,
       'character ink 8.0 rough 12.0': 0x7ec761d1d4113dfe,
       'character ink 8.0 rough 20.0': -0x64cfe3b5fa2067bb,
-      'character ink 12.0 rough 6.0': -0x126afe5f3d22fc0e,
-      'character ink 12.0 rough 12.0': 0x58f082b4d730b06d,
+      // Changed on purpose (2026-12-04): the 12 px pen presses the smile
+      // into the collar, which ran the smile down as a V into it and lost
+      // the collar's right half; the smile is a round turn again and the
+      // collar runs straight across.
+      'character ink 12.0 rough 6.0': 0x71a4d914fe2d8b1b,
+      'character ink 12.0 rough 12.0': -0x764160a05b9298e4,
       'character ink 12.0 rough 20.0': 0x845b45637601130,
       'character on white': -0x5fb002756bf88751,
       'character 400x220': -0x7fee06ee90e8e209,

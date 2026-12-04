@@ -272,7 +272,13 @@ class AutoLineartEngine {
     final paper = _distanceToPaper(cleaned, localWidth, localHeight);
     final rawPaths = _resolveJunctions(
       _separateMerges(
-        _traceSkeleton(skeleton, localWidth, localHeight),
+        _unpressTurns(
+          _traceSkeleton(skeleton, localWidth, localHeight),
+          cleaned,
+          paper,
+          localWidth,
+          localHeight,
+        ),
         paper,
         localWidth,
         localHeight,
@@ -292,7 +298,7 @@ class AutoLineartEngine {
     }
 
     // One line's width: the middle of the ink widths along the lines.
-    final inkWidths = <double>[
+    final inkWidths = Float64List.fromList([
       for (final raw in rawPaths)
         for (final p in raw.points)
           math.max(
@@ -302,10 +308,10 @@ class AutoLineartEngine {
                         p.x.floor().clamp(0, localWidth - 1)] -
                 1,
           ),
-    ]..sort();
+    ]);
     final lineWidth = inkWidths.isEmpty
         ? rough
-        : inkWidths[inkWidths.length ~/ 2];
+        : _select(inkWidths, inkWidths.length ~/ 2);
 
     final paths = <AutoLineartPath>[];
     for (final raw in rawPaths) {
@@ -1662,6 +1668,551 @@ class AutoLineartEngine {
     return null;
   }
 
+  /// A line turning back round paper (a smile) whose turn a thick pen
+  /// pressed into a line running across under it (a collar) has lost the
+  /// turn's ink in that line's: thinning runs its two sides down as a V into
+  /// the other line, and the V's point carries on to it. Lines meeting within
+  /// a line's width of each other are one place; where two of the lines
+  /// leaving it head off on the same side of two that run on through it,
+  /// with paper between them, put the turn's course back as the rough has
+  /// it: half a line in from the edge of the paper it turns round, the one
+  /// edge of its ink that is left. What thinning ran from the V's point to
+  /// the other line goes, and the two halves of the line running through,
+  /// left meeting only each other there, are one line again, marked with
+  /// the turn ([_RawPath.pressedBy]): the turn's ink lies over its edge on
+  /// that side. A turn whose paper comes to a point (a corner pressed into a
+  /// line) is left alone, so the corner keeps its point.
+  static List<_RawPath> _unpressTurns(
+    List<_RawPath> paths,
+    Uint8List ink,
+    Float64List paper,
+    int width,
+    int height,
+  ) {
+    if (paths.length < 4) return paths;
+    // The line ends at each junction point.
+    final endsAt = <(double, double), List<(int, bool)>>{};
+    for (var i = 0; i < paths.length; i++) {
+      final points = paths[i].points;
+      if (points.length < 2) continue;
+      if (paths[i].startIsJunction) {
+        (endsAt[(points.first.x, points.first.y)] ??= []).add((i, true));
+      }
+      if (paths[i].endIsJunction) {
+        (endsAt[(points.last.x, points.last.y)] ??= []).add((i, false));
+      }
+    }
+    // Four ends at least where the lines meet: at one point, or at two
+    // joined by a short line.
+    var crowded = false;
+    for (final ends in endsAt.values) {
+      if (ends.length >= 4) {
+        crowded = true;
+        break;
+      }
+    }
+    if (!crowded) {
+      for (final path in paths) {
+        if (!path.startIsJunction || !path.endIsJunction) continue;
+        final a = path.points.first, b = path.points.last;
+        if ((endsAt[(a.x, a.y)]?.length ?? 0) >= 3 &&
+            (endsAt[(b.x, b.y)]?.length ?? 0) >= 3 &&
+            (a.x != b.x || a.y != b.y)) {
+          crowded = true;
+          break;
+        }
+      }
+    }
+    if (!crowded) return paths;
+
+    double paperAt(double x, double y) {
+      final px = x.floor(), py = y.floor();
+      if (px < 0 || py < 0 || px >= width || py >= height) return 0;
+      return paper[py * width + px];
+    }
+
+    // One line's width, as _resolveJunctions takes it (the middle of the
+    // widths along the lines, picked out without sorting them all).
+    var counted = 0;
+    for (final path in paths) {
+      counted += math.max(0, path.points.length - 4);
+    }
+    if (counted == 0) return paths;
+    final widths = Float64List(counted);
+    counted = 0;
+    for (final path in paths) {
+      for (var i = 2; i + 2 < path.points.length; i++) {
+        widths[counted++] = math.max(
+          1.0,
+          2 * paperAt(path.points[i].x, path.points[i].y) - 1,
+        );
+      }
+    }
+    final line = math.max(2.0, _select(widths, widths.length ~/ 2));
+
+    // The places: junction points joined by a line shorter than one line's
+    // width, both met by other lines too.
+    final places = endsAt.keys.toList(growable: false);
+    final placeOf = {for (var k = 0; k < places.length; k++) places[k]: k};
+    final parent = List<int>.generate(places.length, (k) => k);
+    int find(int a) {
+      while (parent[a] != a) {
+        parent[a] = parent[parent[a]];
+        a = parent[a];
+      }
+      return a;
+    }
+
+    final inside = <int>{};
+    for (var i = 0; i < paths.length; i++) {
+      final path = paths[i];
+      if (!path.startIsJunction || !path.endIsJunction) continue;
+      if (path.points.length < 2) continue;
+      final a = placeOf[(path.points.first.x, path.points.first.y)]!;
+      final b = placeOf[(path.points.last.x, path.points.last.y)]!;
+      if (a == b) continue;
+      if (endsAt[places[a]]!.length < 2 || endsAt[places[b]]!.length < 2) {
+        continue;
+      }
+      if (_lengthOf(path.points) >= line) continue;
+      inside.add(i);
+      parent[find(a)] = find(b);
+    }
+    final members = <int, List<int>>{};
+    for (var k = 0; k < places.length; k++) {
+      (members[find(k)] ??= []).add(k);
+    }
+
+    final level = (line + 1) / 2;
+    final used = <int>{};
+    final replaced = <int, _RawPath>{};
+    final dropped = <int>{};
+    final throughs = <((int, bool), (int, bool), List<AutoLineartPoint>)>[];
+    for (final group in members.values) {
+      final leaving = <(int, bool)>[
+        for (final k in group)
+          for (final end in endsAt[places[k]]!)
+            if (!inside.contains(end.$1)) end,
+      ];
+      if (leaving.length < 4) continue;
+      final outward = [
+        for (final (i, atStart) in leaving)
+          atStart
+              ? paths[i].points
+              : paths[i].points.reversed.toList(growable: false),
+      ];
+      final headings = [
+        for (final side in outward) _headingFrom(side, line * 1.5),
+      ];
+      // The two running on through it, the most nearly opposite.
+      var c = -1, d = -1;
+      var straightest = -.7;
+      for (var x = 0; x < leaving.length; x++) {
+        for (var y = x + 1; y < leaving.length; y++) {
+          final hx = headings[x], hy = headings[y];
+          if (hx == null || hy == null) continue;
+          final cos = _dot(hx, hy);
+          if (cos < straightest) {
+            straightest = cos;
+            c = x;
+            d = y;
+          }
+        }
+      }
+      if (c < 0) continue;
+      final across = _normalized(
+        AutoLineartPoint(
+          headings[d]!.x - headings[c]!.x,
+          headings[d]!.y - headings[c]!.y,
+        ),
+      );
+      if (across == null) continue;
+      // The two leaving on one side of it, each clearly off its course.
+      for (final sign in const [1.0, -1.0]) {
+        final arms = <int>[
+          for (var k = 0; k < leaving.length; k++)
+            if (k != c &&
+                k != d &&
+                headings[k] != null &&
+                sign *
+                        (across.x * headings[k]!.y -
+                            across.y * headings[k]!.x) >=
+                    .5)
+              k,
+        ];
+        if (arms.length != 2) continue;
+        final (ia, atStartA) = leaving[arms[0]];
+        final (ib, atStartB) = leaving[arms[1]];
+        if (ia == ib || used.contains(ia) || used.contains(ib)) continue;
+        final turn = _pressedTurn(
+          outward[arms[0]],
+          outward[arms[1]],
+          headings[arms[0]]!,
+          headings[arms[1]]!,
+          [for (final k in group) places[k]],
+          ink,
+          width,
+          height,
+          line,
+          level,
+        );
+        if (turn == null) continue;
+        final pathA = paths[ia], pathB = paths[ib];
+        used
+          ..add(ia)
+          ..add(ib);
+        replaced[math.min(ia, ib)] = _RawPath(
+          points: List.unmodifiable(turn),
+          startIsJunction: atStartA
+              ? pathA.endIsJunction
+              : pathA.startIsJunction,
+          endIsJunction: atStartB ? pathB.endIsJunction : pathB.startIsJunction,
+        );
+        dropped.add(math.max(ia, ib));
+        throughs.add((leaving[c], leaving[d], turn));
+      }
+    }
+    if (replaced.isEmpty) return paths;
+
+    // What thinning ran from a V's point on into the place, left with
+    // nothing else meeting it at its end there.
+    var count = <(double, double), int>{};
+    for (var changed = true; changed;) {
+      changed = false;
+      count = <(double, double), int>{};
+      for (var i = 0; i < paths.length; i++) {
+        if (dropped.contains(i) || replaced.containsKey(i)) continue;
+        final path = paths[i];
+        if (path.points.length < 2) continue;
+        if (path.startIsJunction) {
+          final p = path.points.first;
+          count[(p.x, p.y)] = (count[(p.x, p.y)] ?? 0) + 1;
+        }
+        if (path.endIsJunction) {
+          final p = path.points.last;
+          count[(p.x, p.y)] = (count[(p.x, p.y)] ?? 0) + 1;
+        }
+      }
+      for (final i in inside) {
+        if (dropped.contains(i)) continue;
+        final a = paths[i].points.first, b = paths[i].points.last;
+        if ((count[(a.x, a.y)] ?? 0) < 2 || (count[(b.x, b.y)] ?? 0) < 2) {
+          dropped.add(i);
+          changed = true;
+        }
+      }
+    }
+    // The line running through, left meeting nothing else where the V's
+    // point ran into it: one line again, as if the turn had not touched it.
+    for (final ((ic, atStartC), (id, atStartD), turn) in throughs) {
+      if (ic == id) continue;
+      if (replaced.containsKey(ic) ||
+          replaced.containsKey(id) ||
+          dropped.contains(ic) ||
+          dropped.contains(id)) {
+        continue;
+      }
+      final pathC = paths[ic], pathD = paths[id];
+      final atC = atStartC ? pathC.points.first : pathC.points.last;
+      final atD = atStartD ? pathD.points.first : pathD.points.last;
+      if (atC.x != atD.x || atC.y != atD.y || count[(atC.x, atC.y)] != 2) {
+        continue;
+      }
+      // Thinning bent it towards the V's point there; it runs on straight
+      // across instead, a point every pixel or so.
+      final into = (atStartC ? pathC.points.reversed : pathC.points).toList();
+      final out = (atStartD ? pathD.points : pathD.points.reversed).toList();
+      var keepInto = into.length - 1, keepOut = 0;
+      while (keepInto > 0 && _distance(into[keepInto - 1], atC) < line / 2) {
+        keepInto--;
+      }
+      while (keepOut < out.length - 1 &&
+          _distance(out[keepOut + 1], atC) < line / 2) {
+        keepOut++;
+      }
+      if (keepInto > 0) keepInto--;
+      if (keepOut < out.length - 1) keepOut++;
+      final from = into[keepInto], to = out[keepOut];
+      final steps = math.max(1, _distance(from, to).round());
+      replaced[math.min(ic, id)] = _RawPath(
+        points: List.unmodifiable([
+          ...into.sublist(0, keepInto + 1),
+          for (var k = 1; k < steps; k++)
+            AutoLineartPoint(
+              from.x + (to.x - from.x) * k / steps,
+              from.y + (to.y - from.y) * k / steps,
+            ),
+          ...out.sublist(keepOut),
+        ]),
+        startIsJunction: atStartC ? pathC.endIsJunction : pathC.startIsJunction,
+        endIsJunction: atStartD ? pathD.endIsJunction : pathD.startIsJunction,
+        pressedBy: List.unmodifiable(turn),
+      );
+      dropped.add(math.max(ic, id));
+    }
+    return [
+      for (var i = 0; i < paths.length; i++)
+        if (replaced[i] case final turn?)
+          turn
+        else if (!dropped.contains(i))
+          paths[i],
+    ];
+  }
+
+  /// The course of a turn pressed into a line (see [_unpressTurns]): its two
+  /// sides [a] and [b], each from the place where the lines meet ([at], its
+  /// junction points) outwards, heading off as [headingA] and [headingB].
+  /// The points from [a]'s far end round to [b]'s, or null when they turn
+  /// round no paper close by, the course round it leaves the ink or runs
+  /// far, or the paper comes to a point.
+  static List<AutoLineartPoint>? _pressedTurn(
+    List<AutoLineartPoint> a,
+    List<AutoLineartPoint> b,
+    AutoLineartPoint headingA,
+    AutoLineartPoint headingB,
+    List<(double, double)> at,
+    Uint8List ink,
+    int width,
+    int height,
+    double line,
+    double level,
+  ) {
+    var cx = 0.0, cy = 0.0;
+    for (final (x, y) in at) {
+      cx += x;
+      cy += y;
+    }
+    cx /= at.length;
+    cy /= at.length;
+    // The paper the turn goes round: between its two sides.
+    final between = _normalized(
+      AutoLineartPoint(headingA.x + headingB.x, headingA.y + headingB.y),
+    );
+    if (between == null) return null;
+    int? seedX, seedY;
+    var seedAt = 0.0;
+    for (var s = 0.0; s <= line * 3; s += .5) {
+      final x = (cx + between.x * s).floor(), y = (cy + between.y * s).floor();
+      if (x < 0 || y < 0 || x >= width || y >= height) break;
+      if (ink[y * width + x] == 0) {
+        seedX = x;
+        seedY = y;
+        seedAt = s;
+        break;
+      }
+    }
+    if (seedX == null || seedY == null) return null;
+    // A window round the place and the stretch of each side looked along
+    // below, with room for the paper the course keeps to.
+    final reach = (seedAt + line) * 2 + line;
+    var minX = seedX + .5, maxX = seedX + .5;
+    var minY = seedY + .5, maxY = seedY + .5;
+    void include(double x, double y) {
+      minX = math.min(minX, x);
+      maxX = math.max(maxX, x);
+      minY = math.min(minY, y);
+      maxY = math.max(maxY, y);
+    }
+
+    for (final (x, y) in at) {
+      include(x, y);
+    }
+    for (final side in [a, b]) {
+      var along = 0.0;
+      for (var k = 0; k < side.length; k++) {
+        if (k > 0) along += _distance(side[k - 1], side[k]);
+        if (along > reach + line * 2) break;
+        include(side[k].x, side[k].y);
+      }
+    }
+    final margin = level + 3;
+    final left = math.max(0, (minX - margin).floor());
+    final top = math.max(0, (minY - margin).floor());
+    final w = math.min(width, (maxX + margin).ceil() + 1) - left;
+    final h = math.min(height, (maxY + margin).ceil() + 1) - top;
+    if (w <= 2 || h <= 2) return null;
+    // The paper round the turn, and how far each pixel is from it.
+    final pocket = Uint8List(w * h)..fillRange(0, w * h, 1);
+    final queue = Int32List(w * h);
+    var queued = 1;
+    queue[0] = (seedY - top) * w + seedX - left;
+    pocket[queue[0]] = 0;
+    for (var head = 0; head < queued; head++) {
+      final p = queue[head];
+      final x = p % w, y = p ~/ w;
+      for (var n = 0; n < 4; n++) {
+        final nx = x + const [1, -1, 0, 0][n];
+        final ny = y + const [0, 0, 1, -1][n];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        final q = ny * w + nx;
+        if (pocket[q] == 0 || ink[(top + ny) * width + left + nx] != 0) {
+          continue;
+        }
+        pocket[q] = 0;
+        queue[queued++] = q;
+      }
+    }
+    final away = _distanceToPaper(pocket, w, h);
+    double awayAt(double x, double y) {
+      final px = x.floor() - left, py = y.floor() - top;
+      if (px < 0 || py < 0 || px >= w || py >= h) return double.infinity;
+      return away[py * w + px];
+    }
+
+    // Where each side, followed out from the place, is back on that course
+    // for good: on it for a line's width on (or to its end), and then two
+    // line widths further on (or its end), where it heads along the course
+    // too. Thinning runs each side of the V straight from the turn's ends
+    // to its point, across the course and close beside it.
+    int? onCourse(List<AutoLineartPoint> side) {
+      final along = <double>[0];
+      for (var k = 1; k < side.length; k++) {
+        along.add(along.last + _distance(side[k - 1], side[k]));
+      }
+      bool on(int j) => (awayAt(side[j].x, side[j].y) - level).abs() <= 1;
+      for (var k = 0; k < side.length && along[k] <= reach; k++) {
+        var steady = true;
+        for (var j = k; j < side.length && along[j] - along[k] <= line; j++) {
+          if (!on(j)) {
+            steady = false;
+            break;
+          }
+        }
+        if (!steady) continue;
+        var cut = k;
+        while (cut + 1 < side.length &&
+            along[cut + 1] - along[k] <= line * 2 &&
+            on(cut + 1)) {
+          cut++;
+        }
+        return cut;
+      }
+      return null;
+    }
+
+    final cutA = onCourse(a), cutB = onCourse(b);
+    if (cutA == null || cutB == null) return null;
+    // The course: the ink pixels that far from the paper, the fewest steps
+    // from one side's point to the other's.
+    bool onBand(int x, int y) =>
+        x >= 0 &&
+        y >= 0 &&
+        x < w &&
+        y < h &&
+        ink[(top + y) * width + left + x] != 0 &&
+        (away[y * w + x] - level).abs() <= .8;
+    int? nearest(AutoLineartPoint p) {
+      int? best;
+      var bestD = double.infinity;
+      final px = p.x.floor() - left, py = p.y.floor() - top;
+      for (var y = py - 2; y <= py + 2; y++) {
+        for (var x = px - 2; x <= px + 2; x++) {
+          if (!onBand(x, y)) continue;
+          final dx = x + .5 + left - p.x, dy = y + .5 + top - p.y;
+          final dd = dx * dx + dy * dy;
+          if (dd < bestD) {
+            bestD = dd;
+            best = y * w + x;
+          }
+        }
+      }
+      return best;
+    }
+
+    final from = nearest(a[cutA]), to = nearest(b[cutB]);
+    if (from == null || to == null) return null;
+    final previous = Int32List(w * h)..fillRange(0, w * h, -2);
+    previous[from] = -1;
+    queue[0] = from;
+    queued = 1;
+    for (var head = 0; head < queued && previous[to] == -2; head++) {
+      final p = queue[head];
+      final x = p % w, y = p ~/ w;
+      for (final (dx, dy) in _neighbors) {
+        final nx = x + dx, ny = y + dy;
+        if (!onBand(nx, ny)) continue;
+        final q = ny * w + nx;
+        if (previous[q] != -2) continue;
+        previous[q] = p;
+        queue[queued++] = q;
+      }
+    }
+    if (previous[to] == -2) return null;
+    final route = <int>[];
+    for (var p = to; p != -1; p = previous[p]) {
+      route.add(p);
+    }
+    // Not far round: about as long as the V it replaces, or a little longer.
+    final direct =
+        _distance(a[cutA], AutoLineartPoint(cx, cy)) +
+        _distance(b[cutB], AutoLineartPoint(cx, cy));
+    if (route.length > direct * 2 + line) return null;
+    // Each pixel moved onto the course itself.
+    final course = <AutoLineartPoint>[
+      for (final p in route.reversed)
+        () {
+          final x = p % w, y = p ~/ w;
+          double at(int ax, int ay) =>
+              away[ay.clamp(0, h - 1) * w + ax.clamp(0, w - 1)];
+          final gx = (at(x + 1, y) - at(x - 1, y)) / 2;
+          final gy = (at(x, y + 1) - at(x, y - 1)) / 2;
+          final g2 = gx * gx + gy * gy;
+          var shift = g2 < 1e-9 ? 0.0 : (away[p] - level) / g2;
+          final g = math.sqrt(g2);
+          if (shift * g > 1) shift = 1 / g;
+          if (shift * g < -1) shift = -1 / g;
+          return AutoLineartPoint(
+            left + x + .5 - gx * shift,
+            top + y + .5 - gy * shift,
+          );
+        }(),
+    ];
+    // The paper coming to a point: the course turns round it as tightly as
+    // half a line, a corner's turn, not a curve's.
+    final along = <double>[0];
+    for (var k = 1; k < course.length; k++) {
+      along.add(along.last + _distance(course[k - 1], course[k]));
+    }
+    final chord = level;
+    if (along.last > chord * 2) {
+      AutoLineartPoint pointAt(double s) {
+        var k = 1;
+        while (k < along.length - 1 && along[k] < s) {
+          k++;
+        }
+        final span = along[k] - along[k - 1];
+        final t = span <= 0 ? 0.0 : ((s - along[k - 1]) / span).clamp(0.0, 1.0);
+        return AutoLineartPoint(
+          course[k - 1].x + (course[k].x - course[k - 1].x) * t,
+          course[k - 1].y + (course[k].y - course[k - 1].y) * t,
+        );
+      }
+
+      for (var s = chord; s <= along.last - chord; s += .5) {
+        final p0 = pointAt(s - chord), p1 = pointAt(s), p2 = pointAt(s + chord);
+        final h1 = math.atan2(p1.y - p0.y, p1.x - p0.x);
+        final h2 = math.atan2(p2.y - p1.y, p2.x - p1.x);
+        if (_wrapAngle(h2 - h1).abs() > .8) return null;
+      }
+    }
+    // Joined on where each side leaves off, not back behind it.
+    int closest(AutoLineartPoint p) {
+      var best = 0;
+      for (var k = 1; k < course.length; k++) {
+        if (_distance(course[k], p) < _distance(course[best], p)) best = k;
+      }
+      return best;
+    }
+
+    final first = closest(a[cutA]), last = closest(b[cutB]);
+    if (last - first < 2) return null;
+    return [
+      ...a.sublist(cutA).reversed,
+      ...course.sublist(first + 1, last),
+      ...b.sublist(cutB),
+    ];
+  }
+
   /// Whether path [own] only bridges across between two other lines: at
   /// each of its ends exactly two other lines, running on through the
   /// junction (more than 100° apart) and each leaving it at least 75° from
@@ -1743,6 +2294,39 @@ class AutoLineartEngine {
       }
     }
     return arms == 2;
+  }
+
+  /// The [k]th smallest of [values] (0 the smallest), as sorting them
+  /// would give; [values] is reordered.
+  static double _select(Float64List values, int k) {
+    var lo = 0, hi = values.length - 1;
+    while (lo < hi) {
+      final pivot = values[(lo + hi) >> 1];
+      var i = lo, j = hi;
+      while (i <= j) {
+        while (values[i] < pivot) {
+          i++;
+        }
+        while (values[j] > pivot) {
+          j--;
+        }
+        if (i <= j) {
+          final t = values[i];
+          values[i] = values[j];
+          values[j] = t;
+          i++;
+          j--;
+        }
+      }
+      if (k <= j) {
+        hi = j;
+      } else if (k >= i) {
+        lo = i;
+      } else {
+        return values[k];
+      }
+    }
+    return values[k];
   }
 
   static double _lengthOf(List<AutoLineartPoint> points) {
@@ -1831,13 +2415,13 @@ class AutoLineartEngine {
     }
 
     // One line's width: the middle of the ink widths along all the lines.
-    final widths = <double>[
+    final widths = Float64List.fromList([
       for (final path in paths)
         for (var i = 2; i + 2 < path.points.length; i++)
           inkWidth(path.points[i]),
-    ]..sort();
+    ]);
     if (widths.isEmpty) return input;
-    final line = math.max(2.0, widths[widths.length ~/ 2]);
+    final line = math.max(2.0, _select(widths, widths.length ~/ 2));
 
     // The junctions, as clusters: two junctions joined by a line shorter
     // than one line's width are one place.
@@ -2064,19 +2648,106 @@ class AutoLineartEngine {
             return AutoLineartPoint(-t.y, t.x);
           }(),
       ];
-      final plus = smoothed([
-        for (var k = 0; k < count; k++)
-          edge(points[inner[k]], normals[k]) + .5 - line / 2,
-      ]);
-      final minus = smoothed([
-        for (var k = 0; k < count; k++)
-          edge(
-                points[inner[k]],
-                AutoLineartPoint(-normals[k].x, -normals[k].y),
-              ) +
-              .5 -
-              line / 2,
-      ]);
+      // Where a turn pressed into this line lies over its ink (a smile's
+      // bottom on a collar), the edge on that side is the turn's, not this
+      // line's: there the line's edge runs on straight between where it
+      // shows on either side.
+      final pressed = paths[i].pressedBy;
+      // The pixels the turn's ink lies over: within half a line (and a
+      // pixel for its soft edge) of its centre line.
+      var turnLeft = 0, turnTop = 0, turnWidth = 0, turnHeight = 0;
+      var underTurn = Uint8List(0);
+      if (pressed != null) {
+        final reach = line / 2 + 1;
+        var minX = double.infinity, minY = double.infinity;
+        var maxX = -double.infinity, maxY = -double.infinity;
+        for (final q in pressed) {
+          minX = math.min(minX, q.x);
+          maxX = math.max(maxX, q.x);
+          minY = math.min(minY, q.y);
+          maxY = math.max(maxY, q.y);
+        }
+        turnLeft = (minX - reach).floor();
+        turnTop = (minY - reach).floor();
+        turnWidth = (maxX + reach).ceil() - turnLeft + 1;
+        turnHeight = (maxY + reach).ceil() - turnTop + 1;
+        underTurn = Uint8List(turnWidth * turnHeight);
+        for (final q in pressed) {
+          final y0 = math.max(0, (q.y - reach).floor() - turnTop);
+          final y1 = math.min(turnHeight - 1, (q.y + reach).ceil() - turnTop);
+          final x0 = math.max(0, (q.x - reach).floor() - turnLeft);
+          final x1 = math.min(turnWidth - 1, (q.x + reach).ceil() - turnLeft);
+          for (var y = y0; y <= y1; y++) {
+            final dy = turnTop + y + .5 - q.y;
+            for (var x = x0; x <= x1; x++) {
+              final dx = turnLeft + x + .5 - q.x;
+              if (dx * dx + dy * dy < reach * reach) {
+                underTurn[y * turnWidth + x] = 1;
+              }
+            }
+          }
+        }
+      }
+      bool turnOver(double x, double y) {
+        final px = x.floor() - turnLeft, py = y.floor() - turnTop;
+        return px >= 0 &&
+            py >= 0 &&
+            px < turnWidth &&
+            py < turnHeight &&
+            underTurn[py * turnWidth + px] != 0;
+      }
+
+      List<double> edges(double sign) {
+        final raw = <double?>[];
+        for (var k = 0; k < count; k++) {
+          final p = points[inner[k]];
+          final normal = AutoLineartPoint(
+            normals[k].x * sign,
+            normals[k].y * sign,
+          );
+          if (pressed == null) {
+            raw.add(edge(p, normal) + .5 - line / 2);
+            continue;
+          }
+          double? reached = 0.0;
+          while (reached! < line * 2) {
+            final x = p.x + normal.x * (reached + .5);
+            final y = p.y + normal.y * (reached + .5);
+            if (paperAt(x, y) < .5) break;
+            if (turnOver(x, y)) {
+              reached = null;
+              break;
+            }
+            reached += .5;
+          }
+          raw.add(reached == null ? null : reached + .5 - line / 2);
+        }
+        if (pressed == null) return [for (final e in raw) e!];
+        final known = [
+          for (var k = 0; k < count; k++)
+            if (raw[k] != null) k,
+        ];
+        if (known.isEmpty) return const [];
+        var next = 0;
+        return [
+          for (var k = 0; k < count; k++)
+            () {
+              if (raw[k] case final e?) return e;
+              while (next < known.length && known[next] < k) {
+                next++;
+              }
+              if (next == 0) return raw[known.first]!;
+              if (next == known.length) return raw[known.last]!;
+              final a = known[next - 1], b = known[next];
+              return raw[a]! + (raw[b]! - raw[a]!) * (k - a) / (b - a);
+            }(),
+        ];
+      }
+
+      final plusEdges = edges(1), minusEdges = edges(-1);
+      if (plusEdges.isEmpty || minusEdges.isEmpty) continue;
+      final plus = smoothed(plusEdges);
+      final minus = smoothed(minusEdges);
       // Two lines crossing at a slant (or touching) come together in the
       // middle of their shared ink and part towards both its ends: not side
       // by side. The junctions settle which way each carries on. (Lines side
@@ -3761,9 +4432,16 @@ class _RawPath {
   final bool startIsJunction;
   final bool endIsJunction;
 
+  /// A line running through a place a turn was pressed into (see
+  /// [AutoLineartEngine._unpressTurns]): that turn's points. Ink of the turn
+  /// lies over this line's ink there, so it does not tell where this line's
+  /// edge is.
+  final List<AutoLineartPoint>? pressedBy;
+
   const _RawPath({
     required this.points,
     required this.startIsJunction,
     required this.endIsJunction,
+    this.pressedBy,
   });
 }

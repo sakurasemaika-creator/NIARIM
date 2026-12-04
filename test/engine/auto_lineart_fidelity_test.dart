@@ -482,6 +482,83 @@ void main() {
     }
   });
 
+  test('a smile a pen about as thick as the rough width (10 to 13 px) '
+      'presses into the collar stays a round smile, apart from the collar, '
+      'which runs straight across over the head\'s round bottom', () async {
+    // The smile's bottom lies over the collar's ink, the head's bottom under
+    // it: thinning ran the smile down as a V into the collar, and the
+    // collar's right half was lost (12 px). Wobbling or not.
+    for (final (pen, wobble) in [
+      for (final pen in [10.0, 11.0, 12.0, 13.0])
+        for (final wobble in [0.0, 1.2]) (pen, wobble),
+    ]) {
+      final at = '$pen px, wobble $wobble';
+      final strokes = _strokes(wobble);
+      final rough = await _penRough(strokes, pen);
+      final lines = _lineart(rough);
+      if (pen == 12 && wobble == 0) {
+        _saveForReview('thick_pen_mouth_12.png', rough, lines);
+      }
+      final [head, shirt, _, smile] = strokes;
+      // Away from its round ends, which thinning shortens.
+      for (final (x, y) in smile) {
+        if (_toLine([smile.first, smile.first], x, y) < 6 ||
+            _toLine([smile.last, smile.last], x, y) < 6) {
+          continue;
+        }
+        expect(
+          _nearestLine(lines, x, y),
+          lessThan(1.6),
+          reason: '$at: smile at (${x.round()}, ${y.round()})',
+        );
+      }
+      for (var y = 139; y <= 141; y++) {
+        for (var x = 106; x <= 126; x++) {
+          expect(
+            lines[(y * _size + x) * 4 + 3],
+            lessThanOrEqualTo(100),
+            reason: '$at: between smile and collar at ($x, $y)',
+          );
+        }
+      }
+      final (ax, ay) = shirt[0];
+      final (bx, by) = shirt[1];
+      double collarAt(double x) => ay + (by - ay) * (x - ax) / (bx - ax);
+      for (var x = 90; x <= 140; x += 2) {
+        expect(
+          _nearestLine(lines, x.toDouble(), collarAt(x.toDouble())),
+          lessThan(1.6),
+          reason: '$at: collar at x = $x',
+        );
+      }
+      var checked = 0;
+      for (final (x, y) in [
+        for (var k = 0; k + 1 < head.length; k++)
+          for (var t = 0.0; t < 1; t += .25)
+            (
+              head[k].$1 + (head[k + 1].$1 - head[k].$1) * t,
+              head[k].$2 + (head[k + 1].$2 - head[k].$2) * t,
+            ),
+      ]) {
+        if (x < 100 || x > 130 || y < 140) continue;
+        checked++;
+        expect(
+          _nearestLine(lines, x, y),
+          lessThan(1.6),
+          reason: '$at: head at (${x.round()}, ${y.round()})',
+        );
+        // And nothing between the head and the collar.
+        final between = ((y + collarAt(x)) / 2).round();
+        expect(
+          lines[(between * _size + x.round()) * 4 + 3],
+          lessThanOrEqualTo(100),
+          reason: '$at: under the collar at (${x.round()}, $between)',
+        );
+      }
+      expect(checked, greaterThan(10), reason: at);
+    }
+  });
+
   test('with a thick, wobbling pen the head runs on round past the slits of '
       'paper between it and the hair outline, with no hook off it', () async {
     final strokes = _strokes(1.2);
