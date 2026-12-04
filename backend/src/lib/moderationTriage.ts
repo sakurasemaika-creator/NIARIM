@@ -21,14 +21,13 @@ import { TABLE_ITEM_TYPE } from "./types";
  * Report triage with Muse in the owner's own chat (no AI provider API key):
  *
  * - the admin page copies a prompt for a Muse chat and pastes Muse's JSON
- *   answer back (`/admin/triage/...`, source `chat`);
+ *   answer back (`/admin/triage/...`, source `chat`) — the way to get a
+ *   judgment right away;
  * - the triage bot (`/triage-bot/...`, source `subscription`) is the
- *   bearer-token API a scheduled judge would call. The scheduled Claude
- *   Code session that used to drive it is discontinued: Muse has no API
- *   and no scheduled session in the product, so nothing currently drives
- *   this path. The endpoint and its token stay, so the owner's own
- *   scheduled Muse task could drive it in future — that is not set up
- *   here, and the token must never be pasted into a chat.
+ *   bearer-token API the owner's scheduled Muse task (every 30 minutes
+ *   from 2027-01-01 01:00 JST) calls through the triage-bot connector.
+ *   The scheduled Claude Code session that used to drive it is
+ *   discontinued. The token must never be pasted into a chat.
  *
  * Both only read open reports and write the same advisory `aiTriage` record.
  * A `critical` judgment on a work hides it pending review
@@ -237,7 +236,7 @@ export async function triageReportViews(reports: ReportItem[]): Promise<TriageRe
 export type SubscriptionTriageSource = "subscription" | "chat";
 
 const MODEL_OF_SOURCE: Record<SubscriptionTriageSource, string> = {
-  // No scheduled session drives the bot path today (see the header
+  // The owner's scheduled Muse task drives the bot path (see the header
   // comment); the label is for a judgment arriving through that path.
   subscription: "muse-scheduled",
   chat: "muse-chat",

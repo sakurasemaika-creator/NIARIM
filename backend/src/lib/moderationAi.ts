@@ -1,9 +1,10 @@
 /**
  * What Muse judges a Work Plaza report by (advisory: a moderator always
- * decides). Muse runs in the owner's own chat — there is no AI provider
- * API key and no scheduled session in the product: the owner copies the
- * prompt from the admin page into a Muse chat, and pastes Muse's JSON
- * answer back (moderationTriage.ts).
+ * decides). Muse judges through the owner's scheduled Muse task (every 30
+ * minutes from 2027-01-01 01:00 JST) via the triage bot, or in the
+ * owner's own chat when a judgment is wanted right away: the owner copies
+ * the prompt from the admin page into a Muse chat, and pastes Muse's JSON
+ * answer back (moderationTriage.ts). There is no AI provider API key.
  *
  * Only the report reason and the work's PUBLIC data (title, description,
  * tags, YouTube thumbnail) are shown to Muse. The reporter's and the

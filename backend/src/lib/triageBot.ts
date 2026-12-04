@@ -6,12 +6,11 @@ import { MODERATION_SETTINGS_ITEM_TYPE } from "./moderation";
 import { forbidden, unauthorized } from "./response";
 
 /**
- * Bearer token of the triage bot: the bearer token a scheduled judge would
- * use to read pending reports (`GET /triage-bot/reports`) and write
- * advisory judgments back. The scheduled Claude Code session that used to
- * drive it is discontinued: Muse has no API and no scheduled session in
- * the product, so nothing currently drives this path. No AI provider API
- * key is involved.
+ * Bearer token of the triage bot: the bearer token the owner's scheduled
+ * Muse task (every 30 minutes from 2027-01-01 01:00 JST) uses to read
+ * pending reports (`GET /triage-bot/reports`) and write advisory
+ * judgments back. The scheduled Claude Code session that used to drive it
+ * is discontinued. No AI provider API key is involved.
  *
  * The token is created on the admin page and shown there once. Only its
  * SHA-256 hash is stored, on the moderation settings item (the same item as
