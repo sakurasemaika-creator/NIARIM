@@ -421,12 +421,19 @@ class CommunityService extends ChangeNotifier {
       );
       if (_disposed || epoch != _rankingEpoch) return false;
       _rankingCursor = page.nextCursor;
+      // The server pages a live list: a work that rose from the next page
+      // between the two reads comes again. Keep its first place (each card
+      // and its key appear once) and only refresh the work itself.
+      final listed = _rankingIds.toSet();
       for (final w in page.works) {
+        if (listed.contains(w.workId)) {
+          _upsert(_plazaCopy(w));
+          continue;
+        }
+        listed.add(w.workId);
         if (w.periodBookmarkCount != null) {
           _periodRankingBookmarkCounts[w.workId] = w.periodBookmarkCount!;
         }
-      }
-      for (final w in page.works) {
         _rankingIds.add(w.workId);
         _upsert(_plazaCopy(w));
       }
