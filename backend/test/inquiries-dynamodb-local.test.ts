@@ -5,6 +5,7 @@
 // ローカル管理画面に表示される最初の2件になる。
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LocalPlaza, localDynamoEndpoint } from "./e2e/localPlaza";
+import { getItem } from "./e2e/plazaActors";
 
 const endpoint = localDynamoEndpoint();
 const ADMIN = "moderator@example.test";
@@ -231,5 +232,47 @@ describe.skipIf(!endpoint)("inquiries admin API on DynamoDB Local", () => {
         )
       ).status,
     ).toBe(404);
+  });
+
+  it("keeps each inquiry one year after it was received, through status changes", async () => {
+    const yearSeconds = 365 * 24 * 60 * 60;
+    const receivedAt = new Date(Date.now() - 10 * 24 * 3_600_000).toISOString();
+    for (const source of ["form", "mail"]) {
+      const created = await ingest({ ...FIRST_MAIL, subject: `保存期間 ${source}`, source, receivedAt });
+      expect(created.status, created.text).toBe(201);
+      const id = created.json.id as string;
+      const key = { pk: "INQUIRY", sk: `INQUIRY#${id}` };
+      const expected = Math.floor(Date.parse(receivedAt) / 1000) + yearSeconds;
+      expect((await getItem(plaza, key)).ttl).toBe(expected);
+      const deleteAt = new Date(expected * 1000).toISOString();
+      expect((await adminCall("GET", `/admin/inquiries/${id}`)).json.inquiry.deleteAt).toBe(deleteAt);
+      await adminCall("POST", `/admin/inquiries/${id}/resolve`, {});
+      expect((await getItem(plaza, key)).ttl).toBe(expected);
+      const reopened = await adminCall("POST", `/admin/inquiries/${id}/reopen`, {});
+      expect(reopened.json.inquiry.deleteAt).toBe(deleteAt);
+      expect((await getItem(plaza, key)).ttl).toBe(expected);
+    }
+    // Received without a time: counted from when it was stored.
+    const before = Math.floor(Date.now() / 1000);
+    const now = await ingest({ ...SECOND_MAIL, subject: "受信時刻なし", receivedAt: undefined });
+    const ttl = (await getItem(plaza, { pk: "INQUIRY", sk: `INQUIRY#${now.json.id}` })).ttl;
+    expect(ttl).toBeGreaterThanOrEqual(before + yearSeconds);
+    expect(ttl).toBeLessThanOrEqual(Math.floor(Date.now() / 1000) + yearSeconds);
+  });
+
+  it("an inquiry past its year is no longer shown while DynamoDB has yet to delete it", async () => {
+    const old = await ingest({
+      ...SECOND_MAIL,
+      subject: "1年を過ぎた問い合わせ",
+      source: "mail",
+      receivedAt: new Date(Date.now() - 366 * 24 * 3_600_000).toISOString(),
+    });
+    const id = old.json.id as string;
+    expect((await getItem(plaza, { pk: "INQUIRY", sk: `INQUIRY#${id}` })).ttl * 1000).toBeLessThan(Date.now());
+    expect((await adminCall("GET", `/admin/inquiries/${id}`)).status).toBe(404);
+    for (const status of ["open", "all"]) {
+      const listed = await adminCall("GET", `/admin/inquiries?status=${status}&limit=50`);
+      expect(listed.json.inquiries.some((i: any) => i.id === id)).toBe(false);
+    }
   });
 });

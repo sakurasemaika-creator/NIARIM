@@ -1,0 +1,197 @@
+// Per-account limits counted in the Lambda instance's memory: a flood from one
+// signed-in account is turned away with 429 before it reads or writes the
+// table, while everyone else and every anonymous read go on as before.
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { send, tokenPayload } = vi.hoisted(() => ({
+  send: vi.fn(),
+  tokenPayload: { sub: "google-sub-a", iat: 1500 } as Record<string, unknown>,
+}));
+vi.mock("../src/lib/dynamo", async (original) => ({
+  ...(await original<typeof import("../src/lib/dynamo")>()),
+  ddb: { send },
+}));
+vi.mock("google-auth-library", () => ({
+  OAuth2Client: class {
+    async verifyIdToken({ idToken }: { idToken: string }) {
+      return { getPayload: () => ({ ...tokenPayload, sub: idToken }) };
+    }
+  },
+}));
+
+import { handler, routeSignatures } from "../src/api/handler";
+import { tryAuthenticate, verifyGoogleIdentity } from "../src/lib/auth";
+import {
+  RATE_LIMIT_RULES,
+  RATE_LIMITED_MESSAGE,
+  RATE_LIMITED_ROUTES,
+  rateLimitBucketFor,
+  resetRateLimitsForTest,
+  takeRateLimitToken,
+  withRateLimit,
+} from "../src/lib/rateLimit";
+import { ApiError, errorToResponse } from "../src/lib/response";
+
+function event(method: string, path: string, init: { token?: string; query?: Record<string, string>; body?: unknown } = {}) {
+  return {
+    version: "2.0",
+    rawPath: path,
+    rawQueryString: "",
+    headers: init.token ? { authorization: `Bearer ${init.token}` } : {},
+    queryStringParameters: init.query,
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    isBase64Encoded: false,
+    requestContext: { http: { method, path } },
+  } as unknown as APIGatewayProxyEventV2;
+}
+
+beforeEach(() => {
+  resetRateLimitsForTest();
+  send.mockReset();
+  // Every table call fails loudly, so a request that reaches the table shows.
+  send.mockRejectedValue(new Error("table reached"));
+  process.env.GOOGLE_CLIENT_ID = "test-client";
+  process.env.TABLE_NAME = "test-table";
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("token buckets", () => {
+  it("allows the capacity at once, then refills at the per-minute rate", () => {
+    const rule = RATE_LIMIT_RULES.report;
+    const t0 = 1_000_000;
+    for (let i = 0; i < rule.capacity; i++) expect(takeRateLimitToken("report", "a", t0)).toBe(0);
+    const wait = takeRateLimitToken("report", "a", t0);
+    expect(wait).toBe(Math.ceil(60 / rule.refillPerMinute));
+    // Waiting that long gives one action back.
+    expect(takeRateLimitToken("report", "a", t0 + wait * 1000)).toBe(0);
+    expect(takeRateLimitToken("report", "a", t0 + wait * 1000)).toBeGreaterThan(0);
+  });
+
+  it("counts each account and each bucket apart", () => {
+    const t0 = 5_000_000;
+    for (let i = 0; i < RATE_LIMIT_RULES.report.capacity; i++) takeRateLimitToken("report", "a", t0);
+    expect(takeRateLimitToken("report", "a", t0)).toBeGreaterThan(0);
+    expect(takeRateLimitToken("report", "b", t0)).toBe(0);
+    expect(takeRateLimitToken("social", "a", t0)).toBe(0);
+  });
+
+  it("a clock that steps back gives nothing back", () => {
+    const t0 = 9_000_000;
+    for (let i = 0; i < RATE_LIMIT_RULES.report.capacity; i++) takeRateLimitToken("report", "a", t0);
+    expect(takeRateLimitToken("report", "a", t0 - 3_600_000)).toBeGreaterThan(0);
+  });
+
+  it("logs the bucket once per run of refusals, never the account", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const t0 = 2_000_000;
+    for (let i = 0; i < RATE_LIMIT_RULES.report.capacity + 5; i++) takeRateLimitToken("report", "secret-sub", t0);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toBe("rate-limited: report");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("secret-sub");
+  });
+});
+
+describe("charging through sign-in", () => {
+  it("charges once per request, only on a route with a bucket", async () => {
+    const capacity = RATE_LIMIT_RULES.report.capacity;
+    for (let i = 0; i < capacity; i++) {
+      await withRateLimit("report", async () => {
+        await verifyGoogleIdentity("Bearer a");
+        await verifyGoogleIdentity("Bearer a"); // a second check in the same request
+      });
+    }
+    const refused = await withRateLimit("report", () => verifyGoogleIdentity("Bearer a"))
+      .then(() => null, (error: unknown) => error);
+    expect(refused).toBeInstanceOf(ApiError);
+    expect((refused as ApiError).statusCode).toBe(429);
+    // No bucket (admin, anonymous reads): never counted.
+    for (let i = 0; i < 50; i++) await verifyGoogleIdentity("Bearer a");
+  });
+
+  it("a limited account is told so on an optional sign-in, not read as signed out", async () => {
+    for (let i = 0; i < RATE_LIMIT_RULES.search.capacity; i++) {
+      await withRateLimit("search", () => verifyGoogleIdentity("Bearer a"));
+    }
+    const error = await withRateLimit("search", () => tryAuthenticate("Bearer a"))
+      .then(() => null, (e: unknown) => e);
+    expect((error as ApiError).code).toBe("RATE_LIMITED");
+    // Any other sign-in failure is still read as signed out.
+    expect(await tryAuthenticate("Basic nope")).toBeNull();
+  });
+});
+
+describe("the API", () => {
+  it("answers 429 with Retry-After before touching the table", async () => {
+    const capacity = RATE_LIMIT_RULES.report.capacity;
+    for (let i = 0; i < capacity; i++) {
+      const res = await handler(event("POST", "/reports", { token: "flooder", body: {} }));
+      expect(res.statusCode).not.toBe(429);
+    }
+    const callsBefore = send.mock.calls.length;
+    const res = await handler(event("POST", "/reports", { token: "flooder", body: {} }));
+    expect(res.statusCode).toBe(429);
+    expect(Number(res.headers?.["retry-after"])).toBeGreaterThanOrEqual(1);
+    expect(JSON.parse(res.body ?? "{}")).toMatchObject({
+      code: "RATE_LIMITED",
+      error: RATE_LIMITED_MESSAGE,
+      retryAfterSeconds: Number(res.headers?.["retry-after"]),
+    });
+    expect(send.mock.calls.length).toBe(callsBefore);
+    // Another account is not affected.
+    const other = await handler(event("POST", "/reports", { token: "someone-else", body: {} }));
+    expect(other.statusCode).not.toBe(429);
+  });
+
+  it("limits signed-in searches but not anonymous reads or plain listings", async () => {
+    for (let i = 0; i < RATE_LIMIT_RULES.search.capacity; i++) {
+      await handler(event("GET", "/works/latest", { token: "searcher", query: { q: "cat" } }));
+    }
+    const limited = await handler(event("GET", "/works/latest", { token: "searcher", query: { q: "cat" } }));
+    expect(limited.statusCode).toBe(429);
+    // The latest list without a query and anonymous searches are not counted.
+    expect((await handler(event("GET", "/works/latest", { token: "searcher" }))).statusCode).not.toBe(429);
+    for (let i = 0; i < 100; i++) {
+      const res = await handler(event("GET", "/works/latest", { query: { q: "cat" } }));
+      expect(res.statusCode).not.toBe(429);
+    }
+  });
+
+  it("the 429 response carries the header and the usual JSON body", () => {
+    const res = errorToResponse(new ApiError(429, RATE_LIMITED_MESSAGE, "RATE_LIMITED", { retryAfterSeconds: 7 }, { "retry-after": "7" }));
+    expect(res.headers).toMatchObject({ "retry-after": "7", "content-type": "application/json; charset=utf-8" });
+  });
+});
+
+describe("which routes are limited", () => {
+  const exempt = (signature: string) => {
+    const [method, path] = signature.split(" ");
+    if (path.startsWith("/admin/") || path.startsWith("/triage-bot/")) return true;
+    if (signature === "POST /inquiries") return true; // server-to-server, shared secret
+    if (signature === "GET /admob/ssv") return true; // Google's signed callback
+    return method === "GET";
+  };
+
+  it("every non-admin write route has a bucket, and every bucket names a real route", () => {
+    const signatures = new Set(routeSignatures);
+    for (const signature of routeSignatures) {
+      if (exempt(signature)) {
+        expect(RATE_LIMITED_ROUTES[signature], signature).toBeUndefined();
+      } else {
+        expect(RATE_LIMITED_ROUTES[signature], signature).toBeDefined();
+      }
+    }
+    for (const signature of Object.keys(RATE_LIMITED_ROUTES)) {
+      expect(signatures.has(signature), signature).toBe(true);
+    }
+  });
+
+  it("only a search with a query is counted among the reads", () => {
+    expect(rateLimitBucketFor("GET /works/latest", event("GET", "/works/latest", { query: { q: " cat " } }))).toBe("search");
+    expect(rateLimitBucketFor("GET /works/latest", event("GET", "/works/latest", { query: { q: "  " } }))).toBeUndefined();
+    expect(rateLimitBucketFor("GET /works/{id}/playback-status", event("GET", "/works/x/playback-status"))).toBeUndefined();
+  });
+});

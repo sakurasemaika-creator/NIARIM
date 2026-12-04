@@ -135,6 +135,102 @@ backend/
 （`containsGenerativeAiImageOrVideo`）・題（`title`）・横画面/縦画面の側（`isShort`、2026-12-01）。`isShort`は
 どの索引のキーでもないので、変えても公開状態・順位の索引は書き換えない（一覧は作品の項目から側を読む）。
 
+## アカウントごとの操作の上限（2026-12-04）
+
+所有者の判断（2026-12-04「入れる」）。1つのアカウントから短い時間に大量の操作が来ても、DynamoDBの無料の容量を
+使い切ってほかの人の操作が失敗しないように、ログインしたアカウント（GoogleのIDトークンの`sub`）ごとに数える
+（`src/lib/rateLimit.ts`）。
+
+- 数えるのはLambdaのインスタンスのメモリの中だけで、DynamoDBは読み書きしない（費用0）。IDトークンの署名を
+  確かめた直後、表を読む前に数える（`verifyGoogleIdentity`）ので、断った操作は読み取り・書き込みの容量を使わない。
+- インスタンスごとに数えるので、上限はおおよそ。同時に動くインスタンスの数（アカウントのLambdaの同時実行の上限は
+  今10）の分だけ多く通りうる。インスタンスが新しく起動すると数え直す。
+- 上限を超えると429・`Retry-After`（秒）・`{"code": "RATE_LIMITED", "error": "操作が多すぎます。少し待ってからもう一度お試しください。", "retryAfterSeconds": N}`。
+  アプリは7言語の自分の文（`apiErrorTooManyActions`）を出し、書き込みは投げ直さない。断った操作は何も変えていない。
+- 種類ごとの上限（一度にできる回数・1分に戻る回数）：
+
+  | 種類         | 対象                                                                                  | 一度に | 1分に |
+  | ------------ | ------------------------------------------------------------------------------------- | ------ | ----- |
+  | `social`     | ブックマーク・リポスト・フォローの切り替え、ブロック・解除                            | 60     | 30    |
+  | `workEdit`   | 作品の変更（`PATCH /works/{id}`・タグ・題の情報）・削除                               | 60     | 30    |
+  | `posting`    | 投稿の予約・取り消し・登録（`POST /works`）、チャンネル名の更新                       | 30     | 10    |
+  | `report`     | 通報（DynamoDBの通報の上限〔10分に5件・1日20件〕はそのまま）                         | 10     | 6     |
+  | `claims`     | ミッション・ログインボーナス・プレゼントの受け取り（「まとめて受取」は1件ずつ送る） | 300    | 30    |
+  | `purchases`  | オパールの交換・クーポン・報酬広告の開始・Playの購入の確かめ                          | 60     | 20    |
+  | `background` | アプリが自分で送るもの（訪問・作品広場の時間・ミッションの同期と調べ・制作時間・プッシュの宛先） | 120 | 30 |
+  | `account`    | アカウント削除の確かめ・依頼・状態（Webは状態を10秒ごとに読む）                       | 30     | 10    |
+  | `search`     | ログインしている人の検索（`GET /works/latest?q=`。`q`の無い新着は数えない）           | 60     | 30    |
+
+- 数えないもの：管理API（`/admin/...`）・判定ボット（`/triage-bot/...`）・お問い合わせの取り込み（`POST /inquiries`）・
+  AdMobのSSV（`GET /admob/ssv`）・バッチとストリームの処理・ログインしていない読み取り。IPアドレスごとには数えない
+  （携帯回線では大勢が同じアドレスになるため）。
+- 新しい書き込みのAPIを足したら、`RATE_LIMITED_ROUTES`にその種類を足すこと（`test/rate-limit.test.ts`が全部のルートを見る）。
+- 上限のゆとり：ローカルの作品広場の通しのtest（DynamoDB Localの19本）と8日分の早送りの試験
+  （`NIARIM_PLAZA_SIM_SCALE=ci`、60人・185作品・ブックマーク1,592回など）で、429は1回も出なかった。
+
+### 作品を開いたときのYouTubeの確かめ（`GET /works/{id}/playback-status`）
+
+ログインしなくても開けるので、上の上限は効かない。YouTubeの答えを動画ごとに5分、インスタンスのメモリに覚える
+（同じときに来た開く操作も1回の問い合わせにまとめる）。1つの動画は、どれだけ開かれてもインスタンスあたり1時間に
+12ユニット（1日288ユニット）まで。NIARIMの中の変更（公開をやめる・運営の非表示・削除）は表を先に読むのですぐ効く。
+YouTubeで所有者が非公開にした動画は、最長5分「再生できる」と答えうる（プレーヤーがYouTubeのエラーを出す。確かめと
+プレーヤーの読み込みの間に変わったときと同じ）。失敗した答えは覚えない。コメント（`/works/{id}/youtube-comments`）は
+今までどおりページごとに45秒覚える。
+
+## お問い合わせの保存期間（受け取ってから1年、2026-12-04）
+
+所有者の判断（2026-12-04）。Webのお問い合わせフォームは、Resendでsupport@へ送れた後にだけ、同じ内容（添付は
+名前・種類・大きさだけ）を`POST /inquiries`で送る。サーバーの写しは、受け取った時刻（`receivedAt`）から365日後に
+DynamoDBのTTL（属性`ttl`、表に設定済み）で消える。メールボックスのメールは消えない。
+
+- フォームとメール（`source`の`form`・`mail`）のどちらも同じ。対応済みにする・未対応に戻すは`UpdateItem`で
+  `ttl`に触れないので、期限は変わらない。受け取った時刻が未来なら、今から数える。
+- DynamoDBは期限の後、数日のうちに消す。管理APIは期限を過ぎた行を一覧・詳細に出さない。詳細の`deleteAt`が消える日時。
+- TTLでの削除は書き込みの容量を使わない（無料）。消したときのストリームの記録は、どのLambdaの絞り込みにも当たらない。
+- **2026-12-04より前に保存した行にも`ttl`を足す（必須）**。プライバシーポリシーの第9条4項は「サーバーに保存した
+  お問い合わせは、受け取ってから1年が過ぎたら自動で消す」と書いている。`ttl`の無い行はいつまでも消えないので、
+  デプロイの後に1回、`scripts/backfill-inquiry-ttl.mjs`で足す（下の手順）。
+
+### 前からある行に`ttl`を足す（デプロイの後に1回、必須）
+
+スクリプトは何も付けなければ一覧を出すだけで、何も書かない。`--write`を付けたときだけ、`ttl`の無いお問い合わせの行に
+`ttl`＝受け取った時刻＋365日（UNIX秒。受け取った時刻が未来なら今から）を足す。新しい行に付ける値と同じ式
+（`inquiryDeleteAtEpochSeconds`）。npmのスクリプト・CI・デプロイからは呼ばない。
+
+- 1行ずつ`UpdateItem`の`SET ttl`だけを書き、条件（行がまだある・`itemType`が`INQUIRY`・`receivedAt`が一覧で読んだ
+  値のまま・`ttl`がまだ無い）が合わない行は書かずに「skipped」と出す。ほかの項目は変えない。
+- 出すのは行のキー（`INQUIRY#<id>`）・受け取った時刻・消える日時・見込みのWCUだけ。名前・メールアドレス・本文は出さない。
+- `receivedAt`が日時として読めない行は変えずに「not changed」と出す（その行は手で確かめる）。
+- 使う容量：一覧は強整合性のQuery（`pk = INQUIRY`）1回分（4KBごとに1 RCU）。書き込みは1行ごとに、行の大きさ1KBごとに
+  1 WCUを表に、同じだけをGSI7に使う（GSI7は全部の項目を写すので、`ttl`を足すとGSI7の写しも書き直す）。行の大きさは
+  ほぼ本文で決まり、日本語1,000字の本文で約4 WCU、上限（本文10,000字・件名500字・添付10件）でも約45 WCU。GSI7の
+  割り当ては1 WCUなので、スクリプトは1行書くたびに見込みのWCUの数だけ1秒ずつ待つ（`--pause-ms-per-wcu`、既定1000）。
+  割り当ての容量の中で使うだけなので料金はかからない（表の割り当ての合計は23で、無料枠の25の中）。
+
+手順（`ap-northeast-1`、`niarim-table`に`dynamodb:Query`と`dynamodb:UpdateItem`ができる認証情報で。AWS CloudShellなら
+Node.jsが入っている）：
+
+1. `git clone`したリポジトリの`backend/`で`npm ci`。
+2. 一覧を出す（何も書かない）：
+
+   ```sh
+   node scripts/backfill-inquiry-ttl.mjs --table niarim-table
+   ```
+
+   1行目が`DRY RUN: niarim-table (ap-northeast-1)`、2行目の`to set:`が`ttl`を足す行の数、`write cost:`が使う容量と
+   かかる秒数。行ごとに`delete at`（消える日時）が出る。受け取ってからもう1年過ぎた行は`(past: …)`と出て、書いた後
+   数日のうちにDynamoDBが消す（本番の行は2026-11以降の所有者のテストのデータなので、ふつうは出ない）。
+   `unreadable receivedAt`が0でなければ、その行をDynamoDBのコンソールで確かめる（`ttl`を手で足すか消す）。
+3. 一覧と容量を確かめてから書く：
+
+   ```sh
+   node scripts/backfill-inquiry-ttl.mjs --table niarim-table --write
+   ```
+
+   最後の行が`done: set <数>, skipped <数>.`。`skipped`は、一覧の後に変わった行かすでに`ttl`のある行（書かない）。
+4. もう一度`--write`を付けずに流し、`to set: 0`を確かめる（`already have ttl:`がお問い合わせの数と同じ）。
+   途中で止まっても、もう一度流せば残りの行だけを書く。
+
 ## 投稿の予約（アップロードの前に投稿枠を取る）
 
 - **予約**：`POST /me/post-reservations`、本文は任意で`{ "requestId": "…" }`（英数字とハイフン
@@ -256,7 +352,8 @@ YouTubeが非公開のため一時的に非表示」を出す（`deleted`は書�
    デプロイは行わない。再デプロイは`dev_branch`から明示的に手動実行する。
    `deploy`ジョブは`cdk deploy`の前に本番のLambdaの環境変数を読み、
    オパール・報酬の設定を`cdk.json`で上書きしないか確かめる
-   （`scripts/assert-live-coin-config.mjs`）。読むのはデプロイ用のロール
+   （`scripts/assert-live-coin-config.mjs`）。フラグをオフからオンにするデプロイは、
+   `backend/deploy-activations.json`にその名前を書く（「本番のフラグを入れる・戻す」）。読むのはデプロイ用のロール
    （`AWS_DEPLOY_ROLE_ARN`）自身なので、そのロールに次の権限が要る
    （CDKのlookup roleは`kms:Decrypt`を禁じているので環境変数を読めない）：
 
@@ -619,6 +716,33 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
 メールとAIは動かない（通報の保存・自動の一時非掲載・違反の回数と投稿の停止は動く）。
 判定ボットは、管理ページで判定用のトークンを作るまで403（`TRIAGE_BOT_DISABLED`）。
 
+## 本番のフラグを入れる・戻す（`deploy-activations.json`、2026-12-04）
+
+所有者の判断（2026-12-04「一覧ファイルを置く」）。デプロイの前の確かめ（`scripts/assert-live-coin-config.mjs`）は、
+本番の`niarim-api`の環境変数と`cdk.json`を比べ、違えばどちら向きでも止める。今回オンにするフラグだけを
+`backend/deploy-activations.json`に書くと、そのフラグだけオフからオンへの変更を通す。ワークフローは変えていない。
+確かめは`cdk.json`をデプロイの作業フォルダから読むので、一覧も同じフォルダ（`backend/`）から読む。
+
+```json
+{
+  "activate": ["PLAY_PURCHASE_VERIFICATION_ENABLED"]
+}
+```
+
+- 書けるのは、確かめのスクリプトの`booleanFlags`にあるLambdaの環境変数の名前だけ（例：
+  `PLAY_PURCHASE_VERIFICATION_ENABLED`・`CREATOR_RANKING_REWARDS_REVIEW_APPROVED`）。`cdk.json`の`context`の名前ではない。
+- 入れるとき：`cdk.json`でそのフラグを`"true"`にし、同じコミットで一覧に名前を足す。Backend CIでデプロイすると、
+  確かめは`ACTIVATING (off -> on, listed in deploy-activations.json): <名前>`と出して通す（値は出さない）。
+- 通すのは、本番が`"false"`か無く、`cdk.json`が`"true"`のときだけ。ほかの違い（一覧に無いフラグ、オンからオフ、
+  数の値）は今までどおり止める。知らない名前・`cdk.json`が`"true"`でない名前・形の違うファイルは`BLOCKED`で止める。
+- デプロイが成功した後、一覧から名前を外すのは任意。本番がもうオンなら、残っていても
+  `NOTE: <名前> is already on in production; it can be removed …`と出るだけで止めない。
+- 戻すとき（一覧はオンからオフを通さない）：
+  1. AWSのLambdaのコンソールで`niarim-api`の環境変数のそのフラグを`false`にする（すぐ効く。所有者のAWSの操作）。
+  2. `cdk.json`のそのフラグを`"false"`に戻し、一覧から名前を外してコミットする。次のデプロイは本番と一致して通る。
+  先に`cdk.json`だけを戻すと、確かめは本番（`true`）との違いとして止める。
+- オパールの交換の切り替え（`NIARIM_ACTIVATE_OPAL_REDEMPTION=true`）は今までどおり使える。
+
 ## リリース前の本番手順（2026-12-04の監査の分）
 
 この節の変更は、AWS・Google・YouTubeを一度も呼ばずに手元（DynamoDB Localの作品広場）で確かめた。本番へ
@@ -633,6 +757,12 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
 | `4894ed6b` | `GET /users/{id}/reposts`の1ページは、そのページの作品だけを読む（リポスト60件で25件のページを読むと、作品の読み取りが60回→25回）                        | Lambdaのコードだけ（`niarim-api`）                                           |
 
 新しいLambda（`functionName`）・SSMのパラメーター・IAM・`cdk.json`の変更はない。CDKの実行ロールに権限を足す必要もない。
+
+所有者の判断（2026-12-04）の3つも、Lambdaのコード（`niarim-api`）と確かめのスクリプトだけで、表・GSI・容量・IAM・SSM・
+`cdk.json`は変えない（`ttl`は前から表のTTLの属性）：アカウントごとの操作の上限と作品を開いたときのYouTubeの確かめの
+5分の覚え（「アカウントごとの操作の上限」）、お問い合わせを受け取ってから1年で消す（「お問い合わせの保存期間」。デプロイの後に、前からある行へ`ttl`を足す
+手順が要る：2の5）、
+デプロイの前の確かめが一覧（`deploy-activations.json`）のフラグだけオンにするのを通す（「本番のフラグを入れる・戻す」）。
 
 ### 2. サーバーをデプロイする
 
@@ -658,8 +788,14 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
      アプリの設定から削除→数分後に状態が`complete`）。DynamoDBのコンソールで、そのNIARIM User IDを含む項目が無いこと、
      宛先つきのプレゼントの`eligibility.accountIds`からそのIDが消えていることを見る（本番はテストデータだけなので、
      表全体のスキャンも割り当ての読み取り容量の中で終わる）。
-5. 戻すとき：1のコミットはデータの形を変えないので、戻したいコミットを新しい順に`git revert`して`dev_branch`へpushし、
-   Backend CIでもう一度デプロイする。削除し終えたアカウントの記録は戻らない（戻す必要もない）。
+5. **お問い合わせの前からある行に`ttl`を足す（必須）**：デプロイが済んだ後に1回、「お問い合わせの保存期間」の
+   「前からある行に`ttl`を足す」の手順（一覧→`--write`→もう一度一覧で`to set: 0`）。プライバシーポリシーの第9条4項
+   （受け取ってから1年で自動で消す）のために要る。デプロイの前に流すと、デプロイまでに届いた行に`ttl`が付かないので、
+   必ずデプロイの後に流す。
+6. 戻すとき：1のコミットはデータの形を変えないので、戻したいコミットを新しい順に`git revert`して`dev_branch`へpushし、
+   Backend CIでもう一度デプロイする。削除し終えたアカウントの記録は戻らない（戻す必要もない）。足した`ttl`は
+   戻さない（ポリシーの約束どおり1年で消える）。お問い合わせの保存期間のコミットを戻すと、新しいお問い合わせに`ttl`が
+   付かなくなるので、戻した後は5のスクリプトを流して足す（ポリシーの約束を守るため）。
 
 ### 3. この修正より前に削除したアカウントの残り
 
@@ -695,16 +831,16 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
    注文・定期購入の確認の権限を付ける。AWS側のIAMは変えない（FCMと同じく、Lambdaのロールの短期の認証情報で
    Googleの短期のトークンを受け取る）。
 2. `backend/cdk.json`の`context`に`playPurchaseVerificationEnabled: "true"`・`playWifAudience`・
-   `playVerifierServiceAccount`を入れてコミットする。
-3. **このままではBackend CIの`deploy`が止まる**：`scripts/assert-live-coin-config.mjs`は
-   `PLAY_PURCHASE_VERIFICATION_ENABLED`が本番（`false`）と`cdk.json`（`true`）で違うと食い違いとして止める（オパールの
-   交換のような1回だけ許す切り替え〔`NIARIM_ACTIVATE_OPAL_REDEMPTION`〕が、Playの確かめには無い）。有効にする前に、
-   この1回の切り替えを許す仕組み（この確かめのスクリプトと、その値を渡すワークフローの入力）を足す必要がある。
-   どの形にするかは所有者が決める（2026-12-04の監査ではワークフローを変えていない）。
+   `playVerifierServiceAccount`を入れ、同じコミットで`backend/deploy-activations.json`の`activate`に
+   `PLAY_PURCHASE_VERIFICATION_ENABLED`を足す。
+3. Backend CIでデプロイする。デプロイの前の確かめは、一覧にある`PLAY_PURCHASE_VERIFICATION_ENABLED`だけオフからオンへの
+   変更を通し、ログに`ACTIVATING (off -> on, listed in deploy-activations.json): PLAY_PURCHASE_VERIFICATION_ENABLED`と出す
+   （「本番のフラグを入れる・戻す」）。成功した後、一覧から外すのは任意。
 4. デプロイの後、Playのライセンステスターで月額・年額をそれぞれ買い、プレミアムになること、解約・払い戻しの後に
    外れることを実機で確かめる。
-5. 戻すとき：`playPurchaseVerificationEnabled`を`"false"`に戻してデプロイする（3の確かめは逆向きの切り替えも止めるので、
-   同じ仕組みが要る）。止めている間、アプリは購入の画面を開かない。
+5. 戻すとき：Lambdaのコンソールで`niarim-api`の`PLAY_PURCHASE_VERIFICATION_ENABLED`を`false`にしてから、
+   `playPurchaseVerificationEnabled`を`"false"`に戻してコミットする（「本番のフラグを入れる・戻す」）。止めている間、
+   アプリは購入の画面を開かない。
 
 ## 作品広場をローカルで動かして確かめる（時間を早送りするランキングの試験）
 

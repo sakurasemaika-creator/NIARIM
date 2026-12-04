@@ -41,12 +41,14 @@ export class ApiError extends Error {
   /**
    * @param details エラーの応答に`error`・`code`と並べて足す項目（投稿枠が
    * 尽きたときの`resetsAt`など）。`error`・`code`は上書きしない。
+   * @param headers 応答に足すヘッダー（429の`retry-after`など）。
    */
   constructor(
     public statusCode: number,
     message: string,
     public code?: string,
     public details?: Readonly<Record<string, unknown>>,
+    public headers?: Readonly<Record<string, string>>,
   ) {
     super(message);
   }
@@ -89,11 +91,14 @@ export function errorToResponse(
   err: unknown,
 ): APIGatewayProxyStructuredResultV2 {
   if (err instanceof ApiError) {
-    return json(err.statusCode, {
+    const response = json(err.statusCode, {
       ...err.details,
       error: err.message,
       code: err.code,
     });
+    return err.headers
+      ? { ...response, headers: { ...response.headers, ...err.headers } }
+      : response;
   }
   // Worker内部のエラー詳細をレスポンスに含めない（CloudWatch Logsにのみ出す）。
   console.error(err);

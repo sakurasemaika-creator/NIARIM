@@ -11,6 +11,7 @@ import {
   payloadTooLarge,
 } from "../lib/response";
 import { handleNotificationStream } from "../lib/communityNotifications";
+import { rateLimitBucketFor, withRateLimit } from "../lib/rateLimit";
 import { getAccountDeletionStatus, startAccountDeletion, verifyAccountDeletion } from "./routes/accountDeletion";
 import { getRanking, getRankingVisibility } from "./routes/ranking";
 import { refreshMyYoutubeChannel } from "./routes/youtubeChannelRefresh";
@@ -106,6 +107,8 @@ type Handler = (
 
 interface Route {
   method: string;
+  /** `METHOD /path/{param}`, the key of the per-account rate limits. */
+  signature: string;
   pattern: RegExp;
   paramNames: string[];
   handler: Handler;
@@ -129,6 +132,7 @@ function route(method: string, path: string, handler: Handler): Route {
     .join("/");
   return {
     method,
+    signature: `${method} ${path}`,
     pattern: new RegExp(`^${patternSrc}$`),
     paramNames,
     handler,
@@ -248,6 +252,9 @@ const routes: Route[] = [
   route("POST", "/triage-bot/reports/{id}/triage", (e, p) => submitTriageBotJudgment(e, p.id)),
 ];
 
+/** Every route as `METHOD /path/{param}` (the rate-limit contract test reads it). */
+export const routeSignatures: readonly string[] = routes.map((r) => r.signature);
+
 /**
  * CORS only for the moderation admin API, only for the website origin(s) in
  * ADMIN_ALLOWED_ORIGINS. The Function URL has no CORS configuration of its
@@ -335,7 +342,8 @@ async function dispatch(
         }
         params[name] = value;
       });
-      return await r.handler(normalizedEvent, params);
+      const bucket = rateLimitBucketFor(r.signature, normalizedEvent);
+      return await withRateLimit(bucket, () => r.handler(normalizedEvent, params));
     }
 
     return json(404, {

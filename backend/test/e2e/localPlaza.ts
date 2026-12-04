@@ -88,6 +88,7 @@ export class LocalPlaza {
   private pollTimer?: NodeJS.Timeout;
   private draining?: Promise<number>;
   private apiHandler!: ApiHandler;
+  private forgetYoutubeAnswers!: () => void;
   private consumers: { name: string; filters: unknown[]; handler: StreamHandler }[] = [];
   private accountErasure!: (event: unknown, context: { getRemainingTimeInMillis(): number }) => Promise<void>;
   private scheduledRelease!: () => Promise<void>;
@@ -150,6 +151,11 @@ export class LocalPlaza {
     const statusCheck = await import("../../src/batch/youtubeStatusCheck");
     const { youtubeStatusCanaryVideoId } = await import("../../src/lib/youtubeStatus");
     this.apiHandler = api.handler as unknown as ApiHandler;
+    // The tests change the fake YouTube between requests and expect the next
+    // open to see it, so the five-minute playback answer cache starts empty
+    // on every request here (its own test covers the cache).
+    this.forgetYoutubeAnswers = (await import("../../src/api/routes/worksPlaybackStatus"))
+      .clearPlaybackStatusCacheForTest;
     this.accountErasure = erasure.handler as any;
     this.scheduledRelease = release.handler;
     this.youtubeStatusStep = statusCheck.runYoutubeStatusCheckStep;
@@ -503,6 +509,7 @@ export class LocalPlaza {
         body: body.length ? (textual ? body.toString("utf8") : body.toString("base64")) : undefined,
         isBase64Encoded: body.length > 0 && !textual,
       } as APIGatewayProxyEventV2;
+      this.forgetYoutubeAnswers();
       const result = await this.apiHandler(event);
       this.requests.push({ at: new Date().toISOString(), method: req.method ?? "GET",
         path: url.pathname, status: result.statusCode ?? 200 });

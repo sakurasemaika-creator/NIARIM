@@ -15,7 +15,7 @@ import {
   YOUTUBE_STATUS_RETRY_MS,
   type YoutubeStatusCheckState,
 } from "../src/batch/youtubeStatusCheck";
-import { getPlaybackStatus } from "../src/api/routes/worksPlaybackStatus";
+import { clearPlaybackStatusCacheForTest, getPlaybackStatus } from "../src/api/routes/worksPlaybackStatus";
 
 const fake = new FakeDynamo();
 vi.spyOn(ddb, "send").mockImplementation(fake.send as never);
@@ -110,6 +110,7 @@ async function playback(id: string): Promise<string> {
 }
 
 beforeEach(() => {
+  clearPlaybackStatusCacheForTest();
   fake.items.clear();
   fake.calls = [];
   videos.clear();

@@ -68,9 +68,7 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
   let verdict: YoutubeVerdict;
   let answer: YoutubeStatusAnswer;
   try {
-    answer = await fetchYoutubeStatuses(
-      [work.youtubeVideoId], apiKey, 8000, /* includeStatistics */ true,
-    );
+    answer = await cachedYoutubeAnswer(work.youtubeVideoId, apiKey);
     verdict = youtubeVerdict(work.youtubeVideoId, answer);
   } catch {
     return ok({ status: hiddenByCheck ? hiddenPlaybackStatus(work) : "unknown" });
@@ -125,6 +123,56 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
     default:
       return ok({ status: "unknown" });
   }
+}
+
+/**
+ * YouTube's answer for one video, kept for five minutes in this Lambda
+ * instance's memory (no DynamoDB) and shared by every open of that video in
+ * the meantime, including opens that arrive while the request is still out.
+ *
+ * Opening a work is anonymous, so the per-account limits do not cover it,
+ * and without this every open spent one unit of the YouTube API quota:
+ * a flood of opens of one popular work could use up the day's quota, after
+ * which no work's playback status or counts could be checked. With the
+ * cache one video costs at most 12 units an hour per warm instance (288 a
+ * day), however often it is opened.
+ *
+ * Five minutes is short next to the other freshness the plaza relies on:
+ * the daily YouTube status check, the 24-hour refresh of the stored counts
+ * and YouTube's own delay in public counts. A video its owner makes private
+ * on YouTube can still be reported playable for up to five minutes (the
+ * player then shows YouTube's own error), as it already could between the
+ * check and the player loading. Changes made in NIARIM (unpublishing,
+ * moderation, deletion) are read from the table before the cache, so they
+ * apply at once. Failures are not kept, so the next open asks again.
+ */
+export const PLAYBACK_STATUS_CACHE_MS = 5 * 60_000;
+const MAX_CACHED_PLAYBACK_ANSWERS = 2_000;
+const answerCache = new Map<string, { expiresAtMs: number; answer: Promise<YoutubeStatusAnswer> }>();
+
+function cachedYoutubeAnswer(videoId: string, apiKey: string): Promise<YoutubeStatusAnswer> {
+  const now = Date.now();
+  const cached = answerCache.get(videoId);
+  if (cached && cached.expiresAtMs > now && cached.expiresAtMs - now <= PLAYBACK_STATUS_CACHE_MS) {
+    return cached.answer;
+  }
+  answerCache.delete(videoId);
+  const answer = fetchYoutubeStatuses([videoId], apiKey, 8000, /* includeStatistics */ true);
+  const entry = { expiresAtMs: now + PLAYBACK_STATUS_CACHE_MS, answer };
+  answerCache.set(videoId, entry);
+  if (answerCache.size > MAX_CACHED_PLAYBACK_ANSWERS) {
+    const oldest = answerCache.keys().next().value;
+    if (oldest !== undefined) answerCache.delete(oldest);
+  }
+  answer.catch(() => {
+    if (answerCache.get(videoId) === entry) answerCache.delete(videoId);
+  });
+  return answer;
+}
+
+/** Test support: forgets every cached YouTube answer. */
+export function clearPlaybackStatusCacheForTest(): void {
+  answerCache.clear();
 }
 
 async function hideOnAnswer(work: WorkItem, reason: YoutubeHiddenReason): Promise<void> {

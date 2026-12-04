@@ -169,6 +169,31 @@ function parseIngestBody(raw: string | undefined): IngestBody {
   };
 }
 
+/**
+ * How long the backend keeps an inquiry: one year after it was received,
+ * then DynamoDB's TTL deletes the row (TTL deletions use no write capacity).
+ * The same message also reaches the support mailbox through Resend before
+ * it is stored here, and deleting this copy does not touch the mailbox.
+ */
+export const INQUIRY_RETENTION_DAYS = 365;
+
+/**
+ * The TTL (epoch seconds) of an inquiry received at [receivedAt]. A time in
+ * the future counts from now, so a wrong clock cannot keep a row longer.
+ */
+export function inquiryDeleteAtEpochSeconds(receivedAt: string, nowMs = Date.now()): number {
+  const received = Math.min(Date.parse(receivedAt), nowMs);
+  return Math.floor(received / 1000) + INQUIRY_RETENTION_DAYS * 24 * 60 * 60;
+}
+
+/**
+ * Past its deletion time. DynamoDB deletes expired rows within a few days,
+ * not at the second, so the admin API stops showing them at the time itself.
+ */
+function inquiryExpired(item: InquiryItem, nowMs = Date.now()): boolean {
+  return typeof item.ttl === "number" && item.ttl * 1000 <= nowMs;
+}
+
 function inquiryView(item: InquiryItem) {
   return {
     id: item.id,
@@ -185,6 +210,7 @@ function inquiryView(item: InquiryItem) {
     createdAt: item.createdAt,
     resolvedAt: item.resolvedAt ?? null,
     resolvedBy: item.resolvedBy ?? null,
+    deleteAt: typeof item.ttl === "number" ? new Date(item.ttl * 1000).toISOString() : null,
   };
 }
 
@@ -202,7 +228,7 @@ async function getInquiryOr404(id: string): Promise<InquiryItem> {
     TableName: tableName(), Key: Keys.inquiry(id), ConsistentRead: true,
   }));
   const item = result?.Item as InquiryItem | undefined;
-  if (!item || item.itemType !== TABLE_ITEM_TYPE.Inquiry) {
+  if (!item || item.itemType !== TABLE_ITEM_TYPE.Inquiry || inquiryExpired(item)) {
     notFound("お問い合わせが見つかりません");
   }
   return item;
@@ -228,6 +254,7 @@ export async function ingestInquiry(event: APIGatewayProxyEventV2) {
     createdAt: now,
     gsi7pk: gsi7pk("open"),
     gsi7sk: body.receivedAt,
+    ttl: inquiryDeleteAtEpochSeconds(body.receivedAt),
   };
   await ddb.send(new PutCommand({
     TableName: tableName(),
@@ -280,7 +307,8 @@ export async function listAdminInquiries(event: APIGatewayProxyEventV2) {
   }))));
   const items = pages.flatMap((page) => (page.Items ?? [])
     .filter((item) => item.itemType === TABLE_ITEM_TYPE.Inquiry) as InquiryItem[])
-    .filter((item) => (source === "all" || item.source === source) &&
+    .filter((item) => !inquiryExpired(item) &&
+      (source === "all" || item.source === source) &&
       (toAddress === "all" || item.toAddress === toAddress));
   items.sort((a, b) => order === "oldest"
     ? a.receivedAt.localeCompare(b.receivedAt)

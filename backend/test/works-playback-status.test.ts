@@ -6,7 +6,7 @@ vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
   ddb: { send },
 }));
-import { getPlaybackStatus } from "../src/api/routes/worksPlaybackStatus";
+import { clearPlaybackStatusCacheForTest, getPlaybackStatus } from "../src/api/routes/worksPlaybackStatus";
 
 const body = (reply: any) => JSON.parse(reply.body ?? "{}");
 const work = (privacy: string, overrides: Record<string, unknown> = {}) => ({
@@ -34,6 +34,7 @@ describe("getPlaybackStatus", () => {
     process.env.TABLE_NAME = "test";
     process.env.YOUTUBE_API_KEY = "test-key";
     send.mockReset();
+    clearPlaybackStatusCacheForTest();
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -144,6 +145,7 @@ function mockYoutube(item: unknown) {
 
 beforeEach(() => {
   send.mockReset();
+  clearPlaybackStatusCacheForTest();
   process.env.TABLE_NAME = "test-table";
   process.env.YOUTUBE_API_KEY = "test-key";
   fetchMock = vi.fn();

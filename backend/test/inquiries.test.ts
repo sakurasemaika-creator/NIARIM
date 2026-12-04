@@ -24,6 +24,7 @@ vi.mock("../src/lib/ssmParameters", () => ({
 
 import { ddb } from "../src/lib/dynamo";
 import { handler } from "../src/api/handler";
+import { inquiryDeleteAtEpochSeconds } from "../src/api/routes/inquiries";
 
 const fake = new FakeDynamo();
 vi.spyOn(ddb, "send").mockImplementation(fake.send as never);
@@ -490,5 +491,39 @@ describe("GET /admin/inquiries/{id} and resolve / reopen", () => {
         )
       ).status,
     ).toBe(404);
+  });
+});
+
+describe("one-year retention", () => {
+  const year = 365 * 24 * 60 * 60;
+
+  it("every stored inquiry, from the form or a mail, is deleted one year after it was received", async () => {
+    for (const source of ["form", "mail"]) {
+      const response = await call("POST", "/inquiries", {
+        body: { ...baseBody, source },
+        secret: SECRET,
+        token: false,
+      });
+      expect(response.status).toBe(201);
+      const stored = fake.get("INQUIRY", `INQUIRY#${response.body.id}`);
+      expect(stored?.ttl).toBe(Date.parse("2026-11-19T05:17:00.000Z") / 1000 + year);
+      const detail = await call("GET", `/admin/inquiries/${response.body.id}`);
+      expect(detail.body.inquiry.deleteAt).toBe("2027-11-19T05:17:00.000Z");
+    }
+  });
+
+  it("a time in the future counts from now", () => {
+    const now = Date.parse("2026-12-04T00:00:00.000Z");
+    expect(inquiryDeleteAtEpochSeconds("2030-01-01T00:00:00.000Z", now)).toBe(now / 1000 + year);
+    expect(inquiryDeleteAtEpochSeconds("2026-12-03T00:00:00.000Z", now))
+      .toBe(Date.parse("2026-12-03T00:00:00.000Z") / 1000 + year);
+  });
+
+  it("rows stored before the retention have no deletion date", async () => {
+    const id = "99999999-9999-4999-8999-999999999999";
+    seedInquiry(id, "2026-11-19T05:17:00.000Z");
+    const detail = await call("GET", `/admin/inquiries/${id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.inquiry.deleteAt).toBeNull();
   });
 });

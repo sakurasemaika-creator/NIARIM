@@ -369,6 +369,11 @@ export interface InquiryItem {
   gsi7sk: string; // receivedAt
   resolvedAt?: string;
   resolvedBy?: string;
+  /**
+   * DynamoDB TTL (epoch seconds): one year after `receivedAt`. Rows stored
+   * before 2026-12-04 have none.
+   */
+  ttl?: number;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { OAuth2Client } from "google-auth-library";
+import { OAuth2Client, type TokenPayload } from "google-auth-library";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import {
   GetCommand,
@@ -10,6 +10,7 @@ import { ddb, tableName, Keys } from "./dynamo";
 import type { GoogleSubLookupItem, MembershipTier, UserItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
 import { ApiError, conflict, unauthorized } from "./response";
+import { chargeRateLimit } from "./rateLimit";
 
 /**
  * Google IDトークンの検証＋NIARIM User IDの発行・再利用（4章）。
@@ -67,18 +68,21 @@ export async function verifyGoogleIdentity(authorizationHeader: string | undefin
   if (!clientId)
     throw new Error("GOOGLE_CLIENT_ID環境変数が設定されていません");
 
+  let payload: TokenPayload | undefined;
   try {
     const ticket = await oauthClient.verifyIdToken({
       idToken,
       audience: clientId,
     });
-    const payload = ticket.getPayload();
-    if (!payload?.sub) unauthorized("IDトークンの検証に失敗しました");
-    return payload;
+    payload = ticket.getPayload();
   } catch {
     unauthorized("IDトークンの検証に失敗しました");
   }
-
+  if (!payload?.sub) unauthorized("IDトークンの検証に失敗しました");
+  // The account is known only now; count the request against its per-account
+  // limit before any table read (in memory, no DynamoDB).
+  chargeRateLimit(payload.sub);
+  return payload;
 }
 
 /**
@@ -251,7 +255,9 @@ export async function tryAuthenticate(
   if (!authorizationHeader) return null;
   try {
     return await authenticate(authorizationHeader);
-  } catch {
+  } catch (error) {
+    // A limited account is told so, rather than read as signed out.
+    if (error instanceof ApiError && error.code === "RATE_LIMITED") throw error;
     return null;
   }
 }
