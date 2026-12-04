@@ -191,12 +191,14 @@ export async function runProductionCheck({
       ids(await api("GET", `/works/latest?limit=25&tagMode=true&exact=true&q=${enc(TAG)}`, { auth: false })).includes(videoId));
     await eventually("author page", async () =>
       ids(await api("GET", `/users/${authorId}/works?public=true`, { auth: false })).includes(videoId));
+    // Only public works are ranked (decision A, 2026-12-03); the test video
+    // is unlisted, so the ranking must leave it out.
     const visibility = await api("GET", `/ranking/visibility?ids=${videoId}`, { auth: false });
-    if (visibility.json?.visibility?.[videoId] !== true) throw new Error("ranking visibility is not true");
+    if (visibility.json?.visibility?.[videoId] !== false) throw new Error("an unlisted work is ranked");
     const metadata = await api("GET", `/works/${videoId}/metadata`, { auth: false });
     if (metadata.status !== 200) throw new Error(`metadata: ${metadata.status}`);
     const playback = await api("GET", `/works/${videoId}/playback-status`, { auth: false });
-    log("public: latest, title and tag search, author page, ranking visibility, description", true,
+    log("public: latest, title and tag search, author page, not ranked while unlisted, description", true,
       `playback-status=${playback.json?.status}`);
 
     const edited = await api("PATCH", `/works/${videoId}/metadata`, { body: { title: `${TITLE} v2`, description: "edited" } });

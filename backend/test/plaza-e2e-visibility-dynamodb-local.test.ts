@@ -288,11 +288,11 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
   });
 
   it("the daily YouTube status check takes works off the plaza when YouTube no longer shows the video, and brings them back", async () => {
-    const gone = await post(author, { title: "Gone From YouTube" });
+    const gone = await post(author, { title: "Gone From YouTube", privacyStatus: "public" });
     const hiddenAuthor = await signIn(plaza, "hidden-author");
-    const quiet = await post(hiddenAuthor, { title: "Quiet On YouTube" });
+    const quiet = await post(hiddenAuthor, { title: "Quiet On YouTube", privacyStatus: "public" });
     const moderatedAuthor = await signIn(plaza, "moderated-author");
-    const moderated = await post(moderatedAuthor, { title: "Moderated Meanwhile" });
+    const moderated = await post(moderatedAuthor, { title: "Moderated Meanwhile", privacyStatus: "public" });
     for (const p of [gone, quiet, moderated]) expect(p.register.status).toBe(201);
     const wGone = work(gone.workId, "Gone From YouTube");
     const wQuiet = { workId: quiet.workId, authorId: hiddenAuthor.id, title: "Quiet On YouTube" };
@@ -329,7 +329,8 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
 
     // YouTube shows two of them again; the next day's pass brings back the
     // one nothing else hides, with its bookmark. The moderation hide stays.
-    plaza.youtube.videos.get(quiet.workId)!.privacyStatus = "unlisted";
+    // (Public videos: only public works are ranked, decision A 2026-12-03.)
+    plaza.youtube.videos.get(quiet.workId)!.privacyStatus = "public";
     plaza.youtube.videos.get(moderated.workId)!.privacyStatus = "public";
     await plaza.runYoutubeStatusCheck();
     expect(await presence(plaza, wQuiet, bob)).toMatchObject({
@@ -348,7 +349,7 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
   });
 
   it("opening a work whose video YouTube no longer shows takes it off the plaza at once", async () => {
-    const posted = await post(author, { title: "Opened After Removal" });
+    const posted = await post(author, { title: "Opened After Removal", privacyStatus: "public" });
     const w = work(posted.workId, "Opened After Removal");
     const key = { pk: `WORK#${posted.workId}`, sk: "META" };
     // Registered two hours ago (a just-registered work is given an hour).

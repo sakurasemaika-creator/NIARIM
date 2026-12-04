@@ -131,7 +131,8 @@ describe.skipIf(!endpoint)("Work Plaza full journey, second run (local stack)", 
       localizedNotifications: true, deviceHandledNotices: true,
     });
     const works: string[] = [];
-    for (let i = 0; i < 3; i++) works.push((await post(author, { title: `Strike Two ${i}` })).workId);
+    // Public videos: only public works are ranked (decision A, 2026-12-03).
+    for (let i = 0; i < 3; i++) works.push((await post(author, { title: `Strike Two ${i}`, privacyStatus: "public" })).workId);
     const [r1, r2, r3] = await reporters(3, "sreporter");
     const w0 = { workId: works[0], authorId: author.id, title: "Strike Two 0" };
 

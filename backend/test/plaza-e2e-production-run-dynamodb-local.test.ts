@@ -53,7 +53,7 @@ describe.skipIf(!endpoint)("production run script, dry run on the local plaza", 
       expect(await getItem(plaza, { pk: `WORK#${workId}`, sk: "META" })).toMatchObject({ itemType: "WORK_TOMBSTONE" });
       expect(result.steps.map((s: any) => s.step)).toEqual(expect.arrayContaining([
         "register (hidden in the Work Plaza)",
-        "public: latest, title and tag search, author page, ranking visibility, description",
+        "public: latest, title and tag search, author page, not ranked while unlisted, description",
         "mission: work_posted recorded by the stream",
         "delete work with deleteYoutubeVideo",
         "verify: work and YouTube video are gone",
