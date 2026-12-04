@@ -621,6 +621,8 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
    - AWS Lambda実行ロール`niarim-api`だけを許可するWorkload Identity FederationのPool/Providerを設定し、
      専用サービスアカウントへの`roles/iam.workloadIdentityUser`を付与する。
    - Google Play Consoleで同サービスアカウントに対象アプリ`com.niarim.niarim`の購入・定期購入確認権限を付与する。
+     アプリ内の「定期購入を解約」（`POST /me/premium/play/cancel`、Play Developer APIのcancel）を使うので、
+     「注文と定期購入の管理」の権限も付ける（無いとGoogleが解約を断り、アプリは「解約できませんでした」を出す）。
    - その後に限り、公開識別子の`playPurchaseVerificationEnabled`、`playWifAudience`、
      `playVerifierServiceAccount`を`backend/cdk.json`へ設定する。
    - Playのライセンステスターで月額・年額をそれぞれ購入し、Premium付与、解約・返金後の権利失効を実機確認する。
@@ -1387,7 +1389,7 @@ YouTubeで削除された動画の作品を消す（所有者の判断 2026-12-0
 1. Google Cloud・Play Consoleの作業（「未実装・既知の制約」の5）：Android Publisher APIを有効にし、購入確認だけの
    サービスアカウントを作り（鍵のJSONは作らない）、AWSの`niarim-api`のロールだけを許すWorkload Identity Federationの
    Pool/Providerを作って`roles/iam.workloadIdentityUser`を付け、Play Consoleでそのサービスアカウントに`com.niarim.niarim`の
-   注文・定期購入の確認の権限を付ける。AWS側のIAMは変えない（FCMと同じく、Lambdaのロールの短期の認証情報で
+   注文・定期購入の確認の権限と、アプリ内の解約のための「注文と定期購入の管理」の権限を付ける。AWS側のIAMは変えない（FCMと同じく、Lambdaのロールの短期の認証情報で
    Googleの短期のトークンを受け取る）。
 2. `backend/cdk.json`の`context`に`playPurchaseVerificationEnabled: "true"`・`playWifAudience`・
    `playVerifierServiceAccount`を入れ、同じコミットで`backend/deploy-activations.json`の`activate`に
