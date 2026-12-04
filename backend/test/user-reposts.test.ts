@@ -117,6 +117,32 @@ describe("GET /users/{id}/reposts", () => {
     expect(query.input.IndexName).toBeUndefined();
   });
 
+  it("a page reads only the works on that page, not every repost the user made", async () => {
+    const many = Array.from({ length: 60 }, (_, i) =>
+      repost(`work${String(i).padStart(7, "0")}`, `2026-09-01T00:${String(i).padStart(2, "0")}:00Z`));
+    send.mockImplementation(async (c) => {
+      if (c instanceof QueryCommand) return { Items: many };
+      if (c instanceof GetCommand) {
+        const id = String(c.input.Key?.pk).replace("WORK#", "");
+        return { Item: id === "work0000058" ? work(id, { isNiarimPublished: false }) : work(id) };
+      }
+      throw new Error("unexpected command");
+    });
+    const first = await getUserReposts({ queryStringParameters: { limit: "25" } } as never, "Nfan");
+    const gets = () => send.mock.calls.filter(([c]) => c instanceof GetCommand).length;
+    expect(gets()).toBe(25);
+    // Newest first; a work hidden since it was reposted leaves a shorter page.
+    expect(body(first).reposts.map((r: { work: { workId: string } }) => r.work.workId).slice(0, 2))
+      .toEqual(["work0000059", "work0000057"]);
+    expect(body(first).reposts).toHaveLength(24);
+    expect(body(first).nextCursor).toBe("25");
+    send.mockClear();
+    const last = await getUserReposts({ queryStringParameters: { limit: "25", cursor: "50" } } as never, "Nfan");
+    expect(gets()).toBe(10);
+    expect(body(last).reposts).toHaveLength(10);
+    expect(body(last).nextCursor).toBeNull();
+  });
+
   it("is routed without sign-in", async () => {
     const res = await handler({
       requestContext: { http: { method: "GET", path: "/users/Nfan/reposts" } },

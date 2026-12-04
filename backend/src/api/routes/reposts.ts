@@ -147,24 +147,26 @@ export async function getUserReposts(
   const records = ((result.Items ?? []) as RepostItem[]).sort((a, b) =>
     b.repostedAt.localeCompare(a.repostedAt),
   );
-  const works = await Promise.all(
-    records.map((r) =>
-      ddb.send(
-        new GetCommand({ TableName: tableName(), Key: Keys.work(r.workId), ConsistentRead: true }),
+  const visible = async (page: RepostItem[]) => {
+    const works = await Promise.all(
+      page.map((r) =>
+        ddb.send(
+          new GetCommand({ TableName: tableName(), Key: Keys.work(r.workId), ConsistentRead: true }),
+        ),
       ),
-    ),
-  );
-  const reposts = records.flatMap((record, i) => {
-    const work = works[i].Item as WorkItem | undefined;
-    return work && isWorkPublic(work) && !blocked.has(work.authorId)
-      ? [{ repostedAt: record.repostedAt, work: toPublicWork(work) }]
-      : [];
-  });
+    );
+    return page.flatMap((record, i) => {
+      const work = works[i].Item as WorkItem | undefined;
+      return work && isWorkPublic(work) && !blocked.has(work.authorId)
+        ? [{ repostedAt: record.repostedAt, work: toPublicWork(work) }]
+        : [];
+    });
+  };
   const qp = event.queryStringParameters ?? {};
   if (qp.limit === undefined && qp.cursor === undefined) {
     // Compatibility: callers tracking their own complete repost IDs still
     // need the full list, without changing their existing API contract.
-    return ok({ userId, reposts });
+    return ok({ userId, reposts: await visible(records) });
   }
   const limit = requestedPageSize(qp.limit);
   const offset = qp.cursor === undefined ? 0 : Number(qp.cursor);
@@ -172,9 +174,13 @@ export async function getUserReposts(
       offset % limit !== 0) {
     badRequest("リポストのページカーソルが不正です", "INVALID_PAGE_CURSOR");
   }
+  // A page reads only its own works (strongly consistent, one each), so a
+  // follower's feed costs the same for a user with 30 or 3,000 reposts. The
+  // cursor counts repost records: a work hidden since it was reposted makes
+  // its page shorter instead of pulling the next record forward.
   return ok({
     userId,
-    reposts: reposts.slice(offset, offset + limit),
-    nextCursor: offset + limit < reposts.length ? String(offset + limit) : null,
+    reposts: await visible(records.slice(offset, offset + limit)),
+    nextCursor: offset + limit < records.length ? String(offset + limit) : null,
   });
 }
