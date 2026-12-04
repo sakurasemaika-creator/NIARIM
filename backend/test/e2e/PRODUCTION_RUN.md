@@ -1,0 +1,104 @@
+# 本番の作品広場で1回だけ投稿して、必ず消して確かめる（所有者の準備）
+
+所有者の判断（2026-12-02）：「開発用サーバ立てるとお金かかるなら本番用サーバでテストしてテスト終わったら
+当該動画消す感じでいいと思います。消すところまで含めてテストということで」
+
+`backend/scripts/plaza-production-run.mjs`が、テスト用のGoogleアカウントで本番の作品広場に1作品を投稿し、
+最後に作品とYouTubeの動画を消して、消えたことまで確かめる。既定では何もしない
+（`NIARIM_PROD_E2E_CONFIRM=post-and-delete-one-test-work`のときだけ動く）。費用はかからない
+（AWSの資源を足さず、デプロイもせず、有料のAPIを使わない）。
+
+## 何をするか
+
+1. テスト用アカウントのrefresh tokenから、NIARIMのWeb OAuthクライアント宛てのIDトークンとYouTubeの
+   アクセストークンを作る（どちらも1時間で切れる。保存も表示もしない）。IDトークンのメールアドレスが
+   `NIARIM_PROD_E2E_EXPECTED_EMAIL`と違えば、何も変えずに止まる。
+2. 本番の`GET /me/works`・`GET /me/post-quota`（その日の投稿が残っていなければ止まる）。
+3. `POST /me/post-reservations` → YouTubeへ3秒のテスト動画を**限定公開**で上げる →
+   `POST /works`（**作品広場では非公開**で登録）→ 自分の一覧にだけ出ることを確かめる。
+4. タグを付けて作品広場に公開し、新着（ログインなし）・題の検索・タグの検索・投稿者のページ・
+   ランキングの表示の確かめ・概要欄を確かめる（公開している時間は1分ほど）。
+5. 題・概要欄・縦横を変えて確かめ、作品広場で非公開に戻す。投稿のミッション（`work_posted`）が
+   記録されたかも見る。
+6. 後片付け（途中で失敗しても必ず行う）：`DELETE /works/{id}`（`deleteYoutubeVideo: true`でYouTubeも
+   一緒に消す本番の道。だめならNIARIMだけ消してから動画を直接消す）、使わなかった予約の取り消し。
+7. 確かめ：`/me/works/{id}`が404、一覧・新着・概要欄・ランキングに無い、同じ動画を登録し直すと
+   `WORK_DELETED`（墓標）、YouTubeの`videos.list`に動画が無い。結果は`plaza-production-run.json`
+   （トークンは入れない）に書き、どれかが違えば終了コード1。
+
+触るのはテスト用アカウントがこの実行で作った作品と予約だけ（ほかの人のデータには触らない）。
+
+## 本番がどう本人を確かめているか（準備の前提）
+
+- サーバー（`backend/src/lib/auth.ts`）：`Authorization: Bearer <GoogleのIDトークン>`を
+  google-auth-libraryで確かめる。audienceはLambdaの`GOOGLE_CLIENT_ID`（Backend CIがGitHubの
+  Secrets `GOOGLE_CLIENT_ID`から渡すWeb OAuthクライアントID）。アプリも同じWebクライアントを
+  `serverClientId`にしてIDトークンを取る（`NIARIM_GOOGLE_CLIENT_ID`）。なので**同じWebクライアントで
+  作ったIDトークン**でなければ通らない（OAuth Playgroundの既定のクライアントのトークンは401になる）。
+- YouTubeへのアップロードはアプリから直接（`videos.insert`の再開可能アップロード、アクセストークンの
+  scopeは`youtube.upload`と`youtube.readonly`）。動画の削除（`videos.delete`）は`youtube.force-ssl`
+  が要る（`youtube.upload`では消せない）。アプリは削除のscopeを持たないので、アプリから作品を消しても
+  YouTubeの動画は残る作り（YouTube Studioで消す案内がある）。このスクリプトは削除まで行うため
+  `youtube.force-ssl`も付けたrefresh tokenを使う。
+
+## 所有者の作業（1回だけ）
+
+チャットにトークン・パスワード・メールアドレスを貼らないこと。リポジトリにも書かない。
+
+1. **テスト用のGoogleアカウント**を新しく作る（個人の情報を入れない）。そのアカウントでYouTubeを開き、
+   **チャンネルを作る**（無いとアップロードできない）。
+2. **Google Cloud Console**（本番のWeb OAuthクライアントがあるプロジェクト）：
+   - 「OAuth同意画面」の公開ステータスが「テスト」なら、テスト用アカウントを「テストユーザー」に足す
+     （「テスト」の間はrefresh tokenが7日で切れる。「本番環境」なら足す必要は無く、未確認のscopeの
+     警告画面が出たら「詳細」→「（安全ではないページ）に移動」で進む）。
+   - 「認証情報」→ GitHubのSecrets `GOOGLE_CLIENT_ID`と同じ**Webクライアント**→「承認済みの
+     リダイレクトURI」に`https://developers.google.com/oauthplayground`を一時的に足す。
+3. **OAuth 2.0 Playground**（`https://developers.google.com/oauthplayground`）を、テスト用アカウントで
+   ログインしたプライベートウィンドウで開く：
+   - 右上の歯車 →「Use your own OAuth credentials」にWebクライアントのIDとシークレット、
+     「Access type」は「Offline」。
+   - Step 1の欄に次の4つを空白区切りで入れて「Authorize APIs」→ テスト用アカウントで許可：
+     `openid email https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl`
+   - Step 2の「Exchange authorization code for tokens」→ 出てきた**Refresh token**を控える。
+   - 終わったら2.で足したリダイレクトURIを消してよい（作ったrefresh tokenはそのまま使える）。
+4. **このプロジェクトのクラウド環境**（claude.aiのセッションの環境「NIARIM」→ 編集）：
+   - **ネットワークの秘密（Network secrets）**：ホスト`oauth2.googleapis.com`、パス`/token`、
+     種類はBasic（ユーザー名＝WebクライアントID、パスワード＝クライアントシークレット）。
+     プロキシがトークンの更新の要求にだけ`Authorization: Basic …`を付ける。シークレットは
+     セッションから見えない。
+   - **環境変数**（GoogleのトークンエンドポイントはrefreshトークンをHTTPの本文でしか受け取らないので、
+     ヘッダーに入れるネットワークの秘密には入れられない。refresh tokenだけではクライアント
+     シークレットが無いと使えない）：
+     - `NIARIM_PROD_E2E_REFRESH_TOKEN`＝3.のRefresh token
+     - `NIARIM_PROD_E2E_CLIENT_ID`＝WebクライアントID（秘密ではない）
+     - `NIARIM_PROD_E2E_EXPECTED_EMAIL`＝テスト用アカウントのメールアドレス（取り違えの防止）
+     - `NIARIM_PROD_E2E_API`＝本番のFunction URL（`backend/README.md`の現行のURL、末尾の`/`なし）
+   - **許可するホスト**：`oauth2.googleapis.com`・`www.googleapis.com`と、Function URLのホスト
+     （通報の判定ボットの秘密を入れたときに足してあれば済み）。
+5. 新しいセッションで「本番の作品広場の確かめを流して」と頼む。セッションは次を流す：
+   `cd backend && NIARIM_PROD_E2E_CONFIRM=post-and-delete-one-test-work node scripts/plaza-production-run.mjs`
+
+## 有効期間
+
+- IDトークン・YouTubeのアクセストークン：1時間。実行ごとにスクリプトが作り、保存しない。
+- refresh token：OAuth同意画面が「本番環境」なら取り消すまで有効（6か月使わない・テスト用アカウントの
+  パスワードを変える・`https://myaccount.google.com/permissions`でアクセスを外すと無効）。「テスト」なら7日。
+  終わったら外してよい。
+
+## 使う量（本番への影響）
+
+- YouTube Data API（WebクライアントのGoogle Cloudプロジェクトの割り当て）：`videos.insert`1回
+  （仕様書29の10章のアップロード専用の枠、1日100件のうち1件。アプリの利用者のアップロードと同じ
+  プロジェクトの枠）、通常の枠は約60ユニット（`videos.list`・`channels.list`各1、`videos.delete`50）
+  ／1日10,000ユニット。
+- NIARIMの投稿枠：テスト用アカウントのその日（米国太平洋時間）の1件と、全体の1日100件のうち1件。
+  作品を消しても戻らない（作り）。
+- DynamoDB：数十回の読み書き（プロビジョニング済みの容量の中、資源は増やさない）。消した作品の墓標
+  （`WORK_TOMBSTONE`）とテスト用アカウントの記録は残る（数百バイト）。
+- Lambda：40回ほど（無料枠の中）。
+- 本物の利用者から見えるのは、作品広場の新着に約1分（限定公開の動画）。
+
+## 失敗したら
+
+スクリプトは失敗しても後片付けを行い、消せなかったときは手で消す手順（アプリの「自分の投稿」→
+作品の設定→削除、YouTube Studioで動画を削除）を出して終了コード1で終わる。

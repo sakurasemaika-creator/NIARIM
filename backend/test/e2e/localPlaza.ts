@@ -20,7 +20,7 @@ import type {
   APIGatewayProxyStructuredResultV2,
   DynamoDBRecord,
 } from "aws-lambda";
-import { FakeYouTube, FcmCapture, LocalGoogleIdentity, MailCapture, type FakeRequest, type FakeResponse, type MintClaims } from "./fakeGoogle";
+import { FakeOAuth, FakeYouTube, FcmCapture, LocalGoogleIdentity, MailCapture, type FakeRequest, type FakeResponse, type MintClaims } from "./fakeGoogle";
 import { matchesPattern, stackDefinitions } from "./stack";
 
 export interface LocalPlazaOptions {
@@ -56,7 +56,7 @@ export const LOCAL_YOUTUBE_API_KEY = "local-youtube-api-key";
 export const LOCAL_RESEND_KEY = "re_local_capture_only";
 /** Hosts the app reaches directly (upload, thumbnails, avatars), served by the fake. */
 export const GOOGLE_API_HOSTS = new Set(["www.googleapis.com", "youtube.googleapis.com", "i.ytimg.com", "yt3.ggpht.com"]);
-const FAKE_HOSTS = new Set([...GOOGLE_API_HOSTS, "fcm.googleapis.com", "api.resend.com"]);
+const FAKE_HOSTS = new Set([...GOOGLE_API_HOSTS, "fcm.googleapis.com", "api.resend.com", "oauth2.googleapis.com"]);
 
 function isLocalHost(host: string): boolean {
   return host === "127.0.0.1" || host === "localhost" || host === "[::1]";
@@ -67,8 +67,12 @@ export class LocalPlaza {
   readonly youtube = new FakeYouTube();
   readonly fcm = new FcmCapture();
   readonly mail = new MailCapture();
+  /** Google's token endpoint (refresh tokens), for the production-run dry run. */
+  readonly oauth = new FakeOAuth(this.google, "local-client-secret");
   readonly ssm = new Map<string, string>();
   readonly streamFailures: { consumer: string; eventName?: string; itemType?: string; error: string }[] = [];
+  /** Every API request through the wrapper (method, path, status), newest last. */
+  readonly requests: { at: string; method: string; path: string; status: number }[] = [];
   /** Records delivered to each consumer (after the stack's filters). */
   readonly delivered: Record<string, number> = {};
   apiUrl = "";
@@ -379,6 +383,7 @@ export class LocalPlaza {
   private answerFake(req: FakeRequest): FakeResponse {
     if (req.url.hostname === "fcm.googleapis.com") return this.fcm.handle(req);
     if (req.url.hostname === "api.resend.com") return this.mail.handle(req);
+    if (req.url.hostname === "oauth2.googleapis.com") return this.oauth.handle(req);
     return this.youtube.handle(req);
   }
 
@@ -458,6 +463,9 @@ export class LocalPlaza {
         isBase64Encoded: body.length > 0 && !textual,
       } as APIGatewayProxyEventV2;
       const result = await this.apiHandler(event);
+      this.requests.push({ at: new Date().toISOString(), method: req.method ?? "GET",
+        path: url.pathname, status: result.statusCode ?? 200 });
+      if (this.requests.length > 5000) this.requests.splice(0, 1000);
       const out = result.isBase64Encoded && result.body
         ? Buffer.from(result.body, "base64") : Buffer.from(result.body ?? "", "utf8");
       res.writeHead(result.statusCode ?? 200, result.headers as Record<string, string>);
@@ -517,6 +525,8 @@ export class LocalPlaza {
           v.privacyStatus = input.privacyStatus;
           return send(200, v);
         }
+        case "GET /__local/requests":
+          return send(200, this.requests);
         case "GET /__local/youtube/videos":
           return send(200, [...this.youtube.videos.values()]);
         case "GET /__local/captures":

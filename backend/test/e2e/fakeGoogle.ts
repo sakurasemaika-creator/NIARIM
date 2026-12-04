@@ -288,3 +288,36 @@ export class MailCapture {
       body: JSON.stringify({ id: randomBytes(8).toString("hex") }) };
   }
 }
+
+/**
+ * Google's OAuth token endpoint for refresh tokens (the production run's
+ * sign-in): returns an access token and an ID token for the registered
+ * account. The client authenticates with HTTP Basic or with client_id and
+ * client_secret in the body, like Google accepts.
+ */
+export class FakeOAuth {
+  readonly accounts = new Map<string, { sub: string; email: string; accessToken: string; scope: string }>();
+  readonly requests: { basic: boolean }[] = [];
+
+  constructor(readonly identity: LocalGoogleIdentity, readonly clientSecret: string) {}
+
+  handle(req: FakeRequest): FakeResponse {
+    if (req.url.pathname !== "/token" || req.method !== "POST") return { status: 404 };
+    const form = new URLSearchParams(req.body.toString("utf8"));
+    const basic = req.headers["authorization"]?.startsWith("Basic ")
+      ? Buffer.from(req.headers["authorization"].slice(6), "base64").toString("utf8") : undefined;
+    const [clientId, secret] = basic ? basic.split(":") : [form.get("client_id"), form.get("client_secret")];
+    this.requests.push({ basic: Boolean(basic) });
+    const json = (status: number, body: unknown): FakeResponse => ({
+      status, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (clientId !== this.identity.clientId || secret !== this.clientSecret) {
+      return json(401, { error: "invalid_client" });
+    }
+    const account = this.accounts.get(form.get("refresh_token") ?? "");
+    if (form.get("grant_type") !== "refresh_token" || !account) return json(400, { error: "invalid_grant" });
+    return json(200, {
+      access_token: account.accessToken, expires_in: 3599, token_type: "Bearer", scope: account.scope,
+      id_token: this.identity.mint({ sub: account.sub, email: account.email }),
+    });
+  }
+}

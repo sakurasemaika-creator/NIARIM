@@ -680,6 +680,20 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   変わらないこと・この端末の内容を失わないことが先（同じIDで中身が違えば今までどおり複製を足し、移す作品はその複製を
   指す＝「別の設定として追加」と同じ結果）。`autofill_share_round_trip_test`（2台の行き来）・
   `autofill_preset_share_placement_test`・`autofill_niafill_import_conflict_test`が見張る。
+- **作品広場はこのコンテナの中だけで通して確かめられる（ローカルの作品広場、2026-12-04）**：
+  `backend/test/e2e/`の`LocalPlaza`が本物のhandlerをHTTPの包みの後ろに置き、DynamoDB Local（Docker）の上で
+  動かす。表・GSI・Lambdaの環境変数・Streamsの絞り込みはCDKのスタックを手元で合成して読む（`stack.ts`。
+  手で写さない）。外のサービスはテストのプロセスの中だけで置き換える（GoogleのIDトークンは手元の鍵で署名、
+  YouTube・FCM・Resend・Googleのトークンの口は`fetch`を偽物へ、ほかの外への通信は失敗させる）。**本番の
+  コード（`backend/src`・`lib`）に試験用の切り替えを足さないこと**（`plaza-e2e-isolation.test.ts`・
+  `test/plaza_e2e_app_seams_test.dart`が見張る）。サーバーの通しのtestは`NIARIM_PLAZA_E2E_DYNAMODB`が
+  あるときだけ動く（`backend/test/plaza-e2e-*-dynamodb-local.test.ts`）。アプリの実画面は
+  `integration_test/plaza_e2e_test.dart`（Linux・Xvfb、`serve.ts`のHTTPSとCONNECTの口、テストの中だけの
+  `HttpOverrides`とGoogleSignInの実装）。何をどこで確かめたかは`backend/test/e2e/COVERAGE.md`、走らせ方は
+  `README.md`。作品広場のサーバーかアプリの画面を変えたら、関係する通しのtestを流すこと。本番で1回
+  投稿して消すまでの確かめは`backend/scripts/plaza-production-run.mjs`（既定では何もしない。所有者の準備は
+  `backend/test/e2e/PRODUCTION_RUN.md`、同じスクリプトを手元で空回しする
+  `plaza-e2e-production-run-dynamodb-local.test.ts`）。
 - **`backend/`のDynamoDB容量はAlways Free枠25 RCU/25 WCUちょうど**：
   `lib/niarim-backend-stack.ts`の`CAPACITY_PLAN`はテーブル本体15＋GSI 7本
   合計10＝25で上限いっぱい。GSIを足すときは必ずどこかを減らすこと。

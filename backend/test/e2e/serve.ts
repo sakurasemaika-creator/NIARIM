@@ -55,7 +55,7 @@ async function main() {
   const stop = async () => {
     writeFileSync(join(dir, "captures.json"), JSON.stringify({
       fcm: plaza.fcm.messages, mail: plaza.mail.mails, streamFailures: plaza.streamFailures,
-      youtubeCalls: plaza.youtube.calls, delivered: plaza.delivered,
+      youtubeCalls: plaza.youtube.calls, delivered: plaza.delivered, requests: plaza.requests,
     }, null, 2));
     await plaza.stop();
     process.exit(0);

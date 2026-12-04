@@ -108,6 +108,12 @@ dev_dependencies:
   video_player_platform_interface: 6.9.0
   # Exercise rejected preference writes through the already locked store API.
   shared_preferences_platform_interface: 2.4.2
+  # The plaza end-to-end run on the Linux desktop drives the real app against
+  # the local backend (integration_test/) and signs in through a test-only
+  # GoogleSignIn platform implementation.
+  integration_test:
+    sdk: flutter
+  google_sign_in_platform_interface: 3.1.0
 
 # アプリアイコン生成設定（flutter_launcher_icons）。
 # コーラルピンク（既定テーマのアクセントカラー、0xFFFF5C7A）の正方形
