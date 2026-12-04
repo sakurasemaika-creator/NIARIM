@@ -37,7 +37,13 @@ bodyFontFamilyFor）。そこに無い字は白光明朝（漢字は字幅0.65em
 lib配下の手書きのDartファイルの文字列に出る漢字・かな・全角の字（組み込みの
 ブラシ・トーン・スタンプ等の名前。今は日本語のまま中国語の画面にも出る）と、
 空白（U+0020・U+3000）も入れる。ほかの3つは主フォントにならない（本文・
-見出しの代替）ので、今までどおりARBとlib/l10nの字だけ。
+見出しの代替）ので、ARBとlib/l10nの字に加えて、lib配下の手書きの文字列に
+出る字のうち、そのフォントが受け持つ字だけを入れる：韓国語の2つ（本文・見出し）は
+ハングル、中国語の見出し（NotoSansSCBlackSubset）は中国語の本文と同じ漢字・
+かな・全角の字（lib/services/community_notice.dart のように、言語ごとの文を
+Dartに手で書いた表があると、その字が test/font_coverage_test.dart の
+「lib配下の手書きのDartファイルの文字列を、両方のスタックで表示できる」で
+足りなくなる。2026-12-04）。
 """
 
 import json
@@ -50,12 +56,13 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 L10N = REPO / "lib" / "l10n"
 OUT = REPO / "assets" / "fonts"
 
-# 生成するフォント： (出力名, 元フォント, 太さ, 中国語の本文の主フォントか)
+# 生成するフォント： (出力名, 元フォント, 太さ, lib配下の手書きの文字列から足す字)
+#   "chinese"＝漢字・かな・全角の字（中国語の本文・見出し）、"korean"＝ハングル
 TARGETS = [
-    ("NotoSerifKRSubset", "NotoSerifKR.ttf", 400, False),
-    ("NotoSerifSCSubset", "NotoSerifSC.ttf", 400, True),
-    ("NotoSansKRBlackSubset", "NotoSansKR.ttf", 900, False),
-    ("NotoSansSCBlackSubset", "NotoSansSC.ttf", 900, False),
+    ("NotoSerifKRSubset", "NotoSerifKR.ttf", 400, "korean"),
+    ("NotoSerifSCSubset", "NotoSerifSC.ttf", 400, "chinese"),
+    ("NotoSansKRBlackSubset", "NotoSansKR.ttf", 900, "korean"),
+    ("NotoSansSCBlackSubset", "NotoSansSC.ttf", 900, "chinese"),
 ]
 
 
@@ -104,6 +111,28 @@ def chinese_body_chars() -> set:
     return chars
 
 
+def is_hangul(c: str) -> bool:
+    o = ord(c)
+    return (
+        0x1100 <= o <= 0x11FF  # ハングル字母
+        or 0x3130 <= o <= 0x318F  # ハングル互換字母
+        or 0xA960 <= o <= 0xA97F  # ハングル字母拡張A
+        or 0xAC00 <= o <= 0xD7AF  # ハングル音節
+        or 0xD7B0 <= o <= 0xD7FF  # ハングル字母拡張B
+    )
+
+
+def korean_lib_chars() -> set:
+    """韓国語の2つのフォントに足す字（lib配下の手書きの文字列のハングル）。"""
+    chars = set()
+    for path in sorted((REPO / "lib").rglob("*.dart")):
+        if path.name.startswith("app_localizations"):
+            continue
+        for text in _string_literals(path):
+            chars.update(c for c in text if is_hangul(c))
+    return chars
+
+
 def required_chars() -> set:
     """アプリのUIに出る文字を集める。
 
@@ -141,12 +170,18 @@ def build(src_dir: pathlib.Path) -> int:
     from fontTools.varLib import instancer
 
     chars = required_chars()
-    extra = chinese_body_chars() - chars
-    print(f"UIに出る文字：{len(chars)}字（中国語の本文の主フォントは+{len(extra)}字）")
+    extras = {
+        "chinese": chinese_body_chars() - chars,
+        "korean": korean_lib_chars() - chars,
+    }
+    print(
+        f"UIに出る文字：{len(chars)}字（中国語の2つは+{len(extras['chinese'])}字、"
+        f"韓国語の2つは+{len(extras['korean'])}字）"
+    )
     OUT.mkdir(parents=True, exist_ok=True)
 
-    for out_name, src_name, weight, chinese_body in TARGETS:
-        text = "".join(sorted(chars | extra if chinese_body else chars))
+    for out_name, src_name, weight, lib_script in TARGETS:
+        text = "".join(sorted(chars | extras[lib_script]))
         src = src_dir / src_name
         if not src.exists():
             print(f"  × {src} が無い（上記URLから取得してください）")
