@@ -10492,9 +10492,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rewardUnlockFixedPrice => '確定価格（サーバーに接続すると交換できます）';
 
   @override
-  String get missionCoinsReceived => 'オパールを受け取りました';
-
-  @override
   String get missionClaimFailed => '受取に失敗しました';
 
   @override

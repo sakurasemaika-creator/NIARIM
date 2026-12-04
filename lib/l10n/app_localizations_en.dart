@@ -1244,7 +1244,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String premiumCancelDialogBody(String date) {
-    return 'Cancelling stops auto-renewal, so you won\'t be charged again. You can keep using Premium until $date. The period you already paid for isn\'t refunded.';
+    return 'Cancelling stops auto-renewal, so you won’t be charged again. You can keep using Premium until $date. The period you already paid for isn’t refunded.';
   }
 
   @override
@@ -1259,7 +1259,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumErrorCancelFailed =>
-      'Couldn\'t cancel the subscription. Please try again later.';
+      'Couldn’t cancel the subscription. Please try again later.';
 
   @override
   String get premiumRestoreNothingFound =>
@@ -11191,9 +11191,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rewardUnlockFixedPrice => 'Fixed price (connect to redeem)';
-
-  @override
-  String get missionCoinsReceived => 'Opals received';
 
   @override
   String get missionClaimFailed => 'Could not claim';

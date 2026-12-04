@@ -3950,7 +3950,6 @@
   "loginBonusActivityMilestone": "累計登入達到{days}天",
   "rewardUnlockRewardQuotaRemaining": "今日剩餘歐泊獎勵：{count}次（UTC）",
   "rewardUnlockFixedPrice": "最終價格（連線伺服器後即可兌換）",
-  "missionCoinsReceived": "已領取歐泊",
   "missionClaimFailed": "領取失敗",
   "missionClaimUnconfirmed": "無法確認領取",
   "missionClaimed": "已領取",

@@ -3951,7 +3951,6 @@
   "loginBonusActivityMilestone": "累计登录达到{days}天",
   "rewardUnlockRewardQuotaRemaining": "今日剩余欧泊奖励：{count}次（UTC）",
   "rewardUnlockFixedPrice": "最终价格（连接服务器后即可兑换）",
-  "missionCoinsReceived": "已领取欧泊",
   "missionClaimFailed": "领取失败",
   "missionClaimUnconfirmed": "无法确认领取",
   "missionClaimed": "已领取",

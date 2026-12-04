@@ -10356,9 +10356,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rewardUnlockFixedPrice => '最终价格（连接服务器后即可兑换）';
 
   @override
-  String get missionCoinsReceived => '已领取欧泊';
-
-  @override
   String get missionClaimFailed => '领取失败';
 
   @override
@@ -22363,9 +22360,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rewardUnlockFixedPrice => '最終價格（連線伺服器後即可兌換）';
-
-  @override
-  String get missionCoinsReceived => '已領取歐泊';
 
   @override
   String get missionClaimFailed => '領取失敗';

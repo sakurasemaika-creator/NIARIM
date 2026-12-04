@@ -5930,10 +5930,6 @@
   "@rewardUnlockFixedPrice": {
     "description": "特典交換：価格は確定しているが、まだ交換できない特典の価格の前に付ける言葉（合計の下の注記にも使う）"
   },
-  "missionCoinsReceived": "オパールを受け取りました",
-  "@missionCoinsReceived": {
-    "description": "ミッション：オパールを受け取れたときの知らせ"
-  },
   "missionClaimFailed": "受取に失敗しました",
   "@missionClaimFailed": {
     "description": "ミッション：受け取りに失敗したときの知らせ"

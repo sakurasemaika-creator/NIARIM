@@ -1266,11 +1266,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get premiumCancelSubscription => 'Résilier l’abonnement';
 
   @override
-  String get premiumCancelDialogTitle => 'Résilier l’abonnement ?';
+  String get premiumCancelDialogTitle => 'Résilier l’abonnement ?';
 
   @override
   String premiumCancelDialogBody(String date) {
-    return 'La résiliation arrête le renouvellement automatique : vous ne serez plus facturé. Vous pouvez continuer à utiliser Premium jusqu’au $date. La période déjà payée n’est pas remboursée.';
+    return 'La résiliation arrête le renouvellement automatique : vous ne serez plus facturé. Vous pouvez continuer à utiliser Premium jusqu’au $date. La période déjà payée n’est pas remboursée.';
   }
 
   @override
@@ -11399,9 +11399,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get rewardUnlockFixedPrice =>
       'Prix définitif (connectez-vous pour échanger)';
-
-  @override
-  String get missionCoinsReceived => 'Opales reçues';
 
   @override
   String get missionClaimFailed => 'Réclamation impossible';

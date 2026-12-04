@@ -3951,7 +3951,6 @@
   "loginBonusActivityMilestone": "누적 로그인 {days}일을 달성했습니다",
   "rewardUnlockRewardQuotaRemaining": "오늘 오팔 보상 잔여: {count}회 (UTC)",
   "rewardUnlockFixedPrice": "확정 가격(서버에 연결하면 교환 가능)",
-  "missionCoinsReceived": "오팔을 받았습니다",
   "missionClaimFailed": "받지 못했습니다",
   "missionClaimUnconfirmed": "수령을 확인하지 못했습니다",
   "missionClaimed": "수령 완료",

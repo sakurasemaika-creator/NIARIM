@@ -11345,9 +11345,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Precio definitivo (conéctate para canjear)';
 
   @override
-  String get missionCoinsReceived => 'Ópalos recibidos';
-
-  @override
   String get missionClaimFailed => 'No se pudo reclamar';
 
   @override

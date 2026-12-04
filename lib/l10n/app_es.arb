@@ -3951,7 +3951,6 @@
   "loginBonusActivityMilestone": "¡Has alcanzado {days, plural, one{{days} día} other{{days} días}} de acceso!",
   "rewardUnlockRewardQuotaRemaining": "Recompensas restantes hoy: {count} (UTC)",
   "rewardUnlockFixedPrice": "Precio definitivo (conéctate para canjear)",
-  "missionCoinsReceived": "Ópalos recibidos",
   "missionClaimFailed": "No se pudo reclamar",
   "missionClaimUnconfirmed": "No se pudo confirmar",
   "missionClaimed": "Reclamado",

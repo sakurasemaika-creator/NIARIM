@@ -10546,9 +10546,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rewardUnlockFixedPrice => '확정 가격(서버에 연결하면 교환 가능)';
 
   @override
-  String get missionCoinsReceived => '오팔을 받았습니다';
-
-  @override
   String get missionClaimFailed => '받지 못했습니다';
 
   @override

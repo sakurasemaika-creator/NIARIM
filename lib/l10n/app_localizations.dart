@@ -18540,12 +18540,6 @@ abstract class AppLocalizations {
   /// **'確定価格（サーバーに接続すると交換できます）'**
   String get rewardUnlockFixedPrice;
 
-  /// ミッション：オパールを受け取れたときの知らせ
-  ///
-  /// In ja, this message translates to:
-  /// **'オパールを受け取りました'**
-  String get missionCoinsReceived;
-
   /// ミッション：受け取りに失敗したときの知らせ
   ///
   /// In ja, this message translates to:
