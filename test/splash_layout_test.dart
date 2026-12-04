@@ -40,7 +40,7 @@ void main() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
-  // ロゴ（MIRANIMAワードマーク）の矩形。導線のボタンより小さくあるべき。
+  // ロゴ（モノグラムとアプリ名）の矩形。導線のボタンより小さくあるべき。
   Finder svgAsset(String name) => find.byWidgetPredicate(
     (w) =>
         w is SvgPicture &&
@@ -48,9 +48,19 @@ void main() {
         (w.bytesLoader as SvgAssetLoader).assetName == name,
   );
   String? logoLargerThanTile(WidgetTester tester, Rect tile) {
-    final logo = tester.getRect(svgAsset('assets/logo/miranima_logo.svg'));
-    if (logo.width >= tile.width || logo.height >= tile.height) {
-      return 'miranima logo $logo not smaller than tile $tile';
+    final monogram = tester.getRect(
+      find
+          .ancestor(
+            of: svgAsset('assets/logo/app_logo.svg'),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final title = tester.getRect(svgAsset('assets/logo/title_logo.svg'));
+    for (final (name, rect) in [('icon', monogram), ('name', title)]) {
+      if (rect.width >= tile.width || rect.height >= tile.height) {
+        return 'app $name $rect not smaller than tile $tile';
+      }
     }
     return null;
   }
@@ -474,7 +484,14 @@ void main() {
         for (final e in find.byType(Ink).evaluate())
           tester.getRect(find.byWidget(e.widget)),
       ];
-      final logo = tester.getRect(svgAsset('assets/logo/miranima_logo.svg'));
+      final logo = tester.getRect(
+        find
+            .ancestor(
+              of: svgAsset('assets/logo/app_logo.svg'),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
       return (a: tiles[0], b: tiles[1], logo: logo);
     }
 
@@ -483,9 +500,7 @@ void main() {
     // ボタンが約239px（幅の約19%）になる。
     final pcRow = await layout(const Size(1280, 800), true);
     expect(pcRow.a.width, inInclusiveRange(230, 300));
-    // ワードマークはモノグラムより横に広いため、ボタンの0.6倍ではなく
-    // ボタンより小さいことを確かめる（主役は導線ボタン）。
-    expect(pcRow.logo.width, lessThan(pcRow.a.width));
+    expect(pcRow.logo.width, lessThan(pcRow.a.width * 0.6));
     final groupWidth = pcRow.b.right - pcRow.a.left;
     expect(groupWidth / 1280, inInclusiveRange(0.7, 0.85));
     // スマホの縦画面：ボタンは150pxのまま、ロゴとの間は56px以上。
