@@ -174,7 +174,12 @@ backend/
    上位50件を読み、実際のWORKの公開状態を強整合性で確認して
    非公開・削除済みを除外する。順位は詰めて表示する。
    定期統計バッチによる集計ではないが、GSIの結果整合性による
-   短時間の反映遅延はあり得る。
+   短時間の反映遅延はあり得る。1ページに要る作品（ページの件数＋1件、
+   小さい順は上位50件）だけを強整合性で読む。期間別の次のページの
+   `nextCursor`は読んだ期間を持つ（`"25.20261227"`）ので、日本時間の0時・
+   月曜・月初・元日をまたいで次のページを読んでも同じ期間の続きになる
+   （数字だけのカーソルは今の期間）。非公開の間も、索引に残る作品の
+   並びの値（`gsi2sk`）はブックマーク数と同じに保つ。
 4. **FCMはWorkload Identity Federationで実装済み・統合検証は別途必要**：
    `src/lib/push.ts`はAWSの短期認証情報からGoogle WIFで
    `niarim-fcm-sender`を権限借用する。秘密鍵JSONは不要。
@@ -552,3 +557,33 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
 選んだときだけ本番に入る（pushでは入らない）。デプロイしてもSSMのパラメーターを作るまでは、管理APIは403、
 メールとAIは動かない（通報の保存・自動の一時非掲載・違反の回数と投稿の停止は動く）。
 判定ボットは、管理ページで判定用のトークンを作るまで403（`TRIAGE_BOT_DISABLED`）。
+
+## 作品広場をローカルで動かして確かめる（時間を早送りするランキングの試験）
+
+AWS・Google・YouTubeに一切つながずに、本物のhandlerをDynamoDB Localで動かす試験。表・GSI・環境変数・
+Streamsの絞り込みはCDKのスタックを手元で合成して読む（`test/e2e/stack.ts`、AWSは呼ばない）。Googleの
+IDトークンは手元の鍵で署名し、YouTube・FCM・Resendはプロセスの中の偽物が答える（`test/e2e/localPlaza.ts`）。
+`NIARIM_PLAZA_E2E_DYNAMODB`が無いときは飛ぶ（CIの`npm test`では動かない）。
+
+```sh
+docker run -d --rm --network host --name plaza-ddb amazon/dynamodb-local:latest \
+  -jar DynamoDBLocal.jar -inMemory -sharedDb -port 8701
+cd backend
+NIARIM_PLAZA_E2E_DYNAMODB=http://127.0.0.1:8701 npx vitest run test/plaza-ranking-boundaries-dynamodb-local.test.ts
+# 何週間分を早送りする作品広場（NIARIM_PLAZA_SIM_SCALE=smoke|ci|realistic、既定ci＝8日で約5分）
+NIARIM_PLAZA_E2E_DYNAMODB=http://127.0.0.1:8701 NIARIM_PLAZA_SIM_SCALE=ci \
+  NIARIM_PLAZA_SIM_REPORT=/tmp/plaza-sim.json npx vitest run test/plaza-ranking-sim-dynamodb-local.test.ts
+docker stop plaza-ddb
+```
+
+- `plaza-ranking-sim-dynamodb-local.test.ts`（`test/e2e/rankingSim.ts`）：時計を1分ずつ進め、利用者が投稿
+  （予約→アップロード→登録、予約公開・限定公開・非公開も）・ブックマークと解除・リポスト・フォロー・タグの
+  追加/削除/名前の変更/ロック・公開/非公開の切り替え・縦横とAIの申告と題の変更・通報（3人で一時非掲載）・
+  管理の対応不要/非掲載/戻す（3回で投稿停止）・削除・ブロックをする。1分ごとの予約公開の処理（ときどき
+  抜ける・2回同時に届く）とStreamsの処理も本番と同じに動かす。別に作った見込みの計算と、全部のランキング
+  （日・週・月・年・累計、ログインした人とブロックした人）・タグと題の検索・新着・投稿者のページ・本人の
+  一覧を3時間ごとと日本時間の0時の前後で比べ、1つでも違えば落ちる。DynamoDB Localが答える消費キャパシティを
+  要求の種類ごとに`NIARIM_PLAZA_SIM_REPORT`へ書く。
+- `plaza-ranking-boundaries-dynamodb-local.test.ts`：0時をまたぐ次のページ、時計が少し遅れたサーバーでの
+  ブックマークの解除、非公開にする操作と同時のブックマーク、通報から戻った作品の並び、短いページの読む量、
+  同時のミッションの受け取り。

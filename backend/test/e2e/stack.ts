@@ -26,6 +26,8 @@ export interface StackDefinitions {
     }[];
     streamViewType: string;
     ttlAttribute?: string;
+    /** Provisioned read/write units of the table ("table") and each index. */
+    provisioned: Record<string, { read: number; write: number }>;
   };
   /** Lambda environment by `FunctionName` (logical id when unnamed). */
   environments: Record<string, Record<string, unknown>>;
@@ -87,6 +89,10 @@ export function stackDefinitions(): StackDefinitions {
       streamViewType: p.StreamSpecification?.StreamViewType,
       ttlAttribute: p.TimeToLiveSpecification?.Enabled
         ? p.TimeToLiveSpecification.AttributeName : undefined,
+      provisioned: Object.fromEntries([
+        ["table", p.ProvisionedThroughput],
+        ...(p.GlobalSecondaryIndexes ?? []).map((g: any) => [g.IndexName, g.ProvisionedThroughput]),
+      ].map(([name, t]: any) => [name, { read: t.ReadCapacityUnits, write: t.WriteCapacityUnits }])),
     },
     environments,
     streamConsumers,
