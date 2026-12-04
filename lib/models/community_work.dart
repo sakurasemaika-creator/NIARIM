@@ -197,12 +197,11 @@ List<CommunityWork> buildDummyCommunityWorks() {
     final author = authors[i % authors.length];
     final title =
         '${titleParts1[i % titleParts1.length]}${titleParts2[(i * 3) % titleParts2.length]}';
-    final likes = 5 + random.nextInt(3000);
-    final comments = random.nextInt(500);
-    // 再生回数は乱数を新たに引かず、既に引いた値から決める。
-    // 新しい乱数を引くと後続の乱数の並び（タグ数・タグ・尺など）がずれ、
-    // ダミーに依存する画面テストのレイアウトが変わってしまうため。
-    final views = likes * 6 + comments + 11;
+    // 乱数は以前と同じ順に同じ回数だけ引く（再生回数→タグ…→高評価の割合
+    // →ブックマーク数）。順や回数を変えると後のタグ・画面の向き・尺が
+    // ずれ、見本の作品を使う画面のtestが別の作品を見ることになる。
+    // コメント数は乱数を新しく引かず、引いた値から決める。
+    final views = 50 + random.nextInt(200000);
     final tagCount = 2 + random.nextInt(2);
     final tags = <String>{};
     while (tags.length < tagCount) {
@@ -222,6 +221,8 @@ List<CommunityWork> buildDummyCommunityWorks() {
       Duration(days: 1 + random.nextInt(45), hours: random.nextInt(24)),
     );
     final projectWorkSeconds = 900 + random.nextInt(18 * 60 * 60);
+    final likes = (views * (0.02 + random.nextDouble() * 0.08)).round();
+    final comments = (likes * 0.15).round();
 
     return CommunityWork(
       id: 'work_${i.toString().padLeft(3, '0')}',
