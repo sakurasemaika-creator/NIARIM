@@ -1995,10 +1995,16 @@ class HomeMatrix {
     }
     final extent = grid.constraints.crossAxisExtent;
     final columns = _gridColumns();
+    // 広い画面（1400px以上）ではカードの間隔が 24px になる（bcfaecd）ので、
+    // 一覧が実際に使っている間隔で数える。
+    final spacing =
+        (grid.gridDelegate as SliverGridDelegateWithMaxCrossAxisExtent)
+            .crossAxisSpacing;
     final want = collectionTileColumnCount(
       _targetExtent(expected),
       extent,
       textScale: textScale,
+      spacing: spacing,
     );
     if (columns != want) {
       problems.add(
