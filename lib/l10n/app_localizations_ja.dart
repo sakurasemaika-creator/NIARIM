@@ -8244,6 +8244,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityPostPickVideo => '動画を選択';
 
   @override
+  String get communityPostVideoHint =>
+      '作品一覧に書き出した動画から選べます。動画にしていないプロジェクトはここから書き出せます。';
+
+  @override
+  String get communityPostChooseVideoTitle => '投稿する動画を選ぶ';
+
+  @override
+  String get communityPostExportedVideosHeading => '作品一覧の動画';
+
+  @override
+  String get communityPostNoExportedVideos =>
+      '作品一覧に動画がありません。「プロジェクトを動画に書き出す」で書き出すと、ここに並びます。';
+
+  @override
+  String get communityPostExportProject => 'プロジェクトを動画に書き出す';
+
+  @override
+  String get communityPostExportProjectDesc => '書き出した動画は作品一覧にも残ります';
+
+  @override
+  String get communityPostDeviceVideo => '端末のほかの動画から選ぶ';
+
+  @override
+  String get communityPostDeviceVideoDesc => '写真アプリなどに保存した動画から選びます';
+
+  @override
+  String get communityPostChooseProjectTitle => '書き出すプロジェクトを選ぶ';
+
+  @override
+  String get communityPostNoProjects => 'プロジェクトがありません';
+
+  @override
+  String get exportUseForPost => 'この動画で投稿する';
+
+  @override
+  String get exportForPostNote =>
+      '書き出した動画をそのまま投稿に使えます。GIFはYouTubeに上げられないため、ここでは選べません。';
+
+  @override
   String get communityPostOrientationDetected => '動画の縦横比から自動で選びました';
 
   @override

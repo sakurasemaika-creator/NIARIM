@@ -298,6 +298,10 @@ void main() {
 
         final submit = find.byKey(const Key('communityPostSubmitButton'));
         await tapVisible(find.text(l10n.communityPostPickVideo));
+        // The sheet of video sources slides up; the device's videos are
+        // last.
+        await tester.pump(const Duration(milliseconds: 500));
+        await tapVisible(find.byKey(const Key('communityPostDeviceVideo')));
         Finder answer(String group, bool yes) => find.descendant(
           of: find.byKey(Key(group)),
           matching: find.widgetWithText(

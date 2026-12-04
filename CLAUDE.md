@@ -4008,6 +4008,22 @@ onSelectionMaskChanged`→`canvas_screen`→`FilterPanel.selectionMask`と渡り
   ランキングの行）には横画面・縦画面の印を付けない（どの一覧も一方の側だけなので。所有者「印は外して
   いい」）。両方を出す自分の投稿の画面の行だけ印を残す（`CommunityWorkOrientation`）。
   見張りは`community_orientation_split_test`・`community_header_matrix_test`。
+- **投稿する動画は作品一覧の動画から選べ、動画にしていないプロジェクトは投稿の画面から書き出せる（所有者の
+  指摘、2026-12-04「今作品広場に投稿する作品のデータってどこから持ってくるようになってますか？…投稿画面に
+  プロジェクト一覧から作品を書き出すボタンを設置しておくか」）**：以前の投稿の画面は端末のファイル選択だけで、
+  書き出した動画はアプリの領域（`ExportStorage.managedDirectoryIn`）にあるのでファイル選択からは見えず、
+  プロジェクトしか無い人は投稿の仕方が分からなかった。「動画を選ぶ」は`showCommunityPostVideoSheet`
+  （`lib/screens/community/widgets/community_post_video_sheet.dart`）を開き、作品一覧の動画
+  （`ExportEngine.listExportedFileMetadata`の新しい順、YouTubeへ上げられるmp4・webm・aviだけ。GIF・静止画は出さない）・
+  「プロジェクトを動画に書き出す」（プロジェクトを選ぶシート→`ExportScreen(forPost: true)`を`Navigator.push`。
+  書き出した動画の道を`pop<String>`で返して投稿に使う）・「端末のほかの動画から選ぶ」（今までのファイル選択）を
+  並べる。動画を選ぶ前はボタンの下に案内（`communityPostVideoHint`）。投稿のための書き出し（`forPost`、
+  `/export/:id?for=post`も同じ）はGIF・連番の画像・「この速さで見る」を出さず（どれも投稿に使えないか、
+  投稿の画面を外す）、形式の欄の下にその理由（`exportForPostNote`）、完了のダイアログは「この動画で投稿する」
+  （`ExportDestination.post`）と「もう一度書き出す」だけ（作品一覧・プロジェクト一覧・タイムラインへ戻るは
+  投稿の画面を外すので出さない）。書き出した動画は作品一覧にも残る。投稿のtestで動画を選ぶときは、シートの
+  `communityPostDeviceVideo`を押してからファイル選択の偽物が答える。見張りは
+  `community_post_video_source_test`。
 - **横画面の作品の詳細の再生欄を下へ送ると浮かぶプレビューへ小さくなる（所有者の指定、2026-12-01）**：
   `CommunityWorkDetailScreen._swipeDownToMiniPlayer`が再生欄を縦の送りだけを受ける見えない受け口で包み
   （プレーヤーの上には何も重ねない。タップ・横の送りはプレーヤーへ届く。youtube_player_iframeの縦の送りで

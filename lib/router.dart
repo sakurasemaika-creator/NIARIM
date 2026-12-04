@@ -165,7 +165,12 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/export/:id',
       builder: (context, state) => AdMockPageFrame(
-        child: ExportScreen(projectId: state.pathParameters['id']!),
+        child: ExportScreen(
+          projectId: state.pathParameters['id']!,
+          // Opened from the Work Plaza post screen: the finished video goes
+          // back to it.
+          forPost: state.uri.queryParameters['for'] == 'post',
+        ),
       ),
     ),
     GoRoute(

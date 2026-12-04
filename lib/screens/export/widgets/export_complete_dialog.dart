@@ -16,6 +16,9 @@ enum ExportDestination {
 
   /// The export screen, back at its settings to export another one.
   again,
+
+  /// Back to the Work Plaza post screen with this video.
+  post,
 }
 
 class ExportCompleteDialog extends StatefulWidget {
@@ -25,6 +28,7 @@ class ExportCompleteDialog extends StatefulWidget {
     required this.frames,
     this.soundsLeftOut = 0,
     this.videosLeftOut = 0,
+    this.forPost = false,
   });
 
   final File file;
@@ -35,6 +39,11 @@ class ExportCompleteDialog extends StatefulWidget {
 
   /// Video materials whose frames could not be drawn in the export.
   final int videosLeftOut;
+
+  /// Opened from the Work Plaza post screen: the main action takes this
+  /// video back to it, and the actions that leave for the home screen or the
+  /// timeline (which would drop the post being written) are not offered.
+  final bool forPost;
 
   @override
   State<ExportCompleteDialog> createState() => _ExportCompleteDialogState();
@@ -159,24 +168,26 @@ class _ExportCompleteDialogState extends State<ExportCompleteDialog> {
           Wrap(
             alignment: WrapAlignment.center,
             children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.onSurfaceVariant,
+              if (!widget.forPost) ...[
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  onPressed: () =>
+                      Navigator.pop(context, ExportDestination.projects),
+                  child: Text(l10n.exportBackToProjectsButton),
                 ),
-                onPressed: () =>
-                    Navigator.pop(context, ExportDestination.projects),
-                child: Text(l10n.exportBackToProjectsButton),
-              ),
-              // The export screen opens from the timeline.
-              TextButton(
-                key: const ValueKey('exportCompleteTimeline'),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.onSurfaceVariant,
+                // The export screen opens from the timeline.
+                TextButton(
+                  key: const ValueKey('exportCompleteTimeline'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  onPressed: () =>
+                      Navigator.pop(context, ExportDestination.timeline),
+                  child: Text(l10n.exportBackToTimelineButton),
                 ),
-                onPressed: () =>
-                    Navigator.pop(context, ExportDestination.timeline),
-                child: Text(l10n.exportBackToTimelineButton),
-              ),
+              ],
               TextButton(
                 key: const ValueKey('exportCompleteAgain'),
                 style: TextButton.styleFrom(
@@ -194,11 +205,26 @@ class _ExportCompleteDialogState extends State<ExportCompleteDialog> {
       actions: [
         SizedBox(
           width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: () => Navigator.pop(context, ExportDestination.works),
-            icon: const Icon(Icons.video_library_outlined),
-            label: Text(l10n.exportOpenWorks, textAlign: TextAlign.center),
-          ),
+          child: widget.forPost
+              ? FilledButton.icon(
+                  key: const ValueKey('exportCompleteUseForPost'),
+                  onPressed: () =>
+                      Navigator.pop(context, ExportDestination.post),
+                  icon: const Icon(Icons.send_outlined),
+                  label: Text(
+                    l10n.exportUseForPost,
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              : FilledButton.icon(
+                  onPressed: () =>
+                      Navigator.pop(context, ExportDestination.works),
+                  icon: const Icon(Icons.video_library_outlined),
+                  label: Text(
+                    l10n.exportOpenWorks,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
         ),
       ],
     );

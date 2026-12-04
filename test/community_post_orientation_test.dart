@@ -120,6 +120,11 @@ void main() {
     await tester.ensureVisible(pick);
     await tester.tap(pick.hitTestable());
     await tester.pumpAndSettle();
+    // The sheet offers Works, exporting a project and the device's videos.
+    final device = find.byKey(const Key('communityPostDeviceVideo'));
+    await tester.ensureVisible(device);
+    await tester.tap(device.hitTestable());
+    await tester.pumpAndSettle();
   }
 
   final l10n = lookupAppLocalizations(const Locale('ja'));

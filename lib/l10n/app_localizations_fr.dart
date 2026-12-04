@@ -8748,6 +8748,48 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityPostPickVideo => 'Choisir une vidéo';
 
   @override
+  String get communityPostVideoHint =>
+      'Choisissez une vidéo exportée dans Œuvres. Un projet qui n’est pas encore une vidéo peut être exporté d’ici.';
+
+  @override
+  String get communityPostChooseVideoTitle => 'Choisir la vidéo à publier';
+
+  @override
+  String get communityPostExportedVideosHeading => 'Vidéos dans Œuvres';
+
+  @override
+  String get communityPostNoExportedVideos =>
+      'Aucune vidéo dans Œuvres. Utilisez « Exporter un projet en vidéo » et la vidéo apparaîtra ici.';
+
+  @override
+  String get communityPostExportProject => 'Exporter un projet en vidéo';
+
+  @override
+  String get communityPostExportProjectDesc =>
+      'La vidéo exportée reste aussi dans Œuvres';
+
+  @override
+  String get communityPostDeviceVideo =>
+      'Choisir une autre vidéo de l’appareil';
+
+  @override
+  String get communityPostDeviceVideoDesc =>
+      'Choisissez parmi les vidéos enregistrées dans l’app Photos ou ailleurs';
+
+  @override
+  String get communityPostChooseProjectTitle => 'Choisir le projet à exporter';
+
+  @override
+  String get communityPostNoProjects => 'Aucun projet';
+
+  @override
+  String get exportUseForPost => 'Publier cette vidéo';
+
+  @override
+  String get exportForPostNote =>
+      'Vous pouvez publier tout de suite la vidéo exportée. Le GIF ne peut pas être mis en ligne sur YouTube et n’est donc pas proposé ici.';
+
+  @override
   String get communityPostOrientationDetected =>
       'Choisi automatiquement selon le format de la vidéo';
 

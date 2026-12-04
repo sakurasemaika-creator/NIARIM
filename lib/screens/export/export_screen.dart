@@ -40,7 +40,18 @@ export '../../models/export_preset.dart';
 
 class ExportScreen extends StatefulWidget {
   final String projectId;
-  const ExportScreen({super.key, required this.projectId});
+
+  /// 作品広場の投稿の画面から開いた書き出し（所有者の指摘、2026-12-04：
+  /// 投稿する動画を作品一覧から選べず、プロジェクトしか無い人は投稿の仕方が
+  /// 分からなかった）。YouTubeに上げられないGIFは出さず、書き出し終えたら
+  /// 「この動画で投稿する」で書き出したファイルの場所を返して閉じる。
+  final bool forPost;
+
+  const ExportScreen({
+    super.key,
+    required this.projectId,
+    this.forPost = false,
+  });
 
   @override
   State<ExportScreen> createState() => _ExportScreenState();
@@ -126,6 +137,9 @@ class _ExportScreenState extends State<ExportScreen> {
             .read<SettingsService?>()
             ?.exportFormat] ??
         ExportFormat.mp4;
+    if (widget.forPost && _format == ExportFormat.gif) {
+      _format = ExportFormat.mp4;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(context.read<PremiumService>().refreshBenefits());
     });
@@ -216,7 +230,8 @@ class _ExportScreenState extends State<ExportScreen> {
     final sheetColors = menuSurfaceScheme(context);
     final formats = [
       (ExportFormat.mp4, l10n.exportFormatMp4, l10n.exportFormatMp4Subtitle),
-      (ExportFormat.gif, l10n.exportFormatGif, l10n.exportFormatGifSubtitle),
+      if (!widget.forPost)
+        (ExportFormat.gif, l10n.exportFormatGif, l10n.exportFormatGifSubtitle),
       (
         ExportFormat.webm,
         l10n.helpTransparentWebmTitle,
@@ -314,6 +329,9 @@ class _ExportScreenState extends State<ExportScreen> {
         },
         child: GroupedSheet(
           title: l10n.exportFormatSection,
+          // 投稿の画面から開いたときは、GIFを出さない理由と、書き出した動画を
+          // そのまま投稿に使えることを書く。
+          footer: widget.forPost ? l10n.exportForPostNote : null,
           // 線は形式の名前の書き始めから（行の余白8px＋丸い印の40px＋間16px）。
           dividerIndent: 64,
           children: [
@@ -488,18 +506,21 @@ class _ExportScreenState extends State<ExportScreen> {
           ),
         ],
       ),
-      const SizedBox(height: 8),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
-          key: const ValueKey('exportFrameSequence'),
-          onPressed: _isExporting || _startingExport || project == null
-              ? null
-              : () => _exportFrameSequence(project),
-          icon: const Icon(Icons.burst_mode_outlined),
-          label: wordsText(context, l10n.exportSequenceButton),
+      // Still pictures cannot be posted: not offered from the post screen.
+      if (!widget.forPost) ...[
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const ValueKey('exportFrameSequence'),
+            onPressed: _isExporting || _startingExport || project == null
+                ? null
+                : () => _exportFrameSequence(project),
+            icon: const Icon(Icons.burst_mode_outlined),
+            label: wordsText(context, l10n.exportSequenceButton),
+          ),
         ),
-      ),
+      ],
     ];
     final outputDetails = <Widget>[
       DefaultTextStyle.merge(
@@ -555,8 +576,9 @@ class _ExportScreenState extends State<ExportScreen> {
                   ),
                 ),
               // Or see the export's frames at its rate: back on the
-              // timeline, whose preview then plays at this rate.
-              if (GoRouter.of(context).canPop())
+              // timeline, whose preview then plays at this rate (not from the
+              // post screen, which waits for the finished video).
+              if (!widget.forPost && GoRouter.of(context).canPop())
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton(
@@ -1122,10 +1144,15 @@ class _ExportScreenState extends State<ExportScreen> {
         frames: totalFrames,
         soundsLeftOut: soundsLeftOut,
         videosLeftOut: videosLeftOut,
+        forPost: widget.forPost,
       ),
     );
     if (!mounted || destination == null) return;
     switch (destination) {
+      case ExportDestination.post:
+        // The post screen pushed this screen on the navigator: hand it the
+        // finished video.
+        Navigator.of(context).pop<String>(outputPath);
       case ExportDestination.works:
         context.go('/home?tab=works');
       case ExportDestination.projects:

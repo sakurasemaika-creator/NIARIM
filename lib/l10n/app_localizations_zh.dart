@@ -8149,6 +8149,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPostPickVideo => '选择视频';
 
   @override
+  String get communityPostVideoHint => '可以从导出到作品列表的视频中选择。尚未导出为视频的项目可以在这里导出。';
+
+  @override
+  String get communityPostChooseVideoTitle => '选择要发布的视频';
+
+  @override
+  String get communityPostExportedVideosHeading => '作品列表中的视频';
+
+  @override
+  String get communityPostNoExportedVideos =>
+      '作品列表中没有视频。使用“将项目导出为视频”导出后，会显示在这里。';
+
+  @override
+  String get communityPostExportProject => '将项目导出为视频';
+
+  @override
+  String get communityPostExportProjectDesc => '导出的视频也会保留在作品列表中';
+
+  @override
+  String get communityPostDeviceVideo => '从设备中的其他视频选择';
+
+  @override
+  String get communityPostDeviceVideoDesc => '从保存在相册等位置的视频中选择';
+
+  @override
+  String get communityPostChooseProjectTitle => '选择要导出的项目';
+
+  @override
+  String get communityPostNoProjects => '没有项目';
+
+  @override
+  String get exportUseForPost => '用这个视频发布';
+
+  @override
+  String get exportForPostNote => '导出的视频可以直接用于发布。GIF无法上传到YouTube，因此这里不能选择。';
+
+  @override
   String get communityPostOrientationDetected => '已根据视频的宽高比自动选择';
 
   @override
@@ -19904,6 +19941,43 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityPostPickVideo => '選擇影片';
+
+  @override
+  String get communityPostVideoHint => '可以從匯出到作品列表的影片中選擇。尚未匯出為影片的專案可以在這裡匯出。';
+
+  @override
+  String get communityPostChooseVideoTitle => '選擇要發佈的影片';
+
+  @override
+  String get communityPostExportedVideosHeading => '作品列表中的影片';
+
+  @override
+  String get communityPostNoExportedVideos =>
+      '作品列表中沒有影片。使用「將專案匯出為影片」匯出後，會顯示在這裡。';
+
+  @override
+  String get communityPostExportProject => '將專案匯出為影片';
+
+  @override
+  String get communityPostExportProjectDesc => '匯出的影片也會保留在作品列表中';
+
+  @override
+  String get communityPostDeviceVideo => '從裝置中的其他影片選擇';
+
+  @override
+  String get communityPostDeviceVideoDesc => '從儲存在相簿等位置的影片中選擇';
+
+  @override
+  String get communityPostChooseProjectTitle => '選擇要匯出的專案';
+
+  @override
+  String get communityPostNoProjects => '沒有專案';
+
+  @override
+  String get exportUseForPost => '用這部影片發佈';
+
+  @override
+  String get exportForPostNote => '匯出的影片可以直接用於發佈。GIF無法上傳到YouTube，因此這裡無法選擇。';
 
   @override
   String get communityPostOrientationDetected => '已依影片的長寬比自動選擇';

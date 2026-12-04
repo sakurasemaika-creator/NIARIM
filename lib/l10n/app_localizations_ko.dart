@@ -8281,6 +8281,45 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityPostPickVideo => '동영상 선택';
 
   @override
+  String get communityPostVideoHint =>
+      '작품 목록에 내보낸 동영상에서 고를 수 있습니다. 아직 동영상으로 만들지 않은 프로젝트는 여기에서 내보낼 수 있습니다.';
+
+  @override
+  String get communityPostChooseVideoTitle => '게시할 동영상 고르기';
+
+  @override
+  String get communityPostExportedVideosHeading => '작품 목록의 동영상';
+
+  @override
+  String get communityPostNoExportedVideos =>
+      '작품 목록에 동영상이 없습니다. \'프로젝트를 동영상으로 내보내기\'로 내보내면 여기에 표시됩니다.';
+
+  @override
+  String get communityPostExportProject => '프로젝트를 동영상으로 내보내기';
+
+  @override
+  String get communityPostExportProjectDesc => '내보낸 동영상은 작품 목록에도 남습니다';
+
+  @override
+  String get communityPostDeviceVideo => '기기의 다른 동영상에서 고르기';
+
+  @override
+  String get communityPostDeviceVideoDesc => '사진 앱 등에 저장한 동영상에서 고릅니다';
+
+  @override
+  String get communityPostChooseProjectTitle => '내보낼 프로젝트 고르기';
+
+  @override
+  String get communityPostNoProjects => '프로젝트가 없습니다';
+
+  @override
+  String get exportUseForPost => '이 동영상으로 게시하기';
+
+  @override
+  String get exportForPostNote =>
+      '내보낸 동영상을 바로 게시에 쓸 수 있습니다. GIF는 YouTube에 올릴 수 없어서 여기에서는 고를 수 없습니다.';
+
+  @override
   String get communityPostOrientationDetected => '영상의 가로세로 비율에 따라 자동으로 선택했습니다';
 
   @override

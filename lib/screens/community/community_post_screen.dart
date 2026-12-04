@@ -24,6 +24,10 @@ import '../../l10n/community_work_metadata_labels.dart';
 import '../../l10n/community_post_visibility_labels.dart';
 import 'widgets/community_post_copy_button.dart';
 import 'widgets/community_orientation_switch.dart';
+import 'widgets/community_post_video_sheet.dart';
+import '../export/export_screen.dart';
+import '../../widgets/ad_banner_mock_widget.dart';
+import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
 import 'community_error_text.dart';
 import '../../utils/app_error_reporter.dart';
@@ -547,11 +551,38 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     ).showSnackBar(SnackBar(content: Text(l10n.communityPostPendingDiscarded)));
   }
 
+  /// 投稿する動画を選ぶ。作品一覧に書き出した動画・プロジェクトをここで
+  /// 書き出す・端末のほかの動画から選べる（以前は端末のファイル選択だけで、
+  /// アプリの中にある作品一覧の動画は選べなかった）。
   Future<void> _pickVideo() async {
     if (_busy || _youtubeVideoId != null) return;
-    final result = await FilePicker.platform.pickFiles(type: FileType.video);
-    final path = result?.files.single.path;
-    if (!mounted || path == null || path.isEmpty) return;
+    final choice = await showCommunityPostVideoSheet(context);
+    if (!mounted || choice == null || _busy || _youtubeVideoId != null) {
+      return;
+    }
+    switch (choice) {
+      case ExportedPostVideo(:final file):
+        await _useVideo(file.path, file.uri.pathSegments.last);
+      case ExportProjectForPost(:final projectId):
+        final path = await Navigator.of(context).push<String>(
+          adMockMaterialPageRoute<String>(
+            builder: (_) => ExportScreen(projectId: projectId, forPost: true),
+          ),
+        );
+        if (!mounted || path == null || path.isEmpty) return;
+        await _useVideo(path, File(path).uri.pathSegments.last);
+      case DevicePostVideo():
+        final result = await FilePicker.platform.pickFiles(
+          type: FileType.video,
+        );
+        final path = result?.files.single.path;
+        if (!mounted || path == null || path.isEmpty) return;
+        await _useVideo(path, result!.files.single.name);
+    }
+  }
+
+  Future<void> _useVideo(String path, String name) async {
+    if (_busy || _youtubeVideoId != null) return;
     setState(() {
       if (_videoFile != null && _videoFile!.path != path) {
         _youtubeContainsSyntheticMedia = null;
@@ -562,7 +593,6 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       _detectedPortrait = null;
       _orientationChecking = true;
       _error = null;
-      final name = result!.files.single.name;
       final dot = name.lastIndexOf('.');
       final suggestedTitle = dot > 0 ? name.substring(0, dot) : name;
       if (_titleController.text.trim().isEmpty) {
@@ -1685,6 +1715,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
+                  key: const Key('communityPostPickVideo'),
                   onPressed: _busy || retainedVideoId != null
                       ? null
                       : _pickVideo,
@@ -1696,6 +1727,17 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (_videoFile == null && retainedVideoId == null) ...[
+                  const SizedBox(height: 6),
+                  wordsText(
+                    context,
+                    l10n.communityPostVideoHint,
+                    key: const Key('communityPostVideoHint'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Text(
                   l10n.communityPostThumbnailHeading,

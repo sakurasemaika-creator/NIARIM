@@ -238,6 +238,9 @@ Future<void> _post(
     await tester.enterText(find.byKey(Key(field)), 'My film');
   }
   await _tapVisible(tester, find.text(_l10n.communityPostPickVideo));
+  // The sheet of video sources slides up; the device's videos are last.
+  await tester.pump(const Duration(milliseconds: 500));
+  await _tapVisible(tester, find.byKey(const Key('communityPostDeviceVideo')));
   for (final group in [
     'communityYoutubeSyntheticMedia',
     'communityYoutubeMadeForKids',

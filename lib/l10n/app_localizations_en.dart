@@ -8604,6 +8604,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityPostPickVideo => 'Choose a video';
 
   @override
+  String get communityPostVideoHint =>
+      'Choose a video you exported to Works. A project that isn’t a video yet can be exported from here.';
+
+  @override
+  String get communityPostChooseVideoTitle => 'Choose the video to post';
+
+  @override
+  String get communityPostExportedVideosHeading => 'Videos in Works';
+
+  @override
+  String get communityPostNoExportedVideos =>
+      'There are no videos in Works. Use “Export a project as a video” and the video appears here.';
+
+  @override
+  String get communityPostExportProject => 'Export a project as a video';
+
+  @override
+  String get communityPostExportProjectDesc =>
+      'The exported video also stays in Works';
+
+  @override
+  String get communityPostDeviceVideo => 'Choose another video on this device';
+
+  @override
+  String get communityPostDeviceVideoDesc =>
+      'Choose from videos saved in your photos app or elsewhere';
+
+  @override
+  String get communityPostChooseProjectTitle => 'Choose a project to export';
+
+  @override
+  String get communityPostNoProjects => 'There are no projects';
+
+  @override
+  String get exportUseForPost => 'Post this video';
+
+  @override
+  String get exportForPostNote =>
+      'You can post the exported video right away. GIF can’t be uploaded to YouTube, so it isn’t offered here.';
+
+  @override
   String get communityPostOrientationDetected =>
       'Set automatically from the video’s aspect ratio';
 

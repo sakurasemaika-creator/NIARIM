@@ -14883,6 +14883,78 @@ abstract class AppLocalizations {
   /// **'動画を選択'**
   String get communityPostPickVideo;
 
+  /// No description provided for @communityPostVideoHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'作品一覧に書き出した動画から選べます。動画にしていないプロジェクトはここから書き出せます。'**
+  String get communityPostVideoHint;
+
+  /// No description provided for @communityPostChooseVideoTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'投稿する動画を選ぶ'**
+  String get communityPostChooseVideoTitle;
+
+  /// No description provided for @communityPostExportedVideosHeading.
+  ///
+  /// In ja, this message translates to:
+  /// **'作品一覧の動画'**
+  String get communityPostExportedVideosHeading;
+
+  /// No description provided for @communityPostNoExportedVideos.
+  ///
+  /// In ja, this message translates to:
+  /// **'作品一覧に動画がありません。「プロジェクトを動画に書き出す」で書き出すと、ここに並びます。'**
+  String get communityPostNoExportedVideos;
+
+  /// No description provided for @communityPostExportProject.
+  ///
+  /// In ja, this message translates to:
+  /// **'プロジェクトを動画に書き出す'**
+  String get communityPostExportProject;
+
+  /// No description provided for @communityPostExportProjectDesc.
+  ///
+  /// In ja, this message translates to:
+  /// **'書き出した動画は作品一覧にも残ります'**
+  String get communityPostExportProjectDesc;
+
+  /// No description provided for @communityPostDeviceVideo.
+  ///
+  /// In ja, this message translates to:
+  /// **'端末のほかの動画から選ぶ'**
+  String get communityPostDeviceVideo;
+
+  /// No description provided for @communityPostDeviceVideoDesc.
+  ///
+  /// In ja, this message translates to:
+  /// **'写真アプリなどに保存した動画から選びます'**
+  String get communityPostDeviceVideoDesc;
+
+  /// No description provided for @communityPostChooseProjectTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'書き出すプロジェクトを選ぶ'**
+  String get communityPostChooseProjectTitle;
+
+  /// No description provided for @communityPostNoProjects.
+  ///
+  /// In ja, this message translates to:
+  /// **'プロジェクトがありません'**
+  String get communityPostNoProjects;
+
+  /// No description provided for @exportUseForPost.
+  ///
+  /// In ja, this message translates to:
+  /// **'この動画で投稿する'**
+  String get exportUseForPost;
+
+  /// No description provided for @exportForPostNote.
+  ///
+  /// In ja, this message translates to:
+  /// **'書き出した動画をそのまま投稿に使えます。GIFはYouTubeに上げられないため、ここでは選べません。'**
+  String get exportForPostNote;
+
   /// No description provided for @communityPostOrientationDetected.
   ///
   /// In ja, this message translates to:
