@@ -105,54 +105,20 @@ export const MAX_CREATOR_MISSION_COINS = ACCOUNT_MISSIONS.reduce(
   (sum, m) => sum + m.coins, 0,
 );
 
-/**
- * Ranking is a rare per-work achievement: top-three baseline rewards exceed
- * the 120 coins for 1,000 bookmarks on a single work. Relative reward
- * strength grows with rank and, through the population tiers below, with
- * the number of published works.
- *
- * Placements are settled from the closed daily, weekly, monthly and yearly
- * bookmark rankings (src/lib/rankingMissions.ts). No published-work count
- * is measured in production, so a ranking mission pays its base amount
- * (missionRewardCoins with no population, the x1 tier). A quote stored by an
- * earlier claim flow is honored when the claim is paid.
- */
-/** Published-work counts of the reward tiers (x1 at 100 up to x5 at
- * 1,000,000); intermediate tiers pay progressively more.
- */
-export const RANKING_POPULATION_TIERS: readonly number[] = Object.freeze([
-  100,150,250,400,600,800,
-  1000,1500,2500,4000,6000,8000,
-  10000,15000,25000,40000,60000,80000,
-  100000,150000,250000,400000,600000,800000,
-  1000000,
-]);
+// Ranking is a rare per-work achievement: the top three and first place pay
+// more than the 125 coins for 1,000 bookmarks on a single work, and each
+// stronger placement pays more. Placements are settled from the closed daily,
+// weekly, monthly and yearly bookmark rankings (src/lib/rankingMissions.ts).
+
 /** Bookmarks a work needs within the ranked window, per rank tier, so a
  * single bookmark on a quiet day is not a first place. */
 export const RANKING_MIN_BOOKMARKS: Readonly<Record<number,number>> =
   Object.freeze({50:5,10:15,3:30,1:50});
-const rankingPopulationStep = (publishedWorkCount: number): number => {
-  if (!Number.isSafeInteger(publishedWorkCount) || publishedWorkCount < 0) return 0;
-  let index = 0;
-  for (let i=0;i<RANKING_POPULATION_TIERS.length;i++) {
-    if (publishedWorkCount < RANKING_POPULATION_TIERS[i]) break;
-    index=i;
-  }
-  return index;
-};
-export function rankingDifficultyMultiplier(publishedWorkCount: number): number {
-  return 1 + rankingPopulationStep(publishedWorkCount) / 6;
-}
 
-export function missionRewardCoins(
-  mission: MissionDefinition, publishedWorkCount = 0,
-): number {
-  // The 10-coin ad reward is not a mission cap.
-  // Multiply as integer sixths then round UP to 5 coins. An early tier
-  // cannot collapse onto the same reward as the preceding tier.
-  return mission.kind === "niarimBookmarkRanking"
-    ? 5 * Math.ceil(mission.coins * (6 + rankingPopulationStep(publishedWorkCount)) / 30)
-    : mission.coins;
+/** Coins a mission pays: its catalog amount. A quote stored by an earlier
+ * claim flow is honored instead when that claim is paid. */
+export function missionRewardCoins(mission: MissionDefinition): number {
+  return mission.coins;
 }
 
 export function missionClaimed(mask: number, bit: number): boolean {

@@ -3,8 +3,7 @@ import {
   ACCOUNT_MISSIONS, CREATOR_MISSIONS, PER_WORK_MISSIONS, REPOST_MISSIONS,
   MAX_CREATOR_MISSION_COINS,
   claimMissionInMask, missionClaimed,
-  missionRewardCoins, rankingDifficultyMultiplier,
-  RANKING_POPULATION_TIERS, RANKING_MIN_BOOKMARKS,
+  missionRewardCoins, RANKING_MIN_BOOKMARKS,
 } from "../src/lib/missionCatalog";
 
 const originalWorkMissions = PER_WORK_MISSIONS.filter(m => m.kind !== "workReposts");
@@ -59,15 +58,16 @@ describe("creator missions with separate account and work scopes", () => {
     expect(byId("bookmark_rank_1").perWork).toBe(true);
   });
 
-  it("adjusts NIARIM bookmark ranking rewards as eligible work pool grows", () => {
-    expect([0, 100, 1000, 10000, 100000, 1000000]
-      .map(rankingDifficultyMultiplier)).toEqual([1, 1, 2, 3, 4, 5]);
-    const ranked = CREATOR_MISSIONS.find((m) => m.id === "bookmark_rank_1")!;
-    expect(missionRewardCoins(ranked, 100)).toBe(205);
-    expect(missionRewardCoins(ranked, 10000)).toBe(615);
-    expect(missionRewardCoins(ranked, 1000000)).toBe(1025);
-    const edited = CREATOR_MISSIONS.find((m) => m.id === "edit_100000h")!;
-    expect(missionRewardCoins(edited, 1000000)).toBe(80);
+  it("pays every mission its catalog amount, as the base of the removed population scale did", () => {
+    // The population scale was never measured in production, so every claim
+    // paid its x1 tier: 5 * ceil(coins * 6 / 30). Removing the scale keeps
+    // each amount.
+    for (const m of CREATOR_MISSIONS) {
+      const x1Tier = m.kind === "niarimBookmarkRanking"
+        ? 5 * Math.ceil(m.coins * 6 / 30) : m.coins;
+      expect(missionRewardCoins(m), m.id).toBe(x1Tier);
+      expect(missionRewardCoins(m), m.id).toBe(m.coins);
+    }
   });
 
   it("makes rare top rankings more valuable than ordinary bookmark goals", () => {
@@ -78,35 +78,16 @@ describe("creator missions with separate account and work scopes", () => {
     expect(orderedRanks.map(m => m.coins)).toEqual([35, 80, 130, 205]);
     expect(orderedRanks[2].coins).toBeGreaterThan(maxBookmarkReward);
     expect(orderedRanks[3].coins).toBeGreaterThan(maxBookmarkReward);
-    const populations = [0, 1000, 10000, 100000, 1000000];
-    for (const pop of populations) {
-      const prizes = orderedRanks.map(m => missionRewardCoins(m, pop));
-      expect(prizes.every(c => c > 0 && c % 5 === 0)).toBe(true);
-      expect(prizes.every((c, i) => i === 0 || c > prizes[i - 1])).toBe(true);
-    }
-    expect(orderedRanks.map(m => missionRewardCoins(m, 1000000)))
-      .toEqual([175, 400, 650, 1025]);
+    const prizes = orderedRanks.map(m => missionRewardCoins(m));
+    expect(prizes).toEqual([35, 80, 130, 205]);
+    expect(prizes.every(c => c > 0 && c % 5 === 0)).toBe(true);
   });
 
-  it("pays the base amount when no community size is measured",()=>{
-    // Ranking placements are settled from the closed period rankings; no
-    // published-work counter exists, so every tier pays its base amount.
+  it("pays each ranking tier its fixed amount",()=>{
     const byId = (id: string) => CREATOR_MISSIONS.find((m) => m.id === id)!;
     expect([50, 10, 3, 1].map(rank => missionRewardCoins(byId(`bookmark_rank_${rank}`))))
       .toEqual([35, 80, 130, 205]);
     expect(RANKING_MIN_BOOKMARKS).toEqual({50: 5, 10: 15, 3: 30, 1: 50});
-  });
-
-  it("increases the coin reward at EVERY early pool tier before 1,000",()=>{
-    const rank=CREATOR_MISSIONS.find(m=>m.id==="bookmark_rank_50")!;
-    const early=RANKING_POPULATION_TIERS.filter(n=>n<=1000);
-    expect(early).toEqual([100,150,250,400,600,800,1000]);
-    expect(early.map(n=>missionRewardCoins(rank,n)))
-      .toEqual([35,45,50,55,60,65,70]);
-    for(const threshold of RANKING_POPULATION_TIERS.slice(1)){
-      expect(missionRewardCoins(rank,threshold))
-        .toBeGreaterThan(missionRewardCoins(rank,threshold-1));
-    }
   });
 
   it("never makes YouTube engagement metrics eligible for ranking rewards", () => {

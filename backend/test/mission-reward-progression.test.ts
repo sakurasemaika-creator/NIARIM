@@ -30,15 +30,11 @@ describe("mission rewards strictly rise with difficulty",()=>{
     expect(CREATOR_MISSIONS.find(m=>m.id==="work_bookmarks_1000")!.coins)
       .toBeGreaterThan(INITIAL_REWARDED_COINS_PER_COMPLETION);
   });
-  it("raises ranking rewards at each stronger ranking and work population",()=>{
+  it("raises ranking rewards at each stronger ranking",()=>{
     const ranks=CREATOR_MISSIONS.filter(m=>m.kind==="niarimBookmarkRanking")
       .sort((a,b)=>b.required-a.required);
-    for(const works of [0,100,150,250,400,600,800,1000,10000,100000,1000000])
-      increasing(ranks.map(m=>missionRewardCoins(m,works)));
-    for(const m of ranks)
-      increasing([0,1000,10000,100000,1000000]
-        .map(n=>missionRewardCoins(m,n)));
-    expect(missionRewardCoins(ranks[ranks.length-1],1000000)).toBe(1025);
+    increasing(ranks.map(m=>missionRewardCoins(m)));
+    expect(missionRewardCoins(ranks[ranks.length-1])).toBe(205);
   });
   it("raises every one of the 480 grid rewards along both dimensions",()=>{
     expect(WORK_COUNT_MISSIONS).toHaveLength(480);
@@ -75,21 +71,19 @@ describe("all 574 mission coins use strict five-coin steps",()=>{
     for(let i=1;i<arr.length;i++)
       expect(arr[i]-arr[i-1],`tier ${i} needs at least five more`).toBeGreaterThanOrEqual(5);
   };
-  it("covers every creator goal and ranking population tier",()=>{
+  it("covers every creator goal",()=>{
     expect(CREATOR_MISSIONS).toHaveLength(78);
     for(const m of CREATOR_MISSIONS){
       denomination(m.coins);
       expect(m.coins).toBeGreaterThanOrEqual(10);
-      for(const pop of [0,1000,10000,100000,1000000])
-        denomination(missionRewardCoins(m,pop));
+      denomination(missionRewardCoins(m));
     }
     for(const kind of ["verifiedEditSeconds","followers","workBookmarks","workReposts"] as const)
       increasingFive(CREATOR_MISSIONS.filter(m=>m.kind===kind)
         .sort((a,b)=>a.required-b.required).map(m=>m.coins));
     const ranks=CREATOR_MISSIONS.filter(m=>m.kind==="niarimBookmarkRanking")
       .sort((a,b)=>b.required-a.required);
-    for(const pop of [0,1000,10000,100000,1000000])
-      increasingFive(ranks.map(m=>missionRewardCoins(m,pop)));
+    increasingFive(ranks.map(m=>missionRewardCoins(m)));
   });
   it("covers every grid row and both independent difficulty axes",()=>{
     expect(WORK_COUNT_MISSIONS).toHaveLength(480);

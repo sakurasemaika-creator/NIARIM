@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {
-  CREATOR_MISSIONS, missionRewardCoins, RANKING_POPULATION_TIERS,
+  CREATOR_MISSIONS, missionRewardCoins,
 } from "../src/lib/missionCatalog";
 import {
   WORK_COUNT_GOALS, BOOKMARK_GOALS, WORK_COUNT_MISSIONS,
@@ -575,20 +575,13 @@ describe("versioned coin economy v2 remains exact across all reward categories",
     expect(finalBenefitCostCoins("fullPremium","month",12)).toBe(550000);
   });
 
-  it("locks all 25 population tiers and rank scaling without altering claim bits",()=>{
+  it("locks the ranking amounts and claim bits",()=>{
     const ranks=CREATOR_MISSIONS
       .filter(m=>m.kind==="niarimBookmarkRanking")
       .sort((a,b)=>b.required-a.required);
-    const populations=[100,150,250,400,600,800,1000,1500,2500,4000,
-      6000,8000,10000,15000,25000,40000,60000,80000,100000,
-      150000,250000,400000,600000,800000,1000000];
-    expect(RANKING_POPULATION_TIERS).toEqual(populations);
     expect(ranks.map(m=>[m.required,m.coins,m.bit])).toEqual([
       [50,35,13],[10,80,14],[3,130,15],[1,205,16],
     ]);
-    for(let i=0;i<populations.length;i++)for(const mission of ranks){
-      const scaled=5*Math.ceil(mission.coins*(6+i)/30);
-      expect(missionRewardCoins(mission,populations[i])).toBe(scaled);
-    }
+    expect(ranks.map(m=>missionRewardCoins(m))).toEqual([35,80,130,205]);
   });
 });
