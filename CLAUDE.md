@@ -729,27 +729,55 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   日は太平洋時間の0時で替わる。数は日ごとの1項目（`YOUTUBE_QUOTA#yyyymmdd`/`DAY`、GSIの属性なし、TTLで消える）へ、
   インスタンスが25単位か1分ごとに`ADD`する（backend/README.mdの「YouTube Data APIの1日の割り当て」）。
 - **`backend/`のDynamoDB容量はAlways Free枠（25 RCU/25 WCU）の中**：
-  `lib/niarim-backend-stack.ts`の`CAPACITY_PLAN`はテーブル本体15＋GSI 6本
-  合計8＝23（残り2）。GSIを足すときは25を超えないこと（超えるとProvisioned
-  Throughputの課金が発生する）。合成時に総和を検証する
-  `assertCapacityWithinFreeTier()`を入れてあるので、はみ出せば
-  `cdk synth`（＝CIの`backend-ci.yml`）の段階で落ちる。
+  表・索引・割り当ては`lib/plazaIndexLayout.ts`の段階（`backend/cdk.json`の
+  `plazaIndexStage`、0〜9）で決まる。段階0は2026-12-04までの本番と同じ（テーブル
+  本体15＋GSI 6本 合計8＝23）、最後の段階9は表 読み19/書き15・`GSI2Lean` 1/5・
+  ほかの索引1/1（合計25/25。作品広場の早送りの試験で測った量から配った）。
+  CloudFormationは1回の更新で索引を1つしか作れず・消せず、射影も作った後に
+  変えられないので、本番は所有者のAIが`backend/README.md`の「作品広場の索引の
+  作り直し」の手順で1段階ずつデプロイして進める。GSIを足す・割り当てを変える
+  ときは段階を1つ足し、どの段階も25を超えないこと（超えるとProvisioned
+  Throughputの課金が発生する。`assertCapacityWithinFreeTier()`が`cdk synth`
+  ＝CIの`backend-ci.yml`で、`test/plaza-indexes.test.ts`が全段階で見張る）。
   **GSIを4本足すような機能（期間別ランキング等）は枠に入らない**ため、期間別の
-  ブックマークランキングは既存のGSI2に期間ごとのパーティション
-  （`BOOKMARK_PERIOD#DAILY#20261227`）を作り、ブックマークの登録・解除と同じ
-  トランザクションで数える（`src/lib/periodBookmarkRanking.ts`）。読むときは
-  上位を強整合性で読み直して非公開を除き、1ページに要る作品だけを読み、
+  ブックマークランキングは既存のGSI2のキー（段階1で作る`GSI2Lean`も同じキー）に
+  期間ごとのパーティション（`BOOKMARK_PERIOD#DAILY#20261227`）を作り、ブックマークの
+  登録・解除と同じトランザクションで数える（`src/lib/periodBookmarkRanking.ts`）。
+  読むときは上位を強整合性で読み直して非公開を除き、1ページに要る作品だけを読み、
   次のページのカーソルは読んだ期間を持つ（`"25.20261227"`、0時をまたいでも
-  同じ期間の続き）。`src/lib/ranking.ts`の「バッチが事前計算した1アイテム」
-  （`statsUpdate`・`RANKINGSNAPSHOT`）は本番に置かれていない（CDKに統計バッチは
-  無い）。同種の機能を足すときも、まずGSIを使わずに済ませられないか検討すること。
-  **作品の行はGSI2/3/3AllStates/4にALLで写るので、作品の項目を1つ変えるたびに
-  4つの索引へ書く**（ブックマーク1回で、DynamoDB Localの計算ではGSI2に約8 WCU
-  〔割り当て2〕・GSI3とGSI3AllStatesに約2 WCU〔割り当て1〕）。作品の行に
-  頻繁に変わる項目を足すときは、この書き込みの増え方を先に測ること。容量は
-  `test/plaza-ranking-sim-dynamodb-local.test.ts`（ローカルの作品広場を何日分も
-  早送りする試験、動かし方は`backend/README.md`の「作品広場をローカルで動かして
-  確かめる」）の`NIARIM_PLAZA_SIM_REPORT`で要求ごとに測れる。
+  同じ期間の続き）。再生数のランキング（`RANKINGSNAPSHOT`）と毎日の全件同期
+  （`statsUpdate`）は廃止された（`36ad1360`）。代わりに1時間ごとの`niarim-stats-sweep`
+  （`src/batch/statsSweep.ts`）が表を25件ずつ巡り、29日たった作品のYouTubeの
+  数を取り直し、公開中の作品の欠けた索引のキーを直す。同種の機能を足すときも、
+  まずGSIを使わずに済ませられないか検討すること。
+  **作品広場の一覧の索引は、コードが読む項目だけを写す（`INCLUDE`）**：
+  DynamoDBは索引に写した項目が変わったときだけ索引の行を書き直すので、
+  `src/lib/plazaIndexes.ts`の`PLAZA_INDEXES`が役目（ranking・author・authorAll・
+  latest）ごとにキーと少しの項目だけを写し、`bookmarkCount`・`repostCount`・
+  再生数などの数は写さない（`test/plaza-indexes.test.ts`が見張る）。新着の索引は
+  `authorId`（名前での検索で投稿者の行を読む）と`isShort`（横画面・縦画面の新着。
+  写さないと縦画面の新着が空になる）、毎日のYouTubeの確認が比べるキッズ向け・
+  年齢制限の旗も写す（写さないと外れた旗が残り、旗のある作品を毎日書き直す。
+  `queryPlazaIndex`はどの段階でも写した項目しか返さないので、索引から読んだ
+  作品の項目を新しく使うときは`attributes`に足すこと）。一覧の索引は
+  `queryPlazaIndex`だけで読み（索引の名前をほかの所に直に書かない。同じtestが
+  ソースを走査する。新しい索引が無い・作っている途中なら同じキーの古い索引を
+  読む）、出す作品の項目は表から読み直す。早送りの試験で測ると、
+  ブックマーク1回の索引への書き込みは段階0（`ALL`）の計13.9 WCU（GSI2 8.0）から
+  段階9の`GSI2Lean` 4.5 WCUだけになり、リポスト・作品を開いたときの数の保存・
+  統計の掃引の数の更新は索引に書かない。毎時の統計の掃引は表全体を25件ずつ
+  読むので、読みとLambdaの呼び出しは表の項目数に比例して増える（README
+  「表の中身の手入れ」。1年で表の読み約6.5 RCU/秒・月約1,700万回の見込み）。
+  作品の行に一覧で使う項目を足すときは`attributes`に足し、新しい名前の索引を
+  作る段階を足すこと（その索引を作る段階をまだデプロイしていなければ、
+  `attributes`に足すだけでよい）。頻繁に変わる項目は写さない。
+  容量は`test/plaza-ranking-sim-dynamodb-local.test.ts`（ローカルの作品広場を
+  何日分も早送りする試験、動かし方は`backend/README.md`の「作品広場をローカルで
+  動かして確かめる」。`NIARIM_PLAZA_INDEX_STAGE`で段階を選ぶ）の
+  `NIARIM_PLAZA_SIM_REPORT`で要求ごとに測れる。1日に使う人1,000人のモデルで、
+  段階9の割り当ては混む時間の約2倍まで足りる（投稿者名を覚えていないLambdaでは
+  約1.5倍。段階0は約1.6倍・1.2倍）。上限は一覧のたびに表を強整合性で読み直す
+  読みで、10倍は入らない（結果整合性の読み・キャッシュにするかは所有者が決める）。
 - **サーバーの書き込みのAPIはアカウントごとの回数の上限を通る（所有者の判断、2026-12-04）**：
   `backend/src/lib/rateLimit.ts`がログインした利用者ごと・種類ごとにLambdaのメモリで数え（表は使わない）、
   超えたら429・`Retry-After`・`code: "RATE_LIMITED"`。**書き込みのルートを足したら`RATE_LIMITED_ROUTES`に種類を
