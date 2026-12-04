@@ -108,18 +108,17 @@ export const MAX_CREATOR_MISSION_COINS = ACCOUNT_MISSIONS.reduce(
 /**
  * Ranking is a rare per-work achievement: top-three baseline rewards exceed
  * the 120 coins for 1,000 bookmarks on a single work. Relative reward
- * strength grows with rank and public work pool size.
+ * strength grows with rank and, through the population tiers below, with
+ * the number of published works.
  *
- * A published-work population bracket, updated by the EXISTING statistics
- * scan, increases future NIARIM-native bookmark rank rewards. No read-heavy
- * COUNT across all works is needed during a claim.
- *
- * Untrusted/unknown population uses x1. Legacy quotes are honored when
- * the qualifying claim is paid.
+ * Placements are settled from the closed daily, weekly, monthly and yearly
+ * bookmark rankings (src/lib/rankingMissions.ts). No published-work count
+ * is measured in production, so a ranking mission pays its base amount
+ * (missionRewardCoins with no population, the x1 tier). A quote stored by an
+ * earlier claim flow is honored when the claim is paid.
  */
-/** Server-owned published-work counts, with finer tiers even below 1,000.
- * Count 100 starts at x1; 1,000=x2; 10,000=x3; 100,000=x4;
- * 1,000,000=x5. Intermediate tiers pay progressively more.
+/** Published-work counts of the reward tiers (x1 at 100 up to x5 at
+ * 1,000,000); intermediate tiers pay progressively more.
  */
 export const RANKING_POPULATION_TIERS: readonly number[] = Object.freeze([
   100,150,250,400,600,800,
@@ -128,12 +127,10 @@ export const RANKING_POPULATION_TIERS: readonly number[] = Object.freeze([
   100000,150000,250000,400000,600000,800000,
   1000000,
 ]);
-export const MIN_RANK_MISSION_PUBLIC_WORKS = 100;
+/** Bookmarks a work needs within the ranked window, per rank tier, so a
+ * single bookmark on a quiet day is not a first place. */
 export const RANKING_MIN_BOOKMARKS: Readonly<Record<number,number>> =
   Object.freeze({50:5,10:15,3:30,1:50});
-/** Keep mission UI wording synchronized with rank eligibility policy. */
-export const RANKING_TOP_PERCENT: Readonly<Record<number,number>> =
-  Object.freeze({50:10,10:5,3:3,1:1});
 const rankingPopulationStep = (publishedWorkCount: number): number => {
   if (!Number.isSafeInteger(publishedWorkCount) || publishedWorkCount < 0) return 0;
   let index = 0;
@@ -145,73 +142,6 @@ const rankingPopulationStep = (publishedWorkCount: number): number => {
 };
 export function rankingDifficultyMultiplier(publishedWorkCount: number): number {
   return 1 + rankingPopulationStep(publishedWorkCount) / 6;
-}
-/** For small communities, enforce BOTH the named rank and a top-percentile
- * threshold. 0 means the community is too small for rank missions.
- */
-export function rankingEffectiveRankLimit(goalRank:number,
-  publishedWorkCount:number):number {
-  if (!Number.isSafeInteger(publishedWorkCount) ||
-      publishedWorkCount<MIN_RANK_MISSION_PUBLIC_WORKS ||
-      RANKING_MIN_BOOKMARKS[goalRank]===undefined) return 0;
-  const percentile=RANKING_TOP_PERCENT[goalRank];
-  return Math.min(goalRank,
-    Math.max(1,Math.floor(publishedWorkCount*percentile/100)));
-}
-export type RankingUnmetCondition =
-  | "selectWork"
-  | "workNotPublic"
-  | "communityNotMeasured"
-  | "communityTooSmall"
-  | "notEnoughBookmarks"
-  | "notRanked"
-  | "rankTooLow";
-
-/** Every missing condition is returned independently, for clear explanations
- * on the mission tile. This is the SAME policy as the claim endpoint.
- */
-export function rankingMissionUnmetConditions(args: {
-  goalRank: number; liveRank: number | null; publishedWorkCount: number;
-  workBookmarks: number; workSelected: boolean;
-  workPublic?: boolean; populationKnown?: boolean;
-}): RankingUnmetCondition[] {
-  if (!args.workSelected) return ["selectWork"];
-  if (args.workPublic===false) return ["workNotPublic"];
-  const reasons: RankingUnmetCondition[] = [];
-  if (args.populationKnown===false) reasons.push("communityNotMeasured");
-  else if (!Number.isSafeInteger(args.publishedWorkCount) ||
-      args.publishedWorkCount < MIN_RANK_MISSION_PUBLIC_WORKS) {
-    reasons.push("communityTooSmall");
-  }
-  const requiredBookmarks = RANKING_MIN_BOOKMARKS[args.goalRank];
-  if (requiredBookmarks===undefined ||
-      !Number.isSafeInteger(args.workBookmarks) ||
-      args.workBookmarks < requiredBookmarks) reasons.push("notEnoughBookmarks");
-  const limit=rankingEffectiveRankLimit(args.goalRank,args.publishedWorkCount);
-  if (limit>0) {
-    if (args.liveRank===null || !Number.isSafeInteger(args.liveRank) ||
-        args.liveRank < 1 || args.liveRank>50) reasons.push("notRanked");
-    else if(args.liveRank>limit) reasons.push("rankTooLow");
-  }
-  return reasons;
-}
-
-/** At launch, ranking 50th out of just 50 works is not an achievement.
- * The relative threshold prevents "top ten by merely posting". A genuine
- * NIARIM bookmark count is required in addition to the live position.
- */
-export function rankingMissionEligible(args: {
-  goalRank: number; liveRank: number; publishedWorkCount: number;
-  workBookmarks: number;
-}): boolean {
-  const {goalRank,liveRank,publishedWorkCount,workBookmarks}=args;
-  const minimum=RANKING_MIN_BOOKMARKS[goalRank];
-  if (minimum===undefined ||
-      !Number.isSafeInteger(publishedWorkCount) ||
-      publishedWorkCount < MIN_RANK_MISSION_PUBLIC_WORKS ||
-      !Number.isSafeInteger(workBookmarks) || workBookmarks<minimum ||
-      !Number.isSafeInteger(liveRank) || liveRank<1) return false;
-  return liveRank<=rankingEffectiveRankLimit(goalRank,publishedWorkCount);
 }
 
 export function missionRewardCoins(
@@ -260,4 +190,10 @@ export interface CreatorWorkMissionState {
   revision: number;
   claimedAt?: Record<string, number>;
   pendingCoins?: Record<string, number>;
+  /** Ranking tiers the settlement job found reached (bits of the missions). */
+  rankAchievedMask?: number;
+  /** The placement that first reached each tier, by mission bit. */
+  rankAchievements?: Record<string, unknown>;
+  /** The best settled placement of the work so far. */
+  rankBest?: unknown;
 }

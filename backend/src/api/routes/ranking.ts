@@ -1,21 +1,15 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import {
-  BatchGetCommand, QueryCommand,
-  type BatchGetCommandInput,
-  type BatchGetCommandOutput,
-} from "@aws-sdk/lib-dynamodb";
-import { ddb, tableName, Keys } from "../../lib/dynamo";
+import { QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { ddb, tableName } from "../../lib/dynamo";
 import { ok, badRequest } from "../../lib/response";
 import { requestedPageSize } from "../../lib/pagination";
 import { currentWindowId } from "../../lib/ranking";
-import { bookmarkPeriodPartitionOf, isBookmarkPeriod } from "../../lib/periodBookmarkRanking";
+import { isBookmarkPeriod } from "../../lib/periodBookmarkRanking";
 import type { BookmarkPeriod } from "../../lib/periodBookmarkRanking";
+import { periodRankingEntries, publicWorksById, TOP_LIMIT } from "../../lib/rankingReads";
 import type { WorkItem } from "../../lib/types";
-import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { blockedFromViewer } from "./blocks";
 import { toPublicWork } from "./_publicWork";
-
-const TOP_LIMIT = 50;
 
 /**
  * All-time: total ACTIVE NIARIM bookmarks.
@@ -68,36 +62,6 @@ function rankingCursor(raw: string | undefined, limit: number, period?: Bookmark
   return { offset, windowId };
 }
 
-function published(work: WorkItem | undefined): work is WorkItem {
-  return Boolean(work &&
-    work.itemType === TABLE_ITEM_TYPE.Work &&
-    work.isNiarimPublished && !work.moderationHidden &&
-    work.youtubePrivacyStatus === "public");
-}
-
-/** Strongly consistent primary-key reads are required to avoid leaking titles
- * of works that have just become private. A GSI alone is insufficient. */
-async function publicWorksById(workIds: string[]): Promise<Map<string,WorkItem>> {
-  if (!workIds.length) return new Map();
-  const table = tableName();
-  let requests: BatchGetCommandInput["RequestItems"] = {
-    [table]: {Keys: workIds.map(Keys.work), ConsistentRead: true},
-  };
-  const found = new Map<string,WorkItem>();
-  for (let retry=0; retry<4 && requests && Object.keys(requests).length; retry++) {
-    const result: BatchGetCommandOutput = await ddb.send(new BatchGetCommand({RequestItems:requests}));
-    for (const item of result.Responses?.[table] ?? []) {
-      const work=item as WorkItem;
-      if (published(work)) found.set(work.workId,work);
-    }
-    requests=result.UnprocessedKeys;
-  }
-  if (requests && Object.keys(requests).length) {
-    throw new Error("Ranking BatchGet did not complete; retry the request");
-  }
-  return found;
-}
-
 /**
  * How many public works a page needs: the page and one more (to know whether
  * another page follows). Smallest-first reverses the whole Top 50, so it reads
@@ -113,37 +77,9 @@ async function getPeriodBookmarkRanking(
   ascending: boolean, blocked: Set<string>,
 ) {
   const window=windowId ?? currentWindowId(period,new Date());
-  const partition=bookmarkPeriodPartitionOf(period,window);
-  const needed=worksNeeded(offset,limit,ascending);
-  const collected: Array<ReturnType<typeof toPublicWork> & {periodBookmarkCount:number}> = [];
-  let nextKey: Record<string,string|number>|undefined;
-  // Bounded by the public Top 50. Continue past hidden/deleted works; do NOT
-  // leak their titles or accidentally let them occupy ranked slots.
-  for (let page=0; page<20 && collected.length<needed; page++) {
-    const reply=await ddb.send(new QueryCommand({
-      TableName:tableName(),IndexName:"GSI2",
-      KeyConditionExpression:"gsi2pk = :pk AND gsi2sk > :zero",
-      ExpressionAttributeValues:{":pk":partition,":zero":0},
-      // Rank the highest-scoring 50 first, also for the ascending UI mode.
-      ScanIndexForward:false,
-      Limit:needed-collected.length,
-      ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
-    }));
-    const entries=(reply.Items??[]) as Array<{
-      itemType:string;workId:string;score:number;
-    }>;
-    const valid=entries.filter(x=>x.itemType==="BOOKMARK_PERIOD_SCORE" &&
-      typeof x.workId==="string" && Number.isSafeInteger(x.score) && x.score>0);
-    const byId=await publicWorksById([...new Set(valid.map(x=>x.workId))]);
-    for(const entry of valid) {
-      const work=byId.get(entry.workId);
-      if(!work || blocked.has(work.authorId))continue;
-      collected.push({...toPublicWork(work),periodBookmarkCount:entry.score});
-      if(collected.length>=needed)break;
-    }
-    nextKey=reply.LastEvaluatedKey as Record<string,string|number>|undefined;
-    if(!nextKey)break;
-  }
+  const collected=(await periodRankingEntries(
+    period,window,worksNeeded(offset,limit,ascending),blocked,
+  )).map(({work,score})=>({...toPublicWork(work),periodBookmarkCount:score}));
   const ordered = ascending ? [...collected].reverse() : collected;
   return ok({
     period,metric:"periodBookmarks",windowId:window,
@@ -151,7 +87,6 @@ async function getPeriodBookmarkRanking(
     nextCursor:offset+limit<ordered.length?`${offset+limit}.${window}`:null,
   });
 }
-
 
 /** Visibility-only bulk check for an ALREADY displayed ranking snapshot.
  * Missing/private/deleted all return false. No hidden title or existence leak.

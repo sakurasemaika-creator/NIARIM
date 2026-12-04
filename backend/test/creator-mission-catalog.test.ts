@@ -4,9 +4,7 @@ import {
   MAX_CREATOR_MISSION_COINS,
   claimMissionInMask, missionClaimed,
   missionRewardCoins, rankingDifficultyMultiplier,
-  RANKING_POPULATION_TIERS, rankingMissionEligible,
-  rankingMissionUnmetConditions,
-  rankingEffectiveRankLimit, RANKING_TOP_PERCENT,
+  RANKING_POPULATION_TIERS, RANKING_MIN_BOOKMARKS,
 } from "../src/lib/missionCatalog";
 
 const originalWorkMissions = PER_WORK_MISSIONS.filter(m => m.kind !== "workReposts");
@@ -90,31 +88,13 @@ describe("creator missions with separate account and work scopes", () => {
       .toEqual([175, 400, 650, 1025]);
   });
 
-  it("refuses trivial ranks in a tiny pool and requires real bookmark activity",()=>{
-    expect(rankingMissionEligible({
-      goalRank:10,liveRank:1,publishedWorkCount:99,workBookmarks:500,
-    })).toBe(false);
-    expect(rankingMissionEligible({
-      goalRank:10,liveRank:6,publishedWorkCount:100,workBookmarks:100,
-    })).toBe(false);
-    expect(rankingMissionEligible({
-      goalRank:10,liveRank:5,publishedWorkCount:100,workBookmarks:15,
-    })).toBe(true);
-    expect(RANKING_TOP_PERCENT).toEqual({50:10,10:5,3:3,1:1});
-    expect(rankingEffectiveRankLimit(50,99)).toBe(0);
-    expect(rankingEffectiveRankLimit(50,100)).toBe(10);
-    expect(rankingEffectiveRankLimit(10,100)).toBe(5);
-    expect(rankingEffectiveRankLimit(3,100)).toBe(3);
-    expect(rankingEffectiveRankLimit(1,100)).toBe(1);
-    expect(rankingMissionEligible({
-      goalRank:1,liveRank:1,publishedWorkCount:150,workBookmarks:49,
-    })).toBe(false);
-    expect(rankingMissionEligible({
-      goalRank:1,liveRank:1,publishedWorkCount:150,workBookmarks:50,
-    })).toBe(true);
-    expect(rankingMissionEligible({
-      goalRank:50,liveRank:50,publishedWorkCount:100,workBookmarks:100,
-    })).toBe(false);
+  it("pays the base amount when no community size is measured",()=>{
+    // Ranking placements are settled from the closed period rankings; no
+    // published-work counter exists, so every tier pays its base amount.
+    const byId = (id: string) => CREATOR_MISSIONS.find((m) => m.id === id)!;
+    expect([50, 10, 3, 1].map(rank => missionRewardCoins(byId(`bookmark_rank_${rank}`))))
+      .toEqual([35, 80, 130, 205]);
+    expect(RANKING_MIN_BOOKMARKS).toEqual({50: 5, 10: 15, 3: 30, 1: 50});
   });
 
   it("increases the coin reward at EVERY early pool tier before 1,000",()=>{
@@ -127,26 +107,6 @@ describe("creator missions with separate account and work scopes", () => {
       expect(missionRewardCoins(rank,threshold))
         .toBeGreaterThan(missionRewardCoins(rank,threshold-1));
     }
-  });
-
-  it("explains every missing condition with the same claim eligibility rules",()=>{
-    const base={goalRank:10,publishedWorkCount:150,workSelected:true,
-      workBookmarks:15,liveRank:3};
-    expect(rankingMissionUnmetConditions(base)).toEqual([]);
-    expect(rankingMissionUnmetConditions({...base,workSelected:false}))
-      .toEqual(["selectWork"]);
-    expect(rankingMissionUnmetConditions({...base,workPublic:false}))
-      .toEqual(["workNotPublic"]);
-    expect(rankingMissionUnmetConditions({...base,populationKnown:false}))
-      .toEqual(["communityNotMeasured"]);
-    expect(rankingMissionUnmetConditions({...base,
-      publishedWorkCount:99,workBookmarks:1}))
-      .toEqual(["communityTooSmall","notEnoughBookmarks"]);
-    expect(rankingMissionUnmetConditions({...base,
-      liveRank:51,workBookmarks:1}))
-      .toEqual(["notEnoughBookmarks","notRanked"]);
-    expect(rankingMissionUnmetConditions({...base,liveRank:9}))
-      .toEqual(["rankTooLow"]);
   });
 
   it("never makes YouTube engagement metrics eligible for ranking rewards", () => {

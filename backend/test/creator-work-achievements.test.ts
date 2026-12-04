@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BatchGetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 const { send } = vi.hoisted(() => ({send:vi.fn()}));
@@ -80,5 +80,74 @@ describe("manual, per-work mission achievement list",()=>{
       .toEqual(key);
     expect(body.items).toEqual([]);
     expect(send).toHaveBeenCalledTimes(1);
+  });
+  describe("settled ranking placements",()=>{
+    afterEach(()=>{
+      delete process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED;
+    });
+    const placement={period:"weekly",windowId:"2026W19",place:7,periodBookmarks:18};
+    const answer=(workChanges:Record<string,unknown>={})=>async(command:unknown)=>{
+      if(command instanceof QueryCommand)return {Items:[
+        {...work("abcdefghijk","Ranked",30),...workChanges},
+      ]};
+      if(command instanceof BatchGetCommand)return {Responses:{"test-table":[{
+        pk:"USER#Nowner",sk:"MISSION_WORK#abcdefghijk",
+        itemType:"CREATOR_WORK_MISSIONS_V1",
+        // bookmark_rank_50 (bit 13) claimed, bookmark_rank_10 (bit 14) not;
+        // a bit of another mission in the mask is not a ranking tier.
+        claimedMask:2**13,rankAchievedMask:2**13+2**14+2**1,
+        rankAchievements:{"13":placement,"14":placement},
+        rankBest:placement,claimedAt:{"13":"2026-05-20T00:00:00.000Z"},
+      }]}};
+      return {};
+    };
+    const ranking=(body:{items:Array<Record<string,unknown>>})=>
+      body.items.filter(x=>x.kind==="niarimBookmarkRanking");
+
+    it("lists the recorded tiers with their placements from the same read",async()=>{
+      process.env.CREATOR_MISSION_CLAIMS_ENABLED="true";
+      process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED="true";
+      process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED="true";
+      send.mockImplementation(answer());
+      const body=JSON.parse((await getMyWorkMissionAchievements(request())).body??"{}");
+      expect(body.includedKinds).toContain("niarimBookmarkRanking");
+      expect(ranking(body)).toEqual([
+        expect.objectContaining({
+          missionId:"bookmark_rank_50",workId:"abcdefghijk",workTitle:"Ranked",
+          required:50,coins:35,claimed:true,readyForClaim:false,
+          claimedAt:"2026-05-20T00:00:00.000Z",
+          rankingAchievement:placement,rankingBest:placement,
+          rankingWorkVisible:true,rewardEnabled:true,
+        }),
+        expect.objectContaining({
+          missionId:"bookmark_rank_10",required:10,coins:80,claimed:false,
+          readyForClaim:true,rankingAchievement:placement,rewardEnabled:true,
+        }),
+      ]);
+      // The ranking rows follow the work's bookmark rows.
+      expect(body.items.at(-1).missionId).toBe("bookmark_rank_10");
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+    it("cannot be claimed while the work is not shown in the rankings",async()=>{
+      process.env.CREATOR_MISSION_CLAIMS_ENABLED="true";
+      process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED="true";
+      process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED="true";
+      for(const changes of [{moderationHidden:true},{youtubePrivacyStatus:"unlisted"}]){
+        send.mockImplementation(answer(changes));
+        const body=JSON.parse((await getMyWorkMissionAchievements(request())).body??"{}");
+        expect(ranking(body).map(x=>[x.readyForClaim,x.rankingWorkVisible]),
+          JSON.stringify(changes)).toEqual([[false,false],[false,false]]);
+      }
+    });
+    it("marks only the ranking rows as off without the ranking approval",async()=>{
+      process.env.CREATOR_MISSION_CLAIMS_ENABLED="true";
+      process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED="true";
+      send.mockImplementation(answer());
+      const body=JSON.parse((await getMyWorkMissionAchievements(request())).body??"{}");
+      expect(body.rewardEnabled).toBe(true);
+      expect(ranking(body).map(x=>x.rewardEnabled)).toEqual([false,false]);
+      expect(body.items.filter((x:{kind:string})=>x.kind!=="niarimBookmarkRanking")
+        .every((x:{rewardEnabled?:boolean})=>x.rewardEnabled===undefined)).toBe(true);
+    });
   });
 });

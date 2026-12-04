@@ -4,10 +4,17 @@ import { authenticate } from "../../lib/auth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { badRequest, ok } from "../../lib/response";
 import { PER_WORK_MISSIONS, REPOST_MISSIONS, missionClaimed } from "../../lib/missionCatalog";
+import {
+  RANKING_MISSIONS, parseRankAchievedMask, parseRankAchievements,
+  parseRankingPlacement, rankingRewardsEnabled,
+} from "../../lib/rankingMissions";
+import { isRankingVisible } from "../../lib/rankingReads";
 import type { WorkItem } from "../../lib/types";
 
 /**
- * Read-only, paginated list of *achieved* per-work bookmark and repost milestones.
+ * Read-only, paginated list of *achieved* per-work bookmark and repost
+ * milestones, and of the ranking tiers the settlement of the closed period
+ * rankings recorded for a work (rankingSettlement.ts).
  * Claimed bits remain in USER#<id>/MISSION_WORK#<workId> forever, and
  * POST /me/missions/claim does the atomic claim + balance update.
  *
@@ -92,7 +99,53 @@ export async function getMyWorkMissionAchievements(event: APIGatewayProxyEventV2
       states.set(raw.sk, raw);
     }
   }
-  const items = qualifying.flatMap(work => engagementMissions
+  const quotedCoins = (state: Record<string, unknown> | undefined, bit: number, base: number) => {
+    const quotes = state?.pendingCoins && typeof state.pendingCoins === "object" &&
+      !Array.isArray(state.pendingCoins)
+        ? state.pendingCoins as Record<string, unknown> : {};
+    const quoted = quotes[String(bit)];
+    return Number.isSafeInteger(quoted) && (quoted as number) > 0 ? quoted as number : base;
+  };
+  // Settled placements live in the same record as the bookmark milestones,
+  // so they come from the BatchGet above at no extra read.
+  const rankingItemsOf = (work: WorkItem) => {
+    const state = states.get(Keys.creatorWorkMissionState(auth.niarimUserId, work.workId).sk);
+    if (state?.itemType !== "CREATOR_WORK_MISSIONS_V1") return [];
+    const achieved = parseRankAchievedMask(state.rankAchievedMask);
+    if (achieved === 0) return [];
+    const achievements = parseRankAchievements(state.rankAchievements);
+    const mask = Number.isSafeInteger(state.claimedMask) && (state.claimedMask as number) >= 0
+      ? state.claimedMask as number : 0;
+    // GSI3 may lag; the claim rechecks the work item itself.
+    const visible = isRankingVisible(work);
+    const rewardEnabled = rankingRewardsEnabled();
+    return RANKING_MISSIONS
+      .filter(m => missionClaimed(achieved, m.bit))
+      .map(m => {
+        const key = String(m.bit);
+        const claimed = missionClaimed(mask, m.bit);
+        return {
+          missionId: m.id,
+          workId: work.workId,
+          workTitle: work.title,
+          workPostedAt: work.postedAt,
+          kind: m.kind,
+          required: m.required,
+          bookmarkCount: work.bookmarkCount,
+          repostCount: work.repostCount ?? 0,
+          coins: quotedCoins(state, m.bit, m.coins),
+          claimed,
+          claimedAt: (state.claimedAt as Record<string, unknown> | undefined)?.[key] ?? null,
+          readyForClaim: !claimed && visible,
+          rankingAchievement: achievements[key] ?? null,
+          rankingBest: parseRankingPlacement(state.rankBest) ?? null,
+          rankingWorkVisible: visible,
+          // Ranking rewards have their own release switch.
+          rewardEnabled,
+        };
+      });
+  };
+  const engagementItemsOf = (work: WorkItem) => engagementMissions
     .filter(m => (m.kind === "workReposts" ? work.repostCount ?? 0 : work.bookmarkCount) >= m.required)
     .map(m => {
       const state = states.get(Keys.creatorWorkMissionState(
@@ -121,7 +174,10 @@ export async function getMyWorkMissionAchievements(event: APIGatewayProxyEventV2
         claimedAt: (state?.claimedAt as Record<string, unknown> | undefined)?.[key] ?? null,
         readyForClaim: !claimed,
       };
-    }));
+    });
+  const items: Array<Record<string, unknown>> = qualifying.flatMap(work => [
+    ...engagementItemsOf(work), ...rankingItemsOf(work),
+  ]);
   const nextCursor = page.LastEvaluatedKey
     ? Buffer.from(JSON.stringify(page.LastEvaluatedKey)).toString("base64url")
     : null;
@@ -130,7 +186,6 @@ export async function getMyWorkMissionAchievements(event: APIGatewayProxyEventV2
     nextCursor,
     rewardEnabled: process.env.CREATOR_MISSION_CLAIMS_ENABLED === "true" &&
       process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED === "true",
-    // Rank missions need a separate live rank check; no guesses here.
-    includedKinds: ["workBookmarks", "workReposts"],
+    includedKinds: ["workBookmarks", "workReposts", "niarimBookmarkRanking"],
   });
 }

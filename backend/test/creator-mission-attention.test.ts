@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BatchGetCommand, GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 const { send, getUser } = vi.hoisted(() => ({
@@ -92,6 +92,65 @@ describe("creator mission drawer attention is read-only and owner-bound",()=>{
     const data=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
     expect(data).toMatchObject({
       hasAchievedUnclaimed:false,source:"none",complete:true,
+    });
+  });
+  describe("settled ranking placements",()=>{
+    const posted=PER_WORK_MISSIONS.find(m=>m.id==="work_posted")!;
+    // bookmark_rank_50 (bit 13) and bookmark_rank_10 (bit 14) recorded;
+    // only bookmark_rank_50 claimed.
+    const answer=(workChanges:Record<string,unknown>={},claimedMask=2**posted.bit+2**13)=>
+      async(c:unknown)=>{
+        if(c instanceof QueryCommand)return {Items:[{...work(ids[0],0),...workChanges}]};
+        if(c instanceof BatchGetCommand && c.input.RequestItems?.test?.Keys
+            ?.some(x=>typeof x.sk==="string" && x.sk.startsWith("MISSION_WORK#"))){
+          return {Responses:{test:[{
+            pk:"USER#Nowner",sk:"MISSION_WORK#"+ids[0],
+            itemType:"CREATOR_WORK_MISSIONS_V1",claimedMask,
+            rankAchievedMask:2**13+2**14,
+          }]}};
+        }
+        if(c instanceof BatchGetCommand)return {Responses:{test:[]}};
+        return {};
+      };
+    const on=()=>{
+      process.env.CREATOR_MISSION_CLAIMS_ENABLED="true";
+      process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED="true";
+      process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED="true";
+    };
+    const off=()=>{
+      delete process.env.CREATOR_MISSION_CLAIMS_ENABLED;
+      delete process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED;
+      delete process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED;
+    };
+    beforeEach(on);
+    afterEach(off);
+
+    it("signals a recorded tier that is not claimed yet",async()=>{
+      send.mockImplementation(answer());
+      const data=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
+      expect(data).toMatchObject({hasAchievedUnclaimed:true,source:"ranking",complete:true});
+      // No reads beyond the ones the drawer already makes.
+      expect(send.mock.calls.every(([c])=>
+        c instanceof QueryCommand||c instanceof GetCommand||c instanceof BatchGetCommand))
+        .toBe(true);
+    });
+    it("stays quiet when every recorded tier is claimed",async()=>{
+      send.mockImplementation(answer({},2**posted.bit+2**13+2**14));
+      const data=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
+      expect(data).toMatchObject({hasAchievedUnclaimed:false,source:"none"});
+    });
+    it("stays quiet while the work cannot be paid or ranking rewards are off",async()=>{
+      for(const changes of [
+        {moderationHidden:true},{youtubePrivacyStatus:"unlisted"},
+      ]){
+        send.mockImplementation(answer(changes));
+        const data=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
+        expect(data,JSON.stringify(changes)).toMatchObject({hasAchievedUnclaimed:false});
+      }
+      delete process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED;
+      send.mockImplementation(answer());
+      const data=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
+      expect(data).toMatchObject({hasAchievedUnclaimed:false,source:"none"});
     });
   });
 });

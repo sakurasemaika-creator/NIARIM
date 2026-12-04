@@ -7,6 +7,8 @@ import { ACCOUNT_MISSIONS, PER_WORK_MISSIONS, REPOST_MISSIONS, missionClaimed } 
 import {
   BOOKMARK_GOALS, WORK_COUNT_GOALS, WORK_COUNT_MISSIONS,
 } from "../../lib/workCountMissionGrid";
+import { RANKING_MISSIONS, parseRankAchievedMask, rankingRewardsEnabled } from "../../lib/rankingMissions";
+import { isRankingVisible } from "../../lib/rankingReads";
 import type { WorkItem } from "../../lib/types";
 
 /**
@@ -101,20 +103,35 @@ export async function getMyCreatorMissionAttention(event: APIGatewayProxyEventV2
         throw new Error("Unprocessed work mission notification reads");
       }
       const masks = new Map<string, number>();
+      // Ranking tiers the settlement recorded (bookmark records only).
+      const rankAchieved = new Map<string, number>();
       for (const item of stateResult.Responses?.[table] ?? []) {
         if (item.pk === "USER#" + auth.niarimUserId &&
             item.itemType === "CREATOR_WORK_MISSIONS_V1" &&
             typeof item.sk === "string" &&
             /^MISSION_WORK#(?:REPOST#)?[A-Za-z0-9_-]{11}$/.test(item.sk)) {
           masks.set(item.sk, safeMask(item.claimedMask));
+          rankAchieved.set(item.sk, parseRankAchievedMask(item.rankAchievedMask));
         }
       }
+      const rankingPaid = rankingRewardsEnabled();
       for (const work of works) {
         const mask = (repost: boolean) => masks.get(
           Keys.creatorWorkMissionState(auth.niarimUserId, work.workId, repost).sk,
         ) ?? 0;
         const bookmarkMask = mask(false);
         const repostMask = mask(true);
+        const achieved = rankAchieved.get(
+          Keys.creatorWorkMissionState(auth.niarimUserId, work.workId).sk,
+        ) ?? 0;
+        if (rankingPaid && achieved !== 0 && isRankingVisible(work) &&
+            RANKING_MISSIONS.some(mission =>
+              missionClaimed(achieved, mission.bit) && !missionClaimed(bookmarkMask, mission.bit))) {
+          return ok({
+            hasAchievedUnclaimed: true,
+            source: "ranking", provisional: true, complete: true,
+          });
+        }
         if (BOOKMARK_MISSIONS.some(mission =>
           work.bookmarkCount >= mission.required && !missionClaimed(bookmarkMask, mission.bit),
         ) || REPOST_MISSIONS.some(mission =>

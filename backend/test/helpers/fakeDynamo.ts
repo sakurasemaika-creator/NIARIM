@@ -15,8 +15,9 @@ import {
 /**
  * A tiny in-memory stand-in for the DynamoDB document client, enough for the
  * moderation code paths: Get, Put, Update (SET / REMOVE / ADD), Delete, Query
- * (base table and GSIs by partition attribute), BatchGet and TransactWrite, with
- * the condition expressions those paths use (=, <>, <, <=, >, >=, IN, AND,
+ * (base table and GSIs by partition attribute), BatchGet and TransactWrite
+ * (SET also takes `if_not_exists(path, :value)`), with
+ * the condition expressions those paths use (=, <>, <, <=, >, >=, BETWEEN, IN, AND,
  * OR, NOT, parentheses, attribute_exists, attribute_not_exists, begins_with,
  * and dotted map paths such as `aiTriage.#status` in conditions).
  * Not a general DynamoDB emulator.
@@ -135,6 +136,13 @@ class Evaluator {
     }
     const left = this.operand(token);
     const op = this.next();
+    if (op === "BETWEEN") {
+      const low = this.operand(this.next());
+      this.expect("AND");
+      const high = this.operand(this.next());
+      return left !== undefined &&
+        (left as number) >= (low as number) && (left as number) <= (high as number);
+    }
     if (op === "IN") {
       this.expect("(");
       const options: unknown[] = [this.operand(this.next())];
@@ -155,16 +163,40 @@ class Evaluator {
   }
 }
 
+/** Splits on the commas that are not inside parentheses. */
+function splitTopLevel(text: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")") depth--;
+    else if (text[i] === "," && depth === 0) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
 function applyUpdate(item: Item, expression: string, names: Names, values: Values): Item {
   const result: Item = { ...item };
   const sections = expression.split(/\b(SET|REMOVE|ADD)\b/).map((s) => s.trim()).filter(Boolean);
   const resolve = (name: string) => name.startsWith("#") ? names![name] : name;
   for (let i = 0; i < sections.length; i += 2) {
     const kind = sections[i];
-    const parts = sections[i + 1].split(",").map((p) => p.trim()).filter(Boolean);
+    const parts = splitTopLevel(sections[i + 1]).map((p) => p.trim()).filter(Boolean);
     for (const part of parts) {
       if (kind === "SET") {
-        const [left, right] = part.split("=").map((p) => p.trim());
+        const [left, right] = part.split(/=(.*)/s).map((p) => p.trim());
+        const ifNotExists = /^if_not_exists\(\s*(#?[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(:[A-Za-z0-9_]+)\s*\)$/
+          .exec(right);
+        if (ifNotExists) {
+          const current = item[resolve(ifNotExists[1])];
+          result[resolve(left)] = current !== undefined ? current : values![ifNotExists[2]];
+          continue;
+        }
         if (!right.startsWith(":")) throw new Error(`Unsupported SET ${part}`);
         result[resolve(left)] = values![right];
       } else if (kind === "REMOVE") {

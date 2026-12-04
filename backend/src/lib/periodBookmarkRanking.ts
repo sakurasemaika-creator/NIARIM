@@ -23,9 +23,66 @@ export function bookmarkPeriodPartitionOf(period: BookmarkPeriod, windowId: stri
 export function periodScoreKey(workId: string, period: BookmarkPeriod, now: Date) {
   return Keys.periodBookmarkScore(workId, period, currentWindowId(period, now));
 }
+/** Days a period score item lives after its last write (DynamoDB TTL). */
+export const PERIOD_SCORE_TTL_DAYS: Readonly<Record<BookmarkPeriod, number>> =
+  Object.freeze({daily: 3, weekly: 14, monthly: 62, yearly: 400});
 export function periodScoreTtl(period: BookmarkPeriod, now: Date): number {
-  const days = {daily: 3, weekly: 14, monthly: 62, yearly: 400}[period];
-  return Math.floor(now.getTime()/1000) + days*86400;
+  return Math.floor(now.getTime()/1000) + PERIOD_SCORE_TTL_DAYS[period]*86400;
+}
+
+const DAY_MS = 86_400_000;
+const JST_OFFSET_MS = 9 * 3_600_000;
+const WINDOW_ID: Record<BookmarkPeriod, RegExp> = {
+  daily: /^(\d{4})(\d{2})(\d{2})$/, weekly: /^(\d{4})W(\d{2})$/,
+  monthly: /^(\d{4})(\d{2})$/, yearly: /^(\d{4})$/,
+};
+/** 00:00 JST of a calendar day, as an epoch instant. Months may overflow. */
+const jstMidnight = (year: number, month0: number, day: number) =>
+  Date.UTC(year, month0, day) - JST_OFFSET_MS;
+
+/**
+ * The instant (epoch ms) a JST calendar window starts: 00:00 JST of the day,
+ * of the ISO week's Monday, of the 1st of the month, of January 1st.
+ * Inverse of `currentWindowId`.
+ */
+export function bookmarkWindowStartMs(period: BookmarkPeriod, windowId: string): number {
+  const match = WINDOW_ID[period].exec(windowId);
+  if (!match) throw new Error(`Invalid ${period} window id: ${windowId}`);
+  const year = Number(match[1]);
+  const second = Number(match[2]);
+  const start = period === "daily" ? jstMidnight(year, second - 1, Number(match[3]))
+    : period === "monthly" ? jstMidnight(year, second - 1, 1)
+    : period === "yearly" ? jstMidnight(year, 0, 1)
+    : (() => {
+      // ISO week 1 is the week with January 4th; weeks start on Monday.
+      const jan4 = Date.UTC(year, 0, 4);
+      const weekday = new Date(jan4).getUTCDay() || 7;
+      return jan4 - (weekday - 1) * DAY_MS + (second - 1) * 7 * DAY_MS - JST_OFFSET_MS;
+    })();
+  if (currentWindowId(period, new Date(start)) !== windowId) {
+    throw new Error(`Invalid ${period} window id: ${windowId}`);
+  }
+  return start;
+}
+
+/** The instant the window ends, which is when the next window starts. */
+export function bookmarkWindowEndMs(period: BookmarkPeriod, windowId: string): number {
+  const start = bookmarkWindowStartMs(period, windowId);
+  const jst = new Date(start + JST_OFFSET_MS);
+  switch (period) {
+    case "daily": return start + DAY_MS;
+    case "weekly": return start + 7 * DAY_MS;
+    case "monthly": return jstMidnight(jst.getUTCFullYear(), jst.getUTCMonth() + 1, 1);
+    case "yearly": return jstMidnight(jst.getUTCFullYear() + 1, 0, 1);
+  }
+}
+
+export function nextBookmarkWindowId(period: BookmarkPeriod, windowId: string): string {
+  return currentWindowId(period, new Date(bookmarkWindowEndMs(period, windowId)));
+}
+
+export function previousBookmarkWindowId(period: BookmarkPeriod, windowId: string): string {
+  return currentWindowId(period, new Date(bookmarkWindowStartMs(period, windowId) - 1));
 }
 /**
  * How far another server's clock may run ahead. The Lambda instances that add

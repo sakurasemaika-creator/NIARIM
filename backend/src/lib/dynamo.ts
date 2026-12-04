@@ -177,6 +177,8 @@ export const Keys = {
   batchState: () => ({ pk: "BATCHSTATE#STATS_UPDATE", sk: "META" }),
   /** Progress of the daily YouTube status check (youtubeStatusCheck.ts). */
   youtubeStatusCheck: () => ({ pk: "BATCHSTATE#YOUTUBE_STATUS", sk: "META" }),
+  /** Which closed period ranking windows the ranking missions have settled. */
+  rankingSettlement: () => ({ pk: "BATCHSTATE#RANKING_SETTLEMENT", sk: "META" }),
   /** Daily moderation mail / AI counters (JST day, expire by TTL). */
   moderationDaily: (yyyymmdd: string) => ({
     pk: `MODERATION_DAILY#${yyyymmdd}`, sk: "META",

@@ -15,21 +15,26 @@ import { parseJsonObject } from "../../lib/request";
 import type { WorkItem } from "../../lib/types";
 import { workCountMissionById } from "../../lib/workCountMissionGrid";
 import { claimWorkCountMission } from "./creatorWorkCountClaim";
-import { getAllTimePublicWorks } from "./ranking";
+import { isRankingVisible } from "../../lib/rankingReads";
 import { editTimeVerificationEnabled } from "../../lib/editSessionPolicy";
 import {
   CREATOR_MISSIONS,
   MAX_CREATOR_MISSION_COINS,
   MISSION_CATALOG_VERSION,
   missionRewardCoins,
-  rankingMissionEligible, rankingMissionUnmetConditions,
-  rankingEffectiveRankLimit, RANKING_MIN_BOOKMARKS,
-  RANKING_TOP_PERCENT,
-  MIN_RANK_MISSION_PUBLIC_WORKS,
+  RANKING_MIN_BOOKMARKS,
   missionClaimed,
   claimMissionInMask,
   type MissionDefinition,
 } from "../../lib/missionCatalog";
+import {
+  RANKING_MISSION_PERIODS,
+  parseRankAchievedMask,
+  parseRankAchievements,
+  parseRankingPlacement,
+  rankingRewardsEnabled,
+  type RankingPlacement,
+} from "../../lib/rankingMissions";
 
 /**
  * Claims OFF pending payout economics, moderation and wallet integrity review.
@@ -42,13 +47,6 @@ function enabled(): boolean {
     process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED === "true";
 }
 
-/** Ranking bonus payouts have separate release/anti-sybil approval because
- * population and mutual bookmarks can be manipulated independently of rank.
- */
-function rankPayoutEnabled():boolean {
-  return enabled() &&
-    process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED==="true";
-}
 const QUERY_WORK_PAGE_SIZE = 25;
 const MAX_OWN_WORK_PAGES = 20; // Prevent unbounded DynamoDB reads.
 type MissionStateRecord = {
@@ -60,6 +58,10 @@ type MissionStateRecord = {
   totalMissionCoins: number;
   claimedAt: Record<string, number>;
   pendingCoins: Record<string, number>;
+  /** Ranking tiers reached by settled placements (per-work records only). */
+  rankAchievedMask: number;
+  rankAchievements: Record<string, RankingPlacement>;
+  rankBest?: RankingPlacement;
 };
 const missionKey = (userId: string, workId?: string, repost = false) =>
   workId === undefined ? Keys.creatorMissionState(userId) :
@@ -109,6 +111,12 @@ function normalizeState(
     totalMissionCoins,
     claimedAt: parseDates(raw?.claimedAt),
     pendingCoins: parseDates(raw?.pendingCoins),
+    rankAchievedMask: perWork && raw?.itemType === type
+      ? parseRankAchievedMask(raw.rankAchievedMask) : 0,
+    rankAchievements: perWork && raw?.itemType === type
+      ? parseRankAchievements(raw.rankAchievements) : {},
+    rankBest: perWork && raw?.itemType === type
+      ? parseRankingPlacement(raw.rankBest) : undefined,
   };
 }
 
@@ -205,18 +213,9 @@ async function measuredProgress(
     }
 
     case "niarimBookmarkRanking": {
-      if (!workId || !/^[A-Za-z0-9_-]{11}$/.test(workId)) {
-        badRequest("作品IDを指定してください", "MISSION_WORK_ID_REQUIRED");
-      }
-      // Use exactly the same public-visible ranking order as GET /ranking.
-      // A raw GSI slot may belong to deleted/private works and is NOT a rank.
-      const ranking=await getAllTimePublicWorks();
-      const index=ranking.findIndex(w=>w.workId===workId &&
-        w.authorId===userId);
-      return {
-        count:index<0?51:index+1, authoritative:true,
-        bookmarks:index<0?0:ranking[index].bookmarkCount,
-      };
+      // Placements are settled from the closed period rankings and claimed
+      // from the work's mission record, never from a live position.
+      return {count:0,authoritative:false};
     }
   }
 }
@@ -229,19 +228,13 @@ export async function getMyCreatorMissions(event: APIGatewayProxyEventV2) {
   if (selectedWorkId && !/^[A-Za-z0-9_-]{11}$/.test(selectedWorkId)) {
     badRequest("作品IDが不正です", "MISSION_INVALID_WORK_ID");
   }
-  const [user, state, rankData] = await Promise.all([
+  const [user, state] = await Promise.all([
     getUser(auth.niarimUserId),
     loadMissionState(auth.niarimUserId),
-    ddb.send(new GetCommand({ TableName: tableName(), Key: Keys.batchState() })),
   ]);
-  const rawCount = rankData.Item?.publishedWorkCount;
-  const rankingPopulationKnown = typeof rawCount === "number" &&
-    Number.isSafeInteger(rawCount) && rawCount >= 0;
-  const publishedWorkCount = rankingPopulationKnown ? rawCount as number : 0;
   let workState: MissionStateRecord | undefined;
   let repostState: MissionStateRecord | undefined;
   let selectedWork: WorkItem | undefined;
-  let selectedRanking: {count:number;bookmarks?:number}|undefined;
   if (selectedWorkId) {
     const work = await ddb.send(new GetCommand({
       TableName: tableName(), Key: Keys.work(selectedWorkId), ConsistentRead: true,
@@ -254,25 +247,10 @@ export async function getMyCreatorMissions(event: APIGatewayProxyEventV2) {
       loadMissionState(auth.niarimUserId, selectedWorkId),
       loadMissionState(auth.niarimUserId, selectedWorkId, true),
     ]);
-    if(publishedWorkCount>=MIN_RANK_MISSION_PUBLIC_WORKS &&
-       isPublicWork(selectedWork,auth.niarimUserId)) {
-      // One authoritative live ranking read for ALL four milestones of
-      // the selected work. Never fabricate positions from the client UI.
-      selectedRanking=await measuredProgress(
-        auth.niarimUserId,
-        CREATOR_MISSIONS.find(m=>m.id==="bookmark_rank_1")!,
-        selectedWorkId,
-      );
-    }
   }
-  // Both the enabled badge and the "why can't I claim?" explanations must
-  // use the same bookmark snapshot, especially during live ranking changes.
-  const selectedRankingBookmarks =
-    selectedRanking && selectedRanking.count<=50 &&
-    Number.isSafeInteger(selectedRanking.bookmarks)
-      ? selectedRanking.bookmarks!
-      : Number.isSafeInteger(selectedWork?.bookmarkCount)
-        ? selectedWork!.bookmarkCount : 0;
+  // A settled placement is claimed while the work is shown in the rankings.
+  const selectedRankable = selectedWork !== undefined &&
+    selectedWork.authorId === auth.niarimUserId && isRankingVisible(selectedWork);
   return ok({
     catalogVersion: MISSION_CATALOG_VERSION,
     enabled: enabled(),
@@ -288,10 +266,9 @@ export async function getMyCreatorMissions(event: APIGatewayProxyEventV2) {
     perWorkRewardsAreUncapped: true,
     selectedWorkId: selectedWorkId ?? null,
     selectedWorkTitle: selectedWork?.title ?? null,
-    publishedWorkCount,
-    rankingPopulationKnown,
     missions: CREATOR_MISSIONS.map((mission) => {
       const repost = mission.kind === "workReposts";
+      const ranking = mission.kind === "niarimBookmarkRanking";
       const current = repost ? repostState : mission.perWork ? workState : state;
       const workCount = repost ? selectedWork?.repostCount ?? 0 : selectedWork?.bookmarkCount;
       const workCountMission = mission.kind === "workBookmarks" || repost;
@@ -305,56 +282,36 @@ export async function getMyCreatorMissions(event: APIGatewayProxyEventV2) {
           : mission.kind === "verifiedEditSeconds"
             ? editTimeVerificationEnabled() &&
               state.verifiedEditSeconds>=mission.required
-          : mission.kind === "niarimBookmarkRanking" && selectedWorkId
-            ? selectedRanking!==undefined && rankingMissionEligible({
-                goalRank:mission.required,
-                liveRank:selectedRanking.count,
-                publishedWorkCount,
-                workBookmarks:selectedRankingBookmarks,
-              })
+          : ranking && selectedWorkId
+            ? missionClaimed(workState?.rankAchievedMask ?? 0, mission.bit)
           : null;
       const claimed = current ? missionClaimed(current.claimedMask, mission.bit) : null;
       return {
         ...mission,
         eligible,
-        readyForClaim: eligible === true && claimed !== true,
+        readyForClaim: eligible === true && claimed !== true &&
+          (!ranking || selectedRankable),
         claimed,
         claimedAt: current?.claimedAt[key] ?? null,
-        coins: current?.pendingCoins[key] ??
-          missionRewardCoins(mission, publishedWorkCount),
+        coins: current?.pendingCoins[key] ?? missionRewardCoins(mission),
         progress: mission.kind === "followers"
           ? user?.followerCount ?? 0
           : mission.kind === "verifiedEditSeconds" ? state.verifiedEditSeconds
           : workCountMission && selectedWorkId
             ? workCount ?? 0
-          : mission.kind === "niarimBookmarkRanking" && selectedWorkId
-            ? selectedRanking?.count??null : null,
-        rankingPopulationKnown: mission.kind==="niarimBookmarkRanking"
-          ? rankingPopulationKnown : null,
-        rankingUnmetConditions: mission.kind==="niarimBookmarkRanking"
-          ? rankingMissionUnmetConditions({
-              goalRank:mission.required,
-              liveRank:selectedRanking?.count??null,
-              publishedWorkCount,
-              workBookmarks:selectedRankingBookmarks,
-              workSelected:selectedWorkId!==undefined,
-              workPublic:isPublicWork(selectedWork,auth.niarimUserId),
-              populationKnown:rankingPopulationKnown,
-            })
-          : null,
-        rankingWorkBookmarks: mission.kind==="niarimBookmarkRanking" &&
-          selectedWorkId ? selectedRankingBookmarks : null,
-        rankingMinPublishedWorks: mission.kind==="niarimBookmarkRanking"
-          ? MIN_RANK_MISSION_PUBLIC_WORKS : null,
-        rankingMinBookmarks: mission.kind==="niarimBookmarkRanking"
-          ? RANKING_MIN_BOOKMARKS[mission.required] : null,
-        rankingTopPercent: mission.kind==="niarimBookmarkRanking"
-          ? RANKING_TOP_PERCENT[mission.required] : null,
-        rankingEffectiveRankLimit: mission.kind==="niarimBookmarkRanking"
-          ? rankingEffectiveRankLimit(mission.required,publishedWorkCount)
-          : null,
+          : ranking && selectedWorkId
+            ? workState?.rankBest?.place ?? null : null,
+        ...(ranking ? {
+          // The closed daily/weekly/monthly/yearly rankings that count.
+          rankingPeriods: RANKING_MISSION_PERIODS,
+          rankingMinPeriodBookmarks: RANKING_MIN_BOOKMARKS[mission.required],
+          rankingBest: selectedWorkId ? workState?.rankBest ?? null : null,
+          rankingAchievement: selectedWorkId
+            ? workState?.rankAchievements[key] ?? null : null,
+          rankingWorkVisible: selectedWorkId ? selectedRankable : null,
+        } : {}),
         rewardEnabled: enabled() &&
-          (mission.kind !== "niarimBookmarkRanking" || rankPayoutEnabled()) &&
+          (!ranking || rankingRewardsEnabled()) &&
           (mission.kind !== "verifiedEditSeconds" ||
             editTimeVerificationEnabled()) &&
           !(mission.kind === "qualifiedWorks" &&
@@ -382,8 +339,9 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
     if (gridMission) return claimWorkCountMission(auth.niarimUserId,gridMission);
     badRequest("不明なミッションです", "INVALID_MISSION_ID");
   }
-  if(mission.kind==="niarimBookmarkRanking" && !rankPayoutEnabled())
-    forbidden("順位報酬は不正対策の検証完了まで停止しています",
+  const ranking = mission.kind === "niarimBookmarkRanking";
+  if(ranking && !rankingRewardsEnabled())
+    forbidden("順位の報酬の受け取りは一時的に停止しています",
       "RANKING_REWARD_REVIEW_PENDING");
 
   const workId = mission.perWork ? body.workId : undefined;
@@ -396,7 +354,11 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
       Key: Keys.work(workId),
       ConsistentRead: true,
     }));
-    if (!isPublicWork(work.Item as WorkItem | undefined, auth.niarimUserId)) {
+    const item = work.Item as WorkItem | undefined;
+    // A ranking reward is paid while the work is shown in the rankings, by
+    // the same rule that settled its place (public, not hidden).
+    if (!isPublicWork(item, auth.niarimUserId) ||
+        (ranking && !isRankingVisible(item))) {
       forbidden("公開中の自分の作品に限ります", "MISSION_WORK_NOT_ELIGIBLE");
     }
   }
@@ -409,39 +371,24 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
       claimed: true, awardedCoins: 0 });
   }
 
-  // A daily statistics snapshot may lag live ranking. Never assume a
-  // missing/invalid population count means an easy early reward.
-  let publishedWorkCount:number|null=null;
-  if (mission.kind==="niarimBookmarkRanking") {
-    const count=await ddb.send(new GetCommand({
-      TableName:tableName(),Key:Keys.batchState(),ConsistentRead:true,
-    }));
-    const n=count.Item?.publishedWorkCount;
-    if(typeof n==="number" && Number.isSafeInteger(n) && n>=0)
-      publishedWorkCount=n;
-  }
-  const progress = mission.kind==="niarimBookmarkRanking" &&
-    (publishedWorkCount===null ||
-      publishedWorkCount<MIN_RANK_MISSION_PUBLIC_WORKS)
-    ? {count:51,authoritative:true,bookmarks:0}
-    : await measuredProgress(auth.niarimUserId,mission,itemWorkId);
-  if (!progress.authoritative) {
-    forbidden("このミッションの進み具合を確かめられないため、今は受け取れません", "MISSION_VERIFICATION_PENDING");
-  }
-  const eligible = mission.kind === "niarimBookmarkRanking"
-    ? rankingMissionEligible({
-        goalRank:mission.required,liveRank:progress.count,
-        publishedWorkCount:publishedWorkCount ?? 0,
-        workBookmarks:progress.bookmarks ?? 0,
-      })
-    : progress.count >= mission.required;
-  if (!eligible) {
-    conflict("ミッションの達成条件を確認できません", "MISSION_NOT_YET_COMPLETE");
+  if (ranking) {
+    // Reached by a settled placement of a closed period ranking; the
+    // record only grows, and the claim below requires the same revision.
+    if (!missionClaimed(state.rankAchievedMask, mission.bit)) {
+      conflict("ミッションの達成条件を確認できません", "MISSION_NOT_YET_COMPLETE");
+    }
+  } else {
+    const progress = await measuredProgress(auth.niarimUserId,mission,itemWorkId);
+    if (!progress.authoritative) {
+      forbidden("このミッションの進み具合を確かめられないため、今は受け取れません", "MISSION_VERIFICATION_PENDING");
+    }
+    if (progress.count < mission.required) {
+      conflict("ミッションの達成条件を確認できません", "MISSION_NOT_YET_COMPLETE");
+    }
   }
   const bitKey = String(mission.bit);
   // An offer stored by the previous claim flow keeps its quoted amount.
-  const coins = state.pendingCoins[bitKey] ??
-    missionRewardCoins(mission, publishedWorkCount ?? 0);
+  const coins = state.pendingCoins[bitKey] ?? missionRewardCoins(mission);
   if (!Number.isSafeInteger(coins) || coins <= 0) {
     forbidden("報酬額の再検証が必要です", "MISSION_OFFER_MISSING");
   }
@@ -458,8 +405,8 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
 
   // Revalidate the live source in the SAME transaction as the wallet.
   // A GET alone would allow a simultaneous unpublish, unfollow or bookmark
-  // removal to race with payout. Rank and population are checked before the
-  // transaction, and the work's ranking eligibility is checked within it.
+  // removal to race with payout. A ranking reward needs the work to be shown
+  // in the rankings (public on YouTube, not hidden) when it is paid.
   const sourceCondition = mission.perWork ? {
     ConditionCheck: {
       TableName: tableName(),
@@ -472,8 +419,10 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
         "AND gsi2pk = :bookmarkRank" +
         (mission.kind === "workBookmarks" ? " AND bookmarkCount >= :required" : "") +
         (repost ? " AND repostCount >= :required" : "") +
-        (mission.kind === "niarimBookmarkRanking"
-          ? " AND bookmarkCount >= :rankingMinBookmarks" : ""),
+        (ranking
+          ? " AND youtubePrivacyStatus = :public AND " +
+            "(attribute_not_exists(moderationHidden) OR moderationHidden = :off)"
+          : ""),
       ExpressionAttributeValues: {
         ":workType": "WORK",
         ":author": auth.niarimUserId,
@@ -482,9 +431,7 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
         ":deleted": "deleted",
         ":bookmarkRank": "BOOKMARK_RANKING",
         ...(mission.kind === "workBookmarks" || repost ? { ":required": mission.required } : {}),
-        ...(mission.kind === "niarimBookmarkRanking"
-          ? { ":rankingMinBookmarks": RANKING_MIN_BOOKMARKS[mission.required] }
-          : {}),
+        ...(ranking ? { ":public": "public", ":off": false } : {}),
       },
     },
   } : mission.kind === "followers" ? {
@@ -509,7 +456,9 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
             UpdateExpression:
               "SET itemType = :type, claimedMask = :newMask, totalMissionCoins = :total, " +
               "claimedAt = :claimedAt, pendingCoins = :pendingCoins ADD revision :one",
-            ConditionExpression: "attribute_not_exists(pk) OR " +
+            // A ranking record exists (the settlement wrote the placement);
+            // the same revision means no placement or claim came between.
+            ConditionExpression: (ranking ? "" : "attribute_not_exists(pk) OR ") +
               "(itemType = :type AND revision = :rev AND claimedMask = :oldMask)",
             ExpressionAttributeValues: {
               ":type": state.itemType,

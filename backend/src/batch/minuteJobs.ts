@@ -1,14 +1,17 @@
 import { handler as releaseScheduledWorks } from "./scheduledRelease";
+import { runRankingSettlementStep } from "./rankingSettlement";
 import { runYoutubeStatusCheckStep } from "./youtubeStatusCheck";
 
-/** Leave the status check out when less time than this remains. */
-const STATUS_CHECK_MIN_REMAINING_MS = 25_000;
+/** Leave a step for the next tick when less time than this remains. */
+const STEP_MIN_REMAINING_MS = 25_000;
 
 /**
  * EventBridge minute tick of the scheduled-release function: releases due
- * scheduled works, then runs one page of the daily YouTube status check.
- * The two are independent; a failure of one never stops the other, and a
- * release failure is still reported so the tick shows as failed.
+ * scheduled works, then runs one step of the ranking mission settlement
+ * (one closed period window, see rankingSettlement.ts) and one page of the
+ * daily YouTube status check. The jobs are independent; a failure of one
+ * never stops the others, and a release failure is still reported so the
+ * tick shows as failed.
  */
 export async function handler(
   _event?: unknown,
@@ -20,8 +23,19 @@ export async function handler(
   } catch (error) {
     releaseError = error;
   }
-  const remaining = context?.getRemainingTimeInMillis?.();
-  if (remaining === undefined || remaining > STATUS_CHECK_MIN_REMAINING_MS) {
+  const timeLeft = () => {
+    const remaining = context?.getRemainingTimeInMillis?.();
+    return remaining === undefined || remaining > STEP_MIN_REMAINING_MS;
+  };
+  if (timeLeft()) {
+    try {
+      await runRankingSettlementStep();
+    } catch (error) {
+      console.error("Ranking settlement step failed",
+        error instanceof Error ? error.message : String(error));
+    }
+  }
+  if (timeLeft()) {
     try {
       await runYoutubeStatusCheckStep();
     } catch (error) {
