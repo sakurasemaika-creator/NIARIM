@@ -2491,11 +2491,16 @@ onTap: ...)`だったために
   組み込みの28テーマは2つの文字色が同じなので付けず、見た目は変わらない）。欄ごとに
   `floatingLabelStyle`を渡すときは、本文とメニューの文字色が違うテーマで同じ縁取りを
   付けること（`test/floating_label_halo_test.dart`）。
-- **お問い合わせの`POST /inquiries`はフォームとメールの2つの口（2026-12-04）**：メール（`source: "mail"`）はNIARIM-webの
-  Email Workerが写しを送り、宛先と`messageId`から作るidと条件付きのPutで同じメールを二度保存しない（Message-IDは
-  保存しない）。サービスからsupport@・contact@へ送るメールには`X-Niarim-Origin`を付ける（`moderationNotify.ts`の
-  `SERVICE_MAIL_HEADERS`。付けないと管理画面に取り込まれる）。受け取り方の所有者の手順は、受信の経路が分かるまで
-  保留（`backend/README.md`「メールで届いたお問い合わせ」）。
+- **support@・contact@ のメールはバックエンドがIMAPで控えのメールボックスから取り込む（所有者の判断、2026-12-04
+  「控え用の箱を読む」）**：さくらのメールサーバーが support@・contact@ のメールをメールボックスに残したまま控えの
+  メールボックスへ転送し、Lambda`niarim-inquiry-mail-poll`（`backend/src/batch/inquiryMailPoll.ts`、5分ごと）が読んで
+  `source: "mail"`の行にし、控えを消す（判定は`src/lib/mailInquiry.ts`、行は`src/lib/inquiryRecord.ts`の`putInquiry`。
+  宛先とMessage-IDから作るidと条件付きのPutで同じメールを二度保存しない）。控えのアドレス・パスワード・所有者の
+  メールボックスのアドレスはSSM（`/niarim/inquiry/imap-*`）だけに置き、コード・テスト・文書・コミットに書かない
+  （テストは example.com の作ったアドレス）。NIARIM-webのEmail Workerは外した。サービスから support@・contact@ へ
+  送るメールには`X-Niarim-Origin`を付ける（フォーム`contact-form`、通報のお知らせ`moderation-notice`、管理画面からの
+  返信`inquiry-reply`。`moderationNotify.ts`。付けないと取り込まれる）。返信の署名は support@ が「NIARIM運営」、
+  contact@ が「MIRANIMA」と https://miranima-studio.com/ 。所有者の手順は`backend/README.md`「メールで届いたお問い合わせ」。
 - **購入・Googleログイン・作品広場への投稿の前は`ensureLegalConsent`（所有者の判断、2026-11-23、DISC489）**：
   `lib/widgets/legal_consent.dart`。絵を描くだけなら聞かない。同意した版（`kLegalDocumentsVersion`）と
   日時をこの端末に保存し（`legal.consent.`、設定の引き継ぎでは移さない）、版が変わったら次の購入・

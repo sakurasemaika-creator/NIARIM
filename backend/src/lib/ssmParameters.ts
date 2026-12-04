@@ -20,8 +20,18 @@ interface CacheEntry {
 }
 const cache = new Map<string, CacheEntry>();
 
+export interface ReadParameterOptions {
+  /**
+   * How long a found value is kept (default 5 minutes). A scheduled job that
+   * runs every few minutes keeps it longer so it does not read SSM (and
+   * decrypt with KMS) on every run.
+   */
+  foundTtlMs?: number;
+}
+
 export async function readSecureParameter(
   name: string | undefined,
+  options: ReadParameterOptions = {},
 ): Promise<string | undefined> {
   if (!name) return undefined;
   const now = Date.now();
@@ -45,7 +55,9 @@ export async function readSecureParameter(
   }
   cache.set(name, {
     value,
-    expiresAt: now + (value === undefined ? MISSING_TTL_MS : FOUND_TTL_MS),
+    expiresAt: now + (value === undefined
+      ? MISSING_TTL_MS
+      : options.foundTtlMs ?? FOUND_TTL_MS),
   });
   return value;
 }

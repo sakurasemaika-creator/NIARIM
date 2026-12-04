@@ -360,9 +360,10 @@ export interface AiTriageRecord {
  * 衝突しない。gsi7sk は receivedAt（受信日時、ISO 8601）。
  * 添付はファイル本体ではなく名前・種類・サイズのみ保存する。
  *
- * `source: "mail"` は support@・contact@ へ直接届いたメールの写し
- *（NIARIM-web の Email Worker が転送の後に送る）。id は宛先と
- * Message-ID から作るので、同じメールが二度届いても1行のまま。
+ * `source: "mail"` は support@・contact@ へ届いたメールの写し
+ *（控えのメールボックスを IMAP で読む定期実行
+ * `src/batch/inquiryMailPoll.ts` が書く）。id は宛先と Message-ID から
+ * 作るので、同じメールが二度届いても1行のまま。
  * メールには種別が無いので `kind` を持たない。
  */
 export type InquiryStatus = "open" | "resolved";

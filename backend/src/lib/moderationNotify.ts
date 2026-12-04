@@ -16,11 +16,18 @@ import { epochSeconds, jstDay, type ModerationConfig } from "./moderation";
 export const SUBJECT_PREFIX = "[NIARIM通報]";
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 /**
- * Marks every mail this backend sends. NIARIM-web's Email Worker forwards
- * mail to support@ as usual but does not copy a mail with this header into
- * the admin page's inquiries (the report notices are not inquiries).
+ * Marks every mail this backend sends. The inquiry mailbox poller
+ * (src/batch/inquiryMailPoll.ts) does not copy a mail with this header into
+ * the admin page's inquiries (the report notices are not inquiries). The
+ * mail itself still reaches the mailbox as usual.
  */
 export const SERVICE_MAIL_HEADERS = { "X-Niarim-Origin": "moderation-notice" } as const;
+/**
+ * The same mark on the admin page's replies to inquiries. A reply goes to
+ * the inquirer; if one is ever addressed to support@ or contact@, its copy
+ * is not stored as a new inquiry.
+ */
+export const INQUIRY_REPLY_MAIL_ORIGIN = "inquiry-reply";
 const DAY_TTL_SECONDS = 3 * 24 * 3600;
 
 export interface ReportMailFacts {
@@ -95,10 +102,12 @@ export type AuthorMailSender = (mail: {
   text: string;
   /** 送信元。未指定なら `config.notifyFrom`。 */
   from?: string;
+  /** `X-Niarim-Origin` の値。未指定なら通報のお知らせ（`moderation-notice`）。 */
+  origin?: string;
 }) => Promise<boolean>;
 
 export function resendMailSender(apiKey: string, config: ModerationConfig): AuthorMailSender {
-  return async ({ to, subject, text, from }) => {
+  return async ({ to, subject, text, from, origin }) => {
     try {
       const response = await fetch(RESEND_ENDPOINT, {
         method: "POST",
@@ -112,7 +121,7 @@ export function resendMailSender(apiKey: string, config: ModerationConfig): Auth
           to: [to],
           subject,
           text,
-          headers: SERVICE_MAIL_HEADERS,
+          headers: origin ? { "X-Niarim-Origin": origin } : SERVICE_MAIL_HEADERS,
         }),
       });
       if (!response.ok) console.warn("Author mail was not accepted", response.status);

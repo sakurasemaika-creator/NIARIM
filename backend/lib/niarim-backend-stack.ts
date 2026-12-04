@@ -59,6 +59,17 @@ const FUNCTION_LOG_RETENTION = logs.RetentionDays.ONE_MONTH;
  * turns the matching feature off (admin API → 403, mail skipped). There is
  * no AI provider API key: Muse judges reports in the owner's own chat.
  */
+/**
+ * SSM parameters of the inquiry copy mailbox (backend/README.md「メールで
+ * 届いたお問い合わせ」). The owner creates them in the AWS console; only the
+ * NAMES are here. A missing one turns the mailbox poller off.
+ */
+export const INQUIRY_MAILBOX_PARAMETERS = {
+  host: "/niarim/inquiry/imap-host",
+  user: "/niarim/inquiry/imap-user",
+  password: "/niarim/inquiry/imap-password",
+} as const;
+
 export const MODERATION_PARAMETERS = {
   adminEmails: "/niarim/moderation/admin-emails",
   resendApiKey: "/niarim/moderation/resend-api-key",
@@ -574,6 +585,40 @@ export class NiarimBackendStack extends Stack {
     new events.Rule(this, "StatsSweepHourlyRule", {
       schedule: events.Schedule.rate(Duration.hours(1)),
       targets: [new targets.LambdaFunction(statsSweepFunction)],
+    });
+
+    // Mail to support@ and contact@: the mail server keeps it and forwards a
+    // copy to one copy mailbox; this job reads that mailbox over IMAP every
+    // five minutes, stores each mail as an inquiry and deletes the copy
+    // (src/batch/inquiryMailPoll.ts). Runs never overlap (a lease item in
+    // the table), and an async retry is not wanted (the next run retries).
+    const inquiryMailPollFunction = new NodejsFunction(this, "InquiryMailPollFunction", {
+      functionName: "niarim-inquiry-mail-poll",
+      logRetention: FUNCTION_LOG_RETENTION,
+      entry: path.join(__dirname, "../src/batch/inquiryMailPoll.ts"),
+      handler: "handler",
+      runtime: lambda.Runtime.NODEJS_22_X,
+      memorySize: 256,
+      timeout: Duration.seconds(120),
+      retryAttempts: 0,
+      environment: {
+        TABLE_NAME: table.tableName,
+        INQUIRY_IMAP_HOST_PARAMETER: INQUIRY_MAILBOX_PARAMETERS.host,
+        INQUIRY_IMAP_USER_PARAMETER: INQUIRY_MAILBOX_PARAMETERS.user,
+        INQUIRY_IMAP_PASSWORD_PARAMETER: INQUIRY_MAILBOX_PARAMETERS.password,
+      },
+      bundling: { minify: true, sourceMap: false },
+    });
+    table.grantReadWriteData(inquiryMailPollFunction);
+    // SecureString values use the AWS-managed aws/ssm key, which the SSM
+    // service decrypts for callers allowed ssm:GetParameter.
+    inquiryMailPollFunction.addToRolePolicy(new iam.PolicyStatement({
+      actions: ["ssm:GetParameter"],
+      resources: Object.values(INQUIRY_MAILBOX_PARAMETERS).map(parameterArn),
+    }));
+    new events.Rule(this, "InquiryMailPollRule", {
+      schedule: events.Schedule.rate(Duration.minutes(5)),
+      targets: [new targets.LambdaFunction(inquiryMailPollFunction, { retryAttempts: 0 })],
     });
 
     new CfnOutput(this, "ApiFunctionUrl", { value: functionUrl.url });

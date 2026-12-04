@@ -178,6 +178,20 @@ export const Keys = {
   /** Progress of the daily YouTube status check (youtubeStatusCheck.ts). */
   youtubeStatusCheck: () => ({ pk: "BATCHSTATE#YOUTUBE_STATUS", sk: "META" }),
   /**
+   * The lease that keeps two runs of the inquiry mailbox poller
+   * (inquiryMailPoll.ts) from reading the mailbox at once. No GSI
+   * attributes; deleted by TTL after the lease.
+   */
+  inquiryMailPollLock: () => ({ pk: "BATCHSTATE#INQUIRY_MAIL_POLL", sk: "LOCK" }),
+  /**
+   * How many runs in a row could not read one mail of the copy mailbox
+   * (its UIDVALIDITY and UID). No GSI attributes; deleted by TTL.
+   */
+  inquiryMailAttempt: (uidValidity: string, uid: number) => ({
+    pk: "BATCHSTATE#INQUIRY_MAIL_POLL",
+    sk: `ATTEMPT#${uidValidity}#${uid}`,
+  }),
+  /**
    * The YouTube Data API units the servers used on a Pacific day (yyyymmdd,
    * `youtubeQuotaDay`), shared by every instance (youtubeQuotaBudget.ts).
    * No GSI attributes; deleted by TTL three days after the day.

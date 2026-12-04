@@ -1,16 +1,21 @@
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
-import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
+import { timingSafeEqual } from "node:crypto";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import {
   GetCommand,
-  PutCommand,
   QueryCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { authenticateAdmin } from "../../lib/adminAuth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
+import {
+  inquiryStatusPartition,
+  putInquiry,
+} from "../../lib/inquiryRecord";
 import { moderationConfig } from "../../lib/moderation";
-import { resendMailSender } from "../../lib/moderationNotify";
+import {
+  INQUIRY_REPLY_MAIL_ORIGIN,
+  resendMailSender,
+} from "../../lib/moderationNotify";
 import { decodePageCursor, encodePageCursor } from "../../lib/pagination";
 import { parseJsonObject } from "../../lib/request";
 import {
@@ -38,8 +43,11 @@ import { pageLimit } from "./admin";
  *
  * NIARIM-web の問い合わせハンドラーは Resend 送信の成功後に
  * `POST /inquiries` を呼んで取り込む（`source: "form"`）。support@・
- * contact@ に届いたメールは、NIARIM-web の Email Worker が写しを
- * 同じ口へ送る（`source: "mail"`。メールそのものはメールボックスにある）。
+ * contact@ に届いたメールは、控えのメールボックスを IMAP で読む
+ * 定期実行（`src/batch/inquiryMailPoll.ts`）が同じ形の行を直接書く
+ *（`source: "mail"`。メールそのものは各メールボックスに残る）。
+ * この口も `source: "mail"` をそのまま受け付ける。
+ * 行の書き方（id・条件付きの Put・保存期間）は `lib/inquiryRecord.ts`。
  * 管理画面は `/admin/inquiries` 以下から一覧・詳細・対応済み化を行う。返信は
  * `POST /admin/inquiries/{id}/reply` から Resend 経由で送り、送信に
  * 成功したものだけを問い合わせに記録して対応済みにする。
@@ -256,41 +264,11 @@ function parseIngestBody(raw: string | undefined): IngestBody {
   };
 }
 
-/**
- * The id of a mail's inquiry: a UUID (version 8) made from the address it
- * was sent to and its Message-ID, so a mail delivered twice (a retry, or
- * both directly and as a forwarded copy) is stored once, while one mail
- * sent to both support@ and contact@ is one inquiry in each. The
- * Message-ID itself is not stored.
- */
-export function mailInquiryId(toAddress: InquiryToAddress, messageId: string): string {
-  const hex = createHash("sha256")
-    .update(`niarim-mail-inquiry\n${toAddress}\n${messageId}`, "utf8")
-    .digest("hex")
-    .slice(0, 32)
-    .split("");
-  hex[12] = "8";
-  hex[16] = ((Number.parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
-  const h = hex.join("");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
-
-/**
- * How long the backend keeps an inquiry: one year after it was received,
- * then DynamoDB's TTL deletes the row (TTL deletions use no write capacity).
- * The same message also reaches the support mailbox through Resend before
- * it is stored here, and deleting this copy does not touch the mailbox.
- */
-export const INQUIRY_RETENTION_DAYS = 365;
-
-/**
- * The TTL (epoch seconds) of an inquiry received at [receivedAt]. A time in
- * the future counts from now, so a wrong clock cannot keep a row longer.
- */
-export function inquiryDeleteAtEpochSeconds(receivedAt: string, nowMs = Date.now()): number {
-  const received = Math.min(Date.parse(receivedAt), nowMs);
-  return Math.floor(received / 1000) + INQUIRY_RETENTION_DAYS * 24 * 60 * 60;
-}
+export {
+  INQUIRY_RETENTION_DAYS,
+  inquiryDeleteAtEpochSeconds,
+  mailInquiryId,
+} from "../../lib/inquiryRecord";
 
 /**
  * Past its deletion time. DynamoDB deletes expired rows within a few days,
@@ -322,9 +300,7 @@ function inquiryView(item: InquiryItem) {
   };
 }
 
-function gsi7pk(status: InquiryStatus): string {
-  return `INQUIRY_STATUS#${status}`;
-}
+const gsi7pk = inquiryStatusPartition;
 
 function inquiryIdParam(raw: string): string {
   if (!INQUIRY_ID.test(raw)) notFound("お問い合わせが見つかりません");
@@ -343,8 +319,8 @@ async function getInquiryOr404(id: string): Promise<InquiryItem> {
 }
 
 /**
- * POST /inquiries — NIARIM-web からの取り込み用。フォームは Resend 送信の
- * 成功後に、メールは Email Worker が写しを作って呼ぶ。
+ * POST /inquiries — NIARIM-web のフォームからの取り込み用（Resend 送信の
+ * 成功後に呼ぶ）。`source: "mail"` も受け付ける。
  * 認証は共有シークレット（`X-Inquiry-Secret` ヘッダとSSM SecureString）。
  * 添付はファイル本体ではなく名前・種類・サイズのみ保存する。
  *
@@ -356,32 +332,8 @@ async function getInquiryOr404(id: string): Promise<InquiryItem> {
 export async function ingestInquiry(event: APIGatewayProxyEventV2) {
   await authenticateIngest(event);
   const { messageId, ...body } = parseIngestBody(event.body);
-  const id = messageId ? mailInquiryId(body.toAddress, messageId) : randomUUID();
-  const now = new Date().toISOString();
-  const item: InquiryItem = {
-    itemType: TABLE_ITEM_TYPE.Inquiry,
-    ...Keys.inquiry(id),
-    id,
-    ...body,
-    status: "open",
-    createdAt: now,
-    gsi7pk: gsi7pk("open"),
-    gsi7sk: body.receivedAt,
-    ttl: inquiryDeleteAtEpochSeconds(body.receivedAt),
-  };
-  try {
-    await ddb.send(new PutCommand({
-      TableName: tableName(),
-      Item: item,
-      ConditionExpression: "attribute_not_exists(pk)",
-    }));
-  } catch (error) {
-    if (messageId && error instanceof ConditionalCheckFailedException) {
-      return ok({ id, duplicate: true });
-    }
-    throw error;
-  }
-  return created({ id });
+  const { id, duplicate } = await putInquiry(body, messageId);
+  return duplicate ? ok({ id, duplicate: true }) : created({ id });
 }
 
 /**
@@ -527,21 +479,52 @@ export async function reopenAdminInquiry(event: APIGatewayProxyEventV2, inquiryI
   return ok({ ok: true, inquiry: inquiryView(item) });
 }
 
-/** 返信メールの件名と本文。件名は元の件名を引き継ぎ、種類も分かる。 */
-export function inquiryReplyMail(item: InquiryItem, text: string) {
+type InquiryReplyFrom = (typeof INQUIRY_REPLY_FROM_ADDRESSES)[number];
+
+/**
+ * 送信元ごとの名乗り。support@ は NIARIM のサポート、contact@ は
+ * MIRANIMA（屋号）の総合窓口なので、署名・差出人名・件名の既定を分ける。
+ * MIRANIMA の名前と URL は miranima-web（site.config.js の siteUrl）と同じ。
+ */
+const INQUIRY_REPLY_SENDERS: Record<
+  InquiryReplyFrom,
+  { displayName: string; signature: string; url: string }
+> = {
+  "support@miranima-studio.com": {
+    displayName: "NIARIM",
+    signature: "NIARIM運営",
+    url: "https://niarim.miranima-studio.com/",
+  },
+  "contact@miranima-studio.com": {
+    displayName: "MIRANIMA",
+    signature: "MIRANIMA",
+    url: "https://miranima-studio.com/",
+  },
+};
+
+/**
+ * 返信メールの件名と本文。件名は元の件名を引き継ぎ、種類も分かる。
+ * 名前が空（名前の無いメールの問い合わせ）なら宛名の行を書かない。
+ */
+export function inquiryReplyMail(
+  item: InquiryItem,
+  text: string,
+  from: InquiryReplyFrom = "support@miranima-studio.com",
+) {
+  const sender = INQUIRY_REPLY_SENDERS[from];
   const subject = item.subject
     ? `Re: ${item.subject}`
-    : "Re: NIARIM お問い合わせ";
+    : `Re: ${sender.displayName} お問い合わせ`;
+  const name = (item.name ?? "").trim();
   const body = [
-    `${item.name} 様`,
-    "",
+    ...(name ? [`${name} 様`, ""] : []),
     "お問い合わせありがとうございます。",
     "",
     text,
     "",
     "---",
-    "NIARIM運営",
-    "https://niarim.miranima-studio.com/",
+    sender.signature,
+    sender.url,
   ].join("\n");
   return { subject, text: body };
 }
@@ -578,12 +561,14 @@ export async function replyAdminInquiry(event: APIGatewayProxyEventV2, inquiryId
       "INQUIRY_REPLY_UNAVAILABLE",
     );
   }
-  const mail = inquiryReplyMail(item, text);
+  const replyFrom = from as InquiryReplyFrom;
+  const mail = inquiryReplyMail(item, text, replyFrom);
   const sent = await resendMailSender(resendKey, config)({
     to: item.email,
     subject: mail.subject,
     text: mail.text,
-    from: `NIARIM <${from}>`,
+    from: `${INQUIRY_REPLY_SENDERS[replyFrom].displayName} <${from}>`,
+    origin: INQUIRY_REPLY_MAIL_ORIGIN,
   });
   if (!sent) {
     throw new ApiError(

@@ -780,7 +780,11 @@ describe("POST /admin/inquiries/{id}/reply", () => {
       subject: "Re: 件名",
     });
     expect(mail.body.text).toContain("承知しました。確認してご連絡します。");
-    expect(mail.body.text).toContain("山田 花子");
+    expect(mail.body.text.startsWith("山田 花子 様\n\nお問い合わせありがとうございます。")).toBe(true);
+    expect(mail.body.text.endsWith("---\nNIARIM運営\nhttps://niarim.miranima-studio.com/")).toBe(true);
+    // The reply carries its own origin mark, so a copy of it that ever
+    // reaches support@ or contact@ is not stored as a new inquiry.
+    expect(mail.body.headers).toEqual({ "X-Niarim-Origin": "inquiry-reply" });
 
     const stored = fake.get("INQUIRY", `INQUIRY#${id}`);
     expect(stored?.status).toBe("resolved");
@@ -793,10 +797,34 @@ describe("POST /admin/inquiries/{id}/reply", () => {
       body: { text: "ご連絡ありがとうございます。", from: "contact@miranima-studio.com" },
     });
     expect(response.status).toBe(200);
-    expect(sentMail().body.from).toBe("NIARIM <contact@miranima-studio.com>");
+    // contact@ is MIRANIMA's general address, so the reply is signed with
+    // the studio's name and site rather than NIARIM's.
+    const mail = sentMail().body;
+    expect(mail.from).toBe("MIRANIMA <contact@miranima-studio.com>");
+    expect(mail.text.endsWith("---\nMIRANIMA\nhttps://miranima-studio.com/")).toBe(true);
+    expect(mail.text).not.toContain("NIARIM");
+    expect(mail.headers).toEqual({ "X-Niarim-Origin": "inquiry-reply" });
     expect(response.body.inquiry.replies[0].from).toBe(
       "contact@miranima-studio.com",
     );
+  });
+
+  it("leaves the name line out when the inquiry has no name", async () => {
+    for (const [name, subject, from, fallbackSubject] of [
+      ["", "", "support@miranima-studio.com", "Re: NIARIM お問い合わせ"],
+      ["   ", "", "contact@miranima-studio.com", "Re: MIRANIMA お問い合わせ"],
+    ] as const) {
+      fetchMock.mockClear();
+      seedInquiry(id, "2026-11-19T05:17:00.000Z", { name, subject, source: "mail" });
+      const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+        body: { text: "確認しました。", from },
+      });
+      expect(response.status).toBe(200);
+      const mail = sentMail().body;
+      expect(mail.subject).toBe(fallbackSubject);
+      expect(mail.text.startsWith("お問い合わせありがとうございます。\n\n確認しました。")).toBe(true);
+      expect(mail.text).not.toContain("様");
+    }
   });
 
   it("appends a second reply instead of replacing the first", async () => {

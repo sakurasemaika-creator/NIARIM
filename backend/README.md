@@ -238,39 +238,122 @@ Node.jsが入っている）：
 
 ## メールで届いたお問い合わせ（`source: "mail"`、2026-12-04）
 
-support@・contact@ に届いたメールの写しを、NIARIM-webのEmail Worker（`src/mail-intake.js`。メールを写しにする処理は
-`src/mail-inquiry.js`）が`POST /inquiries`に送る。管理画面（`/admin/`）の「support@」「contact@」のタブに出る。
-受け取り方（Workerで直接受ける・メールボックスのサーバーが写しを転送する）と所有者の手順は、NIARIM-webのREADME
-「メールで届いたお問い合わせの取り込み」。メールそのものはメールボックスにあり、ここに置くのは写しだけ。
+support@・contact@ に届いたメールを管理画面（`/admin/`）の「support@」「contact@」のタブに出す。所有者の判断
+（2026-12-04「控え用の箱を読む」）で、さくらのメールサーバーがメールを support@・contact@ のメールボックスに残したまま
+控えのメールボックス（1つ）へ転送し、Lambdaの`niarim-inquiry-mail-poll`（`src/batch/inquiryMailPoll.ts`）が5分ごとに
+控えのメールボックスをIMAP（TLS）で読んで保存し、保存した控えを消す。メールそのものは support@・contact@ のメールボックスに
+残り、ここに置くのは写しだけ。DNS（MX）は変えない。NIARIM-webのEmail Worker（`email()`）は使わない（外した）。
 
-- **受け取る形**：フォームと同じ`POST /inquiries`・`X-Inquiry-Secret`。`source: "mail"`のときは`name`・`subject`・
-  `message`が空でもよく（メールに無いことがある）、`kind`は無い（保存しない。一覧・詳細では`kind: null`）。`toAddress`は
-  `support`か`contact`。`messageId`（任意。山括弧を外して998字以内・制御文字なし。違えば400`INVALID_MESSAGE_ID`）と
-  `truncated`（任意の真偽値。違えば400`INVALID_TRUNCATED`）はメールだけ（フォームが付けると400`INVALID_SOURCE`）。
+- **動き方**：EventBridgeの規則`InquiryMailPollRule`（`rate(5 minutes)`）が呼ぶ。失敗しても呼び直さない（規則と
+  関数の非同期の再試行は0回。次の5分で続きをする）。同時に2つ動かないよう、表の1項目
+  （`BATCHSTATE#INQUIRY_MAIL_POLL`/`LOCK`、最長4分）を条件付きのPutで取る。1回に読むのは古い順に20通まで、書き込みの
+  見込みは60 WCUまで、関数の残り時間が30秒を切ったら止める。残りは次の回。
+- **読むもの**：ヘッダーの部分・BODYSTRUCTURE・本文のテキストの部分（`text/plain`、無ければ`text/html`を文に直す。
+  合わせて512KBまで）だけ。添付ファイルは名前・種類・大きさをBODYSTRUCTUREから取るだけで、中身はダウンロードしない。
+  文字コード・転送の符号化（ISO-2022-JP、quoted-printable、base64）はIMAPのライブラリ（`imapflow`、MIT）が戻す。
+- **どのタブか**：`X-Original-To`、`Delivered-To`（控えのメールボックスのアドレスは飛ばす）、`To`、`Cc`の順に、
+  support@・contact@ のどちらかが書かれた最初の行で決める。Bccで届いたメールは、メールサーバーが付ける
+  `X-Original-To`・`Delivered-To`で見つかる。どれにも無ければ support@ にして、ログに`toaddress-fallback`を出す。
+- **取り込まないメール**（控えは消す。ログに`skipped:<理由>`）：`X-Niarim-Origin`のあるメール（`own-service`。フォームの
+  送信は`contact-form`、通報のお知らせは`moderation-notice`、管理画面からの返信は`inquiry-reply`）、Fromが
+  miranima-studio.com とそのサブドメイン（`own-domain`）、MAILER-DAEMON・postmaster・`multipart/report`（`bounce`）、
+  送り主が付けた`Auto-Submitted`が`no`・`auto-forwarded`以外（`auto-submitted`）、`Precedence: bulk/junk/list`・
+  `List-Id`（`bulk`）、Fromの読めないメール（`invalid-sender`）。転送されたこと自体では取り込みをやめない：転送の
+  エンベロープの送り主・控えのアドレス・転送で付く行（最後の`Received`より上の行）は見ず、Fromと送り主の書いた
+  ヘッダーで決める。本文の文は見ないので、こちらのアドレスを引用した返事も取り込む。
+- **同じメールを二度保存しない**：idを宛先とMessage-IDから作り（`mailInquiryId`。SHA-256から作るUUIDの版8）、条件付きの
+  Put（`attribute_not_exists(pk)`）で一度だけ書く。保存したのに控えを消せなかったときは、次の回に`duplicate`として
+  控えを消す（前の行は対応済みでもそのまま）。Message-IDの無いメールはメールボックスのUIDVALIDITYとUIDから作る。
+  同じメールを support@ と contact@ の両方へ送ると、控えは2通届く。転送で`X-Original-To`・`Delivered-To`が付けば
+  それぞれのタブに1件ずつ、付かなければ`To`・`Cc`の最初の宛先のタブに1件になる。
+- **読めないメール**：ヘッダー・構造・本文を読めなかったメールは控えを残し、UIDVALIDITYとUIDごとに回数を数える
+  （`BATCHSTATE#INQUIRY_MAIL_POLL`/`ATTEMPT#…`、7日で消える）。3回続けて読めなければ控えを消し、ログに
+  `parse-failed-deleted:<理由>`を出す（メールは support@・contact@ のメールボックスに残っている）。
+- **控えを残すとき**：書き込みが絞られた（`throttled`）、DynamoDBに書けない（`store-failed:…`）、つながらない・
+  切れた（`connect-failed:…`・`connection-lost:…`）、ログインできない（`auth-failed`）ときは控えを消さず、次の回に
+  読み直す。
 - **メールの行に保存する項目**：`id`、`name`（送り主の名前、200字まで）、`email`、`subject`（500字まで）、`message`
-  （本文のテキスト、10,000字まで。Workerが切ったときは末尾に印）、`attachments`（名前・種類・大きさ、10件まで）、
-  `source: "mail"`、`toAddress`、`status`、`receivedAt`、`createdAt`、`ttl`（受け取ってから365日、上の「お問い合わせの
-  保存期間」）、`truncated`（一部だけを保存したときだけ）、対応したら`resolvedAt`・`resolvedBy`。Message-ID・HTML・
-  添付の中身・ほかのヘッダーは保存しない。
-- **同じメールを二度保存しない**：`messageId`があれば、idを宛先とMessage-IDから作り（`mailInquiryId`。SHA-256から作る
-  UUIDの版8）、条件付きのPut（`attribute_not_exists(pk)`）で一度だけ書く。同じメールがもう一度届く（再送、直接と転送の
-  写しの両方で届く）と、200`{ id, duplicate: true }`を返す（前の行は対応済みでもそのまま。読み取りはしない）。同じメールを
-  support@とcontact@の両方へ送ったときは、それぞれのタブに1件ずつ。`messageId`の無いメールは毎回ランダムなid。
+  （本文のテキスト、10,000字まで。切ったときは末尾に印）、`attachments`（名前・種類・大きさ、10件まで）、
+  `source: "mail"`、`toAddress`、`status`、`receivedAt`（メールボックスが受け取った時刻）、`createdAt`、`ttl`（受け取って
+  から365日、上の「お問い合わせの保存期間」）、`truncated`（一部だけを保存したときだけ）、対応したら`resolvedAt`・
+  `resolvedBy`。Message-ID・HTML・添付の中身・ほかのヘッダーは保存しない。
+- **ログ**：1通ごとに`{"event":"inquiry-mail","code":…}`（`stored`・`duplicate`〔`toAddress`と、宛先を見つけた行
+  `via`〕、`skipped:<理由>`、`parse-failed:<理由>`、`delete-failed:<エラー名>`、`toaddress-fallback`）、1回ごとに
+  `{"event":"inquiry-mail-poll","code":…,"counts":…}`（`done`・`not-configured`・`config-invalid`・`locked`・`auth-failed`・
+  `run-cap`・`time-up`・`write-budget`・`throttled`など）。アドレス・件名・本文・メールの番号は書かない。
+- **設定**：SSMの3つのパラメーター（下の表）。Lambdaには名前だけを渡し（`INQUIRY_IMAP_HOST_PARAMETER`・
+  `INQUIRY_IMAP_USER_PARAMETER`・`INQUIRY_IMAP_PASSWORD_PARAMETER`）、値は動いているLambdaが最長15分覚える。どれかが
+  無ければ何もせず`not-configured`で終わる（作れば次の回から動く）。IAMはその3つの`ssm:GetParameter`だけ（`kms`の
+  許可は足さない。既定の`alias/aws/ssm`で暗号化する）。
+
+  | 名前                            | タイプ       | 入れる値                                                                             |
+  | ------------------------------- | ------------ | ------------------------------------------------------------------------------------ |
+  | `/niarim/inquiry/imap-host`     | String       | さくらの受信サーバー（IMAP）のホスト名。ポートが993でなければ`ホスト名:ポート`       |
+  | `/niarim/inquiry/imap-user`     | String       | 控えのメールボックスのユーザー名（コントロールパネルのメールソフトの設定に出るもの） |
+  | `/niarim/inquiry/imap-password` | SecureString | 控えのメールボックスのパスワード                                                     |
+
+- **フォームの口**：`POST /inquiries`（`X-Inquiry-Secret`）は今までどおり`source: "mail"`も受け付ける（`messageId`・
+  `truncated`はメールだけ。同じ`mailInquiryId`で同じメールを一度だけ書く）。Workerからは送らなくなった。
 - **容量**（GSI・割り当ては足していない。`assertCapacityWithinFreeTier`はそのまま通る）：書き込みは行の大きさ1KBごとに
-  1 WCUを表に、同じだけをGSI7（割り当て1 WCU、全部の項目を写す）に使う。DynamoDB Localのテストで測ると、見本の
-  メールで表4・GSI7 4、上限いっぱいの行で表39・GSI7 39。GSI7の1 WCUを超える分はDynamoDBのバーストの容量（使って
-  いない分を最大300秒ためる）で受けるので、大きなメールが続けて届くと書き込みが絞られることがある（Workerは
-  `backend-rejected`をログに出し、メールはメールボックスに残る）。同じメールの2回目は条件で止まり、AWSの決まりでは
-  表に前の行の大きさ分のWCUを使い（書けなかった書き込みも数える）、GSI7には使わない。読み取りの容量は使わない。
+  1 WCUを表に、同じだけをGSI7（割り当て1 WCU、全部の項目を写す）に使う。見本のメールで表4・GSI7 4、上限いっぱいの行で
+  表39・GSI7 39（DynamoDB Localで測った）。1回の見込みを60 WCUまでにして、GSI7の1 WCUを超える分はバーストの容量
+  （使っていない分を最大300秒ためる）で受ける。絞られたらその回は止め、残りは5分後。ほかの書き込みは1回に数件
+  （ロックの取り外し・読めないメールの回数）。
 - **一覧**：管理画面は宛先ごとのタブで`toAddress`を付けて一覧を読む。絞り込みは読んだ後にするので、合う行が`limit`件
-  そろうか最後まで読むまで、1回の呼び出しでGSI7を最大5ページ読む（`MAX_LIST_READS`）。未対応の件数は出していない
-  （数えるには未対応を全部読むか、TTLで消えた行を差し引けない数を持つことになるため）。
-- **サービス自身のメールの印**：通報のお知らせ（Resend）は`X-Niarim-Origin: moderation-notice`、Webのお問い合わせ
-  フォームの送信は`X-Niarim-Origin: contact-form`を付ける。Email Workerはこの印のあるメールを取り込まない（フォームの
-  内容は送ったときに取り込み済み）。
-- **前提**：SSMの`/niarim/inquiry/ingest-secret`とWorkerのSecret`INQUIRY_INGEST_SECRET`が同じ値で、このバックエンドが
-  デプロイ済みであること。違うと`POST /inquiries`は403になり、Workerはログに`backend-rejected`を出すだけ（メールの
-  届き方は変わらない）。
+  そろうか最後まで読むまで、1回の呼び出しでGSI7を最大5ページ読む（`MAX_LIST_READS`）。未対応の件数は出していない。
+- **返信**：管理画面の詳細の返信（`POST /admin/inquiries/{id}/reply`）は、送信元の既定がその行の宛先（contact@ の
+  メールは contact@）。Resendで送るメールには`X-Niarim-Origin: inquiry-reply`を付ける。署名は support@ が「NIARIM運営」と
+  https://niarim.miranima-studio.com/ 、contact@ が「MIRANIMA」と https://miranima-studio.com/ （表示名も同じ）。
+  送り主の名前が空なら「〇〇 様」の行を出さず「お問い合わせありがとうございます。」から始める。
+
+### 所有者の手順（メールの取り込みを始める）
+
+控えのメールボックスのアドレス・パスワードは、リポジトリ・チャット・コミットに書かないこと。
+
+1. **控えのメールボックスを作る**：さくらのコントロールパネルのメールの設定で、メールアドレスを1つ足す。アドレスの
+   @の前は推測されにくいランダムな文字列にし（このメールボックスに届いたメールはすべて取り込まれる）、パスワードも
+   長いランダムな値にする。容量は小さくてよい（保存した控えはLambdaが消す）。
+2. **転送を設定する**：support@ と contact@ のそれぞれで、転送先に1のアドレスを入れ、メールボックスにも残す設定
+   （転送したメールを support@・contact@ にも保存する）にする。残さない設定にすると、元のメールが消える。
+3. **SSMのパラメーターを3つ作る**：AWSコンソール → **Systems Manager** → **パラメータストア** → **パラメータの作成**、
+   リージョンは**アジアパシフィック（東京）ap-northeast-1**、利用枠は「標準」。上の表の名前・タイプで作る
+   （パスワードは**SecureString**、KMSのキーは既定の`alias/aws/ssm`）。ホスト名とユーザー名は、コントロールパネルの
+   メールソフトの設定（受信サーバー・IMAP・SSL/TLS）に出るもの。値をコマンドの引数に書かない（シェルの履歴に残る）。
+4. **デプロイする**：新しいLambda`niarim-inquiry-mail-poll`を足すデプロイなので、先にCDKの実行ロール
+   `cdk-hnb659fds-cfn-exec-role-368601349794-ap-northeast-1`のLambdaの許可に
+   `arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-inquiry-mail-poll`を足す（「未実装・既知の制約」の7）。
+   それからBackend CIを`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。
+5. **確かめる**：miranima-studio.com 以外の自分のアドレス（Gmailなど）から送る（miranima-studio.com から送ったメールは
+   取り込まない）。
+   - support@ へ直接、contact@ へ直接、support@ を宛先にして contact@ をCc、別の宛先にして contact@ をBccの4通。
+   - 5〜10分後に管理画面の「support@」「contact@」のタブに出ること（Bccのメールは`X-Original-To`・`Delivered-To`が
+     付いていれば contact@、付いていなければ support@ に出る。ログに`toaddress-fallback`が出たかで分かる）。
+   - 控えのメールボックスが空になっていること、support@・contact@ のメールボックスに元のメールが残っていること。
+   - CloudWatch Logsの`/aws/lambda/niarim-inquiry-mail-poll`に`"code":"done"`が出ていること。`auth-failed`が続くときは
+     3のユーザー名・パスワードを直す（失敗が続くとメールサーバーがログインを止めることがある）。
+6. **止める・戻す**：support@・contact@ の転送を外す（控えのメールボックスに新しいメールが届かなくなる）か、SSMの
+   `/niarim/inquiry/imap-password`を消す（最長15分で`not-configured`になり、控えのメールボックスを読まなくなる）。
+   保存済みのお問い合わせは管理画面に残る（受け取ってから1年で消える）。
+
+### 確かめ方（テスト）
+
+- `test/mail-inquiry.test.ts`（メールの判定・宛先・行の作り方）、`test/inquiry-mail-poll.test.ts`（偽のメールボックスで、
+  消す・残す・読めないメール・上限・ロック・絞られたとき・設定が無いとき）、`test/cdk-inquiry-mail-poll.test.ts`（関数・
+  5分ごとの規則・再試行0回・SSMの3つだけの許可・GSIが増えていないこと）。
+- 本物のIMAPのサーバー（GreenMail）とDynamoDB Localで通す試験は`test/inquiry-mail-poll-dynamodb-local.test.ts`
+  （`NIARIM_PLAZA_E2E_DYNAMODB`と`NIARIM_INQUIRY_IMAP_E2E`があるときだけ動く）。テスト用の認証局（`test-ca.pem`）で
+  `127.0.0.1`の証明書を作り、鍵と一緒にPKCS12（`greenmail.p12`、パスワード`changeit`）にして渡す。コンテナの中で
+  読めるよう、ファイルは誰でも読める権限（644）にする。`GREENMAIL_OPTS`は全部書く（イメージの既定は認証を外す
+  `auth.disabled`を足すため）。
+
+  ```bash
+  docker run -d --name inquiry-greenmail --network host -e JAVA_OPTS= \
+    -v "$PWD/greenmail.p12:/home/greenmail/test.p12:ro" \
+    -e GREENMAIL_OPTS='-Dgreenmail.imaps.hostname=127.0.0.1 -Dgreenmail.imaps.port=3993 -Dgreenmail.users=copybox:test-copy-pass@example.com -Dgreenmail.users.login=email -Dgreenmail.tls.keystore.file=/home/greenmail/test.p12 -Dgreenmail.tls.keystore.password=changeit -Dgreenmail.tls.key.password=changeit' \
+    greenmail/standalone:2.1.3
+  NODE_EXTRA_CA_CERTS="$PWD/test-ca.pem" NIARIM_PLAZA_E2E_DYNAMODB=http://127.0.0.1:8701 \
+    NIARIM_INQUIRY_IMAP_E2E=127.0.0.1:3993 npx vitest run test/inquiry-mail-poll-dynamodb-local.test.ts
+  ```
 
 ## 投稿の予約（アップロードの前に投稿枠を取る）
 
