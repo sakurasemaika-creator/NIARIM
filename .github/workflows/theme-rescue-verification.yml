@@ -59,6 +59,12 @@ on:
       - 'test/splash_layout_test.dart'
       - 'test/trash_confirm_korean_words_test.dart'
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: theme-rescue-verification-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest

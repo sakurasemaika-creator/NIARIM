@@ -4,6 +4,12 @@ name: NIARIM Latest UI & Playback Captures
 on:
   workflow_dispatch:
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: niarim-playback-ui-captures-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   captures:
     runs-on: ubuntu-latest

@@ -23,6 +23,12 @@ on:
       - 'test/engine/four_panel_ruler_integration_test.dart'
       - 'test/brush_asset_bundle_regression_test.dart'
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: drawing-engine-brush-extension-green-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   green:
     runs-on: ubuntu-latest

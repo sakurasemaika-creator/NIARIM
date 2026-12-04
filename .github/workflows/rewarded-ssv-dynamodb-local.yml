@@ -18,6 +18,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: rewarded-ssv-dynamodb-local-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   signed-reward-transaction:
     runs-on: ubuntu-latest

@@ -20,6 +20,12 @@ on:
       - '.github/workflows/custom-automation-targeted.yml'
   workflow_dispatch:
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: custom-automation-targeted-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest

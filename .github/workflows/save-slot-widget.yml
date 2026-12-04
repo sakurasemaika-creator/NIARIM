@@ -11,6 +11,12 @@ on:
       - 'lib/models/save_node.dart'
       - 'test/save_slot_*_test.dart'
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: save-slot-widget-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   save-slot-widget:
     runs-on: ubuntu-latest

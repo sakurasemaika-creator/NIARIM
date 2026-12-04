@@ -4,6 +4,12 @@ name: Five Updated UI Screenshots
 on:
   workflow_dispatch:
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: five-updates-screenshots-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   capture:
     runs-on: ubuntu-latest

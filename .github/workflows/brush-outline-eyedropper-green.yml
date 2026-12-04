@@ -11,6 +11,12 @@ on:
       - 'test/brush_outline_canvas_eyedropper_contract_test.dart'
   workflow_dispatch:
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: brush-outline-eyedropper-green-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   green:
     runs-on: ubuntu-latest

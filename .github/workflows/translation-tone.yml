@@ -14,6 +14,12 @@ on:
       - 'store/aso/metadata.json'
       - 'tools/audit_translation_tone.py'
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: translation-tone-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   audit:
     runs-on: ubuntu-latest

@@ -21,6 +21,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: coin-redemption-dynamodb-local-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   atomic-coin-exchange:
     if: github.ref == 'refs/heads/dev_branch'

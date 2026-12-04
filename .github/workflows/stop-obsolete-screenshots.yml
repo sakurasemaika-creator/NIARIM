@@ -12,6 +12,12 @@ permissions:
   contents: read
   actions: write
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: stop-obsolete-screenshots-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   cancel-outdated:
     if: github.ref == 'refs/heads/dev_branch'

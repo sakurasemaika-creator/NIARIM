@@ -13,6 +13,12 @@ on:
       - 'lib/services/community_milestone_store.dart'
       - '.github/workflows/community-count-notification-check.yml'
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: community-count-notification-check-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   backend:
     runs-on: ubuntu-latest

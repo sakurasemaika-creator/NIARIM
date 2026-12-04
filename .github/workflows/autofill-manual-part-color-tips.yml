@@ -14,6 +14,12 @@ on:
       - 'test/tips_detail_layout_test.dart'
       - 'test/tips_detail_visual_capture_test.dart'
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: autofill-manual-part-color-tips-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   verify-autofill-tips:
     runs-on: ubuntu-latest

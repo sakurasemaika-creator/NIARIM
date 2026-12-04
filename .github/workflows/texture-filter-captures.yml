@@ -21,6 +21,12 @@ on:
       - 'test/visual/feature_operation_capture_test.dart'
       - '.github/workflows/texture-filter-captures.yml'
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: texture-filter-captures-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   capture:
     runs-on: ubuntu-latest

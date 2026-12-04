@@ -11,6 +11,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: community-tab-label-threshold-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   threshold:
     runs-on: ubuntu-latest

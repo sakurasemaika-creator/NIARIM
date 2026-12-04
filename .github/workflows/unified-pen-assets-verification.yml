@@ -25,6 +25,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: unified-pen-assets-verification-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
