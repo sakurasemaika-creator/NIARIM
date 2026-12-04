@@ -1096,7 +1096,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get premiumVsTitle => '免费版 vs Premium';
 
   @override
-  String get premiumHeroTitle => '开通 Premium，创作更自由';
+  String get premiumHeroTitle => '时长最长 2 小时，还可隐藏片尾标识。';
 
   @override
   String get premiumHeroHighlightDuration => '时长最长2小时';
@@ -12939,7 +12939,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get premiumVsTitle => '免費版 vs Premium';
 
   @override
-  String get premiumHeroTitle => '有了 Premium，創作更自由';
+  String get premiumHeroTitle => '最長 2 小時，還可隱藏片尾標誌。';
 
   @override
   String get premiumHeroHighlightDuration => '片長最長2小時';

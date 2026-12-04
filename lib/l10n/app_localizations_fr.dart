@@ -1171,7 +1171,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get premiumVsTitle => 'Gratuit vs Premium';
 
   @override
-  String get premiumHeroTitle => 'Plus de liberté avec Premium';
+  String get premiumHeroTitle => 'Jusqu\'à 2 heures. Sans générique de fin.';
 
   @override
   String get premiumHeroHighlightDuration => 'Jusqu’à 2 heures';
