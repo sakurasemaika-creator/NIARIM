@@ -321,6 +321,23 @@ export async function markReviewing(key: { pk: string; sk: string }, by: string)
   }
 }
 
+/**
+ * A hidden work keeps its ranking index keys. Older versions changed its
+ * bookmark count without the ranking sort key while it was hidden, so a work
+ * coming back could rank by a stale number: put the sort key back in step
+ * with the count (only while the work is in the index, so no stray sort key
+ * is left on a work that is not).
+ */
+function rankingSortResync(work: WorkItem): string {
+  return typeof work.gsi2pk === "string" ? ", gsi2sk = bookmarkCount" : "";
+}
+
+function rankingIndexUnchanged(work: WorkItem): string {
+  return typeof work.gsi2pk === "string"
+    ? " AND attribute_exists(gsi2pk) AND attribute_exists(bookmarkCount)"
+    : " AND attribute_not_exists(gsi2pk)";
+}
+
 function targetPkOf(report: ReportItem): string {
   return report.workId ? Keys.work(report.workId).pk : report.pk;
 }
@@ -341,19 +358,24 @@ export async function dismissReport(
   const now = new Date().toISOString();
   const resolved = await resolveOpenReportsFor(targetPkOf(report), "dismiss", by, note, now);
   let unhidden = false;
-  if (report.workId) {
+  // Re-read on a conflict: the owner may change publication meanwhile, and
+  // the ranking sort key is put back in step only while the work is indexed.
+  for (let attempt = 0; report.workId && attempt < 2; attempt++) {
+    const work = await getWork(report.workId);
+    if (work?.moderationAutoHidden !== true) break;
     try {
       await ddb.send(new UpdateCommand({
         TableName: tableName(), Key: Keys.work(report.workId),
         UpdateExpression:
-          "SET moderationUnhiddenAt = :now, moderationUnhiddenBy = :by " +
+          "SET moderationUnhiddenAt = :now, moderationUnhiddenBy = :by" + rankingSortResync(work) + " " +
           "REMOVE moderationHidden, moderationAutoHidden, moderationAutoHiddenAt, moderationAutoHiddenReason",
-        ConditionExpression: "itemType = :work AND moderationAutoHidden = :on",
+        ConditionExpression: "itemType = :work AND moderationAutoHidden = :on" + rankingIndexUnchanged(work),
         ExpressionAttributeValues: {
           ":work": TABLE_ITEM_TYPE.Work, ":on": true, ":now": now, ":by": by,
         },
       }));
       unhidden = true;
+      break;
     } catch (error) {
       if (!(error instanceof ConditionalCheckFailedException)) throw error;
     }
@@ -523,10 +545,12 @@ export async function unhideWork(
         { Update: {
           TableName: tableName(), Key: Keys.work(workId),
           UpdateExpression:
-            "SET moderationUnhiddenAt = :now, moderationUnhiddenBy = :by REMOVE moderationHidden, " +
+            "SET moderationUnhiddenAt = :now, moderationUnhiddenBy = :by" +
+            rankingSortResync(work) + " REMOVE moderationHidden, " +
             "moderationAutoHidden, moderationAutoHiddenAt, moderationAutoHiddenReason, " +
             "moderationHiddenAt, moderationHiddenBy" + (removeStrike ? ", moderationStrikeAt" : ""),
           ConditionExpression: "itemType = :work AND moderationHidden = :on" +
+            rankingIndexUnchanged(work) +
             (removeStrike ? " AND moderationStrikeAt = :strikeAt" : ""),
           ExpressionAttributeValues: {
             ":work": TABLE_ITEM_TYPE.Work, ":on": true, ":now": now, ":by": by,
