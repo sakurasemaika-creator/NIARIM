@@ -14,7 +14,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'canvas toolbar keeps 48dp hit targets at every icon size and orientation',
+    'canvas toolbar keeps its hit targets at every icon size and orientation',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.devicePixelRatio = 1;
@@ -80,6 +80,10 @@ void main() {
 
           final scope =
               '${vertical ? 'vertical' : 'horizontal'} toolbar, level $level';
+          // スマホの横のツールバーは48×48。PCの縦のツールバーはボタンの縦の
+          // 間隔を44pxまで詰め、押せる所は44×44（WCAGの押せる大きさの目安。
+          // 1280×800の窓で早替え・保存のボタンを太さの行の上に収めるため）。
+          final minSide = vertical ? 44.0 : 48.0;
           final buttons = find.descendant(
             of: find.byType(ToolbarWidget),
             matching: find.byType(CanvasIconButton),
@@ -95,12 +99,12 @@ void main() {
             final size = tester.getSize(ink);
             expect(
               size.width,
-              greaterThanOrEqualTo(48),
+              greaterThanOrEqualTo(minSide),
               reason: '$scope: $size',
             );
             expect(
               size.height,
-              greaterThanOrEqualTo(48),
+              greaterThanOrEqualTo(minSide),
               reason: '$scope: $size',
             );
           }
@@ -108,12 +112,12 @@ void main() {
           final swatch = find.byKey(const ValueKey('canvasColorSwatch'));
           expect(
             tester.getSize(swatch).width,
-            greaterThanOrEqualTo(48),
+            greaterThanOrEqualTo(minSide),
             reason: scope,
           );
           expect(
             tester.getSize(swatch).height,
-            greaterThanOrEqualTo(48),
+            greaterThanOrEqualTo(minSide),
             reason: scope,
           );
           expect(tester.takeException(), isNull, reason: scope);

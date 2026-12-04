@@ -247,7 +247,18 @@ void main() {
     );
     await tester.tap(find.byIcon(Icons.keyboard_arrow_down));
     await tester.pumpAndSettle();
-    final steppers = _stepperRects(tester);
+    // The summary row's open/close arrow is an IconButton too; only the
+    // −/+ inside the two sliders are steppers.
+    final steppers = [
+      for (final element
+          in find
+              .descendant(
+                of: find.byType(SteppedSlider),
+                matching: find.byType(IconButton),
+              )
+              .evaluate())
+        tester.getRect(find.byWidget(element.widget)),
+    ];
     expect(steppers, hasLength(4));
     for (final rect in steppers) {
       expect(rect.size, const Size(48, 48));

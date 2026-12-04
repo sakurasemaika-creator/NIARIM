@@ -61,7 +61,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
       shadows: shadows,
     );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 13),
       color: Colors.transparent,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -71,9 +71,11 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _expanded = !_expanded),
             // 行の高さが約21pxしかなく、指で押すには小さすぎた（開かないと
-            // 見える不具合の原因になりうる）。44px以上にして押せるようにする。
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 13),
+            // 見える不具合の原因になりうる）。押せる高さはちょうど44px：
+            // 行の高さは矢印のボタン（44×44）で決め、上下に余白を足さない
+            // （余白を足すと74pxになり、PCの縦のツールバーが短くなった）。
+            child: SizedBox(
+              height: 44,
               child: Row(
                 children: [
                   Icon(Icons.circle, size: 8, color: fgColor, shadows: shadows),
@@ -125,9 +127,12 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                       minWidth: 44,
                       minHeight: 44,
                     ),
+                    // 既定の押せる所（48px）へ広げず、行と同じ44pxにする。
+                    style: const ButtonStyle(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     tooltip: l10n.canvasBrushSliderToggleLabel,
-                    onPressed: () =>
-                        setState(() => _expanded = !_expanded),
+                    onPressed: () => setState(() => _expanded = !_expanded),
                     icon: Icon(
                       _expanded
                           ? Icons.keyboard_arrow_up

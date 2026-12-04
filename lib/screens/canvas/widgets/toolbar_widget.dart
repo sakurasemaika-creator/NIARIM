@@ -350,12 +350,20 @@ class ToolbarWidget extends StatelessWidget {
       ),
     ];
 
+    // PCの縦のツールバーは、ボタンの縦の間隔を押せる大きさの下限（44px）まで
+    // 詰める。48pxずつでは1280×800の窓で早替え・保存のボタンが太さの行の下へ
+    // 出て、送らないと見えなかった。スマホの横のツールバーは48pxのまま。
+    final itemExtent = vertical ? 44.0 : 48.0;
     final scaledItems = [
       for (final item in items)
         if (identical(item, spacer))
           spacer
         else
-          SizedBox(width: 48, height: 48, child: Center(child: item)),
+          SizedBox(
+            width: vertical ? 48 : itemExtent,
+            height: itemExtent,
+            child: Center(child: item),
+          ),
     ];
     return Container(
       height: vertical ? null : 48,
@@ -367,7 +375,7 @@ class ToolbarWidget extends StatelessWidget {
       color: Colors.transparent,
       child: CanvasToolbarMetrics(
         iconScale: iconScale,
-        targetSize: 48,
+        targetSize: itemExtent,
         // The buttons' hover and press colours stay inside the bar when it
         // is scrolled (they were painted on the screen behind it).
         child: SingleChildScrollView(

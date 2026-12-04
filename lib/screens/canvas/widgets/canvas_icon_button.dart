@@ -6,9 +6,9 @@ import '../../../services/theme_service.dart';
 import '../../../utils/color_contrast.dart';
 import '../../../widgets/pc_workspace.dart';
 
-/// Visual-size control for the main canvas toolbar. The target remains 48dp
-/// while only the glyph scales, so compact icon preferences never shrink the
-/// accessible touch area.
+/// Visual-size control for the main canvas toolbar. The target stays fixed
+/// (48dp on the phone's toolbar, 44dp along the PC's vertical one) while only
+/// the glyph scales, so compact icon preferences never shrink the touch area.
 class CanvasToolbarMetrics extends InheritedWidget {
   const CanvasToolbarMetrics({
     super.key,
