@@ -130,6 +130,15 @@ void main() {
 
       // ---- The post form.
       await _tap(tester, find.byIcon(Icons.video_file_outlined).first);
+      // The sheet offers exported videos, exporting a project, or a file on
+      // the device; nothing is exported yet, so the file picker is used.
+      await _waitFor(tester, find.byKey(const Key('communityPostVideoSheet')));
+      expect(
+        find.byKey(const Key('communityPostNoExportedVideos')),
+        findsOneWidget,
+      );
+      await shots.take('04b-post-video-sheet');
+      await _tap(tester, find.byKey(const Key('communityPostDeviceVideo')));
       await _settle(tester);
       await tester.enterText(
         find.byKey(const Key('communityPostTitle')),
