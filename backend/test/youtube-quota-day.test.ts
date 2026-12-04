@@ -12,6 +12,13 @@ import {
 const at = (iso: string) => new Date(iso);
 const HOUR = 60 * 60 * 1000;
 
+// 「ends each day …」は2026〜2027年の毎時（約17,500回）× youtubeQuotaDay /
+// nextYoutubeQuotaReset を回すため、共有VMでは単独でも3.4〜3.9秒かかり、
+// CIの並列実行では約7.4秒で既定の5秒タイムアウトに当たった。アサーションの
+// 失敗ではなく時間切れだけなので、このテストだけタイムアウトを延ばす。
+// 30秒はCIでの最悪の観測値（約7.4秒）の約4倍。
+const EXHAUSTIVE_TEST_TIMEOUT = 30_000;
+
 describe("youtubeQuotaDay / nextYoutubeQuotaReset", () => {
   it("changes day at 08:00 UTC in winter (17:00 in Japan)", () => {
     const before = at("2026-12-01T07:59:59.999Z");
@@ -119,7 +126,7 @@ describe("youtubeQuotaDay / nextYoutubeQuotaReset", () => {
       expect([7, 8]).toContain(reset.getUTCHours());
       expect(reset.getTime() % HOUR).toBe(0);
     }
-  });
+  }, EXHAUSTIVE_TEST_TIMEOUT);
 
   it("gives only the change-over Sundays a day that is not 24 hours", () => {
     const lengths = new Map<string, number>();
