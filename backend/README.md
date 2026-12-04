@@ -322,7 +322,9 @@ support@・contact@ に届いたメールを管理画面（`/admin/`）の「sup
    メールソフトの設定（受信サーバー・IMAP・SSL/TLS）に出るもの。値をコマンドの引数に書かない（シェルの履歴に残る）。
 4. **デプロイする**：新しいLambda`niarim-inquiry-mail-poll`を足すデプロイなので、先にCDKの実行ロール
    `cdk-hnb659fds-cfn-exec-role-368601349794-ap-northeast-1`のLambdaの許可に
-   `arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-inquiry-mail-poll`を足す（「未実装・既知の制約」の7）。
+   `arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-inquiry-mail-poll`と、版の付いた
+   `arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-inquiry-mail-poll:*`（`lambda:PutFunctionEventInvokeConfig`が
+   `:$LATEST`の付いたARNに対して呼ばれる）を足す（「未実装・既知の制約」の7）。
    それからBackend CIを`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。
 5. **確かめる**：miranima-studio.com 以外の自分のアドレス（Gmailなど）から送る（miranima-studio.com から送ったメールは
    取り込まない）。
@@ -621,6 +623,10 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
    `lambda:FunctionArn`の条件があればそこも）に足してからデプロイすること**。足さないと
    `cfn-exec-role … is not authorized to perform: lambda:GetFunction`で作成に失敗し、
    スタックは元に戻る（2026-11-25の`niarim-moderation-worker`で実際に起きた）。
+   `retryAttempts`・`maxEventAge`を持つLambda（`niarim-moderation-worker`・`niarim-inquiry-mail-poll`）は
+   CloudFormationが`AWS::Lambda::EventInvokeConfig`を作り、版の付いたARN（`…:function:<名前>:$LATEST`）に
+   `lambda:PutFunctionEventInvokeConfig`を呼ぶので、`…:function:<名前>`だけでなく`…:function:<名前>:*`も
+   許すこと（2026-12-04の`niarim-inquiry-mail-poll`のデプロイは、関数は作れたのにここで断られて元に戻った）。
 
 ## Google/YouTube側で別途必要な準備
 
