@@ -20,8 +20,14 @@ class PaletteService extends ChangeNotifier {
   static const _activeKey = 'color_palette_active_id';
   static const int _maxRecent = 10;
 
-  /// 初回起動で用意するパレット（どの端末も同じID）。
+  /// 初回起動で用意するパレット（どの端末も同じID）。保存する名前は日本語の
+  /// まま（引き継ぎで同じパレットと分かるように）、画面には
+  /// [paletteDisplayName]が表示の言語の名前を出す。
   static const _defaultPalette = ColorPalette(id: 'default', name: 'マイパレット');
+
+  /// [palette]が初回起動で用意したパレットのまま（名前を変えていない）か。
+  static bool isStarterPalette(ColorPalette palette) =>
+      palette.id == _defaultPalette.id && palette.name == _defaultPalette.name;
 
   /// このサービスが持つ保存のキー。引き継ぎ（.niatra）の「端末保存データ」
   /// では扱わない（「パレット」の項目が[mergeTransferred]で一覧と突き合わせて

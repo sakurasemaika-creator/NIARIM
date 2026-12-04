@@ -3596,6 +3596,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get colorPickerPaletteNameLabel => 'Palette name';
 
   @override
+  String get colorPickerDefaultPaletteName => 'My Palette';
+
+  @override
   String get colorPickerFavoriteAdd => 'Add to favorites';
 
   @override
@@ -5152,6 +5155,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get canvasTextStandardFont => 'Standard font';
 
   @override
+  String get textFontBundledNotoSerifJp => 'Noto Serif JP';
+
+  @override
   String get canvasTextBold => 'Bold';
 
   @override
@@ -5200,6 +5206,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String canvasHelpRubyBody(String example) {
     return 'Typing something like “$example” shows small reading annotations above the base characters (in horizontal text) or to their right (in vertical text). It works in both directions, but text containing ruby text won’t auto-wrap in horizontal mode (manual line breaks only).';
   }
+
+  @override
+  String get canvasHelpRubyExample => '漢字|kanji';
 
   @override
   String get layerPanelTitle => 'Layers';
@@ -5272,6 +5281,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String layerPanelDefaultSelectionName(int n) {
     return 'Selection$n';
+  }
+
+  @override
+  String layerPanelDefaultTextName(int n) {
+    return 'Text $n';
+  }
+
+  @override
+  String layerPanelAutofillLineartLayerName(String name) {
+    return '$name (Lineart)';
+  }
+
+  @override
+  String layerPanelAutofillFillLayerName(String name) {
+    return '$name (Autofill)';
   }
 
   @override
@@ -11299,6 +11323,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get missionCompletedTitle => 'Mission completed!';
 
   @override
+  String missionCompletedListItem(String title) {
+    return '• $title';
+  }
+
+  @override
   String get missionCompletedBody => 'Visit Missions to claim your reward.';
 
   @override
@@ -11668,6 +11697,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonListSeparator => ', ';
+
+  @override
+  String get commonNameListSeparator => ', ';
+
+  @override
+  String get commonMetaSeparator => ' · ';
 
   @override
   String get homeFolderMenuTooltip => 'Folder menu';

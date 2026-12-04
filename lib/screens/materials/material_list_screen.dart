@@ -137,7 +137,7 @@ class _MaterialListScreenState extends State<MaterialListScreen> {
                                     ? l10n.materialUsedLabel
                                     : l10n.materialUnusedLabel,
                                 if (isMissing) l10n.materialMissingLabel,
-                              ].join(' ・ '),
+                              ].join(l10n.commonMetaSeparator),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isMissing

@@ -194,7 +194,10 @@ void main() {
       // test has no system fonts, so the captures show the letters).
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(kBundledFonts.first.displayName).last);
+      final words = AppLocalizations.of(
+        tester.element(find.byType(DropdownButtonFormField<String>)),
+      )!;
+      await tester.tap(find.text(kBundledFonts.first.nameIn(words)).last);
       await tester.pumpAndSettle();
       await pumpRealAsync(tester, const Duration(milliseconds: 600));
     }

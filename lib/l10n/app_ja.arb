@@ -1695,6 +1695,10 @@
   "colorPickerPaletteLongPressHint": "長押しで削除できます",
   "colorPickerAddCurrentColorButton": "現在の色をパレットに追加",
   "colorPickerPaletteNameLabel": "パレット名",
+  "colorPickerDefaultPaletteName": "マイパレット",
+  "@colorPickerDefaultPaletteName": {
+    "description": "最初から用意しているカラーパレット（名前を変えていないとき）の表示名"
+  },
   "colorPickerFavoriteAdd": "お気に入り登録",
   "colorPickerFavoriteRemove": "お気に入り解除",
   "penSubToolTabBrush": "ブラシ",
@@ -2567,6 +2571,10 @@
   "canvasTextInputHint": "テキストを入力してください",
   "canvasTextFontLabel": "フォント",
   "canvasTextStandardFont": "標準フォント",
+  "textFontBundledNotoSerifJp": "源ノ明朝",
+  "@textFontBundledNotoSerifJp": {
+    "description": "テキストツールに同梱している書体（Noto Serif JP）の名前"
+  },
   "canvasTextBold": "太字",
   "canvasTextItalic": "斜体",
   "canvasTextVertical": "縦書き",
@@ -2588,6 +2596,10 @@
         "type": "String"
       }
     }
+  },
+  "canvasHelpRubyExample": "漢字|かんじ",
+  "@canvasHelpRubyExample": {
+    "description": "ルビの入力の例（{}で囲む中身。縦棒の左が親文字、右が読み）"
   },
   "layerPanelTitle": "レイヤー",
   "layerPanelHelpTooltip": "ヘルプ",
@@ -2666,6 +2678,33 @@
     "placeholders": {
       "n": {
         "type": "int"
+      }
+    }
+  },
+  "layerPanelDefaultTextName": "テキスト{n}",
+  "@layerPanelDefaultTextName": {
+    "description": "テキストツールで足したテキストレイヤーの既定の名前（作った時の言語で保存する）",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerPanelAutofillLineartLayerName": "{name}（線画）",
+  "@layerPanelAutofillLineartLayerName": {
+    "description": "自動塗り用線画レイヤーにパーツを割り当てたときの名前（nameはパーツ名）",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layerPanelAutofillFillLayerName": "{name}（自動塗り）",
+  "@layerPanelAutofillFillLayerName": {
+    "description": "自動塗りで作る・パーツを割り当てた自動塗りレイヤーの名前（nameはパーツ名）",
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   },
@@ -6098,6 +6137,15 @@
   "@missionCompletedTitle": {
     "description": "ミッション達成の知らせの見出し"
   },
+  "missionCompletedListItem": "・{title}",
+  "@missionCompletedListItem": {
+    "description": "ミッション達成の知らせで、達成したミッションを1つずつ並べる行",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "missionCompletedBody": "ミッションページで報酬を受け取れます。",
   "@missionCompletedBody": {
     "description": "ミッション達成の知らせ：報酬の受け取り方"
@@ -6499,6 +6547,14 @@
   "commonListSeparator": "、",
   "@commonListSeparator": {
     "description": "名前を1行に並べるときの区切り（日本語・中国語は読点、他は「, 」）"
+  },
+  "commonNameListSeparator": "・",
+  "@commonNameListSeparator": {
+    "description": "パーツ名・レイヤー名など短い名前を並べるときの区切り（日本語は中黒）"
+  },
+  "commonMetaSeparator": " ・ ",
+  "@commonMetaSeparator": {
+    "description": "1行の補足（形式と大きさ、使用中・未使用など）を並べるときの区切り"
   },
   "homeFolderMenuTooltip": "フォルダのメニュー",
   "@homeFolderMenuTooltip": {

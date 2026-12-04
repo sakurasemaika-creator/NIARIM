@@ -112,7 +112,8 @@ void main() {
         frameIndex: 0,
         lineartLayerId: created.id,
         partId: 'reset_part',
-        partName: 'reset',
+        lineartName: 'reset',
+        fillName: 'reset',
       );
       final tm = ps.tileManagerOf(project.id);
       final lineKey = frameLayerKey(_scene, 0, created.id);

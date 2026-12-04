@@ -1973,6 +1973,7 @@ class ProjectService extends ChangeNotifier {
     final layer = Layer(
       id: _nextLayerId(projectId),
       name: 'レイヤー1',
+      localizedStarterName: true,
       type: LayerType.normal,
     );
     final scene = Scene(
@@ -2444,16 +2445,18 @@ class ProjectService extends ChangeNotifier {
 
   // ─── 公開 Layer API ───────────────────────────────────────────────────
 
-  /// テキストレイヤーを追加し、Undoスタックに積む
+  /// テキストレイヤーを追加し、Undoスタックに積む。名前は[nameFor]に
+  /// このフレームの何番目のテキストレイヤーか（1から）を渡して作る
+  /// （画面の言語の「テキスト1」「テキスト2」…）。
   Layer addTextLayer({
     required String projectId,
     required String sceneId,
     required int frameIndex,
     required String text,
     required Offset position,
+    required String Function(int number) nameFor,
   }) {
     final layerId = _nextLayerId(projectId);
-    // テキストレイヤー名：テキスト1 / テキスト2 / テキスト3 …
     final existingTextCount = layersOf(
       projectId,
       sceneId,
@@ -2462,7 +2465,7 @@ class ProjectService extends ChangeNotifier {
     final textObject = TextObject(id: layerId, text: text, position: position);
     final layer = Layer(
       id: layerId,
-      name: 'テキスト${existingTextCount + 1}',
+      name: nameFor(existingTextCount + 1),
       type: LayerType.text,
       textObject: textObject,
     );
@@ -3424,15 +3427,17 @@ class ProjectService extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
-  /// 自動塗り用線画レイヤーへプリセットのパーツを割り当てる。表示名はパーツ名に連動し、
-  /// 直下に自動塗りレイヤーが存在する場合はそちらの表示名・パーツIDも一括更新する。
+  /// 自動塗り用線画レイヤーへプリセットのパーツを割り当てる。名前は
+  /// [lineartName]（画面の言語の「パーツ名（線画）」）にし、直下に自動塗り
+  /// レイヤーが存在する場合はそちらの名前（[fillName]）・パーツIDも一括更新する。
   void assignAutofillPart({
     required String projectId,
     required String sceneId,
     required int frameIndex,
     required String lineartLayerId,
     required String partId,
-    required String partName,
+    required String lineartName,
+    required String fillName,
   }) {
     final layers = layersOf(projectId, sceneId, frameIndex);
     final idx = layers.indexWhere((l) => l.id == lineartLayerId);
@@ -3441,17 +3446,14 @@ class ProjectService extends ChangeNotifier {
       projectId: projectId,
       sceneId: sceneId,
       frameIndex: frameIndex,
-      layer: layers[idx].copyWith(partId: partId, name: '$partName（線画）'),
+      layer: layers[idx].copyWith(partId: partId, name: lineartName),
     );
     if (idx + 1 < layers.length && layers[idx + 1].type == LayerType.autoFill) {
       updateLayer(
         projectId: projectId,
         sceneId: sceneId,
         frameIndex: frameIndex,
-        layer: layers[idx + 1].copyWith(
-          partId: partId,
-          name: '$partName（自動塗り）',
-        ),
+        layer: layers[idx + 1].copyWith(partId: partId, name: fillName),
       );
     }
   }
@@ -3629,7 +3631,12 @@ class ProjectService extends ChangeNotifier {
     final empty = [
       for (final layer in frames[like].layers)
         if (layer.type == LayerType.normal)
-          Layer(id: layer.id, name: layer.name, type: layer.type),
+          Layer(
+            id: layer.id,
+            name: layer.name,
+            localizedStarterName: layer.localizedStarterName,
+            type: layer.type,
+          ),
     ];
     frames[cell] = frames[cell].copyWith(
       held: false,
@@ -3638,6 +3645,7 @@ class ProjectService extends ChangeNotifier {
           Layer(
             id: _nextLayerId(projectId),
             name: 'レイヤー1',
+            localizedStarterName: true,
             type: LayerType.normal,
           ),
         ...empty,
@@ -3718,12 +3726,20 @@ class ProjectService extends ChangeNotifier {
     final prevLayers = scene.frames.isNotEmpty
         ? scene.frames.last.layers
               .where((l) => l.type == LayerType.normal)
-              .map((l) => Layer(id: l.id, name: l.name, type: l.type))
+              .map(
+                (l) => Layer(
+                  id: l.id,
+                  name: l.name,
+                  localizedStarterName: l.localizedStarterName,
+                  type: l.type,
+                ),
+              )
               .toList()
         : [
             Layer(
               id: _nextLayerId(projectId),
               name: 'レイヤー1',
+              localizedStarterName: true,
               type: LayerType.normal,
             ),
           ];
@@ -5358,7 +5374,8 @@ class ProjectService extends ChangeNotifier {
 
   /// 表示中の全レイヤーを1枚に統合し、新しい共通レイヤーとして追加する
   /// （共通レイヤー化ダイアログ「表示中レイヤーを複製して全統合して
-  /// 共通化」）。元のレイヤーは変更しない。
+  /// 共通化」）。元のレイヤーは変更しない。名前は[nameFor]に一番上の階層の
+  /// レイヤーの数＋1を渡して作る（画面の言語の「共通1」…）。
   Future<void> addFlattenedCommonLayer({
     required String projectId,
     required String sceneId,
@@ -5367,6 +5384,7 @@ class ProjectService extends ChangeNotifier {
     required int rangeStart,
     required int rangeEnd,
     String? rangeSceneId,
+    required String Function(int number) nameFor,
   }) async {
     final tm = _tilesOf(projectId);
     if (tm == null) return;
@@ -5396,7 +5414,7 @@ class ProjectService extends ChangeNotifier {
         sceneId: sceneId,
         frameIndex: frameIndex,
         type: LayerType.common,
-        name: '共通${visible + 1}',
+        name: nameFor(visible + 1),
       );
       tm.replaceLayerPixels(
         frameLayerKey(sceneId, frameIndex, created.id),

@@ -3652,6 +3652,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get colorPickerPaletteNameLabel => 'Nombre de la paleta';
 
   @override
+  String get colorPickerDefaultPaletteName => 'Mi paleta';
+
+  @override
   String get colorPickerFavoriteAdd => 'Añadir a favoritos';
 
   @override
@@ -5232,6 +5235,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get canvasTextStandardFont => 'Fuente estándar';
 
   @override
+  String get textFontBundledNotoSerifJp => 'Noto Serif JP';
+
+  @override
   String get canvasTextBold => 'Negrita';
 
   @override
@@ -5281,6 +5287,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String canvasHelpRubyBody(String example) {
     return 'Al escribir algo como «$example» se muestra una pequeña anotación de lectura encima de los caracteres base (en horizontal) o a su derecha (en vertical). Funciona en ambos sentidos, pero el texto que contiene furigana no se ajustará automáticamente de línea en modo horizontal (solo saltos de línea manuales).';
   }
+
+  @override
+  String get canvasHelpRubyExample => '漢字|kanji';
 
   @override
   String get layerPanelTitle => 'Capas';
@@ -5354,6 +5363,21 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String layerPanelDefaultSelectionName(int n) {
     return 'Selección$n';
+  }
+
+  @override
+  String layerPanelDefaultTextName(int n) {
+    return 'Texto $n';
+  }
+
+  @override
+  String layerPanelAutofillLineartLayerName(String name) {
+    return '$name (Líneas)';
+  }
+
+  @override
+  String layerPanelAutofillFillLayerName(String name) {
+    return '$name (Relleno automático)';
   }
 
   @override
@@ -11465,6 +11489,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get missionCompletedTitle => '¡Misión completada!';
 
   @override
+  String missionCompletedListItem(String title) {
+    return '• $title';
+  }
+
+  @override
   String get missionCompletedBody =>
       'Ve a Misiones para reclamar tu recompensa.';
 
@@ -11838,6 +11867,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get commonListSeparator => ', ';
+
+  @override
+  String get commonNameListSeparator => ', ';
+
+  @override
+  String get commonMetaSeparator => ' · ';
 
   @override
   String get homeFolderMenuTooltip => 'Menú de la carpeta';

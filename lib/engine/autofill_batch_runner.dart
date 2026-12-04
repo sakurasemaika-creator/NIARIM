@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show compute;
 
+import '../models/autofill_preset.dart';
 import '../models/layer.dart';
 import '../services/autofill_preset_service.dart';
 import '../services/project_service.dart';
@@ -17,6 +18,9 @@ import 'tile_manager.dart';
 ///
 /// パーツ未設定・対応プリセットが見つからない場合は何もせず[AutofillBatchResult.skipped]
 /// を返す（一括実行時に個別ダイアログを出さずスキップして続行するため）。
+///
+/// 自動塗りレイヤーを新しく作るときの名前は[fillLayerName]（画面の言語の
+/// 「パーツ名（自動塗り）」。省略するとパーツ名のまま）。
 enum AutofillBatchResult { applied, skipped }
 
 Future<AutofillBatchResult> runAutofillForLayer({
@@ -29,6 +33,7 @@ Future<AutofillBatchResult> runAutofillForLayer({
   required Layer lineartLayer,
   required AutofillMode mode,
   Uint8List? selection,
+  String Function(AutofillPart part)? fillLayerName,
 }) async {
   final partId = lineartLayer.partId;
   if (partId == null) return AutofillBatchResult.skipped;
@@ -109,7 +114,7 @@ Future<AutofillBatchResult> runAutofillForLayer({
         sceneId: sceneId,
         frameIndex: frameIndex,
         type: LayerType.autoFill,
-        name: '${part.name}（自動塗り）',
+        name: fillLayerName?.call(part) ?? part.name,
       );
       layers = projectService.layersOf(projectId, sceneId, frameIndex);
       final createdIdx = layers.indexWhere((l) => l.id == created.id);

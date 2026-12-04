@@ -2428,6 +2428,7 @@ void main() {
       frameIndex: 0,
       text: 'NIA',
       position: _textPosition,
+      nameFor: (n) => 'Text $n',
     );
     c.textLayerId = text.id;
     final object = text.textObject!.copyWith(fontSize: 24);

@@ -1907,15 +1907,19 @@ class BrushService extends ChangeNotifier {
     return result;
   }
 
-  /// [sourcePath]の画像ファイルを取り込み、新規ブラシとして追加する。
-  Future<Brush> createBrushFromImage(String sourcePath, {String? name}) async {
+  /// [sourcePath]の画像ファイルを取り込み、新規ブラシとして追加する。[name]は
+  /// 画面が決める（空のときは画面の言語の「自作ブラシ」）。
+  Future<Brush> createBrushFromImage(
+    String sourcePath, {
+    required String name,
+  }) async {
     final id = 'Brush${DateTime.now().millisecondsSinceEpoch}';
     final dir = await _brushesDir();
     final destPath = '${dir.path}/$id.png';
     await copyCreativeImageAsPng(sourcePath, destPath);
     final brush = Brush(
       id: id,
-      name: name?.trim().isNotEmpty == true ? name!.trim() : '自作ブラシ',
+      name: name.trim(),
       size: 10,
       opacity: 100,
       spacing: 10,

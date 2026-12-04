@@ -262,7 +262,17 @@ class _DownloadedFontsTabState extends State<_DownloadedFontsTab>
                                 DefaultTextStyle(
                                   style: subtitleStyle,
                                   child: Text(
-                                    '${f.extension} ・ ${fileSizeLabel(AppLocalizations.of(context)!, f.sizeBytes)}',
+                                    [
+                                      f.extension,
+                                      fileSizeLabel(
+                                        AppLocalizations.of(context)!,
+                                        f.sizeBytes,
+                                      ),
+                                    ].join(
+                                      AppLocalizations.of(
+                                        context,
+                                      )!.commonMetaSeparator,
+                                    ),
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: scheme.onSurfaceVariant,

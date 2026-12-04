@@ -735,16 +735,17 @@ class StampService extends ChangeNotifier {
     }
   }
 
-  Future<Stamp> createStampFromImage(String sourcePath, {String? name}) async {
+  /// [sourcePath]の画像ファイルを取り込み、新規スタンプとして追加する。[name]は
+  /// 画面が決める（空のときは画面の言語の「自作スタンプ」）。
+  Future<Stamp> createStampFromImage(
+    String sourcePath, {
+    required String name,
+  }) async {
     final id = 'Stamp${DateTime.now().millisecondsSinceEpoch}';
     final dir = await _stampsDir();
     final destPath = '${dir.path}/$id.png';
     await copyCreativeImageAsPng(sourcePath, destPath);
-    final stamp = Stamp(
-      id: id,
-      name: name?.trim().isNotEmpty == true ? name!.trim() : '自作スタンプ',
-      imagePath: destPath,
-    );
+    final stamp = Stamp(id: id, name: name.trim(), imagePath: destPath);
     addStamp(stamp);
     return stamp;
   }

@@ -1194,6 +1194,7 @@
   "colorPickerPaletteLongPressHint": "Mantén pulsado para eliminar",
   "colorPickerAddCurrentColorButton": "Añadir el color actual a la paleta",
   "colorPickerPaletteNameLabel": "Nombre de la paleta",
+  "colorPickerDefaultPaletteName": "Mi paleta",
   "colorPickerFavoriteAdd": "Añadir a favoritos",
   "colorPickerFavoriteRemove": "Quitar de favoritos",
   "penSubToolTabBrush": "Pincel",
@@ -1929,6 +1930,7 @@
   "canvasTextInputHint": "Introduce tu texto",
   "canvasTextFontLabel": "Fuente",
   "canvasTextStandardFont": "Fuente estándar",
+  "textFontBundledNotoSerifJp": "Noto Serif JP",
   "canvasTextBold": "Negrita",
   "canvasTextItalic": "Cursiva",
   "canvasTextVertical": "Vertical",
@@ -1951,6 +1953,7 @@
       }
     }
   },
+  "canvasHelpRubyExample": "漢字|kanji",
   "layerPanelTitle": "Capas",
   "layerPanelHelpTooltip": "Ayuda",
   "layerPanelSearchHint": "Buscar por nombre de capa",
@@ -2002,6 +2005,30 @@
     "placeholders": {
       "n": {
         "type": "int"
+      }
+    }
+  },
+  "layerPanelDefaultTextName": "Texto {n}",
+  "@layerPanelDefaultTextName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerPanelAutofillLineartLayerName": "{name} (Líneas)",
+  "@layerPanelAutofillLineartLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layerPanelAutofillFillLayerName": "{name} (Relleno automático)",
+  "@layerPanelAutofillFillLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   },
@@ -3999,6 +4026,14 @@
   "recurringMissionDetailsProgress": "Progreso actual: {progress} / {goal, plural, one{{goal} día} other{{goal} días}}",
   "recurringMissionDetailsClaim": "COBRO: al cumplir el objetivo recibes {coins, plural, one{{coins} ópalo} other{{coins} ópalos}}. Cada nivel se cobra solo una vez por periodo. El progreso se reinicia con cada nueva semana o mes; las recompensas de un periodo anterior no se pueden cobrar después.",
   "missionCompletedTitle": "¡Misión completada!",
+  "missionCompletedListItem": "• {title}",
+  "@missionCompletedListItem": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "missionCompletedBody": "Ve a Misiones para reclamar tu recompensa.",
   "missionCompletedGoToMissions": "Ir a Misiones",
   "plazaMissionCompletedItem": "{period, select, day{Misión diaria} week{Misión semanal} other{Misión mensual}}: {goal}",
@@ -4052,6 +4087,8 @@
   "homeRestoreFromTrashTitle": "Restaurar desde la papelera",
   "commonBulletItem": "• {item}",
   "commonListSeparator": ", ",
+  "commonNameListSeparator": ", ",
+  "commonMetaSeparator": " · ",
   "homeFolderMenuTooltip": "Menú de la carpeta",
   "homeClipboardCutStatus": "{count, plural, one{{count} elemento cortado} other{{count} elementos cortados}}",
   "homeClipboardCopiedStatus": "{count, plural, one{{count} elemento copiado} other{{count} elementos copiados}}",

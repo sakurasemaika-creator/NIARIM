@@ -69,6 +69,8 @@ import '../../engine/pitched_sound_preview.dart';
 import '../../engine/preview_sound.dart';
 import '../../engine/undo_manager.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/autofill_names.dart';
+import '../../l10n/creative_preset_labels.dart';
 import '../../models/audio_clip.dart';
 import '../../models/camera_keyframe.dart';
 import '../../models/effect_filter_instance.dart';
@@ -7760,7 +7762,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     r.layer.type == LayerType.watermark
                         ? Icons.branding_watermark
                         : Icons.link,
-                    r.layer.name,
+                    editingLayerLabel(AppLocalizations.of(context)!, r.layer),
                   ),
                 ),
             ],
@@ -11611,6 +11613,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   frameIndex: frameIndex,
                   lineartLayer: lineartLayer,
                   mode: mode,
+                  fillLayerName: (part) => l10n.layerPanelAutofillFillLayerName(
+                    part.displayName(l10n),
+                  ),
                 );
                 if (result == AutofillBatchResult.applied) applied++;
               }
@@ -12642,7 +12647,7 @@ class _EffectFilterSheet extends StatelessWidget {
         subtitle: Text(
           [
             if (e.name != null) _typeLabel(l10n, e.type),
-            'F${e.startFrame + 1} ～ F${e.endFrame + 1}',
+            l10n.timelineStackRangeLabel(e.startFrame + 1, e.endFrame + 1),
           ].join(' · '),
           style: const TextStyle(fontSize: 11),
         ),

@@ -49,9 +49,9 @@ void main() {
     final brushes = BrushService();
     final tones = ToneService();
     final stamps = StampService();
-    final tone = await tones.createToneFromImage(jpeg.path);
-    final stamp = await stamps.createStampFromImage(jpeg.path);
-    final brush = await brushes.createBrushFromImage(jpeg.path);
+    final tone = await tones.createToneFromImage(jpeg.path, name: 'Tone');
+    final stamp = await stamps.createStampFromImage(jpeg.path, name: 'Stamp');
+    final brush = await brushes.createBrushFromImage(jpeg.path, name: 'Brush');
     for (final path in [
       tone.texturePath!,
       stamp.imagePath!,

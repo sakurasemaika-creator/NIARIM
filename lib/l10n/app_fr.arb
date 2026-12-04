@@ -1194,6 +1194,7 @@
   "colorPickerPaletteLongPressHint": "Appui long pour supprimer",
   "colorPickerAddCurrentColorButton": "Ajouter la couleur actuelle à la palette",
   "colorPickerPaletteNameLabel": "Nom de la palette",
+  "colorPickerDefaultPaletteName": "Ma palette",
   "colorPickerFavoriteAdd": "Ajouter aux favoris",
   "colorPickerFavoriteRemove": "Retirer des favoris",
   "penSubToolTabBrush": "Pinceau",
@@ -1929,6 +1930,7 @@
   "canvasTextInputHint": "Saisissez votre texte",
   "canvasTextFontLabel": "Police",
   "canvasTextStandardFont": "Police standard",
+  "textFontBundledNotoSerifJp": "Noto Serif JP",
   "canvasTextBold": "Gras",
   "canvasTextItalic": "Italique",
   "canvasTextVertical": "Vertical",
@@ -1951,6 +1953,7 @@
       }
     }
   },
+  "canvasHelpRubyExample": "漢字|kanji",
   "layerPanelTitle": "Calques",
   "layerPanelHelpTooltip": "Aide",
   "layerPanelSearchHint": "Rechercher par nom de calque",
@@ -2002,6 +2005,30 @@
     "placeholders": {
       "n": {
         "type": "int"
+      }
+    }
+  },
+  "layerPanelDefaultTextName": "Texte {n}",
+  "@layerPanelDefaultTextName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerPanelAutofillLineartLayerName": "{name} (Traits)",
+  "@layerPanelAutofillLineartLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layerPanelAutofillFillLayerName": "{name} (Remplissage auto)",
+  "@layerPanelAutofillFillLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   },
@@ -3999,6 +4026,14 @@
   "recurringMissionDetailsProgress": "Progression actuelle\u00a0: {progress} / {goal, plural, one{{goal} jour} other{{goal} jours}}",
   "recurringMissionDetailsClaim": "RÉCLAMATION : l’objectif atteint rapporte {coins, plural, one{{coins} opale} other{{coins} opales}}. Chaque palier ne se réclame qu’une fois par période. La progression repart à zéro à chaque nouvelle semaine ou nouveau mois ; les récompenses d’une période passée ne peuvent plus être réclamées.",
   "missionCompletedTitle": "Mission accomplie !",
+  "missionCompletedListItem": "• {title}",
+  "@missionCompletedListItem": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "missionCompletedBody": "Rendez-vous dans Missions pour réclamer votre récompense.",
   "missionCompletedGoToMissions": "Aller aux missions",
   "plazaMissionCompletedItem": "{period, select, day{Mission quotidienne} week{Mission hebdomadaire} other{Mission mensuelle}}\u00a0: {goal}",
@@ -4052,6 +4087,8 @@
   "homeRestoreFromTrashTitle": "Restaurer depuis la corbeille",
   "commonBulletItem": "• {item}",
   "commonListSeparator": ", ",
+  "commonNameListSeparator": ", ",
+  "commonMetaSeparator": " · ",
   "homeFolderMenuTooltip": "Menu du dossier",
   "homeClipboardCutStatus": "{count, plural, one{{count} élément coupé} other{{count} éléments coupés}}",
   "homeClipboardCopiedStatus": "{count, plural, one{{count} élément copié} other{{count} éléments copiés}}",

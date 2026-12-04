@@ -177,15 +177,11 @@ class CustomAutomationFilterRunner {
           filter.kind == FilterKind.inkPool ||
           filter.kind == FilterKind.autoLineart);
 
-  static String _generatedLayerName(String sourceName, FilterDef filter) {
-    final suffix = switch (filter.kind) {
-      FilterKind.outline => '縁取り',
-      FilterKind.inkPool => '墨溜まり',
-      FilterKind.autoLineart => '自動線画',
-      _ => filter.name,
-    };
-    return '$sourceName $suffix';
-  }
+  /// The name of the made layer when the caller gives no [GeneratedLayerNamer]
+  /// (the screens always give one that names it in the app's language, as
+  /// the filter panel does), as RecordedFilterApplyService names its own.
+  static String _generatedLayerName(String sourceName, FilterDef filter) =>
+      '$sourceName - ${filter.kind.name}';
 
   static String _writeGeneratedLayer({
     required ProjectService projectService,

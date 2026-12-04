@@ -283,7 +283,8 @@ void main() {
         frameIndex: frame,
         lineartLayerId: layer.id,
         partId: 'range-part',
-        partName: 'Fill',
+        lineartName: 'Fill',
+        fillName: 'Fill',
       );
       projects
           .tileManagerOf(id)

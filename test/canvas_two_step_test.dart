@@ -120,6 +120,7 @@ void main() {
         frameIndex: 0,
         text: texts[i],
         position: const Offset(120, 70),
+        nameFor: (n) => 'Text $n',
       );
       final object = text.textObject!.copyWith(fontSize: 40);
       final bytes = await tester.runAsync(

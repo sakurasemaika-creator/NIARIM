@@ -210,6 +210,7 @@ void main() {
           frameIndex: 0,
           text: 'Uses this font',
           position: const Offset(10, 10),
+          nameFor: (n) => 'Text $n',
         );
         projects.updateLayer(
           projectId: project.id,

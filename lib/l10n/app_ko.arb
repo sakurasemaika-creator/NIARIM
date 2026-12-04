@@ -1194,6 +1194,7 @@
   "colorPickerPaletteLongPressHint": "길게 눌러 삭제할 수 있습니다",
   "colorPickerAddCurrentColorButton": "현재 색상을 팔레트에 추가",
   "colorPickerPaletteNameLabel": "팔레트 이름",
+  "colorPickerDefaultPaletteName": "내 팔레트",
   "colorPickerFavoriteAdd": "즐겨찾기 등록",
   "colorPickerFavoriteRemove": "즐겨찾기 해제",
   "penSubToolTabBrush": "브러시",
@@ -1929,6 +1930,7 @@
   "canvasTextInputHint": "텍스트를 입력하세요",
   "canvasTextFontLabel": "폰트",
   "canvasTextStandardFont": "표준 폰트",
+  "textFontBundledNotoSerifJp": "Noto Serif JP",
   "canvasTextBold": "굵게",
   "canvasTextItalic": "기울임꼴",
   "canvasTextVertical": "세로쓰기",
@@ -1951,6 +1953,7 @@
       }
     }
   },
+  "canvasHelpRubyExample": "文字|문자",
   "layerPanelTitle": "레이어",
   "layerPanelHelpTooltip": "도움말",
   "layerPanelSearchHint": "레이어 이름으로 검색",
@@ -2002,6 +2005,30 @@
     "placeholders": {
       "n": {
         "type": "int"
+      }
+    }
+  },
+  "layerPanelDefaultTextName": "텍스트{n}",
+  "@layerPanelDefaultTextName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerPanelAutofillLineartLayerName": "{name}(선화)",
+  "@layerPanelAutofillLineartLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layerPanelAutofillFillLayerName": "{name}(자동 채색)",
+  "@layerPanelAutofillFillLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   },
@@ -3999,6 +4026,14 @@
   "recurringMissionDetailsProgress": "현재 달성 일수: {progress} / {goal}일",
   "recurringMissionDetailsClaim": "【수령】조건을 충족하면 {coins}오팔을 받을 수 있습니다. 같은 기간의 같은 단계는 한 번만 받을 수 있습니다. 새로운 주·달이 되면 진행 상황이 초기화되어 다시 달성할 수 있습니다. 기간이 끝나면 지난 기간의 보상은 받을 수 없습니다.",
   "missionCompletedTitle": "미션 달성",
+  "missionCompletedListItem": "• {title}",
+  "@missionCompletedListItem": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "missionCompletedBody": "미션 페이지에서 보상을 받을 수 있습니다.",
   "missionCompletedGoToMissions": "미션 페이지로",
   "plazaMissionCompletedItem": "{period, select, day{일일} week{주간} other{월간}}: {goal}",
@@ -4052,6 +4087,8 @@
   "homeRestoreFromTrashTitle": "휴지통에서 복원",
   "commonBulletItem": "• {item}",
   "commonListSeparator": ", ",
+  "commonNameListSeparator": ", ",
+  "commonMetaSeparator": " · ",
   "homeFolderMenuTooltip": "폴더 메뉴",
   "homeClipboardCutStatus": "{count}개 항목 잘라냄",
   "homeClipboardCopiedStatus": "{count}개 항목 복사함",

@@ -279,7 +279,7 @@ class WatermarkSettingsScreen extends StatelessWidget {
                           DropdownMenuItem(
                             value: f.family,
                             child: Text(
-                              f.displayName,
+                              f.nameIn(l10n),
                               style: TextStyle(fontFamily: f.family),
                             ),
                           ),

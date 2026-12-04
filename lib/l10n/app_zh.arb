@@ -1194,6 +1194,7 @@
   "colorPickerPaletteLongPressHint": "长按可删除",
   "colorPickerAddCurrentColorButton": "将当前颜色添加到调色盘",
   "colorPickerPaletteNameLabel": "调色盘名称",
+  "colorPickerDefaultPaletteName": "我的调色盘",
   "colorPickerFavoriteAdd": "加星标",
   "colorPickerFavoriteRemove": "取消星标",
   "penSubToolTabBrush": "画笔",
@@ -1929,6 +1930,7 @@
   "canvasTextInputHint": "请输入文字",
   "canvasTextFontLabel": "字体",
   "canvasTextStandardFont": "标准字体",
+  "textFontBundledNotoSerifJp": "Noto Serif JP",
   "canvasTextBold": "粗体",
   "canvasTextItalic": "斜体",
   "canvasTextVertical": "竖排",
@@ -1951,6 +1953,7 @@
       }
     }
   },
+  "canvasHelpRubyExample": "名字|míngzi",
   "layerPanelTitle": "图层",
   "layerPanelHelpTooltip": "帮助",
   "layerPanelSearchHint": "按图层名称搜索",
@@ -2002,6 +2005,30 @@
     "placeholders": {
       "n": {
         "type": "int"
+      }
+    }
+  },
+  "layerPanelDefaultTextName": "文字{n}",
+  "@layerPanelDefaultTextName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerPanelAutofillLineartLayerName": "{name}（线稿）",
+  "@layerPanelAutofillLineartLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layerPanelAutofillFillLayerName": "{name}（自动上色）",
+  "@layerPanelAutofillFillLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   },
@@ -3999,6 +4026,14 @@
   "recurringMissionDetailsProgress": "当前达成天数：{progress} / {goal}天",
   "recurringMissionDetailsClaim": "【领取】满足条件后可领取{coins}欧泊。同一期间的同一阶段只能领取一次。进入新的一周或一个月后进度会重置，可再次达成。期间结束后无法领取上一期间的奖励。",
   "missionCompletedTitle": "任务达成",
+  "missionCompletedListItem": "• {title}",
+  "@missionCompletedListItem": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "missionCompletedBody": "可在任务页面领取奖励。",
   "missionCompletedGoToMissions": "前往任务页面",
   "plazaMissionCompletedItem": "{period, select, day{每日} week{每周} other{每月}}：{goal}",
@@ -4052,6 +4087,8 @@
   "homeRestoreFromTrashTitle": "从回收站恢复",
   "commonBulletItem": "• {item}",
   "commonListSeparator": "、",
+  "commonNameListSeparator": "、",
+  "commonMetaSeparator": " · ",
   "homeFolderMenuTooltip": "文件夹菜单",
   "homeClipboardCutStatus": "已剪切{count}项",
   "homeClipboardCopiedStatus": "已复制{count}项",

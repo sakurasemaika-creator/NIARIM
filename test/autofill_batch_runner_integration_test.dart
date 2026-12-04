@@ -52,7 +52,8 @@ void main() {
       frameIndex: 0,
       lineartLayerId: lineart.id,
       partId: 'integration_part',
-      partName: 'integration',
+      lineartName: 'integration',
+      fillName: 'integration',
     );
     final assigned = projectService
         .layersOf(project.id, 'Scene0001', 0)
@@ -141,7 +142,8 @@ void main() {
       frameIndex: 0,
       lineartLayerId: lineart.id,
       partId: copiedPart.id,
-      partName: copiedPart.name,
+      lineartName: copiedPart.name,
+      fillName: copiedPart.name,
     );
     final withCopy = projectService.layersOf(project.id, 'Scene0001', 0);
     expect(
@@ -208,7 +210,8 @@ void main() {
         frameIndex: 0,
         lineartLayerId: lineart.id,
         partId: 'smart_part',
-        partName: 'smart',
+        lineartName: 'smart',
+        fillName: 'smart',
       );
       var assigned = ps
           .layersOf(project.id, 'Scene0001', 0)
@@ -374,7 +377,8 @@ void main() {
       frameIndex: 0,
       lineartLayerId: lineart.id,
       partId: 'color_part',
-      partName: 'color',
+      lineartName: 'color',
+      fillName: 'color',
     );
     final line = Uint8List(9 * 9 * 4);
     void ink(int x, int y) => line[(y * 9 + x) * 4 + 3] = 255;
@@ -593,7 +597,8 @@ void main() {
         frameIndex: 0,
         lineartLayerId: lineart.id,
         partId: 'reload_part',
-        partName: 'reload',
+        lineartName: 'reload',
+        fillName: 'reload',
       );
 
       final presets = AutofillPresetService();

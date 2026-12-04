@@ -56,6 +56,7 @@ void main() {
       frameIndex: 0,
       text: 'Text in a font',
       position: Offset.zero,
+      nameFor: (n) => 'Text $n',
     );
     projects.updateLayer(
       projectId: project.id,

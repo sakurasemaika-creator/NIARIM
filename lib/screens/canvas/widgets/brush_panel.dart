@@ -613,14 +613,13 @@ class _BrushPanelState extends State<BrushPanel> {
       return;
     }
     if (!context.mounted) return;
-    final name = await promptCreativeAssetName(
-      context,
-      title: AppLocalizations.of(context)!.brushCreateDialogTitle,
-    );
+    final title = AppLocalizations.of(context)!.brushCreateDialogTitle;
+    final name = await promptCreativeAssetName(context, title: title);
     if (name == null) return;
+    // 名前を空のまま作ったら、画面の言語の「自作ブラシ」にする。
     final created = await service.createBrushFromImage(
       result.files.first.path!,
-      name: name,
+      name: name.trim().isEmpty ? title : name,
     );
     service.selectBrush(created.id);
     revealListEnd(_listScroll);

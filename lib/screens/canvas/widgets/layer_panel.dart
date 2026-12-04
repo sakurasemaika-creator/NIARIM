@@ -276,6 +276,13 @@ class _LayerPanelState extends State<LayerPanel> {
     );
   }
 
+  /// Whether [layer] is found by the lower-cased search [query]: by the name
+  /// the row shows (the first layer of a new project in the app's language).
+  bool _matchesSearch(model.Layer layer, String query) => editingLayerLabel(
+    AppLocalizations.of(context)!,
+    layer,
+  ).toLowerCase().contains(query);
+
   List<model.Layer> _visibleLayers(List<model.Layer> layers) {
     // 選択レイヤー（LayerType.selection）は以前は「内部専用・パネル非表示」
     // だったが、眼鏡断層フィルター等のマスク編集用にユーザーへ常設表示・
@@ -292,7 +299,7 @@ class _LayerPanelState extends State<LayerPanel> {
     final byId = {for (final l in base) l.id: l};
     bool isAncestorOfMatch(model.Layer folder) {
       return base.any((l) {
-        if (!l.name.toLowerCase().contains(query)) return false;
+        if (!_matchesSearch(l, query)) return false;
         String? pid = l.parentFolderId;
         final visited = <String>{};
         while (pid != null && visited.add(pid)) {
@@ -304,9 +311,7 @@ class _LayerPanelState extends State<LayerPanel> {
     }
 
     return visible
-        .where(
-          (l) => l.name.toLowerCase().contains(query) || isAncestorOfMatch(l),
-        )
+        .where((l) => _matchesSearch(l, query) || isAncestorOfMatch(l))
         .toList();
   }
 
@@ -1731,13 +1736,13 @@ class _LayerPanelState extends State<LayerPanel> {
         sceneId: widget.sceneId,
         frameIndex: widget.frameIndex,
         layerId: layer.id,
-        name: numberedEditorCopyName(l10n, layer.name, {
+        name: numberedEditorCopyName(l10n, editingLayerLabel(l10n, layer), {
           for (final other in projects.layersOf(
             projectId,
             widget.sceneId,
             widget.frameIndex,
           ))
-            other.name,
+            editingLayerLabel(l10n, other),
         }),
       );
       return;
@@ -1745,10 +1750,11 @@ class _LayerPanelState extends State<LayerPanel> {
     final home = projects.homeOf(projectId, layer.id);
     final sceneId = home?.sceneId ?? widget.sceneId;
     final frameIndex = home?.frameIndex ?? widget.frameIndex;
-    final name = numberedEditorCopyName(l10n, layer.name, {
+    final name = numberedEditorCopyName(l10n, editingLayerLabel(l10n, layer), {
       for (final other in projects.layersOf(projectId, sceneId, frameIndex))
-        other.name,
-      for (final entry in projects.commonLayersOf(projectId)) entry.layer.name,
+        editingLayerLabel(l10n, other),
+      for (final entry in projects.commonLayersOf(projectId))
+        editingLayerLabel(l10n, entry.layer),
     });
     projects.editTimeline(projectId, 'Duplicate layer', () {
       projects.duplicateLayer(
@@ -2450,14 +2456,18 @@ class _LayerPanelState extends State<LayerPanel> {
                 onTap: () {
                   Navigator.pop(ctx);
                   final projects = context.read<ProjectService>();
-                  final name = numberedEditorCopyName(l10n, latest.name, {
-                    for (final other in projects.layersOf(
-                      widget.projectId,
-                      widget.sceneId,
-                      widget.frameIndex,
-                    ))
-                      other.name,
-                  });
+                  final name = numberedEditorCopyName(
+                    l10n,
+                    editingLayerLabel(l10n, latest),
+                    {
+                      for (final other in projects.layersOf(
+                        widget.projectId,
+                        widget.sceneId,
+                        widget.frameIndex,
+                      ))
+                        editingLayerLabel(l10n, other),
+                    },
+                  );
                   projects.duplicateLayer(
                     projectId: widget.projectId,
                     sceneId: widget.sceneId,
@@ -2987,6 +2997,7 @@ class _LayerPanelState extends State<LayerPanel> {
                         rangeStart: start,
                         rangeEnd: end,
                         rangeSceneId: rangeSceneId,
+                        nameFor: l10n.layerPanelDefaultCommonName,
                       );
                     }
                     setState(() => _selectedIndex = 0);
@@ -3257,6 +3268,8 @@ class _LayerPanelState extends State<LayerPanel> {
       lineartLayer: lineartLayer,
       selection: widget.selectionMask,
       mode: mode,
+      fillLayerName: (part) =>
+          l10n.layerPanelAutofillFillLayerName(part.displayName(l10n)),
     );
     if (mounted) setState(() {});
   }
@@ -3358,7 +3371,13 @@ class _LayerPanelState extends State<LayerPanel> {
                               frameIndex: widget.frameIndex,
                               lineartLayerId: lineartLayer.id,
                               partId: part.id,
-                              partName: part.name,
+                              lineartName: l10n
+                                  .layerPanelAutofillLineartLayerName(
+                                    part.displayName(l10n),
+                                  ),
+                              fillName: l10n.layerPanelAutofillFillLayerName(
+                                part.displayName(l10n),
+                              ),
                             );
                             Navigator.pop(ctx);
                           },
@@ -3671,7 +3690,7 @@ class _LayerPanelState extends State<LayerPanel> {
           sceneId: widget.sceneId,
           frameIndex: widget.frameIndex,
           layerId: layer.id,
-          layerName: layer.name,
+          layerName: editingLayerLabel(AppLocalizations.of(context)!, layer),
           backgroundColor: backgroundColor,
           layerOpacity: layer.opacity,
         ),

@@ -605,7 +605,8 @@ void main() {
               frameIndex: 0,
               lineartLayerId: lineart.id,
               partId: part.id,
-              partName: part.name,
+              lineartName: '${part.name}（線画）',
+              fillName: '${part.name}（自動塗り）',
             );
           }
           await h.settle(4);
@@ -677,6 +678,7 @@ void main() {
                 frameIndex: 0,
                 lineartLayer: lineart,
                 mode: AutofillMode.repaint,
+                fillLayerName: (part) => '${part.name}（自動塗り）',
               ),
             );
             expect(result, AutofillBatchResult.applied);

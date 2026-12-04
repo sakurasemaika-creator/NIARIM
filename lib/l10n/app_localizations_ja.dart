@@ -3443,6 +3443,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get colorPickerPaletteNameLabel => 'パレット名';
 
   @override
+  String get colorPickerDefaultPaletteName => 'マイパレット';
+
+  @override
   String get colorPickerFavoriteAdd => 'お気に入り登録';
 
   @override
@@ -4921,6 +4924,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get canvasTextStandardFont => '標準フォント';
 
   @override
+  String get textFontBundledNotoSerifJp => '源ノ明朝';
+
+  @override
   String get canvasTextBold => '太字';
 
   @override
@@ -4967,6 +4973,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String canvasHelpRubyBody(String example) {
     return '「$example」のように入力すると、基底文字の上（横書き）または右側（縦書き）に小さくふりがなが表示されます。縦書き・横書きどちらでも使えますが、ルビを含むテキストは横書きでの自動折り返しが効かなくなります（手動改行のみ対応）。';
   }
+
+  @override
+  String get canvasHelpRubyExample => '漢字|かんじ';
 
   @override
   String get layerPanelTitle => 'レイヤー';
@@ -5038,6 +5047,21 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String layerPanelDefaultSelectionName(int n) {
     return '選択$n';
+  }
+
+  @override
+  String layerPanelDefaultTextName(int n) {
+    return 'テキスト$n';
+  }
+
+  @override
+  String layerPanelAutofillLineartLayerName(String name) {
+    return '$name（線画）';
+  }
+
+  @override
+  String layerPanelAutofillFillLayerName(String name) {
+    return '$name（自動塗り）';
   }
 
   @override
@@ -10536,6 +10560,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get missionCompletedTitle => 'ミッション達成';
 
   @override
+  String missionCompletedListItem(String title) {
+    return '・$title';
+  }
+
+  @override
   String get missionCompletedBody => 'ミッションページで報酬を受け取れます。';
 
   @override
@@ -10873,6 +10902,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get commonListSeparator => '、';
+
+  @override
+  String get commonNameListSeparator => '・';
+
+  @override
+  String get commonMetaSeparator => ' ・ ';
 
   @override
   String get homeFolderMenuTooltip => 'フォルダのメニュー';

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../engine/layer_keyframe_engine.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/creative_preset_labels.dart';
 import '../../../models/layer.dart' as model;
 import '../../../models/layer_keyframe.dart';
 import '../../../services/project_service.dart';
@@ -94,7 +95,7 @@ void showLayerKeyframeSheet(
       projectId: projectId,
       sceneId: sceneId,
       layerId: layer.id,
-      layerName: layer.name,
+      layerName: editingLayerLabel(AppLocalizations.of(context)!, layer),
       initialKeyframes: layer.keyframes,
       currentFrame: currentFrame,
       totalFrames: totalFrames,

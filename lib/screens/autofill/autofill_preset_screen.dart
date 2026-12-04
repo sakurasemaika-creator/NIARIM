@@ -1370,7 +1370,9 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                 child: IconNotice.caution(
                   l10n.autofillPartUnconfiguredBanner(
                     unconfigured.length,
-                    unconfigured.map((p) => p.displayName(l10n)).join('・'),
+                    unconfigured
+                        .map((p) => p.displayName(l10n))
+                        .join(l10n.commonNameListSeparator),
                   ),
                   icon: Icons.warning_amber_rounded,
                   fontSize: 11,

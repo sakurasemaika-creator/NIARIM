@@ -5552,7 +5552,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                             DropdownMenuItem(
                               value: f.family,
                               child: Text(
-                                f.displayName,
+                                f.nameIn(l10n),
                                 style: TextStyle(fontFamily: f.family),
                               ),
                             ),
@@ -5823,6 +5823,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                         frameIndex: frameIndex,
                         text: textObject.text,
                         position: position,
+                        nameFor: l10n.layerPanelDefaultTextName,
                       );
                       tiles.replaceLayerPixels(
                         ps.tileKeyFor(
@@ -5908,7 +5909,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
-              Text(l10n.canvasHelpRubyBody('{漢字|かんじ}')),
+              Text(l10n.canvasHelpRubyBody('{${l10n.canvasHelpRubyExample}}')),
             ],
           ),
         ),

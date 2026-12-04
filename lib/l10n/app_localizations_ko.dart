@@ -3458,6 +3458,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get colorPickerPaletteNameLabel => '팔레트 이름';
 
   @override
+  String get colorPickerDefaultPaletteName => '내 팔레트';
+
+  @override
   String get colorPickerFavoriteAdd => '즐겨찾기 등록';
 
   @override
@@ -4946,6 +4949,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get canvasTextStandardFont => '표준 폰트';
 
   @override
+  String get textFontBundledNotoSerifJp => 'Noto Serif JP';
+
+  @override
   String get canvasTextBold => '굵게';
 
   @override
@@ -4992,6 +4998,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String canvasHelpRubyBody(String example) {
     return '“$example”와 같이 입력하면 바탕 문자 위(가로쓰기)나 오른쪽(세로쓰기)에 작은 읽는 법이 표시됩니다. 세로쓰기·가로쓰기 모두 사용할 수 있지만, 루비가 포함된 텍스트는 가로쓰기에서 자동 줄바꿈이 되지 않습니다(수동 줄바꿈만 지원).';
   }
+
+  @override
+  String get canvasHelpRubyExample => '文字|문자';
 
   @override
   String get layerPanelTitle => '레이어';
@@ -5063,6 +5072,21 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String layerPanelDefaultSelectionName(int n) {
     return '선택$n';
+  }
+
+  @override
+  String layerPanelDefaultTextName(int n) {
+    return '텍스트$n';
+  }
+
+  @override
+  String layerPanelAutofillLineartLayerName(String name) {
+    return '$name(선화)';
+  }
+
+  @override
+  String layerPanelAutofillFillLayerName(String name) {
+    return '$name(자동 채색)';
   }
 
   @override
@@ -10588,6 +10612,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get missionCompletedTitle => '미션 달성';
 
   @override
+  String missionCompletedListItem(String title) {
+    return '• $title';
+  }
+
+  @override
   String get missionCompletedBody => '미션 페이지에서 보상을 받을 수 있습니다.';
 
   @override
@@ -10927,6 +10956,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get commonListSeparator => ', ';
+
+  @override
+  String get commonNameListSeparator => ', ';
+
+  @override
+  String get commonMetaSeparator => ' · ';
 
   @override
   String get homeFolderMenuTooltip => '폴더 메뉴';

@@ -535,7 +535,11 @@ class _StampPanelState extends State<StampPanel> {
       title: l10n.stampCreateDialogTitle,
     );
     if (name == null) return;
-    await service.createStampFromImage(result.files.first.path!, name: name);
+    // 名前を空のまま作ったら、画面の言語の「自作スタンプ」にする。
+    await service.createStampFromImage(
+      result.files.first.path!,
+      name: name.trim().isEmpty ? l10n.stampCreateDialogTitle : name,
+    );
     revealListEnd(_listScroll);
   }
 
@@ -679,9 +683,12 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
               }
               if (!context.mounted) return;
               final service = context.read<StampService>();
+              final typed = _nameController.text;
               await service.createStampFromImage(
                 result.files.first.path!,
-                name: _nameController.text,
+                name: typed.trim().isEmpty
+                    ? l10n.stampCreateDialogTitle
+                    : typed,
               );
               service.deleteStamp(_stamp.id);
               if (context.mounted) Navigator.pop(context);

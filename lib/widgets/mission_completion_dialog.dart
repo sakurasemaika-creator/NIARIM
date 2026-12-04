@@ -31,7 +31,7 @@ Future<void> showMissionCompletionDialog(
       ),
       content: KeepTogetherText(
         [
-          ...titles.map((title) => '・$title'),
+          ...titles.map(l10n.missionCompletedListItem),
           l10n.missionCompletedBody,
         ].join('\n\n'),
         keep: keep,

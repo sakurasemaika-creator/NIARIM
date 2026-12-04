@@ -1134,16 +1134,17 @@ class ToneService extends ChangeNotifier {
     return tone.copyWith(texturePath: destPath);
   }
 
-  Future<Tone> createToneFromImage(String sourcePath, {String? name}) async {
+  /// [sourcePath]の画像ファイルを取り込み、新規トーンとして追加する。[name]は
+  /// 画面が決める（空のときは画面の言語の「自作トーン」）。
+  Future<Tone> createToneFromImage(
+    String sourcePath, {
+    required String name,
+  }) async {
     final id = 'Tone${DateTime.now().millisecondsSinceEpoch}';
     final dir = await _tonesDir();
     final destPath = '${dir.path}/$id.png';
     await copyCreativeImageAsPng(sourcePath, destPath);
-    final tone = Tone(
-      id: id,
-      name: name?.trim().isNotEmpty == true ? name!.trim() : '自作トーン',
-      texturePath: destPath,
-    );
+    final tone = Tone(id: id, name: name.trim(), texturePath: destPath);
     addTone(tone);
     return tone;
   }

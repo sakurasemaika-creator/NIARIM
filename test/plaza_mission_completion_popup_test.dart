@@ -96,38 +96,38 @@ const _expected = <String, List<String>>{
   ],
   'en': [
     'Mission completed!',
-    '・Daily: Keep Work Plaza open for 10 minutes in total',
-    '・Weekly: Keep Work Plaza open for 1 hour in total',
-    '・Monthly: Keep Work Plaza open for 2 hours in total',
+    '• Daily: Keep Work Plaza open for 10 minutes in total',
+    '• Weekly: Keep Work Plaza open for 1 hour in total',
+    '• Monthly: Keep Work Plaza open for 2 hours in total',
     'Visit Missions to claim your reward.',
     'Close',
     'Go to Missions',
   ],
   'es': [
     '¡Misión completada!',
-    '・Misión diaria: Mantén abierta la Plaza de Obras 10 minutos en total',
-    '・Misión semanal: Mantén abierta la Plaza de Obras 1 hora en total',
-    '・Misión mensual: Mantén abierta la Plaza de Obras 2 horas en total',
+    '• Misión diaria: Mantén abierta la Plaza de Obras 10 minutos en total',
+    '• Misión semanal: Mantén abierta la Plaza de Obras 1 hora en total',
+    '• Misión mensual: Mantén abierta la Plaza de Obras 2 horas en total',
     'Ve a Misiones para reclamar tu recompensa.',
     'Cerrar',
     'Ir a Misiones',
   ],
   'ko': [
     '미션 달성',
-    '・일일: 작품 광장을 합계 10분 열어 두기',
-    '・주간: 작품 광장을 합계 1시간 열어 두기',
-    '・월간: 작품 광장을 합계 2시간 열어 두기',
+    '• 일일: 작품 광장을 합계 10분 열어 두기',
+    '• 주간: 작품 광장을 합계 1시간 열어 두기',
+    '• 월간: 작품 광장을 합계 2시간 열어 두기',
     '미션 페이지에서 보상을 받을 수 있습니다.',
     '닫기',
     '미션 페이지로',
   ],
   'fr': [
     'Mission accomplie\u202f!',
-    '・Mission quotidienne\u00a0: Garder la Place des œuvres ouverte 10 minutes '
+    '• Mission quotidienne\u00a0: Garder la Place des œuvres ouverte 10 minutes '
         'au total',
-    '・Mission hebdomadaire\u00a0: Garder la Place des œuvres ouverte 1 heure '
+    '• Mission hebdomadaire\u00a0: Garder la Place des œuvres ouverte 1 heure '
         'au total',
-    '・Mission mensuelle\u00a0: Garder la Place des œuvres ouverte 2 heures '
+    '• Mission mensuelle\u00a0: Garder la Place des œuvres ouverte 2 heures '
         'au total',
     'Rendez-vous dans Missions pour réclamer votre récompense.',
     'Fermer',
@@ -135,18 +135,18 @@ const _expected = <String, List<String>>{
   ],
   'zh': [
     '任务达成',
-    '・每日：累计打开作品广场10分钟',
-    '・每周：累计打开作品广场1小时',
-    '・每月：累计打开作品广场2小时',
+    '• 每日：累计打开作品广场10分钟',
+    '• 每周：累计打开作品广场1小时',
+    '• 每月：累计打开作品广场2小时',
     '可在任务页面领取奖励。',
     '关闭',
     '前往任务页面',
   ],
   'zh_Hant': [
     '任務達成',
-    '・每日：累計開啟作品廣場10分鐘',
-    '・每週：累計開啟作品廣場1小時',
-    '・每月：累計開啟作品廣場2小時',
+    '• 每日：累計開啟作品廣場10分鐘',
+    '• 每週：累計開啟作品廣場1小時',
+    '• 每月：累計開啟作品廣場2小時',
     '可在任務頁面領取獎勵。',
     '關閉',
     '前往任務頁面',
@@ -236,19 +236,21 @@ void main() {
       ]) {
         expect(shown, contains(expected), reason: '$name: $shown');
       }
-      // 3つの達成がそれぞれ1行ずつ。
+      // 3つの達成がそれぞれ1行ずつ。行頭の印は言語の箇条書きの印（日本語は
+      // 「・」、ほかは「•」）。
+      final bullet = l10n.missionCompletedListItem('');
       expect(
-        shown.where((line) => line.startsWith('・')),
+        shown.where((line) => line.startsWith(bullet)),
         hasLength(3),
         reason: '$name: $shown',
       );
       for (final expected in _expected[name]!) {
         expect(shown, contains(expected), reason: '$name: $shown');
       }
-      // 行頭の「・」は知らせの箇条書きの印（累計ログインの知らせと同じ）。
+      // 行頭の印は知らせの箇条書きの印（累計ログインの知らせと同じ）。
       final bodies = [
         for (final line in shown)
-          line.startsWith('・') ? line.substring(1) : line,
+          line.startsWith(bullet) ? line.substring(bullet.length) : line,
       ];
       if (name == 'en' || name == 'es' || name == 'fr') {
         for (final line in bodies) {

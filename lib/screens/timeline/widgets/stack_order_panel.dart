@@ -300,7 +300,9 @@ class _TimelineStackOrderPanelState extends State<TimelineStackOrderPanel> {
           subtitle: names.isEmpty
               ? null
               : Text(
-                  names.join('・'),
+                  names.join(
+                    AppLocalizations.of(context)!.commonNameListSeparator,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12),

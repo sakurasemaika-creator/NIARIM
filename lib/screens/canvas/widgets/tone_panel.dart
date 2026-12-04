@@ -529,7 +529,11 @@ class _TonePanelState extends State<TonePanel> {
       title: l10n.toneCreateDialogTitle,
     );
     if (name == null) return;
-    await service.createToneFromImage(result.files.first.path!, name: name);
+    // 名前を空のまま作ったら、画面の言語の「自作トーン」にする。
+    await service.createToneFromImage(
+      result.files.first.path!,
+      name: name.trim().isEmpty ? l10n.toneCreateDialogTitle : name,
+    );
     revealListEnd(_listScroll);
   }
 

@@ -106,6 +106,7 @@ void main() {
       frameIndex: 0,
       text: 'NIARIM',
       position: const Offset(130, 80),
+      nameFor: (n) => 'Text $n',
     );
     final object = text.textObject!.copyWith(fontSize: 40);
     final bytes = await tester.runAsync(

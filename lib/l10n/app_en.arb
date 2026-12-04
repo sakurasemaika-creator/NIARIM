@@ -1201,6 +1201,7 @@
   "colorPickerPaletteLongPressHint": "Long-press to remove",
   "colorPickerAddCurrentColorButton": "Add current color to palette",
   "colorPickerPaletteNameLabel": "Palette name",
+  "colorPickerDefaultPaletteName": "My Palette",
   "colorPickerFavoriteAdd": "Add to favorites",
   "colorPickerFavoriteRemove": "Remove from favorites",
   "penSubToolTabBrush": "Brush",
@@ -1957,6 +1958,7 @@
   "canvasTextInputHint": "Enter your text",
   "canvasTextFontLabel": "Font",
   "canvasTextStandardFont": "Standard font",
+  "textFontBundledNotoSerifJp": "Noto Serif JP",
   "canvasTextBold": "Bold",
   "canvasTextItalic": "Italic",
   "canvasTextVertical": "Vertical",
@@ -1979,6 +1981,7 @@
       }
     }
   },
+  "canvasHelpRubyExample": "漢字|kanji",
   "layerPanelTitle": "Layers",
   "layerPanelHelpTooltip": "Help",
   "layerPanelSearchHint": "Search by layer name",
@@ -2030,6 +2033,30 @@
     "placeholders": {
       "n": {
         "type": "int"
+      }
+    }
+  },
+  "layerPanelDefaultTextName": "Text {n}",
+  "@layerPanelDefaultTextName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerPanelAutofillLineartLayerName": "{name} (Lineart)",
+  "@layerPanelAutofillLineartLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layerPanelAutofillFillLayerName": "{name} (Autofill)",
+  "@layerPanelAutofillFillLayerName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   },
@@ -4034,6 +4061,14 @@
   "recurringMissionDetailsProgress": "Current progress: {progress} / {goal, plural, one{{goal} day} other{{goal} days}}",
   "recurringMissionDetailsClaim": "CLAIM: Completing the goal grants {coins, plural, one{{coins} Opal} other{{coins} Opals}}. Each milestone can be claimed only once per period. Progress resets in a new week/month; rewards from the previous period cannot be claimed later.",
   "missionCompletedTitle": "Mission completed!",
+  "missionCompletedListItem": "• {title}",
+  "@missionCompletedListItem": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "missionCompletedBody": "Visit Missions to claim your reward.",
   "missionCompletedGoToMissions": "Go to Missions",
   "plazaMissionCompletedItem": "{period, select, day{Daily} week{Weekly} other{Monthly}}: {goal}",
@@ -4087,6 +4122,8 @@
   "homeRestoreFromTrashTitle": "Restore from Trash",
   "commonBulletItem": "• {item}",
   "commonListSeparator": ", ",
+  "commonNameListSeparator": ", ",
+  "commonMetaSeparator": " · ",
   "homeFolderMenuTooltip": "Folder menu",
   "homeClipboardCutStatus": "{count, plural, one{{count} item cut} other{{count} items cut}}",
   "homeClipboardCopiedStatus": "{count, plural, one{{count} item copied} other{{count} items copied}}",

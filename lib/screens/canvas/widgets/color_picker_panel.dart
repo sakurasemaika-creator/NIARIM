@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../../../engine/undo_manager.dart' as app_undo;
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/palette_labels.dart';
 import '../../../models/color_palette.dart';
 import '../../../services/export_share_service.dart';
 import '../../../services/palette_service.dart';
@@ -562,7 +563,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         color: ThemeService.activeColorScheme.tertiary,
                       ),
                     Text(
-                      p.name,
+                      paletteDisplayName(l10n, p),
                       style: localizedHeadingStyle(
                         context,
                         const TextStyle(fontSize: 12),
@@ -722,7 +723,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                     labelText: l10n.colorPickerPaletteNameLabel,
                     confirmLabel: l10n.commonChange,
                     cancelLabel: l10n.commonCancel,
-                    initialName: palette.name,
+                    initialName: paletteDisplayName(l10n, palette),
                     onSubmit: (name) =>
                         paletteService.renamePalette(palette.id, name),
                   ),
@@ -754,7 +755,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       }
                       if (!await confirmDelete(
                         context,
-                        itemName: palette.name,
+                        itemName: paletteDisplayName(l10n, palette),
                       )) {
                         return;
                       }
@@ -805,7 +806,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                 SharedAssetCardService.exportSettings(
                   context,
                   kind: 'palette',
-                  name: palette.name,
+                  name: paletteDisplayName(l10n, palette),
                   settings: palette.toJson(),
                 );
               },
@@ -820,7 +821,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       showDialog(
                         context: context,
                         builder: (_) => QrShareDialog(
-                          title: palette.name,
+                          title: paletteDisplayName(l10n, palette),
                           payload: payload,
                         ),
                       );

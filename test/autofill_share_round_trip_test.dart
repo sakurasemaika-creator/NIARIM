@@ -129,7 +129,8 @@ void main() {
       frameIndex: 0,
       lineartLayerId: layer.id,
       partId: part,
-      partName: part,
+      lineartName: part,
+      fillName: part,
     );
     final tiles = service.tileManagerOf(projectId);
     final width = tiles.canvasWidth;

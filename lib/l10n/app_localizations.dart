@@ -6225,6 +6225,12 @@ abstract class AppLocalizations {
   /// **'パレット名'**
   String get colorPickerPaletteNameLabel;
 
+  /// 最初から用意しているカラーパレット（名前を変えていないとき）の表示名
+  ///
+  /// In ja, this message translates to:
+  /// **'マイパレット'**
+  String get colorPickerDefaultPaletteName;
+
   /// No description provided for @colorPickerFavoriteAdd.
   ///
   /// In ja, this message translates to:
@@ -8889,6 +8895,12 @@ abstract class AppLocalizations {
   /// **'標準フォント'**
   String get canvasTextStandardFont;
 
+  /// テキストツールに同梱している書体（Noto Serif JP）の名前
+  ///
+  /// In ja, this message translates to:
+  /// **'源ノ明朝'**
+  String get textFontBundledNotoSerifJp;
+
   /// No description provided for @canvasTextBold.
   ///
   /// In ja, this message translates to:
@@ -8978,6 +8990,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'「{example}」のように入力すると、基底文字の上（横書き）または右側（縦書き）に小さくふりがなが表示されます。縦書き・横書きどちらでも使えますが、ルビを含むテキストは横書きでの自動折り返しが効かなくなります（手動改行のみ対応）。'**
   String canvasHelpRubyBody(String example);
+
+  /// ルビの入力の例（{}で囲む中身。縦棒の左が親文字、右が読み）
+  ///
+  /// In ja, this message translates to:
+  /// **'漢字|かんじ'**
+  String get canvasHelpRubyExample;
 
   /// No description provided for @layerPanelTitle.
   ///
@@ -9098,6 +9116,24 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'選択{n}'**
   String layerPanelDefaultSelectionName(int n);
+
+  /// テキストツールで足したテキストレイヤーの既定の名前（作った時の言語で保存する）
+  ///
+  /// In ja, this message translates to:
+  /// **'テキスト{n}'**
+  String layerPanelDefaultTextName(int n);
+
+  /// 自動塗り用線画レイヤーにパーツを割り当てたときの名前（nameはパーツ名）
+  ///
+  /// In ja, this message translates to:
+  /// **'{name}（線画）'**
+  String layerPanelAutofillLineartLayerName(String name);
+
+  /// 自動塗りで作る・パーツを割り当てた自動塗りレイヤーの名前（nameはパーツ名）
+  ///
+  /// In ja, this message translates to:
+  /// **'{name}（自動塗り）'**
+  String layerPanelAutofillFillLayerName(String name);
 
   /// No description provided for @layerPanelClippingBadge.
   ///
@@ -18651,6 +18687,12 @@ abstract class AppLocalizations {
   /// **'ミッション達成'**
   String get missionCompletedTitle;
 
+  /// ミッション達成の知らせで、達成したミッションを1つずつ並べる行
+  ///
+  /// In ja, this message translates to:
+  /// **'・{title}'**
+  String missionCompletedListItem(String title);
+
   /// ミッション達成の知らせ：報酬の受け取り方
   ///
   /// In ja, this message translates to:
@@ -18980,6 +19022,18 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'、'**
   String get commonListSeparator;
+
+  /// パーツ名・レイヤー名など短い名前を並べるときの区切り（日本語は中黒）
+  ///
+  /// In ja, this message translates to:
+  /// **'・'**
+  String get commonNameListSeparator;
+
+  /// 1行の補足（形式と大きさ、使用中・未使用など）を並べるときの区切り
+  ///
+  /// In ja, this message translates to:
+  /// **' ・ '**
+  String get commonMetaSeparator;
 
   /// 共有・作品一覧のフォルダの行にある「…」ボタンの説明
   ///

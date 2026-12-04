@@ -161,11 +161,8 @@ final d = """三重""";
 
   test('キャンバスの描画フィルターパネルとキャンバス画面に日本語の文字列リテラルが'
       '残っていない', () {
-    // 識別子・書式の例として日本語を使っているもの（画面の文言ではない）。
-    const allowed = {
-      // ルビ記法の書式例。どの言語でも同じ記法を示すため、そのまま埋め込む。
-      '{漢字|かんじ}',
-    };
+    // ルビ記法の書式例も言語ごとの例（canvasHelpRubyExample）にしたので、
+    // 許すものは無い。
     final offenders = <String>[];
     for (final path in const [
       'lib/screens/canvas/widgets/filter_panel.dart',
@@ -174,7 +171,7 @@ final d = """三重""";
       for (final (line, text) in stringLiterals(
         File(path).readAsStringSync(),
       )) {
-        if (!_japanese.hasMatch(text) || allowed.contains(text)) continue;
+        if (!_japanese.hasMatch(text)) continue;
         offenders.add('$path:$line  $text');
       }
     }

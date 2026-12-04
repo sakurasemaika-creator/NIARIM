@@ -3409,6 +3409,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get colorPickerPaletteNameLabel => '调色盘名称';
 
   @override
+  String get colorPickerDefaultPaletteName => '我的调色盘';
+
+  @override
   String get colorPickerFavoriteAdd => '加星标';
 
   @override
@@ -4876,6 +4879,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasTextStandardFont => '标准字体';
 
   @override
+  String get textFontBundledNotoSerifJp => 'Noto Serif JP';
+
+  @override
   String get canvasTextBold => '粗体';
 
   @override
@@ -4922,6 +4928,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String canvasHelpRubyBody(String example) {
     return '输入类似“$example”的格式，会在基底文字上方（横排时）或右侧（竖排时）显示小号的读音标注。竖排、横排均可使用，但含有注音标注的文字在横排时将无法自动换行（仅支持手动换行）。';
   }
+
+  @override
+  String get canvasHelpRubyExample => '名字|míngzi';
 
   @override
   String get layerPanelTitle => '图层';
@@ -4993,6 +5002,21 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String layerPanelDefaultSelectionName(int n) {
     return '选择$n';
+  }
+
+  @override
+  String layerPanelDefaultTextName(int n) {
+    return '文字$n';
+  }
+
+  @override
+  String layerPanelAutofillLineartLayerName(String name) {
+    return '$name（线稿）';
+  }
+
+  @override
+  String layerPanelAutofillFillLayerName(String name) {
+    return '$name（自动上色）';
   }
 
   @override
@@ -10401,6 +10425,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get missionCompletedTitle => '任务达成';
 
   @override
+  String missionCompletedListItem(String title) {
+    return '• $title';
+  }
+
+  @override
   String get missionCompletedBody => '可在任务页面领取奖励。';
 
   @override
@@ -10735,6 +10764,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get commonListSeparator => '、';
+
+  @override
+  String get commonNameListSeparator => '、';
+
+  @override
+  String get commonMetaSeparator => ' · ';
 
   @override
   String get homeFolderMenuTooltip => '文件夹菜单';
@@ -15207,6 +15242,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get colorPickerPaletteNameLabel => '調色盤名稱';
 
   @override
+  String get colorPickerDefaultPaletteName => '我的調色盤';
+
+  @override
   String get colorPickerFavoriteAdd => '加入最愛';
 
   @override
@@ -16674,6 +16712,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get canvasTextStandardFont => '標準字型';
 
   @override
+  String get textFontBundledNotoSerifJp => 'Noto Serif JP';
+
+  @override
   String get canvasTextBold => '粗體';
 
   @override
@@ -16720,6 +16761,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String canvasHelpRubyBody(String example) {
     return '輸入類似「$example」的格式，會在基底文字上方（橫排時）或右側（直排時）顯示小號的讀音標示。直排、橫排皆可使用，但含有注音標示的文字在橫排時將無法自動換行（僅支援手動換行）。';
   }
+
+  @override
+  String get canvasHelpRubyExample => '名字|míngzi';
 
   @override
   String get layerPanelTitle => '圖層';
@@ -16791,6 +16835,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String layerPanelDefaultSelectionName(int n) {
     return '選取$n';
+  }
+
+  @override
+  String layerPanelDefaultTextName(int n) {
+    return '文字$n';
+  }
+
+  @override
+  String layerPanelAutofillLineartLayerName(String name) {
+    return '$name（線稿）';
+  }
+
+  @override
+  String layerPanelAutofillFillLayerName(String name) {
+    return '$name（自動上色）';
   }
 
   @override
@@ -22202,6 +22261,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get missionCompletedTitle => '任務達成';
 
   @override
+  String missionCompletedListItem(String title) {
+    return '• $title';
+  }
+
+  @override
   String get missionCompletedBody => '可在任務頁面領取獎勵。';
 
   @override
@@ -22536,6 +22600,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get commonListSeparator => '、';
+
+  @override
+  String get commonNameListSeparator => '、';
+
+  @override
+  String get commonMetaSeparator => ' · ';
 
   @override
   String get homeFolderMenuTooltip => '資料夾選單';
