@@ -431,8 +431,8 @@ class _ExportScreenState extends State<ExportScreen> {
                 ),
                 if (rangeScene != null && rangeScene.frames.length > 1) ...[
                   const SizedBox(height: 8),
-                  // アプリのほかのスライダーと同じ形（1行目に名前と範囲〔押すと
-                  // 開始と終了を打てる〕、2行目にほかのスライダーと同じ幅の帯）。
+                  // アプリのほかのスライダーと同じ形（1行目に名前と範囲、2行目に
+                  // 帯、3行目に開始・終了の［－］値［＋］〔値を押すと打てる〕）。
                   LabeledRangeSlider(
                     sliderKey: const ValueKey('exportRangeFrames'),
                     valueKey: const ValueKey('exportRangeFramesText'),
@@ -537,8 +537,10 @@ class _ExportScreenState extends State<ExportScreen> {
     ];
     final outputDetails = <Widget>[
       DefaultTextStyle.merge(
-        style: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: colors.onSurfaceVariant, height: 1.45),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: colors.onSurfaceVariant,
+          height: 1.45,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 3,
@@ -1106,8 +1108,9 @@ class _ExportScreenState extends State<ExportScreen> {
 
   void _showCancelledSnackBar() {
     final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.exportCancelledSnackbar)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.exportCancelledSnackbar)));
   }
 
   void _closeProgressDialog() {

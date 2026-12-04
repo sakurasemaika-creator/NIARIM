@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'stepped_slider.dart';
 import 'typing_dialog_inset.dart';
 
 /// スライダーの数値表示部分をタップすると、直接テキスト入力で値を変更
@@ -212,6 +213,9 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
 
 /// 範囲スライダー（開始と終了の2つのつまみ）の値。押すと開始と終了を打てる。
 /// 打つ数は画面に出す数（スライダーの値＋[shownOffset]）。
+/// 範囲のスライダーの［－］［＋］の間の値（「F3」）とペンの印。押すと開始と
+/// 終了を打つダイアログが開く（[focusEnd]なら終了の欄から）。押せる所は高さ
+/// [SteppedSlider.buttonExtent]で、隣の［－］［＋］と同じ高さ。
 class EditableRangeValue extends StatelessWidget {
   const EditableRangeValue({
     super.key,
@@ -225,11 +229,13 @@ class EditableRangeValue extends StatelessWidget {
     required this.orderError,
     this.title,
     this.style,
-    this.textAlign,
     this.shownOffset = 0,
     this.textKey,
+    this.focusEnd = false,
+    this.semanticsLabel,
   });
 
+  /// 値の文（「F3」）。
   final String text;
   final RangeValues values;
   final double min;
@@ -244,7 +250,6 @@ class EditableRangeValue extends StatelessWidget {
   final String orderError;
   final String? title;
   final TextStyle? style;
-  final TextAlign? textAlign;
 
   /// 画面に出す数とスライダーの値の差（0から数えるコマを1から出すなら1）。
   final int shownOffset;
@@ -252,41 +257,76 @@ class EditableRangeValue extends StatelessWidget {
   /// 値の文（[Text]）に付けるキー。
   final Key? textKey;
 
+  /// 開いたダイアログで終了の欄から打つ。
+  final bool focusEnd;
+
+  /// 読み上げる名前（「開始 F3」）。
+  final String? semanticsLabel;
+
+  /// ペンの印の大きさ。
+  static const double pencilSize = 14;
+
+  /// 値の文の右にペンの印を置くのに要る幅（文との間を含む）。
+  static const double pencilRoom = 3 + pencilSize;
+
+  Future<void> _open(BuildContext context) async {
+    final result = await showDialog<RangeValues>(
+      context: context,
+      builder: (_) => _RangeInputDialog(
+        title: title,
+        startLabel: startLabel,
+        endLabel: endLabel,
+        orderError: orderError,
+        initial: values,
+        min: min,
+        max: max,
+        shownOffset: shownOffset,
+        focusEnd: focusEnd,
+      ),
+    );
+    if (result != null) onChanged(result);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () async {
-        final result = await showDialog<RangeValues>(
-          context: context,
-          builder: (_) => _RangeInputDialog(
-            title: title,
-            startLabel: startLabel,
-            endLabel: endLabel,
-            orderError: orderError,
-            initial: values,
-            min: min,
-            max: max,
-            shownOffset: shownOffset,
+    final ink = style?.color ?? DefaultTextStyle.of(context).style.color;
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      excludeSemantics: semanticsLabel != null,
+      // 押した色はこの値の所だけに描く（パネルの面へはみ出さない）。
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => _open(context),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: SteppedSlider.buttonExtent,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    text,
+                    key: textKey,
+                    style: style,
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Icon(
+                  Icons.edit,
+                  size: pencilSize,
+                  color: ink?.withValues(alpha: 0.75),
+                ),
+              ],
+            ),
           ),
-        );
-        if (result != null) onChanged(result);
-      },
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(text, key: textKey, style: style, textAlign: textAlign),
-          ),
-          const SizedBox(width: 2),
-          Icon(
-            Icons.edit,
-            size: 9,
-            color:
-                (style?.color ?? Theme.of(context).colorScheme.onSurfaceVariant)
-                    .withValues(alpha: 0.7),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -302,6 +342,7 @@ class _RangeInputDialog extends StatefulWidget {
     required this.min,
     required this.max,
     required this.shownOffset,
+    this.focusEnd = false,
   });
 
   final String? title;
@@ -312,6 +353,7 @@ class _RangeInputDialog extends StatefulWidget {
   final double min;
   final double max;
   final int shownOffset;
+  final bool focusEnd;
 
   @override
   State<_RangeInputDialog> createState() => _RangeInputDialogState();
@@ -418,13 +460,19 @@ class _RangeInputDialogState extends State<_RangeInputDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _field(_start, widget.startLabel, _startError, autofocus: true),
+            _field(
+              _start,
+              widget.startLabel,
+              _startError,
+              autofocus: !widget.focusEnd,
+            ),
             const SizedBox(height: 12),
             _field(
               _end,
               widget.endLabel,
               _endError,
               focusNode: _endFocus,
+              autofocus: widget.focusEnd,
               last: true,
             ),
             if (_startError == null && _endError == null)

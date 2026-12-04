@@ -577,8 +577,8 @@ class _TimelineStackOrderPanelState extends State<TimelineStackOrderPanel> {
         _hint(l10n.timelineStackRangeEmpty)
       else ...[
         const SizedBox(height: 10),
-        // The app's one slider layout: the name and the frames (tap them to
-        // type the start and end), a two-thumb slider as wide as the others.
+        // The app's one slider layout: the name and the frames, a two-thumb
+        // slider, and start/end −/+ (tap a value to type the start and end).
         LabeledRangeSlider(
           label: l10n.timelineStackScopeRange,
           valueText: l10n.layerPanelRangeFrameSpan(start + 1, end + 1),

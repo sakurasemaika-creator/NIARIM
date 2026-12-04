@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' hide UndoManager;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:niarim/widgets/editable_slider_value.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/undo_manager.dart';
@@ -393,8 +392,9 @@ void main() {
     await tester.ensureVisible(addRange);
     await tester.tap(addRange);
     await tester.pump();
-    // The range's frames are typed in the dialog that tapping them opens.
-    final rangeValue = find.byType(EditableRangeValue);
+    // The range's frames are typed in the dialog that tapping a value under
+    // the slider opens (the end's value opens it at the end).
+    final rangeValue = find.byKey(const ValueKey('rangeSliderEndEdit'));
     await tester.ensureVisible(rangeValue);
     await tester.tap(rangeValue);
     await tester.pumpAndSettle();
@@ -609,7 +609,7 @@ void main() {
     await tester.tap(pastEnd);
     await tester.pump();
     expect(tester.takeException(), isNull);
-    final pastEndValue = find.byType(EditableRangeValue);
+    final pastEndValue = find.byKey(const ValueKey('rangeSliderStartEdit'));
     await tester.ensureVisible(pastEndValue);
     await tester.tap(pastEndValue);
     await tester.pumpAndSettle();

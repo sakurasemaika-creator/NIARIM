@@ -202,10 +202,11 @@ class LabeledSlider extends StatelessWidget {
 }
 
 /// [LabeledSlider]と同じ形の範囲スライダー（開始と終了の2つのつまみ）。1行目に
-/// 項目名と範囲（押すと開始と終了を打てる）、2行目にスライダー（通り道は
-/// [LabeledSlider]と同じ幅）。1つの［－］［＋］ではどちらのつまみを動かすか
-/// 決まらないので、3行目に「開始 ［－］値［＋］」「終了 ［－］値［＋］」を
-/// 並べる（入らない幅では2行）。開始は終了を、終了は開始を越えない。
+/// 項目名と範囲、2行目にスライダー（横幅いっぱい）。1つの［－］［＋］では
+/// どちらのつまみを動かすか決まらないので、3行目に「開始 ［－］値✎［＋］」
+/// 「終了 ［－］値✎［＋］」を並べる（入らない幅では2行）。値とペンの印を押すと
+/// 開始と終了を打つダイアログが開く（押した方の欄から）。開始は終了を、終了は
+/// 開始を越えない。
 class LabeledRangeSlider extends StatelessWidget {
   const LabeledRangeSlider({
     super.key,
@@ -298,31 +299,13 @@ class LabeledRangeSlider extends StatelessWidget {
                 label,
                 style: const TextStyle(fontSize: 13, height: 1.35),
               ),
-              action: onChanged == null
-                  ? Text(
-                      valueText,
-                      key: valueKey,
-                      style: valueTextStyle,
-                      textAlign: TextAlign.end,
-                    )
-                  : EditableRangeValue(
-                      text: valueText,
-                      textKey: valueKey,
-                      style: valueTextStyle,
-                      textAlign: TextAlign.end,
-                      title: label,
-                      values: clamped,
-                      min: min,
-                      max: max,
-                      shownOffset: shownOffset,
-                      startLabel: startLabel,
-                      endLabel: endLabel,
-                      orderError: orderError,
-                      onChanged: (v) {
-                        onChanged!(v);
-                        onChangeEnd?.call(v);
-                      },
-                    ),
+              // 開始と終了を打つのは、下の行の値（数字とペン）を押したとき。
+              action: Text(
+                valueText,
+                key: valueKey,
+                style: valueTextStyle,
+                textAlign: TextAlign.end,
+              ),
             ),
           ),
           // ［－］［＋］はすぐ下の行にあるので、スライダーは横幅いっぱい。
@@ -386,7 +369,11 @@ class LabeledRangeSlider extends StatelessWidget {
       widthOf(l10n.rangeSliderStartSide),
       widthOf(l10n.rangeSliderEndSide),
     );
-    final valueWidth = math.max(widthOf(_shown(min)), widthOf(_shown(max))) + 8;
+    // 値の欄は数字の右のペンの印の分も取る（押せる所の左右に4pxずつ）。
+    final valueWidth =
+        math.max(widthOf(_shown(min)), widthOf(_shown(max))) +
+        EditableRangeValue.pencilRoom +
+        8;
 
     void move(double to) {
       final snapped = min + ((to - min) / step).round() * step;
@@ -439,13 +426,38 @@ class LabeledRangeSlider extends StatelessWidget {
         button(minus: true),
         SizedBox(
           width: valueWidth,
-          child: Text(
-            _shown(value),
-            key: ValueKey('rangeSlider${start ? 'Start' : 'End'}Value'),
-            style: style,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-          ),
+          child: enabled
+              // 数字とペンを押すと開始と終了を打つダイアログ（押した方の欄から）。
+              ? EditableRangeValue(
+                  key: ValueKey('rangeSlider${start ? 'Start' : 'End'}Edit'),
+                  text: _shown(value),
+                  textKey: ValueKey(
+                    'rangeSlider${start ? 'Start' : 'End'}Value',
+                  ),
+                  style: style,
+                  title: label,
+                  values: at,
+                  min: min,
+                  max: max,
+                  shownOffset: shownOffset,
+                  startLabel: startLabel,
+                  endLabel: endLabel,
+                  orderError: orderError,
+                  focusEnd: !start,
+                  semanticsLabel: '$name ${_shown(value)}',
+                  onChanged: (v) {
+                    onChanged!(v);
+                    onChangeEnd?.call(v);
+                  },
+                )
+              : Center(
+                  child: Text(
+                    _shown(value),
+                    key: ValueKey('rangeSlider${start ? 'Start' : 'End'}Value'),
+                    style: style,
+                    maxLines: 1,
+                  ),
+                ),
         ),
         button(minus: false),
       ],

@@ -3,7 +3,11 @@
 // 場合はマイナスのところに開始と書いてプラスのところに終了と書いておけば
 // わかりやすい」に対して、開始と終了それぞれに［－］［＋］を置く形で決めた）。
 // 開始は終了を、終了は開始を越えず、押せる所は48×48、入らない幅では2行に
-// なってはみ出さないことを見張る。画像は build/slider-unified/ へ書く。
+// なってはみ出さないことを見張る。開始と終了を打つダイアログは［－］［＋］の
+// 間の値とペンの印を押して開く（所有者の依頼、2026-12-04「スライダーの下にある
+// プラスマイナスボタンの真ん中にある数字の右側にペンアイコンをつけてその数字と
+// ペンをボタンとして起動するようにしたほうがわかりやすい」）。画像は
+// build/slider-unified/ へ書く。
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -227,15 +231,136 @@ void main() {
     debugDisableShadows = true;
   });
 
-  testWidgets('the range text still opens the start and end typing dialog', (
+  testWidgets('the value and pencil between −/+ open the typing dialog', (
     tester,
   ) async {
     final changes = <RangeValues>[];
     await _pump(tester, changes: changes, initial: const RangeValues(0, 7));
+    final l10n = lookupAppLocalizations(const Locale('ja'));
+    // The range above the slider is only shown: it opens nothing.
+    expect(find.text('1〜8'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.ancestor(of: find.text('1〜8'), matching: find.byType(Padding)),
+        matching: find.byIcon(Icons.edit),
+      ),
+      findsNWidgets(2),
+      reason: 'only the two values under the slider carry a pencil',
+    );
     await tester.tap(find.text('1〜8'));
     await tester.pumpAndSettle();
-    final l10n = lookupAppLocalizations(const Locale('ja'));
-    expect(find.text(l10n.layerPanelRangeStartFrameLabel), findsOneWidget);
-    expect(find.text(l10n.layerPanelRangeEndFrameLabel), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    for (final side in ['Start', 'End']) {
+      final button = find.byKey(ValueKey('rangeSlider${side}Edit'));
+      // As tall as the −/+ beside it, the pencil right of the value.
+      expect(tester.getSize(button).height, 48);
+      final value = tester.getRect(
+        find.byKey(ValueKey('rangeSlider${side}Value')),
+      );
+      final pencil = tester.getRect(
+        find.descendant(of: button, matching: find.byIcon(Icons.edit)),
+      );
+      expect(pencil.left, greaterThanOrEqualTo(value.right));
+      expect(
+        tester.getRect(button).left,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byKey(ValueKey('rangeSlider${side}Minus'))).right,
+        ),
+      );
+      expect(
+        tester.getRect(button).right,
+        lessThanOrEqualTo(
+          tester.getRect(find.byKey(ValueKey('rangeSlider${side}Plus'))).left,
+        ),
+      );
+    }
+
+    // The end's value opens the dialog at the end.
+    await tester.tap(find.byKey(const ValueKey('rangeSliderEndEdit')));
+    await tester.pumpAndSettle();
+    final startField = find.widgetWithText(
+      TextField,
+      l10n.layerPanelRangeStartFrameLabel,
+    );
+    final endField = find.widgetWithText(
+      TextField,
+      l10n.layerPanelRangeEndFrameLabel,
+    );
+    expect(startField, findsOneWidget);
+    expect(endField, findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(of: endField, matching: find.byType(EditableText)),
+          )
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
+    await tester.enterText(endField, '5');
+    await tester.tap(find.text(l10n.commonOk));
+    await tester.pumpAndSettle();
+    expect(changes.last, const RangeValues(0, 4));
+    expect(_shown(tester, 'End'), 'F5');
+
+    // The start's value opens it at the start.
+    await tester.tap(find.byKey(const ValueKey('rangeSliderStartEdit')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: startField,
+              matching: find.byType(EditableText),
+            ),
+          )
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
+    await tester.enterText(startField, '3');
+    await tester.tap(find.text(l10n.commonOk));
+    await tester.pumpAndSettle();
+    expect(changes.last, const RangeValues(2, 4));
+    expect(_shown(tester, 'Start'), 'F3');
+  });
+
+  testWidgets('a range slider that cannot be changed shows plain values', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ja'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              final l10n = AppLocalizations.of(context)!;
+              return LabeledRangeSlider(
+                label: l10n.timelineStackScopeRange,
+                valueText: '1〜8',
+                startLabel: l10n.layerPanelRangeStartFrameLabel,
+                endLabel: l10n.layerPanelRangeEndFrameLabel,
+                orderError: l10n.layerPanelRangeOrderError,
+                sideText: (v) => 'F${v.round() + 1}',
+                min: 0,
+                max: 11,
+                divisions: 11,
+                values: const RangeValues(0, 7),
+                onChanged: null,
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('rangeSliderStartEdit')), findsNothing);
+    expect(find.byIcon(Icons.edit), findsNothing);
+    expect(_shown(tester, 'Start'), 'F1');
   });
 }
