@@ -16,13 +16,17 @@ import type { AiTriageRecord, ReportItem, ReportStatus, UserItem, WorkItem } fro
 import { TABLE_ITEM_TYPE } from "./types";
 
 /**
- * Report triage on the owner's Claude subscription (no Anthropic API key):
+ * Report triage with Muse in the owner's own chat (no AI provider API key):
  *
- * - the triage bot, a scheduled Claude session with the bearer token from
- *   the admin page, reads untriaged reports and writes one judgment each
- *   (`/triage-bot/...`, source `subscription`);
- * - the admin page copies a prompt for Claude chat and pastes Claude's JSON
- *   answer back (`/admin/triage/...`, source `chat`).
+ * - the admin page copies a prompt for a Muse chat and pastes Muse's JSON
+ *   answer back (`/admin/triage/...`, source `chat`);
+ * - the triage bot (`/triage-bot/...`, source `subscription`) is the
+ *   bearer-token API a scheduled judge would call. The scheduled Claude
+ *   Code session that used to drive it is discontinued: Muse has no API
+ *   and no scheduled session in the product, so nothing currently drives
+ *   this path. The endpoint and its token stay, so the owner's own
+ *   scheduled Muse task could drive it in future — that is not set up
+ *   here, and the token must never be pasted into a chat.
  *
  * Both only read open reports and write the same advisory `aiTriage` record.
  * A `critical` judgment on a work hides it pending review
@@ -221,8 +225,10 @@ export async function triageReportViews(reports: ReportItem[]): Promise<TriageRe
 export type SubscriptionTriageSource = "subscription" | "chat";
 
 const MODEL_OF_SOURCE: Record<SubscriptionTriageSource, string> = {
-  subscription: "claude-subscription",
-  chat: "claude-chat",
+  // No scheduled session drives the bot path today (see the header
+  // comment); the label is for a judgment arriving through that path.
+  subscription: "muse-scheduled",
+  chat: "muse-chat",
 };
 
 function assertTriageable(report: ReportItem | undefined): asserts report is ReportItem {
@@ -283,7 +289,7 @@ export async function applyTriageJudgment(
   return { autoHidden };
 }
 
-// --- The prompt for Claude chat ------------------------------------------------
+// --- The prompt for a Muse chat ------------------------------------------------
 
 /** User text goes inside tags, so it must not be able to close them. */
 function escapeData(text: string): string {
@@ -322,9 +328,9 @@ function reportBlock(view: TriageReportView): string {
 }
 
 /**
- * A self-contained prompt for pasting into Claude chat on the owner's
- * subscription. Claude's answer (one ```json block) is pasted back into
- * POST /admin/triage/results. Empty when there is nothing to triage.
+ * A self-contained prompt for pasting into a Muse chat. Muse's answer (one
+ * ```json block) is pasted back into POST /admin/triage/results. Empty when
+ * there is nothing to triage.
  */
 export function buildChatTriagePrompt(views: TriageReportView[]): string {
   if (views.length === 0) return "";

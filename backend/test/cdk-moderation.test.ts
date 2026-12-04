@@ -42,7 +42,7 @@ describe("moderation infrastructure", () => {
     expect(ssm.every((s) => s.Action === "ssm:GetParameter")).toBe(true);
     expect(resources).toContain(":parameter/niarim/moderation/admin-emails");
     expect(resources).toContain(":parameter/niarim/moderation/resend-api-key");
-    // No Anthropic API key: Claude judges reports on the owner's subscription.
+    // No AI provider API key: Muse judges reports in the owner's own chat.
     expect(resources).not.toContain("anthropic");
     expect(resources).not.toContain("*");
     template.hasResourceProperties("AWS::Lambda::Function", {

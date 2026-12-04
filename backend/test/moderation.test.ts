@@ -149,7 +149,7 @@ describe("admin authentication", () => {
     expect(ok.body).toMatchObject({ email: "helper@example.com", settings: {
       reportHideThreshold: 3, strikeSuspendThreshold: 3, mailDailyCap: 30,
     } });
-    // No Anthropic API key, so there is no AI mode to show or switch.
+    // No AI provider API key, so there is no AI mode to show or switch.
     expect(Object.keys(ok.body.settings).filter((key) => key.startsWith("ai"))).toEqual([]);
   });
 
@@ -387,14 +387,14 @@ describe("report mail", () => {
   });
 });
 
-describe("no Anthropic API key", () => {
+describe("no AI API key", () => {
   it("has no admin setting for an API-key AI mode", async () => {
     const response = await call("POST", "/admin/settings", { body: { aiMode: "always" } });
     expect(response.status).toBe(404);
     expect(fake.get("MODERATION_SETTINGS", "META")).toBeUndefined();
   });
 
-  it("never reads an Anthropic key and writes no AI judgment from the worker", async () => {
+  it("never reads an AI provider key and writes no AI judgment from the worker", async () => {
     params[RESEND_PARAM] = "re-test";
     seedWork(workIds[0]);
     const report = seedReport(workIds[0], reporters[0], "2026-11-25T01:00:00.000Z");
@@ -430,7 +430,7 @@ describe("moderation worker", () => {
     expect(mails[0].text).not.toContain(reporters[0]);
   });
 
-  it("says in the mail when Claude's judgment already hid the work", async () => {
+  it("says in the mail when Muse's judgment already hid the work", async () => {
     params[RESEND_PARAM] = "re-test";
     seedWork(workIds[0], {
       moderationHidden: true, moderationAutoHidden: true, moderationAutoHiddenReason: "ai",

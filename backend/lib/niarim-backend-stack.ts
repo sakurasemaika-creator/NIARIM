@@ -66,7 +66,7 @@ const FUNCTION_LOG_RETENTION = logs.RetentionDays.ONE_MONTH;
  * NAMES are in the repository; the owner creates the values in the AWS
  * console (backend/README.md「作品広場の通報対応」). A missing parameter
  * turns the matching feature off (admin API → 403, mail skipped). There is
- * no Anthropic API key: Claude judges reports on the owner's subscription.
+ * no AI provider API key: Muse judges reports in the owner's own chat.
  */
 export const MODERATION_PARAMETERS = {
   adminEmails: "/niarim/moderation/admin-emails",

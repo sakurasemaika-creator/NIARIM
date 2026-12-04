@@ -23,8 +23,8 @@ import { TABLE_ITEM_TYPE } from "../lib/types";
  * account's small Lambda concurrency away from the API. Every record is
  * idempotent: at most one mail per target per hour.
  *
- * The worker never calls an AI. Claude judges reports later on the owner's
- * subscription (moderationTriage.ts), not through an Anthropic API key.
+ * The worker never calls an AI. Muse judges reports later, in the owner's
+ * own chat (moderationTriage.ts). No AI provider API key is involved.
  */
 export interface WorkerDeps {
   createSender?: (apiKey: string, config: ModerationConfig) => MailSender;

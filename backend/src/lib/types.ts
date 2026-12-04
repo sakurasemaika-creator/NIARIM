@@ -294,7 +294,8 @@ export interface ReportItem {
   reviewedAt?: string;
   reviewedBy?: string;
   reviewNote?: string;
-  // Claude's advisory judgment on the owner's subscription (moderationTriage.ts).
+  // Muse's advisory judgment, pasted back from the owner's Muse chat
+  // (moderationTriage.ts).
   aiTriage?: AiTriageRecord;
 }
 
@@ -308,9 +309,10 @@ export interface AiTriageRecord {
   model?: string;
   refusalCategory?: string | null;
   /**
-   * Where the judgment came from: the scheduled triage bot on the owner's
-   * Claude subscription (`subscription`) or a result pasted back from Claude
-   * chat on the admin page (`chat`). No Anthropic API key is used.
+   * Where the judgment came from: the triage bot's bearer-token path
+   * (`subscription`, currently undriven — see moderationTriage.ts) or a
+   * result pasted back from a Muse chat on the admin page (`chat`). No AI
+   * provider API key is used.
    */
   source?: "subscription" | "chat";
   triagedAt: string;

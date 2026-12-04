@@ -20,11 +20,11 @@ import {
 import { adminSettings, pageLimit } from "./admin";
 
 /**
- * Report triage on the owner's Claude subscription (moderationTriage.ts).
+ * Report triage with Muse in the owner's own chat (moderationTriage.ts).
  *
- * `/triage-bot/...` is called server to server by the scheduled Claude
- * session with the bot token (no CORS). `/admin/triage/...` is the admin
- * page: the token, and the copy/paste flow for Claude chat.
+ * `/triage-bot/...` is the bearer-token API a scheduled judge would call
+ * (no CORS); no scheduled session drives it today. `/admin/triage/...` is
+ * the admin page: the token, and the copy/paste flow for a Muse chat.
  */
 
 const MAX_RESULTS = 50;
@@ -72,7 +72,7 @@ export async function revokeAdminTriageToken(event: APIGatewayProxyEventV2) {
   return ok({ ok: true, settings: await adminSettings() });
 }
 
-/** GET /admin/triage/prompt?limit= — the prompt to paste into Claude chat. */
+/** GET /admin/triage/prompt?limit= — the prompt to paste into a Muse chat. */
 export async function getAdminTriagePrompt(event: APIGatewayProxyEventV2) {
   await authenticateAdmin(event);
   const limit = pageLimit(event.queryStringParameters?.limit);
@@ -107,7 +107,7 @@ async function applyChatResult(raw: unknown): Promise<ResultOutcome> {
 
 /**
  * POST /admin/triage/results  body: {results: [{reportId, severity, category, recommendedAction, rationale}]}
- * Applies Claude chat's answer one item at a time; always 200 with a result per item.
+ * Applies Muse chat's answer one item at a time; always 200 with a result per item.
  */
 export async function submitAdminTriageResults(event: APIGatewayProxyEventV2) {
   await authenticateAdmin(event);

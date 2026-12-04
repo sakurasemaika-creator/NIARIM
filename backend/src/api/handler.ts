@@ -221,8 +221,9 @@ const routes: Route[] = [
   route("GET", "/admin/triage/prompt", (e) => getAdminTriagePrompt(e)),
   route("POST", "/admin/triage/results", (e) => submitAdminTriageResults(e)),
 
-  // Report triage bot: a scheduled Claude session on the owner's subscription,
+  // Report triage bot: the bearer-token API a scheduled judge would call,
   // with the bearer token created on the admin page. Server to server, no CORS.
+  // No scheduled session drives it today (see moderationTriage.ts).
   route("GET", "/triage-bot/reports", (e) => listTriageBotReports(e)),
   route("POST", "/triage-bot/reports/{id}/triage", (e, p) => submitTriageBotJudgment(e, p.id)),
 ];

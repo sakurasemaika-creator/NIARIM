@@ -122,7 +122,7 @@ backend/
 | POST     | `/me/gifts/presents/{id}/claim` | プレゼントを受け取る（1アカウント1回）                                                               | 必須                                             |
 | POST     | `/me/gifts/coupons/redeem`      | クーポンコードでオパールを受け取る（1アカウント1回）                                                 | 必須                                             |
 | GET/POST | `/admin/...`                    | 通報の管理API（下の「作品広場の通報対応」）                                                          | 必須（GoogleのIDトークン＋SSMの管理者リスト）    |
-| GET/POST | `/triage-bot/...`               | 通報の判定ボット（下の「Claudeのサブスクリプションでの判定」）                                       | 必須（管理ページで作る判定用のトークン）         |
+| GET/POST | `/triage-bot/...`               | 通報の判定ボット（下の「Museでの判定」）                                                             | 必須（管理ページで作る判定用のトークン）         |
 
 投稿枠（`/me/post-quota`・`POST /works`）の1日は、YouTubeのクォータの1日（米国太平洋時間の0時で切り替わる。
 日本時間では冬は17時、米国の夏時間の間は16時）。`GET /me/post-quota`の`resetsAt`と、枠が尽きたときの409
@@ -395,7 +395,7 @@ GSI・テーブルは増やしていない（`CAPACITY_PLAN` は変わらない�
 
 - **一時非掲載**：1つの作品に、未対応（pending・reviewing）の通報をした**別々のアカウントが3人**に達すると、
   確認が終わるまで作品を非掲載にする（`moderationHidden: true` と `moderationAutoHidden: true`）。
-  Claudeの判定（下の「Claudeのサブスクリプションでの判定」）が「重大（critical）」のときも同じく一時非掲載にする（`moderationAutoHiddenReason: "ai"`）。
+  Museの判定（下の「Museでの判定」）が「重大（critical）」のときも同じく一時非掲載にする（`moderationAutoHiddenReason: "ai"`）。
   非掲載は既存の `moderationHidden` なので、公開の一覧・検索・ランキング・詳細・通報の対象からは今までどおり外れる。
 - **「対応不要（dismiss）」**にすると、その作品の未対応の通報をすべて完了にし、自動で隠した作品は掲載に戻す
   （運営が自分で非掲載にした作品は戻さない）。
@@ -430,19 +430,22 @@ GSI・テーブルは増やしていない（`CAPACITY_PLAN` は変わらない�
   その日に1度だけ「`[NIARIM通報]多数の通報があります`」を送り、以降はメールせずに通報だけ保存する。
   Resendは既存のWebサイトのアカウントを使う。
 
-#### Claudeのサブスクリプションでの判定（APIキーなし）
+#### Museでの判定（APIキーなし）
 
-AnthropicのAPIキーは使わない（所有者の判断、2026-11-25）。通報の判定は、所有者のClaudeのサブスクリプションで
-行う。どちらも同じ決まり（`src/lib/moderationAi.ts` の `TRIAGE_GUIDELINES`）・同じ形の `aiTriage` を通報に保存し、
-`source` で出どころを見分ける（`subscription`＝判定ボット、`chat`＝チャットから貼り付け）。
+AI事業者のAPIキーは使わない（所有者の判断、2026-11-25。2026-12-03にClaudeからMuseへ切り替え）。
+通報の判定は、所有者がMuseとのチャットで行う。判定は同じ決まり（`src/lib/moderationAi.ts` の
+`TRIAGE_GUIDELINES`）・同じ形の `aiTriage` を通報に保存し、`source` で出どころを見分ける
+（`subscription`＝判定ボット、`chat`＝チャットから貼り付け）。
 
-- **自動の下見（判定ボット）**：決まった時刻に動くClaude Codeのセッション（クラウド）が、判定用のトークンで
-  `GET /triage-bot/reports` から未判定の通報を読み、1件ずつ `POST /triage-bot/reports/{reportId}/triage` で
-  判定を書く。トークンは管理ページで作る（`nrtb_` で始まる。**作ったときに1度だけ表示**され、保存されるのは
+- **自動の下見（判定ボット）**：決まった時刻に動くClaude Codeのセッションは廃止した。Museには
+  プログラムから呼び出す口も、製品としての定例セッションもないため、自動の下見の代わりは現在ない。
+  `/triage-bot/...` のAPIと判定用のトークンは残してあるが、何も動かしていない。所有者自身の定例の
+  MuseタスクでこのAPIを呼ぶことはできるが、それは製品の仕組みではなく、ここでは設定していない。
+  トークンは管理ページで作る（`nrtb_` で始まる。**作ったときに1度だけ表示**され、保存されるのは
   SHA-256のハッシュだけ）。作り直すと前のトークンは使えなくなり、取り消しもできる（ほかのLambdaの
   コンテナは最長30秒前の設定を覚えている）。最後に使った時刻（10分ごと）は管理ページに出る。
 - **チャットで判定（ボタン）**：管理ページの `GET /admin/triage/prompt` が、決まり・通報・答えの形を1つにまとめた
-  文を作る。Claudeのチャットに貼り、返ってきた ` ```json ` のコードブロックを `POST /admin/triage/results` で
+  文を作る。Museとのチャットに貼り、返ってきた ` ```json ` のコードブロックを `POST /admin/triage/results` で
   貼り戻す（1件ずつ反映し、失敗した通報だけ理由のコードを返す）。
 
 判定ボットができるのは、**未対応（pending・reviewing）で、まだ判定の無い通報を
@@ -455,11 +458,11 @@ AnthropicのAPIキーは使わない（所有者の判断、2026-11-25）。通�
 | メソッド | パス                                    | 認証                                       | 本文（JSON）                                                                           | 返すもの                                                                                                                                                                                                                         |
 | -------- | --------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET      | `/triage-bot/reports?limit=`            | `Authorization: Bearer <判定用のトークン>` | -                                                                                      | `{guidelines, outputFormat, reports: [TriageReport]}`。未判定の通報を古い順に、`limit`は1〜50（既定20）。`guidelines`は判定の決まり、`outputFormat`は1件の判定のJSON Schema                                                      |
-| POST     | `/triage-bot/reports/{reportId}/triage` | `Authorization: Bearer <判定用のトークン>` | `{severity, category, recommendedAction, rationale}`                                   | `{ok: true, autoHidden}`（`autoHidden`＝この判定で一時非掲載にしたか）。保存する判定の`model`は`claude-subscription`、`source`は`subscription`                                                                                   |
+| POST     | `/triage-bot/reports/{reportId}/triage` | `Authorization: Bearer <判定用のトークン>` | `{severity, category, recommendedAction, rationale}`                                   | `{ok: true, autoHidden}`（`autoHidden`＝この判定で一時非掲載にしたか）。保存する判定の`model`は`muse-scheduled`、`source`は`subscription`                                                                                   |
 | POST     | `/admin/triage/token`                   | 管理API                                    | -                                                                                      | `{token, createdAt, settings}`（トークンを作る・作り直す。トークンが返るのはここだけ）                                                                                                                                           |
 | POST     | `/admin/triage/token/revoke`            | 管理API                                    | -                                                                                      | `{ok: true, settings}`                                                                                                                                                                                                           |
 | GET      | `/admin/triage/prompt?limit=`           | 管理API                                    | -                                                                                      | `{prompt, reportCount, reportIds}`（チャットに貼る文。通報が無ければ`prompt`は空の文字列）                                                                                                                                       |
-| POST     | `/admin/triage/results`                 | 管理API                                    | `{results: [{reportId, severity, category, recommendedAction, rationale}]}`（1〜50件） | `{results: [{reportId, ok: true, autoHidden} \| {reportId, ok: false, code}]}`（いつも200。`code`は`INVALID_TRIAGE`・`NOT_FOUND`・`REPORT_RESOLVED`・`ALREADY_TRIAGED`）。保存する判定の`model`は`claude-chat`、`source`は`chat` |
+| POST     | `/admin/triage/results`                 | 管理API                                    | `{results: [{reportId, severity, category, recommendedAction, rationale}]}`（1〜50件） | `{results: [{reportId, ok: true, autoHidden} \| {reportId, ok: false, code}]}`（いつも200。`code`は`INVALID_TRIAGE`・`NOT_FOUND`・`REPORT_RESOLVED`・`ALREADY_TRIAGED`）。保存する判定の`model`は`muse-chat`、`source`は`chat` |
 
 - `TriageReport`：`reportId`・`targetType`（`work`/`account`）・`reason`・`createdAt`・`reporterCount`（未対応の通報を
   した別々のアカウントの数）・`work`（`{available, title, description, tags, thumbnailUrl, youtubeUrl}`、

@@ -365,7 +365,7 @@ describe("triage bot judgments", () => {
     expect(saved.body).toEqual({ ok: true, autoHidden: false });
     expect(fake.get(report.pk, report.sk)!.aiTriage).toEqual({
       status: "ok", severity: "low", category: "none", recommendedAction: "keep",
-      rationale: "問題は見当たらない", model: "claude-subscription", source: "subscription",
+      rationale: "問題は見当たらない", model: "muse-scheduled", source: "subscription",
       triagedAt: expect.any(String),
     });
     expect(fake.get(report.pk, report.sk)!.status).toBe("pending");
@@ -476,7 +476,7 @@ describe("triage bot judgments", () => {
   });
 });
 
-describe("Claude chat copy and paste on the admin page", () => {
+describe("Muse chat copy and paste on the admin page", () => {
   it("builds a self-contained prompt with the guidelines, each report and the JSON answer format", async () => {
     seedWork(workIds[0]);
     const work = seedReport(workIds[0], reporters[0], "2026-11-25T01:00:00.000Z", {
@@ -561,7 +561,7 @@ describe("Claude chat copy and paste on the admin page", () => {
     ]);
     const stored = [...fake.items.values()].find((item) => encodeReportId(item as never) === critical)!;
     expect(stored.aiTriage).toMatchObject({
-      status: "ok", severity: "critical", category: "child_safety", model: "claude-chat", source: "chat",
+      status: "ok", severity: "critical", category: "child_safety", model: "muse-chat", source: "chat",
     });
     expect(fake.get(`WORK#${workIds[0]}`, "META")).toMatchObject({ moderationAutoHiddenReason: "ai" });
     expect(fake.get(`WORK#${workIds[1]}`, "META")!.moderationHidden).toBeUndefined();
