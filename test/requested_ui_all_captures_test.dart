@@ -353,6 +353,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings).first);
     await settle();
     final filterL10n = AppLocalizations.of(tester.element(originalFrame.last))!;
+    await tester.ensureVisible(find.text(filterL10n.filterPanelTitle).last);
+    await settle();
     await tester.tap(find.text(filterL10n.filterPanelTitle).last);
     await settle();
     expect(find.byType(FilterPanel), findsOneWidget);

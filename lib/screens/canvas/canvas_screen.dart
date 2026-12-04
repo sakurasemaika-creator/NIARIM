@@ -88,7 +88,7 @@ import '../../models/canvas_dock_panel.dart';
 import '../../models/ruler.dart';
 import '../../widgets/responsive.dart';
 import '../../config/font_fallback.dart';
-import '../../widgets/list_ink_clip.dart';
+import '../../widgets/tall_sheet.dart';
 import '../../widgets/pc_workspace.dart';
 import '../../widgets/scrollable_sheet_body.dart';
 import '../../widgets/custom_automation_manager_sheet.dart';
@@ -1055,404 +1055,381 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// 背景色・オニオンスキン・フィルター・フレーム範囲選択を集約）。
   void _showEditMenu(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    showModalBottomSheet(
+    // 項目が多いので、通知の帯の下に出し、つまみで高さを変え、×・一番上から
+    // さらに下へ引く操作で閉じられるシートにする（以前は画面いっぱいに伸びて
+    // 最初の見出しが通知の帯に重なり、つまみも閉じるボタンも無かった）。
+    showTallSheet(
       context: context,
-      // 項目数が多く、画面の低い端末では収まりきらないことがあるため
-      // スクロール可能にする（以前はColumnを直置きしており、画面下端で
-      // オーバーフローすることがあった）。
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // 項目は「表示」「編集」「自動化と入力」の3つにまとめ、見出しを
-              // 付ける（以前は12項目を1列に並べていて、探す所が分からなかった）。
-              // 表示の中はよく使う順（オニオンスキン・資料ウィンドウが先）。
-              _editMenuGroupLabel(
-                ctx,
-                l10n.canvasEditMenuGroupView,
-                first: true,
-              ),
-              ListTile(
-                leading: const Icon(Icons.layers_outlined),
-                title: wordsText(context, l10n.onionSkinTitle),
-                subtitle: wordsText(
-                  context,
-                  l10n.canvasEditMenuOnionSkinSubtitle,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _toggleOnionSkinPanel();
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  _showReferenceWindow
-                      ? Icons.dashboard_customize
-                      : Icons.dashboard_customize_outlined,
-                ),
-                title: wordsText(context, l10n.canvasEditMenuReferenceWindow),
-                subtitle: isWideScreen(context)
-                    ? null
-                    : wordsText(
-                        context,
-                        l10n.canvasEditMenuReferenceWindowSubtitle,
-                      ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _setDesktopPanelVisible(
-                    CanvasDockPanel.reference,
-                    !_showReferenceWindow,
-                  );
-                },
-              ),
-              // キャンバスプレビュー（ナビゲーター）：PC/DeXモードはドックの窓、
-              // スマホは動かせる小窓（所有者の判断、2026-11-27）。
-              ListTile(
-                key: const ValueKey('canvasEditMenuPreviewNavigator'),
-                leading: Icon(
-                  _showCanvasPreviewPanel ? Icons.map : Icons.map_outlined,
-                ),
-                title: wordsText(context, l10n.canvasEditMenuPreviewNavigator),
-                subtitle: wordsText(
-                  context,
-                  l10n.canvasEditMenuPreviewNavigatorSubtitle,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _setDesktopPanelVisible(
-                    CanvasDockPanel.canvasPreview,
-                    !_showCanvasPreviewPanel,
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  _canvasBackground == CanvasBackground.white
-                      ? Icons.check_box_outline_blank
-                      : Icons.grid_4x4,
-                ),
-                title: wordsText(context, l10n.canvasEditMenuBackgroundToggle),
-                subtitle: wordsText(
-                  context,
-                  _canvasBackground == CanvasBackground.white
-                      ? l10n.canvasEditMenuBackgroundCurrentColor
-                      : l10n.canvasEditMenuBackgroundCurrentTransparent,
-                ),
-                onTap: () {
-                  _toggleBackground();
-                  Navigator.pop(ctx);
-                },
-              ),
-              // 背景色変更（プロジェクト作成時と同じ選択肢）
-              ListTile(
-                leading: Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: Color(
-                      context
-                              .read<ProjectService>()
-                              .projects
-                              .where((p) => p.id == widget.projectId)
-                              .firstOrNull
-                              ?.backgroundColor ??
-                          0xFFFFFFFF,
-                    ),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                  ),
-                ),
-                title: wordsText(context, l10n.newProjectBackgroundColorLabel),
-                // While the canvas shows transparency the colour does not
-                // show on it (U24): say so, and that the export uses it.
-                subtitle: wordsText(
-                  context,
-                  _canvasBackground == CanvasBackground.transparent
-                      ? l10n.canvasBackgroundColorHiddenWhileTransparent
-                      : l10n.canvasBackgroundColorChoices,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _showBackgroundColorPicker(context);
-                },
-              ),
-              // 選んだ表示がその場で見えるよう、この行だけ作り直す（メニューは
-              // キャンバスの画面とは別のルートなので、画面のsetStateでは
-              // 作り直されず、選ぶ前の表示のままだった）。
-              StatefulBuilder(
-                builder: (ctx, setMenuState) {
-                  final labels = {
-                    AutofillCheckMode.normal: l10n.canvasAutofillCheckNormal,
-                    AutofillCheckMode.partSeparation:
-                        l10n.canvasAutofillCheckParts,
-                    AutofillCheckMode.silhouette:
-                        l10n.canvasAutofillCheckSilhouette,
-                  };
-                  void choose(AutofillCheckMode? mode) {
-                    if (mode == null) return;
-                    setState(() => _autofillCheckMode = mode);
-                    setMenuState(() {});
-                  }
-
-                  final icon = Icon(
-                    _autofillCheckMode == AutofillCheckMode.normal
-                        ? Icons.visibility_outlined
-                        : _autofillCheckMode == AutofillCheckMode.partSeparation
-                        ? Icons.palette_outlined
-                        : Icons.contrast,
-                  );
-                  final title = wordsText(
+      title: l10n.canvasSettingsMenuTooltip,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 項目は「表示」「編集」「自動化と入力」の3つにまとめ、見出しを
+          // 付ける（以前は12項目を1列に並べていて、探す所が分からなかった）。
+          // 表示の中はよく使う順（オニオンスキン・資料ウィンドウが先）。
+          _editMenuGroupLabel(ctx, l10n.canvasEditMenuGroupView, first: true),
+          ListTile(
+            leading: const Icon(Icons.layers_outlined),
+            title: wordsText(context, l10n.onionSkinTitle),
+            subtitle: wordsText(context, l10n.canvasEditMenuOnionSkinSubtitle),
+            onTap: () {
+              Navigator.pop(ctx);
+              _toggleOnionSkinPanel();
+            },
+          ),
+          ListTile(
+            leading: Icon(
+              _showReferenceWindow
+                  ? Icons.dashboard_customize
+                  : Icons.dashboard_customize_outlined,
+            ),
+            title: wordsText(context, l10n.canvasEditMenuReferenceWindow),
+            subtitle: isWideScreen(context)
+                ? null
+                : wordsText(
                     context,
-                    l10n.canvasAutofillCheckView,
+                    l10n.canvasEditMenuReferenceWindowSubtitle,
+                  ),
+            onTap: () {
+              Navigator.pop(ctx);
+              _setDesktopPanelVisible(
+                CanvasDockPanel.reference,
+                !_showReferenceWindow,
+              );
+            },
+          ),
+          // キャンバスプレビュー（ナビゲーター）：PC/DeXモードはドックの窓、
+          // スマホは動かせる小窓（所有者の判断、2026-11-27）。
+          ListTile(
+            key: const ValueKey('canvasEditMenuPreviewNavigator'),
+            leading: Icon(
+              _showCanvasPreviewPanel ? Icons.map : Icons.map_outlined,
+            ),
+            title: wordsText(context, l10n.canvasEditMenuPreviewNavigator),
+            subtitle: wordsText(
+              context,
+              l10n.canvasEditMenuPreviewNavigatorSubtitle,
+            ),
+            onTap: () {
+              Navigator.pop(ctx);
+              _setDesktopPanelVisible(
+                CanvasDockPanel.canvasPreview,
+                !_showCanvasPreviewPanel,
+              );
+            },
+          ),
+          ListTile(
+            leading: Icon(
+              _canvasBackground == CanvasBackground.white
+                  ? Icons.check_box_outline_blank
+                  : Icons.grid_4x4,
+            ),
+            title: wordsText(context, l10n.canvasEditMenuBackgroundToggle),
+            subtitle: wordsText(
+              context,
+              _canvasBackground == CanvasBackground.white
+                  ? l10n.canvasEditMenuBackgroundCurrentColor
+                  : l10n.canvasEditMenuBackgroundCurrentTransparent,
+            ),
+            onTap: () {
+              _toggleBackground();
+              Navigator.pop(ctx);
+            },
+          ),
+          // 背景色変更（プロジェクト作成時と同じ選択肢）
+          ListTile(
+            leading: Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: Color(
+                  context
+                          .read<ProjectService>()
+                          .projects
+                          .where((p) => p.id == widget.projectId)
+                          .firstOrNull
+                          ?.backgroundColor ??
+                      0xFFFFFFFF,
+                ),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outline,
+                ),
+              ),
+            ),
+            title: wordsText(context, l10n.newProjectBackgroundColorLabel),
+            // While the canvas shows transparency the colour does not
+            // show on it (U24): say so, and that the export uses it.
+            subtitle: wordsText(
+              context,
+              _canvasBackground == CanvasBackground.transparent
+                  ? l10n.canvasBackgroundColorHiddenWhileTransparent
+                  : l10n.canvasBackgroundColorChoices,
+            ),
+            onTap: () {
+              Navigator.pop(ctx);
+              _showBackgroundColorPicker(context);
+            },
+          ),
+          // 選んだ表示がその場で見えるよう、この行だけ作り直す（メニューは
+          // キャンバスの画面とは別のルートなので、画面のsetStateでは
+          // 作り直されず、選ぶ前の表示のままだった）。
+          StatefulBuilder(
+            builder: (ctx, setMenuState) {
+              final labels = {
+                AutofillCheckMode.normal: l10n.canvasAutofillCheckNormal,
+                AutofillCheckMode.partSeparation: l10n.canvasAutofillCheckParts,
+                AutofillCheckMode.silhouette:
+                    l10n.canvasAutofillCheckSilhouette,
+              };
+              void choose(AutofillCheckMode? mode) {
+                if (mode == null) return;
+                setState(() => _autofillCheckMode = mode);
+                setMenuState(() {});
+              }
+
+              final icon = Icon(
+                _autofillCheckMode == AutofillCheckMode.normal
+                    ? Icons.visibility_outlined
+                    : _autofillCheckMode == AutofillCheckMode.partSeparation
+                    ? Icons.palette_outlined
+                    : Icons.contrast,
+              );
+              final title = wordsText(context, l10n.canvasAutofillCheckView);
+              return LayoutBuilder(
+                builder: (ctx, constraints) {
+                  // 選択肢は、項目名の右に入るときだけ右のドロップダウンに
+                  // する（長い言語・大きな文字で右に置くと、行の幅をすべて
+                  // 使って行が描けなかった）。
+                  final style = Theme.of(ctx).textTheme.titleMedium;
+                  final scaler = MediaQuery.textScalerOf(ctx);
+                  var widest = 0.0;
+                  for (final label in labels.values) {
+                    final painter = TextPainter(
+                      text: TextSpan(text: label, style: style),
+                      textDirection: Directionality.of(ctx),
+                      textScaler: scaler,
+                    )..layout();
+                    if (painter.width > widest) widest = painter.width;
+                    painter.dispose();
+                  }
+                  // 項目名の、折り返せないいちばん広い語（右に置くと項目名の
+                  // 欄が狭くなり、西語で「Vista de com / probación」と語の
+                  // 途中で折れた）。韓国語の語は、描く文と同じくつないで測る。
+                  final titlePainter = TextPainter(
+                    text: KeepTogetherText(
+                      l10n.canvasAutofillCheckView,
+                      keep: koreanWordParts(l10n.canvasAutofillCheckView),
+                    ).joinedSpan(style ?? const TextStyle()),
+                    textDirection: Directionality.of(ctx),
+                    textScaler: scaler,
+                  )..layout();
+                  final titleWord = widestUnbreakableWidth(
+                    titlePainter,
+                    reported: titlePainter.minIntrinsicWidth,
                   );
-                  return LayoutBuilder(
-                    builder: (ctx, constraints) {
-                      // 選択肢は、項目名の右に入るときだけ右のドロップダウンに
-                      // する（長い言語・大きな文字で右に置くと、行の幅をすべて
-                      // 使って行が描けなかった）。
-                      final style = Theme.of(ctx).textTheme.titleMedium;
-                      final scaler = MediaQuery.textScalerOf(ctx);
-                      var widest = 0.0;
-                      for (final label in labels.values) {
-                        final painter = TextPainter(
-                          text: TextSpan(text: label, style: style),
-                          textDirection: Directionality.of(ctx),
-                          textScaler: scaler,
-                        )..layout();
-                        if (painter.width > widest) widest = painter.width;
-                        painter.dispose();
-                      }
-                      // 項目名の、折り返せないいちばん広い語（右に置くと項目名の
-                      // 欄が狭くなり、西語で「Vista de com / probación」と語の
-                      // 途中で折れた）。韓国語の語は、描く文と同じくつないで測る。
-                      final titlePainter = TextPainter(
-                        text: KeepTogetherText(
-                          l10n.canvasAutofillCheckView,
-                          keep: koreanWordParts(l10n.canvasAutofillCheckView),
-                        ).joinedSpan(style ?? const TextStyle()),
-                        textDirection: Directionality.of(ctx),
-                        textScaler: scaler,
-                      )..layout();
-                      final titleWord = widestUnbreakableWidth(
-                        titlePainter,
-                        reported: titlePainter.minIntrinsicWidth,
-                      );
-                      titlePainter.dispose();
-                      // 選択肢の幅（▼を含む）＋先頭のアイコン・余白・項目名に
-                      // 残したい最小の幅（語が途中で折れない幅）。
-                      final fitsBeside =
-                          widest +
-                              32 +
-                              56 +
-                              32 +
-                              math.max(scaler.scale(96), titleWord) <=
-                          constraints.maxWidth;
-                      if (fitsBeside) {
-                        return ListTile(
-                          leading: icon,
-                          title: title,
-                          trailing: DropdownButton<AutofillCheckMode>(
-                            value: _autofillCheckMode,
-                            underline: const SizedBox.shrink(),
-                            items: [
-                              for (final entry in labels.entries)
-                                DropdownMenuItem(
-                                  value: entry.key,
-                                  child: wordsText(context, entry.value),
-                                ),
-                            ],
-                            onChanged: choose,
-                          ),
-                        );
-                      }
-                      // 入らないときは、選択肢を項目名の下に1つずつ並べる
-                      // （ドロップダウンを下の行に置くと、選択肢も選んだ値も
-                      // 1行の高さに収められ、折り返した文字の2行目が切れた）。
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ListTile(leading: icon, title: title),
-                          RadioGroup<AutofillCheckMode>(
-                            groupValue: _autofillCheckMode,
-                            onChanged: choose,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (final entry in labels.entries)
-                                  RadioListTile<AutofillCheckMode>(
-                                    value: entry.key,
-                                    title: wordsText(context, entry.value),
-                                    contentPadding:
-                                        const EdgeInsetsDirectional.only(
-                                          start: 56,
-                                          end: 16,
-                                        ),
-                                  ),
-                              ],
+                  titlePainter.dispose();
+                  // 選択肢の幅（▼を含む）＋先頭のアイコン・余白・項目名に
+                  // 残したい最小の幅（語が途中で折れない幅）。
+                  final fitsBeside =
+                      widest +
+                          32 +
+                          56 +
+                          32 +
+                          math.max(scaler.scale(96), titleWord) <=
+                      constraints.maxWidth;
+                  if (fitsBeside) {
+                    return ListTile(
+                      leading: icon,
+                      title: title,
+                      trailing: DropdownButton<AutofillCheckMode>(
+                        value: _autofillCheckMode,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          for (final entry in labels.entries)
+                            DropdownMenuItem(
+                              value: entry.key,
+                              child: wordsText(context, entry.value),
                             ),
-                          ),
                         ],
-                      );
-                    },
-                  );
-                },
-              ),
-              _editMenuGroupLabel(
-                ctx,
-                l10n.canvasEditMenuGroupEdit,
-                first: false,
-              ),
-              ListTile(
-                leading: const Icon(Icons.blur_on),
-                title: wordsText(context, l10n.filterPanelTitle),
-                subtitle: wordsText(context, l10n.canvasEditMenuFilterSubtitle),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _toggleFilterPanel();
-                },
-              ),
-              // 色調調整。彩度・明度・コントラストを
-              // ライブプレビューで調整し、そのまま適用するか、描画/演出
-              // フィルターへ新規フィルターとして追加できる。
-              // ツールバーのブラシの設定（tune）と見分け、PCのドックの
-              // 「色調整」の窓と同じ印にする。
-              ListTile(
-                leading: const Icon(Icons.color_lens_outlined),
-                title: wordsText(context, l10n.canvasColorAdjustMenuTitle),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _toggleDesktopOrMobileDockPanel(CanvasDockPanel.colorAdjust);
-                },
-              ),
-              // レイヤー全体の自由変形・メッシュ変形。
-              // 範囲選択の変形と異なり、選択範囲なしで現在レイヤー全体を
-              // 自由に動かせる。
-              ListTile(
-                leading: const Icon(Icons.crop_free),
-                title: wordsText(context, l10n.canvasEditMenuMeshTransform),
-                subtitle: wordsText(
-                  context,
-                  l10n.canvasEditMenuMeshTransformSubtitle,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _openMeshTransformPanel(chooseDensity: true);
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  _frameMultiSelectMode ? Icons.checklist_rtl : Icons.checklist,
-                ),
-                title: wordsText(context, l10n.canvasEditMenuFrameMultiSelect),
-                subtitle: wordsText(
-                  context,
-                  l10n.canvasEditMenuFrameMultiSelectSubtitle,
-                ),
-                onTap: () {
-                  _toggleFrameMultiSelect();
-                  Navigator.pop(ctx);
-                },
-              ),
-              _editMenuGroupLabel(
-                ctx,
-                l10n.canvasEditMenuGroupAutomation,
-                first: false,
-              ),
-              ListTile(
-                leading: const Icon(Icons.auto_fix_high_outlined),
-                title: wordsText(context, l10n.canvasEditMenuAutofillPresets),
-                subtitle: wordsText(
-                  context,
-                  l10n.canvasEditMenuAutofillPresetsSubtitle,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _runAutomationBlockedAction(
-                    () => context.push('/autofill-presets'),
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.playlist_play,
-                  color:
-                      context.read<PremiumService>().isFeatureAvailable(
-                        PremiumFeature.customAutomation,
-                      )
-                      ? null
-                      : Theme.of(context).colorScheme.outline,
-                ),
-                // 鍵の印は、項目名の横に置くと語の途中で折れる幅では項目名の
-                // 下へ回す（行の右に置いたままだと、仏語・360px・文字2倍で
-                // 「Automatisation / s」と折れた）。
-                title:
-                    context.read<PremiumService>().isFeatureAvailable(
-                      PremiumFeature.customAutomation,
-                    )
-                    ? wordsText(context, l10n.customAutomationTitle)
-                    : ActionBesideOrBelow(
-                        gap: 16,
-                        text: wordsText(context, l10n.customAutomationTitle),
-                        action: Icon(
-                          Icons.lock_outline,
-                          size: 18,
-                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                        onChanged: choose,
+                      ),
+                    );
+                  }
+                  // 入らないときは、選択肢を項目名の下に1つずつ並べる
+                  // （ドロップダウンを下の行に置くと、選択肢も選んだ値も
+                  // 1行の高さに収められ、折り返した文字の2行目が切れた）。
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(leading: icon, title: title),
+                      RadioGroup<AutofillCheckMode>(
+                        groupValue: _autofillCheckMode,
+                        onChanged: choose,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final entry in labels.entries)
+                              RadioListTile<AutofillCheckMode>(
+                                value: entry.key,
+                                title: wordsText(context, entry.value),
+                                contentPadding:
+                                    const EdgeInsetsDirectional.only(
+                                      start: 56,
+                                      end: 16,
+                                    ),
+                              ),
+                          ],
                         ),
                       ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _showCustomAutomationManager();
-                },
-              ),
-              // 筆圧カーブ設定画面（/settings/pen）を、設定画面だけでなくここ
-              // からも開けるようにする（設定値自体はアプリ内共通の1箇所の
-              // ため、どちらから開いても同じ値を編集することになる）。
-              ListTile(
-                leading: const Icon(Icons.gesture),
-                title: wordsText(context, l10n.canvasEditMenuPressureCurve),
-                subtitle: wordsText(
-                  context,
-                  l10n.canvasEditMenuPressureCurveSubtitle,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _runAutomationBlockedAction(
-                    () => context.push('/settings/pen'),
+                    ],
                   );
                 },
-              ),
-              // メイキングの記録の入切（作品詳細と同じ設定）。メニューは
-              // キャンバスとは別のルートなので、ここで設定を見て作り直す。
-              Builder(
-                builder: (ctx) {
-                  final recording = ctx.select<ProjectService, bool>(
-                    (projects) =>
-                        projects.projects
-                            .where((p) => p.id == widget.projectId)
-                            .firstOrNull
-                            ?.makingEnabled ??
-                        false,
-                  );
-                  return SwitchListTile(
-                    key: const Key('canvasEditMenuMakingSwitch'),
-                    secondary: const Icon(Icons.movie_outlined),
-                    title: wordsText(context, MakingStrings.recordProject(ctx)),
-                    value: recording,
-                    onChanged: (value) => ctx
-                        .read<ProjectService>()
-                        .setMakingEnabled(widget.projectId, value),
-                  );
-                },
-              ),
-            ],
+              );
+            },
           ),
-          // 行を押したときの色をスクロールの中に限る（シートの面へ描くと、
-          // 半分隠れた行の色が下の余白〔ナビゲーションバーの下〕へはみ出す）。
-        ).clipListInk(),
+          _editMenuGroupLabel(ctx, l10n.canvasEditMenuGroupEdit, first: false),
+          ListTile(
+            leading: const Icon(Icons.blur_on),
+            title: wordsText(context, l10n.filterPanelTitle),
+            subtitle: wordsText(context, l10n.canvasEditMenuFilterSubtitle),
+            onTap: () {
+              Navigator.pop(ctx);
+              _toggleFilterPanel();
+            },
+          ),
+          // 色調調整。彩度・明度・コントラストを
+          // ライブプレビューで調整し、そのまま適用するか、描画/演出
+          // フィルターへ新規フィルターとして追加できる。
+          // ツールバーのブラシの設定（tune）と見分け、PCのドックの
+          // 「色調整」の窓と同じ印にする。
+          ListTile(
+            leading: const Icon(Icons.color_lens_outlined),
+            title: wordsText(context, l10n.canvasColorAdjustMenuTitle),
+            onTap: () {
+              Navigator.pop(ctx);
+              _toggleDesktopOrMobileDockPanel(CanvasDockPanel.colorAdjust);
+            },
+          ),
+          // レイヤー全体の自由変形・メッシュ変形。
+          // 範囲選択の変形と異なり、選択範囲なしで現在レイヤー全体を
+          // 自由に動かせる。
+          ListTile(
+            leading: const Icon(Icons.crop_free),
+            title: wordsText(context, l10n.canvasEditMenuMeshTransform),
+            subtitle: wordsText(
+              context,
+              l10n.canvasEditMenuMeshTransformSubtitle,
+            ),
+            onTap: () {
+              Navigator.pop(ctx);
+              _openMeshTransformPanel(chooseDensity: true);
+            },
+          ),
+          ListTile(
+            leading: Icon(
+              _frameMultiSelectMode ? Icons.checklist_rtl : Icons.checklist,
+            ),
+            title: wordsText(context, l10n.canvasEditMenuFrameMultiSelect),
+            subtitle: wordsText(
+              context,
+              l10n.canvasEditMenuFrameMultiSelectSubtitle,
+            ),
+            onTap: () {
+              _toggleFrameMultiSelect();
+              Navigator.pop(ctx);
+            },
+          ),
+          _editMenuGroupLabel(
+            ctx,
+            l10n.canvasEditMenuGroupAutomation,
+            first: false,
+          ),
+          ListTile(
+            leading: const Icon(Icons.auto_fix_high_outlined),
+            title: wordsText(context, l10n.canvasEditMenuAutofillPresets),
+            subtitle: wordsText(
+              context,
+              l10n.canvasEditMenuAutofillPresetsSubtitle,
+            ),
+            onTap: () {
+              Navigator.pop(ctx);
+              _runAutomationBlockedAction(
+                () => context.push('/autofill-presets'),
+              );
+            },
+          ),
+          ListTile(
+            leading: Icon(
+              Icons.playlist_play,
+              color:
+                  context.read<PremiumService>().isFeatureAvailable(
+                    PremiumFeature.customAutomation,
+                  )
+                  ? null
+                  : Theme.of(context).colorScheme.outline,
+            ),
+            // 鍵の印は、項目名の横に置くと語の途中で折れる幅では項目名の
+            // 下へ回す（行の右に置いたままだと、仏語・360px・文字2倍で
+            // 「Automatisation / s」と折れた）。
+            title:
+                context.read<PremiumService>().isFeatureAvailable(
+                  PremiumFeature.customAutomation,
+                )
+                ? wordsText(context, l10n.customAutomationTitle)
+                : ActionBesideOrBelow(
+                    gap: 16,
+                    text: wordsText(context, l10n.customAutomationTitle),
+                    action: Icon(
+                      Icons.lock_outline,
+                      size: 18,
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+            onTap: () {
+              Navigator.pop(ctx);
+              _showCustomAutomationManager();
+            },
+          ),
+          // 筆圧カーブ設定画面（/settings/pen）を、設定画面だけでなくここ
+          // からも開けるようにする（設定値自体はアプリ内共通の1箇所の
+          // ため、どちらから開いても同じ値を編集することになる）。
+          ListTile(
+            leading: const Icon(Icons.gesture),
+            title: wordsText(context, l10n.canvasEditMenuPressureCurve),
+            subtitle: wordsText(
+              context,
+              l10n.canvasEditMenuPressureCurveSubtitle,
+            ),
+            onTap: () {
+              Navigator.pop(ctx);
+              _runAutomationBlockedAction(() => context.push('/settings/pen'));
+            },
+          ),
+          // メイキングの記録の入切（作品詳細と同じ設定）。メニューは
+          // キャンバスとは別のルートなので、ここで設定を見て作り直す。
+          Builder(
+            builder: (ctx) {
+              final recording = ctx.select<ProjectService, bool>(
+                (projects) =>
+                    projects.projects
+                        .where((p) => p.id == widget.projectId)
+                        .firstOrNull
+                        ?.makingEnabled ??
+                    false,
+              );
+              return SwitchListTile(
+                key: const Key('canvasEditMenuMakingSwitch'),
+                secondary: const Icon(Icons.movie_outlined),
+                title: wordsText(context, MakingStrings.recordProject(ctx)),
+                value: recording,
+                onChanged: (value) => ctx
+                    .read<ProjectService>()
+                    .setMakingEnabled(widget.projectId, value),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

@@ -43,6 +43,7 @@ import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/layer_range_dialog.dart';
 import '../../../widgets/list_ink_clip.dart';
 import '../../../widgets/scrollable_sheet_body.dart';
+import '../../../widgets/tall_sheet.dart';
 import 'layer_keyframe_sheet.dart';
 import '../../../services/layer_thumbnail_renderer.dart';
 import 'panel_close_bar.dart';
@@ -2417,312 +2418,361 @@ class _LayerPanelState extends State<LayerPanel> {
       );
     }
 
-    showModalBottomSheet(
+    // 項目が多く画面の高さを超えるので、通知の帯の下に出し、つまみで高さを
+    // 変え、×・一番上からさらに下へ引く操作で閉じられるシートにする。
+    showTallSheet(
       context: context,
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        // 行を押したときの色をスクロールの中に限る（シートの面へ描くと、
-        // 半分隠れた行の色が下の余白〔ナビゲーションバーの下〕へはみ出す）。
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  editingLayerLabel(l10n, layer),
-                  style: localizedHeadingStyle(
-                    context,
-                    const TextStyle(fontWeight: FontWeight.bold),
-                  ),
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              editingLayerLabel(l10n, layer),
+              style: localizedHeadingStyle(
+                context,
+                const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+          // A normal layer's name and a copy of it, as for a common
+          // layer (the owner's choice, 2026-11-27; before, only by
+          // copy and paste).
+          ListTile(
+            key: const ValueKey('layerOptionsRename'),
+            leading: const Icon(Icons.edit),
+            title: wordsText(context, l10n.commonRename),
+            onTap: () {
+              Navigator.pop(ctx);
+              _showRenameDialog(context, latest);
+            },
+          ),
+          ListTile(
+            key: const ValueKey('layerOptionsDuplicate'),
+            leading: const Icon(Icons.copy),
+            title: wordsText(context, l10n.themeDuplicateAction),
+            onTap: () {
+              Navigator.pop(ctx);
+              final projects = context.read<ProjectService>();
+              final name = numberedEditorCopyName(
+                l10n,
+                editingLayerLabel(l10n, latest),
+                {
+                  for (final other in projects.layersOf(
+                    widget.projectId,
+                    widget.sceneId,
+                    widget.frameIndex,
+                  ))
+                    editingLayerLabel(l10n, other),
+                },
+              );
+              projects.duplicateLayer(
+                projectId: widget.projectId,
+                sceneId: widget.sceneId,
+                frameIndex: widget.frameIndex,
+                layerId: latest.id,
+                nameOverride: name,
+              );
+            },
+          ),
+          // 行が狭くて行に置けない「下のレイヤーと結合」「削除」は、
+          // 名前の変更・複製と並べてシートの始めに出す（長いシートの
+          // 終わりまでスクロールしなくても見つかる）。
+          if (onMergeDown != null)
+            ListTile(
+              key: const ValueKey('layerOptionsMergeDown'),
+              leading: const Icon(Icons.merge_type),
+              title: wordsText(context, l10n.layerPanelMergeDownTooltip),
+              onTap: () {
+                Navigator.pop(ctx);
+                onMergeDown();
+              },
+            ),
+          if (onDelete != null)
+            ListTile(
+              key: const ValueKey('layerOptionsDelete'),
+              leading: const Icon(Icons.delete_outline),
+              title: wordsText(context, l10n.commonDelete),
+              onTap: () {
+                Navigator.pop(ctx);
+                onDelete();
+              },
+            ),
+          if (layer.parentFolderId != null ||
+              _layerFolderChoices(layer).isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.drive_file_move_outline),
+              title: wordsText(context, l10n.folderMoveToTitle),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showLayerFolderPicker(layer);
+              },
+            ),
+          // 線画レイヤーを消して残った自動塗りレイヤー：最新の色で
+          // 塗り直す（以前はタイムラインの︙にだけあり、自動塗りレイヤーの
+          // ︙で開くこのシートからは選べなかった）。
+          if (isOrphanedAutofillLayer(
+            context.read<ProjectService>().layersOf(
+              widget.projectId,
+              widget.sceneId,
+              widget.frameIndex,
+            ),
+            layer,
+          ))
+            ListTile(
+              key: const ValueKey('layerOptionsOrphanFill'),
+              leading: const Icon(Icons.format_color_fill),
+              title: wordsText(context, l10n.layerPanelMenuOrphanFill),
+              subtitle: wordsText(
+                context,
+                l10n.layerPanelMenuOrphanFillSubtitle,
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                _runOrphanedAutofill(context, layer);
+              },
+            ),
+          // 不透明度スライダー
+          StatefulBuilder(
+            builder: (ctx, setS) => LabeledSlider(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              label: l10n.layerPanelOpacityLabel,
+              labelStyle: const TextStyle(fontSize: 13),
+              value: latest.opacity.toDouble(),
+              min: 0,
+              max: 100,
+              divisions: 100,
+              sliderLabel: '${latest.opacity}%',
+              valueText: '${latest.opacity}%',
+              onChanged: (v) {
+                setS(() {});
+                update((l) => l.copyWith(opacity: v.round()));
+              },
+            ),
+          ),
+          // 拡大縮小・回転スライダー：不透明度と同様、レイヤー
+          // （素材）全体へ一気に適用する操作として直接編集できる
+          // ようにする（アニメーション用のキーフレームを個別に
+          // 打ちたい場合は引き続きキーフレーム設定シートを使う）。
+          StatefulBuilder(
+            builder: (ctx, setS) {
+              final current = LayerKeyframeEngine()
+                  .valueAt(latest.keyframes, widget.frameIndex)
+                  .scale;
+              return LabeledSlider(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                label: l10n.layerKeyframeScaleLabel,
+                labelStyle: const TextStyle(fontSize: 13),
+                value: current,
+                min: 0.1,
+                max: 3.0,
+                divisions: 29,
+                sliderLabel: current.toStringAsFixed(2),
+                // The number shows and can be typed (before, only the
+                // slider: no way to set an exact size).
+                valueText: '×${current.toStringAsFixed(2)}',
+                onChanged: (v) {
+                  setS(() {});
+                  update(
+                    (l) => l.copyWith(
+                      keyframes: _updateKeyframeAtCurrentFrame(
+                        l.keyframes,
+                        widget.frameIndex,
+                        (base) => base.copyWith(scale: v),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+          StatefulBuilder(
+            builder: (ctx, setS) {
+              final current = LayerKeyframeEngine()
+                  .valueAt(latest.keyframes, widget.frameIndex)
+                  .rotation;
+              return LabeledSlider(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                label: l10n.layerKeyframeRotationLabel,
+                labelStyle: const TextStyle(fontSize: 13),
+                value: current,
+                min: -180,
+                max: 180,
+                divisions: 360,
+                sliderLabel: '${current.round()}°',
+                valueText: '${current.round()}°',
+                onChanged: (v) {
+                  setS(() {});
+                  update(
+                    (l) => l.copyWith(
+                      keyframes: _updateKeyframeAtCurrentFrame(
+                        l.keyframes,
+                        widget.frameIndex,
+                        (base) => base.copyWith(rotation: v),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+          // Whether the size and angle are the whole layer's or this
+          // frame's keyframe.
+          StatefulBuilder(
+            builder: (ctx, setS) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: wordsText(
+                ctx,
+                latest.keyframes.length >= 2
+                    ? l10n.timelineKeyframeAnimHint(
+                        latest.keyframes.length,
+                        widget.frameIndex + 1,
+                      )
+                    : l10n.layerTransformWholeHint(
+                        l10n.layerPanelKeyframeLabel,
+                      ),
+                key: const ValueKey('layerTransformHint'),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                 ),
               ),
-              // A normal layer's name and a copy of it, as for a common
-              // layer (the owner's choice, 2026-11-27; before, only by
-              // copy and paste).
-              ListTile(
-                key: const ValueKey('layerOptionsRename'),
-                leading: const Icon(Icons.edit),
-                title: wordsText(context, l10n.commonRename),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _showRenameDialog(context, latest);
-                },
-              ),
-              ListTile(
-                key: const ValueKey('layerOptionsDuplicate'),
-                leading: const Icon(Icons.copy),
-                title: wordsText(context, l10n.themeDuplicateAction),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  final projects = context.read<ProjectService>();
-                  final name = numberedEditorCopyName(
-                    l10n,
-                    editingLayerLabel(l10n, latest),
-                    {
-                      for (final other in projects.layersOf(
+            ),
+          ),
+          // ブレンドモード
+          ListTile(
+            title: wordsText(context, l10n.autofillPartBlendModeLabel),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _blendModeName(l10n, layer.blendMode),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AccentTextTheme.of(context),
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: AccentTextTheme.of(context)),
+              ],
+            ),
+            onTap: () {
+              Navigator.pop(ctx);
+              _showBlendModeDialog(context, latest, update);
+            },
+          ),
+          SwitchListTile(
+            title: wordsText(context, l10n.layerPanelLockLabel),
+            value: latest.isLocked,
+            onChanged: (v) {
+              update((l) => l.copyWith(isLocked: v));
+              Navigator.pop(ctx);
+            },
+          ),
+          SwitchListTile(
+            title: wordsText(context, l10n.layerPanelOpacityLockLabel),
+            value: latest.opacityLocked,
+            onChanged: (v) {
+              update((l) => l.copyWith(opacityLocked: v));
+              Navigator.pop(ctx);
+            },
+          ),
+          SwitchListTile(
+            title: wordsText(context, l10n.layerPanelClippingBadge),
+            subtitle: wordsText(context, l10n.layerPanelClippingDescription),
+            value: latest.hasClipping,
+            onChanged: (v) {
+              update((l) => l.copyWith(hasClipping: v));
+              Navigator.pop(ctx);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.animation_outlined),
+            title: wordsText(context, l10n.layerPanelKeyframeLabel),
+            trailing: layer.keyframes.isEmpty
+                ? null
+                : Icon(
+                    Icons.diamond,
+                    size: 14,
+                    color: AccentTextTheme.of(context),
+                  ),
+            onTap: () {
+              Navigator.pop(ctx);
+              final tm = context.read<ProjectService>().tileManagerOf(
+                widget.projectId,
+              );
+              showLayerKeyframeSheet(
+                context,
+                layer: layer,
+                projects: context.read<ProjectService>(),
+                projectId: widget.projectId,
+                sceneId: widget.sceneId,
+                currentFrame: widget.frameIndex,
+                totalFrames:
+                    context
+                        .read<ProjectService>()
+                        .sceneOf(widget.projectId, widget.sceneId)
+                        ?.frames
+                        .length ??
+                    1,
+                canvasWidth: tm.canvasWidth,
+                canvasHeight: tm.canvasHeight,
+                onChanged: (kfs) => update((l) => l.copyWith(keyframes: kfs)),
+              );
+            },
+          ),
+          Builder(
+            builder: (context) {
+              final group = context.read<ProjectService>().groupContainingLayer(
+                widget.projectId,
+                widget.sceneId,
+                layer.id,
+              );
+              if (group == null) return const SizedBox.shrink();
+              return ListTile(
+                leading: const Icon(Icons.workspaces_outline),
+                title: Text(l10n.layerPanelGroupMembershipLabel(group.name)),
+                trailing: TextButton(
+                  onPressed: () {
+                    final ps = context.read<ProjectService>();
+                    final remaining = group.memberLayerIds
+                        .where((id) => id != layer.id)
+                        .toList();
+                    if (remaining.isEmpty) {
+                      ps.removeLayerGroup(
                         widget.projectId,
                         widget.sceneId,
-                        widget.frameIndex,
-                      ))
-                        editingLayerLabel(l10n, other),
-                    },
-                  );
-                  projects.duplicateLayer(
-                    projectId: widget.projectId,
-                    sceneId: widget.sceneId,
-                    frameIndex: widget.frameIndex,
-                    layerId: latest.id,
-                    nameOverride: name,
-                  );
-                },
-              ),
-              // 行が狭くて行に置けない「下のレイヤーと結合」「削除」は、
-              // 名前の変更・複製と並べてシートの始めに出す（長いシートの
-              // 終わりまでスクロールしなくても見つかる）。
-              if (onMergeDown != null)
-                ListTile(
-                  key: const ValueKey('layerOptionsMergeDown'),
-                  leading: const Icon(Icons.merge_type),
-                  title: wordsText(context, l10n.layerPanelMergeDownTooltip),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    onMergeDown();
-                  },
-                ),
-              if (onDelete != null)
-                ListTile(
-                  key: const ValueKey('layerOptionsDelete'),
-                  leading: const Icon(Icons.delete_outline),
-                  title: wordsText(context, l10n.commonDelete),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    onDelete();
-                  },
-                ),
-              if (layer.parentFolderId != null ||
-                  _layerFolderChoices(layer).isNotEmpty)
-                ListTile(
-                  leading: const Icon(Icons.drive_file_move_outline),
-                  title: wordsText(context, l10n.folderMoveToTitle),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _showLayerFolderPicker(layer);
-                  },
-                ),
-              // 線画レイヤーを消して残った自動塗りレイヤー：最新の色で
-              // 塗り直す（以前はタイムラインの︙にだけあり、自動塗りレイヤーの
-              // ︙で開くこのシートからは選べなかった）。
-              if (isOrphanedAutofillLayer(
-                context.read<ProjectService>().layersOf(
-                  widget.projectId,
-                  widget.sceneId,
-                  widget.frameIndex,
-                ),
-                layer,
-              ))
-                ListTile(
-                  key: const ValueKey('layerOptionsOrphanFill'),
-                  leading: const Icon(Icons.format_color_fill),
-                  title: wordsText(context, l10n.layerPanelMenuOrphanFill),
-                  subtitle: wordsText(
-                    context,
-                    l10n.layerPanelMenuOrphanFillSubtitle,
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _runOrphanedAutofill(context, layer);
-                  },
-                ),
-              // 不透明度スライダー
-              StatefulBuilder(
-                builder: (ctx, setS) => LabeledSlider(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  label: l10n.layerPanelOpacityLabel,
-                  labelStyle: const TextStyle(fontSize: 13),
-                  value: latest.opacity.toDouble(),
-                  min: 0,
-                  max: 100,
-                  divisions: 100,
-                  sliderLabel: '${latest.opacity}%',
-                  valueText: '${latest.opacity}%',
-                  onChanged: (v) {
-                    setS(() {});
-                    update((l) => l.copyWith(opacity: v.round()));
-                  },
-                ),
-              ),
-              // 拡大縮小・回転スライダー：不透明度と同様、レイヤー
-              // （素材）全体へ一気に適用する操作として直接編集できる
-              // ようにする（アニメーション用のキーフレームを個別に
-              // 打ちたい場合は引き続きキーフレーム設定シートを使う）。
-              StatefulBuilder(
-                builder: (ctx, setS) {
-                  final current = LayerKeyframeEngine()
-                      .valueAt(latest.keyframes, widget.frameIndex)
-                      .scale;
-                  return LabeledSlider(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    label: l10n.layerKeyframeScaleLabel,
-                    labelStyle: const TextStyle(fontSize: 13),
-                    value: current,
-                    min: 0.1,
-                    max: 3.0,
-                    divisions: 29,
-                    sliderLabel: current.toStringAsFixed(2),
-                    // The number shows and can be typed (before, only the
-                    // slider: no way to set an exact size).
-                    valueText: '×${current.toStringAsFixed(2)}',
-                    onChanged: (v) {
-                      setS(() {});
-                      update(
-                        (l) => l.copyWith(
-                          keyframes: _updateKeyframeAtCurrentFrame(
-                            l.keyframes,
-                            widget.frameIndex,
-                            (base) => base.copyWith(scale: v),
-                          ),
-                        ),
+                        group.id,
                       );
-                    },
-                  );
-                },
-              ),
-              StatefulBuilder(
-                builder: (ctx, setS) {
-                  final current = LayerKeyframeEngine()
-                      .valueAt(latest.keyframes, widget.frameIndex)
-                      .rotation;
-                  return LabeledSlider(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    label: l10n.layerKeyframeRotationLabel,
-                    labelStyle: const TextStyle(fontSize: 13),
-                    value: current,
-                    min: -180,
-                    max: 180,
-                    divisions: 360,
-                    sliderLabel: '${current.round()}°',
-                    valueText: '${current.round()}°',
-                    onChanged: (v) {
-                      setS(() {});
-                      update(
-                        (l) => l.copyWith(
-                          keyframes: _updateKeyframeAtCurrentFrame(
-                            l.keyframes,
-                            widget.frameIndex,
-                            (base) => base.copyWith(rotation: v),
-                          ),
-                        ),
+                    } else {
+                      ps.updateLayerGroup(
+                        widget.projectId,
+                        widget.sceneId,
+                        group.copyWith(memberLayerIds: remaining),
                       );
-                    },
-                  );
-                },
-              ),
-              // Whether the size and angle are the whole layer's or this
-              // frame's keyframe.
-              StatefulBuilder(
-                builder: (ctx, setS) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: wordsText(
-                    ctx,
-                    latest.keyframes.length >= 2
-                        ? l10n.timelineKeyframeAnimHint(
-                            latest.keyframes.length,
-                            widget.frameIndex + 1,
-                          )
-                        : l10n.layerTransformWholeHint(
-                            l10n.layerPanelKeyframeLabel,
-                          ),
-                    key: const ValueKey('layerTransformHint'),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                    }
+                    Navigator.pop(ctx);
+                  },
+                  child: Text(l10n.layerPanelGroupLeaveAction),
                 ),
-              ),
-              // ブレンドモード
-              ListTile(
-                title: wordsText(context, l10n.autofillPartBlendModeLabel),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _blendModeName(l10n, layer.blendMode),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AccentTextTheme.of(context),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right,
-                      color: AccentTextTheme.of(context),
-                    ),
-                  ],
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _showBlendModeDialog(context, latest, update);
-                },
-              ),
-              SwitchListTile(
-                title: wordsText(context, l10n.layerPanelLockLabel),
-                value: latest.isLocked,
-                onChanged: (v) {
-                  update((l) => l.copyWith(isLocked: v));
-                  Navigator.pop(ctx);
-                },
-              ),
-              SwitchListTile(
-                title: wordsText(context, l10n.layerPanelOpacityLockLabel),
-                value: latest.opacityLocked,
-                onChanged: (v) {
-                  update((l) => l.copyWith(opacityLocked: v));
-                  Navigator.pop(ctx);
-                },
-              ),
-              SwitchListTile(
-                title: wordsText(context, l10n.layerPanelClippingBadge),
-                subtitle: wordsText(
-                  context,
-                  l10n.layerPanelClippingDescription,
-                ),
-                value: latest.hasClipping,
-                onChanged: (v) {
-                  update((l) => l.copyWith(hasClipping: v));
-                  Navigator.pop(ctx);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.animation_outlined),
-                title: wordsText(context, l10n.layerPanelKeyframeLabel),
-                trailing: layer.keyframes.isEmpty
-                    ? null
-                    : Icon(
-                        Icons.diamond,
-                        size: 14,
-                        color: AccentTextTheme.of(context),
-                      ),
                 onTap: () {
                   Navigator.pop(ctx);
                   final tm = context.read<ProjectService>().tileManagerOf(
                     widget.projectId,
                   );
-                  showLayerKeyframeSheet(
+                  showLayerGroupKeyframeSheet(
                     context,
-                    layer: layer,
                     projects: context.read<ProjectService>(),
                     projectId: widget.projectId,
                     sceneId: widget.sceneId,
+                    groupId: group.id,
+                    groupName: group.name,
+                    initialKeyframes: group.keyframes,
                     currentFrame: widget.frameIndex,
                     totalFrames:
                         context
@@ -2734,158 +2784,75 @@ class _LayerPanelState extends State<LayerPanel> {
                     canvasWidth: tm.canvasWidth,
                     canvasHeight: tm.canvasHeight,
                     onChanged: (kfs) =>
-                        update((l) => l.copyWith(keyframes: kfs)),
+                        context.read<ProjectService>().updateLayerGroup(
+                          widget.projectId,
+                          widget.sceneId,
+                          group.copyWith(keyframes: kfs),
+                        ),
                   );
                 },
-              ),
-              Builder(
-                builder: (context) {
-                  final group = context
-                      .read<ProjectService>()
-                      .groupContainingLayer(
-                        widget.projectId,
-                        widget.sceneId,
-                        layer.id,
-                      );
-                  if (group == null) return const SizedBox.shrink();
-                  return ListTile(
-                    leading: const Icon(Icons.workspaces_outline),
-                    title: Text(
-                      l10n.layerPanelGroupMembershipLabel(group.name),
-                    ),
-                    trailing: TextButton(
-                      onPressed: () {
-                        final ps = context.read<ProjectService>();
-                        final remaining = group.memberLayerIds
-                            .where((id) => id != layer.id)
-                            .toList();
-                        if (remaining.isEmpty) {
-                          ps.removeLayerGroup(
-                            widget.projectId,
-                            widget.sceneId,
-                            group.id,
-                          );
-                        } else {
-                          ps.updateLayerGroup(
-                            widget.projectId,
-                            widget.sceneId,
-                            group.copyWith(memberLayerIds: remaining),
-                          );
-                        }
-                        Navigator.pop(ctx);
-                      },
-                      child: Text(l10n.layerPanelGroupLeaveAction),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      final tm = context.read<ProjectService>().tileManagerOf(
-                        widget.projectId,
-                      );
-                      showLayerGroupKeyframeSheet(
-                        context,
-                        projects: context.read<ProjectService>(),
-                        projectId: widget.projectId,
-                        sceneId: widget.sceneId,
-                        groupId: group.id,
-                        groupName: group.name,
-                        initialKeyframes: group.keyframes,
-                        currentFrame: widget.frameIndex,
-                        totalFrames:
-                            context
-                                .read<ProjectService>()
-                                .sceneOf(widget.projectId, widget.sceneId)
-                                ?.frames
-                                .length ??
-                            1,
-                        canvasWidth: tm.canvasWidth,
-                        canvasHeight: tm.canvasHeight,
-                        onChanged: (kfs) =>
-                            context.read<ProjectService>().updateLayerGroup(
-                              widget.projectId,
-                              widget.sceneId,
-                              group.copyWith(keyframes: kfs),
-                            ),
-                      );
-                    },
-                  );
-                },
-              ),
-              if (layer.type == model.LayerType.normal)
-                ListTile(
-                  leading: Icon(
-                    Icons.link,
-                    color: ThemeService.activeAccentText,
-                  ),
-                  title: wordsText(
-                    context,
-                    l10n.layerPanelConvertToCommonLabel,
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _showConvertToCommonDialog(context, layer);
-                  },
-                ),
-              // 明度で透過：下描きレイヤーに誤って線画を描いてしまった時などに、
-              // 白い部分ほど透明になるようレイヤーの不透明度を作り直す
-              // 色を保つ「カラー」と、輝度だけで単純に
-              // 透過させる「グレー」の2種類。画素の差分を履歴に残す。
-              if (layer.type == model.LayerType.normal)
-                ListTile(
-                  leading: const Icon(Icons.opacity),
-                  title: wordsText(
-                    context,
-                    l10n.layerPanelBrightnessToAlphaLabel,
-                  ),
-                  // 説明の横にボタンを並べると、スマホでは説明の欄が64〜130pxしか
-                  // 残らず「色 / はそのまま」と細切れに折れた。説明の欄が12字分
-                  // より狭くなるときは、ボタンを説明の下（行の終わりの側）へ回す。
-                  subtitle: ActionBesideOrBelow(
-                    minTextWidth:
-                        MediaQuery.textScalerOf(context).scale(12) * 12,
-                    text: wordsText(
-                      context,
-                      l10n.layerPanelBrightnessToAlphaHint,
-                    ),
-                    action: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      widthFactor: 1,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(ctx);
-                              _applyBrightnessToAlpha(
-                                context,
-                                layer,
-                                grayMode: false,
-                              );
-                            },
-                            child: Text(
-                              l10n.layerPanelBrightnessToAlphaColorButton,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(ctx);
-                              _applyBrightnessToAlpha(
-                                context,
-                                layer,
-                                grayMode: true,
-                              );
-                            },
-                            child: Text(
-                              l10n.layerPanelBrightnessToAlphaGrayButton,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+              );
+            },
           ),
-        ).clipListInk(),
+          if (layer.type == model.LayerType.normal)
+            ListTile(
+              leading: Icon(Icons.link, color: ThemeService.activeAccentText),
+              title: wordsText(context, l10n.layerPanelConvertToCommonLabel),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showConvertToCommonDialog(context, layer);
+              },
+            ),
+          // 明度で透過：下描きレイヤーに誤って線画を描いてしまった時などに、
+          // 白い部分ほど透明になるようレイヤーの不透明度を作り直す
+          // 色を保つ「カラー」と、輝度だけで単純に
+          // 透過させる「グレー」の2種類。画素の差分を履歴に残す。
+          if (layer.type == model.LayerType.normal)
+            ListTile(
+              leading: const Icon(Icons.opacity),
+              title: wordsText(context, l10n.layerPanelBrightnessToAlphaLabel),
+              // 説明の横にボタンを並べると、スマホでは説明の欄が64〜130pxしか
+              // 残らず「色 / はそのまま」と細切れに折れた。説明の欄が12字分
+              // より狭くなるときは、ボタンを説明の下（行の終わりの側）へ回す。
+              subtitle: ActionBesideOrBelow(
+                minTextWidth: MediaQuery.textScalerOf(context).scale(12) * 12,
+                text: wordsText(context, l10n.layerPanelBrightnessToAlphaHint),
+                action: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  widthFactor: 1,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _applyBrightnessToAlpha(
+                            context,
+                            layer,
+                            grayMode: false,
+                          );
+                        },
+                        child: Text(
+                          l10n.layerPanelBrightnessToAlphaColorButton,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _applyBrightnessToAlpha(
+                            context,
+                            layer,
+                            grayMode: true,
+                          );
+                        },
+                        child: Text(l10n.layerPanelBrightnessToAlphaGrayButton),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

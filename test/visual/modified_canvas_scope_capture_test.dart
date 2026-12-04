@@ -393,6 +393,10 @@ void main() {
       final meshL10n = AppLocalizations.of(
         tester.element(find.byType(Scaffold).last),
       )!;
+      await tester.ensureVisible(
+        find.text(meshL10n.canvasEditMenuMeshTransform).last,
+      );
+      await settle();
       await tester.tap(find.text(meshL10n.canvasEditMenuMeshTransform).last);
       await settle();
       expect(find.byType(MeshTransformPanel), findsOneWidget);
@@ -488,6 +492,8 @@ void main() {
       final l10n = AppLocalizations.of(
         tester.element(find.byType(Scaffold).last),
       )!;
+      await tester.ensureVisible(find.text(l10n.filterPanelTitle).last);
+      await settle();
       await tester.tap(find.text(l10n.filterPanelTitle).last);
       await settle();
       expect(find.byType(FilterPanel), findsOneWidget);
@@ -519,6 +525,10 @@ void main() {
       final mobileL10n = AppLocalizations.of(
         tester.element(find.byType(Scaffold).last),
       )!;
+      await tester.ensureVisible(
+        find.text(mobileL10n.canvasColorAdjustMenuTitle).last,
+      );
+      await settle();
       await tester.tap(find.text(mobileL10n.canvasColorAdjustMenuTitle).last);
       await settle();
       expect(find.byType(ColorAdjustSheet), findsOneWidget);
