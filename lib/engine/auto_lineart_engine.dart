@@ -1298,7 +1298,11 @@ class AutoLineartEngine {
       }
       // Round a curve the edges keep turning along the arms themselves, a
       // good part of the turn between them; at a corner they run straight.
-      if (bends[0] + bends[1] > .3 * turn.abs()) {
+      // A shaky hand round a curve can bend one arm the other way, so that
+      // the two cancel: the arms of a corner, shaky or not, bend no more
+      // than about a seventh of the turn each.
+      if (bends[0] + bends[1] > .3 * turn.abs() ||
+          bends[0].abs() + bends[1].abs() > .4 * turn.abs()) {
         return null;
       }
       c = _Corner(
@@ -2145,15 +2149,22 @@ class AutoLineartEngine {
       // two lines.
       if (math.max(widthA, widthB) >= math.min(widthA, widthB) * 1.4) continue;
       final lineWidth = (widthA + widthB) / 2;
-      if (across < lineWidth * 1.4) continue;
-      // Each side of the merged ink, along the line leaving it, half the
-      // extra width out from its middle.
+      if (across < lineWidth * 1.3) continue;
       final merged = lines[c];
       final count = merged.length;
       final mergedPath = paths[meeting[c].$1];
       final farIsJunction = meeting[c].$2
           ? mergedPath.endIsJunction
           : mergedPath.startIsJunction;
+      // The ink where two lines run side by side is twice one line's width,
+      // but round the point of a V the pen's round tip fills the notch only
+      // so far: at a 150° turn the ink at the junction is about 1.6 lines
+      // wide, and a shaky hand takes it under 1.4. A short free end on out
+      // of the V's middle (thinning's line into the tip) needs less.
+      if (across < lineWidth * 1.4 &&
+          (farIsJunction || _lengthOf(merged) > lineWidth * 2)) {
+        continue;
+      }
       // Two lines lying over each other on to the next junction, coming
       // together only for a moment where they cross (a head's round bottom
       // under a collar line), or crossing at a slant (their shared ink a
@@ -2165,6 +2176,8 @@ class AutoLineartEngine {
             _crossingArms(paths, meeting[c].$1, merged.last, lineWidth * 1.5);
         if (crossing || _overlapping(merged, lineWidth, inkWidth)) continue;
       }
+      // Each side of the merged ink, along the line leaving it, half the
+      // extra width out from its middle.
       final raw = [
         for (final p in merged) math.max(0.0, (inkWidth(p) - lineWidth) / 2),
       ];
@@ -4727,6 +4740,7 @@ class AutoLineartEngine {
         final walked = <int>[p];
         var length = 0.0;
         var reachedJunction = false;
+        var joint = -1;
         var current = p;
         var previous = -1;
         while (length < rough) {
@@ -4750,6 +4764,7 @@ class AutoLineartEngine {
           length += (nx != cx && ny != cy) ? math.sqrt2 : 1.0;
           if (lines(nx, ny) >= 3) {
             reachedJunction = true;
+            joint = next;
             break;
           }
           walked.add(next);
@@ -4757,6 +4772,12 @@ class AutoLineartEngine {
           current = next;
         }
         if (!reachedJunction) continue;
+        // Thinning's line into the point of a sharp V drawn with a pen
+        // thinner than the rough width is no bump: _findMerge makes the
+        // point of it.
+        if (_intoPointOfV(skeleton, width, height, walked, joint, length)) {
+          continue;
+        }
         for (final q in walked) {
           skeleton[q] = 0;
         }
@@ -4764,6 +4785,79 @@ class AutoLineartEngine {
       }
       if (!removed) break;
     }
+  }
+
+  /// Whether [branch] (a short line of [skeleton] from its free end to just
+  /// before the junction [joint], [length] pixels long) runs into the point
+  /// of a V: thinning runs a line from where the two sides of a sharp V meet
+  /// out into its point, and the two other lines leave the junction the
+  /// other way, close together. Both are followed twice the branch's length
+  /// out (at least 6 pixels): a prong of a rounded end (the other prong ends
+  /// sooner, leaving one line) and a bump on a line (the line runs on both
+  /// ways) do not pass. Nor does a branch touching the edge of the analysed
+  /// area (the canvas's edge, as the crop leaves a margin elsewhere): there
+  /// the ink is cut off, not drawn to a point.
+  static bool _intoPointOfV(
+    Uint8List skeleton,
+    int width,
+    int height,
+    List<int> branch,
+    int joint,
+    double length,
+  ) {
+    for (final q in branch) {
+      final qx = q % width, qy = q ~/ width;
+      if (qx <= 0 || qy <= 0 || qx >= width - 1 || qy >= height - 1) {
+        return false;
+      }
+    }
+    final jx = joint % width, jy = joint ~/ width;
+    var ox = (branch.first % width - jx).toDouble();
+    var oy = (branch.first ~/ width - jy).toDouble();
+    final out = math.sqrt(ox * ox + oy * oy);
+    if (out == 0) return false;
+    ox /= out;
+    oy /= out;
+    final reach = math.max(6, (2 * length).ceil());
+    final seen = <int>{...branch, joint};
+    var frontier = <int>[joint];
+    for (var step = 0; step < reach; step++) {
+      final next = <int>[];
+      for (final q in frontier) {
+        final qx = q % width, qy = q ~/ width;
+        for (final (dx, dy) in _neighbors) {
+          final nx = qx + dx, ny = qy + dy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          final n = ny * width + nx;
+          if (skeleton[n] == 0 || !seen.add(n)) continue;
+          next.add(n);
+        }
+      }
+      if (next.isEmpty) return false;
+      frontier = next;
+    }
+    // Where the two lines have got to: both the other way (more than 120°
+    // from the branch), within 75° of each other, and apart (not one line).
+    final cosApart = math.cos(75 * math.pi / 180);
+    var spread = 0.0;
+    final headings = <(double, double)>[];
+    for (final q in frontier) {
+      final dx = (q % width - jx).toDouble(), dy = (q ~/ width - jy).toDouble();
+      final d = math.sqrt(dx * dx + dy * dy);
+      if (d == 0) return false;
+      final hx = dx / d, hy = dy / d;
+      if (hx * ox + hy * oy > -.5) return false;
+      for (final (px, py) in headings) {
+        if (hx * px + hy * py < cosApart) return false;
+      }
+      for (final r in frontier) {
+        final ex = (q % width - r % width).toDouble();
+        final ey = (q ~/ width - r ~/ width).toDouble();
+        spread = math.max(spread, ex * ex + ey * ey);
+      }
+      headings.add((hx, hy));
+    }
+    return spread >= 9;
   }
 
   /// [_lineDegreeAt] on a cleaned skeleton (no diagonal steps' extra corner

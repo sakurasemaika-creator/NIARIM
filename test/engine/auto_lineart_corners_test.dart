@@ -21,8 +21,7 @@ void main() {
     const turns = [30.0, 45.0, 60.0, 75.0, 90.0, 120.0, 150.0];
     final problems = <String>[];
     for (final wobble in [0.0, 1.0]) {
-      // The rough width set to the pen's own, and to 12 px with a pen as
-      // thick or thicker.
+      // The rough width set to the pen's own, and to 12 px.
       for (final roughMode in ['pen', '12']) {
         const cell = 96, zoom = 3;
         final sheet = img.Image(
@@ -32,7 +31,6 @@ void main() {
         img.fill(sheet, color: img.ColorRgb8(255, 255, 255));
         for (final (row, turn) in turns.indexed) {
           for (final (col, pen) in widths.indexed) {
-            if (roughMode == '12' && pen < 10) continue;
             final shape = cornerShape(turn, 85);
             final drawn = wobble == 0
                 ? densePolyline(shape.line)
@@ -61,7 +59,7 @@ void main() {
             if (m.bulge > 2.5) {
               problems.add('$name: bulges ${m.bulge} off the stroke');
             }
-            if (m.armMiss > 3 && !_knownY.contains(name)) {
+            if (m.armMiss > 3) {
               problems.add('$name: the line through the corner leaves an arm');
             }
             paintCell(
@@ -111,7 +109,7 @@ void main() {
             pen * 1.5,
           );
           final where = '$name pen ${pen.round()} wobble $wobble';
-          if (wobble == 0 && corners > 0) {
+          if (corners > 0) {
             problems.add('$where: $corners corners');
           }
           if (deviation > 2 + .06 * pen) {
@@ -126,16 +124,6 @@ void main() {
 
 const canvasSize = 256;
 
-/// A 150° turn drawn with a 20 px pen by a shaky hand: thinning puts a
-/// junction about 5 px below the tip whose ink is 1.39 times one line wide,
-/// under the 1.4 at which two lines count as merged, so one arm meets the
-/// other there as a Y instead of running on through the tip. The rendered V
-/// is whole (the corner and the bulge are within bounds); the engine did the
-/// same before corners were measured from the outline.
-const _knownY = {
-  'turn 150 pen 20 rough pen wobble 1.0',
-  'turn 150 pen 20 rough 12 wobble 1.0',
-};
 typedef Pt = (double, double);
 
 /// [poly] with a point every pixel or so along it.

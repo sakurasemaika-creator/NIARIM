@@ -62,7 +62,12 @@ void main() {
     // the scribbles) stays round instead of being pushed out past the ink
     // as a corner (the old lines left 7 to 44 px outside the scribbles'
     // ink, the new ones none); and each run between corners is smoothed on
-    // its own.
+    // its own. Changed on purpose again (2026-12-04): the point of a sharp
+    // V drawn with a thinner pen than the rough width is no longer cut off
+    // as a bump, and a shaky hand's sharp V is split into its two lines
+    // (scribbles 2: where two strokes cross close to both their ends, each
+    // now runs on to its own end as the rough does, instead of the two
+    // being bent into one corner).
     const before = <String, int>{
       'character ink 4.0 rough 6.0': 0x631a34be11a6a1d2,
       'character ink 4.0 rough 12.0': -0x7472f195f49f6219,
@@ -77,7 +82,7 @@ void main() {
       'character 400x220': 0xd51f853751d2a04,
       'scribbles 0': -0x727d1735a0e1a59e,
       'scribbles 1': 0x8841e159813bfe8,
-      'scribbles 2': -0x3861f1f84d02e3ac,
+      'scribbles 2': 0x7398ad4c85d6d7b2,
       'scribbles 3': 0x70d33eafffe9e157,
     };
     for (final (name, rgba, w, h, rough) in _cases()) {
