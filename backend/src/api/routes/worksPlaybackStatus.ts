@@ -77,7 +77,7 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
 
   // 開くたびの統計更新（再生可否の判定とは独立。public/unlisted のときだけ）。
   // 取り直した数を画面にもすぐ返す。保存しなかった場合（最近取り直した
-  // ばかりで数も同じ）でも、画面が持っている古い数を新しい数で置き換え
+  // ばかり）でも、画面が持っている古い数を新しい数で置き換え
   // られる。取れなかった項目はキーを出さない（画面は前回の数を表示した
   // ままにし、一度も取れていないときだけ「取得中」）。
   // キッズ向けの判定も同じ呼び出しで取り直す。画面へは true のときだけ
@@ -217,16 +217,26 @@ async function settle(write: () => Promise<boolean>): Promise<boolean> {
 }
 
 /**
+ * 同じ作品の数を、開くたびの取り直しで保存し直す最短の間隔。人気の作品は
+ * 開くたびに再生回数が増えるので、数が変わっただけではこの間隔に1回しか
+ * 書かない（1回の書き込みは作品の大きさで約2 WCU。段階0では索引の分も）。
+ * 画面へはいつも取り直した数を返すので、保存が少し遅れても表示は新しい。
+ */
+export const PLAYBACK_COUNTS_WRITE_INTERVAL_MS = 10 * 60_000;
+
+/**
  * 開いたときの再生回数・高評価数・コメント数の保存。観測できた数だけ保存し、
  * `lastFetchedAt` を更新する。書き込みを抑えるため、次の場合にだけ書く。
- * - 保存されている数と違う（実際に変わった）
+ * - 保存されていない数をYouTubeが返した（期限切れで消されたあと等）
  * - 前回の取り直しから24時間以上経っている（時計の更新）
- * - 数が削除済み（期限切れで消されたあと、開かれて取り直す）
- * それ以外（最近取り直したばかりで数も同じ）は書かない。
- * キッズ向けの判定も同じ呼び出しで取り直す。変わったときは数に変化が
- * 無くても書く（YouTube側で後から「子ども向け」に変わることがある）。
- * 年齢制限の判定も同じ呼び出しで取り直す。変わったときは数に変化が
- * 無くても書く（YouTube側で後から年齢制限を付けることがある）。
+ * - 保存されている数と違い、前回の取り直しから
+ *   {@link PLAYBACK_COUNTS_WRITE_INTERVAL_MS} 以上経っている
+ * - キッズ向け・年齢制限の判定が変わった（数に変化が無くても書く。
+ *   YouTube側で後から変わることがある）
+ * YouTubeが返さない数（高評価を非公開にした動画の高評価数など）は、
+ * 保存されていなくても書く理由にしない（以前は開くたびに書いていた）。
+ * 書き込みは読んだ `lastFetchedAt` のままのときだけ（別のインスタンスが
+ * 先に書いていたら書かない。条件で断られた書き込みは索引を書かない）。
  * 保存に失敗しても呼び出し元には伝えない（判定は "available" のまま）。
  */
 async function refreshCountsOnOpen(
@@ -256,13 +266,14 @@ async function refreshCountsOnOpen(
   const ageMs = Number.isNaN(fetchedAt)
     ? Number.POSITIVE_INFINITY
     : now.getTime() - fetchedAt;
-  const changed = (viewCount !== undefined && viewCount !== work.viewCount) ||
-    (likeCount !== undefined && likeCount !== work.likeCount) ||
-    (commentCount !== undefined && commentCount !== work.commentCount);
-  const countsWereExpired = work.viewCount === undefined ||
-    work.likeCount === undefined ||
-    work.commentCount === undefined;
-  if (!changed && !countsWereExpired && !kidsChanged && !ageChanged && ageMs < 24 * 60 * 60 * 1000) return;
+  const observed: [number | undefined, number | undefined][] = [
+    [viewCount, work.viewCount], [likeCount, work.likeCount], [commentCount, work.commentCount],
+  ];
+  const filled = observed.some(([fresh, stored]) => fresh !== undefined && stored === undefined);
+  const changed = observed.some(([fresh, stored]) => fresh !== undefined && stored !== undefined && fresh !== stored);
+  const due = ageMs >= 24 * 60 * 60 * 1000 || filled ||
+    (changed && ageMs >= PLAYBACK_COUNTS_WRITE_INTERVAL_MS);
+  if (!due && !kidsChanged && !ageChanged) return;
   // 取れた数だけ書く（片方だけ欠けているとき、もう片方の保存値もなければ
   // その項目は SET に含めない。未定義の値を渡すと更新が失敗するため）。
   const views = viewCount ?? work.viewCount;
@@ -274,6 +285,8 @@ async function refreshCountsOnOpen(
   const values: Record<string, unknown> = {
     ":type": TABLE_ITEM_TYPE.Work,
   };
+  const seen = typeof work.lastFetchedAt === "string" ? work.lastFetchedAt : undefined;
+  if (seen !== undefined) values[":seen"] = seen;
   if (hasCounts) {
     setParts.push("lastFetchedAt = :now");
     values[":now"] = now.toISOString();
@@ -303,7 +316,9 @@ async function refreshCountsOnOpen(
       TableName: tableName(),
       Key: Keys.work(work.workId),
       UpdateExpression: `SET ${setParts.join(", ")}`,
-      ConditionExpression: "itemType = :type",
+      ConditionExpression: seen !== undefined
+        ? "itemType = :type AND lastFetchedAt = :seen"
+        : "itemType = :type AND attribute_not_exists(lastFetchedAt)",
       ExpressionAttributeValues: values,
     }));
   } catch {

@@ -6,7 +6,9 @@ vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
   ddb: { send },
 }));
-import { clearPlaybackStatusCacheForTest, getPlaybackStatus } from "../src/api/routes/worksPlaybackStatus";
+import {
+  PLAYBACK_COUNTS_WRITE_INTERVAL_MS, clearPlaybackStatusCacheForTest, getPlaybackStatus,
+} from "../src/api/routes/worksPlaybackStatus";
 
 const body = (reply: any) => JSON.parse(reply.body ?? "{}");
 const work = (privacy: string, overrides: Record<string, unknown> = {}) => ({
@@ -401,5 +403,100 @@ describe("playback-status on-open statistics refresh", () => {
     const res = await getPlaybackStatus("abcdefghijk");
     expect((res as { body: string }).body).toContain("unknown");
     expect(updates()).toHaveLength(0);
+  });
+});
+
+describe("playback-status on-open writes are limited", () => {
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  // Only the work's own writes (the quota budget also writes now and then).
+  const updates = () =>
+    send.mock.calls
+      .map(([c]) => c)
+      .filter((c) => c instanceof UpdateCommand && String(c.input.Key?.pk).startsWith("WORK#"));
+  const answer = (statistics: Record<string, string>) => mockYoutube({
+    id: "abcdefghijk",
+    status: { privacyStatus: "public" },
+    statistics,
+  });
+
+  it("does not save counts that keep changing more often than the interval", async () => {
+    // A popular work: every open sees a higher view count.
+    currentWork = makeWork({ lastFetchedAt: minutesAgo(3) });
+    for (const views of ["101", "102", "103"]) {
+      clearPlaybackStatusCacheForTest();
+      answer({ viewCount: views, likeCount: "5", commentCount: "2" });
+      const res = await getPlaybackStatus("abcdefghijk");
+      // The screen still gets the fresh count.
+      expect(body(res).viewCount).toBe(Number(views));
+    }
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("saves changed counts once the interval has passed", async () => {
+    currentWork = makeWork({ lastFetchedAt: new Date(Date.now() - PLAYBACK_COUNTS_WRITE_INTERVAL_MS - 1_000).toISOString() });
+    answer({ viewCount: "150", likeCount: "5", commentCount: "2" });
+    await getPlaybackStatus("abcdefghijk");
+    expect(updates()).toHaveLength(1);
+    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({ ":views": 150 });
+  });
+
+  it("does not write for counts YouTube does not return (hidden likes, no view count)", async () => {
+    // Stored without a like count because the owner hides likes; YouTube
+    // keeps leaving it out. This used to write on every open.
+    currentWork = makeWork({ likeCount: undefined, viewCount: undefined, lastFetchedAt: minutesAgo(1) });
+    answer({ commentCount: "2" });
+    await getPlaybackStatus("abcdefghijk");
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("still fills a count YouTube returns that is not stored, at once", async () => {
+    currentWork = makeWork({ likeCount: undefined, lastFetchedAt: minutesAgo(1) });
+    answer({ viewCount: "100", likeCount: "7", commentCount: "2" });
+    await getPlaybackStatus("abcdefghijk");
+    expect(updates()).toHaveLength(1);
+    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({ ":likes": 7 });
+  });
+
+  it("still refreshes the clock once a day when nothing changed", async () => {
+    currentWork = makeWork({ lastFetchedAt: daysAgo(1.01) });
+    answer({ viewCount: "100", likeCount: "5", commentCount: "2" });
+    await getPlaybackStatus("abcdefghijk");
+    expect(updates()).toHaveLength(1);
+    expect(updates()[0].input.UpdateExpression).toContain("lastFetchedAt = :now");
+  });
+
+  it("writes only if no other instance wrote since the work was read", async () => {
+    const seen = daysAgo(2);
+    currentWork = makeWork({ lastFetchedAt: seen });
+    answer({ viewCount: "150", likeCount: "5", commentCount: "2" });
+    await getPlaybackStatus("abcdefghijk");
+    expect(updates()[0].input.ConditionExpression).toBe("itemType = :type AND lastFetchedAt = :seen");
+    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({ ":seen": seen });
+  });
+
+  it("two instances with different cached answers do not take turns writing", async () => {
+    // Instance A saved 105 a moment ago; instance B still holds an answer
+    // of 100 for a few minutes. B's opens see a change but do not write.
+    currentWork = makeWork({ viewCount: 105, lastFetchedAt: minutesAgo(0.5) });
+    for (let open = 0; open < 3; open++) {
+      clearPlaybackStatusCacheForTest();
+      answer({ viewCount: "100", likeCount: "5", commentCount: "2" });
+      await getPlaybackStatus("abcdefghijk");
+    }
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("ignores a write another instance won (the condition failed)", async () => {
+    currentWork = makeWork({ lastFetchedAt: daysAgo(2) });
+    send.mockImplementation(async (c) => {
+      if (c instanceof GetCommand) return { Item: currentWork };
+      if (c instanceof UpdateCommand) {
+        throw Object.assign(new Error("conditional"), { name: "ConditionalCheckFailedException" });
+      }
+      return {};
+    });
+    answer({ viewCount: "150", likeCount: "5", commentCount: "2" });
+    const res = await getPlaybackStatus("abcdefghijk");
+    expect(body(res)).toMatchObject({ status: "available", viewCount: 150 });
   });
 });
