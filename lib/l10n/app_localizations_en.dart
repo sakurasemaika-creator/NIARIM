@@ -8917,6 +8917,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only a video that has just been uploaded can be registered in the Work Plaza.';
 
   @override
+  String get communityErrorVideoAgeRestricted =>
+      'This video is age-restricted on YouTube, so it can’t be posted to the Work Plaza.';
+
+  @override
   String get communityErrorVideoAlreadyRegistered =>
       'This video has already been registered in the Work Plaza by another user.';
 
@@ -10158,6 +10162,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get communityYoutubeCommentUnavailable =>
       'YouTube comments are unavailable';
+
+  @override
+  String get communityYoutubeCommentMadeForKids =>
+      'This video is made for kids, so comments are turned off.';
 
   @override
   String get communityYoutubeCommentRetry => 'Retry';

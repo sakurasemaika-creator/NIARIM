@@ -8574,6 +8574,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityErrorVideoNotRecent => '작품 광장에는 방금 업로드한 동영상만 등록할 수 있습니다.';
 
   @override
+  String get communityErrorVideoAgeRestricted =>
+      '이 동영상은 YouTube에서 연령 제한이 걸려 있어 작품 광장에 게시할 수 없습니다.';
+
+  @override
   String get communityErrorVideoAlreadyRegistered =>
       '이 동영상은 이미 다른 사용자가 작품 광장에 등록했습니다.';
 
@@ -9710,6 +9714,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityYoutubeCommentUnavailable => 'YouTube 댓글을 불러올 수 없습니다';
+
+  @override
+  String get communityYoutubeCommentMadeForKids =>
+      '이 동영상은 어린이용입니다. 그래서 댓글이 비활성화되어 있습니다.';
 
   @override
   String get communityYoutubeCommentRetry => '다시 시도';

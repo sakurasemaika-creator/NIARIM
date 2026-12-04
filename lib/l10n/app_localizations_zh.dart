@@ -8429,6 +8429,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityErrorVideoNotRecent => '作品广场只能登记刚上传的视频。';
 
   @override
+  String get communityErrorVideoAgeRestricted =>
+      '此视频在 YouTube 上设有年龄限制，因此无法发布到作品广场。';
+
+  @override
   String get communityErrorVideoAlreadyRegistered => '此视频已由其他用户登记到作品广场。';
 
   @override
@@ -9534,6 +9538,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityYoutubeCommentUnavailable => '无法加载 YouTube 评论';
+
+  @override
+  String get communityYoutubeCommentMadeForKids => '此视频面向儿童，因此评论功能已关闭。';
 
   @override
   String get communityYoutubeCommentRetry => '重试';
@@ -20319,6 +20326,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityErrorVideoNotRecent => '作品廣場只能登錄剛上傳的影片。';
 
   @override
+  String get communityErrorVideoAgeRestricted =>
+      '這部影片在 YouTube 上設有年齡限制，因此無法發佈到作品廣場。';
+
+  @override
   String get communityErrorVideoAlreadyRegistered => '此影片已由其他使用者登錄到作品廣場。';
 
   @override
@@ -21425,6 +21436,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityYoutubeCommentUnavailable => '無法載入 YouTube 留言';
+
+  @override
+  String get communityYoutubeCommentMadeForKids => '這部影片是兒童取向內容，因此留言功能已關閉。';
 
   @override
   String get communityYoutubeCommentRetry => '重試';

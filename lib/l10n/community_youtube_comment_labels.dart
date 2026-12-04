@@ -17,6 +17,7 @@ class CommunityYoutubeCommentLabels {
   String get openYouTube => _l10n.communityYoutubeCommentOpenYouTube;
   String get noComments => _l10n.communityYoutubeCommentNoComments;
   String get unavailable => _l10n.communityYoutubeCommentUnavailable;
+  String get madeForKids => _l10n.communityYoutubeCommentMadeForKids;
   String get retry => _l10n.communityYoutubeCommentRetry;
   String replies(int count) => _l10n.communityYoutubeCommentReplies(count);
   String get attribution => _l10n.communityYoutubeCommentAttribution;

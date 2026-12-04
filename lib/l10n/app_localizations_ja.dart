@@ -8534,6 +8534,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityErrorVideoNotRecent => '作品広場にはアップロードしてすぐの動画だけを登録できます。';
 
   @override
+  String get communityErrorVideoAgeRestricted =>
+      'この動画は YouTube で年齢制限がかかっているため、作品広場には投稿できません';
+
+  @override
   String get communityErrorVideoAlreadyRegistered =>
       'この動画は、既に別のユーザーが作品広場に登録しています。';
 
@@ -9658,6 +9662,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityYoutubeCommentUnavailable => 'YouTubeコメントを取得できませんでした';
+
+  @override
+  String get communityYoutubeCommentMadeForKids =>
+      'この動画はキッズ向けです。そのためコメント無効になっています';
 
   @override
   String get communityYoutubeCommentRetry => '再読み込み';

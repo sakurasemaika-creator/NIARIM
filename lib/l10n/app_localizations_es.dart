@@ -9063,6 +9063,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'En la Plaza de Obras solo se puede registrar un vídeo recién subido.';
 
   @override
+  String get communityErrorVideoAgeRestricted =>
+      'Este video tiene restricción de edad en YouTube, por lo que no se puede publicar en la plaza de obras.';
+
+  @override
   String get communityErrorVideoAlreadyRegistered =>
       'Otro usuario ya registró este vídeo en la Plaza de Obras.';
 
@@ -10320,6 +10324,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get communityYoutubeCommentUnavailable =>
       'Comentarios de YouTube no disponibles';
+
+  @override
+  String get communityYoutubeCommentMadeForKids =>
+      'Este video es para niños, por lo que los comentarios están desactivados.';
 
   @override
   String get communityYoutubeCommentRetry => 'Reintentar';

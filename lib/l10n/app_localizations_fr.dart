@@ -9068,6 +9068,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Seule une vidéo qui vient d’être mise en ligne peut être enregistrée sur la Place des œuvres.';
 
   @override
+  String get communityErrorVideoAgeRestricted =>
+      'Cette vidéo est soumise à une limite d’âge sur YouTube, elle ne peut donc pas être publiée sur la place des œuvres.';
+
+  @override
   String get communityErrorVideoAlreadyRegistered =>
       'Cette vidéo a déjà été enregistrée sur la Place des œuvres par un autre utilisateur.';
 
@@ -10341,6 +10345,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get communityYoutubeCommentUnavailable =>
       'Commentaires YouTube indisponibles';
+
+  @override
+  String get communityYoutubeCommentMadeForKids =>
+      'Cette vidéo est destinée aux enfants, les commentaires sont donc désactivés.';
 
   @override
   String get communityYoutubeCommentRetry => 'Réessayer';

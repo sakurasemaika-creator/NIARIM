@@ -15417,6 +15417,12 @@ abstract class AppLocalizations {
   /// **'作品広場にはアップロードしてすぐの動画だけを登録できます。'**
   String get communityErrorVideoNotRecent;
 
+  /// No description provided for @communityErrorVideoAgeRestricted.
+  ///
+  /// In ja, this message translates to:
+  /// **'この動画は YouTube で年齢制限がかかっているため、作品広場には投稿できません'**
+  String get communityErrorVideoAgeRestricted;
+
   /// No description provided for @communityErrorVideoAlreadyRegistered.
   ///
   /// In ja, this message translates to:
@@ -17213,6 +17219,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'YouTubeコメントを取得できませんでした'**
   String get communityYoutubeCommentUnavailable;
+
+  /// No description provided for @communityYoutubeCommentMadeForKids.
+  ///
+  /// In ja, this message translates to:
+  /// **'この動画はキッズ向けです。そのためコメント無効になっています'**
+  String get communityYoutubeCommentMadeForKids;
 
   /// No description provided for @communityYoutubeCommentRetry.
   ///
