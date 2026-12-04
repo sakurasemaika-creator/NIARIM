@@ -4423,5 +4423,11 @@
   "loginAdDoubleEnded": "Double-reward ads have ended. They come back when you claim your next login bonus.",
   "loginAdDoublePaused": "Double-reward ads are temporarily paused",
   "loginAdDoubleOfferChanged": "The ad reward has changed. Check the new amount and try again.",
-  "rewardUnlockHistoryAdDouble": "Rewarded ad (double)"
+  "rewardUnlockHistoryAdDouble": "Rewarded ad (double)",
+  "opalEarnedMission": "Mission complete: {mission}",
+  "opalEarnedPeriodicMission": "Mission complete: {mission} ({period, select, day{daily} week{weekly} other{monthly}})",
+  "opalEarnedLoginMilestone": "{days, plural, one{Bonus for {days} total login day} other{Bonus for {days} total login days}}",
+  "opalEarnedLoginDaily": "Daily login reward",
+  "opalEarnedPresent": "Present: {title}",
+  "opalEarnedCoupon": "Coupon: {code}"
 }

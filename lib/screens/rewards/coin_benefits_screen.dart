@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/reward_navigation_labels.dart';
 import 'reward_unlock_screen.dart';
 import 'creator_missions_screen.dart';
+import 'opal_credit_catch_up.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/fit_or_icon_tab_bar.dart';
 
@@ -39,15 +40,19 @@ class CoinBenefitsScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            CreatorMissionsScreen(embedded: true, workId: workId),
-            const RewardUnlockScreen(
-              embedded: true,
-              mode: RewardPageMode.earnCoins,
-            ),
-            const RewardUnlockScreen(embedded: true, tabIndex: 2),
-          ],
+        // Opals that reached the wallet without an answer shown at once are
+        // announced here with their reason, on whichever tab is open.
+        body: OpalCreditCatchUp(
+          child: TabBarView(
+            children: [
+              CreatorMissionsScreen(embedded: true, workId: workId),
+              const RewardUnlockScreen(
+                embedded: true,
+                mode: RewardPageMode.earnCoins,
+              ),
+              const RewardUnlockScreen(embedded: true, tabIndex: 2),
+            ],
+          ),
         ),
       ),
     );

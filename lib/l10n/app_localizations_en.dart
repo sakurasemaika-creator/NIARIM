@@ -13026,4 +13026,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rewardUnlockHistoryAdDouble => 'Rewarded ad (double)';
+
+  @override
+  String opalEarnedMission(String mission) {
+    return 'Mission complete: $mission';
+  }
+
+  @override
+  String opalEarnedPeriodicMission(String mission, String period) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'day': 'daily',
+      'week': 'weekly',
+      'other': 'monthly',
+    });
+    return 'Mission complete: $mission ($_temp0)';
+  }
+
+  @override
+  String opalEarnedLoginMilestone(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Bonus for $days total login days',
+      one: 'Bonus for $days total login day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get opalEarnedLoginDaily => 'Daily login reward';
+
+  @override
+  String opalEarnedPresent(String title) {
+    return 'Present: $title';
+  }
+
+  @override
+  String opalEarnedCoupon(String code) {
+    return 'Coupon: $code';
+  }
 }

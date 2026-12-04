@@ -11969,6 +11969,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rewardUnlockHistoryAdDouble => '激励广告（双倍）';
+
+  @override
+  String opalEarnedMission(String mission) {
+    return '完成任务：$mission';
+  }
+
+  @override
+  String opalEarnedPeriodicMission(String mission, String period) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'day': '每日',
+      'week': '每周',
+      'other': '每月',
+    });
+    return '完成任务：$mission（$_temp0）';
+  }
+
+  @override
+  String opalEarnedLoginMilestone(int days) {
+    return '累计登录$days天达成奖励';
+  }
+
+  @override
+  String get opalEarnedLoginDaily => '每日登录奖励';
+
+  @override
+  String opalEarnedPresent(String title) {
+    return '礼物：$title';
+  }
+
+  @override
+  String opalEarnedCoupon(String code) {
+    return '兑换码：$code';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -23939,4 +23972,37 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rewardUnlockHistoryAdDouble => '獎勵廣告（雙倍）';
+
+  @override
+  String opalEarnedMission(String mission) {
+    return '完成任務：$mission';
+  }
+
+  @override
+  String opalEarnedPeriodicMission(String mission, String period) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'day': '每日',
+      'week': '每週',
+      'other': '每月',
+    });
+    return '完成任務：$mission（$_temp0）';
+  }
+
+  @override
+  String opalEarnedLoginMilestone(int days) {
+    return '累計登入$days天達成獎勵';
+  }
+
+  @override
+  String get opalEarnedLoginDaily => '每日登入獎勵';
+
+  @override
+  String opalEarnedPresent(String title) {
+    return '禮物：$title';
+  }
+
+  @override
+  String opalEarnedCoupon(String code) {
+    return '兌換碼：$code';
+  }
 }

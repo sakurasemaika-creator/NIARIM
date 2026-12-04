@@ -188,6 +188,20 @@ Future<void> _pumpHarness(
 
 final _captureKey = GlobalKey();
 
+/// The plain text under [key] (the joiners that keep words together are
+/// dropped).
+String _textOf(WidgetTester tester, String key) => tester
+    .widgetList<RichText>(
+      find.descendant(
+        of: find.byKey(Key(key)),
+        matching: find.byWidgetPredicate((w) => w is RichText),
+      ),
+    )
+    .map((w) => w.text.toPlainText())
+    .join()
+    .replaceAll('\u2060', '')
+    .replaceAll('\u200B', '');
+
 Future<void> _openCoupon(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('opalCouponButton')));
   await tester.pumpAndSettle();
@@ -321,11 +335,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.redeems.single.$1, 'WELCOME2027');
       expect(find.byKey(const Key('opalCouponDialog')), findsNothing);
+      // What the coupon paid and why, in the "Opals earned" popup (not a
+      // notice besides).
+      expect(find.byKey(const Key('opalEarnedDialog')), findsOneWidget);
       expect(
-        find.text(l10n.opalGiftReceived(l10n.coinAmount(500))),
-        findsOneWidget,
+        _textOf(tester, 'opalEarnedTitle'),
+        l10n.loginAdDoubleEarned(l10n.coinAmount(500)),
       );
+      expect(
+        _textOf(tester, 'opalEarnedReason'),
+        l10n.opalEarnedCoupon('WELCOME2027'),
+      );
+      expect(find.byType(SnackBar), findsNothing);
       expect(opalWalletRevision.value, 1);
+      await tester.tap(find.byKey(const Key('opalEarnedClose')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('opalEarnedDialog')), findsNothing);
     });
 
     testWidgets('a second press while sending sends one request', (
@@ -426,6 +451,9 @@ void main() {
       expect(api.redeems, hasLength(2));
       expect(api.redeems[0].$2, api.redeems[1].$2);
       expect(api.redeems[0].$2, matches(RegExp(r'^[0-9a-f]{32}$')));
+      // The retry paid: its popup is closed before the next coupon.
+      await tester.tap(find.byKey(const Key('opalEarnedClose')));
+      await tester.pumpAndSettle();
 
       // A definite refusal starts a fresh attempt next time.
       await _openCoupon(tester);
@@ -514,11 +542,19 @@ void main() {
       expect(api.claims, ['0mgzabc12deadbeef']);
       expect(find.byKey(const Key('opalPresentClaim')), findsNothing);
       expect(find.byKey(const Key('opalPresentClaimed')), findsNWidgets(2));
+      // What the present paid, with its title as the reason.
       expect(
-        find.text(l10n.opalGiftReceived(l10n.coinAmount(300))),
-        findsOneWidget,
+        _textOf(tester, 'opalEarnedTitle'),
+        l10n.loginAdDoubleEarned(l10n.coinAmount(300)),
       );
+      expect(
+        _textOf(tester, 'opalEarnedReason'),
+        l10n.opalEarnedPresent('メンテナンスのお詫び'),
+      );
+      expect(find.byType(SnackBar), findsNothing);
       expect(opalWalletRevision.value, 1);
+      await tester.tap(find.byKey(const Key('opalEarnedClose')));
+      await tester.pumpAndSettle();
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

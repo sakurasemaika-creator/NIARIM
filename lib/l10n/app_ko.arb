@@ -4381,5 +4381,11 @@
   "loginAdDoubleEnded": "보상 2배 광고가 끝났습니다. 다음 로그인 보너스를 받으면 다시 볼 수 있습니다.",
   "loginAdDoublePaused": "보상 2배 광고는 일시적으로 중지되었습니다",
   "loginAdDoubleOfferChanged": "광고 보상이 바뀌었습니다. 새 금액을 확인하고 다시 시도해 주세요.",
-  "rewardUnlockHistoryAdDouble": "보상형 광고(2배)"
+  "rewardUnlockHistoryAdDouble": "보상형 광고(2배)",
+  "opalEarnedMission": "미션 달성: {mission}",
+  "opalEarnedPeriodicMission": "미션 달성: {mission}({period, select, day{일일} week{주간} other{월간}})",
+  "opalEarnedLoginMilestone": "누적 로그인 {days}일 달성 보너스",
+  "opalEarnedLoginDaily": "일일 로그인 보상",
+  "opalEarnedPresent": "선물: {title}",
+  "opalEarnedCoupon": "쿠폰: {code}"
 }

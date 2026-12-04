@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/opal_gifts.dart';
 import '../../services/api/community_api.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
+import '../../services/opal_credit_journal.dart';
 import '../../utils/app_locale.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
 import '../community/community_error_text.dart';
 import 'mission_panel_heading.dart';
+import 'opal_earned_dialog.dart';
 import '../../widgets/grouped_sheet.dart';
 
 /// Server counts visits by JST day; only a confirmed POST claim can credit coins.
@@ -47,29 +52,57 @@ class _RecurringMissionsPanelState extends State<RecurringMissionsPanel> {
     }
   }
 
-  Future<void> _claim(String id) async {
+  Future<void> _claim(Map raw) async {
     final owner = _owner;
     final api = _api;
+    final id = raw['id'] as String? ?? '';
     if (owner == null || api == null || _busy.contains(id)) return;
+    final reason = OpalCreditReasons.recurringMission(
+      appLocalizationsOf(context),
+      period: raw['period'] as String? ?? 'week',
+      days: (raw['requiredDays'] as num?)?.toInt() ?? 0,
+    );
     setState(() => _busy.add(id));
     try {
-      final result = await api.claimRecurringMission(missionId: id);
+      const sources = {OpalCreditSource.recurringMission};
+      final result = await OpalCreditJournal.instance.claim(
+        owner,
+        sources,
+        () => api.claimRecurringMission(missionId: id),
+        (answer) => [
+          if (newlyPaidCoins(answer) case final coins?)
+            OpalCreditTrace(sources: sources, coins: coins, missionId: id),
+        ],
+      );
+      final paid = newlyPaidCoins(result);
+      // A claim paid earlier (its answer was lost) is told by the coin
+      // history.
+      if (paid != null || result['claimed'] == true) {
+        opalWalletRevision.value++;
+      }
       if (!mounted ||
           owner != _owner ||
           !identical(api, _api) ||
           context.read<GoogleAuthService>().account?.id != owner) {
         return;
       }
-      final l10n = appLocalizationsOf(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: messageText(
-            result['claimed'] == true
-                ? l10n.missionCoinsReceived
-                : l10n.missionClaimUnconfirmed,
+      if (paid != null) {
+        unawaited(
+          showOpalEarnedDialog(
+            context,
+            owner: owner,
+            credits: [OpalCredit(reason: reason, coins: paid)],
           ),
-        ),
-      );
+        );
+      } else if (result['claimed'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: messageText(
+              appLocalizationsOf(context).missionClaimUnconfirmed,
+            ),
+          ),
+        );
+      }
     } catch (error) {
       if (mounted && owner == _owner && identical(api, _api)) {
         final l10n = appLocalizationsOf(context);
@@ -173,7 +206,7 @@ class _RecurringMissionsPanelState extends State<RecurringMissionsPanel> {
             : OutlinedButton(
                 key: Key('claimRecurring_$id'),
                 onPressed: enabled && achieved && !_busy.contains(id)
-                    ? () => _claim(id)
+                    ? () => _claim(raw)
                     : null,
                 child: Text(
                   !enabled && achieved

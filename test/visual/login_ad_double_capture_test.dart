@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niarim/l10n/app_localizations.dart';
-import 'package:niarim/screens/rewards/login_bonus_earned_dialog.dart';
+import 'package:niarim/screens/rewards/opal_earned_dialog.dart';
 import 'package:niarim/services/advertising_service.dart';
 import 'package:niarim/services/api/niarim_api_exception.dart';
 import 'package:niarim/services/community_service.dart';
@@ -98,11 +98,18 @@ void main() {
                       builder: (context) => Center(
                         child: TextButton(
                           key: const Key('open'),
-                          onPressed: () => showLoginBonusEarnedDialog(
+                          onPressed: () => showOpalEarnedDialog(
                             context,
                             api: api,
                             owner: auth.account.id,
-                            amount: 10,
+                            credits: [
+                              OpalCredit(
+                                reason: AppLocalizations.of(
+                                  context,
+                                )!.loginBonusDaily,
+                                coins: 10,
+                              ),
+                            ],
                             offer: LoginAdDoubleOffer.fromJson(
                               server.offerJson(),
                             ),
@@ -203,11 +210,16 @@ void main() {
                 builder: (context) => Center(
                   child: TextButton(
                     key: const Key('open'),
-                    onPressed: () => showLoginBonusEarnedDialog(
+                    onPressed: () => showOpalEarnedDialog(
                       context,
                       api: api,
                       owner: auth.account.id,
-                      amount: 10,
+                      credits: [
+                        OpalCredit(
+                          reason: AppLocalizations.of(context)!.loginBonusDaily,
+                          coins: 10,
+                        ),
+                      ],
                       offer: LoginAdDoubleOffer.fromJson(server.offerJson()),
                     ),
                     child: const Text('open'),

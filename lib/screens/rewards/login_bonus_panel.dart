@@ -5,14 +5,16 @@ import 'package:provider/provider.dart';
 
 import '../../config/accent_text_theme.dart';
 import '../../l10n/login_bonus_labels.dart';
+import '../../models/opal_gifts.dart';
 import '../../services/api/community_api.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
+import '../../services/opal_credit_journal.dart';
 import '../../utils/app_locale.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
 import '../community/community_error_text.dart';
-import 'login_bonus_earned_dialog.dart';
+import 'opal_earned_dialog.dart';
 import 'mission_panel_heading.dart';
 import '../../widgets/grouped_sheet.dart';
 
@@ -66,39 +68,65 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
     if (_busy.contains(key)) return;
     setState(() => _busy.add(key));
     try {
-      final result = await api.claimLoginBonus(kind: kind, days: goal);
+      final result = await OpalCreditJournal.instance.claim(
+        owner,
+        const {OpalCreditSource.loginBonus},
+        () => api.claimLoginBonus(kind: kind, days: goal),
+        (answer) => [
+          if (newlyPaidCoins(answer) case final coins?)
+            OpalCreditTrace(
+              sources: const {OpalCreditSource.loginBonus},
+              coins: coins,
+              missionId: answer['missionId'] as String?,
+            ),
+        ],
+      );
+      final paid = newlyPaidCoins(result);
+      if (paid != null) opalWalletRevision.value++;
       if (!mounted ||
           owner != _owner ||
           !identical(api, _api) ||
           context.read<GoogleAuthService>().account?.id != owner) {
         return;
       }
-      final awarded = result['awardedCoins'];
-      if (kind == 'daily' &&
-          result['claimed'] == true &&
-          awarded is int &&
-          awarded > 0) {
-        // The day's bonus and, below it, the double-reward ad the server
-        // offers with it. The panel reloads behind the dialog.
+      if (paid != null) {
+        // What the bonus paid and why; below the day's bonus, the
+        // double-reward ad the server offers with it. The panel reloads
+        // behind the dialog.
+        final l10n = appLocalizationsOf(context);
+        final days = goal ?? (result['days'] as num?)?.toInt();
+        final daily = kind == 'daily';
         unawaited(
-          showLoginBonusEarnedDialog(
+          showOpalEarnedDialog(
             context,
-            api: api,
             owner: owner,
-            amount: awarded,
-            offer: LoginAdDoubleOffer.fromJson(result['adDouble']),
+            credits: [
+              OpalCredit(
+                reason: daily
+                    ? OpalCreditReasons.loginDaily(l10n)
+                    : days != null
+                    ? OpalCreditReasons.loginMilestone(l10n, days)
+                    : l10n.loginBonusTitle,
+                coins: paid,
+              ),
+            ],
+            api: daily ? api : null,
+            offer: daily
+                ? LoginAdDoubleOffer.fromJson(result['adDouble'])
+                : null,
           ),
         );
         return;
       }
+      if (result['claimed'] == true) {
+        // Paid earlier (its answer was lost): the coin history tells it.
+        opalWalletRevision.value++;
+        return;
+      }
       final t = LoginBonusLabels.of(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: messageText(
-            result['claimed'] == true ? t['success'] : t['failed'],
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: messageText(t['failed'])));
     } catch (error) {
       if (mounted && owner == _owner && identical(api, _api)) {
         ScaffoldMessenger.of(context).showSnackBar(

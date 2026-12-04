@@ -12190,4 +12190,37 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rewardUnlockHistoryAdDouble => '보상형 광고(2배)';
+
+  @override
+  String opalEarnedMission(String mission) {
+    return '미션 달성: $mission';
+  }
+
+  @override
+  String opalEarnedPeriodicMission(String mission, String period) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'day': '일일',
+      'week': '주간',
+      'other': '월간',
+    });
+    return '미션 달성: $mission($_temp0)';
+  }
+
+  @override
+  String opalEarnedLoginMilestone(int days) {
+    return '누적 로그인 $days일 달성 보너스';
+  }
+
+  @override
+  String get opalEarnedLoginDaily => '일일 로그인 보상';
+
+  @override
+  String opalEarnedPresent(String title) {
+    return '선물: $title';
+  }
+
+  @override
+  String opalEarnedCoupon(String code) {
+    return '쿠폰: $code';
+  }
 }

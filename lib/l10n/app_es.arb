@@ -4381,5 +4381,11 @@
   "loginAdDoubleEnded": "Los anuncios con recompensa doble han terminado. Vuelven cuando cobres tu próximo bono de acceso.",
   "loginAdDoublePaused": "Los anuncios con recompensa doble están en pausa temporalmente",
   "loginAdDoubleOfferChanged": "La recompensa del anuncio ha cambiado. Comprueba la nueva cantidad e inténtalo de nuevo.",
-  "rewardUnlockHistoryAdDouble": "Anuncio con recompensa (doble)"
+  "rewardUnlockHistoryAdDouble": "Anuncio con recompensa (doble)",
+  "opalEarnedMission": "Misión completada: {mission}",
+  "opalEarnedPeriodicMission": "Misión completada: {mission} ({period, select, day{diaria} week{semanal} other{mensual}})",
+  "opalEarnedLoginMilestone": "{days, plural, one{Bono por {days} día de acceso acumulado} other{Bono por {days} días de acceso acumulados}}",
+  "opalEarnedLoginDaily": "Premio diario de acceso",
+  "opalEarnedPresent": "Regalo: {title}",
+  "opalEarnedCoupon": "Cupón: {code}"
 }

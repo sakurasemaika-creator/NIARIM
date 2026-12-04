@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/opal_gifts.dart';
-import 'package:niarim/screens/rewards/login_bonus_earned_dialog.dart';
+import 'package:niarim/screens/rewards/opal_earned_dialog.dart';
 import 'package:niarim/screens/rewards/login_bonus_panel.dart';
 import 'package:niarim/services/advertising_service.dart';
 import 'package:niarim/services/api/niarim_api_exception.dart';
@@ -51,11 +51,16 @@ class _Harness {
                 Builder(
                   builder: (context) => TextButton(
                     key: const Key('open'),
-                    onPressed: () => showLoginBonusEarnedDialog(
+                    onPressed: () => showOpalEarnedDialog(
                       context,
                       api: api,
                       owner: auth.account.id,
-                      amount: 10,
+                      credits: [
+                        OpalCredit(
+                          reason: AppLocalizations.of(context)!.loginBonusDaily,
+                          coins: 10,
+                        ),
+                      ],
                       offer: LoginAdDoubleOffer.fromJson(server.offerJson()),
                     ),
                     child: const Text('open'),
@@ -81,7 +86,7 @@ class _Harness {
   }
 }
 
-String _title(WidgetTester tester) => _text(tester, 'loginBonusEarnedTitle');
+String _title(WidgetTester tester) => _text(tester, 'opalEarnedTitle');
 String _text(WidgetTester tester, String key) {
   final finder = find.descendant(
     of: find.byKey(Key(key)),
@@ -96,7 +101,7 @@ String _text(WidgetTester tester, String key) {
 }
 
 Finder get _watch => find.byKey(const Key('loginAdDoubleWatch'));
-Finder get _close => find.byKey(const Key('loginBonusEarnedClose'));
+Finder get _close => find.byKey(const Key('opalEarnedClose'));
 Finder get _notice => find.byKey(const Key('loginAdDoubleNotice'));
 
 /// Watches the ad and lets the settlement checks run (they wait 1, 2, 3…
@@ -123,7 +128,7 @@ void main() {
     await h.pump(tester);
     await h.open(tester);
     expect(_title(tester), '10オパールを獲得しました');
-    expect(_text(tester, 'loginBonusEarnedSource'), l10n.loginBonusDaily);
+    expect(_text(tester, 'opalEarnedReason'), l10n.loginBonusDaily);
     expect(
       _text(tester, 'loginAdDoubleOffer'),
       '広告を見ると、通常の広告の2倍の20オパールをさらに獲得できます',
@@ -137,7 +142,7 @@ void main() {
       expect(h.server.granted, step);
       expect(_title(tester), '20オパールを獲得しました', reason: 'step $step');
       expect(
-        _text(tester, 'loginBonusEarnedSource'),
+        _text(tester, 'opalEarnedReason'),
         l10n.rewardUnlockHistoryAdDouble,
       );
       expect(opalWalletRevision.value, revision + step);
@@ -158,7 +163,7 @@ void main() {
     expect(h.ads.shown, 15);
     await tester.tap(_close);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('loginBonusEarnedDialog')), findsNothing);
+    expect(find.byKey(const Key('opalEarnedDialog')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -171,7 +176,7 @@ void main() {
 
     h.ads.results.add(RewardedAdResult.notShown);
     await _watchAd(tester);
-    expect(find.byKey(const Key('loginBonusEarnedDialog')), findsOneWidget);
+    expect(find.byKey(const Key('opalEarnedDialog')), findsOneWidget);
     expect(
       tester.widget<IconNotice>(_notice).message,
       l10n.rewardUnlockRewardUnavailable,
@@ -308,7 +313,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('loginBonusEarnedDialog')), findsNothing);
+    expect(find.byKey(const Key('opalEarnedDialog')), findsNothing);
     expect(tester.takeException(), isNull);
     // Nothing in the app reopens it: the next offer comes with the next
     // day's claim.
@@ -341,14 +346,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('loginDailyClaimButton')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('loginBonusEarnedDialog')), findsOneWidget);
+    expect(find.byKey(const Key('opalEarnedDialog')), findsOneWidget);
     expect(_title(tester), '10オパールを獲得しました');
     expect(_watch, findsOneWidget);
     await _watchAd(tester);
     expect(_title(tester), '20オパールを獲得しました');
     await tester.tap(_close);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('loginBonusEarnedDialog')), findsNothing);
+    expect(find.byKey(const Key('opalEarnedDialog')), findsNothing);
   });
 
   test('reads only a well-formed offer', () {

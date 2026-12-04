@@ -1602,13 +1602,9 @@ void main() {
         ),
         'lib/screens/home/home_screen.dart': (1, 'ダブルクリックでの二重貼り付けを防ぐ'),
         'lib/screens/project/project_detail_screen.dart': (1, 'プレビューのコマ送り再生'),
-        'lib/screens/rewards/reward_unlock_screen.dart': (
-          1,
-          '広告を見た後、サーバーの確認を間を空けて問い合わせる',
-        ),
-        'lib/screens/rewards/login_bonus_earned_dialog.dart': (
-          1,
-          '報酬が2倍の広告を見た後、サーバーの確認を間を空けて問い合わせる',
+        'lib/screens/rewards/opal_earned_dialog.dart': (
+          2,
+          '広告を見た後、サーバーの確認を間を空けて問い合わせる（ダイアログの中と、画面・ダイアログを離れた後）',
         ),
         'lib/screens/settings/storage_screen.dart': (
           2,

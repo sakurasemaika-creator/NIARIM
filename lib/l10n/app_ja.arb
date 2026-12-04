@@ -7794,5 +7794,37 @@
   "rewardUnlockHistoryAdDouble": "広告視聴（2倍）",
   "@rewardUnlockHistoryAdDouble": {
     "description": "オパールの履歴：ログインボーナスの後の報酬が2倍の広告"
+  },
+  "opalEarnedMission": "ミッション達成：{mission}",
+  "@opalEarnedMission": {
+    "description": "「〇オパールを獲得しました」の下の理由：達成したミッション（{mission}はミッションの題）",
+    "placeholders": { "mission": { "type": "String" } }
+  },
+  "opalEarnedPeriodicMission": "ミッション達成：{mission}（{period, select, day{デイリー} week{ウィークリー} other{マンスリー}}）",
+  "@opalEarnedPeriodicMission": {
+    "description": "「〇オパールを獲得しました」の下の理由：期間のある作品広場の滞在ミッション（{period}はday・week・month）",
+    "placeholders": {
+      "mission": { "type": "String" },
+      "period": { "type": "String" }
+    }
+  },
+  "opalEarnedLoginMilestone": "累計ログイン{days}日の達成ボーナス",
+  "@opalEarnedLoginMilestone": {
+    "description": "「〇オパールを獲得しました」の下の理由：累計ログイン日数の節目のボーナス",
+    "placeholders": { "days": { "type": "int" } }
+  },
+  "opalEarnedLoginDaily": "毎日のログイン報酬",
+  "@opalEarnedLoginDaily": {
+    "description": "「〇オパールを獲得しました」の下の理由：前の日以前の毎日のログインボーナス（今日の分はloginBonusDaily）"
+  },
+  "opalEarnedPresent": "プレゼント：{title}",
+  "@opalEarnedPresent": {
+    "description": "「〇オパールを獲得しました」の下の理由：受け取ったプレゼント（{title}は運営が書いた題）",
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "opalEarnedCoupon": "クーポン：{code}",
+  "@opalEarnedCoupon": {
+    "description": "「〇オパールを獲得しました」の下の理由：使ったクーポンコード",
+    "placeholders": { "code": { "type": "String" } }
   }
 }

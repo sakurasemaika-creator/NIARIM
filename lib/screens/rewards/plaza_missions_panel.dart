@@ -1,16 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/opal_gifts.dart';
 import '../../services/api/community_api.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
+import '../../services/opal_credit_journal.dart';
 import '../../utils/app_locale.dart';
 import '../../utils/coin_duration_label.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
 import '../community/community_error_text.dart';
 import 'mission_panel_heading.dart';
+import 'opal_earned_dialog.dart';
 import '../../widgets/grouped_sheet.dart';
 
 /// Authenticated, read-only view until the server explicitly enables payouts.
@@ -56,27 +61,52 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
     }
   }
 
-  Future<void> _claim(String id) async {
+  Future<void> _claim(Map row) async {
     final owner = _owner;
     final api = _api;
+    final id = row['id'] as String? ?? '';
     if (owner == null || api == null || _claiming.contains(id)) return;
+    final reason = OpalCreditReasons.plazaMission(
+      _l10n,
+      period: row['period'] as String? ?? 'day',
+      seconds: (row['requiredSeconds'] as num?)?.toInt() ?? 0,
+    );
     setState(() => _claiming.add(id));
     try {
-      final result = await api.claimPlazaMission(id);
+      const sources = {OpalCreditSource.plazaMission};
+      final result = await OpalCreditJournal.instance.claim(
+        owner,
+        sources,
+        () => api.claimPlazaMission(id),
+        (answer) => [
+          if (newlyPaidCoins(answer) case final coins?)
+            OpalCreditTrace(sources: sources, coins: coins, missionId: id),
+        ],
+      );
+      final paid = newlyPaidCoins(result);
+      // A claim paid earlier (its answer was lost) is told by the coin
+      // history.
+      if (paid != null || result['claimed'] == true) {
+        opalWalletRevision.value++;
+      }
       if (!mounted ||
           context.read<GoogleAuthService>().account?.id != owner ||
           !identical(_api, api)) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: messageText(
-            result['claimed'] == true
-                ? _l10n.missionCoinsReceived
-                : _l10n.missionClaimFailed,
+      if (paid != null) {
+        unawaited(
+          showOpalEarnedDialog(
+            context,
+            owner: owner,
+            credits: [OpalCredit(reason: reason, coins: paid)],
           ),
-        ),
-      );
+        );
+      } else if (result['claimed'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: messageText(_l10n.missionClaimFailed)),
+        );
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -182,7 +212,7 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
             : OutlinedButton(
                 key: ValueKey('claimPlaza_$id'),
                 onPressed: enabled && eligible && !_claiming.contains(id)
-                    ? () => _claim(id)
+                    ? () => _claim(row)
                     : null,
                 child: Text(
                   !enabled && eligible

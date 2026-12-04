@@ -155,6 +155,9 @@ class NiatraSerializer {
     // Whether the one-time coupon offer after the first sign-in was shown
     // for a NIARIM account on this device.
     'opal.couponOffer.v1.',
+    // Which coin history entries of a NIARIM account this device has already
+    // announced with the "Opals earned" popup (OpalCreditJournal).
+    'opal.creditsSeen.v1.',
     'community.ownerByAccount.',
     'community.savedSearches.v1',
     'community.searchHistory.v1',

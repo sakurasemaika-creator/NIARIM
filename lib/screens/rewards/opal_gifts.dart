@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../../services/api/community_api.dart';
 import '../../services/api/niarim_api_exception.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
+import '../../services/opal_credit_journal.dart';
 import '../../utils/app_locale.dart';
 import '../../utils/tolerant_preferences.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
@@ -20,6 +22,7 @@ import '../../widgets/icon_notice.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/sheet_list_segment.dart';
 import '../../widgets/typing_dialog_inset.dart';
+import 'opal_earned_dialog.dart';
 
 /// Saved per NIARIM account once the post-sign-in coupon offer was shown on
 /// this device (`<prefix><niarimUserId>`, a bool).
@@ -88,35 +91,45 @@ bool _isDefiniteCouponAnswer(Object error) =>
     !error.isServerError &&
     error.code != 'GIFT_RETRY';
 
-void _showReceived(BuildContext context, int coins) {
-  final l10n = appLocalizationsOf(context);
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-    SnackBar(
-      content: wordsText(
-        context,
-        l10n.opalGiftReceived(l10n.coinAmount(coins)),
-      ),
-      persist: false,
-    ),
-  );
-}
-
-/// Opens the coupon code dialog. Returns the opals credited, or null.
+/// Opens the coupon code dialog. Returns the opals credited, or null. Opals
+/// this coupon paid now are shown with the code as the reason; a coupon paid
+/// earlier (its answer was lost) is told by the coin history.
 Future<int?> showOpalCouponDialog(
   BuildContext context, {
   bool offer = false,
 }) async {
   final api = context.read<CommunityService>().api;
   if (api == null) return null;
-  final coins = await showDialog<int>(
+  final owner = context.read<GoogleAuthService>().account?.id;
+  final result = await showDialog<Map<String, dynamic>>(
     context: context,
     builder: (_) => OpalCouponDialog(api: api, offer: offer),
   );
-  if (coins != null && context.mounted) {
-    opalWalletRevision.value++;
-    _showReceived(context, coins);
+  if (result == null) return null;
+  opalWalletRevision.value++;
+  final paid = newlyPaidCoins(result);
+  if (paid != null &&
+      owner != null &&
+      context.mounted &&
+      context.read<GoogleAuthService>().account?.id == owner) {
+    final l10n = appLocalizationsOf(context);
+    final code = result['code'];
+    final named = code is String && code.isNotEmpty;
+    await showOpalEarnedDialog(
+      context,
+      owner: owner,
+      credits: [
+        OpalCredit(
+          reason: named
+              ? OpalCreditReasons.coupon(l10n, code)
+              : l10n.rewardUnlockHistoryCoupon,
+          coins: paid,
+          keep: named ? [code] : const [],
+        ),
+      ],
+    );
   }
-  return coins;
+  return result['awardedCoins'] as int;
 }
 
 /// Right after an interactive Google sign-in: offers the coupon entry once
@@ -193,17 +206,29 @@ class _OpalCouponDialogState extends State<OpalCouponDialog> {
       _busy = true;
       _error = null;
     });
+    final owner = context.read<GoogleAuthService>().account?.id;
+    final requestId = _pendingRequestId!;
+    Future<Map<String, dynamic>> redeem() =>
+        widget.api.redeemCoupon(code: code, requestId: requestId);
     try {
-      final result = await widget.api.redeemCoupon(
-        code: code,
-        requestId: _pendingRequestId!,
-      );
+      const sources = {OpalCreditSource.coupon};
+      final result = owner == null
+          ? await redeem()
+          : await OpalCreditJournal.instance.claim(
+              owner,
+              sources,
+              redeem,
+              (answer) => [
+                if (newlyPaidCoins(answer) case final coins?)
+                  OpalCreditTrace(sources: sources, coins: coins),
+              ],
+            );
       final coins = result['awardedCoins'];
       if (result['redeemed'] != true || coins is! int) {
         throw const FormatException('Invalid coupon answer');
       }
       if (!mounted) return;
-      Navigator.of(context).pop(coins);
+      Navigator.of(context).pop(result);
     } catch (error) {
       if (!mounted) return;
       if (_isDefiniteCouponAnswer(error)) _pendingCode = null;
@@ -458,17 +483,50 @@ class _OpalPresentBoxScreenState extends State<OpalPresentBoxScreen> {
     if (api == null) return;
     final l10n = appLocalizationsOf(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final owner = context.read<GoogleAuthService>().account?.id;
     setState(() => _claiming.add(present.id));
     try {
-      final result = await api.claimPresent(present.id);
+      const sources = {OpalCreditSource.present};
+      final result = owner == null
+          ? await api.claimPresent(present.id)
+          : await OpalCreditJournal.instance.claim(
+              owner,
+              sources,
+              () => api.claimPresent(present.id),
+              (answer) => [
+                if (newlyPaidCoins(answer) case final coins?)
+                  OpalCreditTrace(sources: sources, coins: coins),
+              ],
+            );
       final coins = result['awardedCoins'];
       if (result['claimed'] != true || coins is! int) {
         throw const FormatException('Invalid present answer');
       }
+      opalWalletRevision.value++;
       if (!mounted) return;
       setState(() => _inbox = _inbox?.withClaimed(present.id));
-      opalWalletRevision.value++;
-      _showReceived(context, coins);
+      // Opals this present paid now, with its title as the reason. A present
+      // paid earlier (its answer was lost) is told by the coin history.
+      final paid = newlyPaidCoins(result);
+      if (paid != null &&
+          owner != null &&
+          context.read<GoogleAuthService>().account?.id == owner) {
+        unawaited(
+          showOpalEarnedDialog(
+            context,
+            owner: owner,
+            credits: [
+              OpalCredit(
+                reason: OpalCreditReasons.present(
+                  l10n,
+                  present.messageFor(l10n.localeName).title,
+                ),
+                coins: paid,
+              ),
+            ],
+          ),
+        );
+      }
     } catch (error) {
       if (!mounted) return;
       final code = error is NiarimApiException ? error.code : null;

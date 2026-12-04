@@ -38,6 +38,7 @@ import '../../widgets/grouped_sheet.dart';
 import '../../widgets/icon_notice.dart';
 import '../../utils/app_locale.dart';
 import '../community/community_error_text.dart';
+import 'opal_earned_dialog.dart';
 import 'opal_gifts.dart';
 import 'rewards_sign_in_button.dart';
 import '../../widgets/drag_handle_bar.dart';
@@ -470,8 +471,17 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         ),
       );
       if (completed) {
+        // Checked in the background so the next ad can start at once; it goes
+        // on when this tab is left. Once the server paid, the wallet is read
+        // again and the Opals screen announces the ad with its amount from
+        // the coin history.
+        final auth = context.read<GoogleAuthService>();
         unawaited(
-          _refreshAfterReward(api, accountId, customData.split('.').last),
+          watchRewardedAdSettlement(
+            api: api,
+            nonce: customData.split('.').last,
+            stillSignedIn: () => auth.account?.id == accountId,
+          ),
         );
       }
     } catch (error) {
@@ -489,34 +499,6 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       }
     } finally {
       if (mounted) setState(() => _rewardBusy = false);
-    }
-  }
-
-  Future<void> _refreshAfterReward(
-    CommunityApi api,
-    String accountId,
-    String nonce,
-  ) async {
-    // Check settlement in the background so the next ad can start immediately.
-    for (final seconds in const [1, 2, 4, 6, 10, 15, 20, 30, 30]) {
-      await Future<void>.delayed(Duration(seconds: seconds));
-      if (!mounted || _authService?.account?.id != accountId) return;
-      try {
-        final status = await api.rewardedAdStatus(nonce);
-        if (!mounted || _authService?.account?.id != accountId) return;
-        if (status['credited'] == true) {
-          await _loadWallet(accountId);
-          return;
-        }
-        if (status['status'] == 'expired' || status['status'] == 'not_found') {
-          return;
-        }
-      } catch (_) {
-        // The next check may succeed when connectivity returns.
-      }
-    }
-    if (mounted && _authService?.account?.id == accountId) {
-      await _loadWallet(accountId);
     }
   }
 

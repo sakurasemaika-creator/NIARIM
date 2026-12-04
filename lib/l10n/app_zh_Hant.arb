@@ -4380,5 +4380,11 @@
   "loginAdDoubleEnded": "雙倍獎勵廣告已結束。領取下一次登入獎勵後即可再次觀看。",
   "loginAdDoublePaused": "雙倍獎勵廣告暫時停止",
   "loginAdDoubleOfferChanged": "廣告獎勵已變更。請確認新的數量後再試一次。",
-  "rewardUnlockHistoryAdDouble": "獎勵廣告（雙倍）"
+  "rewardUnlockHistoryAdDouble": "獎勵廣告（雙倍）",
+  "opalEarnedMission": "完成任務：{mission}",
+  "opalEarnedPeriodicMission": "完成任務：{mission}（{period, select, day{每日} week{每週} other{每月}}）",
+  "opalEarnedLoginMilestone": "累計登入{days}天達成獎勵",
+  "opalEarnedLoginDaily": "每日登入獎勵",
+  "opalEarnedPresent": "禮物：{title}",
+  "opalEarnedCoupon": "兌換碼：{code}"
 }

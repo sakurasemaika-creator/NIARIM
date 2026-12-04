@@ -2621,13 +2621,33 @@ onTap: ...)`だったために
   2倍もらえるようにしてほしいです」「2倍報酬のこのループは一日最大15回までできるようにしてください」）**：毎日のログイン
   ボーナスの受け取りの返事の`adDouble`（1回だけ使える番号・額・残り回数）と、2倍の広告の後の`GET /me/rewards/ad-status`の
   `adDouble`だけが案内の元で、額はサーバーが決める（普通の報酬広告の額のちょうど2倍。アプリに数を書かない）。アプリは
-  `lib/screens/rewards/login_bonus_earned_dialog.dart`の`showLoginBonusEarnedDialog`（「〇オパールを獲得しました」・下に
-  案内と「広告を見る」・閉じる）を、ログインボーナスの欄の「受け取る」（毎日の分）と「まとめて受取」の後に出す。広告の後は
+  オパールを獲得したポップアップ（下の段落の`showOpalEarnedDialog`）に`offer`を渡し、「〇オパールを獲得しました」の下に
+  案内と「広告を見る」を出す（ログインボーナスの欄の「受け取る」〔毎日の分〕と「まとめて受取」の後）。広告の後は
   同じダイアログの額と案内が替わり、その日の15回目の後は閉じるだけ。閉じたら次の日の受け取りまで出す手段は無い（端末に
   何も覚えない）。広告が出なかった・途中で閉じた・つながらない・確認待ちはダイアログの中で知らせ（`IconNotice`）、番号は
   そのまま使える。サーバーの決まり（番号・1日15回・SSVの確かめ・回数の上限）は`backend/README.md`の「ログインボーナスの
-  後の2倍報酬の広告」。新しいテーブル・GSI・フラグは無い。`test/login_bonus_earned_dialog_test.dart`・
+  後の2倍報酬の広告」。新しいテーブル・GSI・フラグは無い。`test/opal_earned_dialog_test.dart`・
   `test/visual/login_ad_double_capture_test.dart`（`build/login-ad-double/`）・`backend/test/login-ad-double*.test.ts`が見張る。
+- **オパールが増えたら必ずポップアップ「〇オパールを獲得しました」と理由を出す（所有者の依頼、2026-12-04「今ミッションでも
+  リワード広告でもぬるっと合計オパール数が増えるだけでよく分からないので、ちゃんとプレゼントだろうがクーポンだろうがどんな
+  経路であれオパールGETのポップアップは出すようにしてください。こんな理由でこれだけ増えたと分かればわかりやすいはずです」）**：
+  `lib/screens/rewards/opal_earned_dialog.dart`の`showOpalEarnedDialog(credits:)`がただ1つのポップアップで、題に合計、下に
+  理由（`OpalCreditReasons`：今日のログイン報酬・累計ログイン{N}日の達成ボーナス・ミッション達成：{目標}・作品広場の
+  ミッションは期間つき・広告視聴／広告視聴（2倍）・プレゼント：{題}・クーポン：{コード}）を出す。いくつも同時に受け取った
+  とき（「まとめて受取」・履歴から見つけた分）は1つのポップアップに理由ごとの行（左に理由・右に額。理由の欄が8字分より狭くなる
+  大きな文字では、どの行も額を理由の下の右端へ回す）。クーポンのコードは行の途中で折らない（`OpalCredit.keep`）。出すのはサーバーが
+  この要求で払ったと答えた額だけ（`newlyPaidCoins`：`duplicate`・`alreadyClaimed`・`alreadyRedeemed`・保留・0は出さない。
+  アプリで額を計算しない）で、成功の知らせ（SnackBar）は出さない（失敗・注意の知らせは残す）。使ったとき（交換）は出さない。
+  **オパールを払うAPIを足したら**：（1）呼び出しを`OpalCreditJournal.instance.claim(アカウント, 履歴のsource, 要求, 控え)`で
+  包む（答えを待つ間はその種類の履歴を発表しない・払った分を控える）、（2）払った分を`showOpalEarnedDialog`で理由つきで出し
+  `opalWalletRevision`を進める、（3）サーバーの履歴のsourceを`OpalCreditSource`と`OpalCreditReasons.fromHistory`に足す。
+  アプリがその場で答えを出せなかった分（画面を離れた後にGoogleが確かめた報酬広告・答えが失われた受け取り・別の端末）は、
+  オパール・特典の画面（`CoinBenefitsScreen`）の`OpalCreditCatchUp`が、開いたとき・残高が変わったとき・アプリが前に戻った
+  とき・上のダイアログ／画面が閉じたときにコインの履歴を読み、履歴の理由で出す。同じ履歴を2回出さないよう、発表した履歴を
+  アカウントごとにこの端末に覚える（`lib/services/opal_credit_journal.dart`、キー`opal.creditsSeen.v1.<アカウント>`、引き継ぎでは
+  移さない。この端末で初めて見たときは、それまでの履歴を覚えるだけで出さない）。報酬広告の確かめは画面・ダイアログを閉じても
+  続ける（`watchRewardedAdSettlement`）。`test/opal_earned_popup_paths_test.dart`・`opal_earned_dialog_test`・`opal_gifts_test`・
+  `test/visual/opal_earned_capture_test.dart`（ja/fr/ko/zh×360/320px×文字1/2倍）が見張る。
 - **プレミアムの年額プランのカードに、1か月あたりの額と、月額プランの12か月分より安い額を出す
   （所有者の依頼、2026-12-02「月あたりの額とお得になる額を出してください」）**：
   `lib/utils/yearly_plan_value.dart`の`YearlyPlanValue.of`が店（Google Play）の価格

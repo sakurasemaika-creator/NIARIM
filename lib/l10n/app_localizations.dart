@@ -21095,6 +21095,42 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'広告視聴（2倍）'**
   String get rewardUnlockHistoryAdDouble;
+
+  /// 「〇オパールを獲得しました」の下の理由：達成したミッション（{mission}はミッションの題）
+  ///
+  /// In ja, this message translates to:
+  /// **'ミッション達成：{mission}'**
+  String opalEarnedMission(String mission);
+
+  /// 「〇オパールを獲得しました」の下の理由：期間のある作品広場の滞在ミッション（{period}はday・week・month）
+  ///
+  /// In ja, this message translates to:
+  /// **'ミッション達成：{mission}（{period, select, day{デイリー} week{ウィークリー} other{マンスリー}}）'**
+  String opalEarnedPeriodicMission(String mission, String period);
+
+  /// 「〇オパールを獲得しました」の下の理由：累計ログイン日数の節目のボーナス
+  ///
+  /// In ja, this message translates to:
+  /// **'累計ログイン{days}日の達成ボーナス'**
+  String opalEarnedLoginMilestone(int days);
+
+  /// 「〇オパールを獲得しました」の下の理由：前の日以前の毎日のログインボーナス（今日の分はloginBonusDaily）
+  ///
+  /// In ja, this message translates to:
+  /// **'毎日のログイン報酬'**
+  String get opalEarnedLoginDaily;
+
+  /// 「〇オパールを獲得しました」の下の理由：受け取ったプレゼント（{title}は運営が書いた題）
+  ///
+  /// In ja, this message translates to:
+  /// **'プレゼント：{title}'**
+  String opalEarnedPresent(String title);
+
+  /// 「〇オパールを獲得しました」の下の理由：使ったクーポンコード
+  ///
+  /// In ja, this message translates to:
+  /// **'クーポン：{code}'**
+  String opalEarnedCoupon(String code);
 }
 
 class _AppLocalizationsDelegate

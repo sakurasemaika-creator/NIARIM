@@ -605,15 +605,16 @@ void main() {
     if (c.tab != 0) await showTab(c, 0);
   }
 
-  /// The daily login bonus opens a dialog with what it paid (and, when the
-  /// server offers it, a double-reward ad). The operation ends by closing it.
-  Future<void> closeEarnedDialog(_RCtx c) async {
-    final close = find.byKey(const Key('loginBonusEarnedClose'));
+  /// Every claim that pays opens a dialog with what it paid and why (the
+  /// daily login bonus also offers a double-reward ad). The operation ends by
+  /// closing it.
+  Future<void> closeEarnedDialog(_RCtx c, String what) async {
+    final close = find.byKey(const Key('opalEarnedClose'));
     for (var i = 0; i < 6 && close.evaluate().isEmpty; i++) {
       await settle(c, 1);
     }
     if (close.evaluate().isEmpty) {
-      c.problem('the daily login bonus showed no dialog');
+      c.problem('$what showed no "Opals earned" dialog');
       return;
     }
     await tapF(c, close, rounds: 8);
@@ -854,6 +855,8 @@ void main() {
           .isNotEmpty) {
         c.problem('the coupon dialog stayed after a good code');
         await tapF(c, find.byKey(const Key('opalCouponCancel')));
+      } else {
+        await closeEarnedDialog(c, 'the coupon');
       }
     }),
     _Op('couponBad', (c) async {
@@ -882,7 +885,8 @@ void main() {
       if (claim.evaluate().isEmpty) {
         c.log.add('present: nothing to receive');
       } else {
-        await tapF(c, claim, rounds: 8);
+        await tapF(c, claim.first, rounds: 8);
+        await closeEarnedDialog(c, 'the present');
       }
       await c.tester.binding.handlePopRoute();
       await settle(c, 8);
@@ -991,6 +995,7 @@ void main() {
         return;
       }
       await tapF(c, claim, rounds: 10);
+      await closeEarnedDialog(c, 'the mission');
     }),
     _Op('loginBonus', (c) async {
       await missionsTab(c);
@@ -1004,7 +1009,7 @@ void main() {
         return;
       }
       await tapF(c, claim, rounds: 10);
-      await closeEarnedDialog(c);
+      await closeEarnedDialog(c, 'the daily login bonus');
     }),
     _Op('recurringClaim', (c) async {
       await missionsTab(c);
@@ -1014,13 +1019,34 @@ void main() {
         return;
       }
       await tapF(c, claim, rounds: 10);
+      await closeEarnedDialog(c, 'the weekly mission');
     }),
     _Op('claimAll', (c) async {
       await missionsTab(c);
-      final dailyBefore = c.server.dailyClaimed;
+      final s = c.server;
+      final balanceBefore = s.balance;
       await tapF(c, find.byKey(const Key('missionClaimAllButton')), rounds: 14);
-      if (!dailyBefore && c.server.dailyClaimed) {
-        await closeEarnedDialog(c);
+      if (s.balance != balanceBefore) {
+        // One summary for everything received.
+        final rows = find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('opalEarnedRow_'),
+        );
+        final reason = find.byKey(const Key('opalEarnedReason'));
+        for (var i = 0; i < 6 && find.byType(Dialog).evaluate().isEmpty; i++) {
+          await settle(c, 1);
+        }
+        if (find.byType(Dialog).evaluate().length > 1) {
+          c.problem(
+            'claimAll stacked ${find.byType(Dialog).evaluate().length} '
+            'dialogs',
+          );
+        }
+        if (rows.evaluate().isEmpty && reason.evaluate().isEmpty) {
+          c.problem('claimAll showed no reasons');
+        }
+        await closeEarnedDialog(c, 'claimAll');
         await settle(c, 6);
       }
     }),
@@ -1172,6 +1198,8 @@ void main() {
       await tapF(c, claim, rounds: 8);
       if (c.server.balance == before) {
         c.problem('$when: receiving a present did nothing');
+      } else {
+        await closeEarnedDialog(c, '$when, the present');
       }
     }
     await c.tester.binding.handlePopRoute();

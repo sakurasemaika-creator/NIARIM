@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/accent_text_theme.dart';
 import '../../l10n/creator_mission_labels.dart';
+import '../../models/opal_gifts.dart';
 import '../../services/api/community_api.dart';
 import '../../services/api/niarim_api_exception.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
+import '../../services/opal_credit_journal.dart';
 import '../../services/project_service.dart';
 import '../../utils/app_locale.dart';
 import '../../utils/ranking_window.dart';
@@ -15,7 +19,7 @@ import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
 import '../community/community_error_text.dart';
-import 'login_bonus_earned_dialog.dart';
+import 'opal_earned_dialog.dart';
 import 'login_bonus_panel.dart';
 import 'recurring_missions_panel.dart';
 import 'plaza_missions_panel.dart';
@@ -85,31 +89,71 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
     _loadedExtraPage = false;
   });
 
-  Future<void> _claim(CommunityApi api, String id, String? workId) async {
+  Future<void> _claim(
+    CommunityApi api,
+    String id,
+    String? workId,
+    String goal,
+  ) async {
     final owner = context.read<GoogleAuthService>().account?.id;
     if (owner == null) return;
     final key = '$id:${workId ?? "account"}';
     if (_claimBusy.contains(key)) return;
     setState(() => _claimBusy.add(key));
     try {
-      final receipt = await api.claimCreatorMission(
-        missionId: id,
-        workId: workId,
+      final receipt = await OpalCreditJournal.instance.claim(
+        owner,
+        OpalCreditSource.creatorClaims,
+        () => api.claimCreatorMission(missionId: id, workId: workId),
+        (answer) => [
+          if (newlyPaidCoins(answer) case final coins?)
+            OpalCreditTrace(
+              sources: OpalCreditSource.creatorClaims,
+              coins: coins,
+              missionId: id,
+              workId: workId,
+            ),
+        ],
       );
+      final paid = newlyPaidCoins(receipt);
+      if (paid != null || receipt['claimed'] == true) {
+        // A claim paid earlier (its answer was lost) is told by the coin
+        // history.
+        opalWalletRevision.value++;
+      }
       if (!mounted ||
           context.read<GoogleAuthService>().account?.id != owner ||
           !identical(_api, api)) {
         return;
       }
-      final t = CreatorMissionLabels.of(context);
-      final message = receipt['pending'] == true
-          ? t.get('holdStarted')
-          : receipt['claimed'] == true
-          ? t.get('claimReceived')
-          : t.get('claimFailed');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: messageText(message)));
+      if (paid != null) {
+        unawaited(
+          showOpalEarnedDialog(
+            context,
+            owner: owner,
+            credits: [
+              OpalCredit(
+                reason: OpalCreditReasons.mission(
+                  appLocalizationsOf(context),
+                  goal,
+                ),
+                coins: paid,
+              ),
+            ],
+          ),
+        );
+      } else if (receipt['claimed'] != true) {
+        final t = CreatorMissionLabels.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: messageText(
+              receipt['pending'] == true
+                  ? t.get('holdStarted')
+                  : t.get('claimFailed'),
+            ),
+          ),
+        );
+      }
       _refresh(api);
     } catch (error) {
       if (mounted &&
@@ -141,8 +185,12 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
     final owner = context.read<GoogleAuthService>().account?.id;
     if (owner == null) return;
     setState(() => _bulkBusy = true);
+    final l10n = appLocalizationsOf(context);
+    final t = CreatorMissionLabels.of(context);
     var received = 0;
     var failed = 0;
+    // What the claims paid, with their reasons, for one summary at the end.
+    final credits = <OpalCredit>[];
     // Set once the server refuses a claim because this account sent too many
     // actions: the rest would be refused too, so they are left for later.
     var tooMany = false;
@@ -163,22 +211,38 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
       final recurring = statuses[1];
       final plaza = statuses[2];
 
-      // The day's login bonus is shown with its double-reward ad offer
-      // after all claims, before the summary.
+      // The day's login bonus brings the double-reward ad offer shown under
+      // the summary.
       Map<String, dynamic>? dailyReceipt;
       Future<void> collect(
-        Future<Map<String, dynamic>> Function() request, {
+        Set<String> sources,
+        Future<Map<String, dynamic>> Function() request,
+        String reason, {
+        String? missionId,
+        String? workId,
         bool daily = false,
       }) async {
         if (!sameOwner() || tooMany) return;
         try {
-          final receipt = await request();
+          final receipt = await OpalCreditJournal.instance.claim(
+            owner,
+            sources,
+            request,
+            (answer) => [
+              if (newlyPaidCoins(answer) case final coins?)
+                OpalCreditTrace(
+                  sources: sources,
+                  coins: coins,
+                  missionId: missionId ?? answer['missionId'] as String?,
+                  workId: workId,
+                ),
+            ],
+          );
           if (daily) dailyReceipt = receipt;
-          if (receipt['claimed'] == true &&
-              receipt['duplicate'] != true &&
-              receipt['pending'] != true &&
-              receipt['awardedCoins'] != 0) {
+          final paid = newlyPaidCoins(receipt);
+          if (paid != null) {
             received++;
+            credits.add(OpalCredit(reason: reason, coins: paid));
           }
         } catch (error) {
           if (error is NiarimApiException && error.isTooManyActions) {
@@ -210,9 +274,15 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
       }
       if (!sameOwner()) return;
 
+      const loginSources = {OpalCreditSource.loginBonus};
       if (login['rewardEnabled'] == true) {
         if (login['visitedToday'] == true && login['dailyClaimed'] != true) {
-          await collect(() => api.claimLoginBonus(kind: 'daily'), daily: true);
+          await collect(
+            loginSources,
+            () => api.claimLoginBonus(kind: 'daily'),
+            OpalCreditReasons.loginDaily(l10n),
+            daily: true,
+          );
         }
         for (final row in (login['milestones'] as List? ?? const [])) {
           if (row is! Map ||
@@ -223,7 +293,9 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
           }
           final days = (row['days'] as num).toInt();
           await collect(
+            loginSources,
             () => api.claimLoginBonus(kind: 'milestone', days: days),
+            OpalCreditReasons.loginMilestone(l10n, days),
           );
         }
       }
@@ -232,14 +304,32 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
           continue;
         }
         final id = row['id'] as String;
-        await collect(() => api.claimRecurringMission(missionId: id));
+        await collect(
+          const {OpalCreditSource.recurringMission},
+          () => api.claimRecurringMission(missionId: id),
+          OpalCreditReasons.recurringMission(
+            l10n,
+            period: row['period'] as String? ?? 'week',
+            days: (row['requiredDays'] as num?)?.toInt() ?? 0,
+          ),
+          missionId: id,
+        );
       }
       for (final row in (plaza['missions'] as List? ?? const [])) {
         if (row is! Map || row['ready'] != true || row['id'] is! String) {
           continue;
         }
         final id = row['id'] as String;
-        await collect(() => api.claimPlazaMission(id));
+        await collect(
+          const {OpalCreditSource.plazaMission},
+          () => api.claimPlazaMission(id),
+          OpalCreditReasons.plazaMission(
+            l10n,
+            period: row['period'] as String? ?? 'day',
+            seconds: (row['requiredSeconds'] as num?)?.toInt() ?? 0,
+          ),
+          missionId: id,
+        );
       }
       final attempted = <(String, String?)>{};
       for (final row in _rows(pageData, extraWorks: extraWorks)) {
@@ -254,26 +344,32 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         final workId = row['_workId'] as String?;
         if (!attempted.add((id, workId))) continue;
         await collect(
+          OpalCreditSource.creatorClaims,
           () => api.claimCreatorMission(missionId: id, workId: workId),
+          OpalCreditReasons.mission(l10n, _goal(t, row)),
+          missionId: id,
+          workId: workId,
         );
       }
-      final daily = dailyReceipt;
-      final dailyCoins = daily?['awardedCoins'];
-      if (mounted &&
-          sameOwner() &&
-          daily?['claimed'] == true &&
-          dailyCoins is int &&
-          dailyCoins > 0) {
-        await showLoginBonusEarnedDialog(
+      if (credits.isNotEmpty) opalWalletRevision.value++;
+      if (mounted && sameOwner() && credits.isNotEmpty) {
+        // One summary: the total and a row per reason. The double-reward ad
+        // the day's login bonus offers is shown below it.
+        final daily = dailyReceipt;
+        final dailyPaid = daily == null ? null : newlyPaidCoins(daily);
+        await showOpalEarnedDialog(
           context,
-          api: api,
           owner: owner,
-          amount: dailyCoins,
-          offer: LoginAdDoubleOffer.fromJson(daily?['adDouble']),
+          credits: credits,
+          api: dailyPaid != null ? api : null,
+          offer: dailyPaid != null
+              ? LoginAdDoubleOffer.fromJson(daily?['adDouble'])
+              : null,
         );
       }
-      if (mounted && sameOwner()) {
-        final l10n = appLocalizationsOf(context);
+      // The summary dialog says what was received; a notice is left only for
+      // what could not be received (or when there was nothing to receive).
+      if (mounted && sameOwner() && (failed > 0 || tooMany || received == 0)) {
         final result = l10n.creatorMissionClaimAllResult(received, failed);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -671,7 +767,7 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
                       FilledButton(
                         key: ValueKey('claim_${id}_${workId ?? "account"}'),
                         onPressed: canClaim
-                            ? () => _claim(api, id, workId)
+                            ? () => _claim(api, id, workId, _goal(t, row))
                             : null,
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 48),

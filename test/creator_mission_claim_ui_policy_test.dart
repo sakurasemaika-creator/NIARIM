@@ -173,12 +173,38 @@ void main() {
     await tester.ensureVisible(bulkButton);
     await tester.pumpAndSettle();
     await tester.tap(bulkButton);
-    await tester.pumpAndSettle();
+    // "Collect all" stays busy (its spinner runs) until the summary closes.
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(claims, [
       ('work_reposts_10', 'abcdefghijk'),
       ('work_reposts_10', 'lmnopqrstuv'),
     ]);
-    expect(find.text('まとめて受取：2件完了'), findsOneWidget);
+    // One summary of what was received, with a row per mission, instead of
+    // a notice.
+    final l10n = lookupAppLocalizations(const Locale('ja'));
+    expect(find.byKey(const Key('opalEarnedDialog')), findsOneWidget);
+    expect(find.byKey(const Key('opalEarnedRow_0')), findsOneWidget);
+    expect(find.byKey(const Key('opalEarnedRow_1')), findsOneWidget);
+    expect(find.byKey(const Key('opalEarnedRow_2')), findsNothing);
+    final title = tester
+        .widgetList<RichText>(
+          find.descendant(
+            of: find.byKey(const Key('opalEarnedTitle')),
+            matching: find.byType(RichText),
+          ),
+        )
+        .map((w) => w.text.toPlainText())
+        .join()
+        .replaceAll('\u2060', '')
+        .replaceAll('\u200B', '');
+    expect(title, l10n.loginAdDoubleEarned(l10n.coinAmount(30)));
+    expect(find.text('まとめて受取：2件完了'), findsNothing);
+    await tester.tap(find.byKey(const Key('opalEarnedClose')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('opalEarnedDialog')), findsNothing);
+    expect(find.text('まとめて受取：2件完了'), findsNothing);
   });
   testWidgets(
     'a bulk claim stops at the first too-many-actions refusal and says so',
