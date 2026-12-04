@@ -1115,7 +1115,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get premiumVsTitle => '무료판 vs 프리미엄';
 
   @override
-  String get premiumHeroTitle => '프리미엄으로 더 자유롭게';
+  String get premiumHeroTitle => '최대 2시간. 엔드마크도 없앨 수 있습니다.';
 
   @override
   String get premiumHeroHighlightDuration => '길이 최대 2시간';

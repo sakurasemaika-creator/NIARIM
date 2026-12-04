@@ -1145,7 +1145,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumVsTitle => 'Free vs Premium';
 
   @override
-  String get premiumHeroTitle => 'Unlock more freedom with Premium';
+  String get premiumHeroTitle => 'Up to 2 hours. Hide the end card.';
 
   @override
   String get premiumHeroHighlightDuration => 'Up to 2 hours';
