@@ -48,6 +48,9 @@
     "creatorGridPayoutsEnabled": "true",
     "creatorGridRewardsReviewApproved": "true",
     "recurringMissionPayoutsEnabled": "true",
-    "plazaMissionPayoutsEnabled": "true"
+    "plazaMissionPayoutsEnabled": "true",
+    "playPurchaseVerificationEnabled": "false",
+    "playWifAudience": "//iam.googleapis.com/projects/673224289740/locations/global/workloadIdentityPools/niarim-aws-play/providers/niarim-api-play",
+    "playVerifierServiceAccount": "niarim-play-verifier@niarim-513201.iam.gserviceaccount.com"
   }
 }
