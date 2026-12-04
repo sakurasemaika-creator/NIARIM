@@ -9,6 +9,7 @@ import 'package:niarim/services/google_auth_service.dart';
 import 'package:niarim/services/premium_service.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/widgets/editable_slider_value.dart';
 import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/engine/undo_manager.dart';
@@ -316,7 +317,17 @@ void main() {
 
     await tester.longPress(find.byKey(const ValueKey('frameStripAddCell')));
     await tester.pumpAndSettle();
+    // The count is typed by tapping it (the app's one slider layout).
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('frameStripBulkAddCount')),
+        matching: find.byType(EditableSliderValue),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '5');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.commonOk));
     await tester.pumpAndSettle();
     expect(frames(), 8);

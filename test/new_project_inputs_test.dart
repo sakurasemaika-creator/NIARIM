@@ -11,6 +11,8 @@ import 'package:niarim/screens/project/widgets/canvas_size_choice_label.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/widgets/editable_slider_value.dart';
+import 'package:niarim/widgets/labeled_slider.dart';
 import 'package:niarim/models/project.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/project/new_project_screen.dart';
@@ -277,32 +279,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('duration: out of range shows why and snaps back', (
+  testWidgets('duration: an out-of-range length shows why and is not taken', (
     tester,
   ) async {
     await open(tester);
-    final duration = find.byWidgetPredicate(
-      (w) => w is TextField && w.decoration?.suffixText == '秒',
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(NewProjectScreen)),
+    )!;
+    final slider = find.byKey(const ValueKey('new-project-duration'));
+    LabeledSlider duration() => tester.widget<LabeledSlider>(slider);
+    final max = duration().max.round();
+    expect(max, anyOf(90, 7200));
+    // The length is typed by tapping it, in seconds.
+    final value = find.descendant(
+      of: slider,
+      matching: find.byType(EditableSliderValue),
     );
-    await tester.ensureVisible(duration);
-    await tester.enterText(duration, '0');
-    await tester.pump();
-    expect(find.textContaining('の数字を入力してください'), findsOneWidget);
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
-    expect(tester.widget<TextField>(duration).controller!.text, '1');
-    await tester.enterText(duration, '99999');
-    await tester.pump();
-    // 4桁まで。上限（無料は90秒、プレミアムは2時間）を超えると理由を出す。
-    expect(tester.widget<TextField>(duration).controller!.text, '9999');
-    expect(find.textContaining('の数字を入力してください'), findsOneWidget);
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
-    expect(
-      tester.widget<TextField>(duration).controller!.text,
-      anyOf('90', '7200'),
+    await tester.ensureVisible(value);
+    await tester.tap(value);
+    await tester.pumpAndSettle();
+    final field = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
     );
-    expect(find.textContaining('の数字を入力してください'), findsNothing);
+    String? error() => tester.widget<TextField>(field).decoration?.errorText;
+    final range = l10n.numberInputRangeError('1', '$max');
+    for (final typed in ['0', '99999']) {
+      await tester.enterText(field, typed);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      // The reason is shown and the dialog stays for another try.
+      expect(error(), range, reason: typed);
+      expect(field, findsOneWidget);
+    }
+    await tester.enterText(field, '30');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(duration().value, 30);
     expect(tester.takeException(), isNull);
   });
 

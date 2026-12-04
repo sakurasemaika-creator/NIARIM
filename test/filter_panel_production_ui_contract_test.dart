@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/widgets/labeled_slider.dart';
 import 'package:niarim/models/filter_def.dart';
 import 'package:niarim/models/layer.dart' as model;
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
@@ -618,10 +619,17 @@ void main() {
         findsOneWidget,
       );
       // The gamma is a fraction and shows its decimals (1.4 is not "1").
-      expect(find.text('${l10n.filterLevelsGamma}: 1.00'), findsOneWidget);
+      String? gamma() => tester
+          .widget<LabeledSlider>(
+            find.byWidgetPredicate(
+              (w) => w is LabeledSlider && w.label == l10n.filterLevelsGamma,
+            ),
+          )
+          .valueText;
+      expect(gamma(), '1.00');
       service.updateFilterParams(service.currentFilter!.id, inputGamma: 1.4);
       await tester.pump();
-      expect(find.text('${l10n.filterLevelsGamma}: 1.40'), findsOneWidget);
+      expect(gamma(), '1.40');
       await tester.tap(find.text('R'));
       await tester.pump();
       expect(find.text(l10n.filterLevelsHint), findsOneWidget);

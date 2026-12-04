@@ -302,6 +302,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(FilterPanel), findsOneWidget);
       await pickFilterCard(tester, 'Filter0001');
+      // The window grows to the filter's controls (a short size animation).
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await letProductionAsyncWorkFinish();
       await capture('04_filter_panel_open_during_recording');
 

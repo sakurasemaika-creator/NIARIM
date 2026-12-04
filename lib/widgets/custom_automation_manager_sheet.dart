@@ -543,8 +543,11 @@ class _CustomAutomationRecordingStopButtonState
     return Positioned(
       left: offset.dx,
       top: offset.dy,
+      // Flat like the other windows over the canvas (the focus window): the
+      // same surface colour and no shadow.
       child: Material(
-        elevation: 8,
+        color: Theme.of(context).colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
         borderRadius: BorderRadius.circular(24),
         child: Row(
           mainAxisSize: MainAxisSize.min,
