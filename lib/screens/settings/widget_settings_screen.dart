@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -438,7 +440,7 @@ class _WidgetPreview extends StatelessWidget {
 }
 
 /// 作品のフレームを表示するときの見本（`renderArtworkWidgetImage`と同じ
-/// 並び：意匠と同じ角丸のタイルいっぱいにフレーム、下の左右の真ん中に縁取りした
+/// 並び：意匠と同じ角丸のタイルいっぱいにフレーム、下の左右の真ん中に影を付けた
 /// 文〔起動画面はアプリ名の書き文字、ほかはタップで開くものの印と名前〕）。
 class _ArtworkLook extends StatelessWidget {
   const _ArtworkLook({
@@ -456,88 +458,65 @@ class _ArtworkLook extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = context.watch<ThemeService>();
     final foreground = theme.current.buttonTextColor;
-    final outline = ArtworkWidgetDesign.outlineFor(foreground);
+    final shadows = ArtworkWidgetDesign.shadowsOf(
+      ArtworkWidgetDesign.shadowColorFor(
+        foreground,
+        theme.themeData.colorScheme,
+      ),
+    );
     final colors = shortcutWidgetColors(widgets, kind, themeOnly: true);
     final locale = Localizations.localeOf(context);
-
-    // 1色の絵（印・書き文字）の縁取り：周りの8方向に縁の色で描いてから本体。
-    Widget outlined(Widget Function(Color color) draw) {
-      const d = ArtworkWidgetDesign.outline;
-      const k = d * 0.7071;
-      return Stack(
-        children: [
-          for (final offset in const [
-            Offset(d, 0),
-            Offset(-d, 0),
-            Offset(0, d),
-            Offset(0, -d),
-            Offset(k, k),
-            Offset(-k, k),
-            Offset(k, -k),
-            Offset(-k, -k),
-          ])
-            Transform.translate(offset: offset, child: draw(outline)),
-          draw(foreground),
-        ],
-      );
-    }
 
     final Widget label;
     if (kind == HomeWidgetKind.artwork) {
       const width = ArtworkWidgetDesign.wordmarkWidth;
-      label = outlined(
-        (color) => SvgPicture.asset(
-          'assets/logo/title_logo.svg',
-          width: width,
-          height: width / niarimWordmarkAspect,
-          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-        ),
+      Widget wordmark(Color color) => SvgPicture.asset(
+        'assets/logo/title_logo.svg',
+        width: width,
+        height: width / niarimWordmarkAspect,
+        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      );
+      // 書き文字は1色の絵なので、文の影と同じずらし方・ぼかし方で影の色の
+      // 絵を敷く。
+      label = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final s in shadows)
+            Transform.translate(
+              offset: s.offset,
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: Shadow.convertRadiusToSigma(s.blurRadius),
+                  sigmaY: Shadow.convertRadiusToSigma(s.blurRadius),
+                ),
+                child: wordmark(s.color),
+              ),
+            ),
+          wordmark(foreground),
+        ],
       );
     } else {
-      final text = shortcutWidgetLabel(l10n, kind);
-      final style = shortcutWidgetTextStyle(
-        locale: locale,
-        color: foreground,
-        size: ArtworkWidgetDesign.captionSize,
-        bold: true,
-      );
       label = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          outlined(
-            (color) => Icon(
-              shortcutWidgetIcon(kind),
-              size: ArtworkWidgetDesign.iconSize,
-              color: color,
-            ),
+          Icon(
+            shortcutWidgetIcon(kind),
+            size: ArtworkWidgetDesign.iconSize,
+            color: foreground,
+            shadows: shadows,
           ),
           const SizedBox(width: ArtworkWidgetDesign.iconGap),
           Flexible(
-            child: Stack(
-              children: [
-                Text(
-                  text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: style.fontSize,
-                    fontWeight: style.fontWeight,
-                    fontFamily: style.fontFamily,
-                    fontFamilyFallback: style.fontFamilyFallback,
-                    foreground: Paint()
-                      ..style = PaintingStyle.stroke
-                      ..strokeWidth = ArtworkWidgetDesign.outline * 2
-                      ..strokeJoin = StrokeJoin.round
-                      ..color = outline,
-                  ),
-                ),
-                Text(
-                  text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: style,
-                ),
-              ],
+            child: Text(
+              shortcutWidgetLabel(l10n, kind),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: shortcutWidgetTextStyle(
+                locale: locale,
+                color: foreground,
+                size: ArtworkWidgetDesign.captionSize,
+                bold: true,
+              ).copyWith(shadows: shadows),
             ),
           ),
         ],

@@ -102,7 +102,7 @@ Future<void> _writeWidgetContent(
       );
       if (frame == null) continue;
       try {
-        // 意匠と同じ角丸のタイルいっぱいにフレームを敷き、下に縁取りした
+        // 意匠と同じ角丸のタイルいっぱいにフレームを敷き、下に影を付けた
         // 文を置く。起動画面はアプリ名の書き文字、ほかはタップで開くものの
         // 印と名前。
         final name = kind == HomeWidgetKind.artwork ? await loadLogo() : null;
@@ -118,6 +118,10 @@ Future<void> _writeWidgetContent(
             locale: locale,
             colors: shortcutWidgetColors(widgets, kind, themeOnly: true),
             foreground: theme.current.buttonTextColor,
+            shadow: ArtworkWidgetDesign.shadowColorFor(
+              theme.current.buttonTextColor,
+              theme.themeData.colorScheme,
+            ),
             shape: shape,
           );
           if (path != null) (artworkImagePaths[kind] ??= {})[shape] = path;

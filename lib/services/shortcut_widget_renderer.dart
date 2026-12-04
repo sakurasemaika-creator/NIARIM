@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../config/font_fallback.dart';
 import '../engine/corner_logo.dart';
+import '../screens/canvas/widgets/canvas_icon_button.dart';
 import '../utils/line_break.dart';
 import '../widgets/action_beside_or_below.dart';
 import 'home_widget_service.dart';
@@ -540,7 +541,7 @@ void _paintLogo(
 }
 
 /// 作品のフレームを表示するウィジェット（「作品を選ぶ」）の並び。意匠と
-/// 同じ角丸・影のタイルいっぱいにフレームを敷き、下の左右の真ん中に縁取りした
+/// 同じ角丸・影のタイルいっぱいにフレームを敷き、下の左右の真ん中に影を付けた
 /// 文を置く（所有者の依頼、2026-12-02「ウィジェットの領域いっぱいにその画像を
 /// 表示するようにしてください。文字は左右中央下側に縁取り付きで表示して、
 /// 起動画面のウィジェットはアイコンを表示するのでなくNIARIMという文字を
@@ -561,55 +562,58 @@ class ArtworkWidgetDesign {
   /// 起動画面ウィジェットのアプリ名の書き文字の幅。
   static const double wordmarkWidth = 84;
 
-  /// 縁取りの太さ（文の外側へ出る幅）。
-  static const double outline = 1.6;
-
   const ArtworkWidgetDesign._();
 
-  /// 文・印・書き文字の縁取りの色。文字色が明るければ暗く、暗ければ明るく
-  /// する（どの絵の上でも読めるように）。
-  static Color outlineFor(Color foreground) =>
-      foreground.computeLuminance() > 0.4
-      ? const Color(0xCC000000)
-      : const Color(0xCCFFFFFF);
+  /// 文・印・書き文字の影の色。キャンバスの上に浮かぶツールアイコンと同じ
+  /// 決め方（テーマの用紙の色と文字色のうち、文字色と見分けやすい方）にする
+  /// （所有者の依頼、2026-12-04「ウィジェットの文字の縁取りはくっきりさせるん
+  /// じゃなくてキャンバスモードに表示されているツールアイコンのように影を
+  /// つける感じに」。以前は白か黒の8割の、くっきりした太い縁取りだった）。
+  static Color shadowColorFor(Color foreground, ColorScheme scheme) =>
+      CanvasIconButton.outlineColor(foreground, scheme);
+
+  /// 文・印・書き文字の影。輪郭をくっきり縁取らず、周りに薄くぼかした影
+  /// （ツールアイコンの縁取りと同じ8方向、半分の0.5px）と、少し下へずらした
+  /// ぼかした影を重ねる（明るい絵の上でも文が浮いて読める）。
+  static List<Shadow> shadowsOf(Color shadow) => [
+    for (final s in CanvasIconButton.outlineShadows(shadow))
+      Shadow(
+        color: shadow.withValues(alpha: shadow.a * 0.55),
+        offset: s.offset * 0.5,
+        blurRadius: 1.5,
+      ),
+    Shadow(
+      color: shadow.withValues(alpha: shadow.a * 0.8),
+      offset: const Offset(0, 1.5),
+      blurRadius: 3,
+    ),
+  ];
 }
 
 /// 作品のフレームのウィジェットの下の文（文が入らなければ字を小さくし、
-/// それでも入らなければ「…」で切る）。[stroke]を渡すと縁取りを描く書式。
+/// それでも入らなければ「…」で切る）。文には[shadows]の影を付ける。
 TextPainter _captionPainter(
   String caption,
   Locale? locale,
   Color color,
-  double maxWidth, {
-  Paint? stroke,
-  double? fixedSize,
-}) {
-  TextPainter make(double size) {
-    // 縁取りは同じ書式で、色の代わりに線の塗りを渡す（TextStyleは色と
-    // foregroundを一緒に持てない）。
-    final style = stroke == null
-        ? shortcutWidgetTextStyle(
-            locale: locale,
-            color: color,
-            size: size,
-            bold: true,
-          )
-        : TextStyle(
-            fontSize: size,
-            fontWeight: FontWeight.bold,
-            fontFamily: headingFontFamilyFor(locale),
-            fontFamilyFallback: headingFontFallbackFor(locale),
-            foreground: stroke,
-          );
-    return TextPainter(
-      text: TextSpan(text: caption, style: style),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-      ellipsis: '…',
-    )..layout(maxWidth: maxWidth);
-  }
+  double maxWidth,
+  List<Shadow> shadows,
+) {
+  TextPainter make(double size) => TextPainter(
+    text: TextSpan(
+      text: caption,
+      style: shortcutWidgetTextStyle(
+        locale: locale,
+        color: color,
+        size: size,
+        bold: true,
+      ).copyWith(shadows: shadows),
+    ),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+    ellipsis: '…',
+  )..layout(maxWidth: maxWidth);
 
-  if (fixedSize != null) return make(fixedSize);
   for (
     var scale = 1.0;
     scale > ArtworkWidgetDesign.minCaptionScale - 0.001;
@@ -627,7 +631,8 @@ TextPainter _captionPainter(
 /// 作品のフレームのウィジェットを描く。[frame]は選んだフレームを合成した
 /// 絵（作品の紙の色を敷いたもの）で、タイルいっぱいに縦横比のまま敷く
 /// （はみ出す所は切る）。下の文は[logo]を渡すとアプリ名の書き文字（起動画面）、
-/// 渡さなければ[icon]と[caption]。
+/// 渡さなければ[icon]と[caption]。文には[shadow]の色の影を付ける
+/// （[ArtworkWidgetDesign.shadowColorFor]）。
 Future<ui.Image> renderArtworkWidgetImage({
   required ui.Image frame,
   required String caption,
@@ -636,6 +641,7 @@ Future<ui.Image> renderArtworkWidgetImage({
   Locale? locale,
   required List<Color> colors,
   required Color foreground,
+  required Color shadow,
   ShortcutWidgetShape shape = ShortcutWidgetShape.square,
   double scale = 3,
 }) async {
@@ -671,7 +677,7 @@ Future<ui.Image> renderArtworkWidgetImage({
   canvas.restore();
 
   const pad = ArtworkWidgetDesign.padding;
-  final outline = ArtworkWidgetDesign.outlineFor(foreground);
+  final shadows = ArtworkWidgetDesign.shadowsOf(shadow);
   if (logo != null) {
     const width = ArtworkWidgetDesign.wordmarkWidth;
     const height = width / niarimWordmarkAspect;
@@ -681,12 +687,19 @@ Future<ui.Image> renderArtworkWidgetImage({
       width,
       height,
     );
-    _paintOutlined(
-      (offset, color) =>
-          _paintTinted(canvas, rect.shift(offset), logo.wordmark, color),
-      outline,
-      foreground,
-    );
+    // 書き文字は1色の絵なので、文の影と同じずらし方・ぼかし方で影の色の
+    // 絵を敷く。
+    for (final s in shadows) {
+      final sigma = Shadow.convertRadiusToSigma(s.blurRadius);
+      canvas.saveLayer(
+        rect.shift(s.offset).inflate(s.blurRadius * 3),
+        Paint()
+          ..imageFilter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+      );
+      _paintTinted(canvas, rect.shift(s.offset), logo.wordmark, s.color);
+      canvas.restore();
+    }
+    _paintTinted(canvas, rect, logo.wordmark, foreground);
     return _finish(recorder, size, scale);
   }
 
@@ -694,84 +707,33 @@ Future<ui.Image> renderArtworkWidgetImage({
       ? 0.0
       : ArtworkWidgetDesign.iconSize + ArtworkWidgetDesign.iconGap;
   final maxWidth = size.width - pad * 2 - iconRoom;
-  final fill = _captionPainter(caption, locale, foreground, maxWidth);
-  final fontSize = (fill.text!.style!.fontSize)!;
-  final stroke = _captionPainter(
-    caption,
-    locale,
-    foreground,
-    maxWidth,
-    fixedSize: fontSize,
-    stroke: Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = ArtworkWidgetDesign.outline * 2
-      ..strokeJoin = StrokeJoin.round
-      ..color = outline,
-  );
+  final text = _captionPainter(caption, locale, foreground, maxWidth, shadows);
   final rowHeight = math.max(
-    fill.height,
+    text.height,
     icon == null ? 0.0 : ArtworkWidgetDesign.iconSize,
   );
-  final rowWidth = iconRoom + _inkWidth(fill);
+  final rowWidth = iconRoom + _inkWidth(text);
   var x = tile.left + (size.width - rowWidth) / 2;
   final rowTop = tile.bottom - pad - rowHeight;
   if (icon != null) {
-    final glyph = String.fromCharCode(icon.codePoint);
-    TextPainter iconPainter(Color color) => _painter(
-      glyph,
+    final glyph = _painter(
+      String.fromCharCode(icon.codePoint),
       TextStyle(
         fontSize: ArtworkWidgetDesign.iconSize,
         fontFamily: icon.fontFamily,
         package: icon.fontPackage,
-        color: color,
+        color: foreground,
         height: 1,
+        shadows: shadows,
       ),
     );
-    final iconFill = iconPainter(foreground);
-    final iconOutline = iconPainter(outline);
-    final at = Offset(x, rowTop + (rowHeight - iconFill.height) / 2);
-    _paintOutlined(
-      (offset, color) => (color == foreground ? iconFill : iconOutline).paint(
-        canvas,
-        at + offset,
-      ),
-      outline,
-      foreground,
-    );
-    iconFill.dispose();
-    iconOutline.dispose();
+    glyph.paint(canvas, Offset(x, rowTop + (rowHeight - glyph.height) / 2));
+    glyph.dispose();
     x += iconRoom;
   }
-  final at = Offset(x, rowTop + (rowHeight - fill.height) / 2);
-  stroke.paint(canvas, at);
-  fill.paint(canvas, at);
-  stroke.dispose();
-  fill.dispose();
+  text.paint(canvas, Offset(x, rowTop + (rowHeight - text.height) / 2));
+  text.dispose();
   return _finish(recorder, size, scale);
-}
-
-/// 印・書き文字のように1色の絵の縁取りを、[outline]の色で周りの8方向に
-/// ずらして描いてから、[fill]の色で本体を描く。
-void _paintOutlined(
-  void Function(Offset offset, Color color) paint,
-  Color outline,
-  Color fill,
-) {
-  const d = ArtworkWidgetDesign.outline;
-  const diagonal = d * 0.7071;
-  for (final offset in const [
-    Offset(d, 0),
-    Offset(-d, 0),
-    Offset(0, d),
-    Offset(0, -d),
-    Offset(diagonal, diagonal),
-    Offset(-diagonal, diagonal),
-    Offset(diagonal, -diagonal),
-    Offset(-diagonal, -diagonal),
-  ]) {
-    paint(offset, outline);
-  }
-  paint(Offset.zero, fill);
 }
 
 /// [renderArtworkWidgetImage]で描いてPNGのパスを返す（種類・縦横比ごとに
@@ -785,6 +747,7 @@ Future<String?> saveArtworkWidgetImage({
   Locale? locale,
   required List<Color> colors,
   required Color foreground,
+  required Color shadow,
   ShortcutWidgetShape shape = ShortcutWidgetShape.square,
   double scale = 3,
 }) async {
@@ -796,6 +759,7 @@ Future<String?> saveArtworkWidgetImage({
     locale: locale,
     colors: colors,
     foreground: foreground,
+    shadow: shadow,
     shape: shape,
     scale: scale,
   );
