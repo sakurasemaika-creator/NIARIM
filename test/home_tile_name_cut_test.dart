@@ -30,7 +30,8 @@ void main() {
         find.byWidgetPredicate(
           (w) =>
               w is Text &&
-              w.style?.fontFamily == 'Kuramubon' &&
+              // 作品の名前は小さい見出し（24px 未満）なのでサンセリフ。
+              w.style?.fontFamily == 'Roboto' &&
               w.semanticsLabel == name,
         ),
       ),

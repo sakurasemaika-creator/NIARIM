@@ -577,9 +577,8 @@ class _Bar extends StatelessWidget {
     decoration: BoxDecoration(
       color:
           color ??
-          Theme.of(
-            context,
-          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
+          Theme.of(context).colorScheme.onSurfaceVariant
+              .withValues(alpha: 0.35),
       borderRadius: BorderRadius.circular(height / 2),
     ),
   );
@@ -754,9 +753,10 @@ class _HomeFigure extends StatelessWidget {
     final accentText = AccentTextTheme.of(context);
     const small = TextStyle(fontSize: 10, height: 1.2);
     final heading = small.copyWith(
-      fontFamily: headingFontFamilyFor(Localizations.maybeLocaleOf(context)),
-      fontFamilyFallback: headingFontFallbackFor(
+      fontFamily: headingFontForSize(Localizations.maybeLocaleOf(context), 10),
+      fontFamilyFallback: headingFallbackForSize(
         Localizations.maybeLocaleOf(context),
+        10,
       ),
     );
     Widget row(double barWidth) => Padding(

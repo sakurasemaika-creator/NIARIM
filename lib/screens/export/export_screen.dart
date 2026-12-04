@@ -257,8 +257,8 @@ class _ExportScreenState extends State<ExportScreen> {
           style: TextStyle(
             fontSize: 13,
             color: colors.onSurfaceVariant,
-            fontFamily: headingFontFamilyFor(locale),
-            fontFamilyFallback: headingFontFallbackFor(locale),
+            fontFamily: headingFontForSize(locale, 13),
+            fontFamilyFallback: headingFallbackForSize(locale, 13),
           ),
         ),
       ),
@@ -295,9 +295,10 @@ class _ExportScreenState extends State<ExportScreen> {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              fontFamily: headingFontFamilyFor(locale),
-                              fontFamilyFallback: headingFontFallbackFor(
+                              fontFamily: headingFontForSize(locale, 13),
+                              fontFamilyFallback: headingFallbackForSize(
                                 locale,
+                                13,
                               ),
                             ),
                           ),
@@ -359,8 +360,8 @@ class _ExportScreenState extends State<ExportScreen> {
                     color: _format == format
                         ? accentText
                         : sheetColors.onSurface,
-                    fontFamily: headingFontFamilyFor(locale),
-                    fontFamilyFallback: headingFontFallbackFor(locale),
+                    fontFamily: headingFontForSize(locale, 15),
+                    fontFamilyFallback: headingFallbackForSize(locale, 15),
                   ),
                 ),
                 subtitle: wordsText(
@@ -536,10 +537,8 @@ class _ExportScreenState extends State<ExportScreen> {
     ];
     final outputDetails = <Widget>[
       DefaultTextStyle.merge(
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: colors.onSurfaceVariant,
-          height: 1.45,
-        ),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: colors.onSurfaceVariant, height: 1.45),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 3,
@@ -1107,9 +1106,8 @@ class _ExportScreenState extends State<ExportScreen> {
 
   void _showCancelledSnackBar() {
     final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.exportCancelledSnackbar)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.exportCancelledSnackbar)));
   }
 
   void _closeProgressDialog() {

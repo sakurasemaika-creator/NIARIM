@@ -400,9 +400,8 @@ class _PremiumBannerDialog extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        tooltip: MaterialLocalizations.of(
-                          context,
-                        ).closeButtonTooltip,
+                        tooltip: MaterialLocalizations.of(context)
+                            .closeButtonTooltip,
                         onPressed: () => onChoose('close'),
                         icon: Icon(Icons.close, color: colors.onSurfaceVariant),
                       ),
@@ -421,11 +420,13 @@ class _PremiumBannerDialog extends StatelessWidget {
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: colors.onSurface,
                         height: 1.25,
-                        fontFamily: headingFontFamilyFor(
+                        fontFamily: headingFontForSize(
                           Localizations.maybeLocaleOf(context),
+                          24,
                         ),
-                        fontFamilyFallback: headingFontFallbackFor(
+                        fontFamilyFallback: headingFallbackForSize(
                           Localizations.maybeLocaleOf(context),
+                          24,
                         ),
                       ),
                     ),

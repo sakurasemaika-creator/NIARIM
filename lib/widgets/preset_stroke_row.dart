@@ -55,8 +55,8 @@ class PresetStrokeRow extends StatelessWidget {
     final locale = Localizations.maybeLocaleOf(context);
     final style = TextStyle(
       fontSize: 12,
-      fontFamily: headingFontFamilyFor(locale),
-      fontFamilyFallback: headingFontFallbackFor(locale),
+      fontFamily: headingFontForSize(locale, 12),
+      fontFamilyFallback: headingFallbackForSize(locale, 12),
     );
     // 名前は2行まで折り返してから「…」で切る（狭いドック・大きな文字で
     // 「三角形」が「三…」と1字で切れた）。ただし行に入らない語がある名前と、

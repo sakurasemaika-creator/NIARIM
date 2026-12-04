@@ -29,11 +29,13 @@ class ExportPresetSelector extends StatelessWidget {
                 theme.textTheme.labelLarge ??
                 const TextStyle(fontSize: 14))
             .copyWith(
-              fontFamily: headingFontFamilyFor(
+              fontFamily: headingFontForSize(
                 Localizations.maybeLocaleOf(context),
+                14,
               ),
-              fontFamilyFallback: headingFontFallbackFor(
+              fontFamilyFallback: headingFallbackForSize(
                 Localizations.maybeLocaleOf(context),
+                14,
               ),
             );
     final measureStyle = MediaQuery.boldTextOf(context)

@@ -97,11 +97,13 @@ class _PresetTile extends StatelessWidget {
                     Text(
                       preset.name,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontFamily: headingFontFamilyFor(
+                        fontFamily: headingFontForSize(
                           Localizations.maybeLocaleOf(context),
+                          16,
                         ),
-                        fontFamilyFallback: headingFontFallbackFor(
+                        fontFamilyFallback: headingFallbackForSize(
                           Localizations.maybeLocaleOf(context),
+                          16,
                         ),
                       ),
                     ),

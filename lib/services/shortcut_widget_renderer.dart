@@ -95,8 +95,8 @@ TextStyle shortcutWidgetTextStyle({
   color: color,
   fontSize: size,
   fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-  fontFamily: headingFontFamilyFor(locale),
-  fontFamilyFallback: headingFontFallbackFor(locale),
+  fontFamily: headingFontForSize(locale, size),
+  fontFamilyFallback: headingFallbackForSize(locale, size),
 );
 
 /// ショートカットウィジェットの1枚に、アイコン・文言をどの大きさで並べるか。

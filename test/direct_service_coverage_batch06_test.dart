@@ -65,7 +65,9 @@ void main() {
       expect(lightTheme.scaffoldBackgroundColor, custom.panelBgColor);
       expect(lightTheme.colorScheme.onSurface, custom.textColor);
       expect(lightTheme.appBarTheme.backgroundColor, custom.menuBgColor);
-      expect(lightTheme.listTileTheme.titleTextStyle?.fontFamily, 'Kuramubon');
+      // ListTile の題は 16px の見出しなのでサンセリフ（Roboto）。
+      // くらむぼんは 24px 以上だけ。
+      expect(lightTheme.listTileTheme.titleTextStyle?.fontFamily, 'Roboto');
       expect(lightTheme.textTheme.bodyMedium?.fontFamily, 'HakkouMincho');
 
       service.toggleFavorite(custom.id);
