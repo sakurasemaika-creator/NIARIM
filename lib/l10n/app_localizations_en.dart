@@ -7541,6 +7541,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityRepostCount => 'Reposts';
 
   @override
+  String get communityViewCount => 'Views';
+
+  @override
+  String get communityLikeCount => 'Likes';
+
+  @override
+  String get communityCommentCount => 'Comments';
+
+  @override
+  String get communityCountsFetching => 'Loading';
+
+  @override
   String get communityRepostButton => 'Repost';
 
   @override
