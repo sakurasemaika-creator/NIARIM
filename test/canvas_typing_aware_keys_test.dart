@@ -121,6 +121,10 @@ void main() {
     appRouter.push('/canvas/${project.id}');
     await settleIo(tester, 10);
     final quickTool = find.byTooltip(l10n.toolbarQuickToolTooltip);
+    // The PC toolbar scrolls; the taller brush row below it can leave the
+    // quick-tool button outside the toolbar's visible part.
+    await tester.ensureVisible(quickTool);
+    await tester.pump();
     CanvasArea area() => tester.widget<CanvasArea>(find.byType(CanvasArea));
 
     await tester.tap(quickTool);
