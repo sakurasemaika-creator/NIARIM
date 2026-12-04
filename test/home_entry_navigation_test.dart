@@ -297,6 +297,7 @@ void main() {
         final expectedIcons = [
           Icons.toll_outlined,
           Icons.workspace_premium_outlined,
+          Icons.card_membership_outlined,
           Icons.menu_book_outlined,
           Icons.settings_outlined,
           Icons.cleaning_services_outlined,

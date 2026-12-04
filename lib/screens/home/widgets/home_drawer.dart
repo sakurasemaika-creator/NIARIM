@@ -171,7 +171,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
             ),
             const Divider(height: 1),
             const SizedBox(height: 4),
-            // コイン・特典 → 契約状態 → 使い方 → 設定 → 容量削減
+            // コイン・特典 → プレミアム → 契約状態 → 使い方 → 設定 → 容量削減
             ListTile(
               key: const Key('homeCoinBenefitsMenuItem'),
               leading: drawerIcon(Icons.toll_outlined),
@@ -224,9 +224,24 @@ class _HomeDrawerState extends State<HomeDrawer> {
               },
             ),
             const Divider(height: 1),
+            // The plans and their purchase, apart from the state of the
+            // contract below.
+            ListTile(
+              key: const Key('homePremiumMenuItem'),
+              leading: drawerIcon(Icons.workspace_premium_outlined),
+              title: Text(
+                AppLocalizations.of(context)!.premiumScreenTitle,
+                style: localizedHeadingStyle(context, const TextStyle()),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                context.push('/premium');
+              },
+            ),
+            const Divider(height: 1),
             ListTile(
               key: const Key('homeMembershipBenefitsMenuItem'),
-              leading: drawerIcon(Icons.workspace_premium_outlined),
+              leading: drawerIcon(Icons.card_membership_outlined),
               title: Text(
                 RewardNavigationLabels.of(context)['membership'],
                 style: localizedHeadingStyle(context, const TextStyle()),

@@ -8,8 +8,8 @@ import 'package:niarim/widgets/sort_mode_control.dart';
 
 import 'helpers/home_matrix_harness.dart';
 
-/// ホームの引き出しの5つの行き先（コイン・特典／契約状態／使い方／設定／
-/// 容量削減）を、本物のアプリで押して開き、戻ってくる。
+/// ホームの引き出しの6つの行き先（コイン・特典／プレミアム／契約状態／使い方／
+/// 設定／容量削減）を、本物のアプリで押して開き、戻ってくる。
 ///
 /// 開く前のホームの状態（タブ・一覧の位置・並び順・共有のどちらの一覧か・
 /// ゴミ箱の種類の絞り込み）を作っておき、行き先の画面が開くこと（場所と、
@@ -17,8 +17,8 @@ import 'helpers/home_matrix_harness.dart';
 /// 戻り、状態がそのまま残ることを確かめる。戻り方は、端末の「戻る」と、
 /// 行き先の上部バーの戻るボタン（あれば）を交互に使う。
 ///
-/// ja・enは4つのタブの状態×5つの行き先×スマホ390/PC1280、ほかの5言語は
-/// プロジェクトのタブ×5つの行き先×スマホ390。行き先の画面を撮って
+/// ja・enは4つのタブの状態×6つの行き先×スマホ390/PC1280、ほかの5言語は
+/// プロジェクトのタブ×6つの行き先×スマホ390。行き先の画面を撮って
 /// `build/home-matrix2/drawer-links`へ出す。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -85,6 +85,11 @@ final _links = <_Link>[
     name: 'coins',
     tile: (_) => find.byKey(const Key('homeCoinBenefitsMenuItem')),
     path: '/rewards',
+  ),
+  (
+    name: 'premium',
+    tile: (_) => find.byKey(const Key('homePremiumMenuItem')),
+    path: '/premium',
   ),
   (
     name: 'membership',

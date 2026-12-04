@@ -2226,7 +2226,7 @@ class HomeMatrix {
     return problems;
   }
 
-  /// 引き出しの5つの行き先（コイン・特典／契約状態／使い方／設定／容量削減）。
+  /// 引き出しの6つの行き先（コイン・特典／プレミアム／契約状態／使い方／設定／容量削減）。
   Map<String, Finder> _drawerLinks() {
     final drawer = find.byType(Drawer);
     final l10n = this.l10n;
@@ -2245,6 +2245,10 @@ class HomeMatrix {
         const Key('homeCoinBenefitsMenuItem'),
         skipOffstage: false,
       ),
+      'premium': find.byKey(
+        const Key('homePremiumMenuItem'),
+        skipOffstage: false,
+      ),
       'membership': find.byKey(
         const Key('homeMembershipBenefitsMenuItem'),
         skipOffstage: false,
@@ -2255,7 +2259,7 @@ class HomeMatrix {
     };
   }
 
-  /// 引き出し：5つの行き先がすべてあり、横に切れず、画面に見えているものは
+  /// 引き出し：6つの行き先がすべてあり、横に切れず、画面に見えているものは
   /// 押せる（画面の下に出たものは[drawerCell]がスクロールして確かめる）。
   List<String> _drawerProblems(Rect screen) {
     final problems = <String>[];
