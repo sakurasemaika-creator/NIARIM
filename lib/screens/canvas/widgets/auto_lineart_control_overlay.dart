@@ -141,6 +141,7 @@ class _AutoLineartControlOverlayState extends State<AutoLineartControlOverlay> {
       endIsJunction: old.endIsJunction,
       persistence: old.persistence,
       dotRadius: old.dotRadius,
+      corners: [for (final c in old.corners) c < pointIndex ? c : c + 1],
     );
     return AutoLineartGraph(
       width: _displayGraph.width,
@@ -167,6 +168,13 @@ class _AutoLineartControlOverlayState extends State<AutoLineartControlOverlay> {
             : old.endIsJunction,
         persistence: old.persistence,
         dotRadius: old.dotRadius,
+        corners: [
+          for (final c in old.corners)
+            if (c != pointIndex &&
+                (c < pointIndex ? c : c - 1) > 0 &&
+                (c < pointIndex ? c : c - 1) < points.length - 1)
+              c < pointIndex ? c : c - 1,
+        ],
       );
     }
     return AutoLineartGraph(
