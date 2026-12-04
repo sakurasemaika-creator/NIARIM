@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <color name="ic_launcher_background">#FF5C7A</color>
+    <!-- MIRANIMAの紙色（MIRANIMA-webのDESIGN_BRIEF.md）。起動画面の
+         背景とネイティブ・スプラッシュで共通して使う。 -->
+    <color name="miranima_paper">#fffdf8</color>
 </resources>

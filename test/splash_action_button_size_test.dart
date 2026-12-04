@@ -96,7 +96,7 @@ void main() {
       final create = tester.getRect(
         find.byKey(const Key('splashCreateActionButton')),
       );
-      final title = tester.getRect(svgAsset('assets/logo/title_logo.svg'));
+      final title = tester.getRect(svgAsset('assets/logo/miranima_logo.svg'));
       final gapBefore = title.left - community.right;
       final gapAfter = create.left - title.right;
       debugPrint(

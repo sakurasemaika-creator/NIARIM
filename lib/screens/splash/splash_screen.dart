@@ -37,9 +37,10 @@ import '../../utils/splash_gradient.dart';
 /// タップしてホーム画面へ遷移した瞬間には大半の読み込みが完了済みか
 /// 完了間近の状態になる。
 ///
-/// ロゴはSVG形式（assets/logo/app_logo.svg：モノグラム、
-/// assets/logo/title_logo.svg：アプリタイトルロゴ）で保持し、flutter_svgで
-/// 描画する。画面中央に、上下の導線ボタンに挟まれる形で配置される。
+/// ロゴはMIRANIMAのワードマーク（assets/logo/miranima_logo.svg。
+/// MIRANIMA-webのブランドアセットassets/logo-big-pop.svgと同一のSVG）
+/// で保持し、flutter_svgで描画する。画面中央に、上下の導線ボタンに
+/// 挟まれる形で配置される。背景はMIRANIMAの紙色（#fffdf8）で固定する。
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -243,64 +244,25 @@ class _SplashScreenState extends State<SplashScreen> {
       // 「作品をつくる」ホームからこの画面へ戻れるようにする。
       onTap: () => _openDestination('/home'),
     );
-    // モノグラムは、アプリランチャーアイコン（tool/gen_app_icon.py）と
-    // 同じ「テーマ色の角丸正方形の背景に、モノグラムを白抜きで重ねる」
-    // 見た目に揃える。以前はSVGを直接テーマ色で塗るだけで背景を持たな
-    // かったが、実際にホーム画面に並ぶアプリアイコンと起動画面の印象が
-    // 揃うよう、同じ意匠にした（生成物はグリフがキャンバスの約86%を
-    // 占めるが、ここではContainerへのpaddingで同じ比率を再現する。
-    // 「スマホアプリ版Claudeのアイコンくらいのバランス」という要望を
-    // 受けて0.58→0.74→0.86と拡大した経緯があり、export_engine.dartの
-    // _renderEndCardPngの余白比率と必ず同じ値に揃えること）。
-    // 背景色は固定のアクセント色ではなくscheme.primary（テーマ・外観
-    // 設定で選んだ色）を使い、ユーザーが選んだテーマ配色から浮いて
-    // 見えないようにする。タイトルロゴ（アプリ名の書き文字）は背景を
-    // 持たない単色SVGのまま、モノグラムの下に元のSVGアスペクト比
-    // （幅3470×高さ690相当）を保った横長サイズで添える。
-    // どの画面でも、導線のボタンをアプリアイコン（モノグラム）とアプリ名の
-    // ロゴより大きく見せる（主役は「作品をつくる」「作品広場」）。ロゴは
-    // ボタンの基準幅に対する比で決める：モノグラムはボタンの0.6倍、
-    // アプリ名はボタンより一回り狭い0.9倍。並び全体を縮めたり（小さな
-    // 横画面）拡大したり（下の`upscale`）しても、比はそのまま保たれる。
-    // PC（DeX等）とタブレット（短辺600dp以上）では、画面が広くても導線が
-    // 主役になるよう、モノグラムをさらに控えめ（0.55倍）にする。
+    // ロゴはMIRANIMAのワードマーク（assets/logo/miranima_logo.svg。
+    // MIRANIMA-webのブランドアセットassets/logo-big-pop.svgと同一のSVG
+    // で、グラデーションとフィルム枠の窓の切り抜き（SVGマスク）を持つ。
+    // flutter_svgはマスクに対応しているため、そのまま描画できる）。
+    // どの画面でも、導線のボタンをロゴより大きく見せる（主役は
+    // 「作品をつくる」「作品広場」）。ロゴはボタンの基準幅に対する比で
+    // 決める：ワードマークはボタンより一回り狭い0.9倍。並び全体を
+    // 縮めたり（小さな横画面）拡大したり（下の`upscale`）しても、比は
+    // そのまま保たれる。
     final pc =
         isWideScreen(context) || MediaQuery.sizeOf(context).shortestSide >= 600;
     const tileBase = _SplashActionButton.baseWidth;
-    final logoSize = tileBase * (pc ? 0.55 : 0.6);
-    final titleWidth = tileBase * 0.9;
-    final titleHeight = titleWidth * 690 / 3470;
-    final logo = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: logoSize,
-          height: logoSize,
-          decoration: BoxDecoration(
-            color: scheme.primary,
-            borderRadius: BorderRadius.circular(logoSize * 0.22),
-          ),
-          padding: EdgeInsets.all(logoSize * 0.08),
-          child: SvgPicture.asset(
-            'assets/logo/app_logo.svg',
-            // 導線ボタンのアイコン・文字と同じテーマの「ボタン内の文字色」で
-            // 白抜きにする（アクセント色の背景に載るのが同じ条件のため）。
-            colorFilter: ColorFilter.mode(
-              context.watch<ThemeService>().current.buttonTextColor,
-              BlendMode.srcIn,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        SvgPicture.asset(
-          'assets/logo/title_logo.svg',
-          width: titleWidth,
-          height: titleHeight,
-          // アプリアイコン（モノグラムの下地）と同じ差し色にそろえる
-          // （ユーザー指定）。文字ではなくロゴの絵として扱う。
-          colorFilter: ColorFilter.mode(scheme.primary, BlendMode.srcIn),
-        ),
-      ],
+    // ワードマークの幅（viewBox 2400×560）から高さを決める。
+    final logoWidth = tileBase * 0.9;
+    final logoHeight = logoWidth * 560 / 2400;
+    final logo = SvgPicture.asset(
+      'assets/logo/miranima_logo.svg',
+      width: logoWidth,
+      height: logoHeight,
     );
 
     // 縦画面はロゴを挟んで上下にボタンを積む構成、横画面は画面の縦幅が
@@ -319,8 +281,6 @@ class _SplashScreenState extends State<SplashScreen> {
     const ring = _SplashActionButton.focusRingInset * 2;
     final tileOuterWidth = tileWidth + ring;
     final tileOuterHeight = tileHeight + ring;
-    final logoWidth = math.max(logoSize, titleWidth);
-    final logoHeight = logoSize + 10 + titleHeight;
     // ボタンとロゴの間隔。スマホは画面に余裕があれば広め（最大64px）に取り、
     // 小さな端末（高さ568px前後・横画面568〜640px）では収まるまで詰める
     // （縦は12px、横は40pxが下限。横で足りない分は並びごと縮める）。
@@ -408,7 +368,9 @@ class _SplashScreenState extends State<SplashScreen> {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
-      backgroundColor: scheme.surface,
+      // MIRANIMAの紙色で固定（MIRANIMA-webのDESIGN_BRIEF.md。
+      // テーマの明暗によらず、ネイティブ・スプラッシュと同じ色にする）。
+      backgroundColor: const Color(0xFFFFFDF8),
       body: SafeArea(
         child: Stack(
           children: [
