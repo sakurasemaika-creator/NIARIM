@@ -50,11 +50,7 @@ class MenuActionLabel extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: fontSize,
-              color: warning == null
-                  ? null
-                  : warning.withValues(
-                      alpha: warning.a * (itemInk?.a ?? 1),
-                    ),
+              color: warning?.withValues(alpha: warning.a * (itemInk?.a ?? 1)),
             ),
           ),
         ),

@@ -38,7 +38,7 @@ Future<Directory> appDocumentsDirectory() async {
       ? null
       : xdgDocumentsDirFromConfig(config, home);
   final candidates = <String>[
-    if (xdgDir != null) xdgDir,
+    ?xdgDir,
     '$home/Documents',
     '$home/.local/share/com.niarim.niarim/documents',
   ];
@@ -90,8 +90,9 @@ String? xdgDocumentsDirFromConfig(String contents, String home) {
   for (final line in contents.split('\n')) {
     final trimmed = line.trim();
     if (trimmed.startsWith('#')) continue;
-    final match = RegExp(r'^XDG_DOCUMENTS_DIR\s*=\s*"?([^"\n]*)"?\s*$')
-        .firstMatch(trimmed);
+    final match = RegExp(
+      r'^XDG_DOCUMENTS_DIR\s*=\s*"?([^"\n]*)"?\s*$',
+    ).firstMatch(trimmed);
     if (match == null) continue;
     var value = match.group(1)!.trim();
     if (value.isEmpty) return null;

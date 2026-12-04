@@ -1171,7 +1171,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get premiumVsTitle => 'Gratuit vs Premium';
 
   @override
-  String get premiumHeroTitle => 'Jusqu\'à 2 heures. Sans générique de fin.';
+  String get premiumHeroTitle => 'Jusqu’à 2 heures. Sans générique de fin.';
 
   @override
   String get premiumHeroHighlightDuration => 'Jusqu’à 2 heures';
@@ -12664,11 +12664,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get canvasFirstPanelsHintPc =>
-      'Les panneaux de pinceau et de couleur sont ouverts. Vous pouvez afficher ou masquer les panneaux depuis le bouton « Réglages de disposition PC » en haut à droite.';
+      'Les panneaux de pinceau et de couleur sont ouverts. Vous pouvez afficher ou masquer les panneaux depuis le bouton « Réglages de disposition PC » en haut à droite.';
 
   @override
   String get windowHeightRecommendation =>
-      'La hauteur de la fenêtre est inférieure à 800 px ; certaines parties de l’écran peuvent être coupées. Nous vous recommandons d’agrandir la fenêtre.';
+      'La hauteur de la fenêtre est inférieure à 800 px ; certaines parties de l’écran peuvent être coupées. Nous vous recommandons d’agrandir la fenêtre.';
 
   @override
   String get layerPanelToggleFolderTooltip =>
