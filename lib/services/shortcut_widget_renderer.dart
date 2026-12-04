@@ -342,10 +342,17 @@ Future<String?> saveShortcutWidgetImage({
   final bytes = byteData?.buffer.asUint8List();
   if (bytes == null) return null;
 
+  // 一時フォルダは焼いている間に消えることがある（全データの削除はキャッシュ
+  // ごと消す。取り直すと端末が作り直す）ので、書く先は書く直前に取り直す。
+  final target = File(
+    '${(await getTemporaryDirectory()).path}/'
+    'home_widget_shortcut_${kind.name}_${shape.name}.png',
+  );
   _bakedSignatures.remove(file.path);
-  await file.writeAsBytes(bytes, flush: true);
-  _bakedSignatures[file.path] = signature;
-  return file.path;
+  _bakedSignatures.remove(target.path);
+  await target.writeAsBytes(bytes, flush: true);
+  _bakedSignatures[target.path] = signature;
+  return target.path;
 }
 
 /// この起動の中で焼いた画像のファイルと、その中身を決めた値。アプリを
