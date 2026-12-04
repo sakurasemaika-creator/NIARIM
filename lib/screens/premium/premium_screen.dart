@@ -73,7 +73,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
       body: desktopCentered(
         context,
         SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          // 下の余白は48px（上下左右16px＋末尾に32px）。以前は全辺16pxで、
+          // 末尾の内容が画面下で切れて見えた。
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

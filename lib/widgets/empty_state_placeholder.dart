@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../config/accent_text_theme.dart';
 import '../config/font_fallback.dart';
 import '../utils/line_break.dart';
 import 'keep_together_text.dart';
@@ -57,7 +58,7 @@ class EmptyStateSliver extends StatelessWidget {
 }
 
 /// 一覧画面が空のときに表示する共通プレースホルダー。その一覧の物の印
-/// （補助の文字色・台や枠なし）・くらむぼんの太字タイトル・淡色の補足文・
+/// （差し色の文字色・台や枠なし）・くらむぼんの太字タイトル・淡色の補足文・
 /// 次の操作という構成を、プロジェクト一覧・共有一覧・ゴミ箱一覧・作品一覧・
 /// 素材一覧などすべての一覧画面で統一するために切り出している。
 class EmptyStatePlaceholder extends StatelessWidget {
@@ -236,7 +237,7 @@ class EmptyStatePlaceholder extends StatelessWidget {
           // どの一覧が空なのかを文を読む前に分かるよう、その一覧の物の印
           // だけを出す。差し色の丸い台・点線の枠は付けない（空の一覧は
           // どの画面にもあり、差し色は次の操作のボタンのために残す。枠は
-          // 何も伝えない飾りだった）。
+          // 何も伝えない飾りだった）。印そのものは差し色の文字色で出す。
           EmptyStateIcon(icon: icon, large: badge >= 88),
         SizedBox(height: _badgeGap(badge)),
         Semantics(
@@ -402,9 +403,11 @@ String emptyStateLineText(
 }
 
 /// 空の一覧の印：その一覧の物の印（ゴミ箱・フォント・探して見つからない等）を、
-/// 補助の文字色で、台や枠を付けずに出す。[EmptyStatePlaceholder]と、自分で
+/// 差し色の文字色で、台や枠を付けずに出す。[EmptyStatePlaceholder]と、自分で
 /// 並べる空の表示（作品広場のフォロー・ブックマーク・通知）で同じ大きさ・色に
-/// そろえる。
+/// そろえる。以前は補助の文字色（グレー）だったが、空の表示が寂しく見えた
+/// ため温かいテーマ色に寄せた（差し色の文字色は[AccentTextTheme]の決まり
+/// で、空の表示の印もその対象。丸い台・点線の枠は付けない）。
 class EmptyStateIcon extends StatelessWidget {
   const EmptyStateIcon({super.key, required this.icon, this.large = true});
 
@@ -418,9 +421,6 @@ class EmptyStateIcon extends StatelessWidget {
       badge >= 88 ? 40 : (badge > 0 ? 28 : 0);
 
   @override
-  Widget build(BuildContext context) => Icon(
-    icon,
-    size: large ? 40 : 28,
-    color: Theme.of(context).colorScheme.onSurfaceVariant,
-  );
+  Widget build(BuildContext context) =>
+      Icon(icon, size: large ? 40 : 28, color: AccentTextTheme.of(context));
 }

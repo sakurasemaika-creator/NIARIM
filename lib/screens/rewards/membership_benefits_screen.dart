@@ -195,37 +195,49 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                       final start = since is num
                           ? DateTime.fromMillisecondsSinceEpoch(since.toInt())
                           : null;
-                      return ListTile(
-                        leading: Icon(
-                          Icons.verified_outlined,
-                          color: AccentTextTheme.of(context),
-                        ),
-                        // 特典の名前は日本語・韓国語の語の途中で折らない。
-                        title: keepTogetherWords(
-                          reward[feature],
-                          keep: const [],
-                          japaneseWords:
-                              Localizations.localeOf(context).languageCode ==
-                              'ja',
-                        ),
-                        subtitle: Text(
-                          paused
-                              ? reward['paused']
-                              : date == null
-                              ? t['membershipUnavailable']
-                              : start == null
-                              ? l10n.rewardNavigationMembershipExpiresAt(
-                                  date.toLocal(),
-                                )
-                              : start.isAfter(now)
-                              ? l10n.rewardNavigationMembershipWaiting(
-                                  start.toLocal(),
-                                  date.toLocal(),
-                                )
-                              : l10n.rewardNavigationMembershipPeriod(
-                                  start.toLocal(),
-                                  date.toLocal(),
-                                ),
+                      return ConstrainedBox(
+                        // 特典の行は 72px にする。ListTile は題と補足の
+                        // 位置が上下の余白に収まらないと「compat mode」に
+                        // なり、高さが「題＋補足＋上下の余白」になる
+                        // （minVerticalPadding 16 だけだと実測 69px）。
+                        // 最低 72px を指定して行を 72px に固定しつつ、
+                        // 文字が大きくなればそれに合わせて伸びる。
+                        constraints: const BoxConstraints(minHeight: 72),
+                        child: ListTile(
+                          // 上下の余白は 16（テーマの 12 では実機で 64px と
+                          // 測れている。上下に 4px ずつ足す）。
+                          minVerticalPadding: 16,
+                          leading: Icon(
+                            Icons.verified_outlined,
+                            color: AccentTextTheme.of(context),
+                          ),
+                          // 特典の名前は日本語・韓国語の語の途中で折らない。
+                          title: keepTogetherWords(
+                            reward[feature],
+                            keep: const [],
+                            japaneseWords:
+                                Localizations.localeOf(context).languageCode ==
+                                'ja',
+                          ),
+                          subtitle: Text(
+                            paused
+                                ? reward['paused']
+                                : date == null
+                                ? t['membershipUnavailable']
+                                : start == null
+                                ? l10n.rewardNavigationMembershipExpiresAt(
+                                    date.toLocal(),
+                                  )
+                                : start.isAfter(now)
+                                ? l10n.rewardNavigationMembershipWaiting(
+                                    start.toLocal(),
+                                    date.toLocal(),
+                                  )
+                                : l10n.rewardNavigationMembershipPeriod(
+                                    start.toLocal(),
+                                    date.toLocal(),
+                                  ),
+                          ),
                         ),
                       );
                     }).toList(),

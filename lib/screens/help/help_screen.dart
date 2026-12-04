@@ -905,6 +905,12 @@ class _HelpScreenState extends State<HelpScreen>
                           );
                         }
                         final entry = row.entry!;
+                        // 題名の下に出す要約（説明の最初の一文）。説明が
+                        // 一文だけなら要約は全文と同じになるため、題名
+                        // だけにする（開いたときに重なるのを防ぐ）。
+                        final summary = _firstSentence(entry.description);
+                        final showSummary =
+                            summary.length < entry.description.length;
                         // 狭い幅・大きな文字では印を外して名前の幅を取る
                         // （SheetRowと同じ決まり。仏語の文字2倍・320pxでは
                         // 印のぶん「Command / es de base」と語の途中で折れた）。
@@ -982,9 +988,25 @@ class _HelpScreenState extends State<HelpScreen>
                                       ),
                                     ),
                                   ),
+                                  // 閉じた状態でも、題名の下に説明の最初の一文だけ
+                                  // 見せる（2行まで）。詳しい説明は開いて読む。
+                                  // 探しているときは、分類の名前を出す（関連の
+                                  // 高い順に並ぶため、どの分類の項目か分かるよう）。
+                                  // 説明が一文だけの項目は、要約が全文と同じに
+                                  // なって開いたときに重なるため題名だけにする。
                                   subtitle: row.showCategory
                                       ? Text(
                                           entry.category,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: sheet.onSurfaceVariant,
+                                          ),
+                                        )
+                                      : showSummary
+                                      ? Text(
+                                          summary,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: sheet.onSurfaceVariant,
@@ -1049,6 +1071,18 @@ class _TutorialEntry extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 説明文の最初の文だけ（最初の段落の、最初の句点・ピリオドまで）。
+/// 一覧では題名の下にこの一文だけを見せ、詳しい説明は開いて読む。
+/// 句点もピリオドも無ければ最初の段落全体を返す（表示は2行までで切る）。
+String _firstSentence(String description) {
+  final firstParagraph = description.split('\n').first.trim();
+  final jaEnd = firstParagraph.indexOf('。');
+  if (jaEnd >= 0) return firstParagraph.substring(0, jaEnd + 1);
+  final latinEnd = firstParagraph.indexOf('. ');
+  if (latinEnd >= 0) return firstParagraph.substring(0, latinEnd + 1);
+  return firstParagraph;
 }
 
 /// 中黒（・）で並べた語（「タップ・長押し・スワイプ」の「長押し」）。項目名の

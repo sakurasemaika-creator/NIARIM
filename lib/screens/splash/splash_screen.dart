@@ -324,10 +324,12 @@ class _SplashScreenState extends State<SplashScreen> {
     // ボタンとロゴの間隔。スマホは画面に余裕があれば広め（最大64px）に取り、
     // 小さな端末（高さ568px前後・横画面568〜640px）では収まるまで詰める
     // （縦は12px、横は40pxが下限。横で足りない分は並びごと縮める）。
-    // PCは拡大前の寸法での間隔（拡大後は約60px）。
+    // PCは拡大前の寸法での間隔（1920pxでは拡大後の間隔が約160pxになる
+    // よう80px。以前は34pxで、拡大後の間隔が約75pxしかなく詰まって
+    // 見えた）。
     final double gap;
     if (pc) {
-      gap = 34;
+      gap = 80;
     } else if (isLandscape) {
       gap = ((availableWidth - 2 * tileOuterWidth - logoWidth) / 4).clamp(
         40.0,
@@ -363,7 +365,8 @@ class _SplashScreenState extends State<SplashScreen> {
     // PC・タブレットの広い画面では、スマホと同じ寸法のままだと画面の中央に
     // 小さく固まって見える。並び全体を、横並びなら画面幅の約8割、縦積みなら
     // 高さの約3/4まで拡大する（文字・アイコンはベクターなので拡大しても
-    // 粗くならない）。拡大は2.2倍まで。
+    // 粗くならない）。拡大は2.0倍まで（以前は2.2倍で、1920pxではボタンが
+    // 330pxと大きすぎた。2.0倍で約300pxになる）。
     final arrangementWidth = isLandscape
         ? 2 * tileOuterWidth + logoWidth + 2 * gap
         : math.max(tileOuterWidth, logoWidth);
@@ -378,14 +381,14 @@ class _SplashScreenState extends State<SplashScreen> {
               availableWidth * 0.8 / arrangementWidth,
               availableHeight * 0.6 / arrangementHeight,
             ),
-            2.2,
+            2.0,
           )
         : math.min(
             math.min(
               availableWidth * 0.62 / arrangementWidth,
               availableHeight * 0.75 / arrangementHeight,
             ),
-            2.2,
+            2.0,
           );
     final content = FittedBox(
       fit: BoxFit.scaleDown,
