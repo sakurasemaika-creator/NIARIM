@@ -393,9 +393,10 @@ export class NiarimBackendStack extends Stack {
       bundling: { minify: true, sourceMap: false },
     });
     table.grantReadWriteData(apiFunction);
-    // The admin API reads only the moderator allowlist. SecureStrings use the
-    // AWS managed key aws/ssm, whose key policy already allows decryption
-    // through SSM for this account (a customer managed key needs kms:Decrypt).
+    // The API reads only the moderator allowlist and the inquiry ingest secret.
+    // SecureStrings use the AWS managed key aws/ssm, whose key policy already
+    // allows decryption through SSM for this account (a customer managed key
+    // needs kms:Decrypt).
     apiFunction.addToRolePolicy(new iam.PolicyStatement({
       actions: ["ssm:GetParameter"],
       resources: [
