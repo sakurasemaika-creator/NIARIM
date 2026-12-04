@@ -112,6 +112,7 @@ export const RATE_LIMITED_ROUTES: Readonly<Record<string, RateLimitBucket>> = {
   "POST /me/login-bonus/ad-session": "purchases",
   "POST /me/gifts/coupons/redeem": "purchases",
   "POST /me/premium/play/verify": "purchases",
+  "POST /me/premium/play/cancel": "purchases",
 
   "POST /me/login-bonus/visit": "background",
   "POST /me/missions/plaza/pulse": "background",

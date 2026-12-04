@@ -1263,6 +1263,31 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’ouvrir la page des abonnements de Google Play.';
 
   @override
+  String get premiumCancelSubscription => 'Résilier l’abonnement';
+
+  @override
+  String get premiumCancelDialogTitle => 'Résilier l’abonnement ?';
+
+  @override
+  String premiumCancelDialogBody(String date) {
+    return 'La résiliation arrête le renouvellement automatique : vous ne serez plus facturé. Vous pouvez continuer à utiliser Premium jusqu’au $date. La période déjà payée n’est pas remboursée.';
+  }
+
+  @override
+  String get premiumCancelDialogConfirm => 'Résilier';
+
+  @override
+  String get premiumCancelDialogBack => 'Retour';
+
+  @override
+  String get premiumCancelCompleted =>
+      'Abonnement résilié. Vous pouvez utiliser Premium jusqu’à la fin de la période en cours.';
+
+  @override
+  String get premiumErrorCancelFailed =>
+      'Impossible de résilier l’abonnement. Veuillez réessayer plus tard.';
+
+  @override
   String get premiumRestoreNothingFound =>
       'Aucun achat à restaurer n’a été trouvé pour ce compte Google. Vérifiez que vous êtes connecté avec le compte Google utilisé pour l’achat.';
 

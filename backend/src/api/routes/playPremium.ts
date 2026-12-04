@@ -1,14 +1,19 @@
 import { createHash } from "node:crypto";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
-import { GetCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  ConditionalCheckFailedException, TransactionCanceledException,
+} from "@aws-sdk/client-dynamodb";
+import {
+  GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { authenticate } from "../../lib/auth";
 import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { ApiError, badRequest, conflict, forbidden, ok } from "../../lib/response";
 import { parseJsonObject } from "../../lib/request";
 import {
-  PLAY_PACKAGE_NAME, PLAY_SUBSCRIPTION_PRODUCTS, evaluatePlaySubscription,
-  queryGooglePlaySubscription, playWorkloadIdentityConfig, type PlayProductId,
+  PLAY_PACKAGE_NAME, PLAY_SUBSCRIPTION_PRODUCTS, cancelGooglePlaySubscription,
+  evaluatePlaySubscription, playSubscriptionState, queryGooglePlaySubscription,
+  playWorkloadIdentityConfig, type PlayProductId,
 } from "../../lib/playVerification";
 import { INDIVIDUAL_BENEFITS } from "../../lib/coinBenefitProposal";
 import { movedPast } from "../../lib/entitlementSchedule";
@@ -34,13 +39,9 @@ export async function getPlayPurchaseAvailability(event: APIGatewayProxyEventV2)
   });
 }
 
-export async function verifyMyPlayPremium(event: APIGatewayProxyEventV2) {
-  const auth = await authenticate(
-    event.headers["authorization"] ?? event.headers["Authorization"],
-  );
-  if (!playVerificationEnabled()) {
-    forbidden("Google Playでの購入確認は一時的に停止しています", "PLAY_VERIFICATION_DISABLED");
-  }
+/** Body validation shared by the verify and cancel routes. */
+function parsePlayPurchase(event: APIGatewayProxyEventV2):
+    { productId: PlayProductId; token: string } {
   const body = parseJsonObject(event.body);
   if (typeof body.productId !== "string" ||
       !PLAY_SUBSCRIPTION_PRODUCTS.includes(body.productId as PlayProductId)) {
@@ -52,6 +53,17 @@ export async function verifyMyPlayPremium(event: APIGatewayProxyEventV2) {
       !/^[A-Za-z0-9._:=-]+$/.test(token)) {
     badRequest("購入トークンが不正です", "PLAY_INVALID_TOKEN");
   }
+  return { productId, token };
+}
+
+export async function verifyMyPlayPremium(event: APIGatewayProxyEventV2) {
+  const auth = await authenticate(
+    event.headers["authorization"] ?? event.headers["Authorization"],
+  );
+  if (!playVerificationEnabled()) {
+    forbidden("Google Playでの購入確認は一時的に停止しています", "PLAY_VERIFICATION_DISABLED");
+  }
+  const { productId, token } = parsePlayPurchase(event);
   let purchase: unknown;
   try {
     purchase = await queryGooglePlaySubscription(PLAY_PACKAGE_NAME, token);
@@ -77,6 +89,105 @@ export async function verifyMyPlayPremium(event: APIGatewayProxyEventV2) {
       throw error;
     }
   }
+}
+
+/**
+ * In-app cancellation (the owner's decision, 2026-12-05: a cancel button
+ * inside the app, carried out by this server). The presented token must
+ * hash to the caller's own recorded purchase before Google is asked
+ * anything; the raw token is never stored. Cancelling stops renewal only —
+ * the paid period runs to its end — and the record is re-synced from
+ * Google's fresh answer, in the same shape a verify returns.
+ */
+export async function cancelMyPlayPremium(event: APIGatewayProxyEventV2) {
+  const auth = await authenticate(
+    event.headers["authorization"] ?? event.headers["Authorization"],
+  );
+  if (!playVerificationEnabled()) {
+    forbidden("Google Playでの購入確認は一時的に停止しています", "PLAY_VERIFICATION_DISABLED");
+  }
+  const { productId, token } = parsePlayPurchase(event);
+  const hash = createHash("sha256").update(token, "utf8").digest("hex");
+  const user = await ddb.send(new GetCommand({
+    TableName: tableName(), Key: Keys.user(auth.niarimUserId),
+    ConsistentRead: true,
+  }));
+  if (user.Item?.itemType !== "USER" ||
+      user.Item.playPremiumTokenHash !== hash ||
+      user.Item.playPremiumProductId !== productId) {
+    forbidden("この購入はご本人のものとして確認できません", "PLAY_PURCHASE_NOT_OWNED");
+  }
+  let cancelRejected = false;
+  try {
+    await cancelGooglePlaySubscription(PLAY_PACKAGE_NAME, productId, token);
+  } catch {
+    // Google rejects cancelling an already-cancelled subscription; the
+    // re-read below decides whether this was really a failure.
+    cancelRejected = true;
+  }
+  let purchase: unknown;
+  try {
+    purchase = await queryGooglePlaySubscription(PLAY_PACKAGE_NAME, token);
+  } catch {
+    throw new ApiError(503, "Google Playで購入状態を確認できません",
+      "PLAY_VERIFICATION_UNAVAILABLE");
+  }
+  if (cancelRejected &&
+      playSubscriptionState(purchase) !== "SUBSCRIPTION_STATE_CANCELED") {
+    throw new ApiError(503, "Google Playで解約できませんでした",
+      "PLAY_VERIFICATION_UNAVAILABLE");
+  }
+  return recordCancellation(auth.niarimUserId, productId, purchase, hash);
+}
+
+/**
+ * Re-syncs the premium record after a cancellation. Unlike a verify, the
+ * period's end never moves here, so no Opal entitlement is shifted and the
+ * token row needs no write: only the caller's own checked state refreshes,
+ * still bound to the same purchase by its hash.
+ */
+async function recordCancellation(
+  niarimUserId: string, productId: PlayProductId, purchase: unknown,
+  hash: string,
+) {
+  const now = Date.now();
+  const inspected = evaluatePlaySubscription(purchase, productId, now);
+  const expiry = inspected.active ? inspected.expiresAtEpochMs! : 0;
+  const validatedUntil = inspected.active
+    ? Math.min(expiry, now + VALIDATION_LEASE_MS) : 0;
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.user(niarimUserId),
+      UpdateExpression:
+        "SET playPremiumExpiresAtEpochMs = :expires, " +
+        "playPremiumVerifiedUntilEpochMs = :until, " +
+        "playPremiumCheckedAtMs = :now",
+      ConditionExpression:
+        "itemType = :user AND playPremiumTokenHash = :hash AND " +
+        "playPremiumProductId = :product AND " +
+        "(attribute_not_exists(playPremiumCheckedAtMs) OR " +
+        "playPremiumCheckedAtMs <= :now)",
+      ExpressionAttributeValues: {
+        ":user": "USER", ":hash": hash, ":product": productId,
+        ":expires": expiry, ":until": validatedUntil, ":now": now,
+      },
+    }));
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) {
+      conflict("購入状態が変わったため、解約を確認できません",
+        "PLAY_PURCHASE_CONFLICT");
+    }
+    throw error;
+  }
+  return ok({
+    verified: inspected.active, productId,
+    expiresAtEpochMs: inspected.active ? expiry : null,
+    verifiedUntilEpochMs: inspected.active ? validatedUntil : null,
+    // Same lease anchor as a verify: the app measures from the server clock.
+    serverTimeEpochMs: now,
+    autoRenewing: inspected.active ? inspected.autoRenewing : null,
+  });
 }
 
 /**

@@ -1266,6 +1266,31 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo abrir la página de suscripciones de Google Play.';
 
   @override
+  String get premiumCancelSubscription => 'Cancelar la suscripción';
+
+  @override
+  String get premiumCancelDialogTitle => '¿Cancelar la suscripción?';
+
+  @override
+  String premiumCancelDialogBody(String date) {
+    return 'Al cancelar se detiene la renovación automática y no se te volverá a cobrar. Podrás seguir usando Premium hasta el $date. El periodo ya pagado no se reembolsa.';
+  }
+
+  @override
+  String get premiumCancelDialogConfirm => 'Cancelar la suscripción';
+
+  @override
+  String get premiumCancelDialogBack => 'Atrás';
+
+  @override
+  String get premiumCancelCompleted =>
+      'Suscripción cancelada. Podrás usar Premium hasta el final del periodo actual.';
+
+  @override
+  String get premiumErrorCancelFailed =>
+      'No se pudo cancelar la suscripción. Inténtalo de nuevo más tarde.';
+
+  @override
   String get premiumRestoreNothingFound =>
       'No se encontró ninguna compra que restaurar para esta cuenta de Google. Comprueba que has iniciado sesión con la cuenta de Google con la que compraste.';
 

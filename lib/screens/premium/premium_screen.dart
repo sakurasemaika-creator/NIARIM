@@ -139,9 +139,11 @@ class _PremiumScreenState extends State<PremiumScreen> {
                               ),
                             ),
                           ],
-                          // 解約・支払い方法の変更はGoogle Playの定期購入の
-                          // ページで行う。加入中の人にもその道を出す（以前は
-                          // 加入すると自動更新の注記ごと消え、解約の道が無かった）。
+                          // 解約はこの画面からもできる（サーバー経由でGoogle
+                          // Playへ伝える）。支払い方法の変更・再加入はGoogle
+                          // Playの定期購入のページで行う。加入中の人にもその
+                          // 道を出す（以前は加入すると自動更新の注記ごと消え、
+                          // 解約の道が無かった）。
                           const SizedBox(height: 12),
                           messageText(
                             l10n.premiumAutoRenewNote,
@@ -160,6 +162,26 @@ class _PremiumScreenState extends State<PremiumScreen> {
                             // 韓国語の語の途中で折らない（「관 / 리」と折れた）。
                             label: messageText(l10n.premiumManageSubscription),
                           ),
+                          // 自動更新が続いている間だけ、この画面から解約
+                          // できる。解約済みなら上の利用期限の表示がその
+                          // 知らせになるので、ボタンは出さない。
+                          if (premium.verifiedAutoRenewing == true) ...[
+                            const SizedBox(height: 4),
+                            TextButton(
+                              key: const Key(
+                                'premiumCancelSubscriptionButton',
+                              ),
+                              onPressed: premium.cancelPending
+                                  ? null
+                                  : () => _confirmCancelSubscription(
+                                      context,
+                                      premium,
+                                    ),
+                              child: messageText(
+                                l10n.premiumCancelSubscription,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -384,6 +406,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     PremiumService.purchaseNotConfirmed => l10n.premiumErrorNotConfirmed,
     PremiumService.noValidPurchase => l10n.premiumErrorNoValidPurchase,
     PremiumService.verificationFailed => l10n.premiumErrorVerificationFailed,
+    PremiumService.cancelFailed => l10n.premiumErrorCancelFailed,
     _ => l10n.premiumErrorPurchaseFailed,
   };
 
@@ -392,6 +415,48 @@ class _PremiumScreenState extends State<PremiumScreen> {
   // 契約の日時は分まで出す（契約状態の画面の「利用期限」と同じ書き方）。
   String _formatDate(AppLocalizations l10n, DateTime d) =>
       DateFormat.yMMMd(l10n.localeName).add_jm().format(d.toLocal());
+
+  /// 解約の確認。解約しても支払い済みの期間の終わりまでは使えることと、
+  /// 次回から請求されないことを先に伝える（押して即解約にはしない）。
+  Future<void> _confirmCancelSubscription(
+    BuildContext context,
+    PremiumService premium,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final expiry = premium.nextRenewalDate;
+    if (expiry == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.premiumCancelDialogTitle),
+        content: messageText(
+          l10n.premiumCancelDialogBody(_formatDate(l10n, expiry)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.premiumCancelDialogBack),
+          ),
+          FilledButton(
+            key: const Key('premiumCancelSubscriptionConfirmButton'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.premiumCancelDialogConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final result = await premium.cancelPlaySubscription();
+    if (!context.mounted) return;
+    final message = switch (result) {
+      PlayCancelResult.cancelled => l10n.premiumCancelCompleted,
+      PlayCancelResult.signInRequired => l10n.premiumErrorSignInRequired,
+      PlayCancelResult.failed => l10n.premiumErrorCancelFailed,
+    };
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: messageText(message)));
+  }
 
   /// Google Playの定期購入のページ（この商品を開く。分からなければ一覧）。
   Future<void> _openSubscriptionCenter(

@@ -1203,6 +1203,30 @@ class AppLocalizationsKo extends AppLocalizations {
       'Google Play의 정기 결제 페이지를 열 수 없습니다.';
 
   @override
+  String get premiumCancelSubscription => '정기 결제 해지';
+
+  @override
+  String get premiumCancelDialogTitle => '정기 결제를 해지할까요?';
+
+  @override
+  String premiumCancelDialogBody(String date) {
+    return '해지하면 자동 갱신이 중지되어 다음부터 청구되지 않습니다. 프리미엄은 $date까지 지금처럼 사용할 수 있습니다. 이미 결제한 기간은 환불되지 않습니다.';
+  }
+
+  @override
+  String get premiumCancelDialogConfirm => '해지하기';
+
+  @override
+  String get premiumCancelDialogBack => '돌아가기';
+
+  @override
+  String get premiumCancelCompleted =>
+      '해지되었습니다. 이용 기간이 끝날 때까지 프리미엄을 사용할 수 있습니다.';
+
+  @override
+  String get premiumErrorCancelFailed => '해지할 수 없었습니다. 잠시 후 다시 시도해 주세요.';
+
+  @override
   String get premiumRestoreNothingFound =>
       '이 Google 계정으로 복원할 수 있는 구매를 찾지 못했습니다. 구매할 때 사용한 Google 계정으로 로그인했는지 확인하세요.';
 

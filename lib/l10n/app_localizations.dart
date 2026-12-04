@@ -2235,6 +2235,48 @@ abstract class AppLocalizations {
   /// **'Google Playの定期購入のページを開けませんでした。'**
   String get premiumManageSubscriptionFailed;
 
+  /// No description provided for @premiumCancelSubscription.
+  ///
+  /// In ja, this message translates to:
+  /// **'定期購入を解約'**
+  String get premiumCancelSubscription;
+
+  /// No description provided for @premiumCancelDialogTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'定期購入を解約しますか？'**
+  String get premiumCancelDialogTitle;
+
+  /// プレミアム：アプリ内解約の確認ダイアログの本文（解約しても期限まで使えることの説明）
+  ///
+  /// In ja, this message translates to:
+  /// **'解約すると自動更新が止まり、次回から請求されません。プレミアムは{date}まで今までどおり使えます。支払い済みの期間分の返金はありません。'**
+  String premiumCancelDialogBody(String date);
+
+  /// No description provided for @premiumCancelDialogConfirm.
+  ///
+  /// In ja, this message translates to:
+  /// **'解約する'**
+  String get premiumCancelDialogConfirm;
+
+  /// No description provided for @premiumCancelDialogBack.
+  ///
+  /// In ja, this message translates to:
+  /// **'戻る'**
+  String get premiumCancelDialogBack;
+
+  /// No description provided for @premiumCancelCompleted.
+  ///
+  /// In ja, this message translates to:
+  /// **'解約しました。利用期限まではプレミアムを使えます。'**
+  String get premiumCancelCompleted;
+
+  /// No description provided for @premiumErrorCancelFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'解約できませんでした。しばらくしてからもう一度お試しください。'**
+  String get premiumErrorCancelFailed;
+
   /// No description provided for @premiumRestoreNothingFound.
   ///
   /// In ja, this message translates to:

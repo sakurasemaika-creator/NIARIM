@@ -44,7 +44,7 @@ import { getMyRecurringMissions, claimMyRecurringMission } from "./routes/recurr
 import { editSessionAction } from "./routes/creatorEditSession";
 import { getMyPlazaMissions, pulseMyPlazaMissions, claimMyPlazaMission }
   from "./routes/plazaMissions";
-import { verifyMyPlayPremium, getPlayPurchaseAvailability } from "./routes/playPremium";
+import { verifyMyPlayPremium, cancelMyPlayPremium, getPlayPurchaseAvailability } from "./routes/playPremium";
 import { updateWork } from "./routes/worksUpdate";
 import { deleteWork } from "./routes/worksDelete";
 import { updateTags } from "./routes/tags";
@@ -173,6 +173,7 @@ const routes: Route[] = [
   route("POST", "/me/youtube-channel/refresh", (e) => refreshMyYoutubeChannel(e)),
   route("GET", "/me/rewards", (e) => getMyRewardState(e)),
   route("POST", "/me/premium/play/verify", (e) => verifyMyPlayPremium(e)),
+  route("POST", "/me/premium/play/cancel", (e) => cancelMyPlayPremium(e)),
   route("GET", "/me/premium/play/availability", (e) => getPlayPurchaseAvailability(e)),
   route("GET", "/me/rewards/history", (e) => getMyCoinHistory(e)),
   route("POST", "/me/rewards/ad-session", (e) => startRewardedAdSession(e)),

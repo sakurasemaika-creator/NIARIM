@@ -342,6 +342,17 @@ Future<List<SingleChildWidget>> _buildAppProviders(
       return api.canVerifyPlayPurchases();
     },
   );
+  // The in-app cancel button goes through the same authenticated API: the
+  // backend checks the purchase is the caller's own before it asks Google
+  // Play to stop the renewal.
+  premiumService.bindPlayCanceller((productId, purchaseToken) async {
+    final api = communityService.api;
+    if (api == null) throw StateError('NIARIM backend unavailable');
+    return api.cancelMyPlaySubscription(
+      productId: productId,
+      purchaseToken: purchaseToken,
+    );
+  });
   // Optional low-write edit-time pilot. Default builds have zero new network
   // traffic; the server must independently enable the same pilot flag.
   final editReporter = CreatorEditSessionReporter(

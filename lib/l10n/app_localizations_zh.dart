@@ -1175,6 +1175,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get premiumManageSubscriptionFailed => '无法打开Google Play的订阅页面。';
 
   @override
+  String get premiumCancelSubscription => '取消订阅';
+
+  @override
+  String get premiumCancelDialogTitle => '要取消订阅吗？';
+
+  @override
+  String premiumCancelDialogBody(String date) {
+    return '取消后将停止自动续订，之后不会再扣费。您可以继续使用Premium，直到$date。已支付的当前周期不予退款。';
+  }
+
+  @override
+  String get premiumCancelDialogConfirm => '取消订阅';
+
+  @override
+  String get premiumCancelDialogBack => '返回';
+
+  @override
+  String get premiumCancelCompleted => '已取消订阅。在当前周期结束前，您可以继续使用Premium。';
+
+  @override
+  String get premiumErrorCancelFailed => '无法取消订阅。请稍后再试。';
+
+  @override
   String get premiumRestoreNothingFound =>
       '未找到此Google账号可恢复的购买。请确认已使用购买时的Google账号登录。';
 
@@ -13118,6 +13141,29 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get premiumManageSubscriptionFailed => '無法開啟Google Play的訂閱頁面。';
+
+  @override
+  String get premiumCancelSubscription => '取消訂閱';
+
+  @override
+  String get premiumCancelDialogTitle => '要取消訂閱嗎？';
+
+  @override
+  String premiumCancelDialogBody(String date) {
+    return '取消後將停止自動續訂，之後不會再扣費。您可以繼續使用Premium，直到$date。已支付的目前週期不予退款。';
+  }
+
+  @override
+  String get premiumCancelDialogConfirm => '取消訂閱';
+
+  @override
+  String get premiumCancelDialogBack => '返回';
+
+  @override
+  String get premiumCancelCompleted => '已取消訂閱。在目前週期結束前，您可以繼續使用Premium。';
+
+  @override
+  String get premiumErrorCancelFailed => '無法取消訂閱。請稍後再試。';
 
   @override
   String get premiumRestoreNothingFound =>

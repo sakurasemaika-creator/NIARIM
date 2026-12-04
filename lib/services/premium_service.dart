@@ -40,6 +40,7 @@ class PremiumService extends ChangeNotifier {
   static const noValidPurchase = 'Google Playの有効な購入を確認できませんでした';
   static const verificationFailed = '購入検証に失敗しました。購入を復元して再確認してください';
   static const purchaseFailed = '購入処理に失敗しました';
+  static const cancelFailed = '定期購入の解約に失敗しました';
 
   // ストアに登録するサブスクリプション商品ID
   static const String monthlyProductId = 'niarim_premium_monthly';
@@ -64,6 +65,14 @@ class PremiumService extends ChangeNotifier {
   Timer? _playRefreshTimer;
   Future<Map<String, dynamic>> Function(String, String)? _playVerifier;
   Future<bool> Function()? _playPreflight;
+  Future<Map<String, dynamic>> Function(String, String)? _playCanceller;
+  // The purchase token of the subscription last verified in this session.
+  // Memory only, like the purchase flow itself: never written to the
+  // device's saved settings (the server keeps only its hash). Cancellation
+  // needs it to tell the backend which purchase to cancel.
+  String? _verifiedPurchaseToken;
+  String? _verifiedPurchaseTokenProductId;
+  bool _cancellingPlaySubscription = false;
 
   Future<bool> Function(String)? _coinRefresher;
   Future<void>? _refreshInFlight;
@@ -152,6 +161,20 @@ class PremiumService extends ChangeNotifier {
     }
   }
 
+  /// The in-app cancel button asks the backend to cancel through Google
+  /// Play (the owner's decision, 2026-12-05). Bound beside the verifier.
+  void bindPlayCanceller(
+    Future<Map<String, dynamic>> Function(
+      String productId,
+      String purchaseToken,
+    )
+    cancel,
+  ) {
+    _playCanceller = cancel;
+  }
+
+  bool get cancelPending => _cancellingPlaySubscription;
+
   Future<void> _restorePlayPurchasesSilently() async {
     try {
       await restorePurchases();
@@ -167,6 +190,8 @@ class PremiumService extends ChangeNotifier {
     _playEntitledUntil = null;
     _playAutoRenewing = null;
     _playVerifiedOwner = null;
+    _verifiedPurchaseToken = null;
+    _verifiedPurchaseTokenProductId = null;
     _verifiedExpiryDate = null;
     _isPremium = false;
     if (forget) _saveVerified();
@@ -839,6 +864,76 @@ class PremiumService extends ChangeNotifier {
     return checked ? PlayRestoreResult.nothingFound : PlayRestoreResult.failed;
   }
 
+  /// 「定期購入を解約」: asks the backend to stop this subscription's renewal
+  /// through Google Play. Premium stays usable until the paid period ends;
+  /// the backend's fresh answer (the verify shape) is applied the same way
+  /// as a verification, so the screen flips to its cancelled display.
+  Future<PlayCancelResult> cancelPlaySubscription() async {
+    if (_disposed || _cancellingPlaySubscription) {
+      return PlayCancelResult.failed;
+    }
+    final accountId = _boundGoogleAuth?.account?.id;
+    final canceller = _playCanceller;
+    if (accountId == null || canceller == null) {
+      return PlayCancelResult.signInRequired;
+    }
+    _cancellingPlaySubscription = true;
+    notifyListeners();
+    try {
+      var productId = verifiedSubscriptionProductId;
+      var token = productId != null &&
+              _verifiedPurchaseTokenProductId == productId
+          ? _verifiedPurchaseToken
+          : null;
+      if (productId == null || token == null) {
+        // The token is never saved on the device: read the purchase from
+        // Google Play again. The restore also verifies it with the server,
+        // which puts the token back in memory for this session.
+        await _refreshVerifiedPlay();
+        if (_disposed || _boundGoogleAuth?.account?.id != accountId) {
+          return PlayCancelResult.failed;
+        }
+        productId = verifiedSubscriptionProductId;
+        token = productId != null &&
+                _verifiedPurchaseTokenProductId == productId
+            ? _verifiedPurchaseToken
+            : null;
+      }
+      if (productId == null || token == null) {
+        _purchaseError = noValidPurchase;
+        notifyListeners();
+        return PlayCancelResult.failed;
+      }
+      final result = await canceller(productId, token);
+      if (_disposed || _boundGoogleAuth?.account?.id != accountId) {
+        return PlayCancelResult.failed;
+      }
+      if (result['verified'] == true &&
+          isValidPlayVerification(result, productId, DateTime.now())) {
+        _applyVerifiedPlayPremium(result, accountId);
+        _purchaseError = null;
+        return PlayCancelResult.cancelled;
+      }
+      if (result['verified'] == false) {
+        // Already over (cancelled earlier and the period has ended, or
+        // revoked): nothing is left to renew, which is what was asked.
+        _invalidatePlayPremium();
+        return PlayCancelResult.cancelled;
+      }
+      _purchaseError = cancelFailed;
+      notifyListeners();
+      return PlayCancelResult.failed;
+    } catch (_) {
+      if (_disposed) return PlayCancelResult.failed;
+      _purchaseError = cancelFailed;
+      notifyListeners();
+      return PlayCancelResult.failed;
+    } finally {
+      _cancellingPlaySubscription = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
   /// 購入の復元（機種変更・再インストール時）。
   Future<void> restorePurchases() async {
     if (!_storeAvailable) return;
@@ -883,6 +978,10 @@ class PremiumService extends ChangeNotifier {
               break;
             }
             _applyVerifiedPlayPremium(result, accountId);
+            // Kept in memory only, so the in-app cancel button can name
+            // this purchase to the backend later in the same session.
+            _verifiedPurchaseToken = purchaseToken;
+            _verifiedPurchaseTokenProductId = purchase.productID;
             _purchaseError = null;
             verifiedAndReadyToAcknowledge = true;
             final rawDate = purchase.transactionDate;
@@ -978,6 +1077,19 @@ class PremiumService extends ChangeNotifier {
     _subscription?.cancel();
     super.dispose();
   }
+}
+
+/// What [PremiumService.cancelPlaySubscription] found.
+enum PlayCancelResult {
+  /// Renewal is stopped; Premium stays usable until the period ends (or
+  /// the subscription was already over, so nothing renews either way).
+  cancelled,
+
+  /// Not signed in with a Google account (or no backend bound).
+  signInRequired,
+
+  /// The cancellation could not be carried out this time.
+  failed,
 }
 
 /// What [PremiumService.restorePlayPurchase] found.

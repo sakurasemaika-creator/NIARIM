@@ -49,6 +49,13 @@ export function evaluatePlaySubscription(
   };
 }
 
+/** The subscription state string of a subscriptionsv2 answer, if present. */
+export function playSubscriptionState(raw: unknown): string | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const state = (raw as { subscriptionState?: unknown }).subscriptionState;
+  return typeof state === "string" ? state : null;
+}
+
 /** Separate, keyless Google Play credentials. FCM's sender account must
  * not silently become a payment-verification identity.
  * The service account needs Google Play Console API access and this AWS
@@ -66,16 +73,14 @@ export function playWorkloadIdentityConfig():
 }
 
 /** ADC/workload identity only; never embed keys or raw purchase tokens in app. */
-export async function queryGooglePlaySubscription(
-  packageName: typeof PLAY_PACKAGE_NAME, purchaseToken: string,
-): Promise<unknown> {
+function createPlayApiClient() {
   const credential = playWorkloadIdentityConfig();
   if (!credential) {
     throw new Error("Google Play workload identity is not configured");
   }
   // AWS4-signed subject tokens are exchanged for short-lived Google tokens;
   // no long-lived Google private keys are stored in Lambda, CDK or Flutter.
-  const client = new GoogleAuth({
+  return new GoogleAuth({
     scopes: ["https://www.googleapis.com/auth/androidpublisher"],
   }).fromJSON({
     type: "external_account",
@@ -93,9 +98,34 @@ export async function queryGooglePlaySubscription(
     service_account_impersonation_url:
       `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${credential.serviceAccount}:generateAccessToken`,
   } as any);
+}
+
+export async function queryGooglePlaySubscription(
+  packageName: typeof PLAY_PACKAGE_NAME, purchaseToken: string,
+): Promise<unknown> {
+  const client = createPlayApiClient();
   const url = "https://androidpublisher.googleapis.com/androidpublisher/v3/" +
     "applications/" + encodeURIComponent(packageName) +
     "/purchases/subscriptionsv2/tokens/" + encodeURIComponent(purchaseToken);
   const response = await client.request({ url, method: "GET" });
   return response.data;
+}
+
+/**
+ * Cancels auto-renewal through the same keyless identity as verification.
+ * Cancellation lives only on the v1 subscriptions resource (subscriptionsv2
+ * has no cancel); the purchase stays valid until its paid period ends.
+ * Google rejects cancelling an already-cancelled subscription, so callers
+ * re-read the state afterwards and treat CANCELED as success.
+ */
+export async function cancelGooglePlaySubscription(
+  packageName: typeof PLAY_PACKAGE_NAME, productId: PlayProductId,
+  purchaseToken: string,
+): Promise<void> {
+  const client = createPlayApiClient();
+  const url = "https://androidpublisher.googleapis.com/androidpublisher/v3/" +
+    "applications/" + encodeURIComponent(packageName) +
+    "/purchases/subscriptions/" + encodeURIComponent(productId) +
+    "/tokens/" + encodeURIComponent(purchaseToken) + ":cancel";
+  await client.request({ url, method: "POST", data: {} });
 }

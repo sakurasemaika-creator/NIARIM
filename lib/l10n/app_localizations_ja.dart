@@ -1199,6 +1199,29 @@ class AppLocalizationsJa extends AppLocalizations {
       'Google Playの定期購入のページを開けませんでした。';
 
   @override
+  String get premiumCancelSubscription => '定期購入を解約';
+
+  @override
+  String get premiumCancelDialogTitle => '定期購入を解約しますか？';
+
+  @override
+  String premiumCancelDialogBody(String date) {
+    return '解約すると自動更新が止まり、次回から請求されません。プレミアムは$dateまで今までどおり使えます。支払い済みの期間分の返金はありません。';
+  }
+
+  @override
+  String get premiumCancelDialogConfirm => '解約する';
+
+  @override
+  String get premiumCancelDialogBack => '戻る';
+
+  @override
+  String get premiumCancelCompleted => '解約しました。利用期限まではプレミアムを使えます。';
+
+  @override
+  String get premiumErrorCancelFailed => '解約できませんでした。しばらくしてからもう一度お試しください。';
+
+  @override
   String get premiumRestoreNothingFound =>
       'このGoogleアカウントで復元できる購入は見つかりませんでした。購入したときのGoogleアカウントでログインしているか確かめてください。';
 

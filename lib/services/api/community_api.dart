@@ -281,6 +281,18 @@ class CommunityApi {
     body: {'productId': productId, 'purchaseToken': purchaseToken},
   );
 
+  /// Asks the backend to cancel this account's Google Play subscription.
+  /// The backend checks the token against the recorded purchase before it
+  /// asks Google; the subscription stays valid until its period ends.
+  Future<Map<String, dynamic>> cancelMyPlaySubscription({
+    required String productId,
+    required String purchaseToken,
+  }) => _client.postJson(
+    '/me/premium/play/cancel',
+    authenticated: true,
+    body: {'productId': productId, 'purchaseToken': purchaseToken},
+  );
+
   /// Read-only server journal. Its opaque cursor remains account-scoped.
   Future<Map<String, dynamic>> myCoinHistory({
     String? cursor,

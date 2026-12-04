@@ -263,6 +263,7 @@ void premiumErrorMessagesAreTranslated() {
       PremiumService.noValidPurchase,
       PremiumService.verificationFailed,
       PremiumService.purchaseFailed,
+      PremiumService.cancelFailed,
     ];
     for (final locale in AppLocalizations.supportedLocales) {
       final shown = <String>{};
@@ -311,6 +312,7 @@ void premiumErrorMessagesAreTranslated() {
           PremiumService.noValidPurchase => words.premiumErrorNoValidPurchase,
           PremiumService.verificationFailed =>
             words.premiumErrorVerificationFailed,
+          PremiumService.cancelFailed => words.premiumErrorCancelFailed,
           _ => words.premiumErrorPurchaseFailed,
         };
         expect(
