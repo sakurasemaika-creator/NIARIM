@@ -851,6 +851,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineBackToProjectListSaveButton => '保存并返回';
 
   @override
+  String get timelineBackToProjectListQuickSaveButton => '保存到与上次相同的位置并返回';
+
+  @override
   String get timelineBackToProjectListDiscardButton => '不手动保存直接返回';
 
   @override
@@ -11433,6 +11436,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasFrameStripToggleTooltip => '展开或收起帧列表';
 
   @override
+  String get canvasFirstPanelsHint => '画笔和颜色面板已打开。点按面板右上角的 × 或面板外部即可关闭。';
+
+  @override
+  String get canvasFirstPanelsHintPc => '画笔和颜色面板已打开。可以通过右上角的“PC布局设置”按钮打开或关闭面板。';
+
+  @override
+  String get windowHeightRecommendation => '窗口高度不足 800px，部分画面可能显示不全。建议把窗口调高一些。';
+
+  @override
   String get layerPanelToggleFolderTooltip => '展开或收起文件夹';
 
   @override
@@ -12680,6 +12692,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get timelineBackToProjectListSaveButton => '儲存並返回';
+
+  @override
+  String get timelineBackToProjectListQuickSaveButton => '儲存到與上次相同的位置並返回';
 
   @override
   String get timelineBackToProjectListDiscardButton => '不手動儲存直接返回';
@@ -23265,6 +23280,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get canvasFrameStripToggleTooltip => '展開或收合影格列表';
+
+  @override
+  String get canvasFirstPanelsHint => '畫筆和顏色面板已開啟。點按面板右上角的 × 或面板外部即可關閉。';
+
+  @override
+  String get canvasFirstPanelsHintPc => '畫筆和顏色面板已開啟。可以透過右上角的「PC版面設定」按鈕開啟或關閉面板。';
+
+  @override
+  String get windowHeightRecommendation => '視窗高度不足 800px，部分畫面可能顯示不全。建議把視窗調高一些。';
 
   @override
   String get layerPanelToggleFolderTooltip => '展開或收合資料夾';
