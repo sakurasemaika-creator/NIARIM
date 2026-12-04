@@ -218,10 +218,22 @@ describe.skipIf(!endpoint)("ranking edges (DynamoDB Local)", () => {
     const [author, ...others] = await people("find", 13);
     const target = (await post(author, { title: "Quokka Sunrise", privacyStatus: "public" })).workId;
     for (const a of others) await post(a, { title: `Other ${a.name}`, privacyStatus: "public" });
+    // The author part of a search matches each author's current name (their
+    // USER item), so a Lambda that does not remember the names of the
+    // authors whose titles cannot decide reads them first: at most 25 names
+    // a reply, 0.5 RCU each (and the shown work's author, as every list
+    // does). The earlier tests' authors are not remembered (their names were
+    // read more than a minute ago, some under a fake clock).
+    const cold = `search-cold${randomBytes(2).toString("hex")}`;
+    const first = await meter.measure(cold, () => plaza.call("GET", "/works/latest?q=quokka"));
+    expect(first.json.works.map((w: any) => w.workId)).toEqual([target]);
+    expect(meter.byLabel.get(cold)?.table?.read ?? 0).toBeLessThanOrEqual(1 + 0.5 * (25 + 1));
+    // With the names remembered (for a minute), the same search reads from
+    // the table only the match again: one strongly consistent read, none for
+    // the other works.
     const label = `search${randomBytes(2).toString("hex")}`;
     const reply = await meter.measure(label, () => plaza.call("GET", "/works/latest?q=quokka"));
     expect(reply.json.works.map((w: any) => w.workId)).toEqual([target]);
-    // One strongly consistent read for the match, none for the other works.
     expect(meter.byLabel.get(label)?.table?.read ?? 0).toBeLessThanOrEqual(2);
     // A renamed work is found by its new title and not by the old one.
     await author.patch(`/works/${target}`, { title: "Wombat Dusk" });
