@@ -82,6 +82,7 @@ interface SimUser {
   strikes: number;
   postsByPacificDay: Map<string, number>;
   blocked: Set<string>; // user ids this user blocked or is blocked by
+  blocks: Set<string>; // user ids this user blocked
 }
 
 interface SimBookmark { at: number; counted: boolean }
@@ -181,6 +182,8 @@ export class PlazaRankingSim {
    * random choices with or without them. */
   private readonly openRand: () => number;
   private now = 0;
+  /** Viewers the ranking checks read as (one who blocked, one blocked). */
+  private blockViewers: SimUser[] = [];
   private serial = 0;
   private requestSerial = 0;
   private youtubeDayCalls = new Map<string, number>();
@@ -298,6 +301,15 @@ export class PlazaRankingSim {
     return a.blocked.has(b.id);
   }
 
+  /** How a ranking slot reaches this viewer: a work whose author blocked the
+   * viewer is a hidden slot (its place and side only), a work whose author
+   * the viewer blocked comes whole and marked, any other work as it is. */
+  private slotFor(viewer: SimUser | undefined, author: SimUser): "public" | "marked" | "hidden" {
+    if (!viewer) return "public";
+    if (author.blocks.has(viewer.id)) return "hidden";
+    return viewer.blocks.has(author.id) ? "marked" : "public";
+  }
+
   // ------------------------------------------------------------ setup ---
 
   async setup(): Promise<void> {
@@ -314,7 +326,7 @@ export class PlazaRankingSim {
         index: i, sub, id: "", channelId, accessToken,
         // A few creators are much more active than the rest.
         weight: 1 / Math.pow(i + 1, 0.6),
-        suspended: false, strikes: 0, postsByPacificDay: new Map(), blocked: new Set(),
+        suspended: false, strikes: 0, postsByPacificDay: new Map(), blocked: new Set(), blocks: new Set(),
       };
       const reply = await this.api("me-works", "GET", "/me/works", user);
       if (reply.status !== 200 || typeof reply.body.authorId !== "string") {
@@ -332,7 +344,24 @@ export class PlazaRankingSim {
       if (reply.status !== 201) this.find("api", `block ${reply.status} ${JSON.stringify(reply.body)}`);
       a.blocked.add(b.id);
       b.blocked.add(a.id);
+      a.blocks.add(b.id);
     }
+    // Two quiet users the ranking checks read as: one who blocked the
+    // busiest creator and one whom the second busiest creator blocked, so the
+    // checks meet both kinds of redacted slot. Quiet users seldom act, so the
+    // rest of the run changes little.
+    const quiet = [...this.users].reverse();
+    const outbound = quiet.find((u) => u.index > 1 && !this.blockedBetween(u, this.users[0]));
+    const inbound = quiet.find((u) => u.index > 1 && u !== outbound && !this.blockedBetween(u, this.users[1]));
+    for (const [a, b] of [[outbound, this.users[0]], [this.users[1], inbound]] as const) {
+      if (!a || !b) continue;
+      const reply = await this.api("block", "POST", "/blocks", a, { body: { blockedUserId: b.id } });
+      if (reply.status !== 201) this.find("api", `block ${reply.status} ${JSON.stringify(reply.body)}`);
+      a.blocked.add(b.id);
+      b.blocked.add(a.id);
+      a.blocks.add(b.id);
+    }
+    this.blockViewers = [outbound, inbound].filter((u): u is SimUser => !!u);
   }
 
   // ------------------------------------------------------------- run ---
@@ -782,11 +811,11 @@ export class PlazaRankingSim {
       .map((w) => ({ work: w, score: period === "all" ? w.bookmarks.size : this.periodScore(w, period, at) }))
       .filter((entry) => period === "all" || entry.score > 0)
       .sort((a, b) => b.score - a.score);
-    // The public Top 50. A viewer's list leaves out the works of authors
-    // they blocked (or who blocked them); those keep their places, so the
-    // list is not filled up from below (src/api/routes/ranking.ts).
+    // The public Top 50, the same slots for every viewer: blocks redact a
+    // slot and never remove it, so places and pages do not move
+    // (src/api/routes/ranking.ts).
     return scored.slice(0, TOP)
-      .filter((entry) => !(viewer && this.blockedBetween(viewer, entry.work.author)));
+      .map((entry) => ({ ...entry, slot: this.slotFor(viewer, entry.work.author) }));
   }
 
   /** Reads every page of a ranking (cursors from the server). */
@@ -813,12 +842,43 @@ export class PlazaRankingSim {
     const ids = works.map((w) => w.workId as string);
     if (new Set(ids).size !== ids.length) this.find("ranking-duplicate", `${where}: ${ids.length - new Set(ids).size} duplicate slots`);
     const byId = new Map(this.works.map((w) => [w.id, w]));
-    const scores: number[] = [];
-    for (const item of works) {
+    // Every viewer reads the whole Top 50 in the same slots, so slot i holds
+    // a work with the i-th score, and its place counts the works with a
+    // higher score on its side.
+    const want = expected.map((e) => e.score);
+    if (works.length !== want.length) {
+      this.find("membership", `${where}: ${works.length} slots, model ${want.length}`);
+    }
+    const placeOf = (score: number, isShort: boolean) =>
+      1 + expected.filter((e) => e.work.isShort === isShort && e.score > score).length;
+    let misplaced = false;
+    works.forEach((item, i) => {
+      const slotScore = want[i];
+      if (typeof item.workId === "string" && item.workId.startsWith("ranking-hidden-")) {
+        // A work whose author blocked the viewer: its slot, place and side.
+        // Which work it stands for is checked against the signed-out list
+        // (compareWithPublic): works tied at the 50th score may be ordered
+        // either way, so the model cannot tell.
+        if (item.workId !== `ranking-hidden-${i + 1}` || item.isUnavailable !== true ||
+            item.title !== "" || item.authorId !== "" || item.channelName !== "" ||
+            item.youtubeUrl !== "" || item.thumbnailUrl !== "" || item.bookmarkCount !== 0 ||
+            item.periodBookmarkCount !== undefined || (item.tags as unknown[]).length !== 0 ||
+            item.authorBlockedByViewer !== undefined) {
+          this.find("hidden-slot", `${where}: slot ${i + 1} ${JSON.stringify(item)}`);
+        }
+        if (slotScore !== undefined && item.rankingPlace !== placeOf(slotScore, item.isShort === true)) {
+          this.find("place", `${where}: hidden slot ${i + 1} place ${item.rankingPlace}, model ${placeOf(slotScore, item.isShort === true)}`);
+        }
+        return;
+      }
       const work = byId.get(item.workId);
-      if (!work || !this.rankable(work) || (viewer && this.blockedBetween(viewer, work.author))) {
-        this.find("leak", `${where}: ${item.workId} is not visible (${work ? JSON.stringify({ published: work.published, hidden: work.hidden, deleted: work.deleted, privacy: work.privacy }) : "unknown"})`);
-        continue;
+      if (!work || !this.rankable(work) || this.slotFor(viewer, work.author) === "hidden") {
+        this.find("leak", `${where}: ${item.workId} is not visible (${work ? JSON.stringify({ published: work.published, hidden: work.hidden, deleted: work.deleted, privacy: work.privacy, blocked: this.slotFor(viewer, work.author) }) : "unknown"})`);
+        return;
+      }
+      const marked = this.slotFor(viewer, work.author) === "marked";
+      if ((item.authorBlockedByViewer === true) !== marked || (!marked && item.authorBlockedByViewer !== undefined)) {
+        this.find("block-mark", `${where}: ${item.workId} authorBlockedByViewer ${item.authorBlockedByViewer}, model ${marked}`);
       }
       const score = period === "all" ? item.bookmarkCount : item.periodBookmarkCount;
       const model = period === "all" ? work.bookmarks.size : this.periodScore(work, period, at);
@@ -834,26 +894,81 @@ export class PlazaRankingSim {
           JSON.stringify(item.tags) !== JSON.stringify(work.tags)) {
         this.find("stale-fields", `${where}: ${item.workId} ${JSON.stringify({ title: item.title, isShort: item.isShort, ai: item.containsGenerativeAiImageOrVideo, tags: item.tags })} vs model ${JSON.stringify({ title: work.title, isShort: work.isShort, ai: work.ai, tags: work.tags })}`);
       }
-      scores.push(model);
+      if (!misplaced && model !== slotScore) {
+        misplaced = true;
+        this.find("order", `${where}: slot ${i + 1} (${item.workId}, ${model}), model ${slotScore}`);
+      }
+      if (item.rankingPlace !== placeOf(model, work.isShort)) {
+        this.find("place", `${where}: ${item.workId} place ${item.rankingPlace}, model ${placeOf(model, work.isShort)}`);
+      }
+    });
+  }
+
+  /** A signed-in viewer's ranking holds the signed-out ranking's slots, read
+   * just before with nothing changed in between: the same work in each slot
+   * (marked if the viewer blocked its author) or, where its author blocked
+   * the viewer, a hidden slot with the same place and side. */
+  private compareWithPublic(viewer: SimUser, period: Period | "all", works: Array<Record<string, any>>, publicWorks: Array<Record<string, any>>): void {
+    const where = `${period} viewer=${viewer.index}`;
+    if (works.length !== publicWorks.length) {
+      this.find("membership", `${where}: ${works.length} slots, signed out ${publicWorks.length}`);
     }
-    for (let i = 1; i < scores.length; i++) {
-      if (scores[i] > scores[i - 1]) {
-        this.find("order", `${where}: slot ${i + 1} (${ids[i]}, ${scores[i]}) above-ranked by slot ${i} (${ids[i - 1]}, ${scores[i - 1]})`);
-        break;
+    const byId = new Map(this.works.map((w) => [w.id, w]));
+    let marked = 0;
+    let hidden = 0;
+    publicWorks.forEach((pub, i) => {
+      const item = works[i];
+      if (!item) return;
+      const work = byId.get(pub.workId);
+      if (!work) return;
+      const slot = this.slotFor(viewer, work.author);
+      if (slot === "hidden") {
+        hidden++;
+        if (item.workId !== `ranking-hidden-${i + 1}` || item.rankingPlace !== pub.rankingPlace || item.isShort !== pub.isShort) {
+          this.find("hidden-slot", `${where}: slot ${i + 1} ${JSON.stringify({ workId: item.workId, place: item.rankingPlace, isShort: item.isShort })}, signed out ${JSON.stringify({ workId: pub.workId, place: pub.rankingPlace, isShort: pub.isShort })}`);
+        }
+        return;
+      }
+      if (slot === "marked") marked++;
+      if (item.workId !== pub.workId || item.rankingPlace !== pub.rankingPlace) {
+        this.find("membership", `${where}: slot ${i + 1} ${item.workId} place ${item.rankingPlace}, signed out ${pub.workId} place ${pub.rankingPlace}`);
+      }
+    });
+    this.count("check:viewer-marked", marked);
+    this.count("check:viewer-hidden", hidden);
+  }
+
+  /** The check the app makes on a ranking it already shows agrees with the
+   * ranking: works whose author blocked the viewer are not visible, works
+   * whose author the viewer blocked are visible and marked. */
+  private async checkVisibility(viewer: SimUser, period: Period | "all"): Promise<void> {
+    const expected = this.expectedRanking(period, viewer);
+    if (!expected.length) return;
+    const reply = await this.api("ranking-visibility", "GET", "/ranking/visibility", viewer, {
+      query: { ids: expected.map((e) => e.work.id).join(",") },
+    });
+    if (reply.status !== 200) {
+      this.find("visibility", `viewer=${viewer.index}: ${reply.status} ${JSON.stringify(reply.body)}`);
+      return;
+    }
+    const visibility = reply.body.visibility as Record<string, boolean>;
+    const marked = new Set(reply.body.authorBlockedByViewer as string[]);
+    for (const entry of expected) {
+      if (visibility[entry.work.id] !== (entry.slot !== "hidden") ||
+          marked.has(entry.work.id) !== (entry.slot === "marked")) {
+        this.find("visibility", `viewer=${viewer.index} ${entry.work.id}: visible ${visibility[entry.work.id]} marked ${marked.has(entry.work.id)}, model ${entry.slot}`);
       }
     }
-    const want = expected.map((e) => e.score);
-    const got = [...scores].sort((a, b) => b - a);
-    if (JSON.stringify(want) !== JSON.stringify(got)) {
-      this.find("membership", `${where}: scores ${JSON.stringify(got.slice(0, 12))}… (${got.length}) vs model ${JSON.stringify(want.slice(0, 12))}… (${want.length})`);
-    }
+    this.count("check:viewer-visibility");
   }
 
   private async checkAllRankings(): Promise<void> {
+    let weekly: Array<Record<string, any>> | undefined;
     for (const period of [...PERIODS, "all"] as const) {
       const pages = await this.readRanking(period);
       if (!pages) continue;
       const works = pages.flatMap((p) => p.works as Array<Record<string, any>>);
+      if (period === "weekly") weekly = works;
       this.compareRanking(period, works);
       // Reading again without any change gives the same order (ties included).
       const again = await this.readRanking(period, undefined, "ranking-repeat");
@@ -869,11 +984,17 @@ export class PlazaRankingSim {
         }
       }
     }
-    // A signed-in viewer who blocked (or was blocked by) an author.
-    const viewer = this.users.find((u) => u.blocked.size > 0);
-    if (viewer) {
+    // Signed-in viewers, one who blocked a creator and one a creator
+    // blocked: the same slots and places as everyone, the first with the
+    // blocked creator's works marked, the second with their slots only.
+    for (const viewer of this.blockViewers) {
       const pages = await this.readRanking("weekly", viewer, "ranking-viewer");
-      if (pages) this.compareRanking("weekly", pages.flatMap((p) => p.works), viewer);
+      if (pages) {
+        const works = pages.flatMap((p) => p.works as Array<Record<string, any>>);
+        this.compareRanking("weekly", works, viewer);
+        if (weekly) this.compareWithPublic(viewer, "weekly", works, weekly);
+      }
+      await this.checkVisibility(viewer, "weekly");
     }
     this.count("check:rankings");
   }

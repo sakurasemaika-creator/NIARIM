@@ -75,6 +75,11 @@ describe.skipIf(!endpoint)("Work Plaza over simulated weeks (DynamoDB Local)", (
     expect(summary.counts["check:rankings"]).toBeGreaterThan(scale.days * 4);
     expect(summary.counts["released"] ?? 0).toBeGreaterThan(0);
     expect(summary.counts["auto-hidden"] ?? 0).toBeGreaterThan(0);
+    // Signed-in rankings met both kinds of redacted slot: works of an author
+    // the viewer blocked (marked) and of an author who blocked the viewer.
+    expect(summary.counts["check:viewer-marked"] ?? 0).toBeGreaterThan(0);
+    expect(summary.counts["check:viewer-hidden"] ?? 0).toBeGreaterThan(0);
+    expect(summary.counts["check:viewer-visibility"] ?? 0).toBeGreaterThan(0);
     expect(summary.counts["playback"] ?? 0).toBeGreaterThan(0);
     expect(summary.findings).toEqual([]);
   }, 3 * 60 * 60_000);

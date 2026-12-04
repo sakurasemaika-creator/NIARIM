@@ -9,9 +9,9 @@ import {
 } from "../../lib/rankingReads";
 import { sidePlaces } from "../../lib/rankingMissions";
 import { isOnSide, plazaSideParam, type PlazaSide } from "../../lib/plazaSide";
-import { blockedFromViewer } from "./blocks";
+import { blocksAroundViewer } from "./blocks";
 import { withAuthors } from "../../lib/authorProfiles";
-import { toPublicWork } from "./_publicWork";
+import { toHiddenRankingSlot, toPublicWork } from "./_publicWork";
 
 /**
  * All-time: total ACTIVE NIARIM bookmarks.
@@ -26,9 +26,13 @@ import { toPublicWork } from "./_publicWork";
  * (landscape or portrait) in the public Top 50, works with the same score
  * sharing the better place. This is the place the ranking missions settle a
  * closed window on (rankingSettlement.ts), so the app, the website and the
- * missions show the same number. Works by authors the viewer blocked are
- * left out of the list but keep their places. `side=landscape|portrait`
- * returns only that side's works (pages and cursors count that side).
+ * missions show the same number. Every viewer gets the same slots, places,
+ * pages and cursors: a work whose author the viewer blocked comes with its
+ * public data and `authorBlockedByViewer: true` (the app shows a placeholder
+ * the viewer may reveal), and a work whose author blocked the viewer comes as
+ * a hidden slot (`toHiddenRankingSlot`: its place and side only).
+ * `side=landscape|portrait` returns only that side's works (pages and cursors
+ * count that side).
  */
 export async function getRanking(event: APIGatewayProxyEventV2, period: string) {
   const qp = event.queryStringParameters ?? {};
@@ -37,53 +41,60 @@ export async function getRanking(event: APIGatewayProxyEventV2, period: string) 
   const side = plazaSideParam(qp.side);
   if (period === "all" || period === "bookmarks") {
     const { offset } = rankingCursor(qp.cursor, limit);
-    const blocked = await blockedFromViewer(event);
-    const shown = await rankingList({ kind: "all" }, offset, limit, ascending, side, blocked);
+    const blocks = await blocksAroundViewer(event);
+    const shown = await rankingList({ kind: "all" }, offset, limit, ascending, side);
     return ok({
       period: "bookmarks", metric: "bookmarks",
       ...(side ? { side } : {}),
-      works: await withAuthors(shown.page.map(({ work, place }) =>
-        ({ ...toPublicWork(work), rankingPlace: place }))),
+      works: await rankingSlots(shown.page, blocks, ({ work, place }) =>
+        ({ ...toPublicWork(work), rankingPlace: place })),
       nextCursor: shown.more ? String(offset + limit) : null,
     });
   }
   if (isBookmarkPeriod(period)) {
     const { offset, windowId } = rankingCursor(qp.cursor, limit, period);
-    const blocked = await blockedFromViewer(event);
+    const blocks = await blocksAroundViewer(event);
     const window = windowId ?? currentWindowId(period, new Date());
     const shown = await rankingList(
-      { kind: "period", period, windowId: window }, offset, limit, ascending, side, blocked);
+      { kind: "period", period, windowId: window }, offset, limit, ascending, side);
     return ok({
       period, metric: "periodBookmarks", windowId: window,
       ...(side ? { side } : {}),
-      works: await withAuthors(shown.page.map(({ work, score, place }) =>
-        ({ ...toPublicWork(work), periodBookmarkCount: score, rankingPlace: place }))),
+      works: await rankingSlots(shown.page, blocks, ({ work, score, place }) =>
+        ({ ...toPublicWork(work), periodBookmarkCount: score, rankingPlace: place })),
       nextCursor: shown.more ? `${offset + limit}.${window}` : null,
     });
   }
   badRequest("ランキング期間が不正です", "INVALID_RANKING_PERIOD");
 }
 
+interface PlacedEntry extends RankingEntry {
+  /** 1-based position in the whole Top 50 (both sides, highest first). */
+  position: number;
+  place: number;
+}
+
 /**
- * One page of a ranking for a viewer. Reads the Top 50 only as far as the
- * page needs: the page and one more work (to know whether another page
- * follows). Smallest-first reverses the whole list, so it reads all of it.
- * Every work is a strongly consistent read, so a short page (the website
- * asks for 9) does not read all 50. A side list reads at least 10 works at
- * a time, as the other side's works in between are not shown.
+ * One page of a ranking. Reads the Top 50 only as far as the page needs: the
+ * page and one more work (to know whether another page follows).
+ * Smallest-first reverses the whole list, so it reads all of it. Every work
+ * is a strongly consistent read, so a short page (the website asks for 9)
+ * does not read all 50. A side list reads at least 10 works at a time, as the
+ * other side's works in between are not shown. Blocks do not change the
+ * slots: every viewer pages the same list (`rankingSlots` redacts).
  */
 async function rankingList(
   source: RankingSource, offset: number, limit: number, ascending: boolean,
-  side: PlazaSide | undefined, blocked: ReadonlySet<string>,
+  side: PlazaSide | undefined,
 ) {
-  const shows = ({ work }: RankingEntry) => !blocked.has(work.authorId) && isOnSide(work, side);
+  const shows = ({ work }: RankingEntry) => isOnSide(work, side);
   const needed = ascending ? TOP_LIMIT : Math.min(TOP_LIMIT, offset + limit + 1);
   const entries = await readRankingTop(source, (got) => {
     const rest = needed - got.filter(shows).length;
     return rest <= 0 ? 0 : side ? Math.max(rest, 10) : rest;
   });
-  const placed = sidePlaces(entries.map((entry) => ({
-    ...entry, workId: entry.work.workId, authorId: entry.work.authorId,
+  const placed: PlacedEntry[] = sidePlaces(entries.map((entry, index) => ({
+    ...entry, position: index + 1, workId: entry.work.workId, authorId: entry.work.authorId,
     isShort: entry.work.isShort === true,
   }))).filter(shows);
   const ordered = ascending ? [...placed].reverse() : placed;
@@ -91,6 +102,28 @@ async function rankingList(
     page: ordered.slice(offset, offset + limit),
     more: offset + limit < ordered.length,
   };
+}
+
+/**
+ * The page as this viewer may see it. A work whose author blocked the viewer
+ * (or who blocked each other) becomes a hidden slot; a work whose author only
+ * the viewer blocked keeps its data and says so. Authors' names are read for
+ * the shown works only.
+ */
+async function rankingSlots<T extends { workId: string; authorId: string }>(
+  page: readonly PlacedEntry[],
+  blocks: { byViewer: ReadonlySet<string>; ofViewer: ReadonlySet<string> },
+  publicSlot: (entry: PlacedEntry) => T,
+) {
+  const hidden = (entry: PlacedEntry) => blocks.ofViewer.has(entry.work.authorId);
+  const shown = await withAuthors(page.filter((entry) => !hidden(entry)).map((entry) => ({
+    ...publicSlot(entry),
+    ...(blocks.byViewer.has(entry.work.authorId) ? { authorBlockedByViewer: true } : {}),
+  })));
+  const byId = new Map(shown.map((work) => [work.workId, work]));
+  return page.map((entry) => hidden(entry)
+    ? toHiddenRankingSlot(entry.position, entry.work.isShort === true, entry.place)
+    : byId.get(entry.work.workId)!);
 }
 
 const WINDOW_ID_FORMAT: Record<BookmarkPeriod, RegExp> = {
@@ -119,7 +152,10 @@ function rankingCursor(raw: string | undefined, limit: number, period?: Bookmark
 }
 
 /** Visibility-only bulk check for an ALREADY displayed ranking snapshot.
- * Missing/private/deleted all return false. No hidden title or existence leak.
+ * Missing/private/deleted works and works whose author blocked the viewer
+ * return false. No hidden title or existence leak. A work whose author the
+ * viewer blocked stays visible (the ranking shows it behind a placeholder)
+ * and is listed in `authorBlockedByViewer`, as in the ranking itself.
  * The browser/app keeps the original slot number, but redacts it immediately.
  */
 export async function getRankingVisibility(event: APIGatewayProxyEventV2) {
@@ -134,9 +170,13 @@ export async function getRankingVisibility(event: APIGatewayProxyEventV2) {
     badRequest("作品ID一覧が不正です", "INVALID_RANKING_VISIBILITY_IDS");
   }
   const works = await publicWorksById(ids);
-  const blocked = await blockedFromViewer(event);
-  return ok({visibility: Object.fromEntries(ids.map(id => {
+  const { byViewer, ofViewer } = await blocksAroundViewer(event);
+  const authorBlockedByViewer: string[] = [];
+  const visibility = Object.fromEntries(ids.map(id => {
     const work = works.get(id);
-    return [id, !!work && !blocked.has(work.authorId)];
-  }))});
+    if (!work || ofViewer.has(work.authorId)) return [id, false];
+    if (byViewer.has(work.authorId)) authorBlockedByViewer.push(id);
+    return [id, true];
+  }));
+  return ok({ visibility, authorBlockedByViewer });
 }

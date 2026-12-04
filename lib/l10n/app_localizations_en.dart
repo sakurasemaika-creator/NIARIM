@@ -10030,6 +10030,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'This work was deleted or made private';
 
   @override
+  String get communityPlazaBlockedPlaceholder =>
+      'A work by a creator you blocked';
+
+  @override
+  String get communityPlazaBlockedRevealQuestion =>
+      'Show this work by a creator you blocked?';
+
+  @override
+  String get communityPlazaBlockedRevealNote =>
+      'Showing it temporarily doesn’t unblock the creator. To open the work, unblock them.';
+
+  @override
+  String get communityPlazaBlockedRevealTemporary => 'Show temporarily';
+
+  @override
+  String get communityPlazaBlockedCannotOpen =>
+      'Works by creators you blocked can’t be opened';
+
+  @override
   String get communityPlazaSearchTab => 'Search';
 
   @override

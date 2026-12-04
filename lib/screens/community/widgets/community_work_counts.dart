@@ -135,15 +135,14 @@ class CommunityWorkCounts extends StatelessWidget {
     // scale) never overflows: the view group, the like/comment group and
     // the bookmark/repost group each stay on one line, and the whole group
     // moves to the next line instead of leaving a single count stranded
-    // on a line of its own.
-    Widget group(List<Widget> items) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          items[i],
-        ],
-      ],
+    // on a line of its own. A group wider than the whole line (the ranking
+    // card's narrow column at 200% text scale) wraps inside itself rather
+    // than running past the edge.
+    Widget group(List<Widget> items) => Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 10,
+      runSpacing: 2,
+      children: items,
     );
 
     return Wrap(

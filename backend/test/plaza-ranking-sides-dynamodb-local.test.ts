@@ -104,12 +104,25 @@ describe.skipIf(!endpoint)("ranking sides and places (DynamoDB Local)", () => {
     const allPortrait = await read("/ranking/bookmarks?limit=25&side=portrait");
     expect(placesOf(allPortrait)).toEqual([[PA, 1], [PB, 2]]);
 
-    // A viewer who blocks LB's author does not see LB; the places stay.
+    // Blocks keep every slot (owner request 2026-12-04). A viewer who blocks
+    // LB's author still gets LB in its slot, flagged; a reader whom LB's
+    // author blocked gets a hidden slot with LB's place and side only.
     const viewer = readers[9];
     expect((await viewer.post("/blocks", { blockedUserId: authors[2].id })).status).toBe(201);
     const blockedView = await read("/ranking/daily?limit=25&side=landscape", viewer);
-    expect(placesOf(blockedView).map((p: any) => p[1])).toEqual([1, 2, 4]);
-    expect(blockedView.works.map((w: any) => w.workId)).not.toContain(LB);
+    expect(placesOf(blockedView)).toEqual(placesOf(landscape));
+    expect(blockedView.works.filter((w: any) => w.authorBlockedByViewer).map((w: any) => w.workId))
+      .toEqual([LB]);
+    const shut = readers[8];
+    expect((await authors[2].post("/blocks", { blockedUserId: shut.id })).status).toBe(201);
+    const shutView = await read("/ranking/daily?limit=25&side=landscape", shut);
+    const lb = landscape.works.findIndex((w: any) => w.workId === LB);
+    expect(shutView.works.map((w: any) => w.rankingPlace))
+      .toEqual(landscape.works.map((w: any) => w.rankingPlace));
+    expect(shutView.works[lb]).toMatchObject({ isUnavailable: true, isShort: false, rankingPlace: 2, title: "" });
+    expect(JSON.stringify(shutView)).not.toContain(LB);
+    const shutPage1 = await read("/ranking/daily?limit=2&side=landscape", shut);
+    expect(shutPage1.nextCursor).toBe(page1.nextCursor);
 
     // The latest list of one side.
     const latestPortrait = await read("/works/latest?limit=25&side=portrait");

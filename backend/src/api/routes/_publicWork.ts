@@ -82,3 +82,18 @@ export function toUnavailableWork(workId: string) {
     projectCanvasHeight: 0,
   };
 }
+
+/**
+ * A ranking slot whose work the viewer may not see: its author blocked the
+ * viewer. It keeps the slot, its place and its side (the app shows each side
+ * of the plaza on its own) and nothing else; the id is the slot's position in
+ * the Top 50 ("ranking-hidden-7"), never the work's id, so the slot cannot be
+ * looked up or opened. Older clients show it as an unavailable work.
+ */
+export function toHiddenRankingSlot(position: number, isShort: boolean, rankingPlace: number) {
+  return {
+    ...toUnavailableWork(`ranking-hidden-${position}`),
+    isShort,
+    rankingPlace,
+  };
+}

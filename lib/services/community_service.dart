@@ -431,6 +431,8 @@ class CommunityService extends ChangeNotifier {
     final client = api;
     if (client == null) return discoverableWorks;
     final epoch = ++_rankingEpoch;
+    final revision = _accountRevision;
+    final blockEdits = _blockEdits;
     _rankingCursor = null;
     // A newly fetched ranking replaces the prior ordering atomically.
     try {
@@ -442,6 +444,7 @@ class CommunityService extends ChangeNotifier {
       if (_disposed || epoch != _rankingEpoch) return const [];
       _rankingCursor = page.nextCursor;
       _lastError = null;
+      _learnRankingBlocks(page.works, revision, blockEdits);
       _periodRankingBookmarkCounts
         ..clear()
         ..addEntries([
@@ -488,6 +491,8 @@ class CommunityService extends ChangeNotifier {
     final cursor = _rankingCursor;
     if (client == null || cursor == null || _fetchingMoreRanking) return false;
     final epoch = _rankingEpoch;
+    final revision = _accountRevision;
+    final blockEdits = _blockEdits;
     _fetchingMoreRanking = true;
     notifyListeners();
     try {
@@ -499,6 +504,7 @@ class CommunityService extends ChangeNotifier {
       );
       if (_disposed || epoch != _rankingEpoch) return false;
       _rankingCursor = page.nextCursor;
+      _learnRankingBlocks(page.works, revision, blockEdits);
       // The server pages a live list: a work that rose from the next page
       // between the two reads comes again. Keep its first place (each card
       // and its key appear once) and only refresh the work itself.
@@ -527,6 +533,25 @@ class CommunityService extends ChangeNotifier {
     } finally {
       _fetchingMoreRanking = false;
       if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// The server marks the ranking works whose author this viewer blocked
+  /// (it keeps them in their place instead of closing the gap): take those
+  /// blocks in, so the cards stand in for the works even before the list
+  /// of blocked users was read. A reply from an account the viewer has
+  /// since left, or read before the viewer blocked or unblocked someone
+  /// here, teaches nothing (it could bring back a block just lifted).
+  void _learnRankingBlocks(
+    Iterable<ApiWork> works,
+    int revision,
+    int blockEdits,
+  ) {
+    if (!_isCurrentAccount(revision) || blockEdits != _blockEdits) return;
+    for (final work in works) {
+      if (work.authorBlockedByViewer && work.authorId.isNotEmpty) {
+        _blockedAuthorIds.add(work.authorId);
+      }
     }
   }
 
@@ -561,9 +586,17 @@ class CommunityService extends ChangeNotifier {
   final Set<String> _mutedTags = {};
   final Set<String> _mutedAuthorIds = {};
   final Set<String> _blockedAuthorIds = {};
+
+  /// Counts the viewer's own block changes and reads of the block list, so a
+  /// reply read before one of them does not undo it.
+  int _blockEdits = 0;
   final Set<String> _mutedWorkIds = {};
   final Set<String> _alwaysVisibleWorkIds = {};
   final Set<String> _temporaryVisibleWorkIds = {};
+
+  /// Ranking works by blocked authors the viewer chose to see for now. They
+  /// go away with the temporary unmutes (leaving the tab or the plaza).
+  final Set<String> _revealedBlockedWorkIds = {};
 
   bool get hideGenerativeAiImageVideo => _hideGenerativeAiImageVideo;
 
@@ -617,6 +650,7 @@ class CommunityService extends ChangeNotifier {
     if (client == null) return const {};
     final revision = _accountRevision;
     final ids = await _awaitInAccount(client.blockedAuthors(), revision);
+    _blockEdits++;
     _blockedAuthorIds
       ..clear()
       ..addAll(ids);
@@ -630,6 +664,11 @@ class CommunityService extends ChangeNotifier {
     await _awaitInAccount(
       client.setAuthorBlocked(id, blocked),
       _accountRevision,
+    );
+    _blockEdits++;
+    // A work shown for now under an earlier block does not outlive it.
+    _revealedBlockedWorkIds.removeWhere(
+      (workId) => byId(workId)?.authorId == id,
     );
     if (blocked) {
       _blockedAuthorIds.add(id);
@@ -656,6 +695,30 @@ class CommunityService extends ChangeNotifier {
   }
 
   bool isWorkExplicitlyMuted(String id) => _mutedWorkIds.contains(id);
+
+  /// Whether the ranking card of [work] stands in for a work by an author
+  /// the viewer blocked: the place is kept, the work is not shown.
+  bool isBlockedPlaceholder(CommunityWork work) =>
+      !work.isUnavailable &&
+      isAuthorBlocked(work.authorId) &&
+      !_revealedBlockedWorkIds.contains(work.id);
+
+  /// Whether the viewer chose to see [work], by an author they blocked, for
+  /// now. The block stays: the work still cannot be opened or bookmarked.
+  bool isBlockedWorkRevealed(CommunityWork work) =>
+      !work.isUnavailable &&
+      isAuthorBlocked(work.authorId) &&
+      _revealedBlockedWorkIds.contains(work.id);
+
+  void revealBlockedWorkTemporarily(String id) {
+    if (_disposed || !_revealedBlockedWorkIds.add(id)) return;
+    notifyListeners();
+  }
+
+  void hideBlockedWorkAgain(String id) {
+    if (_disposed || !_revealedBlockedWorkIds.remove(id)) return;
+    notifyListeners();
+  }
 
   /// Device-local view only. The server's ranking and publication remain intact.
   bool isWorkMuted(CommunityWork work) {
@@ -707,8 +770,12 @@ class CommunityService extends ChangeNotifier {
   }
 
   void clearTemporaryUnmutes() {
-    if (_temporaryVisibleWorkIds.isEmpty || _disposed) return;
+    if (_disposed ||
+        (_temporaryVisibleWorkIds.isEmpty && _revealedBlockedWorkIds.isEmpty)) {
+      return;
+    }
     _temporaryVisibleWorkIds.clear();
+    _revealedBlockedWorkIds.clear();
     notifyListeners();
   }
 
@@ -963,14 +1030,16 @@ class CommunityService extends ChangeNotifier {
   Set<String> _bookmarkWorkIds = {};
   final Map<String, Set<String>> _authorPageIds = {};
 
-  /// Use the latest server order. A work removed or hidden since that fetch
-  /// simply disappears; displayed positions are compacted, never reserved.
+  /// Use the latest server order. A work removed or made private since that
+  /// fetch simply disappears; displayed positions are compacted.
+  /// The server keeps two kinds of slots in place for the viewer: a work by
+  /// an author the viewer blocked (a stand-in card, see
+  /// [isBlockedPlaceholder]) and a redacted slot for a work by an author
+  /// who blocked the viewer ([CommunityWork.isUnavailable]).
   List<CommunityWork> get rankedWorks => [
     for (final id in _rankingIds)
       if (byId(id) case final work?
-          when work.isNiarimPublished &&
-              !work.isUnavailable &&
-              !isAuthorBlocked(work.authorId))
+          when work.isUnavailable || work.isNiarimPublished)
         work,
   ];
 
@@ -982,9 +1051,24 @@ class CommunityService extends ChangeNotifier {
     if (client == null) return true;
     final epoch = _rankingEpoch;
     if (!_rankingIds.contains(workId)) return false;
+    final revision = _accountRevision;
+    final blockEdits = _blockEdits;
     try {
-      final hidden = await client.unavailableRankingIds([workId]);
+      final checked = await client.rankingVisibility([workId]);
       if (_disposed || epoch != _rankingEpoch) return false;
+      if (checked.authorBlockedByViewer.contains(workId)) {
+        // Blocked meanwhile (on another device): the card keeps its place
+        // and stands in for the work.
+        final authorId = byId(workId)?.authorId ?? '';
+        if (_isCurrentAccount(revision) &&
+            blockEdits == _blockEdits &&
+            authorId.isNotEmpty) {
+          _blockedAuthorIds.add(authorId);
+          notifyListeners();
+        }
+        return false;
+      }
+      final hidden = checked.hidden;
       if (hidden.contains(workId)) {
         _rankingIds.remove(workId);
         _periodRankingBookmarkCounts.remove(workId);
@@ -1436,6 +1520,7 @@ class CommunityService extends ChangeNotifier {
     _accountRevision++;
     _currentUserId = null;
     _blockedAuthorIds.clear();
+    _revealedBlockedWorkIds.clear();
     _milestoneEvents = [];
     _followerCounts.clear();
     _followingCounts.clear();

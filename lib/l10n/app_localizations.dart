@@ -16992,6 +16992,36 @@ abstract class AppLocalizations {
   /// **'この作品は削除または非公開です'**
   String get communityPlazaUnavailablePlaceholder;
 
+  /// No description provided for @communityPlazaBlockedPlaceholder.
+  ///
+  /// In ja, this message translates to:
+  /// **'ブロックしたユーザーの作品です'**
+  String get communityPlazaBlockedPlaceholder;
+
+  /// No description provided for @communityPlazaBlockedRevealQuestion.
+  ///
+  /// In ja, this message translates to:
+  /// **'ブロックしたユーザーの作品を表示しますか？'**
+  String get communityPlazaBlockedRevealQuestion;
+
+  /// No description provided for @communityPlazaBlockedRevealNote.
+  ///
+  /// In ja, this message translates to:
+  /// **'一時的に表示しても、ブロックは解除されません。作品を開くにはブロックを解除してください。'**
+  String get communityPlazaBlockedRevealNote;
+
+  /// No description provided for @communityPlazaBlockedRevealTemporary.
+  ///
+  /// In ja, this message translates to:
+  /// **'一時的に表示する'**
+  String get communityPlazaBlockedRevealTemporary;
+
+  /// No description provided for @communityPlazaBlockedCannotOpen.
+  ///
+  /// In ja, this message translates to:
+  /// **'ブロックしたユーザーの作品は開けません'**
+  String get communityPlazaBlockedCannotOpen;
+
   /// No description provided for @communityPlazaSearchTab.
   ///
   /// In ja, this message translates to:

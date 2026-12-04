@@ -45,6 +45,11 @@ class ApiWork {
   /// 常に入る（古い作品は false）。
   final bool youtubeAgeRestricted;
 
+  /// Set on a ranking entry whose author the signed-in viewer blocked. The
+  /// ranking keeps such a work in its place (with its public data) so the
+  /// app can show a stand-in card there instead of closing the gap.
+  final bool authorBlockedByViewer;
+
   /// Owner-list responses include the current YouTube privacy state so the app
   /// can distinguish a NIARIM-hidden work from a work forced hidden by YouTube.
   /// Public list responses intentionally omit it.
@@ -84,6 +89,7 @@ class ApiWork {
     required this.containsGenerativeAiImageOrVideo,
     this.youtubeMadeForKids = false,
     this.youtubeAgeRestricted = false,
+    this.authorBlockedByViewer = false,
     this.youtubePrivacyStatus,
     this.scheduledPublishAt,
     this.projectFps = 0,
@@ -123,6 +129,7 @@ class ApiWork {
         json['containsGenerativeAiImageOrVideo'] == true,
     youtubeMadeForKids: json['youtubeMadeForKids'] == true,
     youtubeAgeRestricted: json['youtubeAgeRestricted'] == true,
+    authorBlockedByViewer: json['authorBlockedByViewer'] == true,
     youtubePrivacyStatus: json['youtubePrivacyStatus'] as String?,
     scheduledPublishAt: _nullableDateTime(json['scheduledPublishAt']),
     projectFps: _int(json['projectFps']),
@@ -138,7 +145,7 @@ class ApiWork {
       : 0;
 
   CommunityWork toCommunityWork() => isUnavailable
-      ? CommunityWork.unavailable(workId)
+      ? CommunityWork.unavailable(workId, isShort: isShort)
       : CommunityWork(
           id: workId,
           title: title,

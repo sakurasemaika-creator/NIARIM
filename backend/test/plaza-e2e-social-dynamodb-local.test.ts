@@ -4,7 +4,7 @@
 // Run with NIARIM_PLAZA_E2E_DYNAMODB (see test/e2e/README.md).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LocalPlaza, localDynamoEndpoint } from "./e2e/localPlaza";
-import { type Actor, getItem, post, presence, setAttributes, signIn } from "./e2e/plazaActors";
+import { type Actor, type Reply, getItem, post, presence, setAttributes, signIn } from "./e2e/plazaActors";
 
 const endpoint = localDynamoEndpoint();
 
@@ -102,9 +102,11 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     const a = await signIn(plaza, "blocker");
     const b = await signIn(plaza, "blocked");
     const bw = await post(b, { title: "Blocked Work", privacyStatus: "public" });
-    const aw = await post(a, { title: "Blocker Work" });
+    const aw = await post(a, { title: "Blocker Work", privacyStatus: "public" });
     // Both follow each other before the block (and a third account follows a).
     const c = await signIn(plaza, "bystander");
+    // A bookmark keeps a's work in the all-time Top 50.
+    expect((await c.post(`/works/${aw.workId}/bookmark`)).status).toBe(200);
     await b.post(`/users/${a.id}/follow`);
     await a.post(`/users/${b.id}/follow`);
     await c.post(`/users/${a.id}/follow`);
@@ -122,12 +124,47 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     expect(JSON.stringify((await a.get(`/users/${a.id}/followers`)).json)).toContain(c.id);
     const wb = { workId: bw.workId, authorId: b.id, title: "Blocked Work" };
     const wa = { workId: aw.workId, authorId: a.id, title: "Blocker Work" };
-    // Neither sees the other's work; signed-out readers still see both.
+    // Neither sees the other's work in the lists; signed-out readers still
+    // see both. In the ranking the slots stay (owner request 2026-12-04):
+    // the blocker gets b's work with a flag (the app shows a placeholder it
+    // may reveal), b gets a hidden slot with a's place and nothing else.
     for (const [reader, w] of [[a, wb], [b, wa]] as const) {
       const p = await presence(plaza, w, reader);
-      expect(p, reader.name).toMatchObject({ latest: false, searchTitle: false, authorPage: false, rankingAll: false });
+      expect(p, reader.name).toMatchObject({ latest: false, searchTitle: false, authorPage: false });
       expect(p.metadata).toBe(404);
     }
+    expect(await presence(plaza, wb, a)).toMatchObject({ rankingAll: true, rankingVisibility: true });
+    expect(await presence(plaza, wa, b)).toMatchObject({ rankingAll: false, rankingVisibility: false });
+    // The whole Top 50 (two pages), as each reader sees it.
+    const top50 = async (reader?: typeof a) => {
+      const works: any[] = [];
+      let cursor: string | null = null;
+      do {
+        const path: string = `/ranking/all${cursor ? `?cursor=${cursor}` : ""}`;
+        const page: Reply = reader ? await reader.get(path) : await plaza.call("GET", path);
+        expect(page.status, page.text).toBe(200);
+        works.push(...page.json.works);
+        cursor = page.json.nextCursor;
+      } while (cursor);
+      return works;
+    };
+    const signedOut = await top50();
+    const blockerView = await top50(a);
+    const blockedView = await top50(b);
+    for (const view of [blockerView, blockedView]) {
+      expect(view.map((w) => w.rankingPlace)).toEqual(signedOut.map((w) => w.rankingPlace));
+    }
+    expect(blockerView.filter((w) => w.authorBlockedByViewer).map((w) => w.workId)).toEqual([bw.workId]);
+    expect(blockerView.find((w) => w.workId === bw.workId)).toMatchObject({ title: "Blocked Work", authorId: b.id });
+    const at = signedOut.findIndex((w) => w.workId === aw.workId);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(blockedView[at]).toMatchObject({
+      isUnavailable: true, title: "", authorId: "", rankingPlace: signedOut[at].rankingPlace,
+      isShort: signedOut[at].isShort,
+    });
+    expect(JSON.stringify(blockedView)).not.toContain(aw.workId);
+    expect(JSON.stringify(blockedView)).not.toContain("Blocker Work");
+    expect(blockedView.filter((w) => w.authorBlockedByViewer)).toEqual([]);
     expect(await presence(plaza, wb)).toMatchObject({ latest: true, authorPage: true });
     // No new bookmarks, reposts, tags, follows or reports across the block.
     expect((await b.post(`/works/${aw.workId}/bookmark`)).status).toBe(404);

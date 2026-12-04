@@ -1,21 +1,26 @@
 // The plaza's two sides (landscape and portrait works) on the ranking and
 // latest routes, and the place each ranked work carries (`rankingPlace`):
 // counted within its side, ties sharing the better place, the same way the
-// ranking missions settle a closed window.
+// ranking missions settle a closed window. Blocks between the viewer and an
+// author do not move any slot: the viewer's own block keeps the work with a
+// flag, a block by the author leaves a hidden slot (owner request
+// 2026-12-04).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BatchGetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 
-const { send, blocked } = vi.hoisted(() => ({ send: vi.fn(), blocked: new Set<string>() }));
+const { send, byViewer, ofViewer } = vi.hoisted(() => ({
+  send: vi.fn(), byViewer: new Set<string>(), ofViewer: new Set<string>(),
+}));
 vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
   ddb: { send },
 }));
 vi.mock("../src/api/routes/blocks", async (original) => ({
   ...(await original<typeof import("../src/api/routes/blocks")>()),
-  blockedFromViewer: async () => new Set(blocked),
+  blocksAroundViewer: async () => ({ byViewer: new Set(byViewer), ofViewer: new Set(ofViewer) }),
 }));
-import { getRanking } from "../src/api/routes/ranking";
+import { getRanking, getRankingVisibility } from "../src/api/routes/ranking";
 import { getLatestWorks } from "../src/api/routes/worksLatest";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
 import { sidePlaces } from "../src/lib/rankingMissions";
@@ -62,7 +67,8 @@ const placesOf = (reply: any) =>
 
 beforeEach(() => {
   reset();
-  blocked.clear();
+  byViewer.clear();
+  ofViewer.clear();
   queries.length = 0;
   process.env.TABLE_NAME = "test";
   clearAuthorProfileCache();
@@ -144,10 +150,96 @@ describe("ranking places within a side", () => {
     expect(placesOf(reply)).toEqual([[L4, 4], [L3, 2], [L2, 2], [L1, 1]]);
   });
 
-  it("leaves out blocked authors' works without moving the other places", async () => {
-    blocked.add("a3");
+  it("keeps a work whose author the viewer blocked, with its data and a flag", async () => {
+    byViewer.add("a3");
     const reply = body(await getRanking(ev({ limit: "25", side: "landscape" }), "daily"));
-    expect(placesOf(reply)).toEqual([[L1, 1], [L3, 2], [L4, 4]]);
+    expect(placesOf(reply)).toEqual([[L1, 1], [L2, 2], [L3, 2], [L4, 4]]);
+    const l2 = reply.works.find((w: any) => w.workId === L2);
+    expect(l2).toMatchObject({
+      authorBlockedByViewer: true, title: "title " + L2, authorId: "a3",
+      channelName: "Creator 3", periodBookmarkCount: 20,
+    });
+    expect(reply.works.filter((w: any) => w.authorBlockedByViewer)).toHaveLength(1);
+  });
+
+  it("leaves a hidden slot for a work whose author blocked the viewer", async () => {
+    ofViewer.add("a3");
+    ofViewer.add("a5");
+    for (const period of ["daily", "bookmarks"]) {
+      const reply = body(await getRanking(ev({ limit: "25" }), period));
+      expect(placesOf(reply), period).toEqual([
+        [L1, 1], [P1, 1], ["ranking-hidden-3", 2], [L3, 2], ["ranking-hidden-5", 2], [L4, 4], [P3, 3],
+      ]);
+      for (const [n, isShort] of [[3, false], [5, true]] as const) {
+        expect(reply.works[n - 1]).toEqual(expect.objectContaining({
+          workId: `ranking-hidden-${n}`, isUnavailable: true, isShort, authorId: "",
+          title: "", thumbnailUrl: "", youtubeUrl: "", channelName: "", bookmarkCount: 0,
+        }));
+        expect(reply.works[n - 1].periodBookmarkCount).toBeUndefined();
+        expect(reply.works[n - 1].authorBlockedByViewer).toBeUndefined();
+      }
+      const text = JSON.stringify(reply);
+      for (const leak of [L2, P2, "title " + L2, "Creator 3", "Creator 5", "a3", "a5"]) {
+        expect(text, `${period} ${leak}`).not.toContain(leak);
+      }
+    }
+    // The hidden authors' names are not even read.
+    const userReads = send.mock.calls.flatMap(([cmd]) => cmd instanceof BatchGetCommand
+      ? (cmd.input.RequestItems?.test?.Keys ?? []).map((k: any) => k.pk)
+        .filter((pk: string) => pk.startsWith("USER#"))
+      : []);
+    expect(userReads).not.toContain("USER#a3");
+    expect(userReads).not.toContain("USER#a5");
+  });
+
+  it("hides the work when both blocked each other", async () => {
+    byViewer.add("a3");
+    ofViewer.add("a3");
+    const reply = body(await getRanking(ev({ limit: "25", side: "landscape" }), "weekly"));
+    expect(placesOf(reply)).toEqual([[L1, 1], ["ranking-hidden-3", 2], [L3, 2], [L4, 4]]);
+    expect(JSON.stringify(reply)).not.toContain(L2);
+  });
+
+  it("gives every viewer the same pages, cursors and places", async () => {
+    const pages = async (query: Record<string, string>, period: string) => {
+      const out: any[] = [];
+      let cursor: string | undefined;
+      do {
+        const reply = body(await getRanking(ev({ ...query, ...(cursor ? { cursor } : {}) }), period));
+        out.push({ next: reply.nextCursor, places: reply.works.map((w: any) => w.rankingPlace) });
+        cursor = reply.nextCursor ?? undefined;
+      } while (cursor);
+      return out;
+    };
+    const queries: Array<Record<string, string>> = [
+      { limit: "2" }, { limit: "2", side: "landscape" }, { limit: "1", side: "portrait" },
+      { limit: "3", ascending: "true" },
+    ];
+    for (const query of queries) {
+      for (const period of ["daily", "bookmarks"]) {
+        byViewer.clear();
+        ofViewer.clear();
+        const plain = await pages(query, period);
+        byViewer.add("a1");
+        ofViewer.add("a3");
+        ofViewer.add("a7");
+        expect(await pages(query, period), JSON.stringify({ query, period })).toEqual(plain);
+      }
+    }
+  });
+
+  it("checks visibility the way the ranking shows the works", async () => {
+    byViewer.add("a1");
+    ofViewer.add("a3");
+    byViewer.add("a5");
+    ofViewer.add("a5");
+    const reply = body(await getRankingVisibility(ev({ ids: [L1, L2, P1, P2].join(",") })));
+    expect(reply.visibility).toEqual({ [L1]: true, [L2]: false, [P1]: true, [P2]: false });
+    expect(reply.authorBlockedByViewer).toEqual([L1]);
+    byViewer.clear();
+    ofViewer.clear();
+    const plain = body(await getRankingVisibility(ev({ ids: [L1, L2].join(",") })));
+    expect(plain).toEqual({ visibility: { [L1]: true, [L2]: true }, authorBlockedByViewer: [] });
   });
 
   it("counts only works shown in the ranking", async () => {

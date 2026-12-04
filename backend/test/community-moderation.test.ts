@@ -9,7 +9,7 @@ vi.mock("../src/lib/reportQuota", () => ({ reserveReportQuota }));
 
 import { ddb } from "../src/lib/dynamo";
 import { TABLE_ITEM_TYPE } from "../src/lib/types";
-import { blockedFromViewer, createBlock, deleteBlock, getMyBlocks } from "../src/api/routes/blocks";
+import { blockedFromViewer, blocksAroundViewer, createBlock, deleteBlock, getMyBlocks } from "../src/api/routes/blocks";
 import { getLatestWorks } from "../src/api/routes/worksLatest";
 import { createReport } from "../src/api/routes/reports";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
@@ -68,6 +68,19 @@ describe("community moderation", () => {
     const response = await getMyBlocks(event());
     expect(JSON.parse(response.body!).blockedUserIds).toEqual([]);
     expect(await blockedFromViewer(event(undefined, false))).toEqual(new Set());
+  });
+
+  it("tells the viewer's own blocks from blocks by others", async () => {
+    const outbound = { itemType: TABLE_ITEM_TYPE.Block, blockerId: viewer, blockedId: other };
+    const inbound = { itemType: TABLE_ITEM_TYPE.Block, blockerId: unrelated, blockedId: viewer };
+    const mutual = { itemType: TABLE_ITEM_TYPE.Block, blockerId: other, blockedId: viewer };
+    send.mockResolvedValueOnce({ Items: [outbound, inbound, mutual] });
+    expect(await blocksAroundViewer(event())).toEqual({
+      byViewer: new Set([other]), ofViewer: new Set([unrelated, other]),
+    });
+    expect(await blocksAroundViewer(event(undefined, false))).toEqual({
+      byViewer: new Set(), ofViewer: new Set(),
+    });
   });
 
   it("omits posts from a blocked creator and hides moderation-stopped posts without changing the author's settings", async () => {

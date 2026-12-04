@@ -14,7 +14,11 @@ import '../../../widgets/keep_together_text.dart';
 import '../../canvas/widgets/canvas_icon_button.dart';
 import 'community_thumbnail_placeholder.dart';
 import 'community_work_card.dart'
-    show formatDurationLabel, toggleCommunityWorkVisibility;
+    show
+        CommunityCardVeil,
+        communityWorkTapAction,
+        communityWorkVisibilityAction,
+        formatDurationLabel;
 
 /// Only the ranking tab uses these two presentation modes.
 enum CommunityRankingLayout { horizontal, largeThumbnail }
@@ -50,6 +54,9 @@ class CommunityRankingWorkList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final service = context.watch<CommunityService>();
+    final veils = [
+      for (final work in works) CommunityCardVeil.of(service, work),
+    ];
     return Padding(
       padding: EdgeInsets.fromLTRB(12, 10, 12, bottomPadding),
       child: Column(
@@ -69,16 +76,23 @@ class CommunityRankingWorkList extends StatelessWidget {
               layout: layout,
               isSample: !service.isBackendConnected,
               isBookmarked: bookmarkedIds.contains(works[i].id),
-              isMuted: !works[i].isUnavailable && service.isWorkMuted(works[i]),
-              isUnavailable:
-                  works[i].isUnavailable || !works[i].isNiarimPublished,
-              onTap: () => onTapWork(works[i]),
+              isMuted: veils[i].muted,
+              isUnavailable: veils[i].unavailable,
+              isBlocked: veils[i].blocked,
+              blockedRevealed: veils[i].blockedRevealed,
+              onTap: communityWorkTapAction(
+                context,
+                service,
+                works[i],
+                () => onTapWork(works[i]),
+              ),
               onBookmarkToggle: () => onToggleBookmark(works[i]),
               onAuthorTap: () => onTapAuthor(works[i]),
-              onVisibilityToggle:
-                  works[i].isUnavailable || !works[i].isNiarimPublished
-                  ? null
-                  : () => toggleCommunityWorkVisibility(context, works[i]),
+              onVisibilityToggle: communityWorkVisibilityAction(
+                context,
+                service,
+                works[i],
+              ),
             ),
             if (i + 1 != works.length) const SizedBox(height: 10),
           ],
@@ -169,6 +183,8 @@ class CommunityRankingWorkCard extends StatelessWidget {
     required this.onAuthorTap,
     this.isMuted = false,
     this.isUnavailable = false,
+    this.isBlocked = false,
+    this.blockedRevealed = false,
     this.onVisibilityToggle,
   });
 
@@ -184,9 +200,17 @@ class CommunityRankingWorkCard extends StatelessWidget {
   final VoidCallback? onVisibilityToggle;
   final bool isMuted;
   final bool isUnavailable;
+
+  /// A stand-in for a work by an author the viewer blocked: the place and
+  /// the rank stay, the work is not shown. Tapping it offers the choices.
+  final bool isBlocked;
+
+  /// A work by a blocked author the viewer chose to see for now: shown as
+  /// it is, but its author page and bookmark stay closed (the block holds).
+  final bool blockedRevealed;
   final bool isSample;
 
-  bool get _obscured => isMuted || isUnavailable;
+  bool get _obscured => isMuted || isUnavailable || isBlocked;
 
   Widget _thumbnail(BuildContext context, {bool withMenu = false}) {
     final scheme = Theme.of(context).colorScheme;
@@ -198,7 +222,7 @@ class CommunityRankingWorkCard extends StatelessWidget {
           ColoredBox(
             color: scheme.surfaceContainerHighest,
             child: Icon(
-              Icons.visibility_off_outlined,
+              isBlocked ? Icons.block : Icons.visibility_off_outlined,
               size: 36,
               color: scheme.onSurfaceVariant,
             ),
@@ -244,7 +268,7 @@ class CommunityRankingWorkCard extends StatelessWidget {
   Widget _menu(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final t = CommunityPlazaLabels.of(context);
-    final message = isMuted ? t.unmuteWork : t.muteWork;
+    final message = isMuted || isBlocked ? t.unmuteWork : t.muteWork;
     return CollectionActionFrame(
       child: PopupMenuButton<String>(
         key: ValueKey('communityRankingMenu-${work.id}'),
@@ -307,20 +331,25 @@ class CommunityRankingWorkCard extends StatelessWidget {
         ),
       ),
     );
+    // 題の代わりの知らせ（削除・非公開、ブロックした作者、非表示）は
+    // 画面の文なので切らずに全部出し、語の途中で折らない（横長のカードは
+    // 中身の高さに合わせて伸びる）。
+    if (_obscured) {
+      return wordsText(
+        context,
+        isUnavailable
+            ? t.unavailablePlaceholder
+            : isBlocked
+            ? t.blockedPlaceholder
+            : t.mutedPlaceholder,
+        style: style,
+      );
+    }
     // 韓国語の語を途中で折らず、長音・小書きの仮名を行の頭にしない
     // （作品広場のカードと同じ）。読み上げは元の題。
     return Text(
-      isUnavailable
-          ? t.unavailablePlaceholder
-          : isMuted
-          ? t.mutedPlaceholder
-          : userNameLineText(
-              context,
-              work.title,
-              style: style,
-              maxWidth: maxWidth,
-            ),
-      semanticsLabel: isUnavailable || isMuted ? null : work.title,
+      userNameLineText(context, work.title, style: style, maxWidth: maxWidth),
+      semanticsLabel: work.title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: style,
@@ -330,11 +359,12 @@ class CommunityRankingWorkCard extends StatelessWidget {
   Widget _author(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final opens = !_obscured && !blockedRevealed && onAuthorTap != null;
     return Semantics(
-      button: !_obscured && onAuthorTap != null,
+      button: opens,
       child: InkWell(
         key: ValueKey('community-author-${work.id}'),
-        onTap: _obscured ? null : onAuthorTap,
+        onTap: opens ? onAuthorTap : null,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: Align(
@@ -430,7 +460,7 @@ class CommunityRankingWorkCard extends StatelessWidget {
                     // 縦横の印は出さない（ランキングも一方の側だけを出す）。
                     CollectionTileActions(
                       children: [
-                        if (!_obscured) _bookmark(context),
+                        if (!_obscured && !blockedRevealed) _bookmark(context),
                         if (onVisibilityToggle != null) _menu(context),
                       ],
                     ),
@@ -485,9 +515,10 @@ class CommunityRankingWorkCard extends StatelessWidget {
                         child: _counts(context),
                       ),
                     ),
-                    CollectionActionRow(
-                      children: [_bookmark(context, large: true)],
-                    ),
+                    if (!blockedRevealed)
+                      CollectionActionRow(
+                        children: [_bookmark(context, large: true)],
+                      ),
                   ],
                 ),
               ],
@@ -511,8 +542,10 @@ class CommunityRankingWorkCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         // 丸い操作の押せる所は、丸の外の帯（並びの箱の外）も押せる。
+        // A blocked stand-in answers a tap with its choices (the caller
+        // passes them as [onTap]); a muted or missing work does nothing.
         child: InkWell(
-          onTap: _obscured ? null : onTap,
+          onTap: isMuted || isUnavailable ? null : onTap,
           child: layout == CommunityRankingLayout.horizontal
               ? _horizontal(context, box.maxWidth)
               : _largeThumbnail(context, box.maxWidth),

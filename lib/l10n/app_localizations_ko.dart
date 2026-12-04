@@ -9591,6 +9591,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityPlazaUnavailablePlaceholder => '이 작품은 삭제되었거나 비공개입니다';
 
   @override
+  String get communityPlazaBlockedPlaceholder => '차단한 사용자의 작품입니다';
+
+  @override
+  String get communityPlazaBlockedRevealQuestion => '차단한 사용자의 작품을 표시할까요?';
+
+  @override
+  String get communityPlazaBlockedRevealNote =>
+      '일시적으로 표시해도 차단은 해제되지 않습니다. 작품을 열려면 차단을 해제하세요.';
+
+  @override
+  String get communityPlazaBlockedRevealTemporary => '일시적으로 표시';
+
+  @override
+  String get communityPlazaBlockedCannotOpen => '차단한 사용자의 작품은 열 수 없습니다';
+
+  @override
   String get communityPlazaSearchTab => '검색';
 
   @override

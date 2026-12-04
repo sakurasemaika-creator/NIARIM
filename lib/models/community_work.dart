@@ -106,18 +106,22 @@ class CommunityWork {
   });
 
   /// A deliberately metadata-free stub: no private title, tags or author leak.
-  factory CommunityWork.unavailable(String id) => CommunityWork(
-    id: id,
-    title: '',
-    authorId: '',
-    authorName: '',
-    bookmarkCount: 0,
-    postedAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-    durationSeconds: 0,
-    thumbnailColorIndex: 0,
-    isNiarimPublished: false,
-    isUnavailable: true,
-  );
+  /// [isShort] keeps a ranking slot on its side of the plaza (landscape or
+  /// portrait); it says nothing else about the work.
+  factory CommunityWork.unavailable(String id, {bool isShort = false}) =>
+      CommunityWork(
+        id: id,
+        title: '',
+        authorId: '',
+        authorName: '',
+        bookmarkCount: 0,
+        postedAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        durationSeconds: 0,
+        thumbnailColorIndex: 0,
+        isNiarimPublished: false,
+        isUnavailable: true,
+        isShort: isShort,
+      );
 
   CommunityWork copyWith({
     String? title,

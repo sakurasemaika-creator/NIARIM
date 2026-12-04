@@ -19,6 +19,10 @@ void main() {
     expect(japaneseWordPieces('保存できません'), ['保存', 'できません']);
     expect(japaneseWordPieces('表示します'), ['表示', 'します']);
     expect(japaneseWordPieces('読み込みに失敗しました'), ['失敗', 'しました']);
+    // カタカナだけの続きと後のひらがなの間も同じ（作品広場のランキングの
+    // 「ブロックしたユーザーの作品です」が文字2倍で「ブロックし / た」と
+    // 折れた）。
+    expect(japaneseWordPieces('ブロックしたユーザーの作品です'), ['ブロック', 'した', '作品', 'です']);
     // 1字の漢字の送り仮名・カタカナだけ・短い語は分けない。
     expect(japaneseWordPieces('書きます'), isEmpty);
     expect(japaneseWordPieces('カリグラフィー'), isEmpty);

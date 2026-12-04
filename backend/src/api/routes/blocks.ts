@@ -18,10 +18,19 @@ function inboundKey(blockerId: string, blockedId: string) {
   return { pk: Keys.user(blockedId).pk, sk: `BLOCKED_BY#${blockerId}` };
 }
 
-export async function blockedFromViewer(event: APIGatewayProxyEventV2): Promise<Set<string>> {
+/**
+ * The blocks around the viewer, by direction: the authors the viewer blocked
+ * (`byViewer`) and the authors who blocked the viewer (`ofViewer`). Authors
+ * who blocked each other are in both. Read from the viewer's own partition
+ * (outbound `BLOCK#` rows and the inbound `BLOCKED_BY#` mirrors).
+ */
+export async function blocksAroundViewer(
+  event: APIGatewayProxyEventV2,
+): Promise<{ byViewer: Set<string>; ofViewer: Set<string> }> {
   const viewer = await readViewer(event);
-  const ids = new Set<string>();
-  if (!viewer) return ids;
+  const byViewer = new Set<string>();
+  const ofViewer = new Set<string>();
+  if (!viewer) return { byViewer, ofViewer };
   let cursor: Record<string, unknown> | undefined;
   do {
     const page = await ddb.send(new QueryCommand({
@@ -33,12 +42,18 @@ export async function blockedFromViewer(event: APIGatewayProxyEventV2): Promise<
     }));
     for (const row of (page.Items ?? []) as BlockItem[]) {
       if (row.itemType !== TABLE_ITEM_TYPE.Block) continue;
-      if (row.blockerId === viewer.niarimUserId) ids.add(row.blockedId);
-      if (row.blockedId === viewer.niarimUserId) ids.add(row.blockerId);
+      if (row.blockerId === viewer.niarimUserId) byViewer.add(row.blockedId);
+      if (row.blockedId === viewer.niarimUserId) ofViewer.add(row.blockerId);
     }
     cursor = page.LastEvaluatedKey;
   } while (cursor);
-  return ids;
+  return { byViewer, ofViewer };
+}
+
+/** Authors blocked in either direction between them and the viewer. */
+export async function blockedFromViewer(event: APIGatewayProxyEventV2): Promise<Set<string>> {
+  const { byViewer, ofViewer } = await blocksAroundViewer(event);
+  return new Set([...byViewer, ...ofViewer]);
 }
 
 // Direct reads also recognize older outbound records that had no mirror row.

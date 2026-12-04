@@ -9540,6 +9540,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityPlazaUnavailablePlaceholder => 'この作品は削除または非公開です';
 
   @override
+  String get communityPlazaBlockedPlaceholder => 'ブロックしたユーザーの作品です';
+
+  @override
+  String get communityPlazaBlockedRevealQuestion => 'ブロックしたユーザーの作品を表示しますか？';
+
+  @override
+  String get communityPlazaBlockedRevealNote =>
+      '一時的に表示しても、ブロックは解除されません。作品を開くにはブロックを解除してください。';
+
+  @override
+  String get communityPlazaBlockedRevealTemporary => '一時的に表示する';
+
+  @override
+  String get communityPlazaBlockedCannotOpen => 'ブロックしたユーザーの作品は開けません';
+
+  @override
   String get communityPlazaSearchTab => '検索';
 
   @override

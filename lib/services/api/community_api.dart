@@ -169,8 +169,13 @@ class CommunityApi {
 
   /// Visibility-only status for ranking slots already on screen.
   /// The backend returns no private titles, author names or thumbnails.
-  Future<Set<String>> unavailableRankingIds(List<String> ids) async {
-    if (ids.isEmpty) return <String>{};
+  Future<Set<String>> unavailableRankingIds(List<String> ids) async =>
+      (await rankingVisibility(ids)).hidden;
+
+  /// The same check, with the works whose author the viewer blocked (the
+  /// server still counts them visible: the ranking keeps their place).
+  Future<RankingVisibility> rankingVisibility(List<String> ids) async {
+    if (ids.isEmpty) return const RankingVisibility(hidden: {});
     if (ids.length > 50) {
       throw ArgumentError.value(ids.length, 'ids', 'At most 50 IDs');
     }
@@ -183,10 +188,18 @@ class CommunityApi {
     if (visibility is! Map<String, dynamic>) {
       throw const FormatException('Ranking visibility response is invalid');
     }
-    return {
-      for (final id in ids)
-        if (visibility[id] != true) id,
-    };
+    final blocked = json['authorBlockedByViewer'];
+    return RankingVisibility(
+      hidden: {
+        for (final id in ids)
+          if (visibility[id] != true) id,
+      },
+      authorBlockedByViewer: {
+        if (blocked is List)
+          for (final id in blocked)
+            if (id is String && ids.contains(id)) id,
+      },
+    );
   }
 
   Future<ApiRankingPage> ranking(
@@ -892,3 +905,16 @@ class CommunityApi {
 /// ends on the 1st of the next month at 05:00).
 int redemptionUtcOffsetMinutes([DateTime? at]) =>
     (at ?? DateTime.now()).timeZoneOffset.inMinutes.clamp(-720, 840);
+
+/// The reply of `GET /ranking/visibility`: [hidden] are the works that may
+/// not be opened (missing, private, or by an author who blocked the viewer);
+/// [authorBlockedByViewer] are visible works whose author the viewer blocked.
+class RankingVisibility {
+  const RankingVisibility({
+    required this.hidden,
+    this.authorBlockedByViewer = const {},
+  });
+
+  final Set<String> hidden;
+  final Set<String> authorBlockedByViewer;
+}

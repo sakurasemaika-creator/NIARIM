@@ -9418,6 +9418,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPlazaUnavailablePlaceholder => '此作品已删除或设为私享';
 
   @override
+  String get communityPlazaBlockedPlaceholder => '已屏蔽用户的作品';
+
+  @override
+  String get communityPlazaBlockedRevealQuestion => '要显示这件已屏蔽用户的作品吗？';
+
+  @override
+  String get communityPlazaBlockedRevealNote => '暂时显示不会解除屏蔽。要打开作品，请解除屏蔽。';
+
+  @override
+  String get communityPlazaBlockedRevealTemporary => '暂时显示';
+
+  @override
+  String get communityPlazaBlockedCannotOpen => '无法打开已屏蔽用户的作品';
+
+  @override
   String get communityPlazaSearchTab => '搜索';
 
   @override
@@ -21314,6 +21329,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityPlazaUnavailablePlaceholder => '此作品已刪除或設為私人';
+
+  @override
+  String get communityPlazaBlockedPlaceholder => '已封鎖使用者的作品';
+
+  @override
+  String get communityPlazaBlockedRevealQuestion => '要顯示這件已封鎖使用者的作品嗎？';
+
+  @override
+  String get communityPlazaBlockedRevealNote => '暫時顯示不會解除封鎖。若要開啟作品，請解除封鎖。';
+
+  @override
+  String get communityPlazaBlockedRevealTemporary => '暫時顯示';
+
+  @override
+  String get communityPlazaBlockedCannotOpen => '無法開啟已封鎖使用者的作品';
 
   @override
   String get communityPlazaSearchTab => '搜尋';

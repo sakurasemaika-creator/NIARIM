@@ -77,7 +77,7 @@ void main() {
   });
 
   test(
-    'blocked works disappear from cached discovery, search and ranking',
+    'blocked works leave discovery and search; the ranking keeps the place',
     () async {
       final client = MockClient((request) async {
         if (request.method == 'POST' && request.url.path == '/blocks') {
@@ -104,11 +104,15 @@ void main() {
       for (final works in [
         service.latestPageWorks,
         service.searchedWorks,
-        service.rankedWorks,
         service.discoverableWorks,
       ]) {
         expect(works.map((work) => work.id), ['two']);
       }
+      // The ranking keeps the blocked author's place: the card stands in
+      // for the work (owner decision, 2026-12-04).
+      expect(service.rankedWorks.map((work) => work.id), ['one', 'two']);
+      expect(service.isBlockedPlaceholder(service.byId('one')!), isTrue);
+      expect(service.isBlockedPlaceholder(service.byId('two')!), isFalse);
     },
   );
 

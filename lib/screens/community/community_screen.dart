@@ -1250,11 +1250,22 @@ class _CommunityScreenState extends State<CommunityScreen>
   ) async {
     if (work.isUnavailable || !work.isNiarimPublished) return;
     final service = context.read<CommunityService>();
+    // A work by an author the viewer blocked keeps its place in the ranking
+    // but stays closed (the server refuses it); say why and how to unblock.
+    if (service.isAuthorBlocked(work.authorId)) {
+      showBlockedCommunityWorkRefusal(context, work);
+      return;
+    }
     // Fail closed when the privacy check cannot be completed.
     if (service.isBackendConnected) {
       final checked = await service.validateRankingWorkForOpen(work.id);
       if (!mounted) return;
       if (!checked) {
+        if (service.isAuthorBlocked(work.authorId)) {
+          // Blocked on another device: the place stays, now as a stand-in.
+          showBlockedCommunityWorkRefusal(context, work);
+          return;
+        }
         // An old row may have been withdrawn; load compact, current ranks.
         _fetchRanking();
         return;

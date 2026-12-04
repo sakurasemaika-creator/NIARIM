@@ -10190,6 +10190,25 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta obra se eliminó o es privada';
 
   @override
+  String get communityPlazaBlockedPlaceholder =>
+      'Obra de una cuenta que bloqueaste';
+
+  @override
+  String get communityPlazaBlockedRevealQuestion =>
+      '¿Mostrar esta obra de una cuenta que bloqueaste?';
+
+  @override
+  String get communityPlazaBlockedRevealNote =>
+      'Mostrarla temporalmente no desbloquea la cuenta. Para abrir la obra, desbloquéala.';
+
+  @override
+  String get communityPlazaBlockedRevealTemporary => 'Mostrar temporalmente';
+
+  @override
+  String get communityPlazaBlockedCannotOpen =>
+      'No se pueden abrir las obras de cuentas que bloqueaste';
+
+  @override
   String get communityPlazaSearchTab => 'Buscar';
 
   @override
