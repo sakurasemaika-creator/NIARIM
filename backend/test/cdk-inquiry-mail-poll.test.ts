@@ -44,7 +44,7 @@ describe("inquiry mailbox poller", () => {
     ]);
   });
 
-  it("runs every five minutes and is not retried", () => {
+  it("runs every five minutes and the rule does not retry", () => {
     const [logicalId] = pollFunction();
     template.hasResourceProperties("AWS::Events::Rule", {
       ScheduleExpression: "rate(5 minutes)",
@@ -53,10 +53,13 @@ describe("inquiry mailbox poller", () => {
         RetryPolicy: { MaximumRetryAttempts: 0 },
       })],
     });
-    template.hasResourceProperties("AWS::Lambda::EventInvokeConfig", {
-      FunctionName: { Ref: logicalId },
-      MaximumRetryAttempts: 0,
-    });
+  });
+
+  it("adds no async invoke config, which the deploy role may not create", () => {
+    const [logicalId] = pollFunction();
+    const configs = Object.values(template.findResources("AWS::Lambda::EventInvokeConfig"))
+      .filter((config) => JSON.stringify((config as any).Properties.FunctionName).includes(logicalId));
+    expect(configs).toEqual([]);
   });
 
   it("may read exactly the three mailbox parameters and nothing else from SSM", () => {

@@ -594,7 +594,12 @@ export class NiarimBackendStack extends Stack {
     // copy to one copy mailbox; this job reads that mailbox over IMAP every
     // five minutes, stores each mail as an inquiry and deletes the copy
     // (src/batch/inquiryMailPoll.ts). Runs never overlap (a lease item in
-    // the table), and an async retry is not wanted (the next run retries).
+    // the table). The rule target is not retried; the function keeps Lambda's
+    // default async retries because the handler never throws, and a retry
+    // after a crash or timeout is harmless (the lease and a conditional Put
+    // keyed on the mail stop double work). Setting retryAttempts here would
+    // add an AWS::Lambda::EventInvokeConfig, which the deploy role may not
+    // create.
     const inquiryMailPollFunction = new NodejsFunction(this, "InquiryMailPollFunction", {
       functionName: "niarim-inquiry-mail-poll",
       logRetention: FUNCTION_LOG_RETENTION,
@@ -603,7 +608,6 @@ export class NiarimBackendStack extends Stack {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
       timeout: Duration.seconds(120),
-      retryAttempts: 0,
       environment: {
         TABLE_NAME: table.tableName,
         INQUIRY_IMAP_HOST_PARAMETER: INQUIRY_MAILBOX_PARAMETERS.host,

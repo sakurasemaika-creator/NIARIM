@@ -246,8 +246,10 @@ support@・contact@ に届いたメールを管理画面（`/admin/`）の「sup
 控えのメールボックスをIMAP（TLS）で読んで保存し、保存した控えを消す。メールそのものは support@・contact@ のメールボックスに
 残り、ここに置くのは写しだけ。DNS（MX）は変えない。NIARIM-webのEmail Worker（`email()`）は使わない（外した）。
 
-- **動き方**：EventBridgeの規則`InquiryMailPollRule`（`rate(5 minutes)`）が呼ぶ。失敗しても呼び直さない（規則と
-  関数の非同期の再試行は0回。次の5分で続きをする）。同時に2つ動かないよう、表の1項目
+- **動き方**：EventBridgeの規則`InquiryMailPollRule`（`rate(5 minutes)`）が呼ぶ。失敗しても規則は呼び直さない（次の5分で
+  続きをする）。関数はエラーを投げずにログへ書くだけなので、関数の非同期の再試行は既定のまま（タイムアウトなどで
+  もう一度動いても、借りと同じメールの条件付きのPutで二重には保存しない。0回にすると`AWS::Lambda::EventInvokeConfig`が
+  増え、実行ロールの許可がもう1つ要る）。同時に2つ動かないよう、表の1項目
   （`BATCHSTATE#INQUIRY_MAIL_POLL`/`LOCK`、最長4分）を条件付きのPutで取る。1回に読むのは古い順に20通まで、書き込みの
   見込みは60 WCUまで、関数の残り時間が30秒を切ったら止める。残りは次の回。
 - **読むもの**：ヘッダーの部分・BODYSTRUCTURE・本文のテキストの部分（`text/plain`、無ければ`text/html`を文に直す。
@@ -323,9 +325,8 @@ support@・contact@ に届いたメールを管理画面（`/admin/`）の「sup
    メールソフトの設定（受信サーバー・IMAP・SSL/TLS）に出るもの。値をコマンドの引数に書かない（シェルの履歴に残る）。
 4. **デプロイする**：新しいLambda`niarim-inquiry-mail-poll`を足すデプロイなので、先にCDKの実行ロール
    `cdk-hnb659fds-cfn-exec-role-368601349794-ap-northeast-1`のLambdaの許可に
-   `arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-inquiry-mail-poll`と、版の付いた
-   `arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-inquiry-mail-poll:*`（`lambda:PutFunctionEventInvokeConfig`が
-   `:$LATEST`の付いたARNに対して呼ばれる）を足す（「未実装・既知の制約」の7）。
+   `arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-inquiry-mail-poll`を足す（「未実装・既知の制約」の7）。
+   この関数は`AWS::Lambda::EventInvokeConfig`を持たないので、版の付いたARN（`:*`）は要らない。
    それからBackend CIを`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。
 5. **確かめる**：miranima-studio.com 以外の自分のアドレス（Gmailなど）から送る（miranima-studio.com から送ったメールは
    取り込まない）。
@@ -660,10 +661,12 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
    `lambda:FunctionArn`の条件があればそこも）に足してからデプロイすること**。足さないと
    `cfn-exec-role … is not authorized to perform: lambda:GetFunction`で作成に失敗し、
    スタックは元に戻る（2026-11-25の`niarim-moderation-worker`で実際に起きた）。
-   `retryAttempts`・`maxEventAge`を持つLambda（`niarim-moderation-worker`・`niarim-inquiry-mail-poll`）は
-   CloudFormationが`AWS::Lambda::EventInvokeConfig`を作り、版の付いたARN（`…:function:<名前>:$LATEST`）に
-   `lambda:PutFunctionEventInvokeConfig`を呼ぶので、`…:function:<名前>`だけでなく`…:function:<名前>:*`も
-   許すこと（2026-12-04の`niarim-inquiry-mail-poll`のデプロイは、関数は作れたのにここで断られて元に戻った）。
+   関数そのものに`retryAttempts`・`maxEventAge`を付けたLambdaは、CloudFormationが`AWS::Lambda::EventInvokeConfig`を
+   作り、版の付いたARN（`…:function:<名前>:$LATEST`）に`lambda:PutFunctionEventInvokeConfig`を呼ぶので、
+   `…:function:<名前>`だけでなく`…:function:<名前>:*`も許す必要がある（2026-12-04の`niarim-inquiry-mail-poll`の
+   デプロイは、関数は作れたのにここで断られて元に戻った）。今のスタックにそういう関数は無い（その関数からも外した。
+   イベントソースマッピング・EventBridgeの規則のターゲットの`retryAttempts`は`EventInvokeConfig`を作らない）。
+   関数に付けるときは、実行ロールの`:*`の許可を先に足すこと。
 
 ## Google/YouTube側で別途必要な準備
 
