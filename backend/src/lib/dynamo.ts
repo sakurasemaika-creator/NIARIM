@@ -143,6 +143,18 @@ export const Keys = {
     pk: `USER#${niarimUserId}`,
     sk: `REPOST#${workId}`,
   }),
+  /** A bookmark's time-ordered key ([at] is the record's `bookmarkedAt`). */
+  bookmarkTime: (niarimUserId: string, at: string, workId: string) => ({
+    pk: `USER#${niarimUserId}`,
+    sk: `BOOKMARK_TIME#${at}#${workId}`,
+  }),
+  /** A repost's time-ordered key ([at] is the record's `repostedAt`). */
+  repostTime: (niarimUserId: string, at: string, workId: string) => ({
+    pk: `USER#${niarimUserId}`,
+    sk: `REPOST_TIME#${at}#${workId}`,
+  }),
+  /** Present once every bookmark and repost has its time-ordered key. */
+  ownListTimeKeysReady: () => ({ pk: "OWN_LIST_TIME_KEYS", sk: "META" }),
   followerRecord: (targetId: string, followerId: string) => ({
     pk: `USER#${targetId}`,
     sk: `FOLLOWER#${followerId}`,

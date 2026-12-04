@@ -124,6 +124,7 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
     const userRows = Array.from({ length: 27 }, (_, index) => ({
       ...Keys.coinTransaction(owner, String(index)), itemType: "COIN_TX",
     }));
+    const bookmarkedAt = "2026-11-01T00:00:00.000Z";
     const postReservation = {
       ...Keys.postReservation(owner, "0".repeat(32)), itemType: "POST_RESERVATION",
       niarimUserId: owner, reservationId: "0".repeat(32), status: "open", quotaDay: "20261130",
@@ -135,7 +136,9 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
       { ...Keys.work(ownWork), workId: ownWork, authorId: owner, itemType: "WORK", title: "my title" },
       { ...Keys.workDetail(ownWork), authorId: owner, itemType: "WORK_DETAIL", description: "my details" },
       { ...Keys.work(otherWork), workId: otherWork, authorId: other, itemType: "WORK", bookmarkCount: 2, gsi2pk: "BOOKMARK_RANKING", gsi2sk: 2 },
-      { ...Keys.bookmark(owner, otherWork), workId: otherWork, niarimUserId: owner, itemType: "BOOKMARK" },
+      { ...Keys.bookmark(owner, otherWork), workId: otherWork, niarimUserId: owner, itemType: "BOOKMARK",
+        bookmarkedAt },
+      { ...Keys.bookmarkTime(owner, bookmarkedAt, otherWork), workId: otherWork, itemType: "BOOKMARK_TIME" },
       { ...Keys.followerRecord(other, owner), targetId: other, followerId: owner, itemType: "FOLLOWER_RECORD" },
       { ...Keys.followingRecord(owner, other), targetId: other, followerId: owner, itemType: "FOLLOWING_RECORD" },
       ...userRows,
@@ -172,7 +175,8 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
     expect(parse(await getAccountDeletionStatus(event({ receipt })))).toEqual({ state: "complete" });
     for (const item of [
       Keys.user(owner), Keys.googleSubLookup(sub), Keys.workDetail(ownWork),
-      Keys.bookmark(owner, otherWork), Keys.followerRecord(other, owner),
+      Keys.bookmark(owner, otherWork), Keys.bookmarkTime(owner, bookmarkedAt, otherWork),
+      Keys.followerRecord(other, owner),
       Keys.followingRecord(owner, other), ownWallet, ownerDevice, ownReport, playBinding, key,
       postReservation,
       ...userRows,

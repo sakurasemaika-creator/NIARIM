@@ -31,6 +31,12 @@ export const TABLE_ITEM_TYPE = {
   GoogleSubLookup: "GOOGLE_SUB_LOOKUP",
   Bookmark: "BOOKMARK",
   Repost: "REPOST",
+  /** A bookmark's time-ordered key (ownLists.ts), next to its record. */
+  BookmarkTime: "BOOKMARK_TIME",
+  /** A repost's time-ordered key (ownLists.ts), next to its record. */
+  RepostTime: "REPOST_TIME",
+  /** Written once every bookmark and repost has its time-ordered key. */
+  OwnListTimeKeysReady: "OWN_LIST_TIME_KEYS_READY",
   FollowerRecord: "FOLLOWER_RECORD",
   FollowingRecord: "FOLLOWING_RECORD",
   Report: "REPORT",
@@ -257,6 +263,10 @@ export interface GoogleSubLookupItem {
 /**
  * ブックマーク記録（8.5節）。
  * PK = `USER#{niarimUserId}` / SK = `BOOKMARK#{workId}`
+ *
+ * Written and deleted in the same transaction as its time-ordered key
+ * (`BOOKMARK_TIME#{bookmarkedAt}#{workId}`, {@link OwnListTimeKeyItem}),
+ * which the bookmark list pages read.
  */
 export interface BookmarkItem {
   itemType: typeof TABLE_ITEM_TYPE.Bookmark;
@@ -273,6 +283,9 @@ export interface BookmarkItem {
 /**
  * リポスト記録（8.5bis節）。
  * PK = `USER#{niarimUserId}` / SK = `REPOST#{workId}`
+ *
+ * Written and deleted in the same transaction as its time-ordered key
+ * (`REPOST_TIME#{repostedAt}#{workId}`, {@link OwnListTimeKeyItem}).
  */
 export interface RepostItem {
   itemType: typeof TABLE_ITEM_TYPE.Repost;
@@ -281,6 +294,20 @@ export interface RepostItem {
   niarimUserId: string;
   workId: string;
   repostedAt: string;
+}
+
+/**
+ * The time-ordered key of a bookmark or repost, under the same partition
+ * key as its record: PK = `USER#{niarimUserId}` / SK =
+ * `BOOKMARK_TIME#{bookmarkedAt}#{workId}` or `REPOST_TIME#{repostedAt}#{workId}`.
+ * A list page is one Query of these, newest first (ownLists.ts). The record
+ * holds the time, so removing the record finds this key.
+ */
+export interface OwnListTimeKeyItem {
+  itemType: typeof TABLE_ITEM_TYPE.BookmarkTime | typeof TABLE_ITEM_TYPE.RepostTime;
+  pk: string;
+  sk: string;
+  workId: string;
 }
 
 /**

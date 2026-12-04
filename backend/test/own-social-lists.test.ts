@@ -22,6 +22,7 @@ import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
 import { forgetListedWorks } from "../src/lib/listWorkCache";
 import { newestFirst, timedPage } from "../src/lib/ownLists";
 import { authorRowsReply } from "./helpers/authorRows";
+import { ownListTimeKeysReply } from "./helpers/ownListTimeKeys";
 import { recentHidesReply } from "./helpers/recentHides";
 
 const me = "N" + "a".repeat(32);
@@ -60,6 +61,9 @@ beforeEach(() => {
     if (names) return names;
     const marks = recentHidesReply(c);
     if (marks) return marks;
+    // Before the backfill: the pages read every record.
+    const timeKeys = ownListTimeKeysReply(c);
+    if (timeKeys) return timeKeys;
     if (c instanceof BatchGetCommand) {
       const keys = c.input.RequestItems!["test-table"].Keys ?? [];
       return { Responses: { "test-table": keys.map((key) => {

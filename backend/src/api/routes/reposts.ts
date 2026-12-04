@@ -12,8 +12,8 @@ import { toPublicWork } from "./_publicWork";
 import { readWorksById } from "../../lib/plazaIndexes";
 import { notFound, ok } from "../../lib/response";
 import { requestedPageSize } from "../../lib/pagination";
-import { newestFirst, ownListRecords, timedPage } from "../../lib/ownLists";
-import type { RepostItem, WorkItem } from "../../lib/types";
+import { ownListPage, recordedTime, type TimedList } from "../../lib/ownLists";
+import type { OwnListTimeKeyItem, RepostItem, WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 
 function isWorkPublic(work: WorkItem): boolean {
@@ -22,6 +22,18 @@ function isWorkPublic(work: WorkItem): boolean {
     work.youtubePrivacyStatus !== "private" &&
     work.youtubePrivacyStatus !== "deleted"
   );
+}
+
+/** The record's delete, only while it is the one that was read (same time). */
+function deleteRepostRecord(key: { pk: string; sk: string }, at: string) {
+  return {
+    Delete: {
+      TableName: tableName(),
+      Key: key,
+      ConditionExpression: at ? "repostedAt = :recordedAt" : "attribute_exists(pk)",
+      ...(at ? { ExpressionAttributeValues: { ":recordedAt": at } } : {}),
+    },
+  };
 }
 
 /**
@@ -48,10 +60,27 @@ export async function toggleRepost(
     ddb.send(new GetCommand({ TableName: tableName(), Key: repostKey })),
     ddb.send(new GetCommand({ TableName: tableName(), Key: workKey })),
   ]);
-  const work = existingWork.Item as WorkItem | undefined;
-  if (!work) notFound("作品が見つかりません");
-
   const isReposted = Boolean(existingRepost.Item);
+  // The record keeps its time, which names its time-ordered key: both are
+  // removed together, and only while the record is still the one read here.
+  const recordedAt = recordedTime(existingRepost.Item, "repostedAt");
+  const timeKey = Keys.repostTime(auth.niarimUserId, recordedAt, workId);
+  // A deleted work (a WORK_TOMBSTONE, or no record at all) has no count to
+  // take back: only the account's own repost is removed, so it is not stuck.
+  if (existingWork.Item?.itemType !== TABLE_ITEM_TYPE.Work) {
+    if (!isReposted) notFound("作品が見つかりません");
+    try {
+      await ddb.send(new TransactWriteCommand({ TransactItems: [
+        deleteRepostRecord(repostKey, recordedAt),
+        { Delete: { TableName: tableName(), Key: timeKey } },
+      ] }));
+    } catch (err) {
+      if (err instanceof TransactionCanceledException) return ok({ reposted: false, conflict: true });
+      throw err;
+    }
+    return ok({ reposted: false });
+  }
+  const work = existingWork.Item as WorkItem;
   if (!isWorkPublic(work) && !isReposted) {
     notFound("作品が見つかりません");
   }
@@ -63,13 +92,8 @@ export async function toggleRepost(
       await ddb.send(
         new TransactWriteCommand({
           TransactItems: [
-            {
-              Delete: {
-                TableName: tableName(),
-                Key: repostKey,
-                ConditionExpression: "attribute_exists(pk)",
-              },
-            },
+            deleteRepostRecord(repostKey, recordedAt),
+            { Delete: { TableName: tableName(), Key: timeKey } },
             {
               Update: {
                 TableName: tableName(),
@@ -90,6 +114,11 @@ export async function toggleRepost(
         workId,
         repostedAt: now,
       };
+      const repostTime: OwnListTimeKeyItem = {
+        itemType: TABLE_ITEM_TYPE.RepostTime,
+        ...Keys.repostTime(auth.niarimUserId, now, workId),
+        workId,
+      };
       await ddb.send(
         new TransactWriteCommand({
           TransactItems: [
@@ -100,6 +129,7 @@ export async function toggleRepost(
                 ConditionExpression: "attribute_not_exists(pk)",
               },
             },
+            { Put: { TableName: tableName(), Item: repostTime } },
             {
               Update: {
                 TableName: tableName(),
@@ -129,10 +159,12 @@ export async function toggleRepost(
  * public like the repost count (they exist to show the work to the
  * reposter's followers), so no sign-in is needed; works hidden since they
  * were reposted are left out, so a page can come back shorter. The records
- * live under the user's own partition key (`USER#{id}` / `REPOST#{workId}`)
- * and are read eventually consistently (about 250 bytes each, 16 to 4 KB);
- * a page reads only its own works, so a follower's feed costs about the
- * same for a user with 30 or 3,000 reposts. The cursor is the last repost
+ * live under the user's own partition key (`USER#{id}` / `REPOST#{workId}`);
+ * a page is one eventually consistent Query of the newest time-ordered keys
+ * (`REPOST_TIME#…`, ownLists.ts; every record, read and sorted, until the
+ * backfill marks the keys ready) and reads only its own works, so a
+ * follower's feed costs about the same for a user with 30 or 3,000
+ * reposts. The cursor is the last repost
  * of the previous page (its time and work), so a repost added or removed
  * between pages never repeats or skips one that stayed.
  */
@@ -142,16 +174,13 @@ export async function getUserReposts(
 ) {
   const query = event.queryStringParameters ?? {};
   const limit = requestedPageSize(query.limit);
-  const list = { scope: `reposts:${userId}`, pk: `USER#${userId}`, prefix: "REPOST#" };
+  const list: TimedList = {
+    scope: `reposts:${userId}`, pk: `USER#${userId}`,
+    prefix: "REPOST#", timePrefix: "REPOST_TIME#", at: "repostedAt",
+  };
   const blocked = await blockedFromViewer(event);
   if (blocked.has(userId)) return ok({ userId, reposts: [], nextCursor: null });
-  const records = await ownListRecords(list.pk, list.prefix, {
-    projection: "workId, repostedAt", consistent: false,
-  });
-  const sorted = newestFirst(records.flatMap((record) => typeof record.workId === "string"
-    ? [{ workId: record.workId, at: typeof record.repostedAt === "string" ? record.repostedAt : "" }]
-    : []));
-  const { page, nextCursor } = timedPage(sorted, query.cursor, list, limit);
+  const { page, nextCursor } = await ownListPage(list, query.cursor, limit);
   if (page.length === 0) return ok({ userId, reposts: [], nextCursor });
   // Read as a list (readWorksById "list"): a work hidden before this read
   // started is never shown, other fields can be a moment old.

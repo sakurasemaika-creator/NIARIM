@@ -2,16 +2,15 @@ import { blockedFromViewer, isBlockedBetween } from "./blocks";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import {
   GetCommand,
-  DeleteCommand,
   TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
-import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
+import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { authenticate, tryAuthenticate } from "../../lib/auth";
 import { forbidden, notFound, ok } from "../../lib/response";
 import { requestedPageSize } from "../../lib/pagination";
-import { newestFirst, ownListRecords, timedPage } from "../../lib/ownLists";
-import type { BookmarkItem, WorkItem } from "../../lib/types";
+import { ownListPage, recordedTime, type TimedList } from "../../lib/ownLists";
+import type { BookmarkItem, OwnListTimeKeyItem, WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { withAuthors } from "../../lib/authorProfiles";
 import { toPublicWork, toUnavailableWork } from "./_publicWork";
@@ -26,6 +25,18 @@ function isWorkPublic(work: WorkItem): boolean {
     work.youtubePrivacyStatus !== "private" &&
     work.youtubePrivacyStatus !== "deleted"
   );
+}
+
+/** The record's delete, only while it is the one that was read (same time). */
+function deleteBookmarkRecord(key: { pk: string; sk: string }, at: string) {
+  return {
+    Delete: {
+      TableName: tableName(),
+      Key: key,
+      ConditionExpression: at ? "bookmarkedAt = :recordedAt" : "attribute_exists(pk)",
+      ...(at ? { ExpressionAttributeValues: { ":recordedAt": at } } : {}),
+    },
+  };
 }
 
 /**
@@ -51,6 +62,10 @@ export async function toggleBookmark(
   ]);
   const rawWork = existingWork.Item;
   const isBookmarked = Boolean(existingBookmark.Item);
+  // The record keeps its time, which names its time-ordered key: both are
+  // removed together, and only while the record is still the one read here.
+  const recordedAt = recordedTime(existingBookmark.Item, "bookmarkedAt");
+  const timeKey = Keys.bookmarkTime(auth.niarimUserId, recordedAt, workId);
   // A deleted work remains as a WORK_TOMBSTONE, but contains no
   // bookmarkCount. Delete only this viewer's stale bookmark record: trying
   // to decrement the tombstone always fails and traps the redacted entry.
@@ -58,13 +73,12 @@ export async function toggleBookmark(
   if (rawWork?.itemType !== TABLE_ITEM_TYPE.Work) {
     if (!isBookmarked) notFound("作品が見つかりません");
     try {
-      await ddb.send(new DeleteCommand({
-        TableName: tableName(),
-        Key: bookmarkKey,
-        ConditionExpression: "attribute_exists(pk)",
-      }));
+      await ddb.send(new TransactWriteCommand({ TransactItems: [
+        deleteBookmarkRecord(bookmarkKey, recordedAt),
+        { Delete: { TableName: tableName(), Key: timeKey } },
+      ] }));
     } catch (err) {
-      if (err instanceof ConditionalCheckFailedException) {
+      if (err instanceof TransactionCanceledException) {
         return ok({ bookmarked: false, conflict: true });
       }
       throw err;
@@ -110,13 +124,8 @@ export async function toggleBookmark(
       await ddb.send(
         new TransactWriteCommand({
           TransactItems: [
-            {
-              Delete: {
-                TableName: tableName(),
-                Key: bookmarkKey,
-                ConditionExpression: "attribute_exists(pk)",
-              },
-            },
+            deleteBookmarkRecord(bookmarkKey, recordedAt),
+            { Delete: { TableName: tableName(), Key: timeKey } },
             {
               Update: {
                 TableName: tableName(),
@@ -147,6 +156,11 @@ export async function toggleBookmark(
           periodScoreRecordedAt: now,
         } : {}),
       };
+      const bookmarkTime: OwnListTimeKeyItem = {
+        itemType: TABLE_ITEM_TYPE.BookmarkTime,
+        ...Keys.bookmarkTime(auth.niarimUserId, now, workId),
+        workId,
+      };
       await ddb.send(
         new TransactWriteCommand({
           TransactItems: [
@@ -157,6 +171,7 @@ export async function toggleBookmark(
                 ConditionExpression: "attribute_not_exists(pk)",
               },
             },
+            { Put: { TableName: tableName(), Item: bookmarkTime } },
             {
               Update: {
                 TableName: tableName(),
@@ -218,11 +233,12 @@ export async function toggleBookmark(
  * bookmarks, newest first. Only the bookmark owner can read their list.
  * Hidden works stay in the page as placeholders, so a page keeps its count.
  *
- * The page needs the order, so the records (about 250 bytes each, 16 to
- * 4 KB) are read eventually consistently and sorted; only the page's works
- * are read. The cursor is the last bookmark of the previous page (its time
- * and work), so a bookmark added or removed between pages never repeats or
- * skips one that stayed.
+ * The page is one Query of the newest time-ordered keys (ownLists.ts,
+ * about 0.5 RCU whatever the number of bookmarks; every record, read and
+ * sorted, until the backfill marks the keys ready), and only the page's
+ * works are read. The cursor is the last bookmark of the previous page (its
+ * time and work), so a bookmark added or removed between pages never
+ * repeats or skips one that stayed.
  */
 export async function getUserBookmarks(
   event: APIGatewayProxyEventV2,
@@ -236,15 +252,11 @@ export async function getUserBookmarks(
   }
   const query = event.queryStringParameters ?? {};
   const limit = requestedPageSize(query.limit);
-  const list = { scope: `bookmarks:${targetUserId}`, pk: `USER#${targetUserId}`, prefix: "BOOKMARK#" };
-
-  const records = await ownListRecords(list.pk, list.prefix, {
-    projection: "workId, bookmarkedAt", consistent: false,
-  });
-  const sorted = newestFirst(records.flatMap((record) => typeof record.workId === "string"
-    ? [{ workId: record.workId, at: typeof record.bookmarkedAt === "string" ? record.bookmarkedAt : "" }]
-    : []));
-  const { page, nextCursor } = timedPage(sorted, query.cursor, list, limit);
+  const list: TimedList = {
+    scope: `bookmarks:${targetUserId}`, pk: `USER#${targetUserId}`,
+    prefix: "BOOKMARK#", timePrefix: "BOOKMARK_TIME#", at: "bookmarkedAt",
+  };
+  const { page, nextCursor } = await ownListPage(list, query.cursor, limit);
   if (page.length === 0) return ok({ userId: targetUserId, works: [], nextCursor });
 
   const blocked = await blockedFromViewer(event);

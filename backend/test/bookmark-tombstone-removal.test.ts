@@ -14,6 +14,7 @@ vi.mock("../src/lib/auth", () => ({
 import { toggleBookmark } from "../src/api/routes/bookmarks";
 
 const workId = "abcdefghijk";
+const bookmarkedAt = "2026-11-01T00:00:00.000Z";
 const event = { headers: {} } as APIGatewayProxyEventV2;
 const body = (result: { body?: string }) => JSON.parse(result.body ?? "{}");
 
@@ -31,11 +32,11 @@ function mockDeletedWork(hasBookmark: boolean, hasTombstone = true) {
       }
       return {
         Item: hasBookmark ? {
-          itemType: "BOOKMARK", niarimUserId: "viewer", workId,
+          itemType: "BOOKMARK", niarimUserId: "viewer", workId, bookmarkedAt,
         } : undefined,
       };
     }
-    if (command instanceof DeleteCommand) return {};
+    if (command instanceof TransactWriteCommand) return {};
     throw Error("Unexpected write");
   });
 }
@@ -45,12 +46,20 @@ describe("removing a bookmark after work deletion", () => {
     mockDeletedWork(true);
     const result = body(await toggleBookmark(event, workId));
     expect(result).toEqual({ bookmarked: false });
-    const deletes = send.mock.calls.map(([cmd]) => cmd)
-      .filter(cmd => cmd instanceof DeleteCommand);
-    expect(deletes).toHaveLength(1);
-    expect(deletes[0].input.Key?.pk).toBe("USER#viewer");
-    expect(deletes[0].input.ConditionExpression).toBe("attribute_exists(pk)");
-    expect(send.mock.calls.some(([cmd]) => cmd instanceof TransactWriteCommand)).toBe(false);
+    // One transaction: the record (only while it is the one read) and its
+    // time-ordered key; nothing is written to the tombstone.
+    const writes = send.mock.calls.map(([cmd]) => cmd)
+      .filter(cmd => cmd instanceof TransactWriteCommand) as TransactWriteCommand[];
+    expect(writes).toHaveLength(1);
+    expect(writes[0].input.TransactItems).toEqual([
+      { Delete: {
+        TableName: "test", Key: { pk: "USER#viewer", sk: `BOOKMARK#${workId}` },
+        ConditionExpression: "bookmarkedAt = :recordedAt",
+        ExpressionAttributeValues: { ":recordedAt": bookmarkedAt },
+      } },
+      { Delete: { TableName: "test", Key: { pk: "USER#viewer", sk: `BOOKMARK_TIME#${bookmarkedAt}#${workId}` } } },
+    ]);
+    expect(send.mock.calls.some(([cmd]) => cmd instanceof DeleteCommand)).toBe(false);
   });
 
   it("also cleans up old bookmarks when the work record is absent", async () => {
@@ -61,6 +70,7 @@ describe("removing a bookmark after work deletion", () => {
   it("never creates a new bookmark for a deleted work", async () => {
     mockDeletedWork(false);
     await expect(toggleBookmark(event, workId)).rejects.toThrow();
-    expect(send.mock.calls.some(([cmd]) => cmd instanceof DeleteCommand)).toBe(false);
+    expect(send.mock.calls.some(([cmd]) => cmd instanceof DeleteCommand || cmd instanceof TransactWriteCommand))
+      .toBe(false);
   });
 });

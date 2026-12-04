@@ -5,6 +5,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import type { TransactWriteCommandInput } from "@aws-sdk/lib-dynamodb";
 import { ddb, Keys, tableName } from "../lib/dynamo";
+import { recordedTime } from "../lib/ownLists";
 import { markRecentlyHidden } from "../lib/recentHides";
 import { PERIOD_SCORE_VERSION, periodBookmarkWrites, periodScoreKey, periodsStillInWindow } from "../lib/periodBookmarkRanking";
 import { PRESENT_ITEM_TYPE } from "../lib/opalGifts";
@@ -121,6 +122,14 @@ async function removeReaction(row: Row, accountId: string) {
       }
     }
   }
+  // The list's time-ordered key goes with the record (ownLists.ts); a scan
+  // page may also reach it on its own, and then it is already gone here.
+  changes.push({ Delete: {
+    TableName: tableName(),
+    Key: bookmark
+      ? Keys.bookmarkTime(accountId, recordedTime(row, "bookmarkedAt"), workId)
+      : Keys.repostTime(accountId, recordedTime(row, "repostedAt"), workId),
+  } });
   await removeWith(rowKey(row), changes);
 }
 

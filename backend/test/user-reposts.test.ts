@@ -13,6 +13,7 @@ import { handler } from "../src/api/handler";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
 import { authorRowsReply } from "./helpers/authorRows";
 import { recentHidesReply } from "./helpers/recentHides";
+import { ownListTimeKeysReply } from "./helpers/ownListTimeKeys";
 
 const baseWork: WorkItem = {
   itemType: "WORK",
@@ -96,6 +97,8 @@ beforeEach(() => {
     if (names) return names;
     const marks = recentHidesReply(c);
     if (marks) return marks;
+    const timeKeys = ownListTimeKeysReply(c);
+    if (timeKeys) return timeKeys;
     const read = workReads(c, (id) => works[id]);
     if (read) return read;
     if (c instanceof QueryCommand) {
@@ -161,6 +164,8 @@ describe("GET /users/{id}/reposts", () => {
       if (names) return names;
       const marks = recentHidesReply(c);
       if (marks) return marks;
+      const timeKeys = ownListTimeKeysReply(c);
+      if (timeKeys) return timeKeys;
       const read = workReads(c, (id) => id === "work0000058" ? work(id, { isNiarimPublished: false }) : work(id));
       if (read) return read;
       if (c instanceof QueryCommand) return { Items: many };
@@ -194,6 +199,8 @@ describe("GET /users/{id}/reposts", () => {
       if (names) return names;
       const marks = recentHidesReply(c);
       if (marks) return marks;
+      const timeKeys = ownListTimeKeysReply(c);
+      if (timeKeys) return timeKeys;
       const read = workReads(c, (id) => work(id));
       if (read) return read;
       if (c instanceof QueryCommand) return { Items: records };
