@@ -5703,6 +5703,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get timelineFadeFromColor => 'De la couleur à l’image (fondu entrant)';
 
   @override
+  String get timelineEffectTrackFadeIn => 'Fondu entrant';
+
+  @override
+  String get timelineEffectTrackFadeOut => 'Fondu sortant';
+
+  @override
   String get timelinePreviewFullscreenTooltip =>
       'Afficher l’aperçu en plein écran';
 

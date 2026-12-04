@@ -2143,6 +2143,8 @@
   "timelineVideoFrameUnavailable": "동영상 화면을 표시할 수 없습니다",
   "timelineFadeToColor": "그림에서 색으로(페이드 아웃)",
   "timelineFadeFromColor": "색에서 그림으로(페이드 인)",
+  "timelineEffectTrackFadeIn": "페이드 인",
+  "timelineEffectTrackFadeOut": "페이드 아웃",
   "timelinePreviewFullscreenTooltip": "미리보기 전체 화면으로 보기",
   "timelineAddVideoTooltip": "+ 동영상",
   "timelineAddAudioTooltip": "+ 음원",

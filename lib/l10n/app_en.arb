@@ -2171,6 +2171,8 @@
   "timelineVideoFrameUnavailable": "The video’s picture cannot be shown",
   "timelineFadeToColor": "Picture to color (fade out)",
   "timelineFadeFromColor": "Color to picture (fade in)",
+  "timelineEffectTrackFadeIn": "Fade in",
+  "timelineEffectTrackFadeOut": "Fade out",
   "timelinePreviewFullscreenTooltip": "Show preview fullscreen",
   "timelineAddVideoTooltip": "+ Video",
   "timelineAddAudioTooltip": "+ Audio",

@@ -138,7 +138,8 @@ void main() {
     );
     await openEffect(tester, projectId, (l) => l.timelineEffectTypeFade);
     Future<void> choose(String key) async {
-      final swatch = find.byKey(const ValueKey('fadeColorSwatch'));
+      // Each fade effect has its own swatch (`fadeColorSwatch-<id>`).
+      final swatch = find.byKey(const ValueKey('fadeColorSwatch-fade'));
       await tester.ensureVisible(swatch);
       await tester.tap(swatch);
       await tester.pumpAndSettle();

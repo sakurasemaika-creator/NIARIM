@@ -317,7 +317,10 @@ void main() {
     expect(byType[EffectFilterType.fadeIn]!.param1, 12);
     expect(byType[EffectFilterType.fadeOut]!.param1, 12);
     expect(byType[EffectFilterType.fadeIn]!.fadeColor, const Color(0xFF000000));
-    expect(byType[EffectFilterType.fadeOut]!.fadeColor, const Color(0xFF000000));
+    expect(
+      byType[EffectFilterType.fadeOut]!.fadeColor,
+      const Color(0xFF000000),
+    );
     expect(byType[EffectFilterType.fog]!.param1, 45);
     expect(byType[EffectFilterType.fog]!.param5, 40);
     expect(byType[EffectFilterType.snow]!.param3, 4);
@@ -370,7 +373,17 @@ void main() {
       ExpansionTile,
       l10n.timelineFadeFromColor,
     );
-    await tester.ensureVisible(fadeInRow);
+    // The list builds only the rows near the screen: the opened noise row
+    // pushes the fade rows below it out of the built range.
+    // (Take the list now: the noise row leaves it while scrolling.)
+    final list = tester.element(
+      find.ancestor(of: noiseRow, matching: find.byType(Scrollable)).first,
+    );
+    await tester.scrollUntilVisible(
+      fadeInRow,
+      200,
+      scrollable: find.byElementPredicate((element) => element == list),
+    );
     await tester.pump();
     await tester.tap(
       find

@@ -5301,6 +5301,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineFadeFromColor => '从颜色到画面（淡入）';
 
   @override
+  String get timelineEffectTrackFadeIn => '淡入';
+
+  @override
+  String get timelineEffectTrackFadeOut => '淡出';
+
+  @override
   String get timelinePreviewFullscreenTooltip => '全屏显示预览';
 
   @override
@@ -17092,6 +17098,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get timelineFadeFromColor => '從顏色到畫面（淡入）';
+
+  @override
+  String get timelineEffectTrackFadeIn => '淡入';
+
+  @override
+  String get timelineEffectTrackFadeOut => '淡出';
 
   @override
   String get timelinePreviewFullscreenTooltip => '全螢幕顯示預覽';

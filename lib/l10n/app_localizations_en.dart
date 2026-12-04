@@ -5612,6 +5612,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineFadeFromColor => 'Color to picture (fade in)';
 
   @override
+  String get timelineEffectTrackFadeIn => 'Fade in';
+
+  @override
+  String get timelineEffectTrackFadeOut => 'Fade out';
+
+  @override
   String get timelinePreviewFullscreenTooltip => 'Show preview fullscreen';
 
   @override

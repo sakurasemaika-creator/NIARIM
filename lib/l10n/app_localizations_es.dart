@@ -5701,6 +5701,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Del color a la imagen (fundido de entrada)';
 
   @override
+  String get timelineEffectTrackFadeIn => 'Fundido de entrada';
+
+  @override
+  String get timelineEffectTrackFadeOut => 'Fundido de salida';
+
+  @override
   String get timelinePreviewFullscreenTooltip =>
       'Ver la vista previa a pantalla completa';
 

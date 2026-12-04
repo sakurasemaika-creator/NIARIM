@@ -9651,6 +9651,18 @@ abstract class AppLocalizations {
   /// **'色から絵へ（フェードイン）'**
   String get timelineFadeFromColor;
 
+  /// タイムラインの左の欄の、フェードインの演出フィルターの行の名前（狭い欄なので短く）
+  ///
+  /// In ja, this message translates to:
+  /// **'フェードイン'**
+  String get timelineEffectTrackFadeIn;
+
+  /// タイムラインの左の欄の、フェードアウトの演出フィルターの行の名前
+  ///
+  /// In ja, this message translates to:
+  /// **'フェードアウト'**
+  String get timelineEffectTrackFadeOut;
+
   /// No description provided for @timelinePreviewFullscreenTooltip.
   ///
   /// In ja, this message translates to:

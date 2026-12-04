@@ -21,6 +21,7 @@ import 'services/community_service.dart';
 import 'services/push_notification_service.dart';
 import 'services/settings_service.dart';
 import 'services/theme_service.dart';
+import 'utils/app_error_reporter.dart';
 import 'utils/app_locale.dart';
 import 'widgets/app_scroll_behavior.dart';
 import 'widgets/app_chip_theme.dart';
@@ -172,12 +173,14 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
     // build中に非同期処理を始めないよう、フレーム確定後に回す。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _lastPushedWidgetKey != key) return;
+      // Nobody waits for this: a picture that cannot be written (no room,
+      // the folder gone) goes to the error log instead of the zone.
       refreshHomeWidgets(
         widgets: widgets,
         projects: projects,
         theme: themeService,
         l10n: lookupAppLocalizations(locale),
-      );
+      ).catchError(AppErrorReporter.record);
     });
   }
 

@@ -2868,6 +2868,14 @@
   "timelineVideoFrameUnavailable": "動画の絵を表示できません",
   "timelineFadeToColor": "絵から色へ（フェードアウト）",
   "timelineFadeFromColor": "色から絵へ（フェードイン）",
+  "timelineEffectTrackFadeIn": "フェードイン",
+  "@timelineEffectTrackFadeIn": {
+    "description": "タイムラインの左の欄の、フェードインの演出フィルターの行の名前（狭い欄なので短く）"
+  },
+  "timelineEffectTrackFadeOut": "フェードアウト",
+  "@timelineEffectTrackFadeOut": {
+    "description": "タイムラインの左の欄の、フェードアウトの演出フィルターの行の名前"
+  },
   "@timelineSplitModeHint": {
     "description": "分割モードのバーの説明。再生位置にかかるクリップを全部分割する"
   },

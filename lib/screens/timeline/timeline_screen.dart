@@ -363,7 +363,7 @@ List<String> timelineFixedTrackLabels(AppLocalizations l10n) => [
   ])
     l10n.timelineTrackRowName(kind, 1),
   for (final type in EffectFilterType.values)
-    _EffectFilterSheet._typeLabel(l10n, type),
+    _EffectFilterSheet._rowTypeLabel(l10n, type),
 ];
 
 class TimelineScreen extends StatefulWidget {
@@ -8987,7 +8987,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   children: [
                     _buildTrackLabel(
                       Icons.movie_filter,
-                      _EffectFilterSheet._displayName(l10n, e),
+                      _EffectFilterSheet._rowName(l10n, e),
                     ),
                     Expanded(
                       child: LayoutBuilder(
@@ -12366,6 +12366,19 @@ class _EffectFilterSheet extends StatelessWidget {
   static String _displayName(AppLocalizations l10n, EffectFilterInstance e) =>
       e.name ?? _typeLabel(l10n, e.type);
 
+  /// The name in the timeline's narrow label column: the fades go by their
+  /// short names there ("Color to picture (fade in)" took three lines and was
+  /// cut in Spanish), the sheet and the add list keep the longer ones.
+  static String _rowName(AppLocalizations l10n, EffectFilterInstance e) =>
+      e.name ?? _rowTypeLabel(l10n, e.type);
+
+  static String _rowTypeLabel(AppLocalizations l10n, EffectFilterType type) =>
+      switch (type) {
+        EffectFilterType.fadeIn => l10n.timelineEffectTrackFadeIn,
+        EffectFilterType.fadeOut => l10n.timelineEffectTrackFadeOut,
+        _ => _typeLabel(l10n, type),
+      };
+
   static String _typeLabel(AppLocalizations l10n, EffectFilterType type) =>
       switch (type) {
         EffectFilterType.fade => l10n.timelineEffectTypeFade,
@@ -13467,10 +13480,8 @@ class _EffectFilterSheet extends StatelessWidget {
           max: rangeLength.toDouble(),
           divisions: rangeLength > 1 ? rangeLength - 1 : 1,
           format: (v) => 'F${v.round()}',
-          onCommit: (v) => _update(
-            context,
-            e.copyWith(param1: v.roundToDouble()),
-          ),
+          onCommit: (v) =>
+              _update(context, e.copyWith(param1: v.roundToDouble())),
         ),
     ];
   }
@@ -14165,8 +14176,8 @@ class _EffectFilterSheet extends StatelessWidget {
                             param1: switch (type) {
                               // A new fade uses 12 frames by default; its
                               // active range slider can be shortened or extended.
-                              EffectFilterType.fadeIn || EffectFilterType.fadeOut =>
-                                12.0,
+                              EffectFilterType.fadeIn ||
+                              EffectFilterType.fadeOut => 12.0,
                               EffectFilterType.colorAdjust => 0.0,
                               EffectFilterType.threshold => 128.0,
                               EffectFilterType.pixelate => 8.0,

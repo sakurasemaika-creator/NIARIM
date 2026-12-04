@@ -2143,6 +2143,8 @@
   "timelineVideoFrameUnavailable": "No se puede mostrar la imagen del vídeo",
   "timelineFadeToColor": "De la imagen al color (fundido de salida)",
   "timelineFadeFromColor": "Del color a la imagen (fundido de entrada)",
+  "timelineEffectTrackFadeIn": "Fundido de entrada",
+  "timelineEffectTrackFadeOut": "Fundido de salida",
   "timelinePreviewFullscreenTooltip": "Ver la vista previa a pantalla completa",
   "timelineAddVideoTooltip": "+ Vídeo",
   "timelineAddAudioTooltip": "+ Audio",

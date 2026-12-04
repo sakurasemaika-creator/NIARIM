@@ -2143,6 +2143,8 @@
   "timelineVideoFrameUnavailable": "無法顯示影片畫面",
   "timelineFadeToColor": "從畫面到顏色（淡出）",
   "timelineFadeFromColor": "從顏色到畫面（淡入）",
+  "timelineEffectTrackFadeIn": "淡入",
+  "timelineEffectTrackFadeOut": "淡出",
   "timelinePreviewFullscreenTooltip": "全螢幕顯示預覽",
   "timelineAddVideoTooltip": "+ 影片",
   "timelineAddAudioTooltip": "+ 音源",

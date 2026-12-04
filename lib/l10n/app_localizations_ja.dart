@@ -5361,6 +5361,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineFadeFromColor => '色から絵へ（フェードイン）';
 
   @override
+  String get timelineEffectTrackFadeIn => 'フェードイン';
+
+  @override
+  String get timelineEffectTrackFadeOut => 'フェードアウト';
+
+  @override
   String get timelinePreviewFullscreenTooltip => 'プレビューを全画面表示';
 
   @override
