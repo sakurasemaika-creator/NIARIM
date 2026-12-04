@@ -4238,7 +4238,7 @@
   "settingsSupportLinkFailed": "無法開啟聯絡表單。",
   "canvasToolbarToggleTooltip": "展開或收合工具列",
   "canvasFrameStripToggleTooltip": "展開或收合影格列表",
-  "canvasFirstPanelsHint": "畫筆和顏色面板已開啟。點按面板右上角的 × 或面板外部即可關閉。",
+  "canvasFirstPanelsHint": "在下方工具列中，點選「筆刷設定」可選擇筆刷，點選顏色圓圈可選擇顏色。如果看不到這些按鈕，請橫向捲動工具列。",
   "canvasFirstPanelsHintPc": "畫筆和顏色面板已開啟。可以透過右上角的「PC版面設定」按鈕開啟或關閉面板。",
   "windowHeightRecommendation": "視窗高度不足 800px，部分畫面可能顯示不全。建議把視窗調高一些。",
   "layerPanelToggleFolderTooltip": "展開或收合資料夾",

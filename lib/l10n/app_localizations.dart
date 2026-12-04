@@ -20241,7 +20241,7 @@ abstract class AppLocalizations {
   /// No description provided for @canvasFirstPanelsHint.
   ///
   /// In ja, this message translates to:
-  /// **'ブラシと色のパネルを開いています。パネルの右上の × や、パネルの外をタップすると閉じられます。'**
+  /// **'ブラシは下のツールバーの「ブラシ設定」で、色は色の丸で選べます。ボタンが見えないときは、ツールバーを横にスクロールしてください。'**
   String get canvasFirstPanelsHint;
 
   /// No description provided for @canvasFirstPanelsHintPc.

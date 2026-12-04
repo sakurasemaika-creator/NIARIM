@@ -1253,6 +1253,13 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   `test/canvas_bar_transparency_test.dart`・`canvas_background_layer_architecture_test`・
   `canvas_owner_decisions_20261127_test`が見張っている。
   （PC/DeXモードの作業画面の上部バー・ドック・ステータスバーは、面を持つ別の作り。）
+  **スマホのキャンバスはパネルを何も開かずに始まる**（所有者の依頼、2026-12-04「スマホでは
+  デフォルトで何も開かないようにしてください」）：初めて開いたときもブラシ・色のパネルを
+  開かず、ブラシと色の選び方の案内（`canvasFirstPanelsHint`）だけを1回出す。スマホの
+  浮かぶパネルは1枚ずつ（`_setDesktopPanelVisible`が開く前にほかを閉じる。ショートカットの
+  道も同じ）。PC/DeXのドックは今までどおりワークスペースの設定で開く。下の段の開閉の矢印
+  （太さ・不透明度の「詳細」・ツールバー・フレーム一覧）と集中モードの窓の最小化は、開く・
+  閉じる向きを指す（閉じている間は上、開いている間は下。`canvas_phone_opens_bare_test`）。
 - **所有者の判断（2026-11-27、キャンバスの4点）**：（1）フレーム一覧のコマを長押しすると、
   そのコマを今のコマにして「複製・削除・保持セル数」のメニュー（`frame_strip_widget.dart`の
   `_showFrameMenu`。複製したら写したコマへ移る。並べ替えはタイムラインだけ）。（2）オニオン

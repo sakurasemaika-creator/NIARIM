@@ -11503,7 +11503,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasFrameStripToggleTooltip => '展开或收起帧列表';
 
   @override
-  String get canvasFirstPanelsHint => '画笔和颜色面板已打开。点按面板右上角的 × 或面板外部即可关闭。';
+  String get canvasFirstPanelsHint =>
+      '在下方工具栏中，点击“画笔设置”可选择画笔，点击颜色圆圈可选择颜色。如果看不到这些按钮，请横向滚动工具栏。';
 
   @override
   String get canvasFirstPanelsHintPc => '画笔和颜色面板已打开。可以通过右上角的“PC布局设置”按钮打开或关闭面板。';
@@ -23449,7 +23450,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get canvasFrameStripToggleTooltip => '展開或收合影格列表';
 
   @override
-  String get canvasFirstPanelsHint => '畫筆和顏色面板已開啟。點按面板右上角的 × 或面板外部即可關閉。';
+  String get canvasFirstPanelsHint =>
+      '在下方工具列中，點選「筆刷設定」可選擇筆刷，點選顏色圓圈可選擇顏色。如果看不到這些按鈕，請橫向捲動工具列。';
 
   @override
   String get canvasFirstPanelsHintPc => '畫筆和顏色面板已開啟。可以透過右上角的「PC版面設定」按鈕開啟或關閉面板。';

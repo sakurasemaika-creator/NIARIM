@@ -484,10 +484,14 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
                                           height: _headerHeight,
                                         ),
                                         padding: EdgeInsets.zero,
+                                        // 窓は下の端で止まっていて、最小化
+                                        // すると下へ縮み、戻すと上へ伸びる。
+                                        // 矢印はその向き（キャンバスの下の
+                                        // 段の開閉の矢印と同じ決まり）。
                                         icon: Icon(
                                           _minimized
-                                              ? Icons.expand_more
-                                              : Icons.expand_less,
+                                              ? Icons.expand_less
+                                              : Icons.expand_more,
                                           size: 20,
                                         ),
                                         onPressed: _toggleMinimized,

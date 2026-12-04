@@ -7355,7 +7355,7 @@
   "settingsSupportLinkFailed": "お問い合わせフォームを開けませんでした。",
   "canvasToolbarToggleTooltip": "ツールバーを開閉",
   "canvasFrameStripToggleTooltip": "フレーム一覧を開閉",
-  "canvasFirstPanelsHint": "ブラシと色のパネルを開いています。パネルの右上の × や、パネルの外をタップすると閉じられます。",
+  "canvasFirstPanelsHint": "ブラシは下のツールバーの「ブラシ設定」で、色は色の丸で選べます。ボタンが見えないときは、ツールバーを横にスクロールしてください。",
   "canvasFirstPanelsHintPc": "ブラシと色のパネルを開いています。右上の「PCレイアウト設定」ボタンからパネルを開き閉じできます。",
   "windowHeightRecommendation": "ウィンドウの高さが 800px 未満のため、一部の画面が見切れる場合があります。ウィンドウを高くすることをおすすめします。",
   "layerPanelToggleFolderTooltip": "フォルダを開閉",

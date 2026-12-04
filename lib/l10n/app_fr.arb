@@ -4239,7 +4239,7 @@
   "settingsSupportLinkFailed": "Impossible d’ouvrir le formulaire de contact.",
   "canvasToolbarToggleTooltip": "Afficher ou masquer la barre d’outils",
   "canvasFrameStripToggleTooltip": "Afficher ou masquer la bande d’images",
-  "canvasFirstPanelsHint": "Les panneaux de pinceau et de couleur sont ouverts. Touchez la × en haut à droite d’un panneau, ou en dehors, pour le fermer.",
+  "canvasFirstPanelsHint": "Choisissez le pinceau avec « Réglages du pinceau » et la couleur avec le cercle de couleur de la barre d’outils du bas. Si vous ne voyez pas ces boutons, faites défiler la barre d’outils horizontalement.",
   "canvasFirstPanelsHintPc": "Les panneaux de pinceau et de couleur sont ouverts. Vous pouvez afficher ou masquer les panneaux depuis le bouton « Réglages de disposition PC » en haut à droite.",
   "windowHeightRecommendation": "La hauteur de la fenêtre est inférieure à 800 px ; certaines parties de l’écran peuvent être coupées. Nous vous recommandons d’agrandir la fenêtre.",
   "layerPanelToggleFolderTooltip": "Développer ou replier le dossier",

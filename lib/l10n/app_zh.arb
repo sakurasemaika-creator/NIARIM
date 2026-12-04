@@ -4239,7 +4239,7 @@
   "settingsSupportLinkFailed": "无法打开联系表单。",
   "canvasToolbarToggleTooltip": "展开或收起工具栏",
   "canvasFrameStripToggleTooltip": "展开或收起帧列表",
-  "canvasFirstPanelsHint": "画笔和颜色面板已打开。点按面板右上角的 × 或面板外部即可关闭。",
+  "canvasFirstPanelsHint": "在下方工具栏中，点击“画笔设置”可选择画笔，点击颜色圆圈可选择颜色。如果看不到这些按钮，请横向滚动工具栏。",
   "canvasFirstPanelsHintPc": "画笔和颜色面板已打开。可以通过右上角的“PC布局设置”按钮打开或关闭面板。",
   "windowHeightRecommendation": "窗口高度不足 800px，部分画面可能显示不全。建议把窗口调高一些。",
   "layerPanelToggleFolderTooltip": "展开或收起文件夹",

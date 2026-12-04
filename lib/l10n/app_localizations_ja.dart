@@ -11647,7 +11647,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get canvasFirstPanelsHint =>
-      'ブラシと色のパネルを開いています。パネルの右上の × や、パネルの外をタップすると閉じられます。';
+      'ブラシは下のツールバーの「ブラシ設定」で、色は色の丸で選べます。ボタンが見えないときは、ツールバーを横にスクロールしてください。';
 
   @override
   String get canvasFirstPanelsHintPc =>

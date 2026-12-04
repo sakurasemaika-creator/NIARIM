@@ -12687,7 +12687,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get canvasFirstPanelsHint =>
-      'Los paneles de pincel y color están abiertos. Toca la × en la parte superior derecha de un panel o fuera de él para cerrarlo.';
+      'Elige el pincel con «Ajustes del pincel» y el color con el círculo de color de la barra inferior. Si no ves estos botones, desplaza la barra hacia un lado.';
 
   @override
   String get canvasFirstPanelsHintPc =>

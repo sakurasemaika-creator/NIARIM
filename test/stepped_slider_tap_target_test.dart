@@ -245,7 +245,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_down));
+    await tester.tap(find.byKey(const Key('brushSizeSliderExpandButton')));
     await tester.pumpAndSettle();
     // The summary row's open/close arrow is an IconButton too; only the
     // −/+ inside the two sliders are steppers.

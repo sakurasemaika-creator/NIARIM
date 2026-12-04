@@ -133,10 +133,14 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                     ),
                     tooltip: l10n.canvasBrushSliderToggleLabel,
                     onPressed: () => setState(() => _expanded = !_expanded),
+                    // 矢印は開く・閉じる向き。この行は画面の下の段にあり、
+                    // 開くとスライダーの分だけ上へ伸びるので、閉じている間は
+                    // 上向き（開く）、開いている間は下向き（閉じる）。下の
+                    // ツールバー・フレーム一覧の開閉の矢印と同じ決まり。
                     icon: Icon(
                       _expanded
-                          ? Icons.keyboard_arrow_up
-                          : Icons.keyboard_arrow_down,
+                          ? Icons.keyboard_arrow_down
+                          : Icons.keyboard_arrow_up,
                       size: 18,
                       color: fgColor,
                       shadows: shadows,

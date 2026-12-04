@@ -473,28 +473,32 @@ class _CanvasScreenState extends State<CanvasScreen> {
   void _closeAllOverlayPanels() {
     // イベントハンドラ（onPressed経由）から呼ばれるため、build外での
     // watch()回避のためlisten:falseを渡す。
-    if (!isWideScreen(context, listen: false)) {
-      _showLayerPanel = false;
-      _showColorPicker = false;
-      _showBrushPanel = false;
-      _showTonePanel = false;
-      _showStampPanel = false;
-      _showPenSubToolPanel = false;
-      _showOnionSkinPanel = false;
-      _showRulerPanel = false;
-      _showFilterPanel = false;
-      _showQuickToolPanel = false;
-      // Switching tools cancels the uncommitted colour preview immediately.
-      _colorAdjustCanvasPreview?.dispose();
-      _colorAdjustCanvasPreview = null;
-      _showColorAdjustPanel = false;
-    }
+    if (!isWideScreen(context, listen: false)) _closePhonePanels();
     // 他のパネルを開く操作で自由変形/メッシュ変形パネルが押し出される場合は、
     // 未確定のワーププレビューを残さないようキャンセル扱いにする。
     if (_currentTool == DrawingTool.meshTransform) {
       _meshCancelToken++;
       _currentTool = DrawingTool.pen;
     }
+  }
+
+  /// スマホの浮かぶパネル（ツールの設定・色・レイヤー等）をすべて閉じる。
+  /// 浮かぶ小窓（資料ウィンドウ・キャンバスプレビュー）は閉じない。
+  void _closePhonePanels() {
+    _showLayerPanel = false;
+    _showColorPicker = false;
+    _showBrushPanel = false;
+    _showTonePanel = false;
+    _showStampPanel = false;
+    _showPenSubToolPanel = false;
+    _showOnionSkinPanel = false;
+    _showRulerPanel = false;
+    _showFilterPanel = false;
+    _showQuickToolPanel = false;
+    // Switching tools cancels the uncommitted colour preview immediately.
+    _colorAdjustCanvasPreview?.dispose();
+    _colorAdjustCanvasPreview = null;
+    _showColorAdjustPanel = false;
   }
 
   /// 自由変形・メッシュ変形パネルを開く（キャンバス上部バーの「設定/編集」
@@ -1544,9 +1548,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // かどうか（1セッション1回のみ。ユーザーが手動で閉じた後に毎回また
   // 開き直されると邪魔になるため）。
   bool _autoOpenedDesktopPanels = false;
-  // キャンバスを初めて開いたときにブラシ・カラーピッカーを開いて
-  // 閉じ方のヒントを出すかを確かめたか（この画面の生存中1回のみ。端末への
-  // 記録は初回の吹き出しと同じFirstUseTooltipService）。
+  // キャンバスを初めて開いたときの案内（ブラシと色の選び方）を出すかを
+  // 確かめたか（この画面の生存中1回のみ。端末への記録は初回の吹き出しと
+  // 同じFirstUseTooltipService）。
   bool _firstPanelsHintChecked = false;
   // ウィンドウ高さ 800px 未満の推奨表示をこの画面で出したか
   // （この画面の生存中1回のみ）。
@@ -1619,15 +1623,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
       _autoOpenedDesktopPanels = true;
       _applyDesktopDockVisibilityPreferences();
     }
-    // 初めてキャンバスを開くときは、ブラシ・カラーピッカーを開いた状態に
-    // して閉じ方のヒントを出す（狭い幅ではパネルが隠れて、初めての人が
-    // ブラシ・色の変え方に気づけなかった）。PC/DeXではワークスペース設定
-    // の既定（ブラシ・色・レイヤー）で既に開いているので、ヒントだけ出す。
-    // 初回判定はSettingsService.isFirstLaunchではなく初回の吹き出しの記録を
-    // 使う（isFirstLaunchはホームのチュートリアルが消費する）。
+    // 初めてキャンバスを開くときは、ブラシと色の選び方の案内を一度だけ
+    // 出す。スマホではパネルを何も開かない（開くとキャンバスが隠れ、
+    // 新しい作品を作った直後に紙が見えなかった）。PC/DeXではワークスペース
+    // 設定の既定でドックが開いている。初回判定はSettingsService.
+    // isFirstLaunchではなく初回の吹き出しの記録を使う（isFirstLaunchは
+    // ホームのチュートリアルが消費する）。
     if (!_firstPanelsHintChecked) {
       _firstPanelsHintChecked = true;
-      _maybeShowFirstCanvasPanels(wide);
+      _maybeShowFirstCanvasHint(wide);
     }
     // ウィンドウが短い（高さ 800px 未満）ときは、一度だけ高くすることを
     // おすすめする注記を出す。1280×720 でタイムラインバーが下端で切れた
@@ -1707,14 +1711,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
     }
   }
 
-  /// 初めてキャンバスを開くときのブラシ・カラーピッカーの自動オープンと
-  /// 閉じ方のヒントの記録。初回の吹き出しと同じ記録に入れるので、設定の
-  /// 「機能の説明をもう一度表示」でまた出る。
+  /// 初めてキャンバスを開くときの案内の記録。初回の吹き出しと同じ記録に
+  /// 入れるので、設定の「機能の説明をもう一度表示」でまた出る。
   static const _canvasPanelsFirstUseKey = 'canvas_first_panels';
 
-  /// 初めてキャンバスを開くときのブラシ・カラーピッカーの自動オープンと
-  /// 閉じ方のヒント。一度だけ出す（2回目以降は出さない）。
-  void _maybeShowFirstCanvasPanels(bool wide) {
+  /// 初めてキャンバスを開くときの案内。一度だけ出す（2回目以降は出さない）。
+  /// パネルは開かない：スマホはどのパネルも閉じたまま始まり（ブラシと色の
+  /// パネルを2つ重ねて開くと、新しい作品のキャンバスがほとんど隠れた）、
+  /// 案内はツールバーのどこでブラシと色を選ぶかだけを伝える。PC/DeXの
+  /// ドックはワークスペース設定のとおりに開く。
+  void _maybeShowFirstCanvasHint(bool wide) {
     final firstUse = context.read<FirstUseTooltipService>();
     if (firstUse.hasSeen(_canvasPanelsFirstUseKey)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1724,12 +1730,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
       // 部品の作り直しが組み立ての途中に起き、例外になった。
       unawaited(firstUse.markSeen(_canvasPanelsFirstUseKey));
       final l10n = AppLocalizations.of(context)!;
-      setState(() {
-        if (!wide) {
-          _showBrushPanel = true;
-          _showColorPicker = true;
-        }
-      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -2489,6 +2489,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                             context,
                           )!.canvasToolbarToggleTooltip,
                           child: GestureDetector(
+                            key: const ValueKey('canvasToolbarToggle'),
                             behavior: HitTestBehavior.opaque,
                             onTap: () =>
                                 setState(() => _showToolbar = !_showToolbar),
@@ -2543,6 +2544,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                             context,
                           )!.canvasFrameStripToggleTooltip,
                           child: GestureDetector(
+                            key: const ValueKey('canvasFrameStripToggle'),
                             behavior: HitTestBehavior.opaque,
                             onTap: () => setState(
                               () => _showFrameStrip = !_showFrameStrip,
@@ -2798,7 +2800,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
       };
     }
     p = canonicalCanvasDock(p);
+    final phone = !isWideScreen(context, listen: false);
     setState(() {
+      // スマホの浮かぶパネルは1枚ずつ（2枚目を開くと前の1枚が下敷きになり、
+      // ×が2つ重なってキャンバスも隠れた）。ツールバーから開く道
+      // （_toggleDesktopOrMobileDockPanel）だけでなく、ショートカットなど
+      // ここを直に呼ぶ道でも、開く前にほかのパネルを閉じる。
+      if (phone &&
+          visible &&
+          p != CanvasDockPanel.canvasPreview &&
+          p != CanvasDockPanel.reference) {
+        _closePhonePanels();
+      }
       switch (p) {
         case CanvasDockPanel.brush:
           _showBrushPanel = visible;
@@ -2830,7 +2843,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       }
     });
     final settings = context.read<SettingsService>();
-    if (!isWideScreen(context, listen: false)) return;
+    if (phone) return;
     final next = Set<CanvasDockPanel>.of(settings.defaultDockedPanels);
     if (visible) {
       next.add(p);
@@ -4624,6 +4637,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
   Future<void> _openDesktopWorkspaceSettings() async {
     await context.push('/settings/workspace');
     if (!mounted) return;
+    // 設定の間に窓がスマホの幅になっていたら、パネルは開かずにPC/DeXへ
+    // 戻ったときの分として覚えるだけにする（スマホはパネルを閉じて始まる）。
+    if (!isWideScreen(context, listen: false)) {
+      _panelsBeforePhoneLayout = context
+          .read<SettingsService>()
+          .defaultDockedPanels
+          .toSet();
+      return;
+    }
     setState(_applyDesktopDockVisibilityPreferences);
   }
 

@@ -11708,7 +11708,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get canvasFirstPanelsHint =>
-      '브러시와 색상 패널이 열려 있습니다. 패널 오른쪽 위의 ×를 누르거나 패널 밖을 눌러 닫을 수 있습니다.';
+      '브러시는 아래 도구 모음의 “브러시 설정”에서, 색은 색 동그라미에서 고를 수 있습니다. 버튼이 보이지 않으면 도구 모음을 옆으로 스크롤하세요.';
 
   @override
   String get canvasFirstPanelsHintPc =>

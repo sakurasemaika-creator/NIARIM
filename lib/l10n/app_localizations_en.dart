@@ -12512,7 +12512,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get canvasFirstPanelsHint =>
-      'The brush and colour panels are open. Tap the × at the top right of a panel, or tap outside it, to close it.';
+      'Choose a brush with “Brush Settings” and a color with the color circle on the toolbar at the bottom. If you can’t see these buttons, scroll the toolbar sideways.';
 
   @override
   String get canvasFirstPanelsHintPc =>

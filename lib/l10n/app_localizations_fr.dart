@@ -12746,7 +12746,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get canvasFirstPanelsHint =>
-      'Les panneaux de pinceau et de couleur sont ouverts. Touchez la × en haut à droite d’un panneau, ou en dehors, pour le fermer.';
+      'Choisissez le pinceau avec « Réglages du pinceau » et la couleur avec le cercle de couleur de la barre d’outils du bas. Si vous ne voyez pas ces boutons, faites défiler la barre d’outils horizontalement.';
 
   @override
   String get canvasFirstPanelsHintPc =>
