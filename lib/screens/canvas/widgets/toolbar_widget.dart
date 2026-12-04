@@ -350,43 +350,68 @@ class ToolbarWidget extends StatelessWidget {
       ),
     ];
 
-    // PCの縦のツールバーは、ボタンの縦の間隔を押せる大きさの下限（44px）まで
-    // 詰める。48pxずつでは1280×800の窓で早替え・保存のボタンが太さの行の下へ
-    // 出て、送らないと見えなかった。スマホの横のツールバーは48pxのまま。
-    final itemExtent = vertical ? 44.0 : 48.0;
-    final scaledItems = [
-      for (final item in items)
-        if (identical(item, spacer))
-          spacer
-        else
-          SizedBox(
-            width: vertical ? 48 : itemExtent,
-            height: itemExtent,
-            child: Center(child: item),
+    // PCの縦のツールバーは、全部のボタンが窓の高さに入るよう、ボタンの縦の
+    // 間隔を44pxから36pxまで詰める（PCは液タブ・大きなモニターで使うので、
+    // スマホより小さくてよい。所有者の判断）。48pxずつでは1280×800の窓で
+    // 早替え・保存・定規・ヘルプのボタンが送らないと見えなかった。36pxでも
+    // 入らない窓では送る。スマホの横のツールバーは48pxのまま。
+    Widget bar(double itemExtent) {
+      final scaledItems = [
+        for (final item in items)
+          if (identical(item, spacer))
+            spacer
+          else
+            SizedBox(
+              width: vertical ? 48 : itemExtent,
+              height: itemExtent,
+              child: Center(child: item),
+            ),
+      ];
+      return Container(
+        height: vertical ? null : 48,
+        width: vertical ? 48 : null,
+        padding: EdgeInsets.symmetric(
+          horizontal: vertical ? 0 : 4,
+          vertical: vertical ? 4 : 0,
+        ),
+        color: Colors.transparent,
+        child: CanvasToolbarMetrics(
+          iconScale: iconScale,
+          targetSize: itemExtent,
+          // The buttons' hover and press colours stay inside the bar when it
+          // is scrolled (they were painted on the screen behind it).
+          child: SingleChildScrollView(
+            scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
+            child: vertical
+                ? Column(children: scaledItems)
+                : Row(children: scaledItems),
+          ).clipListInk(),
+        ),
+      );
+    }
+
+    if (!vertical) return bar(48);
+    final buttons = items.where((item) => !identical(item, spacer)).length;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final room = constraints.maxHeight - 8 - 4;
+        if (!room.isFinite || buttons == 0) {
+          return bar(verticalItemExtentMax);
+        }
+        return bar(
+          (room / buttons).floorToDouble().clamp(
+            verticalItemExtentMin,
+            verticalItemExtentMax,
           ),
-    ];
-    return Container(
-      height: vertical ? null : 48,
-      width: vertical ? 48 : null,
-      padding: EdgeInsets.symmetric(
-        horizontal: vertical ? 0 : 4,
-        vertical: vertical ? 4 : 0,
-      ),
-      color: Colors.transparent,
-      child: CanvasToolbarMetrics(
-        iconScale: iconScale,
-        targetSize: itemExtent,
-        // The buttons' hover and press colours stay inside the bar when it
-        // is scrolled (they were painted on the screen behind it).
-        child: SingleChildScrollView(
-          scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
-          child: vertical
-              ? Column(children: scaledItems)
-              : Row(children: scaledItems),
-        ).clipListInk(),
-      ),
+        );
+      },
     );
   }
+
+  /// The vertical (PC) toolbar's button pitch: the largest that fits the
+  /// window, between these two.
+  static const double verticalItemExtentMax = 44;
+  static const double verticalItemExtentMin = 36;
 
   Widget _toolButton(
     BuildContext context,

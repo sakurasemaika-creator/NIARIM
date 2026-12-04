@@ -18,7 +18,7 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(640, 480);
+      tester.view.physicalSize = const Size(640, 1000);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -32,7 +32,15 @@ void main() {
       final tones = ToneService();
       addTearDown(tones.dispose);
 
-      for (final vertical in [false, true]) {
+      // スマホの横のツールバーは48×48。PCの縦のツールバーは、全部のボタンが
+      // 窓の高さに入るよう間隔を44pxから36pxまで詰める（PCは液タブ・大きな
+      // モニターで使うので小さくてよい、所有者の判断）。高い窓では44、低い
+      // 窓では36。
+      for (final (vertical, barHeight, minSide) in [
+        (false, 120.0, 48.0),
+        (true, 900.0, 44.0),
+        (true, 420.0, 36.0),
+      ]) {
         for (var level = 1; level <= 5; level++) {
           await settings.setToolbarSizeLevel(level);
           await tester.pumpWidget(
@@ -51,7 +59,7 @@ void main() {
                   body: Center(
                     child: SizedBox(
                       width: vertical ? 120 : 640,
-                      height: vertical ? 420 : 120,
+                      height: barHeight,
                       child: ToolbarWidget(
                         currentTool: DrawingTool.pen,
                         currentColor: Colors.black,
@@ -79,11 +87,8 @@ void main() {
           await tester.pumpAndSettle();
 
           final scope =
-              '${vertical ? 'vertical' : 'horizontal'} toolbar, level $level';
-          // スマホの横のツールバーは48×48。PCの縦のツールバーはボタンの縦の
-          // 間隔を44pxまで詰め、押せる所は44×44（WCAGの押せる大きさの目安。
-          // 1280×800の窓で早替え・保存のボタンを太さの行の上に収めるため）。
-          final minSide = vertical ? 44.0 : 48.0;
+              '${vertical ? 'vertical' : 'horizontal'} toolbar $barHeight, '
+              'level $level';
           final buttons = find.descendant(
             of: find.byType(ToolbarWidget),
             matching: find.byType(CanvasIconButton),
