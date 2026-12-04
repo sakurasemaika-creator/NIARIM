@@ -16,6 +16,10 @@ import type { WorkItem } from "../../lib/types";
 import { workCountMissionById } from "../../lib/workCountMissionGrid";
 import { claimWorkCountMission } from "./creatorWorkCountClaim";
 import { isRankingVisible } from "../../lib/rankingReads";
+import {
+  CREATOR_MISSION_WORK_CONDITION, countsForCreatorMissions,
+  creatorMissionWorkConditionValues,
+} from "../../lib/missionWorks";
 import { editTimeVerificationEnabled } from "../../lib/editSessionPolicy";
 import {
   CREATOR_MISSIONS,
@@ -131,15 +135,6 @@ async function loadMissionState(
   return normalizeState(record.Item, workId !== undefined);
 }
 
-function isPublicWork(work: WorkItem | undefined, ownerId: string): boolean {
-  return Boolean(
-    work?.itemType === "WORK" && work.authorId === ownerId &&
-    work.isNiarimPublished &&
-    work.youtubePrivacyStatus !== "private" &&
-    work.youtubePrivacyStatus !== "deleted" &&
-    work.gsi2pk === "BOOKMARK_RANKING",
-  );
-}
 
 /** Only existing NIARIM-native data; NEVER reward YouTube engagement. */
 async function measuredProgress(
@@ -172,7 +167,7 @@ async function measuredProgress(
       }));
       const item = work.Item as WorkItem | undefined;
       return {
-        count: isPublicWork(item, userId)
+        count: countsForCreatorMissions(item, userId)
           ? (mission.kind === "workReposts" ? item!.repostCount ?? 0 : item!.bookmarkCount)
           : 0,
         authoritative: true,
@@ -196,7 +191,7 @@ async function measuredProgress(
         }));
         for (const raw of result.Items ?? []) {
           const w = raw as WorkItem;
-          if (isPublicWork(w, userId) &&
+          if (countsForCreatorMissions(w, userId) &&
               w.bookmarkCount >= (mission.eachWorkBookmarks ?? Infinity)) {
             matching += 1;
           }
@@ -276,7 +271,7 @@ export async function getMyCreatorMissions(event: APIGatewayProxyEventV2) {
       const eligible = mission.kind === "followers"
         ? (user?.followerCount ?? 0) >= mission.required
         : workCountMission && selectedWorkId
-          ? isPublicWork(selectedWork, auth.niarimUserId) &&
+          ? countsForCreatorMissions(selectedWork, auth.niarimUserId) &&
             workCount !== undefined && Number.isSafeInteger(workCount) &&
             workCount >= mission.required
           : mission.kind === "verifiedEditSeconds"
@@ -357,7 +352,7 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
     const item = work.Item as WorkItem | undefined;
     // A ranking reward is paid while the work is shown in the rankings, by
     // the same rule that settled its place (public, not hidden).
-    if (!isPublicWork(item, auth.niarimUserId) ||
+    if (!countsForCreatorMissions(item, auth.niarimUserId) ||
         (ranking && !isRankingVisible(item))) {
       forbidden("公開中の自分の作品に限ります", "MISSION_WORK_NOT_ELIGIBLE");
     }
@@ -404,34 +399,22 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
   delete pendingCoins[bitKey];
 
   // Revalidate the live source in the SAME transaction as the wallet.
-  // A GET alone would allow a simultaneous unpublish, unfollow or bookmark
-  // removal to race with payout. A ranking reward needs the work to be shown
-  // in the rankings (public on YouTube, not hidden) when it is paid.
+  // A GET alone would allow a simultaneous unpublish, moderation hide,
+  // unfollow or bookmark removal to race with payout. A ranking reward also
+  // needs the work to be public on YouTube (shown in the rankings).
   const sourceCondition = mission.perWork ? {
     ConditionCheck: {
       TableName: tableName(),
       Key: Keys.work(itemWorkId!),
       ConditionExpression:
-        "itemType = :workType AND authorId = :author " +
-        "AND isNiarimPublished = :published " +
-        "AND youtubePrivacyStatus <> :private " +
-        "AND youtubePrivacyStatus <> :deleted " +
-        "AND gsi2pk = :bookmarkRank" +
+        CREATOR_MISSION_WORK_CONDITION +
         (mission.kind === "workBookmarks" ? " AND bookmarkCount >= :required" : "") +
         (repost ? " AND repostCount >= :required" : "") +
-        (ranking
-          ? " AND youtubePrivacyStatus = :public AND " +
-            "(attribute_not_exists(moderationHidden) OR moderationHidden = :off)"
-          : ""),
+        (ranking ? " AND youtubePrivacyStatus = :public" : ""),
       ExpressionAttributeValues: {
-        ":workType": "WORK",
-        ":author": auth.niarimUserId,
-        ":published": true,
-        ":private": "private",
-        ":deleted": "deleted",
-        ":bookmarkRank": "BOOKMARK_RANKING",
+        ...creatorMissionWorkConditionValues(auth.niarimUserId),
         ...(mission.kind === "workBookmarks" || repost ? { ":required": mission.required } : {}),
-        ...(ranking ? { ":public": "public", ":off": false } : {}),
+        ...(ranking ? { ":public": "public" } : {}),
       },
     },
   } : mission.kind === "followers" ? {

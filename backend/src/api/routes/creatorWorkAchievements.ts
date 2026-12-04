@@ -9,6 +9,7 @@ import {
   parseRankingPlacement, rankingRewardsEnabled,
 } from "../../lib/rankingMissions";
 import { isRankingVisible } from "../../lib/rankingReads";
+import { countsForCreatorMissions, isOwnPostedWork } from "../../lib/missionWorks";
 import type { WorkItem } from "../../lib/types";
 
 /**
@@ -66,11 +67,7 @@ export async function getMyWorkMissionAchievements(event: APIGatewayProxyEventV2
   }));
   const qualifying = (page.Items ?? []).filter((raw) => {
     const work = raw as WorkItem;
-    return work.itemType === "WORK" && work.authorId === auth.niarimUserId &&
-      work.isNiarimPublished === true &&
-      work.youtubePrivacyStatus !== "private" &&
-      work.youtubePrivacyStatus !== "deleted" &&
-      work.gsi2pk === "BOOKMARK_RANKING" &&
+    return isOwnPostedWork(work, auth.niarimUserId) &&
       typeof work.workId === "string" &&
       /^[A-Za-z0-9_-]{11}$/.test(work.workId) &&
       Number.isSafeInteger(work.bookmarkCount) &&
@@ -78,9 +75,12 @@ export async function getMyWorkMissionAchievements(event: APIGatewayProxyEventV2
   }) as WorkItem[];
   // Only one BatchGet on the primary table (GSI reads aren't strongly
   // consistent). Missing state is treated as unclaimed, not as proof.
+  // A work hidden by moderation earns no bookmark or repost milestone while
+  // it is hidden; its settled ranking places stay listed as not claimable.
+  const earning = (w: WorkItem) => countsForCreatorMissions(w, auth.niarimUserId);
   const stateKeys = qualifying.flatMap(w => [
     Keys.creatorWorkMissionState(auth.niarimUserId, w.workId),
-    ...((w.repostCount ?? 0) >= REPOST_MISSIONS[0].required
+    ...(earning(w) && (w.repostCount ?? 0) >= REPOST_MISSIONS[0].required
       ? [Keys.creatorWorkMissionState(auth.niarimUserId, w.workId, true)] : []),
   ]);
   const stateResult = stateKeys.length
@@ -145,7 +145,7 @@ export async function getMyWorkMissionAchievements(event: APIGatewayProxyEventV2
         };
       });
   };
-  const engagementItemsOf = (work: WorkItem) => engagementMissions
+  const engagementItemsOf = (work: WorkItem) => !earning(work) ? [] : engagementMissions
     .filter(m => (m.kind === "workReposts" ? work.repostCount ?? 0 : work.bookmarkCount) >= m.required)
     .map(m => {
       const state = states.get(Keys.creatorWorkMissionState(

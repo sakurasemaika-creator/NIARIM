@@ -8,6 +8,7 @@ import {
 } from "../../lib/workCountMissionGrid";
 import {claimMissionInMask,missionClaimed} from "../../lib/missionCatalog";
 import type {WorkItem} from "../../lib/types";
+import {countsForCreatorMissions} from "../../lib/missionWorks";
 import {randomUUID} from "node:crypto";
 
 /**
@@ -34,13 +35,9 @@ async function validatedCount(userId:string, mission:GridMission):Promise<number
     }));
     for(const raw of page.Items??[]){
       const w=raw as WorkItem;
-      if(w.itemType==="WORK" && w.authorId===userId &&
+      if(countsForCreatorMissions(w,userId) &&
         typeof w.workId==="string" &&
         /^[A-Za-z0-9_-]{11}$/.test(w.workId) &&
-        w.isNiarimPublished===true &&
-        w.youtubePrivacyStatus!=="private" &&
-        w.youtubePrivacyStatus!=="deleted" &&
-        w.gsi2pk==="BOOKMARK_RANKING" &&
         Number.isSafeInteger(w.bookmarkCount) &&
         w.bookmarkCount>=mission.eachWorkBookmarks){
         ids.push(w.workId);
@@ -64,11 +61,7 @@ async function validatedCount(userId:string, mission:GridMission):Promise<number
       forbidden("作品の検証を完了できません", "MISSION_GRID_VERIFICATION_RETRY");
     }
     for(const raw of result.Responses?.[table]??[]){
-      if(raw.itemType==="WORK" && raw.authorId===userId &&
-        raw.isNiarimPublished===true &&
-        raw.youtubePrivacyStatus!=="private" &&
-        raw.youtubePrivacyStatus!=="deleted" &&
-        raw.gsi2pk==="BOOKMARK_RANKING" &&
+      if(countsForCreatorMissions(raw,userId) &&
         Number.isSafeInteger(raw.bookmarkCount) &&
         raw.bookmarkCount>=mission.eachWorkBookmarks){
         count++;

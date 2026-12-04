@@ -381,6 +381,11 @@ describe("creator mission endpoints", () => {
       .toContain("bookmarkCount >= :required");
     expect(tx?.input.TransactItems?.[3].ConditionCheck?.ExpressionAttributeValues?.[":required"])
       .toBe(10);
+    // A moderation hide racing the claim cancels the payout.
+    expect(tx?.input.TransactItems?.[3].ConditionCheck?.ConditionExpression)
+      .toContain("(attribute_not_exists(moderationHidden) OR moderationHidden = :notHidden)");
+    expect(tx?.input.TransactItems?.[3].ConditionCheck?.ExpressionAttributeValues?.[":notHidden"])
+      .toBe(false);
   });
 
   it("claims a repost milestone independently from the same bookmark milestone", async () => {
@@ -413,6 +418,48 @@ describe("creator mission endpoints", () => {
       .toContain("repostCount >= :required");
     expect(tx?.input.TransactItems?.[3].ConditionCheck?.ConditionExpression)
       .not.toContain("bookmarkCount");
+    expect(tx?.input.TransactItems?.[3].ConditionCheck?.ConditionExpression)
+      .toContain("moderationHidden = :notHidden");
+  });
+
+  it("a work hidden by moderation earns no bookmark or repost milestone", async () => {
+    process.env.CREATOR_MISSION_CLAIMS_ENABLED = "true";
+    process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED = "true";
+    const workId = "abcdefghijk";
+    const shown = {
+      itemType: "WORK", workId, authorId: "NverifiedByGoogle",
+      isNiarimPublished: true, youtubePrivacyStatus: "public",
+      gsi2pk: "BOOKMARK_RANKING", bookmarkCount: 120, repostCount: 120,
+    };
+    let work: Record<string, unknown> = {...shown, moderationHidden: true};
+    send.mockImplementation(async (c: unknown) => {
+      if (c instanceof GetCommand && c.input.Key?.pk === "WORK#" + workId) {
+        return {Item: work};
+      }
+      return {};
+    });
+    const load = async () => {
+      const ev = req();
+      ev.queryStringParameters = {workId};
+      const body = JSON.parse((await getMyCreatorMissions(ev)).body ?? "{}");
+      return (id: string) => body.missions.find((m: {id: string}) => m.id === id);
+    };
+    let byId = await load();
+    for (const id of ["work_bookmarks_10", "work_bookmarks_100", "work_reposts_10"]) {
+      expect(byId(id)).toMatchObject({eligible: false, readyForClaim: false});
+    }
+    for (const missionId of ["work_bookmarks_10", "work_reposts_10"]) {
+      await expect(claimCreatorMission(req({missionId, workId})))
+        .rejects.toMatchObject({code: "MISSION_WORK_NOT_ELIGIBLE"});
+    }
+    expect(send.mock.calls.some(([c]) => c instanceof TransactWriteCommand)).toBe(false);
+    // Shown again, it counts from its numbers at that time.
+    work = shown;
+    byId = await load();
+    expect(byId("work_bookmarks_100")).toMatchObject({eligible: true});
+    expect(byId("work_reposts_10")).toMatchObject({eligible: true});
+    const resp = await claimCreatorMission(req({missionId: "work_reposts_10", workId}));
+    expect(JSON.parse(resp.body ?? "{}")).toMatchObject({claimed: true});
   });
 
   it("a claimed bit for the same work and mission is never payable again", async () => {

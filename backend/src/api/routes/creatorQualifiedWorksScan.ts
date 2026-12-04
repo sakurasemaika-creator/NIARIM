@@ -7,6 +7,7 @@ import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { badRequest, conflict, forbidden, ok } from "../../lib/response";
 import { parseJsonObject } from "../../lib/request";
 import type { WorkItem } from "../../lib/types";
+import { countsForCreatorMissions } from "../../lib/missionWorks";
 
 /**
  * Candidate-only scanner for the 1,000-10,000 qualified works missions.
@@ -194,11 +195,7 @@ export async function scanMyQualifiedWorks(event: APIGatewayProxyEventV2) {
     processed += items.length;
     for (const rawWork of items) {
       const work = rawWork as WorkItem;
-      if (work.itemType !== "WORK" || work.authorId !== auth.niarimUserId ||
-          !work.isNiarimPublished ||
-          work.youtubePrivacyStatus === "private" ||
-          work.youtubePrivacyStatus === "deleted" ||
-          work.gsi2pk !== "BOOKMARK_RANKING" ||
+      if (!countsForCreatorMissions(work, auth.niarimUserId) ||
           !Number.isSafeInteger(work.bookmarkCount) ||
           work.bookmarkCount < 0) continue;
       if (work.bookmarkCount >= 10) matching10 += 1;

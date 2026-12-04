@@ -109,6 +109,29 @@ describe("manual grid coin claims require new reward approval",()=>{
    expect(send.mock.calls.some(([c])=>c instanceof UpdateCommand||
      c instanceof TransactWriteCommand)).toBe(false);
  });
+ it("does not count a work hidden by moderation, in the index or in the strong read",async()=>{
+   enable();
+   for(const [indexed,strong] of [
+     [[work(1),{...work(2),moderationHidden:true},work(3)],[work(1),work(3)]],
+     [[work(1),work(2),work(3)],[work(1),{...work(2),moderationHidden:true},work(3)]],
+   ]){
+     send.mockReset();
+     send.mockImplementation(async(cmd:unknown)=>{
+       if(cmd instanceof GetCommand)return {};
+       if(cmd instanceof QueryCommand)return {Items:indexed};
+       if(cmd instanceof BatchGetCommand)return {Responses:{"test":strong}};
+       return {};
+     });
+     await expect(claimWorkCountMission("Nowner",mission))
+       .rejects.toMatchObject({code:"MISSION_NOT_YET_COMPLETE"});
+     expect(send.mock.calls.some(([c])=>c instanceof UpdateCommand||
+       c instanceof TransactWriteCommand)).toBe(false);
+   }
+   // Shown again, the same three works pay.
+   eligibleSend();
+   const r=await claimWorkCountMission("Nowner",mission);
+   expect(JSON.parse(r.body??"{}")).toMatchObject({claimed:true});
+ });
  it("transaction conflict never awards partial wallet coins",async()=>{
    enable();const old=Math.floor(Date.now()/1000)-60;
    eligibleSend({itemType:"CREATOR_GRID_V1",revision:4,claimedMask:0,

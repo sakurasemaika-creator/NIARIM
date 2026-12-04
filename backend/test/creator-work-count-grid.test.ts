@@ -37,6 +37,19 @@ describe("work-count grid display",()=>{
    const q=send.mock.calls.map(([c])=>c).find(c=>c instanceof QueryCommand) as QueryCommand;
    expect(q.input.ExpressionAttributeValues?.[":author"]).toBe("AUTHOR#Nowner");
  });
+ it("leaves works hidden by moderation out of the counts",async()=>{
+   send.mockImplementation(async(cmd:unknown)=>{
+     if(cmd instanceof BatchGetCommand)return {Responses:{"test":[]}};
+     if(cmd instanceof QueryCommand)return {Items:[
+       work(10),{...work(10),moderationHidden:true},work(10),
+     ]};
+     return {};
+   });
+   const data=JSON.parse((await getMyWorkCountMissionGrid(req)).body??"{}");
+   expect(data).toMatchObject({complete:true,scanned:2});
+   expect(data.missions.find((m:{id:string})=>m.id==="works_3_x_0"))
+    .toMatchObject({eligible:false,readyForClaim:false});
+ });
  it("marks thresholds above an unfinished 500-work page limit as unknown",async()=>{
    send.mockImplementation(async(cmd:unknown)=>{
      if(cmd instanceof BatchGetCommand)return {};

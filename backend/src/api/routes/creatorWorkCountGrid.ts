@@ -9,6 +9,7 @@ import {
   ACCOUNT_GRID_CATALOG_VERSION,gridClaimsEnabled,
 } from "../../lib/workCountMissionGrid";
 import type { WorkItem } from "../../lib/types";
+import { countsForCreatorMissions } from "../../lib/missionWorks";
 
 /**
  * Read-only work-count grid. 480 mission rows are computed from one bounded
@@ -39,11 +40,7 @@ export async function getMyWorkCountMissionGrid(event: APIGatewayProxyEventV2) {
     }));
     for(const raw of page.Items??[]){
       const w=raw as WorkItem;
-      if(w.itemType!=="WORK" || w.authorId!==auth.niarimUserId ||
-        w.isNiarimPublished!==true ||
-        w.youtubePrivacyStatus==="private" ||
-        w.youtubePrivacyStatus==="deleted" ||
-        w.gsi2pk!=="BOOKMARK_RANKING" ||
+      if(!countsForCreatorMissions(w,auth.niarimUserId) ||
         !Number.isSafeInteger(w.bookmarkCount) || w.bookmarkCount<0)continue;
       scanned++;
       for(const threshold of BOOKMARK_GOALS){

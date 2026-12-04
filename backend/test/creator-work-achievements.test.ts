@@ -61,6 +61,24 @@ describe("manual, per-work mission achievement list",()=>{
     expect(q.input.ExpressionAttributeValues?.[":author"]).toBe("AUTHOR#Nowner");
     expect(q.input.Limit).toBe(25);
   });
+  it("lists no bookmark or repost milestone of a work hidden by moderation",async()=>{
+    send.mockImplementation(async(command:unknown)=>{
+      if(command instanceof QueryCommand)return {Items:[
+        {...work("abcdefghijk","Hidden",123),repostCount:40,moderationHidden:true},
+        {...work("lmnopqrstuv","Shown",12),repostCount:40,moderationHidden:false},
+      ]};
+      if(command instanceof BatchGetCommand)return {Responses:{"test-table":[]}};
+      return {};
+    });
+    const body=JSON.parse((await getMyWorkMissionAchievements(request())).body??"{}");
+    expect(new Set(body.items.map((x:{workId:string})=>x.workId))).toEqual(new Set(["lmnopqrstuv"]));
+    expect(body.items.some((x:{kind:string})=>x.kind==="workReposts")).toBe(true);
+    // The hidden work's repost record is not even read.
+    const get=send.mock.calls.find(([c])=>c instanceof BatchGetCommand)![0] as BatchGetCommand;
+    expect(get.input.RequestItems!["test-table"].Keys!.map(k=>k.sk)).toEqual([
+      "MISSION_WORK#abcdefghijk","MISSION_WORK#lmnopqrstuv","MISSION_WORK#REPOST#lmnopqrstuv",
+    ]);
+  });
   it("restricts cursors to the logged-in author",async()=>{
     const forged=Buffer.from(JSON.stringify({
       pk:"WORK#abcdefghijk",sk:"META",gsi3pk:"AUTHOR#Nattacker",

@@ -33,6 +33,20 @@ describe("bounded per-author candidate scans", () => {
       .rejects.toMatchObject({code: "MISSION_SCAN_DISABLED"});
     expect(send).not.toHaveBeenCalled();
   });
+  it("does not count works hidden by moderation", async () => {
+    process.env.CREATOR_QUALIFIED_WORK_SCAN_ENABLED = "true";
+    send.mockImplementation(async (command: unknown) => {
+      if (command instanceof GetCommand) return {};
+      if (command instanceof QueryCommand) return {
+        Items: [work(10), { ...work(100), moderationHidden: true }, work(20)],
+      };
+      return {};
+    });
+    const body = JSON.parse((await scanMyQualifiedWorks(request())).body ?? "{}");
+    expect(body).toMatchObject({
+      processedWorks: 3, worksWith10Bookmarks: 2, worksWith20Bookmarks: 1,
+    });
+  });
   it("does not accept client progress or client owner identities", async () => {
     process.env.CREATOR_QUALIFIED_WORK_SCAN_ENABLED = "true";
     send.mockImplementation(async (command: unknown) => {

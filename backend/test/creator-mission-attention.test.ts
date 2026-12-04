@@ -94,6 +94,26 @@ describe("creator mission drawer attention is read-only and owner-bound",()=>{
       hasAchievedUnclaimed:false,source:"none",complete:true,
     });
   });
+  it("ignores works hidden by moderation, for one work and for the work counts",async()=>{
+    const answer=(hidden:boolean)=>async(c:unknown)=>{
+      if(c instanceof QueryCommand)return {Items:ids.map(id=>({
+        ...work(id,100),repostCount:100,moderationHidden:hidden,
+      }))};
+      if(c instanceof BatchGetCommand)return {Responses:{test:[]}};
+      return {};
+    };
+    send.mockImplementation(answer(true));
+    const hidden=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
+    expect(hidden).toMatchObject({hasAchievedUnclaimed:false,source:"none",complete:true});
+    // Neither the per-work records nor anything else of these works is read.
+    expect(send.mock.calls.filter(([c])=>c instanceof BatchGetCommand &&
+      c.input.RequestItems?.test?.Keys?.some(x=>String(x.sk).startsWith("MISSION_WORK#"))))
+      .toHaveLength(0);
+    send.mockReset();
+    send.mockImplementation(answer(false));
+    const shown=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
+    expect(shown).toMatchObject({hasAchievedUnclaimed:true,source:"work"});
+  });
   describe("settled ranking placements",()=>{
     const posted=PER_WORK_MISSIONS.find(m=>m.id==="work_posted")!;
     // bookmark_rank_50 (bit 13) and bookmark_rank_10 (bit 14) recorded;

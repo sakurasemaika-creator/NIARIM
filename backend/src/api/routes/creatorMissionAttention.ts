@@ -9,6 +9,7 @@ import {
 } from "../../lib/workCountMissionGrid";
 import { RANKING_MISSIONS, parseRankAchievedMask, rankingRewardsEnabled } from "../../lib/rankingMissions";
 import { isRankingVisible } from "../../lib/rankingReads";
+import { countsForCreatorMissions } from "../../lib/missionWorks";
 import type { WorkItem } from "../../lib/types";
 
 /**
@@ -28,12 +29,7 @@ function safeMask(value: unknown): number {
     ? value : 0;
 }
 function isEligibleWork(value: WorkItem, userId: string): boolean {
-  return value.itemType === "WORK" &&
-    value.authorId === userId &&
-    value.isNiarimPublished === true &&
-    value.youtubePrivacyStatus !== "private" &&
-    value.youtubePrivacyStatus !== "deleted" &&
-    value.gsi2pk === "BOOKMARK_RANKING" &&
+  return countsForCreatorMissions(value, userId) &&
     typeof value.workId === "string" &&
     /^[A-Za-z0-9_-]{11}$/.test(value.workId) &&
     Number.isSafeInteger(value.bookmarkCount) &&
