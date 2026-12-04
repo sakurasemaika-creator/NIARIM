@@ -5367,10 +5367,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineVideoFrameUnavailable => '動画の絵を表示できません';
 
   @override
-  String get timelineFadeToColor => '絵から色へ（フェードアウト）';
+  String get timelineFadeToColor => 'フェードアウト';
 
   @override
-  String get timelineFadeFromColor => '色から絵へ（フェードイン）';
+  String get timelineFadeFromColor => 'フェードイン';
 
   @override
   String get timelineEffectTrackFadeIn => 'フェードイン';
@@ -8505,6 +8505,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fileFailureReasonOther => '予期しない問題が起きました';
+
+  @override
+  String get fileFailureReasonEncoding => '動画のエンコードに必要な機能がこの端末にありません。';
 
   @override
   String communityErrorTagLimitExceeded(int max) {
