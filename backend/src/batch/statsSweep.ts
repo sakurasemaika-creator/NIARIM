@@ -77,9 +77,11 @@ export { forceDeleteDeadlineMs, STALE_AFTER_MS } from "../lib/statsDue";
  *   the daily status check's and the scheduled release's. Unlisted works
  *   are left out of the rankings, so a change to unlisted is marked in
  *   lib/recentHides.ts before it is written.
- * - A work off the plaza (no latest-index key and no `gsi6pk`: made private
- *   in the app, or never shown) is not read by the daily YouTube status
- *   check, so this sweep applies its rule for a video deleted on YouTube:
+ * - A work off the plaza and on no GSI6 list (no latest-index key and no
+ *   `gsi6pk`: made private in the app before the daily check's
+ *   `YOUTUBE_UNPUBLISHED` list existed) is not read by the daily YouTube
+ *   status check, so this sweep applies its rule for a video deleted on
+ *   YouTube:
  *   a video missing from the `videos.list` answer (which also returned the
  *   reference video) is asked about at oEmbed (no quota); the first "gone"
  *   stamps `youtubeGoneAt` and brings the work's next look forward to 25

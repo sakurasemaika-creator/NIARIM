@@ -44,7 +44,9 @@
 - **Y1**：`backend/test/plaza-e2e-youtube-gone-dynamodb-local.test.ts`（YouTubeで動画を削除した作品。所有者の判断 2026-12-04）
   1日あけて2回「無い」と確かめたら作品IDだけの墓標にして詳細を消す・再生の確かめは`deleted`・ブックマークの一覧には中身の無い行が
   残って外せる・1回目の後に動画が戻れば印を消して作品広場に戻す・非公開の動画は消さない・oEmbedが答えない間と止まっている間は
-  何も変えない・日が抜けても次の回で消す・同じ日の2回目は何もしない。1,000・10,000作品の読み書きとYouTubeの単位は
+  何も変えない・日が抜けても次の回で消す・同じ日の2回目は何もしない。作品広場にない作品：アプリで非公開にした作品は
+  `YOUTUBE_UNPUBLISHED`に入り、毎日の確認が`YOUTUBE_HIDDEN`へ移して1日あけて消す（動画が戻れば区画へ戻し、非公開の動画は
+  残す）・区画ができる前に非公開にした作品は毎時の統計の掃引が同じ決まりで消す。1,000・10,000作品の読み書きとYouTubeの単位は
   `backend/test/plaza-youtube-status-cost-dynamodb-local.test.ts`
 - **R1〜R3**：`backend/test/plaza-e2e-production-run-dynamodb-local.test.ts`（本番の確かめのスクリプトの空回し）
   R1 全部を通して消すまで / R2 登録に失敗しても動画を消し予約を戻す / R3 別のアカウントのトークンでは何もしない

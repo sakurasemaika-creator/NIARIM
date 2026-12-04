@@ -48,10 +48,10 @@ import { noteFeedChanges } from "./feedChanges";
  * `YOUTUBE_HIDDEN` with a stamp, and the hidden stage removes it, like any
  * hidden work. A work that goes back on the plaza leaves the partition (the
  * owner publishing it), and a work hidden without a "gone" answer loses its
- * stamp, so the daily check never confirms a stamp it did not make. Works
- * filed before this partition existed (and works on no list at all) are not
- * read; the "offPlaza" {@link YoutubeGoneScope} is for the hourly statistics
- * sweep, which does not yet use it.
+ * stamp, so the daily check never confirms a stamp it did not make. A work
+ * made private before this partition existed is on no list at all, so the
+ * daily check does not read it; the hourly statistics sweep applies the
+ * same rule to such a work with the "offPlaza" {@link YoutubeGoneScope}.
  */
 
 /** GSI6 partition of works hidden by the YouTube status check. */

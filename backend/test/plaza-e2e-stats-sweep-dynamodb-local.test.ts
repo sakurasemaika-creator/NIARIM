@@ -122,7 +122,10 @@ describe.skipIf(!endpoint)("hourly statistics sweep (local stack)", () => {
       }
       if (isVisible(w)) expect(hasIndexKeys(w), `index keys of ${id}`).toBe(true);
       else expect(hasNoIndexKeys(w), `no index keys on ${id}`).toBe(true);
-      if (w.gsi6pk !== undefined) expect(w.youtubePrivacyStatus).toBe("private");
+      // A work its owner unpublished is filed for the daily YouTube check
+      // whatever its video's privacy; the other GSI6 lists hold private works.
+      if (w.gsi6pk === "YOUTUBE_UNPUBLISHED") expect(isVisible(w), `filed ${id}`).toBe(false);
+      else if (w.gsi6pk !== undefined) expect(w.youtubePrivacyStatus).toBe("private");
       if (hasCounts(w)) {
         const fetched = Date.parse(w.lastFetchedAt);
         expect(fetched + 30 * DAY, `counts of ${id} past 30 days`).toBeGreaterThan(at);

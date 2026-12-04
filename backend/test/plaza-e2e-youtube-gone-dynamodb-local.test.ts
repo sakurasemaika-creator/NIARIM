@@ -4,10 +4,12 @@
 // still exists, and replaces the work with its ID-only tombstone after two
 // "gone" answers at least 24 hours apart. A private video, a video that comes
 // back, an oEmbed that does not answer and a missed or repeated day never
-// remove a work. A work its owner made private in the app (off the plaza,
-// which the daily check does not read) is removed the same way by the hourly
-// statistics sweep. Run with NIARIM_PLAZA_E2E_DYNAMODB set to a local
-// DynamoDB (see test/e2e/README.md); skipped otherwise.
+// remove a work. A work its owner made private in the app is filed under
+// GSI6 YOUTUBE_UNPUBLISHED and removed the same way by the daily check's
+// third list; one made private before that list existed (on no list at all)
+// is removed by the hourly statistics sweep. Run with
+// NIARIM_PLAZA_E2E_DYNAMODB set to a local DynamoDB (see
+// test/e2e/README.md); skipped otherwise.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LocalPlaza, localDynamoEndpoint } from "./e2e/localPlaza";
 import { getItem, post, signIn, type Actor } from "./e2e/plazaActors";
@@ -131,7 +133,69 @@ describe.skipIf(!endpoint)("works whose YouTube video was deleted (local stack)"
     expect((await work(ids.kept)).itemType).toBe("WORK");
   });
 
-  it("removes a work made private in the app from the hourly statistics sweep, the same way", async () => {
+  it("removes a work made private in the app from the daily check's unpublished list", async () => {
+    const ids: Record<string, string> = {};
+    const owners: Record<string, Actor> = {};
+    for (const name of ["unpubDeleted", "unpubPrivate", "unpubBack"]) {
+      owners[name] = await signIn(plaza, `unpub-${name}`);
+      const posted = await post(owners[name], { title: `Unpub ${name}`, privacyStatus: "public" });
+      expect(posted.register.status).toBe(201);
+      ids[name] = posted.workId;
+      // Off the plaza, and filed for the daily check.
+      expect((await owners[name].patch(`/works/${ids[name]}`, { isNiarimPublished: false })).status)
+        .toBe(200);
+      expect(await work(ids[name])).toMatchObject({ gsi6pk: "YOUTUBE_UNPUBLISHED" });
+      expect((await work(ids[name])).gsi4pk).toBeUndefined();
+    }
+    await plaza.drain();
+    const video = (name: string) => plaza.youtube.videos.get(ids[name])!;
+    video("unpubDeleted").deleted = true;
+    video("unpubPrivate").privacyStatus = "private";
+    video("unpubBack").deleted = true;
+
+    // Day 1: the deleted videos move to the hidden list with a first stamp;
+    // a private video exists (oEmbed 401), so that work stays where it is.
+    await plaza.runYoutubeStatusCheck(morning(50));
+    for (const name of ["unpubDeleted", "unpubBack"]) {
+      const hidden = await work(ids[name]);
+      expect(hidden, name).toMatchObject({ itemType: "WORK", gsi6pk: "YOUTUBE_HIDDEN" });
+      expect(hidden.youtubeGoneAt, name).toEqual(expect.any(String));
+      expect(await markedAt(morning(50), ids[name]), name).toBe(true);
+    }
+    const stamped = (await work(ids.unpubDeleted)).youtubeGoneAt;
+    expect(await work(ids.unpubPrivate)).toMatchObject({ gsi6pk: "YOUTUBE_UNPUBLISHED" });
+    expect((await work(ids.unpubPrivate)).youtubeGoneAt).toBeUndefined();
+
+    // Day 2, under 24 hours after the stamp: nothing is removed. The video
+    // that came back loses its stamp and goes back to the unpublished list
+    // (its owner still keeps it off the plaza).
+    video("unpubBack").deleted = false;
+    await plaza.runYoutubeStatusCheck(morning(51));
+    expect(await work(ids.unpubDeleted)).toMatchObject({ itemType: "WORK", youtubeGoneAt: stamped });
+    const back = await work(ids.unpubBack);
+    expect(back).toMatchObject({ itemType: "WORK", gsi6pk: "YOUTUBE_UNPUBLISHED", isNiarimPublished: false });
+    expect(back.youtubeGoneAt).toBeUndefined();
+    expect(back.gsi4pk).toBeUndefined();
+
+    // Day 3: the second answer removes the work, leaving only its ID.
+    await plaza.runYoutubeStatusCheck(morning(52));
+    expect(await work(ids.unpubDeleted)).toEqual({
+      pk: `WORK#${ids.unpubDeleted}`, sk: "META", itemType: "WORK_TOMBSTONE", workId: ids.unpubDeleted,
+    });
+    expect(await getItem(plaza, { pk: `WORK#${ids.unpubDeleted}`, sk: "DETAIL" })).toBeUndefined();
+    expect((await plaza.call("GET", `/works/${ids.unpubDeleted}/playback-status`)).json.status)
+      .toBe("deleted");
+    // Its owner can never post the same video again.
+    expect((await owners.unpubDeleted.post("/works", { youtubeVideoId: ids.unpubDeleted,
+      youtubeAccessToken: owners.unpubDeleted.youtubeToken, title: "Again", description: "",
+      isShort: false, isNiarimPublished: true, containsGenerativeAiImageOrVideo: false })).status)
+      .toBe(409);
+    for (const name of ["unpubPrivate", "unpubBack"]) {
+      expect((await work(ids[name])).itemType, name).toBe("WORK");
+    }
+  }, 120_000);
+
+  it("removes, from the hourly statistics sweep, a work made private before the unpublished list existed", async () => {
     const HOUR = 3_600_000;
     const ids: Record<string, string> = {};
     const owners: Record<string, Actor> = {};
@@ -141,11 +205,19 @@ describe.skipIf(!endpoint)("works whose YouTube video was deleted (local stack)"
       expect(posted.register.status).toBe(201);
       ids[name] = posted.workId;
     }
-    // Three owners make theirs private in the app: off the plaza.
+    // Three owners made theirs private in the app with an earlier server,
+    // which filed them on no list: off the plaza and outside GSI6.
     for (const name of ["offDeleted", "offPrivate", "offBack"]) {
       expect((await owners[name].patch(`/works/${ids[name]}`, { isNiarimPublished: false })).status)
         .toBe(200);
-      expect((await work(ids[name])).gsi4pk).toBeUndefined();
+      await plaza.dynamo("UpdateItem", {
+        TableName: plaza.tableName,
+        Key: { pk: { S: `WORK#${ids[name]}` }, sk: { S: "META" } },
+        UpdateExpression: "REMOVE gsi6pk, gsi6sk",
+      });
+      const off = await work(ids[name]);
+      expect(off.gsi4pk).toBeUndefined();
+      expect(off.gsi6pk).toBeUndefined();
     }
     await plaza.drain();
     const video = (name: string) => plaza.youtube.videos.get(ids[name])!;
