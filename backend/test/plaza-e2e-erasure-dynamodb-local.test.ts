@@ -103,6 +103,14 @@ describe.skipIf(!endpoint)("Work Plaza account erasure of every record kind (loc
     await ok("missions", leaver.get("/me/missions"));
     await ok("plaza pulse", leaver.post("/me/missions/plaza/pulse", { sessionId: randomBytes(16).toString("hex") }));
     await ok("ad session", leaver.post("/me/rewards/ad-session"));
+    // The daily claim starts the day's double-reward ad chain (one row
+    // naming the account), and a double ad session binds its ticket.
+    const claimed = await ok("daily bonus", leaver.post("/me/login-bonus/claim", { kind: "daily" }));
+    const offer = claimed.json.adDouble;
+    expect(offer?.ticket, claimed.text).toEqual(expect.any(String));
+    await ok("double ad session", leaver.post("/me/login-bonus/ad-session", {
+      ticket: offer.ticket, rewardCoins: offer.rewardCoins, offerVersion: offer.offerVersion,
+    }));
 
     // Moderation: an admin message (in-app notice + mail) and the mail
     // throttle markers the report worker writes; publication notices.
@@ -119,6 +127,11 @@ describe.skipIf(!endpoint)("Work Plaza account erasure of every record kind (loc
       niarimUserId: leaver.id, transactionId: tx, offerVersion: "v1", earnedCoins: 10,
       sessionNonce: randomBytes(8).toString("hex"), adUnitSuffix: "1", receivedAtMs: Date.now(),
       ttl: Math.floor(Date.now() / 1000) + 3600 });
+    const doubleTx = randomBytes(8).toString("hex");
+    await putItem(plaza, { pk: `ADMOB_TX#${doubleTx}`, sk: "META", itemType: "REWARDED_AD_RECEIPT",
+      niarimUserId: leaver.id, transactionId: doubleTx, offerVersion: "v1", earnedCoins: 20,
+      bonusMultiplier: 2, sessionNonce: randomBytes(8).toString("hex"), adUnitSuffix: "1",
+      receivedAtMs: Date.now(), ttl: Math.floor(Date.now() / 1000) + 3600 });
 
     const names = (row: unknown) => {
       const text = JSON.stringify(row);
@@ -133,6 +146,7 @@ describe.skipIf(!endpoint)("Work Plaza account erasure of every record kind (loc
       "DEVICE_TOKEN", "DEVICE_OWNER_V1", "COIN_WALLET", "COIN_HISTORY", "OPAL_COUPON_REDEMPTION",
       "OPAL_COUPON_ATTEMPTS", "OPAL_PRESENT", "OPAL_PRESENT_CLAIM", "MODERATION_MESSAGE",
       "PLAY_PURCHASE_TOKEN", "REWARDED_AD_RECEIPT", "REWARDED_AD_SESSION", "FEED_CHANGE",
+      "LOGIN_AD_DOUBLE_V1",
     ]) expect([...kinds], kind).toContain(kind);
 
     await erase(leaver);
@@ -151,6 +165,9 @@ describe.skipIf(!endpoint)("Work Plaza account erasure of every record kind (loc
     expect(await getItem(plaza, { pk: `ADMOB_TX#${tx}`, sk: "META" }))
       .toEqual({ pk: `ADMOB_TX#${tx}`, sk: "META", itemType: "REWARDED_AD_RECEIPT", transactionId: tx,
         ttl: expect.any(Number) });
+    expect(await getItem(plaza, { pk: `ADMOB_TX#${doubleTx}`, sk: "META" }))
+      .toEqual({ pk: `ADMOB_TX#${doubleTx}`, sk: "META", itemType: "REWARDED_AD_RECEIPT",
+        transactionId: doubleTx, ttl: expect.any(Number) });
     // Other people keep their records and their counts are corrected.
     const presentRow = after.find((row) => row.itemType === "OPAL_PRESENT");
     expect(presentRow.eligibility.accountIds).toEqual([other.id]);

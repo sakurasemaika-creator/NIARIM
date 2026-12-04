@@ -14,6 +14,8 @@ import {
   DAILY_LOGIN_COINS, LOGIN_BONUS_CATALOG_VERSION, LOGIN_BONUS_MILESTONES,
   loginBonusRewardEnabled, milestoneCoins, jstLoginDay,
 } from "../../lib/loginBonusCatalog";
+import { loginAdDoubleChainStart } from "../../lib/loginAdDouble";
+import { loginAdDoubleQuote } from "./rewardedAd";
 
 const ITEM_TYPE = "LOGIN_BONUS_STATE_V1";
 const MILESTONE_TYPE = "LOGIN_BONUS_MILESTONE_V1";
@@ -194,6 +196,8 @@ export async function claimMyLoginBonus(event: APIGatewayProxyEventV2) {
   let amount:number,missionId:string;
   const stateKey=Keys.loginBonusState(userId);
   const items:any[]=[];
+  let adDouble:Record<string,unknown>|null=null;
+  let chainStart:unknown=null;
   if (kind==="daily") {
     if (body.days!==undefined)badRequest("日数を指定できません");
     amount=DAILY_LOGIN_COINS;
@@ -206,6 +210,16 @@ export async function claimMyLoginBonus(event: APIGatewayProxyEventV2) {
         "(attribute_not_exists(lastClaimedDay) OR lastClaimedDay <> :day)",
       ExpressionAttributeValues:{":type":ITEM_TYPE,":day":today},
     }});
+    // The day's double-reward ad chain starts with this claim, in the same
+    // transaction, so a ticket exists only for a claim that was paid.
+    const quote=await loginAdDoubleQuote(userId,0,
+      event.requestContext?.http?.sourceIp,Date.now());
+    if (quote!==null) {
+      const chain=loginAdDoubleChainStart(userId,today);
+      chainStart=chain.transactItem;
+      adDouble={ticket:chain.ticketId,...quote,
+        expiresAtEpochMs:chain.expiresAtMs};
+    }
   } else {
     const days=body.days;
     if (typeof days!=="number"||!Number.isSafeInteger(days)) {
@@ -231,6 +245,7 @@ export async function claimMyLoginBonus(event: APIGatewayProxyEventV2) {
   }
   items.push(walletTransaction(userId,amount),
     historyTransaction(userId,amount,missionId));
+  if (chainStart!==null)items.push(chainStart);
   try {
     await ddb.send(new TransactWriteCommand({TransactItems:items}));
   } catch (error) {
@@ -242,5 +257,5 @@ export async function claimMyLoginBonus(event: APIGatewayProxyEventV2) {
     throw error;
   }
   return ok({claimed:true,awardedCoins:amount,missionId,
-    kind,day:today,...(kind==="milestone"?{days:body.days}:{})});
+    kind,day:today,...(kind==="milestone"?{days:body.days}:{adDouble})});
 }

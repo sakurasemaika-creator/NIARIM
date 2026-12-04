@@ -130,6 +130,11 @@ export const Keys = {
   rewardAdDailyCount: (niarimUserId: string, dayUtc: string) => ({
     pk: `USER#${niarimUserId}`, sk: `REWARDED_AD_DAY#${dayUtc}`,
   }),
+  /** The day's double-reward ad chain after the login bonus: the current
+   * single-use ticket, the Japan day it belongs to and the grants so far. */
+  loginAdDouble: (niarimUserId: string) => ({
+    pk: `USER#${niarimUserId}`, sk: "LOGIN_AD_DOUBLE",
+  }),
 
   periodBookmarkScore: (workId: string, period: string, windowId: string) => ({
     pk: "BOOKMARK_PERIOD#" + period.toUpperCase() + "#" + windowId + "#" + workId,

@@ -236,7 +236,7 @@ async function eraseRow(row: Row, accountId: string) {
     try {
       await ddb.send(new UpdateCommand({
         TableName: tableName(), Key: rowKey(row),
-        UpdateExpression: "REMOVE niarimUserId, sessionNonce, offerVersion, earnedCoins, adUnitSuffix, receivedAtMs",
+        UpdateExpression: "REMOVE niarimUserId, sessionNonce, offerVersion, earnedCoins, bonusMultiplier, adUnitSuffix, receivedAtMs",
         ConditionExpression: "itemType = :type AND niarimUserId = :id",
         ExpressionAttributeValues: { ":type": "REWARDED_AD_RECEIPT", ":id": accountId },
       }));

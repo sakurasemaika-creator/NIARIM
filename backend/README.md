@@ -127,6 +127,7 @@ backend/
 | GET      | `/me/gifts`                     | 運営からのプレゼントの一覧と、アカウントを作ってからの秒数（下の「オパールのクーポン・プレゼント」）                    | 必須                                             |
 | POST     | `/me/gifts/presents/{id}/claim` | プレゼントを受け取る（1アカウント1回）                                                                                  | 必須                                             |
 | POST     | `/me/gifts/coupons/redeem`      | クーポンコードでオパールを受け取る（1アカウント1回）                                                                    | 必須                                             |
+| POST     | `/me/login-bonus/ad-session`    | ログインボーナスの後の2倍報酬の広告を始める（下の「ログインボーナスの後の2倍報酬の広告」）                              | 必須                                             |
 | GET/POST | `/admin/...`                    | 通報の管理API（下の「作品広場の通報対応」）                                                                             | 必須（GoogleのIDトークン＋SSMの管理者リスト）    |
 | GET/POST | `/triage-bot/...`               | 通報の判定ボット（下の「Museでの判定」）                                                                                | 必須（管理ページで作る判定用のトークン）         |
 
@@ -161,7 +162,7 @@ backend/
   | `posting`    | 投稿の予約・取り消し・登録（`POST /works`）、チャンネル名の更新                       | 30     | 10    |
   | `report`     | 通報（DynamoDBの通報の上限〔10分に5件・1日20件〕はそのまま）                         | 10     | 6     |
   | `claims`     | ミッション・ログインボーナス・プレゼントの受け取り（「まとめて受取」は1件ずつ送る） | 300    | 30    |
-  | `purchases`  | オパールの交換・クーポン・報酬広告の開始・Playの購入の確かめ                          | 60     | 20    |
+  | `purchases`  | オパールの交換・クーポン・報酬広告の開始（2倍報酬の広告も）・Playの購入の確かめ       | 60     | 20    |
   | `background` | アプリが自分で送るもの（訪問・作品広場の時間・ミッションの同期と調べ・制作時間・プッシュの宛先） | 120 | 30 |
   | `account`    | アカウント削除の確かめ・依頼・状態（Webは状態を10秒ごとに読む）                       | 30     | 10    |
   | `search`     | ログインしている人の検索（`GET /works/latest?q=`。`q`の無い新着は数えない）           | 60     | 30    |
@@ -723,6 +724,37 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
 - 既存の`USER#{id}/COIN_WALLET`にコインを保存。アカウント共通の履歴は`USER#{id}/MISSION_STATE_V1`のビットマスク1件、作品ごとは
   **報酬を得た作品だけ**`USER#{id}/MISSION_WORK#{workId}`を1件ずつ保存。新しいDynamoDBテーブル・GSIは使わない。アカウントの
   引き継ぎで保持する。額と段階の決まりは`docs/AI設計書/13B_クリエイターミッション・コイン報酬仕様.md`。
+
+## ログインボーナスの後の2倍報酬の広告（2026-12-04）
+
+所有者の依頼（2026-12-04「ログインボーナスでは〇オパール獲得しました。のようなポップアップ…ここから再生する広告限定で通常の
+リワード広告の2倍もらえるようにしてほしいです」「2倍報酬のこのループは一日最大15回までできるようにしてください」）。
+
+- 毎日のログインボーナスの受け取り（`POST /me/login-bonus/claim`の`kind: "daily"`）は、同じトランザクションで1回だけ使える
+  番号（チケット）を書き、返事の`adDouble`で返す：`{ticket, rewardCoins, offerVersion, remaining, limit, expiresAtEpochMs}`。
+  `rewardCoins`は、その人に今出す普通の報酬広告の額（地域の額を含む）のちょうど2倍。額はサーバーが決め、アプリは数を持たない。
+  出すのはログインボーナスの受け取りと報酬広告の両方が有効なときだけ（新しいフラグは無い）。普通の報酬広告の1日の上限
+  （`rewardedAdDailyLimit`。本番は無制限）を使い切っているときと、節目の受け取りでは出さない（`adDouble: null`）。
+- `POST /me/login-bonus/ad-session`（本文`{ticket, rewardCoins, offerVersion}`）は、番号を新しい報酬広告のセッションに結び付ける。
+  返事は`POST /me/rewards/ad-session`と同じ形で、`rewardCoins`は2倍の額。同じ番号でもう一度始めると結び付けが新しいセッションへ
+  移るので、読み込めなかった・途中で閉じた広告は15回に数えず、番号もそのまま使える。断るとき：番号が使用済み・置き換わった・
+  その日が終わった・その日に15回受け取った（409 `LOGIN_AD_DOUBLE_ENDED`）、額が今の額と違う（409
+  `REWARDED_AD_OFFER_CHANGED`。今の2倍の額と版を`rewardCoins`・`offerVersion`で返す）、どちらかの受け取りが止まっている（403）、
+  普通の報酬広告の1日の上限（403 `REWARDED_AD_DAILY_LIMIT`）。回数の上限は`purchases`。
+- AdMobのSSVは、普通の報酬広告と同じ確かめ（署名・`reward_amount`と広告ユニットの基本の額の比べ・セッション・受領・地域・
+  1日の上限）を全部通す。そのうえで、番号がまだその日の今の番号で、このセッションに結び付き、その日の数が15未満のときだけ、
+  同じトランザクションで基本の額の2倍を入れる：受領に`bonusMultiplier: 2`、履歴に`source: "rewarded-ad-double"`、その日の数を
+  1つ増やす（条件`granted = 前の数 AND granted < 15`）、まだ15未満なら次の番号を書く。条件に合わないとき（次の日の受け取りの
+  後に届いた、別のセッションへ結び付け直された）は、普通の報酬広告として1回だけ払う。2倍の広告も普通の報酬広告の1日の上限に
+  数える。同じ通知の再送は受領で見分け、二度は払わない。
+- `GET /me/rewards/ad-status`は、2倍の広告のセッションなら`creditedCoins`（入れた額）・`doubled`・`adDouble`（次の番号と額。
+  15回に達した・その日が終わった・受け取りが止まったときは`null`）も返す。普通の報酬広告の返事は今までどおり。
+- 記録は1アカウント1行（`USER#{id}`/`LOGIN_AD_DOUBLE`、`itemType: "LOGIN_AD_DOUBLE_V1"`：番号・日本時間の日・その日の数・
+  期限）。期限は日本時間の翌日0時、`ttl`はその2日後。新しいテーブル・GSI・Lambdaは無い。増える読み書き：毎日の受け取りで
+  トランザクションの書き1行、2倍の広告を始めるときに読み1回（強整合性）とトランザクションの書き2行（普通の広告は1行）、SSVで
+  読み1回とトランザクションの書き1行。アカウント削除はその人の行と一緒にこの行を消し、受領の`bonusMultiplier`も外す。
+- テスト：`test/login-ad-double.test.ts`、`test/login-ad-double-dynamodb-local.test.ts`（`NIARIM_DYNAMODB_LOCAL_TESTS=1`。
+  15回・16回目の拒否・使わなかったセッション・再送・次の日）、`plaza-e2e-erasure-dynamodb-local.test.ts`。
 
 ## 作品広場の横画面・縦画面（`side`）とランキングの順位（`rankingPlace`、2026-12-04）
 

@@ -64,8 +64,8 @@ export const RATE_LIMIT_RULES: Readonly<Record<RateLimitBucket, RateLimitRule>> 
   // Mission, login-bonus and present claims. "Claim all" sends one claim per
   // ready mission (28 per work, plus the rest), one after another.
   claims: { capacity: 300, refillPerMinute: 30 },
-  // Opal redemptions, coupon codes, rewarded-ad sessions, Play purchase
-  // checks.
+  // Opal redemptions, coupon codes, rewarded-ad sessions (including the
+  // login bonus double-reward ads), Play purchase checks.
   purchases: { capacity: 60, refillPerMinute: 20 },
   // Calls the app makes by itself: login visit, plaza time pulse (every two
   // minutes), mission activity sync and scans (paged), edit-session
@@ -109,6 +109,7 @@ export const RATE_LIMITED_ROUTES: Readonly<Record<string, RateLimitBucket>> = {
 
   "POST /me/rewards/redeem": "purchases",
   "POST /me/rewards/ad-session": "purchases",
+  "POST /me/login-bonus/ad-session": "purchases",
   "POST /me/gifts/coupons/redeem": "purchases",
   "POST /me/premium/play/verify": "purchases",
 

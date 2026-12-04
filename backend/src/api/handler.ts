@@ -29,6 +29,7 @@ import {
 import { getMyRewardState, getMyCoinHistory } from "./routes/rewardState";
 import {
   startRewardedAdSession, receiveRewardedAdSsv, getRewardedAdStatus,
+  startLoginAdDoubleSession,
 } from "./routes/rewardedAd";
 import { getCoinRedemptionQuote, redeemCoins } from "./routes/coinRedemption";
 import { getMyCreatorMissions, claimCreatorMission } from "./routes/creatorMissions";
@@ -186,6 +187,7 @@ const routes: Route[] = [
   route("POST", "/me/login-bonus/visit", (e) => visitMyLoginBonus(e)),
   route("GET", "/me/login-bonus", (e) => getMyLoginBonus(e)),
   route("POST", "/me/login-bonus/claim", (e) => claimMyLoginBonus(e)),
+  route("POST", "/me/login-bonus/ad-session", (e) => startLoginAdDoubleSession(e)),
   route("GET", "/me/missions/recurring", (e) => getMyRecurringMissions(e)),
   route("GET", "/me/missions/plaza", (e) => getMyPlazaMissions(e)),
   route("POST", "/me/missions/plaza/pulse", (e) => pulseMyPlazaMissions(e)),
