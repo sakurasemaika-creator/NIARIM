@@ -96,6 +96,10 @@ export class FakeYouTube {
   private readonly uploads = new Map<string, { token: string; total: number; received: Buffer[]; meta: any }>();
   /** Shifts `publishedAt` of the next uploaded video (to test VIDEO_NOT_RECENT). */
   nextUploadPublishedAt?: string;
+  /** oEmbed answers 503 for every video (an outage: no answer is trusted). */
+  oembedDown = false;
+  /** Videos oEmbed answers 503 for. */
+  readonly oembedFailures = new Set<string>();
 
   /** Units of the default 10,000/day bucket the calls so far would use. */
   standardQuotaUnits(): number {
@@ -152,6 +156,22 @@ export class FakeYouTube {
     });
     const unauthorized = () => json(401, { error: { code: 401, status: "UNAUTHENTICATED" } });
 
+    // oEmbed (www.youtube.com, no key, no quota): 404 for a video that does
+    // not exist, 401 for a private one, 200 otherwise.
+    if (req.url.hostname === "www.youtube.com" && path === "/oembed") {
+      const watch = new URL(req.url.searchParams.get("url") ?? "", "https://www.youtube.com");
+      const id = watch.searchParams.get("v") ?? "";
+      this.calls.push({ method: "oembed", auth, ids: id });
+      if (this.oembedDown || this.oembedFailures.has(id)) {
+        return { status: 503, headers: { "content-type": "text/plain" }, body: "Service Unavailable" };
+      }
+      const v = this.videos.get(id);
+      if (!v || v.deleted) return { status: 404, headers: { "content-type": "text/plain" }, body: "Not Found" };
+      if (v.privacyStatus === "private") {
+        return { status: 401, headers: { "content-type": "text/plain" }, body: "Unauthorized" };
+      }
+      return json(200, { type: "video", title: v.title, provider_name: "YouTube" });
+    }
     if (path === "/youtube/v3/videos" && req.method === "GET") {
       const ids = (req.url.searchParams.get("id") ?? "").split(",").filter(Boolean);
       this.calls.push({ method: "videos.list", auth, ids: ids.join(",") });

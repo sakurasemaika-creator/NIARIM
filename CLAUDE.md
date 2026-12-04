@@ -728,6 +728,16 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   統計の取り直しの公開状態は9,800まで。アプリが自分で呼ぶサムネイルの設定（62単位）は予約（`customThumbnail`）で数える。
   日は太平洋時間の0時で替わる。数は日ごとの1項目（`YOUTUBE_QUOTA#yyyymmdd`/`DAY`、GSIの属性なし、TTLで消える）へ、
   インスタンスが25単位か1分ごとに`ADD`する（backend/README.mdの「YouTube Data APIの1日の割り当て」）。
+- **YouTubeで動画を削除した作品は、毎日の公開状態の確認が作品IDだけの墓標に置き換える（所有者の判断、2026-12-04
+  「youtube側で消したらいいだけじゃないですかこれ？」）**：NIARIMの中では作品を消せない（403 `WORK_DELETION_DISABLED`）ので、
+  投稿者はYouTube Studioで動画を削除する。毎日の確認（`backend/src/batch/youtubeStatusCheck.ts`）は、`videos.list`に無い動画
+  （削除か非公開か区別できない）をYouTubeのoEmbed（APIキー・割り当てを使わない。404＝無い、200・401・403＝ある）にも聞き、
+  「無い」なら`youtubeGoneAt`を書き、24時間以上あけた後の回にまた「無い」なら作品を墓標（`WORK_TOMBSTONE`、アカウント削除と
+  同じ形）に置き換えて詳細を消す（`removeGoneWork`、1つのトランザクション。動画を消してから2〜3日）。動画が戻った・oEmbedが
+  「ある」・非公開と答えたら印を消す。oEmbedの答えは、同じ回に参照の動画（`jNQXAC9IVRw`）が200を返したときだけ使い、
+  つながらない・遅い・5xx・割り当て切れでは何も変えない。**消した作品は戻せないので、確かめ方を変えるときもこの2つの守り
+  （2回・24時間と参照の動画）を外さないこと**（`plaza-e2e-youtube-gone-dynamodb-local.test.ts`・`youtube-status-check.test.ts`。
+  oEmbedの答え方を手元で確かめる手順はbackend/README.mdの「YouTubeで削除された動画の作品を消す」）。
 - **`backend/`のDynamoDB容量はAlways Free枠（25 RCU/25 WCU）の中**：
   表・索引・割り当ては`lib/plazaIndexLayout.ts`の段階（`backend/cdk.json`の
   `plazaIndexStage`、0〜9）で決まる。段階0は2026-12-04までの本番と同じ（テーブル

@@ -32,6 +32,10 @@ let attached = false;
 let forgetAll: (() => void) | undefined;
 
 async function seed(authorCount: number, worksEach: number) {
+  // The table is named after the clock. The previous group left the clock
+  // faked at a fixed day, so without this every run would reuse the same
+  // name and collide with a table a stopped run left in DynamoDB Local.
+  vi.useRealTimers();
   const plaza = await new LocalPlaza({ dynamoEndpoint: endpoint! }).start();
   if (!attached) {
     meter.attach((await import("../src/lib/dynamo")).ddb);

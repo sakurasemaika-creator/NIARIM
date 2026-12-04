@@ -59,7 +59,10 @@ export const LOCAL_YOUTUBE_API_KEY = "local-youtube-api-key";
 export const LOCAL_RESEND_KEY = "re_local_capture_only";
 /** Hosts the app reaches directly (upload, thumbnails, avatars), served by the fake. */
 export const GOOGLE_API_HOSTS = new Set(["www.googleapis.com", "youtube.googleapis.com", "i.ytimg.com", "yt3.ggpht.com"]);
-const FAKE_HOSTS = new Set([...GOOGLE_API_HOSTS, "fcm.googleapis.com", "api.resend.com", "oauth2.googleapis.com"]);
+// www.youtube.com: the oEmbed endpoint the daily status check asks.
+const FAKE_HOSTS = new Set([
+  ...GOOGLE_API_HOSTS, "www.youtube.com", "fcm.googleapis.com", "api.resend.com", "oauth2.googleapis.com",
+]);
 
 function isLocalHost(host: string): boolean {
   return host === "127.0.0.1" || host === "localhost" || host === "[::1]";
@@ -286,12 +289,13 @@ export class LocalPlaza {
   /**
    * One whole daily YouTube status check pass, as the minute ticks would run
    * it (one page per tick, ticks one minute apart from `start`). `start`
-   * defaults to 04:00 JST of a JST day after the latest pass.
+   * defaults to 04:00 JST of a JST day after the latest pass. At most
+   * `maxTicks` ticks run (a pass over N plaza works takes about N / 49).
    */
-  async runYoutubeStatusCheck(start?: Date): Promise<string[]> {
+  async runYoutubeStatusCheck(start?: Date, maxTicks = 200): Promise<string[]> {
     let now = start ?? this.nextStatusCheckMorning();
     const outcomes: string[] = [];
-    for (let tick = 0; tick < 200; tick++) {
+    for (let tick = 0; tick < maxTicks; tick++) {
       const outcome = await this.youtubeStatusStep(now, LOCAL_YOUTUBE_API_KEY);
       outcomes.push(outcome);
       if (outcome !== "checked") break;

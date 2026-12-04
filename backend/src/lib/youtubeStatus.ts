@@ -1,5 +1,8 @@
-import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
-import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  ConditionalCheckFailedException,
+  TransactionCanceledException,
+} from "@aws-sdk/client-dynamodb";
+import { GetCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
 import {
   TABLE_ITEM_TYPE,
@@ -18,13 +21,23 @@ import {
  * GSI6 index, so the daily check can find it again without a scan or a new
  * index. `youtubeHiddenReason` says what YouTube answered:
  * - "unavailable": the video is missing from `videos.list`. With an API key
- *   a deleted video and a private one look the same, so the work is never
- *   called deleted.
+ *   a deleted video and a private one look the same; YouTube's oEmbed
+ *   endpoint (below) tells them apart.
  * - "private": YouTube returned the video as private.
  *
  * A missing video counts only when the same answer contains a reference
  * video that is always public: a well-formed reply that has lost its items
  * (an outage, a wrong request) must not hide the whole plaza.
+ *
+ * A video its owner deleted on YouTube removes the work from NIARIM (NIARIM
+ * itself has no delete; the owner manages the video in YouTube Studio). For a
+ * video missing from `videos.list` the daily check asks oEmbed (no API key,
+ * no quota), which answers 404 for a video that does not exist and 401 for a
+ * private one. The first "gone" answer stamps `youtubeGoneAt` on the hidden
+ * work; a second one at least {@link YOUTUBE_GONE_CONFIRM_MS} later replaces
+ * the work with its ID-only tombstone, the item account erasure leaves. A
+ * video that exists again in between clears the stamp, and a failed or
+ * untrusted answer changes nothing.
  */
 
 /** GSI6 partition of works hidden by the YouTube status check. */
@@ -45,6 +58,12 @@ export const DEFAULT_YOUTUBE_STATUS_CANARY_VIDEO_ID = "jNQXAC9IVRw";
 
 /** videos.list accepts 50 ids; one is the reference video. */
 export const MAX_WORK_IDS_PER_STATUS_REQUEST = 49;
+
+/** Two "gone" answers at least this far apart remove a work. */
+export const YOUTUBE_GONE_CONFIRM_MS = 24 * 60 * 60 * 1000;
+
+/** oEmbed questions in flight at once. */
+const OEMBED_CONCURRENCY = 8;
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
@@ -178,6 +197,58 @@ export function youtubeVerdict(videoId: string, answer: YoutubeStatusAnswer): Yo
   return { kind: "unknown" };
 }
 
+/** What YouTube's oEmbed endpoint says of a video. */
+export type YoutubeExistence = "gone" | "exists" | "unknown";
+
+/** The HTTP status oEmbed answers for [videoId], or undefined without one. */
+async function oembedStatus(videoId: string, timeoutMs: number): Promise<number | undefined> {
+  const url = new URL("https://www.youtube.com/oembed");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("url", `https://www.youtube.com/watch?v=${videoId}`);
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(Math.max(1, timeoutMs)) });
+    await response.body?.cancel().catch(() => undefined);
+    return response.status;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether each of [videoIds] still exists on YouTube, from its oEmbed
+ * endpoint (no API key and no quota). 404 means the video does not exist;
+ * 200 (public or unlisted), 401 (private) and 403 (embedding off) that it
+ * does; anything else, a network failure or no answer within [deadlineMs]
+ * (all the questions together) is "unknown". Every answer is "unknown"
+ * unless the reference video answers 200 first, so an oEmbed outage or a
+ * blocked request never reads as "gone". [OEMBED_CONCURRENCY] questions are
+ * in flight at once.
+ */
+export async function youtubeVideoExistence(
+  videoIds: string[],
+  deadlineMs = 8_000,
+  timeoutMs = 4_000,
+): Promise<Map<string, YoutubeExistence>> {
+  const canary = youtubeStatusCanaryVideoId();
+  const ids = [...new Set(videoIds)].filter((id) => isYoutubeVideoId(id) && id !== canary);
+  const answers = new Map<string, YoutubeExistence>(ids.map((id) => [id, "unknown"]));
+  if (!ids.length) return answers;
+  const started = performance.now();
+  const left = () => deadlineMs - (performance.now() - started);
+  if (await oembedStatus(canary, Math.min(timeoutMs, left())) !== 200) return answers;
+  let next = 0;
+  const worker = async () => {
+    while (next < ids.length && left() > 0) {
+      const id = ids[next++];
+      const status = await oembedStatus(id, Math.min(timeoutMs, left()));
+      answers.set(id, status === 404 ? "gone"
+        : status === 200 || status === 401 || status === 403 ? "exists" : "unknown");
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(OEMBED_CONCURRENCY, ids.length) }, worker));
+  return answers;
+}
+
 /** True when the work is hidden by this check (and may be shown again by it). */
 export function isHiddenForYoutube(work: Pick<WorkItem, "gsi6pk" | "youtubePrivacyStatus">): boolean {
   return work.gsi6pk === YOUTUBE_HIDDEN_PARTITION && work.youtubePrivacyStatus === "private";
@@ -193,11 +264,13 @@ export function pastYoutubeHideGrace(work: Pick<WorkItem, "createdAt">, now: Dat
  * Hides a work that YouTube no longer shows. Only a work that is currently
  * YouTube-visible (public/unlisted), past the grace period and not filed in
  * GSI6 changes, so repeating it is harmless. Returns whether it changed.
+ * [gone]: oEmbed also said the video does not exist (the first such answer).
  */
 export async function hideWorkForYoutube(
   work: Pick<WorkItem, "workId" | "youtubeVideoId">,
   reason: YoutubeHiddenReason,
   now = new Date(),
+  gone = false,
 ): Promise<boolean> {
   const at = now.toISOString();
   try {
@@ -206,7 +279,8 @@ export async function hideWorkForYoutube(
       Key: Keys.work(work.workId),
       UpdateExpression:
         "SET youtubePrivacyStatus = :private, youtubeHiddenAt = :at, " +
-        "youtubeHiddenReason = :reason, gsi6pk = :hiddenPk, gsi6sk = :at " +
+        "youtubeHiddenReason = :reason, gsi6pk = :hiddenPk, gsi6sk = :at" +
+        (gone ? ", youtubeGoneAt = :at " : " ") +
         "REMOVE gsi2pk, gsi2sk, gsi3pk, gsi3sk, gsi4pk, gsi4sk",
       ConditionExpression:
         "itemType = :work AND youtubeVideoId = :video " +
@@ -283,7 +357,7 @@ export async function restoreWorkFromYoutube(
         Key: Keys.work(workId),
         UpdateExpression:
           `SET ${sets.join(", ")} ` +
-          "REMOVE gsi6pk, gsi6sk, youtubeHiddenAt, youtubeHiddenReason",
+          "REMOVE gsi6pk, gsi6sk, youtubeHiddenAt, youtubeHiddenReason, youtubeGoneAt",
         ConditionExpression: conditions.join(" AND "),
         ExpressionAttributeValues: values,
       }));
@@ -351,6 +425,99 @@ export async function refreshAgeRestricted(
     return true;
   } catch (error) {
     if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
+}
+
+/**
+ * Stamps the first "gone" answer on a work this check hid. Only a hidden work
+ * of the same video without a stamp changes, so repeating it is harmless.
+ */
+export async function markYoutubeGone(
+  work: Pick<WorkItem, "workId" | "youtubeVideoId">,
+  now: Date,
+): Promise<boolean> {
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.work(work.workId),
+      UpdateExpression: "SET youtubeGoneAt = :at",
+      ConditionExpression:
+        "itemType = :work AND youtubeVideoId = :video AND gsi6pk = :hiddenPk " +
+        "AND youtubePrivacyStatus = :private AND attribute_not_exists(youtubeGoneAt)",
+      ExpressionAttributeValues: {
+        ":at": now.toISOString(),
+        ":work": TABLE_ITEM_TYPE.Work,
+        ":video": work.youtubeVideoId,
+        ":hiddenPk": YOUTUBE_HIDDEN_PARTITION,
+        ":private": "private",
+      },
+    }));
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
+}
+
+/** Drops the "gone" stamp: YouTube says the video exists after all. */
+export async function clearYoutubeGone(
+  work: Pick<WorkItem, "workId" | "youtubeGoneAt">,
+): Promise<boolean> {
+  if (!work.youtubeGoneAt) return false;
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.work(work.workId),
+      UpdateExpression: "REMOVE youtubeGoneAt",
+      ConditionExpression: "itemType = :work AND youtubeGoneAt = :goneAt",
+      ExpressionAttributeValues: { ":work": TABLE_ITEM_TYPE.Work, ":goneAt": work.youtubeGoneAt },
+    }));
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
+}
+
+/** True when a "gone" answer at [now] confirms the one stamped on [work]. */
+export function goneLongEnough(work: Pick<WorkItem, "youtubeGoneAt">, now: Date): boolean {
+  const first = Date.parse(work.youtubeGoneAt ?? "");
+  return Number.isFinite(first) && now.getTime() - first >= YOUTUBE_GONE_CONFIRM_MS;
+}
+
+/**
+ * Replaces a work whose video YouTube said was gone twice, a day apart, with
+ * its ID-only tombstone (the item account erasure leaves) and deletes its
+ * detail. The work must still be hidden by this check with the same video
+ * and stamp, so a video that came back, or a second run, changes nothing.
+ */
+export async function removeGoneWork(
+  work: Pick<WorkItem, "workId" | "youtubeVideoId" | "youtubeGoneAt">,
+): Promise<boolean> {
+  if (!work.youtubeGoneAt) return false;
+  const key = Keys.work(work.workId);
+  try {
+    await ddb.send(new TransactWriteCommand({ TransactItems: [
+      { Put: {
+        TableName: tableName(),
+        Item: { ...key, itemType: "WORK_TOMBSTONE", workId: work.workId },
+        ConditionExpression:
+          "itemType = :work AND youtubeVideoId = :video AND youtubeGoneAt = :goneAt " +
+          "AND gsi6pk = :hiddenPk AND youtubePrivacyStatus = :private",
+        ExpressionAttributeValues: {
+          ":work": TABLE_ITEM_TYPE.Work,
+          ":video": work.youtubeVideoId,
+          ":goneAt": work.youtubeGoneAt,
+          ":hiddenPk": YOUTUBE_HIDDEN_PARTITION,
+          ":private": "private",
+        },
+      } },
+      { Delete: { TableName: tableName(), Key: Keys.workDetail(work.workId) } },
+    ] }));
+    return true;
+  } catch (error) {
+    if (error instanceof TransactionCanceledException) return false;
     throw error;
   }
 }

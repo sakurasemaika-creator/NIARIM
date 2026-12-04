@@ -305,10 +305,22 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     plaza.youtube.videos.get(moderated.workId)!.privacyStatus = "private";
     const callsBefore = plaza.youtube.calls.length;
     expect((await plaza.runYoutubeStatusCheck()).every((o) => o === "checked")).toBe(true);
-    // Status only, one call per page of up to 49 works plus the reference video.
+    // Status only, one call per page of up to 49 works plus the reference
+    // video. oEmbed (no key, no quota) is asked only about videos that
+    // videos.list does not show with the key (deleted or private), and about
+    // the reference video.
     const checkCalls = plaza.youtube.calls.slice(callsBefore);
-    expect(checkCalls.every((c) => c.method === "videos.list" && c.auth === "key")).toBe(true);
-    expect(checkCalls.every((c) => (c.ids ?? "").split(",").length <= 50)).toBe(true);
+    const listCalls = checkCalls.filter((c) => c.method === "videos.list");
+    expect(listCalls.every((c) => c.auth === "key")).toBe(true);
+    expect(listCalls.every((c) => (c.ids ?? "").split(",").length <= 50)).toBe(true);
+    const oembedCalls = checkCalls.filter((c) => c.method !== "videos.list");
+    expect(oembedCalls.every((c) => c.method === "oembed" && c.auth === "none")).toBe(true);
+    const listed = (id: string) => {
+      const v = plaza.youtube.videos.get(id);
+      return !!v && !v.deleted && v.privacyStatus !== "private";
+    };
+    expect(oembedCalls.filter((c) => c.ids !== "jNQXAC9IVRw" && listed(c.ids!))).toEqual([]);
+    expect(oembedCalls.map((c) => c.ids)).toEqual(expect.arrayContaining([gone.workId, quiet.workId]));
 
     for (const w of [wGone, wQuiet, wModerated]) {
       for (const reader of [undefined, bob]) {

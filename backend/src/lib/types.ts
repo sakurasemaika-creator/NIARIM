@@ -148,6 +148,10 @@ export interface WorkItem {
   // Set while the YouTube status check keeps the work off the plaza because
   // YouTube no longer shows the video (see youtubeStatus.ts). Owner-only.
   youtubeHiddenReason?: YoutubeHiddenReason;
+  // When the status check first found the video gone from YouTube itself
+  // (missing from videos.list and oEmbed 404). A second such answer at
+  // least 24 h later replaces the work with its ID-only tombstone.
+  youtubeGoneAt?: string;
   youtubeHiddenAt?: string;
   // Sparse GSI6. Never exposed by public APIs.
   // "SCHEDULED": scheduled release; gsi6sk = next verification time.

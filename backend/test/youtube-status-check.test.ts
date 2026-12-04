@@ -8,7 +8,10 @@ import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "../src/lib/dynamo";
 import {
   DEFAULT_YOUTUBE_STATUS_CANARY_VIDEO_ID as CANARY,
+  YOUTUBE_GONE_CONFIRM_MS,
   YOUTUBE_HIDDEN_PARTITION,
+  removeGoneWork,
+  youtubeVideoExistence,
 } from "../src/lib/youtubeStatus";
 import {
   runYoutubeStatusCheckStep,
@@ -28,17 +31,53 @@ const MORNING = new Date("2026-12-04T19:30:00.000Z");
 
 type VideoState = "public" | "unlisted" | "private" | "privateListed" | "gone";
 type Mode = "ok" | "http403" | "network" | "malformed" | "noCanary";
+/** How YouTube's oEmbed endpoint behaves: "down" fails every question
+ * (the reference video too), "error" and "network" fail all but the
+ * reference video, "hang" never answers until the request is aborted. */
+type OembedMode = "ok" | "down" | "error" | "network" | "hang";
 const videos = new Map<string, VideoState>();
 /** Videos YouTube reports as made for kids (`status.madeForKids`). */
 const kidsVideos = new Set<string>();
 /** Videos YouTube reports as age-restricted (`contentDetails.contentRating.ytRating`). */
 const ageRestrictedVideos = new Set<string>();
 let mode: Mode = "ok";
+let oembedMode: OembedMode = "ok";
 let requests: URL[] = [];
+let oembedAsked: string[] = [];
+let oembedInFlight = 0;
+let oembedMostInFlight = 0;
+
+/** YouTube's oEmbed endpoint: 404 for a video that does not exist, 401 for a private one. */
+async function oembed(url: URL, signal: AbortSignal | undefined): Promise<Response> {
+  const id = new URL(url.searchParams.get("url") ?? "").searchParams.get("v") ?? "";
+  oembedAsked.push(id);
+  oembedInFlight++;
+  oembedMostInFlight = Math.max(oembedMostInFlight, oembedInFlight);
+  try {
+    if (oembedMode === "hang" && id !== CANARY) {
+      await new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason)));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    if (oembedMode === "down") return new Response("Service Unavailable", { status: 503 });
+    if (id !== CANARY) {
+      if (oembedMode === "network") throw new TypeError("fetch failed");
+      if (oembedMode === "error") return new Response("Internal Server Error", { status: 500 });
+    }
+    const state = id === CANARY ? "public" : videos.get(id) ?? "public";
+    if (state === "gone") return new Response("Not Found", { status: 404 });
+    if (state === "private" || state === "privateListed") return new Response("Unauthorized", { status: 401 });
+    return Response.json({ type: "video", provider_name: "YouTube" });
+  } finally {
+    oembedInFlight--;
+  }
+}
 
 /** YouTube Data API videos.list with an API key: private videos are not listed. */
-const fetchStub = vi.fn(async (input: unknown) => {
+const fetchStub = vi.fn(async (input: unknown, init?: RequestInit) => {
   const url = new URL(String(input));
+  if (url.hostname === "www.youtube.com" && url.pathname === "/oembed") {
+    return oembed(url, init?.signal ?? undefined);
+  }
   requests.push(url);
   if (mode === "network") throw new TypeError("fetch failed");
   if (mode === "http403") {
@@ -122,7 +161,11 @@ beforeEach(() => {
   kidsVideos.clear();
   ageRestrictedVideos.clear();
   mode = "ok";
+  oembedMode = "ok";
   requests = [];
+  oembedAsked = [];
+  oembedInFlight = 0;
+  oembedMostInFlight = 0;
   fetchStub.mockClear();
   vi.stubGlobal("fetch", fetchStub);
   process.env.TABLE_NAME = "niarim-test";
@@ -149,13 +192,17 @@ describe("daily YouTube status check", () => {
       gsi6pk: YOUTUBE_HIDDEN_PARTITION,
       isNiarimPublished: true,
       bookmarkCount: 3,
+      // oEmbed also says the video does not exist: the first "gone" answer.
+      youtubeGoneAt: new Date(MORNING.getTime() + 60_000).toISOString(),
     });
     expect(listed(videoId(1))).toEqual(NOT_LISTED);
     // Untouched neighbour.
     expect(work(videoId(2))).toMatchObject({ youtubePrivacyStatus: "public" });
     expect(work(videoId(2)).gsi6pk).toBeUndefined();
     expect(listed(videoId(2))).toEqual(LISTED);
-    expect(state()).toMatchObject({ stage: "done", checkedWorks: 2, hiddenWorks: 1, restoredWorks: 0 });
+    expect(state()).toMatchObject({
+      stage: "done", checkedWorks: 2, hiddenWorks: 1, restoredWorks: 0, goneMarked: 1, removedWorks: 0,
+    });
   });
 
   it("hides a work whose video was made private (listed or not)", async () => {    seedPlazaWork(videoId(1));
@@ -167,6 +214,10 @@ describe("daily YouTube status check", () => {
     expect(work(videoId(2))).toMatchObject({ youtubePrivacyStatus: "private", youtubeHiddenReason: "private" });
     expect(listed(videoId(1))).toEqual(NOT_LISTED);
     expect(listed(videoId(2))).toEqual(NOT_LISTED);
+    // oEmbed says the unlisted private video exists (401): never "gone".
+    expect(oembedAsked).toEqual([CANARY, videoId(1)]);
+    expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
+    expect(work(videoId(2)).youtubeGoneAt).toBeUndefined();
   });
 
   it("does not hide a work whose video became age-restricted, and records the flag", async () => {
@@ -200,6 +251,7 @@ describe("daily YouTube status check", () => {
     videos.set(videoId(2), "privateListed");
     await runPass();
     expect(listed(videoId(1))).toEqual(NOT_LISTED);
+    expect(work(videoId(1)).youtubeGoneAt).toEqual(expect.any(String));
     // Bookmarks keep counting while hidden; the ranking uses the latest count.
     fake.put({ ...work(videoId(1)), bookmarkCount: 7 });
 
@@ -215,6 +267,7 @@ describe("daily YouTube status check", () => {
       expect(work(id).gsi6pk).toBeUndefined();
       expect(work(id).youtubeHiddenReason).toBeUndefined();
       expect(work(id).youtubeHiddenAt).toBeUndefined();
+      expect(work(id).youtubeGoneAt).toBeUndefined();
     }
     expect(state()).toMatchObject({ passDay: "20261206", restoredWorks: 2, hiddenWorks: 0 });
   });
@@ -372,6 +425,8 @@ describe("daily YouTube status check", () => {
     }
     expect(state()).toMatchObject({ checkedWorks: 120, hiddenWorks: 1, passDay: "20261205" });
     expect(listed(videoId(77))).toEqual(NOT_LISTED);
+    // oEmbed is asked only of the one video missing from videos.list.
+    expect(oembedAsked).toEqual([CANARY, videoId(77)]);
     // Later the same day: nothing.
     expect(await runYoutubeStatusCheckStep(new Date("2026-12-05T14:00:00.000Z"), "test-key")).toBe("idle");
     // The hidden work is checked first on the next pass, and only once.
@@ -469,5 +524,167 @@ describe("playback check", () => {
     // 追加するだけ（追加の枠は使わない）ため、再生可否の確認も統計付き。
     expect(requests[0].searchParams.get("part")).toBe("status,statistics,contentDetails");
     expect(requests[0].searchParams.get("id")).toBe(`${videoId(1)},${CANARY}`);
+  });
+});
+
+describe("videos deleted on YouTube", () => {
+  const day = (n: number) => new Date(MORNING.getTime() + n * 86_400_000);
+
+  function seedDetail(id: string) {
+    fake.put({ pk: `WORK#${id}`, sk: "DETAIL", itemType: "WORK_DETAIL", workId: id, description: "A work." });
+  }
+
+  it("removes a work whose video is still gone a day after the first answer, and nothing else", async () => {
+    expect(YOUTUBE_GONE_CONFIRM_MS).toBe(86_400_000);
+    seedPlazaWork(videoId(1));
+    seedPlazaWork(videoId(2));
+    seedDetail(videoId(1));
+    seedDetail(videoId(2));
+    videos.set(videoId(1), "gone");
+    await runPass(day(0));
+    const stamp = new Date(MORNING.getTime() + 60_000).toISOString();
+    expect(work(videoId(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: stamp });
+    // The next morning is less than 24 hours after the stamp: kept.
+    await runPass(day(1));
+    expect(work(videoId(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: stamp, gsi6pk: YOUTUBE_HIDDEN_PARTITION });
+    expect(state()).toMatchObject({ removedWorks: 0, goneMarked: 0 });
+    await runPass(day(2));
+    expect(work(videoId(1))).toEqual({
+      pk: `WORK#${videoId(1)}`, sk: "META", itemType: "WORK_TOMBSTONE", workId: videoId(1),
+    });
+    expect(fake.get(`WORK#${videoId(1)}`, "DETAIL")).toBeUndefined();
+    expect(state()).toMatchObject({ removedWorks: 1, hiddenWorks: 0 });
+    expect(await playback(videoId(1))).toBe("deleted");
+    // The neighbour is untouched.
+    expect(listed(videoId(2))).toEqual(LISTED);
+    expect(fake.get(`WORK#${videoId(2)}`, "DETAIL")).toBeDefined();
+    // The tombstone is on no list: the next pass does not ask about it.
+    oembedAsked = [];
+    requests = [];
+    await runPass(day(3));
+    expect(oembedAsked).toEqual([]);
+    expect(requests.flatMap((url) => url.searchParams.get("id")!.split(","))).not.toContain(videoId(1));
+    expect(work(videoId(1)).itemType).toBe("WORK_TOMBSTONE");
+  });
+
+  it("keeps the work when YouTube says the video exists again before the second answer", async () => {
+    seedPlazaWork(videoId(1));
+    seedPlazaWork(videoId(2));
+    videos.set(videoId(1), "gone");
+    videos.set(videoId(2), "gone");
+    await runPass(day(0));
+    expect(work(videoId(1)).youtubeGoneAt).toEqual(expect.any(String));
+    expect(work(videoId(2)).youtubeGoneAt).toEqual(expect.any(String));
+    // Private: missing from videos.list but 401 from oEmbed, or listed as private.
+    videos.set(videoId(1), "private");
+    videos.set(videoId(2), "privateListed");
+    await runPass(day(1));
+    for (const id of [videoId(1), videoId(2)]) {
+      expect(work(id)).toMatchObject({ itemType: "WORK", gsi6pk: YOUTUBE_HIDDEN_PARTITION });
+      expect(work(id).youtubeGoneAt).toBeUndefined();
+    }
+    expect(state()).toMatchObject({ goneCleared: 2, removedWorks: 0 });
+    // Gone again: a new first answer, counted from today.
+    videos.set(videoId(1), "gone");
+    await runPass(day(2));
+    expect(work(videoId(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: day(2).toISOString() });
+    expect(state()).toMatchObject({ goneMarked: 1, removedWorks: 0 });
+    await runPass(day(3));
+    expect(work(videoId(1)).itemType).toBe("WORK_TOMBSTONE");
+    // Still hidden (the reason it was hidden with stays), never removed.
+    expect(work(videoId(2))).toMatchObject({ itemType: "WORK", gsi6pk: YOUTUBE_HIDDEN_PARTITION });
+    expect(work(videoId(2)).youtubeGoneAt).toBeUndefined();
+  });
+
+  it("changes nothing when oEmbed is down, fails or the reference video is not answered", async () => {
+    seedPlazaWork(videoId(1));
+    videos.set(videoId(1), "gone");
+    oembedMode = "down";
+    await runPass(day(0));
+    // Hidden as before, but not stamped.
+    expect(work(videoId(1))).toMatchObject({ youtubeHiddenReason: "unavailable" });
+    expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
+    expect(oembedAsked).toEqual([CANARY]);
+    for (const [n, failure] of (["network", "error", "down"] as OembedMode[]).entries()) {
+      oembedMode = failure;
+      await runPass(day(n + 1));
+      expect(work(videoId(1))).toMatchObject({ itemType: "WORK", gsi6pk: YOUTUBE_HIDDEN_PARTITION });
+      expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
+    }
+    // Two definite answers are still needed after the failed days.
+    oembedMode = "ok";
+    await runPass(day(4));
+    expect(work(videoId(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: day(4).toISOString() });
+    await runPass(day(5));
+    expect(work(videoId(1)).itemType).toBe("WORK_TOMBSTONE");
+  });
+
+  it("does not ask oEmbed when videos.list fails, and changes nothing", async () => {
+    seedPlazaWork(videoId(1));
+    videos.set(videoId(1), "gone");
+    await runPass(day(0));
+    const before = structuredClone(work(videoId(1)));
+    oembedAsked = [];
+    mode = "http403";
+    await runPass(day(2));
+    expect(oembedAsked).toEqual([]);
+    expect(work(videoId(1))).toEqual(before);
+  });
+
+  it("asks eight at a time and gives up on unanswered questions at the deadline", async () => {
+    const ids = Array.from({ length: 20 }, (_, n) => videoId(100 + n));
+    ids.forEach((id, n) => videos.set(id, n < 10 ? "gone" : n < 15 ? "private" : "public"));
+    const answers = await youtubeVideoExistence([...ids, ids[0], CANARY, "not-an-id"]);
+    expect(oembedAsked[0]).toBe(CANARY);
+    expect(oembedAsked.slice(1).sort()).toEqual([...ids].sort());
+    expect(oembedMostInFlight).toBe(8);
+    expect([...answers.keys()].sort()).toEqual([...ids].sort());
+    ids.forEach((id, n) => expect(answers.get(id)).toBe(n < 10 ? "gone" : "exists"));
+
+    oembedAsked = [];
+    oembedMostInFlight = 0;
+    oembedMode = "hang";
+    const started = performance.now();
+    const late = await youtubeVideoExistence(ids, 200, 100);
+    expect(performance.now() - started).toBeLessThan(2_000);
+    expect(oembedMostInFlight).toBeLessThanOrEqual(8);
+    expect(oembedAsked.length).toBeLessThan(ids.length + 1);
+    expect([...late.values()].every((answer) => answer === "unknown")).toBe(true);
+    expect(late.size).toBe(ids.length);
+  });
+
+  it("trusts no answer unless the reference video answers 200 first", async () => {
+    videos.set(videoId(1), "gone");
+    oembedMode = "down";
+    expect(await youtubeVideoExistence([videoId(1)])).toEqual(new Map([[videoId(1), "unknown"]]));
+    expect(oembedAsked).toEqual([CANARY]);
+    oembedAsked = [];
+    expect(await youtubeVideoExistence([])).toEqual(new Map());
+    expect(oembedAsked).toEqual([]);
+  });
+
+  it("removes only the same hidden work with the same stamp, once", async () => {
+    seedPlazaWork(videoId(1));
+    seedPlazaWork(videoId(2));
+    seedDetail(videoId(1));
+    videos.set(videoId(1), "gone");
+    videos.set(videoId(2), "gone");
+    await runPass(day(0));
+    const hidden = structuredClone(work(videoId(1)));
+    expect(await removeGoneWork({ ...hidden, youtubeGoneAt: day(-1).toISOString() } as never)).toBe(false);
+    expect(await removeGoneWork({ ...hidden, youtubeVideoId: videoId(9) } as never)).toBe(false);
+    expect(await removeGoneWork({ ...hidden, youtubeGoneAt: undefined } as never)).toBe(false);
+    expect(work(videoId(1))).toEqual(hidden);
+    expect(fake.get(`WORK#${videoId(1)}`, "DETAIL")).toBeDefined();
+    expect(await removeGoneWork(hidden as never)).toBe(true);
+    const tombstone = structuredClone(work(videoId(1)));
+    expect(await removeGoneWork(hidden as never)).toBe(false);
+    expect(work(videoId(1))).toEqual(tombstone);
+    // A work YouTube showed again in the meantime is not removed.
+    const restoredLater = structuredClone(work(videoId(2)));
+    videos.set(videoId(2), "public");
+    await runPass(day(1));
+    expect(await removeGoneWork(restoredLater as never)).toBe(false);
+    expect(work(videoId(2))).toMatchObject({ itemType: "WORK", youtubePrivacyStatus: "public" });
   });
 });

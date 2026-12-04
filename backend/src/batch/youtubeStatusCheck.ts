@@ -8,15 +8,21 @@ import { TABLE_ITEM_TYPE, type WorkItem } from "../lib/types";
 import {
   YOUTUBE_HIDDEN_PARTITION,
   MAX_WORK_IDS_PER_STATUS_REQUEST,
+  clearYoutubeGone,
   fetchYoutubeStatuses,
+  goneLongEnough,
   hideWorkForYoutube,
   isHiddenForYoutube,
   isYoutubeVideoId,
+  markYoutubeGone,
   pastYoutubeHideGrace,
   refreshAgeRestricted,
   refreshMadeForKids,
+  removeGoneWork,
   restoreWorkFromYoutube,
   youtubeVerdict,
+  youtubeVideoExistence,
+  type YoutubeExistence,
 } from "../lib/youtubeStatus";
 
 /**
@@ -34,6 +40,13 @@ import {
  *    its flag is refreshed.
  * Only statuses and the age-restriction flag are read; view counts and
  * statistics are never requested.
+ *
+ * A video missing from `videos.list` is also asked of YouTube's oEmbed
+ * endpoint (no quota; all of a page's questions within 8 seconds): a video
+ * gone from YouTube twice, at least 24 hours apart, removes the work from
+ * NIARIM (ID-only tombstone, see youtubeStatus.ts). The "plaza" stage stamps
+ * the first answer when it hides a work; the "hidden" stage stamps, confirms
+ * or clears it. A question oEmbed did not answer is asked again the next day.
  *
  * Nothing changes on a failed answer: an HTTP, network or format error, or
  * a reply without the reference video while a work is missing from it,
@@ -68,6 +81,12 @@ export interface YoutubeStatusCheckState {
   checkedWorks: number;
   hiddenWorks: number;
   restoredWorks: number;
+  /** Works stamped with a first "gone" answer. */
+  goneMarked?: number;
+  /** Stamps cleared because YouTube says the video exists. */
+  goneCleared?: number;
+  /** Works replaced by their tombstone (video gone twice, a day apart). */
+  removedWorks?: number;
   lastError?: string;
 }
 
@@ -105,6 +124,9 @@ export async function runYoutubeStatusCheckStep(
       checkedWorks: 0,
       hiddenWorks: 0,
       restoredWorks: 0,
+      goneMarked: 0,
+      goneCleared: 0,
+      removedWorks: 0,
     };
   }
   delete state.retryAt;
@@ -151,17 +173,36 @@ export async function runYoutubeStatusCheckStep(
           works.some((work) => !answer.statuses.has(work.youtubeVideoId))) {
         throw new Error("YouTube status reply lacks the reference video");
       }
-      for (const work of works) {
-        const verdict = youtubeVerdict(work.youtubeVideoId, answer);
+      const verdicts = works.map((work) => youtubeVerdict(work.youtubeVideoId, answer));
+      // Whether the videos missing from videos.list still exist on YouTube.
+      const existence = await youtubeVideoExistence(works
+        .filter((work, i) => verdicts[i].kind === "unavailable" &&
+          (state.stage === "hidden" || pastYoutubeHideGrace(work, now)))
+        .map((work) => work.youtubeVideoId));
+      const exists = (work: WorkItem): YoutubeExistence =>
+        existence.get(work.youtubeVideoId) ?? "unknown";
+      for (const [i, work] of works.entries()) {
+        const verdict = verdicts[i];
         if (state.stage === "hidden") {
-          if (verdict.kind === "visible" &&
-              await restoreWorkFromYoutube(work.workId, verdict.status)) {
-            state.restoredWorks++;
+          if (verdict.kind === "visible") {
+            if (await restoreWorkFromYoutube(work.workId, verdict.status)) state.restoredWorks++;
+          } else if (verdict.kind === "unavailable" && exists(work) === "gone") {
+            if (!work.youtubeGoneAt) {
+              if (await markYoutubeGone(work, now)) count(state, "goneMarked");
+            } else if (goneLongEnough(work, now) && await removeGoneWork(work)) {
+              count(state, "removedWorks");
+            }
+          } else if (verdict.kind === "private" ||
+              (verdict.kind === "unavailable" && exists(work) === "exists")) {
+            if (await clearYoutubeGone(work)) count(state, "goneCleared");
           }
         } else if ((verdict.kind === "private" || verdict.kind === "unavailable") &&
-            pastYoutubeHideGrace(work, now) &&
-            await hideWorkForYoutube(work, verdict.kind, now)) {
-          state.hiddenWorks++;
+            pastYoutubeHideGrace(work, now)) {
+          const gone = verdict.kind === "unavailable" && exists(work) === "gone";
+          if (await hideWorkForYoutube(work, verdict.kind, now, gone)) {
+            state.hiddenWorks++;
+            if (gone) count(state, "goneMarked");
+          }
         }
         // キッズ向けの判定も同じ呼び出しで取り直す。YouTube側で後から
         // 「子ども向け」に変わることがある。変わったときだけ書く。
@@ -206,9 +247,19 @@ export async function runYoutubeStatusCheckStep(
       checkedWorks: state.checkedWorks,
       hiddenWorks: state.hiddenWorks,
       restoredWorks: state.restoredWorks,
+      goneMarked: state.goneMarked ?? 0,
+      goneCleared: state.goneCleared ?? 0,
+      removedWorks: state.removedWorks ?? 0,
     }));
   }
   return "checked";
+}
+
+function count(
+  state: YoutubeStatusCheckState,
+  name: "goneMarked" | "goneCleared" | "removedWorks",
+): void {
+  state[name] = (state[name] ?? 0) + 1;
 }
 
 function advance(
