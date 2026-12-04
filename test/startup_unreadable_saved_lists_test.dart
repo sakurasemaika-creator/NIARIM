@@ -248,11 +248,13 @@ void main() {
     expect(keys.length, greaterThan(100));
     // 利用者の内容を持たない記録は、読めなければ起動が書き直す：端末の
     // 性能の判定（初回と同じに測り直す）、組み込みテーマを元の配色へ
-    // 戻した印、渡した公式プリセットの記録。
+    // 戻した印、渡した公式プリセットの記録、組み込みの自動線画の入り抜きを
+    // 切った印。
     const repaired = {
       'quality_level',
       'default_preset',
       'theme_original_builtin_palette_restored_v1',
+      'draw_filter_auto_lineart_taper_off_v1',
       'custom_automation_offered_builtins_v1',
     };
     // 2通りの土台で確かめる：いまの版で初めて起動した保存と、上の記録が

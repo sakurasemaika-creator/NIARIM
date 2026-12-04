@@ -246,6 +246,8 @@ class FilterDef {
   final double autoLineartTaperLength;
 
   /// Whether the lines' ends taper (入り抜き) over [autoLineartTaperLength].
+  /// Off unless the user turns it on; a saved filter from before the switch
+  /// existed always tapered, so a missing value reads as on.
   final bool autoLineartTaper;
   final double autoLineartSmoothing;
   final int autoLineartColor;
@@ -381,7 +383,7 @@ class FilterDef {
     this.autoLineartRoughWidth = 12,
     this.autoLineartOutputWidth = 2,
     this.autoLineartTaperLength = 8,
-    this.autoLineartTaper = true,
+    this.autoLineartTaper = false,
     this.autoLineartSmoothing = 5,
     this.autoLineartColor = 0xFF000000,
     this.prismBlurPx = 17,

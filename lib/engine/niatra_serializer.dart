@@ -128,6 +128,9 @@ class NiatraSerializer {
     'brush_grouped_presets_v1',
     'tone_grouped_presets_v1',
     'stamp_grouped_presets_v1',
+    // Whether this installation already switched off the taper of the
+    // built-in auto line-art filter saved by an earlier version.
+    'draw_filter_auto_lineart_taper_off_v1',
     'shortcut_canvas_view_defaults_added',
     'shortcut_playback_defaults_added',
     // The frame range last chosen for auto-fill, by this device's project.

@@ -53,8 +53,13 @@ class FilterService extends ChangeNotifier {
   static const foldersKey = 'draw_filter_folders';
   static const _userOrderKey = 'draw_filters_user_order';
   static const _colorNoiseProfileKey = 'draw_filter_noise_color_profile';
+
+  /// Set once the built-in auto line-art filter saved by an earlier version
+  /// (whose ends always tapered by default) has had its taper switched off.
+  static const autoLineartTaperOffKey = 'draw_filter_auto_lineart_taper_off_v1';
   static const filmGrainFilterId = 'Filter0010';
   static const prismFilterId = 'Filter0022';
+  static const autoLineartFilterId = 'Filter0023';
   static const vhsNoiseFilterId = 'Filter0024';
   static const mosaicFilterId = 'Filter0026';
   static const genericNoiseFilterId = 'Filter0027';
@@ -289,7 +294,7 @@ class FilterService extends ChangeNotifier {
       inkPoolCenterWidth: 6,
     ),
     FilterDef(
-      id: 'Filter0023',
+      id: autoLineartFilterId,
       name: '自動線画',
       kind: FilterKind.autoLineart,
       autoLineartRoughWidth: 12,
@@ -406,6 +411,17 @@ class FilterService extends ChangeNotifier {
       if ((missing.isNotEmpty || migratedFilterState) && intact) {
         await _persist();
       }
+    }
+    // 自動線画の入り抜きは既定で切る。前の版が保存した組み込みの自動線画は
+    // 入り抜きが入ったままなので1回だけ切り、その後に利用者が入れた入り抜きは
+    // 残す。読めない保存があるときは書かず、次の起動でもう一度確かめる。
+    if (prefs.readBool(autoLineartTaperOffKey) != true) {
+      final at = _filters.indexWhere((f) => f.id == autoLineartFilterId);
+      if (at >= 0 && _filters[at].autoLineartTaper) {
+        _filters[at] = _filters[at].copyWith(autoLineartTaper: false);
+        if (intact) await _persist();
+      }
+      if (intact) await prefs.setBool(autoLineartTaperOffKey, true);
     }
     final index = _filters.indexWhere((f) => f.id == genericNoiseFilterId);
     // Merge old stars into Noise, then clear hidden stars so unstar stays.
