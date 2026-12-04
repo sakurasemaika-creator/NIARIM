@@ -57,8 +57,10 @@ describe.skipIf(!endpoint)("Work Plaza over simulated weeks (DynamoDB Local)", (
       total: meter.byLabel.get(label),
       perCall: meter.perCall(label),
     }]));
+    const itemSizes = await sim.itemSizes();
     const report = {
       ...summary,
+      itemSizes,
       wallSeconds: Math.round((performance.now() - startedAt) / 1000),
       provisioned: stackDefinitions().table.provisioned,
       capacity,

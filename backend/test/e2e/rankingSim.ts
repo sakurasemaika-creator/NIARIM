@@ -6,7 +6,7 @@
 // local HTTP wrapper, the table from the CDK stack, local Google/YouTube).
 // See backend/README.md「作品広場をローカルで動かして確かめる」.
 import { vi } from "vitest";
-import type { CapacityMeter } from "./capacityMeter";
+import { type CapacityMeter, dynamoItemSize } from "./capacityMeter";
 import type { LocalPlaza } from "./localPlaza";
 
 export interface ApiReply<T = Record<string, any>> {
@@ -344,8 +344,9 @@ export class PlazaRankingSim {
       for (let n = this.draws(s.reportsPerDay); n > 0; n--) await this.report();
       for (let n = this.draws(s.moderationActionsPerDay); n > 0; n--) await this.moderate();
       for (let n = this.draws(s.deletesPerDay); n > 0; n--) await this.deleteWork();
-      // The stream consumers (notifications, mission notices) run as on AWS.
-      if ((t - start) % (30 * MINUTE) === 29 * MINUTE) await this.drainStream();
+      // The stream consumers (notifications, mission notices) run as on AWS,
+      // well within the 15 minutes after which a notice is dropped as old.
+      if ((t - start) % (5 * MINUTE) === 4 * MINUTE) await this.drainStream();
       if ((t - start) % (s.checkEveryHours * HOUR) === 30 * MINUTE) {
         await this.checkAllRankings();
       }
@@ -359,6 +360,29 @@ export class PlazaRankingSim {
     for (const failure of this.deps.plaza.streamFailures) {
       this.find("stream", JSON.stringify(failure));
     }
+    await this.checkReleaseNotices();
+  }
+
+  /** Each scheduled release is announced once, whatever the minute job did
+   * (a missed tick, two at once). */
+  private async checkReleaseNotices(): Promise<void> {
+    const released = this.works.filter((w) => w.scheduledAt !== undefined && w.privacy === "public" && !w.deleted);
+    for (const work of released) {
+      const items = await this.deps.plaza.dynamo("Query", {
+        TableName: this.deps.plaza.tableName,
+        KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+        FilterExpression: "kind = :kind AND workId = :work",
+        ExpressionAttributeValues: {
+          ":pk": { S: `USER#${work.author.id}` }, ":prefix": { S: "MISSION_ACTIVITY#" },
+          ":kind": { S: "scheduledRelease" }, ":work": { S: work.id },
+        },
+        ConsistentRead: true,
+      });
+      if ((items.Items ?? []).length !== 1) {
+        this.find("release-notice", `${work.id}: ${(items.Items ?? []).length} release notices`);
+      }
+    }
+    this.count("check:release-notices", released.length);
   }
 
   private async drainStream(): Promise<void> {
@@ -957,6 +981,39 @@ export class PlazaRankingSim {
     } while (cursor);
     if (drift) this.find("gsi2-drift", `${drift} works sort by a stale count; first ${first}`);
     this.count("check:index");
+  }
+
+  /** Item sizes by type in the table at the end of the run, and the size the
+   * retired statistics batch's precomputed Top 50 item would have. */
+  async itemSizes() {
+    const byType = new Map<string, number[]>();
+    let start: unknown;
+    do {
+      const page = await this.deps.plaza.dynamo("Scan", {
+        TableName: this.deps.plaza.tableName, ExclusiveStartKey: start,
+      });
+      for (const item of page.Items ?? []) {
+        const type = item.itemType?.S ?? "(none)";
+        const sizes = byType.get(type) ?? [];
+        sizes.push(dynamoItemSize(item));
+        byType.set(type, sizes);
+      }
+      start = page.LastEvaluatedKey;
+    } while (start);
+    const sizes = Object.fromEntries([...byType].sort().map(([type, list]) => [type, {
+      count: list.length,
+      averageBytes: Math.round(list.reduce((a, b) => a + b, 0) / list.length),
+      maxBytes: Math.max(...list),
+    }]));
+    const entries = Array.from({ length: 50 }, (_, i) => ({
+      M: { workId: { S: `s${String(i).padStart(10, "0")}` }, score: { N: String(1_000_000 - i) } },
+    }));
+    const snapshot = dynamoItemSize({
+      pk: { S: "RANKINGSNAPSHOT#MONTHLY" }, sk: { S: "META" }, itemType: { S: "RANKING_SNAPSHOT" },
+      period: { S: "monthly" }, windowId: { S: "202701" }, entries: { L: entries },
+      computedAt: { S: new Date(0).toISOString() },
+    });
+    return { byType: sizes, rankingSnapshotTop50Bytes: snapshot };
   }
 
   summary() {

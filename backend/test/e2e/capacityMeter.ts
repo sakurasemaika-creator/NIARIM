@@ -97,3 +97,33 @@ export class CapacityMeter {
     ]));
   }
 }
+
+type RawValue = {
+  S?: string; N?: string; B?: string; BOOL?: boolean; NULL?: boolean;
+  SS?: string[]; NS?: string[]; L?: RawValue[]; M?: Record<string, RawValue>;
+};
+
+function numberSize(n: string): number {
+  const digits = n.replace(/^-/, "").replace(".", "").replace(/^0+/, "").replace(/0+$/, "");
+  return Math.ceil(Math.max(digits.length, 1) / 2) + 1;
+}
+
+function valueSize(v: RawValue): number {
+  if (v.S !== undefined) return Buffer.byteLength(v.S, "utf8");
+  if (v.N !== undefined) return numberSize(v.N);
+  if (v.B !== undefined) return Buffer.from(v.B, "base64").length;
+  if (v.BOOL !== undefined || v.NULL !== undefined) return 1;
+  if (v.SS) return v.SS.reduce((n, s) => n + Buffer.byteLength(s, "utf8"), 0);
+  if (v.NS) return v.NS.reduce((n, s) => n + numberSize(s), 0);
+  if (v.L) return 3 + v.L.reduce((n, e) => n + 1 + valueSize(e), 0);
+  if (v.M) return 3 + Object.entries(v.M)
+    .reduce((n, [k, e]) => n + 1 + Buffer.byteLength(k, "utf8") + valueSize(e), 0);
+  return 0;
+}
+
+/** Approximate DynamoDB item size in bytes (attribute names + values, the
+ * rules capacity units and the 400 KB item limit are measured by). */
+export function dynamoItemSize(item: Record<string, RawValue>): number {
+  return Object.entries(item)
+    .reduce((n, [k, v]) => n + Buffer.byteLength(k, "utf8") + valueSize(v), 0);
+}

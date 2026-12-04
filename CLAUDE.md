@@ -694,16 +694,28 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   投稿して消すまでの確かめは`backend/scripts/plaza-production-run.mjs`（既定では何もしない。所有者の準備は
   `backend/test/e2e/PRODUCTION_RUN.md`、同じスクリプトを手元で空回しする
   `plaza-e2e-production-run-dynamodb-local.test.ts`）。
-- **`backend/`のDynamoDB容量はAlways Free枠25 RCU/25 WCUちょうど**：
-  `lib/niarim-backend-stack.ts`の`CAPACITY_PLAN`はテーブル本体15＋GSI 7本
-  合計10＝25で上限いっぱい。GSIを足すときは必ずどこかを減らすこと。
-  超過するとProvisioned Throughputの課金が発生する。合成時に総和を検証する
+- **`backend/`のDynamoDB容量はAlways Free枠（25 RCU/25 WCU）の中**：
+  `lib/niarim-backend-stack.ts`の`CAPACITY_PLAN`はテーブル本体15＋GSI 6本
+  合計8＝23（残り2）。GSIを足すときは25を超えないこと（超えるとProvisioned
+  Throughputの課金が発生する）。合成時に総和を検証する
   `assertCapacityWithinFreeTier()`を入れてあるので、はみ出せば
   `cdk synth`（＝CIの`backend-ci.yml`）の段階で落ちる。
-  なお**GSIを4本足すような機能（期間別ランキング等）は枠に入らない**ため、
-  「バッチが事前計算した結果を1アイテムへ書き出し、GetItem 1回で読む」
-  方式を採っている（`src/lib/ranking.ts`の設計メモ参照）。同種の機能を
-  足すときも、まずGSIを使わずに済ませられないか検討すること。
+  **GSIを4本足すような機能（期間別ランキング等）は枠に入らない**ため、期間別の
+  ブックマークランキングは既存のGSI2に期間ごとのパーティション
+  （`BOOKMARK_PERIOD#DAILY#20261227`）を作り、ブックマークの登録・解除と同じ
+  トランザクションで数える（`src/lib/periodBookmarkRanking.ts`）。読むときは
+  上位を強整合性で読み直して非公開を除き、1ページに要る作品だけを読み、
+  次のページのカーソルは読んだ期間を持つ（`"25.20261227"`、0時をまたいでも
+  同じ期間の続き）。`src/lib/ranking.ts`の「バッチが事前計算した1アイテム」
+  （`statsUpdate`・`RANKINGSNAPSHOT`）は本番に置かれていない（CDKに統計バッチは
+  無い）。同種の機能を足すときも、まずGSIを使わずに済ませられないか検討すること。
+  **作品の行はGSI2/3/3AllStates/4にALLで写るので、作品の項目を1つ変えるたびに
+  4つの索引へ書く**（ブックマーク1回で、DynamoDB Localの計算ではGSI2に約8 WCU
+  〔割り当て2〕・GSI3とGSI3AllStatesに約2 WCU〔割り当て1〕）。作品の行に
+  頻繁に変わる項目を足すときは、この書き込みの増え方を先に測ること。容量は
+  `test/plaza-ranking-sim-dynamodb-local.test.ts`（ローカルの作品広場を何日分も
+  早送りする試験、動かし方は`backend/README.md`の「作品広場をローカルで動かして
+  確かめる」）の`NIARIM_PLAZA_SIM_REPORT`で要求ごとに測れる。
 - **依存パッケージのバージョン固定には必ず理由がある**：`pubspec.yaml`の
   `file_picker: 10.3.10`・`share_plus: ^12.0.2`・
   `ffmpeg_kit_flutter_new_video`等は、AARメタデータ不整合やAndroidビルド
