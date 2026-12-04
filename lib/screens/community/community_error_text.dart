@@ -65,6 +65,7 @@ String? communityApiErrorCodeText(
   'WORK_CHANGED' => l10n.communityErrorWorkChanged,
   'VIDEO_NOT_FOUND' => l10n.communityErrorVideoNotFound,
   'VIDEO_NOT_RECENT' => l10n.communityErrorVideoNotRecent,
+  'VIDEO_AGE_RESTRICTED' => l10n.communityErrorVideoAgeRestricted,
   'VIDEO_ALREADY_REGISTERED' => l10n.communityErrorVideoAlreadyRegistered,
   'WORK_DELETED' => l10n.communityErrorWorkDeleted,
   'VIDEO_REGISTRATION_CONFLICT' => l10n.communityErrorVideoRegistrationConflict,

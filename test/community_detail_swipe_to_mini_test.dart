@@ -99,6 +99,30 @@ void main() {
     expect(find.byKey(const Key('communityDetailSwipeToMini')), findsNothing);
   });
 
+  testWidgets('a made-for-kids work has no swipe to the mini player', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = CommunityService();
+    final work = service.works.firstWhere((w) => !w.isShort);
+    // 開くときの更新でキッズ向けと分かった作品（サーバーが取り直した値）。
+    service.applyRefreshedMadeForKids(work.id, true);
+    final preview = await openDetail(tester, service, work);
+    // 詳細画面のまま通常再生はできるが、スワイプの受け口は無い。
+    expect(find.byKey(const Key('communityDetailPlayer')), findsOneWidget);
+    expect(find.byKey(const Key('communityDetailSwipeToMini')), findsNothing);
+
+    // 下へ送ってもミニプレイヤーへは行かず、詳細が開いたまま。
+    await tester.drag(
+      find.byKey(const Key('communityDetailPlayer')),
+      const Offset(0, 160),
+    );
+    await tester.pumpAndSettle();
+    expect(preview.work, isNull);
+    expect(find.byType(CommunityWorkDetailScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('show() keeps the start position and play state it was given', () {
     final preview = CommunityPreviewService();
     final work = CommunityService().works.first;

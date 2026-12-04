@@ -172,6 +172,16 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       : verifyVideoOwnership(snippet, linkedChannelId);
     if (!verification.ok) forbidden(verification.reason, verification.code);
 
+    // 年齢制限の動画は YouTube の埋め込み自体が再生を拒否するため、作品広場
+    // には投稿できない。NIARIM は生年月日を持たないので、年齢による再生も
+    // できない。投稿枠を取る前に弾く。
+    if (snippet.ageRestricted) {
+      badRequest(
+        "この動画は YouTube で年齢制限がかかっているため、作品広場には投稿できません",
+        "VIDEO_AGE_RESTRICTED",
+      );
+    }
+
     // A private video is only scheduled if YouTube confirms publishAt.
     // Never expose a fabricated client-supplied release date as fact.
     const youtubeSchedule = snippet.publishAt;
@@ -235,6 +245,13 @@ export async function createWork(event: APIGatewayProxyEventV2) {
       repostCount: 0,
       isNiarimPublished,
       youtubePrivacyStatus: snippet.privacyStatus,
+      // キッズ向けの判定も投稿時の同じ呼び出しで取ってある（追加の枠なし）。
+      youtubeMadeForKids: snippet.madeForKids,
+      // 年齢制限の判定も投稿時の同じ呼び出しで取ってある（追加の枠なし）。
+      // 投稿時に年齢制限がかかっている動画は上で弾かれるので、ここでは
+      // 常に false。投稿後に YouTube が制限を付けたときに、開くときの
+      // 更新と日次チェックで true に取り直す。
+      youtubeAgeRestricted: snippet.ageRestricted,
       scheduledPublishAt,
       gsi6pk: scheduledPublishAt ? "SCHEDULED" : undefined,
       gsi6sk: scheduledPublishAt,

@@ -80,10 +80,19 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
   // ばかりで数も同じ）でも、画面が持っている古い数を新しい数で置き換え
   // られる。取れなかった項目はキーを出さない（画面は前回の数を表示した
   // ままにし、一度も取れていないときだけ「取得中」）。
+  // キッズ向けの判定も同じ呼び出しで取り直す。画面へは true のときだけ
+  // 返す（false は一覧の値と同じで、無いときは false 扱い）。
+  // 年齢制限の判定も同じ呼び出しで取り直す。投稿後に YouTube が制限を
+  // 付けた作品は広場に残し、画面へ true を返す（アプリは埋め込みの代わり
+  // に「YouTubeで見る」ボタンを出す）。
   let freshCounts: { viewCount?: number; likeCount?: number; commentCount?: number } = {};
+  let freshMadeForKids = false;
+  let freshAgeRestricted = false;
   if (verdict.kind === "visible") {
     const stats = answer.statistics?.get(work.youtubeVideoId);
-    await refreshCountsOnOpen(work, stats);
+    freshMadeForKids = answer.madeForKids.has(work.youtubeVideoId);
+    freshAgeRestricted = answer.ageRestricted.has(work.youtubeVideoId);
+    await refreshCountsOnOpen(work, stats, freshMadeForKids, freshAgeRestricted);
     const viewCount = parseCount(stats?.viewCount);
     const likeCount = parseCount(stats?.likeCount);
     const commentCount = parseCount(stats?.commentCount);
@@ -100,6 +109,8 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
       return ok({
         status: verdict.embeddable ? "available" : "unavailable",
         ...(verdict.embeddable ? freshCounts : {}),
+        ...(verdict.embeddable && freshMadeForKids ? { youtubeMadeForKids: true } : {}),
+        ...(verdict.embeddable && freshAgeRestricted ? { youtubeAgeRestricted: true } : {}),
       });
     }
     return ok({ status: hiddenPlaybackStatus(work) });
@@ -111,6 +122,8 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
       return ok({
         status: verdict.embeddable ? "available" : "unavailable",
         ...(verdict.embeddable ? freshCounts : {}),
+        ...(verdict.embeddable && freshMadeForKids ? { youtubeMadeForKids: true } : {}),
+        ...(verdict.embeddable && freshAgeRestricted ? { youtubeAgeRestricted: true } : {}),
       });
     case "private":
       await hideOnAnswer(work, "private");
@@ -210,16 +223,34 @@ async function settle(write: () => Promise<boolean>): Promise<boolean> {
  * - 前回の取り直しから24時間以上経っている（時計の更新）
  * - 数が削除済み（期限切れで消されたあと、開かれて取り直す）
  * それ以外（最近取り直したばかりで数も同じ）は書かない。
+ * キッズ向けの判定も同じ呼び出しで取り直す。変わったときは数に変化が
+ * 無くても書く（YouTube側で後から「子ども向け」に変わることがある）。
+ * 年齢制限の判定も同じ呼び出しで取り直す。変わったときは数に変化が
+ * 無くても書く（YouTube側で後から年齢制限を付けることがある）。
  * 保存に失敗しても呼び出し元には伝えない（判定は "available" のまま）。
  */
 async function refreshCountsOnOpen(
   work: WorkItem,
   statistics: { viewCount?: string; likeCount?: string; commentCount?: string } | undefined,
+  madeForKids?: boolean,
+  ageRestricted?: boolean,
 ): Promise<void> {
   const viewCount = parseCount(statistics?.viewCount);
   const likeCount = parseCount(statistics?.likeCount);
   const commentCount = parseCount(statistics?.commentCount);
-  if (viewCount === undefined && likeCount === undefined && commentCount === undefined) return;
+  const kidsChanged =
+    madeForKids !== undefined &&
+    madeForKids !== (work.youtubeMadeForKids ?? false);
+  const ageChanged =
+    ageRestricted !== undefined &&
+    ageRestricted !== (work.youtubeAgeRestricted ?? false);
+  if (
+    viewCount === undefined &&
+    likeCount === undefined &&
+    commentCount === undefined &&
+    !kidsChanged &&
+    !ageChanged
+  ) return;
   const now = new Date();
   const fetchedAt = work.lastFetchedAt ? Date.parse(work.lastFetchedAt) : NaN;
   const ageMs = Number.isNaN(fetchedAt)
@@ -231,29 +262,41 @@ async function refreshCountsOnOpen(
   const countsWereExpired = work.viewCount === undefined ||
     work.likeCount === undefined ||
     work.commentCount === undefined;
-  if (!changed && !countsWereExpired && ageMs < 24 * 60 * 60 * 1000) return;
+  if (!changed && !countsWereExpired && !kidsChanged && !ageChanged && ageMs < 24 * 60 * 60 * 1000) return;
   // 取れた数だけ書く（片方だけ欠けているとき、もう片方の保存値もなければ
   // その項目は SET に含めない。未定義の値を渡すと更新が失敗するため）。
   const views = viewCount ?? work.viewCount;
   const likes = likeCount ?? work.likeCount;
   const comments = commentCount ?? work.commentCount;
-  if (views === undefined && likes === undefined && comments === undefined) return;
-  const setParts = ["lastFetchedAt = :now"];
+  const hasCounts = views !== undefined || likes !== undefined || comments !== undefined;
+  if (!hasCounts && !kidsChanged && !ageChanged) return;
+  const setParts: string[] = [];
   const values: Record<string, unknown> = {
-    ":now": now.toISOString(),
     ":type": TABLE_ITEM_TYPE.Work,
   };
-  if (views !== undefined) {
-    setParts.push("viewCount = :views");
-    values[":views"] = views;
+  if (hasCounts) {
+    setParts.push("lastFetchedAt = :now");
+    values[":now"] = now.toISOString();
+    if (views !== undefined) {
+      setParts.push("viewCount = :views");
+      values[":views"] = views;
+    }
+    if (likes !== undefined) {
+      setParts.push("likeCount = :likes");
+      values[":likes"] = likes;
+    }
+    if (comments !== undefined) {
+      setParts.push("commentCount = :comments");
+      values[":comments"] = comments;
+    }
   }
-  if (likes !== undefined) {
-    setParts.push("likeCount = :likes");
-    values[":likes"] = likes;
+  if (kidsChanged) {
+    setParts.push("youtubeMadeForKids = :kids");
+    values[":kids"] = madeForKids;
   }
-  if (comments !== undefined) {
-    setParts.push("commentCount = :comments");
-    values[":comments"] = comments;
+  if (ageChanged) {
+    setParts.push("youtubeAgeRestricted = :ageRestricted");
+    values[":ageRestricted"] = ageRestricted;
   }
   try {
     await ddb.send(new UpdateCommand({

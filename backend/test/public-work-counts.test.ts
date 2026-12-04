@@ -80,3 +80,17 @@ describe("toPublicWork view/like/comment counts", () => {
     expect("commentCount" in out).toBe(false);
   });
 });
+
+describe("toPublicWork made-for-kids flag", () => {
+  it("exposes youtubeMadeForKids when YouTube reported the video as made for kids", () => {
+    const out = toPublicWork(makeWork({ youtubeMadeForKids: true }));
+    expect(out.youtubeMadeForKids).toBe(true);
+  });
+
+  it("exposes false when the flag was never saved (works registered before it existed)", () => {
+    const work = makeWork();
+    delete work.youtubeMadeForKids;
+    const out = toPublicWork(work);
+    expect(out.youtubeMadeForKids).toBe(false);
+  });
+});

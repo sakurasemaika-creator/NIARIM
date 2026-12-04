@@ -35,6 +35,16 @@ class ApiWork {
   final bool isUnavailable;
   final bool containsGenerativeAiImageOrVideo;
 
+  /// YouTube側の「子ども向け」判定（`status.madeForKids`）。公開作品の
+  /// 返事には常に入る（古い作品は false）。
+  final bool youtubeMadeForKids;
+
+  /// YouTube側の年齢制限（`contentDetails.contentRating.ytRating` が
+  /// `ytAgeRestricted`）。投稿後に YouTube が制限を付けた作品は広場に
+  /// 残り、アプリは「YouTubeで見る」ボタンを出す。公開作品の返事には
+  /// 常に入る（古い作品は false）。
+  final bool youtubeAgeRestricted;
+
   /// Owner-list responses include the current YouTube privacy state so the app
   /// can distinguish a NIARIM-hidden work from a work forced hidden by YouTube.
   /// Public list responses intentionally omit it.
@@ -72,6 +82,8 @@ class ApiWork {
     required this.isNiarimPublished,
     this.isUnavailable = false,
     required this.containsGenerativeAiImageOrVideo,
+    this.youtubeMadeForKids = false,
+    this.youtubeAgeRestricted = false,
     this.youtubePrivacyStatus,
     this.scheduledPublishAt,
     this.projectFps = 0,
@@ -109,6 +121,8 @@ class ApiWork {
     isUnavailable: json['isUnavailable'] == true,
     containsGenerativeAiImageOrVideo:
         json['containsGenerativeAiImageOrVideo'] == true,
+    youtubeMadeForKids: json['youtubeMadeForKids'] == true,
+    youtubeAgeRestricted: json['youtubeAgeRestricted'] == true,
     youtubePrivacyStatus: json['youtubePrivacyStatus'] as String?,
     scheduledPublishAt: _nullableDateTime(json['scheduledPublishAt']),
     projectFps: _int(json['projectFps']),
@@ -150,6 +164,8 @@ class ApiWork {
           isNiarimPublished: isNiarimPublished,
           isShort: isShort,
           containsGenerativeAiImageOrVideo: containsGenerativeAiImageOrVideo,
+          youtubeMadeForKids: youtubeMadeForKids,
+          youtubeAgeRestricted: youtubeAgeRestricted,
         );
 }
 

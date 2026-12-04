@@ -126,6 +126,23 @@ export interface WorkItem {
   // 13章：YouTube側の状態。強制非表示の判定に使う
   // （'private'または'deleted'のとき強制非表示）。
   youtubePrivacyStatus: YoutubePrivacyStatus;
+  /**
+   * YouTube側の「子ども向け」判定（`status.madeForKids`）。投稿時に
+   * `videos.list` で取り、開くときの更新と日次チェックで取り直す。
+   * キッズ向け動画は投稿・表示・通常再生は許可し、ミニプレイヤーだけ
+   * 止める（コメントも YouTube 側で無効になる）ため、アプリがこの値で
+   * 振る舞いを変える。古い作品は属性が無く、false 扱い。
+   */
+  youtubeMadeForKids?: boolean;
+  /**
+   * YouTube側の年齢制限（`contentDetails.contentRating.ytRating` が
+   * `ytAgeRestricted`）。投稿時には年齢制限の動画は弾かれるが、投稿後に
+   * YouTube が自動で年齢制限を付けた作品は広場に残す。その作品は埋め込み
+   * では再生できないため、アプリは「YouTubeで見る」ボタンを出し、外部で
+   * 開く。開くときの更新と日次チェックで取り直す。古い作品は属性が無く、
+   * false 扱い。
+   */
+  youtubeAgeRestricted?: boolean;
   /** YouTube-confirmed reservation time (owner-only until publication). */
   scheduledPublishAt?: string;
   // Set while the YouTube status check keeps the work off the plaza because

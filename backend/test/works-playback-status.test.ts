@@ -174,7 +174,7 @@ describe("playback-status on-open statistics refresh", () => {
     const res = await getPlaybackStatus("abcdefghijk");
     expect((res as { body: string }).body).toContain("available");
     const url = fetchMock.mock.calls[0][0] as URL;
-    expect(url.searchParams.get("part")).toBe("status,statistics");
+    expect(url.searchParams.get("part")).toBe("status,statistics,contentDetails");
     expect(updates()).toHaveLength(1);
     expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({
       ":views": 42,
@@ -268,12 +268,131 @@ describe("playback-status on-open statistics refresh", () => {
     expect("commentCount" in body).toBe(false);
   });
 
+  it("returns youtubeMadeForKids when YouTube reports the video as made for kids", async () => {
+    currentWork = makeWork();
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public", madeForKids: true },
+      statistics: { viewCount: "42", likeCount: "9", commentCount: "4" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    const body = JSON.parse((res as { body: string }).body) as Record<
+      string,
+      unknown
+    >;
+    expect(body["status"]).toBe("available");
+    expect(body["youtubeMadeForKids"]).toBe(true);
+  });
+
+  it("omits youtubeMadeForKids from the response when the video is not made for kids", async () => {
+    currentWork = makeWork();
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public", madeForKids: false },
+      statistics: { viewCount: "42", likeCount: "9", commentCount: "4" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    const body = JSON.parse((res as { body: string }).body) as Record<
+      string,
+      unknown
+    >;
+    expect(body["status"]).toBe("available");
+    expect("youtubeMadeForKids" in body).toBe(false);
+  });
+
+  it("writes the flag when YouTube reclassifies the video, even when the counts are unchanged", async () => {
+    currentWork = makeWork({
+      lastFetchedAt: new Date().toISOString(),
+      youtubeMadeForKids: false,
+    });
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public", madeForKids: true },
+      statistics: { viewCount: "100", likeCount: "5", commentCount: "2" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    const body = JSON.parse((res as { body: string }).body) as Record<
+      string,
+      unknown
+    >;
+    expect(body["youtubeMadeForKids"]).toBe(true);
+    expect(updates()).toHaveLength(1);
+    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({
+      ":kids": true,
+    });
+    expect(updates()[0].input.UpdateExpression).toContain(
+      "youtubeMadeForKids = :kids",
+    );
+  });
+
   it("does not save counts for an unavailable video", async () => {
     currentWork = makeWork();
     mockYoutube({ id: "other-video" });
     const res = await getPlaybackStatus("abcdefghijk");
     expect((res as { body: string }).body).toContain("unavailable");
     expect(updates()).toHaveLength(0);
+  });
+
+  it("returns youtubeAgeRestricted when YouTube reports the video as age-restricted (and keeps it available)", async () => {
+    // A video YouTube restricted after it was posted stays in the plaza.
+    // The embedded player refuses it, so the app shows a "Watch on
+    // YouTube" button instead; the playback status stays "available".
+    currentWork = makeWork();
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public" },
+      contentDetails: { contentRating: { ytRating: "ytAgeRestricted" } },
+      statistics: { viewCount: "42", likeCount: "9", commentCount: "4" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    const body = JSON.parse((res as { body: string }).body) as Record<
+      string,
+      unknown
+    >;
+    expect(body["status"]).toBe("available");
+    expect(body["youtubeAgeRestricted"]).toBe(true);
+  });
+
+  it("omits youtubeAgeRestricted from the response when the video is not age-restricted", async () => {
+    currentWork = makeWork();
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public" },
+      statistics: { viewCount: "42", likeCount: "9", commentCount: "4" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    const body = JSON.parse((res as { body: string }).body) as Record<
+      string,
+      unknown
+    >;
+    expect(body["status"]).toBe("available");
+    expect("youtubeAgeRestricted" in body).toBe(false);
+  });
+
+  it("writes the flag when YouTube applies the restriction after posting, even when the counts are unchanged", async () => {
+    currentWork = makeWork({
+      lastFetchedAt: new Date().toISOString(),
+      youtubeAgeRestricted: false,
+    });
+    mockYoutube({
+      id: "abcdefghijk",
+      status: { privacyStatus: "public" },
+      contentDetails: { contentRating: { ytRating: "ytAgeRestricted" } },
+      statistics: { viewCount: "100", likeCount: "5", commentCount: "2" },
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    const body = JSON.parse((res as { body: string }).body) as Record<
+      string,
+      unknown
+    >;
+    expect(body["youtubeAgeRestricted"]).toBe(true);
+    expect(updates()).toHaveLength(1);
+    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({
+      ":ageRestricted": true,
+    });
+    expect(updates()[0].input.UpdateExpression).toContain(
+      "youtubeAgeRestricted = :ageRestricted",
+    );
   });
 
   it("does not save counts when the YouTube call fails", async () => {

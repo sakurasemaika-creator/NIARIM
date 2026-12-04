@@ -15,6 +15,7 @@ class CommunityYoutubeCommentsSection extends StatefulWidget {
     required this.workId,
     required this.onOpenYouTube,
     this.initiallyExpanded = false,
+    this.isMadeForKids = false,
   });
 
   final String workId;
@@ -23,6 +24,11 @@ class CommunityYoutubeCommentsSection extends StatefulWidget {
   /// Opened on purpose (the portrait mode's comments button): load at once
   /// instead of waiting for the section to be expanded.
   final bool initiallyExpanded;
+
+  /// The video is made for kids: YouTube disables its comments, so the
+  /// section explains that instead of the generic "unavailable" message
+  /// (and offers no retry: the comments stay disabled).
+  final bool isMadeForKids;
 
   @override
   State<CommunityYoutubeCommentsSection> createState() =>
@@ -205,8 +211,12 @@ class _CommunityYoutubeCommentsSectionState
                 child: CircularProgressIndicator(),
               )
             else if (_unavailable || _failed) ...[
-              Text(labels.unavailable),
-              TextButton(onPressed: () => _load(), child: Text(labels.retry)),
+              if (widget.isMadeForKids)
+                Text(labels.madeForKids)
+              else ...[
+                Text(labels.unavailable),
+                TextButton(onPressed: () => _load(), child: Text(labels.retry)),
+              ],
             ] else if (_loaded && _comments.isEmpty)
               Text(labels.noComments),
             for (final comment in _comments.take(_visibleCount)) ...[

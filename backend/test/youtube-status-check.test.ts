@@ -28,6 +28,10 @@ const MORNING = new Date("2026-12-04T19:30:00.000Z");
 type VideoState = "public" | "unlisted" | "private" | "privateListed" | "gone";
 type Mode = "ok" | "http403" | "network" | "malformed" | "noCanary";
 const videos = new Map<string, VideoState>();
+/** Videos YouTube reports as made for kids (`status.madeForKids`). */
+const kidsVideos = new Set<string>();
+/** Videos YouTube reports as age-restricted (`contentDetails.contentRating.ytRating`). */
+const ageRestrictedVideos = new Set<string>();
 let mode: Mode = "ok";
 let requests: URL[] = [];
 
@@ -45,7 +49,7 @@ const fetchStub = vi.fn(async (input: unknown) => {
     if (id === CANARY) return mode === "noCanary" ? [] : [{ id, status: { privacyStatus: "public" } }];
     const state = videos.get(id) ?? "public";
     if (state === "gone" || state === "private") return [];
-    return [{ id, status: { privacyStatus: state === "privateListed" ? "private" : state } }];
+    return [{ id, status: { privacyStatus: state === "privateListed" ? "private" : state, ...(kidsVideos.has(id) ? { madeForKids: true } : {}) }, ...(ageRestrictedVideos.has(id) ? { contentDetails: { contentRating: { ytRating: "ytAgeRestricted" } } } : {}) }];
   });
   return Response.json({ kind: "youtube#videoListResponse", items });
 });
@@ -114,6 +118,8 @@ beforeEach(() => {
   fake.items.clear();
   fake.calls = [];
   videos.clear();
+  kidsVideos.clear();
+  ageRestrictedVideos.clear();
   mode = "ok";
   requests = [];
   fetchStub.mockClear();
@@ -151,8 +157,7 @@ describe("daily YouTube status check", () => {
     expect(state()).toMatchObject({ stage: "done", checkedWorks: 2, hiddenWorks: 1, restoredWorks: 0 });
   });
 
-  it("hides a work whose video was made private (listed or not)", async () => {
-    seedPlazaWork(videoId(1));
+  it("hides a work whose video was made private (listed or not)", async () => {    seedPlazaWork(videoId(1));
     seedPlazaWork(videoId(2));
     videos.set(videoId(1), "private");
     videos.set(videoId(2), "privateListed");
@@ -161,6 +166,30 @@ describe("daily YouTube status check", () => {
     expect(work(videoId(2))).toMatchObject({ youtubePrivacyStatus: "private", youtubeHiddenReason: "private" });
     expect(listed(videoId(1))).toEqual(NOT_LISTED);
     expect(listed(videoId(2))).toEqual(NOT_LISTED);
+  });
+
+  it("does not hide a work whose video became age-restricted, and records the flag", async () => {
+    // A video YouTube restricted after it was posted stays in the plaza.
+    // The app shows a "Watch on YouTube" button instead of the embedded
+    // player; only the flag is saved.
+    seedPlazaWork(videoId(1));
+    seedPlazaWork(videoId(2));
+    ageRestrictedVideos.add(videoId(1));
+    await runPass();
+    expect(work(videoId(1)).youtubeAgeRestricted).toBe(true);
+    expect(work(videoId(1))).toMatchObject({ youtubePrivacyStatus: "public" });
+    expect(listed(videoId(1))).toEqual(LISTED);
+    // Untouched neighbour.
+    expect(work(videoId(2))).toMatchObject({ youtubePrivacyStatus: "public" });
+    expect(listed(videoId(2))).toEqual(LISTED);
+    expect(state()).toMatchObject({ hiddenWorks: 0, restoredWorks: 0 });
+  });
+
+  it("clears the age-restricted flag when YouTube no longer reports the video as age-restricted", async () => {
+    seedPlazaWork(videoId(1), { youtubeAgeRestricted: true });
+    await runPass();
+    expect(work(videoId(1)).youtubeAgeRestricted).toBe(false);
+    expect(listed(videoId(1))).toEqual(LISTED);
   });
 
   it("brings a hidden work back on the next day's pass when the video is public or unlisted again", async () => {
@@ -291,6 +320,21 @@ describe("daily YouTube status check", () => {
     expect(requests).toHaveLength(0);
   });
 
+  it("saves the made-for-kids flag when YouTube reports a video as made for kids", async () => {
+    seedPlazaWork(videoId(1));
+    kidsVideos.add(videoId(1));
+    await runPass();
+    expect(work(videoId(1)).youtubeMadeForKids).toBe(true);
+    expect(listed(videoId(1))).toEqual(LISTED);
+  });
+
+  it("clears the made-for-kids flag when YouTube no longer reports the video as made for kids", async () => {
+    seedPlazaWork(videoId(1), { youtubeMadeForKids: true });
+    await runPass();
+    expect(work(videoId(1)).youtubeMadeForKids).toBe(false);
+    expect(listed(videoId(1))).toEqual(LISTED);
+  });
+
   it("runs once per JST day from 04:00, 49 works and one status-only call per minute", async () => {
     for (let n = 1; n <= 120; n++) seedPlazaWork(videoId(n));
     videos.set(videoId(77), "gone");
@@ -303,7 +347,7 @@ describe("daily YouTube status check", () => {
     expect(requests).toHaveLength(3);
     for (const url of requests) {
       expect(url.pathname).toBe("/youtube/v3/videos");
-      expect(url.searchParams.get("part")).toBe("status");
+      expect(url.searchParams.get("part")).toBe("status,contentDetails");
       const ids = url.searchParams.get("id")!.split(",");
       expect(ids.length).toBeLessThanOrEqual(50);
       expect(ids.at(-1)).toBe(CANARY);
@@ -405,7 +449,7 @@ describe("playback check", () => {
     expect(await playback(videoId(1))).toBe("available");
     // 開くたびの統計更新は同じ videos.list 呼び出しに part=statistics を
     // 追加するだけ（追加の枠は使わない）ため、再生可否の確認も統計付き。
-    expect(requests[0].searchParams.get("part")).toBe("status,statistics");
+    expect(requests[0].searchParams.get("part")).toBe("status,statistics,contentDetails");
     expect(requests[0].searchParams.get("id")).toBe(`${videoId(1)},${CANARY}`);
   });
 });

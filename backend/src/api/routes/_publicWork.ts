@@ -31,6 +31,12 @@ export function toPublicWork(item: WorkWithProjectMetadata) {
     ...(typeof item.commentCount === "number"
       ? { commentCount: item.commentCount }
       : {}),
+    // YouTube側の「子ども向け」判定。無い作品（この導入より前に登録された
+    // もの）は false 扱い。
+    youtubeMadeForKids: item.youtubeMadeForKids ?? false,
+    // YouTube側の年齢制限。投稿後に YouTube が制限を付けた作品は広場に
+    // 残し、アプリは「YouTubeで見る」ボタンを出す。無い作品は false 扱い。
+    youtubeAgeRestricted: item.youtubeAgeRestricted ?? false,
     isShort: item.isShort,
     containsGenerativeAiImageOrVideo:
       item.containsGenerativeAiImageOrVideo ?? false,

@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/font_fallback.dart';
 import '../../../l10n/app_localizations.dart';
@@ -123,6 +124,35 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     if (workId == null) return;
     setState(() => _playbackStatus = CommunityPlaybackStatus.checking);
     _checkPlayback(workId);
+  }
+
+  /// Opens the video on YouTube itself. An age-restricted video stays in
+  /// the plaza, but the embedded player refuses it, so the preview shows
+  /// a "Watch on YouTube" button instead.
+  Future<void> _openYoutube(String workId) async {
+    if (!CommunityYoutubePlayer.isValidVideoId(workId)) return;
+    final url = Uri.https('www.youtube.com', '/watch', {'v': workId});
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // Opening externally is best-effort; the preview stays open.
+    }
+  }
+
+  Widget _ageRestrictedWatchButton(String workId, double height) {
+    return SizedBox(
+      height: height,
+      child: Center(
+        child: FilledButton.icon(
+          key: const Key('communityPreviewWatchOnYoutube'),
+          onPressed: () => _openYoutube(workId),
+          icon: const Icon(Icons.smart_display_outlined),
+          label: Text(
+            AppLocalizations.of(context)!.communityWorkDetailViewOnYoutube,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -641,6 +671,11 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
                                       ? CommunityPlaybackStatusView(
                                           status: _playbackStatus,
                                           onRetry: _retryPlayback,
+                                        )
+                                      : work.youtubeAgeRestricted
+                                      ? _ageRestrictedWatchButton(
+                                          work.id,
+                                          playerHeight,
                                         )
                                       : CommunityYoutubePlayer(
                                           key: ValueKey(

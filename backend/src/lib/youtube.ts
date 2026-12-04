@@ -23,6 +23,14 @@ export interface YoutubeVideoSnippet {
   thumbnailUrl: string;
   privacyStatus: "public" | "unlisted" | "private";
   publishAt?: string;
+  /** YouTube側の「子ども向け」判定（`status.madeForKids`）。同じ
+   * `videos.list` の呼び出しで取るため、追加の枠は使わない。 */
+  madeForKids: boolean;
+  /** YouTube側の年齢制限（`contentDetails.contentRating.ytRating` が
+   * `ytAgeRestricted`）。同じ `videos.list` の呼び出しで取るため、追加の
+   * 枠は使わない。年齢制限の動画は埋め込み自体が再生を拒否するため、
+   * 作品広場には投稿できない。 */
+  ageRestricted: boolean;
   // 投稿時の同じ呼び出しで取る再生回数・高評価数・コメント数。
   // 取れなかったときは無し（投稿したばかりの作品が「取得中」に
   // 見えないようにする）。
@@ -62,9 +70,11 @@ async function callYoutubeApi<T>(
 
 /**
  * `videos.list`（6章のvideoId所有者検証・13章の状態確認で使用）。
- * `part=snippet,status,statistics`。クォータ消費は通常枠で軽微（10章）。
+ * `part=snippet,status,statistics,contentDetails`。クォータ消費は通常枠で軽微（10章）。
  * statistics も同じ1回の呼び出しで取る（追加の枠は使わない）ため、
  * 投稿したばかりの作品に再生回数・高評価数・コメント数がすぐ入る。
+ * contentDetails も同じ呼び出しで取り、年齢制限（ytAgeRestricted）だけを
+ * 読む（part を増やしても枠は増えない）。
  */
 export async function getVideoSnippet(
   videoId: string,
@@ -82,10 +92,14 @@ export async function getVideoSnippet(
       status: {
         privacyStatus: "public" | "unlisted" | "private";
         publishAt?: string;
+        madeForKids?: boolean;
+      };
+      contentDetails?: {
+        contentRating?: { ytRating?: string };
       };
       statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
     }>;
-  }>("videos", { part: "snippet,status,statistics", id: videoId }, accessToken);
+  }>("videos", { part: "snippet,status,statistics,contentDetails", id: videoId }, accessToken);
 
   const item = data.items[0];
   if (!item) return null;
@@ -98,6 +112,15 @@ export async function getVideoSnippet(
       item.snippet.thumbnails.high?.url ?? item.snippet.thumbnails.default.url,
     privacyStatus: item.status.privacyStatus,
     publishAt: item.status.publishAt,
+    // `madeForKids` は `part=status` に既に含まれている。キッズ向け動画は
+    // 投稿・表示・通常再生は許可し、ミニプレイヤーだけ止める（コメントも
+    // YouTube側で無効になる）ため、作品に保存してアプリへ伝える。
+    madeForKids: item.status.madeForKids === true,
+    // 年齢制限は `part=contentDetails` の `contentRating.ytRating` で見る。
+    // 年齢制限の動画は YouTube の埋め込み自体が再生を拒否するため、投稿
+    // 時に弾く（NIARIM は生年月日を持たないので年齢による再生もできない）。
+    ageRestricted:
+      item.contentDetails?.contentRating?.ytRating === "ytAgeRestricted",
     // 統計が返らなかったとき（コメント無効など）は無し。投稿自体は
     // 失敗させず、開くときの更新か掃引で後から値が入る。
     viewCount: parseCount(item.statistics?.viewCount),

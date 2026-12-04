@@ -86,8 +86,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// 止めたまま。プレーヤーの上には何も重ねない（YouTubeの決まり）：
   /// 縦の送りだけを受ける見えない受け口で包み、タップ・横の送り
   /// （シークバー）はプレーヤーへ届く。
+  /// キッズ向けの作品はミニプレイヤーへ送らない（YouTubeのミニプレイヤー
+  /// 制限の趣旨に合わせる）。詳細画面のまま再生させる。
   Widget _swipeDownToMiniPlayer(CommunityWork work, Widget player) {
-    if (work.isShort) return player;
+    if (work.isShort || work.youtubeMadeForKids) return player;
     return GestureDetector(
       key: const Key('communityDetailSwipeToMini'),
       onVerticalDragStart: (_) => _swipeDown = 0,
@@ -172,28 +174,55 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         // Owner-only details are not in the service cache, so refresh
         // their counts here. Cached works are updated by the service.
         // The previous counts stay until a fresh observation arrives.
-        _ownerOnlyWork = _applyFreshCounts(_ownerOnlyWork, result);
+        _ownerOnlyWork = _applyFreshPlayback(_ownerOnlyWork, result);
       });
     }
     return result.status;
   }
 
-  /// Returns [work] with freshly observed counts applied, or [work]
-  /// unchanged when the check returned no counts.
-  CommunityWork? _applyFreshCounts(
+  /// Returns [work] with freshly observed counts and the made-for-kids /
+  /// age-restriction flags applied, or [work] unchanged when the check
+  /// returned none of them.
+  CommunityWork? _applyFreshPlayback(
     CommunityWork? work,
     PlaybackStatusResult result,
   ) {
     if (work == null) return null;
     if (result.viewCount == null &&
         result.likeCount == null &&
-        result.commentCount == null) {
+        result.commentCount == null &&
+        result.youtubeMadeForKids == null &&
+        result.youtubeAgeRestricted == null) {
       return work;
     }
     return work.copyWith(
       viewCount: result.viewCount ?? work.viewCount,
       likeCount: result.likeCount ?? work.likeCount,
       commentCount: result.commentCount ?? work.commentCount,
+      youtubeMadeForKids: result.youtubeMadeForKids ?? work.youtubeMadeForKids,
+      youtubeAgeRestricted:
+          result.youtubeAgeRestricted ?? work.youtubeAgeRestricted,
+    );
+  }
+
+  /// An age-restricted video stays in the plaza, but the embedded player
+  /// refuses it. Show a "Watch on YouTube" button in the player area
+  /// instead, opening the video externally (the viewer watches it there
+  /// with their own signed-in 18+ YouTube account).
+  Widget _ageRestrictedWatchButton(CommunityWork work, double height) {
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Center(
+        child: FilledButton.icon(
+          key: const Key('communityDetailWatchOnYoutube'),
+          onPressed: () => _openYoutubeIfAvailable(work.id),
+          icon: const Icon(Icons.smart_display_outlined),
+          label: Text(
+            AppLocalizations.of(context)!.communityWorkDetailViewOnYoutube,
+          ),
+        ),
+      ),
     );
   }
 
@@ -809,36 +838,38 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
               ),
             ),
           if (_playbackStatus == CommunityPlaybackStatus.available)
-            _swipeDownToMiniPlayer(
-              work,
-              CommunityYoutubePlayer(
-                key: ValueKey('communityDetailYoutube-${work.id}'),
-                videoId: work.id,
-                playing: false,
-                detailPreviewHeight: previewHeight,
-                handle: _playerHandle,
-                validatePlayback: () async {
-                  final result = await context
-                      .read<CommunityService>()
-                      .playbackStatus(work.id);
-                  final status = result.status;
-                  if (mounted && widget.workId == work.id) {
-                    setState(() {
-                      if (status != CommunityPlaybackStatus.available) {
-                        _playbackStatus = status;
-                      }
-                      _ownerOnlyWork = _applyFreshCounts(
-                        _ownerOnlyWork,
-                        result,
-                      );
-                    });
-                  }
-                  return mounted &&
-                      widget.workId == work.id &&
-                      status == CommunityPlaybackStatus.available;
-                },
-              ),
-            )
+            work.youtubeAgeRestricted
+                ? _ageRestrictedWatchButton(work, previewHeight)
+                : _swipeDownToMiniPlayer(
+                    work,
+                    CommunityYoutubePlayer(
+                      key: ValueKey('communityDetailYoutube-${work.id}'),
+                      videoId: work.id,
+                      playing: false,
+                      detailPreviewHeight: previewHeight,
+                      handle: _playerHandle,
+                      validatePlayback: () async {
+                        final result = await context
+                            .read<CommunityService>()
+                            .playbackStatus(work.id);
+                        final status = result.status;
+                        if (mounted && widget.workId == work.id) {
+                          setState(() {
+                            if (status != CommunityPlaybackStatus.available) {
+                              _playbackStatus = status;
+                            }
+                            _ownerOnlyWork = _applyFreshPlayback(
+                              _ownerOnlyWork,
+                              result,
+                            );
+                          });
+                        }
+                        return mounted &&
+                            widget.workId == work.id &&
+                            status == CommunityPlaybackStatus.available;
+                      },
+                    ),
+                  )
           else
             SizedBox(
               height: previewHeight,
@@ -995,6 +1026,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         CommunityYoutubeCommentsSection(
           key: ValueKey('communityYoutubeComments-${work.id}'),
           workId: work.id,
+          isMadeForKids: work.youtubeMadeForKids,
           onOpenYouTube: () => _openYoutubeIfAvailable(work.id),
         ),
         const SizedBox(height: 20),

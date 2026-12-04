@@ -188,6 +188,8 @@ describe("work registration AI image/video disclosure", () => {
       title: "Work",
       thumbnailUrl: "",
       privacyStatus: "public",
+      madeForKids: true,
+      ageRestricted: false,
       viewCount: 250,
       likeCount: 12,
       commentCount: 3,
@@ -197,6 +199,7 @@ describe("work registration AI image/video disclosure", () => {
     expect(storedWork()?.viewCount).toBe(250);
     expect(storedWork()?.likeCount).toBe(12);
     expect(storedWork()?.commentCount).toBe(3);
+    expect(storedWork()?.youtubeMadeForKids).toBe(true);
     const body = JSON.parse(result.body ?? "{}").work as Record<
       string,
       unknown
@@ -204,6 +207,7 @@ describe("work registration AI image/video disclosure", () => {
     expect(body["viewCount"]).toBe(250);
     expect(body["likeCount"]).toBe(12);
     expect(body["commentCount"]).toBe(3);
+    expect(body["youtubeMadeForKids"]).toBe(true);
   });
 
   it("still posts when the statistics are not returned", async () => {
@@ -214,11 +218,14 @@ describe("work registration AI image/video disclosure", () => {
       title: "Work",
       thumbnailUrl: "",
       privacyStatus: "public",
+      madeForKids: false,
+      ageRestricted: false,
     });
     const result = await post({});
     expect(result.statusCode).toBe(201);
     expect(storedWork()?.viewCount).toBeUndefined();
     expect(storedWork()?.likeCount).toBeUndefined();
     expect(storedWork()?.commentCount).toBeUndefined();
+    expect(storedWork()?.youtubeMadeForKids).toBe(false);
   });
 });

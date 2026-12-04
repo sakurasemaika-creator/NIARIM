@@ -17,18 +17,29 @@ enum CommunityPlaybackStatus {
 /// [commentCount] are the counts freshly observed from YouTube when the
 /// work is opened; they are absent when YouTube did not return them. A
 /// previously shown count stays on screen until a fresh one arrives.
+/// [youtubeMadeForKids] is true only when YouTube freshly reported the
+/// video as made for kids; it is absent otherwise (including when the
+/// video is not made for kids).
+/// [youtubeAgeRestricted] is true only when YouTube freshly reported the
+/// video as age-restricted (a restriction applied after posting); it is
+/// absent otherwise. The work stays listed, and the app shows a "Watch
+/// on YouTube" button instead of the embedded player.
 class PlaybackStatusResult {
   const PlaybackStatusResult({
     required this.status,
     this.viewCount,
     this.likeCount,
     this.commentCount,
+    this.youtubeMadeForKids,
+    this.youtubeAgeRestricted,
   });
 
   final CommunityPlaybackStatus status;
   final int? viewCount;
   final int? likeCount;
   final int? commentCount;
+  final bool? youtubeMadeForKids;
+  final bool? youtubeAgeRestricted;
 }
 
 int? _parseCount(Object? value) {
@@ -147,6 +158,12 @@ class CommunityApi {
       likeCount: _parseCount(json['likeCount']),
       commentCount: _parseCount(json['commentCount']),
       viewCount: _parseCount(json['viewCount']),
+      youtubeMadeForKids: json['youtubeMadeForKids'] is bool
+          ? json['youtubeMadeForKids'] as bool
+          : null,
+      youtubeAgeRestricted: json['youtubeAgeRestricted'] is bool
+          ? json['youtubeAgeRestricted'] as bool
+          : null,
     );
   }
 

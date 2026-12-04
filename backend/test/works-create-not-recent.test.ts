@@ -27,7 +27,10 @@ vi.mock("../src/lib/quota", () => ({
   })),
   releasePostQuota: vi.fn(async () => {}),
 }));
-const { publishedAt } = vi.hoisted(() => ({ publishedAt: { value: "" } }));
+const { publishedAt, ageRestricted } = vi.hoisted(() => ({
+  publishedAt: { value: "" },
+  ageRestricted: { value: false },
+}));
 vi.mock("../src/lib/youtube", async (original) => ({
   ...(await original<typeof import("../src/lib/youtube")>()),
   getOwnChannelInfo: vi.fn(),
@@ -38,6 +41,7 @@ vi.mock("../src/lib/youtube", async (original) => ({
     title: "Work",
     thumbnailUrl: "",
     privacyStatus: "unlisted",
+    ageRestricted: ageRestricted.value,
   })),
 }));
 
@@ -72,6 +76,28 @@ describe("POST /works with a video uploaded long before", () => {
 
   it("goes on to count the post when the video was just uploaded", async () => {
     publishedAt.value = new Date(Date.now() - 60_000).toISOString();
+    await createWork(event);
+    expect(reservePostQuota).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("POST /works with an age-restricted video", () => {
+  it("is refused with 400 VIDEO_AGE_RESTRICTED, before any post is counted", async () => {
+    // The embedded player refuses age-restricted videos, so they cannot
+    // be shown in the plaza at all; the refusal happens before the post
+    // quota is taken.
+    publishedAt.value = new Date(Date.now() - 60_000).toISOString();
+    ageRestricted.value = true;
+    await expect(createWork(event)).rejects.toMatchObject({
+      statusCode: 400,
+      code: "VIDEO_AGE_RESTRICTED",
+    });
+    expect(reservePostQuota).not.toHaveBeenCalled();
+  });
+
+  it("goes on to count the post when the video is not age-restricted", async () => {
+    publishedAt.value = new Date(Date.now() - 60_000).toISOString();
+    ageRestricted.value = false;
     await createWork(event);
     expect(reservePostQuota).toHaveBeenCalledTimes(1);
   });

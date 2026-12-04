@@ -64,6 +64,17 @@ class CommunityWork {
   /// 投稿者申告: 生成AIによる画像・動画を含む。
   final bool containsGenerativeAiImageOrVideo;
 
+  /// YouTube側の「子ども向け」判定（`status.madeForKids`）。サーバーが
+  /// 投稿時・開くときの更新・日次チェックで取り直す。キッズ向けの作品は
+  /// ミニプレイヤーへ送らず、コメント欄にキッズ向けの説明を出す。
+  final bool youtubeMadeForKids;
+
+  /// YouTube側の年齢制限（`contentDetails.contentRating.ytRating` が
+  /// `ytAgeRestricted`）。投稿後に YouTube が制限を付けた作品は広場に
+  /// 残る。埋め込みでは再生できないため、アプリは「YouTubeで見る」
+  /// ボタンを出し、外部で開く。
+  final bool youtubeAgeRestricted;
+
   const CommunityWork({
     required this.id,
     required this.title,
@@ -90,6 +101,8 @@ class CommunityWork {
     this.isUnavailable = false,
     this.isShort = false,
     this.containsGenerativeAiImageOrVideo = false,
+    this.youtubeMadeForKids = false,
+    this.youtubeAgeRestricted = false,
   });
 
   /// A deliberately metadata-free stub: no private title, tags or author leak.
@@ -116,6 +129,8 @@ class CommunityWork {
     bool? isUnavailable,
     bool? isShort,
     bool? containsGenerativeAiImageOrVideo,
+    bool? youtubeMadeForKids,
+    bool? youtubeAgeRestricted,
     int? projectFps,
     int? projectFrameCount,
     int? projectWorkSeconds,
@@ -156,6 +171,8 @@ class CommunityWork {
       containsGenerativeAiImageOrVideo:
           containsGenerativeAiImageOrVideo ??
           this.containsGenerativeAiImageOrVideo,
+      youtubeMadeForKids: youtubeMadeForKids ?? this.youtubeMadeForKids,
+      youtubeAgeRestricted: youtubeAgeRestricted ?? this.youtubeAgeRestricted,
     );
   }
 }

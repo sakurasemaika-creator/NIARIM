@@ -12,6 +12,8 @@ import {
   isHiddenForYoutube,
   isYoutubeVideoId,
   pastYoutubeHideGrace,
+  refreshAgeRestricted,
+  refreshMadeForKids,
   restoreWorkFromYoutube,
   youtubeVerdict,
 } from "../lib/youtubeStatus";
@@ -20,13 +22,17 @@ import {
  * Daily YouTube status check of the Work Plaza.
  *
  * Once per JST day, from 04:00, a pass walks two lists one page per minute
- * tick (49 works per page, one `videos.list?part=status` call = 1 quota
- * unit per page):
+ * tick (49 works per page, one `videos.list?part=status,contentDetails`
+ * call = 1 quota unit per page):
  * 1. "hidden": works this check hid earlier (GSI6 `YOUTUBE_HIDDEN`). A work
  *    whose video YouTube shows again (public/unlisted) comes back.
  * 2. "plaza": every plaza-listed work (GSI4 `LATEST`). A work whose video
- *    YouTube no longer shows (missing, or private) is hidden.
- * Only statuses are read; view counts and statistics are never requested.
+ *    YouTube no longer shows (missing, or private) is hidden. An
+ *    age-restricted video is NOT hidden: it stays listed, and the app shows
+ *    a "Watch on YouTube" button instead of the embedded player. Only
+ *    its flag is refreshed.
+ * Only statuses and the age-restriction flag are read; view counts and
+ * statistics are never requested.
  *
  * Nothing changes on a failed answer: an HTTP, network or format error, or
  * a reply without the reference video while a work is missing from it,
@@ -151,6 +157,32 @@ export async function runYoutubeStatusCheckStep(
             pastYoutubeHideGrace(work, now) &&
             await hideWorkForYoutube(work, verdict.kind, now)) {
           state.hiddenWorks++;
+        }
+        // キッズ向けの判定も同じ呼び出しで取り直す。YouTube側で後から
+        // 「子ども向け」に変わることがある。変わったときだけ書く。
+        // 書き込みの失敗はこのページの判定に影響させない。
+        if (answer.statuses.has(work.youtubeVideoId)) {
+          const madeForKids = answer.madeForKids.has(work.youtubeVideoId);
+          if (madeForKids !== (work.youtubeMadeForKids ?? false)) {
+            try {
+              await refreshMadeForKids(work.workId, madeForKids);
+            } catch (error) {
+              console.warn("YouTube made-for-kids refresh failed",
+                error instanceof Error ? error.name : "unknown");
+            }
+          }
+          // 年齢制限の判定も同じ呼び出しで取り直す。投稿後に YouTube が
+          // 制限を付けた作品は隠さず、旗だけ取り直す（アプリは「YouTube
+          // で見る」ボタンを出す）。変わったときだけ書く。
+          const ageRestricted = answer.ageRestricted.has(work.youtubeVideoId);
+          if (ageRestricted !== (work.youtubeAgeRestricted ?? false)) {
+            try {
+              await refreshAgeRestricted(work.workId, ageRestricted);
+            } catch (error) {
+              console.warn("YouTube age-restricted refresh failed",
+                error instanceof Error ? error.name : "unknown");
+            }
+          }
         }
       }
       state.checkedWorks += works.length;

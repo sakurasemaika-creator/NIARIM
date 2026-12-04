@@ -83,6 +83,10 @@ enum _PostFailureKind {
 
   /// The video was not uploaded moments before (`VIDEO_NOT_RECENT`).
   videoNotRecent,
+
+  /// The video is age-restricted on YouTube (`VIDEO_AGE_RESTRICTED`).
+  /// The embedded player refuses it, so it can never be registered.
+  videoAgeRestricted,
 }
 
 /// Refusals of `POST /works` that no retry of the same video can get past:
@@ -100,6 +104,7 @@ const _unusableReservationCodes = {
 const _closedRegistrationKinds = <String, _PostFailureKind>{
   'POST_QUOTA_EXCEEDED': _PostFailureKind.postQuotaUsedUp,
   'VIDEO_NOT_RECENT': _PostFailureKind.videoNotRecent,
+  'VIDEO_AGE_RESTRICTED': _PostFailureKind.videoAgeRestricted,
 };
 
 /// Why a picked image or video frame can't be used as the thumbnail.
@@ -1494,6 +1499,8 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         error.resetsAt ?? nextYoutubeQuotaReset(DateTime.now()),
       ),
       _PostFailureKind.videoNotRecent => l10n.communityErrorVideoNotRecent,
+      _PostFailureKind.videoAgeRestricted =>
+        l10n.communityErrorVideoAgeRestricted,
     };
   }
 

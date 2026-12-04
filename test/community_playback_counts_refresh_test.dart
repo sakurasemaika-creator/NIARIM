@@ -159,6 +159,69 @@ void main() {
     expect(result.commentCount, isNull);
   });
 
+  test('playback-status の答えにキッズ向けが含まれるときに読み取る', () async {
+    final httpClient = MockClient((request) async {
+      return http.Response(
+        jsonEncode({'status': 'available', 'youtubeMadeForKids': true}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = CommunityApi(
+      NiarimApiClient(
+        baseUrl: 'https://mock.invalid',
+        httpClient: httpClient,
+        tokenProvider: () async => 'T',
+        maxGetRetries: 0,
+        retryBackoff: Duration.zero,
+      ),
+    );
+    final result = await api.playbackStatus('w1');
+    expect(result.status, CommunityPlaybackStatus.available);
+    expect(result.youtubeMadeForKids, isTrue);
+  });
+
+  test('playback-status の答えにキッズ向けが無いときは null のまま', () async {
+    final httpClient = MockClient((request) async {
+      return http.Response(
+        jsonEncode({'status': 'available'}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = CommunityApi(
+      NiarimApiClient(
+        baseUrl: 'https://mock.invalid',
+        httpClient: httpClient,
+        tokenProvider: () async => 'T',
+        maxGetRetries: 0,
+        retryBackoff: Duration.zero,
+      ),
+    );
+    final result = await api.playbackStatus('w1');
+    expect(result.youtubeMadeForKids, isNull);
+  });
+
+  test('取り直したキッズ向けの判定はキャッシュに反映され、無いときは前回のまま', () {
+    final community = CommunityService();
+    addTearDown(community.dispose);
+    community.replaceWorksForTest([
+      makeWork(id: 'w1', viewCount: 100, likeCount: 5, commentCount: 2),
+    ]);
+    expect(community.byId('w1')?.youtubeMadeForKids, isFalse);
+
+    community.applyRefreshedMadeForKids('w1', true);
+    expect(community.byId('w1')?.youtubeMadeForKids, isTrue);
+
+    // 答えに含まれないときは前回のまま。
+    community.applyRefreshedMadeForKids('w1', null);
+    expect(community.byId('w1')?.youtubeMadeForKids, isTrue);
+
+    // 知らない作品では何もしない。
+    community.applyRefreshedMadeForKids('unknown', true);
+    expect(community.byId('unknown'), isNull);
+  });
+
   test('取り直した数はキャッシュに反映され、無いときは前回の数のまま', () {
     final community = CommunityService();
     addTearDown(community.dispose);

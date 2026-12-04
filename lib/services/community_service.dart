@@ -138,6 +138,8 @@ class CommunityService extends ChangeNotifier {
         likeCount: result.likeCount,
         commentCount: result.commentCount,
       );
+      applyRefreshedMadeForKids(workId, result.youtubeMadeForKids);
+      applyRefreshedAgeRestricted(workId, result.youtubeAgeRestricted);
       return result;
     } catch (error) {
       debugPrint('Playback status check failed: $error');
@@ -165,6 +167,33 @@ class CommunityService extends ChangeNotifier {
       likeCount: likeCount ?? work.likeCount,
       commentCount: commentCount ?? work.commentCount,
     );
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Applies a freshly observed made-for-kids flag when a work is opened.
+  /// Only a fresh observation replaces the stored value, so a failed check
+  /// never flips it back.
+  void applyRefreshedMadeForKids(String workId, bool? youtubeMadeForKids) {
+    if (youtubeMadeForKids == null) return;
+    final index = _indexOf(workId);
+    if (index == -1) return;
+    final work = _works[index];
+    if (work.youtubeMadeForKids == youtubeMadeForKids) return;
+    _works[index] = work.copyWith(youtubeMadeForKids: youtubeMadeForKids);
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Applies a freshly observed age-restriction flag when a work is opened.
+  /// Only a fresh observation replaces the stored value, so a failed check
+  /// never flips it back. An age-restricted work stays listed; the app
+  /// shows a "Watch on YouTube" button instead of the embedded player.
+  void applyRefreshedAgeRestricted(String workId, bool? youtubeAgeRestricted) {
+    if (youtubeAgeRestricted == null) return;
+    final index = _indexOf(workId);
+    if (index == -1) return;
+    final work = _works[index];
+    if (work.youtubeAgeRestricted == youtubeAgeRestricted) return;
+    _works[index] = work.copyWith(youtubeAgeRestricted: youtubeAgeRestricted);
     if (!_disposed) notifyListeners();
   }
 

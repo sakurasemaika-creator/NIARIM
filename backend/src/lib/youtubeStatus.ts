@@ -71,16 +71,30 @@ export interface YoutubeStatusAnswer {
   statuses: Map<string, string>;
   /** Videos whose owner turned embedding off (`status.embeddable` false). */
   notEmbeddable?: Set<string>;
+  /** Videos YouTube reports as made for kids (`status.madeForKids` true).
+   * Read from the same `part=status` call, so no extra quota is used. */
+  madeForKids: Set<string>;
+  /** Videos YouTube reports as age-restricted
+   * (`contentDetails.contentRating.ytRating` is `ytAgeRestricted`).
+   * Read from the same `videos.list` call (`part=contentDetails`), so no
+   * extra quota is used. These videos stay visible; the app shows a
+   * "Watch on YouTube" button instead of the embedded player, which
+   * refuses them. */
+  ageRestricted: Set<string>;
   /** `statistics` of every video YouTube returned (only when requested). */
   statistics?: Map<string, YoutubeVideoStatistics>;
 }
 
 /**
- * One `videos.list?part=status` call (1 quota unit) for up to 49 videos
- * plus the reference video. Throws on any HTTP, network or format problem:
- * callers treat a throw as "no answer" and change nothing.
+ * One `videos.list?part=status,contentDetails` call (1 quota unit) for up to
+ * 49 videos plus the reference video. Throws on any HTTP, network or format
+ * problem: callers treat a throw as "no answer" and change nothing.
  * With `includeStatistics`, the same call also asks for `statistics`
  * (still 1 quota unit) so callers can refresh counts without a second call.
+ * `contentDetails` is always asked for in the same call (still 1 quota
+ * unit) so age-restricted videos are recognised: they stay visible, and
+ * the app shows a "Watch on YouTube" button instead of the embedded
+ * player.
  */
 export async function fetchYoutubeStatuses(
   videoIds: string[],
@@ -95,7 +109,7 @@ export async function fetchYoutubeStatuses(
   if (!ids.every(isYoutubeVideoId)) throw new Error("Invalid YouTube video id");
   const canary = youtubeStatusCanaryVideoId();
   const url = new URL("https://www.googleapis.com/youtube/v3/videos");
-  url.searchParams.set("part", includeStatistics ? "status,statistics" : "status");
+  url.searchParams.set("part", includeStatistics ? "status,statistics,contentDetails" : "status,contentDetails");
   url.searchParams.set("id", [...ids.filter((id) => id !== canary), canary].join(","));
   url.searchParams.set("key", apiKey);
   const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
@@ -105,19 +119,24 @@ export async function fetchYoutubeStatuses(
   const data = await response.json() as {
     items?: Array<{
       id?: unknown;
-      status?: { privacyStatus?: unknown; embeddable?: unknown };
+      status?: { privacyStatus?: unknown; embeddable?: unknown; madeForKids?: unknown };
+      contentDetails?: { contentRating?: { ytRating?: unknown } };
       statistics?: { viewCount?: unknown; likeCount?: unknown; commentCount?: unknown };
     }>;
   };
   if (!Array.isArray(data?.items)) throw new Error("YouTube status reply has no items");
   const statuses = new Map<string, string>();
   const notEmbeddable = new Set<string>();
+  const madeForKids = new Set<string>();
+  const ageRestricted = new Set<string>();
   const statistics = new Map<string, YoutubeVideoStatistics>();
   for (const item of data.items) {
     if (typeof item?.id !== "string") continue;
     const status = item.status?.privacyStatus;
     statuses.set(item.id, typeof status === "string" ? status : "");
     if (item.status?.embeddable === false) notEmbeddable.add(item.id);
+    if (item.status?.madeForKids === true) madeForKids.add(item.id);
+    if (item.contentDetails?.contentRating?.ytRating === "ytAgeRestricted") ageRestricted.add(item.id);
     if (includeStatistics && item.statistics) {
       const stats: YoutubeVideoStatistics = {};
       if (typeof item.statistics.viewCount === "string") stats.viewCount = item.statistics.viewCount;
@@ -129,7 +148,9 @@ export async function fetchYoutubeStatuses(
   const trusted = statuses.get(canary) === "public";
   // The reference video is not a work; never report it unless asked for.
   if (!ids.includes(canary)) statuses.delete(canary);
-  return { trusted, statuses, notEmbeddable, ...(includeStatistics ? { statistics } : {}) };
+  if (!ids.includes(canary)) madeForKids.delete(canary);
+  if (!ids.includes(canary)) ageRestricted.delete(canary);
+  return { trusted, statuses, notEmbeddable, madeForKids, ageRestricted, ...(includeStatistics ? { statistics } : {}) };
 }
 
 export type YoutubeVerdict =
@@ -145,6 +166,11 @@ export type YoutubeVerdict =
 export function youtubeVerdict(videoId: string, answer: YoutubeStatusAnswer): YoutubeVerdict {
   const status = answer.statuses.get(videoId);
   if (status === undefined) return answer.trusted ? { kind: "unavailable" } : { kind: "missing" };
+  // Age-restricted videos are public on YouTube, so they stay visible.
+  // The embedded player refuses them, but the app shows a "Watch on
+  // YouTube" button instead (the flag is carried in `ageRestricted`).
+  // Posting an age-restricted video is still refused; this is only for
+  // videos YouTube restricted after they were posted.
   if (status === "public" || status === "unlisted") {
     return { kind: "visible", status, embeddable: !answer.notEmbeddable?.has(videoId) };
   }
@@ -267,6 +293,66 @@ export async function restoreWorkFromYoutube(
     }
   }
   return false;
+}
+
+/**
+ * Saves a freshly observed made-for-kids flag for one work. Callers only
+ * call this when the value differs from what is stored, so a write here
+ * always means YouTube reclassified the video (or the flag was never
+ * saved). The listing keys are untouched: a kids video stays listed.
+ * Returns whether it changed.
+ */
+export async function refreshMadeForKids(
+  workId: string,
+  madeForKids: boolean,
+): Promise<boolean> {
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.work(workId),
+      UpdateExpression: "SET youtubeMadeForKids = :kids",
+      ConditionExpression: "itemType = :work",
+      ExpressionAttributeValues: {
+        ":kids": madeForKids,
+        ":work": TABLE_ITEM_TYPE.Work,
+      },
+    }));
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
+}
+
+/**
+ * Saves a freshly observed age-restriction flag for one work. Callers only
+ * call this when the value differs from what is stored, so a write here
+ * always means YouTube applied (or lifted) the restriction after posting
+ * (or the flag was never saved). The listing keys are untouched: an
+ * age-restricted video stays listed, and the app shows a "Watch on
+ * YouTube" button instead of the embedded player.
+ * Returns whether it changed.
+ */
+export async function refreshAgeRestricted(
+  workId: string,
+  ageRestricted: boolean,
+): Promise<boolean> {
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.work(workId),
+      UpdateExpression: "SET youtubeAgeRestricted = :ageRestricted",
+      ConditionExpression: "itemType = :work",
+      ExpressionAttributeValues: {
+        ":ageRestricted": ageRestricted,
+        ":work": TABLE_ITEM_TYPE.Work,
+      },
+    }));
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
 }
 
 /** What the playback check tells a viewer about a work this check hid. */
