@@ -16,7 +16,7 @@ describe("bookmark visibility contract", () => {
   });
 
   it("retains a redacted placeholder without exposing hidden work metadata", () => {
-    expect(source).toContain("toUnavailableWork(bookmarks[index].workId)");
+    expect(source).toContain("toUnavailableWork(entry.workId)");
     expect(source).toContain("isWorkPublic(raw as WorkItem)");
     expect(source).not.toContain("publicWorks");
   });

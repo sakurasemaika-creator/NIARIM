@@ -8,11 +8,12 @@ import {
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { authenticate, getUser } from "../../lib/auth";
+import { accountProfiles } from "../../lib/authorProfiles";
+import { requestedPageSize } from "../../lib/pagination";
 import { badRequest, forbidden, ok } from "../../lib/response";
 import type {
   FollowerRecordItem,
   FollowingRecordItem,
-  UserItem,
 } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 
@@ -165,7 +166,53 @@ export async function getSocialCounts(
   });
 }
 
-/** Returns a page of followers to the profile owner. */
+/** A cursor of a follow list: the account ID of the previous page's last row. */
+function followCursor(raw: string | undefined): string | undefined {
+  if (raw !== undefined && !/^N[a-f0-9]{32}$/.test(raw)) {
+    badRequest("カーソルが不正です", "INVALID_PAGE_CURSOR");
+  }
+  return raw;
+}
+
+/**
+ * One page of a follow list kept under [pk] (`FOLLOWER#` or `FOLLOWING#`
+ * records, in account ID order), from the record after [cursor]. Reads one
+ * more record than the page to know whether another page follows, so the
+ * last page never needs a request that returns nothing.
+ */
+async function followPage(
+  pk: string,
+  prefix: string,
+  idOf: (record: Record<string, unknown>) => unknown,
+  cursor: string | undefined,
+  limit: number,
+  consistent: boolean,
+): Promise<{ ids: string[]; nextCursor: string | null }> {
+  const result = await ddb.send(new QueryCommand({
+    TableName: tableName(),
+    KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+    ExpressionAttributeValues: { ":pk": pk, ":prefix": prefix },
+    ...(consistent ? { ConsistentRead: true } : {}),
+    Limit: limit + 1,
+    ...(cursor ? { ExclusiveStartKey: { pk, sk: `${prefix}${cursor}` } } : {}),
+  }));
+  const ids = (result.Items ?? []).flatMap((record) => {
+    const id = idOf(record);
+    return typeof id === "string" ? [id] : [];
+  });
+  const page = ids.slice(0, limit);
+  return {
+    ids: page,
+    nextCursor: ids.length > limit ? page[page.length - 1] ?? null : null,
+  };
+}
+
+/**
+ * `GET /users/{id}/followers?limit&cursor`: one page of the owner's
+ * followers in account ID order. Read eventually consistently: a follower
+ * who just came or went shows up or leaves on the next read. Erased or
+ * missing accounts are left out, so a page can come back shorter.
+ */
 export async function getFollowers(
   event: APIGatewayProxyEventV2,
   targetId: string,
@@ -176,33 +223,29 @@ export async function getFollowers(
   if (auth.niarimUserId !== targetId) {
     forbidden("自分のフォロワーのみ取得できます");
   }
-  const cursor = event.queryStringParameters?.cursor;
-  if (cursor !== undefined && !/^N[a-f0-9]{32}$/.test(cursor)) {
-    badRequest("カーソルが不正です");
-  }
-
-  const result = await ddb.send(new QueryCommand({
-    TableName: tableName(),
-    KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
-    ExpressionAttributeValues: {
-      ":pk": Keys.user(targetId).pk,
-      ":prefix": "FOLLOWER#",
-    },
-    Limit: 25,
-    ExclusiveStartKey: cursor ? Keys.followerRecord(targetId, cursor) : undefined,
-  }));
-  const records = (result.Items ?? []) as FollowerRecordItem[];
-  const profiles = await Promise.all(records.map((record) => getUser(record.followerId)));
+  const query = event.queryStringParameters ?? {};
+  const limit = requestedPageSize(query.limit);
+  const { ids, nextCursor } = await followPage(
+    Keys.user(targetId).pk, "FOLLOWER#", (record) => record.followerId,
+    followCursor(query.cursor), limit, false,
+  );
+  const profiles = await accountProfiles(ids);
   return ok({
-    followers: profiles.filter((user): user is UserItem => Boolean(user)).map((user) => ({
-      niarimUserId: user.niarimUserId,
-      channelName: user.channelName,
-    })),
-    nextCursor: result.LastEvaluatedKey?.sk?.slice("FOLLOWER#".length) ?? null,
+    followers: ids.flatMap((id) => {
+      const profile = profiles.get(id);
+      return profile ? [{ niarimUserId: id, channelName: profile.channelName }] : [];
+    }),
+    nextCursor,
   });
 }
 
-/** `GET /users/{id}/following`（22.5節）。フォロー中一覧はこの修正の対象外（22.7節）。 */
+/**
+ * `GET /users/{id}/following?limit&cursor`: one page of the accounts the
+ * owner follows, in account ID order. The records are read strongly: a
+ * reload after an unfollow must see the committed deletion (a page is one
+ * Query of at most 26 records, about 2 RCU). Erased or missing accounts are
+ * left out, so a page can come back shorter.
+ */
 export async function getFollowing(
   event: APIGatewayProxyEventV2,
   followerId: string,
@@ -213,37 +256,21 @@ export async function getFollowing(
   if (auth.niarimUserId !== followerId) {
     forbidden("自分がフォロー中のデータのみ取得できます");
   }
-
-  const result = await ddb.send(
-    new QueryCommand({
-      TableName: tableName(),
-      // A reload after an unfollow must see the committed deletion.
-      ConsistentRead: true,
-      KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
-      ExpressionAttributeValues: {
-        ":pk": `USER#${followerId}`,
-        ":prefix": "FOLLOWING#",
-      },
+  const query = event.queryStringParameters ?? {};
+  const limit = requestedPageSize(query.limit);
+  const { ids, nextCursor } = await followPage(
+    Keys.user(followerId).pk, "FOLLOWING#", (record) => record.targetId,
+    followCursor(query.cursor), limit, true,
+  );
+  const profiles = await accountProfiles(ids);
+  return ok({
+    followerId,
+    following: ids.flatMap((id) => {
+      const profile = profiles.get(id);
+      return profile
+        ? [{ niarimUserId: id, channelName: profile.channelName, channelAvatarUrl: profile.channelAvatarUrl }]
+        : [];
     }),
-  );
-  const records = (result.Items ?? []) as FollowingRecordItem[];
-
-  const targets = await Promise.all(
-    records.map((r) =>
-      ddb.send(
-        new GetCommand({ TableName: tableName(), Key: Keys.user(r.targetId) }),
-      ),
-    ),
-  );
-  const following = targets
-    .map((u) => u.Item as UserItem | undefined)
-    .filter((u): u is UserItem => Boolean(u))
-    .map((u) => ({
-      niarimUserId: u.niarimUserId,
-      channelName: u.channelName,
-      channelAvatarUrl: u.channelAvatarUrl,
-    }));
-
-  return ok({ followerId, following });
+    nextCursor,
+  });
 }
-

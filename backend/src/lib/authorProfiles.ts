@@ -158,6 +158,22 @@ export async function authorProfiles(
   return profiles;
 }
 
+/**
+ * The name and icon of each account in [ids] that still exists, read like
+ * {@link authorProfiles} (one eventually consistent BatchGet, 0.5 RCU per
+ * account not remembered). Accounts that do not exist or were erased are
+ * left out, so a follow list never shows an empty row for them.
+ */
+export async function accountProfiles(
+  ids: Iterable<unknown>,
+): Promise<Map<string, AuthorProfile>> {
+  const profiles = await authorProfiles(ids);
+  for (const [id, profile] of profiles) {
+    if (profile === NO_PROFILE) profiles.delete(id);
+  }
+  return profiles;
+}
+
 /** [works] with each author's current name and icon. */
 export async function withAuthors<T extends { authorId: string }>(
   works: readonly T[],

@@ -59,6 +59,7 @@ describe("author name and icon come from the account only", () => {
       "api/routes/_publicWork.ts", // the empty name of an unavailable work
       "api/routes/admin.ts",
       "api/routes/follows.ts",
+      "api/routes/reposts.ts", // the reposter's current name, from the account
       "api/routes/worksCreate.ts",
       "api/routes/worksLatest.ts", // search by the current name
       "api/routes/youtubeChannelRefresh.ts",

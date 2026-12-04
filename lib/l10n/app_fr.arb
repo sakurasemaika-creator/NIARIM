@@ -12,7 +12,6 @@
   "homeBookmarkedHiddenBody": "Les filtres d’affichage ou le statut public des œuvres peuvent les masquer. Vérifiez les filtres sur la Place des œuvres.",
   "homeBookmarkedLoading": "Chargement de vos œuvres en favoris…",
   "homeBookmarkedLoadFailed": "Impossible de charger vos œuvres en favoris",
-  "homeBookmarkedLoadPrompt": "Charger vos œuvres en favoris",
   "homeBookmarkedSignInBody": "Connectez votre compte Google sur la Place des œuvres pour charger vos œuvres en favoris.",
   "homeSearchHint": "Rechercher par nom de projet",
   "homeSearchHintWorks": "Rechercher par nom d’œuvre",

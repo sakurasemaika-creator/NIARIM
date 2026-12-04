@@ -15,6 +15,7 @@ import '../../widgets/sort_mode_control.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import 'community_edit_feedback.dart';
+import 'community_error_text.dart';
 import 'community_moderation.dart';
 import 'community_following_list_screen.dart';
 import 'community_followers_screen.dart';
@@ -140,6 +141,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   final ScrollController _bookmarksScroll = ScrollController();
   bool _refreshingAuthorWorks = false;
   bool _refreshingBookmarks = false;
+  bool _readingBookmarks = false;
   int _visibleWorks = CommunityService.pageSize;
   bool _loadingMoreWorks = false;
 
@@ -223,9 +225,40 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     }
     _refreshingBookmarks = true;
     try {
-      await service.refreshViewerBookmarks();
+      // The pane sorts the whole list (by posting date or name), so it reads
+      // every page.
+      if (await service.refreshViewerBookmarks()) {
+        await service.loadAllBookmarks();
+      }
     } finally {
       _refreshingBookmarks = false;
+    }
+  }
+
+  /// Reads the rest of the viewer's bookmark list when the bookmarks pane is
+  /// shown (or Retry is pressed), page by page.
+  Future<void> _readBookmarks() async {
+    final service = context.read<CommunityService>();
+    if (_readingBookmarks ||
+        _refreshingBookmarks ||
+        !service.isBackendConnected ||
+        !service.isOwnAuthor(widget.authorId)) {
+      return;
+    }
+    setState(() => _readingBookmarks = true);
+    try {
+      await service.loadAllBookmarks();
+    } finally {
+      if (mounted) setState(() => _readingBookmarks = false);
+    }
+  }
+
+  void _onTabChanged() {
+    if (_tabController.index != 1 || !mounted) return;
+    final service = context.read<CommunityService>();
+    if (service.bookmarkPageError == null &&
+        (!service.hasLoadedBookmarkPage || service.hasMoreBookmarks)) {
+      unawaited(_readBookmarks());
     }
   }
 
@@ -252,6 +285,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   void initState() {
     super.initState();
     _authorWorksScroll.addListener(_onAuthorScroll);
+    _tabController.addListener(_onTabChanged);
     // With a backend the page lists the author's works as the server has
     // them now, not only those another list happened to bring in.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -299,6 +333,18 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         ? communityService.bookmarkedWorksOf(widget.authorId)
         : const <CommunityWork>[];
     final bookmarkedWorks = side.apply(savedWorks);
+    // The pane sorts the whole bookmark list, so it waits for every page.
+    final bookmarksReading =
+        isSelf &&
+        communityService.isBackendConnected &&
+        communityService.bookmarkPageError == null &&
+        (_readingBookmarks ||
+            communityService.isLoadingBookmarks ||
+            !communityService.hasLoadedBookmarkPage ||
+            communityService.hasMoreBookmarks);
+    final bookmarksError = isSelf && communityService.isBackendConnected
+        ? communityService.bookmarkPageError
+        : null;
     // この側に無くても、もう一方の側に作品があればそちらへ切り替える道を出す。
     Widget otherSideButton() => CommunityOtherOrientationButton(
       current: side,
@@ -621,7 +667,9 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                             physics: const AlwaysScrollableScrollPhysics(),
                             child: Column(
                               children: [
-                                if (bookmarkedWorks.isEmpty)
+                                if (bookmarkedWorks.isEmpty &&
+                                    !bookmarksReading &&
+                                    bookmarksError == null)
                                   Padding(
                                     padding: const EdgeInsets.all(32),
                                     child: Center(
@@ -641,9 +689,39 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                       ),
                                     ),
                                   )
-                                else
+                                else if (bookmarkedWorks.isNotEmpty)
                                   workGrid(_sortWorks(bookmarkedWorks)),
-                                if (side.other.apply(savedWorks).isNotEmpty)
+                                if (bookmarksReading)
+                                  const Padding(
+                                    padding: EdgeInsets.all(16),
+                                    child: Center(
+                                      child: CircularProgressIndicator(),
+                                    ),
+                                  )
+                                else if (bookmarksError != null)
+                                  Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Column(
+                                      children: [
+                                        Text(
+                                          communityErrorText(
+                                            l10n,
+                                            bookmarksError,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        TextButton(
+                                          key: const Key(
+                                            'communityAuthorBookmarksRetry',
+                                          ),
+                                          onPressed: _readBookmarks,
+                                          child: Text(l10n.communityRetry),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                if (side.other.apply(savedWorks).isNotEmpty &&
+                                    !bookmarksReading)
                                   otherSideButton(),
                               ],
                             ),

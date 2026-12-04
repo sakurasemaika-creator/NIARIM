@@ -48,9 +48,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get homeBookmarkedLoadFailed => '북마크를 불러오지 못했습니다';
 
   @override
-  String get homeBookmarkedLoadPrompt => '저장된 북마크 불러오기';
-
-  @override
   String get homeBookmarkedSignInBody =>
       '저장된 북마크를 불러오려면 작품 광장에서 Google 계정을 연결하세요.';
 

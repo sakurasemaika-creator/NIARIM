@@ -12,7 +12,6 @@
   "homeBookmarkedHiddenBody": "Los filtros de visualización o los cambios de visibilidad pueden ocultarlas. Revisa los filtros en la Plaza de Obras.",
   "homeBookmarkedLoading": "Cargando tus marcadores…",
   "homeBookmarkedLoadFailed": "No se pudieron cargar tus marcadores",
-  "homeBookmarkedLoadPrompt": "Cargar tus marcadores",
   "homeBookmarkedSignInBody": "Conecta tu cuenta de Google en la Plaza de Obras para cargar tus marcadores.",
   "homeSearchHint": "Buscar por nombre de proyecto",
   "homeSearchHintWorks": "Buscar por nombre de obra",

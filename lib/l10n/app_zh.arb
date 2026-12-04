@@ -12,7 +12,6 @@
   "homeBookmarkedHiddenBody": "显示筛选条件或作品的公开状态可能使作品无法显示。可在作品广场检查显示筛选条件。",
   "homeBookmarkedLoading": "正在加载收藏…",
   "homeBookmarkedLoadFailed": "无法加载收藏",
-  "homeBookmarkedLoadPrompt": "加载已保存的收藏",
   "homeBookmarkedSignInBody": "请在作品广场连接 Google 账号，以加载已保存的收藏。",
   "homeSearchHint": "按项目名称搜索",
   "homeSearchHintWorks": "按作品名称搜索",

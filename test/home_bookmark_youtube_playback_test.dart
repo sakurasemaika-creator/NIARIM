@@ -70,6 +70,17 @@ void main() {
                 baseUrl: _apiBase,
                 tokenProvider: () async => 'fixture-token',
                 httpClient: MockClient((request) async {
+                  if (request.url.path == '/me/social') {
+                    return http.Response(
+                      jsonEncode({
+                        'userId': 'bookmarker',
+                        'bookmarks': [_videoId],
+                        'reposts': <Object>[],
+                        'following': <Object>[],
+                      }),
+                      200,
+                    );
+                  }
                   if (request.url.path.endsWith('/bookmarks')) {
                     return http.Response(
                       jsonEncode({

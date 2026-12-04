@@ -6,6 +6,7 @@ import '../../services/community_service.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import 'community_author_works_screen.dart';
 import 'community_edit_feedback.dart';
+import 'community_error_text.dart';
 import 'widgets/community_top_edge_refresh.dart';
 import '../../widgets/fit_or_hide_title.dart';
 
@@ -27,12 +28,42 @@ class _CommunityFollowingListScreenState
   late final int _accountRevision;
   bool _refreshing = false;
 
+  bool _checkQueued = false;
+
   @override
   void initState() {
     super.initState();
     _accountRevision = context.read<CommunityService>().accountRevision;
+    _scrollController.addListener(_loadMoreIfNear);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _refresh();
+    });
+  }
+
+  /// Reads the next page of the list when it is scrolled near its end (or
+  /// does not fill the screen). Stops at a failed page until Retry.
+  void _loadMoreIfNear() {
+    if (!mounted || _refreshing) return;
+    final service = context.read<CommunityService>();
+    if (service.accountRevision != _accountRevision ||
+        !service.hasMoreOwnFollowing ||
+        service.isLoadingOwnFollowing ||
+        service.ownFollowingPageError != null) {
+      return;
+    }
+    final near = _scrollController.positions.any(
+      (position) =>
+          position.hasContentDimensions && position.extentAfter <= 220,
+    );
+    if (near) service.loadMoreOwnFollowing();
+  }
+
+  void _checkAfterFrame() {
+    if (_checkQueued) return;
+    _checkQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkQueued = false;
+      _loadMoreIfNear();
     });
   }
 
@@ -94,14 +125,69 @@ class _CommunityFollowingListScreenState
   Widget build(BuildContext context) {
     final service = context.watch<CommunityService>();
     final isSameAccount = service.accountRevision == _accountRevision;
-    final ids = isSameAccount ? service.favoriteAuthorIds.toList() : <String>[];
-    final removed = isSameAccount
-        ? _recentlyUnfollowed.entries
-              .where((entry) => !service.isFavoriteAuthor(entry.key))
-              .toList()
-        : <MapEntry<String, String>>[];
-    final isEmpty = ids.isEmpty && removed.isEmpty;
+    final paged =
+        isSameAccount &&
+        service.isBackendConnected &&
+        service.currentUserId != null;
+    // With the server the list is read page by page, in its own order; an
+    // account unfollowed here keeps its row (with Follow) until a refresh.
+    final rows = <({String id, bool following})>[
+      if (paged)
+        for (final id in service.ownFollowingListIds)
+          if (service.isFavoriteAuthor(id))
+            (id: id, following: true)
+          else if (_recentlyUnfollowed.containsKey(id))
+            (id: id, following: false)
+          else if (isSameAccount) ...[
+            for (final id in service.favoriteAuthorIds)
+              (id: id, following: true),
+            for (final entry in _recentlyUnfollowed.entries)
+              if (!service.isFavoriteAuthor(entry.key))
+                (id: entry.key, following: false),
+          ],
+    ];
+    if (paged) _checkAfterFrame();
+    final error = paged ? service.ownFollowingPageError : null;
+    final firstPageWaiting =
+        paged && !service.hasLoadedOwnFollowingPage && error == null;
+    final morePages = paged && service.hasMoreOwnFollowing;
     final l10n = AppLocalizations.of(context)!;
+
+    // Spinner, error with Retry, or More at the end of the list; nothing at
+    // the end of the whole list.
+    Widget? footer() {
+      if (firstPageWaiting ||
+          (morePages && (service.isLoadingOwnFollowing || _refreshing))) {
+        return const CircularProgressIndicator();
+      }
+      if (error != null) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(communityErrorText(l10n, error), textAlign: TextAlign.center),
+            TextButton(
+              key: const Key('communityOwnFollowingRetry'),
+              onPressed: service.hasLoadedOwnFollowingPage
+                  ? () => service.loadMoreOwnFollowing()
+                  : _refresh,
+              child: Text(l10n.communityRetry),
+            ),
+          ],
+        );
+      }
+      if (morePages) {
+        return TextButton.icon(
+          key: const Key('communityOwnFollowingLoadNextPage'),
+          onPressed: () => service.loadMoreOwnFollowing(),
+          icon: const Icon(Icons.expand_more),
+          label: Text(MaterialLocalizations.of(context).moreButtonTooltip),
+        );
+      }
+      return null;
+    }
+
+    final end = footer();
+    final isEmpty = rows.isEmpty && end == null;
 
     Widget authorRow(String id, String name, {required bool following}) {
       return ListTile(
@@ -150,7 +236,7 @@ class _CommunityFollowingListScreenState
           key: const Key('communityOwnFollowingList'),
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: isEmpty ? 1 : ids.length + removed.length,
+          itemCount: isEmpty ? 1 : rows.length + (end == null ? 0 : 1),
           itemBuilder: (context, index) {
             if (isEmpty) {
               return Padding(
@@ -158,16 +244,20 @@ class _CommunityFollowingListScreenState
                 child: Center(child: Text(l10n.communityFollowingListEmpty)),
               );
             }
-            if (index < ids.length) {
-              final id = ids[index];
+            if (index < rows.length) {
+              final row = rows[index];
               return authorRow(
-                id,
-                service.followedAuthorName(id),
-                following: true,
+                row.id,
+                row.following
+                    ? service.followedAuthorName(row.id)
+                    : _recentlyUnfollowed[row.id]!,
+                following: row.following,
               );
             }
-            final user = removed[index - ids.length];
-            return authorRow(user.key, user.value, following: false);
+            return Padding(
+              padding: const EdgeInsets.all(16),
+              child: Center(child: end),
+            );
           },
         ),
       ),

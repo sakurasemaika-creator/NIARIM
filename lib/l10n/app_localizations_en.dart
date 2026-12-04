@@ -49,9 +49,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeBookmarkedLoadFailed => 'Couldn’t load your bookmarks';
 
   @override
-  String get homeBookmarkedLoadPrompt => 'Load your saved bookmarks';
-
-  @override
   String get homeBookmarkedSignInBody =>
       'Connect your Google account in Work Plaza to load saved bookmarks.';
 

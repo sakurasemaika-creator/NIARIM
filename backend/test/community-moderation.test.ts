@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 
 const { send, authenticate, getUser, reserveReportQuota } = vi.hoisted(() => ({
   send: vi.fn(), authenticate: vi.fn(), getUser: vi.fn(), reserveReportQuota: vi.fn(),
@@ -27,6 +27,8 @@ function event(body?: Record<string, unknown>, signedIn = true) {
     queryStringParameters: {},
   } as APIGatewayProxyEventV2;
 }
+
+afterEach(() => vi.useRealTimers());
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -98,6 +100,10 @@ describe("community moderation", () => {
       ...publicWork, pk: "WORK#" + "Y".repeat(11), workId: "Y".repeat(11), authorId: unrelated, moderationHidden: true,
     };
     const visible = { ...publicWork, pk: "WORK#" + "Z".repeat(11), workId: "Z".repeat(11), authorId: unrelated };
+    // Half past the hour: one hour of recent-hide marks is read (two in the
+    // first 15 minutes of an hour), so the calls do not depend on the clock.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2027-01-01T10:30:00Z"));
     send
       .mockResolvedValueOnce({ Items: [{ itemType: TABLE_ITEM_TYPE.Block, blockerId: other, blockedId: viewer }] })
       .mockResolvedValueOnce({ Items: [publicWork, hidden, visible] })

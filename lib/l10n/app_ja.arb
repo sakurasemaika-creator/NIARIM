@@ -12,7 +12,6 @@
   "homeBookmarkedHiddenBody": "表示フィルターや作品の公開状態により表示できない場合があります。作品広場で表示フィルターを確認できます。",
   "homeBookmarkedLoading": "ブックマークを読み込み中…",
   "homeBookmarkedLoadFailed": "ブックマークを読み込めませんでした",
-  "homeBookmarkedLoadPrompt": "保存したブックマークを読み込む",
   "homeBookmarkedSignInBody": "保存したブックマークを読み込むには、作品広場でGoogleアカウントを接続してください。",
   "homeSearchHint": "プロジェクト名で検索",
   "homeSearchHintWorks": "作品名で検索",

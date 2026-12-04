@@ -47,9 +47,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeBookmarkedLoadFailed => '无法加载收藏';
 
   @override
-  String get homeBookmarkedLoadPrompt => '加载已保存的收藏';
-
-  @override
   String get homeBookmarkedSignInBody => '请在作品广场连接 Google 账号，以加载已保存的收藏。';
 
   @override
@@ -11958,9 +11955,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get homeBookmarkedLoadFailed => '無法載入收藏';
-
-  @override
-  String get homeBookmarkedLoadPrompt => '載入已儲存的收藏';
 
   @override
   String get homeBookmarkedSignInBody => '請在作品廣場連結 Google 帳戶，以載入已儲存的收藏。';

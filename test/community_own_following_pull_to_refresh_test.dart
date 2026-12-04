@@ -65,9 +65,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('owner opens followers, retries a failed page and returns', (
-    tester,
-  ) async {
+  testWidgets('owner opens followers; a short page reads the next by itself, '
+      'a failed page retries and returns', (tester) async {
     var pageCalls = 0;
     final service = _service(
       MockClient((request) async {
@@ -113,11 +112,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('communityOwnFollowersCountButton')));
     await tester.pumpAndSettle();
+    // One row does not fill the screen, so the next page is read at once;
+    // it fails and stops at Retry instead of asking again and again.
     expect(find.text('Alice'), findsOneWidget);
-    await tester.tap(find.text('さらに表示'));
-    await tester.pumpAndSettle();
-    expect(find.text('Alice'), findsOneWidget);
+    expect(pageCalls, 1);
+    expect(find.text('さらに表示'), findsNothing);
     expect(find.text('internal error'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(pageCalls, 1);
     await tester.tap(find.text('再試行'));
     await tester.pumpAndSettle();
     expect(find.text('Bob'), findsOneWidget);
@@ -158,10 +160,13 @@ void main() {
       await tester.pumpWidget(
         _app(service, home: const CommunityFollowersScreen(ownerId: 'self')),
       );
-      await tester.pumpAndSettle();
+      // The second page is read by itself and held: fixed pumps while its
+      // spinner shows.
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.text('Private follower'), findsOneWidget);
-      await tester.tap(find.text('さらに表示'));
-      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       service.setCurrentUserId('another-account');
       await tester.pump();
       expect(find.text('Private follower'), findsNothing);

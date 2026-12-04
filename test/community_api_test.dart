@@ -501,10 +501,20 @@ void main() {
     }
     await api.worksByAuthor('U');
     await api.myWorks();
-    await api.bookmarksOf('U');
+    // The page reads refuse a reply without their list ('{}' here); only
+    // the path they reach matters.
+    Future<void> reach(Future<Object?> call) => call.then(
+      (_) {},
+      onError: (Object error) {
+        if (error is! FormatException) throw error;
+      },
+    );
+    await reach(api.bookmarksPage('U'));
+    await reach(api.socialState());
     await api.socialCounts('U');
-    await api.following('U');
-    await api.repostsOf('U');
+    await reach(api.followingPage('U'));
+    await reach(api.followersOfPage('U'));
+    await reach(api.repostsOfPage('U'));
     await api.createWork(youtubeVideoId: 'V', youtubeAccessToken: 'T');
     await api.updateWorkVisibility('W', isNiarimPublished: false);
     await api.updateWorkAiImageVideoDisclosure(

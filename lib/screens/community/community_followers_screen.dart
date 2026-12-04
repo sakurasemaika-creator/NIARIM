@@ -32,11 +32,24 @@ class _CommunityFollowersScreenState extends State<CommunityFollowersScreen> {
   void initState() {
     super.initState();
     _accountRevision = context.read<CommunityService>().accountRevision;
+    _scrollController.addListener(_loadMoreIfNear);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _loading = false;
       _load();
     });
+  }
+
+  /// Reads the next page when the list is scrolled near its end (or does
+  /// not fill the screen). Stops at a failed page until Retry.
+  void _loadMoreIfNear() {
+    final cursor = _nextCursor;
+    if (!mounted || _loading || _error != null || cursor == null) return;
+    final near = _scrollController.positions.any(
+      (position) =>
+          position.hasContentDimensions && position.extentAfter <= 220,
+    );
+    if (near) _load(cursor: cursor);
   }
 
   bool _isOwner(CommunityService service) =>
@@ -65,6 +78,8 @@ class _CommunityFollowersScreenState extends State<CommunityFollowersScreen> {
         _nextCursor = page.nextCursor;
         _loading = false;
       });
+      // A page that does not fill the screen cannot be scrolled to its end.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadMoreIfNear());
     } catch (error) {
       if (!mounted || !_isOwner(service)) return;
       setState(() {

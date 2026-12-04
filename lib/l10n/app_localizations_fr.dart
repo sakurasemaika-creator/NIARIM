@@ -50,9 +50,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de charger vos œuvres en favoris';
 
   @override
-  String get homeBookmarkedLoadPrompt => 'Charger vos œuvres en favoris';
-
-  @override
   String get homeBookmarkedSignInBody =>
       'Connectez votre compte Google sur la Place des œuvres pour charger vos œuvres en favoris.';
 

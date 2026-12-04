@@ -12,7 +12,6 @@
   "homeBookmarkedHiddenBody": "Display filters or changes to a work’s public availability may hide it. Review your display filters in Work Plaza.",
   "homeBookmarkedLoading": "Loading your bookmarks…",
   "homeBookmarkedLoadFailed": "Couldn’t load your bookmarks",
-  "homeBookmarkedLoadPrompt": "Load your saved bookmarks",
   "homeBookmarkedSignInBody": "Connect your Google account in Work Plaza to load saved bookmarks.",
   "homeSearchHint": "Search by project name",
   "homeSearchHintWorks": "Search by work name",

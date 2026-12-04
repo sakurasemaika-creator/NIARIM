@@ -3,13 +3,14 @@ import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import {
   GetCommand,
   DeleteCommand,
-  QueryCommand,
   TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { authenticate, tryAuthenticate } from "../../lib/auth";
 import { forbidden, notFound, ok } from "../../lib/response";
+import { requestedPageSize } from "../../lib/pagination";
+import { newestFirst, ownListRecords, timedPage } from "../../lib/ownLists";
 import type { BookmarkItem, WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { withAuthors } from "../../lib/authorProfiles";
@@ -212,7 +213,17 @@ export async function toggleBookmark(
   return ok({ bookmarked: !isBookmarked });
 }
 
-/** Only the bookmark owner can read their list. Hidden works use tombstones. */
+/**
+ * `GET /users/{id}/bookmarks?limit&cursor`: one page of the owner's
+ * bookmarks, newest first. Only the bookmark owner can read their list.
+ * Hidden works stay in the page as placeholders, so a page keeps its count.
+ *
+ * The page needs the order, so the records (about 250 bytes each, 16 to
+ * 4 KB) are read eventually consistently and sorted; only the page's works
+ * are read. The cursor is the last bookmark of the previous page (its time
+ * and work), so a bookmark added or removed between pages never repeats or
+ * skips one that stayed.
+ */
 export async function getUserBookmarks(
   event: APIGatewayProxyEventV2,
   targetUserId: string,
@@ -223,35 +234,34 @@ export async function getUserBookmarks(
   if (caller?.niarimUserId !== targetUserId) {
     forbidden("本人のブックマーク一覧のみ取得できます");
   }
+  const query = event.queryStringParameters ?? {};
+  const limit = requestedPageSize(query.limit);
+  const list = { scope: `bookmarks:${targetUserId}`, pk: `USER#${targetUserId}`, prefix: "BOOKMARK#" };
 
-  const result = await ddb.send(
-    new QueryCommand({
-      TableName: tableName(),
-      KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
-      ExpressionAttributeValues: {
-        ":pk": `USER#${targetUserId}`,
-        ":prefix": "BOOKMARK#",
-      },
-      ScanIndexForward: false,
-    }),
-  );
-  const bookmarks = (result.Items ?? []) as BookmarkItem[];
+  const records = await ownListRecords(list.pk, list.prefix, {
+    projection: "workId, bookmarkedAt", consistent: false,
+  });
+  const sorted = newestFirst(records.flatMap((record) => typeof record.workId === "string"
+    ? [{ workId: record.workId, at: typeof record.bookmarkedAt === "string" ? record.bookmarkedAt : "" }]
+    : []));
+  const { page, nextCursor } = timedPage(sorted, query.cursor, list, limit);
+  if (page.length === 0) return ok({ userId: targetUserId, works: [], nextCursor });
+
   const blocked = await blockedFromViewer(event);
-
   // Read as a list (readWorksById "list"): a work hidden before this read
   // started is never shown, other fields can be a moment old.
-  const works = await readWorksById(bookmarks.map((b) => b.workId), { consistent: "list" });
+  const works = await readWorksById(page.map((entry) => entry.workId), { consistent: "list" });
   // Bookmarks belong to this authenticated user. Preserve their order and
   // count even if the work was deleted, privatized or tombstoned.
   // Never return metadata for a hidden work.
-  const bookmarkWorks = bookmarks.map((bookmark, index) => {
-    const raw = works.get(bookmark.workId);
+  const bookmarkWorks = page.map((entry) => {
+    const raw = works.get(entry.workId);
     if (raw?.itemType === TABLE_ITEM_TYPE.Work &&
         isWorkPublic(raw as WorkItem) && !blocked.has((raw as WorkItem).authorId)) {
       return toPublicWork(raw as WorkItem);
     }
-    return toUnavailableWork(bookmarks[index].workId);
+    return toUnavailableWork(entry.workId);
   });
 
-  return ok({ userId: targetUserId, works: await withAuthors(bookmarkWorks) });
+  return ok({ userId: targetUserId, works: await withAuthors(bookmarkWorks), nextCursor });
 }

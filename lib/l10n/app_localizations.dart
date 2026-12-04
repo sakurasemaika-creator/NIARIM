@@ -179,12 +179,6 @@ abstract class AppLocalizations {
   /// **'ブックマークを読み込めませんでした'**
   String get homeBookmarkedLoadFailed;
 
-  /// No description provided for @homeBookmarkedLoadPrompt.
-  ///
-  /// In ja, this message translates to:
-  /// **'保存したブックマークを読み込む'**
-  String get homeBookmarkedLoadPrompt;
-
   /// No description provided for @homeBookmarkedSignInBody.
   ///
   /// In ja, this message translates to:

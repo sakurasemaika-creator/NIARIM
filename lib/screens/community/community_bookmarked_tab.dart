@@ -47,6 +47,82 @@ enum _BookmarkOrder { saved, posted, name }
 class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
   _BookmarkOrder _order = _BookmarkOrder.saved;
   bool _ascending = false;
+  bool _refreshing = false;
+  bool _readingEvery = false;
+  bool _checkQueued = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.scrollController.addListener(_loadMoreIfNear);
+  }
+
+  @override
+  void didUpdateWidget(covariant CommunityBookmarkedTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      oldWidget.scrollController.removeListener(_loadMoreIfNear);
+      widget.scrollController.addListener(_loadMoreIfNear);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scrollController.removeListener(_loadMoreIfNear);
+    super.dispose();
+  }
+
+  /// Any order but newest saved first sorts the whole list, so it needs
+  /// every page.
+  bool get _needsEveryPage => _order != _BookmarkOrder.saved || _ascending;
+
+  /// Reads the first page, the next page when the list is scrolled near its
+  /// end (or does not fill the view), and every page for the orders that
+  /// sort the whole list. Stops at a failed page until Retry.
+  void _loadMoreIfNear() {
+    if (!mounted) return;
+    final service = context.read<CommunityService>();
+    if (!service.isBackendConnected || service.currentUserId == null) return;
+    if (service.isLoadingBookmarks ||
+        _readingEvery ||
+        service.bookmarkPageError != null) {
+      return;
+    }
+    if (!service.hasLoadedBookmarkPage) {
+      service.loadMoreBookmarks();
+      return;
+    }
+    if (!service.hasMoreBookmarks) return;
+    if (_needsEveryPage) {
+      _readEveryPage(service);
+      return;
+    }
+    final controller = widget.scrollController;
+    final near = controller.positions.any(
+      (position) =>
+          position.hasContentDimensions && position.extentAfter <= 220,
+    );
+    if (near) service.loadMoreBookmarks();
+  }
+
+  void _checkAfterFrame() {
+    if (_checkQueued) return;
+    _checkQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkQueued = false;
+      _loadMoreIfNear();
+    });
+  }
+
+  Future<void> _readEveryPage(CommunityService service) async {
+    if (_readingEvery) return;
+    setState(() => _readingEvery = true);
+    try {
+      await service.loadAllBookmarks();
+    } finally {
+      if (mounted) setState(() => _readingEvery = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,20 +158,28 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
           );
     final canReload =
         service.isBackendConnected && service.currentUserId != null;
-    final loading = canReload && service.isSocialLoading;
-    final error = canReload ? service.socialError : null;
-    final needsLoad = canReload && !service.hasLoadedSocial && error == null;
-    final hidden = service.bookmarkedIds.isNotEmpty;
+    if (canReload) _checkAfterFrame();
+    final error = canReload ? service.bookmarkPageError : null;
+    final morePages = canReload && service.hasMoreBookmarks;
+    final loading =
+        canReload &&
+        error == null &&
+        (_refreshing ||
+            service.isLoadingBookmarks ||
+            _readingEvery ||
+            !service.hasLoadedBookmarkPage ||
+            (savedWorks.isEmpty && morePages));
+    // Saved works the viewer cannot see (blocked or removed), known only
+    // once every page has been read.
+    final hidden = !morePages && service.bookmarkedIds.isNotEmpty;
     final title = loading
         ? l10n.homeBookmarkedLoading
         : error != null
         ? l10n.homeBookmarkedLoadFailed
-        : needsLoad
-        ? l10n.homeBookmarkedLoadPrompt
         : hidden
         ? l10n.homeBookmarkedHiddenTitle
         : l10n.homeBookmarkedEmptyTitle;
-    final String? body = loading || needsLoad
+    final String? body = loading
         ? null
         : error != null
         ? communityErrorText(l10n, error)
@@ -106,12 +190,62 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
         : l10n.homeBookmarkedEmptyBody;
 
     Future<void> reload() async {
-      if (!service.hasLoadedSocial || service.socialError != null) {
-        await service.loadSocial();
-      } else {
-        await service.refreshViewerBookmarks();
+      if (_refreshing) return;
+      setState(() => _refreshing = true);
+      try {
+        await Future.wait([
+          if (!service.hasLoadedSocial || service.socialError != null)
+            service.loadSocial(),
+          service.refreshViewerBookmarks().then((read) async {
+            if (read && _needsEveryPage) await service.loadAllBookmarks();
+          }),
+        ]);
+      } finally {
+        if (mounted) setState(() => _refreshing = false);
       }
     }
+
+    // A failed later page reads on from where it stopped; a failed first
+    // page reads the list again.
+    Future<void> retry() async {
+      if (!service.hasLoadedBookmarkPage) return reload();
+      if (_needsEveryPage) return _readEveryPage(service);
+      await service.loadMoreBookmarks();
+    }
+
+    final pageFooter = !morePages
+        ? null
+        : loading || _readingEvery || service.isLoadingBookmarks
+        ? CircularProgressIndicator(color: progress)
+        : error != null
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  communityErrorText(l10n, error),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: textForeground),
+                ),
+              ),
+              TextButton.icon(
+                key: const Key('communityBookmarksRetryPage'),
+                style: TextButton.styleFrom(foregroundColor: foreground),
+                onPressed: retry,
+                icon: const Icon(Icons.refresh),
+                label: Text(l10n.communityRetry),
+              ),
+            ],
+          )
+        : TextButton.icon(
+            key: const Key('communityBookmarksLoadNextPage'),
+            style: TextButton.styleFrom(foregroundColor: foreground),
+            onPressed: () => service.loadMoreBookmarks(),
+            icon: const Icon(Icons.expand_more),
+            // Flutter's localized 'More' label, as on the other plaza lists.
+            label: Text(MaterialLocalizations.of(context).moreButtonTooltip),
+          );
 
     final scroll = LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
@@ -179,7 +313,7 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: foreground,
                           ),
-                          onPressed: reload,
+                          onPressed: error != null ? retry : reload,
                           icon: const Icon(Icons.refresh),
                           label: Text(
                             error != null
@@ -198,7 +332,7 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                     ],
                   ),
                 ] else ...[
-                  if (loading)
+                  if (_refreshing)
                     LinearProgressIndicator(
                       color: progress,
                       backgroundColor: Color.alphaBlend(
@@ -212,7 +346,9 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         children: [
-                          if (error != null)
+                          // A failed later page says so at the end of the
+                          // list, beside its Retry.
+                          if (error != null && !morePages)
                             Expanded(
                               child: Semantics(
                                 liveRegion: true,
@@ -225,8 +361,8 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                           else
                             const Spacer(),
                           IconButton(
-                            onPressed: loading ? null : reload,
-                            tooltip: error != null
+                            onPressed: _refreshing ? null : reload,
+                            tooltip: error != null && !morePages
                                 ? l10n.communityRetry
                                 : l10n.communityReloadTooltip,
                             icon: const Icon(Icons.refresh),
@@ -313,13 +449,25 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                       service.toggleBookmark(work.id),
                     ),
                   ),
-                  if (otherSideSaved)
+                  if (pageFooter != null ||
+                      (otherSideSaved && (!morePages || works.isEmpty)))
                     // Clear of the plaza's floating buttons at the end.
                     Padding(
                       padding: const EdgeInsets.only(bottom: 80),
-                      child: CommunityOtherOrientationButton(
-                        current: side,
-                        onPressed: showOtherSide,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (pageFooter != null)
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Center(child: pageFooter),
+                            ),
+                          if (otherSideSaved && (!morePages || works.isEmpty))
+                            CommunityOtherOrientationButton(
+                              current: side,
+                              onPressed: showOtherSide,
+                            ),
+                        ],
                       ),
                     ),
                 ],

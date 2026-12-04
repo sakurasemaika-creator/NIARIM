@@ -12,7 +12,6 @@
   "homeBookmarkedHiddenBody": "顯示篩選條件或作品的公開狀態可能使作品無法顯示。可在作品廣場檢查顯示篩選條件。",
   "homeBookmarkedLoading": "正在載入收藏…",
   "homeBookmarkedLoadFailed": "無法載入收藏",
-  "homeBookmarkedLoadPrompt": "載入已儲存的收藏",
   "homeBookmarkedSignInBody": "請在作品廣場連結 Google 帳戶，以載入已儲存的收藏。",
   "homeSearchHint": "依專案名稱搜尋",
   "homeSearchHintWorks": "依作品名稱搜尋",

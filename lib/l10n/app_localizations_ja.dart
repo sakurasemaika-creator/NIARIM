@@ -47,9 +47,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get homeBookmarkedLoadFailed => 'ブックマークを読み込めませんでした';
 
   @override
-  String get homeBookmarkedLoadPrompt => '保存したブックマークを読み込む';
-
-  @override
   String get homeBookmarkedSignInBody =>
       '保存したブックマークを読み込むには、作品広場でGoogleアカウントを接続してください。';
 

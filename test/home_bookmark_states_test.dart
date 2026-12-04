@@ -78,6 +78,15 @@ void main() {
     expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 4);
   }
 
+  /// What the server answers to the account's own lists: `GET /me/social`
+  /// (IDs only) and an empty last page of anything else.
+  http.Response emptyLists(http.Request r) => http.Response(
+    r.url.path == '/me/social'
+        ? '{"userId":"fixture-owner","bookmarks":[],"reposts":[],"following":[]}'
+        : '{"works":[],"following":[],"reposts":[],"nextCursor":null}',
+    200,
+  );
+
   CommunityService backend(MockClient client) => CommunityService(
     api: CommunityApi(
       NiarimApiClient(
@@ -158,16 +167,8 @@ void main() {
         var fetches = 0;
         final service = backend(
           MockClient((r) async {
-            if (r.url.path == '/users/fixture-owner/bookmarks') {
-              fetches++;
-              return http.Response('{"works":[]}', 200);
-            }
-            return http.Response(
-              r.url.path.endsWith('/following')
-                  ? '{"following":[]}'
-                  : '{"reposts":[]}',
-              200,
-            );
+            if (r.url.path == '/users/fixture-owner/bookmarks') fetches++;
+            return emptyLists(r);
           }),
         );
         addTearDown(service.dispose);
@@ -303,36 +304,39 @@ void main() {
       final service = backend(
         MockClient((r) async {
           if (r.url.path == '/users/fixture-owner/bookmarks') {
-            started.complete();
+            if (!started.isCompleted) started.complete();
             return held.future;
           }
-          if (r.url.path.endsWith('/following')) {
-            return http.Response('{"following":[]}', 200);
-          }
-          return http.Response('{"reposts":[]}', 200);
+          return emptyLists(r);
         }),
       );
       addTearDown(service.dispose);
       await service.contentFiltersReady;
       service.setCurrentUserId('fixture-owner');
       await open(tester, pc, backend: service);
-      final pending = service.loadSocial();
-      await tester.pump();
-      expect(started.isCompleted, isTrue);
       await bookmarks(tester);
+      // The tab reads the first page by itself.
+      expect(started.isCompleted, isTrue);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(CommunityScreen)),
+      )!;
       final loading = find
           .byType(CircularProgressIndicator)
           .evaluate()
           .isNotEmpty;
-      held.complete(http.Response('{"works":[]}', 200));
-      await tester.pump();
-      await pending;
+      final emptyWhileLoading = find
+          .text(l10n.homeBookmarkedEmptyTitle)
+          .evaluate()
+          .isNotEmpty;
+      held.complete(http.Response('{"works":[],"nextCursor":null}', 200));
       await tester.pumpAndSettle();
       expect(
         loading,
         isTrue,
         reason: 'An unfinished request is not an empty account.',
       );
+      expect(emptyWhileLoading, isFalse);
+      expect(find.text(l10n.homeBookmarkedEmptyTitle), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
     testWidgets('${pc ? 'PC' : 'SP'} bookmark load failure provides Retry', (
@@ -345,31 +349,29 @@ void main() {
           if (r.url.path == '/users/fixture-owner/bookmarks') {
             return ++bookmarkRequests == 1
                 ? http.Response('{"error":"unavailable"}', 503)
-                : http.Response('{"works":[]}', 200);
+                : http.Response('{"works":[],"nextCursor":null}', 200);
           }
-          if (r.url.path.endsWith('/following')) {
-            return http.Response('{"following":[]}', 200);
-          }
-          return http.Response('{"reposts":[]}', 200);
+          return emptyLists(r);
         }),
       );
       addTearDown(service.dispose);
       await service.contentFiltersReady;
       service.setCurrentUserId('fixture-owner');
       await open(tester, pc, backend: service);
-      final pending = service.loadSocial();
-      await tester.pump();
-      await pending;
       await bookmarks(tester);
+      await tester.pumpAndSettle();
       expect(
         find.text('Retry'),
         findsOneWidget,
         reason:
             'A failed request must not look like a successful empty result.',
       );
+      // A failed page is not asked for again by itself.
+      expect(bookmarkRequests, 1);
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(bookmarkRequests, 2);
+      expect(service.bookmarkPageError, isNull);
       expect(service.socialError, isNull);
       expect(service.hasLoadedSocial, isTrue);
       expect(find.text('Retry'), findsNothing);
@@ -384,14 +386,7 @@ void main() {
           final service = backend(
             MockClient((r) async {
               if (r.url.path == '/users/fixture-owner/bookmarks') requests++;
-              return http.Response(
-                r.url.path == '/users/fixture-owner/bookmarks'
-                    ? '{"works":[]}'
-                    : r.url.path.endsWith('/following')
-                    ? '{"following":[]}'
-                    : '{"reposts":[]}',
-                200,
-              );
+              return emptyLists(r);
             }),
           );
           addTearDown(service.dispose);
@@ -409,7 +404,9 @@ void main() {
             await tester.pumpAndSettle();
             expect(service.hasLoadedSocial, isTrue);
             expect(find.text(l10n.homeBookmarkedEmptyTitle), findsOneWidget);
-            expect(find.text(l10n.homeBookmarkedLoadPrompt), findsNothing);
+            // The first page is read once, without a prompt to load it.
+            expect(requests, 1);
+            expect(service.hasLoadedBookmarkPage, isTrue);
           }
           await tester.pumpWidget(const SizedBox.shrink());
         },

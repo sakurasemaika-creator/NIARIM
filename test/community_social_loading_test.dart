@@ -21,6 +21,17 @@ CommunityService serviceFor(MockClient client) => CommunityService(
     ),
   ),
 );
+
+/// What `GET /me/social` answers: the IDs only.
+Map<String, Object> social({
+  List<String> bookmarks = const [],
+  List<String> following = const [],
+}) => {
+  'userId': 'owner',
+  'bookmarks': bookmarks,
+  'reposts': <Object>[],
+  'following': following,
+};
 final work = {
   'workId': 'saved',
   'authorId': 'other',
@@ -38,15 +49,12 @@ void main() {
       var calls = 0;
       final service = serviceFor(
         MockClient((r) async {
-          if (r.url.path.endsWith('/bookmarks')) {
+          if (r.url.path == '/me/social') {
             calls++;
             started.complete();
             return held.future;
           }
-          if (r.url.path.endsWith('/following')) {
-            return reply({'following': []});
-          }
-          return reply({'reposts': []});
+          return reply({'error': 'not expected'}, status: 404);
         }),
       );
       addTearDown(service.dispose);
@@ -58,7 +66,7 @@ void main() {
       expect(service.isSocialLoading, isTrue);
       expect(service.hasLoadedSocial, isFalse);
       expect(calls, 1);
-      held.complete(reply({'works': []}));
+      held.complete(reply(social()));
       expect(await first, isTrue);
       expect(await second, isTrue);
       expect(calls, 1);
@@ -73,32 +81,63 @@ void main() {
       var fail = false;
       final service = serviceFor(
         MockClient((r) async {
+          if (fail) return reply({'error': 'unavailable'}, status: 503);
+          if (r.url.path == '/me/social') {
+            return reply(social(bookmarks: ['saved']));
+          }
           if (r.url.path.endsWith('/bookmarks')) {
-            return fail
-                ? reply({'error': 'unavailable'}, status: 503)
-                : reply({
-                    'works': [work],
-                  });
+            return reply({
+              'works': [work],
+              'nextCursor': null,
+            });
           }
-          if (r.url.path.endsWith('/following')) {
-            return reply({'following': []});
-          }
-          return reply({'reposts': []});
+          return reply({'error': 'not expected'}, status: 404);
         }),
       );
       addTearDown(service.dispose);
       await service.contentFiltersReady;
       service.setCurrentUserId('owner');
       expect(await service.loadSocial(), isTrue);
+      expect(await service.loadMoreBookmarks(), isTrue);
       fail = true;
       expect(await service.loadSocial(), isFalse);
+      expect(await service.refreshViewerBookmarks(), isFalse);
       expect(service.bookmarkedIds, {'saved'});
       expect(service.bookmarkedWorksForViewer.single.id, 'saved');
       expect(service.socialError, isNotNull);
+      expect(service.bookmarkPageError, isNotNull);
       expect(service.isSocialLoading, isFalse);
+      expect(service.isLoadingBookmarks, isFalse);
       fail = false;
       expect(await service.loadSocial(), isTrue);
+      expect(await service.refreshViewerBookmarks(), isTrue);
       expect(service.socialError, isNull);
+      expect(service.bookmarkPageError, isNull);
+      expect(service.bookmarkedIds, {'saved'});
+      expect(service.bookmarkedWorksForViewer.single.id, 'saved');
+    },
+  );
+  test(
+    'a reply without the lists keeps what the app knows and is an error',
+    () async {
+      var broken = false;
+      final service = serviceFor(
+        MockClient((r) async {
+          if (r.url.path == '/me/social') {
+            return broken
+                ? reply({'userId': 'owner', 'bookmarks': []})
+                : reply(social(bookmarks: ['saved']));
+          }
+          return reply({'error': 'not expected'}, status: 404);
+        }),
+      );
+      addTearDown(service.dispose);
+      await service.contentFiltersReady;
+      service.setCurrentUserId('owner');
+      expect(await service.loadSocial(), isTrue);
+      broken = true;
+      expect(await service.loadSocial(), isFalse);
+      expect(service.socialError, isNotNull);
       expect(service.bookmarkedIds, {'saved'});
     },
   );
@@ -106,17 +145,14 @@ void main() {
     'old account failure cannot end the new account loading state',
     () async {
       final old = Completer<http.Response>(), next = Completer<http.Response>();
-      final started = <String>[];
+      var started = 0;
       final service = serviceFor(
         MockClient((r) async {
-          if (r.url.path.endsWith('/bookmarks')) {
-            started.add(r.url.path);
-            return r.url.path.contains('/old/') ? old.future : next.future;
+          if (r.url.path == '/me/social') {
+            started++;
+            return started == 1 ? old.future : next.future;
           }
-          if (r.url.path.endsWith('/following')) {
-            return reply({'following': []});
-          }
-          return reply({'reposts': []});
+          return reply({'error': 'not expected'}, status: 404);
         }),
       );
       addTearDown(service.dispose);
@@ -124,17 +160,18 @@ void main() {
       service.setCurrentUserId('old');
       final first = service.loadSocial();
       await Future<void>.delayed(Duration.zero);
-      expect(started, hasLength(1));
+      expect(started, 1);
       service.forgetOwner();
       service.setCurrentUserId('new');
       final second = service.loadSocial();
       await Future<void>.delayed(Duration.zero);
+      expect(started, 2);
       old.complete(reply({'error': 'unavailable'}, status: 503));
       expect(await first, isFalse);
       expect(service.isSocialLoading, isTrue);
       expect(service.hasLoadedSocial, isFalse);
       expect(service.socialError, isNull);
-      next.complete(reply({'works': []}));
+      next.complete(reply(social()));
       expect(await second, isTrue);
       expect(service.isSocialLoading, isFalse);
     },
@@ -144,13 +181,8 @@ void main() {
     () async {
       final service = serviceFor(
         MockClient((r) async {
-          if (r.url.path.endsWith('/bookmarks')) {
-            return reply({
-              'works': [work],
-            });
-          }
-          if (r.url.path.endsWith('/following')) {
-            return reply({'following': []});
+          if (r.url.path == '/me/social') {
+            return reply(social(bookmarks: ['saved'], following: ['author']));
           }
           return reply({'error': 'feed unavailable'}, status: 503);
         }),
@@ -163,6 +195,7 @@ void main() {
       expect(service.hasLoadedSocial, isTrue);
       expect(service.socialError, isNull);
       expect(service.bookmarkedIds, {'saved'});
+      expect(service.favoriteAuthorIds, {'author'});
     },
   );
 }

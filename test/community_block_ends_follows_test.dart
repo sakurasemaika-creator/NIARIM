@@ -43,6 +43,13 @@ void main() {
           body = {'works': <Object>[]};
         } else if (path == '/me/works') {
           body = {'authorId': 'me', 'works': <Object>[]};
+        } else if (path == '/me/social') {
+          body = {
+            'userId': 'me',
+            'bookmarks': <Object>[],
+            'reposts': <Object>[],
+            'following': [...following],
+          };
         } else if (segments.length == 3 && segments.first == 'users') {
           body = switch (segments[2]) {
             'following' => {
@@ -50,11 +57,16 @@ void main() {
                 for (final id in following)
                   {'niarimUserId': id, 'channelName': 'Channel $id'},
               ],
+              'nextCursor': null,
             },
             'social-counts' => counts[segments[1]] ?? const {},
             'works' => {'works': <Object>[]},
-            'reposts' => {'userId': segments[1], 'reposts': <Object>[]},
-            'bookmarks' => {'works': <Object>[]},
+            'reposts' => {
+              'userId': segments[1],
+              'reposts': <Object>[],
+              'nextCursor': null,
+            },
+            'bookmarks' => {'works': <Object>[], 'nextCursor': null},
             _ => <String, Object>{},
           };
         }

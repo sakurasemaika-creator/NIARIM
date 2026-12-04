@@ -291,6 +291,49 @@ class CommunityService extends ChangeNotifier {
   bool get hasLoadedSocial => _hasLoadedSocial;
   NiarimApiException? get socialError => _socialError;
 
+  // Toggles made on this device, so a list read while they were on their way
+  // (or before the server answered) does not undo them on screen.
+  final _bookmarkToggles = _LocalToggles();
+  final _followToggles = _LocalToggles();
+  final _repostToggles = _LocalToggles();
+
+  // The signed-in viewer's bookmark list, read page by page (newest
+  // bookmark first). [_bookmarkedIds] says which works are bookmarked; this
+  // is the order and the works the list has shown.
+  List<String> _bookmarkListIds = const [];
+  String? _bookmarkCursor;
+  bool _bookmarkListLoaded = false;
+  int _bookmarkListGeneration = 0;
+  Future<bool>? _bookmarkPageRequest;
+  NiarimApiException? _bookmarkPageError;
+
+  /// Whether the first page of the viewer's bookmark list has been read.
+  bool get hasLoadedBookmarkPage => _bookmarkListLoaded;
+
+  /// Whether the viewer's bookmark list has pages not read yet.
+  bool get hasMoreBookmarks => _bookmarkListLoaded && _bookmarkCursor != null;
+  bool get isLoadingBookmarks => _bookmarkPageRequest != null;
+  NiarimApiException? get bookmarkPageError => _bookmarkPageError;
+
+  // The signed-in viewer's own following list, read page by page (by account
+  // ID, as the server keeps it).
+  List<String> _ownFollowingListIds = const [];
+  String? _ownFollowingCursor;
+  bool _ownFollowingListLoaded = false;
+  int _ownFollowingGeneration = 0;
+  Future<bool>? _ownFollowingRequest;
+  NiarimApiException? _ownFollowingPageError;
+
+  /// The accounts on the viewer's own following list in the order read so
+  /// far (an account unfollowed since stays, so its row can follow again).
+  List<String> get ownFollowingListIds =>
+      List.unmodifiable(_ownFollowingListIds);
+  bool get hasLoadedOwnFollowingPage => _ownFollowingListLoaded;
+  bool get hasMoreOwnFollowing =>
+      _ownFollowingListLoaded && _ownFollowingCursor != null;
+  bool get isLoadingOwnFollowing => _ownFollowingRequest != null;
+  NiarimApiException? get ownFollowingPageError => _ownFollowingPageError;
+
   /// バックエンドから新着一覧を取り直して[works]へ反映する。
   ///
   /// [api]がnull（デプロイ前）のときは何もしないでfalseを返す
@@ -977,9 +1020,13 @@ class CommunityService extends ChangeNotifier {
 
   /// The viewer's bookmarks, newest first, as their filters allow.
   /// Their own works remain visible even when hidden from other viewers.
+  /// With a backend these are the pages of the bookmark list read so far
+  /// ([loadMoreBookmarks]).
   List<CommunityWork> get bookmarkedWorksForViewer => [
-    for (final id in bookmarkedIdsNewestFirst)
-      if (byId(id) case final work? when !isAuthorBlocked(work.authorId)) work,
+    for (final id in api == null ? bookmarkedIdsNewestFirst : _bookmarkListIds)
+      if (_bookmarkedIds.contains(id))
+        if (byId(id) case final work? when !isAuthorBlocked(work.authorId))
+          work,
   ];
 
   List<String> get bookmarkedIdsNewestFirst =>
@@ -1214,9 +1261,12 @@ class CommunityService extends ChangeNotifier {
     }
   }
 
-  /// With a backend and a known poster, takes in the viewer's bookmarks and
-  /// follows from the server, then the following feed ([refreshFollowingFeed]).
-  /// Returns false when there is nothing to load or it failed ([lastError]).
+  /// With a backend and a known poster, takes in which works the viewer
+  /// bookmarked and reposted and whom they follow (IDs only, one read), then
+  /// the following feed ([refreshFollowingFeed]). The lists with their works
+  /// and names are read page by page ([loadMoreBookmarks],
+  /// [refreshOwnFollowing]). Returns false when there is nothing to load or
+  /// it failed ([lastError]).
   Future<bool> loadSocial() {
     if (api == null || _currentUserId == null) return Future.value(false);
     if (_socialRequest case final pending?) return pending;
@@ -1244,29 +1294,41 @@ class CommunityService extends ChangeNotifier {
     _isSocialLoading = true;
     _socialError = null;
     notifyListeners();
+    // Toggles that are done are in what the server sends; only those still
+    // on their way can be missing from it.
+    _bookmarkToggles.settle();
+    _followToggles.settle();
+    _repostToggles.settle();
     try {
-      final results = await Future.wait<Object>([
-        client.bookmarksOf(me, asOwner: true),
-        client.following(me, asOwner: true),
-      ]);
+      final state = await client.socialState();
       if (!_isCurrentAccount(revision)) return false;
-      final bookmarks = results[0] as List<ApiWork>;
-      final following = results[1] as List<ApiUserRef>;
-      final bookmarked = [for (final w in bookmarks) _plazaCopy(w)];
-      for (final work in bookmarked) {
-        _upsert(work);
-      }
-      _bookmarkWorkIds = {for (final w in bookmarked) w.id};
       // The server lists newest first; the set keeps oldest first.
+      final bookmarked = _bookmarkToggles.applyTo(state.bookmarks.reversed);
       _bookmarkedIds
         ..clear()
-        ..addAll(bookmarked.reversed.map((w) => w.id));
+        ..addAll(bookmarked);
+      final following = _followToggles.applyTo(state.following);
       _favoriteAuthorIds
         ..clear()
-        ..addAll(following.map((u) => u.niarimUserId));
-      _followedNames
-        ..clear()
-        ..addAll({for (final u in following) u.niarimUserId: ?u.channelName});
+        ..addAll(following);
+      _followedNames.removeWhere((id, _) => !_favoriteAuthorIds.contains(id));
+      final ownBefore = {
+        for (final r in _reposts)
+          if (r.reposterId == me) r.workId: r,
+      };
+      _reposts.removeWhere((r) => r.reposterId == me);
+      final reposted = {for (final r in state.reposts) r.workId: r.repostedAt};
+      for (final workId in _repostToggles.applyTo(reposted.keys)) {
+        _reposts.add(
+          ownBefore[workId] ??
+              CommunityRepost(
+                workId: workId,
+                reposterId: me,
+                reposterName: '',
+                repostedAt: reposted[workId] ?? DateTime.now(),
+              ),
+        );
+      }
       _hasLoadedSocial = true;
       final loaded = await refreshFollowingFeed();
       if (!_isCurrentAccount(revision)) return false;
@@ -1276,6 +1338,11 @@ class CommunityService extends ChangeNotifier {
       _lastError = error;
       _socialError = error;
       return false;
+    } on FormatException catch (error) {
+      // A reply without the lists must not empty what the app knows.
+      if (!_isCurrentAccount(revision)) return false;
+      _socialError = _unreadablePage(error);
+      return false;
     } finally {
       if (_isCurrentAccount(revision)) {
         _isSocialLoading = false;
@@ -1284,46 +1351,143 @@ class CommunityService extends ChangeNotifier {
     }
   }
 
-  /// Refresh the signed-in viewer's private bookmark list only. Do not
-  /// refetch follows, rankings, or other tabs when refreshing this surface.
-  Future<bool> refreshViewerBookmarks() async {
+  /// Reads the first page of the signed-in viewer's bookmark list again
+  /// (pull to refresh). Follows, rankings and other tabs are not refetched.
+  Future<bool> refreshViewerBookmarks() {
+    if (api == null || _currentUserId == null) return Future.value(false);
+    _bookmarkListGeneration++;
+    return _requestBookmarkPage(first: true);
+  }
+
+  /// Reads the next page of the viewer's bookmark list (the first when none
+  /// has been read). A page already on its way is shared. Returns false when
+  /// there is no more to read or it failed ([bookmarkPageError]).
+  Future<bool> loadMoreBookmarks() {
+    if (api == null || _currentUserId == null) return Future.value(false);
+    if (_bookmarkPageRequest case final pending?) return pending;
+    if (_bookmarkListLoaded && _bookmarkCursor == null) {
+      return Future.value(false);
+    }
+    return _requestBookmarkPage(first: !_bookmarkListLoaded);
+  }
+
+  /// Reads every page of the viewer's bookmark list left (for an order other
+  /// than the newest bookmark first). Returns false when a page failed.
+  Future<bool> loadAllBookmarks() async {
+    final revision = _accountRevision;
+    while (!_bookmarkListLoaded || _bookmarkCursor != null) {
+      if (!await loadMoreBookmarks() || !_isCurrentAccount(revision)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<bool> _requestBookmarkPage({required bool first}) {
+    final completer = Completer<bool>();
+    final request = completer.future;
+    _bookmarkPageRequest = request;
+    _bookmarkPageError = null;
+    notifyListeners();
+    _fetchBookmarkPage(first: first, generation: _bookmarkListGeneration).then(
+      (value) {
+        if (identical(_bookmarkPageRequest, request)) {
+          _bookmarkPageRequest = null;
+          if (!_disposed) notifyListeners();
+        }
+        completer.complete(value);
+      },
+      onError: (Object error, StackTrace stack) {
+        if (identical(_bookmarkPageRequest, request)) {
+          _bookmarkPageRequest = null;
+          if (!_disposed) notifyListeners();
+        }
+        completer.completeError(error, stack);
+      },
+    );
+    return request;
+  }
+
+  Future<bool> _fetchBookmarkPage({
+    required bool first,
+    required int generation,
+  }) async {
     final client = api;
     final me = _currentUserId;
     if (client == null || me == null) return false;
     final revision = _accountRevision;
+    final cursor = first ? null : _bookmarkCursor;
+    if (first) _bookmarkToggles.settle();
+    bool current() =>
+        _isCurrentAccount(revision) && generation == _bookmarkListGeneration;
     try {
-      final bookmarks = await client.bookmarksOf(me, asOwner: true);
-      if (!_isCurrentAccount(revision)) return false;
-      final works = [for (final w in bookmarks) _plazaCopy(w)];
+      final page = await client.bookmarksPage(me, cursor: cursor);
+      if (!current()) return false;
+      final works = [for (final w in page.works) _plazaCopy(w)];
       for (final work in works) {
         _upsert(work);
       }
-      _bookmarkWorkIds = {for (final w in works) w.id};
-      _bookmarkedIds
-        ..clear()
-        ..addAll(works.reversed.map((w) => w.id));
-      _lastError = null;
+      final pageIds = [for (final w in works) w.id];
+      if (first) {
+        // A bookmark made while the page was on its way may not be on it.
+        final pending = [
+          for (final id in _bookmarkToggles.wantedOnNewestFirst)
+            if (!pageIds.contains(id)) id,
+        ];
+        _bookmarkListIds = [...pending, ...pageIds];
+        _bookmarkWorkIds = {..._bookmarkListIds};
+      } else {
+        final listed = _bookmarkListIds.toSet();
+        _bookmarkListIds = [
+          ..._bookmarkListIds,
+          for (final id in pageIds)
+            if (listed.add(id)) id,
+        ];
+        _bookmarkWorkIds = {..._bookmarkWorkIds, ...pageIds};
+      }
+      for (final id in pageIds) {
+        if (_bookmarkToggles.wanted(id) != false) _bookmarkedIds.add(id);
+      }
+      _bookmarkCursor = page.nextCursor;
+      _bookmarkListLoaded = true;
+      if (page.nextCursor == null) {
+        // The whole list is known: it says exactly what is bookmarked.
+        final all = _bookmarkToggles.applyTo(_bookmarkListIds.reversed);
+        _bookmarkedIds
+          ..clear()
+          ..addAll(all);
+      }
+      _bookmarkPageError = null;
       _pruneUnconfirmed();
-      notifyListeners();
       return true;
     } on NiarimApiException catch (error) {
-      if (!_isCurrentAccount(revision)) return false;
+      if (!current()) return false;
+      _bookmarkPageError = error;
       _lastError = error;
-      notifyListeners();
+      return false;
+    } on Object catch (error) {
+      // A reply the app cannot read still stops the list at this page, so it
+      // is not asked for again and again.
+      if (!current()) return false;
+      _bookmarkPageError = _unreadablePage(error);
       return false;
     }
   }
 
+  static NiarimApiException _unreadablePage(Object error) =>
+      NiarimApiException(502, 'Unreadable page: $error');
+
   /// The following feed from the server: the followed authors' works and
-  /// reposts, and the viewer's own reposts (so 「リポスト済み」 shows). They
-  /// join the one store, so the viewer's filters apply to them like to
-  /// every other surface. Without a backend the dummy feed stays.
+  /// reposts. They join the one store, so the viewer's filters apply to them
+  /// like to every other surface. The viewer's own reposts (for
+  /// 「リポスト済み」) come from [loadSocial]. Without a backend the dummy
+  /// feed stays.
   Future<bool> refreshFollowingFeed() async {
     final client = api;
     if (client == null) return false;
     final revision = _accountRevision;
     final me = _currentUserId;
-    final authors = {..._favoriteAuthorIds};
+    final authors = {..._favoriteAuthorIds}..remove(me);
     try {
       final pages = await Future.wait([
         for (final id in authors) client.worksByAuthorPage(id),
@@ -1337,17 +1501,9 @@ class CommunityService extends ChangeNotifier {
           ),
         );
       if (!_isCurrentAccount(revision)) return false;
-      final reposters = [
-        ...authors,
-        if (me != null && !authors.contains(me)) me,
-      ];
+      final reposters = [...authors];
       final reposts = await Future.wait<ApiRepostPage>([
-        for (final id in reposters)
-          id == me
-              ? client
-                    .repostsOf(id)
-                    .then((entries) => ApiRepostPage(reposts: entries))
-              : client.repostsOfPage(id),
+        for (final id in reposters) client.repostsOfPage(id),
       ]);
       if (!_isCurrentAccount(revision)) return false;
       _feedRepostCursors
@@ -1365,9 +1521,14 @@ class CommunityService extends ChangeNotifier {
           feed.add(work.id);
         }
       }
-      _reposts.clear();
+      // The viewer's own reposts stay: they are not part of the feed.
+      _reposts.removeWhere((r) => r.reposterId != me);
       for (var i = 0; i < reposters.length; i++) {
         final reposterId = reposters[i];
+        final reposterName = _rememberReposterName(
+          reposterId,
+          reposts[i].reposterName,
+        );
         for (final entry in reposts[i].reposts) {
           final work = _plazaCopy(entry.work);
           _upsert(work);
@@ -1376,8 +1537,7 @@ class CommunityService extends ChangeNotifier {
             CommunityRepost(
               workId: work.id,
               reposterId: reposterId,
-              reposterName:
-                  _followedNames[reposterId] ?? authorNameOf(reposterId) ?? '',
+              reposterName: reposterName,
               repostedAt: entry.repostedAt,
             ),
           );
@@ -1394,6 +1554,16 @@ class CommunityService extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  /// The reposter's current name for 「○○さんがリポスト」: the one the repost
+  /// page sent (kept for the following list too), else one known already.
+  String _rememberReposterName(String reposterId, String? fromPage) {
+    if (fromPage != null) _followedNames[reposterId] = fromPage;
+    return fromPage ??
+        _followedNames[reposterId] ??
+        authorNameOf(reposterId) ??
+        '';
   }
 
   /// Only the next 25 works of each followed author are requested.
@@ -1438,6 +1608,10 @@ class CommunityService extends ChangeNotifier {
       for (final reposterId in repostTargets.keys) {
         final page = repostPages[index++];
         _feedRepostCursors[reposterId] = page.nextCursor;
+        final reposterName = _rememberReposterName(
+          reposterId,
+          page.reposterName,
+        );
         for (final entry in page.reposts) {
           final work = _plazaCopy(entry.work);
           _feedIds.add(work.id);
@@ -1446,8 +1620,7 @@ class CommunityService extends ChangeNotifier {
             CommunityRepost(
               workId: work.id,
               reposterId: reposterId,
-              reposterName:
-                  _followedNames[reposterId] ?? authorNameOf(reposterId) ?? '',
+              reposterName: reposterName,
               repostedAt: entry.repostedAt,
             ),
           );
@@ -1546,6 +1719,21 @@ class CommunityService extends ChangeNotifier {
     _hasRefreshedOwnFollowing = false;
     _socialError = null;
     _socialRequest = null;
+    _bookmarkToggles.clear();
+    _followToggles.clear();
+    _repostToggles.clear();
+    _bookmarkListIds = const [];
+    _bookmarkCursor = null;
+    _bookmarkListLoaded = false;
+    _bookmarkListGeneration++;
+    _bookmarkPageRequest = null;
+    _bookmarkPageError = null;
+    _ownFollowingListIds = const [];
+    _ownFollowingCursor = null;
+    _ownFollowingListLoaded = false;
+    _ownFollowingGeneration++;
+    _ownFollowingRequest = null;
+    _ownFollowingPageError = null;
     _ownIds.clear();
     if (api != null) {
       // The signed-out viewer has no bookmarks, follows or reposts.
@@ -1786,24 +1974,37 @@ class CommunityService extends ChangeNotifier {
   /// below: applied at once, then (with a backend) sent; the server's answer
   /// is kept, and a refused toggle is undone with [lastError] set. Returns
   /// true when it took effect and false when it was refused.
-  Future<bool> toggleBookmark(String workId) => _toggleSocial(
-    isOn: () => _bookmarkedIds.contains(workId),
-    set: (on) {
-      final current = byId(workId);
-      if (current != null &&
-          !current.isUnavailable &&
-          on != _bookmarkedIds.contains(workId)) {
-        final count = current.bookmarkCount + (on ? 1 : -1);
-        _upsert(current.copyWith(bookmarkCount: max(0, count)));
-      }
-      if (on) {
-        _bookmarkedIds.add(workId);
-        _bookmarkWorkIds = {..._bookmarkWorkIds, workId};
-      } else {
-        _bookmarkedIds.remove(workId);
-      }
-    },
-    send: (client) => client.toggleBookmark(workId),
+  Future<bool> toggleBookmark(String workId) => _bookmarkToggles.during(
+    workId,
+    () => _toggleSocial(
+      isOn: () => _bookmarkedIds.contains(workId),
+      set: (on) {
+        final current = byId(workId);
+        if (current != null &&
+            !current.isUnavailable &&
+            on != _bookmarkedIds.contains(workId)) {
+          final count = current.bookmarkCount + (on ? 1 : -1);
+          _upsert(current.copyWith(bookmarkCount: max(0, count)));
+        }
+        _bookmarkToggles.set(workId, on);
+        if (on) {
+          _bookmarkedIds.add(workId);
+          _bookmarkWorkIds = {..._bookmarkWorkIds, workId};
+          // Bookmarked now: the newest on the list read so far.
+          if (_bookmarkListLoaded) {
+            _bookmarkListIds = [
+              workId,
+              for (final id in _bookmarkListIds)
+                if (id != workId) id,
+            ];
+          }
+        } else {
+          // It leaves the list where it was, so the rows below do not move.
+          _bookmarkedIds.remove(workId);
+        }
+      },
+      send: (client) => client.toggleBookmark(workId),
+    ),
   );
 
   Future<bool> _toggleSocial({
@@ -2010,48 +2211,143 @@ class CommunityService extends ChangeNotifier {
   /// backend, a new follow brings the author's works and reposts into the
   /// following feed.
   Future<bool> toggleFavoriteAuthor(String authorId) async {
-    final done = await _toggleSocial(
-      isOn: () => _favoriteAuthorIds.contains(authorId),
-      set: (on) => on
-          ? _favoriteAuthorIds.add(authorId)
-          : _favoriteAuthorIds.remove(authorId),
-      send: (client) => client.toggleFollow(authorId),
+    final done = await _followToggles.during(
+      authorId,
+      () => _toggleSocial(
+        isOn: () => _favoriteAuthorIds.contains(authorId),
+        set: (on) {
+          _followToggles.set(authorId, on);
+          if (!on) {
+            _favoriteAuthorIds.remove(authorId);
+            return;
+          }
+          _favoriteAuthorIds.add(authorId);
+          // A follow made here shows at the top of the list read so far
+          // (an unfollowed row followed again stays where it is).
+          if (_ownFollowingListLoaded &&
+              !_ownFollowingListIds.contains(authorId)) {
+            _ownFollowingListIds = [authorId, ..._ownFollowingListIds];
+          }
+        },
+        send: (client) => client.toggleFollow(authorId),
+      ),
     );
     if (done && api != null) await refreshFollowingFeed();
     return done;
   }
 
-  /// Only the signed-in user's followed authors are readable. Refreshing this
-  /// list does not reload bookmarks, ranking, or the surrounding plaza page.
+  /// The name a followed account goes by on the viewer's following list
+  /// (only the signed-in user's own following list is readable).
   String followedAuthorName(String authorId) =>
       _followedNames[authorId] ?? authorNameOf(authorId) ?? authorId;
 
-  Future<bool> refreshOwnFollowing() async {
+  /// Reads the first page of the viewer's own following list again (opening
+  /// the list and pull to refresh). Bookmarks, ranking and the surrounding
+  /// plaza page are not reloaded.
+  Future<bool> refreshOwnFollowing() {
+    if (api == null || _currentUserId == null) return Future.value(false);
+    _ownFollowingGeneration++;
+    return _requestOwnFollowingPage(first: true);
+  }
+
+  /// Reads the next page of the viewer's own following list (the first when
+  /// none has been read). A page already on its way is shared.
+  Future<bool> loadMoreOwnFollowing() {
+    if (api == null || _currentUserId == null) return Future.value(false);
+    if (_ownFollowingRequest case final pending?) return pending;
+    if (_ownFollowingListLoaded && _ownFollowingCursor == null) {
+      return Future.value(false);
+    }
+    return _requestOwnFollowingPage(first: !_ownFollowingListLoaded);
+  }
+
+  Future<bool> _requestOwnFollowingPage({required bool first}) {
+    final completer = Completer<bool>();
+    final request = completer.future;
+    _ownFollowingRequest = request;
+    _ownFollowingPageError = null;
+    notifyListeners();
+    _fetchOwnFollowingPage(
+      first: first,
+      generation: _ownFollowingGeneration,
+    ).then(
+      (value) {
+        if (identical(_ownFollowingRequest, request)) {
+          _ownFollowingRequest = null;
+          if (!_disposed) notifyListeners();
+        }
+        completer.complete(value);
+      },
+      onError: (Object error, StackTrace stack) {
+        if (identical(_ownFollowingRequest, request)) {
+          _ownFollowingRequest = null;
+          if (!_disposed) notifyListeners();
+        }
+        completer.completeError(error, stack);
+      },
+    );
+    return request;
+  }
+
+  Future<bool> _fetchOwnFollowingPage({
+    required bool first,
+    required int generation,
+  }) async {
     final client = api;
     final me = _currentUserId;
     if (client == null || me == null) return false;
     final revision = _accountRevision;
+    final cursor = first ? null : _ownFollowingCursor;
+    if (first) _followToggles.settle();
+    bool current() =>
+        _isCurrentAccount(revision) && generation == _ownFollowingGeneration;
     try {
-      final following = await _awaitInAccount(
-        client.following(me, asOwner: true),
-        revision,
-      );
-      if (!_isCurrentAccount(revision)) return false;
-      _favoriteAuthorIds
-        ..clear()
-        ..addAll(following.map((user) => user.niarimUserId));
-      _followedNames
-        ..clear()
-        ..addAll({
-          for (final user in following) user.niarimUserId: ?user.channelName,
-        });
-      _hasRefreshedOwnFollowing = true;
-      notifyListeners();
+      final page = await client.followingPage(me, cursor: cursor);
+      if (!current()) return false;
+      final pageIds = [for (final user in page.users) user.niarimUserId];
+      for (final user in page.users) {
+        if (user.channelName case final name?) {
+          _followedNames[user.niarimUserId] = name;
+        }
+      }
+      if (first) {
+        // A follow made while the page was on its way may not be on it.
+        final pending = [
+          for (final id in _followToggles.wantedOnNewestFirst)
+            if (!pageIds.contains(id)) id,
+        ];
+        _ownFollowingListIds = [...pending, ...pageIds];
+      } else {
+        final listed = _ownFollowingListIds.toSet();
+        _ownFollowingListIds = [
+          ..._ownFollowingListIds,
+          for (final id in pageIds)
+            if (listed.add(id)) id,
+        ];
+      }
+      for (final id in pageIds) {
+        if (_followToggles.wanted(id) != false) _favoriteAuthorIds.add(id);
+      }
+      _ownFollowingCursor = page.nextCursor;
+      _ownFollowingListLoaded = true;
+      if (page.nextCursor == null) {
+        // The whole list is known: it says exactly whom the viewer follows.
+        final all = _followToggles.applyTo(_ownFollowingListIds);
+        _favoriteAuthorIds
+          ..clear()
+          ..addAll(all);
+        _hasRefreshedOwnFollowing = true;
+      }
+      _ownFollowingPageError = null;
       return true;
-    } on CommunityAccountChangedException {
-      return false;
     } on NiarimApiException catch (error) {
-      if (_isCurrentAccount(revision)) _lastError = error;
+      if (!current()) return false;
+      _ownFollowingPageError = error;
+      _lastError = error;
+      return false;
+    } on Object catch (error) {
+      if (!current()) return false;
+      _ownFollowingPageError = _unreadablePage(error);
       return false;
     }
   }
@@ -2324,10 +2620,16 @@ class CommunityService extends ChangeNotifier {
       notifyListeners();
       return true;
     }
-    return _toggleSocial(
-      isOn: isOn,
-      set: set,
-      send: (client) => client.toggleRepost(workId),
+    return _repostToggles.during(
+      workId,
+      () => _toggleSocial(
+        isOn: isOn,
+        set: (on) {
+          _repostToggles.set(workId, on);
+          set(on);
+        },
+        send: (client) => client.toggleRepost(workId),
+      ),
     );
   }
 
@@ -2402,5 +2704,71 @@ class CommunityService extends ChangeNotifier {
       }
     }
     return result;
+  }
+}
+
+/// Bookmark, follow or repost toggles made on this device that a list read
+/// from the server may not have taken in yet. A toggle still on its way when
+/// a read starts may be missing from what comes back, so what the viewer
+/// chose last stays until the next fresh read ([settle]).
+class _LocalToggles {
+  final Map<String, bool> _latest = {};
+  final Map<String, int> _onTheirWay = {};
+  int _generation = 0;
+
+  /// Runs the toggle of [id], counting it as on its way until it ends.
+  Future<T> during<T>(String id, Future<T> Function() toggle) async {
+    final generation = _generation;
+    _onTheirWay.update(id, (n) => n + 1, ifAbsent: () => 1);
+    try {
+      return await toggle();
+    } finally {
+      if (generation == _generation) {
+        final left = (_onTheirWay[id] ?? 1) - 1;
+        if (left > 0) {
+          _onTheirWay[id] = left;
+        } else {
+          _onTheirWay.remove(id);
+        }
+      }
+    }
+  }
+
+  /// [id] is now on ([on]) on this device.
+  void set(String id, bool on) {
+    _latest.remove(id);
+    _latest[id] = on;
+  }
+
+  /// What the viewer chose last for [id], if a read may not have it yet.
+  bool? wanted(String id) => _latest[id];
+
+  /// The IDs turned on here that a read may not have, newest first.
+  List<String> get wantedOnNewestFirst => [
+    for (final entry in _latest.entries.toList().reversed)
+      if (entry.value) entry.key,
+  ];
+
+  /// [ids] as read, with what the viewer chose since applied: an ID turned
+  /// off is left out and one turned on is added at the end.
+  List<String> applyTo(Iterable<String> ids) {
+    final result = [
+      for (final id in ids)
+        if (_latest[id] != false) id,
+    ];
+    final listed = result.toSet();
+    for (final entry in _latest.entries) {
+      if (entry.value && listed.add(entry.key)) result.add(entry.key);
+    }
+    return result;
+  }
+
+  /// A fresh read is starting: the toggles that are done are in it.
+  void settle() => _latest.removeWhere((id, _) => !_onTheirWay.containsKey(id));
+
+  void clear() {
+    _generation++;
+    _latest.clear();
+    _onTheirWay.clear();
   }
 }

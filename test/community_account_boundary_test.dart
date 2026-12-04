@@ -73,13 +73,8 @@ void main() {
       final held = HeldReply();
       final service = serviceFor(
         MockClient((request) async {
-          if (request.url.path.endsWith('/bookmarks')) {
-            return held.call(request);
-          }
-          if (request.url.path.endsWith('/following')) {
-            return jsonReply({'following': []});
-          }
-          return jsonReply({'reposts': []});
+          if (request.url.path == '/me/social') return held.call(request);
+          return jsonReply({'error': 'not expected'}, status: 404);
         }),
       );
       addTearDown(service.dispose);
@@ -91,12 +86,49 @@ void main() {
       service.setCurrentUserId('new-owner');
       held.reply.complete(
         jsonReply({
+          'userId': 'old-owner',
+          'bookmarks': ['old-bookmark'],
+          'reposts': [],
+          'following': ['old-follow'],
+        }),
+      );
+      expect(await pending, isFalse);
+      expect(service.bookmarkedIds, isEmpty);
+      expect(service.favoriteAuthorIds, isEmpty);
+      expect(service.isSocialLoading, isFalse);
+    },
+  );
+  test(
+    'late bookmark page cannot reveal the previous account bookmarks',
+    () async {
+      final held = HeldReply();
+      final service = serviceFor(
+        MockClient((request) async {
+          if (request.url.path.endsWith('/bookmarks')) {
+            return held.call(request);
+          }
+          return jsonReply({'error': 'not expected'}, status: 404);
+        }),
+      );
+      addTearDown(service.dispose);
+      await service.contentFiltersReady;
+      service.setCurrentUserId('old-owner');
+      final pending = service.loadMoreBookmarks();
+      await held.started.future;
+      service.forgetOwner();
+      service.setCurrentUserId('new-owner');
+      held.reply.complete(
+        jsonReply({
           'works': [work('old-bookmark', 'other')],
+          'nextCursor': 'more',
         }),
       );
       expect(await pending, isFalse);
       expect(service.bookmarkedIds, isEmpty);
       expect(service.byId('old-bookmark'), isNull);
+      expect(service.bookmarkedWorksForViewer, isEmpty);
+      expect(service.hasLoadedBookmarkPage, isFalse);
+      expect(service.isLoadingBookmarks, isFalse);
     },
   );
   test('late bookmark toggle cannot restore state after signing out', () async {
@@ -198,21 +230,21 @@ void main() {
       final service = serviceFor(
         MockClient((r) async {
           final p = r.url.path;
-          if (p.endsWith('/bookmarks')) return jsonReply({'works': []});
-          if (p.endsWith('/following')) {
+          if (p == '/me/social') {
             return jsonReply({
-              'following': [
-                {'niarimUserId': 'fav'},
-              ],
+              'userId': 'old-owner',
+              'bookmarks': [],
+              'reposts': [],
+              'following': ['fav'],
             });
           }
-          if (p.endsWith('/works')) {
+          if (p == '/users/fav/works') {
             return jsonReply({
               'works': [work('followed', 'fav')],
             });
           }
-          if (p == '/users/old-owner/reposts') return held.call(r);
-          return jsonReply({'reposts': []});
+          if (p == '/users/fav/reposts') return held.call(r);
+          return jsonReply({'error': 'not expected'}, status: 404);
         }),
       );
       addTearDown(service.dispose);

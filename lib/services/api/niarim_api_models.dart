@@ -283,7 +283,14 @@ class ApiRepost {
 class ApiRepostPage {
   final List<ApiRepost> reposts;
   final String? nextCursor;
-  const ApiRepostPage({required this.reposts, this.nextCursor});
+
+  /// The reposter's current name (sent with a page that has reposts).
+  final String? reposterName;
+  const ApiRepostPage({
+    required this.reposts,
+    this.nextCursor,
+    this.reposterName,
+  });
 
   factory ApiRepostPage.fromJson(Map<String, dynamic> json) => ApiRepostPage(
     reposts: (json['reposts'] as List? ?? const [])
@@ -291,7 +298,49 @@ class ApiRepostPage {
         .map(ApiRepost.fromJson)
         .toList(),
     nextCursor: json['nextCursor'] as String?,
+    reposterName: switch (json['channelName']) {
+      final String name when name.isNotEmpty => name,
+      _ => null,
+    },
   );
+}
+
+/// GET /me/social: which works the signed-in account bookmarked and reposted
+/// and which accounts it follows, as IDs only (the lists with names and works
+/// are read page by page).
+class ApiSocialState {
+  /// Bookmarked work IDs, newest bookmark first.
+  final List<String> bookmarks;
+
+  /// Reposted works, newest repost first.
+  final List<({String workId, DateTime repostedAt})> reposts;
+
+  /// Followed account IDs.
+  final List<String> following;
+
+  const ApiSocialState({
+    required this.bookmarks,
+    required this.reposts,
+    required this.following,
+  });
+
+  factory ApiSocialState.fromJson(Map<String, dynamic> json) {
+    final bookmarks = json['bookmarks'];
+    final reposts = json['reposts'];
+    final following = json['following'];
+    if (bookmarks is! List || reposts is! List || following is! List) {
+      throw const FormatException('Invalid social state response');
+    }
+    return ApiSocialState(
+      bookmarks: bookmarks.whereType<String>().toList(),
+      reposts: [
+        for (final entry in reposts.whereType<Map<String, dynamic>>())
+          if (entry['workId'] case final String workId)
+            (workId: workId, repostedAt: _dateTime(entry['repostedAt'])),
+      ],
+      following: following.whereType<String>().toList(),
+    );
+  }
 }
 
 /// GET /me/post-quota: how many more works the signed-in account may post

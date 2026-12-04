@@ -92,6 +92,16 @@ void main() {
       Object body;
       if (path == '/works/latest') {
         body = {'works': <Object>[]};
+      } else if (path == '/me/social') {
+        // IDs only: the lists with works and names are read page by page.
+        body = {
+          'userId': 'me',
+          'bookmarks': ['bookmark001'],
+          'reposts': [
+            {'workId': 'favplain001', 'repostedAt': '2026-09-08T00:00:00.000Z'},
+          ],
+          'following': ['fav'],
+        };
       } else if (path == '/me/works') {
         body = {'authorId': 'me', 'works': serverWorks['me']};
       } else if (path.startsWith('/ranking/')) {
@@ -105,15 +115,18 @@ void main() {
           'works' => {'works': serverWorks[user] ?? <Object>[]},
           'reposts' => {
             'userId': user,
+            if (user == 'fav') 'channelName': 'Fav',
             'reposts': serverReposts[user] ?? <Object>[],
           },
           'bookmarks' => {
             'works': [work('bookmark001', author: 'stranger')],
+            'nextCursor': null,
           },
           'following' => {
             'following': [
               {'niarimUserId': 'fav', 'channelName': 'Fav'},
             ],
+            'nextCursor': null,
           },
           'follow' => {'following': true},
           _ => <String, Object>{},
@@ -173,7 +186,18 @@ void main() {
       expect(service.isRepostedBySelf('favplain001'), isTrue);
       expect(calls, contains('GET /users/fav/works'));
       expect(calls, contains('GET /users/fav/reposts'));
-      expect(calls, contains('GET /users/me/reposts'));
+      // The viewer's own lists come as IDs in one request; none is read
+      // whole.
+      expect(calls, contains('GET /me/social'));
+      expect(calls, isNot(contains('GET /users/me/reposts')));
+      expect(calls, isNot(contains('GET /users/me/bookmarks')));
+      expect(calls, isNot(contains('GET /users/me/following')));
+      expect(service.bookmarkedWorksForViewer, isEmpty);
+      expect(await service.loadMoreBookmarks(), isTrue);
+      expect(service.bookmarkedWorksForViewer.map((w) => w.id), [
+        'bookmark001',
+      ]);
+      expect(service.hasMoreBookmarks, isFalse);
 
       // The viewer's filters apply to the server's feed like everywhere.
       await service.setHideGenerativeAiImageVideo(true);
@@ -368,21 +392,23 @@ void main() {
       Map<String, dynamic> response;
       if (path == '/me/works') {
         response = {'authorId': 'self', 'works': <Object>[]};
-      } else if (path == '/users/self/bookmarks') {
-        response = {'works': <Object>[]};
-      } else if (path == '/users/self/following') {
+      } else if (path == '/me/social') {
         response = {
-          'following': [
-            {'niarimUserId': 'alice', 'channelName': 'Alice'},
-            {'niarimUserId': 'bob', 'channelName': 'Bob'},
-          ],
+          'userId': 'self',
+          'bookmarks': <Object>[],
+          'reposts': <Object>[],
+          'following': ['alice', 'bob'],
         };
       } else if (segments.length == 3 && segments[0] == 'users') {
         final author = segments[1];
         if (segments[2] == 'works') {
           response = page(posts[author] ?? [], 'works');
         } else {
-          response = page(reposts[author] ?? [], 'reposts');
+          response = {
+            ...page(reposts[author] ?? [], 'reposts'),
+            // The repost page names the reposter as they are called now.
+            'channelName': author == 'alice' ? 'Alice' : 'Bob',
+          };
         }
       } else {
         response = <String, dynamic>{};

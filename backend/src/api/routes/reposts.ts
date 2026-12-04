@@ -2,17 +2,17 @@ import { blockedFromViewer, isBlockedBetween } from "./blocks";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import {
   GetCommand,
-  QueryCommand,
   TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { authenticate } from "../../lib/auth";
-import { withAuthors } from "../../lib/authorProfiles";
+import { authorProfiles, withAuthors } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
 import { readWorksById } from "../../lib/plazaIndexes";
-import { notFound, ok, badRequest } from "../../lib/response";
+import { notFound, ok } from "../../lib/response";
 import { requestedPageSize } from "../../lib/pagination";
+import { newestFirst, ownListRecords, timedPage } from "../../lib/ownLists";
 import type { RepostItem, WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 
@@ -123,64 +123,53 @@ export async function toggleRepost(
 }
 
 /**
- * `GET /users/{id}/reposts`. A user's reposts, newest first, with each
- * reposted work as the public sees it. Reposts are public like the
- * repost count (they exist to show the work to the reposter's followers),
- * so no sign-in is needed; works hidden since they were reposted are left
- * out. The records live under the user's own partition key
- * (`USER#{id}` / `REPOST#{workId}`), so this is one Query without an index.
+ * `GET /users/{id}/reposts?limit&cursor`. One page of a user's reposts,
+ * newest first, with each reposted work as the public sees it and the
+ * reposter's current name (`channelName`, on a page with reposts). Reposts are
+ * public like the repost count (they exist to show the work to the
+ * reposter's followers), so no sign-in is needed; works hidden since they
+ * were reposted are left out, so a page can come back shorter. The records
+ * live under the user's own partition key (`USER#{id}` / `REPOST#{workId}`)
+ * and are read eventually consistently (about 250 bytes each, 16 to 4 KB);
+ * a page reads only its own works, so a follower's feed costs about the
+ * same for a user with 30 or 3,000 reposts. The cursor is the last repost
+ * of the previous page (its time and work), so a repost added or removed
+ * between pages never repeats or skips one that stayed.
  */
 export async function getUserReposts(
   event: APIGatewayProxyEventV2,
   userId: string,
 ) {
+  const query = event.queryStringParameters ?? {};
+  const limit = requestedPageSize(query.limit);
+  const list = { scope: `reposts:${userId}`, pk: `USER#${userId}`, prefix: "REPOST#" };
   const blocked = await blockedFromViewer(event);
   if (blocked.has(userId)) return ok({ userId, reposts: [], nextCursor: null });
-  const result = await ddb.send(
-    new QueryCommand({
-      TableName: tableName(),
-      KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
-      ExpressionAttributeValues: {
-        ":pk": `USER#${userId}`,
-        ":prefix": "REPOST#",
-      },
-    }),
-  );
-  const records = ((result.Items ?? []) as RepostItem[]).sort((a, b) =>
-    b.repostedAt.localeCompare(a.repostedAt),
-  );
-  const visible = async (page: RepostItem[]) => {
-    // Read as a list (readWorksById "list"): a work hidden before this read
-    // started is never shown, other fields can be a moment old.
-    const works = await readWorksById(page.map((r) => r.workId), { consistent: "list" });
-    const shown = page.flatMap((record) => {
-      const work = works.get(record.workId) as WorkItem | undefined;
-      return work && isWorkPublic(work) && !blocked.has(work.authorId)
-        ? [{ repostedAt: record.repostedAt, work: toPublicWork(work) }]
-        : [];
-    });
-    const named = await withAuthors(shown.map((entry) => entry.work));
-    return shown.map((entry, i) => ({ repostedAt: entry.repostedAt, work: named[i] }));
-  };
-  const qp = event.queryStringParameters ?? {};
-  if (qp.limit === undefined && qp.cursor === undefined) {
-    // Compatibility: callers tracking their own complete repost IDs still
-    // need the full list, without changing their existing API contract.
-    return ok({ userId, reposts: await visible(records) });
-  }
-  const limit = requestedPageSize(qp.limit);
-  const offset = qp.cursor === undefined ? 0 : Number(qp.cursor);
-  if (!Number.isInteger(offset) || offset < 0 || offset > 100000 ||
-      offset % limit !== 0) {
-    badRequest("リポストのページカーソルが不正です", "INVALID_PAGE_CURSOR");
-  }
-  // A page reads only its own works, so a
-  // follower's feed costs the same for a user with 30 or 3,000 reposts. The
-  // cursor counts repost records: a work hidden since it was reposted makes
-  // its page shorter instead of pulling the next record forward.
+  const records = await ownListRecords(list.pk, list.prefix, {
+    projection: "workId, repostedAt", consistent: false,
+  });
+  const sorted = newestFirst(records.flatMap((record) => typeof record.workId === "string"
+    ? [{ workId: record.workId, at: typeof record.repostedAt === "string" ? record.repostedAt : "" }]
+    : []));
+  const { page, nextCursor } = timedPage(sorted, query.cursor, list, limit);
+  if (page.length === 0) return ok({ userId, reposts: [], nextCursor });
+  // Read as a list (readWorksById "list"): a work hidden before this read
+  // started is never shown, other fields can be a moment old.
+  const works = await readWorksById(page.map((entry) => entry.workId), { consistent: "list" });
+  const shown = page.flatMap((entry) => {
+    const work = works.get(entry.workId) as WorkItem | undefined;
+    return work?.itemType === TABLE_ITEM_TYPE.Work && isWorkPublic(work) && !blocked.has(work.authorId)
+      ? [{ repostedAt: entry.at, work: toPublicWork(work) }]
+      : [];
+  });
+  // The reposter's current name (for 「○○さんがリポスト」) is read in the
+  // same BatchGet as the works' authors, which withAuthors then reuses.
+  const profiles = await authorProfiles([userId, ...shown.map((entry) => entry.work.authorId)]);
+  const named = await withAuthors(shown.map((entry) => entry.work));
   return ok({
     userId,
-    reposts: await visible(records.slice(offset, offset + limit)),
-    nextCursor: offset + limit < records.length ? String(offset + limit) : null,
+    channelName: profiles.get(userId)?.channelName ?? "",
+    reposts: shown.map((entry, i) => ({ repostedAt: entry.repostedAt, work: named[i] })),
+    nextCursor,
   });
 }

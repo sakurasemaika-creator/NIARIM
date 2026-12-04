@@ -49,9 +49,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeBookmarkedLoadFailed => 'No se pudieron cargar tus marcadores';
 
   @override
-  String get homeBookmarkedLoadPrompt => 'Cargar tus marcadores';
-
-  @override
   String get homeBookmarkedSignInBody =>
       'Conecta tu cuenta de Google en la Plaza de Obras para cargar tus marcadores.';
 

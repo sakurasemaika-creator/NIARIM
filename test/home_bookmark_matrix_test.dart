@@ -65,7 +65,6 @@ void main() {
     'unresolved',
     'loading',
     'error',
-    'not-loaded',
     'guest',
     'nonempty',
     'cached-error',
@@ -121,22 +120,27 @@ void main() {
                     maxGetRetries: 0,
                     timeout: const Duration(hours: 1),
                     httpClient: MockClient((r) async {
+                      final saved =
+                          state == 'nonempty' || state == 'cached-error';
+                      if (r.url.path == '/me/social') {
+                        return reply({
+                          'userId': 'fixture-owner',
+                          'bookmarks': saved ? ['fixture-saved'] : [],
+                          'reposts': [],
+                          'following': [],
+                        });
+                      }
                       if (r.url.path.endsWith('/bookmarks')) {
                         if (state == 'loading') return held.future;
                         if (fail) {
                           return reply({'error': 'unavailable'}, status: 503);
                         }
                         return reply({
-                          'works':
-                              state == 'nonempty' || state == 'cached-error'
-                              ? [fixture]
-                              : [],
+                          'works': saved ? [fixture] : [],
+                          'nextCursor': null,
                         });
                       }
-                      if (r.url.path.endsWith('/following')) {
-                        return reply({'following': []});
-                      }
-                      return reply({'reposts': []});
+                      return reply({'error': 'not expected'}, status: 404);
                     }),
                   ),
                 ),
@@ -173,22 +177,29 @@ void main() {
           await tester.runAsync(
             () => service.setHideGenerativeAiImageVideo(true),
           );
-        } else if (state != 'guest' &&
-            state != 'not-loaded' &&
-            state != 'loading') {
+        } else if (state != 'guest' && state != 'loading') {
           await tester.runAsync(() => service.loadSocial());
+          await tester.runAsync(() => service.loadMoreBookmarks());
           if (state == 'cached-error') {
             fail = true;
-            await tester.runAsync(() => service.loadSocial());
+            await tester.runAsync(() => service.refreshViewerBookmarks());
           }
         }
         final tab = find.byKey(const ValueKey('communityTab4'));
         await tester.ensureVisible(tab);
         await tester.tap(tab);
-        await tester.pumpAndSettle();
+        if (state == 'loading') {
+          // The spinner never settles while the page is on its way.
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          await tester.pump(const Duration(milliseconds: 400));
+        } else {
+          await tester.pumpAndSettle();
+        }
         Future<bool>? loading;
         if (state == 'loading') {
-          loading = service.loadSocial();
+          // The tab asked for the first page by itself; this shares it.
+          loading = service.loadMoreBookmarks();
           await tester.pump();
         }
         Future<void> capture(String name, Map<String, Object?> cell) async {
@@ -330,7 +341,6 @@ void main() {
               'filtered' || 'unresolved' => l10n.homeBookmarkedHiddenTitle,
               'loading' => l10n.homeBookmarkedLoading,
               'error' => l10n.homeBookmarkedLoadFailed,
-              'not-loaded' => l10n.homeBookmarkedLoadPrompt,
               'nonempty' || 'cached-error' => null,
               _ => l10n.homeBookmarkedEmptyTitle,
             };
@@ -428,7 +438,7 @@ void main() {
           );
         }
         if (loading != null) {
-          held.complete(reply({'works': []}));
+          held.complete(reply({'works': [], 'nextCursor': null}));
           await tester.pump();
           await loading;
         }

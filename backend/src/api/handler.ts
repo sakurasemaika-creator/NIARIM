@@ -54,6 +54,7 @@ import {
   getUserBookmarks,
 } from "./routes/bookmarks";
 import { getUserReposts, toggleRepost } from "./routes/reposts";
+import { getMySocialState } from "./routes/socialState";
 import {
   toggleFollow,
   getFollowing,
@@ -158,6 +159,7 @@ const routes: Route[] = [
   // Authenticated owner read. This keeps account switching simple on clients:
   // callers do not need to know or persist the generated NIARIM user id.
   route("GET", "/me/works", (e) => getMyWorks(e)),
+  route("GET", "/me/social", (e) => getMySocialState(e)),
   route("POST", "/account-deletion/verify", (e) => verifyAccountDeletion(e)),
   route("POST", "/account-deletion/submit", (e) => startAccountDeletion(e)),
   route("POST", "/account-deletion/status", (e) => getAccountDeletionStatus(e)),

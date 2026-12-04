@@ -84,6 +84,7 @@ const workKeysRead = () => send.mock.calls
 
 const authors = {
   Nauthor: { channelName: "Channel now", channelAvatarUrl: "https://example.invalid/now.png" },
+  Nfan: { channelName: "Fan now" },
 };
 
 beforeEach(() => {
@@ -134,6 +135,9 @@ describe("GET /users/{id}/reposts", () => {
     expect(json.reposts.map((r: { work: { channelName: string } }) => r.work.channelName))
       .toEqual(["Channel now", "Channel now"]);
     expect(json.reposts[0].work.channelAvatarUrl).toBe("https://example.invalid/now.png");
+    // The reposter's current name (for the feed's 「○○さんがリポスト」) comes
+    // from the same read as the works' authors.
+    expect(json.channelName).toBe("Fan now");
     const authorReads = send.mock.calls.filter(([c]) => authorRowsReply(c, {}) !== undefined);
     expect(authorReads).toHaveLength(1);
     const query = send.mock.calls
@@ -168,12 +172,57 @@ describe("GET /users/{id}/reposts", () => {
     expect(body(first).reposts.map((r: { work: { workId: string } }) => r.work.workId).slice(0, 2))
       .toEqual(["work0000059", "work0000057"]);
     expect(body(first).reposts).toHaveLength(24);
-    expect(body(first).nextCursor).toBe("25");
+    expect(typeof body(first).nextCursor).toBe("string");
     send.mockClear();
-    const last = await getUserReposts({ queryStringParameters: { limit: "25", cursor: "50" } } as never, "Nfan");
+    const second = await getUserReposts(
+      { queryStringParameters: { limit: "25", cursor: body(first).nextCursor } } as never, "Nfan");
+    expect(workKeysRead()).toBe(25);
+    expect(body(second).reposts[0].work.workId).toBe("work0000034");
+    send.mockClear();
+    const last = await getUserReposts(
+      { queryStringParameters: { limit: "25", cursor: body(second).nextCursor } } as never, "Nfan");
     expect(workKeysRead()).toBe(10);
     expect(body(last).reposts).toHaveLength(10);
     expect(body(last).nextCursor).toBeNull();
+  });
+
+  it("a repost added or removed between pages never repeats or skips one that stayed", async () => {
+    let records = Array.from({ length: 30 }, (_, i) =>
+      repost(`work${String(i).padStart(7, "0")}`, `2026-09-01T00:${String(i).padStart(2, "0")}:00Z`));
+    send.mockImplementation(async (c) => {
+      const names = authorRowsReply(c, authors);
+      if (names) return names;
+      const marks = recentHidesReply(c);
+      if (marks) return marks;
+      const read = workReads(c, (id) => work(id));
+      if (read) return read;
+      if (c instanceof QueryCommand) return { Items: records };
+      throw new Error("unexpected command");
+    });
+    const ids = (res: { body?: string }) =>
+      body(res).reposts.map((r: { work: { workId: string } }) => r.work.workId) as string[];
+    const first = await getUserReposts({ queryStringParameters: { limit: "10" } } as never, "Nfan");
+    expect(ids(first)).toEqual(Array.from({ length: 10 }, (_, i) => `work${String(29 - i).padStart(7, "0")}`));
+    // A newer repost arrives and one already shown and one not yet shown go away.
+    records = [
+      ...records.filter((r) => r.workId !== "work0000025" && r.workId !== "work0000015"),
+      repost("new00000000", "2026-09-02T00:00:00Z"),
+    ];
+    const second = await getUserReposts(
+      { queryStringParameters: { limit: "10", cursor: body(first).nextCursor } } as never, "Nfan");
+    expect(ids(second)).toEqual(
+      [19, 18, 17, 16, 14, 13, 12, 11, 10, 9].map((n) => `work${String(n).padStart(7, "0")}`));
+  });
+
+  it("rejects a cursor that is not one of this list's", async () => {
+    const first = await getUserReposts({ queryStringParameters: { limit: "1" } } as never, "Nfan");
+    const cursor = body(first).nextCursor as string;
+    await expect(getUserReposts({ queryStringParameters: { cursor } } as never, "Nother"))
+      .rejects.toMatchObject({ statusCode: 400, code: "INVALID_PAGE_CURSOR" });
+    for (const bad of ["3", "abc", Buffer.from(JSON.stringify({ scope: "reposts:Nfan", key: { pk: "USER#Nfan", sk: "BOOKMARK#x", at: "1" } })).toString("base64url")]) {
+      await expect(getUserReposts({ queryStringParameters: { cursor: bad } } as never, "Nfan"))
+        .rejects.toMatchObject({ statusCode: 400 });
+    }
   });
 
   it("is routed without sign-in", async () => {

@@ -617,22 +617,32 @@ class CommunityApi {
     return ApiWorkPage.fromJson(json);
   }
 
-  Future<List<ApiWork>> bookmarksOf(
-    String userId, {
-    bool asOwner = false,
-  }) async {
+  /// One page of the signed-in account's bookmarks, newest bookmark first
+  /// (`GET /users/{id}/bookmarks`, owner only). A work hidden since comes
+  /// back as an unavailable placeholder so the page keeps its count.
+  Future<ApiWorkPage> bookmarksPage(String userId, {String? cursor}) async {
     final json = await _client.getJson(
       '/users/${Uri.encodeComponent(userId)}/bookmarks',
-      authenticated: asOwner,
+      authenticated: true,
+      query: {'limit': '25', 'cursor': ?cursor},
     );
-    return (json['works'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(ApiWork.fromJson)
-        .toList();
+    if (json['works'] is! List ||
+        (json['nextCursor'] != null && json['nextCursor'] is! String)) {
+      throw const FormatException('Invalid bookmarks response');
+    }
+    return ApiWorkPage.fromJson(json);
   }
 
-  /// Return only one 25-item repost page to the feed UI. The legacy
-  /// repostsOf() remains available for complete own-repost state.
+  /// The IDs of everything the signed-in account bookmarked, reposted and
+  /// follows (`GET /me/social`), read strongly by the server so it is never
+  /// older than the last toggle. Cards are marked from this; the lists with
+  /// names and works are read page by page.
+  Future<ApiSocialState> socialState() async => ApiSocialState.fromJson(
+    await _client.getJson('/me/social', authenticated: true),
+  );
+
+  /// One page (25) of a user's reposts, newest first. The signed-in
+  /// account's own reposts come from [socialState].
   Future<ApiRepostPage> repostsOfPage(String userId, {String? cursor}) async {
     final json = await _client.getJson(
       '/users/${Uri.encodeComponent(userId)}/reposts',
@@ -655,18 +665,28 @@ class CommunityApi {
     );
   }
 
-  Future<List<ApiUserRef>> following(
+  /// One page (25) of the accounts [userId] follows, in account ID order.
+  Future<({List<ApiUserRef> users, String? nextCursor})> followingPage(
     String userId, {
-    bool asOwner = false,
+    String? cursor,
   }) async {
     final json = await _client.getJson(
       '/users/${Uri.encodeComponent(userId)}/following',
-      authenticated: asOwner,
+      authenticated: true,
+      query: {'limit': '25', 'cursor': ?cursor},
     );
-    return (json['following'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(ApiUserRef.fromJson)
-        .toList();
+    final following = json['following'];
+    final nextCursor = json['nextCursor'];
+    if (following is! List || (nextCursor != null && nextCursor is! String)) {
+      throw const FormatException('Invalid following response');
+    }
+    return (
+      users: following
+          .whereType<Map<String, dynamic>>()
+          .map(ApiUserRef.fromJson)
+          .toList(),
+      nextCursor: nextCursor as String?,
+    );
   }
 
   Future<({List<ApiUserRef> users, String? nextCursor})> followersOfPage(
@@ -690,18 +710,6 @@ class CommunityApi {
           .toList(),
       nextCursor: nextCursor as String?,
     );
-  }
-
-  /// A user's reposts, newest first (public, no sign-in).
-  Future<List<ApiRepost>> repostsOf(String userId) async {
-    final json = await _client.getJson(
-      '/users/${Uri.encodeComponent(userId)}/reposts',
-      authenticated: true,
-    );
-    return (json['reposts'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(ApiRepost.fromJson)
-        .toList();
   }
 
   /// Exact owner-only detail read for a cold-start posting notification.

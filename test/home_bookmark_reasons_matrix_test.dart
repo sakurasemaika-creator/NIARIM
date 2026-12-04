@@ -51,11 +51,9 @@ void main() {
   );
 
   http.Response social(http.Request r) => http.Response(
-    r.url.path.endsWith('/bookmarks')
-        ? '{"works":[]}'
-        : r.url.path.endsWith('/following')
-        ? '{"following":[]}'
-        : '{"reposts":[]}',
+    r.url.path == '/me/social'
+        ? '{"userId":"fixture-owner","bookmarks":[],"reposts":[],"following":[]}'
+        : '{"works":[],"following":[],"reposts":[],"nextCursor":null}',
     200,
     headers: json,
   );
@@ -157,7 +155,6 @@ void main() {
             l10n.homeBookmarkedHiddenTitle,
             l10n.homeBookmarkedLoading,
             l10n.homeBookmarkedLoadFailed,
-            l10n.homeBookmarkedLoadPrompt,
           ]) {
             if (other == expected.title(l10n)) continue;
             expect(find.text(other), findsNothing, reason: '$where $other');
@@ -255,7 +252,7 @@ void main() {
         pc: pc,
         service: service,
         prepare: (s) async {
-          pending = s.loadSocial();
+          pending = s.loadMoreBookmarks();
         },
         expected: (
           title: (l) => l.homeBookmarkedLoading,
@@ -263,7 +260,9 @@ void main() {
           reload: null,
         ),
       );
-      held.complete(http.Response('{"works":[]}', 200, headers: json));
+      held.complete(
+        http.Response('{"works":[],"nextCursor":null}', 200, headers: json),
+      );
       await tester.runAsync(() async => pending);
     });
 
@@ -284,7 +283,7 @@ void main() {
         reason: 'failed',
         pc: pc,
         service: service,
-        prepare: (s) => tester.runAsync(s.loadSocial),
+        prepare: (s) => tester.runAsync(s.loadMoreBookmarks),
         expected: (
           title: (l) => l.homeBookmarkedLoadFailed,
           body: null,

@@ -2,7 +2,7 @@
 // the works marked as just taken off the plaza (src/lib/recentHides.ts).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BatchGetCommand, BatchWriteCommand, PutCommand, QueryCommand, UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
@@ -111,7 +111,12 @@ describe("reading the marks", () => {
 describe("readWorksById as a list", () => {
   const table = new Map<string, Record<string, unknown>>();
   let marked: string[] = [];
+  afterEach(() => vi.useRealTimers());
   beforeEach(() => {
+    // Half past the hour: one hour of marks is read (two in the first
+    // 15 minutes of an hour), so the calls do not depend on the clock.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2027-01-01T10:30:00Z"));
     table.clear();
     marked = [];
     send.mockImplementation(async (c: unknown) => {
