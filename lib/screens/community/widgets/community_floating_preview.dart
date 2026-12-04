@@ -39,6 +39,10 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
   static const double _gripShortest = 24;
   static const double _gripSideRoom = 8;
 
+  /// The gap between Details and close, so a tap near their boundary on a
+  /// small screen does not hit the other one.
+  static const double _detailsCloseGap = 8;
+
   /// The size of Details where it is an icon.
   static const double _detailsIconSize = 20;
 
@@ -251,7 +255,12 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       final left = showPlayer ? 48.0 : 0.0;
       double centredGrip(double detailsHit) => math.min(
         DragHandleBar.barWidth,
-        2 * (math.min(w / 2 - left, w / 2 - detailsHit - 48) - _gripSideRoom),
+        2 *
+            (math.min(
+                  w / 2 - left,
+                  w / 2 - detailsHit - _detailsCloseGap - 48,
+                ) -
+                _gripSideRoom),
       );
       final detailsAsText = centredGrip(detailsWidth) >= _gripShortest;
       var gripWidth = centredGrip(detailsAsText ? detailsWidth : 48);
@@ -259,7 +268,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       if (gripWidth < _gripShortest) {
         // Too narrow for the middle: the handle sits between resize and
         // Details.
-        final slot = w - left - 48 - 48;
+        final slot = w - left - 48 - _detailsCloseGap - 48;
         gripWidth = (slot - 2 * _gripSideRoom).clamp(
           math.min(_gripShortest, math.max(0.0, slot)),
           DragHandleBar.barWidth,
@@ -535,6 +544,7 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
                     if (showPlayer) resizeControl,
                     const Spacer(),
                     detailButton,
+                    const SizedBox(width: _detailsCloseGap),
                     close,
                   ],
                 ),

@@ -290,10 +290,27 @@ void main() {
         // 所有者の依頼（2026-12-04）：「ドラッグハンドルの位置は変えず左右中央の
         // ままにしてください」。The handle is in the middle of the window
         // wherever a 24px handle fits there with 8px on both sides.
+        // Details and close never touch (a small-screen mis-tap guard).
+        final closeHit = tester.getRect(
+          find.byKey(const Key('communityPreviewClose')),
+        );
+        if (closeHit.left - detailsHit.right < 8 - .01) {
+          failures.add('$tag details touches close $detailsHit $closeHit');
+        }
         final half = rowTop.width / 2;
         final fitsCentred =
             half - (handleStart - rowTop.left) - 8 >= 12 - .01 &&
             half - (rowTop.right - detailsHit.left) - 8 >= 12 - .01;
+        // Every control keeps its own 48 × 48 without overlapping another.
+        for (final (i, a) in targets.indexed) {
+          for (final b in targets.skip(i + 1)) {
+            final ra = tester.getRect(a);
+            final rb = tester.getRect(b);
+            if (ra.intersect(rb).width > .01 && ra.intersect(rb).height > .01) {
+              failures.add('$tag targets overlap $ra $rb');
+            }
+          }
+        }
         if (fitsCentred && (handle.center.dx - rowTop.center.dx).abs() > .5) {
           failures.add('$tag handle off centre $handle $rowTop');
         }
@@ -484,7 +501,9 @@ void main() {
     );
     final details = find.byKey(const Key('communityPreviewDetails'));
     final hit = tester.getRect(details);
-    expect(hit.right, closeTo(closeRect.left, .5));
+    // 所有者の依頼（2026-12-04）：「小さな画面でも誤操作が極力なくなるつくりを
+    // 心がけてください」。「詳細へ」と閉じるの間に8px空ける。
+    expect(hit.right, closeTo(closeRect.left - 8, .5));
     expect(hit.height, greaterThanOrEqualTo(48));
     expect(hit.width, greaterThanOrEqualTo(48));
     expect(bar.center.dx, closeTo(before.center.dx, .5));
