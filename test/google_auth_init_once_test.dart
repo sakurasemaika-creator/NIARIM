@@ -147,7 +147,7 @@ void main() {
       sdk._events.add(GoogleSignInAuthenticationEventSignIn(user: refreshed));
       refreshGate.complete(refreshed);
       await writes;
-      expect(sdk.lightweightCalls, 2); // Startup and a single renewal.
+      expect(sdk.lightweightCalls, 1); // Renewal only; startup never calls it.
       expect(tokens, [
         'Bearer stale',
         'Bearer stale',
@@ -164,7 +164,7 @@ void main() {
     sdk.lightweight = () async => _TestAccount(token: 'fresh');
     expect(await auth.backendIdToken(), 'fresh');
     expect(await auth.backendIdToken(), 'fresh');
-    expect(sdk.lightweightCalls, 2);
+    expect(sdk.lightweightCalls, 1);
   });
 
   test(
@@ -193,7 +193,7 @@ void main() {
           ),
         ),
       );
-      expect(sdk.lightweightCalls, 1);
+      expect(sdk.lightweightCalls, 0);
       expect(sdk.signOutCalls, 1);
       expect(await auth.backendIdToken(), isNull);
     },
@@ -314,28 +314,35 @@ void main() {
     expect(signIn.lightweightCalls, 0);
   });
 
-  test('concurrent callers share the service startup sign-in', () async {
-    final startupSignIn = Completer<GoogleSignInAccount?>();
-    final signIn = _FakeSignIn()..lightweight = () => startupSignIn.future;
-    final service = GoogleAuthService(signIn: signIn, clientId: 'test');
-    addTearDown(service.dispose);
+  test(
+    'startup never calls lightweight authentication and adopts accounts '
+    'from authentication events',
+    () async {
+      final signIn = _FakeSignIn()..initialization.complete();
+      // Even a lightweight sign-in that would succeed must not be
+      // requested at startup: on Android the plugin falls back to
+      // showing the account chooser when no account can be
+      // auto-selected, and launch must never display sign-in UI.
+      signIn.lightweight = () async => _TestAccount(id: 'lightweight');
+      final service = GoogleAuthService(signIn: signIn, clientId: 'test');
+      addTearDown(service.dispose);
 
-    var completed = 0;
-    final both = Future.wait([
-      service.init().then((_) => completed++),
-      service.init().then((_) => completed++),
-    ]);
-    signIn.initialization.complete();
-    await Future<void>.delayed(Duration.zero);
+      await Future.wait([service.init(), service.init()]);
 
-    expect(signIn.initializeCalls, 1);
-    expect(signIn.lightweightCalls, 1);
-    expect(completed, 0);
-    final account = _TestAccount();
-    startupSignIn.complete(account);
-    await both;
-    expect(service.account, same(account));
-  });
+      expect(signIn.initializeCalls, 1);
+      expect(signIn.lightweightCalls, 0);
+      expect(service.isInitialized, isTrue);
+      expect(service.account, isNull);
+
+      final account = _TestAccount(id: 'from-event');
+      signIn._events.add(
+        GoogleSignInAuthenticationEventSignIn(user: account),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(service.account, same(account));
+      expect(signIn.lightweightCalls, 0);
+    },
+  );
 
   test(
     'disposal before SDK initialization finishes prevents sign-in',

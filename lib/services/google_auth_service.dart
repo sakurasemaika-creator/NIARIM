@@ -135,17 +135,13 @@ class GoogleAuthService extends ChangeNotifier {
       },
     );
 
-    final lightweight = _signIn.attemptLightweightAuthentication();
-    if (lightweight != null) {
-      try {
-        final user = await lightweight;
-        if (!_disposed && user != null) _setAccount(user);
-      } catch (error) {
-        if (_disposed) return;
-        _lastError = error;
-        notifyListeners();
-      }
-    }
+    // 起動時は attemptLightweightAuthentication を呼ばない。Android の
+    // google_sign_in_android の軽量認証は、自動選択できるアカウントが無いと
+    // アカウント選択シートを出すフォールバックに落ちる。認可済みアカウントが
+    // 複数ある端末では起動のたびに選択画面が出てしまうため、起動時にサイン
+    // インUIは一切出さない。セッションの復元は authenticationEvents 経由の
+    // 通知と、ユーザー操作の地点での対話ログインに限る（セッション継続中の
+    // トークン更新では、対象アカウントが確定しているため軽量認証を使う）。
   }
 
   Future<void> _initializeSdkOnce() async {
