@@ -360,12 +360,14 @@ jobs:
           path: artifacts/save-safety/analyze.log
           if-no-files-found: error
           retention-days: 3
-      - name: Full Flutter test gate
-        if: always()
-        shell: bash
-        run: |
-          set -o pipefail
-          flutter test --no-pub --reporter expanded --file-reporter json:artifacts/save-safety/full-test.jsonl 2>&1 | tee artifacts/save-safety/full-test.log
+      # The whole test suite (over 1,200 files, about five hours on one runner)
+      # cannot finish inside this job's 45 minutes, so this gate never
+      # completed after 2026-10-29. The same files run in eight shards in
+      # "Flutter complete test suite (8 shards)"
+      # (.github/workflows/flutter-complete-sharded-tests.yml) on every push
+      # that changes lib, test, tool or the localizations. This job keeps the
+      # format and analyzer gates; the save-specific tests run above in
+      # save-regressions.
       - name: Export global canonical formatting for diagnosis
         if: always()
         run: |
