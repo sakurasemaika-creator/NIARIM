@@ -889,6 +889,9 @@ class _ArtworkFrameThumbnailState extends State<ArtworkFrameThumbnail> {
       sceneId: widget.sceneId,
       frameIndex: widget.frameIndex,
       maxSize: widget.maxSize,
+      // The frames are chosen for the home screen widget, which shows the
+      // work as exported.
+      wholeCanvas: false,
     );
     if (!mounted || generation != _generation) {
       // mounted=false（画面自体が破棄された）、またはこの呼び出しより後の

@@ -5497,6 +5497,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineEffectTrackFadeOut => 'フェードアウト';
 
   @override
+  String get previewShowCameraView => 'カメラの見え方で表示';
+
+  @override
+  String get previewShowWholeCanvas => 'キャンバス全体を表示';
+
+  @override
   String get timelinePreviewFullscreenTooltip => 'プレビューを全画面表示';
 
   @override

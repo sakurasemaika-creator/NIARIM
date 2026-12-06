@@ -108,6 +108,7 @@ import '../canvas/widgets/layer_keyframe_sheet.dart' show KeyframeEasingChoices;
 import '../canvas/widgets/color_picker_panel.dart';
 import '../../widgets/confirm_delete.dart';
 import '../../widgets/keep_together_text.dart';
+import '../../widgets/preview_view_mode.dart';
 import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/grab_pan_gesture_recognizer.dart';
 import '../../widgets/labeled_slider.dart';
@@ -996,6 +997,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // build任せにできない。そもそもbuildの中で副作用（スクロール）を
     // 起こすのは筋が悪いので、値の変化に紐づける形へ移した。
     _currentFrameNotifier.addListener(_onCurrentFrameChanged);
+    previewShowsCameraView.addListener(_onPreviewViewChanged);
     // タイムライン編集に作業領域を広く使えるよう、既定でAndroid標準の
     // ナビゲーションバーを最小化する。
     ImmersiveMode.enterWorkspace();
@@ -1139,6 +1141,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     _releasePreviewVideoFrames();
     _moveThumbnail?.dispose();
     _currentFrameNotifier.removeListener(_onCurrentFrameChanged);
+    previewShowsCameraView.removeListener(_onPreviewViewChanged);
     _currentFrameNotifier.dispose();
     _playbackSkips.dispose();
     _projectService.endWorkTracking(lease: _workTrackingLease);
@@ -1162,7 +1165,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final w = tileManager.canvasWidth;
     final h = tileManager.canvasHeight;
     if (w <= 0 || h <= 0) return;
+    // The whole canvas in its own shape, the long side 48px (it was pressed
+    // into a 48px square).
     const size = 48;
+    final thumbW = w >= h ? size : (size * w / h).round().clamp(1, size);
+    final thumbH = h >= w ? size : (size * h / w).round().clamp(1, size);
     final layers = ps.layersOf(widget.projectId, sceneId, frame.index);
     final keyframes = ps.frameKeyframes(widget.projectId, sceneId, frame.index);
     final fullImage = await LayerCompositor.composite(
@@ -1183,12 +1190,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
     canvas.drawImageRect(
       fullImage,
       ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
-      ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
-      ui.Paint(),
+      ui.Rect.fromLTWH(0, 0, thumbW.toDouble(), thumbH.toDouble()),
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );
     fullImage.dispose();
     final picture = recorder.endRecording();
-    final thumb = await picture.toImage(size, size);
+    final thumb = await picture.toImage(thumbW, thumbH);
     picture.dispose();
     if (!mounted) {
       thumb.dispose();
@@ -3483,7 +3490,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final project = ps.projects
         .where((p) => p.id == widget.projectId)
         .firstOrNull;
-    final camera = cameraKeyframes.isEmpty
+    // On the whole canvas the handles sit on the canvas, as the picture does
+    // (no camera, no crop to the exported frame).
+    final camera = cameraKeyframes.isEmpty || _wholeCanvasPreview
         ? null
         : CameraEngine().valueAt(cameraKeyframes, frameIndex);
     final isPicture =
@@ -3515,8 +3524,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
       key: ValueKey('material-region-gizmo-${layer.id}'),
       canvasWidth: tm.canvasWidth,
       canvasHeight: tm.canvasHeight,
-      outputWidth: project?.exportWidth,
-      outputHeight: project?.exportHeight,
+      outputWidth: _wholeCanvasPreview ? null : project?.exportWidth,
+      outputHeight: _wholeCanvasPreview ? null : project?.exportHeight,
       value: materialTransformAt(layer, frameIndex),
       camera: camera,
       shape: _regionEdit.shape,
@@ -3562,8 +3571,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
         key: ValueKey('material-crop-gizmo-${layer.id}'),
         canvasWidth: tm.canvasWidth,
         canvasHeight: tm.canvasHeight,
-        outputWidth: project?.exportWidth,
-        outputHeight: project?.exportHeight,
+        outputWidth: _wholeCanvasPreview ? null : project?.exportWidth,
+        outputHeight: _wholeCanvasPreview ? null : project?.exportHeight,
         value: materialTransformAt(layer, frameIndex),
         frame: _materialFrameOf(ps, layer, found.home),
         crop: layer.crop,
@@ -3603,14 +3612,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
       onChangeEnd: _finishMaterialDrag,
       canvasWidth: tm.canvasWidth,
       canvasHeight: tm.canvasHeight,
-      outputWidth: ps.projects
-          .where((p) => p.id == widget.projectId)
-          .firstOrNull
-          ?.exportWidth,
-      outputHeight: ps.projects
-          .where((p) => p.id == widget.projectId)
-          .firstOrNull
-          ?.exportHeight,
+      outputWidth: _wholeCanvasPreview
+          ? null
+          : ps.projects
+                .where((p) => p.id == widget.projectId)
+                .firstOrNull
+                ?.exportWidth,
+      outputHeight: _wholeCanvasPreview
+          ? null
+          : ps.projects
+                .where((p) => p.id == widget.projectId)
+                .firstOrNull
+                ?.exportHeight,
       // トリミングした素材は、残した部分を枠で囲む（切る前の大きさの
       // 枠だと、何も見えない所まで囲んでいた）。
       contentBounds: switch (_editingBounds) {
@@ -3886,6 +3899,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   frameIndex,
                 );
                 final gizmo = _buildMaterialGizmo(ps, frameIndex);
+                final whole = _wholeCanvasPreview;
+                final project = ps.projects
+                    .where((p) => p.id == widget.projectId)
+                    .firstOrNull;
+                final tm = ps.tileManagerOf(widget.projectId);
+                final cameraKeyframes = ps.cameraKeyframesOf(
+                  widget.projectId,
+                  sceneId,
+                );
+                final viewsDiffer = _previewViewsDiffer(ps);
                 final picture = _TimelinePreview(
                   // Told while the preview is being built: counted after
                   // the frame (the notice cannot change during a build).
@@ -3907,24 +3930,37 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     sceneId,
                     frameIndex,
                   ),
-                  outputWidth: ps.projects
-                      .where((p) => p.id == widget.projectId)
-                      .firstOrNull
-                      ?.exportWidth,
-                  outputHeight: ps.projects
-                      .where((p) => p.id == widget.projectId)
-                      .firstOrNull
-                      ?.exportHeight,
-                  cameraKeyframes: ps.cameraKeyframesOf(
-                    widget.projectId,
-                    sceneId,
-                  ),
+                  // The whole canvas (the default): no crop to the exported
+                  // frame and no camera; the camera view: as exported.
+                  outputWidth: whole ? null : project?.exportWidth,
+                  outputHeight: whole ? null : project?.exportHeight,
+                  cameraKeyframes: whole ? const [] : cameraKeyframes,
                   effectFilters: ps.effectFiltersOf(widget.projectId, sceneId),
                   layerHomes: ps.layerHomesOf(widget.projectId),
                   groups: ps.layerGroupsOf(widget.projectId, sceneId),
                 );
-                if (gizmo == null) return picture;
-                return Stack(fit: StackFit.expand, children: [picture, gizmo]);
+                // On the whole canvas, a line around what the camera sees
+                // (what is exported), when that is not the whole canvas.
+                final frameLine = whole && project != null && viewsDiffer
+                    ? PreviewCameraFrame(
+                        key: const Key('timelinePreviewCameraFrame'),
+                        drawingWidth: tm.canvasWidth,
+                        drawingHeight: tm.canvasHeight,
+                        outputWidth: project.exportWidth,
+                        outputHeight: project.exportHeight,
+                        camera: cameraKeyframes.isEmpty
+                            ? null
+                            : CameraEngine().valueAt(
+                                cameraKeyframes,
+                                frameIndex,
+                              ),
+                      )
+                    : null;
+                if (gizmo == null && frameLine == null) return picture;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [picture, ?frameLine, ?gizmo],
+                );
               },
             ),
     );
@@ -3937,11 +3973,51 @@ class _TimelineScreenState extends State<TimelineScreen> {
   static const double _previewControlSize = kPreviewCornerControlSize;
   static const double _previewControlInset = kPreviewCornerControlInset;
 
-  /// プロジェクトの縦横比（書き出しの大きさ。分からなければ16:9）。
+  void _onPreviewViewChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The preview shows the whole canvas (the default), not the camera view.
+  bool get _wholeCanvasPreview => !previewShowsCameraView.value;
+
+  /// The camera view of this scene differs from the whole canvas, so the
+  /// preview offers to switch between them.
+  bool _previewViewsDiffer(ProjectService ps) {
+    final sceneId = _selectedSceneId;
+    final project = ps.projects
+        .where((p) => p.id == widget.projectId)
+        .firstOrNull;
+    if (sceneId == null || project == null) return false;
+    final tm = ps.tileManagerOf(widget.projectId);
+    return cameraViewDiffers(
+      drawingWidth: tm.canvasWidth,
+      drawingHeight: tm.canvasHeight,
+      outputWidth: project.exportWidth,
+      outputHeight: project.exportHeight,
+      cameraKeyframes: ps.cameraKeyframesOf(widget.projectId, sceneId),
+    );
+  }
+
+  /// The canvas's shape (the drawing area's), or null when unknown.
+  double? _drawingAspect(ProjectService ps) {
+    final tm = ps.tileManagerOf(widget.projectId);
+    return tm.canvasWidth > 0 && tm.canvasHeight > 0
+        ? tm.canvasWidth / tm.canvasHeight
+        : null;
+  }
+
+  /// プレビューの縦横比：キャンバス全体（既定）ならキャンバスの、カメラの
+  /// 見え方なら書き出しの大きさの縦横比（分からなければ16:9）。
   double _previewAspect(ProjectService ps) {
     final project = ps.projects
         .where((p) => p.id == widget.projectId)
         .firstOrNull;
+    if (_wholeCanvasPreview) {
+      final tm = ps.tileManagerOf(widget.projectId);
+      if (tm.canvasWidth > 0 && tm.canvasHeight > 0) {
+        return tm.canvasWidth / tm.canvasHeight;
+      }
+    }
     return (project != null && project.exportHeight > 0)
         ? project.exportWidth / project.exportHeight
         : 16 / 9;
@@ -4079,6 +4155,21 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           ? null
                           : () => setState(() => _isPreviewFullscreen = true),
                     ),
+                  ),
+                ),
+              // Bottom right: the whole canvas (the default) or the camera
+              // view, when they differ.
+              if (_previewViewsDiffer(context.watch<ProjectService>()))
+                Positioned(
+                  right: edge,
+                  bottom: edge,
+                  child: PreviewCameraViewButton(
+                    key: const Key('timelinePreviewCameraViewButton'),
+                    showsCameraView: !_wholeCanvasPreview,
+                    showCameraTooltip: l10n.previewShowCameraView,
+                    showWholeTooltip: l10n.previewShowWholeCanvas,
+                    onPressed: () => previewShowsCameraView.value =
+                        !previewShowsCameraView.value,
                   ),
                 ),
             ],
@@ -5323,7 +5414,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         context.read<ProjectService>(),
                         widget.projectId,
                       ),
-                      child: RawImage(image: _moveThumbnail, fit: BoxFit.cover),
+                      aspectRatio:
+                          _moveThumbnail!.width / _moveThumbnail!.height,
+                      child: RawImage(
+                        image: _moveThumbnail,
+                        fit: BoxFit.contain,
+                      ),
                     )
                   : Icon(
                       Icons.movie,
@@ -6323,6 +6419,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                               child: FramePreviewBackground(
                                                 backgroundColor:
                                                     backgroundColor,
+                                                // Behind the whole canvas's
+                                                // picture only (it fits in
+                                                // the cell).
+                                                aspectRatio: _drawingAspect(
+                                                  projectService,
+                                                ),
                                               ),
                                             ),
                                             // フレームの実プレビュー（ただの四角形では
@@ -6645,9 +6747,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           context.read<ProjectService>(),
                           widget.projectId,
                         ),
+                        aspectRatio:
+                            _moveThumbnail!.width / _moveThumbnail!.height,
                         child: RawImage(
                           image: _moveThumbnail,
-                          fit: BoxFit.cover,
+                          fit: BoxFit.contain,
                         ),
                       )
                     : Icon(
@@ -15303,16 +15407,12 @@ class _TimelineFrameThumbnailState extends State<_TimelineFrameThumbnail> {
     final request = ++_renderRequest;
     final frame = widget;
     final ps = context.read<ProjectService>();
-    final project = ps.projects
-        .where((p) => p.id == frame.projectId)
-        .firstOrNull;
     final tileManager = frame.tileManager;
     final drawW = tileManager.canvasWidth;
     final drawH = tileManager.canvasHeight;
     if (drawW <= 0 || drawH <= 0) return;
-    final exportW = (project?.exportWidth ?? drawW).clamp(1, drawW).toInt();
-    final exportH = (project?.exportHeight ?? drawH).clamp(1, drawH).toInt();
-
+    // The whole canvas, not only the exported frame (the owner's request,
+    // 2026-12-06: previews show the whole canvas by default).
     final layers = frame.layers;
 
     final fullImage = await LayerCompositor.composite(
@@ -15341,21 +15441,14 @@ class _TimelineFrameThumbnailState extends State<_TimelineFrameThumbnail> {
       ),
     );
 
-    final offsetX = (drawW - exportW) / 2;
-    final offsetY = (drawH - exportH) / 2;
     const thumbW = 64;
-    final thumbH = (thumbW * exportH / exportW).round().clamp(1, 200).toInt();
+    final thumbH = (thumbW * drawH / drawW).round().clamp(1, 200).toInt();
 
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
     canvas.drawImageRect(
       fullImage,
-      ui.Rect.fromLTWH(
-        offsetX,
-        offsetY,
-        exportW.toDouble(),
-        exportH.toDouble(),
-      ),
+      ui.Rect.fromLTWH(0, 0, drawW.toDouble(), drawH.toDouble()),
       ui.Rect.fromLTWH(0, 0, thumbW.toDouble(), thumbH.toDouble()),
       ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );
@@ -15384,7 +15477,8 @@ class _TimelineFrameThumbnailState extends State<_TimelineFrameThumbnail> {
   Widget build(BuildContext context) {
     final image = _image;
     if (image == null) return const SizedBox.shrink();
-    return RawImage(image: image, fit: BoxFit.cover);
+    // The whole picture fits in the cell (cover cut the sides off).
+    return RawImage(image: image, fit: BoxFit.contain);
   }
 }
 

@@ -33,12 +33,14 @@ void main() {
       contains('return RawImage(image: image, fit: BoxFit.contain);'),
     );
 
-    // サムネイル生成時は元のexport比率を保持する。表示先の50x50セル側で
-    // containすることで、縦長/横長キャンバスも歪ませず正方形一覧へ収める。
+    // サムネイル生成時は元のキャンバス（描画範囲全体）の比率を保持する
+    // （所有者の依頼、2026-12-06：フレーム一覧もキャンバス全体が収まる）。
+    // 表示先の50x50セル側でcontainすることで、縦長/横長キャンバスも歪ませず
+    // 正方形一覧へ収める。
     expect(
       source,
       contains(
-        'final thumbH = (thumbW * exportH / exportW).round().clamp(1, 300).toInt();',
+        'final thumbH = (thumbW * drawH / drawW).round().clamp(1, 300).toInt();',
       ),
     );
   });

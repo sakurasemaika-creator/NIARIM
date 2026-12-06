@@ -556,10 +556,12 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                                   backgroundColor:
                                       project?.backgroundColor ?? 0xFFFFFFFF,
                                   showTransparency: widget.showTransparency,
+                                  // The whole canvas's shape (its
+                                  // picture fits in the cell).
                                   aspectRatio: project == null
                                       ? null
-                                      : project.exportWidth /
-                                            project.exportHeight,
+                                      : project.drawingWidth /
+                                            project.drawingHeight,
                                   child: _FrameThumbnail(
                                     key: ValueKey(
                                       '$index-${_refreshTick[drawn] ?? 0}',
@@ -781,15 +783,12 @@ class _FrameThumbnailState extends State<_FrameThumbnail> {
     final request = ++_renderRequest;
     final frame = widget;
     final ps = context.read<ProjectService>();
-    final project = ps.projects
-        .where((p) => p.id == frame.projectId)
-        .firstOrNull;
     final tileManager = frame.tileManager;
     final drawW = tileManager.canvasWidth;
     final drawH = tileManager.canvasHeight;
     if (drawW <= 0 || drawH <= 0) return;
-    final exportW = (project?.exportWidth ?? drawW).clamp(1, drawW).toInt();
-    final exportH = (project?.exportHeight ?? drawH).clamp(1, drawH).toInt();
+    // The whole canvas, not only the exported frame (the owner's request,
+    // 2026-12-06: previews show the whole canvas by default).
     final layers = frame.layers;
     final keyframes = ps.frameKeyframes(
       frame.projectId,
@@ -810,20 +809,13 @@ class _FrameThumbnailState extends State<_FrameThumbnail> {
         frame.backgroundColor,
       ),
     );
-    final offsetX = (drawW - exportW) / 2;
-    final offsetY = (drawH - exportH) / 2;
     const thumbW = 96;
-    final thumbH = (thumbW * exportH / exportW).round().clamp(1, 300).toInt();
+    final thumbH = (thumbW * drawH / drawW).round().clamp(1, 300).toInt();
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
     canvas.drawImageRect(
       fullImage,
-      ui.Rect.fromLTWH(
-        offsetX,
-        offsetY,
-        exportW.toDouble(),
-        exportH.toDouble(),
-      ),
+      ui.Rect.fromLTWH(0, 0, drawW.toDouble(), drawH.toDouble()),
       ui.Rect.fromLTWH(0, 0, thumbW.toDouble(), thumbH.toDouble()),
       ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );

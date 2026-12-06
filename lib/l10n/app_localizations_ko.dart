@@ -5528,6 +5528,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineEffectTrackFadeOut => '페이드 아웃';
 
   @override
+  String get previewShowCameraView => '카메라에 보이는 대로 표시';
+
+  @override
+  String get previewShowWholeCanvas => '캔버스 전체 표시';
+
+  @override
   String get timelinePreviewFullscreenTooltip => '미리보기 전체 화면으로 보기';
 
   @override

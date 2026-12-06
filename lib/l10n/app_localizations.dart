@@ -9897,6 +9897,18 @@ abstract class AppLocalizations {
   /// **'フェードアウト'**
   String get timelineEffectTrackFadeOut;
 
+  /// プレビューの右下のボタン：キャンバス全体の表示から、カメラ（書き出す範囲）の見え方へ切り替える
+  ///
+  /// In ja, this message translates to:
+  /// **'カメラの見え方で表示'**
+  String get previewShowCameraView;
+
+  /// プレビューの右下のボタン：カメラの見え方から、キャンバス全体の表示へ戻す
+  ///
+  /// In ja, this message translates to:
+  /// **'キャンバス全体を表示'**
+  String get previewShowWholeCanvas;
+
   /// No description provided for @timelinePreviewFullscreenTooltip.
   ///
   /// In ja, this message translates to:

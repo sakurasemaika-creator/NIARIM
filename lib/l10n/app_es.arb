@@ -2163,6 +2163,8 @@
   "timelineFadeFromColor": "Entrada gradual",
   "timelineEffectTrackFadeIn": "Fundido de entrada",
   "timelineEffectTrackFadeOut": "Fundido de salida",
+  "previewShowCameraView": "Mostrar la vista de la cámara",
+  "previewShowWholeCanvas": "Mostrar todo el lienzo",
   "timelinePreviewFullscreenTooltip": "Ver la vista previa a pantalla completa",
   "timelineAddVideoTooltip": "+ Vídeo",
   "timelineAddAudioTooltip": "+ Audio",

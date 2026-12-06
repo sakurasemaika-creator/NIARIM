@@ -13,6 +13,7 @@ import '../../engine/timeline_frame_renderer.dart';
 import '../../engine/undo_manager.dart';
 import '../../config/accent_text_theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/camera_keyframe.dart';
 import '../../models/project.dart';
 import '../../services/autofill_preset_service.dart';
 import '../../services/export_share_service.dart';
@@ -20,6 +21,8 @@ import '../../services/project_service.dart';
 import '../../services/save_tree_service.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/playback_controls.dart';
+import '../../widgets/preview_view_mode.dart';
+import '../../engine/camera_engine.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/autofill_preset_selection_sheet.dart';
 import '../../widgets/dispose_on_unmount.dart';
@@ -91,6 +94,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     // 共有ファイルの作成・共有は、この画面を離れても、ホームの一覧から始めても
     // 続く。自分の印ではなく、作品ごとの進行中の状態を見て「共有」を描く。
     ExportShareService.running.addListener(_onShareRunningChanged);
+    previewShowsCameraView.addListener(_onPreviewViewChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         settleOpenedWork(
@@ -113,9 +117,44 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     if (mounted) setState(() {});
   }
 
+  /// The whole canvas or the camera view was chosen (here or on the
+  /// timeline): draw the frame again that way.
+  void _onPreviewViewChanged() {
+    if (!mounted) return;
+    final ps = context.read<ProjectService>();
+    setState(() {});
+    _renderFrame(ps, _flatten(ps));
+  }
+
+  /// What the camera sees at the shown frame, against the whole canvas:
+  /// whether it differs, and the camera there.
+  ({bool differs, CameraKeyframe? camera}) _cameraViewAt(
+    ProjectService ps,
+    Project project,
+  ) {
+    final frames = _flatten(ps);
+    final tm = ps.tileManagerOf(widget.projectId);
+    if (frames.isEmpty) return (differs: false, camera: null);
+    final entry = frames[_frameIndex.clamp(0, frames.length - 1)];
+    final keyframes = ps.cameraKeyframesOf(widget.projectId, entry.sceneId);
+    return (
+      differs: cameraViewDiffers(
+        drawingWidth: tm.canvasWidth,
+        drawingHeight: tm.canvasHeight,
+        outputWidth: project.exportWidth,
+        outputHeight: project.exportHeight,
+        cameraKeyframes: keyframes,
+      ),
+      camera: keyframes.isEmpty
+          ? null
+          : CameraEngine().valueAt(keyframes, entry.frameIndex),
+    );
+  }
+
   @override
   void dispose() {
     ExportShareService.running.removeListener(_onShareRunningChanged);
+    previewShowsCameraView.removeListener(_onPreviewViewChanged);
     _timer?.cancel();
     if (_isPreviewFullscreen) ImmersiveMode.exitWorkspace();
     _fullscreenPreviewFocus.dispose();
@@ -159,6 +198,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             .firstOrNull;
         // タイムラインのプレビューと書き出しと同じ描き方（カメラと演出
         // フィルターも。以前はレイヤーだけを重ね、書き出しと見え方が違った）。
+        // 既定はキャンバス全体（書き出す範囲への切り抜きとカメラは無し）、
+        // 右下のボタンでカメラの見え方。
+        final whole = !previewShowsCameraView.value;
         final img = await _renderer.renderImage(
           TimelineFrameRequest(
             tileManager: tileManager,
@@ -172,15 +214,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             frameIndex: entry.frameIndex,
             drawingWidth: tileManager.canvasWidth,
             drawingHeight: tileManager.canvasHeight,
-            outputWidth: project?.exportWidth ?? tileManager.canvasWidth,
-            outputHeight: project?.exportHeight ?? tileManager.canvasHeight,
+            outputWidth: whole
+                ? tileManager.canvasWidth
+                : project?.exportWidth ?? tileManager.canvasWidth,
+            outputHeight: whole
+                ? tileManager.canvasHeight
+                : project?.exportHeight ?? tileManager.canvasHeight,
             backgroundColor: project?.backgroundColor ?? 0xFFFFFFFF,
             maskGroups: stacked.maskGroups,
             groups: ps.layerGroupsOf(widget.projectId, entry.sceneId),
-            cameraKeyframes: ps.cameraKeyframesOf(
-              widget.projectId,
-              entry.sceneId,
-            ),
+            cameraKeyframes: whole
+                ? const []
+                : ps.cameraKeyframesOf(widget.projectId, entry.sceneId),
             effectFilters: ps.effectFiltersOf(widget.projectId, entry.sceneId),
           ),
         );
@@ -875,6 +920,17 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   }) {
     final l10n = AppLocalizations.of(context)!;
     final theme = context.watch<ThemeService>().current;
+    final ps = context.watch<ProjectService>();
+    final tm = ps.tileManagerOf(widget.projectId);
+    final whole = !previewShowsCameraView.value;
+    final view = _cameraViewAt(ps, project);
+    // キャンバス全体（既定）ならキャンバスの、カメラの見え方なら書き出しの
+    // 縦横比。
+    final aspect = whole && tm.canvasWidth > 0 && tm.canvasHeight > 0
+        ? tm.canvasWidth / tm.canvasHeight
+        : project.exportHeight > 0
+        ? project.exportWidth / project.exportHeight
+        : null;
     // 絵の縦横比のまま、絵の範囲にだけ作品の背景色（透明なら市松模様）を
     // 敷く（16:9の枠いっぱいに背景色を塗ると、縦長の絵の左右まで絵の一部に
     // 見え、透明の作品は何も見えなかった）。
@@ -885,9 +941,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         child: FramePreviewBackground(
           key: const Key('projectDetailPreviewArtwork'),
           backgroundColor: project.backgroundColor,
-          aspectRatio: project.exportHeight > 0
-              ? project.exportWidth / project.exportHeight
-              : null,
+          aspectRatio: aspect,
           child: _previewImage != null
               ? RawImage(image: _previewImage, fit: BoxFit.contain)
               : Center(
@@ -904,6 +958,19 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       key: const Key('projectDetailPreviewArea'),
       children: [
         Positioned.fill(child: image),
+        // On the whole canvas, a line around what the camera sees (what is
+        // exported), when that is not the whole canvas.
+        if (whole && view.differs && _previewImage != null)
+          Positioned.fill(
+            child: PreviewCameraFrame(
+              key: const Key('projectDetailPreviewCameraFrame'),
+              drawingWidth: tm.canvasWidth,
+              drawingHeight: tm.canvasHeight,
+              outputWidth: project.exportWidth,
+              outputHeight: project.exportHeight,
+              camera: view.camera,
+            ),
+          ),
         if (!fullscreen) ...[
           // フレーム数（左下）と全画面（右上）は同じ枠・同じ下地で、角から
           // 同じだけ離す（タイムラインのプレビューと同じ共通の部品）。
@@ -925,6 +992,20 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               onPressed: () => _setPreviewFullscreen(true),
             ),
           ),
+          // Bottom right: the whole canvas (the default) or the camera view.
+          if (view.differs)
+            Positioned(
+              right: kPreviewCornerControlInset,
+              bottom: kPreviewCornerControlInset,
+              child: PreviewCameraViewButton(
+                key: const Key('projectDetailCameraViewButton'),
+                showsCameraView: !whole,
+                showCameraTooltip: l10n.previewShowCameraView,
+                showWholeTooltip: l10n.previewShowWholeCanvas,
+                onPressed: () => previewShowsCameraView.value =
+                    !previewShowsCameraView.value,
+              ),
+            ),
         ],
       ],
     );

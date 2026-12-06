@@ -5436,6 +5436,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineEffectTrackFadeOut => '淡出';
 
   @override
+  String get previewShowCameraView => '按相机视角显示';
+
+  @override
+  String get previewShowWholeCanvas => '显示整个画布';
+
+  @override
   String get timelinePreviewFullscreenTooltip => '全屏显示预览';
 
   @override
@@ -17553,6 +17559,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get timelineEffectTrackFadeOut => '淡出';
+
+  @override
+  String get previewShowCameraView => '依相機視角顯示';
+
+  @override
+  String get previewShowWholeCanvas => '顯示整個畫布';
 
   @override
   String get timelinePreviewFullscreenTooltip => '全螢幕顯示預覽';

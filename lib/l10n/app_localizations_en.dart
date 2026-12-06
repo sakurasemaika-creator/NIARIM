@@ -5758,6 +5758,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineEffectTrackFadeOut => 'Fade out';
 
   @override
+  String get previewShowCameraView => 'Show the camera view';
+
+  @override
+  String get previewShowWholeCanvas => 'Show the whole canvas';
+
+  @override
   String get timelinePreviewFullscreenTooltip => 'Show preview fullscreen';
 
   @override

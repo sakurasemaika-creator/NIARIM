@@ -2163,6 +2163,8 @@
   "timelineFadeFromColor": "淡入",
   "timelineEffectTrackFadeIn": "淡入",
   "timelineEffectTrackFadeOut": "淡出",
+  "previewShowCameraView": "依相機視角顯示",
+  "previewShowWholeCanvas": "顯示整個畫布",
   "timelinePreviewFullscreenTooltip": "全螢幕顯示預覽",
   "timelineAddVideoTooltip": "+ 影片",
   "timelineAddAudioTooltip": "+ 音源",

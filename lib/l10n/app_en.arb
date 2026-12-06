@@ -2191,6 +2191,8 @@
   "timelineFadeFromColor": "Fade in",
   "timelineEffectTrackFadeIn": "Fade in",
   "timelineEffectTrackFadeOut": "Fade out",
+  "previewShowCameraView": "Show the camera view",
+  "previewShowWholeCanvas": "Show the whole canvas",
   "timelinePreviewFullscreenTooltip": "Show preview fullscreen",
   "timelineAddVideoTooltip": "+ Video",
   "timelineAddAudioTooltip": "+ Audio",

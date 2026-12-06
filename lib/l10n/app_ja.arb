@@ -3026,6 +3026,14 @@
   "@timelineEffectTrackFadeOut": {
     "description": "タイムラインの左の欄の、フェードアウトの演出フィルターの行の名前"
   },
+  "previewShowCameraView": "カメラの見え方で表示",
+  "@previewShowCameraView": {
+    "description": "プレビューの右下のボタン：キャンバス全体の表示から、カメラ（書き出す範囲）の見え方へ切り替える"
+  },
+  "previewShowWholeCanvas": "キャンバス全体を表示",
+  "@previewShowWholeCanvas": {
+    "description": "プレビューの右下のボタン：カメラの見え方から、キャンバス全体の表示へ戻す"
+  },
   "timelinePreviewFullscreenTooltip": "プレビューを全画面表示",
   "timelineAddVideoTooltip": "+ 動画",
   "timelineAddAudioTooltip": "+ 音源",

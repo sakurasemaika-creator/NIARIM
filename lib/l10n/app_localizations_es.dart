@@ -5848,6 +5848,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timelineEffectTrackFadeOut => 'Fundido de salida';
 
   @override
+  String get previewShowCameraView => 'Mostrar la vista de la cámara';
+
+  @override
+  String get previewShowWholeCanvas => 'Mostrar todo el lienzo';
+
+  @override
   String get timelinePreviewFullscreenTooltip =>
       'Ver la vista previa a pantalla completa';
 

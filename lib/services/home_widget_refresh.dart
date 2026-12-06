@@ -101,6 +101,9 @@ Future<void> _writeWidgetContent(
         // The widget shows this picture by itself: without the background
         // the work's paper was transparent.
         bakeBackground: true,
+        // The widget shows the work as exported (the owner's choice for the
+        // widget: the tile is filled with it).
+        wholeCanvas: false,
       );
       if (frame == null) continue;
       try {

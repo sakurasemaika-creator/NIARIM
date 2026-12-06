@@ -12,7 +12,9 @@ import 'project_service.dart';
 ///
 /// [ProjectService.generateAndSaveThumbnail]・
 /// `frame_strip_widget.dart`の`_FrameThumbnail`と同じ合成方式（
-/// `LayerCompositor.composite`→書き出し範囲でクロップ→縮小）を使う。
+/// `LayerCompositor.composite`→縮小）を使う。既定はキャンバス全体
+/// （アプリの中のプレビュー。[wholeCanvas]がfalseなら書き出す範囲で切り抜く：
+/// ホーム画面ウィジェットは作品を書き出したときの見え方で出す）。
 ///
 /// [sceneId]・[frameIndex]を省略すると、それぞれ「先頭シーン」
 /// 「先頭フレーム」を表す（ホーム画面ウィジェットの設定が種類ごとの
@@ -32,6 +34,7 @@ Future<ui.Image?> compositeFrameThumbnail(
   required int maxSize,
   List<Layer> Function(List<Layer> layers)? editLayers,
   bool bakeBackground = false,
+  bool wholeCanvas = true,
 }) async {
   final project = projectService.projects
       .where((p) => p.id == projectId)
@@ -55,8 +58,14 @@ Future<ui.Image?> compositeFrameThumbnail(
   final drawW = tileManager.canvasWidth;
   final drawH = tileManager.canvasHeight;
   if (drawW <= 0 || drawH <= 0) return null;
-  final exportW = (project?.exportWidth ?? drawW).clamp(1, drawW).toInt();
-  final exportH = (project?.exportHeight ?? drawH).clamp(1, drawH).toInt();
+  // The whole canvas by default (previews in the app); the exported frame
+  // for the home screen widget, which shows the work as exported.
+  final exportW = wholeCanvas
+      ? drawW
+      : (project?.exportWidth ?? drawW).clamp(1, drawW).toInt();
+  final exportH = wholeCanvas
+      ? drawH
+      : (project?.exportHeight ?? drawH).clamp(1, drawH).toInt();
 
   final frameLayers = projectService.layersOf(projectId, scene.id, position);
   final layers = editLayers?.call(frameLayers) ?? frameLayers;
@@ -103,7 +112,7 @@ Future<ui.Image?> compositeFrameThumbnail(
 
 bool _opaque(int? argb) => argb != null && (argb >>> 24) == 0xFF;
 
-/// [compositeFrameThumbnail]と同じ条件でフレームを合成し、PNGとして
+/// [compositeFrameThumbnail]と同じ条件（書き出す範囲で切り抜く）でフレームを合成し、PNGとして
 /// キャッシュディレクトリへ保存してパスを返す。
 ///
 /// ホーム画面ウィジェット（ネイティブ側）は`RemoteViews.setImageViewBitmap`
@@ -130,6 +139,7 @@ Future<String?> saveArtworkWidgetThumbnail(
     // The widget shows this picture by itself: without the background the
     // work's paper was transparent (99% of a white work's pixels had α=0).
     bakeBackground: true,
+    wholeCanvas: false,
   );
   if (image == null) return null;
   final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
