@@ -10,6 +10,7 @@ import '../../services/watermark_service.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/action_beside_or_below.dart';
+import '../../widgets/button_row_or_stack.dart';
 import '../../widgets/confirm_delete.dart';
 import '../../widgets/name_entry_dialog.dart';
 import '../../utils/file_size_label.dart';
@@ -46,7 +47,12 @@ class FontSettingsScreen extends StatelessWidget {
           // ヘルプ項目「フォント管理」はテキストツールの説明へ統合済み。
           actions: const [HelpButton(topic: 'テキストツール')],
           // 名前が全部入らない幅ではアイコンだけ（名前は吹き出しと読み上げ）。
+          // 名前は名前の幅のまま並べる：同じ幅に分けると、390pxのスマホでも
+          // 「ダウンロード済み」が3分の1の欄に入らず、どのタブもアイコンに
+          // なった（空の一覧の案内はタブの名前で道を示すので、名前が要る）。
           bottom: FitOrIconTabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.center,
             tabs: [
               FitOrIconTab(
                 icon: Icons.download_done_outlined,
@@ -104,6 +110,24 @@ class _DownloadedFontsTabState extends State<_DownloadedFontsTab>
           icon: Icons.font_download_outlined,
           title: l10n.fontEmptyTitle,
           hint: l10n.fontEmptyHint,
+          // 案内が名前を挙げるタブへ、押して移れるボタン（タブがアイコンだけの
+          // 幅でも、どの印がどのタブか分かる）。
+          action: ButtonRowOrStack(
+            children: [
+              FilledButton.tonalIcon(
+                key: const ValueKey('fontEmptyGoSearch'),
+                onPressed: () => DefaultTabController.of(context).animateTo(1),
+                icon: const Icon(Icons.travel_explore_outlined),
+                label: Text(l10n.fontSettingsTabSearch),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey('fontEmptyGoImport'),
+                onPressed: () => DefaultTabController.of(context).animateTo(2),
+                icon: const Icon(Icons.upload_file_outlined),
+                label: Text(l10n.fontSettingsTabImport),
+              ),
+            ],
+          ),
         ),
       );
     }
