@@ -205,7 +205,11 @@ class WidgetSettingsScreen extends StatelessWidget {
     }
 
     Widget option(HomeWidgetLook value, String label) =>
-        RadioListTile<HomeWidgetLook>(value: value, title: Text(label));
+        RadioListTile<HomeWidgetLook>(
+          value: value,
+          // 日本語の語の途中で折らない（「アプリのテーマに合わせ / る」と折れた）。
+          title: wordsText(context, label),
+        );
 
     // 選択肢の間にも、ほかの設定の面と同じ線を名前の書き始めから引く
     // （見本を横に並べるときは見本の16px手前まで）。
@@ -318,14 +322,16 @@ class WidgetSettingsScreen extends StatelessWidget {
           ),
         ),
       ),
-      title: Text(label),
+      title: wordsText(context, label),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
     );
   }
 
   /// 画面の説明（欄の外、13px・薄い文字色）。
-  Widget _note(BuildContext context, String text) => messageText(
+  /// 日本語の表示では語の途中で折らない（「3種類のウィ / ジェット」と折れた）。
+  Widget _note(BuildContext context, String text) => wordsText(
+    context,
     text,
     style: TextStyle(
       fontSize: 13,

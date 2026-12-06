@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/utils/line_break.dart';
 
 import 'paragraph_lines.dart';
 
@@ -162,4 +163,34 @@ final RegExp _attachedMark = RegExp(
     }
   }
   return (fits: fits, tooWide: tooWide);
+}
+
+/// 日本語の文の段落[p]の中で、日本語の語（`japaneseWordParts`）が途中で
+/// 行を変えている所と、長音符・小さいかな・閉じ括弧で始まる行（無ければ空）。
+/// 欄の1行に入らない語は数えない。
+List<String> japaneseWordsBrokenThatFit(RenderParagraph p) {
+  final lines = ParagraphLines(p);
+  final text = lines.visible;
+  final limit = p.constraints.maxWidth;
+  final out = <String>[];
+  var from = 0;
+  for (final word in japaneseWordParts(text)) {
+    final at = text.indexOf(word, from);
+    if (at < 0) continue;
+    from = at + word.length;
+    if (lines.breaksWithin(at, at + word.length).isEmpty) continue;
+    final width = p
+        .getBoxesForSelection(lines.sourceSelection(at, at + word.length))
+        .fold<double>(0, (sum, box) => sum + box.right - box.left);
+    if (width > limit + 0.5) continue;
+    out.add('「$word」: ${lines.lines.join(' / ')}');
+  }
+  final shown = lines.lines;
+  for (var i = 1; i < shown.length; i++) {
+    final head = shown[i].trimLeft();
+    if (head.isNotEmpty && isNoLineStartCharacter(head[0])) {
+      out.add('行の頭が「${head[0]}」: ${shown.join(' / ')}');
+    }
+  }
+  return out;
 }
