@@ -2026,10 +2026,15 @@ class _CommunityScreenState extends State<CommunityScreen>
                 },
               ),
               // 横画面・縦画面の切り替えはタブのすぐ下に固定する（どのタブ
-              // でも同じ側を出し、どこまで送っても見える）。
-              CommunityOrientationSwitch(
-                value: communityService.plazaOrientation,
-                onChanged: _setSide,
+              // でも同じ側を出し、どこまで送っても見える）。地は上部バーの色
+              // ではなく、下の並び替えの行・一覧と同じ用紙の色にする。
+              ColoredBox(
+                key: const Key('communityOrientationBand'),
+                color: opaqueOver(theme.scaffoldBackgroundColor, Colors.black),
+                child: CommunityOrientationSwitch(
+                  value: communityService.plazaOrientation,
+                  onChanged: _setSide,
+                ),
               ),
             ],
           ),
