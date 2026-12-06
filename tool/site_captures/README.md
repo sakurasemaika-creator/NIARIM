@@ -22,6 +22,15 @@
 autofill は前後のキャンバス（`autofill-before/result-<言語>.webp`）。値は下と同じ。
 キャンバスの上部バー・下の段を変えたら、この2つを撮り直すこと。
 
+さらに同じ日に、ツールバーの既定の並び・ブラシ設定のボタンの削除・スマホの上部バーの小さく詰めた印（`647a6df7`）と、
+タイムラインのコマのサムネイルをキャンバス全体が収まる見え方にしたこと（`3a245fc3`）に合わせて、dev_branch `cc954e40` で
+撮り直した：gallery は `--name "canvas, layers, onion skin|timeline and sound clip"`（canvas・layers・onion-skin・timeline・
+audio-editor、スマホとPC）、autofill は全部。差し替えたのは canvas・layers・onion-skin・timeline（スマホとPC）と前後の
+キャンバス。audio-editor（シートがタイムラインを覆う）と、同じ回で撮った共有の作品の画面・自動塗り設定のパーツ（`engine/`）は
+前の画像と見た目が同じだったので差し替えていない。読み上げのタイムライン（`engine/timeline-speech-timestamps-v3-*`）は、
+撮った絵（36コマの`CAP_ART`）・言語ごとの声のWAV・セリフ・タイムスタンプの値が残っていないので撮り直していない（コマの
+サムネイルの上下に約2pxの帯が付くだけの違い）。タイムラインのプレビュー・コマのサムネイルを変えたら timeline も撮り直すこと。
+
 - gallery：画面の名前の対応は`01_canvas_default`→canvas、`02_canvas_layer_panel`→layers、
   `03_canvas_onion_skin`→onion-skin、`04_timeline_default`→timeline、
   `05_timeline_audio_editor`→audio-editor、`06_save_tree`→save-tree、`07_export`→export、
