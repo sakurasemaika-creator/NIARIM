@@ -1610,7 +1610,9 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   必要があるようにしましょうか。削除後は出荷時の状態に戻るイメージで。」）**：確かめは
   `lib/screens/settings/widgets/erase_all_dialog.dart`の`EraseAllDataDialog`（消えるもの・残るものを
   並べ、言語ごとの言葉`storageEraseAllConfirmWord`を打つまで押せない。前後の空白・大文字小文字・
-  全角半角は問わない`eraseConfirmWordMatches`）。押すと`AppRunner.resetToFactory`
+  全角半角は問わない`eraseConfirmWordMatches`）。欄の予測・自動修正は切らない（Androidの日本語のキーボードは、欄が候補を切ると
+  打った字をそのまま決め、漢字の「削除」へ変換できなかった。2026-12-06。`enableSuggestions: false`は英字のキーボードにする
+  コードの欄〔クーポンコード〕だけ、`storage_erase_all_confirm_test`がlib配下を走査する）。押すと`AppRunner.resetToFactory`
   （`lib/app_runner.dart`、`main`が`AppRunner.current`に入れる）が、進んでいる画面へ差し替え→
   Googleからログアウト→Serviceを止める（並んでいる保存を書き終えてから破棄。止める前に消すと
   後から書き終えた保存・設定が戻る）→`StorageInfoService.eraseAllData`→履歴を起動画面だけにして

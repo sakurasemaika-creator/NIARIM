@@ -2,6 +2,8 @@
 // 大文字と小文字・全角と半角は問わない）。言葉が合えばEnterでも削除でき、
 // 削除は起動し直す処理（AppRunner）へ渡る。
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -195,6 +197,68 @@ void main() {
       expect(await result, isTrue);
       expect(tester.takeException(), isNull);
     });
+
+    // Android（日本語のキーボード）は、欄が候補を切ると（enableSuggestions:
+    // false）打った字をそのまま決め、「さくしよ」から「削除」へ変換できなかった。
+    // 欄が候補を切るのは、かなを打たないコード（キーボードを英字にする欄）だけ。
+    testWidgets('the word field lets the keyboard convert kana to kanji', (
+      tester,
+    ) async {
+      final result = await open(tester, 'ja');
+      final field = find.byKey(EraseAllDataDialog.wordFieldKey);
+      await tester.showKeyboard(field);
+      final args = tester.testTextInput.setClientArgs!;
+      expect(args['enableSuggestions'], isTrue);
+      expect(args['autocorrect'], isTrue);
+
+      // 変換中（下線の付いた）かなは、欄の作り直しで決まらずにそのまま残る。
+      const typing = TextEditingValue(
+        text: 'さくじょ',
+        selection: TextSelection.collapsed(offset: 4),
+        composing: TextRange(start: 0, end: 4),
+      );
+      tester.testTextInput.updateEditingValue(typing);
+      await tester.pump();
+      final controller = tester.widget<TextField>(field).controller!;
+      expect(controller.value, typing);
+      expect(confirmButton(tester).onPressed, isNull);
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '削除',
+          selection: TextSelection.collapsed(offset: 2),
+        ),
+      );
+      await tester.pump();
+      expect(confirmButton(tester).onPressed, isNotNull);
+      await tester.tap(
+        find.text(lookupAppLocalizations(const Locale('ja')).commonCancel),
+      );
+      await tester.pumpAndSettle();
+      expect(await result, isFalse);
+    });
+  });
+
+  test('only code fields with an ASCII keyboard turn off suggestions', () {
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      final source = file.readAsStringSync();
+      for (final m in RegExp(
+        r'enableSuggestions:\s*false',
+      ).allMatches(source)) {
+        final around = source.substring(
+          (m.start - 400).clamp(0, source.length),
+          (m.end + 400).clamp(0, source.length),
+        );
+        expect(
+          around.contains('TextInputType.visiblePassword'),
+          isTrue,
+          reason:
+              '${file.path}: a field that may take Japanese text turns '
+              'off suggestions, so Japanese keyboards cannot convert',
+        );
+      }
+    }
   });
 
   testWidgets('confirming on the storage screen starts the reset with the '

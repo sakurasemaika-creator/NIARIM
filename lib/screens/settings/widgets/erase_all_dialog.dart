@@ -126,8 +126,9 @@ class _EraseAllDataDialogState extends State<EraseAllDataDialog> {
             key: EraseAllDataDialog.wordFieldKey,
             controller: _controller,
             textInputAction: TextInputAction.done,
-            autocorrect: false,
-            enableSuggestions: false,
+            // 予測と自動修正は切らない。Androidで候補を切ると、日本語の
+            // キーボードは打った字をそのまま決め、濁点・小さい字・漢字に
+            // 変換できない（言葉は漢字の「削除」）。
             onChanged: (_) => setState(() {}),
             // 合っていないままEnterを押しても欄から抜けず、続けて打てる。
             onEditingComplete: () {},
