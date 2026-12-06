@@ -820,8 +820,9 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   済んでいるので「作品広場には1日以内に反映されます」）。作品広場の題・説明はNIARIMの作品の情報で、ここでは変えない。
   YouTube Studioのボタンは動画の削除とそのほかの設定のために残す。サーバーの道は`backend/README.md`の「`PATCH
   /works/{id}`」の下。`test/community_work_youtube_settings_test.dart`・`backend/test/work-youtube-settings.test.ts`が見張る。
-  プライバシーポリシーの第3条（YouTubeの権限の使い方）は、動画の設定を変える使い方をまだ書いていない（所有者の
-  承認と`kLegalDocumentsVersion`の引き上げが要る）。
+  プライバシーポリシーの第3条（YouTube）に、この画面で動画の設定を読み取り・変更することと、サーバーがその許可で公開
+  状態を1回読み取る（許可の情報は保存しない）ことを書いてある（所有者の承認、2026-12-06。同意の版`2026-12-06`）。
+  YouTubeの権限の使い方を変えたら、この条とサイトの`/privacy/`も直すこと。
 - **毎時の統計の掃引は作品ごとの印で動く（2026-12-04）**：YouTube APIの開発者ポリシー（III.E.4）で、APIキーで取った
   再生回数・高評価数・コメント数は30日以内に取り直すか消す。`niarim-stats-sweep`（`backend/src/batch/statsSweep.ts`）は
   作品ごとの印（`STATS_DUE`／`<次に見る時刻>#<作品ID>`、GSIの属性なし、`src/lib/statsDue.ts`）の時刻が来た作品だけを
