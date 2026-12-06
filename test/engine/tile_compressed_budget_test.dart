@@ -188,6 +188,56 @@ void main() {
     expect(TileManager.expandedTileBudget(), inInclusiveRange(1024, 8192));
   });
 
+  test('compositing a layer of compressed tiles draws the same picture '
+      'and keeps every tile compressed', () async {
+    TileManager compressed() {
+      final tiles = TileManager(canvasWidth: 1024, canvasHeight: 512);
+      tiles.importStoredTiles({
+        'L0': {
+          for (var t = 0; t < 8; t++)
+            '${t % 4},${t ~/ 4}': TileManager.readTile(
+              _tile(t),
+              keepExpanded: false,
+            ),
+        },
+      });
+      return tiles;
+    }
+
+    final tiles = compressed();
+    addTearDown(tiles.dispose);
+    for (var t = 0; t < 8; t++) {
+      expect(_expanded(tiles, 'L0', '${t % 4},${t ~/ 4}'), isFalse);
+    }
+    final expansions = TileManager.debugExpansions;
+    // Twice: the second composite reads the decoded tile images the first
+    // one cached, as a preview scrubbing back to the frame would.
+    for (var i = 0; i < 2; i++) {
+      final image = await tiles.compositeLayerToImage('L0');
+      addTearDown(image.dispose);
+      final data = await image.toByteData();
+      expect(data!.lengthInBytes, 1024 * 512 * 4);
+    }
+    // A composite only reads the tiles: it must not expand them to keep
+    // (that retained every tile a preview or an export touched, up to the
+    // whole expanded-tile budget).
+    expect(TileManager.debugExpansions, expansions);
+    for (var t = 0; t < 8; t++) {
+      expect(_expanded(tiles, 'L0', '${t % 4},${t ~/ 4}'), isFalse);
+    }
+
+    // The picture is the one the same tiles held expanded draw.
+    final expandedTiles = _filled(1);
+    addTearDown(expandedTiles.dispose);
+    final fromCompressed = await tiles.compositeLayerToImage('L0');
+    addTearDown(fromCompressed.dispose);
+    final fromExpanded = await expandedTiles.compositeLayerToImage('L0');
+    addTearDown(fromExpanded.dispose);
+    final a = await fromCompressed.toByteData();
+    final b = await fromExpanded.toByteData();
+    expect(a!.buffer.asUint8List(), b!.buffer.asUint8List());
+  });
+
   test('within the budget nothing is compressed', () async {
     TileManager.debugExpandedTileBudget = 64;
     final before = TileManager.debugCompressions;

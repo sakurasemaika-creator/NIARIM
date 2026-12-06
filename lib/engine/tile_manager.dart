@@ -1094,7 +1094,13 @@ class TileManager {
         return cached.clone();
       }
     }
-    final pixels = _viewOf(layerId, tileKey, _pixelsOf(tile));
+    // Read once for the decode (_peek), not expanded to keep (_pixelsOf):
+    // the decoded tile image is cached by _tileImage, so keeping the
+    // expanded pixels as well would retain every tile a preview or an
+    // export touches, up to the whole expanded-tile budget, for pictures
+    // that are only ever read through this decode.
+    tile._lastUse = ++_useClock;
+    final pixels = _viewOf(layerId, tileKey, _peek(tile));
     if (pixels == null) return null;
     return _tileImage(layerId, tileKey, pixels, revision);
   }
