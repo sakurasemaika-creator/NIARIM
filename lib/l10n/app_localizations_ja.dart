@@ -10209,13 +10209,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rewardUnlockSubscriptionBenefit =>
-      'オパールは広告視聴で無料で貯められます。広告視聴の時間を省きたい方には月額・年額Premiumが便利です。';
+      'オパールは広告視聴で無料で貯められます。広告視聴の時間を省きたい方には月額・年額のプレミアム会員が便利です。';
 
   @override
   String get rewardUnlockActive => '現在利用中の特典';
 
   @override
-  String get rewardUnlockActivePremium => 'Premium会員として全特典を利用中';
+  String get rewardUnlockActivePremium => 'プレミアム会員として全特典を利用中';
 
   @override
   String get rewardUnlockDuration => '利用期間';
@@ -10317,7 +10317,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rewardUnlockFreeOnly => '広告を見るとオパールが貯まります';
 
   @override
-  String get rewardUnlockSubscribe => 'Premium（月額・年額）を見る';
+  String get rewardUnlockSubscribe => 'プレミアム（月額・年額）を見る';
 
   @override
   String get rewardUnlockBestValue => '最もお得';
@@ -10326,7 +10326,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rewardUnlockBestExplain => 'プレミアム会員と同じ対象機能を、個別交換よりお得にまとめて使えます';
 
   @override
-  String get rewardUnlockEarning => 'Premium加入中もオパールを貯められます';
+  String get rewardUnlockEarning => 'プレミアム加入中もオパールを貯められます';
 
   @override
   String get rewardUnlockHour => '時間';

@@ -18159,7 +18159,7 @@ abstract class AppLocalizations {
   /// No description provided for @rewardUnlockSubscriptionBenefit.
   ///
   /// In ja, this message translates to:
-  /// **'オパールは広告視聴で無料で貯められます。広告視聴の時間を省きたい方には月額・年額Premiumが便利です。'**
+  /// **'オパールは広告視聴で無料で貯められます。広告視聴の時間を省きたい方には月額・年額のプレミアム会員が便利です。'**
   String get rewardUnlockSubscriptionBenefit;
 
   /// No description provided for @rewardUnlockActive.
@@ -18171,7 +18171,7 @@ abstract class AppLocalizations {
   /// No description provided for @rewardUnlockActivePremium.
   ///
   /// In ja, this message translates to:
-  /// **'Premium会員として全特典を利用中'**
+  /// **'プレミアム会員として全特典を利用中'**
   String get rewardUnlockActivePremium;
 
   /// No description provided for @rewardUnlockDuration.
@@ -18357,7 +18357,7 @@ abstract class AppLocalizations {
   /// No description provided for @rewardUnlockSubscribe.
   ///
   /// In ja, this message translates to:
-  /// **'Premium（月額・年額）を見る'**
+  /// **'プレミアム（月額・年額）を見る'**
   String get rewardUnlockSubscribe;
 
   /// No description provided for @rewardUnlockBestValue.
@@ -18375,7 +18375,7 @@ abstract class AppLocalizations {
   /// No description provided for @rewardUnlockEarning.
   ///
   /// In ja, this message translates to:
-  /// **'Premium加入中もオパールを貯められます'**
+  /// **'プレミアム加入中もオパールを貯められます'**
   String get rewardUnlockEarning;
 
   /// No description provided for @rewardUnlockHour.
