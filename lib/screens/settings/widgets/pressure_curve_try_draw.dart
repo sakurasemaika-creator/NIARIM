@@ -1,9 +1,10 @@
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../engine/drawing_engine.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../widgets/grab_pan_gesture_recognizer.dart';
 import '../../../services/settings_service.dart';
 import '../../../widgets/action_beside_or_below.dart';
 import '../../../widgets/keep_together_text.dart';
@@ -87,31 +88,46 @@ class _PressureCurveTryDrawState extends State<PressureCurveTryDraw> {
           ),
         ),
         const SizedBox(height: 4),
-        Listener(
-          onPointerDown: _addPoint,
-          onPointerMove: _addPoint,
-          onPointerUp: (_) => _endStroke(),
-          onPointerCancel: (_) => _endStroke(),
-          child: Container(
-            height: 120,
-            width: double.infinity,
-            // 試し書きの紙は画面の用紙の色、線は文字の色（墨）で描く
-            // （設定の面の上にもう1色の灰色の面を重ねない）。
-            decoration: BoxDecoration(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: CustomPaint(
-                painter: _TryDrawPainter(
-                  points: _points,
-                  pressures: _pressures,
-                  curve: settings.applyPressureCurve,
-                  color: scheme.onSurface,
+        // 試し書きの紙に置いた指は、押したときから設定の画面のスクロールより
+        // 先にドラッグを取る（取らないと、上下に描くと画面がスクロールし、
+        // 紙が指の下で動いて線が乱れた）。点はListenerで受ける。
+        RawGestureDetector(
+          gestures: {
+            GrabPanGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<GrabPanGestureRecognizer>(
+                  () => GrabPanGestureRecognizer(grabSlop: 0),
+                  (recognizer) {
+                    recognizer.grabs = (_) => true;
+                    recognizer.onStart = (_) {};
+                  },
                 ),
-                size: Size.infinite,
+          },
+          child: Listener(
+            onPointerDown: _addPoint,
+            onPointerMove: _addPoint,
+            onPointerUp: (_) => _endStroke(),
+            onPointerCancel: (_) => _endStroke(),
+            child: Container(
+              height: 120,
+              width: double.infinity,
+              // 試し書きの紙は画面の用紙の色、線は文字の色（墨）で描く
+              // （設定の面の上にもう1色の灰色の面を重ねない）。
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: CustomPaint(
+                  painter: _TryDrawPainter(
+                    points: _points,
+                    pressures: _pressures,
+                    curve: settings.applyPressureCurve,
+                    color: scheme.onSurface,
+                  ),
+                  size: Size.infinite,
+                ),
               ),
             ),
           ),

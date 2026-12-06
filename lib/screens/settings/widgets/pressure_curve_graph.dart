@@ -1,6 +1,8 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../config/accent_text_theme.dart';
+import '../../../widgets/grab_pan_gesture_recognizer.dart';
 
 /// 筆圧カーブのグラフエディタ。X軸＝実際の筆圧
 /// （0〜1）、Y軸＝反映される太さ・不透明度の倍率（0〜1）として、現在の
@@ -96,26 +98,44 @@ class _PressureCurveGraphState extends State<PressureCurveGraph> {
       ),
     );
     if (!widget.editable) return graph;
-    return GestureDetector(
-      onTapUp: (d) {
-        final hit = _hitTestPoint(d.localPosition, radius: 8);
-        if (hit != null) return;
-        final (x, y) = _toCurveSpace(d.localPosition);
-        widget.onAddPoint(x, y);
+    // 点をつかんだ指は、まわりの設定の画面のスクロールより先にドラッグを
+    // 取る（ふつうのドラッグはスクロールより遅く勝つので、点を上下に動かすと
+    // 画面がスクロールして点は動かなかった）。点の無い所からのドラッグは
+    // 今までどおり画面のスクロールになる。
+    return RawGestureDetector(
+      gestures: {
+        GrabPanGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<GrabPanGestureRecognizer>(
+              GrabPanGestureRecognizer.new,
+              (recognizer) {
+                recognizer.dragStartBehavior = DragStartBehavior.down;
+                recognizer.grabs = (local) => _hitTestPoint(local) != null;
+                recognizer.onStart = (d) =>
+                    _dragIndex = _hitTestPoint(d.localPosition);
+                recognizer.onUpdate = (d) {
+                  final idx = _dragIndex;
+                  if (idx == null) return;
+                  final (x, y) = _toCurveSpace(d.localPosition);
+                  widget.onMovePoint(idx, x, y);
+                };
+                recognizer.onEnd = (_) => _dragIndex = null;
+                recognizer.onCancel = () => _dragIndex = null;
+              },
+            ),
       },
-      onDoubleTapDown: (d) {
-        final hit = _hitTestPoint(d.localPosition);
-        if (hit != null) widget.onRemovePoint(hit);
-      },
-      onPanStart: (d) => _dragIndex = _hitTestPoint(d.localPosition),
-      onPanUpdate: (d) {
-        final idx = _dragIndex;
-        if (idx == null) return;
-        final (x, y) = _toCurveSpace(d.localPosition);
-        widget.onMovePoint(idx, x, y);
-      },
-      onPanEnd: (_) => _dragIndex = null,
-      child: graph,
+      child: GestureDetector(
+        onTapUp: (d) {
+          final hit = _hitTestPoint(d.localPosition, radius: 8);
+          if (hit != null) return;
+          final (x, y) = _toCurveSpace(d.localPosition);
+          widget.onAddPoint(x, y);
+        },
+        onDoubleTapDown: (d) {
+          final hit = _hitTestPoint(d.localPosition);
+          if (hit != null) widget.onRemovePoint(hit);
+        },
+        child: graph,
+      ),
     );
   }
 }
