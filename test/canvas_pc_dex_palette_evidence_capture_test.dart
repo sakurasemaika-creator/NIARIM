@@ -130,11 +130,12 @@ void main() {
       final brush = find
           .descendant(
             of: find.byType(ToolbarWidget),
-            matching: find.byIcon(Icons.tune),
+            matching: find.byIcon(Icons.brush),
           )
           .first;
       await tester.ensureVisible(brush);
-      await tester.tap(brush);
+      // The brush window opens and closes with a long press on the pen.
+      await tester.longPress(brush);
       await tester.pump(const Duration(milliseconds: 500));
       // The brush dock is already open in the first capture. Tapping its
       // toolbar icon closes it; the second screenshot verifies both states.

@@ -132,8 +132,11 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                                         : l10n.workspaceToolbarPcOnlyHint,
                                   )
                                 : null,
-                            value: !settings.hiddenToolbarItems.contains(id),
-                            onChanged: isPanForcedOff
+                            // 色・レイヤーはいつも出す（並べ替えだけできる）。
+                            value:
+                                id.alwaysShown ||
+                                !settings.hiddenToolbarItems.contains(id),
+                            onChanged: isPanForcedOff || id.alwaysShown
                                 ? null
                                 : (v) => settings.setToolbarItemVisible(
                                     id,
@@ -1054,7 +1057,7 @@ class _ToolbarPreview extends StatelessWidget {
     // 手のひらツールはPCモード限定のため、プレビューも実際のツールバーと
     // 同じ条件でフィルタリングして表示のズレを防ぐ。
     final visible = order
-        .where((id) => !hidden.contains(id))
+        .where((id) => id.alwaysShown || !hidden.contains(id))
         .where((id) => id != ToolbarItemId.pan || canShowPanTool(context))
         .toList();
     final scheme = Theme.of(context).colorScheme;

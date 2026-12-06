@@ -25,7 +25,6 @@ class ToolbarWidget extends StatelessWidget {
   final Color currentColor;
   final ValueChanged<DrawingTool> onToolSelected;
   final VoidCallback onColorTap;
-  final VoidCallback onBrushTap;
   final VoidCallback onLayerTap;
   final VoidCallback onPenLongPress;
   final VoidCallback onTextTap;
@@ -53,7 +52,6 @@ class ToolbarWidget extends StatelessWidget {
     required this.currentColor,
     required this.onToolSelected,
     required this.onColorTap,
-    required this.onBrushTap,
     required this.onLayerTap,
     required this.onPenLongPress,
     required this.onFingerLongPress,
@@ -209,7 +207,87 @@ class ToolbarWidget extends StatelessWidget {
         l10n.toolbarShapeTooltip,
         onTap: onShapeTap,
       ),
+      ToolbarItemId.color => _colorSwatch(context, l10n),
+      ToolbarItemId.layer => _borderedIconButton(
+        context,
+        Icons.layers,
+        onPressed: onLayerTap,
+        tooltip: l10n.toolbarLayerTooltip,
+      ),
     };
+  }
+
+  /// 今の色の見本（押すとカラーピッカー）。
+  Widget _colorSwatch(BuildContext context, AppLocalizations l10n) {
+    final settings = context.read<SettingsService>();
+    final iconScale = SettingsService.toolbarIconScaleForLevel(
+      settings.toolbarSizeLevel,
+    );
+    final colorScheme = Theme.of(context).colorScheme;
+    // A contrasting opaque theme-token ring also keeps the color swatch
+    // recognizable if the drawing happens to match its current color.
+    final outlineColor = CanvasIconButton.outlineColor(
+      currentColor,
+      colorScheme,
+    );
+    return GestureDetector(
+      // 色見本はアイコンではなく色付きのContainerなので、テストから
+      // find.byIconで特定できない。カラーピッカーを開く監査
+      // （`test/dialog_screenshot_audit_test.dart`）が到達できるよう
+      // キーを付けてある。
+      key: const ValueKey('canvasColorSwatch'),
+      behavior: HitTestBehavior.opaque,
+      onTap: isStampSelected
+          ? () => ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(l10n.toolbarStampColorLockedSnackbar)),
+            )
+          : onColorTap,
+      child: Stack(
+        alignment: Alignment.center,
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: Transform.scale(
+              scale: iconScale,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: currentColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: outlineColor, width: 2),
+                    ),
+                  ),
+                  if (isStampSelected)
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: outlineColor, width: 2),
+                      ),
+                      // キャンバスの上に浮かぶアイコンと同じ差し色（赤は
+                      // 差し色から作られる色で、テーマで選ぶ色ではない）。
+                      child: Icon(
+                        Icons.block,
+                        color: ThemeService.activeColorScheme.primary,
+                        size: 20,
+                        shadows: CanvasIconButton.foregroundShadows(
+                          Theme.of(context).colorScheme.primary,
+                          Theme.of(context).colorScheme,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -221,91 +299,15 @@ class ToolbarWidget extends StatelessWidget {
     );
     context.watch<ThemeService>();
     final colorScheme = Theme.of(context).colorScheme;
-    // A contrasting opaque theme-token ring also keeps the color swatch
-    // recognizable if the drawing happens to match its current color.
-    final outlineColor = CanvasIconButton.outlineColor(
-      currentColor,
-      colorScheme,
-    );
     final spacer = vertical
         ? const SizedBox(height: 4)
         : const SizedBox(width: 4);
     final items = [
       for (final id in settings.toolbarOrder)
-        if (!settings.hiddenToolbarItems.contains(id) &&
+        if ((id.alwaysShown || !settings.hiddenToolbarItems.contains(id)) &&
             (id != ToolbarItemId.pan || canShowPanTool(context)))
           _buildToolItem(context, l10n, id),
       spacer,
-      GestureDetector(
-        // 色見本はアイコンではなく色付きのContainerなので、テストから
-        // find.byIconで特定できない。カラーピッカーを開く監査
-        // （`test/dialog_screenshot_audit_test.dart`）が到達できるよう
-        // キーを付けてある。
-        key: const ValueKey('canvasColorSwatch'),
-        behavior: HitTestBehavior.opaque,
-        onTap: isStampSelected
-            ? () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(l10n.toolbarStampColorLockedSnackbar)),
-              )
-            : onColorTap,
-        child: Stack(
-          alignment: Alignment.center,
-          fit: StackFit.expand,
-          children: [
-            Center(
-              child: Transform.scale(
-                scale: iconScale,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: currentColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: outlineColor, width: 2),
-                      ),
-                    ),
-                    if (isStampSelected)
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: outlineColor, width: 2),
-                        ),
-                        // キャンバスの上に浮かぶアイコンと同じ差し色（赤は
-                        // 差し色から作られる色で、テーマで選ぶ色ではない）。
-                        child: Icon(
-                          Icons.block,
-                          color: ThemeService.activeColorScheme.primary,
-                          size: 20,
-                          shadows: CanvasIconButton.foregroundShadows(
-                            Theme.of(context).colorScheme.primary,
-                            Theme.of(context).colorScheme,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      _borderedIconButton(
-        context,
-        Icons.tune,
-        onPressed: onBrushTap,
-        tooltip: l10n.toolbarBrushSettingsTooltip,
-      ),
-      _borderedIconButton(
-        context,
-        Icons.layers,
-        onPressed: onLayerTap,
-        tooltip: l10n.toolbarLayerTooltip,
-      ),
       FirstUseTooltip(
         tooltipKey: 'quick_tool',
         message: l10n.toolbarQuickToolFirstUseTip,

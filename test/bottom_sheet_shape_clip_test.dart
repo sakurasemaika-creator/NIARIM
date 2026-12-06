@@ -146,7 +146,6 @@ void main() {
               currentColor: const Color(0xFF000000),
               onToolSelected: (_) {},
               onColorTap: () {},
-              onBrushTap: () {},
               onLayerTap: () {},
               onPenLongPress: () {},
               onFingerLongPress: () {},

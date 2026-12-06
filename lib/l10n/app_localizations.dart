@@ -2493,6 +2493,12 @@ abstract class AppLocalizations {
   /// **'図形'**
   String get toolbarItemShape;
 
+  /// No description provided for @toolbarItemColor.
+  ///
+  /// In ja, this message translates to:
+  /// **'色'**
+  String get toolbarItemColor;
+
   /// No description provided for @workspaceScreenTitle.
   ///
   /// In ja, this message translates to:
@@ -4670,12 +4676,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'スタンプは色情報を保持しているため色変更できません'**
   String get toolbarStampColorLockedSnackbar;
-
-  /// No description provided for @toolbarBrushSettingsTooltip.
-  ///
-  /// In ja, this message translates to:
-  /// **'ブラシ設定'**
-  String get toolbarBrushSettingsTooltip;
 
   /// No description provided for @toolbarLayerTooltip.
   ///

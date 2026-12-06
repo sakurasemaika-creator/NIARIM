@@ -1333,6 +1333,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toolbarItemShape => '図形';
 
   @override
+  String get toolbarItemColor => '色';
+
+  @override
   String get workspaceScreenTitle => 'ワークスペース設定';
 
   @override
@@ -2574,9 +2577,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get toolbarStampColorLockedSnackbar => 'スタンプは色情報を保持しているため色変更できません';
-
-  @override
-  String get toolbarBrushSettingsTooltip => 'ブラシ設定';
 
   @override
   String get toolbarLayerTooltip => 'レイヤー';

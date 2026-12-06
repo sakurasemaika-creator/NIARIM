@@ -113,6 +113,8 @@ void main() {
         ToolbarItemId.select,
         ToolbarItemId.text,
         ToolbarItemId.shape,
+        ToolbarItemId.color,
+        ToolbarItemId.layer,
       ];
       const allDockPanels = <CanvasDockPanel>{
         CanvasDockPanel.brush,
@@ -131,6 +133,15 @@ void main() {
       };
       expect(ToolbarItemId.values, allToolbar);
       expect(CanvasDockPanel.values.toSet(), allDockPanels);
+      // The default order: the most used first (owner, 2026-12-06).
+      expect(s.toolbarOrder, kDefaultToolbarOrder);
+      expect(kDefaultToolbarOrder.take(4), [
+        ToolbarItemId.pen,
+        ToolbarItemId.eraser,
+        ToolbarItemId.color,
+        ToolbarItemId.layer,
+      ]);
+      expect(kDefaultToolbarOrder.toSet(), allToolbar.toSet());
 
       final reversed = allToolbar.reversed.toList();
       await s.setToolbarOrder(reversed);
@@ -141,6 +152,11 @@ void main() {
         s.hiddenToolbarItems,
         containsAll([ToolbarItemId.bucket, ToolbarItemId.text]),
       );
+      // The colour and the layers are always shown.
+      await s.setToolbarItemVisible(ToolbarItemId.color, false);
+      await s.setToolbarItemVisible(ToolbarItemId.layer, false);
+      expect(s.hiddenToolbarItems, isNot(contains(ToolbarItemId.color)));
+      expect(s.hiddenToolbarItems, isNot(contains(ToolbarItemId.layer)));
       await s.setToolbarItemVisible(ToolbarItemId.bucket, true);
       expect(s.hiddenToolbarItems, isNot(contains(ToolbarItemId.bucket)));
 
@@ -188,17 +204,21 @@ void main() {
       await s.resetRightDockOrder();
       expect(s.rightDockOrder, isNotEmpty);
 
+      // A preset that names only some items (an older version's preset) gets
+      // the missing ones after them; the colour and layers are never hidden.
       await s.applyToolbarPreset(
         [ToolbarItemId.pen, ToolbarItemId.eraser],
-        {ToolbarItemId.shape},
+        {ToolbarItemId.shape, ToolbarItemId.layer},
       );
-      expect(s.toolbarOrder, [ToolbarItemId.pen, ToolbarItemId.eraser]);
+      expect(s.toolbarOrder.take(2), [ToolbarItemId.pen, ToolbarItemId.eraser]);
+      expect(s.toolbarOrder.toSet(), ToolbarItemId.values.toSet());
+      expect(s.toolbarOrder.length, ToolbarItemId.values.length);
       expect(s.hiddenToolbarItems, {ToolbarItemId.shape});
       await s.resetToolbarDefault();
-      expect(s.toolbarOrder, ToolbarItemId.values);
+      expect(s.toolbarOrder, kDefaultToolbarOrder);
       expect(s.hiddenToolbarItems, isEmpty);
       await s.applyToolbarPreset(const [], {ToolbarItemId.finger});
-      expect(s.toolbarOrder, ToolbarItemId.values);
+      expect(s.toolbarOrder, kDefaultToolbarOrder);
       expect(s.hiddenToolbarItems, {ToolbarItemId.finger});
 
       const actions = <GestureAction>[

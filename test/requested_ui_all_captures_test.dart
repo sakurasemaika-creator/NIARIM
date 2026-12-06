@@ -303,6 +303,8 @@ void main() {
     // canvas to document both requested black-outline fixes.
     await navigate('/home');
     await navigate('/canvas/${colored.id}');
+    await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.highlight_alt).first);
     await settle();
     final selectionActionBar = find.byKey(

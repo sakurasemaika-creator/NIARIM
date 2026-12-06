@@ -1375,6 +1375,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolbarItemShape => 'Shape';
 
   @override
+  String get toolbarItemColor => 'Color';
+
+  @override
   String get workspaceScreenTitle => 'Workspace Settings';
 
   @override
@@ -2688,9 +2691,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get toolbarStampColorLockedSnackbar =>
       'Stamps carry their own color, so the color can’t be changed';
-
-  @override
-  String get toolbarBrushSettingsTooltip => 'Brush Settings';
 
   @override
   String get toolbarLayerTooltip => 'Layers';

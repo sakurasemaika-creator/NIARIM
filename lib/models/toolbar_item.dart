@@ -4,9 +4,10 @@ import '../l10n/app_localizations.dart';
 import '../widgets/tool_glyph.dart';
 
 /// ツールバーに表示するツール項目。
-/// 表示ON/OFF・並び順をカスタマイズ可能な項目のみを列挙する。
-/// （色インジケーター・ブラシ設定・レイヤー・ツール早替えは常設の操作導線
-/// のためカスタマイズ対象外）
+/// 並び順をカスタマイズできる項目を列挙する。色（色の見本）とレイヤーは
+/// 並べ替えられるが、いつも出す（[ToolbarItemAlwaysShown]）。ツール早替え・
+/// 保存・定規・ヘルプは並びの後ろに常設する。ブラシ設定のボタンは、ペンの
+/// 長押しと同じ窓を開くだけだったので置かない（所有者の依頼、2026-12-06）。
 /// 移動（move）は、2本指でのキャンバス平行移動と役割が重複するツール専用
 /// ボタンのためここには含めない。DrawingTool.move自体（機能）は削除して
 /// おらず、引き続き到達可能。
@@ -34,6 +35,48 @@ enum ToolbarItemId {
   select,
   text,
   shape,
+  // 色の見本（押すとカラーピッカー）。いつも出す。
+  color,
+  // レイヤーのパネル。いつも出す。
+  layer,
+}
+
+/// ツールバーの既定の並び。よく使うものほど左（所有者の依頼、2026-12-06
+/// 「ペン、消しゴム、色、レイヤーはトップクラスで使う」。ほかのお絵かき
+/// アプリと同じく、描く・消す・色・レイヤーの次にスポイト・塗り・選択）。
+/// スマホの幅ではここから左の数個だけが送らずに見える。
+const List<ToolbarItemId> kDefaultToolbarOrder = [
+  ToolbarItemId.pen,
+  ToolbarItemId.eraser,
+  ToolbarItemId.color,
+  ToolbarItemId.layer,
+  ToolbarItemId.eyedropper,
+  ToolbarItemId.bucket,
+  ToolbarItemId.select,
+  ToolbarItemId.finger,
+  ToolbarItemId.shape,
+  ToolbarItemId.text,
+  ToolbarItemId.pan,
+];
+
+/// [order]に無い項目を後ろへ足した並び（版で項目が増えたとき・項目の
+/// 足りないワークスペースのプリセットを読んだとき）。足すのは既定の並びの
+/// 順。重なった項目は最初の1つだけ残す。
+List<ToolbarItemId> completeToolbarOrder(Iterable<ToolbarItemId> order) {
+  final result = <ToolbarItemId>[];
+  for (final id in order) {
+    if (!result.contains(id)) result.add(id);
+  }
+  for (final id in kDefaultToolbarOrder) {
+    if (!result.contains(id)) result.add(id);
+  }
+  return result;
+}
+
+extension ToolbarItemAlwaysShown on ToolbarItemId {
+  /// 隠せない項目（色とレイヤーは絵を描くのにいつも要る）。
+  bool get alwaysShown =>
+      this == ToolbarItemId.color || this == ToolbarItemId.layer;
 }
 
 extension ToolbarItemLabel on ToolbarItemId {
@@ -47,6 +90,8 @@ extension ToolbarItemLabel on ToolbarItemId {
     ToolbarItemId.select => l10n.toolbarItemSelect,
     ToolbarItemId.text => l10n.toolbarItemText,
     ToolbarItemId.shape => l10n.toolbarItemShape,
+    ToolbarItemId.color => l10n.toolbarItemColor,
+    ToolbarItemId.layer => l10n.toolbarLayerTooltip,
   };
 }
 
@@ -81,6 +126,9 @@ extension ToolbarItemIcon on ToolbarItemId {
     // 図形ツール：Font Awesomeの「shapes」（複数の図形を重ねた見た目）が
     // Material Iconsのcategory（三角形1つ）よりも図形選択ツールらしいため変更。
     ToolbarItemId.shape => ToolGlyphs.shapes,
+    // 色：キャンバスのツールバーと同じ丸い見本の形（[buildIcon]が描く）。
+    ToolbarItemId.color => Icons.circle_outlined,
+    ToolbarItemId.layer => Icons.layers,
   };
 
   /// [_iconData]の種類（Material／Font Awesome）を意識せず、常に正しく

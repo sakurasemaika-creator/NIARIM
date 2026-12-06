@@ -439,6 +439,13 @@ Size canvasPixelSizeOf(Project? project) => Size(
 /// [lift]は紙をウィジェットの真ん中から上へ動かす量（[CanvasArea.paperLift]）。
 /// 紙の上の空きより多くは動かさない（ウィジェットの上の端より上へ出さず、
 /// 紙も小さくしない）。
+/// How far the ellipse ruler's rotate handle sits outside the ellipse, in
+/// canvas pixels, given how many canvas pixels one screen pixel is
+/// ([canvasPerScreen]): 50 canvas pixels, and never closer than 34 screen
+/// pixels (the rotate and resize handles must not overlap on screen).
+double ellipseRulerRotateGap(double canvasPerScreen) =>
+    math.max(50.0, 34 * canvasPerScreen);
+
 Rect canvasDrawingRectFor(Size size, Project? project, {double lift = 0}) {
   final canvas = canvasPixelSizeOf(project);
   if (canvas.width <= 0 || canvas.height <= 0) {
@@ -4848,8 +4855,10 @@ class CanvasAreaState extends State<CanvasArea> {
   /// ため、書き出し解像度がウィジェットの表示サイズより大幅に大きい
   /// 通常のケースでは、実質的な当たり判定が指では掴めないほど極端に
   /// 小さくなってしまっていた）。
-  double get _rulerHitTolerance {
-    const screenPixels = 28.0;
+  double get _rulerHitTolerance => _screenToCanvasPixels(28);
+
+  /// 画面の[screenPixels]がキャンバスの何pxかを、ズームと紙の縮小率から求める。
+  double _screenToCanvasPixels(double screenPixels) {
     final zoomScale = _transformController.value.getMaxScaleOnAxis();
     final size = context.size;
     final canvasW = canvasPixelSizeOf(widget.project).width;
@@ -4887,7 +4896,12 @@ class CanvasAreaState extends State<CanvasArea> {
           'move': r.position,
           'resizeX': r.position + _rotatePoint(Offset(rx, 0), r.rotation),
           'resizeY': r.position + _rotatePoint(Offset(0, ry), r.rotation),
-          'rotate': r.position + _rotatePoint(Offset(rx + 50, 0), r.rotation),
+          'rotate':
+              r.position +
+              _rotatePoint(
+                Offset(rx + ellipseRulerRotateGap(_screenToCanvasPixels(1)), 0),
+                r.rotation,
+              ),
         };
       case RulerType.radial:
         return {
@@ -6802,21 +6816,105 @@ class _CanvasPainter extends CustomPainter {
     final sx = drawingRect.width / cw;
     final sy = drawingRect.height / ch;
     Offset ts(Offset p) => drawingRect.topLeft + Offset(p.dx * sx, p.dy * sy);
-    void handle(Offset p) {
+    // ハンドルは画面の上でいつも同じ大きさ（拡大しても大きくならない）。
+    // 移動は十字の矢印、回すハンドルはカーブした両向きの矢印、大きさを
+    // 変えるハンドルは向きに沿った両向きの矢印で、何ができるかを形で示す
+    // （所有者の依頼、2026-12-06「ただの丸ではなく分かりやすくカーブした
+    // 矢印や両端に矢印など角度を変えられることが伝わるものに」）。
+    final zoom = viewTransform.getMaxScaleOnAxis();
+    final px = 1 / (zoom > 0 ? zoom : 1);
+    final glyph = Paint()
+      ..color = handleOutlineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0 * px
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final glyphFill = Paint()..color = handleOutlineColor;
+    void disc(Offset p, double radius) {
       canvas.drawCircle(
         p,
-        6,
-        Paint()..color = handleColor.withValues(alpha: 0.8),
+        radius * px,
+        Paint()..color = handleColor.withValues(alpha: 0.9),
       );
       canvas.drawCircle(
         p,
-        6,
+        radius * px,
         Paint()
           ..color = handleOutlineColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
+          ..strokeWidth = 1.5 * px,
       );
     }
+
+    void arrowHead(Offset tip, Offset dir, {double length = 3.4}) {
+      final n = Offset(-dir.dy, dir.dx);
+      final spread = length * 0.9;
+      canvas.drawPath(
+        Path()
+          ..moveTo(tip.dx, tip.dy)
+          ..lineTo(
+            tip.dx - dir.dx * length * px + n.dx * spread * px,
+            tip.dy - dir.dy * length * px + n.dy * spread * px,
+          )
+          ..lineTo(
+            tip.dx - dir.dx * length * px - n.dx * spread * px,
+            tip.dy - dir.dy * length * px - n.dy * spread * px,
+          )
+          ..close(),
+        glyphFill,
+      );
+    }
+
+    void doubleArrow(Offset p, Offset dir, double half) {
+      final a = p - dir * (half - 2.5) * px;
+      final b = p + dir * (half - 2.5) * px;
+      canvas.drawLine(a, b, glyph);
+      arrowHead(p + dir * half * px, dir, length: 3.2);
+      arrowHead(p - dir * half * px, -dir, length: 3.2);
+    }
+
+    Offset unit(Offset v, [Offset fallback = const Offset(1, 0)]) {
+      final d = v.distance;
+      return d > 1e-6 ? v / d : fallback;
+    }
+
+    // 移動：十字の矢印。
+    void moveHandle(Offset p) {
+      disc(p, 9);
+      for (final dir in const [Offset(1, 0), Offset(0, 1)]) {
+        doubleArrow(p, dir, 6.2);
+      }
+    }
+
+    // 大きさ：[axis]の向きに沿った両向きの矢印。
+    void resizeHandle(Offset p, Offset axis) {
+      disc(p, 9);
+      doubleArrow(p, unit(axis), 6.2);
+    }
+
+    // 回す：[centre]を回るカーブした両向きの矢印。
+    void rotateHandle(Offset p, Offset centre) {
+      disc(p, 13);
+      final u = unit(p - centre);
+      final arcCentre = p - u * 3.0 * px;
+      final radius = 7.5 * px;
+      final theta = math.atan2(u.dy, u.dx);
+      const half = 1.2;
+      canvas.drawArc(
+        Rect.fromCircle(center: arcCentre, radius: radius),
+        theta - half,
+        half * 2,
+        false,
+        glyph,
+      );
+      for (final (angle, sign) in [(theta + half, 1.0), (theta - half, -1.0)]) {
+        final q = arcCentre + Offset(math.cos(angle), math.sin(angle)) * radius;
+        final dir = Offset(-math.sin(angle), math.cos(angle)) * sign;
+        arrowHead(q + dir * 1.5 * px, dir, length: 4.2);
+      }
+    }
+
+    Offset along(double angle) => Offset(math.cos(angle), math.sin(angle));
 
     switch (r.type) {
       case RulerType.line:
@@ -6824,8 +6922,11 @@ class _CanvasPainter extends CustomPainter {
         final len = size.longestSide;
         final dir = Offset.fromDirection(r.rotation, len);
         canvas.drawLine(c - dir, c + dir, paint);
-        handle(c);
-        handle(ts(r.position) + Offset.fromDirection(r.rotation, 220 * sx));
+        moveHandle(c);
+        rotateHandle(
+          ts(r.position) + Offset.fromDirection(r.rotation, 220 * sx),
+          c,
+        );
       case RulerType.ellipse:
         final rx = (r.settings.radiusX ?? 200) * sx;
         final ry = (r.settings.radiusY ?? 120) * sy;
@@ -6838,10 +6939,25 @@ class _CanvasPainter extends CustomPainter {
           paint,
         );
         canvas.restore();
-        handle(c);
-        handle(c + _rotateOffset(Offset(rx, 0), r.rotation));
-        handle(c + _rotateOffset(Offset(0, ry), r.rotation));
-        handle(c + _rotateOffset(Offset(rx + 50 * sx, 0), r.rotation));
+        moveHandle(c);
+        resizeHandle(
+          c + _rotateOffset(Offset(rx, 0), r.rotation),
+          along(r.rotation),
+        );
+        resizeHandle(
+          c + _rotateOffset(Offset(0, ry), r.rotation),
+          along(r.rotation + math.pi / 2),
+        );
+        // 回すハンドルは大きさのハンドルから画面で離す（キャンバスの50pxでは、
+        // 大きな作品を小さく表示すると2つが重なった）。
+        rotateHandle(
+          c +
+              _rotateOffset(
+                Offset(rx + ellipseRulerRotateGap(px / sx) * sx, 0),
+                r.rotation,
+              ),
+          c,
+        );
       case RulerType.radial:
         final divs = r.settings.divisions ?? 12;
         final c = ts(r.position);
@@ -6850,8 +6966,8 @@ class _CanvasPainter extends CustomPainter {
           final a = (i / divs) * 3.14159265 * 2 + r.rotation;
           canvas.drawLine(c, c + Offset.fromDirection(a, len), paint);
         }
-        handle(c);
-        handle(c + Offset.fromDirection(r.rotation, 160 * sx));
+        moveHandle(c);
+        rotateHandle(c + Offset.fromDirection(r.rotation, 160 * sx), c);
       case RulerType.onePointPerspective:
         final vp = ts(r.settings.vanishingPoint1 ?? r.position);
         for (int i = 0; i <= 8; i++) {
@@ -6862,7 +6978,7 @@ class _CanvasPainter extends CustomPainter {
             paint,
           );
         }
-        handle(vp);
+        moveHandle(vp);
       case RulerType.twoPointPerspective:
         for (final vpp in [
           r.settings.vanishingPoint1 ?? const Offset(200, 540),
@@ -6876,7 +6992,7 @@ class _CanvasPainter extends CustomPainter {
               paint,
             );
           }
-          handle(vp);
+          moveHandle(vp);
         }
       case RulerType.threePointPerspective:
         for (final vpp in [
@@ -6892,7 +7008,7 @@ class _CanvasPainter extends CustomPainter {
               paint,
             );
           }
-          handle(vp);
+          moveHandle(vp);
         }
       case RulerType.fisheyePerspective:
         final radius = r.settings.radiusX ?? 300;
@@ -6909,9 +7025,12 @@ class _CanvasPainter extends CustomPainter {
             ..strokeWidth = paint.strokeWidth / sx,
         );
         canvas.restore();
-        handle(c);
-        handle(c + _rotateOffset(Offset(radius * sx, 0), r.rotation));
-        handle(c + _rotateOffset(Offset(0, -radius * sy), r.rotation));
+        moveHandle(c);
+        resizeHandle(
+          c + _rotateOffset(Offset(radius * sx, 0), r.rotation),
+          along(r.rotation),
+        );
+        rotateHandle(c + _rotateOffset(Offset(0, -radius * sy), r.rotation), c);
       case RulerType.circle:
         break;
     }

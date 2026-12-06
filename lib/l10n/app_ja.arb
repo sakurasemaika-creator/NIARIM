@@ -690,6 +690,7 @@
   "toolbarItemSelect": "選択",
   "toolbarItemText": "テキスト",
   "toolbarItemShape": "図形",
+  "toolbarItemColor": "色",
   "workspaceScreenTitle": "ワークスペース設定",
   "workspaceToolbarEditSection": "ツールバー編集",
   "workspaceToolbarEditHint": "表示するツールをチェックボックスで選択し、ドラッグで並び替えできます。",
@@ -1117,7 +1118,6 @@
     "description": "Help entry body describing tap, long-press, swipe and canvas gestures"
   },
   "toolbarStampColorLockedSnackbar": "スタンプは色情報を保持しているため色変更できません",
-  "toolbarBrushSettingsTooltip": "ブラシ設定",
   "toolbarLayerTooltip": "レイヤー",
   "toolbarQuickToolTooltip": "ツール早替え（長押し/上スワイプで編集）",
   "toolbarSaveTooltip": "保存（セーブツリー）",

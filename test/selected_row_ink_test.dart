@@ -164,10 +164,11 @@ Future<void> _sweep(
     await settle(3);
     appRouter.go('/canvas/${project.id}');
     await settle(8);
-    final pen = find.byIcon(Icons.tune);
+    // The brush window opens with a long press on the pen.
+    final pen = find.byIcon(Icons.brush);
     await tester.ensureVisible(pen.first);
     await settle(2);
-    await tester.tap(pen.first);
+    await tester.longPress(pen.first);
     await settle(6);
     expect(find.byType(PenSubToolPanel), findsOneWidget);
     measure(theme, 'brushes');

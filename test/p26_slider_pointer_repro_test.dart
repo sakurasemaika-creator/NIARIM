@@ -110,6 +110,8 @@ void main() {
             Offset(x / width * drawing.width, y / height * drawing.height);
       }
 
+      await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.highlight_alt).hitTestable().first);
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
@@ -229,6 +231,8 @@ void main() {
           Offset(x / width * drawing.width, y / height * drawing.height);
     }
 
+    await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.highlight_alt).hitTestable().first);
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
@@ -338,6 +342,8 @@ void main() {
             Offset(x / width * drawing.width, y / height * drawing.height);
       }
 
+      await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.highlight_alt).hitTestable().first);
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();

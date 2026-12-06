@@ -166,9 +166,10 @@ Future<void> _sweep(
   // The phone canvas's floating panels (a card of the menu background).
   await tester.runAsync(() => settings.setForcePcMode(false));
   tester.view.physicalSize = const Size(360, 780);
-  for (final (name, icon, panel) in [
-    ('brushes', Icons.tune, PenSubToolPanel),
-    ('layers', Icons.layers, LayerPanel),
+  // The brush window opens with a long press on the pen.
+  for (final (name, icon, panel, long) in [
+    ('brushes', Icons.brush, PenSubToolPanel, true),
+    ('layers', Icons.layers, LayerPanel, false),
   ]) {
     // A fresh canvas: the previous panel closed.
     appRouter.go('/home');
@@ -180,7 +181,11 @@ Future<void> _sweep(
     // The phone's toolbar scrolls sideways.
     await tester.ensureVisible(button.first);
     await settle(2);
-    await tester.tap(button.first);
+    if (long) {
+      await tester.longPress(button.first);
+    } else {
+      await tester.tap(button.first);
+    }
     await settle(6);
     expect(find.byType(panel), findsOneWidget, reason: name);
     for (final problem in surfaceInkProblems(

@@ -256,10 +256,16 @@ void main() {
     expect(find.byType(ColorPickerPanel), findsOneWidget);
     await capture('01_color_picker');
 
+    // ブラシの窓はペンの長押しで開く（ツールバーのブラシ設定のボタンは
+    // 同じ窓を開くだけだったので外した）。
     await tapPanel(
-      control: find.byIcon(Icons.tune),
+      control: find.descendant(
+        of: find.byType(ToolbarWidget),
+        matching: find.byIcon(Icons.brush),
+      ),
       panelType: BrushPanel,
       file: '02_brush_panel',
+      longPress: true,
     );
     expect(find.byType(ColorPickerPanel), findsNothing);
     await tapPanel(

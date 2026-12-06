@@ -623,7 +623,15 @@ void main() {
       await capture(tester, 'layers');
       await closeOverlay(tester);
 
-      await tapByTooltip(tester, words.toolbarBrushSettingsTooltip);
+      // The brush window opens with a long press on the pen; wait out the
+      // pen's name the long press shows before taking the picture.
+      final pen = find.byTooltip(words.toolbarPenTooltip, skipOffstage: false);
+      await tester.ensureVisible(pen.last);
+      await tester.pump(const Duration(milliseconds: 180));
+      await tester.longPress(pen.last, warnIfMissed: false);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
       await capture(tester, 'brushes');
       await closeOverlay(tester);
 

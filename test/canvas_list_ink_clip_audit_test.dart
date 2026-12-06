@@ -203,7 +203,7 @@ void main() {
       ),
     );
     await open('colour picker', colour);
-    await open('brushes', find.byIcon(Icons.tune));
+    await open('brushes', find.byIcon(Icons.brush), long: true);
     await open('layers', find.byIcon(Icons.layers));
     await open('rulers', find.byIcon(Icons.straighten));
     await open('quick tools', find.byIcon(Icons.loop), long: true);

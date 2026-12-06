@@ -1403,6 +1403,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get toolbarItemShape => 'Forme';
 
   @override
+  String get toolbarItemColor => 'Couleur';
+
+  @override
   String get workspaceScreenTitle => 'Réglages de l’espace de travail';
 
   @override
@@ -2727,9 +2730,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get toolbarStampColorLockedSnackbar =>
       'Les tampons ont leur propre couleur, celle-ci ne peut donc pas être modifiée';
-
-  @override
-  String get toolbarBrushSettingsTooltip => 'Réglages du pinceau';
 
   @override
   String get toolbarLayerTooltip => 'Calques';

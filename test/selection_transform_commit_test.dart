@@ -178,6 +178,8 @@ void main() {
       await pumpRealAsync(tester, const Duration(milliseconds: 240));
       final initialThumbnail = await thumbnailPixels();
       final l10n = lookupAppLocalizations(const Locale('ja'));
+      await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.highlight_alt).hitTestable().first);
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
@@ -322,6 +324,8 @@ void main() {
       expect(unrelatedUndone, isTrue);
       expect(tester.takeException(), isNull);
 
+      await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.highlight_alt).hitTestable().first);
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();

@@ -1308,6 +1308,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolbarItemShape => '图形';
 
   @override
+  String get toolbarItemColor => '颜色';
+
+  @override
   String get workspaceScreenTitle => '工作区设置';
 
   @override
@@ -2545,9 +2548,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toolbarStampColorLockedSnackbar => '图章保留了自身的颜色信息，因此无法更改颜色';
-
-  @override
-  String get toolbarBrushSettingsTooltip => '画笔设置';
 
   @override
   String get toolbarLayerTooltip => '图层';
@@ -13313,6 +13313,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get toolbarItemShape => '圖形';
 
   @override
+  String get toolbarItemColor => '顏色';
+
+  @override
   String get workspaceScreenTitle => '工作區設定';
 
   @override
@@ -14550,9 +14553,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toolbarStampColorLockedSnackbar => '印章保留了自身的顏色資訊，因此無法變更顏色';
-
-  @override
-  String get toolbarBrushSettingsTooltip => '筆刷設定';
 
   @override
   String get toolbarLayerTooltip => '圖層';

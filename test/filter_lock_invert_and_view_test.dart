@@ -148,6 +148,8 @@ void main() {
         .replaceLayerPixels(ps.tileKeyFor(id, scene, 0, layerId), white);
 
     // Select everything with the selection tool.
+    await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.highlight_alt).first);
     await settle(tester, 3);
     await tester.tap(find.byIcon(Icons.select_all).hitTestable().first);

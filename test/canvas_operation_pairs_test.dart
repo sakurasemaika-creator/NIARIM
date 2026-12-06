@@ -1854,7 +1854,7 @@ void main() {
     _Op(
       'brushSwitch',
       (c) async {
-        await tapToolbar(c, find.byIcon(Icons.tune));
+        await tapToolbar(c, find.byIcon(Icons.brush), long: true);
         final current = c.brushes.currentBrush?.id;
         final other =
             c.brushes.brushes
@@ -2241,7 +2241,7 @@ void main() {
       (c) async {
         await openLayerPanel(c);
         await closePanel(c, LayerPanel);
-        await tapToolbar(c, find.byIcon(Icons.tune));
+        await tapToolbar(c, find.byIcon(Icons.brush), long: true);
         await closePanel(c, PenSubToolPanel);
       },
       check: (c, b, a) {

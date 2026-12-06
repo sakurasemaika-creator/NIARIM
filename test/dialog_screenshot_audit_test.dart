@@ -446,7 +446,12 @@ void main() {
       }
     }
 
-    Future<void> sweepPanel(IconData icon, Type panelType, String name) async {
+    Future<void> sweepPanel(
+      IconData icon,
+      Type panelType,
+      String name, {
+      bool long = false,
+    }) async {
       await resetCanvas();
       final control = find.byIcon(icon);
       if (control.evaluate().isEmpty) {
@@ -462,7 +467,11 @@ void main() {
         // Scrollableの外（オーバーレイ上のボタン等）はそのままでよい。
       }
       try {
-        await tester.tap(control.first, warnIfMissed: false);
+        if (long) {
+          await tester.longPress(control.first, warnIfMissed: false);
+        } else {
+          await tester.tap(control.first, warnIfMissed: false);
+        }
       } catch (_) {
         return;
       }
@@ -623,12 +632,13 @@ void main() {
       await sweep('canvas_$name', '/canvas/${project.id}', within: panelType);
     }
 
-    for (final entry in <({IconData icon, Type type, String name})>[
-      (icon: Icons.layers, type: LayerPanel, name: 'layer'),
-      (icon: Icons.tune, type: BrushPanel, name: 'brush'),
+    // ブラシの窓はペンの長押しで開く。
+    for (final entry in <({IconData icon, Type type, String name, bool long})>[
+      (icon: Icons.layers, type: LayerPanel, name: 'layer', long: false),
+      (icon: Icons.brush, type: BrushPanel, name: 'brush', long: true),
     ]) {
       try {
-        await sweepPanel(entry.icon, entry.type, entry.name);
+        await sweepPanel(entry.icon, entry.type, entry.name, long: entry.long);
       } catch (e) {
         failures.add('canvas/${entry.name}: 巡回に失敗: $e');
       }

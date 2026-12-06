@@ -1407,6 +1407,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get toolbarItemShape => 'Forma';
 
   @override
+  String get toolbarItemColor => 'Color';
+
+  @override
   String get workspaceScreenTitle => 'Ajustes del espacio de trabajo';
 
   @override
@@ -2732,9 +2735,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get toolbarStampColorLockedSnackbar =>
       'Los sellos conservan su propio color, por lo que no se puede cambiar';
-
-  @override
-  String get toolbarBrushSettingsTooltip => 'Ajustes del pincel';
 
   @override
   String get toolbarLayerTooltip => 'Capas';

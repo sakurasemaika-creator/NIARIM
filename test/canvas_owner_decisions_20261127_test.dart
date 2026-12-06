@@ -242,6 +242,10 @@ void main() {
     expect(toolbar.top, greaterThan(paper.bottom));
 
     // Switching tools (text, lasso fill) never moves the paper.
+    // The toolbar scrolls sideways; the text tool is past the colour and
+    // the layers (owner, 2026-12-06).
+    await tester.ensureVisible(find.byIcon(Icons.text_fields).first);
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.text_fields).first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.getRect(find.byType(CanvasArea)), canvas);
@@ -254,6 +258,10 @@ void main() {
   ) async {
     final (ps, project) = await openCanvas(tester);
     final scene = sceneOf(ps, project);
+    // The toolbar scrolls sideways; the text tool is past the colour and
+    // the layers (owner, 2026-12-06).
+    await tester.ensureVisible(find.byIcon(Icons.text_fields).first);
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.text_fields).first);
     await tester.pump(const Duration(milliseconds: 300));
 

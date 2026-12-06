@@ -74,7 +74,7 @@ class SettingsService extends ChangeNotifier {
   int _lassoGapTolerancePx = 6;
   bool _selectionReferenceAllVisible = false;
   // ツールバー編集（表示するツールをチェックボックスで選択・ドラッグで並び替え）
-  List<ToolbarItemId> _toolbarOrder = List.of(ToolbarItemId.values);
+  List<ToolbarItemId> _toolbarOrder = List.of(kDefaultToolbarOrder);
   Set<ToolbarItemId> _hiddenToolbarItems = {};
   // Five persistent visual sizes; applies to the toolbar's real hit cells.
   int _toolbarSizeLevel = 3;
@@ -1214,20 +1214,18 @@ class SettingsService extends ChangeNotifier {
     final toolbarOrderNames = prefs.readStringList('toolbar_order');
     if (toolbarOrderNames != null && toolbarOrderNames.isNotEmpty) {
       final map = ToolbarItemId.values.asNameMap();
-      final restored = toolbarOrderNames
-          .map((n) => map[n])
-          .whereType<ToolbarItemId>()
-          .toList();
       // バージョンアップで項目が追加された場合、欠けている項目は末尾へ補完
-      for (final id in ToolbarItemId.values) {
-        if (!restored.contains(id)) restored.add(id);
-      }
-      _toolbarOrder = restored;
+      // （色・レイヤーを並べ替えられるようにする前に並びを変えた人は、
+      // 色・レイヤーがツールの後ろ＝前と同じ所に来る）。
+      _toolbarOrder = completeToolbarOrder(
+        toolbarOrderNames.map((n) => map[n]).whereType<ToolbarItemId>(),
+      );
     }
     final hiddenNames = prefs.readStringList('toolbar_hidden') ?? const [];
     _hiddenToolbarItems = hiddenNames
         .map((n) => ToolbarItemId.values.asNameMap()[n])
         .whereType<ToolbarItemId>()
+        .where((id) => !id.alwaysShown)
         .toSet();
     final dockedPanelNames = prefs.readStringList('default_docked_panels');
     if (dockedPanelNames != null) {
@@ -1430,7 +1428,7 @@ class SettingsService extends ChangeNotifier {
 
   /// ツールバーの表示順を変更する（ドラッグで並び替え）。
   Future<void> setToolbarOrder(List<ToolbarItemId> order) async {
-    _toolbarOrder = List.of(order);
+    _toolbarOrder = completeToolbarOrder(order);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
       'toolbar_order',
@@ -1441,6 +1439,7 @@ class SettingsService extends ChangeNotifier {
 
   /// ツールバー項目の表示/非表示を切り替える（チェックボックスで選択）。
   Future<void> setToolbarItemVisible(ToolbarItemId id, bool visible) async {
+    if (!visible && id.alwaysShown) return;
     if (visible) {
       _hiddenToolbarItems.remove(id);
     } else {
@@ -1473,7 +1472,7 @@ class SettingsService extends ChangeNotifier {
 
   /// ツールバー編集を初期状態（全項目表示・デフォルト順）へ戻す。
   Future<void> resetToolbarDefault() async {
-    _toolbarOrder = List.of(ToolbarItemId.values);
+    _toolbarOrder = List.of(kDefaultToolbarOrder);
     _hiddenToolbarItems = {};
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -1491,9 +1490,12 @@ class SettingsService extends ChangeNotifier {
     Set<ToolbarItemId> hidden,
   ) async {
     _toolbarOrder = order.isEmpty
-        ? List.of(ToolbarItemId.values)
-        : List.of(order);
-    _hiddenToolbarItems = Set.of(hidden);
+        ? List.of(kDefaultToolbarOrder)
+        : completeToolbarOrder(order);
+    _hiddenToolbarItems = {
+      for (final id in hidden)
+        if (!id.alwaysShown) id,
+    };
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
       'toolbar_order',

@@ -66,7 +66,6 @@ void main() {
                         currentColor: Colors.black,
                         onToolSelected: (_) {},
                         onColorTap: () {},
-                        onBrushTap: () {},
                         onLayerTap: () {},
                         onPenLongPress: () {},
                         onFingerLongPress: () {},

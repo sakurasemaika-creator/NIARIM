@@ -24,10 +24,10 @@ import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
 /// The canvas's top bar on a phone (undo, redo, the left-right view flip,
-/// settings, home, timeline): one row of separate targets, 48px wide where
-/// the bar has room and at least 40px wide on a 320px phone (owner's
-/// request, 2026-12-04: tighten the top bar so the view flips fit), and as
-/// tall as the bar (44px; the bar is only as tall as the buttons, to leave
+/// settings, home, timeline): one row of separate 40px wide targets with
+/// 22px icons, packed side by side in two groups (owner's requests,
+/// 2026-12-04: tighten the top bar so the view flips fit; 2026-12-06:
+/// smaller icons, packed tighter), and as tall as the bar (44px; the bar is only as tall as the buttons, to leave
 /// the canvas as much room as possible). The upside-down view flip moved to
 /// the 設定/編集 menu's 表示 group (owner, 2026-12-06). The flips turn only
 /// how the canvas is shown. The arrow after the timeline symbol opens the
@@ -163,15 +163,19 @@ void main() {
         rectOf(find.byTooltip(l10n.timelineBackToProjectListTooltip)),
         rectOf(find.byKey(const Key('canvasTimelineModeButton'))),
       ];
-      final least = width >= 390 ? 48.0 : 40.0;
+      // 40px wide targets with 22px icons, packed side by side (owner,
+      // 2026-12-06: smaller icons, packed tighter).
       for (final rect in rects) {
-        expect(rect.width, greaterThanOrEqualTo(least), reason: '$rect');
+        expect(rect.width, greaterThanOrEqualTo(40), reason: '$rect');
+        expect(rect.width, lessThanOrEqualTo(54), reason: '$rect');
         expect(rect.height, greaterThanOrEqualTo(44), reason: '$rect');
         expect(rect.top, greaterThanOrEqualTo(0), reason: '$rect');
         expect(rect.left, greaterThanOrEqualTo(0), reason: '$rect');
         expect(rect.right, lessThanOrEqualTo(width), reason: '$rect');
       }
-      // One row, left to right, and no two targets overlap.
+      // One row, left to right, and no two targets overlap. Undo and redo
+      // touch at the left; the flip, settings, home and timeline touch at
+      // the right.
       for (var i = 1; i < rects.length; i++) {
         expect(rects[i].center.dy, closeTo(rects[0].center.dy, 0.5));
         expect(
@@ -179,6 +183,24 @@ void main() {
           greaterThanOrEqualTo(rects[i - 1].right - 0.01),
           reason: 'buttons ${i - 1} and $i overlap',
         );
+        if (i != 2) {
+          expect(
+            rects[i].left,
+            closeTo(rects[i - 1].right, 0.01),
+            reason: 'buttons ${i - 1} and $i are not packed',
+          );
+        }
+      }
+      for (final icon in [Icons.undo, Icons.redo, Icons.settings]) {
+        final drawn = tester.widget<Icon>(
+          find
+              .descendant(
+                of: find.byType(CanvasIconButton),
+                matching: find.byIcon(icon),
+              )
+              .first,
+        );
+        expect(drawn.size, 22, reason: '$icon');
       }
       expect(
         find.descendant(
