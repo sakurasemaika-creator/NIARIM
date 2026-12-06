@@ -314,35 +314,30 @@ void main() {
     expect(signIn.lightweightCalls, 0);
   });
 
-  test(
-    'startup never calls lightweight authentication and adopts accounts '
-    'from authentication events',
-    () async {
-      final signIn = _FakeSignIn()..initialization.complete();
-      // Even a lightweight sign-in that would succeed must not be
-      // requested at startup: on Android the plugin falls back to
-      // showing the account chooser when no account can be
-      // auto-selected, and launch must never display sign-in UI.
-      signIn.lightweight = () async => _TestAccount(id: 'lightweight');
-      final service = GoogleAuthService(signIn: signIn, clientId: 'test');
-      addTearDown(service.dispose);
+  test('startup never calls lightweight authentication and adopts accounts '
+      'from authentication events', () async {
+    final signIn = _FakeSignIn()..initialization.complete();
+    // Even a lightweight sign-in that would succeed must not be
+    // requested at startup: on Android the plugin falls back to
+    // showing the account chooser when no account can be
+    // auto-selected, and launch must never display sign-in UI.
+    signIn.lightweight = () async => _TestAccount(id: 'lightweight');
+    final service = GoogleAuthService(signIn: signIn, clientId: 'test');
+    addTearDown(service.dispose);
 
-      await Future.wait([service.init(), service.init()]);
+    await Future.wait([service.init(), service.init()]);
 
-      expect(signIn.initializeCalls, 1);
-      expect(signIn.lightweightCalls, 0);
-      expect(service.isInitialized, isTrue);
-      expect(service.account, isNull);
+    expect(signIn.initializeCalls, 1);
+    expect(signIn.lightweightCalls, 0);
+    expect(service.isInitialized, isTrue);
+    expect(service.account, isNull);
 
-      final account = _TestAccount(id: 'from-event');
-      signIn._events.add(
-        GoogleSignInAuthenticationEventSignIn(user: account),
-      );
-      await Future<void>.delayed(Duration.zero);
-      expect(service.account, same(account));
-      expect(signIn.lightweightCalls, 0);
-    },
-  );
+    final account = _TestAccount(id: 'from-event');
+    signIn._events.add(GoogleSignInAuthenticationEventSignIn(user: account));
+    await Future<void>.delayed(Duration.zero);
+    expect(service.account, same(account));
+    expect(signIn.lightweightCalls, 0);
+  });
 
   test(
     'disposal before SDK initialization finishes prevents sign-in',
