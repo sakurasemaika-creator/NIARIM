@@ -194,6 +194,13 @@ void main() {
       }
       await _settle(tester, 5);
       check(name);
+      // A long press also shows the button's name in a toast over the
+      // toolbar; let it go before the next button is pressed.
+      if (long) {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+      }
     }
 
     final colour = find.descendant(
