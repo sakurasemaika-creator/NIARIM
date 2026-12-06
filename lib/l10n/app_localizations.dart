@@ -9741,11 +9741,53 @@ abstract class AppLocalizations {
   /// **'分割'**
   String get timelineSplitTooltip;
 
-  /// 分割モードのバーの説明。再生位置にかかるクリップを全部分割する
+  /// 分割モードのバー：選んだ（または再生位置にかかる）クリップが1つのとき、何が起きるかの文
   ///
   /// In ja, this message translates to:
-  /// **'押して選んだクリップを再生位置で分割します（選ばなければ全部）'**
-  String get timelineSplitModeHint;
+  /// **'「{name}」をF{before}とF{after}の間で2つに分けます。'**
+  String timelineSplitResultOne(String name, int before, int after);
+
+  /// 分割モードのバー：分けるクリップが2つ以上のとき、何が起きるかの文
+  ///
+  /// In ja, this message translates to:
+  /// **'{count, plural, other{{count}個のクリップをF{before}とF{after}の間でそれぞれ2つに分けます。}}'**
+  String timelineSplitResultMany(int count, int before, int after);
+
+  /// 分割モードのバー：何も選んでおらず、再生位置にかかるクリップが無いとき
+  ///
+  /// In ja, this message translates to:
+  /// **'再生位置（F{frame}）にかかるクリップがありません。分けたい所まで再生位置を動かしてください。'**
+  String timelineSplitNoneAtPlayhead(int frame);
+
+  /// 分割モードのバー：選んだクリップがどれも再生位置にかかっていないとき
+  ///
+  /// In ja, this message translates to:
+  /// **'選んだクリップは再生位置（F{frame}）にかかっていません。再生位置を動かすか、ほかのクリップを選んでください。'**
+  String timelineSplitChosenAway(int frame);
+
+  /// 分割モードのバーの補足（何も選んでいないとき）。何も選ばないと再生位置にかかるクリップをすべて分けることは、上の結果の文で伝わる
+  ///
+  /// In ja, this message translates to:
+  /// **'クリップを押して選ぶと、選んだクリップだけを分けます。'**
+  String get timelineSplitHintAll;
+
+  /// 分割モードのバーの補足（クリップを選んでいるとき）
+  ///
+  /// In ja, this message translates to:
+  /// **'押して選んだクリップだけを分けます。もう一度押すと選択を外します。'**
+  String get timelineSplitHintChosen;
+
+  /// 分割モードのバーの、分割を決めるボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'分割する'**
+  String get timelineSplitApply;
+
+  /// 分割モードのバーの、押して選んだクリップをすべて外すボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'選択を解除'**
+  String get timelineSplitClearChoice;
 
   /// No description provided for @timelineClipMoveTip.
   ///

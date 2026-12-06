@@ -8,6 +8,7 @@ import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/clip_speed.dart';
 import 'package:niarim/engine/export_audio.dart';
 import 'package:niarim/engine/timeline_video_time.dart';
+import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/audio_clip.dart';
 import 'package:niarim/models/layer.dart';
 import 'package:niarim/models/layer_keyframe.dart';
@@ -479,4 +480,152 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  // The split bar says what 分割する does now: which clips, and between which
+  // frames (the owner's note, 2026-12-06: the one-line hint did not tell what
+  // to do and what would happen). It follows the playback position, a line
+  // marks where the clips are cut, the clips that stay whole are faded, and
+  // a tapped choice can be cleared.
+  testWidgets(
+    'the split bar tells what is split where, as the playhead moves',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'first_launch': false,
+        'language': 'ja',
+        'force_pc_mode': 0,
+        firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+      });
+      final directory = Directory.systemTemp.createTempSync('timeline-split-');
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (_) async => directory.path);
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        if (directory.existsSync()) directory.deleteSync(recursive: true);
+      });
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      appRouter.go('/');
+      final providers = await tester.runAsync(buildAppProviders);
+      await tester.pumpWidget(
+        MultiProvider(providers: providers!, child: const NiarimApp()),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      final ps = tester
+          .element(find.byType(MaterialApp).first)
+          .read<ProjectService>();
+      final projectId = (await tester.runAsync(() async {
+        final project = await ps.createProject(
+          name: 'split bar',
+          fps: 10,
+          durationSeconds: 3,
+          backgroundColor: 0xFFFFFFFF,
+          exportWidth: 160,
+          exportHeight: 90,
+        );
+        final sceneId = ps.scenesOf(project.id).first.id;
+        ps.addAudioClip(
+          project.id,
+          sceneId,
+          AudioClip(id: 'a', label: 'BGM', startFrame: 0, lengthFrames: 10),
+        );
+        ps.addAudioClip(
+          project.id,
+          sceneId,
+          AudioClip(id: 'b', label: 'SE', startFrame: 0, lengthFrames: 10),
+        );
+        return project.id;
+      }))!;
+      final l10n = lookupAppLocalizations(const Locale('ja'));
+      appRouter.go('/timeline/$projectId?frame=0');
+      await pumpRealAsync(tester, const Duration(milliseconds: 600));
+      await tester.tap(find.byKey(const Key('timelineSplitModeButton')));
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+
+      // The sentences are Text (or KeepTogetherText, a Text with the whole
+      // sentence as its data).
+      String? shown(String key) =>
+          tester.widget<Text>(find.byKey(Key(key))).data;
+
+      final apply = find.byKey(const Key('timelineSplitApplyButton'));
+      bool canApply() =>
+          tester.widget<ButtonStyleButton>(apply).onPressed != null;
+
+      // At the start of the clips nothing can be cut.
+      expect(shown('timelineSplitResult'), l10n.timelineSplitNoneAtPlayhead(1));
+      expect(shown('timelineSplitHint'), l10n.timelineSplitHintAll);
+      expect(canApply(), isFalse);
+
+      // One frame on: both clips, between F1 and F2. The bar follows without
+      // being rebuilt for the frame.
+      await tester.tap(find.byTooltip(l10n.timelineStepForward).first);
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+      expect(
+        shown('timelineSplitResult'),
+        l10n.timelineSplitResultMany(2, 1, 2),
+      );
+      expect(canApply(), isTrue);
+
+      // The line marks the start of F2 over the clip rows.
+      final lines = find.byKey(const ValueKey('timelineSplitLine'));
+      expect(lines, findsWidgets);
+      final clipA = tester.getRect(
+        find.byKey(const ValueKey('timelineClip-a')),
+      );
+      final line = tester.getRect(lines.first);
+      expect(line.center.dx, greaterThan(clipA.left));
+      expect(line.center.dx, lessThan(clipA.right));
+
+      // Tapping a clip chooses it: only it is cut, the other is faded.
+      final clipB = find.byKey(const ValueKey('timelineClip-b'));
+      await tester.ensureVisible(clipB);
+      await tester.tap(clipB);
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+      expect(
+        shown('timelineSplitResult'),
+        l10n.timelineSplitResultOne('SE', 1, 2),
+      );
+      expect(shown('timelineSplitHint'), l10n.timelineSplitHintChosen);
+      double fadeOf(String id) => tester
+          .widget<Opacity>(
+            find
+                .descendant(
+                  of: find.byKey(ValueKey('timelineClip-$id')),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity;
+      expect(fadeOf('a'), lessThan(1));
+      expect(fadeOf('b'), 1);
+
+      // Back to the first frame: the chosen clip is not at the playhead.
+      await tester.tap(find.byTooltip(l10n.timelineStepBack).first);
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+      expect(shown('timelineSplitResult'), l10n.timelineSplitChosenAway(1));
+      expect(canApply(), isFalse);
+
+      // Clearing the choice goes back to every clip at the playhead.
+      await tester.tap(find.byTooltip(l10n.timelineStepForward).first);
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+      await tester.tap(find.byKey(const Key('timelineSplitClearChoiceButton')));
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+      expect(
+        shown('timelineSplitResult'),
+        l10n.timelineSplitResultMany(2, 1, 2),
+      );
+      expect(
+        find.byKey(const Key('timelineSplitClearChoiceButton')),
+        findsNothing,
+      );
+      await tester.tap(apply);
+      await pumpRealAsync(tester, const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('timelineSplitBar')), findsNothing);
+      final sceneId = ps.scenesOf(projectId).first.id;
+      expect(ps.audioClipsOf(projectId, sceneId), hasLength(4));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

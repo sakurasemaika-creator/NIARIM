@@ -5748,8 +5748,45 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timelineSplitTooltip => 'Dividir';
 
   @override
-  String get timelineSplitModeHint =>
-      'Divide los clips que toques en la posición de reproducción (todos si no eliges ninguno)';
+  String timelineSplitResultOne(String name, int before, int after) {
+    return 'Divide «$name» en dos entre F$before y F$after.';
+  }
+
+  @override
+  String timelineSplitResultMany(int count, int before, int after) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Divide cada uno de los $count clips en dos entre F$before y F$after.',
+      one: 'Divide $count clip en dos entre F$before y F$after.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineSplitNoneAtPlayhead(int frame) {
+    return 'No hay ningún clip en la posición de reproducción (F$frame). Mueve la posición de reproducción adonde quieras dividir.';
+  }
+
+  @override
+  String timelineSplitChosenAway(int frame) {
+    return 'Los clips elegidos no están en la posición de reproducción (F$frame). Mueve la posición de reproducción o elige otros clips.';
+  }
+
+  @override
+  String get timelineSplitHintAll =>
+      'Toca los clips para elegirlos y dividir solo esos.';
+
+  @override
+  String get timelineSplitHintChosen =>
+      'Solo se dividen los clips que tocaste. Vuelve a tocar un clip para quitarlo de la selección.';
+
+  @override
+  String get timelineSplitApply => 'Dividir';
+
+  @override
+  String get timelineSplitClearChoice => 'Quitar selección';
 
   @override
   String get timelineClipMoveTip =>

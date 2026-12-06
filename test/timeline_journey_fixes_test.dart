@@ -430,7 +430,8 @@ void main() {
     expect(tester.widget<IconButton>(split).tooltip, 'Scinder');
     await tester.tap(split);
     await tester.pump();
-    expect(find.text(l10n.timelineSplitModeHint), findsOneWidget);
+    expect(find.text(l10n.timelineSplitHintAll), findsOneWidget);
+    expect(find.text(l10n.timelineSplitApply), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

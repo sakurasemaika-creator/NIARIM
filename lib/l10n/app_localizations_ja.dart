@@ -5404,7 +5404,41 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineSplitTooltip => '分割';
 
   @override
-  String get timelineSplitModeHint => '押して選んだクリップを再生位置で分割します（選ばなければ全部）';
+  String timelineSplitResultOne(String name, int before, int after) {
+    return '「$name」をF$beforeとF$afterの間で2つに分けます。';
+  }
+
+  @override
+  String timelineSplitResultMany(int count, int before, int after) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count個のクリップをF$beforeとF$afterの間でそれぞれ2つに分けます。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineSplitNoneAtPlayhead(int frame) {
+    return '再生位置（F$frame）にかかるクリップがありません。分けたい所まで再生位置を動かしてください。';
+  }
+
+  @override
+  String timelineSplitChosenAway(int frame) {
+    return '選んだクリップは再生位置（F$frame）にかかっていません。再生位置を動かすか、ほかのクリップを選んでください。';
+  }
+
+  @override
+  String get timelineSplitHintAll => 'クリップを押して選ぶと、選んだクリップだけを分けます。';
+
+  @override
+  String get timelineSplitHintChosen => '押して選んだクリップだけを分けます。もう一度押すと選択を外します。';
+
+  @override
+  String get timelineSplitApply => '分割する';
+
+  @override
+  String get timelineSplitClearChoice => '選択を解除';
 
   @override
   String get timelineClipMoveTip => '長押ししたまま左右へ動かすと、クリップを移動できます。押すと設定が開きます。';

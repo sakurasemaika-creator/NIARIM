@@ -4539,54 +4539,149 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// The clips split at [frame]: the tapped ones, or all when none is.
   List<_TrackClip> _splitTargetsAt(int frame) => [
     for (final clip in _allClips)
-      if (frame > clip.startFrame &&
-          frame < clip.startFrame + clip.lengthFrames &&
-          (_splitTargetIds.isEmpty || _splitTargetIds.contains(clip.id)))
-        clip,
+      if (_splitsAt(clip, frame)) clip,
   ];
 
+  /// Whether [clip] is split at [frame] by 分割する: it crosses the start of
+  /// that frame and is tapped, or none is.
+  bool _splitsAt(_TrackClip clip, int frame) =>
+      frame > clip.startFrame &&
+      frame < clip.startFrame + clip.lengthFrames &&
+      (_splitTargetIds.isEmpty || _splitTargetIds.contains(clip.id));
+
+  /// 分割モードのバー：今「分割する」を押すと何が起きるか（どのクリップを、
+  /// どこで分けるか）、選び方、分割する・選択を解除・キャンセルのボタン。
+  /// 以前は「押して選んだクリップを再生位置で分割します（選ばなければ
+  /// 全部）」の1文と✓・×のアイコンだけで、どこで何が分かれるのか伝わら
+  /// なかった（所有者の指摘、2026-12-06）。文と「分割する」の押せる・押せない
+  /// は再生位置に付いていく（再生位置が変わってもバーは作り直されない）。
   Widget _buildSplitToolbar(AppLocalizations l10n) {
-    final canApply = _splitTargetsAt(_currentFrame).isNotEmpty;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final lines = BorderSide(color: scheme.outlineVariant);
+    final chosen = _splitTargetIds.isNotEmpty;
     return Container(
-      // Taller when the two-line hint needs it (large text).
-      constraints: const BoxConstraints(minHeight: 50),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      key: const Key('timelineSplitBar'),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 2),
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-          bottom: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
+        border: Border(top: lines, bottom: lines),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.timelineSplitModeHint,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          IconButton(
-            key: const Key('timelineSplitApplyButton'),
-            tooltip: l10n.commonApply,
-            onPressed: canApply ? _applySplitAtCurrentFrame : null,
-            icon: const Icon(Icons.check),
-          ),
-          IconButton(
-            key: const Key('timelineSplitCancelButton'),
-            tooltip: l10n.commonCancel,
-            onPressed: () => setState(() {
-              _isSplitMode = false;
-              _splitTargetIds.clear();
-            }),
-            icon: const Icon(Icons.close),
-          ),
-        ],
+      child: ValueListenableBuilder<int>(
+        valueListenable: _currentFrameNotifier,
+        builder: (context, frame, _) {
+          final targets = _splitTargetsAt(frame);
+          // The left part ends with F{frame} and the right one starts with
+          // the frame at the playback position, F{frame + 1}.
+          final result = targets.isEmpty
+              ? (chosen
+                    ? l10n.timelineSplitChosenAway(frame + 1)
+                    : l10n.timelineSplitNoneAtPlayhead(frame + 1))
+              : targets.length == 1
+              ? l10n.timelineSplitResultOne(
+                  targets.single.label,
+                  frame,
+                  frame + 1,
+                )
+              : l10n.timelineSplitResultMany(targets.length, frame, frame + 1);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1, right: 8),
+                    child: Icon(
+                      Icons.content_cut,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Expanded(
+                    child: wordsText(
+                      context,
+                      result,
+                      key: const Key('timelineSplitResult'),
+                      keep: [if (targets.length == 1) targets.single.label],
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 26, top: 2),
+                child: wordsText(
+                  context,
+                  chosen
+                      ? l10n.timelineSplitHintChosen
+                      : l10n.timelineSplitHintAll,
+                  key: const Key('timelineSplitHint'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                overflowAlignment: OverflowBarAlignment.end,
+                spacing: 4,
+                children: [
+                  if (chosen)
+                    TextButton(
+                      key: const Key('timelineSplitClearChoiceButton'),
+                      onPressed: () => setState(_splitTargetIds.clear),
+                      child: Text(l10n.timelineSplitClearChoice),
+                    ),
+                  TextButton(
+                    key: const Key('timelineSplitCancelButton'),
+                    onPressed: () => setState(() {
+                      _isSplitMode = false;
+                      _splitTargetIds.clear();
+                    }),
+                    child: Text(l10n.commonCancel),
+                  ),
+                  FilledButton.icon(
+                    key: const Key('timelineSplitApplyButton'),
+                    onPressed: targets.isEmpty
+                        ? null
+                        : _applySplitAtCurrentFrame,
+                    icon: const Icon(Icons.content_cut, size: 18),
+                    label: Text(l10n.timelineSplitApply),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
+
+  /// 分割モードの間、素材の行に引く「再生位置の線」：「分割する」で分かれる所
+  /// （再生位置のフレームの始め）。指は通す。
+  Widget _buildSplitLine(ScrollController scrollCtrl, double sidePadding) =>
+      AnimatedBuilder(
+        animation: Listenable.merge([scrollCtrl, _currentFrameNotifier]),
+        builder: (context, _) {
+          final x =
+              sidePadding +
+              _currentFrame * _cellW -
+              _shownScrollOffset(scrollCtrl);
+          return Positioned(
+            left: x - 1,
+            top: 0,
+            bottom: 0,
+            width: 2,
+            child: IgnorePointer(
+              child: ColoredBox(
+                key: const ValueKey('timelineSplitLine'),
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          );
+        },
+      );
 
   /// Adds a material of [type] from the toolbar's 素材を追加 menu.
   void _addMaterialOfType(_ClipTrackType type) {
@@ -7027,6 +7122,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     // クリップ描画
                     for (final clip in clips)
                       _buildClipWidget(clip, scrollCtrl, sidePadding),
+                    if (_isSplitMode) _buildSplitLine(scrollCtrl, sidePadding),
                     // 表示中の最後尾の行にのみ＋を出し、同じタイミングで重ねたい
                     // 素材がある時だけ新しい行を追加できるようにする。行の削除は
                     // 個々のクリップを消せば自動で畳まれるため、専用ボタンは持たない。
@@ -7123,7 +7219,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
     double sidePadding,
   ) {
     return AnimatedBuilder(
-      animation: scrollCtrl,
+      // While splitting, which clips split follows the playback position.
+      animation: _isSplitMode
+          ? Listenable.merge([scrollCtrl, _currentFrameNotifier])
+          : scrollCtrl,
       builder: (ctx, child) {
         final scrollOffset = _shownScrollOffset(scrollCtrl);
         final left = sidePadding + clip.startFrame * _cellW - scrollOffset;
@@ -7138,9 +7237,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
         }
         const handleW = 8.0;
         const rowPadding = 3.0;
+        // 分割モード：「分割する」で分かれるクリップは選んだときと同じ縁、
+        // 分かれないクリップは薄く、押して選んだクリップには✓を出す。
+        final chosenForSplit =
+            _isSplitMode && _splitTargetIds.contains(clip.id);
+        final splitHere = _isSplitMode && _splitsAt(clip, _currentFrame);
         final isSelected =
-            _selectedClipIds.contains(clip.id) ||
-            (_isSplitMode && _splitTargetIds.contains(clip.id));
+            _selectedClipIds.contains(clip.id) || chosenForSplit || splitHere;
         return Positioned(
           left: left,
           top: rowPadding,
@@ -7192,74 +7295,78 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: clip.color.withValues(
-                            alpha: isDragging ? 1.0 : 0.85,
-                          ),
-                          borderRadius: BorderRadius.circular(4),
-                          border: isDragging
-                              ? Border.all(
-                                  color:
-                                      ThemeService.activeColorScheme.onSurface,
-                                  width: 1.5,
-                                )
-                              : (isSelected
-                                    ? Border.all(
-                                        color: ThemeService
-                                            .activeColorScheme
-                                            .onSurface,
-                                        width: 1.5,
-                                      )
-                                    : null),
-                          boxShadow: isDragging
-                              ? null
-                              : [
-                                  BoxShadow(
+                      child: Opacity(
+                        opacity: _isSplitMode && !splitHere ? 0.4 : 1,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: clip.color.withValues(
+                              alpha: isDragging ? 1.0 : 0.85,
+                            ),
+                            borderRadius: BorderRadius.circular(4),
+                            border: isDragging
+                                ? Border.all(
                                     color: ThemeService
                                         .activeColorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.25),
-                                    blurRadius: 2,
-                                    offset: const Offset(0, 1),
+                                        .onSurface,
+                                    width: 1.5,
+                                  )
+                                : (isSelected
+                                      ? Border.all(
+                                          color: ThemeService
+                                              .activeColorScheme
+                                              .onSurface,
+                                          width: 1.5,
+                                        )
+                                      : null),
+                            boxShadow: isDragging
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: ThemeService
+                                          .activeColorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 2,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (clip.trackType == _ClipTrackType.audio ||
+                                  _videoRowDisplay(clip.trackRow) ==
+                                      VideoTrackDisplay.waveform)
+                                ?_clipWaveform(clip)
+                              else if (clip.trackType == _ClipTrackType.video &&
+                                  clip.materialId != null)
+                                Opacity(
+                                  opacity: 0.75,
+                                  child: VideoFilmstrip(
+                                    key: ValueKey('filmstrip_${clip.id}'),
+                                    frames: _stripVideoFrames,
+                                    materialId: clip.materialId!,
+                                    timing: (
+                                      startFrame: clip.startFrame,
+                                      lengthFrames: clip.lengthFrames,
+                                      trimStartFrame:
+                                          clip.useStart + clip.sourceFraction,
+                                      trimEndFrame: clip.useEnd,
+                                      playbackRate: clip.playbackRate,
+                                    ),
+                                    framesPerSecond: _projectFps(
+                                      context.read<ProjectService>(),
+                                    ).toDouble(),
                                   ),
-                                ],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (clip.trackType == _ClipTrackType.audio ||
-                                _videoRowDisplay(clip.trackRow) ==
-                                    VideoTrackDisplay.waveform)
-                              ?_clipWaveform(clip)
-                            else if (clip.trackType == _ClipTrackType.video &&
-                                clip.materialId != null)
-                              Opacity(
-                                opacity: 0.75,
-                                child: VideoFilmstrip(
-                                  key: ValueKey('filmstrip_${clip.id}'),
-                                  frames: _stripVideoFrames,
-                                  materialId: clip.materialId!,
-                                  timing: (
-                                    startFrame: clip.startFrame,
-                                    lengthFrames: clip.lengthFrames,
-                                    trimStartFrame:
-                                        clip.useStart + clip.sourceFraction,
-                                    trimEndFrame: clip.useEnd,
-                                    playbackRate: clip.playbackRate,
-                                  ),
-                                  framesPerSecond: _projectFps(
-                                    context.read<ProjectService>(),
-                                  ).toDouble(),
                                 ),
-                              ),
-                            _buildClipName(clip),
-                          ],
+                              _buildClipName(clip),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    if (_isClipMultiSelect)
+                    if (_isClipMultiSelect || chosenForSplit)
                       Positioned(
                         right: 2,
                         top: 2,

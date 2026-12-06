@@ -5434,7 +5434,41 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineSplitTooltip => '분할';
 
   @override
-  String get timelineSplitModeHint => '누른 클립을 재생 위치에서 분할합니다(선택하지 않으면 전부)';
+  String timelineSplitResultOne(String name, int before, int after) {
+    return '“$name” 클립을 F$before와(과) F$after 사이에서 둘로 나눕니다.';
+  }
+
+  @override
+  String timelineSplitResultMany(int count, int before, int after) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $count개를 F$before와(과) F$after 사이에서 각각 둘로 나눕니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineSplitNoneAtPlayhead(int frame) {
+    return '재생 위치(F$frame)에 걸친 클립이 없습니다. 나누고 싶은 곳으로 재생 위치를 옮기세요.';
+  }
+
+  @override
+  String timelineSplitChosenAway(int frame) {
+    return '선택한 클립이 재생 위치(F$frame)에 걸쳐 있지 않습니다. 재생 위치를 옮기거나 다른 클립을 선택하세요.';
+  }
+
+  @override
+  String get timelineSplitHintAll => '클립을 눌러 선택하면 선택한 클립만 나눕니다.';
+
+  @override
+  String get timelineSplitHintChosen => '누른 클립만 나눕니다. 다시 누르면 선택이 해제됩니다.';
+
+  @override
+  String get timelineSplitApply => '분할';
+
+  @override
+  String get timelineSplitClearChoice => '선택 해제';
 
   @override
   String get timelineClipMoveTip => '클립을 길게 누른 채 좌우로 끌면 이동합니다. 누르면 설정이 열립니다.';

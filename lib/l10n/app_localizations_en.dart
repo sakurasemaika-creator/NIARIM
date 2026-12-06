@@ -5658,8 +5658,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineSplitTooltip => 'Split';
 
   @override
-  String get timelineSplitModeHint =>
-      'Split the clips you tap at the playback position (all if none)';
+  String timelineSplitResultOne(String name, int before, int after) {
+    return 'Splits “$name” in two between F$before and F$after.';
+  }
+
+  @override
+  String timelineSplitResultMany(int count, int before, int after) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Splits each of the $count clips in two between F$before and F$after.',
+      one: 'Splits $count clip in two between F$before and F$after.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineSplitNoneAtPlayhead(int frame) {
+    return 'No clip is at the playback position (F$frame). Move the playback position to where you want to split.';
+  }
+
+  @override
+  String timelineSplitChosenAway(int frame) {
+    return 'The clips you chose are not at the playback position (F$frame). Move the playback position or choose other clips.';
+  }
+
+  @override
+  String get timelineSplitHintAll =>
+      'Tap clips to choose them and split only those.';
+
+  @override
+  String get timelineSplitHintChosen =>
+      'Only the clips you tapped are split. Tap a clip again to deselect it.';
+
+  @override
+  String get timelineSplitApply => 'Split';
+
+  @override
+  String get timelineSplitClearChoice => 'Clear selection';
 
   @override
   String get timelineClipMoveTip =>

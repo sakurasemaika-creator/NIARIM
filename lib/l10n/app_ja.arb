@@ -2902,7 +2902,70 @@
   "@timelineSplitTooltip": {
     "description": "タイムラインの分割モードを始めるボタンの吹き出し"
   },
-  "timelineSplitModeHint": "押して選んだクリップを再生位置で分割します（選ばなければ全部）",
+  "timelineSplitResultOne": "「{name}」をF{before}とF{after}の間で2つに分けます。",
+  "@timelineSplitResultOne": {
+    "description": "分割モードのバー：選んだ（または再生位置にかかる）クリップが1つのとき、何が起きるかの文",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineSplitResultMany": "{count, plural, other{{count}個のクリップをF{before}とF{after}の間でそれぞれ2つに分けます。}}",
+  "@timelineSplitResultMany": {
+    "description": "分割モードのバー：分けるクリップが2つ以上のとき、何が起きるかの文",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineSplitNoneAtPlayhead": "再生位置（F{frame}）にかかるクリップがありません。分けたい所まで再生位置を動かしてください。",
+  "@timelineSplitNoneAtPlayhead": {
+    "description": "分割モードのバー：何も選んでおらず、再生位置にかかるクリップが無いとき",
+    "placeholders": {
+      "frame": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineSplitChosenAway": "選んだクリップは再生位置（F{frame}）にかかっていません。再生位置を動かすか、ほかのクリップを選んでください。",
+  "@timelineSplitChosenAway": {
+    "description": "分割モードのバー：選んだクリップがどれも再生位置にかかっていないとき",
+    "placeholders": {
+      "frame": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineSplitHintAll": "クリップを押して選ぶと、選んだクリップだけを分けます。",
+  "@timelineSplitHintAll": {
+    "description": "分割モードのバーの補足（何も選んでいないとき）。何も選ばないと再生位置にかかるクリップをすべて分けることは、上の結果の文で伝わる"
+  },
+  "timelineSplitHintChosen": "押して選んだクリップだけを分けます。もう一度押すと選択を外します。",
+  "@timelineSplitHintChosen": {
+    "description": "分割モードのバーの補足（クリップを選んでいるとき）"
+  },
+  "timelineSplitApply": "分割する",
+  "@timelineSplitApply": {
+    "description": "分割モードのバーの、分割を決めるボタン"
+  },
+  "timelineSplitClearChoice": "選択を解除",
+  "@timelineSplitClearChoice": {
+    "description": "分割モードのバーの、押して選んだクリップをすべて外すボタン"
+  },
   "timelineClipMoveTip": "長押ししたまま左右へ動かすと、クリップを移動できます。押すと設定が開きます。",
   "timelineVideoFrameUnavailable": "動画の絵を表示できません",
   "timelineFadeToColor": "フェードアウト",
@@ -2914,9 +2977,6 @@
   "timelineEffectTrackFadeOut": "フェードアウト",
   "@timelineEffectTrackFadeOut": {
     "description": "タイムラインの左の欄の、フェードアウトの演出フィルターの行の名前"
-  },
-  "@timelineSplitModeHint": {
-    "description": "分割モードのバーの説明。再生位置にかかるクリップを全部分割する"
   },
   "timelinePreviewFullscreenTooltip": "プレビューを全画面表示",
   "timelineAddVideoTooltip": "+ 動画",

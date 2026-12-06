@@ -5750,8 +5750,45 @@ class AppLocalizationsFr extends AppLocalizations {
   String get timelineSplitTooltip => 'Scinder';
 
   @override
-  String get timelineSplitModeHint =>
-      'Scinder les clips touchés à la position de lecture (tous si aucun)';
+  String timelineSplitResultOne(String name, int before, int after) {
+    return 'Scinde « $name » en deux entre F$before et F$after.';
+  }
+
+  @override
+  String timelineSplitResultMany(int count, int before, int after) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Scinde chacun des $count clips en deux entre F$before et F$after.',
+      one: 'Scinde $count clip en deux entre F$before et F$after.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineSplitNoneAtPlayhead(int frame) {
+    return 'Aucun clip n’est à la position de lecture (F$frame). Déplacez la position de lecture là où vous voulez scinder.';
+  }
+
+  @override
+  String timelineSplitChosenAway(int frame) {
+    return 'Les clips choisis ne sont pas à la position de lecture (F$frame). Déplacez la position de lecture ou choisissez d’autres clips.';
+  }
+
+  @override
+  String get timelineSplitHintAll =>
+      'Touchez des clips pour les choisir et ne scinder qu’eux.';
+
+  @override
+  String get timelineSplitHintChosen =>
+      'Seuls les clips touchés sont scindés. Touchez de nouveau un clip pour le désélectionner.';
+
+  @override
+  String get timelineSplitApply => 'Scinder';
+
+  @override
+  String get timelineSplitClearChoice => 'Effacer la sélection';
 
   @override
   String get timelineClipMoveTip =>

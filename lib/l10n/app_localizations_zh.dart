@@ -5343,7 +5343,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineSplitTooltip => '分割';
 
   @override
-  String get timelineSplitModeHint => '在播放位置分割点选的片段（未选则全部）';
+  String timelineSplitResultOne(String name, int before, int after) {
+    return '将“$name”在F$before与F$after之间分成两段。';
+  }
+
+  @override
+  String timelineSplitResultMany(int count, int before, int after) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '将$count个片段在F$before与F$after之间各分成两段。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineSplitNoneAtPlayhead(int frame) {
+    return '播放位置（F$frame）上没有片段。请将播放位置移到要分割的地方。';
+  }
+
+  @override
+  String timelineSplitChosenAway(int frame) {
+    return '所选片段不在播放位置（F$frame）上。请移动播放位置，或选择其他片段。';
+  }
+
+  @override
+  String get timelineSplitHintAll => '点按片段将其选中，即可只分割选中的片段。';
+
+  @override
+  String get timelineSplitHintChosen => '只分割点按选中的片段。再次点按可取消选择。';
+
+  @override
+  String get timelineSplitApply => '分割';
+
+  @override
+  String get timelineSplitClearChoice => '取消选择';
 
   @override
   String get timelineClipMoveTip => '长按片段并左右拖动即可移动。点按可打开设置。';
@@ -17370,7 +17404,41 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get timelineSplitTooltip => '分割';
 
   @override
-  String get timelineSplitModeHint => '在播放位置分割點選的片段（未選則全部）';
+  String timelineSplitResultOne(String name, int before, int after) {
+    return '將「$name」在F$before與F$after之間分成兩段。';
+  }
+
+  @override
+  String timelineSplitResultMany(int count, int before, int after) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '將$count個片段在F$before與F$after之間各分成兩段。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineSplitNoneAtPlayhead(int frame) {
+    return '播放位置（F$frame）上沒有片段。請將播放位置移到要分割的地方。';
+  }
+
+  @override
+  String timelineSplitChosenAway(int frame) {
+    return '所選片段不在播放位置（F$frame）上。請移動播放位置，或選擇其他片段。';
+  }
+
+  @override
+  String get timelineSplitHintAll => '點一下片段來選取，即可只分割選取的片段。';
+
+  @override
+  String get timelineSplitHintChosen => '只分割點選的片段。再點一下可取消選擇。';
+
+  @override
+  String get timelineSplitApply => '分割';
+
+  @override
+  String get timelineSplitClearChoice => '取消選擇';
 
   @override
   String get timelineClipMoveTip => '長按片段並左右拖曳即可移動。點按可開啟設定。';
