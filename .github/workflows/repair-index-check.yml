@@ -1,0 +1,57 @@
+# 作品広場の索引の点検（ドライラン専用）。
+#
+# 作品広場の索引の作り直し（段階1〜9）が終わったあと、backend/README.md の
+# 手順で `scripts/repair-work-index-keys.ts` を本番テーブルに対して
+# ドライランで流し、直すものが無いことを確かめるための手動ワークフロー。
+#
+# - 手動実行のみ（workflow_dispatch）。Push/PRでは絶対に走らない。
+# - スクリプトは既定でドライラン（何も書かず数えるだけ）。このワークフロー
+#   からは `--apply` を絶対に渡さない。直しが必要なものが見つかった場合は、
+#   結果を見て所有者が別途判断する。
+# - AWS認証は Backend CI の deploy ジョブと同じ OIDC 方式
+#   （Secrets の `AWS_DEPLOY_ROLE_ARN` を引き受ける）。長期キーは使わない。
+# - スクリプトは読み取りを既定 5 RCU/秒に絞るので、本番の容量を圧迫しない。
+
+name: Repair index check (dry-run)
+
+on:
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  repair-index-check:
+    name: 作品広場の索引の点検（ドライラン）
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDCでIAMロールを引き受けるために必要
+      contents: read
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: AWS認証（OIDC）
+        uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-1
+      - name: Validate exact AWS target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(aws sts get-caller-identity --query Account --output text)" = "368601349794"
+          test "${AWS_REGION:-}" = "ap-northeast-1"
+          echo "Verified NIARIM AWS account and Tokyo region."
+      - name: 索引の点検（ドライラン：書き込みなし）
+        run: npx ts-node scripts/repair-work-index-keys.ts
+        env:
+          TABLE_NAME: niarim-table
+          AWS_REGION: ap-northeast-1
