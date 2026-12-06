@@ -68,6 +68,10 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
   int _ownerLoadGeneration = 0;
   Map<String, String> _youtubePrivacyById = const <String, String>{};
   Map<String, DateTime> _scheduledPublishById = const <String, DateTime>{};
+
+  /// Works whose video YouTube says no longer exists: the server removes
+  /// them from the plaza a day or more later.
+  Set<String> _goneOnYoutubeIds = const <String>{};
   final Set<String> _selectedIds = <String>{};
   bool _selectionMode = false;
   bool _bulkBusy = false;
@@ -162,6 +166,11 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
               if (work.scheduledPublishAt != null)
                 work.workId: work.scheduledPublishAt!,
           };
+          _goneOnYoutubeIds = {
+            ..._goneOnYoutubeIds,
+            for (final work in page.works)
+              if (work.youtubeGoneAt != null) work.workId,
+          };
         });
       } while (_needsCompleteOwnList && service.hasMoreOwn);
     } catch (error) {
@@ -206,6 +215,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
     _visibleOwnCount = CommunityService.pageSize;
     _youtubePrivacyById = const <String, String>{};
     _scheduledPublishById = const <String, DateTime>{};
+    _goneOnYoutubeIds = const <String>{};
     _worksError = null;
     _selectedIds.clear();
     _selectionMode = false;
@@ -230,6 +240,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
         _ownerWorks = null;
         _youtubePrivacyById = const <String, String>{};
         _scheduledPublishById = const <String, DateTime>{};
+        _goneOnYoutubeIds = const <String>{};
         _worksError = null;
         _loadingWorks = false;
         _selectedIds.clear();
@@ -271,11 +282,16 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
           if (work.scheduledPublishAt != null)
             work.workId: work.scheduledPublishAt!,
       };
+      final gone = <String>{
+        for (final work in works)
+          if (work.youtubeGoneAt != null) work.workId,
+      };
       if (!mounted) return;
       setState(() {
         _ownerWorks = converted;
         _youtubePrivacyById = privacy;
         _scheduledPublishById = schedules;
+        _goneOnYoutubeIds = gone;
         final availableIds = converted.map((work) => work.id).toSet();
         _selectedIds.removeWhere((id) => !availableIds.contains(id));
         if (_selectedIds.isEmpty) _selectionMode = false;
@@ -479,6 +495,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
         builder: (_) => CommunityWorkSettingsScreen(
           workId: work.id,
           youtubePrivacyStatus: _youtubePrivacyById[work.id],
+          goneOnYoutube: _goneOnYoutubeIds.contains(work.id),
         ),
       ),
     );
@@ -494,6 +511,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
         _ownerWorks?.removeWhere((item) => item.id == work.id);
         _youtubePrivacyById = Map.of(_youtubePrivacyById)..remove(work.id);
         _scheduledPublishById = Map.of(_scheduledPublishById)..remove(work.id);
+        _goneOnYoutubeIds = Set.of(_goneOnYoutubeIds)..remove(work.id);
         _selectedIds.remove(work.id);
         if (_selectedIds.isEmpty) _selectionMode = false;
       }
@@ -539,7 +557,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
     var failed = 0;
     for (final work in targets) {
       if (!mounted || service.accountRevision != revision) break;
-      if (published && _youtubePrivacyById[work.id] == 'deleted') {
+      if (published && _cannotPublish(work.id)) {
         failed++;
         continue;
       }
@@ -564,10 +582,19 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
     _showSnackBar(l10n.communityMyWorksBulkResult(completed, failed));
   }
 
+  /// The video is gone from YouTube (deleted, or about to be removed after
+  /// YouTube said it does not exist): publishing it again cannot work.
+  bool _cannotPublish(String workId) =>
+      _youtubePrivacyById[workId] == 'deleted' ||
+      _goneOnYoutubeIds.contains(workId);
+
   String _visibilityLabel(AppLocalizations l10n, CommunityWork work) {
     final youtubePrivacy = _youtubePrivacyById[work.id];
     if (youtubePrivacy == 'deleted') {
       return l10n.communityMyWorksStatusDeletedOnYoutube;
+    }
+    if (_goneOnYoutubeIds.contains(work.id)) {
+      return l10n.communityMyWorksStatusGoneOnYoutube;
     }
     final schedule = _scheduledPublishById[work.id];
     if (youtubePrivacy == 'private' && schedule != null) {
@@ -592,6 +619,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
   IconData _visibilityIcon(CommunityWork work) {
     final youtubePrivacy = _youtubePrivacyById[work.id];
     if (youtubePrivacy == 'deleted') return Icons.delete_forever_outlined;
+    if (_goneOnYoutubeIds.contains(work.id)) return Icons.search_off;
     if (youtubePrivacy == 'private' && _scheduledPublishById[work.id] != null) {
       return Icons.schedule;
     }
@@ -608,7 +636,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
     CollectionViewSize size,
   ) {
     final scheme = Theme.of(context).colorScheme;
-    final deleted = _youtubePrivacyById[work.id] == 'deleted';
+    final deleted = _cannotPublish(work.id);
     final selected = _selectedIds.contains(work.id);
     final title = work.title.isEmpty ? work.id : work.title;
     final thumbnail = Stack(

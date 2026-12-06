@@ -3346,6 +3346,8 @@
   "communitySignInFailed": "无法使用Google账号登录。{reason}",
   "communityMyWorksDeletedCannotPublish": "已从YouTube删除的视频无法在作品广场重新公开",
   "communityMyWorksStatusDeletedOnYoutube": "已从YouTube删除 • 无法重新公开",
+  "communityMyWorksStatusGoneOnYoutube": "在YouTube上找不到 • 几天后将从作品广场消失",
+  "communityMyWorksGoneOnYoutubeNotice": "在YouTube上找不到该视频。几天后作品将从作品广场消失。",
   "communityMyWorksStatusYoutubePrivate": "在作品广场公开中 • 因YouTube视频设为私享，暂时隐藏",
   "communityMyWorksStatusHiddenYoutubePrivate": "在作品广场非公开 • YouTube也设为私享",
   "communityVisibilityPublishedBadge": "公开中",

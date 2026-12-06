@@ -42,6 +42,10 @@ function toOwnerWork(work: WorkItem) {
     // Set while the YouTube status check keeps the work off the plaza.
     youtubeHiddenReason: work.youtubeHiddenReason,
     youtubeHiddenAt: work.youtubeHiddenAt,
+    // Set when YouTube's oEmbed first said the video does not exist; the
+    // daily check removes the work a day or more later (lib/youtubeStatus.ts),
+    // so the app can say so in the owner's list.
+    youtubeGoneAt: work.youtubeGoneAt,
   };
 }
 

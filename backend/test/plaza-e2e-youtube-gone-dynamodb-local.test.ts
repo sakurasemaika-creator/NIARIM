@@ -73,6 +73,16 @@ describe.skipIf(!endpoint)("works whose YouTube video was deleted (local stack)"
     expect((await work(ids.private)).youtubeGoneAt).toBeUndefined();
     expect((await work(ids.silent)).youtubeGoneAt).toBeUndefined();
     expect(await work(ids.kept)).toMatchObject({ youtubePrivacyStatus: "public", gsi4pk: "LATEST" });
+    // The owner's 作品管理 is told that YouTube no longer has the video, in
+    // the list and in the single work (owner-only fields).
+    expect((await author.get(`/me/works/${ids.deleted}`)).json.work)
+      .toMatchObject({ youtubeGoneAt: stamped, youtubePrivacyStatus: "private" });
+    expect((await author.get("/me/works")).json.works
+      .find((x: any) => x.workId === ids.deleted)?.youtubeGoneAt).toBe(stamped);
+    expect((await author.get(`/users/${author.id}/works`)).json.works
+      .find((x: any) => x.workId === ids.deleted)?.youtubeGoneAt).toBe(stamped);
+    expect((await fan.get(`/users/${author.id}/works`)).json.works
+      .find((x: any) => x.workId === ids.deleted)).toBeUndefined();
     // Each hide was marked for the lists' strong re-reads (recentHides.ts).
     for (const name of ["deleted", "private", "back", "silent"]) {
       expect(await markedAt(morning(40), ids[name]), name).toBe(true);

@@ -3381,6 +3381,8 @@
   "communitySignInFailed": "Couldn’t sign in with your Google account. {reason}",
   "communityMyWorksDeletedCannotPublish": "A video deleted from YouTube can’t be made visible in the Work Plaza again",
   "communityMyWorksStatusDeletedOnYoutube": "Deleted from YouTube • Can’t be made visible again",
+  "communityMyWorksStatusGoneOnYoutube": "Not found on YouTube • Leaves the Work Plaza in a few days",
+  "communityMyWorksGoneOnYoutubeNotice": "This video can’t be found on YouTube. The work will leave the Work Plaza in a few days.",
   "communityMyWorksStatusYoutubePrivate": "Visible in the Work Plaza • Temporarily hidden because the YouTube video is private",
   "communityMyWorksStatusHiddenYoutubePrivate": "Hidden in the Work Plaza • Also private on YouTube",
   "communityVisibilityPublishedBadge": "Visible",

@@ -8720,6 +8720,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Deleted from YouTube • Can’t be made visible again';
 
   @override
+  String get communityMyWorksStatusGoneOnYoutube =>
+      'Not found on YouTube • Leaves the Work Plaza in a few days';
+
+  @override
+  String get communityMyWorksGoneOnYoutubeNotice =>
+      'This video can’t be found on YouTube. The work will leave the Work Plaza in a few days.';
+
+  @override
   String get communityMyWorksStatusYoutubePrivate =>
       'Visible in the Work Plaza • Temporarily hidden because the YouTube video is private';
 

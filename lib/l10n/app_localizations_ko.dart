@@ -8392,6 +8392,14 @@ class AppLocalizationsKo extends AppLocalizations {
       'YouTube에서 삭제됨 • 다시 공개할 수 없음';
 
   @override
+  String get communityMyWorksStatusGoneOnYoutube =>
+      'YouTube에서 찾을 수 없음 • 며칠 뒤 작품 광장에서 사라짐';
+
+  @override
+  String get communityMyWorksGoneOnYoutubeNotice =>
+      'YouTube에서 동영상을 찾을 수 없습니다. 며칠 뒤 작품 광장에서 사라집니다.';
+
+  @override
   String get communityMyWorksStatusYoutubePrivate =>
       '작품 광장 공개 중 • YouTube 동영상이 비공개라 일시적으로 숨겨짐';
 

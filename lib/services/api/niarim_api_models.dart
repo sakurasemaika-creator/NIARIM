@@ -58,6 +58,11 @@ class ApiWork {
   /// Owner-only scheduled YouTube public release (UTC).
   final DateTime? scheduledPublishAt;
 
+  /// Owner-only: when YouTube first answered that the video does not exist
+  /// (deleted). The daily check removes the work a day or more later, so
+  /// 作品管理 says that the work will leave the plaza.
+  final DateTime? youtubeGoneAt;
+
   final int projectFps;
   final int projectFrameCount;
   final int projectWorkSeconds;
@@ -92,6 +97,7 @@ class ApiWork {
     this.authorBlockedByViewer = false,
     this.youtubePrivacyStatus,
     this.scheduledPublishAt,
+    this.youtubeGoneAt,
     this.projectFps = 0,
     this.projectFrameCount = 0,
     this.projectWorkSeconds = 0,
@@ -132,6 +138,7 @@ class ApiWork {
     authorBlockedByViewer: json['authorBlockedByViewer'] == true,
     youtubePrivacyStatus: json['youtubePrivacyStatus'] as String?,
     scheduledPublishAt: _nullableDateTime(json['scheduledPublishAt']),
+    youtubeGoneAt: _nullableDateTime(json['youtubeGoneAt']),
     projectFps: _int(json['projectFps']),
     projectFrameCount: _int(json['projectFrameCount']),
     projectWorkSeconds: _int(json['projectWorkSeconds']),

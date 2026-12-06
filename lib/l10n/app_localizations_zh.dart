@@ -8256,6 +8256,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityMyWorksStatusDeletedOnYoutube => '已从YouTube删除 • 无法重新公开';
 
   @override
+  String get communityMyWorksStatusGoneOnYoutube =>
+      '在YouTube上找不到 • 几天后将从作品广场消失';
+
+  @override
+  String get communityMyWorksGoneOnYoutubeNotice =>
+      '在YouTube上找不到该视频。几天后作品将从作品广场消失。';
+
+  @override
   String get communityMyWorksStatusYoutubePrivate =>
       '在作品广场公开中 • 因YouTube视频设为私享，暂时隐藏';
 
@@ -20380,6 +20388,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityMyWorksStatusDeletedOnYoutube => '已從YouTube刪除 • 無法重新公開';
+
+  @override
+  String get communityMyWorksStatusGoneOnYoutube =>
+      '在YouTube上找不到 • 幾天後將從作品廣場消失';
+
+  @override
+  String get communityMyWorksGoneOnYoutubeNotice =>
+      '在YouTube上找不到該影片。幾天後作品將從作品廣場消失。';
 
   @override
   String get communityMyWorksStatusYoutubePrivate =>

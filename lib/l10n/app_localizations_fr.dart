@@ -8864,6 +8864,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Supprimé de YouTube • Ne peut plus être rendu visible';
 
   @override
+  String get communityMyWorksStatusGoneOnYoutube =>
+      'Introuvable sur YouTube • Quittera la Place des œuvres sous peu';
+
+  @override
+  String get communityMyWorksGoneOnYoutubeNotice =>
+      'Cette vidéo est introuvable sur YouTube. L’œuvre quittera la Place des œuvres d’ici quelques jours.';
+
+  @override
   String get communityMyWorksStatusYoutubePrivate =>
       'Visible sur la Place des œuvres • Masqué temporairement, car la vidéo YouTube est privée';
 

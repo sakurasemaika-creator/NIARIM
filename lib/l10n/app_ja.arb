@@ -4493,6 +4493,8 @@
   },
   "communityMyWorksDeletedCannotPublish": "YouTubeから削除された動画は、作品広場で再公開できません",
   "communityMyWorksStatusDeletedOnYoutube": "YouTubeから削除済み • 作品広場で再公開できません",
+  "communityMyWorksStatusGoneOnYoutube": "YouTubeで見つかりません • 数日で作品広場から消えます",
+  "communityMyWorksGoneOnYoutubeNotice": "YouTubeで動画が見つかりません。数日で作品広場から消えます。",
   "communityMyWorksStatusYoutubePrivate": "作品広場で公開中 • YouTubeが非公開のため一時的に非表示",
   "communityMyWorksStatusHiddenYoutubePrivate": "作品広場で非公開 • YouTubeも非公開",
   "communityVisibilityPublishedBadge": "公開中",

@@ -8351,6 +8351,14 @@ class AppLocalizationsJa extends AppLocalizations {
       'YouTubeから削除済み • 作品広場で再公開できません';
 
   @override
+  String get communityMyWorksStatusGoneOnYoutube =>
+      'YouTubeで見つかりません • 数日で作品広場から消えます';
+
+  @override
+  String get communityMyWorksGoneOnYoutubeNotice =>
+      'YouTubeで動画が見つかりません。数日で作品広場から消えます。';
+
+  @override
   String get communityMyWorksStatusYoutubePrivate =>
       '作品広場で公開中 • YouTubeが非公開のため一時的に非表示';
 

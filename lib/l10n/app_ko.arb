@@ -3346,6 +3346,8 @@
   "communitySignInFailed": "Google 계정으로 로그인하지 못했습니다. {reason}",
   "communityMyWorksDeletedCannotPublish": "YouTube에서 삭제된 동영상은 작품 광장에 다시 공개할 수 없습니다",
   "communityMyWorksStatusDeletedOnYoutube": "YouTube에서 삭제됨 • 다시 공개할 수 없음",
+  "communityMyWorksStatusGoneOnYoutube": "YouTube에서 찾을 수 없음 • 며칠 뒤 작품 광장에서 사라짐",
+  "communityMyWorksGoneOnYoutubeNotice": "YouTube에서 동영상을 찾을 수 없습니다. 며칠 뒤 작품 광장에서 사라집니다.",
   "communityMyWorksStatusYoutubePrivate": "작품 광장 공개 중 • YouTube 동영상이 비공개라 일시적으로 숨겨짐",
   "communityMyWorksStatusHiddenYoutubePrivate": "작품 광장 비공개 • YouTube도 비공개",
   "communityVisibilityPublishedBadge": "공개 중",

@@ -796,6 +796,11 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   増えない（1回に聞く作品は49件）。1回目の「無い」で印を25時間後へ早める。作品広場にない間に付けた印は、作品広場へ
   戻す・28日ごとの一巡が索引を直す・毎日の確認が「無い」以外で外すときに消す（毎日の確認の24時間に数えない）。
   予約公開を待つ作品（`SCHEDULED`）はどちらでも消さない。
+  **1回目の「無い」から消すまでの間、作品管理はその作品に「YouTubeで見つかりません • 数日で作品広場から消えます」と出す**
+  （所有者の判断、2026-12-06「「見つかりません」と出す」）：投稿者の一覧の返事（`toOwnerWork`、`/me/works`・`/me/works/{id}`・
+  自分の`/users/{id}/works`）に`youtubeGoneAt`を入れ、アプリはその作品のカードと作品ごとの設定（`communityWorkSettingsGoneOnYoutube`の
+  知らせ）に出し、作品広場で公開し直す操作を止める（以前は「YouTubeが非公開のため一時的に非表示」と出て、数日後に何も知らせず
+  消えた。`test/community_youtube_gone_notice_test.dart`・`plaza-e2e-youtube-gone-dynamodb-local.test.ts`）。
 - **毎時の統計の掃引は作品ごとの印で動く（2026-12-04）**：YouTube APIの開発者ポリシー（III.E.4）で、APIキーで取った
   再生回数・高評価数・コメント数は30日以内に取り直すか消す。`niarim-stats-sweep`（`backend/src/batch/statsSweep.ts`）は
   作品ごとの印（`STATS_DUE`／`<次に見る時刻>#<作品ID>`、GSIの属性なし、`src/lib/statsDue.ts`）の時刻が来た作品だけを

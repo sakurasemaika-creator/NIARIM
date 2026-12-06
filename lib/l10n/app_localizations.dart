@@ -15087,6 +15087,18 @@ abstract class AppLocalizations {
   /// **'YouTubeから削除済み • 作品広場で再公開できません'**
   String get communityMyWorksStatusDeletedOnYoutube;
 
+  /// No description provided for @communityMyWorksStatusGoneOnYoutube.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeで見つかりません • 数日で作品広場から消えます'**
+  String get communityMyWorksStatusGoneOnYoutube;
+
+  /// No description provided for @communityMyWorksGoneOnYoutubeNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeで動画が見つかりません。数日で作品広場から消えます。'**
+  String get communityMyWorksGoneOnYoutubeNotice;
+
   /// No description provided for @communityMyWorksStatusYoutubePrivate.
   ///
   /// In ja, this message translates to:

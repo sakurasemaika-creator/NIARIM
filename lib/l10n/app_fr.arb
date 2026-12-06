@@ -3346,6 +3346,8 @@
   "communitySignInFailed": "Impossible de se connecter avec votre compte Google. {reason}",
   "communityMyWorksDeletedCannotPublish": "Une vidéo supprimée de YouTube ne peut plus être rendue visible sur la Place des œuvres",
   "communityMyWorksStatusDeletedOnYoutube": "Supprimé de YouTube • Ne peut plus être rendu visible",
+  "communityMyWorksStatusGoneOnYoutube": "Introuvable sur YouTube • Quittera la Place des œuvres sous peu",
+  "communityMyWorksGoneOnYoutubeNotice": "Cette vidéo est introuvable sur YouTube. L’œuvre quittera la Place des œuvres d’ici quelques jours.",
   "communityMyWorksStatusYoutubePrivate": "Visible sur la Place des œuvres • Masqué temporairement, car la vidéo YouTube est privée",
   "communityMyWorksStatusHiddenYoutubePrivate": "Masqué sur la Place des œuvres • Également privé sur YouTube",
   "communityVisibilityPublishedBadge": "Visible",

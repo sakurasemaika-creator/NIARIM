@@ -16,6 +16,7 @@ import '../../widgets/typing_dialog_inset.dart';
 import 'widgets/community_orientation_switch.dart';
 import 'widgets/community_work_counts.dart';
 import '../../widgets/grouped_sheet.dart';
+import '../../widgets/icon_notice.dart';
 
 /// Per-work owner settings. The YouTube editor is an external destination;
 /// NIARIM visibility and AI disclosure use the authenticated NIARIM API.
@@ -24,10 +25,15 @@ class CommunityWorkSettingsScreen extends StatelessWidget {
     super.key,
     required this.workId,
     this.youtubePrivacyStatus,
+    this.goneOnYoutube = false,
   });
 
   final String workId;
   final String? youtubePrivacyStatus;
+
+  /// YouTube said the video does not exist; the server removes the work
+  /// from the plaza a day or more later.
+  final bool goneOnYoutube;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +42,7 @@ class CommunityWorkSettingsScreen extends StatelessWidget {
       key: ValueKey((workId, service.currentUserId, service.accountRevision)),
       workId: workId,
       youtubePrivacyStatus: youtubePrivacyStatus,
+      goneOnYoutube: goneOnYoutube,
     );
   }
 }
@@ -47,9 +54,11 @@ class _CommunityWorkSettingsBody extends StatefulWidget {
     super.key,
     required this.workId,
     this.youtubePrivacyStatus,
+    this.goneOnYoutube = false,
   });
   final String workId;
   final String? youtubePrivacyStatus;
+  final bool goneOnYoutube;
   @override
   State<_CommunityWorkSettingsBody> createState() =>
       _CommunityWorkSettingsScreenState();
@@ -332,6 +341,13 @@ class _CommunityWorkSettingsScreenState
       );
       return;
     }
+    if (published && widget.goneOnYoutube) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.communityMyWorksGoneOnYoutubeNotice)),
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       await context.read<CommunityService>().setNiarimVisibility(
@@ -417,7 +433,8 @@ class _CommunityWorkSettingsScreenState
     final service = context.watch<CommunityService>();
     final work = service.byId(widget.workId);
     final ownWork = work != null && service.isOwnWork(work);
-    final cannotPublish = widget.youtubePrivacyStatus == 'deleted';
+    final cannotPublish =
+        widget.youtubePrivacyStatus == 'deleted' || widget.goneOnYoutube;
     return Scaffold(
       appBar: AppBar(title: FitOrHideTitle(l10n.communityMyWorksSettingsTitle)),
       body: desktopCentered(
@@ -439,6 +456,14 @@ class _CommunityWorkSettingsScreenState
                   if (ownWork && !cannotPublish && !work.isUnavailable) ...[
                     const SizedBox(height: 6),
                     CommunityWorkCounts(work: work),
+                  ],
+                  if (ownWork && widget.goneOnYoutube) ...[
+                    const SizedBox(height: 12),
+                    IconNotice.caution(
+                      l10n.communityMyWorksGoneOnYoutubeNotice,
+                      key: const Key('communityWorkSettingsGoneOnYoutube'),
+                      icon: Icons.search_off,
+                    ),
                   ],
                   const SizedBox(height: 18),
                   // 設定はほかの画面と同じ細い縁の面（GroupedSheet）に並べる。

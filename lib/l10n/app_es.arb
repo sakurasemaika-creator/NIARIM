@@ -3346,6 +3346,8 @@
   "communitySignInFailed": "No se pudo iniciar sesión con tu cuenta de Google. {reason}",
   "communityMyWorksDeletedCannotPublish": "Un vídeo eliminado de YouTube no se puede volver a mostrar en la Plaza de Obras",
   "communityMyWorksStatusDeletedOnYoutube": "Eliminado de YouTube • No se puede volver a mostrar",
+  "communityMyWorksStatusGoneOnYoutube": "No se encuentra en YouTube • Saldrá de la Plaza de Obras en unos días",
+  "communityMyWorksGoneOnYoutubeNotice": "Este vídeo no se encuentra en YouTube. La obra saldrá de la Plaza de Obras en unos días.",
   "communityMyWorksStatusYoutubePrivate": "Visible en la Plaza de Obras • Oculto temporalmente porque el vídeo de YouTube es privado",
   "communityMyWorksStatusHiddenYoutubePrivate": "Oculto en la Plaza de Obras • También privado en YouTube",
   "communityVisibilityPublishedBadge": "Visible",

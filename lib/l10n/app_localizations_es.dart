@@ -8859,6 +8859,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Eliminado de YouTube • No se puede volver a mostrar';
 
   @override
+  String get communityMyWorksStatusGoneOnYoutube =>
+      'No se encuentra en YouTube • Saldrá de la Plaza de Obras en unos días';
+
+  @override
+  String get communityMyWorksGoneOnYoutubeNotice =>
+      'Este vídeo no se encuentra en YouTube. La obra saldrá de la Plaza de Obras en unos días.';
+
+  @override
   String get communityMyWorksStatusYoutubePrivate =>
       'Visible en la Plaza de Obras • Oculto temporalmente porque el vídeo de YouTube es privado';
 
