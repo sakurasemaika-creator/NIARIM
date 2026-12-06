@@ -10,10 +10,16 @@ class AdMobLiveSlot extends StatefulWidget {
     super.key,
     required this.rectangle,
     this.bannerSize = const Size(320, 50),
+    this.collapseWhenUnfilled = false,
   });
 
   final bool rectangle;
   final Size bannerSize;
+
+  /// The room is kept while the ad loads (nothing moves under a finger when
+  /// it appears). When no ad comes, a slot inside a popup gives the room back
+  /// instead of leaving an empty box; the top banner keeps its band.
+  final bool collapseWhenUnfilled;
 
   @override
   State<AdMobLiveSlot> createState() => _AdMobLiveSlotState();
@@ -22,6 +28,7 @@ class AdMobLiveSlot extends StatefulWidget {
 class _AdMobLiveSlotState extends State<AdMobLiveSlot> {
   BannerAd? _ad;
   bool _loaded = false;
+  bool _unfilled = false;
 
   @override
   void initState() {
@@ -51,6 +58,9 @@ class _AdMobLiveSlotState extends State<AdMobLiveSlot> {
         onAdFailedToLoad: (failedAd, _) {
           if (identical(_ad, failedAd)) {
             _ad = null;
+            if (mounted && widget.collapseWhenUnfilled) {
+              setState(() => _unfilled = true);
+            }
           }
           failedAd.dispose();
         },
@@ -65,6 +75,7 @@ class _AdMobLiveSlotState extends State<AdMobLiveSlot> {
     final width = widget.rectangle ? 300.0 : widget.bannerSize.width;
     final height = widget.rectangle ? 250.0 : widget.bannerSize.height;
     final ad = _ad;
+    if (_unfilled) return const SizedBox.shrink();
     return SizedBox(
       width: width,
       height: height,

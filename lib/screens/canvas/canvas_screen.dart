@@ -31,6 +31,7 @@ import '../../services/shortcut_service.dart';
 import '../../services/tone_service.dart';
 import '../../models/shortcut_binding.dart';
 import '../../models/custom_automation.dart';
+import '../../widgets/ad_processing_scope.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/background_color_picker.dart';
 import '../../widgets/grouped_sheet.dart';
@@ -866,12 +867,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
       barrierDismissible: false,
       builder: (_) => PopScope(
         canPop: false,
-        child: AlertDialog(
-          key: const ValueKey('custom-automation-progress'),
-          title: Text(customAutomationDisplayName(l10n, automation.name)),
-          content: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [CircularProgressIndicator()],
+        // 自動操作を待つ間も、無料会員の画面の上のバナーを隠さない。
+        child: AdProcessingScope(
+          child: AlertDialog(
+            key: const ValueKey('custom-automation-progress'),
+            title: Text(customAutomationDisplayName(l10n, automation.name)),
+            content: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [CircularProgressIndicator()],
+            ),
           ),
         ),
       ),

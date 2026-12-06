@@ -71,6 +71,12 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
     adModalVisibilityObserver.isModalVisible.addListener(
       _scheduleAdPlacementRefresh,
     );
+    adModalVisibilityObserver.hidesBanner.addListener(
+      _scheduleAdPlacementRefresh,
+    );
+    adModalVisibilityObserver.pageTaskRunning.addListener(
+      _scheduleAdPlacementRefresh,
+    );
     // ホーム画面ウィジェットのタップで指定されたルートを開く。
     // go()ではなくpush()を使う（go()は履歴を丸ごと置き換えるため、
     // ウィジェット経由で入った画面から戻れなくなる）。
@@ -123,6 +129,12 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     appRouter.routerDelegate.removeListener(_scheduleAdPlacementRefresh);
     adModalVisibilityObserver.isModalVisible.removeListener(
+      _scheduleAdPlacementRefresh,
+    );
+    adModalVisibilityObserver.hidesBanner.removeListener(
+      _scheduleAdPlacementRefresh,
+    );
+    adModalVisibilityObserver.pageTaskRunning.removeListener(
       _scheduleAdPlacementRefresh,
     );
     _pushNotifications?.dispose();
@@ -222,7 +234,8 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
           behavior: HitTestBehavior.translucent,
           // Keep one anchored banner on content-bearing routes, including
           // creative canvas and timeline. Menu-only, empty, legal, paywall
-          // and modal alert states remain excluded for ad quality.
+          // and modal alert states remain excluded for ad quality. While an
+          // export or another long task runs, free users see the banner.
           child: ListenableBuilder(
             listenable: _adPlacementRefresh,
             builder: (context, _) {
@@ -246,15 +259,16 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
               return AdPersistentRootFrame(
                 coinPlacementKey: coinAdBenefitForRoute(route),
                 route: route,
-                allowBanner:
-                    isBannerEligibleRoute(
-                      route,
-                      hasLocalContent: hasLocalContent,
-                    ) &&
-                    // A popup route leaves only an alert/confirmation visible.
-                    // Never serve live release ads on low-content modal views.
-                    (!kReleaseMode ||
-                        !adModalVisibilityObserver.isModalVisible.value),
+                allowBanner: topBannerAllowed(
+                  path: route,
+                  hasLocalContent: hasLocalContent,
+                  pageTaskRunning:
+                      adModalVisibilityObserver.pageTaskRunning.value,
+                  // A popup route leaves only an alert/confirmation visible;
+                  // a processing popup keeps the banner.
+                  popupHidesBanner: adModalVisibilityObserver.hidesBanner.value,
+                  releaseBuild: kReleaseMode,
+                ),
                 // 知らせ（SnackBar）の出し先は、画面とプレビューを包むこの
                 // 1つだけ（5秒以内に、少しずつ薄くなって消える）。通知を
                 // 受けたときに使うキーもここへ渡す。

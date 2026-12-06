@@ -7,15 +7,16 @@ import '../l10n/app_localizations.dart';
 import '../screens/tips/tips_screen.dart' show allTipEntries;
 import '../config/font_fallback.dart';
 import 'ad_banner_mock_widget.dart';
+import 'ad_processing_scope.dart';
 import '../config/accent_text_theme.dart';
 
 /// 処理中ダイアログ（フィルター適用／動画書き出し／GIF生成／
 /// 透過WebM生成／大量処理実行時に表示、プログレスバー下部に中型広告）。
-/// 会員種別に関わらず、10秒おきにランダムでTipsを表示する。現在は
-/// ダイアログ下部に配置確認用の中型レクタングル広告モックを表示する（広告を中間に挟むと
-/// 視線の邪魔になりやすいため、プログレスバー→Tips→広告の順に配置。
-/// 縦に並ぶ分、内容全体をスクロール可能にしている）。実広告への切替時は
-/// [AdMediumRectangleMockWidget]だけを差し替える。
+/// 会員種別に関わらず、10秒おきにランダムでTipsを表示する。無料会員には
+/// ダイアログ下部に中型レクタングル広告（[AdMediumRectangleMockWidget]、
+/// テストではモック）を出し、画面の上のバナーも隠さない（広告を中間に
+/// 挟むと視線の邪魔になりやすいため、プログレスバー→Tips→広告の順に配置。
+/// 縦に並ぶ分、内容全体をスクロール可能にしている）。
 class ProgressDialog extends StatefulWidget {
   final String title;
   final double progress;
@@ -88,6 +89,16 @@ class _ProgressDialogState extends State<ProgressDialog> {
         ? tips[tipIndex]
         : null;
 
+    // 無料会員には、待っている間も画面の上のバナーを出したままにする
+    // （ほかのダイアログはリリースのビルドでバナーを隠す）。
+    return AdProcessingScope(child: _dialog(context, l10n, tip));
+  }
+
+  Widget _dialog(
+    BuildContext context,
+    AppLocalizations l10n,
+    (String, String)? tip,
+  ) {
     return AlertDialog(
       // 320dp幅の端末でも左右6dpずつの内容余白を残して、AdMob標準の
       // 300×250dpを縮小せず収める。

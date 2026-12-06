@@ -21,6 +21,7 @@ import 'package:niarim/services/premium_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/utils/clock_duration_label.dart';
+import 'package:niarim/widgets/ad_processing_scope.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -308,11 +309,16 @@ void main() {
     Future<List<img.Image>> exportMp4(WidgetTester tester) async {
       final l10n = lookupAppLocalizations(const Locale('ja'));
       await tester.tap(find.text(l10n.makingExportLabel));
+      await tester.pump();
+      // While it exports, free users see the top banner (the scope brings
+      // it; the banner frame leaves members without ads).
+      expect(find.byType(AdProcessingScope), findsOneWidget);
       for (var i = 0; i < 200 && encodedFrames.isEmpty; i++) {
         await pumpRealAsync(tester, const Duration(milliseconds: 40));
       }
       await pumpRealAsync(tester, const Duration(milliseconds: 200));
       expect(find.text(l10n.makingExportComplete), findsOneWidget);
+      expect(find.byType(AdProcessingScope), findsNothing);
       return encodedFrames.single;
     }
 

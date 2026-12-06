@@ -2770,6 +2770,19 @@ onTap: ...)`だったために
   （`lib_japanese_literals_test`）にあり、画面では`premiumErrorCancelFailed`の文になる。`test/premium_cancel_test.dart`・
   `backend/test/play-cancel.test.ts`。ホームの引き出しには「契約状態」とは別に「プレミアム」（`homePremiumMenuItem`、`/premium`、
   印は`workspace_premium_outlined`。「契約状態」は`card_membership_outlined`。所有者の依頼、2026-12-04、`b4d0086f`）。
+- **書き出し・処理中も無料会員には広告を出す（所有者の依頼、2026-12-06「無料プランでも処理中や書き出し中に
+  バナー広告が表示されていないので修正して。」）**：以前はリリースのビルドだけ、（1）どのダイアログが出ていても
+  画面の上のバナーを隠し（`app.dart`）、（2）進み具合のダイアログ（`ProgressDialog`）の300×250の広告を出さなかった
+  （`kReleaseMode`で空。デバッグとtestでは出るので気づかれなかった）。今は、長い処理を見せる部品を
+  `lib/widgets/ad_processing_scope.dart`の`AdProcessingScope`で包む：ダイアログの中なら、そのダイアログは
+  上のバナーを隠さない（`AdModalVisibilityObserver.hidesBanner`はそれ以外のダイアログだけ）、画面の中なら
+  （メイキングの書き出し）その画面にいる間はふだんバナーの無い画面でも上のバナーを出す（`pageTaskRunning`）。
+  決まりは`ad_placement_policy.dart`の`topBannerAllowed`。`ProgressDialog`（作品の書き出し・連番・GIF・WebM、
+  フィルターのコマの一括、タイムラインの自動塗り）とキャンバスの自動操作のダイアログが包んである。**新しく
+  進み具合のダイアログ・画面を足すときは`ProgressDialog`を使うか`AdProcessingScope`で包むこと**
+  （`test/ad_processing_banner_test.dart`がソースも走査する）。会員・広告を外す特典は今までどおりバナーの枠が
+  決める。広告の番号が渡されていないビルド・広告が埋まらなかったときは空の枠を残さない
+  （`AdMobLiveSlot(collapseWhenUnfilled: true)`）。本番の広告が出ることは実機でしか確かめられない。
 - **警告色・注意色はちゃんと見てほしい所だけ（所有者の判断、2026-11-25「基本となるベースカラー系や
   文字色系と、注意色・警告色は用途をしっかり使い分けることで普段は世界観を壊さず、ちゃんと見て
   ほしいところだけ目立たせる」「注意色はベースカラーなど注意や更新と無縁の部分には使わない」）**：

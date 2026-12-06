@@ -23,6 +23,7 @@ import '../../utils/app_error_reporter.dart';
 import '../../utils/clock_duration_label.dart';
 import '../../utils/file_size_label.dart';
 import '../../utils/making_strings.dart';
+import '../../widgets/ad_processing_scope.dart';
 import '../../widgets/button_row_or_stack.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -756,12 +757,16 @@ class _MakingScreenState extends State<MakingScreen> {
                   ),
                 ),
               ),
+              // 書き出している間は、無料会員の画面の上にバナー広告を出す
+              // （ふだんのメイキングの画面には出さない）。
               if (_exportProgress != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: LinearProgressIndicator(
-                    key: const Key('makingExportProgress'),
-                    value: _exportProgress,
+                AdProcessingScope(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: LinearProgressIndicator(
+                      key: const Key('makingExportProgress'),
+                      value: _exportProgress,
+                    ),
                   ),
                 ),
               if (player.limitReached)

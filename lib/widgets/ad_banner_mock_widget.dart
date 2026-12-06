@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:provider/provider.dart';
 
 import '../services/premium_service.dart';
+import '../services/admob_provider.dart';
 import '../services/advertising_service.dart';
 import 'ad_live_slot_widget.dart';
 import '../l10n/app_localizations.dart';
@@ -168,20 +169,20 @@ class _AdMockPageFrameState extends State<AdMockPageFrame> {
         );
         // A keyboard, accessibility IME or other system input surface can
         // put an ad beside rapidly touched text/controls; suppress it.
+        final live = ads != null && !kNiarimAdSnapshotPreview;
         final showSlot =
             widget.allowBanner &&
             !adFree &&
             !_wasAdFree &&
             media.viewInsets.bottom <= 0 &&
             (ads == null || ads.shouldShowAds || kNiarimAdSnapshotPreview) &&
+            // A build without the banner unit keeps no empty band.
+            (!live || AdMobProvider.bannerAdUnitId.isNotEmpty) &&
             bannerSize != null;
         return Column(
           children: [
             if (showSlot)
-              _AdBannerMockSlot(
-                live: ads != null && !kNiarimAdSnapshotPreview,
-                size: bannerSize,
-              )
+              _AdBannerMockSlot(live: live, size: bannerSize)
             else
               const SizedBox.shrink(),
             Expanded(
@@ -293,8 +294,9 @@ class AdBannerMockWidget extends StatelessWidget {
   }
 }
 
-/// 書き出し・フィルター等の処理中画面に置く中型レクタングル広告モック。
-/// 実際のAdSize.mediumRectangleと同じ300×250dpで、縮小せずに表示する。
+/// 書き出し・フィルター等の処理中画面に置く中型レクタングル広告。
+/// 実際のAdSize.mediumRectangleと同じ300×250dpで、縮小せずに表示する
+/// （AdvertisingServiceの無いwidget testではモック）。
 class AdMediumRectangleMockWidget extends StatefulWidget {
   const AdMediumRectangleMockWidget({super.key});
 
@@ -336,13 +338,17 @@ class _AdMediumRectangleMockWidgetState
     BuildContext context,
     AdvertisingService? ads,
   ) {
-    // A progress AlertDialog is an alert/behavior-only surface. Google's
-    // publisher-content rule prohibits live ads on such surfaces. Keep the
-    // 300x250 placement available in debug with official TEST IDs for layout
-    // review; fail closed in release even after production IDs are added.
+    // Free users see the ad while they wait, in release builds too (NIARIM's
+    // rectangle unit; Google's TEST unit in debug). A build without the
+    // rectangle unit shows no ad and keeps no empty box, and an ad that
+    // cannot be filled gives its room back to the progress.
     if (ads != null && !kNiarimAdSnapshotPreview) {
-      if (kReleaseMode) return const SizedBox.shrink();
-      return const Center(child: AdMobLiveSlot(rectangle: true));
+      if (AdMobProvider.mediumRectangleAdUnitId.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return const Center(
+        child: AdMobLiveSlot(rectangle: true, collapseWhenUnfilled: true),
+      );
     }
     final l10n = AppLocalizations.of(context)!;
     return Center(

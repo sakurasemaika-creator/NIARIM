@@ -42,3 +42,21 @@ bool isBannerEligibleRoute(String path, {bool hasLocalContent = true}) {
       return false;
   }
 }
+
+/// Whether the app-wide top banner shows now (premium and the ad-free perks
+/// are decided by the banner frame itself).
+///
+/// A long task on a page (the making video's export) brings the banner while
+/// it runs, even where the route has none. Release builds hide the banner
+/// while a popup covers the screen, except a processing popup (an export's
+/// progress): free users keep the banner while they wait.
+bool topBannerAllowed({
+  required String path,
+  required bool hasLocalContent,
+  required bool pageTaskRunning,
+  required bool popupHidesBanner,
+  required bool releaseBuild,
+}) =>
+    (isBannerEligibleRoute(path, hasLocalContent: hasLocalContent) ||
+        pageTaskRunning) &&
+    (!releaseBuild || !popupHidesBanner);
