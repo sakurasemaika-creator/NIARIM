@@ -1,0 +1,67 @@
+name: Repair Index Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      index_file:
+        description: '点検する索引ファイル（.github/niarim-data/INDEX.json からの相対パス）'
+        required: true
+        default: '.github/niarim-data/INDEX.json'
+      mode:
+        description: '点検モード'
+        required: true
+        default: 'report'
+        type: choice
+        options:
+          - report
+          - repair
+      dry_run:
+        description: 'dry-run（true の場合は変更を書き戻さない）'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  repair-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+
+      - name: Validate index file (report / repair)
+        env:
+          INDEX_FILE: ${{ inputs.index_file }}
+          MODE: ${{ inputs.mode }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "index_file=$INDEX_FILE"
+          echo "mode=$MODE"
+          echo "dry_run=$DRY_RUN"
+          python3 scripts/validate_index.py \
+            --index "$INDEX_FILE" \
+            --mode "$MODE" \
+            --dry-run "$DRY_RUN"
+
+      - name: Commit repaired index (if changed)
+        if: inputs.mode == 'repair' && inputs.dry_run == false
+        run: |
+          set -euo pipefail
+          if git status --porcelain | grep -q .; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "repair: fix INDEX.json (repair-index-check)"
+            git push origin HEAD:dev_branch
+          else
+            echo "No changes to commit."
+          fi
+
+env:
+  AWS_REGION: ap-northeast-1
