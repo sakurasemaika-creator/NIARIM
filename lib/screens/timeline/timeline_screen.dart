@@ -811,9 +811,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     if (rowIndex == 0) return _effectFilterScrollCtrl;
     return _rowScrollCtrls.putIfAbsent('effect_$rowIndex', () {
       final ctrl = ScrollController(
-        initialScrollOffset: _effectFilterScrollCtrl.hasClients
-            ? _effectFilterScrollCtrl.offset
-            : 0,
+        initialScrollOffset: _shownScrollOffset(_effectFilterScrollCtrl),
       );
       ctrl.addListener(() => _syncFrom(ctrl));
       return ctrl;
@@ -1081,6 +1079,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
     ?_readAloudScrollController,
     ..._rowScrollCtrls.values,
   ];
+
+  /// The scroll offset a track row shows. While the viewport switches
+  /// between the phone and PC layouts, the old and the new row both hold the
+  /// row's controller for one frame (`offset` then throws); the new row is
+  /// the one attached last.
+  static double _shownScrollOffset(ScrollController controller) {
+    final positions = controller.positions;
+    return positions.isEmpty ? 0.0 : positions.last.pixels;
+  }
 
   void _syncFrom(ScrollController source, {bool updatePlayhead = true}) {
     if (_syncingScroll) return;
@@ -7089,7 +7096,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     return AnimatedBuilder(
       animation: scrollCtrl,
       builder: (ctx, child) {
-        final scrollOffset = scrollCtrl.hasClients ? scrollCtrl.offset : 0.0;
+        final scrollOffset = _shownScrollOffset(scrollCtrl);
         final left = sidePadding + clip.startFrame * _cellW - scrollOffset;
         final width = clip.lengthFrames * _cellW - _frameMargin * 2;
         final isDragging = _draggingClipId == clip.id;
@@ -8445,9 +8452,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     return AnimatedBuilder(
       animation: _cameraScrollCtrl,
       builder: (ctx, child) {
-        final scrollOffset = _cameraScrollCtrl.hasClients
-            ? _cameraScrollCtrl.offset
-            : 0.0;
+        final scrollOffset = _shownScrollOffset(_cameraScrollCtrl);
         final isDragging = _draggingCameraKfOriginalFrame == kf.frameIndex;
         final displayFrame = isDragging
             ? (_draggingCameraKfLiveFrame ?? kf.frameIndex)
@@ -9109,9 +9114,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               AnimatedBuilder(
                                 animation: controller,
                                 builder: (ctx, child) {
-                                  final scrollOffset = controller.hasClients
-                                      ? controller.offset
-                                      : 0.0;
+                                  final scrollOffset = _shownScrollOffset(
+                                    controller,
+                                  );
                                   return _buildEffectBar(
                                     l10n,
                                     e,
