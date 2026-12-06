@@ -124,19 +124,24 @@ class _SectorAccumulator {
 ///
 /// 1. 対象の周囲を16方向へ分けて環境サンプリング（「ぼかし具合」だけ
 ///    ぼかした背景から）
-/// 2. 明度・近さ・面積の一貫性から主光源と副光源を推定
+/// 2. 明度・近さ・面積の一貫性から主光源と副光源を推定。光の色は光る所
+///    （明るい標本ほど重く）の色で、壁の暗い色を混ぜない
 /// 3. 周囲全体から環境光、下側から反射色を推定し、周囲の明るさの分布から
 ///    影・中間・ハイライトの色と明るさ・彩度の範囲を求める。影色は黒や
 ///    灰色ではなく、背景の影の部分の色を暗くしたもの
 /// 4. 描いた色の明るさ・彩度を背景の範囲へ寄せ、明るさごとに背景の
 ///    同じ明るさの色みへ寄せる（カラーバランス）
-/// 5. 環境光を対象全体にオーバーレイで重ね（全体の色の方向）、光源側から
-///    影側へ対象全体にわたる明暗をハードライトで付ける（縁だけでなく描いた
-///    内容全体が背景の色になじむ）
-/// 6. 輪郭では法線と光源方向の一致度で光/影を強め、下からの照り返しと
-///    局所背景色の色移りをスクリーンで、強い有色光（ネオン等）の副光源を
-///    加算・発光で加える
-/// 7. 元画素の明度・彩度を見て黒つぶれ・白飛び・高彩度破壊を抑制
+/// 5. 環境光を対象全体にオーバーレイで重ね（全体の色の方向）、光は光源側の
+///    半分だけ、影は影側から対象全体にわたってハードライトで付ける（光を
+///    全体に重ねると白い膜をかぶったように色がくすむ）
+/// 6. 輪郭では法線と光源方向の一致度で光/影を強め、下からの照り返しを
+///    スクリーンで、強い有色光（ネオン等）の副光源を加算・発光で加える
+/// 7. 元画素の明度・彩度を見て黒つぶれ・白飛び・高彩度破壊を抑制し、線の
+///    暗さを保ち、反対の色みの光で色が灰色にならないよう元の色の鮮やかさを
+///    残す
+/// 8. 輪郭の近く（絵の大きさの数%）には、そこから見える背景（輪郭の外の
+///    背景だけを平均した色）をスクリーン（強い有色光は加算）で回り込ませる
+///    （ライトラップ）
 ///
 /// レイヤーの画素は乗算済みなので、色は元の色（不透明度で割り戻した色）で
 /// 扱い、書き戻すときに不透明度を掛け直す。結果は画素へ直接焼き込むので、
@@ -377,27 +382,47 @@ class BackgroundAcclimationEngine {
     );
   }
 
-  /// The colour of the light in one direction: the average of its
-  /// brightest quarter of [samples] (luminance, saturation, colour, weight),
-  /// not of all of them, so a neon sign among dark walls is a cyan light
-  /// rather than a dull teal one, which Hard Light would darken with.
-  /// [otherwise] without samples.
+  /// The colour of the light in one direction, from its [samples]
+  /// (luminance, saturation, colour, weight): their average with each one
+  /// counting by the fourth power of its luminance, so the light is the
+  /// colour of what shines (a neon tube, the moon), not of the dark wall
+  /// or sky around it. Lightened, keeping its hue, up to [_lightFloor] but
+  /// no lighter than the lightest sample: Hard Light darkens with a colour
+  /// darker than middle grey, and a light does not darken what faces it
+  /// (a direction with nothing light in it stays dark). [otherwise] without
+  /// samples.
   static int _lightColour(
     List<(double, double, int, double)> samples,
     int otherwise,
   ) {
-    if (samples.isEmpty) return otherwise;
-    final sorted = [...samples]..sort((a, b) => b.$1.compareTo(a.$1));
-    final total = sorted.fold(0.0, (sum, s) => sum + s.$4);
-    final acc = _SectorAccumulator();
-    var taken = 0.0;
-    for (final s in sorted) {
-      if (taken >= total * .25 && acc.weight > 0) break;
-      acc.add((s.$3 >> 16) & 0xFF, (s.$3 >> 8) & 0xFF, s.$3 & 0xFF, s.$4);
-      taken += s.$4;
+    var r = 0.0, g = 0.0, b = 0.0, weight = 0.0, peak = 0.0;
+    for (final s in samples) {
+      if (s.$1 > peak) peak = s.$1;
+      final l2 = s.$1 * s.$1;
+      final w = s.$4 * l2 * l2;
+      r += ((s.$3 >> 16) & 0xFF) * w;
+      g += ((s.$3 >> 8) & 0xFF) * w;
+      b += (s.$3 & 0xFF) * w;
+      weight += w;
     }
-    return acc.weight > 0 ? acc.color : otherwise;
+    if (weight <= 1e-12) return otherwise;
+    r /= weight;
+    g /= weight;
+    b /= weight;
+    final l = (r * 0.2126 + g * 0.7152 + b * 0.0722) / 255;
+    final top = math.max(r, math.max(g, b));
+    final floor = math.min(_lightFloor, peak);
+    if (l < floor && l > 0.0001 && top > 0) {
+      final scale = math.min(floor / l, 255 / top);
+      r *= scale;
+      g *= scale;
+      b *= scale;
+    }
+    return _argb(r.round(), g.round(), b.round());
   }
+
+  /// How light a light found in the background is at least (luminance).
+  static const double _lightFloor = 0.62;
 
   /// The background's tones from its samples (luminance, saturation,
   /// colour, weight): the luminance 5 % and 95 % of the way up, the
@@ -497,23 +522,31 @@ class BackgroundAcclimationEngine {
     final count = width * height;
     final inside = Uint8List(count);
     var sumX = 0.0, sumY = 0.0, insideCount = 0;
-    for (int p = 0; p < count; p++) {
-      if (subject[p * 4 + 3] < 16) continue;
-      inside[p] = 1;
-      sumX += p % width;
-      sumY += p ~/ width;
-      insideCount++;
+    for (var y = 0, p = 0; y < height; y++) {
+      for (var x = 0; x < width; x++, p++) {
+        if (subject[p * 4 + 3] < 16) continue;
+        inside[p] = 1;
+        sumX += x;
+        sumY += y;
+        insideCount++;
+      }
     }
     if (insideCount == 0) return result;
     // The body's centre and reach, for the light-to-shadow gradient that
     // runs across the whole drawing.
     final centreX = sumX / insideCount, centreY = sumY / insideCount;
     var reach = 1.0;
-    for (int p = 0; p < count; p++) {
-      if (inside[p] == 0) continue;
-      final dx = p % width - centreX, dy = p ~/ width - centreY;
-      reach = math.max(reach, math.sqrt(dx * dx + dy * dy));
+    var farthest = 0.0;
+    for (var y = 0, p = 0; y < height; y++) {
+      final dy = y - centreY;
+      for (var x = 0; x < width; x++, p++) {
+        if (inside[p] == 0) continue;
+        final dx = x - centreX;
+        final d = dx * dx + dy * dy;
+        if (d > farthest) farthest = d;
+      }
     }
+    reach = math.max(reach, math.sqrt(farthest));
 
     // 3-4 chamfer近似の距離変換。輪郭から内側への減衰をO(N)で得る。
     const inf = 1 << 28;
@@ -593,13 +626,85 @@ class BackgroundAcclimationEngine {
     final primaryGlows = isGlowingLight(env.primaryColor);
     final tones = env.tones;
 
+    // The light wrap's width: a few percent of the drawing's size, at most
+    // 「影響範囲」, and how far beyond the outline its colour is taken.
+    var spanMinX = width, spanMaxX = -1, spanMinY = height, spanMaxY = -1;
+    for (var y = 0, p = 0; y < height; y++) {
+      for (var x = 0; x < width; x++, p++) {
+        if (inside[p] == 0) continue;
+        if (x < spanMinX) spanMinX = x;
+        if (x > spanMaxX) spanMaxX = x;
+        if (y < spanMinY) spanMinY = y;
+        if (y > spanMaxY) spanMaxY = y;
+      }
+    }
+    final span = math.max(spanMaxX - spanMinX + 1, spanMaxY - spanMinY + 1);
+    final wrap = (span * _wrapShare).clamp(3.0, influence);
+    final wraps = bleedStrength > 0;
+    // The background around the outline: each place's average of the
+    // background outside the drawing within about [wrap] px (two box
+    // passes), only over the drawing's bounds and that far around them.
+    // The sums are kept whole (colour times count), so the average is exact
+    // and no rounding is left where there is no background.
+    final pad = math.max(2, (wrap * .5).ceil());
+    final ox0 = math.max(0, spanMinX - pad * 2);
+    final oy0 = math.max(0, spanMinY - pad * 2);
+    final ow = wraps ? math.min(width, spanMaxX + pad * 2 + 1) - ox0 : 0;
+    final oh = wraps ? math.min(height, spanMaxY + pad * 2 + 1) - oy0 : 0;
+    final outside = Float64List(math.max(0, ow * oh * 4));
+    final boxSize = (2 * pad + 1).toDouble();
+    final outsideShare = 1 / (boxSize * boxSize * boxSize * boxSize);
+    if (wraps) {
+      for (var y = 0; y < oh; y++) {
+        var p = (oy0 + y) * width + ox0;
+        var o = y * ow * 4;
+        for (var x = 0; x < ow; x++, p++, o += 4) {
+          final bi = p * 4;
+          if (inside[p] != 0 || background[bi + 3] < 16) continue;
+          outside[o] = background[bi].toDouble();
+          outside[o + 1] = background[bi + 1].toDouble();
+          outside[o + 2] = background[bi + 2].toDouble();
+          outside[o + 3] = 1;
+        }
+      }
+      _boxSumInPlace(outside, ow, oh, pad);
+      _boxSumInPlace(outside, ow, oh, pad);
+    }
+    // The falloff from the outline by chamfer distance (3 per pixel), worked
+    // out once per distance: past [influence] it is 0.
+    final falloffReach = (influence * 3).ceil();
+    final falloffByDistance = Float64List(falloffReach + 1);
+    for (var d = 0; d <= falloffReach; d++) {
+      final edgeT = (1.0 - (d / 3.0) / influence).clamp(0.0, 1.0);
+      falloffByDistance[d] = math.pow(edgeT, gamma).toDouble();
+    }
+    int outsideIndex(int x, int y) {
+      final rx = x - ox0, ry = y - oy0;
+      if (rx < 0 || ry < 0 || rx >= ow || ry >= oh) return -1;
+      return (ry * ow + rx) * 4;
+    }
+
     final primaryRad = env.primaryDirectionDegrees * math.pi / 180.0;
     final lx = math.cos(primaryRad);
     final ly = math.sin(primaryRad);
     final secondaryVectors = env.secondaryLights.map((l) {
       final rad = l.directionDegrees * math.pi / 180.0;
-      return (math.cos(rad), math.sin(rad), l);
+      return (
+        math.cos(rad),
+        math.sin(rad),
+        l,
+        isGlowingLight(l.color)
+            ? LayerBlendMode.addition
+            : LayerBlendMode.screen,
+      );
     }).toList();
+    final keptShare = _keptColour * math.sqrt(materialProtection);
+    final colourKeys = Int32List(1 << (32 - _colourSlotShift))
+      ..fillRange(0, 1 << (32 - _colourSlotShift), -1);
+    final colourValues = Float64List((1 << (32 - _colourSlotShift)) * 7);
+    final colourScratch = Float64List(7);
+    var cacheColours = true;
+    var colourMisses = 0, colourLookups = 0;
 
     int alphaAt(int x, int y) {
       if (x < 0 || y < 0 || x >= width || y >= height) return 0;
@@ -617,33 +722,52 @@ class BackgroundAcclimationEngine {
         if (inside[p] == 0) continue;
         final idx = p * 4;
         final edgeDistance = dist[p] / 3.0;
-        final edgeT = (1.0 - edgeDistance / influence).clamp(0.0, 1.0);
-        final edgeFalloff = math.pow(edgeT, gamma).toDouble();
+        final edgeFalloff = dist[p] <= falloffReach
+            ? falloffByDistance[dist[p]]
+            : 0.0;
 
-        // アルファ勾配の逆向き＝外向き輪郭法線。
-        var nx = (alphaAt(x - 1, y) - alphaAt(x + 1, y)).toDouble();
-        var ny = (alphaAt(x, y - 1) - alphaAt(x, y + 1)).toDouble();
-        var nlen = math.sqrt(nx * nx + ny * ny);
-        if (nlen <= 0.001) {
-          // Inside the shape the alpha is flat: the way out is where the
-          // distance to the outline falls, so each side faces its own way
-          // (the far side does not count as lit). Taken over 5 x 5 pixels:
-          // the stepped distance's own slope fans out in streaks where two
-          // edges' distances meet (a glowing light showed them as rays).
-          nx = 0;
-          ny = 0;
-          for (var k = -2; k <= 2; k++) {
-            nx += distAt(x - 2, y + k) - distAt(x + 2, y + k);
-            ny += distAt(x + k, y - 2) - distAt(x + k, y + 2);
+        // アルファ勾配の逆向き＝外向き輪郭法線。影響範囲の外では減衰が0で
+        // 法線は使われないので、範囲の中だけで求める。
+        var nx = 0.0, ny = 0.0;
+        if (edgeFalloff > 0) {
+          if (x >= 1 && y >= 1 && x + 1 < width && y + 1 < height) {
+            nx = (subject[idx - 4 + 3] - subject[idx + 4 + 3]).toDouble();
+            ny = (subject[idx - width * 4 + 3] - subject[idx + width * 4 + 3])
+                .toDouble();
+          } else {
+            nx = (alphaAt(x - 1, y) - alphaAt(x + 1, y)).toDouble();
+            ny = (alphaAt(x, y - 1) - alphaAt(x, y + 1)).toDouble();
           }
-          nlen = math.sqrt(nx * nx + ny * ny);
-        }
-        if (nlen > 0.001) {
-          nx /= nlen;
-          ny /= nlen;
-        } else {
-          nx = 0;
-          ny = 0;
+          var nlen = math.sqrt(nx * nx + ny * ny);
+          if (nlen <= 0.001) {
+            // Inside the shape the alpha is flat: the way out is where the
+            // distance to the outline falls, so each side faces its own way
+            // (the far side does not count as lit). Taken over 5 x 5 pixels:
+            // the stepped distance's own slope fans out in streaks where two
+            // edges' distances meet (a glowing light showed them as rays).
+            nx = 0;
+            ny = 0;
+            if (x >= 2 && y >= 2 && x + 2 < width && y + 2 < height) {
+              for (var k = -2; k <= 2; k++) {
+                final row = p + k * width;
+                nx += dist[row - 2] - dist[row + 2];
+                ny += dist[p - 2 * width + k] - dist[p + 2 * width + k];
+              }
+            } else {
+              for (var k = -2; k <= 2; k++) {
+                nx += distAt(x - 2, y + k) - distAt(x + 2, y + k);
+                ny += distAt(x + k, y - 2) - distAt(x + k, y + 2);
+              }
+            }
+            nlen = math.sqrt(nx * nx + ny * ny);
+          }
+          if (nlen > 0.001) {
+            nx /= nlen;
+            ny /= nlen;
+          } else {
+            nx = 0;
+            ny = 0;
+          }
         }
 
         // Across the whole body the light falls off from the side towards
@@ -656,33 +780,61 @@ class BackgroundAcclimationEngine {
         );
         // A glowing light lights mostly the outline facing it: in Add, the
         // whole body lit by it would glow.
+        // The body takes the light on its lit side only, fading out before
+        // the middle: laid over the whole body, a pale light whitened all of
+        // it (a milky veil, the colours greyed).
+        final litSide = ((along + _litFrom) / (1 + _litFrom)).clamp(0.0, 1.0);
         final facingLight = math.max(
           math.max(0.0, nx * lx + ny * ly) * edgeFalloff,
-          (0.5 + 0.5 * along) * _bodyShading * (primaryGlows ? .35 : 1),
+          litSide *
+              litSide *
+              (3 - 2 * litSide) *
+              _bodyLight *
+              (primaryGlows ? .35 : 1),
         );
         final facingShadow = math.max(
           math.max(0.0, -(nx * lx + ny * ly)) * edgeFalloff,
           (0.5 - 0.5 * along) * _bodyShading,
         );
-        var r = subject[idx].toDouble();
-        var g = subject[idx + 1].toDouble();
-        var b = subject[idx + 2].toDouble();
-        if (toneMatch > 0) (r, g, b) = _matchTones(r, g, b, tones, toneMatch);
-        final originalLuma = _luma(r.round(), g.round(), b.round());
-        final originalChroma = _rgbChroma(r, g, b);
+        // What depends on the colour alone is worked out once per colour (a
+        // drawing has few): the colour brought into the background's tones,
+        // its brightness and colourfulness and how much the light and shadow
+        // may change it.
+        final key =
+            (subject[idx] << 16) | (subject[idx + 1] << 8) | subject[idx + 2];
+        final Float64List info;
+        final int at;
+        if (cacheColours) {
+          final slot = ((key * 0x9E3779B1) & 0xFFFFFFFF) >> _colourSlotShift;
+          at = slot * 7;
+          info = colourValues;
+          if (colourKeys[slot] != key) {
+            colourKeys[slot] = key;
+            _colourInfo(key, tones, toneMatch, materialProtection, info, at);
+            // A picture with hardly a colour twice (a photo, noise) is
+            // worked out without the cache.
+            if (++colourMisses == 4096 && colourLookups < 4096 * 1.25) {
+              cacheColours = false;
+            }
+          }
+          colourLookups++;
+        } else {
+          at = 0;
+          info = colourScratch;
+          _colourInfo(key, tones, toneMatch, materialProtection, info, 0);
+        }
+        var r = info[at];
+        var g = info[at + 1];
+        var b = info[at + 2];
+        final originalLuma = info[at + 3];
+        final darkFactor = info[at + 5];
+        final lightFactor = info[at + 6];
+        final r0 = r, g0 = g, b0 = b;
 
         // 環境光は対象全体へオーバーレイで（全体の色の方向）。縁ほど少し
         // 強くする。
         final ambientAmount =
-            global *
-            ambientStrength *
-            (0.70 + edgeFalloff * 0.30) *
-            _materialFactor(
-              originalLuma,
-              originalChroma,
-              materialProtection,
-              false,
-            );
+            global * ambientStrength * (0.70 + edgeFalloff * 0.30) * darkFactor;
         (r, g, b) = _blendProtected(
           r,
           g,
@@ -695,16 +847,7 @@ class BackgroundAcclimationEngine {
           mode: LayerBlendMode.overlay,
         );
 
-        final lightAmount =
-            global *
-            lightStrength *
-            facingLight *
-            _materialFactor(
-              originalLuma,
-              originalChroma,
-              materialProtection,
-              true,
-            );
+        final lightAmount = global * lightStrength * facingLight * lightFactor;
         // The main light in Hard Light, or, a strong coloured light (neon),
         // glowing in Add.
         (r, g, b) = _blendProtected(
@@ -742,22 +885,12 @@ class BackgroundAcclimationEngine {
             originalLuma,
             materialProtection,
             true,
-            mode: isGlowingLight(entry.$3.color)
-                ? LayerBlendMode.addition
-                : LayerBlendMode.screen,
+            mode: entry.$4,
           );
         }
 
         final shadowAmount =
-            global *
-            shadowStrength *
-            facingShadow *
-            _materialFactor(
-              originalLuma,
-              originalChroma,
-              materialProtection,
-              false,
-            );
+            global * shadowStrength * facingShadow * darkFactor;
         (r, g, b) = _blendProtected(
           r,
           g,
@@ -789,37 +922,44 @@ class BackgroundAcclimationEngine {
           mode: LayerBlendMode.screen,
         );
 
-        // 輪郭直近の背景色を局所的な色移り（周りからの反射）としてスクリーンで
-        // 加える。近傍の実色を使うため「足元は地面色」などの意味認識を決め打ち
-        // しない。
-        if (bleedStrength > 0 && edgeFalloff > 0.05 && nlen > 0.001) {
-          final sampleDistance = math.max(
-            2.0,
-            math.min(filter.bgBlendSamplingBand, 18.0),
-          );
-          final bx = (x + nx * sampleDistance).round();
-          final by = (y + ny * sampleDistance).round();
-          if (bx >= 0 && by >= 0 && bx < width && by < height) {
-            final bi = (by * width + bx) * 4;
-            if (background[bi + 3] >= 16) {
-              final localColor = _argb(
-                background[bi],
-                background[bi + 1],
-                background[bi + 2],
-              );
-              final amount = global * bleedStrength * edgeFalloff * 0.36;
-              (r, g, b) = _blendProtected(
-                r,
-                g,
-                b,
-                localColor,
-                amount,
-                originalLuma,
-                materialProtection,
-                false,
-                mode: LayerBlendMode.screen,
-              );
-            }
+        if (materialProtection > 0) {
+          (r, g, b) = _keepColourfulness(r, g, b, r0, g0, b0, keptShare);
+        }
+
+        // Light wrap (色移り): within [wrap] px of the outline, the colour of
+        // the background around the edge (the average of the background
+        // outside the drawing near it, [outside]) spills over the edge
+        // in Screen (a strong coloured light, in Add), as much as it is
+        // light: the sky of a sunset or a neon tube shows on the edge facing
+        // it, a dark wall barely at all.
+        if (wraps && edgeDistance < wrap) {
+          final o = outsideIndex(x, y);
+          final sum = o < 0 ? 0.0 : outside[o + 3];
+          final w = sum * outsideShare;
+          // Only where there is enough background around.
+          if (w > _wrapCover) {
+            final localColor = _argb(
+              (outside[o] / sum).round(),
+              (outside[o + 1] / sum).round(),
+              (outside[o + 2] / sum).round(),
+            );
+            final near = 1 - edgeDistance / wrap;
+            final cover = math.min(1.0, (w - _wrapCover) * 4);
+            final amount =
+                global * bleedStrength * near * near * cover * _wrapGain;
+            (r, g, b) = _blendProtected(
+              r,
+              g,
+              b,
+              localColor,
+              amount,
+              originalLuma,
+              materialProtection,
+              true,
+              mode: isGlowingLight(localColor)
+                  ? LayerBlendMode.addition
+                  : LayerBlendMode.screen,
+            );
           }
         }
 
@@ -842,9 +982,58 @@ class BackgroundAcclimationEngine {
     return result;
   }
 
-  /// How strongly the light-to-shadow gradient across the whole body lights
-  /// and shades the drawing, relative to the outline facing the light.
+  /// What [apply] needs of a drawing colour ([key], 0xRRGGBB) alone, into
+  /// [out] from [at]: the colour brought into the background's [tones], its
+  /// brightness, its colourfulness, and how much the shadow side and the
+  /// light may change it.
+  static void _colourInfo(
+    int key,
+    BackgroundTones tones,
+    double toneMatch,
+    double materialProtection,
+    Float64List out,
+    int at,
+  ) {
+    var r = ((key >> 16) & 0xFF).toDouble();
+    var g = ((key >> 8) & 0xFF).toDouble();
+    var b = (key & 0xFF).toDouble();
+    if (toneMatch > 0) (r, g, b) = _matchTones(r, g, b, tones, toneMatch);
+    final luma = _luma(r.round(), g.round(), b.round());
+    final chroma = _rgbChroma(r, g, b);
+    out[at] = r;
+    out[at + 1] = g;
+    out[at + 2] = b;
+    out[at + 3] = luma;
+    out[at + 4] = chroma;
+    out[at + 5] = _materialFactor(luma, chroma, materialProtection, false);
+    out[at + 6] = _materialFactor(luma, chroma, materialProtection, true);
+  }
+
+  /// How strongly 「素材の保護」 keeps dark lines from being lifted by a light
+  /// (at 1 / [_lineGuard] of the setting and above, fully).
+  static const double _lineGuard = 4 / 3;
+
+  /// The per-colour cache holds 2^(32 - [_colourSlotShift]) colours.
+  static const int _colourSlotShift = 20;
+
+  /// How strongly the light-to-shadow gradient across the whole body shades
+  /// the drawing, relative to the outline facing away from the light.
   static const double _bodyShading = 0.8;
+
+  /// The light wrap's width as a share of the drawing's size, and how
+  /// strongly it shows at the outline at full 「色移り」.
+  static const double _wrapShare = 0.045;
+  static const double _wrapGain = 1.8;
+
+  /// How much of the light wrap's surroundings must be background (rather
+  /// than the drawing or the canvas edge) for it to take their colour.
+  static const double _wrapCover = 0.04;
+
+  /// How strongly the lit side of the body takes the light, relative to the
+  /// outline facing it, and from how far before the middle (as a share of
+  /// the body's reach) it starts.
+  static const double _bodyLight = 0.5;
+  static const double _litFrom = 0.2;
 
   static BackgroundAcclimationAnalysis _fallback(FilterDef filter) {
     final base = filter.bgBlendColor == -1 ? 0xFF808080 : filter.bgBlendColor;
@@ -909,6 +1098,52 @@ class BackgroundAcclimationEngine {
     return _chroma(color) >= .6 && hi >= 180;
   }
 
+  /// The blended colour ([r], [g], [b]) keeping at least [keptShare] of
+  /// the colourfulness of the drawing's own colour ([r0], [g0], [b0])
+  /// ([_keptColour] times the square root of 「素材の保護」): a light or
+  /// shadow of the opposite hue (a cyan neon on skin, a warm sunset on a
+  /// blue shirt) otherwise cancels the colour out to grey. What is missing
+  /// is made up with the drawing's own colour, so its hue shows through the
+  /// light's, as an artist keeps the local colour under coloured light.
+  /// Brightness stays.
+  static (double, double, double) _keepColourfulness(
+    double r,
+    double g,
+    double b,
+    double r0,
+    double g0,
+    double b0,
+    double keptShare,
+  ) {
+    final l0 = r0 * 0.2126 + g0 * 0.7152 + b0 * 0.0722;
+    final c0r = r0 - l0, c0g = g0 - l0, c0b = b0 - l0;
+    final before = c0r * c0r + c0g * c0g + c0b * c0b;
+    if (before <= 1) return (r, g, b);
+    final l = r * 0.2126 + g * 0.7152 + b * 0.0722;
+    final cr = r - l, cg = g - l, cb = b - l;
+    final afterSquared = cr * cr + cg * cg + cb * cb;
+    // As colourful for its brightness: a colour darkened by a shadow keeps
+    // its saturation, not its distance from grey.
+    final scale = l0 <= 1 ? 1.0 : (l / l0).clamp(0.0, 1.5);
+    // Compared squared first: most colours keep enough by themselves.
+    final wantSquared = keptShare * keptShare * before * scale * scale;
+    if (afterSquared >= wantSquared) return (r, g, b);
+    final base = math.sqrt(before);
+    final want = keptShare * base * scale;
+    final after = math.sqrt(afterSquared);
+    if (after >= want) return (r, g, b);
+    final add = (want - after) / base;
+    return (
+      (r + c0r * add).clamp(0.0, 255.0),
+      (g + c0g * add).clamp(0.0, 255.0),
+      (b + c0b * add).clamp(0.0, 255.0),
+    );
+  }
+
+  /// How much of the drawing's colourfulness (for its brightness) the blend
+  /// keeps at least, at full 「素材の保護」.
+  static const double _keptColour = 0.9;
+
   static (double, double, double) _blendProtected(
     double r,
     double g,
@@ -920,7 +1155,16 @@ class BackgroundAcclimationEngine {
     bool isLight, {
     LayerBlendMode mode = LayerBlendMode.hardLight,
   }) {
-    final t = amount.clamp(0.0, 1.0);
+    var t = amount.clamp(0.0, 1.0);
+    if (isLight && protection > 0) {
+      // Dark lines stay dark: a light, reflection or colour from around
+      // lifts them only a little (lifted, they turned grey or brown).
+      // From three quarters of 「素材の保護」 up (the default), lines take
+      // none of it.
+      final dark = ((originalLuma - .1) / .35).clamp(0.0, 1.0);
+      final guard = math.min(1.0, protection * _lineGuard);
+      t *= 1 - guard * (1 - dark * dark * (3 - 2 * dark));
+    }
     if (t <= 0) return (r, g, b);
     // The background's light and colour are laid over as a layer in [mode]
     // would be: the light and shadow in Hard Light (light colours brighten,
@@ -1029,6 +1273,65 @@ class BackgroundAcclimationEngine {
     );
   }
 
+  /// [data] (4 channels, [w] x [h]) replaced by its box sums over
+  /// (2[r] + 1) pixels each way, the edges repeated. Whole numbers stay
+  /// exact. The columns are summed a row at a time.
+  static void _boxSumInPlace(Float64List data, int w, int h, int r) {
+    if (w <= 0 || h <= 0 || r <= 0) return;
+    final stride = w * 4;
+    final line = Float64List(stride);
+    for (var y = 0; y < h; y++) {
+      final row = y * stride;
+      for (var c = 0; c < 4; c++) {
+        var sum = 0.0;
+        for (var k = -r; k <= r; k++) {
+          final x = k < 0 ? 0 : (k > w - 1 ? w - 1 : k);
+          sum += data[row + x * 4 + c];
+        }
+        for (var x = 0; x < w; x++) {
+          line[x * 4 + c] = sum;
+          final out = x - r < 0 ? 0 : x - r;
+          final into = x + r + 1 > w - 1 ? w - 1 : x + r + 1;
+          sum += data[row + into * 4 + c] - data[row + out * 4 + c];
+        }
+      }
+      data.setRange(row, row + stride, line);
+    }
+    // Down the columns: one running sum per column, moved a row at a time.
+    final column = Float64List(stride);
+    for (var k = -r; k <= r; k++) {
+      final row = (k < 0 ? 0 : (k > h - 1 ? h - 1 : k)) * stride;
+      for (var i = 0; i < stride; i++) {
+        column[i] += data[row + i];
+      }
+    }
+    // Each row's own sums are kept, before the row is overwritten, for as
+    // long as the window still reaches back to it.
+    final kept = 2 * r + 2;
+    final ring = Float64List(math.min(kept, h) * stride);
+    final ringRows = math.min(kept, h);
+    for (var y = 0; y < h; y++) {
+      final row = y * stride;
+      final slot = (y % ringRows) * stride;
+      ring.setRange(slot, slot + stride, data, row);
+      data.setRange(row, row + stride, column);
+      final outY = y - r < 0 ? 0 : y - r;
+      final intoY = y + r + 1 > h - 1 ? h - 1 : y + r + 1;
+      final out = (outY % ringRows) * stride;
+      if (intoY > y) {
+        final into = intoY * stride;
+        for (var i = 0; i < stride; i++) {
+          column[i] += data[into + i] - ring[out + i];
+        }
+      } else {
+        final into = (intoY % ringRows) * stride;
+        for (var i = 0; i < stride; i++) {
+          column[i] += ring[into + i] - ring[out + i];
+        }
+      }
+    }
+  }
+
   /// [background] (premultiplied RGBA) blurred by [radius] px: two passes
   /// of a box blur each way, close to a Gaussian. 0 leaves it as it is.
   @visibleForTesting
@@ -1054,18 +1357,27 @@ class BackgroundAcclimationEngine {
     void rows() {
       for (var y = 0; y < height; y++) {
         final row = y * width * 4;
-        for (var c = 0; c < 4; c++) {
-          var sum = 0.0;
-          for (var k = -box; k <= box; k++) {
-            final x = k < 0 ? 0 : (k > width - 1 ? width - 1 : k);
-            sum += work[row + x * 4 + c];
-          }
-          for (var x = 0; x < width; x++) {
-            next[row + x * 4 + c] = sum / size;
-            final out = x - box < 0 ? 0 : x - box;
-            final into = x + box + 1 > width - 1 ? width - 1 : x + box + 1;
-            sum += work[row + into * 4 + c] - work[row + out * 4 + c];
-          }
+        var s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
+        for (var k = -box; k <= box; k++) {
+          final i = row + (k < 0 ? 0 : (k > width - 1 ? width - 1 : k)) * 4;
+          s0 += work[i];
+          s1 += work[i + 1];
+          s2 += work[i + 2];
+          s3 += work[i + 3];
+        }
+        for (var x = 0; x < width; x++) {
+          final o = row + x * 4;
+          next[o] = s0 / size;
+          next[o + 1] = s1 / size;
+          next[o + 2] = s2 / size;
+          next[o + 3] = s3 / size;
+          final out = row + (x - box < 0 ? 0 : x - box) * 4;
+          final into =
+              row + (x + box + 1 > width - 1 ? width - 1 : x + box + 1) * 4;
+          s0 += work[into] - work[out];
+          s1 += work[into + 1] - work[out + 1];
+          s2 += work[into + 2] - work[out + 2];
+          s3 += work[into + 3] - work[out + 3];
         }
       }
       final swap = work;
