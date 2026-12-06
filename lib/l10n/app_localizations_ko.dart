@@ -4905,7 +4905,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get canvasSelectionApplyButton => '변형 적용';
 
   @override
-  String get canvasSelectionApplyTooltip => '변형을 확정하고 선택 도구를 종료';
+  String get canvasSelectionApplyTooltip => '변형과 선택 영역을 유지하고 선택 도구를 종료';
 
   @override
   String get canvasSelectionSliderMoveX => 'X 이동';
@@ -5271,6 +5271,26 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get layerPanelBrightnessToAlphaOpacityLocked =>
       '이 레이어는 불투명도가 잠겨 있어 “명도로 투명화”를 사용할 수 없습니다. 레이어 설정에서 “불투명도 잠금”을 끄세요.';
+
+  @override
+  String get layerPanelSelectionLayerName => '선택 레이어';
+
+  @override
+  String get layerPanelSelectionReset => '선택 영역 초기화';
+
+  @override
+  String get layerPanelClearPixels => '그린 내용 지우기';
+
+  @override
+  String get layerPanelClearPixelsInSelection => '선택 영역 안만 지웁니다';
+
+  @override
+  String get canvasSelectionLayerNotice =>
+      '선택 레이어에서는 펜·지우개·페인트통으로 선택 영역을 그릴 수 있습니다. 다른 작업은 그림 레이어를 선택한 뒤 하세요.';
+
+  @override
+  String get layerPanelClearOpacityLocked =>
+      '이 레이어는 불투명도가 잠겨 있어 그린 내용을 지울 수 없습니다. 레이어 설정에서 “불투명도 잠금”을 끄세요.';
 
   @override
   String get layerPreviewLoadFailed => '이 레이어의 그림을 표시하지 못했습니다';

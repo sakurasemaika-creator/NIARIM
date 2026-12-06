@@ -304,6 +304,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
   int _selectAllSelectionToken = 0;
   int _clearSelectionToken = 0;
 
+  // レイヤーパレットの一番上の「選択レイヤー」を選んでいる間（ペン・消しゴム・
+  // バケツは絵ではなく選択範囲を描く。所有者の依頼、2026-12-06）。描く
+  // レイヤーを選ぶと戻る。
+  bool _editingSelection = false;
+
   bool get _isSelectionToolActive =>
       _currentTool == DrawingTool.selectRect ||
       _currentTool == DrawingTool.selectLasso ||
@@ -567,24 +572,41 @@ class _CanvasScreenState extends State<CanvasScreen> {
     int density = 1,
     bool selectionOnly = false,
     bool chooseDensity = false,
-  }) => setState(() {
-    _toolBeforeMesh = _currentTool;
-    _closeAllOverlayPanels();
-    _meshDensityChoosable = chooseDensity;
-    _meshDensity = density;
-    _meshSelectionOnly = selectionOnly;
-    _meshRotateDeg = 0.0;
-    _meshScaleValue = 1.0;
-    _currentTool = DrawingTool.meshTransform;
-  });
+  }) {
+    // 選択レイヤーを選んでいる間は、絵を変形しない（どのレイヤーを変形するか
+    // 見えないまま絵を書き換えない）。
+    if (_editingSelection) {
+      _showSelectionLayerNotice();
+      return;
+    }
+    setState(() {
+      _toolBeforeMesh = _currentTool;
+      _closeAllOverlayPanels();
+      _meshDensityChoosable = chooseDensity;
+      _meshDensity = density;
+      _meshSelectionOnly = selectionOnly;
+      _meshRotateDeg = 0.0;
+      _meshScaleValue = 1.0;
+      _currentTool = DrawingTool.meshTransform;
+    });
+  }
 
   /// 自由変形・メッシュ変形の確定（コントロールパネルの「適用」ボタン）。
-  /// 選択範囲の中を変形していたときは、適用した後に選択を解除する（所有者の
-  /// 判断、2026-12-02。解除はキャンバスが書き終えてから行う）。
+  /// 選択範囲の中を変形していたときは、選択範囲を変形した形のまま残して
+  /// 選択ツールへ戻る（所有者の依頼、2026-12-06「範囲選択したあと変形適用
+  /// しても選択範囲は消えずに保持しておいて下さい」。2026-12-02の「適用したら
+  /// 選択を解除」を改めた）。
   void _applyMeshTransform() => setState(() {
     _meshCommitToken++;
+    final back = _toolBeforeMesh;
     _toolBeforeMesh = null;
-    _currentTool = DrawingTool.pen;
+    _currentTool =
+        _hasActiveSelection &&
+            (back == DrawingTool.selectRect ||
+                back == DrawingTool.selectLasso ||
+                back == DrawingTool.selectMagicWand)
+        ? back!
+        : DrawingTool.pen;
   });
 
   /// 自由変形・メッシュ変形のキャンセル（コントロールパネルの「キャンセル」
@@ -1871,6 +1893,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
     showLayerLockedNotice(context);
   }
 
+  /// 選択レイヤーを選んでいる間に、選択範囲を描けないツール・操作を使った
+  /// とき。
+  void _showSelectionLayerNotice() {
+    if (!mounted) return;
+    showLayerLockedNotice(context, selectionLayer: true);
+  }
+
   void _showMaterialLayerNotice() {
     if (!mounted) return;
     showLayerLockedNotice(context, material: true);
@@ -2148,6 +2177,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
         selectionTransformCommitToken: _selectionTransformCommitToken,
         selectionTransformCommitValues: _selectionTransformCommitValues,
         selectionTransformCancelToken: _selectionTransformCancelToken,
+        editsSelection: _editingSelection,
+        onSelectionLayerEdit: _showSelectionLayerNotice,
         onLockedLayerEdit: _showLockedLayerNotice,
         onMaterialLayerEdit: _showMaterialLayerNotice,
         onTextLayerEdit: _showTextLayerNotice,
@@ -2705,10 +2736,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       frameIndex: _currentFrame,
                       onEditTextLayer: _onEditTextLayerTapped,
                       currentLayerId: _currentLayerId,
-                      onLayerSelected: (id) =>
-                          setState(() => _currentLayerId = id),
+                      onLayerSelected: _selectDrawingLayer,
                       selectAllToken: _layerSelectAllToken,
                       selectionMask: _canvasSelectionMask,
+                      selectionLayerActive: _editingSelection,
+                      onSelectSelectionLayer: _selectSelectionLayer,
+                      onResetSelection: _resetSelectionFromLayer,
+                      onInvertSelection: _invertSelectionFromLayer,
                       onImportImage: _pickImageToPlace,
                     ),
                   ),
@@ -2867,6 +2901,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
       };
     }
     p = canonicalCanvasDock(p);
+    // 選択レイヤーを選んでいる間は、絵を書き換えるパネルを開かない（どの
+    // レイヤーを書き換えるか見えないまま絵を変えない）。
+    if (visible &&
+        _editingSelection &&
+        (p == CanvasDockPanel.filter || p == CanvasDockPanel.colorAdjust)) {
+      _showSelectionLayerNotice();
+      return;
+    }
     final phone = !isWideScreen(context, listen: false);
     setState(() {
       // スマホの浮かぶパネルは1枚ずつ（2枚目を開くと前の1枚が下敷きになり、
@@ -3079,7 +3121,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
       selectionMask: _canvasSelectionMask,
       onClose: () => _setDesktopPanelVisible(CanvasDockPanel.layer, false),
       onEditTextLayer: _onEditTextLayerTapped,
-      onLayerSelected: (id) => setState(() => _currentLayerId = id),
+      onLayerSelected: _selectDrawingLayer,
+      selectionLayerActive: _editingSelection,
+      onSelectSelectionLayer: _selectSelectionLayer,
+      onResetSelection: _resetSelectionFromLayer,
+      onInvertSelection: _invertSelectionFromLayer,
       onImportImage: _pickImageToPlace,
     ),
     CanvasDockPanel.tone => _penSubToolPanel(),
@@ -3793,7 +3839,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
   Widget _filterPanel({bool bottomBar = false}) => FilterPanel(
     projectId: widget.projectId,
     sceneId: _currentSceneId,
-    layerId: _currentLayerId,
+    // 選択レイヤーを選んでいる間は絵を書き換えない（PCのドックで開いた
+    // ままのフィルターは適用できない）。
+    layerId: _editingSelection ? null : _currentLayerId,
     frameIndex: _currentFrame,
     bulkFrameIndices: _filterBulkFrames,
     activeCanvasEyedropperTarget: _filterColorEyedropperTarget,
@@ -3878,7 +3926,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     onApplied: () => setState(() => _canvasContentRevision++),
     projectId: widget.projectId,
     sceneId: _currentSceneId,
-    layerId: _currentLayerId,
+    layerId: _editingSelection ? null : _currentLayerId,
     frameIndex: _currentFrame,
     totalFrames: context.read<ProjectService>().frameCount(
       widget.projectId,
@@ -4499,15 +4547,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
             : null,
       ),
     ];
-    // 変形をそのまま確定して選択ツールごと抜ける。
-    // 変形は操作のたびに実画素へ焼かれているので、ここでは
-    // 選択範囲を解除してツールを戻すだけでよい。
+    // 変形を確定して選択ツールを抜ける。選択範囲は動かした形のまま残す
+    // （所有者の依頼、2026-12-06。以前は解除していた）。残した選択範囲の
+    // 中に描け、選択範囲を終えるのはレイヤーパレットの選択レイヤーの
+    // 「選択範囲をリセット」か、選択ツールの「全解除」。
     final apply = chip(
       icon: Icons.check,
       label: l10n.canvasSelectionApplyButton,
       tooltip: l10n.canvasSelectionApplyTooltip,
       emphasized: true,
-      onTap: _exitSelectionTool,
+      onTap: _applySelectionTransform,
     );
 
     List<ButtonSegment<bool>> referenceSegments({required bool labelled}) => [
@@ -4821,6 +4870,35 @@ class _CanvasScreenState extends State<CanvasScreen> {
       onChanged: (v) => setState(() => _meshDensity = v.round()),
     );
   }
+
+  /// 「変形適用」：変形を確定して選択ツールを抜け、ペンへ戻る。選択範囲は
+  /// 残す（変形は操作のたびに実画素へ焼かれ、ツールを替えると確定する）。
+  void _applySelectionTransform() => setState(() {
+    _resetSelectionSliders();
+    _currentTool = DrawingTool.pen;
+  });
+
+  /// レイヤーパレットで描くレイヤーを選んだ（選択レイヤーから戻る）。
+  void _selectDrawingLayer(String id) => setState(() {
+    _currentLayerId = id;
+    _editingSelection = false;
+  });
+
+  /// レイヤーパレットの一番上の選択レイヤーを選んだ（PCのドックで開いた
+  /// ままのフィルター・色調整は、選択レイヤーの間は適用できない）。
+  void _selectSelectionLayer() {
+    if (_editingSelection) return;
+    setState(() => _editingSelection = true);
+  }
+
+  void _invertSelectionFromLayer() => setState(() => _invertSelectionToken++);
+
+  /// 選択レイヤーの「選択範囲をリセット」：選択範囲を解除して範囲選択を
+  /// 終え、描くレイヤーへ戻る。
+  void _resetSelectionFromLayer() => setState(() {
+    _clearSelectionToken++;
+    _editingSelection = false;
+  });
 
   void _resetSelectionSliders() {
     _selectionMoveX = 0;

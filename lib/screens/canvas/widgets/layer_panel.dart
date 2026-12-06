@@ -94,6 +94,16 @@ class LayerPanel extends StatefulWidget {
   final void Function({required bool fill, String? replaceLayerId})?
   onImportImage;
 
+  /// The 「選択レイヤー」 row pinned at the top of the palette (shown when
+  /// [onSelectSelectionLayer] is given): choosing it makes the canvas's pen,
+  /// eraser and bucket draw the selection instead of the picture
+  /// ([selectionLayerActive] while it is the one chosen). Its ︙ resets
+  /// ([onResetSelection]: the selection ends) or inverts the selection.
+  final bool selectionLayerActive;
+  final VoidCallback? onSelectSelectionLayer;
+  final VoidCallback? onResetSelection;
+  final VoidCallback? onInvertSelection;
+
   const LayerPanel({
     super.key,
     required this.onClose,
@@ -107,6 +117,10 @@ class LayerPanel extends StatefulWidget {
     this.selectAllToken = 0,
     this.selectionMask,
     this.onImportImage,
+    this.selectionLayerActive = false,
+    this.onSelectSelectionLayer,
+    this.onResetSelection,
+    this.onInvertSelection,
   });
 
   @override
@@ -756,6 +770,12 @@ class _LayerPanelState extends State<LayerPanel> {
           return Column(
             children: [
               if (!scrollControls) ...header,
+              // 選択レイヤーはいつも一覧の上に固定する（一覧をスクロール
+              // しても隠れない。所有者の依頼、2026-12-06）。
+              if (widget.onSelectSelectionLayer != null) ...[
+                _selectionLayerRow(context, canvasBackground),
+                const Divider(height: 1),
+              ],
               // 選んだ行の背景を一覧の外（上のボタン）へはみ出させない
               // （末尾のclipListInk）。
               Expanded(
@@ -827,9 +847,13 @@ class _LayerPanelState extends State<LayerPanel> {
                         final layer = layers[index];
                         // The selected background identifies the drawing layer.
                         // A folder chosen for adding children has its own accent.
-                        final isSelected = widget.currentLayerId == null
-                            ? index == _selectedIndex
-                            : layer.id == widget.currentLayerId;
+                        // 選択レイヤーを選んでいる間は、描くレイヤーの行は
+                        // 選んだ形にしない（描く先は選択範囲）。
+                        final isSelected =
+                            !widget.selectionLayerActive &&
+                            (widget.currentLayerId == null
+                                ? index == _selectedIndex
+                                : layer.id == widget.currentLayerId);
                         final isChecked = _selectedIds.contains(layer.id);
                         final depth = _depthOf(layer, layers);
                         return TwoFingerVerticalSwipeDetector(
@@ -1243,6 +1267,167 @@ class _LayerPanelState extends State<LayerPanel> {
       ),
     );
     return widget.dockedMode ? panel : MenuSurface(child: panel);
+  }
+
+  /// The 「選択レイヤー」 row: laid out as a layer row (the 40px slot of the
+  /// eye holds the selection's mark, the thumbnail shows the selection on the
+  /// paper), chosen with a tap, with its own ︙.
+  Widget _selectionLayerRow(BuildContext context, int canvasBackground) {
+    final l10n = AppLocalizations.of(context)!;
+    final tiles = context.read<ProjectService>().tileManagerOf(
+      widget.projectId,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: ListTile(
+        key: const ValueKey('layerPanelSelectionLayer'),
+        selected: widget.selectionLayerActive,
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+        horizontalTitleGap: 6,
+        minLeadingWidth: 0,
+        minVerticalPadding: 4,
+        // 名前の始まりを描くレイヤーの行（目40・種別の印12＋4・絵24）に
+        // そろえる。
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 40,
+              height: 40,
+              child: Center(child: Icon(Icons.highlight_alt, size: 18)),
+            ),
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 24,
+              height: 24,
+              child: CustomPaint(
+                painter: _SelectionMaskThumbnailPainter(
+                  mask: widget.selectionMask,
+                  canvasWidth: tiles.canvasWidth,
+                  canvasHeight: tiles.canvasHeight,
+                  paper: Color(canvasBackground),
+                ),
+              ),
+            ),
+          ],
+        ),
+        // The row's own name (not a name the user gave): wraps to a second
+        // line instead of being cut.
+        title: wordsText(
+          context,
+          l10n.layerPanelSelectionLayerName,
+          style: localizedHeadingStyle(
+            context,
+            const TextStyle(fontSize: 12, height: kHeadingLineHeight),
+          ),
+        ),
+        trailing: Tooltip(
+          message: MaterialLocalizations.of(context).showMenuTooltip,
+          child: GestureDetector(
+            key: const ValueKey('layerPanelSelectionLayerMenu'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _showSelectionLayerMenu(context),
+            child: const _RowActionTarget(
+              child: Icon(Icons.more_vert, size: 18),
+            ),
+          ),
+        ),
+        onTap: widget.onSelectSelectionLayer,
+      ),
+    );
+  }
+
+  /// The selection layer's ︙: 「選択範囲をリセット」 ends the selection (and
+  /// goes back to drawing on the layer), 「選択範囲を反転」 inverts it.
+  void _showSelectionLayerMenu(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final hasSelection = widget.selectionMask != null;
+    final reset = widget.onResetSelection;
+    final invert = widget.onInvertSelection;
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => ScrollableSheetBody(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                l10n.layerPanelSelectionLayerName,
+                style: localizedHeadingStyle(
+                  context,
+                  const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+            ListTile(
+              key: const ValueKey('selectionLayerReset'),
+              leading: const Icon(Icons.deselect),
+              title: wordsText(context, l10n.layerPanelSelectionReset),
+              enabled:
+                  reset != null &&
+                  (hasSelection || widget.selectionLayerActive),
+              onTap: () {
+                Navigator.pop(ctx);
+                reset?.call();
+              },
+            ),
+            ListTile(
+              key: const ValueKey('selectionLayerInvert'),
+              leading: const Icon(Icons.invert_colors_outlined),
+              title: wordsText(context, l10n.canvasInvertSelectionTooltip),
+              enabled: invert != null && hasSelection,
+              onTap: () {
+                Navigator.pop(ctx);
+                invert?.call();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 「描画内容をクリア」：今のコマのこのレイヤーの絵を消す（選択範囲が
+  /// あればその中だけ）。1手で取り消せる。
+  void _clearLayer(BuildContext context, model.Layer layer) {
+    try {
+      context.read<ProjectService>().clearLayerPixels(
+        projectId: widget.projectId,
+        sceneId: widget.sceneId,
+        frameIndex: widget.frameIndex,
+        layerId: layer.id,
+        selection: widget.selectionMask,
+      );
+    } on LayerLockedException catch (e) {
+      showLayerLockedNotice(context, clearOpacity: e.opacity);
+      return;
+    }
+    setState(
+      () => _thumbRevision[layer.id] = (_thumbRevision[layer.id] ?? 0) + 1,
+    );
+  }
+
+  /// The ︙ item 「描画内容をクリア」 for a layer whose picture is drawn.
+  Widget _clearLayerTile(
+    BuildContext context,
+    BuildContext sheet,
+    model.Layer layer,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListTile(
+      key: const ValueKey('layerOptionsClear'),
+      leading: const Icon(Icons.layers_clear),
+      title: wordsText(context, l10n.layerPanelClearPixels),
+      subtitle: widget.selectionMask == null
+          ? null
+          : wordsText(context, l10n.layerPanelClearPixelsInSelection),
+      onTap: () {
+        Navigator.pop(sheet);
+        _clearLayer(context, layer);
+      },
+    );
   }
 
   Future<void> _copyLayerWithGesture(
@@ -1917,6 +2102,7 @@ class _LayerPanelState extends State<LayerPanel> {
                   _showPartAssignDialog(context, layer);
                 },
               ),
+            if (isCommon || isLineart) _clearLayerTile(context, ctx, layer),
             if (isLineart)
               ListTile(
                 leading: const Icon(Icons.auto_fix_high),
@@ -2684,6 +2870,10 @@ class _LayerPanelState extends State<LayerPanel> {
                   _flipLayer(context, layer, horizontal: horizontal);
                 },
               ),
+          // 描いた絵を消す（選択範囲があればその中だけ。所有者の依頼、
+          // 2026-12-06）。文字・素材は自分のデータから描き直すので出さない。
+          if (ProjectService.canFlipLayerPixels(layer.type))
+            _clearLayerTile(context, ctx, layer),
           // 線画の上に無い自動塗りレイヤーは、自分のパーツの色で塗る。
           // そのパーツをここで選び直せる（線画の下の自動塗りレイヤーは
           // 線画のパーツで塗るので、線画の︙の「パーツ設定」で選ぶ）。
@@ -4064,6 +4254,73 @@ class _LayerThumbnailState extends State<_LayerThumbnail> {
       child: image == null ? null : RawImage(image: image, fit: BoxFit.contain),
     );
   }
+}
+
+/// The selection layer's thumbnail: the selection in the canvas's selection
+/// colour over the paper, fitted like a layer's thumbnail.
+class _SelectionMaskThumbnailPainter extends CustomPainter {
+  _SelectionMaskThumbnailPainter({
+    required this.mask,
+    required this.canvasWidth,
+    required this.canvasHeight,
+    required this.paper,
+  });
+
+  final Uint8List? mask;
+  final int canvasWidth;
+  final int canvasHeight;
+  final Color paper;
+
+  // The canvas shows the selection in this blue (see-through there); here it
+  // is drawn stronger so the small shape reads.
+  static const Color _tint = Color(0xCC2196F3);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = paper);
+    final mask = this.mask;
+    if (mask == null ||
+        canvasWidth <= 0 ||
+        canvasHeight <= 0 ||
+        mask.length != canvasWidth * canvasHeight) {
+      return;
+    }
+    final fit = math.min(size.width / canvasWidth, size.height / canvasHeight);
+    final w = canvasWidth * fit;
+    final h = canvasHeight * fit;
+    final left = (size.width - w) / 2;
+    final top = (size.height - h) / 2;
+    // Two samples per logical pixel are enough for a 24px mark.
+    final cols = math.max(1, (w * 2).round());
+    final rows = math.max(1, (h * 2).round());
+    final cellW = w / cols;
+    final cellH = h / rows;
+    final path = Path();
+    for (var r = 0; r < rows; r++) {
+      final y = ((r + 0.5) / rows * canvasHeight).floor().clamp(
+        0,
+        canvasHeight - 1,
+      );
+      for (var c = 0; c < cols; c++) {
+        final x = ((c + 0.5) / cols * canvasWidth).floor().clamp(
+          0,
+          canvasWidth - 1,
+        );
+        if (mask[y * canvasWidth + x] == 0) continue;
+        path.addRect(
+          Rect.fromLTWH(left + c * cellW, top + r * cellH, cellW, cellH),
+        );
+      }
+    }
+    canvas.drawPath(path, Paint()..color = _tint);
+  }
+
+  @override
+  bool shouldRepaint(_SelectionMaskThumbnailPainter old) =>
+      !identical(old.mask, mask) ||
+      old.canvasWidth != canvasWidth ||
+      old.canvasHeight != canvasHeight ||
+      old.paper != paper;
 }
 
 /// レイヤーの行の右の操作（︙・結合・削除・並べ替え）の押せる所。

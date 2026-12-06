@@ -4878,7 +4878,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get canvasSelectionApplyButton => '変形適用';
 
   @override
-  String get canvasSelectionApplyTooltip => '変形を確定して選択ツールを終了';
+  String get canvasSelectionApplyTooltip => '変形を確定して選択ツールを終了し、選択範囲は残す';
 
   @override
   String get canvasSelectionSliderMoveX => 'X移動';
@@ -5244,6 +5244,26 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get layerPanelBrightnessToAlphaOpacityLocked =>
       'このレイヤーは不透明度ロック中のため、「明度で透過」は使えません。レイヤーの設定で「不透明度ロック」をオフにしてください。';
+
+  @override
+  String get layerPanelSelectionLayerName => '選択レイヤー';
+
+  @override
+  String get layerPanelSelectionReset => '選択範囲をリセット';
+
+  @override
+  String get layerPanelClearPixels => '描画内容をクリア';
+
+  @override
+  String get layerPanelClearPixelsInSelection => '選択範囲の中だけを消します';
+
+  @override
+  String get canvasSelectionLayerNotice =>
+      '選択レイヤーでは、ペン・消しゴム・バケツで選択範囲を描けます。ほかの操作は絵のレイヤーを選んでから行ってください。';
+
+  @override
+  String get layerPanelClearOpacityLocked =>
+      'このレイヤーは不透明度ロック中のため、描画内容をクリアできません。レイヤーの設定で「不透明度ロック」をオフにしてください。';
 
   @override
   String get layerPreviewLoadFailed => 'このレイヤーの絵を表示できませんでした';

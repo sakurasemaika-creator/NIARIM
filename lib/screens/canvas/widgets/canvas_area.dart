@@ -480,6 +480,10 @@ Rect exportWarningRectFor(Rect drawingRect, Project? project) {
   return Rect.fromCenter(center: drawingRect.center, width: w, height: h);
 }
 
+/// The see-through blue the canvas shows over the selection (not part of
+/// the picture or its export).
+const Color kSelectionTint = Color(0x552196F3);
+
 class CanvasArea extends StatefulWidget {
   /// テキストツールでキャンバスを押して（動かさずに）離した位置（キャンバスの
   /// 画素）。既にある文字の上なら編集、何も無い所なら新しい文字。
@@ -628,6 +632,15 @@ class CanvasArea extends StatefulWidget {
   final SelectionTransformValues? selectionTransformCommitValues;
   final int selectionTransformCancelToken;
 
+  /// レイヤーパレットの「選択レイヤー」を選んでいる間は真：キャンバスの線は
+  /// 絵ではなく選択範囲を描く（ペンで足し、消しゴム・透明色のペンで削り、
+  /// バケツで塗りつぶす範囲を足す）。絵を書き換えるほかのツールは描かずに
+  /// [onSelectionLayerEdit]を呼ぶ。
+  final bool editsSelection;
+
+  /// [editsSelection]の間に、選択範囲を描けないツールでキャンバスを押した。
+  final VoidCallback? onSelectionLayerEdit;
+
   /// 表示の操作（拡大・縮小・全体表示・回転）。serialが変わったら行う。
   final CanvasViewRequest? viewRequest;
 
@@ -724,6 +737,8 @@ class CanvasArea extends StatefulWidget {
     this.selectionTransformCommitToken = 0,
     this.selectionTransformCommitValues,
     this.selectionTransformCancelToken = 0,
+    this.editsSelection = false,
+    this.onSelectionLayerEdit,
     this.viewRequest,
     this.viewFlipHorizontal = false,
     this.viewFlipVertical = false,
@@ -1169,8 +1184,17 @@ class CanvasAreaState extends State<CanvasArea> {
     // フレーム・シーン・現在レイヤーが変わった場合は現在レイヤー画像も
     // 合成し直す（他のレイヤー変更検知は_recomposeSurroundings内で行う）。
     if (targetChanged) {
-      // 選択範囲はフレームごとの一時状態のため、フレーム切替時にクリアする
-      _clearSelectionMask(notifyAlways: true);
+      if (managerChanged ||
+          oldWidget.currentFrame != widget.currentFrame ||
+          oldWidget.sceneId != widget.sceneId) {
+        // 選択範囲はフレームごとの一時状態のため、フレーム切替時にクリアする
+        _clearSelectionMask(notifyAlways: true);
+      } else {
+        // 描くレイヤーを替えても選択範囲は残す（選択レイヤーで描いた範囲の
+        // 中に、選んだレイヤーで描く）。変形の途中の絵は前のレイヤーのもの
+        // なので、変形だけを確定する。
+        _resetSelectionTransform();
+      }
     }
     _recomposeSurroundings(
       force:
@@ -1954,7 +1978,7 @@ class CanvasAreaState extends State<CanvasArea> {
       if (mask[i] == 0) continue;
       final idx = i * 4;
       // 選択範囲を半透明の水色でハイライト表示（キャンバス上のガイド表示、
-      // 書き出しには含まれない）。
+      // 書き出しには含まれない。[kSelectionTint]）。
       rgba[idx] = 0x21;
       rgba[idx + 1] = 0x96;
       rgba[idx + 2] = 0xF3;
@@ -2319,6 +2343,21 @@ class CanvasAreaState extends State<CanvasArea> {
       return;
     }
 
+    // 選択レイヤーを選んでいる間は、絵ではなく選択範囲を描く（選択ツール・
+    // スポイト・定規のハンドルはそのまま使える）。選択範囲を描けないツールは
+    // 描かずに知らせる（見えていないレイヤーの絵を書き換えない）。
+    if (widget.editsSelection &&
+        !_isSelectionTool &&
+        widget.currentTool != DrawingTool.eyedropper) {
+      if (widget.currentTool == DrawingTool.ruler &&
+          _handleRulerDown(canvasPos)) {
+        return;
+      }
+      if (!_beginSelectionPaint(event, canvasPos)) {
+        _refuseWith(_LayerRefusal.selectionLayer, event);
+      }
+      return;
+    }
     if (widget.currentTool == DrawingTool.text && widget.onTapForText != null) {
       // 押した時点では決めず、離したときに「動かさずに離した＝編集・新しい
       // 文字」か「つかんで動かした＝移動」かを決める。
@@ -2333,13 +2372,16 @@ class CanvasAreaState extends State<CanvasArea> {
       _pickColor(canvasPos);
       return;
     }
+    // 選択レイヤーでは、選択ツールは選択範囲を作るだけ（中の絵は動かさない）。
     if (_isSelectionTool &&
+        !widget.editsSelection &&
         _selectionMask != null &&
         _selectionTransformHitAt(canvasPos) != null &&
         _refuseLockedLayer(event)) {
       return;
     }
     if (_isSelectionTool &&
+        !widget.editsSelection &&
         _selectionMask != null &&
         _beginSelectionTransformIfHit(canvasPos)) {
       // 既存の選択範囲の中・またはハンドルをタップ＝新規選択ではなく
@@ -2500,6 +2542,10 @@ class CanvasAreaState extends State<CanvasArea> {
       _dragLensMaskEdit(canvasPos);
       return;
     }
+    if (event.pointer == _selectionPaintPointer) {
+      _dragSelectionPaint(canvasPos);
+      return;
+    }
     if (_inputHandler.shouldRejectPalmTouch(
       type,
       palmRejectionEnabled: context
@@ -2638,6 +2684,10 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     if (event.pointer == _lensPointer) {
       _endLensMaskEdit();
+      return;
+    }
+    if (event.pointer == _selectionPaintPointer) {
+      _endSelectionPaint();
       return;
     }
     if (event.pointer == _textPointer) {
@@ -3746,16 +3796,11 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   /// 確定（コントロールパネルの「適用」ボタン）：ワープ後の画像をラスタライズ
-  /// してレイヤーのタイルへ書き戻し、Undo履歴へ登録する。
-  /// 適用: puts the warped pixels down and ends the selection they were
-  /// warped in (owner's decision, 2026-12-02: 「適用したら選択を解除しましょう」).
-  Future<void> _commitMeshTransform() async {
-    final selected = _meshSelectionMask ?? _selectionMask;
-    await _putMeshTransformDown();
-    if (mounted && selected != null && identical(selected, _selectionMask)) {
-      _clearSelectionMask();
-    }
-  }
+  /// してレイヤーのタイルへ書き戻し、Undo履歴へ登録する。選択範囲の中を
+  /// 変形していたときは、選択範囲も同じ形に変形して残す（所有者の依頼、
+  /// 2026-12-06「変形適用しても選択範囲は消えずに保持しておいて下さい」。
+  /// 2026-12-02の「適用したら選択を解除」を改めた）。
+  Future<void> _commitMeshTransform() => _putMeshTransformDown();
 
   Future<void> _putMeshTransformDown() async {
     final points = meshControlPoints;
@@ -3800,8 +3845,19 @@ class CanvasAreaState extends State<CanvasArea> {
       }
     }
 
+    // The selection is bent the same way as its pixels, so it stays over
+    // them once the transform is applied.
+    ui.Image? maskImage;
     try {
+      if (mask != null) {
+        final rgba = Uint8List(w * h * 4);
+        for (var i = 0; i < mask.length; i++) {
+          if (mask[i] != 0) rgba[i * 4 + 3] = 255;
+        }
+        maskImage = await _decodeMeshPixels(rgba, w, h);
+      }
       final pixels = await render(copy, background: base);
+      final maskPixels = maskImage == null ? null : await render(maskImage);
       if (!mounted ||
           pixels == null ||
           !identical(tiles, _tileManager) ||
@@ -3810,6 +3866,18 @@ class CanvasAreaState extends State<CanvasArea> {
           _tileManager.isRecordingUndo ||
           _refuseLockedLayer(null)) {
         return;
+      }
+      Uint8List? movedMask;
+      if (mask != null && maskPixels != null) {
+        final moved = Uint8List(w * h);
+        var any = false;
+        for (var i = 0; i < moved.length; i++) {
+          if (maskPixels[i * 4 + 3] >= 128) {
+            moved[i] = 255;
+            any = true;
+          }
+        }
+        if (any) movedMask = moved;
       }
       // The warped pixels go where they were warped to, past the selection
       // they were picked up in too.
@@ -3824,16 +3892,53 @@ class CanvasAreaState extends State<CanvasArea> {
         ),
       );
       tiles.replaceLayerPixels(key, pixels);
-      _finishTileUndo();
+      if (mask == null || movedMask == null) {
+        _finishTileUndo();
+      } else {
+        final before = mask;
+        final after = movedMask;
+        _finishTileUndo(
+          // Undo and Redo bring the selection back with the pixels, while
+          // the selection is still the one they left.
+          wrap: (tileAction) => app_undo.ProjectEditUndoAction(
+            tileAction.description,
+            () {
+              tileAction.undo();
+              _restoreSelectionIfShowing(after, before);
+            },
+            () {
+              tileAction.redo();
+              _restoreSelectionIfShowing(before, after);
+            },
+            undoFrame: tileAction.frameForHistory(redo: false),
+            redoFrame: tileAction.frameForHistory(redo: true),
+          ),
+        );
+        _resetSelectionTransform();
+        _showSelectionMask(after, w, h);
+      }
       _scheduleComposite();
     } catch (error, stack) {
       AppErrorReporter.record(error, stack);
     } finally {
       copy.dispose();
       base?.dispose();
+      maskImage?.dispose();
       _meshCommitInFlight = false;
       if (mounted) _cancelMeshTransform();
     }
+  }
+
+  /// Shows [mask] as the selection if [shown] is still the selection on the
+  /// canvas (it has not been made again or cleared since).
+  void _restoreSelectionIfShowing(Uint8List shown, Uint8List mask) {
+    if (!mounted || !identical(_selectionMask, shown)) return;
+    _resetSelectionTransform();
+    _showSelectionMask(
+      mask,
+      _tileManager.canvasWidth,
+      _tileManager.canvasHeight,
+    );
   }
 
   void _cancelMeshTransform() {
@@ -4068,6 +4173,10 @@ class CanvasAreaState extends State<CanvasArea> {
   /// 残さない（残すと次の操作の記録に混ざって取り消せなくなる）。選択範囲の
   /// 変形・メッシュ変形は確定の操作が別にあるのでここでは触らない。
   void _cancelToolPointer(int pointer) {
+    if (pointer == _selectionPaintPointer) {
+      _abandonSelectionPaint();
+      return;
+    }
     if (pointer == _placementPointer) {
       // 2本目の指（拡大・移動）やOSの取り上げ：画像はつかむ前の所へ戻す。
       final start = _placementStartMatrix;
@@ -4152,11 +4261,21 @@ class CanvasAreaState extends State<CanvasArea> {
     final material = isTimelineMaterialLayerType(layer.type);
     final text = layer.type == LayerType.text;
     if (!layer.isLocked && !material && !text) return false;
-    _lockedNoticeKind = material
-        ? _LayerRefusal.material
-        : text
-        ? _LayerRefusal.text
-        : _LayerRefusal.locked;
+    return _refuseWith(
+      material
+          ? _LayerRefusal.material
+          : text
+          ? _LayerRefusal.text
+          : _LayerRefusal.locked,
+      event,
+    );
+  }
+
+  /// Refuses the press [event] (null for a slider) for [kind]: the tool does
+  /// nothing and the notice for [kind] is shown (for a finger, once it is
+  /// known to be a one-finger touch). Always true.
+  bool _refuseWith(_LayerRefusal kind, PointerEvent? event) {
+    _lockedNoticeKind = kind;
     if (event != null) {
       _toolHandledPointers.remove(event.pointer);
       // 右クリック等、描くボタン以外のマウスの押下は描く操作ではない。
@@ -4190,6 +4309,7 @@ class CanvasAreaState extends State<CanvasArea> {
       _LayerRefusal.locked => widget.onLockedLayerEdit,
       _LayerRefusal.material => widget.onMaterialLayerEdit,
       _LayerRefusal.text => widget.onTextLayerEdit,
+      _LayerRefusal.selectionLayer => widget.onSelectionLayerEdit,
     };
     if (notify == null) return;
     // スライダーの変形はビルド中（didUpdateWidget）に来る。そこから親の
@@ -4301,6 +4421,10 @@ class CanvasAreaState extends State<CanvasArea> {
           scale == 1) {
         return;
       }
+      if (widget.editsSelection) {
+        _refuseWith(_LayerRefusal.selectionLayer, null);
+        return;
+      }
       if (_refuseLockedLayer(null)) return;
       _beginSelectionTransform(bounds.center, _TransformMode.translate, bounds);
       if (!_selectionTransformActive) return;
@@ -4387,9 +4511,24 @@ class CanvasAreaState extends State<CanvasArea> {
       _showSelectionMask(nextMask, w, h);
       _finishTileUndo(
         wrap: (tiles) {
-          void restore(Matrix4 matrix, Uint8List mask, VoidCallback apply) {
-            if (!mounted || !identical(session, _selectionSession)) {
+          void restore(
+            Matrix4 matrix,
+            Uint8List mask,
+            Uint8List shownBefore,
+            VoidCallback apply,
+          ) {
+            if (!mounted) {
               apply();
+              return;
+            }
+            if (!identical(session, _selectionSession)) {
+              // 変形を確定した後（変形適用・ツールの切り替え）：絵を戻し、
+              // 選択範囲がその後変わっていなければ、選択範囲も一緒に戻す。
+              apply();
+              if (identical(_selectionMask, shownBefore)) {
+                _resetSelectionTransform();
+                _showSelectionMask(mask, w, h);
+              }
               return;
             }
             _writeSelectionPixels(apply);
@@ -4399,8 +4538,8 @@ class CanvasAreaState extends State<CanvasArea> {
 
           final action = app_undo.ProjectEditUndoAction(
             tiles.description,
-            () => restore(previous, previousMask, tiles.undo),
-            () => restore(next, nextMask, tiles.redo),
+            () => restore(previous, previousMask, nextMask, tiles.undo),
+            () => restore(next, nextMask, previousMask, tiles.redo),
             undoFrame: tiles.frameForHistory(redo: false),
             redoFrame: tiles.frameForHistory(redo: true),
           );
@@ -4926,6 +5065,185 @@ class CanvasAreaState extends State<CanvasArea> {
     _gizmoPointer = null;
     _gizmoHandle = null;
     widget.onFilterGizmoDragEnd?.call();
+  }
+
+  // ─── 選択レイヤーに描く（選択範囲を描く） ───────────────────────────────
+  // レイヤーパレットの「選択レイヤー」を選んでいる間（[CanvasArea.
+  // editsSelection]）、ペンの線は選択範囲を足し、消しゴム（と透明色のペン）の
+  // 線は削り、バケツは塗りつぶす範囲を足す。描いている間は線を選択範囲の色で
+  // 重ねて見せ、離したときに選択範囲へ入れる（1回の取り消しで戻る）。
+
+  int? _selectionPaintPointer;
+  // The stroke in canvas pixels (a new list each time, for the painter).
+  List<Offset> _selectionPaintStroke = const [];
+  bool _selectionPaintErases = false;
+  double _selectionPaintRadius = 10;
+
+  /// Whether the press [event] starts drawing the selection with the
+  /// current tool (the pen adds, the eraser removes, the bucket adds the
+  /// region it would fill). False for a tool that cannot draw a selection.
+  bool _beginSelectionPaint(PointerEvent event, Offset canvasPos) {
+    final tool = widget.currentTool;
+    final pen =
+        tool == DrawingTool.ruler ||
+        (tool == DrawingTool.pen &&
+            widget.currentSubTool != PenSubTool.tone &&
+            widget.currentSubTool != PenSubTool.stamp);
+    if (tool == DrawingTool.bucket) {
+      unawaited(_fillSelectionAt(canvasPos));
+      return true;
+    }
+    if (!pen && tool != DrawingTool.eraser) return false;
+    final size =
+        widget.toolBrushSize ??
+        context.read<BrushService>().currentBrush?.size ??
+        20;
+    _selectionPaintPointer = event.pointer;
+    _selectionPaintErases = _erasing;
+    _selectionPaintRadius = math.max(0.5, size / 2);
+    setState(() => _selectionPaintStroke = [canvasPos]);
+    return true;
+  }
+
+  void _dragSelectionPaint(Offset canvasPos) {
+    setState(
+      () => _selectionPaintStroke = [..._selectionPaintStroke, canvasPos],
+    );
+  }
+
+  /// Puts the finished stroke into the selection (one Undo step).
+  void _endSelectionPaint() {
+    final stroke = _selectionPaintStroke;
+    _selectionPaintPointer = null;
+    if (stroke.isEmpty) return;
+    final w = _tileManager.canvasWidth;
+    final h = _tileManager.canvasHeight;
+    final r = _selectionPaintRadius;
+    final erase = _selectionPaintErases;
+    var x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (final p in stroke) {
+      x0 = math.min(x0, (p.dx - r - 2).floor());
+      y0 = math.min(y0, (p.dy - r - 2).floor());
+      x1 = math.max(x1, (p.dx + r + 2).ceil());
+      y1 = math.max(y1, (p.dy + r + 2).ceil());
+    }
+    x0 = x0.clamp(0, w);
+    y0 = y0.clamp(0, h);
+    x1 = x1.clamp(-1, w - 1);
+    y1 = y1.clamp(-1, h - 1);
+    final before = _selectionMask;
+    final next = before != null && before.length == w * h
+        ? Uint8List.fromList(before)
+        : Uint8List(w * h);
+    if (x0 <= x1 && y0 <= y1) {
+      final cover = Uint8List(w * h);
+      paintCoverageStroke(cover, w, h, [
+        for (final p in stroke) (p.dx, p.dy),
+      ], radius: r);
+      for (var y = y0; y <= y1; y++) {
+        for (var x = x0; x <= x1; x++) {
+          final i = y * w + x;
+          final c = cover[i];
+          if (erase) {
+            // The eraser clears as far as the pen's soft edge reaches.
+            if (c != 0) next[i] = 0;
+          } else if (c >= 128) {
+            next[i] = 255;
+          }
+        }
+      }
+    }
+    setState(() => _selectionPaintStroke = const []);
+    _changeSelection(before, _hasAny(next) ? next : null);
+  }
+
+  /// Drops the stroke without changing the selection (a second finger made
+  /// the touch a zoom, or it was cancelled).
+  void _abandonSelectionPaint() {
+    if (_selectionPaintPointer == null && _selectionPaintStroke.isEmpty) {
+      return;
+    }
+    _selectionPaintPointer = null;
+    if (mounted) setState(() => _selectionPaintStroke = const []);
+  }
+
+  /// The bucket on the selection layer: adds the region the bucket would
+  /// fill (as the magic wand would select it) to the selection.
+  Future<void> _fillSelectionAt(Offset canvasPos) async {
+    final w = _tileManager.canvasWidth;
+    final h = _tileManager.canvasHeight;
+    final x = canvasPos.dx.floor();
+    final y = canvasPos.dy.floor();
+    if (x < 0 || x >= w || y < 0 || y >= h) return;
+    final Uint8List buffer;
+    if (widget.selectionReferenceAllVisible) {
+      buffer = await _flattenVisibleLayers();
+    } else {
+      final image = await _tileManager.compositeLayerToImage(
+        _tileKeyFor(_layerId),
+      );
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      image.dispose();
+      buffer = bytes?.buffer.asUint8List() ?? Uint8List(w * h * 4);
+    }
+    if (!mounted ||
+        w != _tileManager.canvasWidth ||
+        h != _tileManager.canvasHeight) {
+      return;
+    }
+    final region = _bucketEngine.selectionMask(
+      canvasData: buffer,
+      width: w,
+      height: h,
+      startX: x,
+      startY: y,
+    );
+    final before = _selectionMask;
+    final next = before != null && before.length == w * h
+        ? Uint8List.fromList(before)
+        : Uint8List(w * h);
+    var added = false;
+    for (var i = 0; i < region.length && i < next.length; i++) {
+      if (region[i] != 0 && next[i] == 0) {
+        next[i] = 255;
+        added = true;
+      }
+    }
+    if (added) _changeSelection(before, next);
+  }
+
+  static bool _hasAny(Uint8List mask) {
+    for (var i = 0; i < mask.length; i++) {
+      if (mask[i] != 0) return true;
+    }
+    return false;
+  }
+
+  /// Makes [next] the selection (none when null), as one Undo step that
+  /// brings [before] back.
+  void _changeSelection(Uint8List? before, Uint8List? next) {
+    if (before == null && next == null) return;
+    final w = _tileManager.canvasWidth;
+    final h = _tileManager.canvasHeight;
+    void show(Uint8List? mask) {
+      if (!mounted) return;
+      if (mask == null) {
+        _clearSelectionMask(notifyAlways: true);
+      } else {
+        _resetSelectionTransform();
+        _showSelectionMask(mask, w, h);
+      }
+    }
+
+    show(next);
+    context.read<app_undo.UndoManager>().push(
+      app_undo.ProjectEditUndoAction(
+        'Edit selection',
+        () => show(before),
+        () => show(next),
+      ),
+      projectId: widget.project?.id,
+    );
   }
 
   // ─── 眼鏡断層フィルターのレンズの範囲 ─────────────────────────────────
@@ -5958,6 +6276,8 @@ class CanvasAreaState extends State<CanvasArea> {
               if (_bucketGesture != null) _cancelBucket();
               // A lens-area stroke started by the first finger is a zoom.
               _abandonLensMaskEdit();
+              // So is a stroke drawing the selection.
+              _abandonSelectionPaint();
               // 1本目の指で描き始めた線も拡大・移動の一部だった。描きかけを
               // 丸ごと戻す（残すと線と取り消しの記録が残った。スワイプ・
               // 指の取り上げと同じ）。
@@ -6057,6 +6377,7 @@ class CanvasAreaState extends State<CanvasArea> {
           }
           if (e.pointer == _gizmoPointer) _endFilterGizmoDrag();
           if (e.pointer == _lensPointer) _abandonLensMaskEdit();
+          if (e.pointer == _selectionPaintPointer) _abandonSelectionPaint();
         },
         onPointerSignal: _handlePointerSignal,
         // Flutter標準のInteractiveViewerは回転ジェスチャーに対応していない
@@ -6138,6 +6459,9 @@ class CanvasAreaState extends State<CanvasArea> {
             lensStrokeScreenRadius: widget.filterLensMask?.brushRadius ?? 0,
             lensStrokeErases:
                 widget.filterLensMask?.tool == FilterLensMaskTool.eraser,
+            selectionPaintStroke: _selectionPaintStroke,
+            selectionPaintRadius: _selectionPaintRadius,
+            selectionPaintErases: _selectionPaintErases,
             lassoPoints: _lassoPoints,
             activeRuler: widget.activeRuler,
             shapeKind: widget.shapeKind,
@@ -6373,6 +6697,12 @@ class _CanvasPainter extends CustomPainter {
   /// layer is in use, the selection layer is a dashed outline instead (the
   /// owner's choice, 2026-11-27; before, it covered the picture in both).
   final bool currentIsSelectionLayer;
+
+  /// The stroke drawing the selection on the selection layer (canvas
+  /// pixels), its radius (canvas pixels) and whether it removes.
+  final List<Offset> selectionPaintStroke;
+  final double selectionPaintRadius;
+  final bool selectionPaintErases;
   final List<Offset> lassoPoints;
   final Ruler? activeRuler;
   final ShapeKind shapeKind;
@@ -6457,6 +6787,9 @@ class _CanvasPainter extends CustomPainter {
     this.selectionClip,
     this.selectionLayerOverlayImage,
     this.currentIsSelectionLayer = false,
+    this.selectionPaintStroke = const [],
+    this.selectionPaintRadius = 0,
+    this.selectionPaintErases = false,
     this.lensMaskImage,
     this.lensStroke = const [],
     this.lensStrokeScreenRadius = 0,
@@ -6763,10 +7096,21 @@ class _CanvasPainter extends CustomPainter {
     }
 
     // 確定済み選択範囲（矩形選択・投げ縄選択・自動選択で共通）
-    if (selectionOverlayImage != null) {
+    if (selectionPaintStroke.isNotEmpty) {
+      // 選択レイヤーに描いている線：選択範囲と同じ色で足す（消しゴムは
+      // 選択範囲から抜いて見せる）。
+      _paintSelectionWithStroke(canvas, drawingRect);
+    } else if (selectionOverlayImage != null) {
       final follow = selectionOverlayTransform;
       if (follow == null) {
         _drawFrameImage(canvas, drawingRect, selectionOverlayImage, Paint());
+        // The selection's edge, dashed, so the selected area reads at once.
+        _paintSelectionLayerOutline(
+          canvas,
+          drawingRect,
+          selectionOverlayImage!,
+          alphaGain: 3,
+        );
       } else {
         // While the selection is dragged it moves with its pixels.
         final overlay = selectionOverlayImage!;
@@ -7443,25 +7787,65 @@ class _CanvasPainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// The selection with the stroke being drawn on the selection layer: the
+  /// stroke in the selection colour (the eraser cuts it out instead).
+  void _paintSelectionWithStroke(Canvas canvas, Rect drawingRect) {
+    final canvasPx = canvasPixelSizeOf(project);
+    final sx = drawingRect.width / canvasPx.width;
+    final sy = drawingRect.height / canvasPx.height;
+    canvas.saveLayer(drawingRect, Paint());
+    _drawFrameImage(canvas, drawingRect, selectionOverlayImage, Paint());
+    Offset at(Offset p) => drawingRect.topLeft + Offset(p.dx * sx, p.dy * sy);
+    final paint = Paint()
+      ..color = kSelectionTint
+      ..blendMode = selectionPaintErases ? BlendMode.clear : BlendMode.src
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = selectionPaintRadius * 2 * sx;
+    final stroke = selectionPaintStroke;
+    if (stroke.length == 1) {
+      canvas.drawPoints(ui.PointMode.points, [at(stroke.first)], paint);
+    } else {
+      final path = Path()..moveTo(at(stroke.first).dx, at(stroke.first).dy);
+      for (final p in stroke.skip(1)) {
+        final q = at(p);
+        path.lineTo(q.dx, q.dy);
+      }
+      canvas.drawPath(path, paint);
+    }
+    canvas.restore();
+  }
+
   /// A dashed line just outside the shape of [mask] (the selection layer),
   /// about 1.5 screen pixels wide at any zoom: the shape spread a little in
   /// four directions, less the shape itself, filled with stripes of the
   /// selection colour and its outline colour. Drawn on the GPU each frame
   /// (no outline is worked out on the CPU).
+  ///
+  /// [alphaGain] scales the mask's opacity first (the selection overlay is
+  /// see-through; its shape is wherever it is not clear).
   void _paintSelectionLayerOutline(
     Canvas canvas,
     Rect drawingRect,
-    ui.Image mask,
-  ) {
+    ui.Image mask, {
+    double alphaGain = 1,
+  }) {
     final zoom = canvasViewScaleOf(viewTransform);
     final width = 1.5 / (zoom > 0 ? zoom : 1);
     final bounds = drawingRect.inflate(width * 2);
     canvas.saveLayer(bounds, Paint());
+    final gain = alphaGain == 1
+        ? null
+        : ColorFilter.matrix([
+            0, 0, 0, 0, 0, //
+            0, 0, 0, 0, 0, //
+            0, 0, 0, 0, 0, //
+            0, 0, 0, alphaGain, 0,
+          ]);
     final solid = Paint()
-      ..colorFilter = const ColorFilter.mode(
-        Color(0xFF000000),
-        BlendMode.srcIn,
-      );
+      ..colorFilter =
+          gain ?? const ColorFilter.mode(Color(0xFF000000), BlendMode.srcIn);
     for (final offset in [
       Offset(width, 0),
       Offset(-width, 0),
@@ -7474,7 +7858,9 @@ class _CanvasPainter extends CustomPainter {
       canvas,
       drawingRect,
       mask,
-      Paint()..blendMode = BlendMode.dstOut,
+      Paint()
+        ..blendMode = BlendMode.dstOut
+        ..colorFilter = gain,
     );
     final period = 8 / (zoom > 0 ? zoom : 1);
     canvas.drawRect(
@@ -7589,6 +7975,9 @@ class _CanvasPainter extends CustomPainter {
       old.currentIsSelectionLayer != currentIsSelectionLayer ||
       old.lensMaskImage != lensMaskImage ||
       old.lensStroke != lensStroke ||
+      old.selectionPaintStroke != selectionPaintStroke ||
+      old.selectionPaintRadius != selectionPaintRadius ||
+      old.selectionPaintErases != selectionPaintErases ||
       old.lensStrokeScreenRadius != lensStrokeScreenRadius ||
       old.lensStrokeErases != lensStrokeErases ||
       old.lassoPoints != lassoPoints ||
@@ -7682,6 +8071,9 @@ enum _LayerRefusal {
 
   /// A text placed with the text tool (made again from the text).
   text,
+
+  /// The selection layer is in use and the tool cannot draw a selection.
+  selectionLayer,
 }
 
 /// What the lasso's 「線に吸着」 reads: the picture as RGBA, with every

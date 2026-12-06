@@ -2525,7 +2525,7 @@
   "canvasSelectionRevertButton": "変形キャンセル",
   "canvasSelectionRevertTooltip": "変形を取り消して選択ツールを終了",
   "canvasSelectionApplyButton": "変形適用",
-  "canvasSelectionApplyTooltip": "変形を確定して選択ツールを終了",
+  "canvasSelectionApplyTooltip": "変形を確定して選択ツールを終了し、選択範囲は残す",
   "canvasSelectionSliderMoveX": "X移動",
   "canvasSelectionSliderMoveY": "Y移動",
   "canvasSelectionSliderScale": "拡大縮小",
@@ -2819,6 +2819,30 @@
   "layerPanelBrightnessToAlphaOpacityLocked": "このレイヤーは不透明度ロック中のため、「明度で透過」は使えません。レイヤーの設定で「不透明度ロック」をオフにしてください。",
   "@layerPanelBrightnessToAlphaOpacityLocked": {
     "description": "不透明度ロックのレイヤーで「明度で透過」を選んだときの知らせ（不透明度を変える操作なので使えない）"
+  },
+  "layerPanelSelectionLayerName": "選択レイヤー",
+  "@layerPanelSelectionLayerName": {
+    "description": "レイヤーパレットの一番上にいつも出る行の名前。選ぶとペン・消しゴム・バケツで選択範囲を描く"
+  },
+  "layerPanelSelectionReset": "選択範囲をリセット",
+  "@layerPanelSelectionReset": {
+    "description": "選択レイヤーの︙のメニュー：選択範囲を解除して範囲選択を終える"
+  },
+  "layerPanelClearPixels": "描画内容をクリア",
+  "@layerPanelClearPixels": {
+    "description": "レイヤーの︙のメニュー：今のコマのそのレイヤーの絵を消す（選択範囲があればその中だけ）"
+  },
+  "layerPanelClearPixelsInSelection": "選択範囲の中だけを消します",
+  "@layerPanelClearPixelsInSelection": {
+    "description": "「描画内容をクリア」の補足。選択範囲があるときだけ出す"
+  },
+  "canvasSelectionLayerNotice": "選択レイヤーでは、ペン・消しゴム・バケツで選択範囲を描けます。ほかの操作は絵のレイヤーを選んでから行ってください。",
+  "@canvasSelectionLayerNotice": {
+    "description": "選択レイヤーを選んでいる間に、選択範囲を描けないツール・操作を使ったときの知らせ"
+  },
+  "layerPanelClearOpacityLocked": "このレイヤーは不透明度ロック中のため、描画内容をクリアできません。レイヤーの設定で「不透明度ロック」をオフにしてください。",
+  "@layerPanelClearOpacityLocked": {
+    "description": "不透明度ロック中のレイヤーで「描画内容をクリア」を選んだときの知らせ"
   },
   "layerPreviewLoadFailed": "このレイヤーの絵を表示できませんでした",
   "@layerPreviewLoadFailed": {

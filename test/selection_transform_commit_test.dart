@@ -29,7 +29,7 @@ void main() {
 
   testWidgets(
     'selection transforms move the selection with its pixels, track undo and '
-    'can be reverted; 適用 of a free transform ends the selection',
+    'can be reverted; 適用 of a free transform keeps the selection',
     (tester) async {
       SharedPreferences.setMockInitialValues({
         firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
@@ -393,16 +393,32 @@ void main() {
         expect(warped.sublist(p, p + 4), originalDrawing.sublist(p, p + 4));
       }
       final warpedDrawing = Uint8List.fromList(warped);
-      // 適用 ends the selection (owner's decision, 2026-12-02).
-      expect(selectionOverlay(), isNull, reason: '適用 ends the selection');
+      // 適用 keeps the selection, warped as the picture was, and goes back
+      // to the selection tool (owner's request, 2026-12-06; it ended the
+      // selection from 2026-12-02).
+      expect(selectionOverlay(), isNotNull, reason: '適用 keeps the selection');
+      final warpedMask = await selectionPixels();
+      expect(warpedMask, isNot(orderedEquals(originalMask)));
       expect(
         tester.widget<CanvasArea>(find.byType(CanvasArea)).currentTool,
-        DrawingTool.pen,
+        DrawingTool.selectLasso,
       );
+      // Undo puts the picture and the selection back together.
       await historyKey(LogicalKeyboardKey.keyZ);
       expect(tiles.getTile(key, 0, 0), orderedEquals(originalDrawing));
+      await pumpRealAsync(tester, const Duration(milliseconds: 160));
+      expect(await selectionPixels(), orderedEquals(originalMask));
       await historyKey(LogicalKeyboardKey.keyY);
       expect(tiles.getTile(key, 0, 0), orderedEquals(warpedDrawing));
+      await pumpRealAsync(tester, const Duration(milliseconds: 160));
+      expect(await selectionPixels(), orderedEquals(warpedMask));
+
+      // Closing the selection window ends the selection and the tool.
+      await tester.tap(
+        find.byKey(const ValueKey('focus-mode-menu-close')).hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      expect(selectionOverlay(), isNull);
 
       tester.widget<ToolbarWidget>(find.byType(ToolbarWidget)).onShapeTap();
       await tester.pumpAndSettle();

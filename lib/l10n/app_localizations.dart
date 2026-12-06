@@ -8838,7 +8838,7 @@ abstract class AppLocalizations {
   /// No description provided for @canvasSelectionApplyTooltip.
   ///
   /// In ja, this message translates to:
-  /// **'変形を確定して選択ツールを終了'**
+  /// **'変形を確定して選択ツールを終了し、選択範囲は残す'**
   String get canvasSelectionApplyTooltip;
 
   /// No description provided for @canvasSelectionSliderMoveX.
@@ -9494,6 +9494,42 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'このレイヤーは不透明度ロック中のため、「明度で透過」は使えません。レイヤーの設定で「不透明度ロック」をオフにしてください。'**
   String get layerPanelBrightnessToAlphaOpacityLocked;
+
+  /// レイヤーパレットの一番上にいつも出る行の名前。選ぶとペン・消しゴム・バケツで選択範囲を描く
+  ///
+  /// In ja, this message translates to:
+  /// **'選択レイヤー'**
+  String get layerPanelSelectionLayerName;
+
+  /// 選択レイヤーの︙のメニュー：選択範囲を解除して範囲選択を終える
+  ///
+  /// In ja, this message translates to:
+  /// **'選択範囲をリセット'**
+  String get layerPanelSelectionReset;
+
+  /// レイヤーの︙のメニュー：今のコマのそのレイヤーの絵を消す（選択範囲があればその中だけ）
+  ///
+  /// In ja, this message translates to:
+  /// **'描画内容をクリア'**
+  String get layerPanelClearPixels;
+
+  /// 「描画内容をクリア」の補足。選択範囲があるときだけ出す
+  ///
+  /// In ja, this message translates to:
+  /// **'選択範囲の中だけを消します'**
+  String get layerPanelClearPixelsInSelection;
+
+  /// 選択レイヤーを選んでいる間に、選択範囲を描けないツール・操作を使ったときの知らせ
+  ///
+  /// In ja, this message translates to:
+  /// **'選択レイヤーでは、ペン・消しゴム・バケツで選択範囲を描けます。ほかの操作は絵のレイヤーを選んでから行ってください。'**
+  String get canvasSelectionLayerNotice;
+
+  /// 不透明度ロック中のレイヤーで「描画内容をクリア」を選んだときの知らせ
+  ///
+  /// In ja, this message translates to:
+  /// **'このレイヤーは不透明度ロック中のため、描画内容をクリアできません。レイヤーの設定で「不透明度ロック」をオフにしてください。'**
+  String get layerPanelClearOpacityLocked;
 
   /// レイヤーの全画面のプレビューで絵を表示できなかったときの文（例外の文は出さず、エラーの記録に残す）
   ///

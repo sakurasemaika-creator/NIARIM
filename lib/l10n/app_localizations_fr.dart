@@ -5192,7 +5192,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get canvasSelectionApplyTooltip =>
-      'Conserver la transformation et quitter la sélection';
+      'Conserver la transformation et la sélection, et quitter l’outil';
 
   @override
   String get canvasSelectionSliderMoveX => 'Déplacer X';
@@ -5571,6 +5571,27 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get layerPanelBrightnessToAlphaOpacityLocked =>
       'L’opacité de ce calque est verrouillée : impossible d’utiliser « Transparence par luminosité ». Désactivez « Verrouiller l’opacité » dans les réglages du calque.';
+
+  @override
+  String get layerPanelSelectionLayerName => 'Calque de sélection';
+
+  @override
+  String get layerPanelSelectionReset => 'Réinitialiser la sélection';
+
+  @override
+  String get layerPanelClearPixels => 'Effacer le dessin';
+
+  @override
+  String get layerPanelClearPixelsInSelection =>
+      'N’efface que l’intérieur de la sélection';
+
+  @override
+  String get canvasSelectionLayerNotice =>
+      'Sur le calque de sélection, la plume, la gomme et le pot de peinture dessinent la sélection. Pour le reste, choisissez d’abord un calque de dessin.';
+
+  @override
+  String get layerPanelClearOpacityLocked =>
+      'L’opacité de ce calque est verrouillée : impossible d’effacer le dessin. Désactivez « Verrouiller l’opacité » dans les réglages du calque.';
 
   @override
   String get layerPreviewLoadFailed =>

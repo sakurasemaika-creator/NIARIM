@@ -2926,6 +2926,41 @@ class ProjectService extends ChangeNotifier {
     );
   }
 
+  /// レイヤーの︙の「描画内容をクリア」：今のコマのそのレイヤーの絵を消す。
+  /// [selection]（キャンバスの選択範囲）があればその中だけを消す。1手で
+  /// 取り消せる（[replaceLayerPixels]）。
+  ///
+  /// ロック・不透明度ロックのレイヤーは変えずに[LayerLockedException]を
+  /// 投げる（不透明度ロックで消しても、どの画素も前のまま残るだけになる）。
+  /// 絵を利用者が描くレイヤー（[canFlipLayerPixels]）でなければ何もせず
+  /// falseを返す。
+  bool clearLayerPixels({
+    required String projectId,
+    required String sceneId,
+    required int frameIndex,
+    required String layerId,
+    Uint8List? selection,
+  }) {
+    final layer = layersOf(
+      projectId,
+      sceneId,
+      frameIndex,
+    ).where((layer) => layer.id == layerId).firstOrNull;
+    if (layer == null || !canFlipLayerPixels(layer.type)) return false;
+    if (layer.isLocked) throw LayerLockedException();
+    if (layer.opacityLocked) throw LayerLockedException(opacity: true);
+    final tm = tileManagerOf(projectId);
+    return replaceLayerPixels(
+      projectId: projectId,
+      sceneId: sceneId,
+      frameIndex: frameIndex,
+      layerId: layerId,
+      pixels: Uint8List(tm.canvasWidth * tm.canvasHeight * 4),
+      selection: selection,
+      honorLayerLocks: true,
+    );
+  }
+
   /// [type]のレイヤーの絵を「左右反転」「上下反転」できるか（絵を利用者が
   /// 描くレイヤーだけ。文字・タイムラインの素材・ウォーターマークは自分の
   /// データから絵を作り直し、フォルダは絵を持たない）。

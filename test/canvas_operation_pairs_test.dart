@@ -336,8 +336,9 @@ const _guardPairs = {
   // After 投げ縄塗り the pen keeps the lasso fill's sub-tool: its size goes
   // to that sub-tool, not to the brush.
   'lassoFill>brushSize',
-  // 自由変形 → 適用 returns to the pen and ends the selection (the owner's
-  // decision, 2026-12-02), so the pen draws anywhere again.
+  // 自由変形 → 適用 keeps the selection and returns to the selection tool
+  // (the owner's request, 2026-12-06); leaving the tool with its × ends
+  // the selection, so the pen draws anywhere again.
   'selFreeTransform>pen',
   // A drawing held for more cells (保持セル数): the held cell shows it, the
   // strip chooses the drawing for it, a copy takes the hold with it, and the
@@ -1042,8 +1043,9 @@ void main() {
         await c.tester.tap(apply.first);
         await settle(c, 8);
         c.notes['selFreeTransform.toolAfterApply'] = c.area.currentTool;
-        // 適用 ends the selection and goes back to the pen (owner's
-        // decision, 2026-12-02).
+        // 適用 keeps the selection and goes back to the selection tool
+        // (the owner's request, 2026-12-06; until then it ended the
+        // selection and went to the pen).
         c.notes['selFreeTransform.selectionLeft'] = _selectionShown(c);
       },
       check: (c, b, a) {
@@ -1053,11 +1055,11 @@ void main() {
           c.problem('the free transform changed other layers: $changed');
         }
         final tool = c.notes['selFreeTransform.toolAfterApply'];
-        if (tool != DrawingTool.pen) {
+        if (tool != DrawingTool.selectRect) {
           c.problem('after 適用 the tool is $tool');
         }
-        if (c.notes['selFreeTransform.selectionLeft'] == true) {
-          c.problem('the selection is still there after 適用');
+        if (c.notes['selFreeTransform.selectionLeft'] != true) {
+          c.problem('the selection is gone after 適用');
         }
       },
     ),

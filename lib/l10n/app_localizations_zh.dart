@@ -4833,7 +4833,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasSelectionApplyButton => '应用变形';
 
   @override
-  String get canvasSelectionApplyTooltip => '保留变形并退出选择工具';
+  String get canvasSelectionApplyTooltip => '保留变形和选区并退出选择工具';
 
   @override
   String get canvasSelectionSliderMoveX => 'X 移动';
@@ -5195,6 +5195,26 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get layerPanelBrightnessToAlphaOpacityLocked =>
       '此图层的不透明度已锁定，无法使用“按明度透明化”。请在图层设置中关闭“锁定不透明度”。';
+
+  @override
+  String get layerPanelSelectionLayerName => '选择图层';
+
+  @override
+  String get layerPanelSelectionReset => '重置选区';
+
+  @override
+  String get layerPanelClearPixels => '清除绘制内容';
+
+  @override
+  String get layerPanelClearPixelsInSelection => '只清除选区内部';
+
+  @override
+  String get canvasSelectionLayerNotice =>
+      '在选择图层上，可以用笔、橡皮擦和填充桶绘制选区。其他操作请先选择要绘画的图层。';
+
+  @override
+  String get layerPanelClearOpacityLocked =>
+      '此图层的不透明度已锁定，无法清除绘制内容。请在图层设置中关闭“锁定不透明度”。';
 
   @override
   String get layerPreviewLoadFailed => '无法显示此图层的画面';
@@ -17013,7 +17033,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get canvasSelectionApplyButton => '套用變形';
 
   @override
-  String get canvasSelectionApplyTooltip => '保留變形並結束選取工具';
+  String get canvasSelectionApplyTooltip => '保留變形和選取範圍並結束選取工具';
 
   @override
   String get canvasSelectionSliderMoveX => 'X 移動';
@@ -17375,6 +17395,26 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get layerPanelBrightnessToAlphaOpacityLocked =>
       '此圖層的不透明度已鎖定，無法使用「依明度透明化」。請在圖層設定中關閉「鎖定不透明度」。';
+
+  @override
+  String get layerPanelSelectionLayerName => '選取圖層';
+
+  @override
+  String get layerPanelSelectionReset => '重設選取範圍';
+
+  @override
+  String get layerPanelClearPixels => '清除繪製內容';
+
+  @override
+  String get layerPanelClearPixelsInSelection => '只清除選取範圍內';
+
+  @override
+  String get canvasSelectionLayerNotice =>
+      '在選取圖層上，可以用筆、橡皮擦和油漆桶繪製選取範圍。其他操作請先選擇要繪畫的圖層。';
+
+  @override
+  String get layerPanelClearOpacityLocked =>
+      '此圖層的不透明度已鎖定，無法清除繪製內容。請在圖層設定中關閉「鎖定不透明度」。';
 
   @override
   String get layerPreviewLoadFailed => '無法顯示此圖層的畫面';

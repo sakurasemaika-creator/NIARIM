@@ -5193,7 +5193,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get canvasSelectionApplyTooltip =>
-      'Conservar la transformación y salir de la selección';
+      'Conservar la transformación y la selección, y salir de la herramienta';
 
   @override
   String get canvasSelectionSliderMoveX => 'Mover X';
@@ -5570,6 +5570,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get layerPanelBrightnessToAlphaOpacityLocked =>
       'La opacidad de esta capa está bloqueada y no se puede usar «Transparencia por brillo». Desactiva «Bloquear opacidad» en los ajustes de la capa.';
+
+  @override
+  String get layerPanelSelectionLayerName => 'Capa de selección';
+
+  @override
+  String get layerPanelSelectionReset => 'Restablecer la selección';
+
+  @override
+  String get layerPanelClearPixels => 'Borrar el dibujo';
+
+  @override
+  String get layerPanelClearPixelsInSelection =>
+      'Solo borra dentro de la selección';
+
+  @override
+  String get canvasSelectionLayerNotice =>
+      'En la capa de selección, la pluma, la goma de borrar y el bote de pintura dibujan la selección. Para lo demás, elige primero una capa de dibujo.';
+
+  @override
+  String get layerPanelClearOpacityLocked =>
+      'La opacidad de esta capa está bloqueada y no se puede borrar el dibujo. Desactiva «Bloquear opacidad» en los ajustes de la capa.';
 
   @override
   String get layerPreviewLoadFailed =>

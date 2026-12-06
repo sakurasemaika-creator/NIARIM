@@ -5112,7 +5112,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get canvasSelectionApplyTooltip =>
-      'Keep the transform and leave the select tool';
+      'Keep the transform and the selection, and leave the select tool';
 
   @override
   String get canvasSelectionSliderMoveX => 'Move X';
@@ -5484,6 +5484,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get layerPanelBrightnessToAlphaOpacityLocked =>
       'This layer’s opacity is locked, so you can’t use “Transparency from Brightness”. Turn off “Lock opacity” in the layer settings.';
+
+  @override
+  String get layerPanelSelectionLayerName => 'Selection layer';
+
+  @override
+  String get layerPanelSelectionReset => 'Reset selection';
+
+  @override
+  String get layerPanelClearPixels => 'Clear drawing';
+
+  @override
+  String get layerPanelClearPixelsInSelection =>
+      'Clears only inside the selection';
+
+  @override
+  String get canvasSelectionLayerNotice =>
+      'On the selection layer, the Pen, Eraser and Bucket draw the selection. For anything else, choose a drawing layer first.';
+
+  @override
+  String get layerPanelClearOpacityLocked =>
+      'This layer’s opacity is locked, so you can’t clear its drawing. Turn off “Lock opacity” in the layer settings.';
 
   @override
   String get layerPreviewLoadFailed => 'Couldn’t show this layer’s picture';
