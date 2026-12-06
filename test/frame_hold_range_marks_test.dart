@@ -248,6 +248,10 @@ void main() {
     appRouter.push('/canvas/$id');
     await _settle(tester, 12);
     expect(find.byType(FrameStripWidget), findsOneWidget);
+    // The strip ends before its open/close arrow at the right end of the
+    // row, so a cell may need scrolling into view first.
+    await tester.ensureVisible(find.byKey(const ValueKey('frameStripCell4')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('frameStripCell4')));
     await _settle(tester);
     await checkMarks(
@@ -258,11 +262,15 @@ void main() {
     // A frame outside the range: no outline.
     expect(painterOf('frameStripHoldRanges').currentRange, isNull);
     expect(canvasOf('frameStripHoldRanges'), isNot(paints..rrect()));
+    await tester.ensureVisible(find.byKey(const ValueKey('frameStripCell1')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('frameStripCell1')));
     await _settle(tester);
     expect(painterOf('frameStripHoldRanges').currentRange, (1, 3));
     expect(canvasOf('frameStripHoldRanges'), paints..rrect());
     // Choosing a held cell chooses its drawing, and the range stays outlined.
+    await tester.ensureVisible(find.byKey(const ValueKey('frameStripCell3')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('frameStripCell3')));
     await _settle(tester);
     expect(painterOf('frameStripHoldRanges').currentRange, (1, 3));

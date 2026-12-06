@@ -17,6 +17,7 @@ import 'package:niarim/models/material_asset.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/canvas_screen.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
+import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/screens/save_tree/save_management_screen.dart';
@@ -570,7 +571,13 @@ void main() {
       final frame = find.byKey(const ValueKey('frameStripCell0'));
       expect(button, findsOneWidget);
       expect(tester.getCenter(button).dy, lessThan(tester.getCenter(frame).dy));
-      expect(tester.getCenter(frame).dx, closeTo(size.width / 2, .5));
+      // The current frame sits in the middle of the strip. The strip's
+      // open/close arrow takes the right end of the row (the column of the
+      // size row's details arrow), so the middle is that of the strip.
+      expect(
+        tester.getCenter(frame).dx,
+        closeTo(tester.getCenter(find.byType(FrameStripWidget)).dx, .5),
+      );
       expect(
         find.byKey(const ValueKey('frameStripTimelineButton')),
         findsNothing,

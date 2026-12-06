@@ -2455,139 +2455,85 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           },
                         ),
                       ),
-                    // ツールバーの折りたたみ用ハンドル（フレーム一覧と
-                    // 同様に、任意のタイミングで開閉できるようにし描画領域を広げる）。
-                    // デスクトップでは常設の縦レール表示に切り替わるため対象外。
+                    // ツールバーの段。開閉の矢印は段の右端に置く（太さ・
+                    // 不透明度の行の「詳細」の矢印と同じ列。所有者の依頼、
+                    // 2026-12-06「ペンの太さと同じくツールバーとフレーム一覧も
+                    // 開閉ボタンを上の列ではなく同じ列に」）。以前は段の上に
+                    // 画面の幅いっぱいの24pxの開閉の段があり、2つで48px、
+                    // 下の段を高くしていた。畳むと矢印だけが残る。
+                    // デスクトップでは左側（左利きモードでは右側）の常設縦
+                    // レールなので、下の横並びの段はモバイルだけ。
                     //
-                    // 背景はツールバー本体と同じく持たせない（Scaffoldの
-                    // 背景をキャンバス外周色に揃えてあるため、透過した先は
-                    // キャンバス外周と地続きに見える）。
-                    //
-                    // 高さは[_barHandleHeight]で、画面の幅いっぱいが押せる。
-                    // 以前の16pxは押しにくく、28pxは下の段を高くして紙の
-                    // 見える所を狭めていた（所有者の依頼、2026-12-04「各要素は
-                    // 全て距離を縮めて」）。
+                    // 選択ツール使用中は、キャンバス左下の操作バーへ集中できるよう
+                    // ツールバー・フレーム一覧ごと畳む（開閉の矢印も隠す）。
                     if (!isDesktop && !immersiveAdjusting)
                       Visibility(
                         visible: !focusControlsActive,
                         maintainSize: false,
                         maintainAnimation: true,
                         maintainState: true,
-                        child: Tooltip(
-                          message: AppLocalizations.of(
+                        child: _barWithToggle(
+                          context,
+                          toggleKey: const ValueKey('canvasToolbarToggle'),
+                          tooltip: AppLocalizations.of(
                             context,
                           )!.canvasToolbarToggleTooltip,
-                          child: GestureDetector(
-                            key: const ValueKey('canvasToolbarToggle'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () =>
-                                setState(() => _showToolbar = !_showToolbar),
-                            child: Container(
-                              height: _barHandleHeight,
-                              alignment: Alignment.center,
-                              color: Colors.transparent,
-                              child: Icon(
-                                _showToolbar
-                                    ? Icons.keyboard_arrow_down
-                                    : Icons.keyboard_arrow_up,
-                                size: 20,
-                                color: Theme.of(context).colorScheme.onSurface,
-                                shadows: CanvasIconButton.foregroundShadows(
-                                  Theme.of(context).colorScheme.onSurface,
-                                  Theme.of(context).colorScheme,
-                                ),
-                              ),
-                            ),
-                          ),
+                          open: _showToolbar,
+                          height: ToolbarWidget.horizontalItemExtent,
+                          onToggle: () =>
+                              setState(() => _showToolbar = !_showToolbar),
+                          buildBar: () => _buildToolbarWidget(vertical: false),
                         ),
-                      ),
-                    // デスクトップでは左側（左利きモードでは右側）の常設縦レールとして
-                    // 表示するため、下部の横並びバーはモバイルレイアウトのみで表示する。
-                    if (_showToolbar && !isDesktop && !immersiveAdjusting)
-                      Visibility(
-                        visible: !focusControlsActive,
-                        maintainSize: false,
-                        maintainAnimation: true,
-                        maintainState: true,
-                        child: _buildToolbarWidget(vertical: false),
                       ),
                     if (_frameMultiSelectMode &&
                         !immersiveAdjusting &&
                         !focusControlsActive)
                       _buildFrameMultiSelectBar(),
-                    // フレーム一覧の折りたたみ用ハンドル（描画領域を
-                    // できるだけ広げるため、任意のタイミングで開閉できるようにする）。
-                    // 高さ・印の大きさはツールバーの開閉と同じ。
-                    //
-                    // 選択ツール使用中は、キャンバス左下の操作バーへ集中できるよう
-                    // ツールバー・フレーム一覧ごと畳む（開閉ハンドルも隠す）。
+                    // フレーム一覧の段。開閉の矢印はツールバーと同じく段の
+                    // 右端。
                     if (!immersiveAdjusting)
                       Visibility(
                         visible: !focusControlsActive,
                         maintainSize: false,
                         maintainAnimation: true,
                         maintainState: true,
-                        child: Tooltip(
-                          message: AppLocalizations.of(
+                        child: _barWithToggle(
+                          context,
+                          toggleKey: const ValueKey('canvasFrameStripToggle'),
+                          tooltip: AppLocalizations.of(
                             context,
                           )!.canvasFrameStripToggleTooltip,
-                          child: GestureDetector(
-                            key: const ValueKey('canvasFrameStripToggle'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(
-                              () => _showFrameStrip = !_showFrameStrip,
-                            ),
-                            child: Container(
-                              height: _barHandleHeight,
-                              alignment: Alignment.center,
-                              color: Colors.transparent,
-                              child: Icon(
-                                _showFrameStrip
-                                    ? Icons.keyboard_arrow_down
-                                    : Icons.keyboard_arrow_up,
-                                size: 20,
-                                // 色固定をやめ、テーマの文字色と連動させる（CanvasIconButton・
-                                // ToolbarWidgetの色連動と同じ方針）。
-                                color: Theme.of(context).colorScheme.onSurface,
-                                shadows: CanvasIconButton.foregroundShadows(
-                                  Theme.of(context).colorScheme.onSurface,
-                                  Theme.of(context).colorScheme,
-                                ),
-                              ),
-                            ),
+                          open: _showFrameStrip,
+                          height: FrameStripWidget.height,
+                          onToggle: () => setState(
+                            () => _showFrameStrip = !_showFrameStrip,
                           ),
-                        ),
-                      ),
-                    if (_showFrameStrip && !immersiveAdjusting)
-                      Visibility(
-                        visible: !focusControlsActive,
-                        maintainSize: false,
-                        maintainAnimation: true,
-                        maintainState: true,
-                        child: FrameStripWidget(
-                          currentFrame: _currentFrame,
-                          projectId: widget.projectId,
-                          sceneId: _currentSceneId,
-                          showTransparency:
-                              _canvasBackground == CanvasBackground.transparent,
-                          onFrameSelected: (idx) {
-                            setState(() => _currentFrame = idx);
-                            _recordCanvasAutomation(
-                              'canvas.selectFrame',
-                              'Frame ${idx + 1}',
-                              args: {'frame': idx},
-                              changesFrame: true,
-                            );
-                          },
-                          multiSelectMode: _frameMultiSelectMode,
-                          selectedFrames: _selectedFrameIndices,
-                          onFrameToggle: (idx) => setState(() {
-                            if (_selectedFrameIndices.contains(idx)) {
-                              _selectedFrameIndices.remove(idx);
-                            } else {
-                              _selectedFrameIndices.add(idx);
-                            }
-                          }),
+                          buildBar: () => FrameStripWidget(
+                            currentFrame: _currentFrame,
+                            projectId: widget.projectId,
+                            sceneId: _currentSceneId,
+                            showTransparency:
+                                _canvasBackground ==
+                                CanvasBackground.transparent,
+                            onFrameSelected: (idx) {
+                              setState(() => _currentFrame = idx);
+                              _recordCanvasAutomation(
+                                'canvas.selectFrame',
+                                'Frame ${idx + 1}',
+                                args: {'frame': idx},
+                                changesFrame: true,
+                              );
+                            },
+                            multiSelectMode: _frameMultiSelectMode,
+                            selectedFrames: _selectedFrameIndices,
+                            onFrameToggle: (idx) => setState(() {
+                              if (_selectedFrameIndices.contains(idx)) {
+                                _selectedFrameIndices.remove(idx);
+                              } else {
+                                _selectedFrameIndices.add(idx);
+                              }
+                            }),
+                          ),
                         ),
                       ),
                   ],
@@ -4102,18 +4048,82 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// （以前はボタン48px＋上下2pxの52pxで、紙の上の帯が高かった）。
   static const double _phoneTopBarHeight = 44;
 
-  /// ツールバー・フレーム一覧の開閉の段の高さ（画面の幅いっぱいが押せる）。
-  static const double _barHandleHeight = 24;
+  /// The open/close chevron at the right end of the toolbar and the frame
+  /// strip: as wide as the size row's「詳細」chevron button and in the same
+  /// column (the size row's side padding is [_barToggleInset]).
+  static const double _barToggleWidth = BrushSizeSlider.summaryHeight;
+  static const double _barToggleInset = 13;
 
-  /// スマホの下の段（太さ・不透明度の行・ツールバー・フレーム一覧と2つの
-  /// 開閉の段）を全部出したときの高さ。段の出し入れ・ツールの切り替えでは
-  /// 紙を動かさないので、いつもこの高さで紙の置き場を決める。
+  /// A folded toolbar or frame strip keeps only its chevron, this tall (the
+  /// size row's height, so the chevrons stack like its「詳細」button).
+  static const double _foldedBarHeight = BrushSizeSlider.summaryHeight;
+
+  /// スマホの下の段（太さ・不透明度の行・ツールバー・フレーム一覧）を全部
+  /// 出したときの高さ。段の出し入れ・ツールの切り替えでは紙を動かさないので、
+  /// いつもこの高さで紙の置き場を決める。開閉の矢印は各段の右端にあり、
+  /// 高さを足さない。
   static const double _phoneBottomBarsHeight =
       BrushSizeSlider.summaryHeight +
-      _barHandleHeight +
       ToolbarWidget.horizontalItemExtent +
-      _barHandleHeight +
       FrameStripWidget.height;
+
+  /// A bottom bar (the toolbar or the frame strip) with its open/close
+  /// chevron at the row's right end. Open, the bar fills the rest of the row
+  /// at [height]; folded, only the chevron is left, [_foldedBarHeight] tall.
+  /// Nothing but the bar and the chevron takes a touch: the row is not
+  /// painted, so its empty spots (a folded row, the inset right of the
+  /// chevron) reach the canvas underneath.
+  Widget _barWithToggle(
+    BuildContext context, {
+    required Key toggleKey,
+    required String tooltip,
+    required bool open,
+    required double height,
+    required VoidCallback onToggle,
+    required Widget Function() buildBar,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final rowHeight = open ? height : _foldedBarHeight;
+    return SizedBox(
+      height: rowHeight,
+      child: Row(
+        children: [
+          Expanded(child: open ? buildBar() : const SizedBox.shrink()),
+          Padding(
+            padding: const EdgeInsets.only(right: _barToggleInset),
+            // 矢印は開く・閉じる向き。段は画面の下にあり、開くと上へ伸びる
+            // ので、閉じている間は上向き（開く）、開いている間は下向き
+            // （閉じる）。「詳細」の矢印と同じ決まり。
+            child: IconButton(
+              key: toggleKey,
+              iconSize: 18,
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints.tightFor(
+                width: _barToggleWidth,
+                height: rowHeight,
+              ),
+              style: const ButtonStyle(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              tooltip: tooltip,
+              onPressed: onToggle,
+              icon: Icon(
+                open ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up,
+                size: 18,
+                // テーマの文字色と連動させる（CanvasIconButton・ToolbarWidget・
+                // 「詳細」の矢印と同じ方針）。
+                color: scheme.onSurface,
+                shadows: CanvasIconButton.foregroundShadows(
+                  scheme.onSurface,
+                  scheme,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// スマホの上部バー。紙の置き場を決めるため、組み立てた後に高さを測る
   /// （狭い幅では2段に折り返すことがある）。

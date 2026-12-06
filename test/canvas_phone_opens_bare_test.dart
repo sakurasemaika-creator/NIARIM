@@ -15,7 +15,9 @@
 // 各要素は全て距離を縮めて可能な限りキャンバスの表示サイズ、作業領域を広く
 // 取るように」）。どの段のボタンも押せる高さは40px以上。キャンバスは画面
 // いっぱいのまま紙だけを上げるので、段の何も無い所（フレーム一覧の左右の空き・
-// 「詳細」の項目名と値の間・段を畳んだ後の帯）を押した指はキャンバスへ届く。
+// 「詳細」の項目名と値の間・畳んだ段の矢印の左）を押した指はキャンバスへ届く。
+// ツールバー・フレーム一覧の開閉の矢印は、それぞれの段の右端の「詳細」と同じ
+// 列に置き、別の段を作らない（所有者の依頼、2026-12-06）。
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -266,21 +268,40 @@ void main() {
         final topBar = topBarButtons.map((r) => r.bottom).reduce(math.max);
         expect(topBar, lessThanOrEqualTo(44.5));
 
-        // The rows below: the size row, the two handles, the toolbar and the
-        // frame strip, 188px in all.
+        // The rows below: the size row, the toolbar and the frame strip,
+        // 140px in all. The toolbar's and the frame strip's open/close
+        // chevrons sit at the right end of their own rows, in the column of
+        // the size row's「詳細」chevron (no rows of their own above the bars).
         final sizeRow = tester.getRect(find.byType(BrushSizeSlider));
         expect(sizeRow.height, closeTo(BrushSizeSlider.summaryHeight, 0.5));
+        final details = tester.getRect(
+          find.byKey(const Key('brushSizeSliderExpandButton')),
+        );
         expect(
-          tester.getRect(find.byKey(const Key('brushSizeSliderExpandButton'))),
+          details,
           predicate<Rect>((r) => r.height >= 40 && r.width >= 40),
         );
+        final toolbar = tester.getRect(find.byType(ToolbarWidget));
         expect(
-          tester.getRect(find.byType(ToolbarWidget)).height,
+          toolbar.height,
           closeTo(ToolbarWidget.horizontalItemExtent, 0.5),
         );
+        expect(toolbar.top, closeTo(sizeRow.bottom, 0.5));
         final strip = tester.getRect(find.byType(FrameStripWidget));
         expect(strip.height, closeTo(FrameStripWidget.height, 0.5));
-        expect(strip.bottom - sizeRow.top, closeTo(188, 0.5));
+        expect(strip.top, closeTo(toolbar.bottom, 0.5));
+        expect(strip.bottom - sizeRow.top, closeTo(140, 0.5));
+        for (final (key, bar) in [
+          (const ValueKey('canvasToolbarToggle'), toolbar),
+          (const ValueKey('canvasFrameStripToggle'), strip),
+        ]) {
+          final toggle = tester.getRect(find.byKey(key));
+          expect(toggle.top, closeTo(bar.top, 0.5), reason: '$key');
+          expect(toggle.bottom, closeTo(bar.bottom, 0.5), reason: '$key');
+          expect(toggle.width, greaterThanOrEqualTo(40), reason: '$key');
+          expect(toggle.left, greaterThanOrEqualTo(bar.right), reason: '$key');
+          expect(toggle.center.dx, closeTo(details.center.dx, 0.5));
+        }
 
         // The paper keeps its whole-screen size and sits between the bars.
         final area = tester.getRect(find.byType(CanvasArea));
@@ -323,11 +344,10 @@ void main() {
       project,
       lift: canvasPaperLift(tester),
     ).shift(tester.getTopLeft(find.byType(CanvasArea)));
-    // The paper sits where it did when the canvas was shortened instead
-    // (390x844, 1080x1080: from 155 to 545, between the top bar and the
-    // rows below).
+    // The paper sits in the middle between the top bar (44px) and the rows
+    // below (140px) (390x844, 1080x1080: from 179 to 569).
     final paper = paperNow();
-    expect(paper.top, closeTo(155, 0.5));
+    expect(paper.top, closeTo(179, 0.5));
     expect(paper.height, closeTo(390, 0.5));
 
     // Flipping the view upside down mirrors it about the paper's middle, so
@@ -425,6 +445,23 @@ void main() {
     await settle(tester, 2);
     await tester.tap(find.byKey(const ValueKey('canvasFrameStripToggle')));
     await settle(tester, 2);
+    // Folded, each row keeps only its chevron at the right end, as tall as
+    // the size row; the rest of the row is canvas.
+    for (final key in const [
+      ValueKey('canvasToolbarToggle'),
+      ValueKey('canvasFrameStripToggle'),
+    ]) {
+      final toggle = tester.getRect(find.byKey(key));
+      expect(toggle.height, closeTo(BrushSizeSlider.summaryHeight, 0.5));
+      expect(reachesCanvas(toggle.center), isFalse, reason: '$key');
+      expect(
+        reachesCanvas(Offset(toggle.left - 40, toggle.center.dy)),
+        isTrue,
+        reason: '$key',
+      );
+    }
+    expect(find.byType(ToolbarWidget), findsNothing);
+    expect(find.byType(FrameStripWidget), findsNothing);
     final rows = tester.getRect(find.byType(BrushSizeSlider)).top;
     final paperAfter = paperNow();
     final band = Offset(area.center.dx, rows - 20);
@@ -435,7 +472,7 @@ void main() {
       Offset(area.center.dx + 60, rows - 30),
     );
     // Folding the rows did not move the paper.
-    expect(paperAfter.top, closeTo(155, 0.5));
+    expect(paperAfter.top, closeTo(179, 0.5));
     expect(tester.takeException(), isNull);
   });
 
