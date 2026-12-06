@@ -45,10 +45,10 @@
     }
   },
   "homeSharedFileUnreadable": "Impossible d’ouvrir le fichier partagé. Enregistrez-le à nouveau, puis réessayez.",
-  "homeShareFileDialogContent": "Dupliquer ce fichier partagé et l’enregistrer comme projet normal ?",
+  "homeShareFileDialogContent": "Enregistrer ce fichier partagé dans « Reçus », dans Partagés ?",
   "homeMissingFontsSnackbar": "Polices manquantes : {names}",
-  "homeSharedImportedSnackbar": "Ajouté à l’onglet Projets",
-  "homeSharedImportedWithAutofillSnackbar": "Ajouté à l’onglet Projets avec ses réglages de remplissage automatique",
+  "homeSharedImportedSnackbar": "Ajouté à « Reçus », dans Partagés",
+  "homeSharedImportedWithAutofillSnackbar": "Ajouté à « Reçus », dans Partagés, avec ses réglages de remplissage automatique",
   "homeSharedImportFailedSnackbar": "Échec du chargement du fichier partagé : {error}",
   "homeViewModeLarge": "Grand",
   "homeViewModeMedium": "Moyen",

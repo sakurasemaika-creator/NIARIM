@@ -296,7 +296,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeShareFileDialogContent.
   ///
   /// In ja, this message translates to:
-  /// **'この共有ファイルを複製して通常プロジェクトとして保存しますか？'**
+  /// **'この共有ファイルの作品を「共有」の「受け取ったもの」へ保存しますか？'**
   String get homeShareFileDialogContent;
 
   /// No description provided for @homeMissingFontsSnackbar.
@@ -308,13 +308,13 @@ abstract class AppLocalizations {
   /// No description provided for @homeSharedImportedSnackbar.
   ///
   /// In ja, this message translates to:
-  /// **'プロジェクトタブへ追加しました'**
+  /// **'「共有」の「受け取ったもの」へ追加しました'**
   String get homeSharedImportedSnackbar;
 
   /// No description provided for @homeSharedImportedWithAutofillSnackbar.
   ///
   /// In ja, this message translates to:
-  /// **'プロジェクトタブへ追加し、自動塗り設定も取り込みました'**
+  /// **'「共有」の「受け取ったもの」へ追加し、自動塗り設定も取り込みました'**
   String get homeSharedImportedWithAutofillSnackbar;
 
   /// No description provided for @homeSharedImportFailedSnackbar.

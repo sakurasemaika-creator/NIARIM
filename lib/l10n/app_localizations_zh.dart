@@ -111,7 +111,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeSharedFileUnreadable => '无法打开共享文件。请重新保存文件后再打开。';
 
   @override
-  String get homeShareFileDialogContent => '要复制此共享文件并另存为普通项目吗？';
+  String get homeShareFileDialogContent => '要将此共享文件中的作品保存到“共享”中的“收到的文件”吗？';
 
   @override
   String homeMissingFontsSnackbar(String names) {
@@ -119,10 +119,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get homeSharedImportedSnackbar => '已添加到项目标签页';
+  String get homeSharedImportedSnackbar => '已添加到“共享”中的“收到的文件”';
 
   @override
-  String get homeSharedImportedWithAutofillSnackbar => '已添加到项目标签页，并导入了自动上色设置';
+  String get homeSharedImportedWithAutofillSnackbar =>
+      '已添加到“共享”中的“收到的文件”，并导入了自动上色设置';
 
   @override
   String homeSharedImportFailedSnackbar(String error) {
@@ -12316,7 +12317,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get homeSharedFileUnreadable => '無法開啟共享檔案。請重新儲存檔案後再開啟。';
 
   @override
-  String get homeShareFileDialogContent => '要複製這個共享檔案並另存為一般專案嗎？';
+  String get homeShareFileDialogContent => '要將這個共享檔案中的作品儲存到「共享」中的「收到的檔案」嗎？';
 
   @override
   String homeMissingFontsSnackbar(String names) {
@@ -12324,10 +12325,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get homeSharedImportedSnackbar => '已新增至專案分頁';
+  String get homeSharedImportedSnackbar => '已新增至「共享」中的「收到的檔案」';
 
   @override
-  String get homeSharedImportedWithAutofillSnackbar => '已新增至專案分頁，並匯入了自動上色設定';
+  String get homeSharedImportedWithAutofillSnackbar =>
+      '已新增至「共享」中的「收到的檔案」，並匯入了自動上色設定';
 
   @override
   String homeSharedImportFailedSnackbar(String error) {

@@ -18,8 +18,8 @@ import 'autofill_share_import.dart';
 /// 「別の設定として追加」かを聞き、取り消したら作品も取り込まない）。
 /// 取り込む作品のレイヤーは、入れた先の設定・パーツを使う
 /// （[withPlacedAutofillPresets]）。同梱フォントの登録と不足フォントの
-/// 知らせは今までどおり。
-Future<void> importReceivedWork(BuildContext context, NiaproData data) async {
+/// 知らせは今までどおり。取り込めたらtrue（取り消した・失敗したらfalse）。
+Future<bool> importReceivedWork(BuildContext context, NiaproData data) async {
   final l10n = AppLocalizations.of(context)!;
   final proceed = await showDialog<bool>(
     context: context,
@@ -38,7 +38,7 @@ Future<void> importReceivedWork(BuildContext context, NiaproData data) async {
       ],
     ),
   );
-  if (proceed != true || !context.mounted) return;
+  if (proceed != true || !context.mounted) return false;
   final projectService = context.read<ProjectService>();
   final fontService = context.read<FontService>();
   final messenger = ScaffoldMessenger.of(context);
@@ -53,7 +53,7 @@ Future<void> importReceivedWork(BuildContext context, NiaproData data) async {
         workScenes: data.scenes,
       );
       // 取り消した：設定も作品も変えない。
-      if (placement == null) return;
+      if (placement == null) return false;
       work = withPlacedAutofillPresets(data, placement);
     }
     // 設定を入れた後は、画面が無くなっていても作品まで取り込む（設定だけが
@@ -73,7 +73,7 @@ Future<void> importReceivedWork(BuildContext context, NiaproData data) async {
     // 不足フォント検出（「不足フォントがあります。○○」を表示）：
     // プロジェクトが使用するユーザー追加フォントのうち、同梱もされておらず
     // 端末側にも存在しないものを警告する。
-    if (!context.mounted) return;
+    if (!context.mounted) return true;
     final usedFamilies = projectService.usedFontFamiliesOf(project.id);
     final installedFamilies = fontService.fonts
         .map(fontService.familyNameOf)
@@ -103,8 +103,9 @@ Future<void> importReceivedWork(BuildContext context, NiaproData data) async {
       lines.add(l10n.homeMissingFontsSnackbar(names));
     }
     messenger.showSnackBar(SnackBar(content: Text(lines.join('\n'))));
+    return true;
   } catch (e) {
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     messenger.showSnackBar(
       SnackBar(
         content: Text(
@@ -112,5 +113,6 @@ Future<void> importReceivedWork(BuildContext context, NiaproData data) async {
         ),
       ),
     );
+    return false;
   }
 }

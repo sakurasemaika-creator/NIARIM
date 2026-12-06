@@ -45,10 +45,10 @@
     }
   },
   "homeSharedFileUnreadable": "Couldn’t open the shared file. Save the file again and try opening it.",
-  "homeShareFileDialogContent": "Duplicate this shared file and save it as a regular project?",
+  "homeShareFileDialogContent": "Save the work in this shared file to “Received” in Shared?",
   "homeMissingFontsSnackbar": "Missing fonts: {names}",
-  "homeSharedImportedSnackbar": "Added to the Projects tab",
-  "homeSharedImportedWithAutofillSnackbar": "Added to the Projects tab, along with its autofill settings",
+  "homeSharedImportedSnackbar": "Added to “Received” in Shared",
+  "homeSharedImportedWithAutofillSnackbar": "Added to “Received” in Shared, along with its autofill settings",
   "homeSharedImportFailedSnackbar": "Failed to load the shared file: {error}",
   "homeViewModeLarge": "Large",
   "homeViewModeMedium": "Medium",

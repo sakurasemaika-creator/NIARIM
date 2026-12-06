@@ -59,7 +59,7 @@
     }
   },
   "homeSharedFileUnreadable": "共有ファイルを開けませんでした。ファイルを保存し直してから開いてください。",
-  "homeShareFileDialogContent": "この共有ファイルを複製して通常プロジェクトとして保存しますか？",
+  "homeShareFileDialogContent": "この共有ファイルの作品を「共有」の「受け取ったもの」へ保存しますか？",
   "homeMissingFontsSnackbar": "不足フォントがあります。{names}",
   "@homeMissingFontsSnackbar": {
     "placeholders": {
@@ -68,8 +68,8 @@
       }
     }
   },
-  "homeSharedImportedSnackbar": "プロジェクトタブへ追加しました",
-  "homeSharedImportedWithAutofillSnackbar": "プロジェクトタブへ追加し、自動塗り設定も取り込みました",
+  "homeSharedImportedSnackbar": "「共有」の「受け取ったもの」へ追加しました",
+  "homeSharedImportedWithAutofillSnackbar": "「共有」の「受け取ったもの」へ追加し、自動塗り設定も取り込みました",
   "homeSharedImportFailedSnackbar": "共有ファイルの読み込みに失敗しました: {error}",
   "@homeSharedImportFailedSnackbar": {
     "placeholders": {

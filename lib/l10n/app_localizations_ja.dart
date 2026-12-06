@@ -113,7 +113,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '共有ファイルを開けませんでした。ファイルを保存し直してから開いてください。';
 
   @override
-  String get homeShareFileDialogContent => 'この共有ファイルを複製して通常プロジェクトとして保存しますか？';
+  String get homeShareFileDialogContent => 'この共有ファイルの作品を「共有」の「受け取ったもの」へ保存しますか？';
 
   @override
   String homeMissingFontsSnackbar(String names) {
@@ -121,11 +121,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get homeSharedImportedSnackbar => 'プロジェクトタブへ追加しました';
+  String get homeSharedImportedSnackbar => '「共有」の「受け取ったもの」へ追加しました';
 
   @override
   String get homeSharedImportedWithAutofillSnackbar =>
-      'プロジェクトタブへ追加し、自動塗り設定も取り込みました';
+      '「共有」の「受け取ったもの」へ追加し、自動塗り設定も取り込みました';
 
   @override
   String homeSharedImportFailedSnackbar(String error) {

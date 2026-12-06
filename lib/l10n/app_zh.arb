@@ -45,10 +45,10 @@
     }
   },
   "homeSharedFileUnreadable": "无法打开共享文件。请重新保存文件后再打开。",
-  "homeShareFileDialogContent": "要复制此共享文件并另存为普通项目吗？",
+  "homeShareFileDialogContent": "要将此共享文件中的作品保存到“共享”中的“收到的文件”吗？",
   "homeMissingFontsSnackbar": "缺少字体：{names}",
-  "homeSharedImportedSnackbar": "已添加到项目标签页",
-  "homeSharedImportedWithAutofillSnackbar": "已添加到项目标签页，并导入了自动上色设置",
+  "homeSharedImportedSnackbar": "已添加到“共享”中的“收到的文件”",
+  "homeSharedImportedWithAutofillSnackbar": "已添加到“共享”中的“收到的文件”，并导入了自动上色设置",
   "homeSharedImportFailedSnackbar": "读取共享文件失败：{error}",
   "homeViewModeLarge": "大",
   "homeViewModeMedium": "中",

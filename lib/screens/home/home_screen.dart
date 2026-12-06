@@ -1213,8 +1213,20 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  Future<void> _confirmSharedFileImport(NiaproData data) =>
-      importReceivedWork(context, data);
+  /// 受け取った作品を取り込み、取り込めたら入った所（共有の「受け取った
+  /// もの」）を出す。以前は知らせが「プロジェクトタブへ追加しました」と言い、
+  /// 作品はプロジェクトのタブに無く、どこへ入ったか分からなかった。
+  Future<void> _confirmSharedFileImport(NiaproData data) async {
+    final imported = await importReceivedWork(context, data);
+    if (!imported || !mounted) return;
+    setState(() {
+      _sharedOutgoing = false;
+      _selectedIds.clear();
+      _visibleLibraryIds = const {};
+      _isSelectionMode = false;
+    });
+    _tabController.animateTo(2);
+  }
 
   void _checkFirstLaunch() {
     final settings = context.read<SettingsService>();
@@ -4953,6 +4965,17 @@ class _SharedScreenState extends State<SharedScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshSavedShares();
     });
+  }
+
+  @override
+  void didUpdateWidget(SharedScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // ホームが区分を替えたとき（受け取った作品を取り込んだ後に「受け取った
+    // もの」を出す）は、開いているこの一覧もそれに合わせる。
+    if (oldWidget.initialOutgoing != widget.initialOutgoing &&
+        _showOutgoing != widget.initialOutgoing) {
+      _showOutgoing = widget.initialOutgoing;
+    }
   }
 
   @override

@@ -45,10 +45,10 @@
     }
   },
   "homeSharedFileUnreadable": "No se pudo abrir el archivo compartido. Vuelve a guardar el archivo e inténtalo de nuevo.",
-  "homeShareFileDialogContent": "¿Duplicar este archivo compartido y guardarlo como un proyecto normal?",
+  "homeShareFileDialogContent": "¿Guardar la obra de este archivo compartido en «Recibidos», en Compartidos?",
   "homeMissingFontsSnackbar": "Faltan fuentes: {names}",
-  "homeSharedImportedSnackbar": "Añadido a la pestaña Proyectos",
-  "homeSharedImportedWithAutofillSnackbar": "Añadido a la pestaña Proyectos junto con sus ajustes de relleno automático",
+  "homeSharedImportedSnackbar": "Añadido a «Recibidos», en Compartidos",
+  "homeSharedImportedWithAutofillSnackbar": "Añadido a «Recibidos», en Compartidos, junto con sus ajustes de relleno automático",
   "homeSharedImportFailedSnackbar": "Error al cargar el archivo compartido: {error}",
   "homeViewModeLarge": "Grande",
   "homeViewModeMedium": "Mediano",

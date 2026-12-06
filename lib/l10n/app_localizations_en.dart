@@ -122,7 +122,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeShareFileDialogContent =>
-      'Duplicate this shared file and save it as a regular project?';
+      'Save the work in this shared file to “Received” in Shared?';
 
   @override
   String homeMissingFontsSnackbar(String names) {
@@ -130,11 +130,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeSharedImportedSnackbar => 'Added to the Projects tab';
+  String get homeSharedImportedSnackbar => 'Added to “Received” in Shared';
 
   @override
   String get homeSharedImportedWithAutofillSnackbar =>
-      'Added to the Projects tab, along with its autofill settings';
+      'Added to “Received” in Shared, along with its autofill settings';
 
   @override
   String homeSharedImportFailedSnackbar(String error) {

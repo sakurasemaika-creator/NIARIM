@@ -114,7 +114,8 @@ class AppLocalizationsKo extends AppLocalizations {
       '공유 파일을 열 수 없습니다. 파일을 다시 저장한 뒤 열어 주세요.';
 
   @override
-  String get homeShareFileDialogContent => '이 공유 파일을 복제하여 일반 프로젝트로 저장하시겠습니까?';
+  String get homeShareFileDialogContent =>
+      '이 공유 파일의 작품을 “공유”의 “받은 파일”에 저장하시겠습니까?';
 
   @override
   String homeMissingFontsSnackbar(String names) {
@@ -122,11 +123,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get homeSharedImportedSnackbar => '프로젝트 탭에 추가되었습니다';
+  String get homeSharedImportedSnackbar => '“공유”의 “받은 파일”에 추가되었습니다';
 
   @override
   String get homeSharedImportedWithAutofillSnackbar =>
-      '프로젝트 탭에 추가하고 자동 채색 설정도 가져왔습니다';
+      '“공유”의 “받은 파일”에 추가하고 자동 채색 설정도 가져왔습니다';
 
   @override
   String homeSharedImportFailedSnackbar(String error) {
