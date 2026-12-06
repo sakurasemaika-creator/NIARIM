@@ -5276,6 +5276,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layerPanelAutofillPartMissingSnackbar => '尚未设置部件。请通过“部件设置”进行设置。';
 
   @override
+  String get layerPanelAutofillPickPartTitle => '选择要上色的部件';
+
+  @override
+  String get layerPanelAutofillPickPartEmptyHint => '在自动上色设置中创建部件后，即可在此选择。';
+
+  @override
+  String get layerPanelAutofillOpenPresets => '打开自动上色设置';
+
+  @override
+  String get layerPanelAutofillAddWithoutPart => '不选择部件直接添加';
+
+  @override
+  String timelineAutofillPartlessLayers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有$count个自动上色图层未设置部件，因此没有上色。请在图层菜单的“部件设置”中设置。',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get layerPanelAutofillPresetMissingSnackbar => '在自动上色设置中找不到对应的部位。';
 
   @override
@@ -17279,6 +17301,28 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerPanelAutofillPartMissingSnackbar => '尚未設定部件。請透過「部件設定」進行設定。';
+
+  @override
+  String get layerPanelAutofillPickPartTitle => '選擇要上色的部件';
+
+  @override
+  String get layerPanelAutofillPickPartEmptyHint => '在自動上色設定中建立部件後，即可在此選擇。';
+
+  @override
+  String get layerPanelAutofillOpenPresets => '開啟自動上色設定';
+
+  @override
+  String get layerPanelAutofillAddWithoutPart => '不選擇部件直接新增';
+
+  @override
+  String timelineAutofillPartlessLayers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有$count個自動上色圖層未設定部件，因此沒有上色。請在圖層選單的「部件設定」中設定。',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get layerPanelAutofillPresetMissingSnackbar => '在自動上色設定中找不到對應的部件。';

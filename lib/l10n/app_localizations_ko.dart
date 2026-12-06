@@ -5360,6 +5360,30 @@ class AppLocalizationsKo extends AppLocalizations {
       '파츠가 설정되지 않았습니다. “파츠 설정”에서 설정해 주세요.';
 
   @override
+  String get layerPanelAutofillPickPartTitle => '칠할 파츠 선택';
+
+  @override
+  String get layerPanelAutofillPickPartEmptyHint =>
+      '자동 채색 설정에서 파츠를 만들면 여기에서 선택할 수 있습니다.';
+
+  @override
+  String get layerPanelAutofillOpenPresets => '자동 채색 설정 열기';
+
+  @override
+  String get layerPanelAutofillAddWithoutPart => '파츠 없이 추가';
+
+  @override
+  String timelineAutofillPartlessLayers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '파츠가 설정되지 않은 자동 채색 레이어 $count개는 칠하지 않았습니다. 레이어 메뉴의 “파츠 설정”에서 설정해 주세요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get layerPanelAutofillPresetMissingSnackbar =>
       '자동 채색 설정에서 대응하는 부위를 찾을 수 없습니다.';
 

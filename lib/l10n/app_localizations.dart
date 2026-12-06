@@ -9633,6 +9633,36 @@ abstract class AppLocalizations {
   /// **'パーツが未設定です。「パーツ設定」から設定してください。'**
   String get layerPanelAutofillPartMissingSnackbar;
 
+  /// レイヤーパネル：自動塗り用のレイヤーを追加するとき・パーツ設定で、パーツを選ぶシートの題
+  ///
+  /// In ja, this message translates to:
+  /// **'塗るパーツを選ぶ'**
+  String get layerPanelAutofillPickPartTitle;
+
+  /// パーツを選ぶシート：自動塗り設定が1つも無いとき
+  ///
+  /// In ja, this message translates to:
+  /// **'自動塗り設定でパーツを作ると、ここで選べます。'**
+  String get layerPanelAutofillPickPartEmptyHint;
+
+  /// パーツを選ぶシート：自動塗り設定の画面を開くボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'自動塗り設定を開く'**
+  String get layerPanelAutofillOpenPresets;
+
+  /// パーツを選ぶシート：自動塗り設定が無いとき、パーツなしでレイヤーを追加するボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'パーツを選ばずに追加'**
+  String get layerPanelAutofillAddWithoutPart;
+
+  /// タイムラインの自動塗り実行：パーツの無い自動塗り用線画レイヤー・自動塗りレイヤーを飛ばしたときの知らせ
+  ///
+  /// In ja, this message translates to:
+  /// **'{count, plural, other{パーツが設定されていない自動塗りのレイヤーが{count}枚あったため、塗っていません。レイヤーのメニューの「パーツ設定」で設定してください。}}'**
+  String timelineAutofillPartlessLayers(int count);
+
   /// No description provided for @layerPanelAutofillPresetMissingSnackbar.
   ///
   /// In ja, this message translates to:

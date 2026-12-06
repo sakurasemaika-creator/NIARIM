@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 
@@ -25,6 +26,7 @@ import '../../../l10n/autofill_names.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import '../../../models/layer.dart' as model;
 import '../../../models/layer_keyframe.dart';
+import '../../../models/autofill_preset.dart';
 import '../../../services/autofill_preset_service.dart';
 import '../../../services/frame_thumbnail_renderer.dart';
 import '../../../services/project_service.dart';
@@ -37,6 +39,7 @@ import '../../../widgets/action_beside_or_below.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/autofill_preset_selection_sheet.dart';
 import '../../../widgets/dispose_on_unmount.dart';
+import '../../../widgets/empty_state_placeholder.dart';
 import '../../../widgets/name_entry_dialog.dart';
 import '../../../widgets/first_use_tooltip.dart';
 import '../../../widgets/labeled_slider.dart';
@@ -1896,6 +1899,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ),
             if (isLineart)
               ListTile(
+                key: const ValueKey('layerMenuPartAssign'),
                 leading: const Icon(Icons.category),
                 title: wordsText(context, l10n.layerPanelMenuPartAssign),
                 onTap: () {
@@ -2155,11 +2159,7 @@ class _LayerPanelState extends State<LayerPanel> {
               title: wordsText(context, l10n.layerPanelMenuLineartLayer),
               onTap: () {
                 Navigator.pop(ctx);
-                _addLayer(
-                  context,
-                  model.LayerType.autoFillLineart,
-                  (n) => l10n.layerPanelDefaultLineartName(n),
-                );
+                _addAutofillLayer(context, model.LayerType.autoFillLineart);
               },
             ),
             ListTile(
@@ -2170,11 +2170,7 @@ class _LayerPanelState extends State<LayerPanel> {
               title: wordsText(context, l10n.layerPanelMenuAutofillLayer),
               onTap: () {
                 Navigator.pop(ctx);
-                _addLayer(
-                  context,
-                  model.LayerType.autoFill,
-                  (n) => l10n.layerPanelDefaultAutofillName(n),
-                );
+                _addAutofillLayer(context, model.LayerType.autoFill);
               },
             ),
             // 選択レイヤー（眼鏡断層フィルター等、範囲を指定してかけるフィルター用の
@@ -2199,6 +2195,145 @@ class _LayerPanelState extends State<LayerPanel> {
           ],
         ),
       ),
+    );
+  }
+
+  /// 自動塗り用線画レイヤー・自動塗りレイヤーを、塗るパーツを選んでから
+  /// 追加する（所有者の依頼、2026-12-06「どの自動塗り設定のどのパーツにするか
+  /// 選択できるように」。以前はパーツの無いレイヤーができ、自動塗りが0件で
+  /// 終わった）。選ぶ前に閉じたら何も足さない。
+  Future<void> _addAutofillLayer(
+    BuildContext context,
+    model.LayerType type,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final choice = await _pickAutofillPart(context, offerNoPart: true);
+    if (choice == null || !context.mounted) return;
+    final part = choice.part;
+    final lineart = type == model.LayerType.autoFillLineart;
+    _addLayer(context, type, (n) {
+      if (part == null) {
+        return lineart
+            ? l10n.layerPanelDefaultLineartName(n)
+            : l10n.layerPanelDefaultAutofillName(n);
+      }
+      final name = part.displayName(l10n);
+      return lineart
+          ? l10n.layerPanelAutofillLineartLayerName(name)
+          : l10n.layerPanelAutofillFillLayerName(name);
+    }, partId: part?.id);
+  }
+
+  /// 塗るパーツを選ぶシート。作品で使う設定に絞り込んでいれば、その設定の
+  /// パーツだけを並べる。設定が1つも無いときは自動塗り設定の画面へ進む道と、
+  /// [offerNoPart]ならパーツなしで足す道を出す。閉じたらnull。
+  Future<_AutofillPartChoice?> _pickAutofillPart(
+    BuildContext context, {
+    String? selectedPartId,
+    bool offerNoPart = false,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final allPresets = context.read<AutofillPresetService>().presets;
+    final project = context
+        .read<ProjectService>()
+        .projects
+        .where((p) => p.id == widget.projectId)
+        .firstOrNull;
+    final withParts = allPresets
+        .where((preset) => preset.parts.isNotEmpty)
+        .toList();
+    final chosen = enabledAutofillPresets(
+      withParts,
+      project?.enabledAutofillPresetIds,
+    );
+    // 作品の絞り込みに残る設定が無ければ、全部の設定から選べるようにする
+    // （設定はあるのに「設定がありません」と出さない）。
+    final presets = chosen.isEmpty ? withParts : chosen;
+    return showTallSheet<_AutofillPartChoice>(
+      context: context,
+      title: l10n.layerPanelAutofillPickPartTitle,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        if (presets.isEmpty) {
+          return Padding(
+            key: const ValueKey('autofillPartPickerEmpty'),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const EmptyStateIcon(icon: Icons.palette_outlined),
+                const SizedBox(height: 12),
+                emptyStateText(ctx, l10n.autofillPresetEmpty),
+                const SizedBox(height: 4),
+                emptyStateText(
+                  ctx,
+                  l10n.layerPanelAutofillPickPartEmptyHint,
+                  style: Theme.of(ctx).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const ValueKey('autofillPartPickerOpenPresets'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.push('/autofill-presets');
+                  },
+                  child: wordsText(ctx, l10n.layerPanelAutofillOpenPresets),
+                ),
+                if (offerNoPart) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    key: const ValueKey('autofillPartPickerNoPart'),
+                    onPressed: () =>
+                        Navigator.pop(ctx, const _AutofillPartChoice(null)),
+                    child: wordsText(
+                      ctx,
+                      l10n.layerPanelAutofillAddWithoutPart,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final preset in presets) ...[
+              Padding(
+                key: ValueKey('autofillPartPickPreset-${preset.id}'),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: wordsText(
+                  ctx,
+                  preset.displayName(l10n),
+                  style: localizedHeadingStyle(
+                    ctx,
+                    const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              for (final part in preset.parts)
+                ListTile(
+                  key: ValueKey('autofillPartPick-${part.id}'),
+                  dense: true,
+                  leading: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: Color(part.color),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                  title: wordsText(ctx, part.displayName(l10n)),
+                  selected: selectedPartId == part.id,
+                  onTap: () => Navigator.pop(ctx, _AutofillPartChoice(part)),
+                ),
+            ],
+            const SizedBox(height: 8),
+          ],
+        );
+      },
     );
   }
 
@@ -2259,8 +2394,9 @@ class _LayerPanelState extends State<LayerPanel> {
   void _addLayer(
     BuildContext context,
     model.LayerType type,
-    String Function(int n) nameBuilder,
-  ) {
+    String Function(int n) nameBuilder, {
+    String? partId,
+  }) {
     final projects = context.read<ProjectService>();
     final layers = projects.layersOf(
       widget.projectId,
@@ -2277,6 +2413,7 @@ class _LayerPanelState extends State<LayerPanel> {
       type: type,
       name: nameBuilder(layers.length + 1),
       parentFolderId: folder?.id,
+      partId: partId,
     );
     if (folder != null && created.parentFolderId == folder.id) {
       projects.setLayerFolderExpanded(widget.projectId, folder, true);
@@ -2537,6 +2674,26 @@ class _LayerPanelState extends State<LayerPanel> {
                   _flipLayer(context, layer, horizontal: horizontal);
                 },
               ),
+          // 線画の上に無い自動塗りレイヤーは、自分のパーツの色で塗る。
+          // そのパーツをここで選び直せる（線画の下の自動塗りレイヤーは
+          // 線画のパーツで塗るので、線画の︙の「パーツ設定」で選ぶ）。
+          if (isOrphanedAutofillLayer(
+            context.read<ProjectService>().layersOf(
+              widget.projectId,
+              widget.sceneId,
+              widget.frameIndex,
+            ),
+            layer,
+          ))
+            ListTile(
+              key: const ValueKey('layerOptionsPartAssign'),
+              leading: const Icon(Icons.category),
+              title: wordsText(context, l10n.layerPanelMenuPartAssign),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showPartAssignDialog(context, layer);
+              },
+            ),
           // 線画レイヤーを消して残った自動塗りレイヤー：最新の色で
           // 塗り直す（以前はタイムラインの︙にだけあり、自動塗りレイヤーの
           // ︙で開くこのシートからは選べなかった）。
@@ -3329,84 +3486,27 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   /// 自動塗り用線画レイヤーへプリセットパーツを割り当てるダイアログ（パーツID管理）。
-  void _showPartAssignDialog(BuildContext context, model.Layer lineartLayer) {
+  Future<void> _showPartAssignDialog(
+    BuildContext context,
+    model.Layer layer,
+  ) async {
     final l10n = AppLocalizations.of(context)!;
-    final allPresets = context.read<AutofillPresetService>().presets;
-    // プロジェクトごとに使用するプリセットが絞り込まれている場合は、その
-    // プリセットのみを表示する（プリセットが増えるほど
-    // パーツ割り当て時の一覧が長くなるため）。未設定（null）の場合は従来
-    // 通りすべて表示する。
-    final project = context
-        .read<ProjectService>()
-        .projects
-        .where((p) => p.id == widget.projectId)
-        .firstOrNull;
-    final presets = enabledAutofillPresets(
-      allPresets,
-      project?.enabledAutofillPresetIds,
+    final choice = await _pickAutofillPart(
+      context,
+      selectedPartId: layer.partId,
     );
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: SizedBox(
-          height: 400,
-          child: presets.isEmpty
-              ? Center(child: Text(l10n.autofillPresetEmpty))
-              : ListView(
-                  children: [
-                    for (final preset in presets) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Text(
-                          preset.displayName(l10n),
-                          style: localizedHeadingStyle(
-                            context,
-                            const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-                      for (final part in preset.parts)
-                        ListTile(
-                          dense: true,
-                          leading: Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              color: Color(part.color),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: ThemeService
-                                    .activeColorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          title: Text(part.displayName(l10n)),
-                          selected: lineartLayer.partId == part.id,
-                          onTap: () {
-                            context.read<ProjectService>().assignAutofillPart(
-                              projectId: widget.projectId,
-                              sceneId: widget.sceneId,
-                              frameIndex: widget.frameIndex,
-                              lineartLayerId: lineartLayer.id,
-                              partId: part.id,
-                              lineartName: l10n
-                                  .layerPanelAutofillLineartLayerName(
-                                    part.displayName(l10n),
-                                  ),
-                              fillName: l10n.layerPanelAutofillFillLayerName(
-                                part.displayName(l10n),
-                              ),
-                            );
-                            Navigator.pop(ctx);
-                          },
-                        ),
-                    ],
-                  ],
-                ),
-        ),
+    final part = choice?.part;
+    if (part == null || !context.mounted) return;
+    context.read<ProjectService>().assignAutofillPart(
+      projectId: widget.projectId,
+      sceneId: widget.sceneId,
+      frameIndex: widget.frameIndex,
+      lineartLayerId: layer.id,
+      partId: part.id,
+      lineartName: l10n.layerPanelAutofillLineartLayerName(
+        part.displayName(l10n),
       ),
+      fillName: l10n.layerPanelAutofillFillLayerName(part.displayName(l10n)),
     );
   }
 
@@ -4037,4 +4137,11 @@ List<model.Layer> layersInDrawnOrder(
     for (final c in clips)
       if (at[c.id]! > frameStart) c,
   ];
+}
+
+/// [_pickAutofillPart]で選んだ結果（[part]がnullなら、パーツなしで足す）。
+class _AutofillPartChoice {
+  const _AutofillPartChoice(this.part);
+
+  final AutofillPart? part;
 }

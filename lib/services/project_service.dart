@@ -2500,6 +2500,7 @@ class ProjectService extends ChangeNotifier {
     String? id,
     int insertIndex = 0,
     String? parentFolderId,
+    String? partId,
   }) {
     final layerId = id ?? _nextLayerId(projectId);
     final scene = sceneOf(projectId, sceneId);
@@ -2521,6 +2522,11 @@ class ProjectService extends ChangeNotifier {
       name: name,
       type: type,
       parentFolderId: folderIndex >= 0 ? parentFolderId : null,
+      // An autofill line-art or fill layer can start with its part (the
+      // owner's request, 2026-12-06: without one, autofill filled nothing).
+      partId: type == LayerType.autoFillLineart || type == LayerType.autoFill
+          ? partId
+          : null,
       // A common layer starts at the same place from the top in every frame
       // it shows in (the owner's choice, 2026-11-27; before, below the other
       // frames' own layers).
@@ -3476,6 +3482,8 @@ class ProjectService extends ChangeNotifier {
   /// 自動塗り用線画レイヤーへプリセットのパーツを割り当てる。名前は
   /// [lineartName]（画面の言語の「パーツ名（線画）」）にし、直下に自動塗り
   /// レイヤーが存在する場合はそちらの名前（[fillName]）・パーツIDも一括更新する。
+  /// 線画の無い自動塗りレイヤーを渡したときは、そのレイヤーだけを[fillName]と
+  /// パーツにする（線画の下の自動塗りレイヤーは線画のパーツで塗るので変えない）。
   void assignAutofillPart({
     required String projectId,
     required String sceneId,
@@ -3487,7 +3495,18 @@ class ProjectService extends ChangeNotifier {
   }) {
     final layers = layersOf(projectId, sceneId, frameIndex);
     final idx = layers.indexWhere((l) => l.id == lineartLayerId);
-    if (idx < 0 || layers[idx].type != LayerType.autoFillLineart) return;
+    if (idx < 0) return;
+    if (layers[idx].type == LayerType.autoFill &&
+        (idx == 0 || layers[idx - 1].type != LayerType.autoFillLineart)) {
+      updateLayer(
+        projectId: projectId,
+        sceneId: sceneId,
+        frameIndex: frameIndex,
+        layer: layers[idx].copyWith(partId: partId, name: fillName),
+      );
+      return;
+    }
+    if (layers[idx].type != LayerType.autoFillLineart) return;
     updateLayer(
       projectId: projectId,
       sceneId: sceneId,

@@ -5331,6 +5331,29 @@ class AppLocalizationsJa extends AppLocalizations {
       'パーツが未設定です。「パーツ設定」から設定してください。';
 
   @override
+  String get layerPanelAutofillPickPartTitle => '塗るパーツを選ぶ';
+
+  @override
+  String get layerPanelAutofillPickPartEmptyHint => '自動塗り設定でパーツを作ると、ここで選べます。';
+
+  @override
+  String get layerPanelAutofillOpenPresets => '自動塗り設定を開く';
+
+  @override
+  String get layerPanelAutofillAddWithoutPart => 'パーツを選ばずに追加';
+
+  @override
+  String timelineAutofillPartlessLayers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'パーツが設定されていない自動塗りのレイヤーが$count枚あったため、塗っていません。レイヤーのメニューの「パーツ設定」で設定してください。',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get layerPanelAutofillPresetMissingSnackbar =>
       '対応する自動塗り設定のパーツが見つかりません。';
 

@@ -337,4 +337,101 @@ void main() {
     await tester.tap(find.text(l10n.commonCancel));
     await pumpRealAsync(tester, const Duration(milliseconds: 400));
   });
+
+  testWidgets('layers without a part are reported instead of a bare zero', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'first_launch': false,
+      'language': 'ja',
+      'force_pc_mode': 0,
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+    });
+    final directory = Directory.systemTemp.createTempSync('autofill-partless-');
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (_) async => directory.path);
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      if (directory.existsSync()) directory.deleteSync(recursive: true);
+    });
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    appRouter.go('/');
+    final providers = await tester.runAsync(buildAppProviders);
+    await tester.pumpWidget(
+      MultiProvider(providers: providers!, child: const NiarimApp()),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final root = tester.element(find.byType(MaterialApp).first);
+    final projects = root.read<ProjectService>();
+    final created = await tester.runAsync(
+      () => projects.createProject(
+        name: 'partless',
+        fps: 12,
+        durationSeconds: 1,
+        backgroundColor: 0xFFFFFFFF,
+        exportWidth: 16,
+        exportHeight: 16,
+      ),
+    );
+    final id = created!.id;
+    final scene = projects.scenesOf(id).single.id;
+    // パーツを選ばずに足した線画（設定が無いときに選べる道）と、
+    // パーツの無い自動塗りレイヤー。
+    projects.addLayer(
+      projectId: id,
+      sceneId: scene,
+      frameIndex: 0,
+      type: LayerType.autoFill,
+      name: 'Fill',
+    );
+    projects.addLayer(
+      projectId: id,
+      sceneId: scene,
+      frameIndex: 0,
+      type: LayerType.autoFillLineart,
+      name: 'Line art',
+    );
+    projects.addLayer(
+      projectId: id,
+      sceneId: scene,
+      frameIndex: 0,
+      type: LayerType.normal,
+      name: 'Between',
+    );
+    projects.addLayer(
+      projectId: id,
+      sceneId: scene,
+      frameIndex: 0,
+      type: LayerType.autoFill,
+      name: 'Loose fill',
+    );
+    appRouter.go('/timeline/$id');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byIcon(Icons.more_vert).hitTestable().first);
+    await pumpRealAsync(tester, const Duration(milliseconds: 400));
+    await tester.tap(find.text(l10n.layerPanelMenuRunAutofill).hitTestable());
+    await pumpRealAsync(tester, const Duration(milliseconds: 400));
+    await tester.tap(
+      find.widgetWithText(FilledButton, l10n.layerPanelExecuteButton),
+    );
+    await tester.pump();
+    // 線画と、線画の上に無い自動塗りレイヤー（線画の下の塗りは線画と
+    // 一緒に塗るので数えない）。
+    final told = find.textContaining(l10n.timelineAutofillPartlessLayers(2));
+    for (var i = 0; told.evaluate().isEmpty && i < 120; i++) {
+      await pumpRealAsync(tester, const Duration(milliseconds: 50));
+    }
+    expect(told, findsOneWidget);
+    expect(
+      find.textContaining(l10n.timelineAutofillCompleteSnackbar(0)),
+      findsOneWidget,
+    );
+    await pumpRealAsync(tester, const Duration(seconds: 5));
+  });
 }

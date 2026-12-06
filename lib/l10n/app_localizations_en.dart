@@ -5581,6 +5581,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'No part is assigned. Assign one from “Assign part”.';
 
   @override
+  String get layerPanelAutofillPickPartTitle => 'Choose the part to fill';
+
+  @override
+  String get layerPanelAutofillPickPartEmptyHint =>
+      'Make parts in Autofill Settings to choose one here.';
+
+  @override
+  String get layerPanelAutofillOpenPresets => 'Open Autofill Settings';
+
+  @override
+  String get layerPanelAutofillAddWithoutPart => 'Add without a part';
+
+  @override
+  String timelineAutofillPartlessLayers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count autofill layers have no part, so they weren’t filled. Choose one with “Assign part” in each layer’s menu.',
+      one:
+          '1 autofill layer has no part, so it wasn’t filled. Choose one with “Assign part” in the layer’s menu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get layerPanelAutofillPresetMissingSnackbar =>
       'No matching part was found in the autofill setting.';
 

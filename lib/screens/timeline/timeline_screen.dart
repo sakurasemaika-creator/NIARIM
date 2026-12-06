@@ -11796,6 +11796,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
     unawaited(navigator.push(route));
 
+    // パーツの無い（設定から消えたパーツを指す）レイヤーは塗れないので
+    // 飛ばし、終わりの知らせで何枚あったかと直し方を伝える（以前は
+    // 「0件処理」とだけ出て、なぜ塗れなかったか分からなかった）。コマを足す・
+    // 複製してもレイヤーは同じIDのまま写るので、IDで数える（同じレイヤーを
+    // コマの数だけ数えない）。
+    final partless = <String>{};
+    bool hasUsablePart(Layer layer) {
+      final partId = layer.partId;
+      return partId != null && presetService.findPart(partId) != null;
+    }
+
     try {
       await ps.runWithGroupedUndo(
         description: l10n.timelineAutofillProgressTitle,
@@ -11809,6 +11820,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
               );
               for (final lineartLayer in lineartLayers) {
                 if (cancelled || !mounted) break;
+                if (!hasUsablePart(lineartLayer)) {
+                  partless.add(lineartLayer.id);
+                  continue;
+                }
                 final result = await runAutofillForLayer(
                   projectService: ps,
                   presetService: presetService,
@@ -11832,6 +11847,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
               );
               for (final orphanedLayer in orphanedLayers) {
                 if (cancelled || !mounted) break;
+                if (!hasUsablePart(orphanedLayer)) {
+                  partless.add(orphanedLayer.id);
+                  continue;
+                }
                 final result = await runAutofillForOrphanedLayer(
                   projectService: ps,
                   presetService: presetService,
@@ -11872,6 +11891,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
       ...frameErrors,
       if (!batchFailed && !cancelled && failedFrames == 0)
         l10n.timelineAutofillCompleteSnackbar(applied),
+      if (partless.isNotEmpty)
+        l10n.timelineAutofillPartlessLayers(partless.length),
     ].join(' ');
     ScaffoldMessenger.of(
       context,

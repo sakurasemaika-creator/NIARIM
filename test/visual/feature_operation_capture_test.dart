@@ -893,7 +893,10 @@ void main() {
           matching: find.byIcon(Icons.library_add),
         ),
       );
+      await h.ps.setEnabledAutofillPresetIds(h.projectId, [preset.id]);
       await h.tap(find.text(h.l10n.layerPanelMenuLineartLayer));
+      // 追加するときに塗るパーツを選ぶ（2026-12-06）。
+      await h.tap(find.byKey(ValueKey('autofillPartPick-${parts.first.id}')));
       final lineart = h.layers.firstWhere(
         (l) => l.type == model.LayerType.autoFillLineart,
       );
@@ -1395,12 +1398,7 @@ class _Harness {
     final sheet = find.byType(BottomSheet).last;
     final tile = find.descendant(
       of: sheet,
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w is ListTile &&
-            w.title is Text &&
-            (w.title as Text).data == part.name,
-      ),
+      matching: find.byKey(ValueKey('autofillPartPick-${part.id}')),
     );
     await tester.scrollUntilVisible(
       tile,

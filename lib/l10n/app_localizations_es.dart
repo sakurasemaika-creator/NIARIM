@@ -5669,6 +5669,33 @@ class AppLocalizationsEs extends AppLocalizations {
       'No hay ninguna parte asignada. Asigna una desde «Asignar parte».';
 
   @override
+  String get layerPanelAutofillPickPartTitle => 'Elige la parte que se rellena';
+
+  @override
+  String get layerPanelAutofillPickPartEmptyHint =>
+      'Crea partes en Ajustes de relleno automático para elegirlas aquí.';
+
+  @override
+  String get layerPanelAutofillOpenPresets =>
+      'Abrir ajustes de relleno automático';
+
+  @override
+  String get layerPanelAutofillAddWithoutPart => 'Añadir sin parte';
+
+  @override
+  String timelineAutofillPartlessLayers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count capas de relleno automático no tienen parte, así que no se rellenaron. Elige una con «Asignar parte» en el menú de cada capa.',
+      one:
+          '1 capa de relleno automático no tiene parte, así que no se rellenó. Elige una con «Asignar parte» en el menú de la capa.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get layerPanelAutofillPresetMissingSnackbar =>
       'No se encontró una parte correspondiente en el ajuste de relleno automático.';
 

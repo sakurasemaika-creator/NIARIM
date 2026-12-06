@@ -5671,6 +5671,33 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune partie n’est attribuée. Attribuez-en une depuis « Attribuer une partie ».';
 
   @override
+  String get layerPanelAutofillPickPartTitle => 'Choisir la partie à remplir';
+
+  @override
+  String get layerPanelAutofillPickPartEmptyHint =>
+      'Créez des parties dans les Réglages de remplissage auto pour les choisir ici.';
+
+  @override
+  String get layerPanelAutofillOpenPresets =>
+      'Ouvrir les réglages de remplissage auto';
+
+  @override
+  String get layerPanelAutofillAddWithoutPart => 'Ajouter sans partie';
+
+  @override
+  String timelineAutofillPartlessLayers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count calques de remplissage auto n’ont pas de partie et n’ont pas été remplis. Choisissez-en une avec « Attribuer une partie » dans le menu de chaque calque.',
+      one:
+          '$count calque de remplissage auto n’a pas de partie et n’a pas été rempli. Choisissez-en une avec « Attribuer une partie » dans le menu du calque.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get layerPanelAutofillPresetMissingSnackbar =>
       'Aucune partie correspondante trouvée dans le réglage de remplissage automatique.';
 
