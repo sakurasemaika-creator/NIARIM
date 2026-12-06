@@ -352,13 +352,10 @@ void main() {
       reason:
           'selection focus menu should sit at the bottom of the canvas screen',
     );
-    // 操作のボタンが先、数値のスライダーはその下（窓を小さくしてもボタンが
-    // 見える。所有者の指摘、2026-12-06）。
     expect(
-      transformSliderRect.top,
-      greaterThanOrEqualTo(selectionActionsRect.bottom + 6),
-      reason:
-          'the sliders must sit below the selection actions without overlap',
+      selectionActionsRect.top,
+      greaterThanOrEqualTo(transformSliderRect.bottom + 6),
+      reason: 'selection actions must sit below the sliders without overlap',
     );
     await capture('select_all');
 

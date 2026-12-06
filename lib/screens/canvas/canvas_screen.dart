@@ -2340,10 +2340,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                           maxWidth: 336,
                                           scrollBodyOnResize: true,
                                           // 選んだ範囲が窓に隠れないよう、窓は
-                                          // キャンバスの高さの4割ほどで始まる
-                                          // （ボタンが先、数値のスライダーは
-                                          // その下でスクロールする）。
+                                          // キャンバスの高さの4割ほどで始まる。
+                                          // 下の操作のボタンが先に見え（窓を
+                                          // 低くしても見える）、数値の
+                                          // スライダーは上へスクロールする。
                                           initialHeightFraction: 0.42,
+                                          showBodyEndFirst: true,
                                           title:
                                               _currentTool ==
                                                   DrawingTool.meshTransform
@@ -4308,11 +4310,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
-      // 操作のボタンが先（窓を小さくしても見える）、数値で動かす
-      // スライダーはその下。
       children: [
-        _selectionToolBar(context),
-        if (_hasActiveSelection) const SizedBox(height: 8),
         if (_hasActiveSelection)
           Material(
             color: Theme.of(context).colorScheme.surface,
@@ -4344,6 +4342,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
               ),
             ),
           ),
+        if (_hasActiveSelection) const SizedBox(height: 8),
+        _selectionToolBar(context),
       ],
     );
   }

@@ -61,6 +61,7 @@ class FocusModeMenu extends StatefulWidget {
     this.fillWidth = false,
     this.scrollBodyOnResize = true,
     this.initialHeightFraction,
+    this.showBodyEndFirst = false,
   });
 
   final Widget child;
@@ -86,6 +87,10 @@ class FocusModeMenu extends StatefulWidget {
   /// view). Null keeps the content's natural height. Only used with
   /// [scrollBodyOnResize].
   final double? initialHeightFraction;
+
+  /// A body that scrolls shows its end first (and keeps it in view when the
+  /// window gets shorter): for controls whose main buttons are at the bottom.
+  final bool showBodyEndFirst;
 
   @override
   State<FocusModeMenu> createState() => _FocusModeMenuState();
@@ -509,7 +514,11 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
             child: widget.scrollBodyOnResize
                 ? (bodyHeight == null && initialCap == null
                       ? content
-                      : SingleChildScrollView(primary: false, child: content))
+                      : SingleChildScrollView(
+                          primary: false,
+                          reverse: widget.showBodyEndFirst,
+                          child: content,
+                        ))
                 : Align(
                     alignment: Alignment.topLeft,
                     heightFactor: bodyHeight == null ? 1 : null,
