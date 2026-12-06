@@ -5025,6 +5025,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get layerImportReplaceDesc => '新しいレイヤーを作らず、今のレイヤーの絵を画像に替えます。';
 
   @override
+  String get canvasImagePlacementTitle => '画像の配置';
+
+  @override
+  String get canvasImagePlacementHint =>
+      '画像をドラッグして動かせます。四隅のつまみで拡大・縮小、右上の丸で回転できます。「キャンセル」を押すと画像を選び直せます。';
+
+  @override
+  String get canvasImagePlacementUnreadable => '画像を読み込めませんでした。別の画像を選んでください。';
+
+  @override
   String layerPanelDefaultLayerName(int n) {
     return 'レイヤー$n';
   }

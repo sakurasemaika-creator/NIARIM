@@ -1,5 +1,6 @@
 import 'package:niarim/services/theme_service.dart';
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:math' as math;
@@ -15,7 +16,7 @@ import '../../../engine/autofill_batch_runner.dart';
 import '../../../engine/autofill_engine.dart' as autofill;
 import '../../../engine/layer_keyframe_engine.dart';
 import '../../../engine/timeline_stack.dart' show isTimelineClipType;
-import '../../../engine/tile_manager.dart' show TileManager, frameLayerKey;
+import '../../../engine/tile_manager.dart' show TileManager;
 import '../../../engine/undo_manager.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/selected_row_ink.dart';
@@ -47,6 +48,7 @@ import '../../../widgets/layer_range_dialog.dart';
 import '../../../widgets/list_ink_clip.dart';
 import '../../../widgets/scrollable_sheet_body.dart';
 import '../../../widgets/tall_sheet.dart';
+import '../image_placement.dart';
 import 'layer_keyframe_sheet.dart';
 import '../../../services/layer_thumbnail_renderer.dart';
 import 'panel_close_bar.dart';
@@ -85,6 +87,13 @@ class LayerPanel extends StatefulWidget {
   final int selectAllToken;
   final Uint8List? selectionMask;
 
+  /// "Import image" with a canvas to place the image on: the canvas asks for
+  /// the image and shows it to be moved, resized and turned before it is
+  /// written ([fill] and [replaceLayerId] as chosen in the sheet). Without
+  /// it the image is written at once, centred.
+  final void Function({required bool fill, String? replaceLayerId})?
+  onImportImage;
+
   const LayerPanel({
     super.key,
     required this.onClose,
@@ -97,6 +106,7 @@ class LayerPanel extends StatefulWidget {
     this.onLayerSelected,
     this.selectAllToken = 0,
     this.selectionMask,
+    this.onImportImage,
   });
 
   @override
@@ -3656,7 +3666,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 subtitle: messageText(l10n.layerImportFitDesc),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _importImage(
+                  _placeImage(
                     context,
                     fill: false,
                     replaceLayerId: replace ? current?.id : null,
@@ -3670,7 +3680,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 subtitle: messageText(l10n.layerImportFillDesc),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _importImage(
+                  _placeImage(
                     context,
                     fill: true,
                     replaceLayerId: replace ? current?.id : null,
@@ -3684,10 +3694,27 @@ class _LayerPanelState extends State<LayerPanel> {
     );
   }
 
-  /// Reads an image the person picks onto the canvas: [fill] covers the
-  /// canvas (the parts outside are cut off), otherwise the whole image fits.
-  /// With [replaceLayerId] it becomes that layer's picture (one undo step);
-  /// otherwise a new layer.
+  /// Brings in an image the person picks: on the canvas to adjust before it
+  /// is written, or, with no canvas to place it on, written at once.
+  void _placeImage(
+    BuildContext context, {
+    required bool fill,
+    String? replaceLayerId,
+  }) {
+    final place = widget.onImportImage;
+    if (place != null) {
+      place(fill: fill, replaceLayerId: replaceLayerId);
+      return;
+    }
+    unawaited(
+      _importImage(context, fill: fill, replaceLayerId: replaceLayerId),
+    );
+  }
+
+  /// Reads an image the person picks onto the canvas at once: [fill] covers
+  /// the canvas (the parts outside are cut off), otherwise the whole image
+  /// fits. With [replaceLayerId] it becomes that layer's picture (one undo
+  /// step); otherwise a new layer.
   Future<void> _importImage(
     BuildContext context, {
     bool fill = false,
@@ -3695,109 +3722,63 @@ class _LayerPanelState extends State<LayerPanel> {
   }) async {
     final selection = widget.selectionMask;
     final l10n = AppLocalizations.of(context)!;
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      allowMultiple: false,
-    );
-    if (result == null || result.files.isEmpty) return;
-    final file = result.files.first;
-    final path = file.path;
-    if (path == null) return;
-    final name = file.name.replaceAll(RegExp(r'\.[^.]+$'), '');
-
-    final bytes = await File(path).readAsBytes();
-    final codec = await ui.instantiateImageCodec(bytes);
-    final frame = await codec.getNextFrame();
-    codec.dispose();
-    final image = frame.image;
+    final picked = await pickPlacementImage();
+    if (picked == null) return;
+    final image = picked.image;
     if (!context.mounted) {
-      image.dispose();
+      image?.dispose();
       return;
     }
-
+    if (image == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.canvasImagePlacementUnreadable)),
+      );
+      return;
+    }
     final projectService = context.read<ProjectService>();
     final tileManager = projectService.tileManagerOf(widget.projectId);
-    final w = tileManager.canvasWidth;
-    final h = tileManager.canvasHeight;
-
-    final scale = fill
-        ? math.max(w / image.width, h / image.height)
-        : math.min(w / image.width, h / image.height);
-    final drawW = image.width * scale;
-    final drawH = image.height * scale;
-    final dx = (w - drawW) / 2;
-    final dy = (h - drawH) / 2;
-
-    final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder);
-    canvas.drawImageRect(
-      image,
-      ui.Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      ui.Rect.fromLTWH(dx, dy, drawW, drawH),
-      ui.Paint(),
+    final placement = ImagePlacement(
+      image: image,
+      name: picked.name,
+      sceneId: widget.sceneId,
+      frameIndex: widget.frameIndex,
+      canvasWidth: tileManager.canvasWidth,
+      canvasHeight: tileManager.canvasHeight,
+      fill: fill,
+      replaceLayerId: replaceLayerId,
+      selection: selection,
     );
-    final picture = recorder.endRecording();
-    final rendered = await picture.toImage(w, h);
-    image.dispose();
-    final byteData = await rendered.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    );
-    rendered.dispose();
-    if (byteData == null || !context.mounted) return;
-
-    if (!identical(
-      tileManager,
-      projectService.tileManagerOf(widget.projectId),
-    )) {
-      return;
-    }
-    if (replaceLayerId != null) {
-      // In place of the layer's picture: a layer locked meanwhile is left
-      // as it is, an opacity-locked one keeps its opacity.
-      if (!projectService.replaceLayerPixels(
-        projectId: widget.projectId,
-        sceneId: widget.sceneId,
-        frameIndex: widget.frameIndex,
-        layerId: replaceLayerId,
-        pixels: byteData.buffer.asUint8List(),
-        selection: selection,
-        honorLayerLocks: true,
+    try {
+      final pixels = await placement.render();
+      if (pixels == null || !context.mounted) return;
+      if (!identical(
+        tileManager,
+        projectService.tileManagerOf(widget.projectId),
       )) {
-        final locked = projectService
-            .layersOf(widget.projectId, widget.sceneId, widget.frameIndex)
-            .any((l) => l.id == replaceLayerId && l.isLocked);
-        if (locked && context.mounted) showLayerLockedNotice(context);
         return;
       }
-      projectService.refreshDrawingHistory(widget.projectId);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.layerPanelImportImageSuccessSnackbar(name)),
-        ),
-      );
-      return;
+      switch (writePlacedImage(
+        projectService,
+        widget.projectId,
+        placement,
+        pixels,
+      )) {
+        case ImagePlacementWrite.placed:
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                l10n.layerPanelImportImageSuccessSnackbar(placement.name),
+              ),
+            ),
+          );
+        case ImagePlacementWrite.locked:
+          showLayerLockedNotice(context);
+        case ImagePlacementWrite.failed:
+          break;
+      }
+    } finally {
+      placement.dispose();
     }
-    projectService.editTimeline(widget.projectId, 'Import image layer', () {
-      final layer = projectService.addLayer(
-        projectId: widget.projectId,
-        sceneId: widget.sceneId,
-        frameIndex: widget.frameIndex,
-        type: model.LayerType.normal,
-        name: name,
-      );
-      tileManager.replaceLayerPixels(
-        frameLayerKey(widget.sceneId, widget.frameIndex, layer.id),
-        byteData.buffer.asUint8List(),
-        selection: selection,
-      );
-      projectService.refreshDrawingHistory(widget.projectId);
-    });
-    setState(() => _selectedIndex = 0);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.layerPanelImportImageSuccessSnackbar(name))),
-    );
   }
 
   void _openLayerFullscreenPreview(model.Layer layer, int backgroundColor) {

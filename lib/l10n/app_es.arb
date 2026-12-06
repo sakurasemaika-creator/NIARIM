@@ -1933,6 +1933,9 @@
   "layerImportFillDesc": "Se recortan las partes que quedan fuera del lienzo.",
   "layerImportReplace": "Reemplazar la capa actual",
   "layerImportReplaceDesc": "Pone la imagen en la capa actual en lugar de en una nueva.",
+  "canvasImagePlacementTitle": "Colocar imagen",
+  "canvasImagePlacementHint": "Arrastra la imagen para moverla, una esquina para cambiar su tamaño o el círculo de arriba a la derecha para girarla. Toca «Cancelar» para elegir otra imagen.",
+  "canvasImagePlacementUnreadable": "No se pudo cargar la imagen. Elige otra.",
   "layerPanelDefaultLayerName": "Capa {n}",
   "@layerPanelDefaultLayerName": {
     "placeholders": {

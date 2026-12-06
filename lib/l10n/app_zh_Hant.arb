@@ -1933,6 +1933,9 @@
   "layerImportFillDesc": "超出畫布的部分會被裁掉。",
   "layerImportReplace": "替換目前圖層",
   "layerImportReplaceDesc": "不新增圖層，把目前圖層的畫替換為圖片。",
+  "canvasImagePlacementTitle": "放置圖片",
+  "canvasImagePlacementHint": "拖曳圖片可移動位置，拖曳四角可調整大小，拖曳右上角的圓圈可旋轉。點按「取消」可重新選擇圖片。",
+  "canvasImagePlacementUnreadable": "無法載入圖片，請選擇其他圖片。",
   "layerPanelDefaultLayerName": "圖層{n}",
   "@layerPanelDefaultLayerName": {
     "placeholders": {

@@ -5345,6 +5345,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Place l’image sur le calque actuel au lieu d’un nouveau calque.';
 
   @override
+  String get canvasImagePlacementTitle => 'Placer l’image';
+
+  @override
+  String get canvasImagePlacementHint =>
+      'Faites glisser l’image pour la déplacer, un coin pour la redimensionner ou le cercle en haut à droite pour la faire pivoter. Touchez « Annuler » pour choisir une autre image.';
+
+  @override
+  String get canvasImagePlacementUnreadable =>
+      'Impossible de charger l’image. Choisissez-en une autre.';
+
+  @override
   String layerPanelDefaultLayerName(int n) {
     return 'Calque $n';
   }

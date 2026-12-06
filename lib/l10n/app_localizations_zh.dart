@@ -4980,6 +4980,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layerImportReplaceDesc => '不新建图层，把当前图层的画替换为图片。';
 
   @override
+  String get canvasImagePlacementTitle => '放置图片';
+
+  @override
+  String get canvasImagePlacementHint =>
+      '拖动图片可移动位置，拖动四角可调整大小，拖动右上角的圆圈可旋转。点按“取消”可重新选择图片。';
+
+  @override
+  String get canvasImagePlacementUnreadable => '无法加载图片，请选择其他图片。';
+
+  @override
   String layerPanelDefaultLayerName(int n) {
     return '图层$n';
   }
@@ -17038,6 +17048,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerImportReplaceDesc => '不新增圖層，把目前圖層的畫替換為圖片。';
+
+  @override
+  String get canvasImagePlacementTitle => '放置圖片';
+
+  @override
+  String get canvasImagePlacementHint =>
+      '拖曳圖片可移動位置，拖曳四角可調整大小，拖曳右上角的圓圈可旋轉。點按「取消」可重新選擇圖片。';
+
+  @override
+  String get canvasImagePlacementUnreadable => '無法載入圖片，請選擇其他圖片。';
 
   @override
   String layerPanelDefaultLayerName(int n) {

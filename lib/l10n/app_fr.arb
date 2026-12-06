@@ -1933,6 +1933,9 @@
   "layerImportFillDesc": "Les parties hors du canevas sont coupées.",
   "layerImportReplace": "Remplacer le calque actuel",
   "layerImportReplaceDesc": "Place l’image sur le calque actuel au lieu d’un nouveau calque.",
+  "canvasImagePlacementTitle": "Placer l’image",
+  "canvasImagePlacementHint": "Faites glisser l’image pour la déplacer, un coin pour la redimensionner ou le cercle en haut à droite pour la faire pivoter. Touchez « Annuler » pour choisir une autre image.",
+  "canvasImagePlacementUnreadable": "Impossible de charger l’image. Choisissez-en une autre.",
   "layerPanelDefaultLayerName": "Calque {n}",
   "@layerPanelDefaultLayerName": {
     "placeholders": {

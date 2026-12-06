@@ -4,8 +4,10 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import 'filter_immersive_policy.dart';
+import 'image_placement.dart';
 
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -223,6 +225,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // glasses filter's lens area, painted on the canvas while it is adjusted.
   Uint8List? _canvasSelectionMask;
   final FilterLensMask _filterLensMask = FilterLensMask();
+  // 読み込んだ画像を、適用するまで動かす・大きさを変える・回す間（画像の
+  // 配置の窓を出し、ほかの表示は畳む）。選んでいる最中（ファイル選択の間）
+  // と、配置を始める前にスマホのレイヤーパネルが開いていたか。
+  ImagePlacement? _imagePlacement;
+  bool _imagePlacementPicking = false;
+  bool _layerPanelBeforePlacement = false;
   _TextColorEyedropperTarget? _textColorEyedropperTarget;
   ValueChanged<Color>? _pendingTextColorEyedropper;
   Completer<int?>? _pendingBrushOutlineEyedropper;
@@ -1753,6 +1761,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
 
   @override
   void dispose() {
+    _imagePlacement?.dispose();
+    _imagePlacement = null;
     _screenFocus.dispose();
     _navigatorViewport.dispose();
     _referenceImage.dispose();
@@ -1960,14 +1970,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
       selectedFilter: context.watch<FilterService>().currentFilter,
     );
     final colorAdjusting = _showColorAdjustPanel;
+    final placingImage = _imagePlacement != null;
     // Keep only the actual canvas and the fixed bottom adjustment controls
     // visible while editing, on desktop as well as on phones. Do not change
     // the saved dock/toolbar configuration; it returns when editing ends.
-    final immersiveAdjusting = filterAdjusting || colorAdjusting;
+    final immersiveAdjusting =
+        filterAdjusting || colorAdjusting || placingImage;
     final focusControlsActive =
         _isSelectionToolActive || _currentTool == DrawingTool.meshTransform;
     final selectionEditingHidden =
-        _selectionEditingGivesWay(isDesktop) || colorAdjusting;
+        _selectionEditingGivesWay(isDesktop) || colorAdjusting || placingImage;
     final settings = context.watch<SettingsService>();
     final leftDockHasPanels =
         isDesktop &&
@@ -2020,6 +2032,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         currentLayerPreviewBlendMode: _filterCanvasPreviewBlendMode(),
         contentRevision: _canvasContentRevision,
         lockToolInput: selectionEditingHidden || colorAdjusting,
+        imagePlacement: _imagePlacement,
         onFilterGizmoChanged: (gizmo) => _moveFilterGizmo(project, gizmo),
         onFilterGizmoDragStart: () =>
             context.read<FilterService>().beginFilterEditGroup(),
@@ -2400,6 +2413,37 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                         ),
                                       ),
                                     ),
+                                  if (_imagePlacement case final placement?)
+                                    Positioned.fill(
+                                      child: FocusModeMenu(
+                                        key: const ValueKey(
+                                          'image-placement-focus-menu',
+                                        ),
+                                        maxWidth: 336,
+                                        scrollBodyOnResize: false,
+                                        title: AppLocalizations.of(
+                                          context,
+                                        )!.canvasImagePlacementTitle,
+                                        onClose: _finishImagePlacement,
+                                        closeTooltip: AppLocalizations.of(
+                                          context,
+                                        )!.commonClose,
+                                        collapseTooltip: AppLocalizations.of(
+                                          context,
+                                        )!.filterPanelCollapse,
+                                        expandTooltip: AppLocalizations.of(
+                                          context,
+                                        )!.filterPanelExpand,
+                                        child: ImagePlacementControls(
+                                          placement: placement,
+                                          maxMove: _selectionSliderMaxMove(
+                                            context,
+                                          ),
+                                          onCancel: _cancelImagePlacement,
+                                          onApply: _applyImagePlacement,
+                                        ),
+                                      ),
+                                    ),
                                   // ツールオプション系フローティングパネル（ブラシ・トーン・
                                   // スタンプ・ペンサブツール・オニオンスキン・定規・
                                   // フィルター・早替え設定・レイヤー）は画面全体を覆う
@@ -2572,7 +2616,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 // キャンバスへ通す。バリア自体は外さずIgnorePointerで素通し
                 // にすること（外すとStackの並びがずれ、パネルが作り直されて
                 // 編集中のフィルターが一覧へ戻ってしまう）。
-                if (_anyToolPanelOpen && !isDesktop && !colorAdjusting)
+                if (_anyToolPanelOpen &&
+                    !isDesktop &&
+                    !colorAdjusting &&
+                    !placingImage)
                   Positioned.fill(
                     child: IgnorePointer(
                       ignoring: _filterPanelUsesCanvas(),
@@ -2604,6 +2651,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           setState(() => _currentLayerId = id),
                       selectAllToken: _layerSelectAllToken,
                       selectionMask: _canvasSelectionMask,
+                      onImportImage: _pickImageToPlace,
                     ),
                   ),
                 if (_showColorPicker && !isDesktop)
@@ -2974,6 +3022,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       onClose: () => _setDesktopPanelVisible(CanvasDockPanel.layer, false),
       onEditTextLayer: _onEditTextLayerTapped,
       onLayerSelected: (id) => setState(() => _currentLayerId = id),
+      onImportImage: _pickImageToPlace,
     ),
     CanvasDockPanel.tone => _penSubToolPanel(),
     CanvasDockPanel.stamp => _penSubToolPanel(),
@@ -3522,6 +3571,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// adjusted it takes back the filter's last edit (the canvas's own history
   /// is left alone until the filter is applied or closed).
   void _undo() {
+    // 画像を置いている間は、適用・キャンセルするまで取り消さない。
+    if (_imagePlacement != null) return;
     final filters = context.read<FilterService>();
     if (_showFilterPanel && filters.currentFilter != null) {
       filters.undoFilterEdit();
@@ -3531,6 +3582,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   }
 
   void _redo() {
+    if (_imagePlacement != null) return;
     final filters = context.read<FilterService>();
     if (_showFilterPanel && filters.currentFilter != null) {
       filters.redoFilterEdit();
@@ -3960,6 +4012,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
     BuildContext context,
   ) {
     final bindings = context.watch<ShortcutService>().bindings;
+    // 画像を置いている間は、Escで置くのをやめるだけ（ツールの切り替え・
+    // 取り消し・コマ送りはしない）。
+    if (_imagePlacement != null) {
+      return {
+        const SingleActivator(LogicalKeyboardKey.escape): _finishImagePlacement,
+      };
+    }
     final result = <ShortcutActivator, VoidCallback>{};
     for (final b in bindings) {
       if (b.isToolAction) {
@@ -4719,6 +4778,135 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _currentTool = DrawingTool.pen;
   });
 
+  // ─── 読み込んだ画像の配置 ───────────────────────────────────────────────
+
+  /// レイヤーパネルの「画像読み込み」：画像を選んでもらい、すぐには書かずに
+  /// キャンバスへ出して、適用するまで動かす・大きさを変える・回すことが
+  /// できるようにする（画像の配置の窓）。[fill]はキャンバスいっぱいから、
+  /// でなければ全体が入る大きさから始める。[replaceLayerId]があればその
+  /// レイヤーの絵を差し替え、無ければ新しいレイヤーとしていちばん上に入る。
+  Future<void> _pickImageToPlace({
+    required bool fill,
+    String? replaceLayerId,
+  }) async {
+    if (_imagePlacementPicking || _imagePlacement != null) return;
+    _imagePlacementPicking = true;
+    final ({ui.Image? image, String name})? picked;
+    try {
+      picked = await pickPlacementImage();
+    } finally {
+      _imagePlacementPicking = false;
+    }
+    if (picked == null) return;
+    final image = picked.image;
+    if (!mounted) {
+      image?.dispose();
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    if (image == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.canvasImagePlacementUnreadable)),
+      );
+      return;
+    }
+    final tiles = context.read<ProjectService>().tileManagerOf(
+      widget.projectId,
+    );
+    final placement = ImagePlacement(
+      image: image,
+      name: picked.name,
+      sceneId: _currentSceneId,
+      frameIndex: _currentFrame,
+      canvasWidth: tiles.canvasWidth,
+      canvasHeight: tiles.canvasHeight,
+      fill: fill,
+      replaceLayerId: replaceLayerId,
+      selection: _canvasSelectionMask,
+    );
+    await placement.prepareClip();
+    if (!mounted || _imagePlacement != null) {
+      placement.dispose();
+      return;
+    }
+    setState(() {
+      _layerPanelBeforePlacement =
+          _showLayerPanel && !isWideScreen(context, listen: false);
+      // 窓とキャンバスのほかは畳む（スマホの浮かぶパネル・未適用の
+      // 自由変形も）。
+      _closeAllOverlayPanels();
+      _imagePlacement = placement;
+    });
+  }
+
+  /// 置いている画像をやめる（何も書かない）。スマホで開いていたレイヤー
+  /// パネルは開き直す。
+  void _finishImagePlacement() {
+    final placement = _imagePlacement;
+    if (placement == null || placement.applying) return;
+    setState(() {
+      _imagePlacement = null;
+      if (_layerPanelBeforePlacement && !isWideScreen(context, listen: false)) {
+        _showLayerPanel = true;
+      }
+      _layerPanelBeforePlacement = false;
+    });
+    // 画面がこの画像を描かなくなってから破棄する。
+    WidgetsBinding.instance.addPostFrameCallback((_) => placement.dispose());
+  }
+
+  /// 「キャンセル」：置いている画像をやめ、同じ置き方で画像を選び直して
+  /// もらう（選ぶのをやめたら、読み込む前のまま）。
+  void _cancelImagePlacement() {
+    final placement = _imagePlacement;
+    if (placement == null || placement.applying) return;
+    final fill = placement.fill;
+    final replaceLayerId = placement.replaceLayerId;
+    _finishImagePlacement();
+    unawaited(_pickImageToPlace(fill: fill, replaceLayerId: replaceLayerId));
+  }
+
+  /// 「適用」：いまの位置・大きさ・向きで画像を書く（1回で取り消せる）。
+  Future<void> _applyImagePlacement() async {
+    final placement = _imagePlacement;
+    if (placement == null || placement.applying) return;
+    placement.applying = true;
+    Uint8List? pixels;
+    try {
+      pixels = await placement.render();
+    } catch (error, stack) {
+      AppErrorReporter.record(error, stack);
+    }
+    if (!mounted || !identical(_imagePlacement, placement)) return;
+    final projects = context.read<ProjectService>();
+    final tiles = projects.tileManagerOf(widget.projectId);
+    final written =
+        pixels == null ||
+            tiles.canvasWidth != placement.canvasWidth ||
+            tiles.canvasHeight != placement.canvasHeight
+        ? ImagePlacementWrite.failed
+        : writePlacedImage(projects, widget.projectId, placement, pixels);
+    placement.applying = false;
+    _finishImagePlacement();
+    final l10n = AppLocalizations.of(context)!;
+    switch (written) {
+      case ImagePlacementWrite.placed:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.layerPanelImportImageSuccessSnackbar(placement.name),
+            ),
+          ),
+        );
+      case ImagePlacementWrite.locked:
+        _showLockedLayerNotice();
+      case ImagePlacementWrite.failed:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.canvasImagePlacementUnreadable)),
+        );
+    }
+  }
+
   /// Apply visibility changes made in the workspace layout editor as soon as
   /// the user returns to the still-mounted canvas route.
   void _applyDesktopDockVisibilityPreferences() {
@@ -5023,6 +5211,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
       onBackButtonPressed: () async {
         final route = ModalRoute.of(context);
         if (route == null || !route.isCurrent) return false;
+        // 画像を置いている間の「戻る」は、置くのをやめる（窓の×と同じ）。
+        if (_imagePlacement != null) {
+          _finishImagePlacement();
+          return true;
+        }
         if (Navigator.of(context).canPop()) return false;
         // 確かめのダイアログを待たずに戻る操作を受け取ったと答える（待つと、
         // ダイアログの間の「戻る」がダイアログへ届かない）。
@@ -5031,7 +5224,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
       },
       // 予測型「戻る」でOSがアプリを閉じないよう、戻る前の画面が無いときは
       // 戻る操作をアプリが受ける。
-      child: PopScope<Object?>(canPop: canPop, child: child),
+      child: PopScope<Object?>(
+        canPop: canPop && _imagePlacement == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _finishImagePlacement();
+        },
+        child: child,
+      ),
     );
   }
 

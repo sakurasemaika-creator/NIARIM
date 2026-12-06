@@ -53,6 +53,7 @@ import '../../../services/stamp_service.dart';
 import '../../../services/theme_service.dart';
 import '../../../services/tone_service.dart';
 import '../canvas_screen.dart';
+import '../image_placement.dart';
 import 'pen_sub_tool_panel.dart' show PenSubTool;
 
 /// 選択範囲の変形のモード（移動・拡大縮小・回転）。
@@ -511,6 +512,12 @@ class CanvasArea extends StatefulWidget {
   /// Increment when external controls commit new pixels to the current layer.
   final int contentRevision;
   final bool lockToolInput;
+
+  /// An image read in but not yet written: drawn where it would go (in place
+  /// of the current layer's picture when it replaces it, otherwise above the
+  /// layers) with the selection's handles. While it is set a touch on the
+  /// image or a handle moves, resizes or turns it, and nothing is drawn.
+  final ImagePlacement? imagePlacement;
   final AutofillCheckMode autofillCheckMode;
   final Project? project;
   final CanvasBackground background;
@@ -655,6 +662,7 @@ class CanvasArea extends StatefulWidget {
     this.currentLayerPreviewBlendMode,
     this.contentRevision = 0,
     this.lockToolInput = false,
+    this.imagePlacement,
     this.autofillCheckMode = AutofillCheckMode.normal,
     this.project,
     this.background = CanvasBackground.white,
@@ -1058,6 +1066,9 @@ class CanvasAreaState extends State<CanvasArea> {
     if (_bucketGesture != null &&
         (targetChanged || widget.currentTool != DrawingTool.bucket)) {
       _cancelBucket();
+    }
+    if (!identical(oldWidget.imagePlacement, widget.imagePlacement)) {
+      _clearPlacementDrag();
     }
     if (targetChanged) {
       // The next frame can arrive while the previous frame is rasterizing.
@@ -2062,6 +2073,20 @@ class CanvasAreaState extends State<CanvasArea> {
       return;
     }
 
+    // 読み込んだ画像を置いている間は、画像・ハンドルの操作だけを受ける
+    // （どのツールも描かない。中ボタンのドラッグはキャンバスを動かす）。
+    final placement = widget.imagePlacement;
+    if (placement != null) {
+      if (event.kind == PointerDeviceKind.mouse &&
+          event.buttons & kMiddleMouseButton != 0) {
+        _middleClickPanning = true;
+        _middleClickLastScreenPos = event.localPosition;
+        return;
+      }
+      _beginPlacementDrag(placement, canvasPos, event.pointer);
+      return;
+    }
+
     // フィルターパネルから起動した一時スポイト中は、現在選択中の描画
     // ツールを変更せず、このタップを色取得だけに使う。_pickColor()は
     // 表示中の全レイヤーを合成した見た目色を返す。
@@ -2280,6 +2305,10 @@ class CanvasAreaState extends State<CanvasArea> {
       _dragText(event);
       return;
     }
+    if (event.pointer == _placementPointer) {
+      _dragPlacement(_canvasPosition(event.localPosition));
+      return;
+    }
     final type = _inputHandler.classifyInput(event);
     final canvasPos = _canvasPosition(event.localPosition);
     if (event.pointer == _gizmoPointer) {
@@ -2434,6 +2463,10 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     if (event.pointer == _textPointer) {
       _finishText();
+      return;
+    }
+    if (event.pointer == _placementPointer) {
+      _clearPlacementDrag();
       return;
     }
     final type = _inputHandler.classifyInput(event);
@@ -3621,6 +3654,16 @@ class CanvasAreaState extends State<CanvasArea> {
   _TransformMode? _selectionTransformHitAt(Offset canvasPos) {
     final bounds = _selectionMaskBounds();
     if (bounds == null) return null;
+    return _transformHitAt(canvasPos, bounds, _selectionMaskContains);
+  }
+
+  /// [bounds]（選択範囲・読み込んだ画像の外接矩形）のハンドル、または
+  /// [inside]が真の所を押したら、その変形の種類（当たらなければnull）。
+  _TransformMode? _transformHitAt(
+    Offset canvasPos,
+    Rect bounds,
+    bool Function(Offset) inside,
+  ) {
     final r = _selectionHandleHitRadius;
     final rotateR = selectionRotateHandleRadiusFor(_canvasToScreenScale);
     final reachable = _reachableCanvasRect;
@@ -3639,13 +3682,65 @@ class CanvasAreaState extends State<CanvasArea> {
       bounds,
     ).any((c) => (canvasPos - c).distance < r)) {
       mode = _TransformMode.scale;
-    } else if ((canvasPos - bounds.center).distance < r ||
-        _selectionMaskContains(canvasPos)) {
+    } else if ((canvasPos - bounds.center).distance < r || inside(canvasPos)) {
       mode = _TransformMode.translate;
     } else {
       return null;
     }
     return mode;
+  }
+
+  // ─── 読み込んだ画像の配置 ─────────────────────────────────────────────
+
+  /// 画像をつかんでいる指と、つかんだ時の位置・変形の種類・画像の置き方。
+  int? _placementPointer;
+  _TransformMode? _placementMode;
+  Offset? _placementStart;
+  Offset? _placementCenter;
+  Matrix4? _placementStartMatrix;
+
+  /// 置いている画像の上・ハンドルを押した：選択範囲と同じく、掴んだ場所で
+  /// 移動・拡大縮小・回転を始める（ほかの所では何もしない）。
+  void _beginPlacementDrag(
+    ImagePlacement placement,
+    Offset canvasPos,
+    int pointer,
+  ) {
+    if (placement.applying) return;
+    final bounds = placement.bounds;
+    final mode = _transformHitAt(canvasPos, bounds, placement.contains);
+    if (mode == null) return;
+    _placementPointer = pointer;
+    _placementMode = mode;
+    _placementStart = canvasPos;
+    _placementCenter = bounds.center;
+    _placementStartMatrix = placement.matrix.clone();
+  }
+
+  void _dragPlacement(Offset canvasPos) {
+    final placement = widget.imagePlacement;
+    final mode = _placementMode;
+    final start = _placementStart;
+    final center = _placementCenter;
+    final startMatrix = _placementStartMatrix;
+    if (placement == null ||
+        mode == null ||
+        start == null ||
+        center == null ||
+        startMatrix == null) {
+      return;
+    }
+    placement.moveTo(
+      _computeTransformMatrix(mode, start, canvasPos, center) * startMatrix,
+    );
+  }
+
+  void _clearPlacementDrag() {
+    _placementPointer = null;
+    _placementMode = null;
+    _placementStart = null;
+    _placementCenter = null;
+    _placementStartMatrix = null;
   }
 
   /// テキストツールの指が動いた：つかんだ文字があり、少し（タッチの遊び）
@@ -3692,6 +3787,13 @@ class CanvasAreaState extends State<CanvasArea> {
   /// 残さない（残すと次の操作の記録に混ざって取り消せなくなる）。選択範囲の
   /// 変形・メッシュ変形は確定の操作が別にあるのでここでは触らない。
   void _cancelToolPointer(int pointer) {
+    if (pointer == _placementPointer) {
+      // 2本目の指（拡大・移動）やOSの取り上げ：画像はつかむ前の所へ戻す。
+      final start = _placementStartMatrix;
+      if (start != null) widget.imagePlacement?.moveTo(start);
+      _clearPlacementDrag();
+      return;
+    }
     if (pointer == _textPointer) {
       // 2本目の指（拡大・移動）やOSの取り上げ：文字は動かさず、何も開かない。
       _clearTextGesture();
@@ -5925,6 +6027,10 @@ class CanvasAreaState extends State<CanvasArea> {
                     !widget.lockToolInput
                 ? _selectionMaskBounds()
                 : null,
+            imagePlacement: widget.imagePlacement,
+            placementOpacityLocked:
+                widget.imagePlacement?.replaceLayerId != null &&
+                _layers.any((l) => l.id == _layerId && l.opacityLocked),
             meshRows: meshRows,
             meshCols: meshCols,
             meshControlPoints: meshControlPoints,
@@ -5958,6 +6064,9 @@ class CanvasAreaState extends State<CanvasArea> {
   );
 
   void _handleGesture(BuildContext context, GestureAction action) {
+    // 読み込んだ画像を置いている間は、適用・キャンセルするまでほかの操作
+    // （取り消し・ツールの切り替え）をしない。
+    if (widget.imagePlacement != null) return;
     final undoManager = context.read<app_undo.UndoManager>();
     switch (action) {
       case GestureAction.undo:
@@ -6152,6 +6261,13 @@ class _CanvasPainter extends CustomPainter {
   /// 選択範囲がある間、常時描く操作ハンドルの基準矩形。
   /// 四隅＝拡大縮小、中央＝移動、右上の外側＝回転。
   final Rect? selectionAffordanceBounds;
+
+  /// An image read in but not yet written ([CanvasArea.imagePlacement]); the
+  /// painter repaints whenever it moves.
+  final ImagePlacement? imagePlacement;
+
+  /// The current layer keeps its opacity where the placed image replaces it.
+  final bool placementOpacityLocked;
   // レイヤー全体の自由変形・メッシュ変形（新機能）：ワープ元画像・格子点は
   // ライブプレビューの描画に、showMeshHandlesは格子線・ハンドルの表示要否に使う。
   final int meshRows;
@@ -6222,6 +6338,8 @@ class _CanvasPainter extends CustomPainter {
     this.selectionTransformBounds,
     this.selectionOverlayTransform,
     this.selectionAffordanceBounds,
+    this.imagePlacement,
+    this.placementOpacityLocked = false,
     this.meshRows = 1,
     this.meshCols = 1,
     this.meshControlPoints,
@@ -6238,7 +6356,119 @@ class _CanvasPainter extends CustomPainter {
     this.filterGizmo,
     this.filterGizmoReachAngle,
     this.filterGizmoReachAngleFixed = false,
-  });
+  }) : super(repaint: imagePlacement);
+
+  /// The placed image as it will be written, in canvas pixels: scaled to the
+  /// drawing rect and cut to the selection (when there is one).
+  void _paintPlacedImage(
+    Canvas canvas,
+    Rect drawingRect,
+    ImagePlacement placement,
+  ) {
+    final canvasPx = canvasPixelSizeOf(project);
+    canvas.save();
+    canvas.translate(drawingRect.left, drawingRect.top);
+    canvas.scale(
+      drawingRect.width / canvasPx.width,
+      drawingRect.height / canvasPx.height,
+    );
+    canvas.save();
+    canvas.transform(placement.matrix.storage);
+    canvas.drawImage(
+      placement.image,
+      Offset.zero,
+      Paint()..filterQuality = ImagePlacement.filterQuality,
+    );
+    canvas.restore();
+    final clip = placement.clip;
+    if (clip != null) {
+      canvas.drawImage(clip, Offset.zero, Paint()..blendMode = BlendMode.dstIn);
+    }
+    canvas.restore();
+  }
+
+  /// In place of the current layer's picture (with the layer's opacity and
+  /// blend mode): outside the selection the picture stays, and an
+  /// opacity-locked layer keeps its opacity (the image goes on source-atop).
+  void _paintPlacementOverCurrent(
+    Canvas canvas,
+    Rect drawingRect,
+    ImagePlacement placement,
+  ) {
+    final layerPaint = Paint()
+      ..color = Color.fromARGB(
+        (currentLayerOpacity.clamp(0, 100) * 255 / 100).round(),
+        255,
+        255,
+        255,
+      )
+      ..blendMode = LayerCompositor.displayBlendMode(currentLayerBlendMode)
+      ..colorFilter = _currentTintFilter;
+    canvas.save();
+    canvas.clipRect(drawingRect);
+    canvas.saveLayer(drawingRect, layerPaint);
+    final current = compositeImage;
+    final keepsOld = placementOpacityLocked || placement.clip != null;
+    if (current != null && keepsOld) {
+      canvas.drawImageRect(
+        current,
+        Rect.fromLTWH(
+          0,
+          0,
+          current.width.toDouble(),
+          current.height.toDouble(),
+        ),
+        drawingRect,
+        Paint(),
+      );
+      final clip = placement.clip;
+      if (clip != null && !placementOpacityLocked) {
+        canvas.drawImageRect(
+          clip,
+          Rect.fromLTWH(0, 0, clip.width.toDouble(), clip.height.toDouble()),
+          drawingRect,
+          Paint()..blendMode = BlendMode.dstOut,
+        );
+      }
+    }
+    canvas.saveLayer(
+      drawingRect,
+      Paint()
+        ..blendMode = placementOpacityLocked
+            ? BlendMode.srcATop
+            : BlendMode.srcOver,
+    );
+    _paintPlacedImage(canvas, drawingRect, placement);
+    canvas.restore();
+    canvas.restore();
+    canvas.restore();
+  }
+
+  /// The parts of the placed image outside the canvas, faint: they are cut
+  /// off when it is written.
+  void _paintPlacementOutside(
+    Canvas canvas,
+    Rect drawingRect,
+    ImagePlacement placement,
+  ) {
+    final canvasPx = canvasPixelSizeOf(project);
+    canvas.save();
+    canvas.clipRect(drawingRect, clipOp: ui.ClipOp.difference);
+    canvas.translate(drawingRect.left, drawingRect.top);
+    canvas.scale(
+      drawingRect.width / canvasPx.width,
+      drawingRect.height / canvasPx.height,
+    );
+    canvas.transform(placement.matrix.storage);
+    canvas.drawImage(
+      placement.image,
+      Offset.zero,
+      Paint()
+        ..color = const Color(0x59000000)
+        ..filterQuality = ImagePlacement.filterQuality,
+    );
+    canvas.restore();
+  }
 
   ColorFilter? get _currentTintFilter {
     if (currentIsSelectionLayer) {
@@ -6271,13 +6501,18 @@ class _CanvasPainter extends CustomPainter {
     // 今のコマのすべてのレイヤーの下として描いてある（CanvasArea.
     // _paintOnionUnderlay。所有者の指定、2026-11-27）。
 
-    final exact = moveDelta == null && meshSourceImage == null
+    final placement = imagePlacement;
+    final placementReplaces = placement?.replaceLayerId != null;
+    final exact =
+        moveDelta == null && meshSourceImage == null && !placementReplaces
         ? exactCurrentBlend
         : null;
     _drawFrameImage(canvas, drawingRect, exact ?? belowImage, Paint());
 
     // 現在レイヤー（不透明度・ブレンドモードを反映）
-    if (meshSourceImage != null && meshControlPoints != null) {
+    if (placement != null && placementReplaces) {
+      _paintPlacementOverCurrent(canvas, drawingRect, placement);
+    } else if (meshSourceImage != null && meshControlPoints != null) {
       // レイヤー全体の自由変形・メッシュ変形：ドラッグ中はコミット前の
       // ワーププレビューとして、通常のcompositeImageの代わりにワープ元画像を
       // ui.Vertices（三角形メッシュ・テクスチャ座標付き）で描画する。
@@ -6363,6 +6598,20 @@ class _CanvasPainter extends CustomPainter {
       canvas.clipRect(Offset.zero & canvasPx);
       canvas.drawPicture(above);
       canvas.restore();
+    }
+
+    // 読み込んだ画像（新しいレイヤーとしていちばん上に入る）と、キャンバスの
+    // 外へはみ出した所（書き込むと切れる）の薄い影。
+    if (placement != null) {
+      if (!placementReplaces) {
+        canvas.save();
+        canvas.clipRect(drawingRect);
+        canvas.saveLayer(drawingRect, Paint());
+        _paintPlacedImage(canvas, drawingRect, placement);
+        canvas.restore();
+        canvas.restore();
+      }
+      _paintPlacementOutside(canvas, drawingRect, placement);
     }
 
     // 選択レイヤー（内容そのものは最終成果物に含まれないマスク専用
@@ -6584,8 +6833,9 @@ class _CanvasPainter extends CustomPainter {
     // 四隅＝拡大縮小（四角）、中央＝移動（十字矢印）、右上の外側＝回転
     // （カーブした矢印）。掴む前から見えていないと「何ができるのか」が
     // 分からないため、ドラッグ中でなくても描く。
-    if (selectionAffordanceBounds != null) {
-      final bounds = selectionAffordanceBounds!;
+    final affordanceBounds = placement?.bounds ?? selectionAffordanceBounds;
+    if (affordanceBounds != null) {
+      final bounds = affordanceBounds;
       final canvasPx = canvasPixelSizeOf(project);
       final sx = drawingRect.width / canvasPx.width;
       final sy = drawingRect.height / canvasPx.height;
@@ -7243,6 +7493,8 @@ class _CanvasPainter extends CustomPainter {
       old.selectionTransformBounds != selectionTransformBounds ||
       old.selectionOverlayTransform != selectionOverlayTransform ||
       old.selectionAffordanceBounds != selectionAffordanceBounds ||
+      !identical(old.imagePlacement, imagePlacement) ||
+      old.placementOpacityLocked != placementOpacityLocked ||
       old.meshRows != meshRows ||
       old.meshCols != meshCols ||
       old.meshControlPoints != meshControlPoints ||

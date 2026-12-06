@@ -5262,6 +5262,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Puts the image on the current layer instead of a new one.';
 
   @override
+  String get canvasImagePlacementTitle => 'Place image';
+
+  @override
+  String get canvasImagePlacementHint =>
+      'Drag the image to move it, a corner to resize it, or the circle at the top right to rotate it. Tap “Cancel” to choose a different image.';
+
+  @override
+  String get canvasImagePlacementUnreadable =>
+      'Couldn’t load the image. Please choose a different one.';
+
+  @override
   String layerPanelDefaultLayerName(int n) {
     return 'Layer $n';
   }

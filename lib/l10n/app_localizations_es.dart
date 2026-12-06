@@ -5345,6 +5345,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pone la imagen en la capa actual en lugar de en una nueva.';
 
   @override
+  String get canvasImagePlacementTitle => 'Colocar imagen';
+
+  @override
+  String get canvasImagePlacementHint =>
+      'Arrastra la imagen para moverla, una esquina para cambiar su tamaño o el círculo de arriba a la derecha para girarla. Toca «Cancelar» para elegir otra imagen.';
+
+  @override
+  String get canvasImagePlacementUnreadable =>
+      'No se pudo cargar la imagen. Elige otra.';
+
+  @override
   String layerPanelDefaultLayerName(int n) {
     return 'Capa $n';
   }

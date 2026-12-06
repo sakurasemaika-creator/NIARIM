@@ -2604,6 +2604,18 @@
   "@layerImportReplaceDesc": {
     "description": "画像の読み込み：今のレイヤーを差し替えるの説明"
   },
+  "canvasImagePlacementTitle": "画像の配置",
+  "@canvasImagePlacementTitle": {
+    "description": "画像の読み込み：適用する前に画像を動かす・大きさを変える・回す窓の題"
+  },
+  "canvasImagePlacementHint": "画像をドラッグして動かせます。四隅のつまみで拡大・縮小、右上の丸で回転できます。「キャンセル」を押すと画像を選び直せます。",
+  "@canvasImagePlacementHint": {
+    "description": "画像の読み込み：適用する前の窓で、できる操作と「キャンセル」で選び直せること"
+  },
+  "canvasImagePlacementUnreadable": "画像を読み込めませんでした。別の画像を選んでください。",
+  "@canvasImagePlacementUnreadable": {
+    "description": "画像の読み込み：選んだファイルを画像として読み込めなかったとき"
+  },
   "layerPanelDefaultLayerName": "レイヤー{n}",
   "@layerPanelDefaultLayerName": {
     "placeholders": {

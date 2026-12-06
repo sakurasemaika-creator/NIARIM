@@ -21,6 +21,7 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/layer.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/canvas_screen.dart';
+import 'package:niarim/screens/canvas/image_placement.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/services/project_service.dart';
@@ -316,6 +317,9 @@ void main() {
         await tester.pump();
       }
       await tester.tap(find.byKey(ValueKey(choice)));
+      await pumpRealAsync(tester, const Duration(milliseconds: 800));
+      // The picked image waits on the canvas until it is applied.
+      await tester.tap(find.byKey(imagePlacementApplyKey));
       await pumpRealAsync(tester, const Duration(milliseconds: 800));
     }
 

@@ -9123,6 +9123,24 @@ abstract class AppLocalizations {
   /// **'新しいレイヤーを作らず、今のレイヤーの絵を画像に替えます。'**
   String get layerImportReplaceDesc;
 
+  /// 画像の読み込み：適用する前に画像を動かす・大きさを変える・回す窓の題
+  ///
+  /// In ja, this message translates to:
+  /// **'画像の配置'**
+  String get canvasImagePlacementTitle;
+
+  /// 画像の読み込み：適用する前の窓で、できる操作と「キャンセル」で選び直せること
+  ///
+  /// In ja, this message translates to:
+  /// **'画像をドラッグして動かせます。四隅のつまみで拡大・縮小、右上の丸で回転できます。「キャンセル」を押すと画像を選び直せます。'**
+  String get canvasImagePlacementHint;
+
+  /// 画像の読み込み：選んだファイルを画像として読み込めなかったとき
+  ///
+  /// In ja, this message translates to:
+  /// **'画像を読み込めませんでした。別の画像を選んでください。'**
+  String get canvasImagePlacementUnreadable;
+
   /// No description provided for @layerPanelDefaultLayerName.
   ///
   /// In ja, this message translates to:

@@ -952,6 +952,20 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   「変形適用」が窓の下に隠れた。利用者がつまみで決めた大きさは残す）。
   `selection_transform_commit_test`・`functional_audit_batch20/30_test`・
   `selection_tool_walkthrough_test`・操作の組の`selFreeTransform`/`selectRectMove`が見張る。
+- **レイヤーパネルの「画像読み込み」は、適用するまで動かせる「画像の配置」（所有者の依頼、2026-12-06「一旦集中モードで
+  適用ボタンとキャンセルボタンを置き、キャンセルボタンをタップしたら画像を選び治せるように」「適用ボタンを押すまでは
+  範囲選択中と同じく拡大縮小回転移動など調整できる状態に」）**：選んだ画像はすぐには書かず、`lib/screens/canvas/
+  image_placement.dart`の`ImagePlacement`（画像と、画像の画素→キャンバスの画素の行列）として`CanvasArea.imagePlacement`に
+  渡し、集中モードの窓`image-placement-focus-menu`（先頭に「キャンセル」「適用」、案内、選択範囲と同じ4本のスライダー）を
+  出す。置いている間はフィルターの調整中と同じく上部バー・ドック・ツールバー・フレーム一覧を畳み（`immersiveAdjusting`）、
+  `lockToolInput`でどのツールも描かない。画像の上・ハンドルの押下は選択範囲と同じ決まり（`_transformHitAt`を共有、画面px
+  基準のハンドル）で行列を変える。「適用」は`writePlacedImage`（新しいレイヤーは`editTimeline`の1手、差し替えは
+  `replaceLayerPixels(honorLayerLocks: true)`）、「キャンセル」は同じ置き方で選び直し（やめたら読み込む前のまま）、窓の×・
+  「戻る」・Escは選び直さずにやめる。置いている間は取り消し・やり直し・ショートカット・2本指のタップの割り当てを
+  働かせない（`_undo`・`_redo`・`_handleGesture`）。プレビューは書き込んだときと同じ見え方（新しいレイヤーはいちばん上、
+  差し替えは今のレイヤーの所に不透明度・合成モード・選択範囲・不透明度ロックを当てる。サンプリングは選択範囲の変形と同じ
+  `FilterQuality.none`）で、ペインターは`repaint`で受ける。この間に効いてはいけない操作の入口を足したら、置いている間は
+  止めること（`test/canvas_image_placement_test.dart`）。
 - **保持セル数は時間の枠（保持セル）として持つ（所有者の依頼、2026-12-02「保持セル数は
   ちゃんと設定した分保存・反映されるようにしましょう」「上書きかずらすかユーザーが選べる
   ようにしましょう。保持セルを選択するポップアップの中でラジオボタンを1つ追加するイメージで」）**：

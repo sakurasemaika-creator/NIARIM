@@ -1961,6 +1961,9 @@
   "layerImportFillDesc": "Parts outside the canvas are cut off.",
   "layerImportReplace": "Replace the current layer",
   "layerImportReplaceDesc": "Puts the image on the current layer instead of a new one.",
+  "canvasImagePlacementTitle": "Place image",
+  "canvasImagePlacementHint": "Drag the image to move it, a corner to resize it, or the circle at the top right to rotate it. Tap “Cancel” to choose a different image.",
+  "canvasImagePlacementUnreadable": "Couldn’t load the image. Please choose a different one.",
   "layerPanelDefaultLayerName": "Layer {n}",
   "@layerPanelDefaultLayerName": {
     "placeholders": {

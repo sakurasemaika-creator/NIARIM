@@ -5052,6 +5052,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get layerImportReplaceDesc => '새 레이어를 만들지 않고 현재 레이어의 그림을 이미지로 바꿉니다.';
 
   @override
+  String get canvasImagePlacementTitle => '이미지 배치';
+
+  @override
+  String get canvasImagePlacementHint =>
+      '이미지를 드래그하면 위치를, 모서리를 드래그하면 크기를, 오른쪽 위의 원을 드래그하면 각도를 바꿀 수 있습니다. “취소”를 누르면 이미지를 다시 고를 수 있습니다.';
+
+  @override
+  String get canvasImagePlacementUnreadable =>
+      '이미지를 불러오지 못했습니다. 다른 이미지를 선택해 주세요.';
+
+  @override
   String layerPanelDefaultLayerName(int n) {
     return '레이어$n';
   }
