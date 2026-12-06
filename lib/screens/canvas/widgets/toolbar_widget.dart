@@ -13,6 +13,7 @@ import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/responsive.dart';
 import '../canvas_screen.dart';
 import 'canvas_icon_button.dart';
+import 'double_tap_to_describe.dart';
 import '../../../config/font_fallback.dart';
 import '../../../widgets/list_ink_clip.dart';
 import '../../../widgets/tool_glyph.dart';
@@ -46,6 +47,11 @@ class ToolbarWidget extends StatelessWidget {
   /// 投げ縄塗りを使っている間か（バケツのボタンを選んだ印にする）。
   final bool isLassoFillActive;
 
+  /// 図形ツールで描く形。図形ツールを使っている間は、図形のボタンの印を
+  /// その形の印にする（選択・バケツのボタンと同じ。以前はいつも同じ印で、
+  /// 線・四角形・円のどれで描くのかがボタンから分からなかった）。
+  final ShapeKind shapeKind;
+
   const ToolbarWidget({
     super.key,
     required this.currentTool,
@@ -64,6 +70,7 @@ class ToolbarWidget extends StatelessWidget {
     required this.onRulerTap,
     this.lastSelectTool = DrawingTool.selectLasso,
     this.isLassoFillActive = false,
+    this.shapeKind = ShapeKind.off,
     this.isStampSelected = false,
     this.vertical = false,
   });
@@ -82,7 +89,8 @@ class ToolbarWidget extends StatelessWidget {
       isStampSelected == other.isStampSelected &&
       vertical == other.vertical &&
       lastSelectTool == other.lastSelectTool &&
-      isLassoFillActive == other.isLassoFillActive;
+      isLassoFillActive == other.isLassoFillActive &&
+      shapeKind == other.shapeKind;
 
   Widget _buildToolItem(
     BuildContext context,
@@ -110,7 +118,7 @@ class ToolbarWidget extends StatelessWidget {
           ),
         ),
       ),
-      ToolbarItemId.eraser => GestureDetector(
+      ToolbarItemId.eraser => DoubleTapToDescribe(
         onDoubleTap: () =>
             showIconActionDescription(context, l10n.toolbarItemEraser),
         child: CanvasIconButton(
@@ -170,9 +178,16 @@ class ToolbarWidget extends StatelessWidget {
         onVerticalDragEnd: (details) {
           if ((details.primaryVelocity ?? 0) < -200) onFingerLongPress();
         },
+        // ぼかし・モザイクを使っている間は、その印にする（長押しのメニューの
+        // 行と同じ印。以前はいつも指の印で、どれを使っているのか分からな
+        // かった）。
         child: _toolButton(
           context,
-          Icons.pan_tool_alt,
+          switch (currentTool) {
+            DrawingTool.blur => Icons.blur_on,
+            DrawingTool.mosaic => Icons.grid_4x4,
+            _ => Icons.pan_tool_alt,
+          },
           DrawingTool.finger,
           l10n.toolbarItemFinger,
           longPressTooltip: false,
@@ -202,10 +217,21 @@ class ToolbarWidget extends StatelessWidget {
       ),
       ToolbarItemId.shape => _toolButton(
         context,
-        Icons.category,
+        currentTool == DrawingTool.shape
+            ? switch (shapeKind) {
+                ShapeKind.line => Icons.show_chart,
+                ShapeKind.rect => Icons.crop_square,
+                ShapeKind.circle => Icons.circle_outlined,
+                ShapeKind.off => Icons.category,
+              }
+            : Icons.category,
         DrawingTool.shape,
         l10n.toolbarShapeTooltip,
         onTap: onShapeTap,
+        // 押すと形のメニューを開くので、2回目の押下はメニューの外側に
+        // 当たる。押した直後に動く必要のある持ち替えではないので、今までどおり
+        // 2回押しを待ってから開く。
+        opensMenu: true,
       ),
       ToolbarItemId.color => _colorSwatch(context, l10n),
       ToolbarItemId.layer => _borderedIconButton(
@@ -430,19 +456,25 @@ class ToolbarWidget extends StatelessWidget {
     // 外側で独自の長押しメニューを持つボタンはfalseにする
     // （Tooltipの長押しに取られて外側のonLongPressが発火しなくなるため）。
     bool longPressTooltip = true,
+    bool opensMenu = false,
   }) {
     final selected = isSelected ?? (currentTool == tool);
-    return GestureDetector(
-      onDoubleTap: () => showIconActionDescription(context, tooltip),
-      child: _borderedIconButton(
-        context,
-        icon,
-        onPressed: onTap ?? () => onToolSelected(tool),
-        tooltip: tooltip,
-        selected: selected,
-        longPressTooltip: longPressTooltip,
-      ),
+    final button = _borderedIconButton(
+      context,
+      icon,
+      onPressed: onTap ?? () => onToolSelected(tool),
+      tooltip: tooltip,
+      selected: selected,
+      longPressTooltip: longPressTooltip,
     );
+    void describe() => showIconActionDescription(context, tooltip);
+    // ツールの持ち替えは押してすぐ効かせる（GestureDetectorのonDoubleTapは
+    // 2回目を待つ約0.3秒の間、1回目の押下を止めていて、持ち替えてすぐ描いた
+    // 線が前のツールで描かれた）。
+    if (!opensMenu) {
+      return DoubleTapToDescribe(onDoubleTap: describe, child: button);
+    }
+    return GestureDetector(onDoubleTap: describe, child: button);
   }
 
   static Widget _borderedIconButton(
@@ -477,21 +509,23 @@ class ToolbarWidget extends StatelessWidget {
         showIconActionDescription(context, l10n.toolbarSelectTooltip);
         _showSelectMenu(context, l10n);
       },
-      onDoubleTap: () =>
-          showIconActionDescription(context, l10n.toolbarSelectTooltip),
       onVerticalDragEnd: (details) {
         if ((details.primaryVelocity ?? 0) < -200) {
           _showSelectMenu(context, l10n);
         }
       },
-      child: _borderedIconButton(
-        context,
-        icon,
-        onPressed: () =>
-            onToolSelected(isSelected ? currentTool : lastSelectTool),
-        tooltip: l10n.toolbarSelectTooltip,
-        selected: isSelected,
-        longPressTooltip: false,
+      child: DoubleTapToDescribe(
+        onDoubleTap: () =>
+            showIconActionDescription(context, l10n.toolbarSelectTooltip),
+        child: _borderedIconButton(
+          context,
+          icon,
+          onPressed: () =>
+              onToolSelected(isSelected ? currentTool : lastSelectTool),
+          tooltip: l10n.toolbarSelectTooltip,
+          selected: isSelected,
+          longPressTooltip: false,
+        ),
       ),
     );
   }
@@ -522,10 +556,12 @@ class ToolbarWidget extends StatelessWidget {
                     children: [
                       // 行は指先・図形・選択の長押しのシートと同じ大きさ
                       // （以前はこのシートだけ13pxの詰めた行だった）。
+                      // 選んだ行は今の塗り方（投げ縄塗りの間はその行。以前は
+                      // 投げ縄塗りの間もベタ塗りの行が選んだ形のままだった）。
                       ListTile(
                         leading: const Icon(Icons.format_color_fill),
                         title: Text(l10n.toolbarBucketFlatFill),
-                        selected: !useTone,
+                        selected: !useTone && !isLassoFillActive,
                         onTap: () {
                           toneService.setBucketUseTone(false);
                           // 選んだ塗り方のバケツに持ち替える（以前は塗り方だけ
@@ -537,6 +573,7 @@ class ToolbarWidget extends StatelessWidget {
                       ListTile(
                         leading: const Icon(Icons.gesture),
                         title: Text(l10n.penSubToolTabLassoFill),
+                        selected: isLassoFillActive,
                         onTap: () {
                           onLassoFillSelected();
                           Navigator.pop(ctx);
@@ -579,7 +616,9 @@ class ToolbarWidget extends StatelessWidget {
                   ),
                   SliverToneFillGrid(
                     tones: tones,
-                    selectedId: useTone ? lastBucketTone?.id : null,
+                    selectedId: useTone && !isLassoFillActive
+                        ? lastBucketTone?.id
+                        : null,
                     labelOf: (tone) => creativePresetLabel(
                       l10n,
                       tone.name,

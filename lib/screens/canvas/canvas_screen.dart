@@ -627,9 +627,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
         : DrawingTool.pen;
   });
 
-  /// ブラシサイズ／不透明度が描画結果に影響するツールかどうか。
-  /// ペン・消しゴム・投げ縄塗り・指（ワープ）・定規（定規ガイド沿いの
-  /// 描画にペンと同じブラシ設定を使う）が対象。
   /// 太さ・不透明度の欄で変えた値を、ブラシの覚えにするか。ブラシで描いて
   /// いるとき（ペンのブラシ）だけ。消しゴム・ぼかし・指先・モザイク・定規・
   /// 投げ縄や、ペンのトーン・スタンプ・投げ縄塗りも同じ欄を使うが、そこで
@@ -676,6 +673,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
     }
   }
 
+  /// ブラシサイズ／不透明度が描画結果に影響するツールかどうか。
+  /// ペン・消しゴム・投げ縄塗り・指（ワープ）・定規（定規ガイド沿いの
+  /// 描画にペンと同じブラシ設定を使う）・図形（線・四角形・円をペンの
+  /// ブラシで描く。以前はこの行を隠していて、図形の線の太さを変えるには
+  /// ペンへ持ち替える必要があった）が対象。
   bool _usesBrushSize(DrawingTool tool) => switch (tool) {
     DrawingTool.pen ||
     DrawingTool.eraser ||
@@ -683,7 +685,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     DrawingTool.finger ||
     DrawingTool.blur ||
     DrawingTool.mosaic ||
-    DrawingTool.ruler => true,
+    DrawingTool.ruler ||
+    DrawingTool.shape => true,
     _ => false,
   };
 
@@ -3526,6 +3529,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     isLassoFillActive:
         _currentTool == DrawingTool.lasso &&
         _currentSubTool == PenSubTool.lassoFill,
+    shapeKind: _shapeKind,
     onToolSelected: _chooseTool,
     onColorTap: () =>
         _toggleDesktopOrMobileDockPanel(CanvasDockPanel.colorPicker),

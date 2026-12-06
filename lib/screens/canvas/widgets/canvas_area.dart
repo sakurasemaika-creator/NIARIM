@@ -3448,6 +3448,22 @@ class CanvasAreaState extends State<CanvasArea> {
     });
   }
 
+  /// The colour and thickness (canvas pixels) the shape being dragged will
+  /// be drawn with: the pen's brush with this tool's size and opacity, as
+  /// [_commitShape] draws it. Null for a tone shape (drawn with the tone's
+  /// pattern) and for a colour too faint to see while dragging.
+  ({Color color, double width})? _shapePreviewPen() {
+    if (widget.currentSubTool == PenSubTool.tone) return null;
+    final bs = context.read<BrushService>();
+    final brush = bs.currentBrush;
+    final size = widget.toolBrushSize ?? brush?.size ?? 5;
+    final opacity = (widget.toolBrushOpacity ?? brush?.opacity ?? 100) / 100;
+    final colour = bs.currentColor;
+    final alpha = (colour.a * opacity).clamp(0.0, 1.0);
+    if (alpha < 0.1) return null;
+    return (color: colour.withValues(alpha: alpha), width: size);
+  }
+
   void _commitShape() {
     final start = _shapeStart;
     final end = _shapeEnd;
@@ -6467,6 +6483,7 @@ class CanvasAreaState extends State<CanvasArea> {
             shapeKind: widget.shapeKind,
             shapeStart: _shapeStart,
             shapeEnd: _shapeEnd,
+            shapePen: _shapeStart == null ? null : _shapePreviewPen(),
             moveDelta: _moveStart == null ? null : _moveDelta,
             textDragRect: _textDragDelta == null
                 ? null
@@ -6708,6 +6725,11 @@ class _CanvasPainter extends CustomPainter {
   final ShapeKind shapeKind;
   final Offset? shapeStart;
   final Offset? shapeEnd;
+
+  /// The pen the shape being dragged is drawn with (its colour, and its
+  /// thickness in canvas pixels), or null to outline it in the theme ink (a
+  /// tone shape, or a colour too faint to see).
+  final ({Color color, double width})? shapePen;
   final Offset? moveDelta;
 
   /// テキストツールで文字をつかんで動かしている間の、文字の行き先の枠
@@ -6798,6 +6820,7 @@ class _CanvasPainter extends CustomPainter {
     this.shapeKind = ShapeKind.off,
     this.shapeStart,
     this.shapeEnd,
+    this.shapePen,
     this.moveDelta,
     this.textDragRect,
     this.floatingSelectionImage,
@@ -7215,12 +7238,18 @@ class _CanvasPainter extends CustomPainter {
       final sx = drawingRect.width / canvasPx.width;
       final sy = drawingRect.height / canvasPx.height;
       Offset ts(Offset p) => drawingRect.topLeft + Offset(p.dx * sx, p.dy * sy);
+      // 確定したときと同じ色・太さで見せる（以前はテーマの文字色の2pxの
+      // 細い線で、離すと太さも色も違う線に替わり、描く前に仕上がりが
+      // 分からなかった）。ペン先の形・筆圧の強弱までは真似ない。
+      final pen = shapePen;
       final shapePaint = Paint()
-        ..color = ThemeService.activeColorScheme.onSurface.withValues(
-          alpha: 0.87,
-        )
+        ..color =
+            pen?.color ??
+            ThemeService.activeColorScheme.onSurface.withValues(alpha: 0.87)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0;
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = pen == null ? 2.0 : math.max(1.0, pen.width * sx);
       switch (shapeKind) {
         case ShapeKind.line:
           canvas.drawLine(ts(shapeStart!), ts(shapeEnd!), shapePaint);
@@ -7985,6 +8014,7 @@ class _CanvasPainter extends CustomPainter {
       old.shapeKind != shapeKind ||
       old.shapeStart != shapeStart ||
       old.shapeEnd != shapeEnd ||
+      old.shapePen != shapePen ||
       old.moveDelta != moveDelta ||
       old.textDragRect != textDragRect ||
       old.floatingSelectionImage != floatingSelectionImage ||
