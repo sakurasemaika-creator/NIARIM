@@ -131,6 +131,9 @@ void main() {
       final slider = find
           .descendant(of: panel, matching: find.byType(Slider))
           .first;
+      // 選択ツールの窓は下の端のボタンから見せるので、スライダーまで送る。
+      await tester.ensureVisible(slider);
+      await tester.pumpAndSettle();
 
       await tester.drag(slider, const Offset(60, 0));
       await tester.pumpAndSettle();
@@ -257,6 +260,9 @@ void main() {
     final slider = find
         .descendant(of: panel, matching: find.byType(Slider))
         .first;
+    // 選択ツールの窓は下の端のボタンから見せるので、スライダーまで送る。
+    await tester.ensureVisible(slider);
+    await tester.pumpAndSettle();
 
     await tester.drag(slider, const Offset(60, 0));
     await tester.pumpAndSettle();

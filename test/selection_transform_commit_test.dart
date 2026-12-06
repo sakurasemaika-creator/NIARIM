@@ -280,6 +280,10 @@ void main() {
       final control = find
           .descendant(of: panel, matching: find.byType(EditableSliderValue))
           .first;
+      // 選択ツールの窓は小さく始まり、下の端のボタンから見せるので、数値の
+      // スライダーはスクロールして出す。
+      await tester.ensureVisible(control);
+      await tester.pumpAndSettle();
       await tester.tap(control);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '5');
@@ -309,6 +313,9 @@ void main() {
       await pumpRealAsync(tester, const Duration(milliseconds: 240));
       expect(await thumbnailPixels(), isNot(orderedEquals(initialThumbnail)));
 
+      // 数値のスライダーへ送った窓の中を、ボタンまで戻す。
+      await tester.ensureVisible(find.text(l10n.canvasSelectionRevertButton));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.text(l10n.canvasSelectionRevertButton).hitTestable(),
       );
