@@ -776,6 +776,8 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   開いたときの確かめ・コメント）はその日の合計8,000で止まり、`unknown`・前に読んだコメント・「表示できない」に落とす
   （エラーにしない）。投稿の確かめ・チャンネル名の更新は合計9,300かこの種類だけで3,000、毎日の公開状態の確認・予約公開・
   統計の取り直しの公開状態は9,800まで。アプリが自分で呼ぶサムネイルの設定（62単位）は予約（`customThumbnail`）で数える。
+  投稿者が作品管理で変えるYouTubeの動画の設定（下の段落）は`edit`の分（1回51単位、新しいサムネイルなら＋50）で、合計9,300か
+  この種類だけで1,500で止まる。
   日は太平洋時間の0時で替わる。数は日ごとの1項目（`YOUTUBE_QUOTA#yyyymmdd`/`DAY`、GSIの属性なし、TTLで消える）へ、
   インスタンスが25単位か1分ごとに`ADD`する（backend/README.mdの「YouTube Data APIの1日の割り当て」）。
 - **YouTubeで動画を削除した作品は、毎日の公開状態の確認が作品IDだけの墓標に置き換える（所有者の判断、2026-12-04
@@ -801,6 +803,25 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   自分の`/users/{id}/works`）に`youtubeGoneAt`を入れ、アプリはその作品のカードと作品ごとの設定（`communityWorkSettingsGoneOnYoutube`の
   知らせ）に出し、作品広場で公開し直す操作を止める（以前は「YouTubeが非公開のため一時的に非表示」と出て、数日後に何も知らせず
   消えた。`test/community_youtube_gone_notice_test.dart`・`plaza-e2e-youtube-gone-dynamodb-local.test.ts`）。
+- **投稿した作品のYouTube側の設定は、作品管理の「YouTubeの動画の設定」で投稿者が変える（所有者の判断、2026-12-06
+  「権限を広げて全部変更可」）**：投稿のときに決めたもの（YouTubeのタイトル・説明・公開範囲〔限定公開・公開・非公開・
+  日時を指定して公開〕・改変・合成の申告・子ども向けの申告・サムネイル）を後から変えられる
+  （`lib/screens/community/community_work_youtube_settings_screen.dart`、作品ごとの設定の行
+  `communityWorkSettingsYoutubeSettings`から開く）。YouTubeはアプリが投稿者のログインで自分で呼ぶ
+  （`GoogleAuthService.youtubeManageAccessToken`＝`youtube.force-ssl`、初めて開いたときにGoogleの画面で許可を聞く。
+  `lib/services/youtube_video_edit_service.dart`）。**`videos.update`は`snippet`・`status`を丸ごと置き換える**ので、先に
+  `videos.list`で読んだ書き込める項目（タグ・カテゴリ・言語・埋め込み・ライセンス・統計の公開）をそのまま送り返し、
+  変えた項目だけを差し替える（`YoutubeVideoSettings.updateBody`。送らない項目はYouTubeで消える）。公開日時は「日時を
+  指定して公開」のときだけ送る（送らないと予約が消える）。YouTubeは一度も公開していない非公開の動画にしか公開日時を
+  付けられないので、今の公開範囲が非公開のときだけ「日時を指定して公開」を出す。保存の順：サーバーの`youtube-edit`で
+  割り当てを取る（尽きていたら429`YOUTUBE_CHECK_PAUSED`で、YouTubeを呼ばずに次に変えられる時刻を出す。道の無い前の
+  版のサーバー〔`code`の無い404〕ならそのまま進む）→`videos.update`→新しいサムネイルなら`thumbnails.set`（失敗しても
+  ほかの変更は残し、そう知らせる）→サーバーの`youtube-sync`で作品を公開範囲に合う区画へ移す（失敗しても変更は
+  済んでいるので「作品広場には1日以内に反映されます」）。作品広場の題・説明はNIARIMの作品の情報で、ここでは変えない。
+  YouTube Studioのボタンは動画の削除とそのほかの設定のために残す。サーバーの道は`backend/README.md`の「`PATCH
+  /works/{id}`」の下。`test/community_work_youtube_settings_test.dart`・`backend/test/work-youtube-settings.test.ts`が見張る。
+  プライバシーポリシーの第3条（YouTubeの権限の使い方）は、動画の設定を変える使い方をまだ書いていない（所有者の
+  承認と`kLegalDocumentsVersion`の引き上げが要る）。
 - **毎時の統計の掃引は作品ごとの印で動く（2026-12-04）**：YouTube APIの開発者ポリシー（III.E.4）で、APIキーで取った
   再生回数・高評価数・コメント数は30日以内に取り直すか消す。`niarim-stats-sweep`（`backend/src/batch/statsSweep.ts`）は
   作品ごとの印（`STATS_DUE`／`<次に見る時刻>#<作品ID>`、GSIの属性なし、`src/lib/statsDue.ts`）の時刻が来た作品だけを

@@ -2009,6 +2009,57 @@ class CommunityService extends ChangeNotifier {
     return updated;
   }
 
+  /// Takes the YouTube quota for one change of the poster's own video
+  /// settings before the app calls YouTube with the poster's sign-in
+  /// (`videos.update`, and `thumbnails.set` when [thumbnail]). A 429
+  /// `YOUTUBE_CHECK_PAUSED` means the day's share is used up.
+  Future<void> reserveYoutubeEdit(
+    String workId, {
+    required bool thumbnail,
+  }) async {
+    final known = byId(workId);
+    if (known != null && !isOwnWork(known)) {
+      throw StateError('Only the poster can change $workId');
+    }
+    final client = api;
+    if (client == null) return;
+    final revision = _accountRevision;
+    await _awaitInAccount(
+      client.reserveYoutubeEdit(workId, thumbnail: thumbnail),
+      revision,
+    );
+    if (!_isCurrentAccount(revision)) {
+      throw const CommunityAccountChangedException();
+    }
+  }
+
+  /// Has the server read the poster's video on YouTube again (with the
+  /// poster's sign-in) and file the work by what YouTube shows now, then
+  /// puts that work in place here. Returns the owner's copy of the work,
+  /// or null without a server.
+  Future<ApiWork?> syncOwnWorkFromYoutube(
+    String workId,
+    String youtubeAccessToken,
+  ) async {
+    final known = byId(workId);
+    if (known != null && !isOwnWork(known)) {
+      throw StateError('Only the poster can change $workId');
+    }
+    final client = api;
+    if (client == null) return null;
+    final revision = _accountRevision;
+    final reply = await _awaitInAccount(
+      client.syncWorkFromYoutube(workId, youtubeAccessToken),
+      revision,
+    );
+    if (!_isCurrentAccount(revision)) {
+      throw const CommunityAccountChangedException();
+    }
+    _ownIds.add(workId);
+    applyServerWork(_plazaCopy(reply));
+    return reply;
+  }
+
   /// The poster's NIARIM visibility setting, sent and applied; used by the
   /// owner list, which knows the setting it wants rather than a toggle.
   Future<CommunityWork> setNiarimVisibility(String workId, bool value) async {

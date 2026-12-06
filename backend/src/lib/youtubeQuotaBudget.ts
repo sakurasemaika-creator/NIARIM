@@ -28,6 +28,11 @@ import { nextYoutubeQuotaReset, youtubeQuotaDay } from "./youtubeQuotaDay";
  *   sets a custom thumbnail (`thumbnails.set` 50 units and up to 12 processing
  *   checks). The server cannot stop those calls, so it counts them when the
  *   post is reserved, and the others make room for them.
+ * - `edit`: an owner changing a posted video's YouTube settings in the app
+ *   (`videos.list` and `videos.update`, 51 units, plus `thumbnails.set` for a
+ *   new thumbnail). The app reserves them before calling YouTube; they stop
+ *   at {@link EDIT_SHARE_UNITS} of their own, so edits cannot take the
+ *   posting checks' room, and at {@link ACCOUNT_STOP_UNITS} in total.
  *
  * Counting costs almost nothing: each Lambda instance counts in memory and
  * adds its count to one item per day (`YOUTUBE_QUOTA#{day}`, deleted by TTL
@@ -43,7 +48,7 @@ import { nextYoutubeQuotaReset, youtubeQuotaDay } from "./youtubeQuotaDay";
  * fails the caller: it decides on what this instance knows, waits 5 seconds
  * before trying the table again and adds its count then.
  */
-export type YoutubeQuotaUse = "viewer" | "account" | "system" | "app";
+export type YoutubeQuotaUse = "viewer" | "account" | "system" | "app" | "edit";
 
 /** The normal YouTube Data API quota of a day. */
 export const YOUTUBE_DAILY_QUOTA_UNITS = 10_000;
@@ -64,6 +69,12 @@ export const SYSTEM_STOP_UNITS = 9_800;
  * (50 units) and up to 12 `videos.list` processing checks.
  */
 export const APP_THUMBNAIL_UNITS = 62;
+/** Owners' edits of their posted videos stop once they have used this much. */
+export const EDIT_SHARE_UNITS = 1_500;
+/** One edit of a video's settings: `videos.list` (1) and `videos.update` (50). */
+export const YOUTUBE_EDIT_UNITS = 51;
+/** A new custom thumbnail in the same edit: `thumbnails.set` (50). */
+export const YOUTUBE_EDIT_THUMBNAIL_UNITS = 50;
 
 /** Add this instance's count to the shared item once it reaches this… */
 const FLUSH_UNITS = 25;
@@ -83,7 +94,7 @@ const RETRY_MS = 5_000;
 /** The day's item is deleted this long after the day ends. */
 const KEEP_AFTER_DAY_S = 3 * 86_400;
 
-const USES: readonly YoutubeQuotaUse[] = ["viewer", "account", "system", "app"];
+const USES: readonly YoutubeQuotaUse[] = ["viewer", "account", "system", "app", "edit"];
 
 /** Units of a day: in total and by kind of caller. */
 export interface YoutubeQuotaCounts {
@@ -92,10 +103,11 @@ export interface YoutubeQuotaCounts {
   account: number;
   system: number;
   app: number;
+  edit: number;
 }
 
 const zero = (): YoutubeQuotaCounts =>
-  ({ units: 0, viewer: 0, account: 0, system: 0, app: 0 });
+  ({ units: 0, viewer: 0, account: 0, system: 0, app: 0, edit: 0 });
 
 interface Ledger {
   day: string;
@@ -236,7 +248,8 @@ function estimate(day: Ledger): YoutubeQuotaCounts {
 function stopFor(use: YoutubeQuotaUse): number {
   switch (use) {
     case "viewer": return VIEWER_STOP_UNITS;
-    case "account": return ACCOUNT_STOP_UNITS;
+    case "account":
+    case "edit": return ACCOUNT_STOP_UNITS;
     case "system": return SYSTEM_STOP_UNITS;
     default: return Number.POSITIVE_INFINITY;
   }
@@ -247,6 +260,7 @@ function allows(day: Ledger, use: YoutubeQuotaUse, units: number): boolean {
   const counts = estimate(day);
   if (counts.units + units > stopFor(use)) return false;
   if (use === "account" && counts.account + units > ACCOUNT_SHARE_UNITS) return false;
+  if (use === "edit" && counts.edit + units > EDIT_SHARE_UNITS) return false;
   return true;
 }
 
@@ -254,6 +268,7 @@ function near(day: Ledger, use: YoutubeQuotaUse): boolean {
   if (use === "app") return false;
   const counts = estimate(day);
   if (stopFor(use) - counts.units <= NEAR_UNITS) return true;
+  if (use === "edit") return EDIT_SHARE_UNITS - counts.edit <= NEAR_UNITS;
   return use === "account" && ACCOUNT_SHARE_UNITS - counts.account <= NEAR_UNITS;
 }
 
@@ -292,7 +307,7 @@ async function synchroniseNow(day: Ledger, at: number, readBack: boolean): Promi
         UpdateExpression:
           "SET itemType = :type, quotaDay = :day, #ttl = if_not_exists(#ttl, :ttl) " +
           "ADD units :units, viewerUnits :viewer, accountUnits :account, " +
-          "systemUnits :system, appUnits :app",
+          "systemUnits :system, appUnits :app, editUnits :edit",
         ExpressionAttributeNames: { "#ttl": "ttl" },
         ExpressionAttributeValues: {
           ":type": TABLE_ITEM_TYPE.YoutubeQuotaDay,
@@ -303,6 +318,7 @@ async function synchroniseNow(day: Ledger, at: number, readBack: boolean): Promi
           ":account": adding.account,
           ":system": adding.system,
           ":app": adding.app,
+          ":edit": adding.edit,
         },
         ReturnValues: readBack ? "ALL_NEW" : "NONE",
       }));
@@ -334,6 +350,7 @@ function learn(day: Ledger, item: Record<string, unknown> | undefined, at: numbe
     account: count(item?.accountUnits),
     system: count(item?.systemUnits),
     app: count(item?.appUnits),
+    edit: count(item?.editUnits),
   };
   day.sharedAt = at;
 }

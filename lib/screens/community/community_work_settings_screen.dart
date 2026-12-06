@@ -7,8 +7,10 @@ import '../../l10n/community_work_metadata_labels.dart';
 import '../../models/community_orientation.dart';
 import '../../models/community_work.dart';
 import '../../services/community_service.dart';
+import '../../widgets/ad_banner_mock_widget.dart';
 import '../../widgets/responsive.dart';
 import 'community_error_text.dart';
+import 'community_work_youtube_settings_screen.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/dispose_on_unmount.dart';
@@ -18,8 +20,10 @@ import 'widgets/community_work_counts.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/icon_notice.dart';
 
-/// Per-work owner settings. The YouTube editor is an external destination;
-/// NIARIM visibility and AI disclosure use the authenticated NIARIM API.
+/// Per-work owner settings. NIARIM visibility and AI disclosure use the
+/// authenticated NIARIM API; the YouTube settings of the video open their
+/// own screen ([CommunityWorkYoutubeSettingsScreen]), and deleting the video
+/// is left to YouTube Studio.
 class CommunityWorkSettingsScreen extends StatelessWidget {
   const CommunityWorkSettingsScreen({
     super.key,
@@ -100,6 +104,27 @@ class _CommunityWorkSettingsScreenState
   }
 
   bool _busy = false;
+
+  /// What YouTube showed for the video when the list was read, or after the
+  /// owner changed its settings here.
+  late String? _youtubePrivacyStatus = widget.youtubePrivacyStatus;
+  late bool _goneOnYoutube = widget.goneOnYoutube;
+
+  Future<void> _openYoutubeSettings(CommunityWork work) async {
+    if (_busy) return;
+    final saved = await Navigator.of(context)
+        .push<CommunityYoutubeSettingsSaved>(
+          adMockMaterialPageRoute<CommunityYoutubeSettingsSaved>(
+            builder: (_) => CommunityWorkYoutubeSettingsScreen(workId: work.id),
+          ),
+        );
+    final reply = saved?.work;
+    if (!mounted || reply == null) return;
+    setState(() {
+      _youtubePrivacyStatus = reply.youtubePrivacyStatus;
+      _goneOnYoutube = reply.youtubeGoneAt != null;
+    });
+  }
 
   Future<void> _editMetadata(CommunityWork work) async {
     if (_busy) return;
@@ -334,14 +359,14 @@ class _CommunityWorkSettingsScreenState
 
   Future<void> _changeVisibility(CommunityWork work, bool published) async {
     if (_busy) return;
-    if (published && widget.youtubePrivacyStatus == 'deleted') {
+    if (published && _youtubePrivacyStatus == 'deleted') {
       final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.communityMyWorksDeletedCannotPublish)),
       );
       return;
     }
-    if (published && widget.goneOnYoutube) {
+    if (published && _goneOnYoutube) {
       final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.communityMyWorksGoneOnYoutubeNotice)),
@@ -433,8 +458,7 @@ class _CommunityWorkSettingsScreenState
     final service = context.watch<CommunityService>();
     final work = service.byId(widget.workId);
     final ownWork = work != null && service.isOwnWork(work);
-    final cannotPublish =
-        widget.youtubePrivacyStatus == 'deleted' || widget.goneOnYoutube;
+    final cannotPublish = _youtubePrivacyStatus == 'deleted' || _goneOnYoutube;
     return Scaffold(
       appBar: AppBar(title: FitOrHideTitle(l10n.communityMyWorksSettingsTitle)),
       body: desktopCentered(
@@ -457,7 +481,7 @@ class _CommunityWorkSettingsScreenState
                     const SizedBox(height: 6),
                     CommunityWorkCounts(work: work),
                   ],
-                  if (ownWork && widget.goneOnYoutube) ...[
+                  if (ownWork && _goneOnYoutube) ...[
                     const SizedBox(height: 12),
                     IconNotice.caution(
                       l10n.communityMyWorksGoneOnYoutubeNotice,
@@ -482,6 +506,22 @@ class _CommunityWorkSettingsScreenState
                         onTap: ownWork && !_busy
                             ? () => _editMetadata(work)
                             : null,
+                      ),
+                      ListTile(
+                        key: const Key('communityWorkSettingsYoutubeSettings'),
+                        leading: const Icon(Icons.smart_display_outlined),
+                        title: Text(l10n.communityWorkYoutubeSettingsTitle),
+                        subtitle: Text(
+                          l10n.communityWorkYoutubeSettingsRowHelp,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap:
+                            service.api == null ||
+                                !ownWork ||
+                                _busy ||
+                                _youtubePrivacyStatus == 'deleted'
+                            ? null
+                            : () => _openYoutubeSettings(work),
                       ),
                     ],
                   ),

@@ -8294,7 +8294,58 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube側の公開状態や動画設定の変更、動画の削除はYouTube Studioで行います。NIARIM内の公開設定とは独立しています。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。作品広場で公開にしている作品の動画をYouTubeで削除すると、数日のうちに作品広場の作品も削除されます。削除された作品は元に戻せません。作品広場から作品を外すときは、「NIARIM内で公開する」をオフにしてください。';
+      'YouTubeのタイトル・説明・公開範囲・サムネイルなどは、「YouTubeの動画の設定」で変えられます。動画の削除と、そのほかの設定はYouTube Studioで行います。YouTubeの公開範囲はNIARIM内の公開設定とは別の設定です。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（YouTube Studioで変えたときは通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。作品広場で公開にしている作品の動画をYouTubeで削除すると、数日のうちに作品広場の作品も削除されます。削除された作品は元に戻せません。作品広場から作品を外すときは、「NIARIM内で公開する」をオフにしてください。';
+
+  @override
+  String get communityWorkYoutubeSettingsTitle => 'YouTubeの動画の設定';
+
+  @override
+  String get communityWorkYoutubeSettingsRowHelp =>
+      'YouTubeのタイトル・説明・公開範囲・サムネイルなどを変えられます。';
+
+  @override
+  String get communityWorkYoutubeSettingsNoPermission =>
+      'この動画の設定を変えられません。投稿したときのGoogleアカウントでログインし、Googleの画面でYouTubeの動画の編集を許可してください。';
+
+  @override
+  String get communityWorkYoutubeSettingsNotFound =>
+      'YouTubeでこの動画が見つかりません。投稿したときのGoogleアカウントでログインしているか確かめてください。';
+
+  @override
+  String get communityWorkYoutubeSettingsRejected =>
+      'YouTubeがこの設定を受け付けませんでした。タイトル・説明・公開日時を確かめてください。';
+
+  @override
+  String communityWorkYoutubeSettingsQuota(String date, String time) {
+    return '今日はこれ以上YouTubeの設定を変えられません。$date $timeから、また変えられます。';
+  }
+
+  @override
+  String get communityWorkYoutubeSettingsLoadFailed =>
+      'YouTubeから動画の設定を読み込めませんでした。';
+
+  @override
+  String get communityWorkYoutubeSettingsSaveFailed =>
+      'YouTubeに設定を保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get communityWorkYoutubeSettingsSaved => 'YouTubeの動画の設定を保存しました';
+
+  @override
+  String get communityWorkYoutubeSettingsSavedLater =>
+      'YouTubeの動画の設定を保存しました。作品広場には1日以内に反映されます。';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailFailed =>
+      '動画の設定は保存しましたが、サムネイルを変えられませんでした。';
+
+  @override
+  String get communityWorkYoutubeSettingsScheduleOnlyPrivate =>
+      '公開日時を指定できるのは、YouTubeでまだ一度も公開していない非公開の動画だけです。';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailNote =>
+      '保存すると、選んだ画像がYouTubeのサムネイルになります。';
 
   @override
   String get communityMyWorksYoutubeOpenFailed => 'YouTube Studioを開けませんでした';

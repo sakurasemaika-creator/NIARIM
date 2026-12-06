@@ -8335,7 +8335,58 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube 공개 상태와 설정 변경, 동영상 삭제는 YouTube Studio에서 합니다. NIARIM 공개 설정과 별개입니다. 단, YouTube에서 동영상을 삭제하거나 비공개로 하면 작품 광장에도 표시되지 않습니다(보통 하루 이내). 작품 광장에 공개한 작품은 YouTube에서 공개 또는 일부 공개로 되돌리면 작품 광장에도 다시 표시됩니다. 작품 광장에 공개한 작품의 동영상을 YouTube에서 삭제하면 며칠 안에 작품 광장의 작품도 삭제되며, 삭제된 작품은 되돌릴 수 없습니다. 작품 광장에서 작품을 내리려면 \'NIARIM에 공개\'를 끄세요.';
+      'YouTube 제목, 설명, 공개 범위, 썸네일 등은 \'YouTube 동영상 설정\'에서 바꿀 수 있습니다. 동영상 삭제와 그 밖의 설정은 YouTube Studio에서 합니다. YouTube 공개 범위는 NIARIM 공개 설정과 별개입니다. 단, YouTube에서 동영상을 삭제하거나 비공개로 하면 작품 광장에도 표시되지 않습니다(YouTube Studio에서 바꾼 경우 보통 하루 이내). 작품 광장에 공개한 작품은 YouTube에서 공개 또는 일부 공개로 되돌리면 작품 광장에도 다시 표시됩니다. 작품 광장에 공개한 작품의 동영상을 YouTube에서 삭제하면 며칠 안에 작품 광장의 작품도 삭제되며, 삭제된 작품은 되돌릴 수 없습니다. 작품 광장에서 작품을 내리려면 \'NIARIM에 공개\'를 끄세요.';
+
+  @override
+  String get communityWorkYoutubeSettingsTitle => 'YouTube 동영상 설정';
+
+  @override
+  String get communityWorkYoutubeSettingsRowHelp =>
+      'YouTube 제목, 설명, 공개 범위, 썸네일 등을 바꿀 수 있습니다.';
+
+  @override
+  String get communityWorkYoutubeSettingsNoPermission =>
+      '이 동영상의 설정을 바꿀 수 없습니다. 게시할 때 사용한 Google 계정으로 로그인하고, Google 화면에서 YouTube 동영상 편집을 허용해 주세요.';
+
+  @override
+  String get communityWorkYoutubeSettingsNotFound =>
+      'YouTube에서 이 동영상을 찾을 수 없습니다. 게시할 때 사용한 Google 계정으로 로그인했는지 확인해 주세요.';
+
+  @override
+  String get communityWorkYoutubeSettingsRejected =>
+      'YouTube가 이 설정을 받아들이지 않았습니다. 제목, 설명, 공개 일시를 확인해 주세요.';
+
+  @override
+  String communityWorkYoutubeSettingsQuota(String date, String time) {
+    return '오늘은 더 이상 YouTube 설정을 바꿀 수 없습니다. $date $time부터 다시 바꿀 수 있습니다.';
+  }
+
+  @override
+  String get communityWorkYoutubeSettingsLoadFailed =>
+      'YouTube에서 동영상 설정을 불러오지 못했습니다.';
+
+  @override
+  String get communityWorkYoutubeSettingsSaveFailed =>
+      'YouTube에 설정을 저장하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get communityWorkYoutubeSettingsSaved => 'YouTube 동영상 설정을 저장했습니다';
+
+  @override
+  String get communityWorkYoutubeSettingsSavedLater =>
+      'YouTube 동영상 설정을 저장했습니다. 작품 광장에는 하루 이내에 반영됩니다.';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailFailed =>
+      '동영상 설정은 저장했지만 썸네일을 바꾸지 못했습니다.';
+
+  @override
+  String get communityWorkYoutubeSettingsScheduleOnlyPrivate =>
+      '공개 일시를 지정할 수 있는 것은 YouTube에서 한 번도 공개한 적 없는 비공개 동영상뿐입니다.';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailNote =>
+      '저장하면 선택한 이미지가 YouTube 썸네일이 됩니다.';
 
   @override
   String get communityMyWorksYoutubeOpenFailed => 'YouTube Studio를 열 수 없습니다';

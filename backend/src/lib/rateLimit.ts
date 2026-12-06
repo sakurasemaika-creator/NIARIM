@@ -55,7 +55,8 @@ export const RATE_LIMIT_RULES: Readonly<Record<RateLimitBucket, RateLimitRule>> 
   social: { capacity: 60, refillPerMinute: 30 },
   // Visibility, AI disclosure, orientation, title metadata, tags, delete.
   workEdit: { capacity: 60, refillPerMinute: 30 },
-  // Reserving and registering posts, refreshing the channel name. The
+  // Reserving and registering posts, refreshing the channel name, changing a
+  // posted video's YouTube settings (each spends YouTube quota). The
   // daily post quota (DynamoDB) still decides how many posts there are.
   posting: { capacity: 30, refillPerMinute: 10 },
   // The DynamoDB report quota (5 per 10 minutes, 20 a day) still applies;
@@ -98,6 +99,8 @@ export const RATE_LIMITED_ROUTES: Readonly<Record<string, RateLimitBucket>> = {
   "POST /me/post-reservations": "posting",
   "DELETE /me/post-reservations/{id}": "posting",
   "POST /me/youtube-channel/refresh": "posting",
+  "POST /me/works/{id}/youtube-edit": "posting",
+  "POST /me/works/{id}/youtube-sync": "posting",
 
   "POST /reports": "report",
 

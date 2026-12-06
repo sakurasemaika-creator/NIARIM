@@ -8200,7 +8200,55 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube 的可见性和视频设置的更改以及视频的删除，请在 YouTube Studio 中进行，与 NIARIM 设置相互独立。但如果在 YouTube 上删除视频或将其设为私享，该作品也会从作品广场中隐藏（通常在一天内）。在作品广场公开的作品，在 YouTube 上恢复为公开或不公开列出后，会重新显示在作品广场中。在作品广场公开的作品，如果在 YouTube 上删除其视频，该作品也会在几天内从作品广场中删除，且无法恢复。要将作品从作品广场撤下，请关闭“在 NIARIM 中公开”。';
+      'YouTube 的标题、说明、公开范围、缩略图等可在“YouTube 视频设置”中更改。视频的删除和其他设置请在 YouTube Studio 中进行。YouTube 的公开范围与 NIARIM 设置相互独立。但如果在 YouTube 上删除视频或将其设为私享，该作品也会从作品广场中隐藏（在 YouTube Studio 中更改时通常在一天内）。在作品广场公开的作品，在 YouTube 上恢复为公开或不公开列出后，会重新显示在作品广场中。在作品广场公开的作品，如果在 YouTube 上删除其视频，该作品也会在几天内从作品广场中删除，且无法恢复。要将作品从作品广场撤下，请关闭“在 NIARIM 中公开”。';
+
+  @override
+  String get communityWorkYoutubeSettingsTitle => 'YouTube 视频设置';
+
+  @override
+  String get communityWorkYoutubeSettingsRowHelp =>
+      '可更改 YouTube 的标题、说明、公开范围、缩略图等。';
+
+  @override
+  String get communityWorkYoutubeSettingsNoPermission =>
+      '无法更改此视频的设置。请使用发布时的 Google 账号登录，并在 Google 页面上允许编辑 YouTube 视频。';
+
+  @override
+  String get communityWorkYoutubeSettingsNotFound =>
+      '在 YouTube 上找不到此视频。请确认是否使用发布时的 Google 账号登录。';
+
+  @override
+  String get communityWorkYoutubeSettingsRejected =>
+      'YouTube 未接受这些设置。请检查标题、说明和发布时间。';
+
+  @override
+  String communityWorkYoutubeSettingsQuota(String date, String time) {
+    return '今天无法再更改 YouTube 设置。$date $time起可再次更改。';
+  }
+
+  @override
+  String get communityWorkYoutubeSettingsLoadFailed => '无法从 YouTube 读取视频设置。';
+
+  @override
+  String get communityWorkYoutubeSettingsSaveFailed => '无法将设置保存到 YouTube，请重试。';
+
+  @override
+  String get communityWorkYoutubeSettingsSaved => '已保存 YouTube 视频设置';
+
+  @override
+  String get communityWorkYoutubeSettingsSavedLater =>
+      '已保存 YouTube 视频设置。作品广场将在一天内更新。';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailFailed => '视频设置已保存，但无法更改缩略图。';
+
+  @override
+  String get communityWorkYoutubeSettingsScheduleOnlyPrivate =>
+      '只有在 YouTube 上从未公开过的私享视频才能指定发布时间。';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailNote =>
+      '保存后，所选图片将成为 YouTube 缩略图。';
 
   @override
   String get communityMyWorksYoutubeOpenFailed => '无法打开 YouTube Studio';
@@ -20334,7 +20382,55 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube 的公開狀態與影片設定的變更，以及影片的刪除，請在 YouTube Studio 中進行，與 NIARIM 設定相互獨立。但若在 YouTube 上刪除影片或將其設為私人，該作品也會從作品廣場中隱藏（通常在一天內）。在作品廣場公開的作品，在 YouTube 上恢復為公開或不公開列出後，會重新顯示在作品廣場中。在作品廣場公開的作品，若在 YouTube 上刪除其影片，該作品也會在幾天內從作品廣場中刪除，且無法復原。要將作品從作品廣場撤下，請關閉「在 NIARIM 中公開」。';
+      'YouTube 的標題、說明、公開範圍、縮圖等可在「YouTube 影片設定」中變更。影片的刪除與其他設定請在 YouTube Studio 中進行。YouTube 的公開範圍與 NIARIM 設定相互獨立。但若在 YouTube 上刪除影片或將其設為私人，該作品也會從作品廣場中隱藏（在 YouTube Studio 中變更時通常在一天內）。在作品廣場公開的作品，在 YouTube 上恢復為公開或不公開列出後，會重新顯示在作品廣場中。在作品廣場公開的作品，若在 YouTube 上刪除其影片，該作品也會在幾天內從作品廣場中刪除，且無法復原。要將作品從作品廣場撤下，請關閉「在 NIARIM 中公開」。';
+
+  @override
+  String get communityWorkYoutubeSettingsTitle => 'YouTube 影片設定';
+
+  @override
+  String get communityWorkYoutubeSettingsRowHelp =>
+      '可變更 YouTube 的標題、說明、公開範圍、縮圖等。';
+
+  @override
+  String get communityWorkYoutubeSettingsNoPermission =>
+      '無法變更此影片的設定。請使用發佈時的 Google 帳號登入，並在 Google 畫面上允許編輯 YouTube 影片。';
+
+  @override
+  String get communityWorkYoutubeSettingsNotFound =>
+      '在 YouTube 上找不到此影片。請確認是否使用發佈時的 Google 帳號登入。';
+
+  @override
+  String get communityWorkYoutubeSettingsRejected =>
+      'YouTube 未接受這些設定。請檢查標題、說明與發佈時間。';
+
+  @override
+  String communityWorkYoutubeSettingsQuota(String date, String time) {
+    return '今天無法再變更 YouTube 設定。$date $time起可再次變更。';
+  }
+
+  @override
+  String get communityWorkYoutubeSettingsLoadFailed => '無法從 YouTube 讀取影片設定。';
+
+  @override
+  String get communityWorkYoutubeSettingsSaveFailed => '無法將設定儲存到 YouTube，請重試。';
+
+  @override
+  String get communityWorkYoutubeSettingsSaved => '已儲存 YouTube 影片設定';
+
+  @override
+  String get communityWorkYoutubeSettingsSavedLater =>
+      '已儲存 YouTube 影片設定。作品廣場將在一天內更新。';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailFailed => '影片設定已儲存，但無法變更縮圖。';
+
+  @override
+  String get communityWorkYoutubeSettingsScheduleOnlyPrivate =>
+      '只有在 YouTube 上從未公開過的私人影片才能指定發佈時間。';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailNote =>
+      '儲存後，所選圖片將成為 YouTube 縮圖。';
 
   @override
   String get communityMyWorksYoutubeOpenFailed => '無法開啟 YouTube Studio';

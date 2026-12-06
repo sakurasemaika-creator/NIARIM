@@ -8661,7 +8661,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'Change YouTube visibility and video settings, or delete the video, in YouTube Studio. These are separate from NIARIM visibility. However, if you delete the video or make it private on YouTube, the work also stops appearing in the Work Plaza (usually within a day). A work that is visible in the Work Plaza appears there again once you set the video back to public or unlisted on YouTube. If you delete on YouTube the video of a work that is visible in the Work Plaza, the work is also deleted from the Work Plaza within a few days. Deleted works cannot be restored. To take a work off the Work Plaza, turn off “Make visible in NIARIM”.';
+      'Change the YouTube title, description, visibility, thumbnail and more in “YouTube video settings”. Delete the video or change other settings in YouTube Studio. YouTube visibility is separate from NIARIM visibility. However, if you delete the video or make it private on YouTube, the work also stops appearing in the Work Plaza (usually within a day when changed in YouTube Studio). A work that is visible in the Work Plaza appears there again once you set the video back to public or unlisted on YouTube. If you delete on YouTube the video of a work that is visible in the Work Plaza, the work is also deleted from the Work Plaza within a few days. Deleted works cannot be restored. To take a work off the Work Plaza, turn off “Make visible in NIARIM”.';
+
+  @override
+  String get communityWorkYoutubeSettingsTitle => 'YouTube video settings';
+
+  @override
+  String get communityWorkYoutubeSettingsRowHelp =>
+      'Change the YouTube title, description, visibility, thumbnail and more.';
+
+  @override
+  String get communityWorkYoutubeSettingsNoPermission =>
+      'You can’t change this video’s settings. Sign in with the Google account you posted with, and allow editing of YouTube videos on Google’s screen.';
+
+  @override
+  String get communityWorkYoutubeSettingsNotFound =>
+      'This video can’t be found on YouTube. Check that you’re signed in with the Google account you posted with.';
+
+  @override
+  String get communityWorkYoutubeSettingsRejected =>
+      'YouTube didn’t accept these settings. Check the title, description and release time.';
+
+  @override
+  String communityWorkYoutubeSettingsQuota(String date, String time) {
+    return 'You can’t change YouTube settings any more today. You can change them again from $time on $date.';
+  }
+
+  @override
+  String get communityWorkYoutubeSettingsLoadFailed =>
+      'The video’s settings couldn’t be loaded from YouTube.';
+
+  @override
+  String get communityWorkYoutubeSettingsSaveFailed =>
+      'The settings couldn’t be saved to YouTube. Try again.';
+
+  @override
+  String get communityWorkYoutubeSettingsSaved =>
+      'YouTube video settings saved';
+
+  @override
+  String get communityWorkYoutubeSettingsSavedLater =>
+      'YouTube video settings saved. The Work Plaza will reflect them within a day.';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailFailed =>
+      'The video settings were saved, but the thumbnail couldn’t be changed.';
+
+  @override
+  String get communityWorkYoutubeSettingsScheduleOnlyPrivate =>
+      'A release time can be set only for a private video that has never been published on YouTube.';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailNote =>
+      'When you save, the chosen image becomes the YouTube thumbnail.';
 
   @override
   String get communityMyWorksYoutubeOpenFailed =>

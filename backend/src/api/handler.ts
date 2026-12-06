@@ -15,6 +15,7 @@ import { rateLimitBucketFor, withRateLimit } from "../lib/rateLimit";
 import { getAccountDeletionStatus, startAccountDeletion, verifyAccountDeletion } from "./routes/accountDeletion";
 import { getRanking, getRankingVisibility } from "./routes/ranking";
 import { refreshMyYoutubeChannel } from "./routes/youtubeChannelRefresh";
+import { reserveWorkYoutubeEdit, syncWorkFromYoutube } from "./routes/workYoutubeSettings";
 import { getLatestWorks } from "./routes/worksLatest";
 import { getPlaybackStatus } from "./routes/worksPlaybackStatus";
 import { getWorkMetadata, updateWorkMetadata } from "./routes/workMetadata";
@@ -167,6 +168,8 @@ const routes: Route[] = [
   route("POST", "/account-deletion/submit", (e) => startAccountDeletion(e)),
   route("POST", "/account-deletion/status", (e) => getAccountDeletionStatus(e)),
   route("GET", "/me/works/{id}", (e, p) => getMyWork(e, p.id)),
+  route("POST", "/me/works/{id}/youtube-edit", (e, p) => reserveWorkYoutubeEdit(e, p.id)),
+  route("POST", "/me/works/{id}/youtube-sync", (e, p) => syncWorkFromYoutube(e, p.id)),
   route("GET", "/me/post-quota", (e) => getMyPostQuota(e)),
   route("POST", "/me/post-reservations", (e) => createMyPostReservation(e)),
   route("DELETE", "/me/post-reservations/{id}", (e, p) => cancelMyPostReservation(e, p.id)),

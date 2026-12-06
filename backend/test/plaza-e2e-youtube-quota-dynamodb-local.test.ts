@@ -41,7 +41,7 @@ describe.skipIf(!endpoint)("the day's YouTube quota budget (local stack)", () =>
   /** What other instances already added to the Pacific day of [at]. */
   const usedElsewhere = (at: Date, units: number, account = 0) => putItem(plaza, {
     ...dayKey(at), itemType: "YOUTUBE_QUOTA_DAY", quotaDay: quotaDay(at),
-    units, viewerUnits: 0, accountUnits: account, systemUnits: 0, appUnits: 0,
+    units, viewerUnits: 0, accountUnits: account, systemUnits: 0, appUnits: 0, editUnits: 0,
   });
 
   it("counts every server call as YouTube charges it, in one item per Pacific day", async () => {
@@ -69,7 +69,7 @@ describe.skipIf(!endpoint)("the day's YouTube quota budget (local stack)", () =>
     const item = await getItem(plaza, dayKey(new Date()));
     expect(item).toMatchObject({ itemType: "YOUTUBE_QUOTA_DAY", quotaDay: quotaDay(new Date()) });
     expect(item.units).toBeGreaterThanOrEqual(62 + 25);
-    expect(item.units).toBe(item.viewerUnits + item.accountUnits + item.systemUnits + item.appUnits);
+    expect(item.units).toBe(item.viewerUnits + item.accountUnits + item.systemUnits + item.appUnits + (item.editUnits ?? 0));
     expect(Object.keys(item).filter((name) => name.startsWith("gsi"))).toEqual([]);
     // Deleted by TTL three days after the Pacific day ends.
     const reset = (await import("../src/lib/youtubeQuotaDay")).nextYoutubeQuotaReset(new Date());

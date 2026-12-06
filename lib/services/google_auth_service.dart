@@ -32,6 +32,13 @@ class GoogleAuthService extends ChangeNotifier {
     'https://www.googleapis.com/auth/youtube.upload',
   ];
 
+  /// Changing a posted video's settings (`videos.update`) and thumbnail.
+  /// Asked for only when the owner opens the YouTube settings of a posted
+  /// work, never at sign-in or posting.
+  static const List<String> youtubeManageScopes = <String>[
+    'https://www.googleapis.com/auth/youtube.force-ssl',
+  ];
+
   final GoogleSignIn _signIn;
   final String _clientId;
   StreamSubscription<GoogleSignInAuthenticationEvent>? _authSubscription;
@@ -274,6 +281,15 @@ class GoogleAuthService extends ChangeNotifier {
   Future<String?> youtubeUploadAccessToken({bool promptIfNecessary = false}) =>
       _youtubeAccessToken(
         youtubeUploadScopes,
+        promptIfNecessary: promptIfNecessary,
+      );
+
+  /// 投稿した動画のYouTubeの設定（題・説明・公開範囲・申告・サムネイル）を
+  /// 作品管理から変えるときに使う。必要になったときだけ同意を求める。
+  /// [promptIfNecessary] がtrueのときは必ずボタン等のユーザー操作から呼ぶこと。
+  Future<String?> youtubeManageAccessToken({bool promptIfNecessary = false}) =>
+      _youtubeAccessToken(
+        youtubeManageScopes,
         promptIfNecessary: promptIfNecessary,
       );
 

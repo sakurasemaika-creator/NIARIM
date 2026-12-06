@@ -11,6 +11,9 @@ vi.mock("../src/lib/dynamo", async (original) => ({
 }));
 import {
   ACCOUNT_SHARE_UNITS,
+  ACCOUNT_STOP_UNITS,
+  EDIT_SHARE_UNITS,
+  YOUTUBE_EDIT_UNITS,
   APP_THUMBNAIL_UNITS,
   SYSTEM_STOP_UNITS,
   VIEWER_STOP_UNITS,
@@ -22,7 +25,7 @@ import {
 } from "../src/lib/youtubeQuotaBudget";
 
 type Day = { units: number; viewerUnits: number; accountUnits: number; systemUnits: number;
-  appUnits: number; ttl?: number; itemType?: string; quotaDay?: string };
+  appUnits: number; editUnits: number; ttl?: number; itemType?: string; quotaDay?: string };
 /** The table's day items, by pk. */
 const table = new Map<string, Day>();
 let writes: { pk: string; units: number }[] = [];
@@ -30,7 +33,7 @@ let reads: string[] = [];
 let failing = false;
 
 const blank = (): Day =>
-  ({ units: 0, viewerUnits: 0, accountUnits: 0, systemUnits: 0, appUnits: 0 });
+  ({ units: 0, viewerUnits: 0, accountUnits: 0, systemUnits: 0, appUnits: 0, editUnits: 0 });
 /** What other instances already added to [day] (yyyymmdd, Pacific). */
 const elsewhere = (day: string, counts: Partial<Day>) =>
   table.set(`YOUTUBE_QUOTA#${day}`, { ...blank(), ...counts });
@@ -61,6 +64,7 @@ beforeEach(() => {
       day.accountUnits += v[":account"] as number;
       day.systemUnits += v[":system"] as number;
       day.appUnits += v[":app"] as number;
+      day.editUnits += v[":edit"] as number;
       day.ttl ??= v[":ttl"] as number;
       day.itemType = v[":type"] as string;
       day.quotaDay = v[":day"] as string;
@@ -119,6 +123,18 @@ describe("the stops", () => {
     expect(await takeYoutubeQuota("account", 1)).toBe(false);
     // Viewers and the sync are not held back by it.
     expect(await takeYoutubeQuota("viewer")).toBe(true);
+    expect(await takeYoutubeQuota("system")).toBe(true);
+  });
+
+  it("owners' edits of their videos have a share of their own and stop with the posting checks", async () => {
+    elsewhere("20261203", { units: EDIT_SHARE_UNITS - 1, editUnits: EDIT_SHARE_UNITS - 1 });
+    expect(await takeYoutubeQuota("edit", YOUTUBE_EDIT_UNITS)).toBe(false);
+    expect(await takeYoutubeQuota("edit", 1)).toBe(true);
+    // The posting checks keep their room.
+    expect(await takeYoutubeQuota("account", 1)).toBe(true);
+    elsewhere("20261203", { units: ACCOUNT_STOP_UNITS - 10, editUnits: 0 });
+    tick(61_000);
+    expect(await takeYoutubeQuota("edit", YOUTUBE_EDIT_UNITS)).toBe(false);
     expect(await takeYoutubeQuota("system")).toBe(true);
   });
 

@@ -104,6 +104,8 @@ const _warningAllowed = <String, int>{
 const _cautionAllowed = <String, int>{
   // つながらない・読み込めない・作れない（やり直せる）。
   'lib/screens/community/community_post_screen.dart': 1,
+  // YouTubeの動画の設定を読めない・保存できない（許可・割り当て・つながらない）。
+  'lib/screens/community/community_work_youtube_settings_screen.dart': 2,
   'lib/screens/premium/premium_screen.dart': 1,
   'lib/screens/rewards/opal_gifts.dart': 1,
   'lib/screens/rewards/reward_unlock_screen.dart': 1,
@@ -120,11 +122,16 @@ const _cautionAllowed = <String, int>{
   // レイヤーの全画面のプレビューで絵を表示できなかった。
   'lib/screens/canvas/widgets/layer_panel.dart': 1,
   'lib/widgets/square_image_crop_dialog.dart': 1,
+  // フォントの選択の中で、ダウンロード・読み込みができなかった（やり直せる）。
+  'lib/widgets/text_font_picker.dart': 1,
   // 入れられなかった音・読み上げを作れない・キーフレームが重なる・未設定の
   // パーツ。
   'lib/screens/export/widgets/export_complete_dialog.dart': 1,
   'lib/screens/timeline/timeline_screen.dart': 3,
   'lib/screens/autofill/autofill_preset_screen.dart': 1,
+  // YouTubeで動画が見つからず、数日で作品広場から消える作品（何も失われて
+  // いないが、気をつけてほしい知らせ）。
+  'lib/screens/community/community_work_settings_screen.dart': 1,
 };
 
 /// `SignalColors.of`で色を直接読んでよい所（部品と、注意色の印）。

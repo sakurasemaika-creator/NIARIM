@@ -34,7 +34,7 @@ async function allWorksForAuthor(authorId: string, event: APIGatewayProxyEventV2
  * only on owner list responses so the app can explain why a NIARIM-published work
  * is temporarily hidden when YouTube is private/deleted.
  */
-function toOwnerWork(work: WorkItem) {
+export function toOwnerWork(work: WorkItem) {
   return {
     ...toPublicWork(work),
     youtubePrivacyStatus: work.youtubePrivacyStatus,

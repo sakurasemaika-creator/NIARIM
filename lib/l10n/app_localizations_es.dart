@@ -8799,7 +8799,60 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'Cambia la visibilidad y los ajustes de YouTube, o elimina el vídeo, desde YouTube Studio, de forma independiente de NIARIM. Sin embargo, si eliminas el vídeo o lo haces privado en YouTube, la obra también deja de aparecer en la Plaza de Obras (normalmente en un día). Si la obra está visible en la Plaza de Obras, vuelve a aparecer allí cuando el vídeo vuelve a ser público o no listado en YouTube. Si eliminas en YouTube el vídeo de una obra visible en la Plaza de Obras, la obra también se elimina de la Plaza de Obras en unos días y no se puede recuperar. Para retirar una obra de la Plaza de Obras, desactiva «Mostrar en NIARIM».';
+      'Cambia el título, la descripción, la visibilidad, la miniatura y más de YouTube en «Ajustes del vídeo de YouTube». Para eliminar el vídeo o cambiar otros ajustes, usa YouTube Studio. La visibilidad en YouTube es independiente de la de NIARIM. Sin embargo, si eliminas el vídeo o lo haces privado en YouTube, la obra también deja de aparecer en la Plaza de Obras (normalmente en un día si lo cambias en YouTube Studio). Si la obra está visible en la Plaza de Obras, vuelve a aparecer allí cuando el vídeo vuelve a ser público o no listado en YouTube. Si eliminas en YouTube el vídeo de una obra visible en la Plaza de Obras, la obra también se elimina de la Plaza de Obras en unos días y no se puede recuperar. Para retirar una obra de la Plaza de Obras, desactiva «Mostrar en NIARIM».';
+
+  @override
+  String get communityWorkYoutubeSettingsTitle =>
+      'Ajustes del vídeo de YouTube';
+
+  @override
+  String get communityWorkYoutubeSettingsRowHelp =>
+      'Cambia el título, la descripción, la visibilidad, la miniatura y más de YouTube.';
+
+  @override
+  String get communityWorkYoutubeSettingsNoPermission =>
+      'No puedes cambiar los ajustes de este vídeo. Inicia sesión con la cuenta de Google con la que publicaste y permite editar vídeos de YouTube en la pantalla de Google.';
+
+  @override
+  String get communityWorkYoutubeSettingsNotFound =>
+      'No se encuentra este vídeo en YouTube. Comprueba que has iniciado sesión con la cuenta de Google con la que publicaste.';
+
+  @override
+  String get communityWorkYoutubeSettingsRejected =>
+      'YouTube no aceptó estos ajustes. Revisa el título, la descripción y la fecha de publicación.';
+
+  @override
+  String communityWorkYoutubeSettingsQuota(String date, String time) {
+    return 'Hoy ya no puedes cambiar más ajustes de YouTube. Podrás volver a cambiarlos a partir del $date, $time.';
+  }
+
+  @override
+  String get communityWorkYoutubeSettingsLoadFailed =>
+      'No se pudieron cargar los ajustes del vídeo desde YouTube.';
+
+  @override
+  String get communityWorkYoutubeSettingsSaveFailed =>
+      'No se pudieron guardar los ajustes en YouTube. Inténtalo de nuevo.';
+
+  @override
+  String get communityWorkYoutubeSettingsSaved =>
+      'Ajustes del vídeo de YouTube guardados';
+
+  @override
+  String get communityWorkYoutubeSettingsSavedLater =>
+      'Ajustes del vídeo de YouTube guardados. La Plaza de Obras los reflejará en un día.';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailFailed =>
+      'Se guardaron los ajustes del vídeo, pero no se pudo cambiar la miniatura.';
+
+  @override
+  String get communityWorkYoutubeSettingsScheduleOnlyPrivate =>
+      'Solo se puede programar la publicación de un vídeo privado que nunca se haya publicado en YouTube.';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailNote =>
+      'Al guardar, la imagen elegida será la miniatura de YouTube.';
 
   @override
   String get communityMyWorksYoutubeOpenFailed =>

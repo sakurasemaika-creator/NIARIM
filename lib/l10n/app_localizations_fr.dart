@@ -8804,7 +8804,60 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'Modifiez la visibilité et les réglages YouTube, ou supprimez la vidéo, dans YouTube Studio, indépendamment de NIARIM. Toutefois, si vous supprimez la vidéo ou la rendez privée sur YouTube, l’œuvre n’apparaît plus non plus sur la Place des œuvres (généralement en moins d’une journée). Si l’œuvre est visible sur la Place des œuvres, elle y réapparaît lorsque vous remettez la vidéo en public ou en non répertorié sur YouTube. Si vous supprimez sur YouTube la vidéo d’une œuvre visible sur la Place des œuvres, l’œuvre est elle aussi supprimée de la Place des œuvres en quelques jours et ne peut pas être restaurée. Pour retirer une œuvre de la Place des œuvres, désactivez « Rendre visible dans NIARIM ».';
+      'Modifiez le titre, la description, la visibilité, la miniature YouTube et plus encore dans « Paramètres de la vidéo YouTube ». Pour supprimer la vidéo ou modifier d’autres réglages, utilisez YouTube Studio. La visibilité sur YouTube est indépendante de celle de NIARIM. Toutefois, si vous supprimez la vidéo ou la rendez privée sur YouTube, l’œuvre n’apparaît plus non plus sur la Place des œuvres (généralement en moins d’une journée si vous la modifiez dans YouTube Studio). Si l’œuvre est visible sur la Place des œuvres, elle y réapparaît lorsque vous remettez la vidéo en public ou en non répertorié sur YouTube. Si vous supprimez sur YouTube la vidéo d’une œuvre visible sur la Place des œuvres, l’œuvre est elle aussi supprimée de la Place des œuvres en quelques jours et ne peut pas être restaurée. Pour retirer une œuvre de la Place des œuvres, désactivez « Rendre visible dans NIARIM ».';
+
+  @override
+  String get communityWorkYoutubeSettingsTitle =>
+      'Paramètres de la vidéo YouTube';
+
+  @override
+  String get communityWorkYoutubeSettingsRowHelp =>
+      'Modifiez le titre, la description, la visibilité, la miniature YouTube et plus encore.';
+
+  @override
+  String get communityWorkYoutubeSettingsNoPermission =>
+      'Impossible de modifier les paramètres de cette vidéo. Connectez-vous avec le compte Google utilisé pour la publication et autorisez la modification des vidéos YouTube sur l’écran de Google.';
+
+  @override
+  String get communityWorkYoutubeSettingsNotFound =>
+      'Cette vidéo est introuvable sur YouTube. Vérifiez que vous utilisez le compte Google ayant servi à la publication.';
+
+  @override
+  String get communityWorkYoutubeSettingsRejected =>
+      'YouTube n’a pas accepté ces paramètres. Vérifiez le titre, la description et l’heure de publication.';
+
+  @override
+  String communityWorkYoutubeSettingsQuota(String date, String time) {
+    return 'Vous ne pouvez plus modifier les paramètres YouTube aujourd’hui. Vous pourrez les modifier à nouveau à partir du $date à $time.';
+  }
+
+  @override
+  String get communityWorkYoutubeSettingsLoadFailed =>
+      'Impossible de charger les paramètres de la vidéo depuis YouTube.';
+
+  @override
+  String get communityWorkYoutubeSettingsSaveFailed =>
+      'Impossible d’enregistrer les paramètres sur YouTube. Réessayez.';
+
+  @override
+  String get communityWorkYoutubeSettingsSaved =>
+      'Paramètres de la vidéo YouTube enregistrés';
+
+  @override
+  String get communityWorkYoutubeSettingsSavedLater =>
+      'Paramètres de la vidéo YouTube enregistrés. La Place des œuvres sera mise à jour en moins d’une journée.';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailFailed =>
+      'Les paramètres de la vidéo ont été enregistrés, mais la miniature n’a pas pu être modifiée.';
+
+  @override
+  String get communityWorkYoutubeSettingsScheduleOnlyPrivate =>
+      'La publication programmée n’est possible que pour une vidéo privée qui n’a jamais été publiée sur YouTube.';
+
+  @override
+  String get communityWorkYoutubeSettingsThumbnailNote =>
+      'À l’enregistrement, l’image choisie deviendra la miniature YouTube.';
 
   @override
   String get communityMyWorksYoutubeOpenFailed =>

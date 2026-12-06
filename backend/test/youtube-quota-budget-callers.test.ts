@@ -292,6 +292,7 @@ describe("every server caller of the normal YouTube quota", () => {
       .filter((file) => !helpers.has(file) && calls.test(readFileSync(file, "utf8")))
       .sort();
     expect(callers).toEqual([
+      "src/api/routes/workYoutubeSettings.ts",
       "src/api/routes/worksCreate.ts",
       "src/api/routes/worksPlaybackStatus.ts",
       "src/api/routes/youtubeChannelRefresh.ts",

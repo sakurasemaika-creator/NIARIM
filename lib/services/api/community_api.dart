@@ -894,6 +894,33 @@ class CommunityApi {
     return ApiWork.fromJson(_work(json));
   }
 
+  /// Reserves the YouTube quota the app is about to spend changing the
+  /// settings of the owner's posted video (`videos.update`, and
+  /// `thumbnails.set` when [thumbnail]). The app calls YouTube only after
+  /// this succeeds; a 429 `YOUTUBE_CHECK_PAUSED` means to try later.
+  Future<void> reserveYoutubeEdit(String workId, {required bool thumbnail}) =>
+      _client.postJson(
+        '/me/works/${Uri.encodeComponent(workId)}/youtube-edit',
+        body: {'thumbnail': thumbnail},
+        authenticated: true,
+      );
+
+  /// Reads the owner's video back from YouTube with [youtubeAccessToken] and
+  /// files the work the way YouTube now shows it (on or off the Work Plaza,
+  /// waiting for a scheduled release). The token is used for this request
+  /// only and is not saved.
+  Future<ApiWork> syncWorkFromYoutube(
+    String workId,
+    String youtubeAccessToken,
+  ) async {
+    final json = await _client.postJson(
+      '/me/works/${Uri.encodeComponent(workId)}/youtube-sync',
+      body: {'youtubeAccessToken': youtubeAccessToken},
+      authenticated: true,
+    );
+    return ApiWork.fromJson(_work(json));
+  }
+
   /// Moves [workId] to the landscape or the portrait side of the Work Plaza.
   Future<ApiWork> updateWorkOrientation(
     String workId, {

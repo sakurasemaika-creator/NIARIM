@@ -15000,8 +15000,86 @@ abstract class AppLocalizations {
   /// No description provided for @communityMyWorksYoutubeStudioHelp.
   ///
   /// In ja, this message translates to:
-  /// **'YouTube側の公開状態や動画設定の変更、動画の削除はYouTube Studioで行います。NIARIM内の公開設定とは独立しています。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。作品広場で公開にしている作品の動画をYouTubeで削除すると、数日のうちに作品広場の作品も削除されます。削除された作品は元に戻せません。作品広場から作品を外すときは、「NIARIM内で公開する」をオフにしてください。'**
+  /// **'YouTubeのタイトル・説明・公開範囲・サムネイルなどは、「YouTubeの動画の設定」で変えられます。動画の削除と、そのほかの設定はYouTube Studioで行います。YouTubeの公開範囲はNIARIM内の公開設定とは別の設定です。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（YouTube Studioで変えたときは通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。作品広場で公開にしている作品の動画をYouTubeで削除すると、数日のうちに作品広場の作品も削除されます。削除された作品は元に戻せません。作品広場から作品を外すときは、「NIARIM内で公開する」をオフにしてください。'**
   String get communityMyWorksYoutubeStudioHelp;
+
+  /// No description provided for @communityWorkYoutubeSettingsTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeの動画の設定'**
+  String get communityWorkYoutubeSettingsTitle;
+
+  /// No description provided for @communityWorkYoutubeSettingsRowHelp.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeのタイトル・説明・公開範囲・サムネイルなどを変えられます。'**
+  String get communityWorkYoutubeSettingsRowHelp;
+
+  /// No description provided for @communityWorkYoutubeSettingsNoPermission.
+  ///
+  /// In ja, this message translates to:
+  /// **'この動画の設定を変えられません。投稿したときのGoogleアカウントでログインし、Googleの画面でYouTubeの動画の編集を許可してください。'**
+  String get communityWorkYoutubeSettingsNoPermission;
+
+  /// No description provided for @communityWorkYoutubeSettingsNotFound.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeでこの動画が見つかりません。投稿したときのGoogleアカウントでログインしているか確かめてください。'**
+  String get communityWorkYoutubeSettingsNotFound;
+
+  /// No description provided for @communityWorkYoutubeSettingsRejected.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeがこの設定を受け付けませんでした。タイトル・説明・公開日時を確かめてください。'**
+  String get communityWorkYoutubeSettingsRejected;
+
+  /// 作品管理：YouTubeの設定をこれ以上変えられない（その日のYouTubeの割り当てを使い切った）。dateとtimeは変えられるようになる日付と時刻（端末の時刻。YouTubeの1日が切り替わる米国太平洋時間の0時）
+  ///
+  /// In ja, this message translates to:
+  /// **'今日はこれ以上YouTubeの設定を変えられません。{date} {time}から、また変えられます。'**
+  String communityWorkYoutubeSettingsQuota(String date, String time);
+
+  /// No description provided for @communityWorkYoutubeSettingsLoadFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeから動画の設定を読み込めませんでした。'**
+  String get communityWorkYoutubeSettingsLoadFailed;
+
+  /// No description provided for @communityWorkYoutubeSettingsSaveFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeに設定を保存できませんでした。もう一度お試しください。'**
+  String get communityWorkYoutubeSettingsSaveFailed;
+
+  /// No description provided for @communityWorkYoutubeSettingsSaved.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeの動画の設定を保存しました'**
+  String get communityWorkYoutubeSettingsSaved;
+
+  /// No description provided for @communityWorkYoutubeSettingsSavedLater.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeの動画の設定を保存しました。作品広場には1日以内に反映されます。'**
+  String get communityWorkYoutubeSettingsSavedLater;
+
+  /// No description provided for @communityWorkYoutubeSettingsThumbnailFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'動画の設定は保存しましたが、サムネイルを変えられませんでした。'**
+  String get communityWorkYoutubeSettingsThumbnailFailed;
+
+  /// No description provided for @communityWorkYoutubeSettingsScheduleOnlyPrivate.
+  ///
+  /// In ja, this message translates to:
+  /// **'公開日時を指定できるのは、YouTubeでまだ一度も公開していない非公開の動画だけです。'**
+  String get communityWorkYoutubeSettingsScheduleOnlyPrivate;
+
+  /// No description provided for @communityWorkYoutubeSettingsThumbnailNote.
+  ///
+  /// In ja, this message translates to:
+  /// **'保存すると、選んだ画像がYouTubeのサムネイルになります。'**
+  String get communityWorkYoutubeSettingsThumbnailNote;
 
   /// No description provided for @communityMyWorksYoutubeOpenFailed.
   ///
