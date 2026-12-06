@@ -583,6 +583,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
   bool _pcShowInspector = true;
   double get _frameW => _frameWBase * _frameWidthScale;
   static const double _frameMargin = 0.0;
+
+  /// The cursor between two frames while choosing where frames are moved or
+  /// pasted.
+  static const double _frameCursorWidth = 4.0;
   double get _cellW => _frameW + _frameMargin * 2;
   double _trackSidePadding(double viewportWidth) =>
       math.max(0.0, (viewportWidth - _cellW) / 2);
@@ -6592,6 +6596,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               ),
                               // 画面中央に固定表示する赤枠。フレーム一覧側が
                               // スクロールして現在位置のフレームをここへ合わせる。
+                              // フレームの移動・貼り付けで置き場所を選ぶ間は、
+                              // 枠を描かずフレームの間のカーソルだけを出す
+                              // （枠とカーソルが重なって置き場所が分かりにくかった）。
                               IgnorePointer(
                                 child: Padding(
                                   padding: EdgeInsets.only(top: markerHeight),
@@ -6605,21 +6612,43 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                       alignment: _frameMoveCursorPos == total
                                           ? Alignment.centerRight
                                           : Alignment.centerLeft,
-                                      decoration: BoxDecoration(
-                                        border: Border.all(
-                                          color: ThemeService
-                                              .activeColorScheme
-                                              .error,
-                                          width: 3,
-                                        ),
-                                        borderRadius: BorderRadius.circular(3),
-                                      ),
+                                      decoration: _isFrameCursorActive
+                                          ? null
+                                          : BoxDecoration(
+                                              border: Border.all(
+                                                color: ThemeService
+                                                    .activeColorScheme
+                                                    .error,
+                                                width: 3,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(3),
+                                            ),
                                       child: _isFrameCursorActive
-                                          ? Container(
-                                              width: 3,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
+                                          ? Transform.translate(
+                                              // The cursor sits on the
+                                              // line between two frames.
+                                              offset: Offset(
+                                                _frameMoveCursorPos == total
+                                                    ? _frameCursorWidth / 2
+                                                    : -_frameCursorWidth / 2,
+                                                0,
+                                              ),
+                                              child: Container(
+                                                key: const Key(
+                                                  'timelineFrameCursor',
+                                                ),
+                                                width: _frameCursorWidth,
+                                                decoration: BoxDecoration(
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).colorScheme.primary,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        _frameCursorWidth / 2,
+                                                      ),
+                                                ),
+                                              ),
                                             )
                                           : null,
                                     ),

@@ -1812,6 +1812,7 @@ void main() {
   testWidgets('frame paste scroll speed follows the distance from the grab', (
     tester,
   ) async {
+    final captureKey = GlobalKey();
     final id = await openTimeline(
       tester,
       project: const Size(64, 64),
@@ -1819,6 +1820,7 @@ void main() {
       pc: false,
       fraction: .36,
       durationSeconds: 3,
+      captureKey: captureKey,
       setUpProject: (ps, id) {
         final scene = ps.scenesOf(id).single;
         final tiles = ps.tileManagerOf(id);
@@ -1851,6 +1853,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('timelinePasteButton')));
     await pumpRealAsync(tester, const Duration(milliseconds: 240));
+
+    // While choosing the place, only the cursor between two frames shows:
+    // the current frame's outline would overlap it.
+    BoxDecoration? outlineDecoration() =>
+        tester.widget<Container>(outline).decoration as BoxDecoration?;
+    expect(outlineDecoration(), isNull);
+    final cursor = find.byKey(const Key('timelineFrameCursor'));
+    expect(cursor, findsOneWidget);
+    // Pasting starts after the last frame: the cursor is on its right edge.
+    expect(
+      tester.getCenter(cursor).dx,
+      closeTo(tester.getRect(outline).right, .5),
+    );
+    await _captureTimelinePreview(tester, captureKey, 'frame-paste-cursor');
 
     final cursorX = tester.getCenter(outline).dx;
     final handle = find.byKey(const Key('timelineFramePlacementHandle'));
@@ -1901,6 +1917,9 @@ void main() {
     expect(tester.getCenter(centered).dx, closeTo(cursorX, .5));
     await tester.tap(find.text(l10n.timelineConfirmButton));
     await tester.pumpAndSettle();
+    // The current frame's outline comes back.
+    expect(outlineDecoration()?.border, isNotNull);
+    expect(cursor, findsNothing);
     final pasted = ps.scenesOf(id).single.frames;
     expect(pasted.length, initial.length + 1);
     expect(pasted[target + 1].layers.first.id, initial[target].layers.first.id);
