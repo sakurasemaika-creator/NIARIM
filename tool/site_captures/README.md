@@ -16,6 +16,12 @@
 
 ## 2026-12-06の撮り直し（dev_branch `292c1289`）で使った値
 
+同じ日に、キャンバスの上部バーの出る画面だけを dev_branch `0a172adb` で撮り直した
+（`0aecff26`で上下反転が上部バーから設定/編集メニューの「表示」へ移ったため）：gallery は
+`--plain-name "canvas, layers, onion skin"`（canvas・layers・onion-skin、スマホとPC）、
+autofill は前後のキャンバス（`autofill-before/result-<言語>.webp`）。値は下と同じ。
+キャンバスの上部バー・下の段を変えたら、この2つを撮り直すこと。
+
 - gallery：画面の名前の対応は`01_canvas_default`→canvas、`02_canvas_layer_panel`→layers、
   `03_canvas_onion_skin`→onion-skin、`04_timeline_default`→timeline、
   `05_timeline_audio_editor`→audio-editor、`06_save_tree`→save-tree、`07_export`→export、
