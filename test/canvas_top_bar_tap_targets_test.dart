@@ -16,19 +16,22 @@ import 'package:niarim/screens/canvas/widgets/canvas_icon_button.dart';
 import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/widgets/tall_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
-/// The canvas's top bar on a phone (undo, redo, the two view flips,
+/// The canvas's top bar on a phone (undo, redo, the left-right view flip,
 /// settings, home, timeline): one row of separate targets, 48px wide where
 /// the bar has room and at least 40px wide on a 320px phone (owner's
 /// request, 2026-12-04: tighten the top bar so the view flips fit), and as
 /// tall as the bar (44px; the bar is only as tall as the buttons, to leave
-/// the canvas as much room as possible). The flips turn only how the canvas
-/// is shown. The arrow after the timeline symbol opens the timeline too.
+/// the canvas as much room as possible). The upside-down view flip moved to
+/// the 設定/編集 menu's 表示 group (owner, 2026-12-06). The flips turn only
+/// how the canvas is shown. The arrow after the timeline symbol opens the
+/// timeline too.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
@@ -52,16 +55,7 @@ void main() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
-  Future<void> settleIo(WidgetTester tester, [int rounds = 8]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
-
-  // (width, language, text scale): the bar must hold its seven buttons on
+  // (width, language, text scale): the bar must hold its six buttons on
   // a 320px phone too, and the buttons are icons, so a large text size must
   // not push them out.
   for (final (width, language, scale) in const [
@@ -158,12 +152,13 @@ void main() {
         find.descendant(of: finder, matching: find.byType(InkResponse)).first,
       );
       const flipH = Key('canvasViewFlipHorizontal');
-      const flipV = Key('canvasViewFlipVertical');
+      // The vertical flip is in the 設定/編集 menu's 表示 group (owner,
+      // 2026-12-06), not in the top bar.
+      expect(find.byKey(const Key('canvasViewFlipVertical')), findsNothing);
       final rects = [
         rectOf(find.byTooltip(l10n.commonUndo)),
         rectOf(find.byTooltip(l10n.commonRedo)),
         rectOf(find.byKey(flipH)),
-        rectOf(find.byKey(flipV)),
         rectOf(find.byTooltip(l10n.canvasSettingsMenuTooltip)),
         rectOf(find.byTooltip(l10n.timelineBackToProjectListTooltip)),
         rectOf(find.byKey(const Key('canvasTimelineModeButton'))),
@@ -230,8 +225,10 @@ void main() {
         isSemantics(hasToggledState: true, isToggled: true),
       );
       await capture('flip_horizontal');
-      await tester.tap(find.byKey(flipV));
-      await settleIo(tester, 2);
+      await toggleVerticalFromMenu(
+        tester,
+        whileOpen: () => capture('menu_flip_vertical'),
+      );
       expect(area().viewFlipVertical, isTrue);
       expect(shown().entry(1, 1), lessThan(0));
       await capture('flip_both');
@@ -249,8 +246,8 @@ void main() {
         reason: 'turning the view is not an edit',
       );
       await tester.tap(find.byKey(flipH));
-      await tester.tap(find.byKey(flipV));
       await settleIo(tester, 2);
+      await toggleVerticalFromMenu(tester);
       expect(area().viewFlipHorizontal, isFalse);
       expect(area().viewFlipVertical, isFalse);
       expect(shown().entry(0, 0), greaterThan(0));
@@ -270,7 +267,8 @@ void main() {
     });
   }
 
-  // The PC workspace's top bar has the same two switches.
+  // The PC workspace's top bar has the same left-right switch; the
+  // vertical one is in the 設定/編集 menu there too.
   for (final (width, language, scale) in const [
     (1280.0, 'ja', 1.0),
     (600.0, 'fr', 1.0),
@@ -318,20 +316,16 @@ void main() {
       await settleIo(tester, 12);
       expect(tester.takeException(), isNull);
       const flipH = Key('pcCanvasViewFlipHorizontal');
-      const flipV = Key('pcCanvasViewFlipVertical');
       expect(find.byKey(flipH), findsOneWidget);
-      expect(find.byKey(flipV), findsOneWidget);
-      for (final key in [flipH, flipV]) {
-        final rect = tester.getRect(find.byKey(key));
-        expect(rect.left, greaterThanOrEqualTo(0), reason: '$rect');
-        expect(rect.right, lessThanOrEqualTo(width), reason: '$rect');
-      }
+      expect(find.byKey(const Key('pcCanvasViewFlipVertical')), findsNothing);
+      final rect = tester.getRect(find.byKey(flipH));
+      expect(rect.left, greaterThanOrEqualTo(0), reason: '$rect');
+      expect(rect.right, lessThanOrEqualTo(width), reason: '$rect');
       CanvasArea area() => tester.widget<CanvasArea>(find.byType(CanvasArea));
       await tester.tap(find.byKey(flipH));
       await settleIo(tester, 2);
       expect(area().viewFlipHorizontal, isTrue);
-      await tester.tap(find.byKey(flipV));
-      await settleIo(tester, 2);
+      await toggleVerticalFromMenu(tester);
       expect(area().viewFlipVertical, isTrue);
       expect(tester.takeException(), isNull);
       await tester.runAsync(() async {
@@ -348,10 +342,52 @@ void main() {
         ).writeAsBytesSync(png!.buffer.asUint8List());
       });
       await tester.tap(find.byKey(flipH));
-      await tester.tap(find.byKey(flipV));
       await settleIo(tester, 2);
+      await toggleVerticalFromMenu(tester);
       expect(area().viewFlipHorizontal, isFalse);
       expect(area().viewFlipVertical, isFalse);
     });
   }
+}
+
+Future<void> settleIo(WidgetTester tester, [int rounds = 8]) async {
+  for (var i = 0; i < rounds; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Opens the 設定/編集 menu, flips the view upside down (or back) with its
+/// switch in the 表示 group, checks the switch shows the new state, and
+/// closes the menu.
+Future<void> toggleVerticalFromMenu(
+  WidgetTester tester, {
+  Future<void> Function()? whileOpen,
+}) async {
+  final l10n = AppLocalizations.of(tester.element(find.byType(CanvasScreen)))!;
+  final area = find.byType(CanvasArea);
+  final before = tester.widget<CanvasArea>(area).viewFlipVertical;
+  await tester.tap(find.byTooltip(l10n.canvasSettingsMenuTooltip).first);
+  await settleIo(tester, 2);
+  final row = find.byKey(const ValueKey('canvasEditMenuViewFlipVertical'));
+  // A [SwitchListTile], or a row with the switch below its name where the
+  // name's words do not fit beside it.
+  bool switchOn() => tester
+      .widget<Switch>(find.descendant(of: row, matching: find.byType(Switch)))
+      .value;
+  await tester.ensureVisible(row);
+  await tester.pump();
+  expect(switchOn(), before);
+  await tester.tap(row);
+  await tester.pump();
+  // The menu stays open and its switch follows at once.
+  expect(switchOn(), !before);
+  await tester.pump(const Duration(milliseconds: 400));
+  await whileOpen?.call();
+  await tester.tap(find.byKey(TallSheet.closeKey));
+  await settleIo(tester, 4);
+  expect(row, findsNothing);
+  expect(tester.widget<CanvasArea>(area).viewFlipVertical, !before);
 }

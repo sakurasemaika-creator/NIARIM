@@ -42,6 +42,7 @@ import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
 import 'package:niarim/services/first_use_tooltip_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/widgets/docked_panel_scope.dart';
+import 'package:niarim/widgets/tall_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -364,15 +365,27 @@ void main() {
         )
         .transform;
     final paperInCanvas = paper.shift(-area.topLeft);
-    await tester.tap(find.byKey(const ValueKey('canvasViewFlipVertical')));
-    await settle(tester, 2);
+    // The upside-down flip is the 設定/編集 menu's switch (owner, 2026-12-06).
+    Future<void> flipUpsideDown() async {
+      await tester.tap(find.byTooltip(l10n.canvasSettingsMenuTooltip).first);
+      await settle(tester, 2);
+      final row = find.byKey(const ValueKey('canvasEditMenuViewFlipVertical'));
+      await tester.ensureVisible(row);
+      await tester.pump();
+      await tester.tap(row);
+      await tester.pump();
+      await tester.tap(find.byKey(TallSheet.closeKey));
+      await settle(tester, 2);
+    }
+
+    expect(find.byKey(const ValueKey('canvasViewFlipVertical')), findsNothing);
+    await flipUpsideDown();
     expect(shown().entry(1, 1), -1);
     expect(
       MatrixUtils.transformRect(shown(), paperInCanvas),
       rectMoreOrLessEquals(paperInCanvas, epsilon: 0.5),
     );
-    await tester.tap(find.byKey(const ValueKey('canvasViewFlipVertical')));
-    await settle(tester, 2);
+    await flipUpsideDown();
     expect(shown().entry(1, 1), 1);
 
     final canvasRender = tester.renderObject(find.byType(CanvasArea));

@@ -62,6 +62,7 @@ import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/brush_service.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/widgets/tall_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -2008,7 +2009,8 @@ void main() {
       },
       undoable: false,
     ),
-    // 表示だけの左右・上下の反転（上部バーの切り替え）。作品は変えない。
+    // 表示だけの左右・上下の反転。作品は変えない。左右は上部バーの切り替え、
+    // 上下は設定/編集メニューの「表示」のスイッチ（所有者の判断、2026-12-06）。
     for (final horizontal in const [true, false])
       _Op(
         horizontal ? 'viewFlipH' : 'viewFlipV',
@@ -2018,15 +2020,29 @@ void main() {
               ? c.area.viewFlipHorizontal
               : c.area.viewFlipVertical;
           c.notes['$name.undo'] = c.undo.undoCount;
+          if (!horizontal) {
+            await c.tester.tap(find.byIcon(Icons.settings).first);
+            await settle(c, 3);
+            final row = find.byKey(
+              const ValueKey('canvasEditMenuViewFlipVertical'),
+            );
+            if (row.evaluate().isEmpty) {
+              c.problem('no upside-down switch in the edit menu');
+              return;
+            }
+            await c.tester.ensureVisible(row);
+            await c.tester.pump();
+            await c.tester.tap(row);
+            await c.tester.pump();
+            await c.tester.tap(find.byKey(TallSheet.closeKey));
+            await settle(c, 4);
+            return;
+          }
           final button = find.byKey(
             ValueKey(
               c.desktop
-                  ? (horizontal
-                        ? 'pcCanvasViewFlipHorizontal'
-                        : 'pcCanvasViewFlipVertical')
-                  : (horizontal
-                        ? 'canvasViewFlipHorizontal'
-                        : 'canvasViewFlipVertical'),
+                  ? 'pcCanvasViewFlipHorizontal'
+                  : 'canvasViewFlipHorizontal',
             ),
           );
           if (button.evaluate().isEmpty) {

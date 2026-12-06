@@ -33,6 +33,7 @@ import '../../models/shortcut_binding.dart';
 import '../../models/custom_automation.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/background_color_picker.dart';
+import '../../widgets/grouped_sheet.dart';
 import '../../widgets/project_not_found_view.dart';
 import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/first_that_fits.dart';
@@ -1121,6 +1122,28 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 !_showCanvasPreviewPanel,
               );
             },
+          ),
+          // 表示だけの上下反転（所有者の判断、2026-12-06「キャンバスモード上部の
+          // 上下反転は不要かもしれませんね」→設定/編集メニューへ移す）。左右の
+          // 反転はよく使うので上部バーに残す。切り替えてもメニューは閉じない
+          // （メニューは別のルートなので、この行だけ作り直す）。
+          // 名前の語がスイッチの横に入らない幅（仏語の文字2倍・320px）では
+          // スイッチを名前の下へ回す（[SheetSwitchRow]。横に並べると
+          // 「l’affichag / e」と語の途中で折れた）。
+          StatefulBuilder(
+            builder: (ctx, setMenuState) => SheetSwitchRow(
+              tileKey: const ValueKey('canvasEditMenuViewFlipVertical'),
+              secondary: const RotatedBox(
+                quarterTurns: 1,
+                child: Icon(Icons.flip),
+              ),
+              title: l10n.canvasViewFlipVertical,
+              value: _viewFlipVertical,
+              onChanged: (_) {
+                _toggleViewFlip(horizontal: false);
+                setMenuState(() {});
+              },
+            ),
           ),
           ListTile(
             leading: Icon(
@@ -4018,7 +4041,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// the bar, so a thumb on a phone hits the one it means.
   static Widget _topBarIconButton(
     BuildContext context,
-    IconData? icon, {
+    IconData icon, {
     Key? key,
     required VoidCallback? onPressed,
     required String tooltip,
@@ -4026,12 +4049,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
     double iconSize = 26,
     double target = _topBarMaxTarget,
     bool longPressTooltip = true,
-    Widget Function(Color foreground, Color outline)? outlinedIconBuilder,
   }) {
     return CanvasIconButton(
       key: key,
       icon: icon,
-      outlinedIconBuilder: outlinedIconBuilder,
       onPressed: onPressed,
       tooltip: tooltip,
       selected: selected,
@@ -4154,7 +4175,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   static const double _topBarGap = 10;
 
   /// The top bar's buttons are 48px wide where there is room, and never
-  /// narrower than 40px (a 320px phone: seven buttons with the two view flips).
+  /// narrower than 40px (a 320px phone: six buttons with the view flip).
   static const double _topBarMaxTarget = 48;
   static const double _topBarMinTarget = 40;
 
@@ -4767,25 +4788,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
       ],
       trailing: [
-        // 表示だけの左右・上下の反転（スマホの上部バーと同じ切り替え）。
-        for (final horizontal in const [true, false])
-          Semantics(
-            toggled: horizontal ? _viewFlipHorizontal : _viewFlipVertical,
-            child: PcToolButton(
-              key: ValueKey(
-                horizontal
-                    ? 'pcCanvasViewFlipHorizontal'
-                    : 'pcCanvasViewFlipVertical',
-              ),
-              icon: Icons.flip,
-              iconQuarterTurns: horizontal ? 0 : 1,
-              tooltip: horizontal
-                  ? l10n.canvasViewFlipHorizontal
-                  : l10n.canvasViewFlipVertical,
-              selected: horizontal ? _viewFlipHorizontal : _viewFlipVertical,
-              onPressed: () => _toggleViewFlip(horizontal: horizontal),
-            ),
+        // 表示だけの左右反転（スマホの上部バーと同じ切り替え）。上下の反転は
+        // 設定/編集メニューの「表示」にある。
+        Semantics(
+          toggled: _viewFlipHorizontal,
+          child: PcToolButton(
+            key: const ValueKey('pcCanvasViewFlipHorizontal'),
+            icon: Icons.flip,
+            tooltip: l10n.canvasViewFlipHorizontal,
+            selected: _viewFlipHorizontal,
+            onPressed: () => _toggleViewFlip(horizontal: true),
           ),
+        ),
         PopupMenuButton<CanvasViewAction>(
           tooltip: l10n.canvasViewActions,
           style: barStyle,
@@ -4861,46 +4875,26 @@ class _CanvasScreenState extends State<CanvasScreen> {
     if (desktop) {
       return _buildPcTopBar(l10n, canUndo: canUndo, canRedo: canRedo);
     }
-    // 上部バーのボタン：取り消し・やり直し｜表示の左右・上下の反転｜設定/編集・
-    // ホーム・タイムラインへ。ボタンの押せる所は横[target]×縦は上部バーの
-    // 高さ（タイムラインへは矢印の分だけ広い）。所有者の依頼（2026-12-04「キャンバスモードの
+    // 上部バーのボタン：取り消し・やり直し｜表示の左右反転｜設定/編集・ホーム・
+    // タイムラインへ。ボタンの押せる所は横[target]×縦は上部バーの高さ
+    // （タイムラインへは矢印の分だけ広い）。所有者の依頼（2026-12-04「キャンバスモードの
     // 上部メニューのアイコンを全部詰めたら見た目反転ボタン追加できますかね」）で
-    // 反転の2つを足し、入らない幅ではボタンの間を詰めてから押せる所を40pxまで
-    // 縮める（320pxの電話で7つが1行に入る）。
+    // 反転を足し、2026-12-06（「キャンバスモード上部の上下反転は不要かもしれませんね」）に
+    // 上下の反転は設定/編集メニューの「表示」へ移した。入らない幅ではボタンの間を
+    // 詰めてから押せる所を40pxまで縮める。
     List<Widget> buttons(double target) {
-      Widget flip({required bool horizontal}) {
-        final on = horizontal ? _viewFlipHorizontal : _viewFlipVertical;
-        return Semantics(
-          toggled: on,
-          child: _topBarIconButton(
-            context,
-            horizontal ? Icons.flip : null,
-            key: ValueKey(
-              horizontal
-                  ? 'canvasViewFlipHorizontal'
-                  : 'canvasViewFlipVertical',
-            ),
-            target: target,
-            selected: on,
-            // 上下は左右の印を90度回したもの（タイムラインの素材の反転と同じ）。
-            outlinedIconBuilder: horizontal
-                ? null
-                : (color, outline) => RotatedBox(
-                    quarterTurns: 1,
-                    child: Icon(
-                      Icons.flip,
-                      size: 26,
-                      color: color,
-                      shadows: CanvasIconButton.outlineShadows(outline),
-                    ),
-                  ),
-            onPressed: () => _toggleViewFlip(horizontal: horizontal),
-            tooltip: horizontal
-                ? l10n.canvasViewFlipHorizontal
-                : l10n.canvasViewFlipVertical,
-          ),
-        );
-      }
+      final flip = Semantics(
+        toggled: _viewFlipHorizontal,
+        child: _topBarIconButton(
+          context,
+          Icons.flip,
+          key: const ValueKey('canvasViewFlipHorizontal'),
+          target: target,
+          selected: _viewFlipHorizontal,
+          onPressed: () => _toggleViewFlip(horizontal: true),
+          tooltip: l10n.canvasViewFlipHorizontal,
+        ),
+      );
 
       return [
         // プロジェクト一覧へ戻るボタンはタイムラインモード側へ移した。
@@ -4920,8 +4914,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           onPressed: canRedo ? () => _applyArtworkHistory(redo: true) : null,
           tooltip: l10n.commonRedo,
         ),
-        flip(horizontal: true),
-        flip(horizontal: false),
+        flip,
         // 設定/編集メニュー（背景色・オニオンスキン・
         // フィルター・フレーム範囲選択を集約）。
         _topBarIconButton(
@@ -4981,8 +4974,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
         final width = constraints.maxWidth;
         final inset = width >= 400 ? 8.0 : 4.0;
         final room = width - inset * 2;
-        // 6つの正方形とタイムラインへ（矢印の分だけ広い）、間は少なくとも3px。
-        const count = 7;
+        // 5つの正方形とタイムラインへ（矢印の分だけ広い）、間は少なくとも3px。
+        const count = 6;
         const leastGap = 3.0;
         final target = width.isFinite
             ? ((room - _topBarTimelineExtra - (count - 1) * leastGap) / count)
@@ -5016,15 +5009,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
             SizedBox(width: gap),
             const Spacer(),
             items[2],
+            const Spacer(),
             SizedBox(width: gap),
             items[3],
-            const Spacer(),
             SizedBox(width: gap),
             items[4],
             SizedBox(width: gap),
             items[5],
-            SizedBox(width: gap),
-            items[6],
           ],
         );
         return Padding(
