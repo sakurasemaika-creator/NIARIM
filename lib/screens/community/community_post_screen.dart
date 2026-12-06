@@ -253,6 +253,14 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   _PostStatus? _status;
   Object? _error;
 
+  /// The error notice at the end of the form. A post refused or failed
+  /// after "投稿する" is scrolled into view: the form is long, and the
+  /// notice below it otherwise changed nothing on the screen the user was
+  /// looking at (the button seemed to do nothing).
+  final GlobalKey _errorNoticeKey = GlobalKey();
+  bool _revealErrors = false;
+  Object? _revealedError;
+
   /// Why the pending video can't be registered, when it can't (the only
   /// way on is then to cancel the registration).
   _PostFailureKind? _registrationClosed;
@@ -736,54 +744,152 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       }
       final duration = lengthMs / 1000.0;
       var selectedSeconds = 0.0;
+      // 選んだ位置のコマを窓の中に出す（以前は秒の数だけで、どのコマに
+      // なるかは「このフレームを使う」を押すまで分からなかった）。動かして
+      // いる間は最後に選んだ位置だけを読み、読み終えるまで前のコマを出す。
+      final previews = <String>[];
+      String? previewPath;
+      double? previewSeconds;
+      double wantedSeconds = 0;
+      var previewFailed = false;
+      var reading = false;
+      var dialogOpen = true;
+      StateSetter? redraw;
+      Future<void> readPreview() async {
+        if (reading) return;
+        reading = true;
+        try {
+          while (dialogOpen && wantedSeconds != previewSeconds) {
+            final at = wantedSeconds;
+            String? path;
+            try {
+              path = await _videoFrame(video.path, (at * 1000).round());
+            } on Object catch (error, stack) {
+              AppErrorReporter.record(error, stack);
+              path = null;
+            }
+            if (path != null && path.isNotEmpty) previews.add(path);
+            previewSeconds = at;
+            previewFailed = path == null || path.isEmpty;
+            if (!previewFailed) previewPath = path;
+            if (dialogOpen) redraw?.call(() {});
+          }
+        } finally {
+          reading = false;
+        }
+      }
+
+      void wantPreview(double seconds) {
+        wantedSeconds = seconds;
+        readPreview();
+      }
+
+      wantPreview(0);
       final l10n = AppLocalizations.of(context)!;
       final result = await showDialog<double>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
-          builder: (dialogContext, update) => AlertDialog(
-            insetPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 24,
-            ),
-            title: Text(l10n.communityPostFramePickerTitle),
-            content: SizedBox(
-              width: 480,
-              // アプリのほかのスライダーと同じ形（1行目に名前と位置〔押すと
-              // 秒で打てる〕、2行目に［－］スライダー［＋］。±は0.1秒）。
-              child: LabeledSlider(
-                sliderKey: const Key('communityPostFrameSlider'),
-                label: l10n.communityPostFramePickerTimeLabel,
-                valueText: l10n.communityPostFramePickerPosition(
-                  selectedSeconds.toStringAsFixed(1),
-                  duration.toStringAsFixed(1),
+          builder: (dialogContext, update) {
+            redraw = update;
+            final scheme = Theme.of(dialogContext).colorScheme;
+            final shown = previewPath;
+            return AlertDialog(
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 24,
+              ),
+              title: Text(l10n.communityPostFramePickerTitle),
+              content: SizedBox(
+                width: 480,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ClipRRect(
+                        key: const Key('communityPostFramePreview'),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          height: 155,
+                          alignment: Alignment.center,
+                          child: shown != null && !previewFailed
+                              ? Image.file(
+                                  File(shown),
+                                  key: ValueKey(shown),
+                                  height: 155,
+                                  fit: BoxFit.contain,
+                                  gaplessPlayback: true,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    Icons.broken_image_outlined,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                )
+                              : Icon(
+                                  previewFailed
+                                      ? Icons.broken_image_outlined
+                                      : Icons.movie_filter_outlined,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // アプリのほかのスライダーと同じ形（1行目に名前と位置〔押すと
+                      // 秒で打てる〕、2行目に［－］スライダー［＋］。±は0.1秒）。
+                      LabeledSlider(
+                        sliderKey: const Key('communityPostFrameSlider'),
+                        label: l10n.communityPostFramePickerTimeLabel,
+                        valueText: l10n.communityPostFramePickerPosition(
+                          selectedSeconds.toStringAsFixed(1),
+                          duration.toStringAsFixed(1),
+                        ),
+                        isInt: false,
+                        step: 0.1,
+                        min: 0,
+                        max: duration,
+                        value: selectedSeconds.clamp(0.0, duration),
+                        onChanged: (v) {
+                          update(() => selectedSeconds = v);
+                          wantPreview(v);
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-                isInt: false,
-                step: 0.1,
-                min: 0,
-                max: duration,
-                value: selectedSeconds.clamp(0.0, duration),
-                onChanged: (v) => update(() => selectedSeconds = v),
               ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: Text(l10n.commonCancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, selectedSeconds),
-                child: Text(l10n.communityPostFramePickerUse),
-              ),
-            ],
-          ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l10n.commonCancel),
+                ),
+                FilledButton(
+                  onPressed: () =>
+                      Navigator.pop(dialogContext, selectedSeconds),
+                  child: Text(l10n.communityPostFramePickerUse),
+                ),
+              ],
+            );
+          },
         ),
       );
-      if (result == null) return;
-      final path = await _videoFrame(video.path, (result * 1000).round());
-      if (path == null || path.isEmpty) {
-        throw _ThumbnailProblem.frameUnavailable;
+      dialogOpen = false;
+      redraw = null;
+      try {
+        if (result == null) return;
+        // 窓で見ていたコマをそのまま使う（同じ位置をもう一度読まない）。
+        final path = previewSeconds == result && !previewFailed
+            ? previewPath
+            : await _videoFrame(video.path, (result * 1000).round());
+        if (path == null || path.isEmpty) {
+          throw _ThumbnailProblem.frameUnavailable;
+        }
+        if (!previews.contains(path)) previews.add(path);
+        await _storeThumbnail(File(path));
+      } finally {
+        // 読んだコマは写してから消す（使うコマは_storeThumbnailが写す）。
+        for (final path in previews) {
+          File(path).delete().ignore();
+        }
       }
-      await _storeThumbnail(File(path));
     } on MissingPluginException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1009,6 +1115,8 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
 
   Future<void> _submit() async {
     if (_busy || _restoringPending || _registrationClosed != null) return;
+    _revealErrors = true;
+    _revealedError = null;
     final file = _videoFile;
     final title = _titleController.text.trim();
     final youtubeTitle = _youtubeTitleController.text.trim();
@@ -1623,6 +1731,21 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     final l10n = AppLocalizations.of(context)!;
     final retainedVideoId = _youtubeVideoId;
     final registrationClosed = _registrationClosed != null;
+    final error = _error;
+    if (_revealErrors && error != null && !identical(error, _revealedError)) {
+      _revealedError = error;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final notice = _errorNoticeKey.currentContext;
+        if (notice == null || !notice.mounted) return;
+        Scrollable.ensureVisible(
+          notice,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 250),
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      });
+    }
     final barButtonStyle = FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(52),
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -2174,6 +2297,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                   const SizedBox(height: 8),
                   IconNotice.caution(
                     l10n.communityPostErrorLabel(_errorText(l10n, _error!)),
+                    key: _errorNoticeKey,
                     liveRegion: true,
                     keep: _errorKeep(l10n, _error!),
                   ),

@@ -295,8 +295,17 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byType(ai ? Checkbox : Switch));
-        await tester.tap(find.byType(ai ? Checkbox : Switch));
+        final rowKey = Key(
+          ai
+              ? 'communityWorkSettingsAiFlag'
+              : 'communityWorkSettingsVisibility',
+        );
+        final toggle = find.descendant(
+          of: find.byKey(rowKey),
+          matching: find.byType(Switch),
+        );
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
         await tester.pump();
         expect(pending, hasLength(1));
         for (final id in ['new', 'old']) {
@@ -308,7 +317,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 300));
           await tester.pump();
         }
-        await tester.tap(find.byType(ai ? Checkbox : Switch));
+        await tester.tap(toggle);
         await tester.pump();
         expect(pending, hasLength(2));
         pending[0].complete(
@@ -324,17 +333,9 @@ void main() {
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 10));
-        final row = find.byKey(
-          Key(
-            ai
-                ? 'communityWorkSettingsAiFlag'
-                : 'communityWorkSettingsVisibility',
-          ),
-        );
+        final row = find.byKey(rowKey);
         expect(
-          ai
-              ? tester.widget<CheckboxListTile>(row).onChanged
-              : tester.widget<SwitchListTile>(row).onChanged,
+          tester.widget<SwitchListTile>(row).onChanged,
           isNull,
           reason:
               'The old request must not clear the busy flag of the current account request.',
@@ -351,12 +352,7 @@ void main() {
           }),
         );
         await tester.pumpAndSettle();
-        expect(
-          ai
-              ? tester.widget<CheckboxListTile>(row).onChanged
-              : tester.widget<SwitchListTile>(row).onChanged,
-          isNotNull,
-        );
+        expect(tester.widget<SwitchListTile>(row).onChanged, isNotNull);
         await tester.pumpWidget(const SizedBox.shrink());
       },
     );

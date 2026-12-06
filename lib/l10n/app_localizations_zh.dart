@@ -8219,14 +8219,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityMyWorksSettingsTitle => '作品设置';
 
   @override
-  String get communityMyWorksPublishInNiarim => '在 NIARIM 中公开';
+  String get communityMyWorksPublishInNiarim => '在作品广场公开';
 
   @override
   String get communityMyWorksOpenYoutubeStudio => '在 YouTube Studio 中管理视频';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube 的标题、说明、公开范围、缩略图等可在“YouTube 视频设置”中更改。视频的删除和其他设置请在 YouTube Studio 中进行。YouTube 的公开范围与 NIARIM 设置相互独立。但如果在 YouTube 上删除视频或将其设为私享，该作品也会从作品广场中隐藏（在 YouTube Studio 中更改时通常在一天内）。在作品广场公开的作品，在 YouTube 上恢复为公开或不公开列出后，会重新显示在作品广场中。在作品广场公开的作品，如果在 YouTube 上删除其视频，该作品也会在几天内从作品广场中删除，且无法恢复。要将作品从作品广场撤下，请关闭“在 NIARIM 中公开”。';
+      'YouTube 的标题、说明、公开范围、缩略图等可在“YouTube 视频设置”中更改。视频的删除和其他设置请在 YouTube Studio 中进行。YouTube 的公开范围与是否在作品广场公开相互独立。但如果在 YouTube 上删除视频或将其设为私享，该作品也会从作品广场中隐藏（在 YouTube Studio 中更改时通常在一天内）。在作品广场公开的作品，在 YouTube 上恢复为公开或不公开列出后，会重新显示在作品广场中。在作品广场公开的作品，如果在 YouTube 上删除其视频，该作品也会在几天内从作品广场中删除，且无法恢复。要将作品从作品广场撤下，请关闭“在作品广场公开”。';
 
   @override
   String get communityWorkYoutubeSettingsTitle => 'YouTube 视频设置';
@@ -20427,14 +20427,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityMyWorksSettingsTitle => '作品設定';
 
   @override
-  String get communityMyWorksPublishInNiarim => '在 NIARIM 中公開';
+  String get communityMyWorksPublishInNiarim => '在作品廣場公開';
 
   @override
   String get communityMyWorksOpenYoutubeStudio => '在 YouTube Studio 中管理影片';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube 的標題、說明、公開範圍、縮圖等可在「YouTube 影片設定」中變更。影片的刪除與其他設定請在 YouTube Studio 中進行。YouTube 的公開範圍與 NIARIM 設定相互獨立。但若在 YouTube 上刪除影片或將其設為私人，該作品也會從作品廣場中隱藏（在 YouTube Studio 中變更時通常在一天內）。在作品廣場公開的作品，在 YouTube 上恢復為公開或不公開列出後，會重新顯示在作品廣場中。在作品廣場公開的作品，若在 YouTube 上刪除其影片，該作品也會在幾天內從作品廣場中刪除，且無法復原。要將作品從作品廣場撤下，請關閉「在 NIARIM 中公開」。';
+      'YouTube 的標題、說明、公開範圍、縮圖等可在「YouTube 影片設定」中變更。影片的刪除與其他設定請在 YouTube Studio 中進行。YouTube 的公開範圍與是否在作品廣場公開相互獨立。但若在 YouTube 上刪除影片或將其設為私人，該作品也會從作品廣場中隱藏（在 YouTube Studio 中變更時通常在一天內）。在作品廣場公開的作品，在 YouTube 上恢復為公開或不公開列出後，會重新顯示在作品廣場中。在作品廣場公開的作品，若在 YouTube 上刪除其影片，該作品也會在幾天內從作品廣場中刪除，且無法復原。要將作品從作品廣場撤下，請關閉「在作品廣場公開」。';
 
   @override
   String get communityWorkYoutubeSettingsTitle => 'YouTube 影片設定';

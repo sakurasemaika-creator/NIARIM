@@ -233,6 +233,20 @@ void main() {
         find.byKey(const Key('communityWorkSettingsAiFlag')),
         findsOneWidget,
       );
+      // 投稿の画面と同じ操作の形・同じ名前（以前は作品ごとの設定だけ、
+      // 生成AIがチェックボックス、公開が「NIARIM内で公開する」だった）。
+      expect(
+        tester.widget(find.byKey(const Key('communityWorkSettingsAiFlag'))),
+        isA<SwitchListTile>(),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('communityWorkSettingsVisibility')),
+          matching: find.text('作品広場で公開'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('NIARIM内で公開'), findsNothing);
       expect(find.byKey(const Key('communityWorkTagAdd')), findsOneWidget);
       expect(
         find.byKey(const Key('communityMyWorksBulkActions')),
@@ -251,7 +265,7 @@ void main() {
         findsNothing,
       );
       expect(find.textContaining('削除しますか'), findsNothing);
-      final help = find.textContaining('「NIARIM内で公開する」をオフ');
+      final help = find.textContaining('「作品広場で公開」をオフ');
       await tester.ensureVisible(help);
       expect(help, findsOneWidget);
       expect(service.byId(work.id), isNotNull);

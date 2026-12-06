@@ -8822,7 +8822,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityMyWorksSettingsTitle => 'Paramètres de la création';
 
   @override
-  String get communityMyWorksPublishInNiarim => 'Rendre visible dans NIARIM';
+  String get communityMyWorksPublishInNiarim =>
+      'Afficher sur la Place des œuvres';
 
   @override
   String get communityMyWorksOpenYoutubeStudio =>
@@ -8830,7 +8831,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'Modifiez le titre, la description, la visibilité, la miniature YouTube et plus encore dans « Paramètres de la vidéo YouTube ». Pour supprimer la vidéo ou modifier d’autres réglages, utilisez YouTube Studio. La visibilité sur YouTube est indépendante de celle de NIARIM. Toutefois, si vous supprimez la vidéo ou la rendez privée sur YouTube, l’œuvre n’apparaît plus non plus sur la Place des œuvres (généralement en moins d’une journée si vous la modifiez dans YouTube Studio). Si l’œuvre est visible sur la Place des œuvres, elle y réapparaît lorsque vous remettez la vidéo en public ou en non répertorié sur YouTube. Si vous supprimez sur YouTube la vidéo d’une œuvre visible sur la Place des œuvres, l’œuvre est elle aussi supprimée de la Place des œuvres en quelques jours et ne peut pas être restaurée. Pour retirer une œuvre de la Place des œuvres, désactivez « Rendre visible dans NIARIM ».';
+      'Modifiez le titre, la description, la visibilité, la miniature YouTube et plus encore dans « Paramètres de la vidéo YouTube ». Pour supprimer la vidéo ou modifier d’autres réglages, utilisez YouTube Studio. La visibilité sur YouTube est indépendante de la visibilité sur la Place des œuvres. Toutefois, si vous supprimez la vidéo ou la rendez privée sur YouTube, l’œuvre n’apparaît plus non plus sur la Place des œuvres (généralement en moins d’une journée si vous la modifiez dans YouTube Studio). Si l’œuvre est visible sur la Place des œuvres, elle y réapparaît lorsque vous remettez la vidéo en public ou en non répertorié sur YouTube. Si vous supprimez sur YouTube la vidéo d’une œuvre visible sur la Place des œuvres, l’œuvre est elle aussi supprimée de la Place des œuvres en quelques jours et ne peut pas être restaurée. Pour retirer une œuvre de la Place des œuvres, désactivez « Afficher sur la Place des œuvres ».';
 
   @override
   String get communityWorkYoutubeSettingsTitle =>

@@ -540,19 +540,17 @@ class _CommunityWorkSettingsScreenState
                             ? null
                             : (value) => _changeVisibility(work, value),
                       ),
-                      CheckboxListTile(
-                        key: const Key('communityWorkSettingsAiFlag'),
-                        title: Text(
-                          l10n.communityContainsGenerativeAiImageVideo,
-                        ),
-                        subtitle: Text(
-                          l10n.communityContainsGenerativeAiImageVideoHelp,
-                        ),
+                      // 投稿の画面と同じスイッチ（以前はここだけチェックボックス
+                      // で、同じ面の「作品広場で公開」と操作の形が違った）。
+                      SheetSwitchRow(
+                        tileKey: const Key('communityWorkSettingsAiFlag'),
+                        title: l10n.communityContainsGenerativeAiImageVideo,
+                        subtitle:
+                            l10n.communityContainsGenerativeAiImageVideoHelp,
                         value: work.containsGenerativeAiImageOrVideo,
                         onChanged: !ownWork || _busy
                             ? null
-                            : (value) => _changeAiFlag(work, value ?? false),
-                        controlAffinity: ListTileControlAffinity.leading,
+                            : (value) => _changeAiFlag(work, value),
                       ),
                     ],
                   ),

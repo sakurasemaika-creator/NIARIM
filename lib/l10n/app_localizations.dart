@@ -15030,7 +15030,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityMyWorksPublishInNiarim.
   ///
   /// In ja, this message translates to:
-  /// **'NIARIM内で公開する'**
+  /// **'作品広場で公開'**
   String get communityMyWorksPublishInNiarim;
 
   /// No description provided for @communityMyWorksOpenYoutubeStudio.
@@ -15042,7 +15042,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityMyWorksYoutubeStudioHelp.
   ///
   /// In ja, this message translates to:
-  /// **'YouTubeのタイトル・説明・公開範囲・サムネイルなどは、「YouTubeの動画の設定」で変えられます。動画の削除と、そのほかの設定はYouTube Studioで行います。YouTubeの公開範囲はNIARIM内の公開設定とは別の設定です。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（YouTube Studioで変えたときは通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。作品広場で公開にしている作品の動画をYouTubeで削除すると、数日のうちに作品広場の作品も削除されます。削除された作品は元に戻せません。作品広場から作品を外すときは、「NIARIM内で公開する」をオフにしてください。'**
+  /// **'YouTubeのタイトル・説明・公開範囲・サムネイルなどは、「YouTubeの動画の設定」で変えられます。動画の削除と、そのほかの設定はYouTube Studioで行います。YouTubeの公開範囲は作品広場での公開・非公開とは別の設定です。ただし、YouTubeで動画を削除・非公開にすると、作品広場にも表示されなくなります（YouTube Studioで変えたときは通常1日以内）。作品広場で公開にしている作品は、YouTubeで公開・限定公開に戻すと、作品広場にも再び表示されます。作品広場で公開にしている作品の動画をYouTubeで削除すると、数日のうちに作品広場の作品も削除されます。削除された作品は元に戻せません。作品広場から作品を外すときは、「作品広場で公開」をオフにしてください。'**
   String get communityMyWorksYoutubeStudioHelp;
 
   /// No description provided for @communityWorkYoutubeSettingsTitle.

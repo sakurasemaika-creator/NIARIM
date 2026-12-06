@@ -8679,7 +8679,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityMyWorksSettingsTitle => 'Work settings';
 
   @override
-  String get communityMyWorksPublishInNiarim => 'Make visible in NIARIM';
+  String get communityMyWorksPublishInNiarim => 'Show in the Work Plaza';
 
   @override
   String get communityMyWorksOpenYoutubeStudio =>
@@ -8687,7 +8687,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'Change the YouTube title, description, visibility, thumbnail and more in “YouTube video settings”. Delete the video or change other settings in YouTube Studio. YouTube visibility is separate from NIARIM visibility. However, if you delete the video or make it private on YouTube, the work also stops appearing in the Work Plaza (usually within a day when changed in YouTube Studio). A work that is visible in the Work Plaza appears there again once you set the video back to public or unlisted on YouTube. If you delete on YouTube the video of a work that is visible in the Work Plaza, the work is also deleted from the Work Plaza within a few days. Deleted works cannot be restored. To take a work off the Work Plaza, turn off “Make visible in NIARIM”.';
+      'Change the YouTube title, description, visibility, thumbnail and more in “YouTube video settings”. Delete the video or change other settings in YouTube Studio. YouTube visibility is separate from visibility in the Work Plaza. However, if you delete the video or make it private on YouTube, the work also stops appearing in the Work Plaza (usually within a day when changed in YouTube Studio). A work that is visible in the Work Plaza appears there again once you set the video back to public or unlisted on YouTube. If you delete on YouTube the video of a work that is visible in the Work Plaza, the work is also deleted from the Work Plaza within a few days. Deleted works cannot be restored. To take a work off the Work Plaza, turn off “Show in the Work Plaza”.';
 
   @override
   String get communityWorkYoutubeSettingsTitle => 'YouTube video settings';

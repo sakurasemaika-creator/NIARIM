@@ -8818,7 +8818,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityMyWorksSettingsTitle => 'Ajustes de la obra';
 
   @override
-  String get communityMyWorksPublishInNiarim => 'Mostrar en NIARIM';
+  String get communityMyWorksPublishInNiarim => 'Mostrar en la Plaza de Obras';
 
   @override
   String get communityMyWorksOpenYoutubeStudio =>
@@ -8826,7 +8826,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'Cambia el título, la descripción, la visibilidad, la miniatura y más de YouTube en «Ajustes del vídeo de YouTube». Para eliminar el vídeo o cambiar otros ajustes, usa YouTube Studio. La visibilidad en YouTube es independiente de la de NIARIM. Sin embargo, si eliminas el vídeo o lo haces privado en YouTube, la obra también deja de aparecer en la Plaza de Obras (normalmente en un día si lo cambias en YouTube Studio). Si la obra está visible en la Plaza de Obras, vuelve a aparecer allí cuando el vídeo vuelve a ser público o no listado en YouTube. Si eliminas en YouTube el vídeo de una obra visible en la Plaza de Obras, la obra también se elimina de la Plaza de Obras en unos días y no se puede recuperar. Para retirar una obra de la Plaza de Obras, desactiva «Mostrar en NIARIM».';
+      'Cambia el título, la descripción, la visibilidad, la miniatura y más de YouTube en «Ajustes del vídeo de YouTube». Para eliminar el vídeo o cambiar otros ajustes, usa YouTube Studio. La visibilidad en YouTube es independiente de la visibilidad en la Plaza de Obras. Sin embargo, si eliminas el vídeo o lo haces privado en YouTube, la obra también deja de aparecer en la Plaza de Obras (normalmente en un día si lo cambias en YouTube Studio). Si la obra está visible en la Plaza de Obras, vuelve a aparecer allí cuando el vídeo vuelve a ser público o no listado en YouTube. Si eliminas en YouTube el vídeo de una obra visible en la Plaza de Obras, la obra también se elimina de la Plaza de Obras en unos días y no se puede recuperar. Para retirar una obra de la Plaza de Obras, desactiva «Mostrar en la Plaza de Obras».';
 
   @override
   String get communityWorkYoutubeSettingsTitle =>

@@ -8354,14 +8354,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityMyWorksSettingsTitle => '작품 설정';
 
   @override
-  String get communityMyWorksPublishInNiarim => 'NIARIM에 공개';
+  String get communityMyWorksPublishInNiarim => '작품 광장에 공개';
 
   @override
   String get communityMyWorksOpenYoutubeStudio => 'YouTube Studio에서 동영상 관리';
 
   @override
   String get communityMyWorksYoutubeStudioHelp =>
-      'YouTube 제목, 설명, 공개 범위, 썸네일 등은 \'YouTube 동영상 설정\'에서 바꿀 수 있습니다. 동영상 삭제와 그 밖의 설정은 YouTube Studio에서 합니다. YouTube 공개 범위는 NIARIM 공개 설정과 별개입니다. 단, YouTube에서 동영상을 삭제하거나 비공개로 하면 작품 광장에도 표시되지 않습니다(YouTube Studio에서 바꾼 경우 보통 하루 이내). 작품 광장에 공개한 작품은 YouTube에서 공개 또는 일부 공개로 되돌리면 작품 광장에도 다시 표시됩니다. 작품 광장에 공개한 작품의 동영상을 YouTube에서 삭제하면 며칠 안에 작품 광장의 작품도 삭제되며, 삭제된 작품은 되돌릴 수 없습니다. 작품 광장에서 작품을 내리려면 \'NIARIM에 공개\'를 끄세요.';
+      'YouTube 제목, 설명, 공개 범위, 썸네일 등은 \'YouTube 동영상 설정\'에서 바꿀 수 있습니다. 동영상 삭제와 그 밖의 설정은 YouTube Studio에서 합니다. YouTube 공개 범위는 작품 광장의 공개 여부와 별개입니다. 단, YouTube에서 동영상을 삭제하거나 비공개로 하면 작품 광장에도 표시되지 않습니다(YouTube Studio에서 바꾼 경우 보통 하루 이내). 작품 광장에 공개한 작품은 YouTube에서 공개 또는 일부 공개로 되돌리면 작품 광장에도 다시 표시됩니다. 작품 광장에 공개한 작품의 동영상을 YouTube에서 삭제하면 며칠 안에 작품 광장의 작품도 삭제되며, 삭제된 작품은 되돌릴 수 없습니다. 작품 광장에서 작품을 내리려면 \'작품 광장에 공개\'를 끄세요.';
 
   @override
   String get communityWorkYoutubeSettingsTitle => 'YouTube 동영상 설정';
