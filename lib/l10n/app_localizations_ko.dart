@@ -6732,6 +6732,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get canvasBrushSliderToggleLabel => '상세';
 
   @override
+  String get canvasFingerRangeLabel => '범위';
+
+  @override
+  String get canvasFingerStrengthLabel => '강도';
+
+  @override
   String get helpMeshTransformTitle => '자유 변형·메시 변형';
 
   @override
@@ -8778,6 +8784,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String customAutomationStepBrushOpacity(int opacity) {
     return '브러시 불투명도 $opacity%';
+  }
+
+  @override
+  String customAutomationStepToolStrength(int value) {
+    return '도구 강도 $value';
   }
 
   @override

@@ -3680,6 +3680,8 @@
   "licenseSectionIcons": "使用アイコンについて",
   "layerPanelMergeAllVisibleTooltip": "表示中の全レイヤーを結合",
   "canvasBrushSliderToggleLabel": "詳細",
+  "canvasFingerRangeLabel": "範囲",
+  "canvasFingerStrengthLabel": "度合い",
   "helpMeshTransformTitle": "自由変形・メッシュ変形",
   "helpMeshTransformDesc": "キャンバス右上の設定/編集メニューから開ける、レイヤー全体を対象にした変形ツールです。範囲選択の変形と異なり選択範囲は不要で、角や格子点を指で個別にドラッグして自由な形に変形できます。コントロールパネルの分割数スライダーでメッシュを最大10×10まで細かくでき、2本の指で別々の点を同時につまめば回転・拡大縮小のような操作も直感的に行えます。",
   "layerPanelBrightnessToAlphaLabel": "明度で透過",
@@ -4692,6 +4694,14 @@
   "@customAutomationStepBrushOpacity": {
     "placeholders": {
       "opacity": {
+        "type": "int"
+      }
+    }
+  },
+  "customAutomationStepToolStrength": "ツールの度合い {value}",
+  "@customAutomationStepToolStrength": {
+    "placeholders": {
+      "value": {
         "type": "int"
       }
     }

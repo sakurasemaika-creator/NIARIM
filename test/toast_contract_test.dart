@@ -1570,9 +1570,10 @@ void main() {
         'lib/app_bootstrap.dart': (1, 'コインの特典の貸し出しを10分ごとに取り直す'),
         'lib/app_runner.dart': (1, '全データの削除で画面を差し替えた後、根の差し替えを待つ'),
         'lib/screens/canvas/widgets/canvas_area.dart': (
-          5,
+          6,
           '外で変わったレイヤーをまとめて描き直す・長押しのスポイト・'
               '裏で仕上げる描き込みが描いている線の終わりを待つ・'
+              'トーン・スタンプの線が前の線の終わりを待つ・'
               '前後のコマの影をまとめて描き直す',
         ),
         'lib/screens/canvas/widgets/canvas_preview_navigator.dart': (

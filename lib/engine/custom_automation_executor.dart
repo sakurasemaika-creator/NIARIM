@@ -374,6 +374,7 @@ class CustomAutomationExecutor {
             case 'canvas.tool':
             case 'canvas.brushSize':
             case 'canvas.brushOpacity':
+            case 'canvas.toolStrength':
             case 'canvas.color':
             case 'canvas.autofillRun':
               await handleCanvasStateCommand(step.command, step.args);

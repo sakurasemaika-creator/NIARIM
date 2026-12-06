@@ -2,180 +2,117 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-/// スタンプ描画の確定処理（低スペック端末でのUIスレッドブロック防止のため
-/// compute()経由のバックグラウンドisolateで実行する想定のトップレベル関数）。
-Uint8List runStampStrokeInIsolate(
-  ({
-    Uint8List canvasData,
-    int width,
-    int height,
-    Uint8List texture,
-    int texSize,
-    List<ui.Offset> points,
-    double stampSize,
-    bool rotation,
-    double scatter,
-    double density,
-    int opacity,
-    bool smooth,
-  })
-  args,
-) {
-  return StampEngine().stampAlongPath(
-    canvasData: args.canvasData,
-    width: args.width,
-    height: args.height,
-    texture: args.texture,
-    texSize: args.texSize,
-    points: args.points,
-    stampSize: args.stampSize,
-    rotation: args.rotation,
-    scatter: args.scatter,
-    density: args.density,
-    opacity: args.opacity,
-    premultiplied: true,
-    smooth: args.smooth,
-  );
-}
+/// One stamp of a stroke: where its centre falls and the angle it is drawn
+/// at (radians).
+typedef StampDab = ({double x, double y, double angle});
 
-/// スタンプ描画エンジン（色情報はスタンプ画像自体が保持・
-/// ブラシサイズに連動・回転／密度／散布に対応）。
-class StampEngine {
-  /// [texture]（texSize x texSize、RGBA）をストローク[points]に沿って合成する。
-  ///
-  /// [density]は「基準密度に対するスタンプ数の倍率」として扱う。
-  /// UIの設定範囲0.1〜5.0と一致させ、1.0を基準、2.0なら約2倍の間隔密度、
-  /// 0.5なら約半分の密度になる。以前は1.0未満だけ確率的に間引き、1.0〜5.0
-  /// がすべて同じ結果になっていたため、幾何学的な再サンプリングへ変更した。
-  ///
-  /// 入力イベント数によって見た目が変わらないよう、OSから届いた各点へ直接
-  /// スタンプするのではなく、パス長に沿った一定距離で再サンプリングする。
-  /// Pass [premultiplied] for canvas tiles and decoded preset textures.
-  ///
-  /// [smooth] samples the texture with filtering: when the stamp is drawn
-  /// smaller than the texture, the texture is first averaged down to the
-  /// drawn size (each output texel is the area average of the texels it
-  /// covers, so thin spikes fade instead of breaking into dashes), then each
-  /// canvas pixel centre reads the texture bilinearly and the square edge of
-  /// the stamp is antialiased. Without it every canvas pixel copies the
-  /// nearest texel, which keeps pixel-art stamps crisp.
-  Uint8List stampAlongPath({
-    required Uint8List canvasData,
-    required int width,
-    required int height,
-    required Uint8List texture,
-    required int texSize,
-    required List<ui.Offset> points,
+/// Places the stamps of a stroke along its path as the path grows: the same
+/// stamps, in the same order and at the same places, as
+/// [StampEngine.stampAlongPath] over the whole path. The canvas draws them
+/// while the pointer moves, so the stamp shows under the pen at once.
+///
+/// [density]は「基準密度に対するスタンプ数の倍率」として扱う。
+/// UIの設定範囲0.1〜5.0と一致させ、1.0を基準、2.0なら約2倍の間隔密度、
+/// 0.5なら約半分の密度になる。
+///
+/// 入力イベント数によって見た目が変わらないよう、OSから届いた各点へ直接
+/// スタンプするのではなく、パス長に沿った一定距離で再サンプリングする。
+/// 各セグメントの先頭で間隔をリセットしない。
+class StampPathPlacer {
+  StampPathPlacer({
     required double stampSize,
-    bool rotation = false,
-    double scatter = 0,
     double density = 1.0,
-    int opacity = 100,
+    this.rotation = false,
+    this.scatter = 0,
     int seed = 0,
-    bool premultiplied = false,
-    bool smooth = true,
-  }) {
-    final result = Uint8List.fromList(canvasData);
-    if (points.isEmpty || stampSize <= 0) return result;
-    final source = smooth
-        ? _FilteredStamp.prepare(texture, texSize, stampSize, premultiplied)
-        : null;
+  }) : spacing = math.max(
+         1.0,
+         stampSize * 0.6 / density.clamp(0.1, 5.0).toDouble(),
+       ),
+       _rand = math.Random(seed);
 
-    final safeDensity = density.clamp(0.1, 5.0).toDouble();
-    final spacing = math.max(1.0, stampSize * 0.6 / safeDensity);
-    final sampled = _resamplePath(points, spacing);
-    final rand = math.Random(seed);
+  /// The distance between stamps along the path.
+  final double spacing;
+  final bool rotation;
 
-    for (int i = 0; i < sampled.length; i++) {
-      final p = sampled[i];
+  /// How far a stamp may be pushed across the path (px).
+  final double scatter;
+  final math.Random _rand;
+
+  final List<ui.Offset> _samples = [];
+  ui.Offset? _lastInput;
+  double _distanceSinceStamp = 0;
+  int _placed = 0;
+
+  /// A stamp turned by the path, or spread across it, takes its direction
+  /// from the stamp after it: it waits for that one (or for [finish]).
+  bool get _waitsForNext => rotation || scatter > 0;
+
+  /// Adds the next point of the path and returns the stamps it settles.
+  List<StampDab> add(ui.Offset point) {
+    final from = _lastInput;
+    _lastInput = point;
+    if (from == null) {
+      _samples.add(_stableOffset(point));
+    } else {
+      _resampleSegment(from, point);
+    }
+    return _settle(_waitsForNext ? _samples.length - 1 : _samples.length);
+  }
+
+  /// Ends the path: returns the stamps still waiting for it (the last one).
+  List<StampDab> finish() => _settle(_samples.length);
+
+  List<StampDab> _settle(int upTo) {
+    final dabs = <StampDab>[];
+    for (; _placed < upTo; _placed++) {
+      final p = _samples[_placed];
       // テクスチャを回転しない場合でも、散布方向はストローク進行方向に対して
       // 垂直であるべきなので、パス角は常に計算する。
-      final pathAngle = _pathAngle(sampled, i);
+      final pathAngle = _pathAngle(_samples, _placed);
       final stampAngle = rotation ? pathAngle : 0.0;
-
       double ox = p.dx;
       double oy = p.dy;
       if (scatter > 0) {
         final normal = pathAngle + math.pi / 2;
-        final off = (rand.nextDouble() * 2 - 1) * scatter;
+        final off = (_rand.nextDouble() * 2 - 1) * scatter;
         ox += math.cos(normal) * off;
         oy += math.sin(normal) * off;
       }
-      if (source != null) {
-        source.blit(
-          result,
-          width,
-          height,
-          ox,
-          oy,
-          stampSize,
-          stampAngle,
-          opacity,
-          premultiplied,
-        );
-      } else {
-        _blitStamp(
-          result,
-          width,
-          height,
-          texture,
-          texSize,
-          ox,
-          oy,
-          stampSize,
-          stampAngle,
-          opacity,
-          premultiplied,
-        );
-      }
+      dabs.add((x: ox, y: oy, angle: stampAngle));
     }
-    return result;
+    return dabs;
   }
 
-  /// 入力イベントの分割数に依存しないよう、折れ線全体の累積距離に沿って
-  /// [spacing]間隔で点を置き直す。各セグメントの先頭で間隔をリセットしない。
-  ///
   /// 同一直線を2点で受け取った場合と多数のmoveイベントで受け取った場合で、
   /// 浮動小数点の丸め誤差だけを理由にスタンプのラスタ境界が1px変わらないよう、
   /// 再サンプリング後の座標を1e-6px精度へ正規化する。
-  List<ui.Offset> _resamplePath(List<ui.Offset> points, double spacing) {
-    if (points.length <= 1) {
-      return points.map(_stableOffset).toList(growable: false);
-    }
-    final result = <ui.Offset>[_stableOffset(points.first)];
-    var distanceSinceStamp = 0.0;
+  void _resampleSegment(ui.Offset a, ui.Offset b) {
+    final dx = b.dx - a.dx;
+    final dy = b.dy - a.dy;
+    final segmentLength = math.sqrt(dx * dx + dy * dy);
+    if (segmentLength <= 1e-9) return;
 
-    for (int i = 1; i < points.length; i++) {
-      final a = points[i - 1];
-      final b = points[i];
-      final dx = b.dx - a.dx;
-      final dy = b.dy - a.dy;
-      final segmentLength = math.sqrt(dx * dx + dy * dy);
-      if (segmentLength <= 1e-9) continue;
-
-      var consumed = 0.0;
-      while (distanceSinceStamp + (segmentLength - consumed) >=
-          spacing - 1e-9) {
-        final needed = math.max(0.0, spacing - distanceSinceStamp);
-        consumed += needed;
-        final t = (consumed / segmentLength).clamp(0.0, 1.0);
-        result.add(_stableOffset(ui.Offset(a.dx + dx * t, a.dy + dy * t)));
-        distanceSinceStamp = 0.0;
-      }
-      distanceSinceStamp += segmentLength - consumed;
-      if (distanceSinceStamp.abs() < 1e-9) distanceSinceStamp = 0.0;
+    var consumed = 0.0;
+    while (_distanceSinceStamp + (segmentLength - consumed) >= spacing - 1e-9) {
+      final needed = math.max(0.0, spacing - _distanceSinceStamp);
+      consumed += needed;
+      final t = (consumed / segmentLength).clamp(0.0, 1.0);
+      _samples.add(_stableOffset(ui.Offset(a.dx + dx * t, a.dy + dy * t)));
+      _distanceSinceStamp = 0.0;
     }
-    return result;
+    _distanceSinceStamp += segmentLength - consumed;
+    if (_distanceSinceStamp.abs() < 1e-9) _distanceSinceStamp = 0.0;
   }
 
-  ui.Offset _stableOffset(ui.Offset p) => ui.Offset(
+  static ui.Offset _stableOffset(ui.Offset p) => ui.Offset(
     (p.dx * 1000000).round() / 1000000,
     (p.dy * 1000000).round() / 1000000,
   );
 
   /// 端点も含めてすべてのスタンプがストローク方向へ追従するよう、先頭では
   /// 次点、末尾では前点、中間では前後点を使って接線方向を求める。
-  double _pathAngle(List<ui.Offset> points, int index) {
+  static double _pathAngle(List<ui.Offset> points, int index) {
     if (points.length < 2) return 0.0;
     late final ui.Offset from;
     late final ui.Offset to;
@@ -191,29 +128,130 @@ class StampEngine {
     }
     return math.atan2(to.dy - from.dy, to.dx - from.dx);
   }
+}
 
-  void _blitStamp(
+/// A stamp texture made ready to be drawn at one size.
+///
+/// [smooth] samples the texture with filtering: when the stamp is drawn
+/// smaller than the texture, the texture is first averaged down to the
+/// drawn size (each output texel is the area average of the texels it
+/// covers, so thin spikes fade instead of breaking into dashes), then each
+/// canvas pixel centre reads the texture bilinearly and the square edge of
+/// the stamp is antialiased. Without it every canvas pixel copies the
+/// nearest texel, which keeps pixel-art stamps crisp.
+class PreparedStamp {
+  PreparedStamp(
+    this.texture,
+    this.texSize,
+    this.stampSize, {
+    this.premultiplied = false,
+    bool smooth = true,
+  }) : _filtered = smooth
+           ? _FilteredStamp.prepare(texture, texSize, stampSize, premultiplied)
+           : null;
+
+  final Uint8List texture;
+  final int texSize;
+  final double stampSize;
+
+  /// Whether [texture]'s colour is premultiplied by its alpha.
+  final bool premultiplied;
+  final _FilteredStamp? _filtered;
+
+  /// How far from a dab's centre (px, along x and along y) its pixels
+  /// reach.
+  double reach(StampDab dab) {
+    final half = stampSize / 2;
+    final cosA = math.cos(-dab.angle);
+    final sinA = math.sin(-dab.angle);
+    final extent = half * (cosA.abs() + sinA.abs());
+    // The filtered stamp's antialiased edge is one pixel more.
+    return _filtered == null ? extent : extent + 1;
+  }
+
+  /// Composites [dab] (source-over) onto the canvas of [width]×[height]
+  /// pixels. [dst] holds the canvas pixels from ([left], [top]) to
+  /// ([right], [bottom]) (exclusive; the canvas's edges when left out),
+  /// [stride] pixels to a row ([width] when left out): a whole canvas, or
+  /// one of its tiles. Returns whether any pixel was drawn on.
+  bool draw(
+    Uint8List dst,
+    int width,
+    int height,
+    StampDab dab, {
+    int opacity = 100,
+    bool premultipliedDst = false,
+    int left = 0,
+    int top = 0,
+    int? right,
+    int? bottom,
+    int? stride,
+  }) {
+    final window = (
+      left: left,
+      top: top,
+      right: right ?? width,
+      bottom: bottom ?? height,
+      stride: stride ?? width,
+    );
+    final filtered = _filtered;
+    if (filtered != null) {
+      return filtered.blit(
+        dst,
+        width,
+        height,
+        dab.x,
+        dab.y,
+        stampSize,
+        dab.angle,
+        opacity,
+        premultipliedDst,
+        window,
+      );
+    }
+    return _blitNearest(
+      dst,
+      width,
+      height,
+      dab.x,
+      dab.y,
+      stampSize,
+      dab.angle,
+      opacity,
+      premultipliedDst,
+      window,
+    );
+  }
+
+  bool _blitNearest(
     Uint8List dst,
     int w,
     int h,
-    Uint8List tex,
-    int texSize,
     double cx,
     double cy,
     double size,
     double angle,
     int opacity,
-    bool premultiplied,
+    bool premultipliedDst,
+    _Window window,
   ) {
-    if (size <= 0) return;
+    if (size <= 0) return false;
+    final tex = texture;
     final half = size / 2;
     final cosA = math.cos(-angle);
     final sinA = math.sin(-angle);
     final extent = half * (cosA.abs() + sinA.abs());
-    final minX = (cx - extent).floor().clamp(0, w - 1);
-    final maxX = (cx + extent).ceil().clamp(0, w - 1);
-    final minY = (cy - extent).floor().clamp(0, h - 1);
-    final maxY = (cy + extent).ceil().clamp(0, h - 1);
+    final minX = math.max((cx - extent).floor().clamp(0, w - 1), window.left);
+    final maxX = math.min(
+      (cx + extent).ceil().clamp(0, w - 1),
+      window.right - 1,
+    );
+    final minY = math.max((cy - extent).floor().clamp(0, h - 1), window.top);
+    final maxY = math.min(
+      (cy + extent).ceil().clamp(0, h - 1),
+      window.bottom - 1,
+    );
+    var drew = false;
     for (int y = minY; y <= maxY; y++) {
       for (int x = minX; x <= maxX; x++) {
         final dx = x - cx;
@@ -228,12 +266,13 @@ class StampEngine {
             .round()
             .clamp(0, 255);
         if (ta == 0) continue;
-        final dIdx = (y * w + x) * 4;
+        final dIdx = ((y - window.top) * window.stride + (x - window.left)) * 4;
         final srcA = ta / 255.0;
         final dstA = dst[dIdx + 3] / 255.0;
         final outA = srcA + dstA * (1 - srcA);
         if (outA <= 0) continue;
-        if (premultiplied) {
+        drew = true;
+        if (premultipliedDst) {
           final srcOpacity = ta / tex[tIdx + 3];
           for (var channel = 0; channel < 3; channel++) {
             dst[dIdx + channel] =
@@ -255,6 +294,69 @@ class StampEngine {
         dst[dIdx + 3] = (outA * 255).round().clamp(0, 255);
       }
     }
+    return drew;
+  }
+}
+
+/// The part of the canvas a destination buffer holds: pixels from
+/// ([left], [top]) to ([right], [bottom]) (exclusive), [stride] to a row.
+typedef _Window = ({int left, int top, int right, int bottom, int stride});
+
+/// スタンプ描画エンジン（色情報はスタンプ画像自体が保持・
+/// ブラシサイズに連動・回転／密度／散布に対応）。
+class StampEngine {
+  /// [texture]（texSize x texSize、RGBA）をストローク[points]に沿って合成する
+  /// （置き方は[StampPathPlacer]、描き方は[PreparedStamp]）。
+  ///
+  /// [density]は「基準密度に対するスタンプ数の倍率」として扱う。
+  /// UIの設定範囲0.1〜5.0と一致させ、1.0を基準、2.0なら約2倍の間隔密度、
+  /// 0.5なら約半分の密度になる。以前は1.0未満だけ確率的に間引き、1.0〜5.0
+  /// がすべて同じ結果になっていたため、幾何学的な再サンプリングへ変更した。
+  /// Pass [premultiplied] for canvas tiles and decoded preset textures.
+  Uint8List stampAlongPath({
+    required Uint8List canvasData,
+    required int width,
+    required int height,
+    required Uint8List texture,
+    required int texSize,
+    required List<ui.Offset> points,
+    required double stampSize,
+    bool rotation = false,
+    double scatter = 0,
+    double density = 1.0,
+    int opacity = 100,
+    int seed = 0,
+    bool premultiplied = false,
+    bool smooth = true,
+  }) {
+    final result = Uint8List.fromList(canvasData);
+    if (points.isEmpty || stampSize <= 0) return result;
+    final stamp = PreparedStamp(
+      texture,
+      texSize,
+      stampSize,
+      premultiplied: premultiplied,
+      smooth: smooth,
+    );
+    final placer = StampPathPlacer(
+      stampSize: stampSize,
+      density: density,
+      rotation: rotation,
+      scatter: scatter,
+      seed: seed,
+    );
+    final dabs = [for (final p in points) ...placer.add(p), ...placer.finish()];
+    for (final dab in dabs) {
+      stamp.draw(
+        result,
+        width,
+        height,
+        dab,
+        opacity: opacity,
+        premultipliedDst: premultiplied,
+      );
+    }
+    return result;
   }
 }
 
@@ -391,7 +493,7 @@ class _FilteredStamp {
   }
 
   /// Composites one dab centred at ([cx], [cy]) onto [dst] (source-over).
-  void blit(
+  bool blit(
     Uint8List dst,
     int w,
     int h,
@@ -401,17 +503,28 @@ class _FilteredStamp {
     double angle,
     int opacity,
     bool premultipliedDst,
+    _Window window,
   ) {
-    if (drawn <= 0) return;
+    if (drawn <= 0) return false;
     final half = drawn / 2;
     final cosA = math.cos(-angle);
     final sinA = math.sin(-angle);
     // One more pixel than the square reaches: its antialiased edge.
     final extent = half * (cosA.abs() + sinA.abs()) + 1;
-    final minX = (cx - extent).floor().clamp(0, w - 1);
-    final maxX = (cx + extent).ceil().clamp(0, w - 1);
-    final minY = (cy - extent).floor().clamp(0, h - 1);
-    final maxY = (cy + extent).ceil().clamp(0, h - 1);
+    final minX = math.max((cx - extent).floor().clamp(0, w - 1), window.left);
+    final maxX = math.min(
+      (cx + extent).ceil().clamp(0, w - 1),
+      window.right - 1,
+    );
+    final minY = math.max((cy - extent).floor().clamp(0, h - 1), window.top);
+    final maxY = math.min(
+      (cy + extent).ceil().clamp(0, h - 1),
+      window.bottom - 1,
+    );
+    final left = window.left;
+    final top = window.top;
+    final stride = window.stride;
+    var drew = false;
     final texelsPerPixel = size / drawn;
     final strength = opacity.clamp(1, 100) / 100;
     final last = size - 1;
@@ -461,7 +574,8 @@ class _FilteredStamp {
         final k = strength * coverX * coverY;
         final srcA = alpha * k / 255;
         if (srcA <= 0) continue;
-        final d = (y * w + x) * 4;
+        drew = true;
+        final d = ((y - top) * stride + (x - left)) * 4;
         final keep = 1 - srcA;
         if (premultipliedDst) {
           for (var c = 0; c < 3; c++) {
@@ -490,6 +604,7 @@ class _FilteredStamp {
         }
       }
     }
+    return drew;
   }
 
   static int _byte(double v) {

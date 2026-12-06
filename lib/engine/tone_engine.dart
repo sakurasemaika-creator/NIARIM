@@ -123,15 +123,23 @@ class ToneEngine {
   /// Sample each segment densely enough to keep neighbouring dabs joined.
   Iterable<ui.Offset> _samplePath(List<ui.Offset> points, int radius) sync* {
     if (points.isEmpty) return;
-    final spacing = math.max(0.75, radius / 2);
     yield points.first;
     for (var i = 1; i < points.length; i++) {
-      final from = points[i - 1];
-      final to = points[i];
-      final steps = ((to - from).distance / spacing).ceil();
-      for (var step = 1; step <= steps; step++) {
-        yield ui.Offset.lerp(from, to, step / steps)!;
-      }
+      yield* toneSegmentDabs(points[i - 1], points[i], radius);
+    }
+  }
+
+  /// The dab centres a tone stroke of [radius] places along the segment from
+  /// [from] to [to] (not [from] itself: the segment before ends on it).
+  static Iterable<ui.Offset> toneSegmentDabs(
+    ui.Offset from,
+    ui.Offset to,
+    int radius,
+  ) sync* {
+    final spacing = math.max(0.75, radius / 2);
+    final steps = ((to - from).distance / spacing).ceil();
+    for (var step = 1; step <= steps; step++) {
+      yield ui.Offset.lerp(from, to, step / steps)!;
     }
   }
 

@@ -6614,6 +6614,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasBrushSliderToggleLabel => '详细';
 
   @override
+  String get canvasFingerRangeLabel => '范围';
+
+  @override
+  String get canvasFingerStrengthLabel => '强度';
+
+  @override
   String get helpMeshTransformTitle => '自由变形、网格变形';
 
   @override
@@ -8626,6 +8632,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String customAutomationStepBrushOpacity(int opacity) {
     return '画笔不透明度 $opacity%';
+  }
+
+  @override
+  String customAutomationStepToolStrength(int value) {
+    return '工具强度 $value';
   }
 
   @override
@@ -18722,6 +18733,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get canvasBrushSliderToggleLabel => '詳細';
 
   @override
+  String get canvasFingerRangeLabel => '範圍';
+
+  @override
+  String get canvasFingerStrengthLabel => '強度';
+
+  @override
   String get helpMeshTransformTitle => '自由變形、網格變形';
 
   @override
@@ -20735,6 +20752,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String customAutomationStepBrushOpacity(int opacity) {
     return '筆刷不透明度 $opacity%';
+  }
+
+  @override
+  String customAutomationStepToolStrength(int value) {
+    return '工具強度 $value';
   }
 
   @override

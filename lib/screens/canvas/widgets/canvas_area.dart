@@ -18,6 +18,7 @@ import '../../../engine/filter_selection.dart';
 import '../../../engine/bucket_fill_engine.dart';
 import '../../../engine/drawing_engine.dart';
 import '../../../engine/filter_engine.dart' show FilterEngine;
+import '../../../engine/finger_tool_strokes.dart';
 import '../../../engine/fisheye_perspective.dart';
 import '../../../engine/pixel_art_engine.dart';
 import '../../../engine/input_handler.dart';
@@ -25,6 +26,7 @@ import '../../../engine/lasso_fill_engine.dart';
 import '../../../engine/lasso_region_snap_engine.dart';
 import '../../../engine/layer_compositor.dart';
 import '../../../engine/layer_keyframe_engine.dart';
+import '../../../engine/live_sub_tool_stroke.dart';
 import '../../../engine/mesh_warp_engine.dart';
 import '../../../engine/multi_touch_tap_tracker.dart';
 import '../../../engine/onion_skin.dart';
@@ -32,6 +34,7 @@ import '../../../engine/procedural_texture.dart';
 import '../../../engine/ruler_engine.dart';
 import '../../../engine/selection_transform_raster.dart';
 import '../../../engine/stamp_engine.dart';
+import '../../../engine/sub_tool_textures.dart';
 import '../../../engine/tile_manager.dart';
 import '../../../engine/tone_engine.dart';
 import '../../../engine/undo_manager.dart' as app_undo;
@@ -527,6 +530,10 @@ class CanvasArea extends StatefulWidget {
   final PenSubTool currentSubTool;
   final double? toolBrushSize;
   final int? toolBrushOpacity;
+
+  /// 指先（歪み）・ぼかし・モザイクの度合い（1〜100、[FingerToolStrength]）。
+  /// nullならツールごとの既定値。
+  final int? toolStrength;
   final bool lassoFillEnclosedMode;
   final OnionSkinSettings onionSkinSettings;
   final int currentFrame;
@@ -672,6 +679,7 @@ class CanvasArea extends StatefulWidget {
     this.currentSubTool = PenSubTool.brush,
     this.toolBrushSize,
     this.toolBrushOpacity,
+    this.toolStrength,
     this.lassoFillEnclosedMode = false,
     this.onionSkinSettings = const OnionSkinSettings(),
     this.currentFrame = 0,
@@ -751,8 +759,8 @@ class CanvasAreaState extends State<CanvasArea> {
   // 現在のツールに関係なく、中クリックドラッグ中は常にキャンバスを平行移動する。
   bool _middleClickPanning = false;
   Offset? _middleClickLastScreenPos;
-  // トーン・スタンプ・投げ縄塗りの本処理はisolate側で都度インスタンス化するため
-  // （runToneStrokeInIsolate等を参照）、ここではエンジンインスタンスを保持しない。
+  // 投げ縄塗りの本処理はisolate側で都度インスタンス化するため
+  // （runLassoFillInIsolate等を参照）、ここではエンジンインスタンスを保持しない。
 
   // ─── キャンバスの平行移動・拡大縮小・回転 ────────────────
   // Flutter標準のInteractiveViewerは回転ジェスチャーに非対応のため、独自の
@@ -915,10 +923,14 @@ class CanvasAreaState extends State<CanvasArea> {
   Path? _selectionClip;
 
   // ─── ペンサブツール：トーン自由描画・スタンプ ─────────────────────────
-  // ライブ中は軌跡のプレビューのみ表示し、指を離した時点で一括してタイルへ
-  // 書き戻す（毎ポインタ移動でキャンバス全体を読み書きすると低スペック端末で
-  // 重くなるため）。
-  List<Offset> _subToolStrokePoints = [];
+  // ペンと同じく、描いている間から選んだトーン・スタンプをそのままタイルへ
+  // 描く（動いた分だけ描くので、キャンバス全体は読み書きしない）。
+  _SubToolStrokeJob? _subToolStroke;
+
+  /// 描き始めを待っているトーン・スタンプの線の数（絵の素材の読み込み・
+  /// 前の描き込みの終わりを待つ間）。
+  int _subToolStrokesWaiting = 0;
+  final SubToolTextures _subToolTextures = SubToolTextures();
 
   bool _engineInitialized = false;
 
@@ -991,8 +1003,12 @@ class CanvasAreaState extends State<CanvasArea> {
   // ─── 指ツール（歪み） ───────────────────────────────────────
   // ストローク中はこのバッファを読み書きの起点にする（ストローク終了時に
   // 破棄）。指でなぞった方向へピクセルを押し流すLiquify系の「押す」効果。
-  Uint8List? _warpBuffer;
+  FingerWarpStroke? _warpStroke;
   Offset? _warpLastPos;
+
+  /// Counts the warp strokes: a layer read that finishes after its stroke
+  /// ended does not become the next stroke's.
+  int _warpGeneration = 0;
 
   @override
   void initState() {
@@ -1069,6 +1085,10 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     if (!identical(oldWidget.imagePlacement, widget.imagePlacement)) {
       _clearPlacementDrag();
+    }
+    if (oldWidget.currentTool != widget.currentTool ||
+        oldWidget.currentSubTool != widget.currentSubTool) {
+      _prepareSubToolTexture();
     }
     if (targetChanged) {
       // The next frame can arrive while the previous frame is rasterizing.
@@ -1428,6 +1448,13 @@ class CanvasAreaState extends State<CanvasArea> {
       _undoRecordingLayerKey = null;
     }
     _bucketGesture = null;
+    final subToolStroke = _subToolStroke;
+    _subToolStroke = null;
+    subToolStroke?.cancelled = true;
+    if (subToolStroke?.live != null && _undoRecordingLayerKey != null) {
+      _tileManager.cancelUndoRecordingAndRestore();
+      _undoRecordingLayerKey = null;
+    }
     _holdEyedropperTimer?.cancel();
     meshSourceImage?.dispose();
     _meshBaseImage?.dispose();
@@ -2250,9 +2277,7 @@ class CanvasAreaState extends State<CanvasArea> {
       // パームリジェクション：スタイラス使用中（isStylusActive）のみタッチを無視する。
       // タッチのみの端末・スタイラス未使用時はタッチでも通常通り描画できる。
       _syncBrushAndColor();
-      setState(() {
-        _subToolStrokePoints = [canvasPos];
-      });
+      _beginSubToolStroke(canvasPos);
       return;
     }
     if (widget.currentTool == DrawingTool.finger) {
@@ -2412,9 +2437,7 @@ class CanvasAreaState extends State<CanvasArea> {
             widget.currentSubTool == PenSubTool.stamp)) {
       // パームリジェクション：スタイラス使用中（isStylusActive）のみタッチを無視する。
       // タッチのみの端末・スタイラス未使用時はタッチでも通常通り描画できる。
-      setState(
-        () => _subToolStrokePoints = [..._subToolStrokePoints, canvasPos],
-      );
+      _continueSubToolStroke(canvasPos);
       return;
     }
     if (widget.currentTool == DrawingTool.finger) {
@@ -2553,18 +2576,9 @@ class CanvasAreaState extends State<CanvasArea> {
       return;
     }
     if (widget.currentTool == DrawingTool.pen &&
-        widget.currentSubTool == PenSubTool.tone) {
-      _commitToneStroke();
-      setState(() => _subToolStrokePoints = []);
-      // スタイラス操作の終了はポインター種別に関わらずここで確定する
-      // （スタイラス自体のUpイベントでのみisStylusActiveを確実に解除するため）。
-      _inputHandler.onPointerUp(event);
-      return;
-    }
-    if (widget.currentTool == DrawingTool.pen &&
-        widget.currentSubTool == PenSubTool.stamp) {
-      _commitStampStroke();
-      setState(() => _subToolStrokePoints = []);
+        (widget.currentSubTool == PenSubTool.tone ||
+            widget.currentSubTool == PenSubTool.stamp)) {
+      _endSubToolStroke();
       // スタイラス操作の終了はポインター種別に関わらずここで確定する
       // （スタイラス自体のUpイベントでのみisStylusActiveを確実に解除するため）。
       _inputHandler.onPointerUp(event);
@@ -2869,22 +2883,113 @@ class CanvasAreaState extends State<CanvasArea> {
 
   // ─── ペンサブツール：トーン自由描画・スタンプ ─────────────────────────
 
-  /// トーン自由描画を確定する（現在色で描画・サイズ一定・
-  /// 回転なし・密度なし・散布なし）。ドラッグ中はプレビューのみで、
-  /// 指を離した時点でまとめてタイルへ反映する。
-  void _commitToneStroke() {
-    final points = _subToolStrokePoints.toList(growable: false);
-    if (points.isEmpty) return;
-    final toneService = context.read<ToneService>();
-    final tone = toneService.currentTone;
-    if (tone == null) return;
+  /// トーン・スタンプの線を始める。ペンと同じく、押した所から選んだ
+  /// トーン・スタンプをそのままタイルへ描き、離したら1手として残す。
+  /// 絵の素材（トーンの模様・スタンプの画像）がまだ無いときは、読み込む
+  /// 間の点をためて、読み込めたらまとめて描く。
+  void _beginSubToolStroke(Offset canvasPos) {
+    _cancelSubToolStroke();
+    final target = _commitTarget();
+    final maker = widget.currentSubTool == PenSubTool.tone
+        ? _toneStrokeMaker(target)
+        : _stampStrokeMaker(target);
+    if (maker == null) return;
+    final job = _SubToolStrokeJob(target)..pending.add(canvasPos);
+    _subToolStroke = job;
+    final now = maker.now;
+    if (now != null &&
+        _subToolStrokesWaiting == 0 &&
+        !_tileManager.isRecordingUndo) {
+      _startSubToolStroke(job, now);
+      return;
+    }
+    // Strokes start in the order they were drawn, each after the commits
+    // queued before it and once no other stroke is being recorded.
+    _subToolStrokesWaiting++;
+    _artworkCommits = _artworkCommits.then((_) async {
+      try {
+        final live = now ?? await maker.later();
+        while (mounted &&
+            !job.cancelled &&
+            identical(target.tiles, _tileManager) &&
+            _tileManager.isRecordingUndo) {
+          await Future<void>.delayed(const Duration(milliseconds: 16));
+        }
+        if (live == null ||
+            job.cancelled ||
+            !mounted ||
+            !identical(target.tiles, _tileManager)) {
+          return;
+        }
+        _startSubToolStroke(job, live);
+      } catch (error, stack) {
+        AppErrorReporter.record(error, stack);
+      } finally {
+        _subToolStrokesWaiting--;
+      }
+    });
+  }
+
+  void _startSubToolStroke(_SubToolStrokeJob job, LiveSubToolStroke live) {
+    _beginTileUndo(target: job.target);
+    job.live = live;
+    var changed = false;
+    for (final point in job.pending) {
+      if (live.add(point)) changed = true;
+    }
+    job.pending.clear();
+    if (job.lifted) {
+      _finishSubToolStroke(job);
+    } else if (changed) {
+      _scheduleComposite();
+    }
+  }
+
+  void _continueSubToolStroke(Offset canvasPos) {
+    final job = _subToolStroke;
+    if (job == null) return;
+    final live = job.live;
+    if (live == null) {
+      job.pending.add(canvasPos);
+    } else if (live.add(canvasPos)) {
+      _scheduleComposite();
+    }
+  }
+
+  void _endSubToolStroke() {
+    final job = _subToolStroke;
+    _subToolStroke = null;
+    if (job == null) return;
+    job.lifted = true;
+    if (job.live != null) _finishSubToolStroke(job);
+  }
+
+  void _finishSubToolStroke(_SubToolStrokeJob job) {
+    job.live!.finish();
+    _scheduleComposite();
+    _finishTileUndo();
+  }
+
+  /// 描いている途中のトーン・スタンプの線を、描いた分ごと取りやめる。
+  void _cancelSubToolStroke() {
+    final job = _subToolStroke;
+    _subToolStroke = null;
+    if (job == null) return;
+    job.cancelled = true;
+    if (job.live != null && _undoRecordingLayerKey != null) {
+      _cancelTileUndoAndRestore();
+    }
+  }
+
+  /// トーン自由描画（現在色で描画・サイズ一定・回転なし・密度なし・
+  /// 散布なし）。消しゴムのときはトーンの形で消す。
+  _SubToolStrokeMaker? _toneStrokeMaker(_CommitTarget target) {
+    final tone = context.read<ToneService>().currentTone;
+    if (tone == null) return null;
     final bs = context.read<BrushService>();
     final brushSize = widget.toolBrushSize ?? bs.currentBrush?.size ?? 20;
     final brushOpacity =
         widget.toolBrushOpacity ?? bs.currentBrush?.opacity ?? 100;
-    final target = _commitTarget();
-    final w = _tileManager.canvasWidth;
-    final h = _tileManager.canvasHeight;
     final erase = widget.isEraser;
     final c = bs.currentColor;
     final color = ui.Color.fromARGB(
@@ -2893,75 +2998,95 @@ class CanvasAreaState extends State<CanvasArea> {
       (c.g * 255).round().clamp(0, 255),
       (c.b * 255).round().clamp(0, 255),
     );
-    _queueArtworkCommit(target, () async {
-      final toneSize = toneTileSize(tone);
-      await ensureToneTextureLoaded(tone, size: toneSize);
-      final texture = generateBuiltInToneTexture(tone, size: toneSize);
-      final canvasData = await target.tiles.readLayerPixels(target.key);
-      if (canvasData == null) return null;
-      // 低スペック端末でのUIスレッドブロックを避けるため、フルキャンバスの
-      // 描画処理はバックグラウンドisolateで実行する。
-      final result = await compute(runToneStrokeInIsolate, (
-        erase: erase,
-        points: points,
-        brushSize: brushSize,
-        color: color,
-        canvasData: canvasData,
-        canvasWidth: w,
-        canvasHeight: h,
-        toneTexture: texture,
-        toneWidth: toneSize,
-        toneHeight: toneSize,
-        opacity: brushOpacity,
-      ));
-      return (before: canvasData, after: result);
-    });
+    final toneSize = toneTileSize(tone);
+    LiveSubToolStroke stroke(Uint8List texture) => LiveToneStroke(
+      tiles: target.tiles,
+      layerKey: target.key,
+      brushSize: brushSize,
+      color: color,
+      opacity: brushOpacity,
+      texture: texture,
+      textureWidth: toneSize,
+      textureHeight: toneSize,
+      erase: erase,
+    );
+    final ready = _subToolTextures.readyTone(tone, toneSize);
+    return (
+      now: ready == null ? null : stroke(ready),
+      later: () async =>
+          stroke(await _subToolTextures.loadTone(tone, toneSize)),
+    );
   }
 
-  /// スタンプ描画を確定する（ベタ塗りは描画色を使用・
-  /// ブラシサイズ連動・回転／密度／散布対応）。
-  void _commitStampStroke() {
-    // Capture the input before pointer-up clears the live stroke preview.
-    final stampPoints = _subToolStrokePoints.toList(growable: false);
-    if (stampPoints.isEmpty) return;
-    final stampService = context.read<StampService>();
-    final stamp = stampService.currentStamp;
-    if (stamp == null) return;
+  /// スタンプ描画（ベタ塗りは描画色を使用・ブラシサイズ連動・
+  /// 回転／密度／散布対応）。
+  _SubToolStrokeMaker? _stampStrokeMaker(_CommitTarget target) {
+    final stamp = context.read<StampService>().currentStamp;
+    if (stamp == null) return null;
     final bs = context.read<BrushService>();
     final stampSize = widget.toolBrushSize ?? bs.currentBrush?.size ?? 40;
     final color = bs.currentColor;
-    final target = _commitTarget();
-    final w = _tileManager.canvasWidth;
-    final h = _tileManager.canvasHeight;
-    _queueArtworkCommit(target, () async {
-      // Enough texels for the drawn size: no enlarged, stair-stepped edges.
-      final texSize = stampTextureSizeFor(stamp, stampSize);
-      final texture = await generateBuiltInStampTexture(
-        stamp,
-        size: texSize,
-        renderedSize: stampSize,
-        color: color,
-      );
-      final canvasData = await target.tiles.readLayerPixels(target.key);
-      if (canvasData == null) return null;
-      // 低スペック端末でのUIスレッドブロックを避けるため、フルキャンバスの
-      // スタンプ合成処理はバックグラウンドisolateで実行する。
-      final result = await compute(runStampStrokeInIsolate, (
-        canvasData: canvasData,
-        width: w,
-        height: h,
-        texture: texture,
-        texSize: texSize,
-        points: stampPoints,
+    // Enough texels for the drawn size: no enlarged, stair-stepped edges.
+    final texSize = stampTextureSizeFor(stamp, stampSize);
+    LiveSubToolStroke stroke(Uint8List texture) => LiveStampStroke(
+      tiles: target.tiles,
+      layerKey: target.key,
+      stamp: PreparedStamp(
+        texture,
+        texSize,
+        stampSize,
+        premultiplied: true,
+        smooth: !stamp.pixelMode,
+      ),
+      placer: StampPathPlacer(
         stampSize: stampSize,
+        density: stamp.density,
         rotation: stamp.rotation,
         scatter: stamp.scatter * stampSize,
-        density: stamp.density,
-        opacity: 100, // Already applied by generateBuiltInStampTexture.
-        smooth: !stamp.pixelMode,
-      ));
-      return (before: canvasData, after: result);
-    });
+      ),
+      // The stamp's own opacity is already in its texture.
+    );
+    final ready = _subToolTextures.readyStamp(stamp, texSize, stampSize, color);
+    return (
+      now: ready == null ? null : stroke(ready),
+      later: () async => stroke(
+        await _subToolTextures.loadStamp(stamp, texSize, stampSize, color),
+      ),
+    );
+  }
+
+  /// トーン・スタンプを選んだときに、今の設定の絵の素材を先に用意しておく
+  /// （最初の線を押したその場から描けるように）。
+  void _prepareSubToolTexture() {
+    if (widget.currentTool != DrawingTool.pen) return;
+    final subTool = widget.currentSubTool;
+    if (subTool == PenSubTool.tone) {
+      final tone = context.read<ToneService>().currentTone;
+      if (tone == null) return;
+      final size = toneTileSize(tone);
+      if (_subToolTextures.readyTone(tone, size) != null) return;
+      unawaited(
+        _subToolTextures
+            .loadTone(tone, size)
+            .then<void>((_) {}, onError: AppErrorReporter.record),
+      );
+    } else if (subTool == PenSubTool.stamp) {
+      final stamp = context.read<StampService>().currentStamp;
+      if (stamp == null) return;
+      final bs = context.read<BrushService>();
+      final stampSize = widget.toolBrushSize ?? bs.currentBrush?.size ?? 40;
+      final texSize = stampTextureSizeFor(stamp, stampSize);
+      final color = bs.currentColor;
+      if (_subToolTextures.readyStamp(stamp, texSize, stampSize, color) !=
+          null) {
+        return;
+      }
+      unawaited(
+        _subToolTextures
+            .loadStamp(stamp, texSize, stampSize, color)
+            .then<void>((_) {}, onError: AppErrorReporter.record),
+      );
+    }
   }
 
   /// スポイトは表示中の全レイヤーを不透明度・ブレンドモード・クリッピングを
@@ -3818,7 +3943,8 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     switch (widget.currentTool) {
       case DrawingTool.finger || DrawingTool.blur || DrawingTool.mosaic:
-        _warpBuffer = null;
+        _warpGeneration++;
+        _warpStroke = null;
         _warpLastPos = null;
         if (_undoRecordingLayerKey != null) _cancelTileUndoAndRestore();
       case DrawingTool.shape:
@@ -3845,9 +3971,7 @@ class CanvasAreaState extends State<CanvasArea> {
           setState(() => _lassoPoints = []);
         }
       case DrawingTool.pen:
-        if (_subToolStrokePoints.isNotEmpty) {
-          setState(() => _subToolStrokePoints = []);
-        }
+        _cancelSubToolStroke();
       default:
         break;
     }
@@ -4454,26 +4578,49 @@ class CanvasAreaState extends State<CanvasArea> {
   // ストローク開始時に現在レイヤーの合成画像をバッファへ読み込み、以後の
   // 移動ごとにドラッグ方向・距離に応じて円形の範囲内のピクセルを再配置する
   // （中心付近ほど大きく動き、範囲の外縁でなめらかに0へ収束する）。
+  // 範囲はツールの太さ、どれだけ指に付いてくるかは度合い。
+
+  /// 指先・ぼかし・モザイクの度合い（1〜100）。
+  int get _toolStrength =>
+      widget.toolStrength ??
+      switch (widget.currentTool) {
+        DrawingTool.blur => FingerToolStrength.blurDefault,
+        DrawingTool.mosaic => FingerToolStrength.mosaicDefault,
+        _ => FingerToolStrength.warpDefault,
+      };
+
+  /// 指先・ぼかし・モザイクの太さ（効く範囲は半径がこの1.5倍の円）。
+  double get _fingerToolSize =>
+      widget.toolBrushSize ??
+      context.read<BrushService>().currentBrush?.size ??
+      20;
 
   void _handleFingerDown(Offset canvasPos) {
     _beginTileUndo();
     _warpLastPos = canvasPos;
-    _tileManager.compositeLayerToImage(_tileKeyFor(_layerId)).then((
-      image,
-    ) async {
+    final generation = ++_warpGeneration;
+    final tiles = _tileManager;
+    final key = _tileKeyFor(_layerId);
+    tiles.compositeLayerToImage(key).then((image) async {
       final byteData = await image.toByteData(
         format: ui.ImageByteFormat.rawRgba,
       );
       image.dispose();
-      if (!mounted) return;
-      _warpBuffer = byteData?.buffer.asUint8List();
+      if (!mounted || byteData == null || generation != _warpGeneration) {
+        return;
+      }
+      _warpStroke = FingerWarpStroke(
+        tiles: tiles,
+        layerKey: key,
+        buffer: byteData.buffer.asUint8List(),
+      );
     });
   }
 
   void _handleFingerMove(Offset canvasPos) {
-    final buffer = _warpBuffer;
+    final stroke = _warpStroke;
     final last = _warpLastPos;
-    if (buffer == null || last == null) {
+    if (stroke == null || last == null) {
       _warpLastPos = canvasPos;
       return;
     }
@@ -4481,11 +4628,19 @@ class CanvasAreaState extends State<CanvasArea> {
     _warpLastPos = canvasPos;
     // バッファ読み込み完了前（非同期）にごく僅かに動いただけの場合は無視する。
     if (delta.distance < 0.5) return;
-    _applyFingerWarp(buffer, canvasPos, delta);
+    final changed = stroke.push(
+      canvasPos,
+      delta,
+      radius: _fingerToolSize * 1.5,
+      follow: FingerToolStrength.warpFollow(_toolStrength),
+      selection: _recordingSelection,
+    );
+    if (changed) _scheduleComposite();
   }
 
   void _handleFingerUp() {
-    _warpBuffer = null;
+    _warpGeneration++;
+    _warpStroke = null;
     _warpLastPos = null;
     if (_undoRecordingLayerKey != null) {
       _finishTileUndo();
@@ -4493,6 +4648,7 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   // ガウスぼかし・モザイクツール：指でなぞるように円形範囲にフィルターを連続適用する。
+  // 範囲はツールの太さ、ぼかしの強さ・モザイクの粗さは度合い。
   final FilterEngine _filterEngine = FilterEngine();
 
   void _handleBlurMosaicDown(Offset canvasPos) {
@@ -4514,194 +4670,19 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   void _applyBlurMosaic(Offset center) {
-    final w = _tileManager.canvasWidth;
-    final h = _tileManager.canvasHeight;
-    final brushSize =
-        widget.toolBrushSize ??
-        context.read<BrushService>().currentBrush?.size ??
-        20;
-    final radius = (brushSize * 1.5).round().clamp(4, 300);
-    final isMosaic = widget.currentTool == DrawingTool.mosaic;
-    final cx = center.dx.round();
-    final cy = center.dy.round();
-    final strength = (brushSize / 10).clamp(1.0, 8.0);
-    final block = strength.round().clamp(2, 16);
-    // The filter reads the real pixels around the circle too (only the
-    // circle was read before, the rest stayed transparent, and the blur and
-    // the mosaic blocks at the circle's edge mixed in that transparency: a
-    // light ring on a filled area). The mosaic's blocks keep to one grid on
-    // the canvas, so dabs next to each other line up.
-    final margin = isMosaic ? 0 : (strength * 3).ceil();
-    var minX = cx - radius - margin;
-    var minY = cy - radius - margin;
-    var maxX = cx + radius + margin;
-    var maxY = cy + radius + margin;
-    if (isMosaic) {
-      minX = (minX / block).floor() * block;
-      minY = (minY / block).floor() * block;
-      maxX = (maxX / block).floor() * block + block - 1;
-      maxY = (maxY / block).floor() * block + block - 1;
-    }
-    // Clamped to the canvas, the start stays on the grid (0 is on it).
-    minX = minX.clamp(0, w - 1);
-    minY = minY.clamp(0, h - 1);
-    maxX = maxX.clamp(0, w - 1);
-    maxY = maxY.clamp(0, h - 1);
-    if (minX >= maxX || minY >= maxY) return;
-    final regionW = maxX - minX + 1;
-    final regionH = maxY - minY + 1;
-    final region = Uint8List(regionW * regionH * 4);
-    final key = _tileKeyFor(_layerId);
-    // 対象範囲のピクセルをタイルから読み出す（読むだけなので、タイルを作らない）
-    for (int y = minY; y <= maxY; y++) {
-      for (int x = minX; x <= maxX; x++) {
-        final tile = _tileManager.getTile(
-          key,
-          x ~/ TileManager.tileSize,
-          y ~/ TileManager.tileSize,
-        );
-        if (tile == null) continue;
-        final lx = x % TileManager.tileSize;
-        final ly = y % TileManager.tileSize;
-        final ti = (ly * TileManager.tileSize + lx) * 4;
-        final ri = ((y - minY) * regionW + (x - minX)) * 4;
-        region[ri] = tile[ti];
-        region[ri + 1] = tile[ti + 1];
-        region[ri + 2] = tile[ti + 2];
-        region[ri + 3] = tile[ti + 3];
-      }
-    }
-    // フィルター適用
-    final processed = isMosaic
-        ? _filterEngine.applyMosaic(region, regionW, regionH, block)
-        : _filterEngine.applyGaussianBlur(region, regionW, regionH, strength);
-    // 結果を書き戻す（円形マスク内のみ）
-    bool changed = false;
-    for (int y = minY; y <= maxY; y++) {
-      for (int x = minX; x <= maxX; x++) {
-        final dist = math.sqrt(
-          (x - cx) * (x - cx) + (y - cy) * (y - cy).toDouble(),
-        );
-        if (dist > radius || _recordingSelection?[y * w + x] == 0) continue;
-        final tx = x ~/ TileManager.tileSize;
-        final ty = y ~/ TileManager.tileSize;
-        final tile = _tileManager.getOrCreateTile(key, tx, ty);
-        final lx = x % TileManager.tileSize;
-        final ly = y % TileManager.tileSize;
-        final ti = (ly * TileManager.tileSize + lx) * 4;
-        final ri = ((y - minY) * regionW + (x - minX)) * 4;
-        tile[ti] = processed[ri];
-        tile[ti + 1] = processed[ri + 1];
-        tile[ti + 2] = processed[ri + 2];
-        tile[ti + 3] = processed[ri + 3];
-        _tileManager.markDirty(key, tx, ty);
-        changed = true;
-      }
-    }
+    final strength = _toolStrength;
+    final changed = blurOrMosaicDab(
+      _tileManager,
+      _tileKeyFor(_layerId),
+      center,
+      radius: (_fingerToolSize * 1.5).round().clamp(4, 300),
+      mosaic: widget.currentTool == DrawingTool.mosaic,
+      blurStrength: FingerToolStrength.blurStrength(strength),
+      block: FingerToolStrength.mosaicBlock(strength),
+      selection: _recordingSelection,
+      engine: _filterEngine,
+    );
     if (changed) _scheduleComposite();
-  }
-
-  /// [center]を中心とした円形範囲内のピクセルを、[delta]方向へ押し流す。
-  /// [buffer]はストローク開始時点のスナップショットを直接書き換えていく
-  /// （読み取り元は毎回そのイベント開始前の状態をコピーして使うため、同一
-  /// 移動イベント内での自己参照によるにじみは生じない）。
-  void _applyFingerWarp(Uint8List buffer, Offset center, Offset delta) {
-    final w = _tileManager.canvasWidth;
-    final h = _tileManager.canvasHeight;
-    final brushSize =
-        widget.toolBrushSize ??
-        context.read<BrushService>().currentBrush?.size ??
-        20;
-    final radius = brushSize * 1.5;
-    if (radius < 2) return;
-    final minX = (center.dx - radius).floor().clamp(0, w - 1);
-    final maxX = (center.dx + radius).ceil().clamp(0, w - 1);
-    final minY = (center.dy - radius).floor().clamp(0, h - 1);
-    final maxY = (center.dy + radius).ceil().clamp(0, h - 1);
-    if (minX > maxX || minY > maxY) return;
-
-    // 読み取り元は今回の移動イベント開始時点のスナップショット（範囲分のみ複製）。
-    final srcSnapshot = Uint8List.fromList(buffer);
-
-    bool changed = false;
-    final key = _tileKeyFor(_layerId);
-    for (int y = minY; y <= maxY; y++) {
-      for (int x = minX; x <= maxX; x++) {
-        final dist = math.sqrt(
-          (x - center.dx) * (x - center.dx) + (y - center.dy) * (y - center.dy),
-        );
-        if (dist > radius || _recordingSelection?[y * w + x] == 0) continue;
-        final t = 1.0 - (dist / radius);
-        final falloff = t * t * (3.0 - 2.0 * t); // smoothstep
-        if (falloff <= 0) continue;
-        final srcX = x - delta.dx * falloff;
-        final srcY = y - delta.dy * falloff;
-        final sampled = _sampleBilinear(srcSnapshot, w, h, srcX, srcY);
-        final idx = (y * w + x) * 4;
-        buffer[idx] = sampled[0];
-        buffer[idx + 1] = sampled[1];
-        buffer[idx + 2] = sampled[2];
-        buffer[idx + 3] = sampled[3];
-
-        final tx = x ~/ TileManager.tileSize;
-        final ty = y ~/ TileManager.tileSize;
-        final tile = _tileManager.getOrCreateTile(key, tx, ty);
-        final lx = x % TileManager.tileSize;
-        final ly = y % TileManager.tileSize;
-        _tileManager.setPixel(
-          tile,
-          lx,
-          ly,
-          sampled[0],
-          sampled[1],
-          sampled[2],
-          sampled[3],
-        );
-        _tileManager.markDirty(key, tx, ty);
-        changed = true;
-      }
-    }
-    if (changed) _scheduleComposite();
-  }
-
-  /// (x, y)地点（実数座標）のRGBAをバイリニア補間でサンプリングする。
-  /// 範囲外は透明を返す。
-  List<int> _sampleBilinear(
-    Uint8List buffer,
-    int w,
-    int h,
-    double x,
-    double y,
-  ) {
-    if (x < 0 || y < 0 || x >= w - 1 || y >= h - 1) {
-      final ix = x.round().clamp(0, w - 1);
-      final iy = y.round().clamp(0, h - 1);
-      if (x < -1 || y < -1 || x > w || y > h) return const [0, 0, 0, 0];
-      final idx = (iy * w + ix) * 4;
-      return [buffer[idx], buffer[idx + 1], buffer[idx + 2], buffer[idx + 3]];
-    }
-    final x0 = x.floor();
-    final y0 = y.floor();
-    final x1 = x0 + 1;
-    final y1 = y0 + 1;
-    final fx = x - x0;
-    final fy = y - y0;
-    List<int> at(int px, int py) {
-      final idx = (py * w + px) * 4;
-      return [buffer[idx], buffer[idx + 1], buffer[idx + 2], buffer[idx + 3]];
-    }
-
-    final c00 = at(x0, y0);
-    final c10 = at(x1, y0);
-    final c01 = at(x0, y1);
-    final c11 = at(x1, y1);
-    final result = <int>[];
-    for (int i = 0; i < 4; i++) {
-      final top = c00[i] * (1 - fx) + c10[i] * fx;
-      final bottom = c01[i] * (1 - fx) + c11[i] * fx;
-      result.add((top * (1 - fy) + bottom * fy).round().clamp(0, 255));
-    }
-    return result;
   }
 
   // ─── 定規の編集（移動・回転・サイズ変更・消失点移動） ───────────
@@ -6002,7 +5983,6 @@ class CanvasAreaState extends State<CanvasArea> {
             lensStrokeErases:
                 widget.filterLensMask?.tool == FilterLensMaskTool.eraser,
             lassoPoints: _lassoPoints,
-            subToolStrokePoints: _subToolStrokePoints,
             activeRuler: widget.activeRuler,
             shapeKind: widget.shapeKind,
             shapeStart: _shapeStart,
@@ -6238,7 +6218,6 @@ class _CanvasPainter extends CustomPainter {
   /// owner's choice, 2026-11-27; before, it covered the picture in both).
   final bool currentIsSelectionLayer;
   final List<Offset> lassoPoints;
-  final List<Offset> subToolStrokePoints;
   final Ruler? activeRuler;
   final ShapeKind shapeKind;
   final Offset? shapeStart;
@@ -6308,7 +6287,6 @@ class _CanvasPainter extends CustomPainter {
     required this.onionSettings,
     required this.onionEngine,
     required this.lassoPoints,
-    this.subToolStrokePoints = const [],
     this.project,
     this.compositeImage,
     this.belowImage,
@@ -6717,8 +6695,7 @@ class _CanvasPainter extends CustomPainter {
     }
 
     final clip = selectionClip;
-    final clipStrokePreview =
-        clip != null && (subToolStrokePoints.length > 1 || shapeStart != null);
+    final clipStrokePreview = clip != null && shapeStart != null;
     if (clipStrokePreview) {
       final canvasPx = canvasPixelSizeOf(project);
       final transform =
@@ -6730,28 +6707,6 @@ class _CanvasPainter extends CustomPainter {
           );
       canvas.save();
       canvas.clipPath(clip.transform(transform.storage), doAntiAlias: false);
-    }
-
-    // トーン自由描画・スタンプのストロークプレビュー（確定は指を離した時点）
-    if (subToolStrokePoints.length > 1) {
-      final canvasPx = canvasPixelSizeOf(project);
-      final sx = drawingRect.width / canvasPx.width;
-      final sy = drawingRect.height / canvasPx.height;
-      final path = Path();
-      path.moveTo(
-        drawingRect.left + subToolStrokePoints.first.dx * sx,
-        drawingRect.top + subToolStrokePoints.first.dy * sy,
-      );
-      for (final p in subToolStrokePoints.skip(1)) {
-        path.lineTo(drawingRect.left + p.dx * sx, drawingRect.top + p.dy * sy);
-      }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = ThemeService.activeColorScheme.tertiary
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0,
-      );
     }
 
     // 図形ツール：ゴムバンドプレビュー（指を離すまで確定しない）
@@ -7481,7 +7436,6 @@ class _CanvasPainter extends CustomPainter {
       old.lensStrokeScreenRadius != lensStrokeScreenRadius ||
       old.lensStrokeErases != lensStrokeErases ||
       old.lassoPoints != lassoPoints ||
-      old.subToolStrokePoints != subToolStrokePoints ||
       old.activeRuler != activeRuler ||
       old.shapeKind != shapeKind ||
       old.shapeStart != shapeStart ||
@@ -7537,6 +7491,31 @@ typedef _CommitTarget = ({
   Uint8List? selection,
   bool locksOpacity,
 });
+
+/// How a tone or stamp stroke gets drawn: [now] when its texture is already
+/// at hand, else [later] (null when it cannot be made).
+typedef _SubToolStrokeMaker = ({
+  LiveSubToolStroke? now,
+  Future<LiveSubToolStroke?> Function() later,
+});
+
+/// One tone or stamp stroke. The points that arrive before it can be drawn
+/// (its texture loading, an earlier commit writing) wait in [pending].
+class _SubToolStrokeJob {
+  _SubToolStrokeJob(this.target);
+
+  final _CommitTarget target;
+  final List<Offset> pending = [];
+
+  /// Set once the stroke draws on the tiles (its undo recording is open).
+  LiveSubToolStroke? live;
+
+  /// The pointer was lifted.
+  bool lifted = false;
+
+  /// Given up (another finger, the OS took the pointer, a new stroke).
+  bool cancelled = false;
+}
 
 enum _LayerRefusal {
   /// The layer is locked.

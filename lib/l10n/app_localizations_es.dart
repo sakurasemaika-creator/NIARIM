@@ -7116,6 +7116,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get canvasBrushSliderToggleLabel => 'Detalles';
 
   @override
+  String get canvasFingerRangeLabel => 'Alcance';
+
+  @override
+  String get canvasFingerStrengthLabel => 'Intensidad';
+
+  @override
   String get helpMeshTransformTitle =>
       'Transformación libre / Deformación de malla';
 
@@ -9279,6 +9285,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String customAutomationStepBrushOpacity(int opacity) {
     return 'Opacidad del pincel $opacity%';
+  }
+
+  @override
+  String customAutomationStepToolStrength(int value) {
+    return 'Intensidad de la herramienta $value';
   }
 
   @override

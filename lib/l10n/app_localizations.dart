@@ -12015,6 +12015,18 @@ abstract class AppLocalizations {
   /// **'詳細'**
   String get canvasBrushSliderToggleLabel;
 
+  /// No description provided for @canvasFingerRangeLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'範囲'**
+  String get canvasFingerRangeLabel;
+
+  /// No description provided for @canvasFingerStrengthLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'度合い'**
+  String get canvasFingerStrengthLabel;
+
   /// No description provided for @helpMeshTransformTitle.
   ///
   /// In ja, this message translates to:
@@ -15746,6 +15758,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'ブラシの不透明度 {opacity}%'**
   String customAutomationStepBrushOpacity(int opacity);
+
+  /// No description provided for @customAutomationStepToolStrength.
+  ///
+  /// In ja, this message translates to:
+  /// **'ツールの度合い {value}'**
+  String customAutomationStepToolStrength(int value);
 
   /// No description provided for @customAutomationStepTool.
   ///

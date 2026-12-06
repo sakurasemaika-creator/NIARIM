@@ -65,6 +65,11 @@ String customAutomationStepLabel(
       if (opacity != null) {
         return l10n.customAutomationStepBrushOpacity(opacity.round());
       }
+    case 'canvas.toolStrength':
+      final strength = number('value');
+      if (strength != null) {
+        return l10n.customAutomationStepToolStrength(strength.round());
+      }
     case 'canvas.tool':
       final tool = args['tool'];
       if (tool is String) {

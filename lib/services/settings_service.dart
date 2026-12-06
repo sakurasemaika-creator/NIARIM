@@ -80,6 +80,17 @@ class SettingsService extends ChangeNotifier {
   int _toolbarSizeLevel = 3;
   final _toolThickness = <String, double>{};
   final _toolOpacities = <String, int>{};
+  // How strongly the finger (warp), blur and mosaic tools work (1-100).
+  final _toolStrengths = <String, int>{};
+
+  int? toolStrength(String tool) => _toolStrengths[tool];
+
+  Future<void> rememberToolStrength(String tool, int value) async {
+    if (value < 1 || value > 100 || _toolStrengths[tool] == value) return;
+    _toolStrengths[tool] = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('tool_strength_$tool', _toolStrengths[tool]!);
+  }
 
   int? toolOpacity(String tool) => _toolOpacities[tool];
 
@@ -1044,6 +1055,16 @@ class SettingsService extends ChangeNotifier {
       final value = prefs.readInt(key);
       if (value != null && value >= 0 && value <= 100) {
         _toolOpacities[key.substring(opacityPrefix.length)] = value;
+      }
+    }
+    const strengthPrefix = 'tool_strength_';
+    _toolStrengths.clear();
+    for (final key in prefs.getKeys().where(
+      (key) => key.startsWith(strengthPrefix),
+    )) {
+      final value = prefs.readInt(key);
+      if (value != null && value >= 1 && value <= 100) {
+        _toolStrengths[key.substring(strengthPrefix.length)] = value;
       }
     }
     _defaultFps = prefs.readInt('default_fps') ?? 12;

@@ -36,6 +36,7 @@ class CustomAutomationService extends ChangeNotifier {
   static const Set<String> _coalescibleCommands = {
     'canvas.brushSize',
     'canvas.brushOpacity',
+    'canvas.toolStrength',
     'canvas.color',
   };
 

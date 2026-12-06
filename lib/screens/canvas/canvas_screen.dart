@@ -55,6 +55,7 @@ import '../../engine/text_render.dart';
 import '../../engine/undo_manager.dart';
 import '../../engine/custom_automation_executor.dart';
 import '../../engine/filter_lens_mask.dart';
+import '../../engine/finger_tool_strokes.dart' show FingerToolStrength;
 import '../../l10n/app_localizations.dart';
 import '../../utils/duplicate_name.dart';
 import '../../models/filter_canvas_gizmo.dart';
@@ -160,6 +161,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   int _brushOpacity = 100;
   final _toolBrushSizes = <(DrawingTool, PenSubTool?), double>{};
   final _toolBrushOpacities = <(DrawingTool, PenSubTool?), int>{};
+  final _toolStrengths = <DrawingTool, int>{};
 
   (DrawingTool, PenSubTool?) get _brushControlTarget =>
       (_currentTool, _currentTool == DrawingTool.pen ? _currentSubTool : null);
@@ -175,6 +177,38 @@ class _CanvasScreenState extends State<CanvasScreen> {
   int? get _toolBrushOpacity =>
       _toolBrushOpacities[_brushControlTarget] ??
       context.read<SettingsService>().toolOpacity(_brushThicknessKey);
+
+  /// 指先（歪み）・ぼかし・モザイクの度合い（1〜100）。ほかのツールはnull。
+  /// 太さ・不透明度の行は、このツールでは「範囲」と「度合い」になる。
+  int? get _toolStrength => switch (_currentTool) {
+    DrawingTool.finger || DrawingTool.blur || DrawingTool.mosaic =>
+      _toolStrengths[_currentTool] ??
+          context.read<SettingsService>().toolStrength(_currentTool.name) ??
+          switch (_currentTool) {
+            DrawingTool.blur => FingerToolStrength.blurDefault,
+            DrawingTool.mosaic => FingerToolStrength.mosaicDefault,
+            _ => FingerToolStrength.warpDefault,
+          },
+    _ => null,
+  };
+
+  void _setToolStrength(int value, {required bool remember}) {
+    if (_toolStrength == null) return;
+    final strength = value.clamp(
+      FingerToolStrength.min,
+      FingerToolStrength.max,
+    );
+    final tool = _currentTool;
+    setState(() => _toolStrengths[tool] = strength);
+    if (remember) {
+      unawaited(
+        context.read<SettingsService>().rememberToolStrength(
+          tool.name,
+          strength,
+        ),
+      );
+    }
+  }
 
   Color get _currentColor => context.read<BrushService>().currentColor;
   int _currentFrame = 0;
@@ -977,6 +1011,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
         final value = (step.args['value'] as num?)?.round();
         if (value == null) throw StateError('Missing brush opacity');
         _setBrushOpacity(value.clamp(0, 100), remember: false);
+      case 'canvas.toolStrength':
+        final value = (step.args['value'] as num?)?.round();
+        if (value == null) throw StateError('Missing tool strength');
+        _setToolStrength(value, remember: false);
       case 'canvas.color':
         final argb = (step.args['argb'] as num?)?.toInt();
         if (argb == null) throw StateError('Missing color');
@@ -2046,6 +2084,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         currentSubTool: _currentSubTool,
         toolBrushSize: _toolBrushSize,
         toolBrushOpacity: _toolBrushOpacity,
+        toolStrength: _toolStrength,
         lassoFillEnclosedMode: context.select<ToneService, bool>(
           (tones) => tones.lassoEnclosed,
         ),
@@ -2521,6 +2560,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
                             _recordCanvasAutomation(
                               'canvas.brushOpacity',
                               'Brush opacity',
+                              args: {'value': v},
+                            );
+                          },
+                          // 指先・ぼかし・モザイクでは不透明度の代わりに度合い。
+                          strength: _toolStrength,
+                          onStrengthChanged: (v) {
+                            _setToolStrength(v, remember: true);
+                            _recordCanvasAutomation(
+                              'canvas.toolStrength',
+                              'Tool strength',
                               args: {'value': v},
                             );
                           },

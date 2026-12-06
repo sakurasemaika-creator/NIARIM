@@ -1595,6 +1595,18 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   providerは`didChangeDependencies`を呼ばず、欄が前のブラシの値のまま残った
   （そこから±を押すと別のブラシの値として覚えた。レビューで発見）。
   `test/brush_size_memory_test.dart`・`brush_size_memory_canvas_test.dart`。
+- **トーン・スタンプはペンと同じく描いている間からタイルへ描く／指先・ぼかし・モザイクの下の行は「範囲」と「度合い」
+  （所有者の依頼、2026-12-06「スタンプやトーンを描画する時謎の茶色い線を出すのをやめてください」「歪み、ガウスぼかし、
+  モザイクなどはツール使用中に画面下にスライダーを表示して範囲や度合いを調整できるように」）**：トーン・スタンプは押した所から
+  `lib/engine/live_sub_tool_stroke.dart`の`LiveToneStroke`・`LiveStampStroke`が動いた分だけタイルへ描く（取り消しの記録は
+  押したときに開き、離したら1手。以前の差し色の仮の線と、離してからキャンバス全体を描き直す`_commitToneStroke`等は無い）。
+  描いた画素は`ToneEngine.drawToneStroke`・`StampEngine.stampAlongPath`を最後に1回かけた結果と1バイトも同じ
+  （`test/engine/live_sub_tool_stroke_test.dart`。スタンプの置き場所は`StampPathPlacer`、描き方は`PreparedStamp`）。絵の素材は
+  `SubToolTextures`が覚え、まだ無いときは読み込む間の点をためて、読み込めたらまとめて描く（`_SubToolStrokeJob`。前の描き込みと
+  描いている線の終わりを待つ）。指先・ぼかし・モザイクの間は`BrushSizeSlider`の`strength`で、行が「範囲」（太さ。効く円の半径は
+  その1.5倍）と「度合い」（1〜100、`FingerToolStrength`：指先は指に付いてくる割合〔既定100＝以前と同じ〕、ぼかしは強さ＝度合い÷4
+  〔既定25〕、モザイクは粒2〜40px〔既定25で11px〕）になる。度合いはツールごとに`tool_strength_<ツール名>`（この端末の記録）。
+  処理は`lib/engine/finger_tool_strokes.dart`（以前のキャンバスのコードと同じ結果、`test/engine/finger_tool_strokes_test.dart`）。
 - **書き出した作品の共有は`ExportShareService`と`lib/widgets/export_share_feedback.dart`を通す**：
   `SharePlus.instance.share`を結果を待たずに呼ぶと、共有の仕組みが無い端末
   （Linuxは`UnimplementedError`）や失敗が未処理の例外になり、利用者には何も

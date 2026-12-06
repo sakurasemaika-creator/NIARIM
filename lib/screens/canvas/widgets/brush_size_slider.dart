@@ -14,11 +14,20 @@ import 'canvas_icon_button.dart';
 ///
 /// キャンバス上の常設UIとして、帯状の背景は持たせず完全に透過する。
 /// 文字・アイコン色は現在のテーマから取得する。
+///
+/// 指先（歪み）・ぼかし・モザイクでは、同じ行が「範囲」（効く円の大きさ。
+/// 値は太さと同じ）と「度合い」（[strength]）になる（不透明度はこの
+/// ツールでは使わない）。
 class BrushSizeSlider extends StatefulWidget {
   final double brushSize;
   final int opacity;
   final ValueChanged<double> onSizeChanged;
   final ValueChanged<int> onOpacityChanged;
+
+  /// 指先・ぼかし・モザイクの度合い（1〜100）。渡すと、不透明度の代わりに
+  /// これを出して[onStrengthChanged]へ届ける。
+  final int? strength;
+  final ValueChanged<int>? onStrengthChanged;
 
   /// 1回の操作が終わったとき（スライダーを離した・±を押した・数字を
   /// 打って確定した）。動かしている間の値は[onSizeChanged]・
@@ -32,6 +41,8 @@ class BrushSizeSlider extends StatefulWidget {
     required this.onSizeChanged,
     required this.onOpacityChanged,
     this.onChangeEnd,
+    this.strength,
+    this.onStrengthChanged,
   });
 
   /// 太さ・不透明度の行（閉じているときの全体）の高さ。押せる所の高さでも
@@ -64,6 +75,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
       color: fgColor,
       shadows: shadows,
     );
+    final strength = widget.strength;
     // 透明な色でも塗ると行全体が押せる所になり、下のキャンバスへ指が届かない。
     // 塗らずに、行の何も無い所（左右の余白・「詳細」の項目名と値の間）の
     // 押下はキャンバスへ届ける。
@@ -96,14 +108,15 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                   ),
                   const SizedBox(width: 14),
                   Icon(
-                    Icons.opacity,
+                    strength == null ? Icons.opacity : Icons.speed,
                     size: 14,
                     color: fgColor,
                     shadows: shadows,
                   ),
                   const SizedBox(width: 3),
                   Text(
-                    '${widget.opacity}%',
+                    strength == null ? '${widget.opacity}%' : '$strength',
+                    key: const Key('brushSizeSliderSecondValue'),
                     style: TextStyle(
                       fontSize: 13,
                       color: fgColor,
@@ -162,7 +175,9 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             // artwork the words carry the same outline as the toolbar.
             LabeledSlider(
               padding: EdgeInsets.zero,
-              label: l10n.brushSettingsSizeLabel,
+              label: strength == null
+                  ? l10n.brushSettingsSizeLabel
+                  : l10n.canvasFingerRangeLabel,
               labelStyle: labelStyle,
               valueStyle: labelStyle,
               valueText: '${widget.brushSize.round()}',
@@ -171,20 +186,36 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
               max: 500,
               onChanged: widget.onSizeChanged,
               onChangeEnd: (_) => widget.onChangeEnd?.call(),
+              sliderKey: const Key('brushSizeSliderSize'),
             ),
-            LabeledSlider(
-              padding: EdgeInsets.zero,
-              label: l10n.brushSettingsOpacityLabel,
-              labelStyle: labelStyle,
-              valueStyle: labelStyle,
-              valueText: '${widget.opacity}%',
-              unit: '%',
-              value: widget.opacity.toDouble(),
-              min: 1,
-              max: 100,
-              onChanged: (v) => widget.onOpacityChanged(v.round()),
-              onChangeEnd: (_) => widget.onChangeEnd?.call(),
-            ),
+            if (strength != null)
+              LabeledSlider(
+                padding: EdgeInsets.zero,
+                label: l10n.canvasFingerStrengthLabel,
+                labelStyle: labelStyle,
+                valueStyle: labelStyle,
+                valueText: '$strength',
+                value: strength.toDouble(),
+                min: 1,
+                max: 100,
+                onChanged: (v) => widget.onStrengthChanged?.call(v.round()),
+                onChangeEnd: (_) => widget.onChangeEnd?.call(),
+                sliderKey: const Key('brushSizeSliderStrength'),
+              )
+            else
+              LabeledSlider(
+                padding: EdgeInsets.zero,
+                label: l10n.brushSettingsOpacityLabel,
+                labelStyle: labelStyle,
+                valueStyle: labelStyle,
+                valueText: '${widget.opacity}%',
+                unit: '%',
+                value: widget.opacity.toDouble(),
+                min: 1,
+                max: 100,
+                onChanged: (v) => widget.onOpacityChanged(v.round()),
+                onChangeEnd: (_) => widget.onChangeEnd?.call(),
+              ),
           ],
         ],
       ),

@@ -79,7 +79,7 @@ void main() {
       'updated[idx] = canvasPos;',
       '_handleRulerMove(canvasPos);',
       '_handleBucketMove(event.pointer, canvasPos);',
-      '_subToolStrokePoints = [..._subToolStrokePoints, canvasPos]',
+      '_continueSubToolStroke(canvasPos);',
       '_handleFingerMove(canvasPos);',
       '_handleBlurMosaicMove(canvasPos);',
     ]) {

@@ -147,6 +147,8 @@ class NiatraSerializer {
     // The last thickness and opacity used on this device, independent of saved brush presets.
     'tool_thickness_',
     'tool_opacity_',
+    // The last strength of the finger, blur and mosaic tools on this device.
+    'tool_strength_',
     'community.pendingUpload.',
     'community.postingTerms.',
     // The version of the Terms and the Privacy Policy agreed to on this
