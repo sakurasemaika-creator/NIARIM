@@ -4887,6 +4887,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get textFontBundledNotoSerifJp => 'Noto Serif JP';
 
   @override
+  String get textFontBundledHakkouMincho => 'Hakkou Mincho';
+
+  @override
+  String get textFontBundledKuramubon => 'Kuramubon';
+
+  @override
+  String get textFontBundledDelaGothicOne => 'Dela Gothic One';
+
+  @override
+  String get textFontPickerReady => '可直接使用的字体';
+
+  @override
+  String get textFontPickerDownloadable => '可下载的字体';
+
+  @override
+  String get textFontPickerDownloadableNote =>
+      '均采用 SIL Open Font License 等许可，可免费用于商业用途。点按即可下载并选用该字体。';
+
+  @override
+  String get fontScriptJapanese => '日语';
+
+  @override
+  String get fontScriptKorean => '韩语';
+
+  @override
+  String get fontScriptChinese => '中文';
+
+  @override
   String get canvasTextBold => '粗体';
 
   @override
@@ -11332,6 +11360,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String fontCatalogEntrySubtitleWithSize(
+    String category,
+    String license,
+    String size,
+  ) {
+    return '$category · $license · $size';
+  }
+
+  @override
   String get brushSettingsPaperGrain => '纸纹与颗粒';
 
   @override
@@ -16955,6 +16992,34 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get textFontBundledNotoSerifJp => 'Noto Serif JP';
+
+  @override
+  String get textFontBundledHakkouMincho => 'Hakkou Mincho';
+
+  @override
+  String get textFontBundledKuramubon => 'Kuramubon';
+
+  @override
+  String get textFontBundledDelaGothicOne => 'Dela Gothic One';
+
+  @override
+  String get textFontPickerReady => '可直接使用的字型';
+
+  @override
+  String get textFontPickerDownloadable => '可下載的字型';
+
+  @override
+  String get textFontPickerDownloadableNote =>
+      '皆採用 SIL Open Font License 等授權，可免費用於商業用途。點按即可下載並選用該字型。';
+
+  @override
+  String get fontScriptJapanese => '日文';
+
+  @override
+  String get fontScriptKorean => '韓文';
+
+  @override
+  String get fontScriptChinese => '中文';
 
   @override
   String get canvasTextBold => '粗體';
@@ -23402,6 +23467,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String fontCatalogEntrySubtitle(String category, String license) {
     return '$category · $license';
+  }
+
+  @override
+  String fontCatalogEntrySubtitleWithSize(
+    String category,
+    String license,
+    String size,
+  ) {
+    return '$category · $license · $size';
   }
 
   @override

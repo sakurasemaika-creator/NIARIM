@@ -37,6 +37,10 @@ void main() {
     () async {
       final service = FontService();
       await service.init();
+      // The catalog is read the first time a list asks for it, not at start.
+      expect(service.catalog, isEmpty);
+      expect(service.catalogLoaded, isFalse);
+      await service.loadCatalog();
       expect(
         service.catalog,
         isNotEmpty,
@@ -123,7 +127,7 @@ void main() {
       expect(next, isNotNull);
       expect(next!.id, 'Font0043');
 
-      final catalogEntry = service.catalog.first;
+      final catalogEntry = (await service.loadCatalog()).first;
       expect(
         service.isCatalogFontDownloaded(catalogEntry),
         service.fonts.any((f) => f.id == catalogEntry.id),

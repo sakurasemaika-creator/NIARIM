@@ -25,6 +25,9 @@ const _sameEverywhere = {
   'premiumScreenTitle': 'プランの名前（Premium）',
   'premiumComparisonPremium': 'プランの名前（Premium）',
   'textFontBundledNotoSerifJp': 'フォントの名前（Noto Serif JP）',
+  'textFontBundledHakkouMincho': 'フォントの名前（Hakkou Mincho）',
+  'textFontBundledKuramubon': 'フォントの名前（Kuramubon）',
+  'textFontBundledDelaGothicOne': 'フォントの名前（Dela Gothic One）',
 };
 
 /// 言語ごとに、英語と同じ綴りでよいもの（その言語でも同じ綴りの語・単位）。

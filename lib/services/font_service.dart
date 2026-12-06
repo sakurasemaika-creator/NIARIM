@@ -19,13 +19,39 @@ import 'storage_info_service.dart';
 class FontService extends ChangeNotifier {
   final List<FontAsset> _fonts = [];
   int _counter = 0;
-  List<DownloadableFontEntry> _catalog = [];
+  List<DownloadableFontEntry> _catalog = const [];
+  Future<List<DownloadableFontEntry>>? _catalogLoading;
+  bool _catalogLoaded = false;
+  final Map<String, Future<void>> _downloads = {};
+  bool _disposed = false;
 
   List<FontAsset> get fonts => List.unmodifiable(_fonts);
 
-  /// 追加フリーフォントカタログ（オンデマンドダウンロード対象、約2000書体。
-  /// assets/font_catalog/font_catalog.jsonから読み込む）。
+  /// 追加フリーフォントカタログ（オンデマンドダウンロード対象、約2100書体。
+  /// assets/font_catalog/font_catalog.jsonから読み込む）。[loadCatalog]が
+  /// 終わるまでは空。
   List<DownloadableFontEntry> get catalog => List.unmodifiable(_catalog);
+
+  /// [loadCatalog]が終わったか（読めなかったときも真。一覧は空のまま）。
+  bool get catalogLoaded => _catalogLoaded;
+
+  /// カタログを読む（初めて呼んだときだけ読み、終わったら知らせる）。
+  ///
+  /// 約0.7MBのJSONなので起動（[init]）では読まず、一覧を開いたときに読む。
+  /// 読めなかったときは空の一覧で終わり、次に呼んだときに読み直す。
+  Future<List<DownloadableFontEntry>> loadCatalog() {
+    return _catalogLoading ??= () async {
+      final list = await loadDownloadableFontCatalog();
+      _catalog = list;
+      _catalogLoaded = true;
+      if (list.isEmpty) _catalogLoading = null;
+      if (!_disposed) notifyListeners();
+      return list;
+    }();
+  }
+
+  /// [id]のカタログのフォントをダウンロードしている途中か。
+  bool isDownloading(String id) => _downloads.containsKey(id);
 
   /// [displayName]からFontLoaderへ登録したファミリー名を得る（IDベースで一意）。
   String familyNameOf(FontAsset asset) => 'UserFont_${asset.id}';
@@ -41,11 +67,6 @@ class FontService extends ChangeNotifier {
   }
 
   Future<void> init() async {
-    try {
-      _catalog = await loadDownloadableFontCatalog();
-    } catch (_) {
-      // カタログ読み込み失敗時も既存フォントの初期化は継続する
-    }
     try {
       final prefs = await SharedPreferences.getInstance();
       _counter = (prefs.readInt(_nextIdKey) ?? 0).clamp(0, 1 << 53);
@@ -195,8 +216,16 @@ class FontService extends ChangeNotifier {
     String? licenseNotice,
   }) async {
     if (_fonts.any((f) => f.id == id)) return;
+    // 別のフォントが同じファイル名を使っていれば（配布元の別のフォルダに同じ
+    // 名前のファイルがある書体）、IDを付けた名前で保存する。上書きすると
+    // 先に入れたフォントのファイルが入れ替わる。受け取ったファイルのIDは
+    // 英数字だけにしてから付ける（フォルダの外を指す名前にしない）。
+    final lower = fileName.toLowerCase();
+    final storedName = _fonts.any((f) => f.fileName.toLowerCase() == lower)
+        ? '${id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}_$fileName'
+        : fileName;
     final dir = await _fontsDir();
-    final destFile = File('${dir.path}/$fileName');
+    final destFile = File('${dir.path}/$storedName');
     try {
       await destFile.writeAsBytes(bytes);
     } catch (_) {
@@ -205,7 +234,7 @@ class FontService extends ChangeNotifier {
     final asset = FontAsset(
       id: id,
       displayName: displayName,
-      fileName: fileName,
+      fileName: storedName,
       sizeBytes: bytes.length,
       addedAt: DateTime.now(),
       licenseNotice: licenseNotice,
@@ -233,9 +262,23 @@ class FontService extends ChangeNotifier {
   /// カタログの追加フリーフォント（[DownloadableFontEntry]）をネットワーク
   /// 経由で取得し、[importBundledFont]と同じ仕組みで端末内に保存・登録する。
   /// 一度ダウンロードすれば以降はオフラインでも利用できる。
-  /// 失敗時は[FontDownloadException]を投げる。
-  Future<void> downloadCatalogFont(DownloadableFontEntry entry) async {
-    if (isCatalogFontDownloaded(entry)) return;
+  /// 失敗時は[FontDownloadException]を投げる。同じフォントをダウンロード
+  /// している途中に呼ぶと、その途中のダウンロードを待つ（設定の一覧と
+  /// 文字の入力のフォントの選択の両方から押しても1回だけ取る）。
+  Future<void> downloadCatalogFont(DownloadableFontEntry entry) {
+    if (isCatalogFontDownloaded(entry)) return Future<void>.value();
+    final running = _downloads[entry.id];
+    if (running != null) return running;
+    final download = _download(entry).whenComplete(() {
+      _downloads.remove(entry.id);
+      if (!_disposed) notifyListeners();
+    });
+    _downloads[entry.id] = download;
+    notifyListeners();
+    return download;
+  }
+
+  Future<void> _download(DownloadableFontEntry entry) async {
     final http.Response response;
     try {
       response = await http
@@ -270,7 +313,10 @@ class FontService extends ChangeNotifier {
   Future<String?> licenseNoticeForShare(FontAsset font, Uint8List bytes) async {
     final saved = font.licenseNotice;
     if (saved != null && saved.trim().isNotEmpty) return saved;
-    final entry = _catalog.where((entry) => entry.id == font.id).firstOrNull;
+    final catalog = font.id.startsWith('dlfont_')
+        ? await loadCatalog()
+        : _catalog;
+    final entry = catalog.where((entry) => entry.id == font.id).firstOrNull;
     if (entry == null) {
       if (font.id.startsWith('dlfont_')) {
         throw const CatalogFontNoticeException();
@@ -300,6 +346,22 @@ class FontService extends ChangeNotifier {
 
   Future<String?> _readCatalogLicense(DownloadableFontEntry entry) async {
     final source = Uri.parse(entry.sourceUrl);
+    final licenseUrl = entry.licenseUrl;
+    if (licenseUrl != null) {
+      // 配布元がライセンス文の場所を別に決めている書体（noto-cjkの太さ違い）。
+      final licenseSource = Uri.parse(licenseUrl);
+      try {
+        final response = await http
+            .get(licenseSource)
+            .timeout(const Duration(seconds: 10));
+        final license = _licenseDocument(response);
+        if (license == null) return null;
+        return '${entry.displayName}\n${entry.sourceUrl}\n'
+            '$licenseSource\n\n$license';
+      } catch (_) {
+        return null;
+      }
+    }
     final paths = source.pathSegments;
     if (paths.length < 6) return null;
     final licenseFile = switch (paths[3]) {
@@ -339,6 +401,12 @@ class FontService extends ChangeNotifier {
     }
     final text = utf8.decode(response.bodyBytes, allowMalformed: true);
     return text.trim().isEmpty ? null : text;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   Future<void> renameFont(String id, String newName) async {

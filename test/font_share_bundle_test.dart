@@ -73,7 +73,7 @@ void main() {
   test(
     'a catalog font and its license survive share, import, and restart',
     () async {
-      final entry = fonts.catalog.firstWhere(
+      final entry = (await fonts.loadCatalog()).firstWhere(
         (font) => font.id == 'dlfont_abeezee',
       );
       final source = Uri.parse(entry.sourceUrl);
@@ -128,7 +128,7 @@ void main() {
   test(
     'an old catalog font needs matching bytes and a license to be shared',
     () async {
-      final entry = fonts.catalog.firstWhere(
+      final entry = (await fonts.loadCatalog()).firstWhere(
         (font) => font.id == 'dlfont_abeezee',
       );
       await fonts.importBundledFont(

@@ -2546,6 +2546,42 @@
   "@textFontBundledNotoSerifJp": {
     "description": "テキストツールに同梱している書体（Noto Serif JP）の名前"
   },
+  "textFontBundledHakkouMincho": "白光明朝",
+  "@textFontBundledHakkouMincho": {
+    "description": "テキストツールに同梱している書体（白光明朝）の名前"
+  },
+  "textFontBundledKuramubon": "くらむぼん",
+  "@textFontBundledKuramubon": {
+    "description": "テキストツールに同梱している書体（くらむぼん）の名前"
+  },
+  "textFontBundledDelaGothicOne": "Dela Gothic One",
+  "@textFontBundledDelaGothicOne": {
+    "description": "テキストツールに同梱している書体（Dela Gothic One）の名前"
+  },
+  "textFontPickerReady": "すぐ使えるフォント",
+  "@textFontPickerReady": {
+    "description": "文字のフォントの選択：同梱・ダウンロード済み・読み込んだフォントの見出し"
+  },
+  "textFontPickerDownloadable": "ダウンロードして使えるフォント",
+  "@textFontPickerDownloadable": {
+    "description": "文字のフォントの選択：ダウンロードできるフォントの見出し"
+  },
+  "textFontPickerDownloadableNote": "どれもSIL Open Font Licenseなどのライセンスで、商用でも無料で使えます。押したフォントをダウンロードして選びます。",
+  "@textFontPickerDownloadableNote": {
+    "description": "文字のフォントの選択：ダウンロードできるフォントのライセンスと、押したときの動き"
+  },
+  "fontScriptJapanese": "日本語",
+  "@fontScriptJapanese": {
+    "description": "フォントの絞り込み：日本語の文字を収録しているフォント"
+  },
+  "fontScriptKorean": "韓国語",
+  "@fontScriptKorean": {
+    "description": "フォントの絞り込み：韓国語の文字を収録しているフォント"
+  },
+  "fontScriptChinese": "中国語",
+  "@fontScriptChinese": {
+    "description": "フォントの絞り込み：中国語の文字を収録しているフォント"
+  },
   "canvasTextBold": "太字",
   "canvasTextItalic": "斜体",
   "canvasTextVertical": "縦書き",
@@ -7219,6 +7255,21 @@
         "type": "String"
       },
       "license": {
+        "type": "String"
+      }
+    }
+  },
+  "fontCatalogEntrySubtitleWithSize": "{category} ・ {license} ・ {size}",
+  "@fontCatalogEntrySubtitleWithSize": {
+    "description": "フォントの検索：各フォントの種類・ライセンス・ファイルの大きさ",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      },
+      "size": {
         "type": "String"
       }
     }

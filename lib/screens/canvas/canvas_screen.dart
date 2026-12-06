@@ -57,7 +57,6 @@ import '../../engine/custom_automation_executor.dart';
 import '../../engine/filter_lens_mask.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/duplicate_name.dart';
-import '../../models/bundled_fonts.dart';
 import '../../models/filter_canvas_gizmo.dart';
 import '../../models/filter_def.dart';
 import '../../models/layer.dart' as model;
@@ -103,6 +102,7 @@ import '../../widgets/typing_aware_shortcuts.dart';
 import '../../widgets/docked_panel_scope.dart';
 import '../../widgets/menu_surface.dart';
 import '../../utils/scene_label.dart';
+import '../../widgets/text_font_picker.dart';
 
 /// 選択ツールの窓の「選択範囲を反転」。選択範囲が無い間は押せない形で出る
 /// （testは押せるかどうかで選択範囲があるかを見る）。
@@ -6032,45 +6032,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    MenuSurface(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: fontFamily,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: l10n.canvasTextFontLabel,
-                          isDense: true,
-                        ),
-                        items: [
-                          DropdownMenuItem(
-                            value: 'Roboto',
-                            child: Text(l10n.canvasTextStandardFont),
-                          ),
-                          // あらかじめ同梱しているフリーフォント（全てSIL Open Font
-                          // License、Google Fonts配布分。ライセンス表記は設定画面
-                          // 「利用規約・ライセンス」参照）
-                          for (final f in kBundledFonts)
-                            DropdownMenuItem(
-                              value: f.family,
-                              child: Text(
-                                f.nameIn(l10n),
-                                style: TextStyle(fontFamily: f.family),
-                              ),
-                            ),
-                          ...fontService.fonts.map(
-                            (f) => DropdownMenuItem(
-                              value: fontService.familyNameOf(f),
-                              child: Text(
-                                f.displayName,
-                                style: TextStyle(
-                                  fontFamily: fontService.familyNameOf(f),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                        onChanged: (v) =>
-                            setS(() => fontFamily = v ?? 'Roboto'),
-                      ),
+                    // フォントの選択（同梱・ダウンロード済みの書体のほか、
+                    // ダウンロードできる書体・端末のフォントファイルもここから
+                    // 入れてそのまま選べる）。
+                    TextFontField(
+                      family: fontFamily,
+                      onChanged: (v) => setS(() => fontFamily = v),
                     ),
                     const SizedBox(height: 8),
                     LabeledSlider(

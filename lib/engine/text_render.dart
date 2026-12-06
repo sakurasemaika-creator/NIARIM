@@ -53,6 +53,48 @@ Uint8List _applyPixelModeThreshold(Uint8List data, TextObject text) {
   return result;
 }
 
+/// 縁取りを描く絵の具：縁取りの幅の2倍の線（角は丸）と、文字そのものの
+/// 塗り。どちらも縁取りの色（不透明）で描くと、文字から縁取りの幅以内の所が
+/// ちょうど塗られ、縁はなめらかにアンチエイリアスされる。
+///
+/// 以前は文字を8方向へ縁取りの幅だけずらして8回重ねていたので、方向の
+/// 間の所（斜め）で縁取りが内側へ欠け、角やカーブの外側の縁がぎざぎざに
+/// なった（太い縁取りほど目立つ）。
+List<ui.Paint> _outlinePaints(TextOutline outline) {
+  final opaque = outline.color.withValues(alpha: 1);
+  return [
+    ui.Paint()
+      ..color = opaque
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = outline.width * 2
+      ..strokeJoin = ui.StrokeJoin.round
+      ..strokeCap = ui.StrokeCap.round,
+    ui.Paint()..color = opaque,
+  ];
+}
+
+/// 縁取りの色の不透明度は、線と塗りを重ねた全体へ1回だけかける（線と塗りが
+/// 重なる所・字どうしの縁取りが重なる所だけ濃くならないように）。
+void _paintOutline(
+  ui.Canvas canvas,
+  TextOutline outline,
+  void Function(ui.Paint paint) draw,
+) {
+  final alpha = outline.color.a;
+  if (alpha <= 0) return;
+  final layered = alpha < 1;
+  if (layered) {
+    canvas.saveLayer(
+      null,
+      ui.Paint()..color = ui.Color.fromRGBO(0, 0, 0, alpha),
+    );
+  }
+  for (final paint in _outlinePaints(outline)) {
+    draw(paint);
+  }
+  if (layered) canvas.restore();
+}
+
 Future<Uint8List?> _rasterizeHorizontal(
   TextObject text,
   int canvasWidth,
@@ -117,31 +159,26 @@ Future<Uint8List?> _rasterizeHorizontalSimple(
   canvas.scale(text.scale);
   canvas.translate(-textWidth / 2, -textHeight / 2);
 
-  // アウトライン（縁取り）：本文の下に少しずつずらしたコピーを重ねて縁取りを近似する
-  // （Skiaのstroke-textはParagraphBuilderで直接指定できないための簡易実装）。
+  // アウトライン（縁取り）：本文の下に、縁取りの色の太い線と塗りで描く。
   final outline = text.outline;
   if (outline != null && outline.enabled && outline.width > 0) {
-    final outlineStyle = ui.TextStyle(
-      color: outline.color,
-      fontSize: text.fontSize,
-      fontFamily: text.fontFamily,
-      fontStyle: fontStyle,
-      fontWeight: fontWeight,
-      letterSpacing: text.letterSpacing,
-      height: text.lineHeight,
-    );
-    final outlineBuilder = ui.ParagraphBuilder(paragraphStyle)
-      ..pushStyle(outlineStyle)
-      ..addText(text.text);
-    final outlineParagraph = outlineBuilder.build()
-      ..layout(ui.ParagraphConstraints(width: blockWidth));
-    const steps = 8;
-    for (int i = 0; i < steps; i++) {
-      final angle = (i / steps) * 2 * math.pi;
-      final dx = outline.width * math.cos(angle);
-      final dy = outline.width * math.sin(angle);
-      canvas.drawParagraph(outlineParagraph, ui.Offset(dx, dy));
-    }
+    _paintOutline(canvas, outline, (paint) {
+      final outlineStyle = ui.TextStyle(
+        foreground: paint,
+        fontSize: text.fontSize,
+        fontFamily: text.fontFamily,
+        fontStyle: fontStyle,
+        fontWeight: fontWeight,
+        letterSpacing: text.letterSpacing,
+        height: text.lineHeight,
+      );
+      final outlineBuilder = ui.ParagraphBuilder(paragraphStyle)
+        ..pushStyle(outlineStyle)
+        ..addText(text.text);
+      final outlineParagraph = outlineBuilder.build()
+        ..layout(ui.ParagraphConstraints(width: blockWidth));
+      canvas.drawParagraph(outlineParagraph, ui.Offset.zero);
+    });
   }
 
   canvas.drawParagraph(paragraph, ui.Offset.zero);
@@ -193,13 +230,15 @@ Future<Uint8List?> _rasterizeHorizontalWithRuby(
   final fontStyle = text.isItalic ? ui.FontStyle.italic : ui.FontStyle.normal;
   final fontWeight = text.isBold ? ui.FontWeight.bold : ui.FontWeight.normal;
 
-  ui.TextStyle styleFor(ui.Color color, {double? size}) => ui.TextStyle(
-    color: color,
-    fontSize: size ?? text.fontSize,
-    fontFamily: text.fontFamily,
-    fontStyle: fontStyle,
-    fontWeight: fontWeight,
-  );
+  ui.TextStyle styleFor(ui.Color? color, {ui.Paint? paint, double? size}) =>
+      ui.TextStyle(
+        color: paint == null ? color : null,
+        foreground: paint,
+        fontSize: size ?? text.fontSize,
+        fontFamily: text.fontFamily,
+        fontStyle: fontStyle,
+        fontWeight: fontWeight,
+      );
 
   ui.Paragraph buildRun(String s, ui.TextStyle style) {
     final builder =
@@ -263,24 +302,17 @@ Future<Uint8List?> _rasterizeHorizontalWithRuby(
     canvas.drawParagraph(paragraph, ui.Offset(rx, ry.clamp(0.0, baseY)));
   }
 
-  void drawLines(
-    ui.TextStyle style,
-    ui.Color color,
-    ui.Offset extraOffset, {
-    required bool withRuby,
-  }) {
+  void drawLines(ui.TextStyle style, ui.Color color, {required bool withRuby}) {
     for (int lineIdx = 0; lineIdx < lines.length; lineIdx++) {
       final runs = lines[lineIdx];
       final widths = lineRunWidths[lineIdx];
       final lineWidth = lineWidths[lineIdx];
-      final startX =
-          switch (text.align) {
-            ui.TextAlign.center => (totalWidth - lineWidth) / 2,
-            ui.TextAlign.right => totalWidth - lineWidth,
-            _ => 0.0,
-          } +
-          extraOffset.dx;
-      final y = lineIdx * lineSlot + rubyReserve + extraOffset.dy;
+      final startX = switch (text.align) {
+        ui.TextAlign.center => (totalWidth - lineWidth) / 2,
+        ui.TextAlign.right => totalWidth - lineWidth,
+        _ => 0.0,
+      };
+      final y = lineIdx * lineSlot + rubyReserve;
 
       double x = startX;
       for (int i = 0; i < runs.length; i++) {
@@ -297,23 +329,19 @@ Future<Uint8List?> _rasterizeHorizontalWithRuby(
   }
 
   if (hasOutline) {
-    final outlineStyle = styleFor(outline.color);
-    const steps = 8;
-    for (int i = 0; i < steps; i++) {
-      final angle = (i / steps) * 2 * math.pi;
-      final dx = outline.width * math.cos(angle);
-      final dy = outline.width * math.sin(angle);
-      // ルビは縁取りせず、本文のみに縁取りを適用する
-      drawLines(
-        outlineStyle,
+    // ルビは縁取りせず、本文のみに縁取りを適用する
+    _paintOutline(
+      canvas,
+      outline,
+      (paint) => drawLines(
+        styleFor(null, paint: paint),
         outline.color,
-        ui.Offset(dx, dy),
         withRuby: false,
-      );
-    }
+      ),
+    );
   }
   final mainColor = text.color.withValues(alpha: text.color.a * text.opacity);
-  drawLines(mainStyle, mainColor, ui.Offset.zero, withRuby: true);
+  drawLines(mainStyle, mainColor, withRuby: true);
 
   canvas.restore();
 
@@ -413,13 +441,16 @@ Future<Uint8List?> _rasterizeVertical(
   final fontStyle = text.isItalic ? ui.FontStyle.italic : ui.FontStyle.normal;
   final fontWeight = text.isBold ? ui.FontWeight.bold : ui.FontWeight.normal;
 
-  ui.TextStyle styleFor(ui.Color color, {double? size}) => ui.TextStyle(
-    color: color,
-    fontSize: size ?? text.fontSize,
-    fontFamily: text.fontFamily,
-    fontStyle: fontStyle,
-    fontWeight: fontWeight,
-  );
+  // [paint]を渡すと色の代わりにその絵の具で描く（縁取り）。
+  ui.TextStyle styleFor(ui.Color? color, {ui.Paint? paint, double? size}) =>
+      ui.TextStyle(
+        color: paint == null ? color : null,
+        foreground: paint,
+        fontSize: size ?? text.fontSize,
+        fontFamily: text.fontFamily,
+        fontStyle: fontStyle,
+        fontWeight: fontWeight,
+      );
 
   // 手動改行で列を分割する（縦書きでは列は右から左へ進む）
   final rawColumns = text.text.split('\n');
@@ -495,9 +526,15 @@ Future<Uint8List?> _rasterizeVertical(
   }
 
   // 縦中横：半角数字2桁を正立のまま横並びで1文字分の高さに収める。
-  void drawTateChuYoko(String pair, ui.Color color, double columnX, double y) {
+  void drawTateChuYoko(
+    String pair,
+    ui.Color color,
+    ui.Paint? paint,
+    double columnX,
+    double y,
+  ) {
     final miniSize = text.fontSize * 0.55;
-    final miniStyle = styleFor(color, size: miniSize);
+    final miniStyle = styleFor(color, paint: paint, size: miniSize);
     final builder =
         ui.ParagraphBuilder(ui.ParagraphStyle(textAlign: ui.TextAlign.center))
           ..pushStyle(miniStyle)
@@ -539,26 +576,20 @@ Future<Uint8List?> _rasterizeVertical(
     }
   }
 
-  void drawColumns(
-    ui.TextStyle style,
-    ui.Color color,
-    ui.Offset extraOffset, {
-    required bool withRuby,
-  }) {
+  void drawColumns(ui.Color color, {ui.Paint? paint, required bool withRuby}) {
+    final style = styleFor(color, paint: paint);
     for (int colIdx = 0; colIdx < columns.length; colIdx++) {
       // 列は右から左へ進む（縦書きの伝統的な配置）
-      final columnX = totalWidth - (colIdx + 1) * columnPitch + extraOffset.dx;
+      final columnX = totalWidth - (colIdx + 1) * columnPitch;
       final units = columns[colIdx];
       final columnSlots = units.fold<int>(0, (sum, u) => sum + u.slotCount);
       final columnHeight = columnSlots * charAdvance;
       // 揃え（左/中央/右）は縦書きでは列全体の縦方向の開始位置に読み替える
-      final startY =
-          switch (text.align) {
-            ui.TextAlign.center => (totalHeight - columnHeight) / 2,
-            ui.TextAlign.right => totalHeight - columnHeight,
-            _ => 0.0,
-          } +
-          extraOffset.dy;
+      final startY = switch (text.align) {
+        ui.TextAlign.center => (totalHeight - columnHeight) / 2,
+        ui.TextAlign.right => totalHeight - columnHeight,
+        _ => 0.0,
+      };
 
       double y = startY;
       for (final unit in units) {
@@ -569,7 +600,7 @@ Future<Uint8List?> _rasterizeVertical(
           case _VKind.rotated:
             drawRotatedChar(unit.text, style, columnX, y);
           case _VKind.tateChuYoko:
-            drawTateChuYoko(unit.text, color, columnX, y);
+            drawTateChuYoko(unit.text, color, paint, columnX, y);
         }
         if (withRuby && unit.ruby != null) {
           drawRuby(unit.ruby!, columnX, y, slotHeight, color);
@@ -580,23 +611,15 @@ Future<Uint8List?> _rasterizeVertical(
   }
 
   if (hasOutline) {
-    final outlineStyle = styleFor(outline.color);
-    const steps = 8;
-    for (int i = 0; i < steps; i++) {
-      final angle = (i / steps) * 2 * math.pi;
-      final dx = outline.width * math.cos(angle);
-      final dy = outline.width * math.sin(angle);
-      // ルビは縁取りせず、本文のみに縁取りを適用する
-      drawColumns(
-        outlineStyle,
-        outline.color,
-        ui.Offset(dx, dy),
-        withRuby: false,
-      );
-    }
+    // ルビは縁取りせず、本文のみに縁取りを適用する
+    _paintOutline(
+      canvas,
+      outline,
+      (paint) => drawColumns(outline.color, paint: paint, withRuby: false),
+    );
   }
   final mainColor = text.color.withValues(alpha: text.color.a * text.opacity);
-  drawColumns(styleFor(mainColor), mainColor, ui.Offset.zero, withRuby: true);
+  drawColumns(mainColor, withRuby: true);
 
   canvas.restore();
 

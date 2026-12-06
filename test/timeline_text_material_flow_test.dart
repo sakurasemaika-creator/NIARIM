@@ -18,6 +18,7 @@ import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/undo_manager.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/bundled_fonts.dart';
+import 'package:niarim/widgets/text_font_picker.dart';
 import 'package:niarim/models/layer.dart';
 import 'package:niarim/models/layer_mask.dart';
 import 'package:niarim/models/scene_stack.dart';
@@ -192,12 +193,11 @@ void main() {
       expect(texts().map((layer) => layer.id), orderedEquals(addedIds));
       // The edit panel opens on the text: choose the bundled 源ノ明朝 (the
       // test has no system fonts, so the captures show the letters).
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.tap(find.byType(TextFontField));
       await tester.pumpAndSettle();
-      final words = AppLocalizations.of(
-        tester.element(find.byType(DropdownButtonFormField<String>)),
-      )!;
-      await tester.tap(find.text(kBundledFonts.first.nameIn(words)).last);
+      await tester.tap(
+        find.byKey(ValueKey('textFontReady-${kBundledFonts.first.family}')),
+      );
       await tester.pumpAndSettle();
       await pumpRealAsync(tester, const Duration(milliseconds: 600));
     }

@@ -10,9 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../engine/watermark_render.dart';
-import '../../models/bundled_fonts.dart';
 import '../../models/watermark_asset.dart';
-import '../../services/font_service.dart';
 import '../../services/watermark_service.dart';
 import '../../services/premium_service.dart';
 import '../../widgets/premium_lock_widget.dart';
@@ -29,10 +27,10 @@ import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/scrollable_sheet_body.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/typing_dialog_inset.dart';
-import '../../widgets/menu_surface.dart';
 import '../../widgets/menu_card.dart';
 import 'widgets/settings_choice_sheet.dart';
 import '../../widgets/grouped_sheet.dart';
+import '../../widgets/text_font_picker.dart';
 
 /// ウォーターマーク登録・管理画面（プレミアム限定）。
 /// 「設定項目：画像選択 / 文字入力 / …」のうち、画像・文字それぞれの
@@ -227,7 +225,6 @@ class WatermarkSettingsScreen extends StatelessWidget {
   }) {
     final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController(text: existing?.text ?? '');
-    final fontService = context.read<FontService>();
     Color selected = existing != null
         ? Color(existing.textColor ?? 0xFFFFFFFF)
         : ThemeService.activeColorScheme.onSurface;
@@ -266,41 +263,9 @@ class WatermarkSettingsScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   // フォント選択（文字ウォーターマークもキャンバスの
                   // テキストツールと同じくフォントを自由に選べる）
-                  MenuSurface(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: fontFamily,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: l10n.canvasTextFontLabel,
-                        isDense: true,
-                      ),
-                      items: [
-                        DropdownMenuItem(
-                          value: 'Roboto',
-                          child: Text(l10n.canvasTextStandardFont),
-                        ),
-                        for (final f in kBundledFonts)
-                          DropdownMenuItem(
-                            value: f.family,
-                            child: Text(
-                              f.nameIn(l10n),
-                              style: TextStyle(fontFamily: f.family),
-                            ),
-                          ),
-                        ...fontService.fonts.map(
-                          (f) => DropdownMenuItem(
-                            value: fontService.familyNameOf(f),
-                            child: Text(
-                              f.displayName,
-                              style: TextStyle(
-                                fontFamily: fontService.familyNameOf(f),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                      onChanged: (v) => setS(() => fontFamily = v ?? 'Roboto'),
-                    ),
+                  TextFontField(
+                    family: fontFamily,
+                    onChanged: (v) => setS(() => fontFamily = v),
                   ),
                   const SizedBox(height: 12),
                   Text(

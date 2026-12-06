@@ -29,10 +29,16 @@ class _FontCatalogTabState extends State<FontCatalogTab>
   final _searchKey = GlobalKey();
   String _query = '';
   String? _category; // null = すべて
-  final Set<String> _downloadingIds = {};
 
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    // 一覧は起動では読まず、初めて開いたときに読む。
+    context.read<FontService>().loadCatalog();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +71,7 @@ class _FontCatalogTabState extends State<FontCatalogTab>
                   // テーマで読めなかった）。
                   style: TextStyle(color: menuSurfaceScheme(context).onSurface),
                   decoration: InputDecoration(
-                    hintText: compact
+                    hintText: compact || !service.catalogLoaded
                         ? l10n.commonSearch
                         : l10n.fontCatalogSearchHint(catalog.length),
                     hintStyle: TextStyle(
@@ -157,7 +163,11 @@ class _FontCatalogTabState extends State<FontCatalogTab>
                     child: header,
                   ),
                 ),
-              if (filtered.isEmpty)
+              if (!service.catalogLoaded)
+                // 読む間（ふつうは一瞬）は何も並べない（「見つかりません」を
+                // 出さない）。
+                const SliverToBoxAdapter(child: SizedBox.shrink())
+              else if (filtered.isEmpty)
                 EmptyStateSliver(
                   builder: (size) => EmptyStatePlaceholder(
                     icon: Icons.search_off_outlined,
@@ -256,7 +266,7 @@ class _FontCatalogTabState extends State<FontCatalogTab>
       // 取り込み済みは状態の印（差し色の文字・アイコン色）。
       return Icon(Icons.check_circle, color: AccentTextTheme.of(context));
     }
-    if (_downloadingIds.contains(entry.id)) {
+    if (service.isDownloading(entry.id)) {
       return const SizedBox(
         width: 20,
         height: 20,
@@ -274,7 +284,8 @@ class _FontCatalogTabState extends State<FontCatalogTab>
   }
 
   Future<void> _downloadCatalogFont(DownloadableFontEntry entry) async {
-    setState(() => _downloadingIds.add(entry.id));
+    // 途中の印はサービスが持つ（文字の入力のフォントの選択から始めた
+    // ダウンロードもここに出る）。
     try {
       await context.read<FontService>().downloadCatalogFont(entry);
     } on FontDownloadException catch (e) {
@@ -287,8 +298,6 @@ class _FontCatalogTabState extends State<FontCatalogTab>
           ),
         );
       }
-    } finally {
-      if (mounted) setState(() => _downloadingIds.remove(entry.id));
     }
   }
 }

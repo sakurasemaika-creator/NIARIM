@@ -4959,6 +4959,34 @@ class AppLocalizationsKo extends AppLocalizations {
   String get textFontBundledNotoSerifJp => 'Noto Serif JP';
 
   @override
+  String get textFontBundledHakkouMincho => 'Hakkou Mincho';
+
+  @override
+  String get textFontBundledKuramubon => 'Kuramubon';
+
+  @override
+  String get textFontBundledDelaGothicOne => 'Dela Gothic One';
+
+  @override
+  String get textFontPickerReady => '바로 쓸 수 있는 폰트';
+
+  @override
+  String get textFontPickerDownloadable => '다운로드해서 쓰는 폰트';
+
+  @override
+  String get textFontPickerDownloadableNote =>
+      '모두 SIL Open Font License 등의 라이선스로 상업적 용도로도 무료로 쓸 수 있습니다. 누르면 다운로드해서 그 폰트를 선택합니다.';
+
+  @override
+  String get fontScriptJapanese => '일본어';
+
+  @override
+  String get fontScriptKorean => '한국어';
+
+  @override
+  String get fontScriptChinese => '중국어';
+
+  @override
   String get canvasTextBold => '굵게';
 
   @override
@@ -11534,6 +11562,15 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String fontCatalogEntrySubtitle(String category, String license) {
     return '$category · $license';
+  }
+
+  @override
+  String fontCatalogEntrySubtitleWithSize(
+    String category,
+    String license,
+    String size,
+  ) {
+    return '$category · $license · $size';
   }
 
   @override

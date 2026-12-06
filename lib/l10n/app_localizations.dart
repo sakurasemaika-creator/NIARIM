@@ -8943,6 +8943,60 @@ abstract class AppLocalizations {
   /// **'源ノ明朝'**
   String get textFontBundledNotoSerifJp;
 
+  /// テキストツールに同梱している書体（白光明朝）の名前
+  ///
+  /// In ja, this message translates to:
+  /// **'白光明朝'**
+  String get textFontBundledHakkouMincho;
+
+  /// テキストツールに同梱している書体（くらむぼん）の名前
+  ///
+  /// In ja, this message translates to:
+  /// **'くらむぼん'**
+  String get textFontBundledKuramubon;
+
+  /// テキストツールに同梱している書体（Dela Gothic One）の名前
+  ///
+  /// In ja, this message translates to:
+  /// **'Dela Gothic One'**
+  String get textFontBundledDelaGothicOne;
+
+  /// 文字のフォントの選択：同梱・ダウンロード済み・読み込んだフォントの見出し
+  ///
+  /// In ja, this message translates to:
+  /// **'すぐ使えるフォント'**
+  String get textFontPickerReady;
+
+  /// 文字のフォントの選択：ダウンロードできるフォントの見出し
+  ///
+  /// In ja, this message translates to:
+  /// **'ダウンロードして使えるフォント'**
+  String get textFontPickerDownloadable;
+
+  /// 文字のフォントの選択：ダウンロードできるフォントのライセンスと、押したときの動き
+  ///
+  /// In ja, this message translates to:
+  /// **'どれもSIL Open Font Licenseなどのライセンスで、商用でも無料で使えます。押したフォントをダウンロードして選びます。'**
+  String get textFontPickerDownloadableNote;
+
+  /// フォントの絞り込み：日本語の文字を収録しているフォント
+  ///
+  /// In ja, this message translates to:
+  /// **'日本語'**
+  String get fontScriptJapanese;
+
+  /// フォントの絞り込み：韓国語の文字を収録しているフォント
+  ///
+  /// In ja, this message translates to:
+  /// **'韓国語'**
+  String get fontScriptKorean;
+
+  /// フォントの絞り込み：中国語の文字を収録しているフォント
+  ///
+  /// In ja, this message translates to:
+  /// **'中国語'**
+  String get fontScriptChinese;
+
   /// No description provided for @canvasTextBold.
   ///
   /// In ja, this message translates to:
@@ -19865,6 +19919,16 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'{category} ・ {license}'**
   String fontCatalogEntrySubtitle(String category, String license);
+
+  /// フォントの検索：各フォントの種類・ライセンス・ファイルの大きさ
+  ///
+  /// In ja, this message translates to:
+  /// **'{category} ・ {license} ・ {size}'**
+  String fontCatalogEntrySubtitleWithSize(
+    String category,
+    String license,
+    String size,
+  );
 
   /// ブラシの設定：紙の目・粒子の強さのスライダー
   ///

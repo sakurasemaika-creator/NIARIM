@@ -30,6 +30,7 @@ const _sameAsEnglish = {
   'perfSettingsTiltOff': '日本語のUIでも「OFF」と書く',
   'perfSettingsTrashAutoDeleteOff': '日本語のUIでも「OFF」と書く',
   'storageCategoryNiarimTotal': 'アプリ名',
+  'textFontBundledDelaGothicOne': 'フォントの名前（固有名詞）',
 };
 
 Map<String, String> _values(String locale) {

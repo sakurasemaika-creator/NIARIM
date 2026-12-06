@@ -531,6 +531,21 @@ FONT_LICENSES.txt`への本文・著作権表示の追記、`license_screen.dart
   font_awesome_flutterのパッケージは入れない（使わないBrands・Regularの書体約0.3MBもアプリに入っていた、
   2026-12-02）。印を足すときは`tool/build_tool_glyphs_font.py`の`CODEPOINTS`に足して作り直す
   （`test/tool_glyph_font_test.dart`）。
+- **文字の縁取りは、縁取りの色の線（太さ＝縁取りの幅×2・角と端は丸）と塗りで描く（所有者の依頼、2026-12-06
+  「テキストの縁取りを見ると文字の端がバサバサになっている」）**：`text_render.dart`の`_outlinePaints`・`_paintOutline`
+  （横書き・ルビ・縦書き・縦中横の全部）。文字を8方向へずらして重ねる作りに戻さないこと（方向の間が欠け、細い線の周りに
+  櫛の歯が並んだ）。半透明の縁取りは不透明で描いてから`saveLayer`で1回だけ透かす（線・塗り・隣の文字の縁取りの重なりで
+  濃くならない）。`test/text_outline_smooth_test.dart`が距離変換で欠け・出っ張り・縁のずれを以前の描き方と比べる。
+- **文字のフォントは`TextFontField`（`lib/widgets/text_font_picker.dart`）で選ぶ（所有者の依頼、2026-12-06）**：キャンバスの
+  テキストツール・タイムラインの文字の素材・文字のウォーターマークの3か所。ダイアログの中で、同梱の書体（`kBundledFonts`：
+  源ノ明朝・白光明朝・くらむぼん・Dela Gothic One）・ダウンロード済み・読み込んだ書体を選び、端末のTTF/OTFを読み込み、
+  カタログ（約2100書体）を検索・文字・分類で絞ってダウンロードできる（終わったらその書体を選んで閉じる）。カタログは
+  起動では読まず、一覧を初めて開いたときに`FontService.loadCatalog`で読む（それまで`catalog`は空。testは
+  `await fonts.loadCatalog()`）。`rootBundle.loadString`は50KBを超えるアセットを別のisolateで直し、widgetのtestの偽の
+  時計では終わらないので、`load`して自分で直す。ダウンロードの途中は`FontService.isDownloading`（設定と文字の入力の
+  両方から押しても1回だけ取る）。カタログを作り直すときは`scripts/build_font_catalog.py`（全部のURLをHEADで確かめ、
+  `subsets`・`sizeBytes`を付ける。Noto Sans/Serif JPの太さ違いはnotofonts/noto-cjkの配布物で、ライセンス文は
+  `licenseUrl`）、整形はPrettier。
 - **SVGレンダリングエンジンごとの`<mask>`対応差**：`cairosvg`（Python）は
   `assets/logo/app_logo.svg`が使う`<mask>`要素（ペンとフィルムコマ交差部の
   斜め切り欠き等）を正しく解釈できず、切り欠きが消えて塗りつぶし帯になる
