@@ -67,6 +67,7 @@ const _sameInLocale = <String, Set<String>>{
     'timelineCameraZoomLabel',
     'timelineColorLabel',
     'timelineEffectTypeSepia',
+    'toolbarItemColor', // Color はスペイン語でも同じ綴り。
   },
   'fr': {
     'canvasHelpRubyExample', // ルビの例は日本語の漢字と読みのローマ字をそのまま示す。
