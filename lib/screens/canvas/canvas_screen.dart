@@ -2071,6 +2071,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         contentRevision: _canvasContentRevision,
         lockToolInput: selectionEditingHidden || colorAdjusting,
         imagePlacement: _imagePlacement,
+        placementKeepClear: _placementWindowRect,
         onFilterGizmoChanged: (gizmo) => _moveFilterGizmo(project, gizmo),
         onFilterGizmoDragStart: () =>
             context.read<FilterService>().beginFilterEditGroup(),
@@ -2467,6 +2468,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                         ),
                                         maxWidth: 336,
                                         scrollBodyOnResize: false,
+                                        surfaceKey: _placementWindowKey,
                                         title: AppLocalizations.of(
                                           context,
                                         )!.canvasImagePlacementTitle,
@@ -4841,6 +4843,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// できるようにする（画像の配置の窓）。[fill]はキャンバスいっぱいから、
   /// でなければ全体が入る大きさから始める。[replaceLayerId]があればその
   /// レイヤーの絵を差し替え、無ければ新しいレイヤーとしていちばん上に入る。
+  /// The window that holds the placed image's controls; the canvas keeps the
+  /// image's handles clear of it when the image is placed.
+  final GlobalKey _placementWindowKey = GlobalKey();
+
+  Rect? _placementWindowRect() {
+    final box = _placementWindowKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
   Future<void> _pickImageToPlace({
     required bool fill,
     String? replaceLayerId,

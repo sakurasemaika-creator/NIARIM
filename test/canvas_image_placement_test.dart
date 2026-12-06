@@ -184,7 +184,11 @@ void main() {
   ImagePlacement? placementOf(WidgetTester tester) =>
       tester.widget<CanvasArea>(find.byType(CanvasArea)).imagePlacement;
 
-  /// Where canvas pixel [p] is on the screen (the view is not zoomed).
+  /// The view the canvas is shown with.
+  Matrix4 viewOf(WidgetTester tester) =>
+      tester.state<CanvasAreaState>(find.byType(CanvasArea)).shownView;
+
+  /// Where canvas pixel [p] is on the screen (through the canvas's view).
   Offset onScreen(WidgetTester tester, Offset p) {
     final finder = find.byType(CanvasArea);
     final area = tester.getRect(finder);
@@ -195,7 +199,8 @@ void main() {
       lift: widget.paperLift,
     );
     final k = paper.width / canvasPixelSizeOf(widget.project).width;
-    return area.topLeft + paper.topLeft + p * k;
+    return area.topLeft +
+        MatrixUtils.transformPoint(viewOf(tester), paper.topLeft + p * k);
   }
 
   /// The turn handle of [bounds], in canvas pixels (as the canvas works it
@@ -209,13 +214,17 @@ void main() {
       widget.project,
       lift: widget.paperLift,
     );
-    final k = paper.width / canvasPixelSizeOf(widget.project).width;
+    final view = viewOf(tester);
+    final k =
+        paper.width /
+        canvasPixelSizeOf(widget.project).width *
+        canvasViewScaleOf(view);
     return selectionRotateHandleOf(
       bounds,
       selectionHandleRadiusFor(k),
       rotateRadius: selectionRotateHandleRadiusFor(k),
       reachable: reachableCanvasRectFor(
-        visibleWidgetRectFor(area.size, Matrix4.identity()),
+        visibleWidgetRectFor(area.size, view),
         paper,
         widget.project,
       ),
@@ -236,6 +245,34 @@ void main() {
     await gesture.up();
     await tester.pump();
     await gesture.removePointer();
+  }
+
+  /// The placed image's corner handles are on the canvas, clear of its edges
+  /// and of the window with the placement's controls.
+  void expectHandlesClear(WidgetTester tester) {
+    final placement = placementOf(tester)!;
+    final area = tester.getRect(find.byType(CanvasArea));
+    final controls = tester.getRect(find.byType(ImagePlacementControls));
+    // The window's header row sits above the controls.
+    final window = Rect.fromLTRB(
+      controls.left,
+      controls.top - 48,
+      controls.right,
+      controls.bottom,
+    );
+    for (final corner in selectionScaleHandlesOf(placement.bounds)) {
+      final at = onScreen(tester, corner);
+      expect(
+        area.deflate(kSelectionHandleScreenRadius).contains(at),
+        isTrue,
+        reason: 'corner $corner at $at is not on the canvas $area',
+      );
+      expect(
+        window.inflate(kSelectionHandleScreenRadius).contains(at),
+        isFalse,
+        reason: 'corner $corner at $at is under the window $window',
+      );
+    }
   }
 
   void expectBounds(Rect actual, Rect expected) {
@@ -277,6 +314,7 @@ void main() {
     expect(find.byType(LayerPanel), findsNothing);
     // Fitted: 40×20 at 1.6 times, across the 64×48 canvas.
     expectBounds(placement!.bounds, const Rect.fromLTRB(0, 8, 64, 40));
+    expectHandlesClear(tester);
     await capture(tester, '01_pc_placing');
 
     // Undo waits until the image is applied or cancelled.
@@ -449,6 +487,7 @@ void main() {
     await settle(tester);
     expect(find.byType(LayerPanel), findsOneWidget);
 
+    final viewBefore = viewOf(tester).clone();
     await chooseImport(tester, l10n, 'layerImportFill');
     expect(placementOf(tester), isNotNull);
     expect(find.byType(LayerPanel), findsNothing);
@@ -456,6 +495,10 @@ void main() {
       find.byKey(const ValueKey('image-placement-focus-menu')),
       findsOneWidget,
     );
+    // Filling the canvas, the corners were at the screen's edges and under
+    // the window: the view steps back so every handle can be reached.
+    expect(canvasViewScaleOf(viewOf(tester)), lessThan(1));
+    expectHandlesClear(tester);
     await capture(tester, '06_phone_placing');
 
     // The image moves under a finger too.
@@ -477,6 +520,8 @@ void main() {
     expect(placementOf(tester), isNull);
     expect(find.byType(LayerPanel), findsOneWidget);
     expect(ps.layersOf(id, scene, 0), hasLength(before + 1));
+    // The view the image was placed with goes back to the one before it.
+    expect(viewOf(tester), viewBefore);
     await capture(tester, '07_phone_applied');
     expect(tester.takeException(), isNull);
   });

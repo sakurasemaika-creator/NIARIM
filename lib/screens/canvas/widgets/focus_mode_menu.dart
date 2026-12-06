@@ -62,6 +62,7 @@ class FocusModeMenu extends StatefulWidget {
     this.scrollBodyOnResize = true,
     this.initialHeightFraction,
     this.showBodyEndFirst = false,
+    this.surfaceKey,
   });
 
   final Widget child;
@@ -92,6 +93,11 @@ class FocusModeMenu extends StatefulWidget {
   /// window gets shorter): for controls whose main buttons are at the bottom.
   final bool showBodyEndFirst;
 
+  /// Key for the window's surface, so the screen can find where the window
+  /// sits (to keep what it shows clear of it). Read once: the window keeps
+  /// the first key it was given.
+  final GlobalKey? surfaceKey;
+
   @override
   State<FocusModeMenu> createState() => _FocusModeMenuState();
 }
@@ -116,7 +122,7 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
   /// the finger is lifted.
   static const double _minimizePull = 40;
 
-  final GlobalKey _surfaceKey = GlobalKey();
+  late final GlobalKey _surfaceKey = widget.surfaceKey ?? GlobalKey();
   final GlobalKey _contentKey = GlobalKey();
   double? _left;
   double _bottom = _edgeInset;

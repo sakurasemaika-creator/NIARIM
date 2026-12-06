@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -403,7 +403,7 @@ FilterCanvasGizmo filterGizmoForView(
   }
   final drawingRect = canvasDrawingRectFor(size, project, lift: paperLift);
   final canvasW = canvasPixelSizeOf(project).width;
-  final zoom = viewTransform.getMaxScaleOnAxis();
+  final zoom = canvasViewScaleOf(viewTransform);
   final scale = drawingRect.width / canvasW * (zoom > 0 ? zoom : 1);
   if (!(scale > 0)) return gizmo;
   final bounds = reachableCanvasRectFor(
@@ -521,6 +521,11 @@ class CanvasArea extends StatefulWidget {
   /// layers) with the selection's handles. While it is set a touch on the
   /// image or a handle moves, resizes or turns it, and nothing is drawn.
   final ImagePlacement? imagePlacement;
+
+  /// Where the window that holds the placed image's controls sits, in global
+  /// coordinates (null when it is not laid out). When an image is placed the
+  /// view zooms out so its handles are clear of this window and the edges.
+  final Rect? Function()? placementKeepClear;
   final AutofillCheckMode autofillCheckMode;
   final Project? project;
   final CanvasBackground background;
@@ -670,6 +675,7 @@ class CanvasArea extends StatefulWidget {
     this.contentRevision = 0,
     this.lockToolInput = false,
     this.imagePlacement,
+    this.placementKeepClear,
     this.autofillCheckMode = AutofillCheckMode.normal,
     this.project,
     this.background = CanvasBackground.white,
@@ -1085,6 +1091,18 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     if (!identical(oldWidget.imagePlacement, widget.imagePlacement)) {
       _clearPlacementDrag();
+      // The view changes on the next frame: changing it while building
+      // would rebuild the transform's builders during this build.
+      if (oldWidget.imagePlacement != null) {
+        SchedulerBinding.instance.addPostFrameCallback(
+          (_) => _restoreViewAfterPlacement(),
+        );
+      }
+      if (widget.imagePlacement != null) {
+        SchedulerBinding.instance.addPostFrameCallback(
+          (_) => _fitPlacementInView(),
+        );
+      }
     }
     if (oldWidget.currentTool != widget.currentTool ||
         oldWidget.currentSubTool != widget.currentSubTool) {
@@ -1320,6 +1338,11 @@ class CanvasAreaState extends State<CanvasArea> {
     );
   }
 
+  /// The view the canvas is shown with (zoom, pan, turn and flip), for tests
+  /// that press at canvas pixels.
+  @visibleForTesting
+  Matrix4 get shownView => _shownView();
+
   /// 紙（[canvasDrawingRectFor]に[CanvasArea.paperLift]を渡した矩形）。
   /// 描画・当たり判定・ハンドル・表示の操作はどれもこれを使う。
   Rect _paperRect(Size size) =>
@@ -1366,6 +1389,139 @@ class CanvasAreaState extends State<CanvasArea> {
         target == null ? current : _viewCenteredOn(size, current, target),
     };
     _transformController.value = _constrainViewMatrix(next);
+  }
+
+  /// The view before a placed image was fitted in, and the view it was fitted
+  /// to. When the image is applied or dropped and the view is still the
+  /// fitted one, the earlier view comes back.
+  Matrix4? _viewBeforePlacement;
+  Matrix4? _placementFittedView;
+
+  /// Zooms out (and moves the view as little as it can) so the placed image's
+  /// handles are all on screen and clear of the edges and the controls window
+  /// ([CanvasArea.placementKeepClear]). A view that already shows them stays.
+  void _fitPlacementInView() {
+    final placement = widget.imagePlacement;
+    if (!mounted || placement == null) return;
+    final size = context.size;
+    if (size == null || size.isEmpty) return;
+    final paper = _paperRect(size);
+    final canvasPx = canvasPixelSizeOf(widget.project);
+    if (paper.isEmpty || canvasPx.width <= 0 || canvasPx.height <= 0) return;
+    final shown = _shownView(size);
+    final bounds = placement.bounds;
+    final corners = [
+      for (final p in selectionScaleHandlesOf(bounds))
+        MatrixUtils.transformPoint(
+          shown,
+          Offset(
+            paper.left + p.dx * paper.width / canvasPx.width,
+            paper.top + p.dy * paper.height / canvasPx.height,
+          ),
+        ),
+    ];
+    var box = Rect.fromPoints(corners.first, corners.first);
+    for (final c in corners.skip(1)) {
+      box = box.expandToInclude(Rect.fromPoints(c, c));
+    }
+    if (box.width <= 0 || box.height <= 0) return;
+    // The corner handles need their own radius and a little room; the turn
+    // handle sits outside the top-right corner.
+    const corner = kSelectionHandleScreenRadius + 12;
+    const turn =
+        kSelectionHandleScreenRadius * kSelectionRotateHandleGap +
+        kSelectionRotateHandleScreenRadius +
+        4;
+    final room = Rect.fromLTRB(
+      corner,
+      turn,
+      size.width - turn,
+      size.height - corner,
+    );
+    Rect? window;
+    final global = widget.placementKeepClear?.call();
+    final box0 = context.findRenderObject();
+    if (global != null && box0 is RenderBox && box0.attached) {
+      window = Rect.fromPoints(
+        box0.globalToLocal(global.topLeft),
+        box0.globalToLocal(global.bottomRight),
+      );
+    }
+    final spaces = <Rect>[
+      if (window == null || !window.overlaps(room))
+        room
+      else ...[
+        Rect.fromLTRB(
+          room.left,
+          room.top,
+          room.right,
+          math.min(room.bottom, window.top - corner),
+        ),
+        Rect.fromLTRB(
+          room.left,
+          room.top,
+          math.min(room.right, window.left - corner),
+          room.bottom,
+        ),
+        Rect.fromLTRB(
+          math.max(room.left, window.right + turn),
+          room.top,
+          room.right,
+          room.bottom,
+        ),
+      ],
+    ].where((r) => r.width > 0 && r.height > 0).toList();
+    if (spaces.isEmpty) return;
+    for (final space in spaces) {
+      if (space.left <= box.left + 0.5 &&
+          space.top <= box.top + 0.5 &&
+          space.right >= box.right - 0.5 &&
+          space.bottom >= box.bottom - 0.5) {
+        return;
+      }
+    }
+    double fitIn(Rect space) => math.min(
+      1.0,
+      math.min(space.width / box.width, space.height / box.height),
+    );
+    var best = spaces.first;
+    for (final space in spaces.skip(1)) {
+      if (fitIn(space) > fitIn(best) + 1e-6) best = space;
+    }
+    final current = _transformController.value;
+    final f = boundedCanvasScaleFactor(canvasViewScaleOf(current), fitIn(best));
+    final w = box.width * f;
+    final h = box.height * f;
+    double centreIn(double low, double high, double length, double at) =>
+        length >= high - low
+        ? (low + high) / 2
+        : at.clamp(low + length / 2, high - length / 2).toDouble();
+    final to = Offset(
+      centreIn(best.left, best.right, w, box.center.dx),
+      centreIn(best.top, best.bottom, h, box.center.dy),
+    );
+    final next = Matrix4.translationValues(to.dx, to.dy, 0)
+      ..multiply(Matrix4.diagonal3Values(f, f, 1))
+      ..multiply(Matrix4.translationValues(-box.center.dx, -box.center.dy, 0))
+      ..multiply(current);
+    final fitted = _constrainViewMatrix(next);
+    // Choosing another image keeps the view from before the first one.
+    _viewBeforePlacement ??= current.clone();
+    _placementFittedView = fitted.clone();
+    _transformController.value = fitted;
+  }
+
+  /// Gives back the view from before the image was placed, unless the user
+  /// has moved or zoomed it since it was fitted.
+  void _restoreViewAfterPlacement() {
+    if (!mounted || widget.imagePlacement != null) return;
+    final before = _viewBeforePlacement;
+    final fitted = _placementFittedView;
+    _viewBeforePlacement = null;
+    _placementFittedView = null;
+    if (before == null || fitted == null) return;
+    if (_transformController.value != fitted) return;
+    _transformController.value = _constrainViewMatrix(before);
   }
 
   Matrix4 _viewCenteredOn(Size size, Matrix4 current, Offset normalized) {
@@ -3575,7 +3731,7 @@ class CanvasAreaState extends State<CanvasArea> {
   int? _hitTestMeshPoint(Offset canvasPos) {
     final points = meshControlPoints;
     if (points == null) return null;
-    final scale = _transformController.value.getMaxScaleOnAxis();
+    final scale = canvasViewScaleOf(_transformController.value);
     final radius = _meshHandleHitRadius / (scale > 0 ? scale : 1);
     int? best;
     double bestDist = radius;
@@ -3735,7 +3891,7 @@ class CanvasAreaState extends State<CanvasArea> {
     if (size == null || size.width <= 0 || canvasW <= 0) return 1.0;
     final rect = _paperRect(size);
     if (rect.width <= 0) return 1.0;
-    final zoom = _transformController.value.getMaxScaleOnAxis();
+    final zoom = canvasViewScaleOf(_transformController.value);
     return (rect.width / canvasW) * (zoom > 0 ? zoom : 1.0);
   }
 
@@ -4942,7 +5098,7 @@ class CanvasAreaState extends State<CanvasArea> {
 
   /// 画面の[screenPixels]がキャンバスの何pxかを、ズームと紙の縮小率から求める。
   double _screenToCanvasPixels(double screenPixels) {
-    final zoomScale = _transformController.value.getMaxScaleOnAxis();
+    final zoomScale = canvasViewScaleOf(_transformController.value);
     final size = context.size;
     final canvasW = canvasPixelSizeOf(widget.project).width;
     if (size == null || size.width <= 0 || size.height <= 0 || canvasW <= 0) {
@@ -6108,7 +6264,7 @@ class _PixelGridPainter extends CustomPainter {
     }
     final stepX = drawingRect.width / canvasPx.width;
     final stepY = drawingRect.height / canvasPx.height;
-    final zoom = viewTransform.getMaxScaleOnAxis();
+    final zoom = canvasViewScaleOf(viewTransform);
     final pixelScreenSize = math.min(stepX, stepY) * zoom;
     if (!shouldPaintPixelGrid(pixelScreenSize)) return;
 
@@ -6953,7 +7109,7 @@ class _CanvasPainter extends CustomPainter {
     final sx = drawingRect.width / canvasPx.width;
     final sy = drawingRect.height / canvasPx.height;
     Offset ts(Offset p) => drawingRect.topLeft + Offset(p.dx * sx, p.dy * sy);
-    final zoom = viewTransform.getMaxScaleOnAxis();
+    final zoom = canvasViewScaleOf(viewTransform);
     final px = 1 / (zoom > 0 ? zoom : 1);
     final outline = Paint()
       ..color = handleOutlineColor
@@ -7026,7 +7182,7 @@ class _CanvasPainter extends CustomPainter {
     // 変えるハンドルは向きに沿った両向きの矢印で、何ができるかを形で示す
     // （所有者の依頼、2026-12-06「ただの丸ではなく分かりやすくカーブした
     // 矢印や両端に矢印など角度を変えられることが伝わるものに」）。
-    final zoom = viewTransform.getMaxScaleOnAxis();
+    final zoom = canvasViewScaleOf(viewTransform);
     final px = 1 / (zoom > 0 ? zoom : 1);
     final glyph = Paint()
       ..color = handleOutlineColor
@@ -7271,7 +7427,7 @@ class _CanvasPainter extends CustomPainter {
         ..strokeWidth =
             lensStrokeScreenRadius *
             2 /
-            math.max(transform.getMaxScaleOnAxis(), 1e-6);
+            math.max(canvasViewScaleOf(transform), 1e-6);
       if (lensStroke.length == 1) {
         canvas.drawPoints(ui.PointMode.points, [at(lensStroke.first)], paint);
       } else {
@@ -7297,7 +7453,7 @@ class _CanvasPainter extends CustomPainter {
     Rect drawingRect,
     ui.Image mask,
   ) {
-    final zoom = viewTransform.getMaxScaleOnAxis();
+    final zoom = canvasViewScaleOf(viewTransform);
     final width = 1.5 / (zoom > 0 ? zoom : 1);
     final bounds = drawingRect.inflate(width * 2);
     canvas.saveLayer(bounds, Paint());
