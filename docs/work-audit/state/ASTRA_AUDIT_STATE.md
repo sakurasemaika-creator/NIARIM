@@ -5014,7 +5014,7 @@ D002の実画面（`shots-r1/fd-*`・`fe-*`）と、A018〜A021・A037〜A039の
 | 作業 | 場所 | 必要なもの | 確かめ方 |
 | --- | --- | --- | --- |
 | Play Consoleのアプリの登録とサブスクリプション商品（`niarim_premium_monthly`・`niarim_premium_yearly`） | Google Play Console | 開発者アカウント | ライセンステスターのテスト購入・復元・サーバーの検証 |
-| ストアの掲載情報・コンテンツのレーティング・データセーフティ・対象年齢 | Google Play Console | 掲載文の案・512pxのアイコン・7言語のフィーチャーグラフィック（`store/aso/`） | 審査を通る |
+| ストアの掲載情報・コンテンツのレーティング・データセーフティ・対象年齢 | Google Play Console | 掲載文の案・512pxのアイコン・7言語のフィーチャーグラフィック・端末ごとのスクリーンショット・紹介動画（`store/aso/`） | 審査を通る |
 | Play App Signingの鍵のSHA-1をGoogleログインのOAuthクライアントに登録 | Play Console・Google Cloud Console | 開発者アカウント | ストアから入れたアプリでログインできる |
 | AdMobのアプリをストアのアプリとつなぎ審査を通す | admob.google.com | Googleアカウント | 本番の広告が出る・SSVでコインが付く |
 | 作品広場の通報の運用（所有者が対応、目安は10営業日以内）とアカウント・データ削除の受付 | Webの`/admin/`・`/account-deletion/`、AWSのSSM、GitHub ActionsのBackend CI | SSMの`/niarim/moderation/admin-emails`（作成済み）・`resend-api-key`（どちらも作成済み）、Backend CIのデプロイ | 管理画面にログインして通報を見られる・support@に「[NIARIM通報]」のメールが届く。AIの下見はMuseが行う（`docs/AI設計書/28_継続タスク（未着手一覧）.md`の「人間の実操作が必要な項目」の7番。Claudeの予定「NIARIM 通報の自動の下見」と「NIARIM 通報の下見を開始（2027-01-01）」は所有者の指定〔2026-12-04「claudeの予定は消しちゃっていいです」〕で消したので、リリースのときに有効にする操作は無い） |

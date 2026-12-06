@@ -4747,7 +4747,9 @@ AIによるコード修正だけでは完結せず、所有者（事業者）の
 1. **Google Play Console**：アプリの登録、サブスクリプション商品
    （`lib/services/premium_service.dart`の`niarim_premium_monthly`・
    `niarim_premium_yearly`と商品IDを完全に一致させる）、ストアの掲載情報
-   （掲載文の案・512pxのアイコン・7言語のフィーチャーグラフィックは`store/aso/`）、
+   （掲載文の案・512pxのアイコン・7言語のフィーチャーグラフィック、電話・7インチと10インチのタブレット・
+   Chromebookのスクリーンショット、紹介動画〔YouTubeへ上げてURLを入れる〕は`store/aso/`。作り直し方は
+   `store/aso/assets/README.md`）、
    コンテンツのレーティング・対象年齢・データセーフティのアンケート、
    Play App Signingの鍵の登録（Googleが配る鍵のSHA-1をGoogleログインのOAuth
    クライアントにも登録する）、ライセンステスターでのテスト購入。購入確認のサービスアカウントには、
