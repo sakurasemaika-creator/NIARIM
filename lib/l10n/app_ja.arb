@@ -1129,6 +1129,14 @@
   "toolbarSelectRect": "矩形選択",
   "toolbarSelectLasso": "投げ縄選択",
   "toolbarSelectMagicWand": "自動選択（マジックワンド）",
+  "canvasSelectionShapeTooltip": "選択の種類：{shape}",
+  "@canvasSelectionShapeTooltip": {
+    "placeholders": {
+      "shape": {
+        "type": "String"
+      }
+    }
+  },
   "creativePanelFavoritesOnlyTooltip": "お気に入りのみ表示",
   "creativePanelSearchTooltip": "名前で検索",
   "creativePanelSearchModeKeyword": "キーワード検索中（タップでタグ検索へ）",

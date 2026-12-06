@@ -4725,6 +4725,12 @@ abstract class AppLocalizations {
   /// **'自動選択（マジックワンド）'**
   String get toolbarSelectMagicWand;
 
+  /// No description provided for @canvasSelectionShapeTooltip.
+  ///
+  /// In ja, this message translates to:
+  /// **'選択の種類：{shape}'**
+  String canvasSelectionShapeTooltip(String shape);
+
   /// No description provided for @creativePanelFavoritesOnlyTooltip.
   ///
   /// In ja, this message translates to:

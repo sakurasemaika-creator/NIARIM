@@ -2603,6 +2603,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toolbarSelectMagicWand => '自動選択（マジックワンド）';
 
   @override
+  String canvasSelectionShapeTooltip(String shape) {
+    return '選択の種類：$shape';
+  }
+
+  @override
   String get creativePanelFavoritesOnlyTooltip => 'お気に入りのみ表示';
 
   @override

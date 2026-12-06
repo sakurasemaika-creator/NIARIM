@@ -828,6 +828,7 @@
   "toolbarSelectRect": "사각형 선택",
   "toolbarSelectLasso": "올가미 선택",
   "toolbarSelectMagicWand": "자동 선택(매직 완드)",
+  "canvasSelectionShapeTooltip": "선택 종류: {shape}",
   "creativePanelFavoritesOnlyTooltip": "즐겨찾기만 표시",
   "creativePanelSearchTooltip": "이름으로 검색",
   "creativePanelSearchModeKeyword": "키워드 검색 중 (탭하면 태그 검색)",

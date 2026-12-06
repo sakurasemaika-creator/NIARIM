@@ -2378,6 +2378,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                           // スライダーは上へスクロールする。
                                           initialHeightFraction: 0.42,
                                           showBodyEndFirst: true,
+                                          // 窓が出ている間ツールバーは畳まれ
+                                          // るので、選択の種類（矩形・投げ縄・
+                                          // 自動選択）は窓の見出しで見せて
+                                          // 切り替える。
+                                          headerAction:
+                                              _currentTool ==
+                                                  DrawingTool.meshTransform
+                                              ? null
+                                              : _selectionShapeMenu(context),
                                           title:
                                               _currentTool ==
                                                   DrawingTool.meshTransform
@@ -3498,6 +3507,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
     return _toolbars[vertical] = built;
   }
 
+  /// ツールバー（と選択ツールの窓の種類の切り替え）からツールを選ぶ。
+  void _chooseTool(DrawingTool tool) {
+    setState(() => _currentTool = tool);
+    _recordCanvasAutomation(
+      'canvas.tool',
+      tool.name,
+      args: {'tool': tool.name},
+    );
+  }
+
   ToolbarWidget _newToolbarWidget({required bool vertical}) => ToolbarWidget(
     vertical: vertical,
     currentTool: _currentTool,
@@ -3507,14 +3526,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     isLassoFillActive:
         _currentTool == DrawingTool.lasso &&
         _currentSubTool == PenSubTool.lassoFill,
-    onToolSelected: (tool) {
-      setState(() => _currentTool = tool);
-      _recordCanvasAutomation(
-        'canvas.tool',
-        tool.name,
-        args: {'tool': tool.name},
-      );
-    },
+    onToolSelected: _chooseTool,
     onColorTap: () =>
         _toggleDesktopOrMobileDockPanel(CanvasDockPanel.colorPicker),
     onLayerTap: () => _toggleDesktopOrMobileDockPanel(CanvasDockPanel.layer),
@@ -4395,6 +4407,64 @@ class _CanvasScreenState extends State<CanvasScreen> {
         if (_hasActiveSelection) const SizedBox(height: 8),
         _selectionToolBar(context),
       ],
+    );
+  }
+
+  /// 選択ツールの窓の見出しに置く、選択の種類のボタン。印が今の種類
+  /// （ツールバーの選択のボタンと同じ印）を示し、押すと矩形・投げ縄・
+  /// 自動選択を選び替えられる。窓の間はツールバーが畳まれていて、以前は
+  /// どの種類で囲むのか分からず、替えるには窓を閉じて（選択範囲も終わる）
+  /// ツールバーのボタンを長押しするしかなかった。
+  Widget _selectionShapeMenu(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final shapes = <(DrawingTool, IconData, String)>[
+      (DrawingTool.selectRect, Icons.highlight_alt, l10n.toolbarSelectRect),
+      (DrawingTool.selectLasso, Icons.gesture, l10n.toolbarSelectLasso),
+      (
+        DrawingTool.selectMagicWand,
+        Icons.auto_awesome,
+        l10n.toolbarSelectMagicWand,
+      ),
+    ];
+    final current = shapes.firstWhere(
+      (shape) => shape.$1 == _currentTool,
+      orElse: () => shapes[1],
+    );
+    return PopupMenuButton<DrawingTool>(
+      key: const ValueKey('selection-shape-menu'),
+      tooltip: l10n.canvasSelectionShapeTooltip(current.$3),
+      padding: EdgeInsets.zero,
+      icon: Icon(
+        current.$2,
+        key: ValueKey('selection-shape-menu-${current.$1.name}'),
+        size: 20,
+      ),
+      initialValue: current.$1,
+      onSelected: (tool) {
+        if (tool != _currentTool) _chooseTool(tool);
+      },
+      itemBuilder: (menuContext) {
+        final ink = PopupMenuTheme.of(menuContext).iconColor;
+        return [
+          for (final (tool, icon, name) in shapes)
+            PopupMenuItem(
+              key: ValueKey('selection-shape-${tool.name}'),
+              value: tool,
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: ink),
+                  const SizedBox(width: 12),
+                  Expanded(child: wordsText(context, name)),
+                  if (tool == _currentTool)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 8),
+                      child: Icon(Icons.check, size: 20, color: ink),
+                    ),
+                ],
+              ),
+            ),
+        ];
+      },
     );
   }
 

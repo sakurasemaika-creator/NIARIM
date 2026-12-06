@@ -2574,6 +2574,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolbarSelectMagicWand => '自动选择（魔术棒）';
 
   @override
+  String canvasSelectionShapeTooltip(String shape) {
+    return '选择类型：$shape';
+  }
+
+  @override
   String get creativePanelFavoritesOnlyTooltip => '仅显示星标';
 
   @override
@@ -14773,6 +14778,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toolbarSelectMagicWand => '自動選取（魔術棒）';
+
+  @override
+  String canvasSelectionShapeTooltip(String shape) {
+    return '選取類型：$shape';
+  }
 
   @override
   String get creativePanelFavoritesOnlyTooltip => '僅顯示我的最愛';

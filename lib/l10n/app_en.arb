@@ -835,6 +835,7 @@
   "toolbarSelectRect": "Rectangle Select",
   "toolbarSelectLasso": "Lasso Select",
   "toolbarSelectMagicWand": "Auto Select (Magic Wand)",
+  "canvasSelectionShapeTooltip": "Selection type: {shape}",
   "creativePanelFavoritesOnlyTooltip": "Show Favorites Only",
   "creativePanelSearchTooltip": "Search by Name",
   "creativePanelSearchModeKeyword": "Searching by keyword (tap for tag search)",

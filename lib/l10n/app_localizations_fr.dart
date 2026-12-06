@@ -2758,6 +2758,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sélection automatique (baguette magique)';
 
   @override
+  String canvasSelectionShapeTooltip(String shape) {
+    return 'Type de sélection : $shape';
+  }
+
+  @override
   String get creativePanelFavoritesOnlyTooltip =>
       'Afficher uniquement les favoris';
 

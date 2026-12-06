@@ -63,6 +63,7 @@ class FocusModeMenu extends StatefulWidget {
     this.initialHeightFraction,
     this.showBodyEndFirst = false,
     this.surfaceKey,
+    this.headerAction,
   });
 
   final Widget child;
@@ -97,6 +98,11 @@ class FocusModeMenu extends StatefulWidget {
   /// sits (to keep what it shows clear of it). Read once: the window keeps
   /// the first key it was given.
   final GlobalKey? surfaceKey;
+
+  /// A control for the header slot beside close (48px wide), for windows
+  /// whose content does not publish its own menu through
+  /// [FocusModeMenuController] (a published menu takes the slot first).
+  final Widget? headerAction;
 
   @override
   State<FocusModeMenu> createState() => _FocusModeMenuState();
@@ -580,8 +586,12 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
                               ListenableBuilder(
                                 listenable: _menuController,
                                 builder: (context, _) {
+                                  final headerAction = widget.headerAction;
                                   final headerMenuBuilder =
-                                      _menuController.headerMenuBuilder;
+                                      _menuController.headerMenuBuilder ??
+                                      (headerAction == null
+                                          ? null
+                                          : (_) => headerAction);
                                   return SizedBox(
                                     key: const ValueKey(
                                       'focus-mode-menu-header',

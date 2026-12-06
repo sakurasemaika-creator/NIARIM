@@ -694,6 +694,14 @@ class ToolbarWidget extends StatelessWidget {
   }
 
   void _showSelectMenu(BuildContext context, AppLocalizations l10n) {
+    // 選択ツールを使っていない間は、ボタンを押すと選ぶ種類（最後に使った
+    // 種類）を選んだ行にする（以前はどの行も選んだ形にならなかった）。
+    final shown =
+        currentTool == DrawingTool.selectRect ||
+            currentTool == DrawingTool.selectLasso ||
+            currentTool == DrawingTool.selectMagicWand
+        ? currentTool
+        : lastSelectTool;
     showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
@@ -706,7 +714,7 @@ class ToolbarWidget extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.highlight_alt),
               title: Text(l10n.toolbarSelectRect),
-              selected: currentTool == DrawingTool.selectRect,
+              selected: shown == DrawingTool.selectRect,
               onTap: () {
                 onToolSelected(DrawingTool.selectRect);
                 Navigator.pop(ctx);
@@ -715,7 +723,7 @@ class ToolbarWidget extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.gesture),
               title: Text(l10n.toolbarSelectLasso),
-              selected: currentTool == DrawingTool.selectLasso,
+              selected: shown == DrawingTool.selectLasso,
               onTap: () {
                 onToolSelected(DrawingTool.selectLasso);
                 Navigator.pop(ctx);
@@ -724,7 +732,7 @@ class ToolbarWidget extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.auto_awesome),
               title: Text(l10n.toolbarSelectMagicWand),
-              selected: currentTool == DrawingTool.selectMagicWand,
+              selected: shown == DrawingTool.selectMagicWand,
               onTap: () {
                 onToolSelected(DrawingTool.selectMagicWand);
                 Navigator.pop(ctx);

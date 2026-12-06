@@ -2762,6 +2762,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get toolbarSelectMagicWand => 'Selección automática (varita mágica)';
 
   @override
+  String canvasSelectionShapeTooltip(String shape) {
+    return 'Tipo de selección: $shape';
+  }
+
+  @override
   String get creativePanelFavoritesOnlyTooltip => 'Mostrar solo favoritos';
 
   @override

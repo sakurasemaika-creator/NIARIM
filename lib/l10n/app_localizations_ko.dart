@@ -2614,6 +2614,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get toolbarSelectMagicWand => '자동 선택(매직 완드)';
 
   @override
+  String canvasSelectionShapeTooltip(String shape) {
+    return '선택 종류: $shape';
+  }
+
+  @override
   String get creativePanelFavoritesOnlyTooltip => '즐겨찾기만 표시';
 
   @override

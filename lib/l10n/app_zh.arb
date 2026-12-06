@@ -828,6 +828,7 @@
   "toolbarSelectRect": "矩形选择",
   "toolbarSelectLasso": "套索选择",
   "toolbarSelectMagicWand": "自动选择（魔术棒）",
+  "canvasSelectionShapeTooltip": "选择类型：{shape}",
   "creativePanelFavoritesOnlyTooltip": "仅显示星标",
   "creativePanelSearchTooltip": "按名称搜索",
   "creativePanelSearchModeKeyword": "正在按关键词搜索（点按切换到标签搜索）",

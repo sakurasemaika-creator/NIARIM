@@ -828,6 +828,7 @@
   "toolbarSelectRect": "Selección rectangular",
   "toolbarSelectLasso": "Selección de lazo",
   "toolbarSelectMagicWand": "Selección automática (varita mágica)",
+  "canvasSelectionShapeTooltip": "Tipo de selección: {shape}",
   "creativePanelFavoritesOnlyTooltip": "Mostrar solo favoritos",
   "creativePanelSearchTooltip": "Buscar por nombre",
   "creativePanelSearchModeKeyword": "Buscando por palabra clave (toca para buscar por etiqueta)",
