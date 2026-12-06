@@ -31,7 +31,9 @@ CommunityFieldCopyError? copyCommunityFieldText({
   return null;
 }
 
-/// Form-to-form copy button. Every press requires explicit confirmation.
+/// Form-to-form copy button. It asks before replacing text the destination
+/// already holds; an empty destination (blank or only spaces) is filled at
+/// once, and a destination that already matches the source is left as it is.
 class CommunityPostCopyButton extends StatefulWidget {
   const CommunityPostCopyButton({
     super.key,
@@ -60,8 +62,23 @@ class CommunityPostCopyButton extends StatefulWidget {
 class _CommunityPostCopyButtonState extends State<CommunityPostCopyButton> {
   bool _confirmationOpen = false;
 
+  void _copyNow() {
+    final error = copyCommunityFieldText(
+      source: widget.source,
+      destination: widget.destination,
+      maxLength: widget.maxLength,
+      youtubeDescription: widget.youtubeDescription,
+    );
+    if (error != null) widget.onError(error, widget.maxLength);
+  }
+
   Future<void> _confirmCopy() async {
     if (_confirmationOpen || !widget.enabled) return;
+    if (widget.destination.text == widget.source.text) return;
+    if (widget.destination.text.trim().isEmpty) {
+      _copyNow();
+      return;
+    }
     _confirmationOpen = true;
     final originalSource = widget.source.text;
     final originalDestination = widget.destination.text;
@@ -93,13 +110,7 @@ class _CommunityPostCopyButtonState extends State<CommunityPostCopyButton> {
           widget.destination.text != originalDestination) {
         return;
       }
-      final error = copyCommunityFieldText(
-        source: widget.source,
-        destination: widget.destination,
-        maxLength: widget.maxLength,
-        youtubeDescription: widget.youtubeDescription,
-      );
-      if (error != null) widget.onError(error, widget.maxLength);
+      _copyNow();
     } finally {
       _confirmationOpen = false;
     }

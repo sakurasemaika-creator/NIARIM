@@ -137,11 +137,42 @@ void main() {
     expect(errors, isEmpty);
   });
 
-  testWidgets('confirmation is required even if the destination is empty', (
+  testWidgets('an empty destination is filled without asking', (tester) async {
+    for (final empty in ['', '  \n ']) {
+      final source = TextEditingController(text: 'New description');
+      final target = TextEditingController(text: empty);
+      addTearDown(source.dispose);
+      addTearDown(target.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CommunityPostCopyButton(
+              key: UniqueKey(),
+              source: source,
+              destination: target,
+              label: 'Copy description',
+              maxLength: 2000,
+              enabled: true,
+              onError: (_, _) {},
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Copy description'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('communityPostCopyConfirmationDialog')),
+        findsNothing,
+      );
+      expect(target.text, 'New description');
+    }
+  });
+
+  testWidgets('a destination that already matches is left without asking', (
     tester,
   ) async {
-    final source = TextEditingController(text: 'New description');
-    final target = TextEditingController();
+    final source = TextEditingController(text: 'Same text');
+    final target = TextEditingController(text: 'Same text');
     addTearDown(source.dispose);
     addTearDown(target.dispose);
     await tester.pumpWidget(
@@ -162,11 +193,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('communityPostCopyConfirmationDialog')),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(target.text, isEmpty);
-    await tester.tap(find.byKey(const Key('communityPostCopyCancelButton')));
+    expect(target.text, 'Same text');
+  });
+
+  testWidgets('an empty destination still reports a source that is too long', (
+    tester,
+  ) async {
+    final source = TextEditingController(text: 'x' * 11);
+    final target = TextEditingController();
+    addTearDown(source.dispose);
+    addTearDown(target.dispose);
+    final errors = <CommunityFieldCopyError>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CommunityPostCopyButton(
+            source: source,
+            destination: target,
+            label: 'Copy title',
+            maxLength: 10,
+            enabled: true,
+            onError: (error, _) => errors.add(error),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Copy title'));
     await tester.pumpAndSettle();
+    expect(errors, [CommunityFieldCopyError.tooLong]);
     expect(target.text, isEmpty);
   });
 
