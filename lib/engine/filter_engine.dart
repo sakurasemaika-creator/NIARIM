@@ -14,6 +14,7 @@ import 'motion_effects_engine.dart';
 import 'prism_filter_engine.dart';
 import 'pixel_art_engine.dart';
 import 'sphere_shading_engine.dart';
+import 'texture_relief.dart';
 import 'vhs_noise_engine.dart';
 import 'watercolor_border_engine.dart';
 import 'premultiplied.dart';
@@ -2335,22 +2336,19 @@ class FilterEngine {
     required double saturation,
     required AuroraHologramPreset preset,
     bool keepLines = false,
-  }) => onStraightColour(
-    data,
-    (straight) => _auroraHologramStraight(
-      straight,
-      width,
-      height,
-      strength: strength,
-      brightness: brightness,
-      saturation: saturation,
-      preset: preset,
-      keepLines: keepLines,
-    ),
+  }) => _auroraHologramStraight(
+    unpremultiplied(data),
+    width,
+    height,
+    strength: strength,
+    brightness: brightness,
+    saturation: saturation,
+    preset: preset,
+    keepLines: keepLines,
   );
 
   /// How much of each pixel is line art drawn on the layer (0 to 1): a
-  /// dark pixel (luminance under 100) with something clearly lighter (by 30
+  /// dark pixel (luminance under 100) with something clearly lighter (by 20
   /// or more) within 5 px on both sides of it in some direction, as across
   /// a line. The edge of a wide dark area is lighter on one side only, so
   /// shadows and dark clothes are not lines; an outline next to shading is
@@ -2360,63 +2358,75 @@ class FilterEngine {
   Float32List _lineArtShare(Uint8List data, int width, int height) {
     final n = width * height;
     final share = Float32List(n);
-    final luma = Float32List(n);
-    for (var p = 0; p < n; p++) {
-      final i = p * 4;
-      luma[p] = data[i + 3] == 0
-          ? 255
-          : data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114;
-    }
-    const reach = 5;
-    double lumaAt(int x, int y, int dx, int dy, int k) {
-      if (k <= 0) return luma[y * width + x];
-      return luma[(y + dy * k) * width + x + dx * k];
-    }
-
-    // A line ends in a step: most of the way up to the lighter side is
-    // climbed within the last two pixels (a pen's soft edge), where shading
-    // that darkens towards a shape's edge climbs gradually. 0: no step; 1: a
-    // step out to transparency; 2: a step up to a lighter surface.
-    int stepWithin(int x, int y, int dx, int dy, double than) {
-      for (var k = 1; k <= reach; k++) {
-        final qx = x + dx * k, qy = y + dy * k;
-        if (qx < 0 || qy < 0 || qx >= width || qy >= height) return 0;
-        final q = qy * width + qx;
-        final here = luma[q];
-        if (here < than) continue;
-        final rise = here - luma[y * width + x];
-        if (here - lumaAt(x, y, dx, dy, k - 2) < rise * .75) return 0;
-        return data[q * 4 + 3] == 0 ? 1 : 2;
-      }
-      return 0;
-    }
-
+    // Each pixel's luminance in thousandths (0.299, 0.587 and 0.114 of red,
+    // green and blue, exactly), and the lightest in each 8 × 8 block (see
+    // below).
+    final luma = Int32List(n);
+    final bw = (width + 7) >> 3, bh = (height + 7) >> 3;
+    final block = Int32List(bw * bh);
     for (var y = 0; y < height; y++) {
-      for (var x = 0; x < width; x++) {
-        final p = y * width + x;
-        if (data[p * 4 + 3] == 0 || luma[p] >= 100) continue;
-        final than = luma[p] + 20;
-        var line = false;
-        for (final (dx, dy) in const [(1, 0), (0, 1), (1, 1), (1, -1)]) {
-          final ahead = stepWithin(x, y, dx, dy, than);
-          if (ahead == 0) continue;
-          final behind = stepWithin(x, y, -dx, -dy, than);
-          // Line art borders a surface on at least one side; a thin dark
-          // shape alone on the transparency is a surface itself.
-          if (behind != 0 && (ahead == 2 || behind == 2)) {
-            line = true;
-            break;
+      final blocks = (y >> 3) * bw;
+      var p = y * width;
+      for (var x0 = 0; x0 < width; x0 += 8) {
+        final x1 = x0 + 8 < width ? x0 + 8 : width;
+        var most = 0;
+        for (var x = x0; x < x1; x++, p++) {
+          final i = p * 4;
+          final v = data[i + 3] == 0
+              ? 255000
+              : data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114;
+          luma[p] = v;
+          if (v > most) most = v;
+        }
+        final b = blocks + (x0 >> 3);
+        if (most > block[b]) block[b] = most;
+      }
+    }
+    // The lightest luminance in each 8 × 8 block and the blocks around it:
+    // everything a line's step can reach from a pixel of the block (5
+    // pixels each way) lies among them, so a dark pixel with nothing
+    // lighter by 20 there is not line art.
+    final around = Int32List(bw * bh);
+    for (var by = 0; by < bh; by++) {
+      for (var bx = 0; bx < bw; bx++) {
+        var most = 0;
+        for (var cy = by - 1; cy <= by + 1; cy++) {
+          if (cy < 0 || cy >= bh) continue;
+          for (var cx = bx - 1; cx <= bx + 1; cx++) {
+            if (cx < 0 || cx >= bw) continue;
+            final v = block[cy * bw + cx];
+            if (v > most) most = v;
           }
         }
-        if (line) share[p] = ((100 - luma[p]) / 40).clamp(0.0, 1.0);
+        around[by * bw + bx] = most;
+      }
+    }
+    // The line pixels, in order (every one has a share above 0).
+    final found = <int>[];
+    for (var y = 0; y < height; y++) {
+      final blocks = (y >> 3) * bw;
+      for (var x = 0; x < width; x++) {
+        final p = y * width + x;
+        final from = luma[p];
+        if (from >= 100000 || data[p * 4 + 3] == 0) continue;
+        final than = from + 20000;
+        if (around[blocks + (x >> 3)] < than) continue;
+        if (_lineAcross(luma, data, width, height, x, y, 1, 0, than) ||
+            _lineAcross(luma, data, width, height, x, y, 0, 1, than) ||
+            _lineAcross(luma, data, width, height, x, y, 1, 1, than) ||
+            _lineAcross(luma, data, width, height, x, y, 1, -1, than)) {
+          final fade = (100000 - from) / 40000;
+          share[p] = fade > 1 ? 1 : fade;
+          found.add(p);
+        }
       }
     }
     // Lines run on; a few pixels on their own are where shading turns
     // steeply at a shape's edge.
     final seen = Uint8List(n);
     final stack = <int>[], piece = <int>[];
-    for (var start = 0; start < n; start++) {
-      if (share[start] == 0 || seen[start] != 0) continue;
+    for (final start in found) {
+      if (seen[start] != 0) continue;
       seen[start] = 1;
       stack.add(start);
       piece.clear();
@@ -2444,6 +2454,68 @@ class FilterEngine {
     return share;
   }
 
+  /// Whether the pixel at ([x], [y]) is line art across the direction
+  /// ([dx], [dy]): a step up to [than] or lighter within reach on both sides
+  /// (see [_stepWithin]), with a surface (not transparency) on at least one
+  /// of them. A thin dark shape alone on the transparency is a surface
+  /// itself.
+  @pragma('vm:prefer-inline')
+  static bool _lineAcross(
+    Int32List luma,
+    Uint8List data,
+    int width,
+    int height,
+    int x,
+    int y,
+    int dx,
+    int dy,
+    int than,
+  ) {
+    final ahead = _stepWithin(luma, data, width, height, x, y, dx, dy, than);
+    if (ahead == 0) return false;
+    final behind = _stepWithin(luma, data, width, height, x, y, -dx, -dy, than);
+    return behind != 0 && (ahead == 2 || behind == 2);
+  }
+
+  /// A line ends in a step: most of the way (three quarters) up to the
+  /// lighter side is climbed within the last two pixels (a pen's soft
+  /// edge), where shading that darkens towards a shape's edge climbs
+  /// gradually. Looking from ([x], [y]) along ([dx], [dy]) for up to 5
+  /// pixels, on [luma] in thousandths: 0: no step; 1: a step out to
+  /// transparency; 2: a step up to a lighter surface.
+  static int _stepWithin(
+    Int32List luma,
+    Uint8List data,
+    int width,
+    int height,
+    int x,
+    int y,
+    int dx,
+    int dy,
+    int than,
+  ) {
+    final p = y * width + x;
+    final from = luma[p];
+    final step = dy * width + dx;
+    // Away from the picture's edges every step stays inside it.
+    final inside = x >= 5 && y >= 5 && x < width - 5 && y < height - 5;
+    for (var k = 1; k <= 5; k++) {
+      if (!inside) {
+        final qx = x + dx * k, qy = y + dy * k;
+        if (qx < 0 || qy < 0 || qx >= width || qy >= height) return 0;
+      }
+      final q = p + step * k;
+      final here = luma[q];
+      if (here < than) continue;
+      final before = k <= 2 ? from : luma[p + step * (k - 2)];
+      if ((here - before) * 4 < (here - from) * 3) return 0;
+      return data[q * 4 + 3] == 0 ? 1 : 2;
+    }
+    return 0;
+  }
+
+  /// The texture filter on [data], a straight-colour copy of the layer that
+  /// becomes the (premultiplied) result.
   Uint8List _auroraHologramStraight(
     Uint8List data,
     int width,
@@ -2455,267 +2527,246 @@ class FilterEngine {
     bool keepLines = false,
   }) {
     final amount = (strength / 100).clamp(0.0, 1.0);
-    if (amount <= 0) return Uint8List.fromList(data);
+    if (amount <= 0) return premultiplyInPlace(Uint8List.fromList(data));
+    // Line art drawn on the layer is an edge of the relief whether it keeps
+    // its own colour or not, so the surfaces come out the same either way;
+    // only the lines themselves differ.
+    final lineShare = _lineArtShare(data, width, height);
+    final lines = keepLines ? lineShare : null;
+    final look = _TextureLook.of(preset);
+    final relief = TextureRelief.of(
+      data,
+      lineShare,
+      width,
+      height,
+      steepness: look.steepness,
+      rounding: look.rounding,
+      grooveSlope: look.grooveSlope,
+      grooveWidth: look.grooveWidth,
+      smoothing: look.smoothing,
+    );
+    // The preset's colours with the brightness and saturation adjustments,
+    // in 1024 steps.
+    const steps = 1023;
     final stops = auroraHologramStops(preset);
-    // Line art drawn on the layer keeps its own colour: the texture goes on
-    // the surfaces, not on the ink outlining them.
-    final lines = keepLines ? _lineArtShare(data, width, height) : null;
-    final result = Uint8List.fromList(data);
-    // 同じ明度の画素は同じ結果になるため、256階調ぶんだけ事前計算して
-    // キャッシュする（フルHD相当の画素数でも1画素ずつHSL変換し直すより
-    // 大幅に軽い）。
-    final cache = List<(int, int, int)?>.filled(256, null);
-    // Material presets still use luminance as their only colour coordinate,
-    // but preserve a small amount of source micro-contrast. This keeps sphere
-    // volume and fabric folds/speculars from flattening into a colour strip.
-    final materialPreset =
-        preset == AuroraHologramPreset.auroraPastel ||
-        preset == AuroraHologramPreset.darkRainbow;
-    final preserveLuma = switch (preset) {
-      // Transparent-film look: retain substantially more of the source
-      // relief so folds read through the pastel interference colour.
-      AuroraHologramPreset.auroraPastel => 0.08,
-      AuroraHologramPreset.darkRainbow => 0.16,
-      _ => 0.0,
-    };
-    final sourceLumaBlend = switch (preset) {
-      // Blend only neutral source luminance, never source hue. This gives the
-      // iridescent map a translucent-film appearance without turning it into
-      // ordinary opacity mixing.
-      AuroraHologramPreset.auroraPastel => 0.03,
-      _ => 0.0,
-    };
-
-    // Aurora Pastel is a material filter, not only a gradient-map preset.
-    // Estimate local surface orientation from source luminance. Fold edges get
-    // a narrow white specular core and a chromatic interference shoulder.
-    // Broad faces stay translucent/near-neutral, matching clear holographic
-    // vinyl instead of painting every luminance band a pastel colour.
-    final holographicFilm = preset == AuroraHologramPreset.auroraPastel;
-    int sourceLumaAt(int x, int y) {
-      final sx = x < 0 ? 0 : (x >= width ? width - 1 : x);
-      final sy = y < 0 ? 0 : (y >= height ? height - 1 : y);
-      final p = (sy * width + sx) * 4;
-      return (data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114)
-          .round();
+    final palR = Uint8List(steps + 1);
+    final palG = Uint8List(steps + 1);
+    final palB = Uint8List(steps + 1);
+    for (var k = 0; k <= steps; k++) {
+      final (mr, mg, mb) = _sampleGradient(stops, k / steps);
+      final (ar, ag, ab) = _adjustHsl(
+        mr,
+        mg,
+        mb,
+        saturationDelta: saturation / 100,
+        lightnessDelta: brightness / 100,
+      );
+      palR[k] = ar;
+      palG[k] = ag;
+      palB[k] = ab;
     }
 
-    for (int i = 0; i < data.length; i += 4) {
-      if (data[i + 3] == 0) continue;
-      final r = data[i], g = data[i + 1], b = data[i + 2];
-      final luminanceIdx = _byteOf(r * 0.299 + g * 0.587 + b * 0.114);
-      var mapped = cache[luminanceIdx];
-      if (mapped == null) {
-        final (mr, mg, mb) = _sampleGradient(stops, luminanceIdx / 255.0);
-        mapped = _adjustHsl(
-          mr,
-          mg,
-          mb,
-          saturationDelta: saturation / 100,
-          lightnessDelta: brightness / 100,
-        );
-        cache[luminanceIdx] = mapped;
-      }
-      var outR = mapped.$1.toDouble();
-      var outG = mapped.$2.toDouble();
-      var outB = mapped.$3.toDouble();
-      if (materialPreset) {
-        // Re-introduce only luminance detail, never the source hue. The
-        // gradient map remains deterministic for colour while highlights,
-        // rounded shading and cloth creases retain their material relief.
-        final mappedLuma = outR * 0.299 + outG * 0.587 + outB * 0.114;
-        final lumaDelta = (luminanceIdx - mappedLuma) * preserveLuma;
-        outR = (outR + lumaDelta).clamp(0.0, 255.0);
-        outG = (outG + lumaDelta).clamp(0.0, 255.0);
-        outB = (outB + lumaDelta).clamp(0.0, 255.0);
-        if (sourceLumaBlend > 0.0) {
-          final neutral = luminanceIdx.toDouble();
-          outR += (neutral - outR) * sourceLumaBlend;
-          outG += (neutral - outG) * sourceLumaBlend;
-          outB += (neutral - outB) * sourceLumaBlend;
-        }
-      }
-
-      if (holographicFilm) {
-        final pixel = i ~/ 4;
-        final x = pixel % width;
-        final y = pixel ~/ width;
-        // Use a wider derivative than a single pixel. It reacts to actual
-        // cloth/sphere planes instead of texture noise, so reflections form
-        // coherent facets rather than glittery outlines.
-        final gx =
-            sourceLumaAt(x + 2, y) -
-            sourceLumaAt(x - 2, y) +
-            sourceLumaAt(x + 4, y) -
-            sourceLumaAt(x - 4, y);
-        final gy =
-            sourceLumaAt(x, y + 2) -
-            sourceLumaAt(x, y - 2) +
-            sourceLumaAt(x, y + 4) -
-            sourceLumaAt(x, y - 4);
-        final edge =
-            math.sqrt((gx * gx + gy * gy).toDouble()).clamp(0.0, 180.0) / 180.0;
-        // Line art drawn on the same layer is ink, not a fold of the film:
-        // next to near-black ink the edge would light a white core and a
-        // rainbow fringe along both sides of every line (a doubled,
-        // glittering outline). Reflections fade out beside dark ink.
-        var darkest = luminanceIdx;
-        for (final (dx, dy) in const [
-          (2, 0),
-          (-2, 0),
-          (4, 0),
-          (-4, 0),
-          (0, 2),
-          (0, -2),
-          (0, 4),
-          (0, -4),
-        ]) {
-          darkest = math.min(darkest, sourceLumaAt(x + dx, y + dy));
-        }
-        final besideInk = ((darkest - 40) / 70).clamp(0.0, 1.0);
-
-        // A second, much wider derivative approximates the orientation of the
-        // whole material face. Blend it with the local fold normal so a sphere
-        // gets a continuous curved reflection while cloth keeps coherent
-        // reflection planes instead of breaking into tiny edge-colour bands.
-        final planeGx =
-            sourceLumaAt(x + 8, y) -
-            sourceLumaAt(x - 8, y) +
-            sourceLumaAt(x + 14, y) -
-            sourceLumaAt(x - 14, y);
-        final planeGy =
-            sourceLumaAt(x, y + 8) -
-            sourceLumaAt(x, y - 8) +
-            sourceLumaAt(x, y + 14) -
-            sourceLumaAt(x, y - 14);
-        final planeStrength =
-            math
-                .sqrt((planeGx * planeGx + planeGy * planeGy).toDouble())
-                .clamp(0.0, 220.0) /
-            220.0;
-        final localAngle = math.atan2(gy.toDouble(), gx.toDouble());
-        final planeAngle = math.atan2(planeGy.toDouble(), planeGx.toDouble());
-        final orientationBlend = (0.28 + planeStrength * 0.58).clamp(
-          0.28,
-          0.78,
-        );
-        final vx =
-            math.cos(localAngle) * (1.0 - orientationBlend) +
-            math.cos(planeAngle) * orientationBlend;
-        final vy =
-            math.sin(localAngle) * (1.0 - orientationBlend) +
-            math.sin(planeAngle) * orientationBlend;
-        final materialAngle = math.atan2(vy, vx);
-
-        // Measure how consistently the wide material face points in one
-        // direction. Cloth facets should hold one reflection family across
-        // the face, while rounded surfaces keep a continuous orientation.
-        final planeCoherence = (planeStrength * (1.0 - edge * 0.34)).clamp(
-          0.0,
-          1.0,
-        );
-        // Quantize only coherent planar regions. This prevents a cloth facet
-        // from cycling through several rainbow colours because of tiny luma
-        // changes, but leaves spheres/soft curves continuous.
-        const facetSteps = 12.0;
-        final rawMaterialPhase = (materialAngle + math.pi) / (2 * math.pi);
-        final facetPhase =
-            (rawMaterialPhase * facetSteps).roundToDouble() / facetSteps;
-        final coherentPhase =
-            rawMaterialPhase +
-            (facetPhase - rawMaterialPhase) * planeCoherence * 0.72;
-
-        final localMean =
-            (sourceLumaAt(x - 3, y) +
-                sourceLumaAt(x + 3, y) +
-                sourceLumaAt(x, y - 3) +
-                sourceLumaAt(x, y + 3)) /
-            4.0;
-        final ridge = ((luminanceIdx - localMean) / 42.0).clamp(0.0, 1.0);
-
-        // Reference film has broad pale reflective faces plus a much sharper
-        // white core on fold ridges. The face term gives reflection area;
-        // ridge keeps the brightest highlight crisp instead of foggy.
-        final faceSpecular = math.pow(edge, 1.65).toDouble() * 0.30;
-        final ridgeSpecular = math.pow(ridge, 2.25).toDouble() * 0.80;
-        final specular =
-            (faceSpecular + ridgeSpecular - faceSpecular * ridgeSpecular).clamp(
-              0.0,
-              0.84,
-            ) *
-            besideInk;
-        outR += (255.0 - outR) * specular;
-        outG += (255.0 - outG) * specular;
-        outB += (255.0 - outB) * specular;
-
-        // Interference colour follows plane direction, but remains strongest
-        // beside (not inside) the white ridge. This creates the reference
-        // material's cyan/pink/violet edge flashes without rainbow contouring.
-        if (edge > 0.075) {
-          final phase = coherentPhase.clamp(0.0, 1.0);
-          const interferenceStops = <(double, int, int, int)>[
-            // Luminous film reflections: chromatic, but mixed toward the
-            // reflected light so they read as iridescence rather than paint.
-            (0.00, 126, 232, 250), // clear cyan
-            (0.15, 126, 241, 221), // aqua-mint
-            (0.29, 139, 196, 249), // sky/electric blue
-            (0.44, 190, 164, 247), // luminous violet
-            (0.59, 244, 157, 228), // pearly magenta
-            (0.73, 251, 183, 215), // rose-pink
-            (0.87, 255, 245, 174), // pale spectral yellow
-            (1.00, 150, 230, 250), // cyan return
-          ];
-          final spectral = _sampleGradient(
-            interferenceStops,
-            phase.clamp(0.0, 1.0),
-          );
-          final shoulder = (1.0 - ridge * 0.82).clamp(0.12, 1.0);
-          // Preserve quiet transparent faces. Strong colour appears mainly
-          // where a coherent facet catches the light; weak/flat regions keep
-          // the pale transmission map instead of receiving a uniform rainbow.
-          final reflectionGate = (edge * 0.62 + planeStrength * 0.38).clamp(
-            0.0,
-            1.0,
-          );
-          final gatedReflection = math.pow(reflectionGate, 1.35).toDouble();
-          final colourMix =
-              ((edge - 0.055) / 0.945).clamp(0.0, 1.0) *
-              (0.62 + planeStrength * 0.38) *
-              gatedReflection *
-              shoulder *
-              besideInk *
-              0.52;
-          outR += (spectral.$1 - outR) * colourMix;
-          outG += (spectral.$2 - outG) * colourMix;
-          outB += (spectral.$3 - outB) * colourMix;
-
-          // Keep the body pale and transparent, but let a very narrow fringe
-          // beside the white reflection become genuinely high-chroma.
-          final fringe =
-              math
-                  .pow((edge * 0.70 + ridge * 0.30).clamp(0.0, 1.0), 3.1)
-                  .toDouble() *
-              (1.0 - math.pow(ridge.clamp(0.0, 1.0), 5.0).toDouble()) *
-              (0.52 + planeStrength * 0.48);
-          final spectralMean = (spectral.$1 + spectral.$2 + spectral.$3) / 3.0;
-          final vividR = (spectralMean + (spectral.$1 - spectralMean) * 1.55)
-              .clamp(0.0, 255.0);
-          final vividG = (spectralMean + (spectral.$2 - spectralMean) * 1.55)
-              .clamp(0.0, 255.0);
-          final vividB = (spectralMean + (spectral.$3 - spectralMean) * 1.55)
-              .clamp(0.0, 255.0);
-          final fringeMix = (fringe * 0.54).clamp(0.0, 0.46) * besideInk;
-          outR += (vividR - outR) * fringeMix;
-          outG += (vividG - outG) * fringeMix;
-          outB += (vividB - outB) * fringeMix;
-        }
-      }
-      final mix = amount * (1 - (lines?[i ~/ 4] ?? 0));
-      result[i] = _byteOf(r + (outR - r) * mix);
-      result[i + 1] = _byteOf(g + (outG - g) * mix);
-      result[i + 2] = _byteOf(b + (outB - b) * mix);
+    // The light falls the way the picture's own shading says: where the
+    // relief faces one way the drawing is lighter, the light comes from
+    // there (from the upper left, in front, when the shading does not
+    // tell). The viewer looks straight at the picture.
+    final (ux, uy) = _shadingLight(data, relief, lineShare, width, height);
+    final (channels, count) = _reliefLighting(relief, preset, look, ux, uy);
+    // The pastel colours pearl and film play through, by hue.
+    final playColours = switch (preset) {
+      AuroraHologramPreset.luminousPearl => _pearlOrient,
+      _ => _auroraFilm,
+    };
+    final play = Int32List(257);
+    for (var k = 0; k <= 256; k++) {
+      final (pr, pg, pb) = _sampleGradient(playColours, k / 256);
+      play[k] = (pr << 16) | (pg << 8) | pb;
     }
-    return result;
+    // Metal: the drawing's lightness (in 256 steps, as a gradient map reads
+    // it) raised to the look's power.
+    final tone = Float64List(256);
+    for (var k = 0; k < 256; k++) {
+      tone[k] = math.pow(k / 255, look.toneCurve).toDouble();
+    }
+    return _TextureShading(
+      data: data,
+      width: width,
+      height: height,
+      relief: relief,
+      channels: channels,
+      count: count,
+      palR: palR,
+      palG: palG,
+      palB: palB,
+      play: play,
+      tone: tone,
+      look: look,
+      amount: amount,
+      lines: lines,
+    ).shade(preset);
+  }
+
+  /// How each point of [relief] takes the light falling from ([ux], [uy])
+  /// (see [_shadingLight]) for [preset]: [count] numbers per point that
+  /// move a pixel's colour along with its own lightness (see
+  /// [_TextureShading]). Worked out once per point, then spread over the
+  /// pixels between.
+  static (Float32List, int) _reliefLighting(
+    TextureRelief relief,
+    AuroraHologramPreset preset,
+    _TextureLook look,
+    double ux,
+    double uy,
+  ) {
+    const lz = 0.5426, across = 0.8400;
+    final lx = ux * across, ly = uy * across;
+    final hLen = math.sqrt(lx * lx + ly * ly + (lz + 1) * (lz + 1));
+    final hx = lx / hLen, hy = ly / hLen, hz = (lz + 1) / hLen;
+    // The glints of the light, by how squarely the surface faces the
+    // half-way direction (from as squarely as flat, hz, to fully, 1): a
+    // sharp one and a broad sheen. Nothing on a flat surface.
+    const glintSteps = 2048;
+    final sharp = _glintTable(hz, look.shine, glintSteps);
+    final broad = _glintTable(hz, look.sheen, glintSteps);
+    final toGlint = glintSteps / (1 - hz);
+    // What a polished surface mirrors, by how far it faces the light (-1:
+    // away, 1: towards it): the bright sky on the lit side, the dark band
+    // of the horizon just past the middle, the dim ground beyond it and a
+    // dark rim. Nothing on a flat surface.
+    const envSteps = 1024;
+    final mirror = Float32List(envSteps + 1);
+    final mirrorFlat = _mirrored(0);
+    for (var k = 0; k <= envSteps; k++) {
+      mirror[k] = _mirrored(k / envSteps * 2 - 1) - mirrorFlat;
+    }
+    final count = switch (preset) {
+      AuroraHologramPreset.sampledGold || AuroraHologramPreset.silverFoil => 2,
+      AuroraHologramPreset.silverHologram => 3,
+      _ => 4,
+    };
+    final normals = relief.normals;
+    final points = relief.width * relief.height;
+    final out = Float32List(points * count);
+    final litWeight = look.litWeight, mirrorWeight = look.mirrorWeight;
+    final glintWeight = look.glintWeight, sheenWeight = look.sheenWeight;
+    final anglePhase = look.anglePhase;
+    for (var q = 0; q < points; q++) {
+      final nx = normals[q * 3], ny = normals[q * 3 + 1];
+      final nz = normals[q * 3 + 2];
+      // How much more (or less) light the surface takes than if it were
+      // flat; how far it leans away from the viewer; how far it faces the
+      // light and to the side of it; what it mirrors; the glints.
+      final lit = nx * lx + ny * ly + (nz - 1) * lz;
+      final litOn = lit > 0 ? lit : 0.0;
+      final lean = 1 - nz;
+      final toward = nx * ux + ny * uy;
+      final aside = ny * ux - nx * uy;
+      final env = mirror[((toward + 1) * (envSteps / 2)).toInt()];
+      final nh = nx * hx + ny * hy + nz * hz;
+      final g0 = nh <= hz ? 0 : ((nh - hz) * toGlint).toInt();
+      final spark = sharp[g0] * glintWeight + broad[g0] * sheenWeight;
+      final o = q * count;
+      switch (preset) {
+        case AuroraHologramPreset.sampledGold:
+        case AuroraHologramPreset.silverFoil:
+          out[o] = litWeight * lit + mirrorWeight * env;
+          out[o + 1] = spark;
+        case AuroraHologramPreset.luminousPearl:
+          out[o] = litWeight * lit - 0.26 * lean;
+          if (lean > 0) {
+            final turn = lean < 0.35 ? lean / 0.35 : 1.0;
+            final over = lean > 0.6 ? (lean > 1.0 ? 0.4 : lean - 0.6) : 0;
+            out[o + 1] = 0.55 * turn * (1 - over);
+          }
+          out[o + 2] = 0.35 * (toward + aside) + lean;
+          out[o + 3] = spark;
+        case AuroraHologramPreset.silverHologram:
+          out[o] = anglePhase * (toward + 0.5 * aside);
+          out[o + 1] = 0.40 * lit + mirrorWeight * env;
+          out[o + 2] = spark;
+        case AuroraHologramPreset.auroraPastel:
+          out[o] = lit;
+          out[o + 1] = anglePhase * (toward + 0.5 * aside) + 0.8 * lean;
+          final edge = lean * 3 > 1 ? 1.0 : lean * 3;
+          final film = 0.30 + 0.45 * edge + 0.25 * litOn;
+          out[o + 2] = film > 0.85 ? 0.85 : film;
+          out[o + 3] = spark;
+        case AuroraHologramPreset.darkRainbow:
+          out[o] = 0.25 * lit + mirrorWeight * env;
+          out[o + 1] = 0.35 * (toward + 0.5 * aside) + 0.35 * lean;
+          final rim = lean * lean * 2.5;
+          out[o + 2] =
+              0.70 * (rim > 1 ? 1 : rim) +
+              0.80 * litOn +
+              0.60 * (env > 0 ? env : 0);
+          out[o + 3] = spark;
+      }
+    }
+    return (out, count);
+  }
+
+  /// The direction (in the picture, x right and y down, unit length) the
+  /// light comes from, as the drawing's own shading shows it: how much
+  /// lighter the drawing is where the [normals] lean each way, over the
+  /// paint that is not line art. Upper left where the shading does not
+  /// tell (a flat picture, or shading that does not follow the relief).
+  (double, double) _shadingLight(
+    Uint8List data,
+    TextureRelief relief,
+    Float32List lineShare,
+    int width,
+    int height,
+  ) {
+    const fallbackX = -0.6460, fallbackY = -0.7633;
+    // Least squares of luminance against 1, nx and ny, over a pixel of the
+    // picture at each point of the relief.
+    final normals = relief.normals, f = relief.scale;
+    var s1 = 0.0, sx = 0.0, sy = 0.0, sxx = 0.0, syy = 0.0, sxy = 0.0;
+    var sl = 0.0, slx = 0.0, sly = 0.0;
+    for (var cy = 0; cy < relief.height; cy++) {
+      final y = cy * f < height ? cy * f : height - 1;
+      for (var cx = 0; cx < relief.width; cx++) {
+        final x = cx * f < width ? cx * f : width - 1;
+        final p = y * width + x;
+        final i = p * 4;
+        if (data[i + 3] < 128 || lineShare[p] >= 0.5) continue;
+        final q = (cy * relief.width + cx) * 3;
+        final nx = normals[q], ny = normals[q + 1];
+        if (nx == 0 && ny == 0) continue;
+        final l =
+            (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) / 255;
+        s1 += 1;
+        sx += nx;
+        sy += ny;
+        sxx += nx * nx;
+        syy += ny * ny;
+        sxy += nx * ny;
+        sl += l;
+        slx += l * nx;
+        sly += l * ny;
+      }
+    }
+    if (s1 < 16) return (fallbackX, fallbackY);
+    // Centre the sums, then solve the 2 × 2 system for the slopes.
+    final cxx = sxx - sx * sx / s1, cyy = syy - sy * sy / s1;
+    final cxy = sxy - sx * sy / s1;
+    final clx = slx - sl * sx / s1, cly = sly - sl * sy / s1;
+    final det = cxx * cyy - cxy * cxy;
+    if (det.abs() < 1e-9) return (fallbackX, fallbackY);
+    final bx = (clx * cyy - cly * cxy) / det;
+    final by = (cly * cxx - clx * cxy) / det;
+    final strength = math.sqrt(bx * bx + by * by);
+    // A weak tilt of the shading leans the light only a little away from
+    // the upper left.
+    final trust = ((strength - 0.04) / 0.16).clamp(0.0, 1.0);
+    if (trust == 0) return (fallbackX, fallbackY);
+    var x = fallbackX + (bx / strength - fallbackX) * trust;
+    var y = fallbackY + (by / strength - fallbackY) * trust;
+    final len = math.sqrt(x * x + y * y);
+    if (len < 1e-6) return (fallbackX, fallbackY);
+    x /= len;
+    y /= len;
+    return (x, y);
   }
 
   /// [stops]（明度0.0〜1.0の位置とRGB色のペア。位置は昇順）を[t]（0.0〜1.0）
@@ -3594,3 +3645,599 @@ const List<EffectFilterType> kSelectableEffectFilterTypes = [
   EffectFilterType.watercolorBorder,
   EffectFilterType.monitor,
 ];
+
+/// How each 質感変更 preset reads the relief and the light.
+/// The texture filter's pixel pass: each pixel's colour from its own
+/// lightness and the lighting of the relief around it (the numbers
+/// [FilterEngine._reliefLighting] worked out for each point of the relief,
+/// spread over the pixels between the points). [data] is a straight-RGBA
+/// copy of the layer, and the premultiplied result is written over it. Each material has a loop of its own (one
+/// loop deciding the material at every pixel is markedly slower).
+class _TextureShading {
+  _TextureShading({
+    required this.data,
+    required this.width,
+    required this.height,
+    required this.relief,
+    required this.channels,
+    required this.count,
+    required this.palR,
+    required this.palG,
+    required this.palB,
+    required this.play,
+    required this.tone,
+    required this.look,
+    required this.amount,
+    required this.lines,
+  }) {
+    final (low, high, share) = relief.columnsAcross(width);
+    for (var x = 0; x < width; x++) {
+      low[x] *= count;
+      high[x] *= count;
+    }
+    colLow = low;
+    colHigh = high;
+    colShare = share;
+    final (above, below, down) = relief.rowsAcross(height);
+    rowLow = above;
+    rowHigh = below;
+    rowShare = down;
+    row = Float64List(relief.width * count);
+  }
+
+  final Uint8List data;
+  final int width, height;
+  final TextureRelief relief;
+  final Float32List channels;
+  final int count;
+  final Uint8List palR, palG, palB;
+  final Int32List play;
+  final Float64List tone;
+  final _TextureLook look;
+  final double amount;
+  final Float32List? lines;
+
+  /// Where each column of the picture lies between the relief's columns
+  /// (offsets into [row]) and each row between the relief's rows (see
+  /// [TextureRelief.columnsAcross]).
+  late final Int32List colLow, colHigh, rowLow, rowHigh;
+  late final Float32List colShare, rowShare;
+
+  /// The relief's lighting along the picture's current row (see [fillRow]).
+  late final Float64List row;
+
+  static const _steps = 1023;
+
+  @pragma('vm:prefer-inline')
+  static int _at(double t) => t <= 0
+      ? 0
+      : t >= 1
+      ? _steps
+      : (t * _steps + 0.5).toInt();
+
+  /// Fills [row] with the lighting along row [y] of the picture, between
+  /// the two rows of the relief it lies between.
+  void fillRow(int y) {
+    final channels = this.channels, row = this.row;
+    final size = row.length;
+    final above = rowLow[y] * size, below = rowHigh[y] * size;
+    final t = rowShare[y];
+    for (var k = 0; k < size; k++) {
+      final v = channels[above + k];
+      row[k] = v + (channels[below + k] - v) * t;
+    }
+  }
+
+  /// Writes the pixel at [i]: [mix] of the way from the drawing's colour
+  /// ([r], [g], [b]) to ([outR], [outG], [outB]), premultiplied by [alpha].
+  @pragma('vm:prefer-inline')
+  static void _put(
+    Uint8List result,
+    int i,
+    int alpha,
+    int r,
+    int g,
+    int b,
+    double outR,
+    double outG,
+    double outB,
+    double mix,
+  ) {
+    final nr = _byteOfPositive(r + (outR - r) * mix);
+    final ng = _byteOfPositive(g + (outG - g) * mix);
+    final nb = _byteOfPositive(b + (outB - b) * mix);
+    if (alpha == 255) {
+      result[i] = nr;
+      result[i + 1] = ng;
+      result[i + 2] = nb;
+    } else {
+      result[i] = premultipliedChannel(nr, alpha);
+      result[i + 1] = premultipliedChannel(ng, alpha);
+      result[i + 2] = premultipliedChannel(nb, alpha);
+    }
+  }
+
+  Uint8List shade(AuroraHologramPreset preset) => switch (preset) {
+    AuroraHologramPreset.sampledGold ||
+    AuroraHologramPreset.silverFoil => _metal(),
+    AuroraHologramPreset.luminousPearl => _pearl(),
+    AuroraHologramPreset.silverHologram => _foil(),
+    AuroraHologramPreset.auroraPastel => _film(),
+    AuroraHologramPreset.darkRainbow => _dark(),
+  };
+
+  /// Polished metal, shaded as the drawing is: its light and dark pick the
+  /// tone, and the relief mirrors the room around it (sky, horizon,
+  /// ground) with a hard glint of the light.
+  Uint8List _metal() {
+    final data = this.data, row = this.row, lines = this.lines;
+    final colLow = this.colLow, colHigh = this.colHigh;
+    final colShare = this.colShare;
+    final palR = this.palR, palG = this.palG, palB = this.palB;
+    final tone = this.tone, width = this.width, amount = this.amount;
+    final topR = palR[_steps], topG = palG[_steps], topB = palB[_steps];
+    // Each pixel is read before it is written, so the copy is written over.
+    final result = data;
+    for (var y = 0; y < height; y++) {
+      var rowReady = false;
+      for (var x = 0; x < width; x++) {
+        final p = y * width + x;
+        final i = p * 4;
+        final alpha = data[i + 3];
+        if (alpha == 0) continue;
+        if (!rowReady) {
+          fillRow(y);
+          rowReady = true;
+        }
+        final ca = colLow[x], cb = colHigh[x], tx = colShare[x];
+        final c0 = row[ca] + (row[cb] - row[ca]) * tx;
+        final c1 = row[ca + 1] + (row[cb + 1] - row[ca + 1]) * tx;
+        final r = data[i], g = data[i + 1], b = data[i + 2];
+        // 0.299, 0.587 and 0.114 in 65536ths, rounded.
+        final k = _at(
+          tone[(r * 19595 + g * 38470 + b * 7471 + 32768) >> 16] + c0,
+        );
+        var outR = palR[k].toDouble();
+        var outG = palG[k].toDouble();
+        var outB = palB[k].toDouble();
+        final spark = c1 > 1 ? 1.0 : c1;
+        outR += (topR - outR) * spark;
+        outG += (topG - outG) * spark;
+        outB += (topB - outB) * spark;
+        final mix = amount * (1 - (lines == null ? 0.0 : lines[p]));
+        _put(result, i, alpha, r, g, b, outR, outG, outB, mix);
+      }
+    }
+    return result;
+  }
+
+  /// Pearl: shaded as the drawing is, glowing softly from within, with a
+  /// broad sheen of the light, a small bright glint, and a play of pastel
+  /// colours where the surface turns away (orient).
+  Uint8List _pearl() {
+    final data = this.data, row = this.row, lines = this.lines;
+    final colLow = this.colLow, colHigh = this.colHigh;
+    final colShare = this.colShare;
+    final palR = this.palR, palG = this.palG, palB = this.palB;
+    final play = this.play, width = this.width, amount = this.amount;
+    // Each pixel is read before it is written, so the copy is written over.
+    final result = data;
+    for (var y = 0; y < height; y++) {
+      var rowReady = false;
+      for (var x = 0; x < width; x++) {
+        final p = y * width + x;
+        final i = p * 4;
+        final alpha = data[i + 3];
+        if (alpha == 0) continue;
+        if (!rowReady) {
+          fillRow(y);
+          rowReady = true;
+        }
+        final ca = colLow[x], cb = colHigh[x], tx = colShare[x];
+        final c0 = row[ca] + (row[cb] - row[ca]) * tx;
+        final c1 = row[ca + 1] + (row[cb + 1] - row[ca + 1]) * tx;
+        final c3 = row[ca + 3] + (row[cb + 3] - row[ca + 3]) * tx;
+        final r = data[i], g = data[i + 1], b = data[i + 2];
+        final ls = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+        final k = _at(ls + c0);
+        var outR = palR[k].toDouble();
+        var outG = palG[k].toDouble();
+        var outB = palB[k].toDouble();
+        if (c1 > 0) {
+          final c2 = row[ca + 2] + (row[cb + 2] - row[ca + 2]) * tx;
+          final c = play[(_fract(0.35 * ls + c2) * 256).toInt()];
+          outR += ((c >> 16) - outR) * c1;
+          outG += (((c >> 8) & 255) - outG) * c1;
+          outB += ((c & 255) - outB) * c1;
+        }
+        final spark = c3 > 1 ? 1.0 : c3;
+        outR += (255 - outR) * spark;
+        outG += (255 - outG) * spark;
+        outB += (255 - outB) * spark;
+        final mix = amount * (1 - (lines == null ? 0.0 : lines[p]));
+        _put(result, i, alpha, r, g, b, outR, outG, outB, mix);
+      }
+    }
+    return result;
+  }
+
+  /// Holographic foil on polished silver: as dark or light as the drawing
+  /// is shaded, mirroring the room like the metal does, its rainbow turning
+  /// with the light and with the faces of the relief, as one sweep across
+  /// the form.
+  Uint8List _foil() {
+    final data = this.data, row = this.row, lines = this.lines;
+    final colLow = this.colLow, colHigh = this.colHigh;
+    final colShare = this.colShare;
+    final palR = this.palR, palG = this.palG, palB = this.palB;
+    final width = this.width, amount = this.amount;
+    final lumaPhase = look.lumaPhase, cycleFrom = look.cycleFrom;
+    final cycleSpan = look.cycleSpan, silver = look.silver;
+    final vivid = look.vivid;
+    // The palette over the plain silver, and each colour's grey.
+    final foilR = Float64List(_steps + 1), foilG = Float64List(_steps + 1);
+    final foilB = Float64List(_steps + 1), foilMean = Float64List(_steps + 1);
+    for (var k = 0; k <= _steps; k++) {
+      final cr = palR[k] + (236 - palR[k]) * silver;
+      final cg = palG[k] + (240 - palG[k]) * silver;
+      final cb = palB[k] + (246 - palB[k]) * silver;
+      foilR[k] = cr;
+      foilG[k] = cg;
+      foilB[k] = cb;
+      foilMean[k] = (cr + cg + cb) / 3;
+    }
+    // Each pixel is read before it is written, so the copy is written over.
+    final result = data;
+    for (var y = 0; y < height; y++) {
+      var rowReady = false;
+      for (var x = 0; x < width; x++) {
+        final p = y * width + x;
+        final i = p * 4;
+        final alpha = data[i + 3];
+        if (alpha == 0) continue;
+        if (!rowReady) {
+          fillRow(y);
+          rowReady = true;
+        }
+        final ca = colLow[x], cb = colHigh[x], tx = colShare[x];
+        final c0 = row[ca] + (row[cb] - row[ca]) * tx;
+        final c1 = row[ca + 1] + (row[cb + 1] - row[ca + 1]) * tx;
+        final c2 = row[ca + 2] + (row[cb + 2] - row[ca + 2]) * tx;
+        final r = data[i], g = data[i + 1], b = data[i + 2];
+        final ls = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+        final k = _at(cycleFrom + cycleSpan * _fract(lumaPhase * ls + c0));
+        var shade = 0.20 + 0.86 * math.sqrt(ls) + c1;
+        if (shade < 0.12) shade = 0.12;
+        if (shade > 1.3) shade = 1.3;
+        final cr = foilR[k], cg = foilG[k], cb2 = foilB[k];
+        // A colour in shade keeps its colourfulness (a pastel in the dark
+        // turns a deeper shade of itself, not grey).
+        final mean = foilMean[k];
+        final boost = vivid + (shade < 1 ? (1 - shade) * 1.4 : 0);
+        var outR = (mean + (cr - mean) * boost) * shade;
+        var outG = (mean + (cg - mean) * boost) * shade;
+        var outB = (mean + (cb2 - mean) * boost) * shade;
+        // The drawing's own highlights shine through.
+        final gleam = ls <= 0.86 ? 0.0 : (ls - 0.86) / 0.14;
+        var spark = c2 + 0.8 * gleam;
+        if (spark > 1) spark = 1;
+        outR += (255 - outR) * spark;
+        outG += (255 - outG) * spark;
+        outB += (255 - outB) * spark;
+        final mix = amount * (1 - (lines == null ? 0.0 : lines[p]));
+        _put(result, i, alpha, r, g, b, outR, outG, outB, mix);
+      }
+    }
+    return result;
+  }
+
+  /// A clear iridescent film over the drawing: the film shows the
+  /// drawing's light and dark, and its pastel colours gather where the
+  /// surface turns and the light catches it.
+  Uint8List _film() {
+    final data = this.data, row = this.row, lines = this.lines;
+    final colLow = this.colLow, colHigh = this.colHigh;
+    final colShare = this.colShare;
+    final palR = this.palR, palG = this.palG, palB = this.palB;
+    final play = this.play, width = this.width, amount = this.amount;
+    final lumaPhase = look.lumaPhase, vivid = look.vivid;
+    // Each pixel is read before it is written, so the copy is written over.
+    final result = data;
+    for (var y = 0; y < height; y++) {
+      var rowReady = false;
+      for (var x = 0; x < width; x++) {
+        final p = y * width + x;
+        final i = p * 4;
+        final alpha = data[i + 3];
+        if (alpha == 0) continue;
+        if (!rowReady) {
+          fillRow(y);
+          rowReady = true;
+        }
+        final ca = colLow[x], cb = colHigh[x], tx = colShare[x];
+        final c0 = row[ca] + (row[cb] - row[ca]) * tx;
+        final c1 = row[ca + 1] + (row[cb + 1] - row[ca + 1]) * tx;
+        final film = row[ca + 2] + (row[cb + 2] - row[ca + 2]) * tx;
+        final c3 = row[ca + 3] + (row[cb + 3] - row[ca + 3]) * tx;
+        final r = data[i], g = data[i + 1], b = data[i + 2];
+        final ls = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+        var lightness = ls + 0.4 * c0;
+        if (lightness < 0) lightness = 0;
+        if (lightness > 1) lightness = 1;
+        final body = _at(0.215 * lightness);
+        var shade = 0.66 + 0.40 * math.sqrt(ls) + 0.28 * c0;
+        if (shade < 0.45) shade = 0.45;
+        if (shade > 1.1) shade = 1.1;
+        final c = play[(_fract(lumaPhase * ls + c1) * 256).toInt()];
+        final cr = palR[body] + ((c >> 16) - palR[body]) * film;
+        final cg = palG[body] + (((c >> 8) & 255) - palG[body]) * film;
+        final cb2 = palB[body] + ((c & 255) - palB[body]) * film;
+        final mean = (cr + cg + cb2) / 3;
+        final boost = vivid + (shade < 1 ? (1 - shade) * 1.4 : 0);
+        var outR = (mean + (cr - mean) * boost) * shade;
+        var outG = (mean + (cg - mean) * boost) * shade;
+        var outB = (mean + (cb2 - mean) * boost) * shade;
+        // The drawing's own highlights shine through.
+        final gleam = ls <= 0.86 ? 0.0 : (ls - 0.86) / 0.14;
+        var spark = c3 + 0.7 * gleam;
+        if (spark > 1) spark = 1;
+        outR += (255 - outR) * spark;
+        outG += (255 - outG) * spark;
+        outB += (255 - outB) * spark;
+        final mix = amount * (1 - (lines == null ? 0.0 : lines[p]));
+        _put(result, i, alpha, r, g, b, outR, outG, outB, mix);
+      }
+    }
+    return result;
+  }
+
+  /// A dark, glossy body shaded as the drawing is, mirroring the room in
+  /// deep tones; the spectrum flashes where the drawing is lit, where the
+  /// surface turns towards the light or away from the viewer, and in the
+  /// sky it mirrors.
+  Uint8List _dark() {
+    final data = this.data, row = this.row, lines = this.lines;
+    final colLow = this.colLow, colHigh = this.colHigh;
+    final colShare = this.colShare;
+    final palR = this.palR, palG = this.palG, palB = this.palB;
+    final width = this.width, amount = this.amount;
+    final topR = palR[_steps], topG = palG[_steps], topB = palB[_steps];
+    // Each pixel is read before it is written, so the copy is written over.
+    final result = data;
+    for (var y = 0; y < height; y++) {
+      var rowReady = false;
+      for (var x = 0; x < width; x++) {
+        final p = y * width + x;
+        final i = p * 4;
+        final alpha = data[i + 3];
+        if (alpha == 0) continue;
+        if (!rowReady) {
+          fillRow(y);
+          rowReady = true;
+        }
+        final ca = colLow[x], cb = colHigh[x], tx = colShare[x];
+        final c0 = row[ca] + (row[cb] - row[ca]) * tx;
+        final c1 = row[ca + 1] + (row[cb + 1] - row[ca + 1]) * tx;
+        final c2 = row[ca + 2] + (row[cb + 2] - row[ca + 2]) * tx;
+        final c3 = row[ca + 3] + (row[cb + 3] - row[ca + 3]) * tx;
+        final r = data[i], g = data[i + 1], b = data[i + 2];
+        final ls = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+        var lightness = ls + c0;
+        if (lightness < 0) lightness = 0;
+        if (lightness > 1) lightness = 1;
+        final body = _at(0.04 + 0.44 * lightness);
+        // Violet, blue, cyan and green, back and forth (the warm end of the
+        // palette only in the drawing's brightest highlights).
+        final gleam = ls <= 0.86 ? 0.0 : (ls - 0.86) / 0.14;
+        final there = 1 - (2 * _fract(0.6 * ls + c1) - 1).abs();
+        final spec = _at(0.62 + 0.24 * there + 0.12 * gleam);
+        var flash = c2 + 0.35 * ls * ls;
+        if (flash > 1) flash = 1;
+        var outR = palR[body] + (palR[spec] - palR[body]) * flash;
+        var outG = palG[body] + (palG[spec] - palG[body]) * flash;
+        var outB = palB[body] + (palB[spec] - palB[body]) * flash;
+        final spark = c3 > 1 ? 1.0 : c3;
+        outR += (topR - outR) * spark;
+        outG += (topG - outG) * spark;
+        outB += (topB - outB) * spark;
+        final mix = amount * (1 - (lines == null ? 0.0 : lines[p]));
+        _put(result, i, alpha, r, g, b, outR, outG, outB, mix);
+      }
+    }
+    return result;
+  }
+}
+
+/// [_byteOf] without its branches for negative numbers (the same integer:
+/// anything up to 0 is 0 either way).
+@pragma('vm:prefer-inline')
+int _byteOfPositive(double value) {
+  if (value <= 0) return 0;
+  if (value >= 254.5) return 255;
+  final whole = value.toInt();
+  return value - whole >= 0.5 ? whole + 1 : whole;
+}
+
+class _TextureLook {
+  const _TextureLook({
+    required this.steepness,
+    required this.rounding,
+    this.grooveSlope = 0.9,
+    this.smoothing = 2,
+    required this.shine,
+    required this.glintWeight,
+    this.sheen = 8,
+    this.sheenWeight = 0,
+    this.litWeight = 0,
+    this.mirrorWeight = 0,
+    this.lumaPhase = 0,
+    this.anglePhase = 0,
+    this.cycleFrom = 0,
+    this.cycleSpan = 1,
+    this.silver = 0,
+    this.vivid = 1,
+    this.toneCurve = 1,
+  });
+
+  /// The relief: the slope at a shape's edge, how quickly it levels out,
+  /// the slope beside a line and how far (pixels) the groove is softened.
+  final double steepness, rounding, grooveSlope;
+  final int smoothing;
+
+  /// The light's sharp glint (its exponent and strength) and broad sheen.
+  final double shine, glintWeight, sheen, sheenWeight;
+
+  /// How far the light on the relief and the room it mirrors move the
+  /// tone along the palette (or, for the foil, its brightness).
+  final double litWeight, mirrorWeight;
+
+  /// Foil and film: how far the colour turns with the drawing's shading
+  /// and with the faces of the relief, and the part of the palette it
+  /// turns through.
+  final double lumaPhase, anglePhase, cycleFrom, cycleSpan;
+
+  /// Foil: how much of the plain silver shows under the colour. Foil and
+  /// film: how colourful the colours are (1: as in the palette).
+  final double silver, vivid;
+
+  /// Metal: the drawing's lightness is raised to this power before it
+  /// picks the tone (more than 1 keeps light skin and cloth golden rather
+  /// than washing them out to the palette's pale end; black and white
+  /// still map to its two ends).
+  final double toneCurve;
+
+  /// How far (pixels) the groove beside a line reaches.
+  double get grooveWidth => 2.5;
+
+  static _TextureLook of(AuroraHologramPreset preset) => switch (preset) {
+    AuroraHologramPreset.sampledGold => const _TextureLook(
+      steepness: 1.6,
+      rounding: 1.6,
+      shine: 70,
+      glintWeight: 0.9,
+      sheen: 9,
+      sheenWeight: 0.22,
+      litWeight: 0.26,
+      mirrorWeight: 0.8,
+      toneCurve: 1.35,
+    ),
+    AuroraHologramPreset.silverFoil => const _TextureLook(
+      steepness: 1.6,
+      rounding: 1.6,
+      shine: 90,
+      glintWeight: 1,
+      sheen: 10,
+      sheenWeight: 0.18,
+      litWeight: 0.22,
+      mirrorWeight: 0.95,
+    ),
+    AuroraHologramPreset.luminousPearl => const _TextureLook(
+      steepness: 1.2,
+      rounding: 1.2,
+      grooveSlope: 0.6,
+      smoothing: 3,
+      shine: 60,
+      glintWeight: 0.55,
+      sheen: 5,
+      sheenWeight: 0.40,
+      litWeight: 0.30,
+    ),
+    // The palette runs twice through the spectrum between 0.055 and
+    // 0.815, starting and ending on the same cyan.
+    AuroraHologramPreset.silverHologram => const _TextureLook(
+      steepness: 1.4,
+      rounding: 1.5,
+      shine: 60,
+      glintWeight: 0.9,
+      sheen: 8,
+      sheenWeight: 0.15,
+      mirrorWeight: 0.35,
+      lumaPhase: 0.4,
+      anglePhase: 0.45,
+      cycleFrom: 0.055,
+      cycleSpan: 0.76,
+      silver: 0.1,
+      vivid: 1.25,
+    ),
+    AuroraHologramPreset.auroraPastel => const _TextureLook(
+      steepness: 1.4,
+      rounding: 1.5,
+      shine: 50,
+      glintWeight: 0.75,
+      sheen: 6,
+      sheenWeight: 0.25,
+      lumaPhase: 0.35,
+      anglePhase: 0.40,
+      vivid: 1.1,
+    ),
+    AuroraHologramPreset.darkRainbow => const _TextureLook(
+      steepness: 1.4,
+      rounding: 1.5,
+      shine: 70,
+      glintWeight: 0.85,
+      sheen: 10,
+      sheenWeight: 0.10,
+      mirrorWeight: 0.5,
+    ),
+  };
+}
+
+/// The glint of a light by how squarely a surface faces the half-way
+/// direction: [steps] + 1 values from as squarely as a flat surface does
+/// ([flat], where it is 0) to fully (1), with [exponent] for sharpness.
+Float32List _glintTable(double flat, double exponent, int steps) {
+  final table = Float32List(steps + 1);
+  final atFlat = math.pow(flat, exponent).toDouble();
+  for (var k = 0; k <= steps; k++) {
+    final c = flat + (1 - flat) * k / steps;
+    table[k] = (math.pow(c, exponent) - atFlat) / (1 - atFlat);
+  }
+  return table;
+}
+
+/// What a polished surface mirrors, by how far it faces the light
+/// ([toward], -1 to 1): a bright sky on the lit side, the dark band of the
+/// horizon just past the middle, the dim ground beyond it and a dark rim
+/// where it turns right away.
+double _mirrored(double toward) {
+  double rise(double from, double to, double v) {
+    final t = ((v - from) / (to - from)).clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
+  }
+
+  return 0.30 * rise(0.05, 0.6, toward) -
+      0.34 * _bump(toward, -0.32, 0.26) +
+      0.08 * _bump(toward, -0.70, 0.20) -
+      0.22 * rise(0.8, 0.99, -toward);
+}
+
+/// The pastel colours a pearl's surface plays through where it turns.
+const List<(double, int, int, int)> _pearlOrient = [
+  (0.00, 250, 214, 226),
+  (0.20, 230, 214, 250),
+  (0.40, 206, 230, 246),
+  (0.60, 214, 244, 226),
+  (0.80, 250, 238, 208),
+  (1.00, 250, 214, 226),
+];
+
+/// The colours a clear holographic film flashes through, taken from the
+/// オーロラパステル palette's interference edges.
+const List<(double, int, int, int)> _auroraFilm = [
+  (0.00, 185, 232, 248),
+  (0.16, 178, 241, 241),
+  (0.32, 197, 233, 249),
+  (0.46, 194, 184, 247),
+  (0.60, 239, 190, 239),
+  (0.74, 244, 190, 234),
+  (0.87, 255, 239, 219),
+  (1.00, 185, 232, 248),
+];
+
+double _fract(double v) => v - v.floorToDouble();
+
+/// A bell of [width] around [centre].
+double _bump(double v, double centre, double width) {
+  final d = (v - centre) / width;
+  return math.exp(-d * d);
+}
