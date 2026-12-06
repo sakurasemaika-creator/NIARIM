@@ -4140,7 +4140,7 @@
   "communityPostFramePickerTimeLabel": "위치",
   "communityPostFramePickerPosition": "{current} / {total}초",
   "communityPostFramePickerUse": "이 프레임 사용",
-  "communityPostVideoLengthUnavailable": "동영상 재생 시간을 가져올 수 없습니다",
+  "communityPostVideoLengthUnavailable": "이 동영상을 읽을 수 없습니다. 파일이 손상되었을 수 있으니 작품을 다시 내보낸 뒤 선택해 주세요.",
   "communityPostFrameUnavailable": "동영상 프레임을 가져올 수 없습니다",
   "communityPostFrameUnsupported": "이 환경에서는 동영상 프레임을 가져올 수 없습니다. 이미지를 선택해 주세요.",
   "communityPostFrameFailed": "프레임을 가져오지 못했습니다. 다른 프레임을 선택하거나 다시 시도해 주세요.",

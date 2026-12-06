@@ -4175,7 +4175,7 @@
   "communityPostFramePickerTimeLabel": "Position",
   "communityPostFramePickerPosition": "{current} / {total} s",
   "communityPostFramePickerUse": "Use this frame",
-  "communityPostVideoLengthUnavailable": "Couldn’t read the video’s length",
+  "communityPostVideoLengthUnavailable": "Couldn’t read this video. The file may be damaged: export the work again, then choose it.",
   "communityPostFrameUnavailable": "Couldn’t get the frame from the video",
   "communityPostFrameUnsupported": "Frames can’t be taken from videos on this device. Please choose an image instead.",
   "communityPostFrameFailed": "Couldn’t get the frame. Choose another frame or try again.",

@@ -11326,7 +11326,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityPostFramePickerUse => 'このフレームを使う';
 
   @override
-  String get communityPostVideoLengthUnavailable => '動画の再生時間を取得できません';
+  String get communityPostVideoLengthUnavailable =>
+      'この動画を読み込めません。ファイルが壊れている可能性があるので、作品をもう一度書き出してから選んでください。';
 
   @override
   String get communityPostFrameUnavailable => '動画のフレームを取得できません';

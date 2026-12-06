@@ -19644,10 +19644,10 @@ abstract class AppLocalizations {
   /// **'このフレームを使う'**
   String get communityPostFramePickerUse;
 
-  /// 投稿の画面：動画の長さを調べられなかった
+  /// 投稿の画面：動画を開けたのに長さを読めない（目次の無い壊れたファイルなど）。フレームの指定と投稿の前に出す
   ///
   /// In ja, this message translates to:
-  /// **'動画の再生時間を取得できません'**
+  /// **'この動画を読み込めません。ファイルが壊れている可能性があるので、作品をもう一度書き出してから選んでください。'**
   String get communityPostVideoLengthUnavailable;
 
   /// 投稿の画面：動画から1コマを取り出せなかった

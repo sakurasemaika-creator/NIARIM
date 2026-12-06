@@ -4139,7 +4139,7 @@
   "communityPostFramePickerTimeLabel": "位置",
   "communityPostFramePickerPosition": "{current} / {total}秒",
   "communityPostFramePickerUse": "使用此影格",
-  "communityPostVideoLengthUnavailable": "無法取得影片長度",
+  "communityPostVideoLengthUnavailable": "無法讀取此影片。檔案可能已損壞，請重新匯出作品後再選擇。",
   "communityPostFrameUnavailable": "無法從影片中取得影格",
   "communityPostFrameUnsupported": "此環境無法從影片中擷取影格，請選擇圖片。",
   "communityPostFrameFailed": "取得影格失敗。請選擇其他影格或重試。",

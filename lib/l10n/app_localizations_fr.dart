@@ -12383,7 +12383,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityPostVideoLengthUnavailable =>
-      'Impossible de lire la durée de la vidéo';
+      'Impossible de lire cette vidéo. Le fichier est peut-être endommagé : exportez de nouveau l’œuvre, puis choisissez-la.';
 
   @override
   String get communityPostFrameUnavailable =>

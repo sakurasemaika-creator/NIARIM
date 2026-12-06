@@ -8,6 +8,7 @@ import android.media.Image
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import java.io.DataInputStream
 import java.io.EOFException
@@ -90,6 +91,10 @@ object HardwareVideoEncoder {
         var muxerTrackIndex = -1
         var muxerStarted = false
         val bufferInfo = MediaCodec.BufferInfo()
+        val sampleInfo = MediaCodec.BufferInfo()
+        var lastWrittenPtsUs = Long.MIN_VALUE
+        var videoSamples = 0
+        var encodeFailure: Exception? = null
         val frameDurationUs = 1_000_000L / fps
         var nextFrameToSubmit = 0
         var inputDone = false
@@ -115,11 +120,13 @@ object HardwareVideoEncoder {
                             codec.queueInputBuffer(inputIndex, 0, 0, pts, 0)
                             nextFrameToSubmit++
                         } else {
+                            // 終わりの印にも最後のコマの続きの時刻を付ける。0にすると、その時刻の
+                            // まま最後の出力を返す端末があり、時刻が巻き戻ってMP4の仕上げに失敗した。
                             codec.queueInputBuffer(
                                 inputIndex,
                                 0,
                                 0,
-                                0,
+                                nextFrameToSubmit.toLong() * frameDurationUs,
                                 MediaCodec.BUFFER_FLAG_END_OF_STREAM,
                             )
                             inputDone = true
@@ -152,10 +159,25 @@ object HardwareVideoEncoder {
                         if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
                             bufferInfo.size = 0
                         }
-                        if (bufferInfo.size != 0 && muxerStarted) {
+                        // MP4の映像の時刻は増えていく決まりで、戻る時刻のサンプルを1つでも渡すと
+                        // 仕上げ（stop）に失敗して目次の無いファイルになる。戻る時刻のサンプルは
+                        // 書かず、終わりの印もMP4へは渡さない（画は前のサンプルと同じ）。
+                        if (
+                            bufferInfo.size != 0 &&
+                                muxerStarted &&
+                                bufferInfo.presentationTimeUs > lastWrittenPtsUs
+                        ) {
                             encodedData.position(bufferInfo.offset)
                             encodedData.limit(bufferInfo.offset + bufferInfo.size)
-                            muxer.writeSampleData(muxerTrackIndex, encodedData, bufferInfo)
+                            sampleInfo.set(
+                                bufferInfo.offset,
+                                bufferInfo.size,
+                                bufferInfo.presentationTimeUs,
+                                bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM.inv(),
+                            )
+                            muxer.writeSampleData(muxerTrackIndex, encodedData, sampleInfo)
+                            lastWrittenPtsUs = bufferInfo.presentationTimeUs
+                            videoSamples++
                         }
                         codec.releaseOutputBuffer(outputIndex, false)
                         if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
@@ -164,20 +186,57 @@ object HardwareVideoEncoder {
                     }
                 }
             }
+        } catch (e: Exception) {
+            encodeFailure = e
+            throw e
         } finally {
             try {
                 codec.stop()
             } catch (_: Exception) {}
             codec.release()
+            // 仕上げ（stop）が失敗すると、MP4は目次（moov）の無いファイルになる。端末では
+            // 開けても長さが読めず、YouTubeは「ファイルを処理できませんでした」になった。
+            // 黙って残さず、書き出しの失敗として知らせる（先に別の失敗があればそちらを伝える）。
+            var stopFailure: Exception? = null
             if (muxerStarted) {
                 try {
                     muxer.stop()
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    stopFailure = e
+                }
             }
-            muxer.release()
+            try {
+                muxer.release()
+            } catch (_: Exception) {}
             if (audio != null) audio.file.delete()
+            if (encodeFailure == null) {
+                if (!muxerStarted || videoSamples == 0) {
+                    throw IllegalStateException("映像を書き出せませんでした")
+                }
+                if (stopFailure != null) {
+                    throw IllegalStateException("MP4を仕上げられませんでした", stopFailure)
+                }
+            }
         }
+        checkPlayable(outputPath)
         return audio != null
+    }
+
+    /** 書き出したMP4を端末で開き、長さが読めることを確かめる（読めなければ失敗にする）。 */
+    private fun checkPlayable(path: String) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(path)
+            val ms =
+                retriever
+                    .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                    ?.toLongOrNull() ?: 0L
+            if (ms <= 0L) throw IllegalStateException("書き出したMP4の長さを読めません")
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {}
+        }
     }
 
     /** AACへ変換した音：形式と、一時ファイルに並べたサンプル（位置・大きさ・時刻・印）。 */

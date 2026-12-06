@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:ffmpeg_kit_flutter_new_video/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new_video/ffprobe_kit.dart';
+import 'package:ffmpeg_kit_flutter_new_video/return_code.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -76,6 +79,10 @@ enum _PostFailureKind {
   youtubePermissionDenied,
   noVideoId,
   scheduleTooSoon,
+
+  /// The video opens but has no length (a file without its index, such as
+  /// an MP4 whose writing was not finished): YouTube can't process it.
+  unreadableVideo,
 
   /// No post left today (`POST_QUOTA_EXCEEDED`). Says when posting is
   /// possible again ([_PostFailure.resetsAt]).
@@ -722,10 +729,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     final video = _videoFile;
     if (video == null || _busy || _thumbnailApplied) return;
     try {
-      final lengthMs = await _frameChannel.invokeMethod<int>(
-        'getVideoDuration',
-        {'path': video.path},
-      );
+      final lengthMs = await _videoLengthMs(video.path);
       if (!mounted) return;
       if (lengthMs == null || lengthMs < 1) {
         throw _ThumbnailProblem.videoLengthUnavailable;
@@ -775,10 +779,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         ),
       );
       if (result == null) return;
-      final path = await _frameChannel.invokeMethod<String>('extractFrame', {
-        'path': video.path,
-        'timeMs': (result * 1000).round(),
-      });
+      final path = await _videoFrame(video.path, (result * 1000).round());
       if (path == null || path.isEmpty) {
         throw _ThumbnailProblem.frameUnavailable;
       }
@@ -806,6 +807,85 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
           ),
         );
       }
+    }
+  }
+
+  /// The video's length in milliseconds; 0 when the file opens but carries
+  /// no length (a damaged file). Android's own reader opens MP4 and WebM;
+  /// a file it can't open at all (an AVI) is measured with FFprobe, and null
+  /// means neither could read it.
+  Future<int?> _videoLengthMs(String path) async {
+    try {
+      return await _frameChannel.invokeMethod<int>('getVideoDuration', {
+        'path': path,
+      });
+    } on PlatformException {
+      final session = await FFprobeKit.getMediaInformationFromCommandArguments([
+        '-v',
+        'error',
+        '-show_format',
+        '-of',
+        'json',
+        '-i',
+        path,
+      ]);
+      final seconds = double.tryParse(
+        session.getMediaInformation()?.getDuration() ?? '',
+      );
+      if (seconds == null || !seconds.isFinite || seconds <= 0) return null;
+      return (seconds * 1000).round();
+    }
+  }
+
+  /// A JPEG of the frame at [timeMs], at most 1280 pixels on its long side.
+  /// Files Android's own reader can't open (an AVI) go through FFmpeg.
+  Future<String?> _videoFrame(String path, int timeMs) async {
+    try {
+      return await _frameChannel.invokeMethod<String>('extractFrame', {
+        'path': path,
+        'timeMs': timeMs,
+      });
+    } on PlatformException {
+      final directory = await Directory.systemTemp.createTemp('post_frame');
+      final out = '${directory.path}/frame.jpg';
+      final session = await FFmpegKit.executeWithArguments([
+        '-hide_banner',
+        '-nostdin',
+        '-loglevel',
+        'error',
+        '-y',
+        '-ss',
+        (timeMs / 1000).toStringAsFixed(3),
+        '-i',
+        path,
+        '-frames:v',
+        '1',
+        '-vf',
+        "scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease",
+        '-q:v',
+        '3',
+        out,
+      ]);
+      if (!ReturnCode.isSuccess(await session.getReturnCode())) return null;
+      return File(out).existsSync() ? out : null;
+    }
+  }
+
+  /// Whether the video can go to YouTube. A file that opens but has no
+  /// length can't be processed there (YouTube says it couldn't process the
+  /// file), so it is stopped before the upload uses the day's post. A file
+  /// no reader here can open is let through: YouTube reads more formats.
+  Future<bool> _videoLooksPlayable(File file) async {
+    try {
+      final lengthMs = await _frameChannel.invokeMethod<int>(
+        'getVideoDuration',
+        {'path': file.path},
+      );
+      return lengthMs == null || lengthMs > 0;
+    } on PlatformException {
+      return true;
+    } on MissingPluginException {
+      return true;
     }
   }
 
@@ -981,6 +1061,17 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       );
       return;
     }
+
+    if (_youtubeVideoId == null &&
+        file != null &&
+        !await _videoLooksPlayable(file)) {
+      if (!mounted) return;
+      setState(
+        () => _error = const _PostFailure(_PostFailureKind.unreadableVideo),
+      );
+      return;
+    }
+    if (!mounted) return;
 
     final auth = context.read<GoogleAuthService>();
     final community = context.read<CommunityService>();
@@ -1491,6 +1582,8 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       _PostFailureKind.youtubePermissionDenied =>
         l10n.communityPostErrorYoutubePermission,
       _PostFailureKind.noVideoId => l10n.communityPostErrorNoVideoId,
+      _PostFailureKind.unreadableVideo =>
+        l10n.communityPostVideoLengthUnavailable,
       _PostFailureKind.scheduleTooSoon => l10n.communityPostScheduleTooSoon(
         _minimumScheduleLead.inMinutes,
       ),

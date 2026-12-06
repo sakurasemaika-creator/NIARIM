@@ -4140,7 +4140,7 @@
   "communityPostFramePickerTimeLabel": "Posición",
   "communityPostFramePickerPosition": "{current} / {total} s",
   "communityPostFramePickerUse": "Usar este fotograma",
-  "communityPostVideoLengthUnavailable": "No se pudo leer la duración del vídeo",
+  "communityPostVideoLengthUnavailable": "No se pudo leer este vídeo. Puede que el archivo esté dañado: vuelve a exportar la obra y elígela después.",
   "communityPostFrameUnavailable": "No se pudo obtener el fotograma del vídeo",
   "communityPostFrameUnsupported": "En este dispositivo no se pueden extraer fotogramas de vídeos. Elige una imagen.",
   "communityPostFrameFailed": "No se pudo obtener el fotograma. Elige otro fotograma o vuelve a intentarlo.",

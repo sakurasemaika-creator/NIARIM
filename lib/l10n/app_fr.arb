@@ -4140,7 +4140,7 @@
   "communityPostFramePickerTimeLabel": "Position",
   "communityPostFramePickerPosition": "{current} / {total} s",
   "communityPostFramePickerUse": "Utiliser cette image",
-  "communityPostVideoLengthUnavailable": "Impossible de lire la durée de la vidéo",
+  "communityPostVideoLengthUnavailable": "Impossible de lire cette vidéo. Le fichier est peut-être endommagé : exportez de nouveau l’œuvre, puis choisissez-la.",
   "communityPostFrameUnavailable": "Impossible d’extraire l’image de la vidéo",
   "communityPostFrameUnsupported": "Impossible d’extraire des images de vidéos sur cet appareil. Choisissez plutôt une image.",
   "communityPostFrameFailed": "Impossible d’extraire l’image. Choisissez-en une autre ou réessayez.",

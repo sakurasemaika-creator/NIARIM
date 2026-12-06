@@ -11386,7 +11386,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityPostFramePickerUse => '이 프레임 사용';
 
   @override
-  String get communityPostVideoLengthUnavailable => '동영상 재생 시간을 가져올 수 없습니다';
+  String get communityPostVideoLengthUnavailable =>
+      '이 동영상을 읽을 수 없습니다. 파일이 손상되었을 수 있으니 작품을 다시 내보낸 뒤 선택해 주세요.';
 
   @override
   String get communityPostFrameUnavailable => '동영상 프레임을 가져올 수 없습니다';

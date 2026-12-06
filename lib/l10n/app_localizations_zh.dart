@@ -11187,7 +11187,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPostFramePickerUse => '使用此帧';
 
   @override
-  String get communityPostVideoLengthUnavailable => '无法获取视频时长';
+  String get communityPostVideoLengthUnavailable =>
+      '无法读取此视频。文件可能已损坏，请重新导出作品后再选择。';
 
   @override
   String get communityPostFrameUnavailable => '无法从视频中获取帧';
@@ -23193,7 +23194,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityPostFramePickerUse => '使用此影格';
 
   @override
-  String get communityPostVideoLengthUnavailable => '無法取得影片長度';
+  String get communityPostVideoLengthUnavailable =>
+      '無法讀取此影片。檔案可能已損壞，請重新匯出作品後再選擇。';
 
   @override
   String get communityPostFrameUnavailable => '無法從影片中取得影格';
