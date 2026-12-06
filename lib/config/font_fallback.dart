@@ -210,6 +210,18 @@ FontWeight? headingWeightFor(Locale? locale, FontWeight? weight) {
   return FontWeight.w700;
 }
 
+/// 見出しの書体（くらむぼん）の文が2行以上に折れるときの行の高さ（文字の
+/// 大きさに対する倍率）。
+///
+/// くらむぼんの1行の高さ（ascender 880・descender 120）は文字の大きさ
+/// ちょうどなのに、アクセントの付いた字は上に0.92（è）〜1.11（Ó）、下に
+/// 伸びる字は0.26（g）〜0.28（ç）まで出る。行の高さを指定しないと行と行が
+/// 文字の大きさで並び、仏語の「Changer / l’arrière-plan」の è が上の行の
+/// g に重なった（2026-12-06）。1.4倍なら、どの大文字のアクセントも上の行の
+/// 下に伸びる字に届かない。折れた行の間を取るボタンのラベル（[ThemeService]の
+/// buttonLabelStyle）と同じ値。
+const double kHeadingLineHeight = 1.4;
+
 /// Keeps the visual settings of a heading and applies the supplied locale.
 TextStyle headingStyleFor(Locale? locale, TextStyle style) => style.copyWith(
   fontFamily: headingFontFamilyFor(locale),

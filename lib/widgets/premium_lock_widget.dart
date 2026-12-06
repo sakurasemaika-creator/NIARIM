@@ -420,7 +420,7 @@ class _PremiumBannerDialog extends StatelessWidget {
                           'ja',
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: colors.onSurface,
-                        height: 1.25,
+                        height: kHeadingLineHeight,
                         fontFamily: headingFontFamilyFor(
                           Localizations.maybeLocaleOf(context),
                         ),

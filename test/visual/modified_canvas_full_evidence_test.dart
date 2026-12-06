@@ -332,7 +332,10 @@ void main() {
       final l10n = AppLocalizations.of(
         tester.element(find.byType(Scaffold).last),
       )!;
-      await tester.tap(find.text(l10n.filterPanelTitle).last);
+      final filterItem = find.text(l10n.filterPanelTitle).last;
+      await tester.ensureVisible(filterItem);
+      await settle();
+      await tester.tap(filterItem);
       await settle();
       expect(find.byType(FilterPanel), findsOneWidget);
       final mobileFilter = tester

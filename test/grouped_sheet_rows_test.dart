@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/config/font_fallback.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/widgets/grouped_sheet.dart';
 
@@ -73,7 +74,7 @@ void main() {
     );
     // 「Général」は矢印の横に入り、「Performances」は入らないので矢印を外す。
     expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
-    // 1行（15px×2倍×行間1.3＝39px）で描かれ、語の途中で2行に折れない。
+    // 1行（15px×2倍×行間1.4＝42px）で描かれ、語の途中で2行に折れない。
     expect(tester.getSize(find.text('Performances')).height, lessThan(60));
   });
 
@@ -134,7 +135,7 @@ void main() {
     final context = tester.element(find.text('Off by default.'));
     final tile = ListTileTheme.of(context);
     expect(tile.titleTextStyle!.fontSize, 14);
-    expect(tile.titleTextStyle!.height, 1.3);
+    expect(tile.titleTextStyle!.height, kHeadingLineHeight);
     expect(tile.subtitleTextStyle!.fontSize, 13);
     expect(tile.subtitleTextStyle!.height, 1.45);
     final sheet = tester.getRect(find.byType(Material).at(1));

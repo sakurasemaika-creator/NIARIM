@@ -1,3 +1,5 @@
+import 'dart:ui' show Locale;
+
 import 'package:intl/intl.dart';
 
 /// 単語結合子（U+2060）。幅も字形も持たず、両側での折り返しを禁じる。
@@ -450,6 +452,97 @@ const List<String> _leadingAdverbs = [
 List<String> japaneseWordPieces(String text) => [
   for (final word in japaneseWordParts(text)) ..._piecesOf(word),
 ];
+
+/// 利用者が付けた名前[name]を日本語の名前として折るか：日本語の語
+/// （[japaneseWordParts]）があり、日本語の表示（[locale]）か、かなを含む名前。
+/// 中国語の表示の漢字だけの名前は、漢字の続きが名前の全部になるので偽。
+bool isJapaneseName(String name, Locale? locale) =>
+    japaneseWordParts(name).isNotEmpty &&
+    (locale?.languageCode == 'ja' || _kanaLetter.hasMatch(name));
+
+/// ひらがな・カタカナ（長音符を含む）。
+final RegExp _kanaLetter = RegExp(r'[\u3041-\u309F\u30A1-\u30FA\u30FC-\u30FF]');
+
+/// 文[text]の日本語の語（[japaneseWordParts]）を途中で折り返さないかたまりに
+/// する（字の間に語結合子を入れる）。語が[fits]（欄の1行に入るか）でないときは、
+/// 語の中の折ってよい所（[japaneseWordPieces]）のかたまりのうち入るものだけを
+/// つなぐ。作品・フォルダの名前が「ボールのバウン / ド」と語の途中で折れた
+/// （2026-12-06）。表示する文にだけ入れ、読み上げ・文での検索には元の文を渡す。
+///
+/// [text]にすでに入っている語結合子（行頭の禁則の[keepJapaneseLineStartsAttached]、
+/// 韓国語の語）は残し、[fits]には、つないだ後に途中で折れなくなる字の続き
+/// （前後のすでにつないだ字を含む）を渡す。語のかけらごとに測ると、禁則で
+/// つないだ字と合わせて1行より長い続きができ、行の途中の思わぬ所で折れた
+/// （「ファーストショ / ットの」）。
+String keepJapaneseWordsWhere(String text, bool Function(String part) fits) {
+  // 見えない字（語結合子・幅の無い空白）を除いた文で語を探し、元の文の位置へ写す。
+  final plain = StringBuffer();
+  final at = <int>[];
+  for (var i = 0; i < text.length; i++) {
+    final unit = text.codeUnitAt(i);
+    if (unit == 0x2060 || unit == 0x200B) continue;
+    at.add(i);
+    plain.writeCharCode(unit);
+  }
+  final letters = plain.toString();
+  final words = japaneseWordParts(letters);
+  if (words.isEmpty) return text;
+  // glued[i]：letters の i 番目と i+1 番目の字の間で行を変えない。
+  final glued = List<bool>.generate(letters.length - 1, (i) {
+    for (var k = at[i] + 1; k < at[i + 1]; k++) {
+      if (text.codeUnitAt(k) == 0x2060) return true;
+    }
+    return false;
+  });
+  // [start]〜[end]をつないだとき、途中で折れなくなる字の続きが入るなら、つなぐ。
+  bool joinIfFits(int start, int end) {
+    if (end - start < 2) return false;
+    var from = start;
+    while (from > 0 && glued[from - 1]) {
+      from--;
+    }
+    var to = end;
+    while (to < letters.length && glued[to - 1]) {
+      to++;
+    }
+    if (!fits(letters.substring(from, to))) return false;
+    for (var i = start; i < end - 1; i++) {
+      glued[i] = true;
+    }
+    return true;
+  }
+
+  var cursor = 0;
+  for (final word in words) {
+    final start = letters.indexOf(word, cursor);
+    if (start < 0) continue;
+    cursor = start + word.length;
+    // 英数字だけの語は、もともと語の途中で行を変えない。
+    if (!_cjkLetter.hasMatch(word) && !_kanji.hasMatch(word)) continue;
+    if (joinIfFits(start, cursor)) continue;
+    var pieceCursor = start;
+    for (final piece in japaneseWordPieces(word)) {
+      final pieceStart = letters.indexOf(piece, pieceCursor);
+      if (pieceStart < 0 || pieceStart >= cursor) break;
+      pieceCursor = pieceStart + piece.length;
+      joinIfFits(pieceStart, pieceCursor);
+    }
+  }
+  final out = StringBuffer(text.substring(0, at.first));
+  for (var i = 0; i < letters.length; i++) {
+    out.writeCharCode(text.codeUnitAt(at[i]));
+    final next = i + 1 < letters.length ? at[i + 1] : text.length;
+    final between = text.substring(at[i] + 1, next);
+    if (i + 1 < letters.length && glued[i] && !between.contains(_wordJoiner)) {
+      out
+        ..write(_wordJoiner)
+        ..write(between.replaceAll('\u200B', ''));
+    } else {
+      out.write(between);
+    }
+  }
+  return out.toString();
+}
 
 /// [japaneseWordParts]の語と、その語を折ってよい所で分けたかたまり
 /// （[japaneseWordPieces]）。`KeepTogetherText`の`keep`に渡すもの。

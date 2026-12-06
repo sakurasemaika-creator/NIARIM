@@ -29,6 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/cut_controls.dart';
 import '../helpers/first_use_tooltips.dart';
+import '../helpers/heading_line_room.dart';
 import '../helpers/load_app_fonts.dart';
 
 const _widths = [
@@ -272,6 +273,11 @@ void main() {
               // 2026-11-27「どの画面でも起きないように」).
               for (final cut in cutControls(tester)) {
                 problems.putIfAbsent(cell, () => []).add('cut: $cut');
+              }
+              // 2行に折れた見出しの書体の字が、上下の行で重ならない
+              // （仏語の「Changer / l’arrière-plan」、2026-12-06）。
+              for (final ink in headingInkCollisions(tester)) {
+                problems.putIfAbsent(cell, () => []).add('ink: $ink');
               }
               final found = problems[cell] ?? const <String>[];
               results.add({

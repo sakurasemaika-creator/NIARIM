@@ -259,8 +259,10 @@ const int kCollectionTileNameLines = 2;
 /// くらむぼんの行の高さは文字の大きさちょうど（上0.88・下0.12）なのに、
 /// 欧文のアクセント（é・ó）は上0.92〜1.11、q・gの下は0.26まで出るので、
 /// そのままでは折り返した行どうしが重なった（「séquence」のアクセントが
-/// 上の行の「longue」に、「q」の下が次の行の字に触れた）。
-const double kWrappedNameLineHeight = 1.25;
+/// 上の行の「longue」に、「q」の下が次の行の字に触れた）。1.25では大文字の
+/// アクセント（É・Ó）がまだ上の行の g・p に触れるので、ほかの見出しと
+/// 同じ[kHeadingLineHeight]。
+const double kWrappedNameLineHeight = kHeadingLineHeight;
 
 /// カードの名前に出す長さの上限を決める幅（文字の倍率1倍の論理px）。
 ///
@@ -291,6 +293,7 @@ void _forgetMeasurementsWhenFontsChange() {
   if (_watchingFonts) return;
   _watchingFonts = true;
   PaintingBinding.instance.systemFonts.addListener(() {
+    _japaneseCaptions.clear();
     _nameHeights.clear();
     _locationHeights.clear();
     _displayNames.clear();
@@ -930,6 +933,77 @@ String? _squeezedHead(String name, String marked) {
   return '${head.first}${head.length > 1 ? '…' : ''}${marked.trimLeft()}';
 }
 
+/// 日本語の名前（日本語の表示か、かなを含む名前）の語を、カードの名前の帯で
+/// 途中で折り返さないか。中国語の表示の漢字だけの名前は、漢字の続きが名前の
+/// 全部になるので使わない（[japaneseWordParts]）。
+bool _keepsJapaneseWords(BuildContext context, String shown) =>
+    isJapaneseName(shown, Localizations.maybeLocaleOf(context));
+
+/// カードの名前の帯に描く文[text]の日本語の語（[japaneseWordParts]）を、
+/// 途中で折り返さないようにする。日本語はどの字の間でも行を変えるので、
+/// 名前が「ボールのバウン / ド」と語の途中で折れた（2026-12-06）。
+///
+/// 名前は帯の幅[maxWidth]の2行に入る長さまで出す（所有者の判断、
+/// 2026-11-11：決めた文字数まで最大2行で出し、超えた分だけ「…」）。語を
+/// つなぐと2行に入らなくなる名前（つないだ語が次の行へ送られ、2行目の
+/// 終わりで切れる）は、語の中の折ってよい所（[japaneseWordPieces]）だけで
+/// つなぎ、それでも入らなければ今までどおり字の間で折る（出す字を減らさない）。
+/// 帯の1行に入らない語は、語の中の折ってよい所で折る
+/// （[keepJapaneseWordsWhere]）。
+String _keepJapaneseWordsWithin(
+  BuildContext context,
+  String text,
+  double maxWidth,
+) {
+  final style = _nameTextStyle(context);
+  final textScaler = MediaQuery.textScalerOf(context);
+  final textDirection = Directionality.of(context);
+  final locale = Localizations.maybeLocaleOf(context);
+  final key = (text, style, textScaler, textDirection, locale, maxWidth);
+  final cached = _japaneseCaptions[key];
+  if (cached != null) return cached;
+  final painter = TextPainter(
+    maxLines: kCollectionTileNameLines,
+    textScaler: textScaler,
+    textDirection: textDirection,
+    locale: locale,
+  );
+  bool fitsTwoLines(String candidate) {
+    painter
+      ..text = TextSpan(text: candidate, style: style)
+      ..layout(maxWidth: maxWidth);
+    return !painter.didExceedMaxLines;
+  }
+
+  bool fitsOneLine(String part) => _fitsOneLine(
+    part,
+    style: style,
+    textScaler: textScaler,
+    textDirection: textDirection,
+    locale: locale,
+    maxWidth: maxWidth,
+  );
+  var result = text;
+  // 1行に入る名前は折り返さないので、つなぐ必要が無い。
+  if (!fitsOneLine(text) && fitsTwoLines(text)) {
+    for (final joined in [
+      keepJapaneseWordsWhere(text, fitsOneLine),
+      keepPartsTogether(text, japaneseWordPieces(text), fits: fitsOneLine),
+    ]) {
+      if (joined != text && fitsTwoLines(joined)) {
+        result = joined;
+        break;
+      }
+    }
+  }
+  painter.dispose();
+  if (_japaneseCaptions.length > 512) _japaneseCaptions.clear();
+  return _japaneseCaptions[key] = result;
+}
+
+final _japaneseCaptions =
+    <(String, TextStyle, TextScaler, TextDirection, Locale?, double), String>{};
+
 /// 名前の頭（複製の印の前）を描く文にする：ファイル名は区切りの記号
 /// （「_」「.」「-」）の前で折り返し、長音・小書きの仮名は行の頭に来ない
 /// ようにする。
@@ -1034,17 +1108,32 @@ Widget collectionTileCaption(
         child:
             keepFileSuffix ||
                 containsHangul(shown) ||
-                copyMarkSplit(shown) != null
+                copyMarkSplit(shown) != null ||
+                _keepsJapaneseWords(context, shown)
             ? LayoutBuilder(
-                builder: (context, constraints) => nameText(
-                  _captionText(
-                    context,
-                    name,
-                    shown,
-                    constraints.maxWidth,
-                    keepFileSuffix: keepFileSuffix,
-                  ),
-                ),
+                builder: (context, constraints) {
+                  final caption =
+                      keepFileSuffix ||
+                          containsHangul(shown) ||
+                          copyMarkSplit(shown) != null
+                      ? _captionText(
+                          context,
+                          name,
+                          shown,
+                          constraints.maxWidth,
+                          keepFileSuffix: keepFileSuffix,
+                        )
+                      : _nameHead(shown);
+                  return nameText(
+                    _keepsJapaneseWords(context, shown)
+                        ? _keepJapaneseWordsWithin(
+                            context,
+                            caption,
+                            constraints.maxWidth,
+                          )
+                        : caption,
+                  );
+                },
               )
             // ファイル名は区切りの記号の前で折り返す（字の途中で切らない）。
             // 長音・小書きの仮名は行の頭に来ない。

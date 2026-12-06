@@ -355,7 +355,7 @@ class _ExportScreenState extends State<ExportScreen> {
                   title,
                   style: TextStyle(
                     fontSize: 15,
-                    height: 1.3,
+                    height: kHeadingLineHeight,
                     color: _format == format
                         ? accentText
                         : sheetColors.onSurface,

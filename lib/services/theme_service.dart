@@ -1092,7 +1092,7 @@ class ThemeService extends ChangeNotifier {
           fontFamily: headingFont,
           fontFamilyFallback: headingFallback,
           fontWeight: FontWeight.w700,
-          height: 1.4,
+          height: kHeadingLineHeight,
         );
     final labelHalo = preset.textColor == preset.menuTextColor
         ? null
@@ -1276,8 +1276,14 @@ class ThemeService extends ChangeNotifier {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
         ),
+        // ListTile はこの書式で題の DefaultTextStyle を置き換える（画面の
+        // 字の大きさ・行の高さを足さない）ので、行の高さを指定しないと
+        // 折れた題の行が文字の大きさで並び、くらむぼんのアクセントが上の
+        // 行の字に重なった（[kHeadingLineHeight]）。
         titleTextStyle: textTheme.titleMedium?.copyWith(
           color: preset.textColor,
+          height: kHeadingLineHeight,
+          leadingDistribution: TextLeadingDistribution.even,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -1603,14 +1609,24 @@ class ThemeService extends ChangeNotifier {
       fontFamilyFallback: fontFamilyFallback,
       fontWeight: headingWeightFor(locale, style.fontWeight),
     );
+    // Material 3 の行の高さ（画面で言語の字の大きさと一緒に足される）は
+    // display 1.12〜1.22・headline 1.25〜1.33・titleLarge 1.27 で、くらむぼんの
+    // アクセントと下に伸びる字には足りない（titleMedium 1.5・titleSmall 1.43 は
+    // 足りる）。足りない書式だけ[kHeadingLineHeight]にする。
+    TextStyle? roomyHeading(TextStyle? style) => heading(
+      style?.copyWith(
+        height: kHeadingLineHeight,
+        leadingDistribution: TextLeadingDistribution.even,
+      ),
+    );
     return textTheme.copyWith(
-      displayLarge: heading(textTheme.displayLarge),
-      displayMedium: heading(textTheme.displayMedium),
-      displaySmall: heading(textTheme.displaySmall),
-      headlineLarge: heading(textTheme.headlineLarge),
-      headlineMedium: heading(textTheme.headlineMedium),
-      headlineSmall: heading(textTheme.headlineSmall),
-      titleLarge: heading(textTheme.titleLarge),
+      displayLarge: roomyHeading(textTheme.displayLarge),
+      displayMedium: roomyHeading(textTheme.displayMedium),
+      displaySmall: roomyHeading(textTheme.displaySmall),
+      headlineLarge: roomyHeading(textTheme.headlineLarge),
+      headlineMedium: roomyHeading(textTheme.headlineMedium),
+      headlineSmall: roomyHeading(textTheme.headlineSmall),
+      titleLarge: roomyHeading(textTheme.titleLarge),
       titleMedium: heading(textTheme.titleMedium),
       titleSmall: heading(textTheme.titleSmall),
     );

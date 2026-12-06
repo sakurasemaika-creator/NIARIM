@@ -95,7 +95,7 @@ class GroupedSheet extends StatelessWidget {
                   context,
                   TextStyle(
                     fontSize: 14,
-                    height: 1.35,
+                    height: kHeadingLineHeight,
                     letterSpacing: 0.5,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -199,12 +199,14 @@ class SheetRow extends StatelessWidget {
   static const double _iconGap = 16;
   static const double _chevronRoom = 8 + 20;
 
-  /// 行の名前の書式（見出しの書体・[fontSize]（15px）・行間1.3）。
+  /// 行の名前の書式（見出しの書体・[fontSize]（15px）・行間
+  /// [kHeadingLineHeight]。1.3では、折れた名前の2行目の始めの「É」が上の
+  /// 行の「p」に重なった）。
   static TextStyle titleStyleOf(BuildContext context, {double fontSize = 15}) =>
       DefaultTextStyle.of(context).style.merge(
         localizedHeadingStyle(
           context,
-          TextStyle(fontSize: fontSize, height: 1.3),
+          TextStyle(fontSize: fontSize, height: kHeadingLineHeight),
         ),
       );
 

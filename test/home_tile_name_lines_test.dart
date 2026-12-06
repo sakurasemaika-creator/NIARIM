@@ -73,8 +73,12 @@ void main() {
     }
     // 決めた長さを超える名前は、そこまでで「…」（全角は「…」と合わせて
     // 14文字分）。英語は語の途中で切らない。読み上げは名前の全部。
+    // 日本語の語をつなぐ語結合子（見えない字）は除いて比べる。
     String displayed(Text text) =>
-        ((text.textSpan as TextSpan?)?.text ?? text.data)!;
+        ((text.textSpan as TextSpan?)?.text ?? text.data)!.replaceAll(
+          '\u2060',
+          '',
+        );
     final ja = await visibleCaption(longJa);
     expect(displayed(ja), '${longJa.substring(0, 13)}…', reason: reason);
     expect(ja.semanticsLabel, longJa, reason: reason);

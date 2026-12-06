@@ -50,11 +50,15 @@ class KoreanWordsText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 日本語の名前は、行に入る語を途中で折り返さない（「ボールのバウン / ド」）。
+    final japaneseWords =
+        keepJapaneseLineStarts &&
+        isJapaneseName(data, Localizations.maybeLocaleOf(context));
     if (!containsHangul(data) && copyMarks.isEmpty) {
       final separated = breakAtFileSeparators
           ? breakableAtFileSeparators(data)
           : data;
-      if (!breakLongLatinWords) {
+      if (!breakLongLatinWords && !japaneseWords) {
         // 名前の長音・小書きの仮名は行の頭に来ない（「ファーストショ / ット」）。
         final shown = keepJapaneseLineStarts
             ? keepJapaneseLineStartsAttached(separated)
@@ -76,15 +80,25 @@ class KoreanWordsText extends StatelessWidget {
             textDirection: Directionality.of(context),
             locale: Localizations.maybeLocaleOf(context),
           );
-          final broken = _breakOversizedLatinTokens(
-            separated,
-            painter: painter,
-            style: drawn,
-            maxWidth: constraints.maxWidth,
-          );
-          final shown = keepJapaneseLineStarts
+          final broken = breakLongLatinWords
+              ? _breakOversizedLatinTokens(
+                  separated,
+                  painter: painter,
+                  style: drawn,
+                  maxWidth: constraints.maxWidth,
+                )
+              : separated;
+          var shown = keepJapaneseLineStarts
               ? keepJapaneseLineStartsAttached(broken)
               : broken;
+          // 1行に入る名前はそのまま（折り返さないので、つなぐ必要が無い）。
+          if (japaneseWords &&
+              !_fitsLine(painter, shown, drawn, constraints.maxWidth)) {
+            shown = keepJapaneseWordsWhere(
+              shown,
+              (part) => _fitsLine(painter, part, drawn, constraints.maxWidth),
+            );
+          }
           painter.dispose();
           if (shown == data) return Text(data, style: style);
           return Text.rich(
@@ -135,9 +149,12 @@ class KoreanWordsText extends StatelessWidget {
                 : latinSafe,
             fits,
           );
-          return keepJapaneseLineStarts
+          final attached = keepJapaneseLineStarts
               ? keepJapaneseLineStartsAttached(kept)
               : kept;
+          return japaneseWords && !fits(attached)
+              ? keepJapaneseWordsWhere(attached, fits)
+              : attached;
         }
 
         final shown = StringBuffer();
@@ -173,6 +190,19 @@ class KoreanWordsText extends StatelessWidget {
       },
     );
   }
+}
+
+/// [painter]で[part]を[style]の1行に並べたとき、幅[maxWidth]に入るか。
+bool _fitsLine(
+  TextPainter painter,
+  String part,
+  TextStyle style,
+  double maxWidth,
+) {
+  painter
+    ..text = TextSpan(text: part, style: style)
+    ..layout();
+  return painter.width <= maxWidth;
 }
 
 /// 利用者が付けた名前[text]を、幅[maxWidth]の行に[style]で並べるときの

@@ -240,6 +240,10 @@ class WatermarkSettingsScreen extends StatelessWidget {
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setS) => AlertDialog(
             insetPadding: typingDialogInsetPadding(ctx),
+            // 低い窓（横向き・キーボード・大きな文字）では題も中身と一緒に
+            // スクロールする（題の行の高さ1.4倍の分で、高さ193px・文字2倍の
+            // 窓で下が13pxはみ出した）。
+            scrollable: true,
             title: Text(
               existing == null
                   ? l10n.watermarkTextDialogTitle

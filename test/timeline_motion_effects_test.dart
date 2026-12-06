@@ -295,6 +295,10 @@ void main() {
           matching: find.byType(Scrollable),
         ),
       );
+      // 一覧の下の端は前の追加の知らせ（トースト）に重なることがあるので、
+      // 選ぶ行を一覧の上の方へ送ってから押す。
+      await Scrollable.ensureVisible(tester.element(option), alignment: 0.2);
+      await tester.pump();
       await tester.tap(option);
       await settle(rounds: 3);
     }

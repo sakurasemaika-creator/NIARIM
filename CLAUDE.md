@@ -372,7 +372,7 @@
   行の中身（押せる所の`InkWell`）で測ること。新規プロジェクトの大きさは
   `CanvasSizeOptionRow`（丸い印で選ぶ行。選んだ行を差し色で塗りつぶさない）。
 - **面（`GroupedSheet`）の中の行の寸法（2026-12-02）**：`SheetRow`は印24pxの枠＋16pxで
-  名前を56px（行の左端から）、名前15px・行間1.3、補足13px・行間1.45、左右16px。面の中の
+  名前を56px（行の左端から）、名前15px・行間1.4（`kHeadingLineHeight`、下の「くらむぼんの行の高さ」）、補足13px・行間1.45、左右16px。面の中の
   ListTile（スイッチ・チェック・ラジオ・開閉）には`GroupedSheet`が同じ行間・補足・左右の
   余白を`ListTileTheme`で渡す（名前の字は14pxのまま。テーマの名前の書式は大きさも行間も
   持たず、2行に折れると行が接していた）。スイッチの行は`SheetSwitchRow`（名前か補足の
@@ -2006,6 +2006,29 @@ replaceLayerPixels`はタイル差分のUndo（プリズムの合成モード変
   2次曲線へ近似するので描く画素も変わる。**くらむぼんを入れ替えるときは、このスクリプトを通してから置くこと**
   （`font_fallback_memory_test`が12MB未満を見張る）。改変版であることと作り方は`FONT_LICENSES.txt`に書いてある
   （予約フォント名は無いので名前は元のまま）。
+- **くらむぼんの文が2行以上に折れるときの行の高さは1.4倍（`font_fallback.dart`の`kHeadingLineHeight`、
+  2026-12-06）**：くらむぼんの1行の高さ（ascender 880・descender 120）は文字の大きさちょうどなのに、アクセントの
+  付いた字は上に0.92（è）〜1.11（Ó）、下に伸びる字は0.26（g）〜0.28（ç）まで出る。行の高さの無い書式では行と
+  行が文字の大きさで並び、仏語の「Changer / l’arrière-plan」の è が上の行の g に重なった（キャンバスの設定/編集
+  メニューの題など）。`ListTile`・`AlertDialog`はテーマの題の書式で`DefaultTextStyle`を置き換える（画面の字の
+  大きさ・行の高さを足さない）ので、テーマの`listTileTheme.titleTextStyle`に行の高さを入れてある。テーマの
+  display・headline・titleLarge（Material 3の行の高さ1.12〜1.33）も1.4、titleMedium（1.5）・titleSmall（1.43）は
+  そのまま。`SheetRow`の名前・`GroupedSheet`のまとまりの名前・詳細表示の名前（`kWrappedNameLineHeight`）・
+  ボタンのラベル・書き出しの形式の名前・プレミアムの案内の題も同じ値。**くらむぼんの文に1.4より小さい行の
+  高さを渡さない・行の高さを指定しない書式をテーマの部品の題に置かないこと**。`test/helpers/heading_line_room.dart`の
+  `headingInkCollisions`が、画面のくらむぼんの文の上下の行の字が字形の上端・下端（元の書体から測った表）で
+  重なる所を探す（`test/heading_line_room_test.dart`が仏・西・英・日の320px文字2倍などで主な画面とキャンバスの
+  設定/編集メニューを巡る。全ルートの24幅の`all_routes_cell_matrix_test`にも入れてある）。
+- **作品・フォルダの名前は日本語の語の途中で折り返さない（2026-12-06）**：ホームのカードの名前が
+  「ボールのバウン / ド」と折れた。日本語の名前（日本語の表示か、かなを含む名前。`line_break.dart`の
+  `isJapaneseName`）は`keepJapaneseWordsWhere`で、行に入る語（`japaneseWordParts`）をつなぎ、入らない語は
+  語の中の折ってよい所（`japaneseWordPieces`）でつなぐ。入るかは、つないだ後に折れなくなる字の続き全体で測る
+  （行頭の禁則の語結合子ですでにつないだ字と合わさって1行より長い続きになると、行の途中の思わぬ所で折れた）。
+  英数字だけの語と、1行に入る名前はつながない（`Text`のまま）。カードの名前（`collectionTileCaption`の
+  `_keepJapaneseWordsWithin`）は2行に入る長さまで出す決まり（所有者の判断、2026-11-11）なので、語をつなぐと
+  2行に入らない名前は語の中の折ってよい所だけで、それでも入らなければ今までどおり字の間で折る（出す字を
+  減らさない）。詳細表示の行の名前は`KoreanWordsText`の`keepJapaneseLineStarts`で同じくつなぐ
+  （`test/collection_tile_japanese_words_test.dart`）。中国語の表示の漢字だけの名前はつながない。
 - **トーンのタイルは模様の間隔で割り切れる大きさ（所有者の依頼、2026-11-25「ストッキング以外もテクスチャ系やトーンは
   つなぎ目がきれいにループするように」）**：トーンは1枚のタイルを縦横に繰り返して貼る。64pxのタイルに間隔6pxの
   ライン・7pxのクロスハッチ・3〜10pxの網目を並べると、継ぎ目だけ間隔が狭くなって64pxごとに筋が出た（タイツは
