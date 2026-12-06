@@ -2381,7 +2381,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsTimelineMarkerDesc =>
-      'Una marca de tiempo añade una nota a un fotograma. Toca su nombre para saltar al fotograma y abrir el menú para editarla o eliminarla. También puedes tocar el triángulo sobre el fotograma para abrir la nota.';
+      'Una marca de tiempo añade una nota a un fotograma. Toca su nombre o el triángulo sobre el fotograma para ir a ese fotograma. Mantenla pulsada, o haz clic derecho con el ratón, para abrir el menú y editarla o eliminarla.';
 
   @override
   String get tipsCommunityYoutubeTitle =>

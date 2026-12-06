@@ -1,0 +1,193 @@
+// プレビューの高さを変えるつまみを、本物の指のドラッグで動かす（所有者の
+// 指摘、2026-12-06「作品詳細でもTLモードでもプレビューサイズのリサイズを
+// するドラッグハンドルが動きません」）。
+//
+// tester.dragはタッチスロップぶん短く動き、手で書いたジェスチャーの最初の
+// moveByはスロップで捨てられるので、押してから何度かに分けて動かす。
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/app.dart';
+import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/screens/community/community_work_detail_screen.dart';
+import 'package:niarim/router.dart';
+import 'package:niarim/screens/timeline/timeline_screen.dart';
+import 'package:niarim/services/community_service.dart';
+import 'package:niarim/services/google_auth_service.dart';
+import 'package:niarim/services/project_service.dart';
+import 'package:niarim/services/settings_service.dart';
+import 'package:niarim/services/theme_service.dart';
+import 'package:niarim/widgets/drag_handle_bar.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/first_use_tooltips.dart';
+import 'helpers/pump_real_async.dart';
+
+void main() {
+  Future<String> openTimeline(
+    WidgetTester tester, {
+    required Size screen,
+    double? previewFraction,
+    bool withMarker = false,
+  }) async {
+    SharedPreferences.setMockInitialValues({
+      'timeline_preview_height_fraction': ?previewFraction,
+      'first_launch': false,
+      'language': 'ja',
+      'force_pc_mode': 0,
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+    });
+    final directory = Directory.systemTemp.createTempSync('preview-resize-');
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => directory.path);
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      if (directory.existsSync()) directory.deleteSync(recursive: true);
+    });
+    tester.view.physicalSize = screen;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    appRouter.go('/');
+    final providers = await tester.runAsync(buildAppProviders);
+    await tester.pumpWidget(
+      MultiProvider(providers: providers!, child: const NiarimApp()),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final ps = tester
+        .element(find.byType(MaterialApp).first)
+        .read<ProjectService>();
+    final id = await tester.runAsync(() async {
+      final project = await ps.createProject(
+        name: 'resize',
+        fps: 12,
+        durationSeconds: 2,
+        backgroundColor: 0xFFFFFFFF,
+        exportWidth: 160,
+        exportHeight: 90,
+      );
+      if (withMarker) {
+        final sceneId = ps.scenesOf(project.id).single.id;
+        ps.addTimelineMarker(project.id, sceneId, 3, 'mark');
+      }
+      return project.id;
+    });
+    appRouter.go('/timeline/$id');
+    await pumpRealAsync(tester, const Duration(milliseconds: 600));
+    return id!;
+  }
+
+  /// Drags [finder] by [dy] with a finger: down, then several small moves
+  /// (the first ones only get past the touch slop), then up.
+  Future<void> fingerDrag(WidgetTester tester, Finder finder, double dy) async {
+    final gesture = await tester.startGesture(
+      tester.getCenter(finder),
+      kind: PointerDeviceKind.touch,
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+    const steps = 8;
+    for (var i = 0; i < steps; i++) {
+      await gesture.moveBy(Offset(0, dy / steps));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pump();
+  }
+
+  double previewHeight(WidgetTester tester) =>
+      tester.getSize(find.byKey(const Key('timelinePreviewArea'))).height;
+
+  for (final screen in [const Size(390, 844), const Size(360, 640)]) {
+    testWidgets('the timeline preview grows and shrinks with a finger '
+        '(${screen.width.toInt()}x${screen.height.toInt()})', (tester) async {
+      await openTimeline(tester, screen: screen, withMarker: true);
+      final handle = find.byKey(const Key('timelinePreviewResizeHandle'));
+      expect(handle, findsOneWidget);
+      // It can be held anywhere across the width, not only on the bar.
+      expect(tester.getSize(handle).width, screen.width);
+
+      final start = previewHeight(tester);
+      // Up: smaller at once. The saved default height (42% of the screen) is
+      // more than the room the preview gets; the drag used to start from
+      // that hidden height, so it did nothing until the finger had gone past
+      // the difference.
+      await fingerDrag(tester, handle, -60);
+      final smaller = previewHeight(tester);
+      expect(smaller, lessThan(start - 30), reason: 'dragged up');
+      // Down again: back to where it was, and further while the tracks keep
+      // a row (the default height already fills the default room, so a
+      // drag down used to do nothing).
+      await fingerDrag(tester, handle, 90);
+      final larger = previewHeight(tester);
+      expect(larger, greaterThan(smaller + 30), reason: 'dragged down');
+      expect(larger, greaterThan(start), reason: 'past the default');
+      // The height is kept for the next time.
+      final settings = tester
+          .element(find.byType(TimelineScreen))
+          .read<SettingsService>();
+      final saved = settings.timelinePreviewHeightFraction;
+      expect(saved, isNot(0.42));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  // 作品広場の作品の詳細（画面名「作品詳細」）の再生欄のつまみ。
+  for (final screen in [const Size(390, 844), const Size(844, 390)]) {
+    testWidgets('the community work preview follows a finger '
+        '(${screen.width.toInt()}x${screen.height.toInt()})', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = screen;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final community = CommunityService();
+      addTearDown(community.dispose);
+      final work = community.works.first;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<CommunityService>.value(value: community),
+            ChangeNotifierProvider(create: (_) => SettingsService()),
+            ChangeNotifierProvider(create: (_) => GoogleAuthService()),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('ja'),
+            theme: ThemeService().themeDataFor(const Locale('ja')),
+            home: CommunityWorkDetailScreen(workId: work.id),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final handle = find.byKey(
+        const Key('communityWorkDetailPreviewResizeHandle'),
+      );
+      double handleTop() => tester.getRect(handle).top;
+      final start = handleTop();
+      // Down: the grip stays under the finger (it used to lose the touch
+      // slop, and in landscape it had only 14px to go, less than the slop).
+      await fingerDrag(tester, handle, 80);
+      if (screen.height > screen.width) {
+        expect(handleTop(), closeTo(start + 80, 0.5), reason: 'dragged down');
+      } else {
+        expect(handleTop(), greaterThan(start + 30), reason: 'dragged down');
+      }
+      // The grip's bar stays on the screen at the largest height.
+      expect(
+        tester.getRect(handle).top +
+            DragHandleBar.heightFor(DragHandleBar.resizeGap),
+        lessThanOrEqualTo(screen.height),
+      );
+      // Up to YouTube's 200px: the 20px from the default height all count.
+      await fingerDrag(tester, handle, -120);
+      expect(handleTop(), closeTo(start - 20, 0.5), reason: 'dragged up');
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

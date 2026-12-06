@@ -318,11 +318,25 @@ class SettingsService extends ChangeNotifier {
   // 設定として保存するため、作業を中断したり別のプロジェクトへ移動しても
   // 最後に設定した位置が引き継がれる。
   double _timelinePreviewHeightFraction = 0.42;
+  bool _timelinePreviewHeightChosen = false;
+
+  /// The range the saved fraction is kept in.
+  static const double minTimelinePreviewFraction = 0.18;
+  static const double maxTimelinePreviewFraction = 0.7;
 
   double get timelinePreviewHeightFraction => _timelinePreviewHeightFraction;
 
+  /// Whether the preview height was set with the grip (saved). Until then the
+  /// preview keeps the default layout, which leaves the tracks a quarter of
+  /// the room; a chosen height may take more of it.
+  bool get timelinePreviewHeightChosen => _timelinePreviewHeightChosen;
+
   Future<void> setTimelinePreviewHeightFraction(double value) async {
-    _timelinePreviewHeightFraction = value.clamp(0.18, 0.7);
+    _timelinePreviewHeightFraction = value.clamp(
+      minTimelinePreviewFraction,
+      maxTimelinePreviewFraction,
+    );
+    _timelinePreviewHeightChosen = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(
       'timeline_preview_height_fraction',
@@ -1112,8 +1126,11 @@ class SettingsService extends ChangeNotifier {
     }
     _holdEyedropperEnabled = prefs.readBool('hold_eyedropper_enabled') ?? true;
     _holdEyedropperSeconds = prefs.readDouble('hold_eyedropper_seconds') ?? 0.5;
-    _timelinePreviewHeightFraction =
-        prefs.readDouble('timeline_preview_height_fraction') ?? 0.42;
+    final savedPreviewFraction = prefs.readDouble(
+      'timeline_preview_height_fraction',
+    );
+    _timelinePreviewHeightFraction = savedPreviewFraction ?? 0.42;
+    _timelinePreviewHeightChosen = savedPreviewFraction != null;
     _timelineTrackHeightLevel =
         prefs.readInt('timeline_track_height_level') ?? 4;
     _desktopPanelWidth = prefs.readDouble('desktop_panel_width') ?? 280.0;

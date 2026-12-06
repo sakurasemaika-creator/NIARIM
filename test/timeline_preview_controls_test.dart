@@ -1263,7 +1263,7 @@ void main() {
     testWidgets('timestamp name seeks and centers its frame (PC: $pc)', (
       tester,
     ) async {
-      await openTimeline(
+      final id = await openTimeline(
         tester,
         project: const Size(160, 90),
         screen: pc ? const Size(1280, 800) : const Size(390, 844),
@@ -1302,8 +1302,24 @@ void main() {
         closeTo(tester.getRect(frame).top, .5),
       );
       expect(tester.getSize(frame).height, 40);
-      expect(find.byIcon(Icons.edit_outlined), findsWidgets);
-      expect(find.byIcon(Icons.delete_outline), findsWidgets);
+      // A tap only moves there: the rename/delete menu waits for a long press.
+      final ps = tester
+          .element(find.byType(TimelineScreen))
+          .read<ProjectService>();
+      final marker = ps.timelineMarkersOf(id, ps.scenesOf(id).single.id).single;
+      final edit = find.byKey(ValueKey('timelineTimestampEdit-${marker.id}'));
+      final delete = find.byKey(
+        ValueKey('timelineTimestampDelete-${marker.id}'),
+      );
+      expect(edit, findsNothing);
+      expect(delete, findsNothing);
+      await tester.longPress(name);
+      await tester.pumpAndSettle();
+      expect(edit, findsOneWidget);
+      expect(delete, findsOneWidget);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(edit, findsNothing);
       if (!pc) {
         expect(
           tester
@@ -1342,7 +1358,11 @@ void main() {
           tester.getRect(find.byKey(const ValueKey('timelineFrameCell1'))).top,
         ),
       );
+      // A tap on the pin only moves there; a long press opens the menu.
       await tester.tap(stamp);
+      await tester.pumpAndSettle();
+      expect(find.text('First marker'), findsOneWidget);
+      await tester.longPress(stamp);
       await tester.pumpAndSettle();
       expect(find.text('First marker'), findsNWidgets(2));
       expect(find.text('Second marker'), findsNWidgets(2));
@@ -1351,7 +1371,7 @@ void main() {
       final first = ps
           .timelineMarkersOf(id, sceneId)
           .singleWhere((m) => m.comment == 'First marker');
-      await tester.tap(
+      await tester.longPress(
         find.byKey(ValueKey('timelineTimestampName-${first.id}')),
       );
       await tester.pumpAndSettle();
@@ -1373,8 +1393,11 @@ void main() {
       });
 
       final second = markers.singleWhere((m) => m.comment == 'Second marker');
+      // A right-click opens the same menu.
       await tester.tap(
         find.byKey(ValueKey('timelineTimestampName-${second.id}')),
+        buttons: kSecondaryMouseButton,
+        kind: PointerDeviceKind.mouse,
       );
       await tester.pumpAndSettle();
       await tester.tap(

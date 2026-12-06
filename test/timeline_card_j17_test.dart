@@ -319,7 +319,11 @@ void main() {
     await settle();
     final pin = find.byKey(const ValueKey('timelineTimestamp-1'));
     await tester.ensureVisible(pin);
+    // A long press opens the timestamp's menu (a tap only moves there).
     await tester.longPress(pin);
+    await settle();
+    final stamp = ps.timelineMarkersOf(projectId, first).single;
+    await tester.tap(find.byKey(ValueKey('timelineTimestampEdit-${stamp.id}')));
     await settle();
     final slider = find.descendant(
       of: find.byKey(const ValueKey('timelineTimestampFrame')),

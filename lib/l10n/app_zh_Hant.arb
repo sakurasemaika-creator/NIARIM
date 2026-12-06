@@ -726,7 +726,7 @@
   "tipsVerticalPixelFontTitle": "實拍影片×手繪作畫，打造「實拍×動畫」",
   "tipsVerticalPixelFontDesc": "這款App兼具插畫App和影片剪輯App的雙重身分，所以也能這樣玩。把實拍影片片段放到時間軸上，在其上方圖層用洋蔥皮一邊參考一邊手繪特效線或角色，就能做出實拍畫面疊加手繪動畫的「實拍×動畫」混合媒體影片。",
   "tipsTimelineMarkerTitle": "對齊聲音與嘴形的時間點，交給時間戳記",
-  "tipsTimelineMarkerDesc": "時間戳記可以在影格上留下備註。點一下名稱可跳到對應影格，並從選單編輯或刪除。點一下影格上方的三角形也可開啟備註。",
+  "tipsTimelineMarkerDesc": "時間戳記可以在影格上留下備註。點一下名稱或影格上方的三角形即可跳到對應影格。長按或用滑鼠按右鍵，可開啟編輯或刪除的選單。",
   "tipsCommunityYoutubeTitle": "投稿到作品廣場需要透過YouTube",
   "tipsCommunityYoutubeDesc": "投稿到作品廣場後，作品將透過YouTube公開。NIARIM不具備將影片檔案本體傳送、蒐集或保存到開發者伺服器的功能。若在YouTube端將影片設定為「不公開」，該影片就不會出現在YouTube的搜尋結果或頻道的影片清單中，但可以從作品廣場觀看。不過，任何知道連結的人都能觀看不公開的影片。",
   "tipsToolbarCustomizeTitle": "重新排列、隱藏工具列，縮短手指移動距離",

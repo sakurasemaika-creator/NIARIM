@@ -2260,7 +2260,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tipsTimelineMarkerDesc =>
-      'タイムスタンプはフレームにメモを残す機能です。名前をタップするとそのフレームに移動し、メニューから編集・削除もできます。フレームの上にある三角からもメモを開けます。';
+      'タイムスタンプはフレームにメモを残す機能です。名前かフレームの上の三角をタップすると、そのフレームに移動します。長押しするか、マウスで右クリックすると、編集・削除のメニューが開きます。';
 
   @override
   String get tipsCommunityYoutubeTitle => '作品広場への投稿はYouTube経由です';

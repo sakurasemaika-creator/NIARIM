@@ -17,7 +17,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart' hide MaterialType;
 import 'package:flutter/scheduler.dart' show SchedulerPhase;
-import 'package:flutter/services.dart' show HardwareKeyboard;
+import 'package:flutter/services.dart'
+    show HardwareKeyboard, LogicalKeyboardKey;
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -441,6 +442,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
   // プレビュー欄のドラッグハンドルで一時的に変更中の高さ（ドラッグ中のみ
   // 使用し、指を離した時点でSettingsServiceへ確定保存してnullへ戻す）。
   double? _previewHeightDragOverride;
+
+  /// The grip drag: the shown preview height it started from and how far the
+  /// finger has moved since (kept apart so a limit that grows while dragging
+  /// does not lose the finger's movement).
+  double _previewDragFrom = 0;
+  double _previewDragBy = 0;
 
   // タイムラインクリップの分割モード。再生ヘッド位置を適用した時点で
   // そのフレームを境に、現在位置を含む全種類のクリップを分割する。
@@ -2013,6 +2020,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               previewBonus: _phonePreviewBonus(
                                 outerConstraints,
                               ),
+                              userSized:
+                                  _previewHeightDragOverride != null ||
+                                  context
+                                      .watch<SettingsService>()
+                                      .timelinePreviewHeightChosen,
+                              minTracksHeight: _materialTrackHeight,
                             ),
                             children: [
                               LayoutId(
@@ -4101,6 +4114,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// 状態のみを更新し、離した瞬間に確定値を保存する。
   /// [bonus]：保存した割合の高さに足す分（[_phonePreviewBonus]）。つまみで
   /// 決めた高さを保存するときは、この分を除いた割合で保存する。
+  ///
+  /// ドラッグは見えている高さから始める。保存した割合の高さは、置ける高さ
+  /// （下の段とトラックの分を除いた高さ）より大きいことが多く（既定の42%は
+  /// 縦向きのスマホでいつもそう）、以前はその見えていない高さから足し引き
+  /// していたので、上へ数十〜百px動かすまで何も変わらず、下へはまったく
+  /// 動かなかった。
   Widget _buildPreviewWithHandle(
     double maxAvailableHeight, {
     double bonus = 0,
@@ -4117,6 +4136,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
       0.0,
       maxPreviewHeight,
     );
+    // The heights the saved fraction can hold, so a dragged height comes back
+    // the same the next time the timeline opens.
+    final lowest = maxH * SettingsService.minTimelinePreviewFraction + bonus;
+    final highest = maxH * SettingsService.maxTimelinePreviewFraction + bonus;
     return LayoutBuilder(
       builder: (context, constraints) {
         final gripHeight = math.min(
@@ -4130,6 +4153,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
           previewHeight,
           allocatedPreviewHeight,
         );
+        double fit(double height) {
+          final top = math.max(0.0, math.min(highest, allocatedPreviewHeight));
+          return height.clamp(math.min(lowest, top), top);
+        }
+
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -4145,25 +4173,29 @@ class _TimelineScreenState extends State<TimelineScreen> {
               width: double.infinity,
               child: _buildPreviewBand(aspect: aspect, inFullscreen: false),
             ),
-            // ヒット領域はシークバー等の他の操作と混同しないよう、見た目の
-            // グリップより広めに取っている（ドラッグ開始位置が少しずれても
-            // 確実にリサイズとして認識されるようにするため）。
+            // つまみは横いっぱいでつかめる（見た目の棒は真ん中の40pxだけ）。
             // Resize grip only; transport time labels live beside skip buttons.
             SizedBox(
               height: gripHeight,
-              child: Center(
+              width: double.infinity,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.resizeUpDown,
                 child: GestureDetector(
                   key: const Key('timelinePreviewResizeHandle'),
                   behavior: HitTestBehavior.opaque,
                   dragStartBehavior: DragStartBehavior.down,
+                  onVerticalDragStart: (_) {
+                    _previewDragFrom = visiblePreviewHeight;
+                    _previewDragBy = 0;
+                    setState(
+                      () => _previewHeightDragOverride = visiblePreviewHeight,
+                    );
+                  },
                   onVerticalDragUpdate: (d) {
+                    _previewDragBy += d.delta.dy;
                     setState(() {
-                      final current =
-                          (_previewHeightDragOverride ?? baseHeight) +
-                          d.delta.dy;
-                      _previewHeightDragOverride = current.clamp(
-                        0.0,
-                        maxPreviewHeight,
+                      _previewHeightDragOverride = fit(
+                        _previewDragFrom + _previewDragBy,
                       );
                     });
                   },
@@ -4175,10 +4207,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           .setTimelinePreviewHeightFraction((h - bonus) / maxH);
                     }
                   },
-                  child: const SizedBox(
-                    width: 120,
-                    child: DragHandleBar(gap: DragHandleBar.resizeGap),
-                  ),
+                  child: const DragHandleBar(gap: DragHandleBar.resizeGap),
                 ),
               ),
             ),
@@ -8628,58 +8657,67 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           final selected = frame == marker.frameIndex;
                           return Semantics(
                             selected: selected,
+                            // 押すとその場所へ移るだけ。名前の変更・削除の
+                            // メニューは長押し（マウスは右クリック）で出す。
+                            // 吹き出しは長押しを取らない（取ると長押しが
+                            // ボタンへ届かない）。マウスを載せれば出る。
                             child: Tooltip(
                               message: '$label · $seconds',
                               excludeFromSemantics: true,
+                              triggerMode: TooltipTriggerMode.manual,
                               child: _timestampMenu(
                                 [marker],
-                                (context, controller, _) => TextButton(
-                                  key: ValueKey(
-                                    'timelineTimestampName-${marker.id}',
-                                  ),
-                                  onPressed: () {
-                                    final wasOpen = controller.isOpen;
-                                    _seekToTimestamp(marker.frameIndex);
-                                    if (wasOpen) {
-                                      controller.close();
-                                    } else {
-                                      controller.open();
-                                    }
-                                  },
-                                  style: TextButton.styleFrom(
-                                    backgroundColor: selected
-                                        ? colors.primaryContainer
-                                        : colors.surfaceContainerLow,
-                                    foregroundColor: selected
-                                        ? colors.onPrimaryContainer
-                                        : colors.onSurface,
-                                    minimumSize: Size.zero,
-                                    maximumSize: const Size.fromWidth(220),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                    ),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    textStyle: theme.textTheme.labelSmall,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.arrow_drop_down,
-                                        color: color,
-                                        size: 16,
+                                (context, controller, _) => _timestampMenuKeys(
+                                  controller,
+                                  GestureDetector(
+                                    onSecondaryTap: () =>
+                                        _openTimestampMenu(controller),
+                                    child: TextButton(
+                                      key: ValueKey(
+                                        'timelineTimestampName-${marker.id}',
                                       ),
-                                      Flexible(
-                                        child: Text(
-                                          label,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+                                      onPressed: () {
+                                        controller.close();
+                                        _seekToTimestamp(marker.frameIndex);
+                                      },
+                                      onLongPress: () =>
+                                          _openTimestampMenu(controller),
+                                      style: TextButton.styleFrom(
+                                        backgroundColor: selected
+                                            ? colors.primaryContainer
+                                            : colors.surfaceContainerLow,
+                                        foregroundColor: selected
+                                            ? colors.onPrimaryContainer
+                                            : colors.onSurface,
+                                        minimumSize: Size.zero,
+                                        maximumSize: const Size.fromWidth(220),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
                                         ),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        textStyle: theme.textTheme.labelSmall,
                                       ),
-                                      const SizedBox(width: 5),
-                                      Text(seconds),
-                                    ],
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.arrow_drop_down,
+                                            color: color,
+                                            size: 16,
+                                          ),
+                                          Flexible(
+                                            child: Text(
+                                              label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(seconds),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -8702,6 +8740,25 @@ class _TimelineScreenState extends State<TimelineScreen> {
       ),
     );
   }
+
+  /// Opens a timestamp's menu (rename, delete): a long press, a right-click
+  /// or the context-menu key. A tap only moves to the timestamp's frame.
+  void _openTimestampMenu(MenuController controller) {
+    if (!controller.isOpen) controller.open();
+  }
+
+  /// The keyboard's way to the menu a long press opens: the context-menu
+  /// key or Shift+F10 on the focused timestamp.
+  Widget _timestampMenuKeys(MenuController controller, Widget child) =>
+      CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.contextMenu): () =>
+              _openTimestampMenu(controller),
+          const SingleActivator(LogicalKeyboardKey.f10, shift: true): () =>
+              _openTimestampMenu(controller),
+        },
+        child: child,
+      );
 
   void _seekToTimestamp(int frame) {
     if (_isPlaying) _togglePlay();
@@ -8829,18 +8886,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
       (context, controller, _) => Semantics(
         button: true,
         label: labels.join('\n'),
+        // 押すとその場所へ移るだけ。名前の変更・削除のメニューは長押し
+        // （マウスは右クリック）で出す。
         child: GestureDetector(
           key: ValueKey('timelineTimestamp-$frame'),
           behavior: HitTestBehavior.opaque,
           onTap: () {
-            if (controller.isOpen) {
-              controller.close();
-            } else {
-              controller.open();
-            }
+            controller.close();
+            _seekToTimestamp(frame);
           },
-          onLongPress: () => _editMarkerAtFrame(markers, labels),
-          onSecondaryTap: () => _editMarkerAtFrame(markers, labels),
+          onLongPress: () => _openTimestampMenu(controller),
+          onSecondaryTap: () => _openTimestampMenu(controller),
           child: Align(
             alignment: Alignment.bottomCenter,
             child: FittedBox(
@@ -8875,32 +8931,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _editMarkerAtFrame(
-    List<TimelineMarker> markers,
-    List<String> labels,
-  ) async {
-    if (markers.length == 1) {
-      _showEditMarkerDialog(markers.single);
-      return;
-    }
-    final l10n = AppLocalizations.of(context)!;
-    final frameIndex = markers.first.frameIndex;
-    final selected = await showDialog<TimelineMarker>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text(l10n.timelineMarkerEditDialogTitle(frameIndex + 1)),
-        children: [
-          for (var index = 0; index < markers.length; index++)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(ctx, markers[index]),
-              child: Text(labels[index]),
-            ),
-        ],
-      ),
-    );
-    if (mounted && selected != null) _showEditMarkerDialog(selected);
   }
 
   void _showAddMarkerDialog() => _showMarkerDialog();
@@ -15272,9 +15302,22 @@ enum _PhoneTimelineSlot { preview, fixed, tracks }
 /// 高さまでで（トラックに残す高さは上部バーが2行だった頃と同じ）、使わな
 /// かった高さはすべてトラックへ渡す。
 class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
-  _PhoneTimelineLayout({required this.previewBonus});
+  _PhoneTimelineLayout({
+    required this.previewBonus,
+    this.userSized = false,
+    this.minTracksHeight = 0,
+  });
 
   final double previewBonus;
+
+  /// The preview height was set with its grip (or is being dragged): it may
+  /// take the room down to [minTracksHeight] of tracks, not only the default
+  /// three quarters (the default height already fills those, so a grip
+  /// limited to them could only make the preview smaller).
+  final bool userSized;
+
+  /// The tracks a preview set with its grip still leaves: one track row.
+  final double minTracksHeight;
 
   @override
   void performLayout(Size size) {
@@ -15284,10 +15327,13 @@ class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
       BoxConstraints.tightFor(width: width),
     );
     final free = math.max(0.0, size.height - fixed.height);
-    final previewRoom = math.min(
+    final defaultRoom = math.min(
       free,
       math.max(0.0, free - previewBonus) * 0.75 + previewBonus,
     );
+    final previewRoom = userSized
+        ? math.max(defaultRoom, free - minTracksHeight)
+        : defaultRoom;
     final preview = layoutChild(
       _PhoneTimelineSlot.preview,
       BoxConstraints(maxWidth: width, maxHeight: previewRoom),
@@ -15310,5 +15356,7 @@ class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_PhoneTimelineLayout oldDelegate) =>
-      oldDelegate.previewBonus != previewBonus;
+      oldDelegate.previewBonus != previewBonus ||
+      oldDelegate.userSized != userSized ||
+      oldDelegate.minTracksHeight != minTracksHeight;
 }

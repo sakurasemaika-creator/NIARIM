@@ -2375,7 +2375,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tipsTimelineMarkerDesc =>
-      'Un horodatage ajoute une note à une image. Touchez son nom pour atteindre l’image et ouvrir le menu de modification ou de suppression. Le triangle au-dessus de l’image ouvre également la note.';
+      'Un horodatage ajoute une note à une image. Touchez son nom ou le triangle au-dessus de l’image pour atteindre cette image. Appuyez longuement dessus, ou faites un clic droit avec la souris, pour ouvrir le menu de modification ou de suppression.';
 
   @override
   String get tipsCommunityYoutubeTitle =>

@@ -2340,7 +2340,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsTimelineMarkerDesc =>
-      'A timestamp attaches a note to a frame. Tap its name to jump to the frame and open the menu to edit or delete it. You can also tap the triangle above the frame to open the note.';
+      'A timestamp attaches a note to a frame. Tap its name or the triangle above the frame to jump to that frame. Press and hold it, or right-click it with a mouse, to open the menu for editing or deleting it.';
 
   @override
   String get tipsCommunityYoutubeTitle =>

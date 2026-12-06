@@ -2233,7 +2233,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tipsTimelineMarkerDesc =>
-      '时间戳可以在帧上留下备注。点按名称可跳到对应帧，并在菜单中编辑或删除。点按帧上方的三角形也可打开备注。';
+      '时间戳可以在帧上留下备注。点按名称或帧上方的三角形即可跳到对应帧。长按或用鼠标右键点按，可打开编辑或删除的菜单。';
 
   @override
   String get tipsCommunityYoutubeTitle => '投稿到作品广场需要通过YouTube';
@@ -14260,7 +14260,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tipsTimelineMarkerDesc =>
-      '時間戳記可以在影格上留下備註。點一下名稱可跳到對應影格，並從選單編輯或刪除。點一下影格上方的三角形也可開啟備註。';
+      '時間戳記可以在影格上留下備註。點一下名稱或影格上方的三角形即可跳到對應影格。長按或用滑鼠按右鍵，可開啟編輯或刪除的選單。';
 
   @override
   String get tipsCommunityYoutubeTitle => '投稿到作品廣場需要透過YouTube';

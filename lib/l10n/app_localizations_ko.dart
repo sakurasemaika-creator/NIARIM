@@ -2266,7 +2266,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tipsTimelineMarkerDesc =>
-      '타임스탬프는 프레임에 메모를 남깁니다. 이름을 탭하면 해당 프레임으로 이동하며 메뉴에서 편집하거나 삭제할 수 있습니다. 프레임 위의 삼각형을 탭해도 메모가 열립니다.';
+      '타임스탬프는 프레임에 메모를 남깁니다. 이름이나 프레임 위의 삼각형을 탭하면 해당 프레임으로 이동합니다. 길게 누르거나 마우스로 오른쪽 클릭하면 편집·삭제 메뉴가 열립니다.';
 
   @override
   String get tipsCommunityYoutubeTitle => '작품 광장 게시는 YouTube를 통해 이루어집니다';

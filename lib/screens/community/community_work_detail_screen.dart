@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -77,6 +80,11 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   static const double _minPreviewHeight = 200;
   static const double _defaultPreviewHeight = 220;
   double _previewHeight = _defaultPreviewHeight;
+
+  /// The grip drag: the height it started from and how far the finger has
+  /// moved since, so the grip stays under the finger past a limit and back.
+  double _previewDragFrom = 0;
+  double _previewDragBy = 0;
   bool _aiDisclosureBusy = false;
   CommunityPlaybackStatus _playbackStatus = CommunityPlaybackStatus.checking;
   CommunityWork? _ownerOnlyWork;
@@ -648,6 +656,30 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     }
   }
 
+  /// 再生欄を伸ばせる高さ：画面の高さの55%（500pxまで）か、動画が欄の幅
+  /// いっぱいになる高さ（縦長の作品・横向きの画面）の大きい方。動画が欄の幅
+  /// いっぱいになる高さは、つまみが画面に残る高さまでにする。以前は55%だけで、
+  /// 横向きのスマホ（高さ390px）では200〜214pxの14pxしか動かず、指が
+  /// つまみをつかむまでの18pxに収まって、まったく動かなかった。
+  double _maxPreviewHeight(CommunityWork work) {
+    final screen = MediaQuery.sizeOf(context);
+    final padding = MediaQuery.paddingOf(context);
+    final contentWidth =
+        math.min(
+          screen.width - padding.horizontal,
+          screen.width >= 1440 ? 880.0 : 720.0,
+        ) -
+        32;
+    final fillsWidth = contentWidth / CommunityPreviewService.aspectOf(work);
+    // The room under the app bar, less the grip and its title row, so the
+    // grip stays on the screen at the largest height.
+    final shown = screen.height - padding.vertical - kToolbarHeight - 32 - 48;
+    return math.max(
+      (screen.height * 0.55).clamp(_minPreviewHeight, 500.0),
+      math.min(fillsWidth, shown),
+    );
+  }
+
   /// 再生欄の下のつまみ（再生欄の高さを変える）とタイトル。つまみの見た目の
   /// 空きは上下8px（アプリ共通の[DragHandleBar]）にし、つかめる所は下の
   /// タイトルの上へ広げて48px取る（タイトルは押しても何も起きない。上の
@@ -687,12 +719,21 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                 child: GestureDetector(
                   key: const Key('communityWorkDetailPreviewResizeHandle'),
                   behavior: HitTestBehavior.opaque,
-                  onVerticalDragUpdate: (d) => setState(() {
-                    _previewHeight = (previewHeight + d.delta.dy).clamp(
-                      _minPreviewHeight,
-                      maxPreviewHeight,
-                    );
-                  }),
+                  // From where the finger went down: the drag no longer loses
+                  // the first touch slop (18px), which was most of the 20px
+                  // the default height can shrink to YouTube's 200px.
+                  dragStartBehavior: DragStartBehavior.down,
+                  onVerticalDragStart: (_) {
+                    _previewDragFrom = previewHeight;
+                    _previewDragBy = 0;
+                  },
+                  onVerticalDragUpdate: (d) {
+                    _previewDragBy += d.delta.dy;
+                    setState(() {
+                      _previewHeight = (_previewDragFrom + _previewDragBy)
+                          .clamp(_minPreviewHeight, maxPreviewHeight);
+                    });
+                  },
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -837,10 +878,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     final isReposted = communityService.isRepostedBySelf(work.id);
     final repostAccent = isReposted ? AccentTextTheme.of(context) : null;
     final canAddTag = work.tags.length < CommunityService.maxTagsPerWork;
-    final maxPreviewHeight = (MediaQuery.sizeOf(context).height * 0.55).clamp(
-      _minPreviewHeight,
-      500.0,
-    );
+    final maxPreviewHeight = _maxPreviewHeight(work);
     final previewHeight = _previewHeight.clamp(
       _minPreviewHeight,
       maxPreviewHeight,
