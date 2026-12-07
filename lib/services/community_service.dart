@@ -1715,11 +1715,10 @@ class CommunityService extends ChangeNotifier {
   static NiarimApiException _unreadablePage(Object error) =>
       NiarimApiException(502, 'Unreadable page: $error');
 
-  /// The following feed from the server: the followed authors' works and
-  /// reposts. They join the one store, so the viewer's filters apply to them
-  /// like to every other surface. The viewer's own reposts (for
-  /// 「リポスト済み」) come from [loadSocial]. Without a backend the dummy
-  /// feed stays.
+  /// The following feed from the server: followed authors' works and
+  /// reposts, plus the viewer's own works and reposts. They join the one store,
+  /// so the viewer's filters apply to them like to every other surface. Without
+  /// a backend the dummy feed stays.
   ///
   /// The first read of a session reads the first page of every followed
   /// author's works and reposts. Later reads ask the server what changed
