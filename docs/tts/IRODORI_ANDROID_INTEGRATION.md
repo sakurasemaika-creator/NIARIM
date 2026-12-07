@@ -97,7 +97,7 @@ git submodule update --init --recursive
 - [x] Standard 4-step and High Quality 40-step model URLs, sizes and SHA-256 hashes pinned; separate streamed download verification added.
 - [x] Irodori, speech.cpp, ggml and the codec base-model licenses are registered
   in the app's standard open-source license page.
-- [ ] Gradle app build with JNI-only target selection and both model variants.
+- [x] Gradle Android debug APK build with JNI/CMake, both quality paths, and APK artifact upload passed in Actions run `47759751138`.
 - [ ] JNI smoke test on a physical Android device.
 - [x] Add debug-only SAF export of the generated private GGUF voice profile.
 - [x] Add local release asset installer/validator and fail-closed Gradle check.
