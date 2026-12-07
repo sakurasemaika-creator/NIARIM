@@ -2806,7 +2806,7 @@ class CommunityService extends ChangeNotifier {
     for (final w in discoverableWorks) {
       if ((_favoriteAuthorIds.contains(w.authorId) || isOwnAuthor(w.authorId)) &&
           isDiscoverableForViewer(w) &&
-          (api == null || _feedIds.contains(w.id))) {
+          (api == null || isOwnAuthor(w.authorId) || _feedIds.contains(w.id))) {
         byWork[w.id] = FavoriteFeedEntry(work: w, feedTime: w.postedAt);
       }
     }
