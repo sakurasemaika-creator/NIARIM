@@ -32,7 +32,6 @@ import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
 import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
 import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
 import 'package:niarim/screens/export/export_screen.dart';
-import 'package:niarim/screens/export/widgets/export_preset_selector.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/widgets/playback_controls.dart';
@@ -250,7 +249,7 @@ void main() {
             sceneId: scene.id,
             frameIndex: frameIndex,
             layerId: layerId,
-            pixels: pixels,
+            pixels: pixels!,
           ),
           isTrue,
           reason: '$name frame $frameIndex seeded',
