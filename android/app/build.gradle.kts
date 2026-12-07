@@ -34,8 +34,8 @@ android {
         // それより低い場合に備えて下限を明示する。
         minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
-        // The first Irodori native target is validated for 64-bit Android.
-        ndk { abiFilters += "arm64-v8a" }
+        // Irodori inference is native on arm64-v8a. Other ABIs package a
+        // small JNI stub and keep the existing Android system-TTS fallback.
         externalNativeBuild {
             cmake {
                 cppFlags += "-std=c++17"
