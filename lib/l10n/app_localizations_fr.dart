@@ -7976,6 +7976,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityAuthorTabBookmarks => 'Favoris';
 
   @override
+  String get communityAuthorTabReposts => 'Republications';
+
+  @override
   String get communityBookmarksHiddenMessage =>
       'Vos œuvres en favoris ne sont pas encore chargées ou ne sont plus publiques';
 
