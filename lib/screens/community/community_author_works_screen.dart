@@ -128,7 +128,7 @@ class CommunityAuthorWorksScreen extends StatefulWidget {
 
 class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+  late TabController _tabController;
 
   /// 出している側（横画面・縦画面）。作品広場と同じ側で、切り替えると
   /// 作品広場の側も変わる。
@@ -153,6 +153,31 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   bool _sortAscending = false;
 
   bool get _needsCompleteList => _sortByName || _sortAscending;
+
+  void _syncTabController() {
+    final isSelf = context.read<CommunityService>().isOwnAuthor(widget.authorId);
+    final length = isSelf ? 3 : 2;
+    if (_tabController.length == length) return;
+    final wasSelf = _tabController.length == 3;
+    final oldIndex = _tabController.index;
+    final nextIndex = isSelf
+        ? (wasSelf ? oldIndex : oldIndex == 1 ? 2 : 0)
+        : (wasSelf ? oldIndex == 2 ? 1 : 0 : oldIndex.clamp(0, 1));
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
+    _tabController = TabController(
+      length: length,
+      initialIndex: nextIndex,
+      vsync: this,
+    )..addListener(_onTabChanged);
+    _onTabChanged();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncTabController();
+  }
 
   void _setSide(CommunityOrientation side) {
     if (side == _side) return;
