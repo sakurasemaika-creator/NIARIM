@@ -17,6 +17,7 @@ on:
       - "lib/l10n/*.arb"
       - "test/irodori_tts_service_test.dart"
       - "test/timeline_read_aloud_dialog_test.dart"
+      - "test/irodori_audio_project_roundtrip_test.dart"
       - "android/app/src/main/**"
       - "android/app/build.gradle.kts"
       - ".gitmodules"
@@ -72,6 +73,9 @@ jobs:
 
       - name: Run timeline read-aloud regression tests
         run: flutter test --no-pub test/timeline_read_aloud_dialog_test.dart
+
+      - name: Run Irodori audio project persistence/export regression tests
+        run: flutter test --no-pub test/irodori_audio_project_roundtrip_test.dart
 
       - name: Build Android debug APK with CMake/JNI
         run: flutter build apk --debug --no-pub
