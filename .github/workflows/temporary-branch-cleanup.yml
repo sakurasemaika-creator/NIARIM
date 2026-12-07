@@ -1,0 +1,52 @@
+name: Temporary one-time branch cleanup
+
+on:
+  push:
+    branches:
+      - dev_branch
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/dev_branch' && github.repository == 'sakurasemaika-creator/NIARIM' && contains(github.event.head_commit.message, '[RUN-ONE-TIME-BRANCH-CLEANUP]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out dev_branch
+        uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+          token: ${{ github.token }}
+          persist-credentials: true
+
+      - name: Delete all branches except main and dev_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/${REPOSITORY}/branches?per_page=100" --jq '.[].name' > "${RUNNER_TEMP}/branches.txt"
+          while IFS= read -r branch; do
+            [[ -z "${branch}" ]] && continue
+            case "${branch}" in
+              main|dev_branch)
+                echo "Keeping ${branch}"
+                ;;
+              *)
+                echo "Deleting ${branch}"
+                gh api --method DELETE "repos/${REPOSITORY}/git/refs/heads/${branch}"
+                ;;
+            esac
+          done < "${RUNNER_TEMP}/branches.txt"
+
+      - name: Remove this one-time workflow from dev_branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/temporary-branch-cleanup.yml
+          git commit -m "chore: remove one-time branch cleanup workflow"
+          git push origin HEAD:refs/heads/dev_branch
