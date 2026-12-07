@@ -1,11 +1,7 @@
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import {
-  ConditionalCheckFailedException,
-  DynamoDBDocumentClient,
-  PutCommand,
-  ScanCommand,
-} from "@aws-sdk/lib-dynamodb";
+import { ConditionalCheckFailedException, DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
+async function main() {
 const tableName = process.env.TABLE_NAME;
 if (!tableName) throw new Error("TABLE_NAME is required");
 
@@ -77,3 +73,10 @@ do {
 console.log(apply
   ? "Repost ranking backfill completed."
   : "Dry run only. Re-run with --apply to create missing score rows.");
+
+}
+
+void main().catch((error) => {
+  console.error("Repost ranking backfill failed.", error);
+  process.exitCode = 1;
+});
