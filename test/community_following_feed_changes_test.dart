@@ -72,6 +72,26 @@ void main() {
     expect(ownRepost.repostedByAuthorName, 'Name me');
   });
 
+  test('an author profile reads its public repost list in pages', () async {
+    final plaza = _Plaza(pageSize: 1);
+    plaza.addUser('me');
+    plaza.addUser('reposter');
+    plaza.addUser('original');
+    plaza.post('original');
+    plaza.post('original');
+    plaza.repost('reposter', workOf: 'original');
+    plaza.repost('reposter', workOf: 'original');
+
+    final viewer = await plaza.signIn();
+    expect(await viewer.service.refreshAuthorReposts('reposter'), isTrue);
+    expect(viewer.service.repostedWorksOf('reposter'), hasLength(1));
+    expect(viewer.service.hasMoreAuthorReposts('reposter'), isTrue);
+
+    expect(await viewer.service.loadMoreAuthorReposts('reposter'), isTrue);
+    expect(viewer.service.repostedWorksOf('reposter'), hasLength(2));
+    expect(viewer.service.hasMoreAuthorReposts('reposter'), isFalse);
+  });
+
   test('every change shows as a full read shows it', () async {
     for (final seed in [1, 2, 3, 4, 5, 6]) {
       final plaza = _Plaza(pageSize: 3, random: Random(seed));
