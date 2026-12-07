@@ -125,6 +125,23 @@ void main() {
     });
   }
 
+  testWidgets('following tab shows own works even when no authors are followed', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = CommunityService();
+    final ownWork = service.favoriteAuthorFeed.first.work;
+    await tester.pumpWidget(host(service));
+    await tester.pumpAndSettle();
+
+    tester.widget<TabBar>(find.byType(TabBar)).controller!.animateTo(2);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('communityFollowEmptyBrowseNew')), findsNothing);
+    expect(find.text(ownWork.title), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reporting a sample explains why no report can be sent', (
     tester,
   ) async {
