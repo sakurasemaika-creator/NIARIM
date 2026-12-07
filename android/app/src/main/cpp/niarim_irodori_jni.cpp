@@ -220,7 +220,7 @@ jstring synthesize(JNIEnv* env, jobject, jstring textArg, jstring outputArg, jdo
         speech_status status = speech_request_new(g_model, &request);
         if (status == SPEECH_OK && !request) status = SPEECH_ERROR_OUT_OF_MEMORY;
         if (status != SPEECH_OK) {
-            speech_request_free(request);
+            if (request) speech_request_free(request);
             return toJava(env, errorText(status));
         }
 
