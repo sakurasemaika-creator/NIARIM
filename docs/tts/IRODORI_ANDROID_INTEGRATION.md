@@ -21,7 +21,6 @@ physical Galaxy smoke test remains necessary before public release.
 - Each selected quality is downloaded to a separate app-private file and SHA-256-verified. If both are downloaded, they use about 2.4 GB of storage.
 
 Weights and generated audio are never committed to Git.
-Weights and generated audio are never committed to Git.
 
 ## Native path
 - speech.cpp is a pinned recursive submodule at `android/third_party/speech.cpp`.
@@ -98,7 +97,7 @@ git submodule update --init --recursive
 - [x] Standard 4-step and High Quality 40-step model URLs, sizes and SHA-256 hashes pinned; separate streamed download verification added.
 - [x] Irodori, speech.cpp, ggml and the codec base-model licenses are registered
   in the app's standard open-source license page.
-- [ ] Gradle app build with JNI-only target selection and current multi-reference JNI bridge.
+- [ ] Gradle app build with JNI-only target selection and both model variants.
 - [ ] JNI smoke test on a physical Android device.
 - [x] Add debug-only SAF export of the generated private GGUF voice profile.
 - [x] Add local release asset installer/validator and fail-closed Gradle check.
