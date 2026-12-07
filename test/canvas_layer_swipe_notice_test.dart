@@ -190,6 +190,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'swiping up to copy a layer deleted just before shows the failure notice',
+    (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('ja'));
+      final opened = await openLayerPanel(tester);
+      final service = opened.service;
+      final before = service.layersOf(opened.id, opened.sceneId, 0).length;
+      final layer = service.layersOf(opened.id, opened.sceneId, 0).first;
+      final center = firstRowCenter(tester);
+
+      // 行が消えた直後の競合を再現する：レイヤーを消してから pump せずに
+      // スワイプする。消えた行はまだ木に残っているため、スワイプの処理が
+      // 消えたレイヤーでコピーを呼ぶ（失敗パスを直接通す）。
+      service.removeLayer(
+        projectId: opened.id,
+        sceneId: opened.sceneId,
+        frameIndex: 0,
+        layerId: layer.id,
+      );
+      expect(service.layersOf(opened.id, opened.sceneId, 0).length, before - 1);
+
+      await twoFingerSwipe(tester, center, -60);
+      await settleIo(tester, 3);
+      expect(find.text(l10n.layerCopyFailedNotice), findsOneWidget);
+      expect(find.text(l10n.layerCopiedNotice), findsNothing);
+      expect(service.layersOf(opened.id, opened.sceneId, 0).length, before - 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('swiping down with nothing copied shows a notice', (
     tester,
   ) async {
