@@ -593,6 +593,9 @@ void main() {
       find.byKey(const Key('communitySavedSearchName')),
       'お気に入りの条件',
     );
+    // 空の名前では保存ボタンが押せない（ListenableBuilderで無効化される）
+    // ため、入力をボタンへ反映させる1フレームを描いてから押す。
+    await tester.pump();
     await tapVisible(tester, find.text(l10n.commonSave));
     await tester.pump(const Duration(milliseconds: 400));
     final prefs = await SharedPreferences.getInstance();
