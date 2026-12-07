@@ -246,7 +246,7 @@ void main() {
     'a provisioned Irodori profile is the only voice choice on supported devices',
     (tester) async {
       File('${temp.path}/${IrodoriTtsService.voiceFileName}')
-          .writeAsStringSync('test-profile');
+          .writeAsStringSync('GGUFtest-profile');
       await openDialog(
         tester,
         locale: const Locale('ja'),
