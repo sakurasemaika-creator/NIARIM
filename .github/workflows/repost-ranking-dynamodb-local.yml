@@ -42,9 +42,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 60); do
-            if curl --connect-timeout 2 --max-time 3 --silent --show-error --fail http://127.0.0.1:8000/shell/ >/dev/null; then
-              echo "DynamoDB Local is ready."
+          for attempt in $(seq 1 30); do
+            code="$(curl --connect-timeout 2 --max-time 3 --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8000/ || true)"
+            if [[ "$code" != "000" ]]; then
+              echo "DynamoDB Local responded with HTTP $code."
               exit 0
             fi
             sleep 2
