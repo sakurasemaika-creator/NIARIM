@@ -26,7 +26,7 @@
     android:layout_marginTop="4dp"
     android:maxLines="1"
     android:ellipsize="end"
-    android:textColor="#FFFFFFFF"
+    android:textColor="@color/widget_fallback_foreground"
     android:textSize="12sp"
   />
 </LinearLayout>
