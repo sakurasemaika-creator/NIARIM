@@ -52,7 +52,17 @@ jobs:
               echo "No sdkmanager was found under ANDROID_HOME and the pinned NDK is not installed."
               exit 1
             fi
+            # sdkmanager exits successfully after consuming its license input;
+            # the producer (yes) may then receive SIGPIPE. Treat that harmless
+            # producer exit separately and validate the installed toolchain file.
+            set +e
             yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;$NDK_VERSION"
+            SDKMANAGER_STATUS=${PIPESTATUS[1]}
+            set -e
+            if [ "$SDKMANAGER_STATUS" -ne 0 ]; then
+              echo "sdkmanager failed with status $SDKMANAGER_STATUS"
+              exit "$SDKMANAGER_STATUS"
+            fi
           fi
           test -f "$NDK_DIR/build/cmake/android.toolchain.cmake"
           echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
