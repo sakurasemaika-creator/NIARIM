@@ -2430,7 +2430,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                           if (e.repostedByAuthorName != null)
                             e.work.id: e.repostedByAuthorName!,
                       };
-                      if (communityService.favoriteAuthorIds.isEmpty && feed.isEmpty) {
+                      if (communityService.favoriteAuthorIds.isEmpty &&
+                          feed.isEmpty &&
+                          !communityService.hasMoreFollowing) {
                         return _pullToRefresh(
                           communityService,
                           2,
