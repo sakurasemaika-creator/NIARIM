@@ -484,7 +484,13 @@
   "helpScreenTitle": "Help",
   "helpSearchHint": "Search...",
   "helpSearchResultCount": "Results ({count})",
-  "@helpSearchResultCount": { "placeholders": { "count": { "type": "int" } } },
+  "@helpSearchResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "helpNoResults": "No matching items found",
   "helpCategoryTool": "Tools",
   "helpCategoryLayer": "Layers",
@@ -782,8 +788,12 @@
   "fontDeleteUsageCounts": "Projects and trash: {projects}. Watermark presets: {watermarks}.",
   "@fontDeleteUsageCounts": {
     "placeholders": {
-      "projects": { "type": "int" },
-      "watermarks": { "type": "int" }
+      "projects": {
+        "type": "int"
+      },
+      "watermarks": {
+        "type": "int"
+      }
     }
   },
   "fontDeleteSavedUsageWarning": "Text that uses this font, including in earlier saves, may appear in a different font after deletion.",
@@ -2500,7 +2510,6 @@
   "timelineRangeEndLabel": "End",
   "timelineEffectSizeLabel": "Size",
   "timelineEffectStrengthLabel": "Strength",
-  "timelineEffectFadeLengthLabel": "Fade length",
   "timelineEffectFadeLengthLabel": "Fade length",
   "timelineEffectAmountLabel": "Amount",
   "timelineEffectGrainSizeLabel": "Grain size",
@@ -4523,5 +4532,15 @@
   "opalEarnedLoginMilestone": "{days, plural, one{Bonus for {days} total login day} other{Bonus for {days} total login days}}",
   "opalEarnedLoginDaily": "Daily login reward",
   "opalEarnedPresent": "Present: {title}",
-  "opalEarnedCoupon": "Coupon: {code}"
+  "opalEarnedCoupon": "Coupon: {code}",
+  "irodoriVoicePresetLabel": "NIARIM voice (Irodori-TTS)",
+  "irodoriModelDownloadNotice": "The first use downloads an approximately 1.21 GB speech model. Afterward, generation works offline.",
+  "irodoriModelDownloadProgress": "Downloading speech model… {percent}%",
+  "@irodoriModelDownloadProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }
