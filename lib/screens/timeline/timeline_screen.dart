@@ -4918,10 +4918,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // A fixed first-party voice profile enables Irodori on supported ABIs.
     // Devices without that profile/backend continue to use installed offline
     // Android voices, with the existing settings flow unchanged.
-    var useIrodori = await irodori.hasFixedVoiceProfile();
-    if (useIrodori) {
-      useIrodori = await irodori.isRuntimeSupported();
-    }
+    final useIrodori = await irodori.hasFixedVoiceProfile();
 
     List<AndroidTtsVoice> voices = const [];
     if (!useIrodori) {
