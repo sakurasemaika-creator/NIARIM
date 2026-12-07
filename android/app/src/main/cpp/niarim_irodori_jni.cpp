@@ -80,14 +80,18 @@ jstring loadModel(JNIEnv* env, jobject, jstring modelArg, jstring voiceArg, jint
     speech_load_params* params = nullptr;
     speech_status s = speech_load_params_new(&params);
     if (s == SPEECH_OK && !params) s = SPEECH_ERROR_OUT_OF_MEMORY;
-    if (s != SPEECH_OK) return toJava(env, errorText(s));
+    if (s != SPEECH_OK) {
+        speech_load_params_free(params);
+        return toJava(env, errorText(s));
+    }
     s = speech_load_params_set_device(params, "cpu");
     if (s == SPEECH_OK) s = speech_load_params_set_threads(params, threads);
     if (s == SPEECH_OK) s = speech_load_params_set_warmup(params, 1);
     speech_model* candidate = nullptr;
     if (s == SPEECH_OK) s = speech_model_load(modelPath.c_str(), params, &candidate);
     speech_load_params_free(params);
-    if (s != SPEECH_OK || !candidate) {
+    if (s == SPEECH_OK && !candidate) s = SPEECH_ERROR_OUT_OF_MEMORY;
+    if (s != SPEECH_OK) {
         speech_model_free(candidate);
         return toJava(env, errorText(s));
     }
