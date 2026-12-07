@@ -4901,6 +4901,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String canvasFramesDeletedNotice(num count) {
+    return '$count프레임을 삭제했습니다';
+  }
+
+  @override
   String get canvasSelectAllButton => '전체 선택';
 
   @override
@@ -5492,6 +5497,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String layerPanelCopySuffix(String name) {
     return '$name 사본';
   }
+
+  @override
+  String get layerCopiedNotice => '레이어를 복사했습니다. 아래로 스와이프하면 붙여넣을 수 있습니다';
+
+  @override
+  String get layerPastedNotice => '레이어를 붙여넣었습니다';
 
   @override
   String get timelineFullscreenPreviewCloseTooltip => '전체 화면 미리보기 닫기';
@@ -11987,6 +11998,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '브러시는 아래 도구 모음의 “브러시 설정”에서, 색은 색 동그라미에서 고를 수 있습니다. 버튼이 보이지 않으면 도구 모음을 옆으로 스크롤하세요.';
 
   @override
+  String get canvasEdgeDoubleTapHint => '화면 가장자리를 두 번 탭하면 이전 또는 다음 프레임으로 이동합니다';
+
+  @override
   String get canvasFirstPanelsHintPc =>
       '브러시와 색상 패널이 열려 있습니다. 오른쪽 위의 “PC 레이아웃 설정” 버튼에서 패널을 열거나 닫을 수 있습니다.';
 
@@ -12490,5 +12504,17 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String opalEarnedCoupon(String code) {
     return '쿠폰: $code';
+  }
+
+  @override
+  String get irodoriVoicePresetLabel => 'NIARIM 음성(Irodori-TTS)';
+
+  @override
+  String get irodoriModelDownloadNotice =>
+      '처음 사용할 때 약 1.21GB의 음성 모델을 다운로드합니다. 이후에는 오프라인으로 생성할 수 있습니다.';
+
+  @override
+  String irodoriModelDownloadProgress(int percent) {
+    return '음성 모델 다운로드 중… $percent%';
   }
 }

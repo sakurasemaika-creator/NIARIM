@@ -5185,6 +5185,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String canvasFramesDeletedNotice(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images supprimées',
+      one: '$count image supprimée',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get canvasSelectAllButton => 'Tout sélectionner';
 
   @override
@@ -5807,6 +5818,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String layerPanelCopySuffix(String name) {
     return 'Copie de $name';
   }
+
+  @override
+  String get layerCopiedNotice =>
+      'Calque copié. Balayez vers le bas pour le coller';
+
+  @override
+  String get layerPastedNotice => 'Calque collé';
 
   @override
   String get timelineFullscreenPreviewCloseTooltip =>
@@ -13037,6 +13055,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Choisissez le pinceau avec « Réglages du pinceau » et la couleur avec le cercle de couleur de la barre d’outils du bas. Si vous ne voyez pas ces boutons, faites défiler la barre d’outils horizontalement.';
 
   @override
+  String get canvasEdgeDoubleTapHint =>
+      'Appuyez deux fois sur le bord de l’écran pour passer à l’image précédente ou suivante';
+
+  @override
   String get canvasFirstPanelsHintPc =>
       'Les panneaux de pinceau et de couleur sont ouverts. Vous pouvez afficher ou masquer les panneaux depuis le bouton « Réglages de disposition PC » en haut à droite.';
 
@@ -13582,5 +13604,17 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String opalEarnedCoupon(String code) {
     return 'Code promo : $code';
+  }
+
+  @override
+  String get irodoriVoicePresetLabel => 'Voix NIARIM (Irodori-TTS)';
+
+  @override
+  String get irodoriModelDownloadNotice =>
+      'La première utilisation télécharge un modèle vocal d’environ 1,21 Go. Ensuite, la synthèse fonctionne hors ligne.';
+
+  @override
+  String irodoriModelDownloadProgress(int percent) {
+    return 'Téléchargement du modèle vocal… $percent %';
   }
 }

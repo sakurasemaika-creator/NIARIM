@@ -5105,6 +5105,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String canvasFramesDeletedNotice(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $count frames',
+      one: 'Deleted 1 frame',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get canvasSelectAllButton => 'Select all';
 
   @override
@@ -5715,6 +5726,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String layerPanelCopySuffix(String name) {
     return '$name copy';
   }
+
+  @override
+  String get layerCopiedNotice => 'Layer copied. Swipe down to paste it';
+
+  @override
+  String get layerPastedNotice => 'Layer pasted';
 
   @override
   String get timelineFullscreenPreviewCloseTooltip =>
@@ -12798,6 +12815,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose a brush with “Brush Settings” and a color with the color circle on the toolbar at the bottom. If you can’t see these buttons, scroll the toolbar sideways.';
 
   @override
+  String get canvasEdgeDoubleTapHint =>
+      'Double-tap the edge of the screen to move to the previous or next frame';
+
+  @override
   String get canvasFirstPanelsHintPc =>
       'The brush and colour panels are open. You can show or hide panels from the “PC layout settings” button at the top right.';
 
@@ -13338,5 +13359,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String opalEarnedCoupon(String code) {
     return 'Coupon: $code';
+  }
+
+  @override
+  String get irodoriVoicePresetLabel => 'NIARIM voice (Irodori-TTS)';
+
+  @override
+  String get irodoriModelDownloadNotice =>
+      'The first use downloads an approximately 1.21 GB speech model. Afterward, generation works offline.';
+
+  @override
+  String irodoriModelDownloadProgress(int percent) {
+    return 'Downloading speech model… $percent%';
   }
 }

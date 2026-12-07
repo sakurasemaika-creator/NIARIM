@@ -4828,6 +4828,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String canvasFramesDeletedNotice(num count) {
+    return '已删除$count帧';
+  }
+
+  @override
   String get canvasSelectAllButton => '全选';
 
   @override
@@ -5400,6 +5405,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String layerPanelCopySuffix(String name) {
     return '$name的副本';
   }
+
+  @override
+  String get layerCopiedNotice => '已复制图层。向下滑动即可粘贴';
+
+  @override
+  String get layerPastedNotice => '已粘贴图层';
 
   @override
   String get timelineFullscreenPreviewCloseTooltip => '关闭全屏预览';
@@ -11774,6 +11785,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '在下方工具栏中，点击“画笔设置”可选择画笔，点击颜色圆圈可选择颜色。如果看不到这些按钮，请横向滚动工具栏。';
 
   @override
+  String get canvasEdgeDoubleTapHint => '双击屏幕边缘可移动到上一帧或下一帧';
+
+  @override
   String get canvasFirstPanelsHintPc => '画笔和颜色面板已打开。可以通过右上角的“PC布局设置”按钮打开或关闭面板。';
 
   @override
@@ -12261,6 +12275,18 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String opalEarnedCoupon(String code) {
     return '兑换码：$code';
+  }
+
+  @override
+  String get irodoriVoicePresetLabel => 'NIARIM 语音（Irodori-TTS）';
+
+  @override
+  String get irodoriModelDownloadNotice =>
+      '首次使用时会下载约 1.21 GB 的语音模型。下载完成后即可离线生成。';
+
+  @override
+  String irodoriModelDownloadProgress(int percent) {
+    return '正在下载语音模型… $percent%';
   }
 }
 
@@ -17088,6 +17114,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String canvasFramesDeletedNotice(num count) {
+    return '已刪除$count格';
+  }
+
+  @override
   String get canvasSelectAllButton => '全選';
 
   @override
@@ -17661,6 +17692,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String layerPanelCopySuffix(String name) {
     return '$name的副本';
   }
+
+  @override
+  String get layerCopiedNotice => '已複製圖層。向下滑動即可貼上';
+
+  @override
+  String get layerPastedNotice => '已貼上圖層';
 
   @override
   String get timelineFullscreenPreviewCloseTooltip => '關閉全螢幕預覽';
@@ -24037,6 +24074,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '在下方工具列中，點選「筆刷設定」可選擇筆刷，點選顏色圓圈可選擇顏色。如果看不到這些按鈕，請橫向捲動工具列。';
 
   @override
+  String get canvasEdgeDoubleTapHint => '點兩下螢幕邊緣可移至上一格或下一格';
+
+  @override
   String get canvasFirstPanelsHintPc => '畫筆和顏色面板已開啟。可以透過右上角的「PC版面設定」按鈕開啟或關閉面板。';
 
   @override
@@ -24524,5 +24564,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String opalEarnedCoupon(String code) {
     return '兌換碼：$code';
+  }
+
+  @override
+  String get irodoriVoicePresetLabel => 'NIARIM 語音（Irodori-TTS）';
+
+  @override
+  String get irodoriModelDownloadNotice =>
+      '首次使用時會下載約 1.21 GB 的語音模型。下載完成後即可離線生成。';
+
+  @override
+  String irodoriModelDownloadProgress(int percent) {
+    return '正在下載語音模型… $percent%';
   }
 }

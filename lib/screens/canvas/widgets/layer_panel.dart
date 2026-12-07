@@ -1434,6 +1434,10 @@ class _LayerPanelState extends State<LayerPanel> {
     BuildContext context,
     model.Layer layer,
   ) async {
+    // 非同期の待ちの後に使うものは、待ちの前に取っておく（待ちの後の
+    // BuildContextの使用は、Stateのmountedでは守られないため）。
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
     final projectService = context.read<ProjectService>();
     final copied = await LayerClipboardService.instance.copy(
       projectService: projectService,
@@ -1452,6 +1456,15 @@ class _LayerPanelState extends State<LayerPanel> {
     );
     final index = refreshed.indexWhere((item) => item.id == layer.id);
     if (index >= 0) setState(() => _selectedIndex = index);
+    // 2本指スワイプは隠し操作のため、コピーしたことを知らせる。
+    // 貼り付け方（下スワイプ）もここで伝える。
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.layerCopiedNotice),
+        duration: const Duration(seconds: 5),
+        persist: false,
+      ),
+    );
   }
 
   void _pasteLayerBeforeWithGesture(BuildContext context, model.Layer target) {
@@ -1478,6 +1491,14 @@ class _LayerPanelState extends State<LayerPanel> {
     if (pasted.type != model.LayerType.folder) {
       widget.onLayerSelected?.call(pasted.id);
     }
+    // 2本指スワイプは隠し操作のため、貼り付けたことを知らせる。
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.layerPastedNotice),
+        duration: const Duration(seconds: 5),
+        persist: false,
+      ),
+    );
   }
 
   Widget _layerTypeIcon(BuildContext context, model.LayerType type) {

@@ -5187,6 +5187,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String canvasFramesDeletedNotice(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se eliminaron $count fotogramas',
+      one: 'Se eliminó $count fotograma',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get canvasSelectAllButton => 'Seleccionar todo';
 
   @override
@@ -5806,6 +5817,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String layerPanelCopySuffix(String name) {
     return 'Copia de $name';
   }
+
+  @override
+  String get layerCopiedNotice =>
+      'Capa copiada. Desliza hacia abajo para pegarla';
+
+  @override
+  String get layerPastedNotice => 'Capa pegada';
 
   @override
   String get timelineFullscreenPreviewCloseTooltip =>
@@ -12978,6 +12996,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Elige el pincel con «Ajustes del pincel» y el color con el círculo de color de la barra inferior. Si no ves estos botones, desplaza la barra hacia un lado.';
 
   @override
+  String get canvasEdgeDoubleTapHint =>
+      'Toca dos veces el borde de la pantalla para ir al fotograma anterior o siguiente';
+
+  @override
   String get canvasFirstPanelsHintPc =>
       'Los paneles de pincel y color están abiertos. Puedes mostrar u ocultar paneles desde el botón «Ajustes de diseño para PC» en la parte superior derecha.';
 
@@ -13519,5 +13541,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String opalEarnedCoupon(String code) {
     return 'Cupón: $code';
+  }
+
+  @override
+  String get irodoriVoicePresetLabel => 'Voz de NIARIM (Irodori-TTS)';
+
+  @override
+  String get irodoriModelDownloadNotice =>
+      'La primera vez se descarga un modelo de voz de aproximadamente 1,21 GB. Después, la generación funciona sin conexión.';
+
+  @override
+  String irodoriModelDownloadProgress(int percent) {
+    return 'Descargando el modelo de voz… $percent%';
   }
 }

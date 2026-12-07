@@ -1903,6 +1903,7 @@
   "commonRedo": "Redo",
   "canvasSettingsMenuTooltip": "Settings/Edit",
   "canvasFrameSelectedCount": "{selected} / {total} frames selected",
+  "canvasFramesDeletedNotice": "{count, plural, one{Deleted 1 frame} other{Deleted {count} frames}}",
   "@canvasFrameSelectedCount": {
     "placeholders": {
       "selected": {
@@ -2185,6 +2186,8 @@
     }
   },
   "layerPanelCopySuffix": "{name} copy",
+  "layerCopiedNotice": "Layer copied. Swipe down to paste it",
+  "layerPastedNotice": "Layer pasted",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -4384,6 +4387,7 @@
   "canvasToolbarToggleTooltip": "Show or hide the toolbar",
   "canvasFrameStripToggleTooltip": "Show or hide the frame strip",
   "canvasFirstPanelsHint": "Choose a brush with “Brush Settings” and a color with the color circle on the toolbar at the bottom. If you can’t see these buttons, scroll the toolbar sideways.",
+  "canvasEdgeDoubleTapHint": "Double-tap the edge of the screen to move to the previous or next frame",
   "canvasFirstPanelsHintPc": "The brush and colour panels are open. You can show or hide panels from the “PC layout settings” button at the top right.",
   "windowHeightRecommendation": "The window height is below 800 px, so parts of the screen may be cut off. We recommend making the window taller.",
   "layerPanelToggleFolderTooltip": "Expand or collapse the folder",

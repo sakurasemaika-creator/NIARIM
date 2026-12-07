@@ -1865,6 +1865,7 @@
   "commonRedo": "取消復原",
   "canvasSettingsMenuTooltip": "設定/編輯",
   "canvasFrameSelectedCount": "已選擇 {selected} / {total} 格",
+  "canvasFramesDeletedNotice": "已刪除{count}格",
   "@canvasFrameSelectedCount": {
     "placeholders": {
       "selected": {
@@ -2147,6 +2148,8 @@
     }
   },
   "layerPanelCopySuffix": "{name}的副本",
+  "layerCopiedNotice": "已複製圖層。向下滑動即可貼上",
+  "layerPastedNotice": "已貼上圖層",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -4332,6 +4335,7 @@
   "canvasToolbarToggleTooltip": "展開或收合工具列",
   "canvasFrameStripToggleTooltip": "展開或收合影格列表",
   "canvasFirstPanelsHint": "在下方工具列中，點選「筆刷設定」可選擇筆刷，點選顏色圓圈可選擇顏色。如果看不到這些按鈕，請橫向捲動工具列。",
+  "canvasEdgeDoubleTapHint": "點兩下螢幕邊緣可移至上一格或下一格",
   "canvasFirstPanelsHintPc": "畫筆和顏色面板已開啟。可以透過右上角的「PC版面設定」按鈕開啟或關閉面板。",
   "windowHeightRecommendation": "視窗高度不足 800px，部分畫面可能顯示不全。建議把視窗調高一些。",
   "layerPanelToggleFolderTooltip": "展開或收合資料夾",

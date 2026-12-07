@@ -671,6 +671,10 @@ class CanvasArea extends StatefulWidget {
   /// 文字のレイヤーの絵は文字から作り直すので、描いても文字を直すと消えた）。
   final VoidCallback? onTextLayerEdit;
 
+  /// 画面端のダブルタップ専用ゾーンを初めてタップした（描かずにここを呼ぶ。
+  /// 端の1回目のタップでは描けないので、親がそのことを一度だけ知らせる）。
+  final VoidCallback? onEdgeZoneFirstTap;
+
   const CanvasArea({
     super.key,
     this.paperLift = 0,
@@ -747,6 +751,7 @@ class CanvasArea extends StatefulWidget {
     this.onLockedLayerEdit,
     this.onMaterialLayerEdit,
     this.onTextLayerEdit,
+    this.onEdgeZoneFirstTap,
   });
 
   @override
@@ -2102,6 +2107,9 @@ class CanvasAreaState extends State<CanvasArea> {
     } else {
       _lastEdgeTapTime = now;
       _lastEdgeTapWasRight = isRight;
+      // 1回目のタップでは描けない（端はダブルタップ専用）。そのことを
+      // 一度だけ知らせる（2回目以降のタップでは出さない）。
+      widget.onEdgeZoneFirstTap?.call();
     }
   }
 

@@ -1865,6 +1865,7 @@
   "commonRedo": "다시 실행",
   "canvasSettingsMenuTooltip": "설정/편집",
   "canvasFrameSelectedCount": "{selected} / {total} 프레임 선택됨",
+  "canvasFramesDeletedNotice": "{count}프레임을 삭제했습니다",
   "@canvasFrameSelectedCount": {
     "placeholders": {
       "selected": {
@@ -2147,6 +2148,8 @@
     }
   },
   "layerPanelCopySuffix": "{name} 사본",
+  "layerCopiedNotice": "레이어를 복사했습니다. 아래로 스와이프하면 붙여넣을 수 있습니다",
+  "layerPastedNotice": "레이어를 붙여넣었습니다",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -4332,6 +4335,7 @@
   "canvasToolbarToggleTooltip": "도구 모음 열기 또는 닫기",
   "canvasFrameStripToggleTooltip": "프레임 목록 열기 또는 닫기",
   "canvasFirstPanelsHint": "브러시는 아래 도구 모음의 “브러시 설정”에서, 색은 색 동그라미에서 고를 수 있습니다. 버튼이 보이지 않으면 도구 모음을 옆으로 스크롤하세요.",
+  "canvasEdgeDoubleTapHint": "화면 가장자리를 두 번 탭하면 이전 또는 다음 프레임으로 이동합니다",
   "canvasFirstPanelsHintPc": "브러시와 색상 패널이 열려 있습니다. 오른쪽 위의 “PC 레이아웃 설정” 버튼에서 패널을 열거나 닫을 수 있습니다.",
   "windowHeightRecommendation": "창 높이가 800px 미만이라 화면 일부가 잘릴 수 있습니다. 창을 더 높게 해 주세요.",
   "layerPanelToggleFolderTooltip": "폴더 펼치기 또는 접기",

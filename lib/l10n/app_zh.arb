@@ -1865,6 +1865,7 @@
   "commonRedo": "重做",
   "canvasSettingsMenuTooltip": "设置/编辑",
   "canvasFrameSelectedCount": "已选择 {selected} / {total} 帧",
+  "canvasFramesDeletedNotice": "已删除{count}帧",
   "@canvasFrameSelectedCount": {
     "placeholders": {
       "selected": {
@@ -2147,6 +2148,8 @@
     }
   },
   "layerPanelCopySuffix": "{name}的副本",
+  "layerCopiedNotice": "已复制图层。向下滑动即可粘贴",
+  "layerPastedNotice": "已粘贴图层",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -4332,6 +4335,7 @@
   "canvasToolbarToggleTooltip": "展开或收起工具栏",
   "canvasFrameStripToggleTooltip": "展开或收起帧列表",
   "canvasFirstPanelsHint": "在下方工具栏中，点击“画笔设置”可选择画笔，点击颜色圆圈可选择颜色。如果看不到这些按钮，请横向滚动工具栏。",
+  "canvasEdgeDoubleTapHint": "双击屏幕边缘可移动到上一帧或下一帧",
   "canvasFirstPanelsHintPc": "画笔和颜色面板已打开。可以通过右上角的“PC布局设置”按钮打开或关闭面板。",
   "windowHeightRecommendation": "窗口高度不足 800px，部分画面可能显示不全。建议把窗口调高一些。",
   "layerPanelToggleFolderTooltip": "展开或收起文件夹",

@@ -1822,6 +1822,25 @@ class _CanvasScreenState extends State<CanvasScreen> {
     });
   }
 
+  static const _canvasEdgeDoubleTapHintKey = 'canvas_edge_double_tap';
+
+  /// 画面端の初回タップ：端の32pxはダブルタップで前後のコマへ移る専用
+  /// ゾーンのため、1回目のタップでは描けない。そのことを一度だけ知らせる。
+  void _showEdgeDoubleTapHint() {
+    final firstUse = context.read<FirstUseTooltipService>();
+    if (firstUse.hasSeen(_canvasEdgeDoubleTapHintKey)) return;
+    unawaited(firstUse.markSeen(_canvasEdgeDoubleTapHintKey));
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.canvasEdgeDoubleTapHint),
+        duration: const Duration(seconds: 5),
+        persist: false,
+        action: SnackBarAction(label: l10n.commonClose, onPressed: () {}),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _imagePlacement?.dispose();
@@ -2185,6 +2204,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         onLockedLayerEdit: _showLockedLayerNotice,
         onMaterialLayerEdit: _showMaterialLayerNotice,
         onTextLayerEdit: _showTextLayerNotice,
+        onEdgeZoneFirstTap: _showEdgeDoubleTapHint,
       ),
     );
 
@@ -5811,6 +5831,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
       _selectedFrameIndices = {};
       _currentFrame = next;
     });
+    // まとめて消したことは知らせる。取り消し（元に戻す）は1手順で戻る
+    // ので、知らせのボタンからすぐ戻せる。確認ダイアログは出さない
+    // （確認の文言は、取り消せる削除には合わないため）。
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.canvasFramesDeletedNotice(chosen.length)),
+        action: SnackBarAction(label: l10n.commonUndo, onPressed: _undo),
+        persist: false,
+        duration: const Duration(seconds: 5),
+      ),
+    );
   }
 
   /// 指ツール長押し時のサブツールメニュー（歪み／ガウスぼかし／モザイク）
@@ -6196,8 +6228,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
       );
     }
 
+    // 文字入力ダイアログは枠外タップで閉じない。入力途中で枠外を触ると
+    // 打った文字が確認なしに消えてしまうため（監査 F3）。
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => DisposeOnUnmount(
         controller: controller,
         builder: (ctx) => StatefulBuilder(

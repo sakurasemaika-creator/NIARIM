@@ -1865,6 +1865,7 @@
   "commonRedo": "Rehacer",
   "canvasSettingsMenuTooltip": "Ajustes/Editar",
   "canvasFrameSelectedCount": "{selected} / {total} fotogramas seleccionados",
+  "canvasFramesDeletedNotice": "{count, plural, one{Se eliminó {count} fotograma} other{Se eliminaron {count} fotogramas}}",
   "@canvasFrameSelectedCount": {
     "placeholders": {
       "selected": {
@@ -2147,6 +2148,8 @@
     }
   },
   "layerPanelCopySuffix": "Copia de {name}",
+  "layerCopiedNotice": "Capa copiada. Desliza hacia abajo para pegarla",
+  "layerPastedNotice": "Capa pegada",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -4332,6 +4335,7 @@
   "canvasToolbarToggleTooltip": "Mostrar u ocultar la barra de herramientas",
   "canvasFrameStripToggleTooltip": "Mostrar u ocultar la tira de fotogramas",
   "canvasFirstPanelsHint": "Elige el pincel con «Ajustes del pincel» y el color con el círculo de color de la barra inferior. Si no ves estos botones, desplaza la barra hacia un lado.",
+  "canvasEdgeDoubleTapHint": "Toca dos veces el borde de la pantalla para ir al fotograma anterior o siguiente",
   "canvasFirstPanelsHintPc": "Los paneles de pincel y color están abiertos. Puedes mostrar u ocultar paneles desde el botón «Ajustes de diseño para PC» en la parte superior derecha.",
   "windowHeightRecommendation": "La altura de la ventana es inferior a 800 px, por lo que es posible que algunas partes de la pantalla se corten. Te recomendamos aumentar la altura de la ventana.",
   "layerPanelToggleFolderTooltip": "Expandir o contraer la carpeta",

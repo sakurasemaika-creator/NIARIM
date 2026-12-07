@@ -8817,6 +8817,12 @@ abstract class AppLocalizations {
   /// **'{selected} / {total} フレーム選択中'**
   String canvasFrameSelectedCount(int selected, int total);
 
+  /// No description provided for @canvasFramesDeletedNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'{count}フレーム削除しました'**
+  String canvasFramesDeletedNotice(num count);
+
   /// No description provided for @canvasSelectAllButton.
   ///
   /// In ja, this message translates to:
@@ -9842,6 +9848,18 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'{name}のコピー'**
   String layerPanelCopySuffix(String name);
+
+  /// No description provided for @layerCopiedNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'レイヤーをコピーしました。下スワイプで貼り付けできます'**
+  String get layerCopiedNotice;
+
+  /// No description provided for @layerPastedNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'レイヤーを貼り付けしました'**
+  String get layerPastedNotice;
 
   /// No description provided for @timelineFullscreenPreviewCloseTooltip.
   ///
@@ -20680,6 +20698,12 @@ abstract class AppLocalizations {
   /// **'ブラシは下のツールバーの「ブラシ設定」で、色は色の丸で選べます。ボタンが見えないときは、ツールバーを横にスクロールしてください。'**
   String get canvasFirstPanelsHint;
 
+  /// No description provided for @canvasEdgeDoubleTapHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'画面の端をダブルタップすると、前後のコマへ移動します'**
+  String get canvasEdgeDoubleTapHint;
+
   /// No description provided for @canvasFirstPanelsHintPc.
   ///
   /// In ja, this message translates to:
@@ -21555,6 +21579,24 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'クーポン：{code}'**
   String opalEarnedCoupon(String code);
+
+  /// No description provided for @irodoriVoicePresetLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'NIARIMの声（Irodori-TTS）'**
+  String get irodoriVoicePresetLabel;
+
+  /// No description provided for @irodoriModelDownloadNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'初回のみ約1.21GBの音声モデルをダウンロードします。ダウンロード後はオフラインで生成できます。'**
+  String get irodoriModelDownloadNotice;
+
+  /// No description provided for @irodoriModelDownloadProgress.
+  ///
+  /// In ja, this message translates to:
+  /// **'音声モデルをダウンロード中… {percent}%'**
+  String irodoriModelDownloadProgress(int percent);
 }
 
 class _AppLocalizationsDelegate
