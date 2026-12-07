@@ -20,7 +20,8 @@ Future<File> _writeTestWav(
   final blockAlign = channels * bytesPerSample;
   final bytesPerSecond = sampleRate * blockAlign;
   final dataSize = bytesPerSecond * seconds + dataSizeAdjustment;
-  final bytes = Uint8List(44 + dataSize);
+  final padBytes = dataSize.isOdd ? 1 : 0;
+  final bytes = Uint8List(44 + dataSize + padBytes);
   void putAscii(int offset, String value) {
     for (var index = 0; index < value.length; index++) {
       bytes[offset + index] = value.codeUnitAt(index);
@@ -29,7 +30,7 @@ Future<File> _writeTestWav(
 
   final header = ByteData.sublistView(bytes);
   putAscii(0, 'RIFF');
-  header.setUint32(4, 36 + dataSize, Endian.little);
+  header.setUint32(4, 36 + dataSize + padBytes, Endian.little);
   putAscii(8, 'WAVE');
   putAscii(12, 'fmt ');
   header.setUint32(16, 16, Endian.little);
