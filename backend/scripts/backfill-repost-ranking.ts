@@ -1,5 +1,5 @@
-import { ConditionalCheckFailedException, DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { TransactionCanceledException, DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 
 async function main() {
 const tableName = process.env.TABLE_NAME;
@@ -42,24 +42,38 @@ do {
     candidates++;
     if (!apply) continue;
     try {
-      await client.send(new PutCommand({
-        TableName: tableName,
-        Item: {
-          pk: `REPOST_RANKING#${work.workId}`,
-          sk: "META",
-          itemType: "REPOST_RANKING_SCORE",
-          workId: work.workId,
-          score: count,
-          gsi2pk: "REPOST_RANKING",
-          gsi2sk: count,
-        },
-        // A live repost toggle may already have created and updated this
-        // row. Never overwrite its newer score with the scan snapshot.
-        ConditionExpression: "attribute_not_exists(pk)",
+      await client.send(new TransactWriteCommand({
+        TransactItems: [
+          {
+            ConditionCheck: {
+              TableName: tableName,
+              Key: { pk: `WORK#${work.workId}`, sk: "META" },
+              ConditionExpression: "itemType = :work AND repostCount = :score",
+              ExpressionAttributeValues: { ":work": "WORK", ":score": count },
+            },
+          },
+          {
+            Put: {
+              TableName: tableName,
+              Item: {
+                pk: `REPOST_RANKING#${work.workId}`,
+                sk: "META",
+                itemType: "REPOST_RANKING_SCORE",
+                workId: work.workId,
+                score: count,
+                gsi2pk: "REPOST_RANKING",
+                gsi2sk: count,
+              },
+              // A live repost toggle may already have created and updated
+              // this row. Never overwrite its newer score.
+              ConditionExpression: "attribute_not_exists(pk)",
+            },
+          },
+        ],
       }));
       created++;
     } catch (error) {
-      if (error instanceof ConditionalCheckFailedException) {
+      if (error instanceof TransactionCanceledException) {
         alreadyPresent++;
       } else {
         throw error;
