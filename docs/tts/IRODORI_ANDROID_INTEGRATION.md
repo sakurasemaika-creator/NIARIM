@@ -33,8 +33,9 @@ Weights and generated audio are never committed to Git.
   record or register voices. The current helper accepts 1–32 reference files;
   curate clean clips from one speaker rather than importing an entire corpus.
 - The debug build exposes a Settings entry for selecting WAVs, showing first-time
-  model-download progress, and creating the fixed profile. This page is hidden in
-  release builds.
+  model-download progress, and creating the fixed profile. Before replacing an
+  existing profile, the service unloads the native model so the next synthesis
+  picks up the new voice. This page is hidden in release builds.
 
 ## Fixed voice profile still required
 The owner's reference WAVs have not been supplied to this branch. Therefore
