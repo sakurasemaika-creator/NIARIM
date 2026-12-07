@@ -53,6 +53,18 @@ These automated tests use local services and do not establish that the productio
 
 Official guidance: https://developer.android.com/blog/posts/android-developer-verification-2027
 
+## Release AAB build prerequisite: private Irodori voice profile
+
+The release Gradle build intentionally fails closed unless the developer-owned fixed voice profile is included as a valid GGUF asset at `android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf`. This file is deliberately excluded by `.gitignore` because it contains the app owner's voice profile and must not be committed to the public repository.
+
+To prepare it:
+1. In a **debug build** on the owner's device, open Settings → **Irodori音声設定（開発者用）**.
+2. Select the owner's own clean WAV reference recordings (1–32 files, up to 120 seconds total), create the fixed profile, and use **Export** to save `niarim_fixed_voice.voice.gguf`.
+3. Keep that file private. Do not add it to Git or upload it to a public GitHub Release.
+4. The repository helper command is `dart run tool/prepare_irodori_release_profile.dart <profile.gguf>`; it validates the GGUF header, copies to the ignored Android asset path, checks the size and prints a SHA-256 digest. A CI build needs a separately configured private delivery mechanism before it can receive this ignored file.
+
+**Current verification:** the release workflow successfully restored the upload signing key, downloaded dependencies, passed `flutter analyze`, and verified the production API/OAuth/AdMob configuration. The release APK step then stopped because this private profile was not present on the CI runner. Consequently, no release APK or Play AAB was produced or signature-verified.
+
 ## Tests required on a Play test track
 
 - [ ] Sign in and sign out with a clean test account. Confirm optional sign-in is explained and reviewers can reach sign-in-only features.
