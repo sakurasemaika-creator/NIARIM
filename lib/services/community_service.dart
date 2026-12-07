@@ -1784,14 +1784,14 @@ class CommunityService extends ChangeNotifier {
       final keyOf = feedUserKey;
       final worksToRead = [
         for (final id in authors)
-          if (id == me || !known ||
+          if (!known ||
               _feedWorks[id] == null ||
               _feedWorks[id]!.changedBy(keyOf(id), changes))
             id,
       ];
       final repostsToRead = [
         for (final id in authors)
-          if (id == me || !known ||
+          if (!known ||
               _feedReposts[id] == null ||
               _feedReposts[id]!.changedBy(keyOf(id), changes))
             id,
