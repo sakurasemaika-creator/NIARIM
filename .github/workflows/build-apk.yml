@@ -3,6 +3,7 @@ run-name: NIARIM Android ${{ inputs.build-type || 'release' }} APK · ${{ github
 
 # 手動ビルドと、ビルド定義を変更した際の署名付き APK の検証。
 # Google Play readiness: the push-triggered release path also produces and verifies the upload-key-signed AAB.
+# Irodori is optional in the public bundle; without the owner's private GGUF, Android system TTS remains the fallback.
 # 細かな修正ごとには起動せず、対象テスト・flutter analyze・必要な実キャプチャを先に完了し、
 # 一連の追加修正がすべて揃った最後に1回だけ起動する。
 on:
