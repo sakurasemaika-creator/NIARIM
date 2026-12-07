@@ -143,6 +143,7 @@ export interface Presence {
   authorPage: boolean;
   rankingAll: boolean;
   rankingBookmarks: boolean;
+  rankingReposts: boolean;
   rankingPeriods: Record<string, boolean>;
   rankingVisibility: boolean;
   metadata: number;
@@ -173,6 +174,7 @@ export async function presence(
     authorPage: await has(`/users/${work.authorId}/works?public=true`),
     rankingAll: await has("/ranking/all"),
     rankingBookmarks: await has("/ranking/bookmarks"),
+    rankingReposts: await has("/ranking/reposts"),
     rankingPeriods: periods,
     rankingVisibility: vis.json?.visibility?.[work.workId] === true,
     metadata: (await call(`/works/${work.workId}/metadata`)).status,
@@ -183,7 +185,7 @@ export async function presence(
 /** True when the work is in none of the public places for this reader. */
 export function hiddenEverywhere(p: Presence): boolean {
   return !p.latest && !p.searchTitle && !p.searchTag && !p.authorPage && !p.rankingAll &&
-    !p.rankingBookmarks && !Object.values(p.rankingPeriods).some(Boolean) && !p.rankingVisibility;
+    !p.rankingBookmarks && !p.rankingReposts && !Object.values(p.rankingPeriods).some(Boolean) && !p.rankingVisibility;
 }
 
 /** Puts a raw attribute on an item (for states only time or AWS produce). */
