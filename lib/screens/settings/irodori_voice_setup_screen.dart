@@ -149,13 +149,11 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       );
     }
 
-    final l10n = MaterialLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Irodori音声設定（開発者用）'),
         leading: BackButton(
           onPressed: _busy ? null : () => Navigator.maybePop(context),
-          tooltip: l10n.backButtonTooltip,
         ),
       ),
       body: ListView(
