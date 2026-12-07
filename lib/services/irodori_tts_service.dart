@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 
 /// On-device Irodori-TTS v4.1 Small-MF service. Only one developer-owned
 /// fixed voice profile is supported; user voice registration is not exposed.
@@ -22,8 +21,13 @@ class IrodoriTtsService {
   String? _voiceProfilePath;
 
   Future<Directory> _directory() async {
-    final support = await getApplicationSupportDirectory();
-    final directory = Directory('${support.path}/niarim_tts');
+    // Use the exact Android filesDir path validated by MainActivity's
+    // private-path guard, rather than relying on platform-specific path aliases.
+    final path = await _channel.invokeMethod<String>('getStorageDirectory');
+    if (path == null || path.isEmpty) {
+      throw StateError('Irodori private storage is unavailable.');
+    }
+    final directory = Directory(path);
     await directory.create(recursive: true);
     return directory;
   }
