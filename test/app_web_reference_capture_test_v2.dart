@@ -26,6 +26,8 @@ import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/widgets/ad_banner_widget.dart';
 import 'package:niarim/widgets/ad_banner_mock_widget.dart';
 
+import 'helpers/load_app_fonts.dart';
+
 // Reference screenshots intentionally show a paid-member layout. Production
 // PremiumService rightly rejects editable local flags, so this test supplies
 // an explicit in-memory preview fixture rather than bypassing Play checks.
@@ -262,6 +264,12 @@ void main() {
   }
 
   Future<void> loadFonts(WidgetTester tester) async {
+    // 同梱フォントは pubspec.yaml から読む共通ヘルパーに任せる。以前は
+    // ここで手書きの一覧（白光明朝・くらむぼん・Font Awesome・Material
+    // アイコン）だけを読んでおり、ハングル・簡体字のサブセット4つと
+    // DelaGothicOne・NiarimToolGlyphs が抜けていたため、ko・zh-Hans の
+    // 文字が豆腐（□）で焼かれていた（2026-12-08、サイト撮り直し）。
+    await loadAppFonts(tester);
     await tester.runAsync(() async {
       final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
       final assets = manifest.listAssets();
@@ -273,29 +281,12 @@ void main() {
         await loader.load();
       }
 
-      Future<void> loadSdkMaterialIcons() async {
-        final flutterRoot = Platform.environment['FLUTTER_ROOT'];
-        if (flutterRoot == null) return;
-        final file = File(
-          '$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-        );
-        if (!file.existsSync()) return;
-        final data = ByteData.sublistView(
-          Uint8List.fromList(await file.readAsBytes()),
-        );
-        final loader = FontLoader('MaterialIcons')
-          ..addFont(Future<ByteData>.value(data));
-        await loader.load();
-      }
-
+      // Font Awesome はパッケージ同梱フォントで pubspec の fonts: に
+      // 無いため、共通ヘルパーでは読まれない。別途ここで読む。
       await Future.wait([
-        loadFamily('HakkouMincho', 'assets/fonts/HakkouMincho.ttf'),
-        loadFamily('Kuramubon', 'assets/fonts/Kuramubon.otf'),
-        loadFamily('HakkouMincho', 'assets/fonts/HakkouMincho.ttf'),
         loadFamily('FontAwesomeSolid', 'fa-solid-900.ttf'),
         loadFamily('FontAwesomeRegular', 'fa-regular-400.ttf'),
         loadFamily('FontAwesomeBrands', 'fa-brands-400.ttf'),
-        loadSdkMaterialIcons(),
       ]);
     });
   }
@@ -590,9 +581,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         await settleAsync(tester);
         final pcBytes = await renderPng(1.0);
-        File(
-          '${dir.path}/webref_pc_$name$suffix.png',
-        ).writeAsBytesSync(pcBytes);
+        File('${dir.path}/webref_pc_$name$suffix.png')
+            .writeAsBytesSync(pcBytes);
       } finally {
         tester.view.physicalSize = phonePhysicalSize;
         tester.view.devicePixelRatio = phoneDevicePixelRatio;
@@ -756,9 +746,8 @@ void main() {
     WidgetTester tester,
   ) async {
     await bootToHome(tester);
-    GoRouter.of(
-      tester.element(find.byType(Scaffold).first),
-    ).push('/new-project');
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .push('/new-project');
     await tester.pump(const Duration(milliseconds: 650));
     expectClean(tester, '新規プロジェクト画面');
     final createButton = find.widgetWithText(
@@ -813,9 +802,8 @@ void main() {
     // control in every layout. Navigation itself is the stable contract used
     // by the real button (context.go('/timeline/<projectId>')), so reference
     // capture should not depend on a presentation label.
-    GoRouter.of(
-      tester.element(find.byType(Scaffold).first),
-    ).go('/timeline/$projectId');
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/timeline/$projectId');
     await tester.pump(const Duration(milliseconds: 700));
     consumeKnownTimelineOverflow(tester);
     // The frame thumbnails are drawn one by one with real time.
@@ -890,9 +878,8 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 800));
-    GoRouter.of(
-      tester.element(find.byType(Scaffold).first),
-    ).go('/canvas/${ids.projectId}');
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/canvas/${ids.projectId}');
     await tester.pump(const Duration(milliseconds: 700));
     await openTimeline(tester, projectId: ids.projectId);
     await tester.pump(const Duration(milliseconds: 700));
@@ -918,14 +905,12 @@ void main() {
     expectClean(tester, 'Canvas→SaveTree');
     await capture(tester, '06_save_tree');
 
-    GoRouter.of(
-      tester.element(find.byType(Scaffold).first),
-    ).go('/canvas/${ids.projectId}');
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/canvas/${ids.projectId}');
     await tester.pump(const Duration(milliseconds: 700));
     await openTimeline(tester, projectId: ids.projectId);
-    GoRouter.of(
-      tester.element(find.byType(Scaffold).first),
-    ).push('/export/${ids.projectId}');
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .push('/export/${ids.projectId}');
     await tester.pump(const Duration(milliseconds: 700));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 600)),
@@ -940,16 +925,14 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/settings');
     await tester.pump(const Duration(milliseconds: 650));
     expectClean(tester, '設定画面');
-    GoRouter.of(
-      tester.element(find.byType(Scaffold).first),
-    ).push('/settings/workspace');
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .push('/settings/workspace');
     await tester.pump(const Duration(milliseconds: 650));
     expectClean(tester, '設定→Workspace');
     await capture(tester, '08_workspace');
 
-    GoRouter.of(
-      tester.element(find.byType(Scaffold).first),
-    ).push('/settings/widget');
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .push('/settings/widget');
     await tester.pump(const Duration(milliseconds: 650));
     expectClean(tester, '設定→Widget');
     await capture(tester, '09_widget');
