@@ -452,7 +452,7 @@ class CommunityService extends ChangeNotifier {
     ];
     return [
       for (final id in ids)
-        if (byId(id) case final work? when !isAuthorBlocked(work.authorId))
+        if (byId(id) case final work? when isDiscoverableForViewer(work))
           work,
     ];
   }
