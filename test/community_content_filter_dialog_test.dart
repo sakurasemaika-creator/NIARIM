@@ -495,7 +495,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('another creator has no bookmark tab, own page keeps bookmarks', (
+  testWidgets('every author page has reposts; own page also keeps bookmarks', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -513,8 +513,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(TabBar), findsNothing);
-    expect(find.text('ブックマーク'), findsNothing);
+    expect(find.byType(TabBar), findsOneWidget);
+    final otherL10n = AppLocalizations.of(
+      tester.element(find.byType(CommunityAuthorWorksScreen)),
+    )!;
+    expect(find.text(otherL10n.communityAuthorTabReposts), findsOneWidget);
+    expect(find.text(otherL10n.communityAuthorTabBookmarks), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
