@@ -1,0 +1,48 @@
+# Irodori-TTS Android integration
+
+This branch now contains a native integration foundation. It is not yet the
+finished end-user feature: a fixed voice profile and physical-device test are
+still required.
+
+## Pinned model
+- Irodori-TTS v4.1 Small-MF, 4 MeanFlow steps.
+- speech.cpp revision `2897aa2b9726ac4a63d78e24ea4e89faa0e556a5` (0.12.0, MIT).
+- Q8_0 model size: 1,207,133,984 bytes.
+- SHA-256: `2d161b0bbcd74f906f6b07e03d031075f8ae916db1b8bd4daf16cb37b451086a`.
+- Source: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF
+
+The model is streamed to app-private storage and hash-verified before use.
+Weights and generated audio are never committed to Git.
+
+## Native path
+- speech.cpp is a pinned recursive submodule at `android/third_party/speech.cpp`.
+- CMake builds CPU-only `arm64-v8a` native code as `libniarim_irodori.so`.
+- JNI loads the GGUF, adds one fixed voice profile, requests Japanese (`ja`),
+  and writes 48 kHz mono PCM16 WAV.
+- The Android system TTS channel remains the fallback.
+- A debug-only provisioning method is intended for the app owner's own WAV.
+  It is unavailable in release builds; ordinary users cannot record/register voices.
+
+## Fixed voice profile still required
+The owner's reference WAV has not been supplied to this branch. Therefore
+`niarim_fixed_voice.voice.gguf` is intentionally not committed. The debug
+service helper can create it inside app-private storage from the owner's WAV.
+The release build must receive the final profile through a private build
+process; neither WAV nor profile should be uploaded to the public repository.
+
+## Build
+```sh
+git clone --recurse-submodules https://github.com/sakurasemaika-creator/NIARIM.git
+git submodule update --init --recursive
+```
+
+## Verification boundary
+- [x] speech.cpp/ggml ARM64 CPU cross-compile passed in Actions.
+- [x] App-native CMake and JNI load/profile/synthesis/unload methods added.
+- [x] Model URL, size and SHA-256 pinned; streamed download verification added.
+- [ ] Gradle app build with the recursive submodule.
+- [ ] JNI smoke test on a physical Android device.
+- [ ] Provision the fixed profile from the owner's recording.
+- [ ] Measure load, generation, RAM, heat and long-session stability.
+- [ ] Connect to the timeline dialog and verify system-TTS fallback.
+- [ ] Test project save/reopen, playback and export.
