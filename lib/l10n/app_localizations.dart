@@ -21604,6 +21604,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'選択範囲にする'**
   String get layerPanelMenuSelectionFromLayer;
+
+  /// No description provided for @privacyPolicyOnlineLink.
+  ///
+  /// In ja, this message translates to:
+  /// **'オンライン版のプライバシーポリシーを開く'**
+  String get privacyPolicyOnlineLink;
 }
 
 class _AppLocalizationsDelegate
@@ -21665,9 +21671,4 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
     'that was used.',
   );
 
-  /// No description provided for @privacyPolicyOnlineLink.
-  ///
-  /// In ja, this message translates to:
-  /// **'オンライン版のプライバシーポリシーを開く'**
-  String get privacyPolicyOnlineLink;
 }
