@@ -2,7 +2,7 @@ name: Irodori Flutter and Android app verification
 
 concurrency:
   group: irodori-flutter-verify-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
