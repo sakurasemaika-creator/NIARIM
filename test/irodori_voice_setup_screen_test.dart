@@ -56,23 +56,20 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: IrodoriVoiceSetupScreen()),
     );
-    await tester.pumpAndSettle();
-    // initState starts native capability and filesystem checks asynchronously;
-    // pump frames until the private profile probe has updated the UI.
-    for (var attempt = 0;
-        attempt < 30 &&
-            find.text('作成済み。タイムラインの読み上げで利用できます。')
-                .evaluate()
-                .isEmpty;
-        attempt++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+
+    // The readiness check crosses the platform channel and performs real
+    // filesystem I/O. FakeAsync's pump advances widget timers but does not
+    // deliver OS file-I/O completions; allow the real event loop to run.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump();
+
     expect(
       find.text('作成済み。タイムラインの読み上げで利用できます。'),
       findsOneWidget,
     );
     // The export control can be below the first viewport in this ListView.
-    // Scroll it into the built viewport before looking it up or tapping it.
     await tester.scrollUntilVisible(
       find.byKey(const Key('irodoriProfileExportButton')),
       240,
