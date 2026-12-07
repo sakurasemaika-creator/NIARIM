@@ -6,100 +6,112 @@
 
 ## 目的
 
-Irodori-TTS v4.1 Small-MF（4-step）とSmall（40-step）をAndroid端末で同じ条件で実行し、NIARIMの「標準品質 / 高品質」として採用できるかを判断する。本人が利用を許可した参照音声だけを端末内で処理し、入力文・録音音声を外部へ送信しない。
+Irodori-TTS v4.1 Small-MF（4-step）とSmall（40-step）をAndroid端末で同じ条件で実行し、NIARIMの「標準品質 / 高品質」として採用できるかを判断する。本人が利用を許可した参照音声だけを端末内で処理し、入力文・録音音声を外部送信しない。
 
-## 重要な方針変更（2026-12-07）
+## 実装方式の再選定（2026-12-07）
 
-初期案では第三者配布のMNNモデルパックを比較対象にしたが、配布物にはAndroid推論エンジン本体が含まれず、公開manifestでも音質・スマホ検証が未完了だった。そのため**MNNパックを現時点の主経路にはしない**。参考候補として記録に残す。
+### 現在の第一候補: speech.cpp C API + Android NDK + JNI
 
-現在の主経路は **ONNX Runtime Android（まずCPU）** とする。
+リポジトリ: https://github.com/nyosegawa/speech.cpp  
+固定revision: `2897aa2b9726ac4a63d78e24ea4e89faa0e556a5`  
+version: `0.12.0`  
+ライセンス: MIT
 
-理由:
-- Irodori v4.1 Small-MFとSmallの両方をONNX化した公開モデルが存在する。
-- 別のRust実装 `utyujinn/irodori-onnx` はv4.1-Small-MFの推論パイプラインをONNX Runtimeで実装し、CPU上のPyTorchとの一致試験を公開している。Android対応は未検証だが、既存のRustパイプラインをARM64 Android向けに移植する出発点がある。
-- MicrosoftはAndroid向けONNX Runtime AARとC/C++共有ライブラリの利用方法を公式に案内しており、Maven Centralに1.23.2がある。Rust側の `ort 2.0.0-rc.11` はONNX Runtime 1.23を対象にしているため、まずAPI/ABIの整合を確認する。
+確認できた機能:
+- `irodori-tts-mf`: Irodori-TTS v4.1-Small-MF、MeanFlow 4-step。
+- `irodori-tts`: Irodori-TTS v4.1-Small、Rectified Flow + CFG、既定40-step。
+- 同じC APIで両モデルをロード・実行できる。
+- 参照WAVから `speech_voice_make()` で再利用可能な声プロファイル（voice GGUF）を一度作成し、`speech_voice_add()` でモデルへ追加できる。
+- 両モデルのcodecが同じため、同じcodecのvoice fileを両モデルで再利用できる。
+- `speech_request_set_text()` と `speech_request_set_int(SPEECH_OPT_STEPS, ...)` 等で読み上げを指定し、`speech_synthesize()` のcallbackから48kHz mono float PCMを受け取れる。
+- CPUデバイスを明示し、使用スレッド数を設定できる。処理進捗とキャンセルのC APIもある。
+- ライブラリ自身はネットワークにアクセスせず、モデルファイルのパスを受け取る設計。モデルダウンロードはNIARIM側で管理する。
 
-ただし、**ONNX化済みモデルがあることはAndroid CPUで快適に動く証明ではない**。公開WebGPU実装者の日本語TTSツールは、計算時に約3GBのメモリを使用し、AndroidではGPUメモリを確保できない端末が多いため日本語TTSを停止している。これはWebGPU経路の制限であり、ONNX Runtime CPU経路の実測結果ではないが、Androidメモリ検証が最重要であることを示す。よって、WebGPUをそのままWebViewへ埋め込む案は採用しない。
+この経路ならRF/CFGのsamplerをNIARIM側で新規実装する必要がなく、2種類の品質を同じエンジンで比較できる。C APIは公開されており、JNIから呼び出すための薄いブリッジを作ればよい。
 
-## 比較対象モデル
+### まだ未確認のこと
 
-### ONNXモデル一式（Small-MF / Small共通）
+- speech.cppは公式配布のAndroidバイナリ・Android対応保証を提供していない。今回はAndroid NDKでARM64 CPU版を自前クロスビルドできるか試す。
+- CIでのcross compile成功は、Galaxy実機でライブラリをロードできることや、モデルがRAMに収まることを証明しない。
+- Android CPU実行の速度・電力・発熱・メモリ使用量は未測定。Apple M5 MetalやRTX 2080 Vulkanの公表値をAndroidへ当てはめない。
+- JNIからモデルファイルをロードし、実際にWAVを書き出す実機テストは次の段階。現在のJNI probeはruntime/C APIのバージョンを返すだけで、まだ音声合成処理は実装していない。
 
-配布元: https://huggingface.co/ryusei-46/Irodori-TTS-v4.1-ONNX-WebGPU
+## 比較対象と初期モデル候補
 
-| ファイル群 | 用途 | 公開サイズ |
-|---|---|---:|
-| `shared/encoder.onnx` | テキスト / キャプション符号化 | 644 MB |
-| `shared/duration.onnx` | 発話長予測 | 44 MB |
-| `shared/decoder.onnx` | 潜在表現から48kHz波形へ | 167 MB |
-| `shared/dac_encoder.onnx` | 参照音声符号化 | 56 MB |
-| `shared/speaker.onnx` | 話者表現生成 | 122 MB |
-| `dit-meanflow/dit.onnx` | Small-MF DiT | 749 MB |
-| `dit-rf/dit.onnx` | Small DiT | 734 MB |
-| `tokenizer/` | tokenizer / 分割表など | 約7 MB |
-
-※各ONNXグラフの重みは外部データファイルに分離されている。重みはFP16保存だが、公開READMEでは計算はFP32と記載されている。W8/W4 INT8/INT4モデルと同じものではない。
-
-| NIARIM上の候補 | モデル | サンプラー | 既定ステップ |
+| NIARIM品質 | speech.cpp model ID | 上流モデル | 既定step |
 |---|---|---|---:|
-| 標準品質 | v4.1-Small-MF | MeanFlow | 4 |
-| 高品質 | v4.1-Small | Rectified Flow + CFG | 40 |
+| 標準品質 | `irodori-tts-mf` | v4.1-Small-MF | 4 |
+| 高品質 | `irodori-tts` | v4.1-Small | 40 |
 
-README記載の推論アルゴリズム:
-- MeanFlow: 4回のDiT推論。時刻1→0を等間隔に進める。
-- RF: 40回のDiT推論。所定の時刻以降はCFG分岐をバッチ処理する。
-- 参照音声を使う場合、48kHz monoへ前処理し、DAC encoder→speaker encoder→duration/DiT conditioningへ渡す。
-- どちらもデコーダからmono 48kHz PCMを生成する。
+speech.cppのモデルカードにあるファイルサイズ:
 
-標準のみを入れる場合も約1.7GBの初回取得が必要。標準と高品質のDiTを両方保存すると、共通ファイルを共有して合計約2.5GBになる。巨大ファイルはNIARIM Gitにコミットせず、revision固定・再開可能ダウンロード・SHA-256検証・ライセンス同梱を前提にする。
+| モデル | F16 | Q8_0 | Q6_K | Q5_K | Q4_K |
+|---|---:|---:|---:|---:|---:|
+| Small-MF | 1.92GB | 1.21GB | 1.04GB | 0.95GB | 0.86GB |
+| Small | 1.91GB | 1.20GB | 1.03GB | 0.94GB | 0.86GB |
 
-## Androidで再利用できる推論コード
+初期のAndroid PoCは両方Q8_0で比較する。まず同等の量子化精度で速度と音質差を測る。容量が問題になる端末ではQ5_K / Q4_Kも別に比較する。公表CERはseedによって1〜2ポイント程度変動し、MFではさらに変わるため、一つのseedの数値だけで量子化形式を決めない。codecはどのweight typeでもF32で保持される。
 
-### Rust / ONNX Runtime
+モデル配布・ライセンス:
+- Small-MF: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF
+- Small: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-GGUF
+- speech.cpp model docs: https://github.com/nyosegawa/speech.cpp/blob/main/docs/models/irodori-tts.md
+
+モデルはアプリへ同梱せず、初回利用時にprivate filesへダウンロードする。revision、ファイルサイズ、SHA-256を固定・検証する。2種類は同時にRAMへロードせず、品質を切り替えるときは現在のmodelをunloadしてから次のmodelをloadする。ダウンロード済みファイルはストレージ容量の範囲で保持し、ユーザーが削除できるようにする。
+
+## 速度・品質に関する既存ベンチマーク
+
+speech.cppの公開ベンチマークはApple M5 Metal / RTX 2080 Vulkanであり、Android CPUの値ではない。参考情報としてのみ使う。
+
+- Small-MF Q8_0: Apple M5 MetalのRTFx 9.7、20文ベンチCER 9.0%。
+- Small Q8_0: Apple M5 MetalのRTFx 5.2、20文ベンチCER 3.5%。
+- Small 40-step F16のApple M5 Metal RTFxは2.9。Q8_0の40-step・Android CPUのRTFxは公開値なし。
+- Smallの16-stepモードは40-stepより速く、Apple M5 MetalでRTFx 4.9。ただしNIARIMの初期「高品質」は40-stepを基準とし、16-stepは後日追加候補として別評価する。
+- これらのRTFxは生成音声の秒数 ÷ 処理時間。RTFxが1を超えると、生成処理が実時間より速い。GPUでの値であり、スマホの実測値ではない。
+
+MFは短文で速度面の利点が大きい一方、100文字前後・18秒以上の長い一文で読みが乱れることがある。句読点で短い文に分割して生成する。各requestは最大30秒・256 tokensであるため、NIARIM側でも文単位に分割し、voice profileを各チャンクで指定する。
+
+voice fileは同一codecのSmall-MF / Small間で共有可能。参照音声は本人の許可を得た自分の録音だけを使い、端末外へ送信しない。speech.cppのIrodori実装はwatermarkをサポートしないため、NIARIMは合成音声であることをUI・素材情報等で明示する。
+
+## Androidへの統合設計
+
+1. Android NDKでspeech.cppのCPU backendを `arm64-v8a` 向けにビルドする。
+2. `libspeech.so` と、JNI APIを呼ぶ `libniarim_irodori` をAndroid appに組み込む。
+3. 新しいMethodChannel `com.niarim.niarim/irodori_tts` を作る。既存 `com.niarim.niarim/text_to_speech` は維持する。
+4. voice file作成、Small-MF / Smallのモデルロード、voice登録、WAV生成、進捗・キャンセル、model unloadをKotlin/JNI側へ実装する。
+5. 出力は48kHz mono WAVとして既存の素材登録フローへ渡す。既存のTimelineダイアログや素材登録は、ネイティブWAV生成が正常になってから再利用する。
+6. 端末のRAM、空き容量、ABI、model load実績、thermal status、ウォームアップ実績を使うTTS専用利用可否判定を用意する。既存PerformanceServiceのCPUコア数プリセットだけで判定しない。
+7. 低メモリ・非対応端末・モデル取得失敗時はアプリを落とさず、既存AndroidシステムTTSへフォールバックする。
+8. R8有効release build、JNI load、model load/unload、連続生成、OOM・クラッシュを確認する。
+
+## Rust / ONNX Runtimeは代替候補として保持
 
 リポジトリ: https://github.com/utyujinn/irodori-onnx  
-固定する参照revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
+revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
 
-確認済み内容:
-- v4.1-Small-MF（MeanFlow 4-step）に対するRust推論クレート `irodori-tts`。
-- ONNX Runtimeを使用し、テキスト正規化、tokenizer、duration予測、DiTサンプリング、codec decode、参照音声登録を含む。
-- `EngineConfig.cuda_device = None` でCPU推論を選べる。
-- 参照音声から `VoiceRegistrar` で話者状態を作り、`Voice` として保存・再利用できる。
-- 公開READMEではONNX Runtime CPUとPyTorchの比較において、合成latent相対誤差4.2e-6、波形相関1.000000を報告。
-- MITライセンス。モデル重みのライセンスと倫理制限は別途遵守する。
+このRustクレートはSmall-MF（4-step）用のONNX Runtime CPU推論パイプラインと参照音声登録を実装しているが、確認できたのはMFのみ。Smallの40-step RF + CFGは別途実装が必要で、speech.cppより実装が分かれる。このため現在は第二候補とし、ARM64ビルド検証の結果やspeech.cppのNDK互換性によって再評価する。Rust用compile probeも検証ブランチに残してあるが、初回ビルドはAndroid SDKセットアップ段階で止まっており、Rustのコンパイルエラーではない。
 
-未確認:
-- Android NDK ARM64でのクロスコンパイル。
-- Android同梱ONNX Runtime 1.23.xとの動的ロード。
-- Android端末での演算子互換性、RAM、速度、熱、長時間安定性。
-- このRust実装のONNXファイル構成は上記RyuseiのWebGPU用ファイル構成と同一と仮定しない。モデルファイルを混ぜず、まずどちらか一方のexport/graph名/入出力shapeに揃える。
+## 既存NIARIMコードの接続点
 
-### 40-stepモデルについて
-
-現状のRustクレートはMeanFlow用であり、`steps=40` と指定するだけでSmallのRFモデルへ切り替わるわけではない。RFは別のDiTとCFG計算を必要とする。40-stepを高品質モードとして実装するには、Small用DiTグラフの入力・出力と条件分岐を確認し、RF Euler + CFGを別経路として実装する必要がある。
-
-## Android統合方針
-
-- 推論ランタイム: ONNX Runtime Android 1.23.x（最初はCPU Execution Provider）。
-- 言語: 既存Flutter UIからMethodChannelを介してKotlinへ、モデル推論はRust JNIブリッジで実行する案を第一候補とする。
-- ABI: まず `arm64-v8a`。非対応ABIは既存AndroidシステムTTSへフォールバック。
-- 既存の `com.niarim.niarim/text_to_speech` と `AndroidTtsService` は変更・削除しない。専用チャネル `com.niarim.niarim/irodori_tts` に分離する。
-- 既存の読み上げUIと素材・タイムライン登録処理は、ネイティブ生成した正常なWAVを渡せる段階で再利用する。
-- モデルはアプリのprivate files領域へ取得する。モデルの版・ファイルサイズ・SHA-256をマニフェストで検証し、破損時は当該ファイルを破棄して再取得する。
-- 参照音声はユーザーが選んだ自分の音声のみ。話者プロファイルは端末内に保存し、アカウント同期やクラウド送信はしない。
-- メモリ・空き容量・ABI・初回ロード・ウォームアップ実績を用いるTTS専用利用可否判定を追加する。既存PerformanceServiceのCPUコア数プリセットだけで判定しない。
-- 低メモリ・非対応端末でアプリ全体を落とさない。TTS機能のみ利用不可として既存システムTTSへ戻す。
-- R8を有効にしたreleaseビルドも確認する。ONNX Runtime Java APIを直接使う場合は公式指定のkeepルールが必要か確認する。
+- 現行Android標準TTS: `lib/services/android_tts_service.dart`
+- 既存Android MethodChannel / system TTS: `android/app/src/main/kotlin/com/niarim/niarim/MainActivity.kt`
+- 読み上げダイアログと素材・タイムライン登録: `lib/screens/timeline/timeline_screen.dart`
+- UI失敗テスト: `test/timeline_read_aloud_dialog_test.dart`
+- 現行パフォーマンス判定: `lib/services/performance_service.dart`
+- R8設定: `android/app/proguard-rules.pro`
+- Android C++ compile probe: `android/irodori_cpp_poc/`
+- Android Rust compile probe（代替候補）: `android/irodori_poc/`
 
 ## ベンチマーク仕様
 
 ### 固定条件
 
-- 同一Android端末、OS、アプリbuild、電源/省電力設定。
-- 同一の本人の参照音声（まず30秒程度の明瞭な日本語録音を候補とし、同じファイルを再利用）。
-- 同じテキスト、caption/style、音量正規化、出力フォーマット（mono 48kHz PCM/WAV）。
-- 最初はCPU 4スレッドで測り、その後1/2/4スレッドを比較する。CPU・GPU実行経路の数値を混ぜない。
-- 4-stepと40-stepは、それぞれ正しい対応グラフを使用する。MeanFlowモデルへ40ステップを設定して高品質と呼ばない。
+- 同一Android端末、OS、app build、電源/省電力設定。
+- 同一の本人の参照音声。同じファイルを各モデルに使う。
+- 同じテキスト、同じ声プロファイル、同じcaption/style、同じ音量正規化、48kHz mono WAV。
+- CPU 4スレッドを最初の条件にし、必要に応じて1/2/4スレッドを比較。
+- Small-MFは4-step、Smallは40-stepのdefaultを使う。16-stepは別条件として記録。
+- モデルロード時間と生成時間を分ける。
 
 ### 固定テスト文
 
@@ -107,22 +119,22 @@ README記載の推論アルゴリズム:
 2. 日常文: 「今日は新しいアニメーションを作ります。完成したら、音声と映像を合わせて確認しましょう。」
 3. 読み分け: 「明日は一日中晴れる予定です。六月一日に、二十人で会場へ行きます。」
 4. 英数字: 「NIARIM v4.1、48 kHz、Android、MNN、ONNX Runtimeの動作を確認します。」
-5. 長文: 200〜250文字の固定文。モデルの最大トークン/秒数制約内に収める。
+5. 長文: 200〜250文字の固定文。MFの長文読み乱れを避けるため、句読点で分割した複数のチャンクも測る。
 
 ### 記録項目
 
 | 指標 | 記録方法 |
 |---|---|
-| モデル取得 | 総バイト数、所要時間、再開・再試行の成功 |
-| モデルロード | cold / warmの所要時間 |
-| 参照音声登録 | 初回所要時間、保存profileのサイズ、再ロード時間 |
-| 生成時間 | 生成音声の長さとwall time、初回とwarm後5回の中央値・最小・最大 |
+| モデル取得 | バイト数、所要時間、再開・再試行、SHA-256 |
+| cold / warm load | モデルロード所要時間、voice file登録所要時間 |
+| voice作成 | 参照音声からvoice GGUFの初回作成時間、profileサイズ |
+| 生成時間 | wall time、音声長、初回とwarm後5回の中央値・最小・最大 |
 | RTF | wall time ÷ 生成音声の長さ |
 | メモリ | PSS / native heap / Java heap / 最大値 |
 | 安定性 | OOM、クラッシュ、ハング、WAV破損、連続生成の劣化 |
 | 熱 | Thermal statusと生成時間の変動 |
 | 音質 | 同音量A/B試聴、読み誤り、声質類似、自然さ、ノイズ |
-| 互換性 | Android版、端末型番、ABI、CPUスレッド数、ORT版 |
+| 互換性 | Android版、端末型番、ABI、CPUスレッド、speech.cpp revision、GGUF type |
 
 ### 暫定合格条件
 
@@ -131,34 +143,28 @@ README記載の推論アルゴリズム:
 - 高品質版は標準版より自然さ・読み精度・話者類似のいずれかで明確な改善があり、待ち時間との釣り合いが取れる。
 - 端末要件（ABI/RAM/空き容量/最低OS）を実測に基づき説明できる。
 - エラー時に既存の読み上げ機能が使える。
+- 端末メモリに応じて片方ずつロードし、model切替後に不要なnative memoryを解放できる。
 
-## 既存NIARIMコードの接続点
-
-- 現行Android標準TTS: `lib/services/android_tts_service.dart`
-- 既存Android MethodChannel: `android/app/src/main/kotlin/com/niarim/niarim/MainActivity.kt`
-- 読み上げダイアログと素材・タイムライン登録: `lib/screens/timeline/timeline_screen.dart`
-- UI失敗テスト: `test/timeline_read_aloud_dialog_test.dart`
-- 現行パフォーマンス判定: `lib/services/performance_service.dart`
-- R8設定: `android/app/proguard-rules.pro`
-
-## 作業状況
+## 作業状況（2026-12-07時点）
 
 - [x] `dev_branch` の基点を確認
 - [x] 既存TTSサービス・MethodChannel・タイムライン素材追加経路を確認
 - [x] 専用検証ブランチを作成
 - [x] MNNモデルパックが推論エンジンを含まない点を確認し、主経路から外した
-- [x] v4.1 Small-MF / Smallを両方含むONNXモデルパックを確認
-- [x] Android WebGPUではメモリ制約があることを確認
-- [x] CPU動作可能なRust/ONNX Runtime推論実装（Small-MF）の存在を確認
-- [ ] RustクレートをAndroid NDK ARM64へクロスコンパイル
-- [ ] Android ONNX Runtimeとの動的ロードを確認
-- [ ] Small-MF（4-step）JNI PoCを実装
-- [ ] Small（40-step RF + CFG）の推論経路を実装
-- [ ] 同一モデル形式・tokenizer・graph namesの整合性を検証
-- [ ] 同一端末で標準/高品質を比較
-- [ ] 必要なTTS専用メモリ判定とダウンロード管理を実装
+- [x] 両品質を単一のC APIで扱えるspeech.cppを確認
+- [x] 参照音声voice fileの作成・Small/MF間共有・48kHz出力APIを確認
+- [x] CMake / JNI compile probeを追加
+- [x] Android ARM64 compile workflowを追加
+- [ ] Android SDK / NDKセットアップをCI runnerで成功させる
+- [ ] speech.cppのAndroid ARM64 CPU buildを成功させる
+- [ ] Android実機でJNI library load / API version smoke test
+- [ ] GGUFをダウンロード・SHA-256検証・ロードする処理を実装
+- [ ] 自分の参照音声からvoice fileを作成し、Small-MFとSmallへ追加する処理を実装
+- [ ] 48kHz WAV生成・キャンセル・進捗取得を実装
+- [ ] 同一端末で標準/高品質の速度・RAM・音質を比較
+- [ ] 必要なTTS専用性能判定、モデルダウンロード管理、ライセンス表示を実装
 - [ ] Android release/R8ビルド、既存TTS回帰試験を実施
 
 ## 現段階の結論
 
-ONNX Runtime Android + Rust JNIが最も再利用可能性の高い経路だが、まだAndroid端末で動作が確認されたわけではない。最初の実装マイルストーンは「ARM64 Android向けに推論クレートをコンパイルし、Android同梱ONNX Runtimeをロードできること」。これが通るまで既存UIや本番TTSサービスは変更しない。
+2品質を同じ実装で扱えるspeech.cpp C APIを第一候補とし、Android NDKでのARM64 CPU buildを検証する。現時点のC++ JNI probeはruntime情報を返すだけで、まだ音声生成PoCではない。ビルド・実機ロード・model load・voice registration・wav生成を順に検証してから、本番UIへ接続する。
