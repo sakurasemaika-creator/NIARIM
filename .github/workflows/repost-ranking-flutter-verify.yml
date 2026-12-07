@@ -5,10 +5,16 @@ on:
     paths:
       - ".github/workflows/repost-ranking-flutter-verify.yml"
       - "lib/screens/community/community_screen.dart"
+      - "lib/screens/community/community_author_works_screen.dart"
+      - "lib/l10n/*.arb"
+      - "lib/l10n/app_localizations*.dart"
       - "lib/services/api/community_api.dart"
       - "lib/services/community_service.dart"
       - "lib/models/community_work.dart"
       - "test/community_api_test.dart"
+      - "test/community_following_feed_changes_test.dart"
+      - "test/community_service_test.dart"
+      - "test/community_content_filter_dialog_test.dart"
       - "test/community_ranking_*.dart"
   workflow_dispatch:
 
@@ -34,10 +40,21 @@ jobs:
         run: |
           flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings \
             lib/screens/community/community_screen.dart \
+            lib/screens/community/community_author_works_screen.dart \
+            lib/l10n/app_localizations.dart \
+            lib/l10n/app_localizations_ja.dart \
+            lib/l10n/app_localizations_en.dart \
+            lib/l10n/app_localizations_ko.dart \
+            lib/l10n/app_localizations_es.dart \
+            lib/l10n/app_localizations_fr.dart \
+            lib/l10n/app_localizations_zh.dart \
             lib/services/api/community_api.dart \
             lib/services/community_service.dart \
             lib/models/community_work.dart \
             test/community_api_test.dart \
+            test/community_following_feed_changes_test.dart \
+            test/community_service_test.dart \
+            test/community_content_filter_dialog_test.dart \
             test/community_ranking_blocked_author_test.dart \
             test/community_ranking_layout_test.dart \
             test/community_ranking_pages_test.dart \
