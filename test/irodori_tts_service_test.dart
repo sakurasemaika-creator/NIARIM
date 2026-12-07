@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/services/irodori_tts_service.dart';
 
@@ -110,6 +112,66 @@ void main() {
         IrodoriTtsService.validateReferenceWavs(List<File>.filled(33, emptyPath)),
         throwsArgumentError,
       );
+    });
+  });
+
+
+  group('Irodori interrupted profile provisioning recovery', () {
+    const channel = MethodChannel('com.niarim.niarim/irodori_tts');
+
+    test('restores the previous profile and removes interrupted temp files', () async {
+      final directory = await Directory.systemTemp.createTemp('irodori_recovery_');
+      try {
+        final backup = File('${directory.path}/${IrodoriTtsService.voiceFileName}.old');
+        final staging = File('${directory.path}/${IrodoriTtsService.voiceFileName}.new');
+        final reference = File('${directory.path}/voice_reference_123456_1.wav');
+        await backup.writeAsBytes([0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
+        await staging.writeAsBytes([0x47, 0x47, 0x55, 0x46, 9, 9, 9, 9]);
+        await reference.writeAsBytes([1, 2, 3]);
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'getStorageDirectory') return directory.path;
+          return null;
+        });
+
+        await IrodoriTtsService.instance.recoverInterruptedVoiceProvisioningArtifacts();
+
+        final profile = File('${directory.path}/${IrodoriTtsService.voiceFileName}');
+        expect(await profile.exists(), isTrue);
+        expect(await backup.exists(), isFalse);
+        expect(await staging.exists(), isFalse);
+        expect(await reference.exists(), isFalse);
+        expect(await profile.readAsBytes(), [0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
+      } finally {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+        await directory.delete(recursive: true);
+      }
+    });
+
+    test('keeps an installed profile and discards an obsolete backup', () async {
+      final directory = await Directory.systemTemp.createTemp('irodori_recovery_current_');
+      try {
+        final profile = File('${directory.path}/${IrodoriTtsService.voiceFileName}');
+        final backup = File('${profile.path}.old');
+        await profile.writeAsBytes([0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
+        await backup.writeAsBytes([0x47, 0x47, 0x55, 0x46, 5, 6, 7, 8]);
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'getStorageDirectory') return directory.path;
+          return null;
+        });
+
+        await IrodoriTtsService.instance.recoverInterruptedVoiceProvisioningArtifacts();
+
+        expect(await profile.exists(), isTrue);
+        expect(await backup.exists(), isFalse);
+        expect(await profile.readAsBytes(), [0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
+      } finally {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+        await directory.delete(recursive: true);
+      }
     });
   });
 

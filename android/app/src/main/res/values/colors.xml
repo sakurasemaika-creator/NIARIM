@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8" ?>
-<resources>
-    <color name="ic_launcher_background">#FF5C7A</color>
-    <!-- MIRANIMA の紙色。Android 12 以降のシステムスプラッシュ画面の背景に使う。 -->
-    <color name="miranima_paper">#fffdf8</color>
-    <!-- Fallback label color before the widget's runtime theme colors are applied. -->
-    <color name="widget_fallback_foreground">#FFFFFFFF</color>
-</resources>

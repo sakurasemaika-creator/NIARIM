@@ -80,6 +80,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
     var supported = false;
     var ready = false;
     try {
+      await _service.recoverInterruptedVoiceProvisioningArtifacts();
       supported = await _service.isRuntimeSupported();
       // Exporting an existing profile only reads a private GGUF file and
       // must remain possible even when the device is temporarily memory-tight.
