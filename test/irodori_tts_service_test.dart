@@ -22,6 +22,11 @@ void main() {
         contains('Irodori-TTS-v4.1-Small-GGUF/resolve/main/'));
   });
 
+  test('quality step counts are distinct and pinned', () {
+    expect(IrodoriTtsService.standardModelSteps, 4);
+    expect(IrodoriTtsService.highQualityModelSteps, 40);
+  });
+
   test('both qualities share the one fixed owner voice profile', () {
     expect(IrodoriTtsService.voiceFileName,
         'niarim_fixed_voice.voice.gguf');

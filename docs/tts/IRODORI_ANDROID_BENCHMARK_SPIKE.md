@@ -34,9 +34,11 @@ version: `0.12.0`
 - speech.cppは公式配布のAndroidバイナリ・Android対応保証を提供していない。今回はAndroid NDKでARM64 CPU版を自前クロスビルドできるか試す。
 - CIでのcross compile成功は、Galaxy実機でライブラリをロードできることや、モデルがRAMに収まることを証明しない。
 - Android CPU実行の速度・電力・発熱・メモリ使用量は未測定。Apple M5 MetalやRTX 2080 Vulkanの公表値をAndroidへ当てはめない。
-- JNIのモデルロード・声プロファイル生成・日本語音声合成・WAV書き出しのコードは実装済み。ARM64 JNIのCIクロスビルドも成功したが、実機でのロード・生成・速度・メモリ・発熱は未検証。
+- JNIのモデルロード・声プロファイル生成・日本語音声合成・WAV書き出しのコードは実装済み。標準4-stepと高品質40-stepの選択、両モデル別のダウンロード・SHA-256検証も実装済み。ARM64 JNIのCIクロスビルドは成功したが、最新の両品質統合APKのビルド確認と、Galaxy実機でのロード・生成・速度・メモリ・発熱は未検証。
 
 ## 比較対象と初期モデル候補
+
+実装済みのタイムラインUIでは、標準品質（Small-MF 4-step）と高品質（Small 40-step）を選択できる。両モデルは同じ固定voice profileを共有し、品質選択時には前のモデルをunloadしてから選択モデルをロードする。
 
 | NIARIM品質 | speech.cpp model ID | 上流モデル | 既定step |
 |---|---|---|---:|

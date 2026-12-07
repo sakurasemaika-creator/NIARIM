@@ -50,6 +50,8 @@ class IrodoriTtsService {
 
   // Backwards-compatible manifest constants for the default standard model.
   static const String modelFileName = 'Irodori-TTS-866M-MF-v4.1-Q8_0.gguf';
+  static const int standardModelSteps = 4;
+  static const int highQualityModelSteps = 40;
   static const int modelSizeBytes = 1207133984;
   static const String modelSha256 = '2d161b0bbcd74f906f6b07e03d031075f8ae916db1b8bd4daf16cb37b451086a';
   static const String modelUrl = 'https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF/resolve/main/$modelFileName?download=true';
@@ -397,11 +399,14 @@ class IrodoriTtsService {
       );
     }
     try {
-      await _channel.invokeMethod<bool>('loadModel', {
+      final loaded = await _channel.invokeMethod<bool>('loadModel', {
         'modelPath': model.path,
         'voicePath': voice.path,
         'threads': threads.clamp(1, 16),
       });
+      if (loaded != true) {
+        throw StateError('Irodori-TTS reported that the model was not loaded.');
+      }
       _loaded = true;
       _loadedModelPath = model.path;
     } catch (_) {

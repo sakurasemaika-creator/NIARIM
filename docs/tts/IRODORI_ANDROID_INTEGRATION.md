@@ -5,14 +5,22 @@ The native integration and release-profile handoff are implemented on
 fixed voice profile generated from the owner's reference recordings. A
 physical Galaxy smoke test remains necessary before public release.
 
-## Pinned model
-- Irodori-TTS v4.1 Small-MF, 4 MeanFlow steps.
+## Pinned models
+- **Standard:** Irodori-TTS v4.1 Small-MF, MeanFlow 4-step, Q8_0.
+  - File: `Irodori-TTS-866M-MF-v4.1-Q8_0.gguf`
+  - Size: 1,207,133,984 bytes.
+  - SHA-256: `2d161b0bbcd74f906f6b07e03d031075f8ae916db1b8bd4daf16cb37b451086a`
+  - Source: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF
+- **High Quality:** Irodori-TTS v4.1 Small, Euler 40-step, Q8_0.
+  - File: `Irodori-TTS-859M-v4.1-Q8_0.gguf`
+  - Size: 1,199,474,528 bytes.
+  - SHA-256: `293668c68ed2eec670d69c8c30d570410eedd14678acbdb1a80b3d03117c1600`
+  - Source: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-GGUF
 - speech.cpp revision `2897aa2b9726ac4a63d78e24ea4e89faa0e556a5` (0.12.0, MIT).
-- Q8_0 model size: 1,207,133,984 bytes.
-- SHA-256: `2d161b0bbcd74f906f6b07e03d031075f8ae916db1b8bd4daf16cb37b451086a`.
-- Source: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF
+- Both models use the same v4.1 voice-profile format, so one owner profile is shared.
+- Each selected quality is downloaded to a separate app-private file and SHA-256-verified. If both are downloaded, they use about 2.4 GB of storage.
 
-The model is streamed to app-private storage and hash-verified before use.
+Weights and generated audio are never committed to Git.
 Weights and generated audio are never committed to Git.
 
 ## Native path
@@ -20,8 +28,10 @@ Weights and generated audio are never committed to Git.
 - CMake builds CPU-only `arm64-v8a` native code as `libniarim_irodori.so`.
 - Other ABIs package a small unsupported-backend JNI stub, so the app remains
   installable and uses the existing Android system TTS fallback there.
-- JNI loads the GGUF, adds one fixed voice profile, requests Japanese (`ja`),
-  and writes 48 kHz mono PCM16 WAV. The model remains loaded while the
+- JNI loads the selected GGUF, adds the same fixed voice profile, requests Japanese (`ja`),
+  and writes 48 kHz mono PCM16 WAV. The timeline selector chooses Standard (4-step)
+  or High Quality (40-step); switching quality unloads the previous model before
+  loading the selected one. The model remains loaded while the
   read-aloud dialog stays open (so a retry is responsive) and is unloaded
   after the dialog closes to release its large native memory footprint.
 - The debug-only profile creator accepts 1–32 reference WAVs. JNI uses
@@ -85,7 +95,7 @@ git submodule update --init --recursive
 ## Verification boundary
 - [x] speech.cpp/ggml ARM64 CPU cross-compile passed in Actions.
 - [x] App-native CMake and JNI load/profile/synthesis/unload methods added.
-- [x] Model URL, size and SHA-256 pinned; streamed download verification added.
+- [x] Standard 4-step and High Quality 40-step model URLs, sizes and SHA-256 hashes pinned; separate streamed download verification added.
 - [x] Irodori, speech.cpp, ggml and the codec base-model licenses are registered
   in the app's standard open-source license page.
 - [ ] Gradle app build with JNI-only target selection and current multi-reference JNI bridge.
