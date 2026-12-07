@@ -121,26 +121,100 @@ jstring makeVoice(JNIEnv* env, jobject, jstring modelArg, jstring refArg, jstrin
     speech_load_params_free(params);
     return toJava(env, s == SPEECH_OK ? "" : errorText(s));
 }
+std::vector<std::string> splitJapaneseText(const std::string& text) {
+    std::vector<std::string> chunks;
+    std::string current;
+    size_t characters = 0;
+
+    for (size_t offset = 0; offset < text.size();) {
+        const unsigned char lead = static_cast<unsigned char>(text[offset]);
+        size_t width = 1;
+        if ((lead & 0xe0) == 0xc0) width = 2;
+        else if ((lead & 0xf0) == 0xe0) width = 3;
+        else if ((lead & 0xf8) == 0xf0) width = 4;
+        if (offset + width > text.size()) width = 1;
+
+        const std::string codepoint = text.substr(offset, width);
+        current += codepoint;
+        ++characters;
+        offset += width;
+
+        const bool sentenceBoundary =
+            codepoint == "。" || codepoint == "！" || codepoint == "？" ||
+            codepoint == "!" || codepoint == "?" || codepoint == "、" ||
+            codepoint == "，" || codepoint == "," || codepoint == "；" ||
+            codepoint == ";" || codepoint == "\n" || codepoint == "\r";
+        // Small-MF can lose clarity in long unpunctuated clauses. Keep chunks
+        // comfortably below the model's 256-token / roughly 100-char region.
+        if (sentenceBoundary || characters >= 80) {
+            if (!current.empty()) chunks.push_back(current);
+            current.clear();
+            characters = 0;
+        }
+    }
+    if (!current.empty()) chunks.push_back(current);
+    return chunks;
+}
+
 jstring synthesize(JNIEnv* env, jobject, jstring textArg, jstring outputArg, jdouble speed, jint steps) {
     const std::string text = fromJava(env, textArg), output = fromJava(env, outputArg);
-    if (text.empty() || output.empty() || !std::isfinite(speed) || speed < 0.25 || speed > 4.0 || steps < 1 || steps > 16)
+    if (text.empty() || output.empty() || !std::isfinite(speed) ||
+        speed < 0.25 || speed > 4.0 || steps < 1 || steps > 16) {
         return toJava(env, "invalid_argument: text, output, speed or steps are invalid");
+    }
+
     std::lock_guard<std::mutex> lock(g_mutex);
     if (!g_model) return toJava(env, "model_not_loaded");
-    speech_request* request = nullptr;
-    speech_status s = speech_request_new(g_model, &request);
-    if (s != SPEECH_OK || !request) return toJava(env, errorText(s));
-    s = speech_request_set_text(request, text.c_str());
-    if (s == SPEECH_OK) s = speech_request_set_string(request, SPEECH_OPT_VOICE, kVoiceName);
-    if (s == SPEECH_OK) s = speech_request_set_string(request, SPEECH_OPT_LANGUAGE, "ja");
-    if (s == SPEECH_OK) s = speech_request_set_int(request, SPEECH_OPT_STEPS, steps);
-    if (s == SPEECH_OK) s = speech_request_set_float(request, SPEECH_OPT_SPEED, speed);
-    Audio audio;
-    if (s == SPEECH_OK) s = speech_synthesize(request, onAudio, &audio);
-    speech_request_free(request);
-    if (s != SPEECH_OK) return toJava(env, audio.oom ? "out_of_memory: audio buffer allocation failed" : errorText(s));
-    return toJava(env, writeWav(output, audio.samples, g_sample_rate) ? "" : "io: WAV output failed");
+
+    const std::vector<std::string> chunks = splitJapaneseText(text);
+    if (chunks.empty()) return toJava(env, "invalid_argument: no speech text remains after splitting");
+
+    Audio combined;
+    const size_t silenceSamples = static_cast<size_t>(g_sample_rate * 0.12);
+    for (size_t index = 0; index < chunks.size(); ++index) {
+        speech_request* request = nullptr;
+        speech_status status = speech_request_new(g_model, &request);
+        if (status != SPEECH_OK || !request) return toJava(env, errorText(status));
+
+        status = speech_request_set_text(request, chunks[index].c_str());
+        if (status == SPEECH_OK) {
+            status = speech_request_set_string(request, SPEECH_OPT_VOICE, kVoiceName);
+        }
+        if (status == SPEECH_OK) {
+            status = speech_request_set_string(request, SPEECH_OPT_LANGUAGE, "ja");
+        }
+        if (status == SPEECH_OK) {
+            status = speech_request_set_int(request, SPEECH_OPT_STEPS, steps);
+        }
+        if (status == SPEECH_OK) {
+            status = speech_request_set_float(request, SPEECH_OPT_SPEED, speed);
+        }
+
+        Audio piece;
+        if (status == SPEECH_OK) status = speech_synthesize(request, onAudio, &piece);
+        const std::string failure = status == SPEECH_OK
+            ? std::string()
+            : (piece.oom ? "out_of_memory: audio buffer allocation failed" : errorText(status));
+        speech_request_free(request);
+        if (status != SPEECH_OK) return toJava(env, failure);
+        if (piece.samples.empty()) return toJava(env, "empty_audio: Irodori returned no samples");
+
+        try {
+            if (!combined.samples.empty()) {
+                combined.samples.insert(
+                    combined.samples.end(), silenceSamples, 0.0f);
+            }
+            combined.samples.insert(
+                combined.samples.end(), piece.samples.begin(), piece.samples.end());
+        } catch (...) {
+            return toJava(env, "out_of_memory: could not join speech segments");
+        }
+    }
+
+    return toJava(env, writeWav(output, combined.samples, g_sample_rate)
+        ? "" : "io: WAV output failed");
 }
+
 void unload(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(g_mutex);
     speech_model_free(g_model);
