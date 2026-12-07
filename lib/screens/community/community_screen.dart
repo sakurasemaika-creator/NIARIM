@@ -880,10 +880,15 @@ class _CommunityScreenState extends State<CommunityScreen>
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.commonCancel),
           ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, controller.text.trim()),
-            child: Text(l10n.commonSave),
+          // 空の名前では保存できない（押しても無言で閉じるだけだった）。
+          ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => FilledButton(
+              onPressed: controller.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(dialogContext, controller.text.trim()),
+              child: Text(l10n.commonSave),
+            ),
           ),
         ],
       ),
@@ -2184,8 +2189,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                                     ),
                                 ],
                                 onChanged: (period) {
-                                  if (period == null || period == _period)
+                                  if (period == null || period == _period) {
                                     return;
+                                  }
                                   setState(() {
                                     _period = period;
                                     _resetPage(1);

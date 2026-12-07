@@ -605,6 +605,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('saved search cannot be saved with an empty name', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = CommunityService();
+    await tester.pumpWidget(host(service));
+    await tester.pumpAndSettle();
+    await selectSearch(tester);
+    final l10n = l10nOf(tester);
+    await tapVisible(
+      tester,
+      find.byKey(const Key('communitySavedSearchAccordion')),
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const Key('communitySaveCurrentSearchButton')),
+    );
+    final saveButton = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(FilledButton, l10n.commonSave),
+    );
+    await tester.enterText(
+      find.byKey(const Key('communitySavedSearchName')),
+      '',
+    );
+    await tester.pump();
+    expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('communitySavedSearchName')),
+      'あとで見る',
+    );
+    await tester.pump();
+    expect(tester.widget<FilledButton>(saveButton).onPressed, isNotNull);
+    await tapVisible(tester, saveButton);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('あとで見る'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'search history saves criteria, restores draft and confirms deletion',
     (tester) async {
