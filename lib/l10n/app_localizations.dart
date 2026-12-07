@@ -11949,6 +11949,12 @@ abstract class AppLocalizations {
   /// **'広告の同意設定を変更'**
   String get privacyPolicyAdConsentButton;
 
+  /// No description provided for @privacyPolicyOnlineLink.
+  ///
+  /// In ja, this message translates to:
+  /// **'オンライン版のプライバシーポリシーを開く'**
+  String get privacyPolicyOnlineLink;
+
   /// No description provided for @tipsPcDexLayoutTitle.
   ///
   /// In ja, this message translates to:
