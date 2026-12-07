@@ -107,19 +107,62 @@ jstring loadModel(JNIEnv* env, jobject, jstring modelArg, jstring voiceArg, jint
     g_model = candidate;
     return toJava(env, "");
 }
-jstring makeVoice(JNIEnv* env, jobject, jstring modelArg, jstring refArg, jstring voiceArg, jint threads) {
-    const std::string modelPath = fromJava(env, modelArg), refPath = fromJava(env, refArg), voicePath = fromJava(env, voiceArg);
-    if (modelPath.empty() || refPath.empty() || voicePath.empty() || threads < 1 || threads > 16)
-        return toJava(env, "invalid_argument: model, reference WAV, profile output and threads are required");
+jstring makeVoice(JNIEnv* env, jobject, jstring modelArg, jobjectArray refsArg, jstring voiceArg, jint threads) {
+    const std::string modelPath = fromJava(env, modelArg), voicePath = fromJava(env, voiceArg);
+    if (modelPath.empty() || voicePath.empty() || !refsArg || threads < 1 || threads > 16)
+        return toJava(env, "invalid_argument: model, reference WAVs, profile output and threads are required");
+
+    const jsize referenceCount = env->GetArrayLength(refsArg);
+    if (referenceCount < 1 || referenceCount > 32)
+        return toJava(env, "invalid_argument: choose between 1 and 32 reference WAV files");
+
     std::lock_guard<std::mutex> lock(g_mutex);
-    speech_load_params* params = nullptr;
-    speech_status s = speech_load_params_new(&params);
-    if (s != SPEECH_OK || !params) return toJava(env, errorText(s));
-    s = speech_load_params_set_device(params, "cpu");
-    if (s == SPEECH_OK) s = speech_load_params_set_threads(params, threads);
-    if (s == SPEECH_OK) s = speech_voice_make(modelPath.c_str(), refPath.c_str(), voicePath.c_str(), params);
-    speech_load_params_free(params);
-    return toJava(env, s == SPEECH_OK ? "" : errorText(s));
+    speech_load_params* loadParams = nullptr;
+    speech_voice_params* voiceParams = nullptr;
+    speech_status status = speech_load_params_new(&loadParams);
+    if (status == SPEECH_OK && !loadParams) status = SPEECH_ERROR_OUT_OF_MEMORY;
+    if (status == SPEECH_OK) status = speech_load_params_set_device(loadParams, "cpu");
+    if (status == SPEECH_OK) status = speech_load_params_set_threads(loadParams, threads);
+    if (status == SPEECH_OK) {
+        status = speech_voice_params_new(&voiceParams);
+        if (status == SPEECH_OK && !voiceParams) status = SPEECH_ERROR_OUT_OF_MEMORY;
+    }
+
+    // Keep every path alive until speech_voice_make_from() has consumed the
+    // ordered references; the C API encodes each reference separately.
+    std::vector<std::string> referencePaths;
+    if (status == SPEECH_OK) {
+        try {
+            referencePaths.reserve(static_cast<size_t>(referenceCount));
+            for (jsize index = 0; index < referenceCount && status == SPEECH_OK; ++index) {
+                jstring item = static_cast<jstring>(env->GetObjectArrayElement(refsArg, index));
+                if (!item) {
+                    status = SPEECH_ERROR_INVALID_ARGUMENT;
+                    break;
+                }
+                std::string path = fromJava(env, item);
+                env->DeleteLocalRef(item);
+                if (path.empty()) {
+                    status = SPEECH_ERROR_INVALID_ARGUMENT;
+                    break;
+                }
+                referencePaths.push_back(std::move(path));
+                status = speech_voice_params_add_reference(
+                    voiceParams, referencePaths.back().c_str());
+            }
+        } catch (...) {
+            status = SPEECH_ERROR_OUT_OF_MEMORY;
+        }
+    }
+
+    if (status == SPEECH_OK) {
+        status = speech_voice_make_from(
+            modelPath.c_str(), voiceParams, voicePath.c_str(), loadParams);
+    }
+    const std::string error = status == SPEECH_OK ? std::string() : errorText(status);
+    speech_voice_params_free(voiceParams);
+    speech_load_params_free(loadParams);
+    return toJava(env, error);
 }
 std::vector<std::string> splitJapaneseText(const std::string& text) {
     std::vector<std::string> chunks;
@@ -230,7 +273,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     const JNINativeMethod methods[] = {
         {const_cast<char*>("nativeRuntimeInfo"), const_cast<char*>("()Ljava/lang/String;"), reinterpret_cast<void*>(runtimeInfo)},
         {const_cast<char*>("nativeLoadModel"), const_cast<char*>("(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"), reinterpret_cast<void*>(loadModel)},
-        {const_cast<char*>("nativeCreateVoiceProfile"), const_cast<char*>("(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"), reinterpret_cast<void*>(makeVoice)},
+        {const_cast<char*>("nativeCreateVoiceProfile"), const_cast<char*>("(Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"), reinterpret_cast<void*>(makeVoice)},
         {const_cast<char*>("nativeSynthesizeToFile"), const_cast<char*>("(Ljava/lang/String;Ljava/lang/String;DI)Ljava/lang/String;"), reinterpret_cast<void*>(synthesize)},
         {const_cast<char*>("nativeUnloadModel"), const_cast<char*>("()V"), reinterpret_cast<void*>(unload)},
     };
