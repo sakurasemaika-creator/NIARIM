@@ -975,7 +975,11 @@ class _CommunityScreenState extends State<CommunityScreen>
         _sort == order &&
         service.hasMoreRanking) {
       if (!await service.loadMoreRanking(
-        period, sortBookmarks: order != _RankingSort.reposts)) break;
+        period,
+        sortBookmarks: order != _RankingSort.reposts,
+      )) {
+        break;
+      }
     }
   }
 
