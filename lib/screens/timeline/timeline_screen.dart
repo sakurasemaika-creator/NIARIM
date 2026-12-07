@@ -484,7 +484,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
   bool _isPlaying = false;
   // プレビュー再生をループさせるかどうか。既定はON（従来どおり最終フレーム
   // から先頭へ戻って再生し続ける）。OFFの場合は最終フレームで自動停止する。
-  final bool _loopEnabled = true;
+  // 再生コントロール横のループボタンで切り替える。
+  bool _loopEnabled = true;
   // dispose()内でcontext.read<ProjectService>()を呼ぶと、画面が他の
   // ウィジェットツリーの一括破棄に巻き込まれた際（例：GoRouterの
   // go()によるスタック置き換えで前の画面がまとめて破棄されるケース）に
@@ -4530,34 +4531,65 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final fps = projectFps > 0 ? projectFps : 24;
     final timeStyle = PlaybackTransportBar.timeStyle(context);
     // 上はシークバーにそのまま続け、下だけ少し空ける。
+    // 再生の操作の右端にループ切替を置く。作品詳細のループボタンと同じ
+    // 見た目（繰り返しアイコン・ONのときだけ差し色・同じ文言）にする。
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-      child: PlaybackTransportBar(
-        playing: _isPlaying,
-        currentTime: ValueListenableBuilder<int>(
-          valueListenable: _currentFrameNotifier,
-          builder: (_, frame, _) => Text(
-            '${(frame / fps).toStringAsFixed(1)}s',
-            key: const Key('timelineCurrentSeconds'),
-            style: timeStyle,
+      child: Row(
+        children: [
+          Expanded(
+            child: PlaybackTransportBar(
+              playing: _isPlaying,
+              currentTime: ValueListenableBuilder<int>(
+                valueListenable: _currentFrameNotifier,
+                builder: (_, frame, _) => Text(
+                  '${(frame / fps).toStringAsFixed(1)}s',
+                  key: const Key('timelineCurrentSeconds'),
+                  style: timeStyle,
+                ),
+              ),
+              totalTime: Text(
+                '${(_totalFrames / fps).toStringAsFixed(1)}s',
+                key: const Key('timelineTotalSeconds'),
+                style: timeStyle,
+              ),
+              startTooltip: l10n.timelineSkipToStart,
+              backTooltip: l10n.timelineStepBack,
+              playTooltip: l10n.commonPlay,
+              pauseTooltip: l10n.commonPause,
+              forwardTooltip: l10n.timelineStepForward,
+              endTooltip: l10n.timelineSkipToEnd,
+              onStart: () => setState(() => _currentFrame = 0),
+              onBack: _stepFramePrevious,
+              onPlayPause: _togglePlay,
+              onForward: _stepFrameNext,
+              onEnd: () => setState(() => _currentFrame = _totalFrames - 1),
+            ),
           ),
-        ),
-        totalTime: Text(
-          '${(_totalFrames / fps).toStringAsFixed(1)}s',
-          key: const Key('timelineTotalSeconds'),
-          style: timeStyle,
-        ),
-        startTooltip: l10n.timelineSkipToStart,
-        backTooltip: l10n.timelineStepBack,
-        playTooltip: l10n.commonPlay,
-        pauseTooltip: l10n.commonPause,
-        forwardTooltip: l10n.timelineStepForward,
-        endTooltip: l10n.timelineSkipToEnd,
-        onStart: () => setState(() => _currentFrame = 0),
-        onBack: _stepFramePrevious,
-        onPlayPause: _togglePlay,
-        onForward: _stepFrameNext,
-        onEnd: () => setState(() => _currentFrame = _totalFrames - 1),
+          Semantics(
+            toggled: _loopEnabled,
+            child: IconButton(
+              key: const Key('timelineLoopButton'),
+              onPressed: () => setState(() => _loopEnabled = !_loopEnabled),
+              icon: Icon(
+                Icons.repeat,
+                color: _loopEnabled
+                    ? AccentTextTheme.of(context)
+                    : scheme.onSurfaceVariant,
+              ),
+              tooltip: _loopEnabled
+                  ? l10n.timelineLoopOnTooltip
+                  : l10n.timelineLoopOffTooltip,
+              iconSize: 20,
+              constraints: const BoxConstraints.tightFor(
+                width: kPlaybackTransportHeight,
+                height: kPlaybackTransportHeight,
+              ),
+              visualDensity: VisualDensity.standard,
+            ),
+          ),
+        ],
       ),
     );
   }
