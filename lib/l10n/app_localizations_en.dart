@@ -6967,9 +6967,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
 
   @override
-  String get privacyPolicyOnlineLink => "Open the online privacy policy";
-
-  @override
   String get tipsPcDexLayoutTitle =>
       'Wide screens auto-switch to the full PC Mode (DeX) layout';
 
@@ -13379,4 +13376,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layerPanelMenuSelectionFromLayer => 'Make selection from layer';
+
+@override
+  String get privacyPolicyOnlineLink => "Open the online privacy policy";
 }

@@ -7082,9 +7082,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
 
   @override
-  String get privacyPolicyOnlineLink => "Abrir la política de privacidad en línea";
-
-  @override
   String get tipsPcDexLayoutTitle =>
       'En pantallas anchas se activa el modo PC (DeX)';
 
@@ -13562,4 +13559,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get layerPanelMenuSelectionFromLayer =>
       'Crear selección desde la capa';
+
+@override
+  String get privacyPolicyOnlineLink => "Abrir la política de privacidad en línea";
 }

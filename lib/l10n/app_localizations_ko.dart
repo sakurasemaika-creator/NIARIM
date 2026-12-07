@@ -6696,9 +6696,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
 
   @override
-  String get privacyPolicyOnlineLink => "온라인 개인정보 처리방침 열기";
-
-  @override
   String get tipsPcDexLayoutTitle => '넓은 화면에서는 PC 모드(DeX)의 본격적인 레이아웃으로';
 
   @override
@@ -12524,4 +12521,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get layerPanelMenuSelectionFromLayer => '선택 영역으로 만들기';
+
+@override
+  String get privacyPolicyOnlineLink => "온라인 개인정보 처리방침 열기";
 }
