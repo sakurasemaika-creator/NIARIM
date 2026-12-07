@@ -93,6 +93,17 @@ jobs:
           echo "NIARIM_UPLOAD_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
           echo "NIARIM_UPLOAD_STORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Regenerate the Flutter plugin registrant for the Release variant
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The intentional missing-profile probe above invokes Flutter once in
+          # Release mode and can leave a GeneratedPluginRegistrant.java that
+          # still lists dev_dependencies (notably integration_test). Remove
+          # this generated-only file so the real Release build regenerates the
+          # registrant from the Release plugin set before javac runs.
+          rm -f android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+
       - name: Build signed Android ARM64 release APK with R8 enabled
         run: flutter build apk --release --no-pub --target-platform android-arm64
 
@@ -102,4 +113,5 @@ jobs:
         run: |
           rm -f android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf
           rm -f "$RUNNER_TEMP/niarim-release-smoke.jks"
+          rm -f "$RUNNER_TEMP/niarim-fixed-voice-smoke.gguf"
           echo "The smoke APK is intentionally not uploaded as a release artifact."
