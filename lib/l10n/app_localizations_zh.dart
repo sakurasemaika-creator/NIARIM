@@ -6578,6 +6578,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyPolicyAdConsentButton => '变更广告同意设置';
 
   @override
+  String get privacyPolicyOnlineLink => '打开在线隐私政策';
+
+  @override
   String get tipsPcDexLayoutTitle => '宽屏环境会自动切换为PC模式（DeX）的专业布局';
 
   @override
@@ -18862,6 +18865,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get privacyPolicyArt9Body =>
       '1. 使用者得就開發者所保有之本人個人資料，請求告知利用目的、查閱、更正、補充或刪除、停止利用或消除，以及停止提供予第三方。請聯絡下列窗口。開發者於確認為本人後，將依法令及時處理。不收取手續費。\n2. 有關本政策及個人資料處理之申訴與諮詢，亦可透過下列窗口提出。\n3. 居住於歐洲經濟區（EEA）、英國、美國部分州等地區之使用者，得行使居住地法令所定之權利（查閱、更正、刪除、限制處理、資料可攜、異議、撤回同意、向監管機關申訴等）。開發者為提供使用者所要求之功能（履行契約）及防止不當行為（正當利益）而處理第7條之資訊。開發者為回應詢問（正當利益）而處理第4項所述之詢問與電子郵件資訊。廣告個人化依使用者於第3條所述同意表單中選擇之設定。開發者不出售個人資料。\n4. 透過官方網站之聯絡表單送出之詢問，將以電子郵件送達開發者。此外，為處理詢問，對於此等詢問及直接寄至 support@miranima-studio.com 之電子郵件，開發者會將姓名、電子郵件地址、詢問之類型與內容（電子郵件為主旨與內文）、受理之日期與時間，以及附件之名稱、類型與大小，儲存於開發者之伺服器（日本東京區域），但不儲存附件本身。儲存於伺服器之內容，自受理起滿1年後自動刪除。\n有關本政策之相關詢問，請透過下列聯絡方式與我們聯繫。\nsupport@miranima-studio.com';
+
+  @override
+  String get privacyPolicyOnlineLink => '開啟線上私隱政策';
 
   @override
   String get privacyPolicyAdConsentButton => '變更廣告同意設定';

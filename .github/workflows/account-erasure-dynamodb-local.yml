@@ -9,6 +9,8 @@ on:
       - "backend/src/lib/auth.ts"
       - "backend/src/lib/dynamo.ts"
       - "backend/test/account-erasure-dynamodb-local.test.ts"
+      - "backend/test/plaza-e2e-erasure-dynamodb-local.test.ts"
+      - "backend/test/e2e/localPlaza.ts"
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +24,7 @@ concurrency:
 jobs:
   erasure:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       dynamodb-local:
         image: amazon/dynamodb-local:2.6.1
@@ -46,3 +48,8 @@ jobs:
           NIARIM_DYNAMODB_LOCAL_TESTS: "1"
           AWS_EC2_METADATA_DISABLED: "true"
         run: npx vitest run test/account-erasure-dynamodb-local.test.ts --reporter verbose
+      - name: Verify account deletion over HTTP and erase every linked record
+        env:
+          NIARIM_PLAZA_E2E_DYNAMODB: "http://127.0.0.1:8000"
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: npx vitest run test/plaza-e2e-erasure-dynamodb-local.test.ts --reporter verbose

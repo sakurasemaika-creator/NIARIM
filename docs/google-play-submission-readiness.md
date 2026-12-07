@@ -15,6 +15,10 @@ This checklist separates source-code evidence from actions that must be complete
 - [x] Google Play Billing is used for digital Premium purchases and the backend verifies purchases with Google Play.
 - [x] An account-deletion API route exists; the external deletion flow verifies Google identity and enqueues server-side erasure.
 
+## Automated scan status and finding triage
+
+The 2026-12-07 CI preflight passed all 18 NIARIM-specific checks, and both pinned scanner processes completed. The scan emitted zero critical findings. Several High/Medium findings were traced to false-positive text matches; the remaining Play Console Data safety form and account-specific tester requirement are tracked separately. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
+
 ## Values to enter or confirm in Play Console
 
 | Play Console field | Value / action |
@@ -51,6 +55,10 @@ For a **personal developer account created after 2023-11-13**, Google Play requi
 - Testing for new personal developer accounts: https://support.google.com/googleplay/android-developer/answer/14151465
 - User Data / privacy and account deletion: https://support.google.com/googleplay/android-developer/topic/9858052
 - Data safety section: https://support.google.com/googleplay/android-developer/answer/10787469
+
+## Live verification still required
+
+The source repository confirms that the privacy and account-deletion pages are implemented and that Cloudflare has a configured worker/domain deployment. The live external pages have not yet been verified through a real public HTTP session in this workstream. Before submission, open both URLs in a clean browser session and test the Google sign-in, challenge cookie, request submission, status polling, and final completion screen.
 
 ## Scope and sign-off
 

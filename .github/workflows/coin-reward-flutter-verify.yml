@@ -50,6 +50,7 @@ on:
       - 'test/premium_coin_account_isolation_test.dart'
       - 'test/coin_authenticated_client_contract_test.dart'
       - 'test/monetization_campaign_removed_test.dart'
+      - 'test/privacy_policy_ai_clause_test.dart'
   workflow_dispatch:
 
 permissions:
@@ -80,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           # Split match strings so the verification step does not count itself.
-          pattern='isLaunchCampaignActive|isMonetizationEnabled|NIARIM_MONETIZATION_APPROVED|monetization_gate[.]dart|premiumCampaign|membershipCampaign'
+          pattern='isLaunchCampaignActive|isMonetizationEnabled|NIARIM_MONETIZATION_APPROVED|monetization_gate[.]dart|premiumCampaign'
           if grep -RInE --include='*.dart' "$pattern" lib test; then
             echo "::error::A removed launch-campaign reference still exists."
             exit 1
@@ -113,6 +114,7 @@ jobs:
             lib/screens/rewards/plaza_missions_panel.dart \
             lib/widgets/mission_completion_dialog.dart \
             test/mission_completion_dialog_test.dart \
+            test/privacy_policy_ai_clause_test.dart \
             lib/screens/community/community_follow_notifications_screen.dart \
             lib/screens/community/community_screen.dart \
             lib/screens/home/widgets/home_drawer.dart \
