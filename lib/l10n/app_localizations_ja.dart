@@ -12452,7 +12452,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get layerPanelMenuSelectionFromLayer => '選択範囲にする';
 
-
   @override
   String get privacyPolicyOnlineLink => 'オンライン版のプライバシーポリシーを開く';
 }

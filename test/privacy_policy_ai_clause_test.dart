@@ -56,10 +56,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final l10n = lookupAppLocalizations(locale);
-      final onlineLabel = locale.scriptCode == 'Hant'
-          ? '開啟線上私隱政策'
-          : l10n.privacyPolicyOnlineLink;
-      expect(find.text(onlineLabel), findsOneWidget);
+      expect(find.text(l10n.privacyPolicyOnlineLink), findsOneWidget);
       final clause = find.text(entry.value);
       expect(clause, findsOneWidget);
       final art2 = find.text(l10n.privacyPolicyArt2Body);

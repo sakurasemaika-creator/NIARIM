@@ -13376,7 +13376,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get layerPanelMenuSelectionFromLayer => 'Make selection from layer';
 
-
   @override
   String get privacyPolicyOnlineLink => 'Open the online privacy policy';
 }

@@ -59,11 +59,7 @@ class _OnlinePrivacyPolicyButton extends StatelessWidget {
         }
       },
       icon: const Icon(Icons.open_in_new),
-      label: Text(
-        Localizations.localeOf(context).scriptCode == 'Hant'
-            ? '開啟線上私隱政策'
-            : l10n.privacyPolicyOnlineLink,
-      ),
+      label: Text(l10n.privacyPolicyOnlineLink),
     );
   }
 }
