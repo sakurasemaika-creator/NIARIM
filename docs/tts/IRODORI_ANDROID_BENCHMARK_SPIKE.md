@@ -1,7 +1,7 @@
 # Irodori-TTS Android benchmark spike
 
 作成日: 2026-12-07  
-対象ブランチ: `feature/irodori-tts-android-benchmark`  
+対象ブランチ: `dev_branch`  
 基点: `dev_branch` / `9dddb4ce3b38be6a685412554a28dc477a6a1fb9`
 
 ## 目的
@@ -165,7 +165,10 @@ revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
 - [x] メモリ/ABI判定とモデルダウンロード進捗表示を追加
 - [x] Flutter解析・Irodoriモデル設定テスト・タイムライン読み上げ回帰テストをCIで通過
 - [x] ARM64 JNI本体とx86_64フォールバックJNIのAndroid NDKビルドをCIで通過
-- [ ] Gradle経由のAndroid debug APKビルド完了を確認する（CI実行中）
+- [x] GradleのCMake targetをJNI共有ライブラリに限定し、host CLI / checksのビルドを回避する設定を追加
+- [x] 参照音声から作成したGGUF固定プロファイルのSAF書き出しを追加
+- [x] ローカル非公開assetへのprofile配置スクリプトとrelease時のGGUF検証を追加
+- [ ] Gradle経由のAndroid debug APKビルドをCIで確認する
 - [ ] CoeFontから元録音を受け取れるか確認し、本人の参照音声からvoice fileを作成する
 - [ ] Galaxy実機で音声生成・プロジェクト保存/再読込・再生・書き出しを確認
 - [ ] 同一端末で標準/高品質の速度・RAM・音質を比較（Small 40-stepは別途実装が必要）
@@ -173,4 +176,4 @@ revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
 
 ## 現段階の結論
 
-Androidではspeech.cpp C APIを使うSmall-MFの音声合成経路を実装し、ARM64 native cross-buildとFlutter/Dartの静的解析・単体テスト・タイムライン回帰テストまで確認できている。残る主要なゲートはGradle APKビルドの完了、Galaxy実機でのネイティブロードと音声生成、本人の参照録音からのvoice profile作成、速度・RAM・発熱・音質測定である。Small 40-stepは今後の比較対象であり、現時点のアプリ統合には含まれていない。
+Androidではspeech.cpp C APIを使うSmall-MFの音声合成経路を実装し、ARM64 native cross-buildとFlutter/Dartの静的解析・単体テスト・タイムライン回帰テストまで確認できている。残る主要なゲートはGradle APKビルドのCI確認、Galaxy実機でのネイティブロードと音声生成、本人の参照録音からのvoice profile作成・ローカルrelease assetへの配置、速度・RAM・発熱・音質測定である。Small 40-stepは今後の比較対象であり、現時点のアプリ統合には含まれていない。

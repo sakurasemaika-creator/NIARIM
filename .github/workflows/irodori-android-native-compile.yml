@@ -3,7 +3,7 @@ name: Irodori Android native compile probe
 on:
   push:
     branches:
-      - feature/irodori-tts-android-benchmark
+      - dev_branch
     paths:
       - "android/irodori_poc/**"
       - ".github/workflows/irodori-android-native-compile.yml"

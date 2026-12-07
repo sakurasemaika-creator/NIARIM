@@ -3,7 +3,7 @@ name: Irodori speech.cpp Android ARM64 probe
 on:
   push:
     branches:
-      - feature/irodori-tts-android-benchmark
+      - dev_branch
     paths:
       - "android/irodori_cpp_poc/**"
       - "android/app/src/main/kotlin/com/niarim/niarim/IrodoriCppNative.kt"

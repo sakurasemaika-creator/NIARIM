@@ -62,6 +62,7 @@ jobs:
           lib/screens/settings/irodori_voice_setup_screen.dart
           lib/screens/settings/settings_screen.dart
           lib/router.dart
+          tool/prepare_irodori_release_profile.dart
           test/irodori_tts_service_test.dart
           test/timeline_read_aloud_dialog_test.dart
           --no-fatal-infos
