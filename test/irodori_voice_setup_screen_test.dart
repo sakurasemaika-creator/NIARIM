@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/screens/settings/irodori_voice_setup_screen.dart';
+import 'package:niarim/services/irodori_tts_service.dart';
 
 const _irodori = MethodChannel('com.niarim.niarim/irodori_tts');
 
@@ -18,8 +19,6 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('irodori-profile-export-');
     storage = Directory('${root.path}/niarim_tts')..createSync();
-    profile = File('${storage.path}/niarim_fixed_voice.voice.gguf');
-    await profile.writeAsString('GGUF-owner-profile', flush: true);
     exportCalls = 0;
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -44,6 +43,12 @@ void main() {
               );
           }
         });
+
+    // Resolve the profile through the same service getter used by the screen,
+    // so the fixture always matches the singleton's effective private path.
+    profile = await IrodoriTtsService.instance.voiceProfileFile;
+    await profile.parent.create(recursive: true);
+    await profile.writeAsString('GGUF-owner-profile', flush: true);
   });
 
   tearDown(() async {
@@ -53,15 +58,21 @@ void main() {
   });
 
   Future<void> openScreen(WidgetTester tester) async {
+    // Prove the actual singleton service can see the generated fixture before
+    // the widget starts its asynchronous readiness probe.
+    final storedProfileReady = await tester.runAsync(
+      () => IrodoriTtsService.instance.hasStoredFixedVoiceProfile(),
+    );
+    expect(storedProfileReady, isTrue);
+
     await tester.pumpWidget(
       const MaterialApp(home: IrodoriVoiceSetupScreen()),
     );
 
     // The readiness check crosses the platform channel and performs real
-    // filesystem I/O. FakeAsync's pump advances widget timers but does not
-    // deliver OS file-I/O completions; allow the real event loop to run.
+    // filesystem I/O. Allow the real event loop to deliver those completions.
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );
     await tester.pump();
 
