@@ -1255,6 +1255,43 @@ class _TimelineScreenState extends State<TimelineScreen> {
     _pauseAllMedia();
   }
 
+  /// Moves playback to [sceneId], resetting the frame and the loaded
+  /// clips. A scene change rebuilds the screen (the preview reads the
+  /// scene at build time); the frame and clip selection are left alone
+  /// (unlike [_forgetSceneState], which clears those too).
+  void _movePlaybackToScene(String sceneId) {
+    setState(() {
+      _selectedSceneId = sceneId;
+      _currentFrame = 0;
+      _clipsLoadedForSceneId = null;
+      _audioClips.clear();
+      _videoClips.clear();
+      _imageClips.clear();
+      _textClips.clear();
+    });
+  }
+
+  /// Moves playback to the next scene. Returns false when there is no
+  /// next scene.
+  bool _advancePlaybackScene() {
+    final ps = context.read<ProjectService>();
+    final scenes = ps.scenesOf(widget.projectId);
+    final index = scenes.indexWhere((s) => s.id == _selectedSceneId);
+    if (index < 0 || index + 1 >= scenes.length) return false;
+    _movePlaybackToScene(scenes[index + 1].id);
+    return true;
+  }
+
+  /// Moves the preview to [frame] of [sceneId]. A scene change rebuilds
+  /// and reloads the clips; a frame-only move just notifies the frame
+  /// listeners (the preview and the seek bar).
+  void _movePlaybackTo(String sceneId, int frame) {
+    if (sceneId != _selectedSceneId) {
+      _movePlaybackToScene(sceneId);
+    }
+    _currentFrame = frame;
+  }
+
   void _togglePlay() {
     if (_isPlaying) {
       _playTimer?.cancel();
@@ -1284,34 +1321,97 @@ class _TimelineScreenState extends State<TimelineScreen> {
       _playTimer = Timer.periodic(
         Duration(microseconds: (1000000 / (output ?? fps)).round()),
         (timer) {
-          final total = _totalFrames;
           final step = timer.tick - played;
           if (step <= 0) return;
           played = timer.tick;
-          if (!_loopEnabled && _currentFrame >= total - 1) {
-            // ループOFF：最終フレームに到達したらそこで自動停止する。
-            timer.cancel();
-            setState(() => _isPlaying = false);
-            _pauseAllMedia();
-            return;
-          }
           if (step > 1) _playbackSkips.value += step - 1;
           // ここはsetStateを使わない。再生位置に追従する必要があるのは
           // プレビューとシークバーだけで、その2つは
           // _currentFrameNotifierをValueListenableBuilderで購読している。
           // setStateにすると、フレーム一覧・各トラック・シーンタブまで
           // 含めた画面全体を毎秒24〜60回作り直すことになる。
+          // シーンをまたぐときだけsetStateする（プレビューはシーンを
+          // ビルド時に読むため、シーンを変えるには作り直しが要る）。
           if (timing != null && outputFrame != null) {
+            // 書き出しのフレームレートでのプレビュー：outputFrameは
+            // 出力コマを数え、それが示す元コマは全シーン通しで数える。
+            // シーンの境目を越えたら次のシーンへ移り、最後のシーンの
+            // 終わりではループONなら先頭へ戻り、OFFなら最終コマで止まる。
             outputFrame = outputFrame! + step;
-            var frame = timing.sourceFrameOf(outputFrame!) - sceneStart;
-            if (frame >= total) {
-              // Round to the scene's start again, as the work's rate does.
-              outputFrame = timing.firstOutputFrom(sceneStart);
-              frame = timing.sourceFrameOf(outputFrame!) - sceneStart;
+            var sourcePos = timing.sourceFrameOf(outputFrame!);
+            final scenes = ps.scenesOf(widget.projectId);
+            if (scenes.isEmpty) return;
+            var projectTotal = ExportTiming.sourceFrames(scenes);
+            if (projectTotal <= 0) projectTotal = 1;
+            if (sourcePos >= projectTotal) {
+              if (!_loopEnabled) {
+                final last = scenes.last;
+                timer.cancel();
+                setState(() {
+                  _isPlaying = false;
+                  _selectedSceneId = last.id;
+                  _currentFrame = math.max(0, last.frames.length - 1);
+                  _clipsLoadedForSceneId = null;
+                  _audioClips.clear();
+                  _videoClips.clear();
+                  _imageClips.clear();
+                  _textClips.clear();
+                });
+                _pauseAllMedia();
+                return;
+              }
+              sourcePos %= projectTotal;
+              outputFrame = timing.firstOutputFrom(sourcePos);
+              sourcePos = timing.sourceFrameOf(outputFrame!);
             }
-            _currentFrame = frame.clamp(0, total - 1);
+            var start = 0;
+            var placed = false;
+            for (final scene in scenes) {
+              final len = scene.frames.length;
+              if (sourcePos < start + len) {
+                _movePlaybackTo(scene.id, sourcePos - start);
+                placed = true;
+                break;
+              }
+              start += len;
+            }
+            if (!placed) {
+              // コマのないシーンだけのとき：最後のシーンの先頭に留まる。
+              _movePlaybackTo(scenes.last.id, 0);
+            }
           } else {
-            _currentFrame = (_currentFrame + step) % total;
+            // 通常の再生：シーン内で進め、境目を越えたら次のシーンへ。
+            // 遅れて一度に何コマも進むときは、境目をまたぐ分だけ繰り返す。
+            final scenes = ps.scenesOf(widget.projectId);
+            var remaining = step;
+            var frame = _currentFrame;
+            while (remaining > 0) {
+              final total = _totalFrames;
+              final next = frame + remaining;
+              if (next < total) {
+                frame = next;
+                remaining = 0;
+              } else {
+                remaining -= total - frame;
+                if (_advancePlaybackScene()) {
+                  frame = 0;
+                } else if (_loopEnabled) {
+                  if (scenes.isNotEmpty &&
+                      scenes.first.id != _selectedSceneId) {
+                    _movePlaybackToScene(scenes.first.id);
+                  }
+                  frame = 0;
+                } else {
+                  // 最後のシーンの終わりでループOFF：最終コマで自動停止する。
+                  _currentFrame = total - 1;
+                  timer.cancel();
+                  setState(() => _isPlaying = false);
+                  _pauseAllMedia();
+                  return;
+                }
+              }
+            }
+            _currentFrame = frame;
           }
           _syncMediaPlayback();
         },
@@ -5699,12 +5799,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
   void _selectTimelineScene(Scene scene) {
     if (_selectedSceneId == scene.id) return;
     _finishMaterialDrag();
-    if (_isPlaying) _togglePlay();
     _stopTimelineDrag(snap: false);
     setState(() {
       _selectedSceneId = scene.id;
       _forgetSceneState();
     });
+    // 再生中は止めず、選んだシーンの先頭から再生を続ける。
+    _syncMediaPlayback();
     _centerFrameInList();
   }
 
