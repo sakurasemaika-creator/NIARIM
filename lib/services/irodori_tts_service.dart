@@ -172,6 +172,11 @@ class IrodoriTtsService {
     if (!kDebugMode) {
       throw UnsupportedError('Voice provisioning is disabled in release builds.');
     }
+    if (!await isRuntimeSupported()) {
+      throw UnsupportedError(
+        'Irodori voice provisioning requires a supported ARM64 device with sufficient memory.',
+      );
+    }
     if (referenceWavs.isEmpty || referenceWavs.length > 32) {
       throw ArgumentError.value(
         referenceWavs.length,
@@ -180,7 +185,9 @@ class IrodoriTtsService {
       );
     }
     for (final reference in referenceWavs) {
-      if (!await reference.exists() || await reference.length() <= 44) {
+      if (!reference.path.toLowerCase().endsWith('.wav') ||
+          !await reference.exists() ||
+          await reference.length() <= 44) {
         throw ArgumentError.value(reference.path, 'referenceWavs');
       }
     }

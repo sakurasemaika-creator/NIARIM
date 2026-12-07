@@ -398,6 +398,14 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "prepareVoiceProfile" -> {
+                        if (!isIrodoriMemoryReady()) {
+                            result.error(
+                                "IRODORI_MEMORY_UNAVAILABLE",
+                                "Voice profile creation requires sufficient available memory.",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
                         val appIsDebuggable =
                             (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
                         if (!appIsDebuggable) {
