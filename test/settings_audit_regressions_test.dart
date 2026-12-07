@@ -165,6 +165,23 @@ void main() {
     expect(find.text(ja.settingsCommerceDisclosureLinkFailed), findsOneWidget);
   });
 
+  testWidgets('settings search finds the legal rows', (tester) async {
+    await pumpScreen(tester, const SettingsScreen());
+    await tap(tester, find.byTooltip(ja.commonSearch));
+    for (final (query, title) in [
+      ('プライバシー', ja.privacyPolicyScreenTitle),
+      ('利用規約', ja.settingsTermsLicense),
+      ('特定商取引法', ja.settingsCommerceDisclosure),
+    ]) {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget, reason: query);
+    }
+    await tester.enterText(find.byType(TextField), 'zzzzzz');
+    await tester.pumpAndSettle();
+    expect(find.text(ja.settingsNoResults), findsOneWidget);
+  });
+
   testWidgets('the deletion page distinguishes the two Chinese locales', (
     tester,
   ) async {

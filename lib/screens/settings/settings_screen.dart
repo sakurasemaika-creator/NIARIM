@@ -360,6 +360,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: _openAccountDeletion,
       ),
     ];
+    // 法務行も検索の対象にする。検索時は下部の法務シートが隠れるため、
+    // 「プライバシー」「利用規約」で探しても 0 件になっていた。
+    final legalEntries =
+        <({Key? key, String title, String keywords, void Function() onTap})>[
+          (
+            key: null,
+            title: l10n.settingsTermsLicense,
+            keywords: '利用規約 規約 ライセンス terms license',
+            onTap: () => context.push('/settings/license'),
+          ),
+          (
+            key: null,
+            title: l10n.privacyPolicyScreenTitle,
+            keywords: 'プライバシー 個人情報 privacy policy',
+            onTap: () => context.push('/settings/privacy-policy'),
+          ),
+          (
+            key: const ValueKey('settingsCommerceDisclosureRow'),
+            title: l10n.settingsCommerceDisclosure,
+            keywords: '特定商取引法 特商法 商取引 事業者 表示 commerce disclosure',
+            onTap: _openCommerceDisclosure,
+          ),
+        ];
+    final filteredLegal = legalEntries
+        .where(
+          (e) =>
+              _query.isNotEmpty &&
+              (nameMatches(e.title, _query) || nameMatches(e.keywords, _query)),
+        )
+        .toList();
     final filtered = _query.isEmpty
         ? entries
         : entries
@@ -396,7 +426,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       body: desktopCentered(
         context,
-        filtered.isEmpty
+        filtered.isEmpty && filteredLegal.isEmpty
             ? Center(
                 child: Text(
                   l10n.settingsNoResults,
@@ -444,6 +474,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           title: l10n.settingsCommerceDisclosure,
                           onTap: _openCommerceDisclosure,
                         ),
+                      ],
+                    ),
+                  ],
+                  if (filteredLegal.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    GroupedSheet(
+                      children: [
+                        for (final e in filteredLegal)
+                          SheetRow(key: e.key, title: e.title, onTap: e.onTap),
                       ],
                     ),
                   ],
