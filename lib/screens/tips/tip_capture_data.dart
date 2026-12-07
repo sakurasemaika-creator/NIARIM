@@ -400,6 +400,14 @@ List<TipScreenCapture> tipCaptures(
       const [Rect.fromLTWH(0.48, 0.13, 0.50, 0.12)],
     ),
   ],
+  (TipTopic.selectionLayer, 0) => [
+    TipScreenCapture(
+      'assets/tips/captures/selection-layer-panel.webp',
+      const Size(800, 1600),
+      words.helpSelectionLayerTitle,
+      const [Rect.fromLTWH(0.48, 0.063, 0.5, 0.031)],
+    ),
+  ],
   (TipTopic.quickToolPenSub, 0) => [
     TipScreenCapture(
       'assets/tips/quickToolPenSub.webp',

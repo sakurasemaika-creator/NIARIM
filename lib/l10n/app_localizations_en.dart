@@ -2305,6 +2305,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'For a logo or credit text used in every episode of a series, turn it into a common layer and keep it organized in a folder — makes it easy to handle when copying it into a new episode’s project.';
 
   @override
+  String get tipsSelectionLayerTitle =>
+      'Redraw the selection itself on the selection layer';
+
+  @override
+  String get tipsSelectionLayerDesc =>
+      'The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ⋮ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ⋮ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.';
+
+  @override
   String get tipsStrokeDecayFadeTitle =>
       'Stroke decay + fade for a brush-pen feel';
 

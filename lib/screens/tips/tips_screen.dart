@@ -341,6 +341,11 @@ List<_TipCategory> _buildTipCategories(AppLocalizations l10n) => [
         l10n.tipsCommonLayerFolderDesc,
       ),
       _Tip(
+        TipTopic.selectionLayer,
+        l10n.tipsSelectionLayerTitle,
+        l10n.tipsSelectionLayerDesc,
+      ),
+      _Tip(
         TipTopic.quickToolPenSub,
         l10n.tipsQuickToolPenSubTitle,
         l10n.tipsQuickToolPenSubDesc,

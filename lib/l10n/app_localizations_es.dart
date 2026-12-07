@@ -2347,6 +2347,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Para un logo o los créditos usados en todos los episodios de una serie, conviértelo en capa común y mantenlo organizado en una carpeta; así es fácil de manejar al copiarlo al proyecto de un episodio nuevo.';
 
   @override
+  String get tipsSelectionLayerTitle =>
+      'Redibuja la propia selección en la capa de selección';
+
+  @override
+  String get tipsSelectionLayerDesc =>
+      'La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ⋮ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ⋮ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.';
+
+  @override
   String get tipsStrokeDecayFadeTitle =>
       'Atenuación del trazo + desvanecido para un aire de pincel caligráfico';
 

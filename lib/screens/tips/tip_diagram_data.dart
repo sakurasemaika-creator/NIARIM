@@ -48,6 +48,7 @@ enum TipTopic {
   eyedropperGesture,
   magicWandLasso,
   commonLayerFolder,
+  selectionLayer,
   quickToolPenSub,
   quickToolVariant,
   autofillToneReuse,
@@ -369,6 +370,15 @@ enum TipTopic {
         ),
         (TipDiagramKind.layers, Icons.folder_outlined, l10n.helpFolderTitle),
         (TipDiagramKind.devices, Icons.content_copy, l10n.commonDuplicate),
+      ],
+      selectionLayer => [
+        (
+          TipDiagramKind.layers,
+          Icons.layers_outlined,
+          l10n.helpSelectionLayerTitle,
+        ),
+        (TipDiagramKind.canvas, Icons.brush_outlined, l10n.toolbarItemPen),
+        (TipDiagramKind.layers, Icons.more_vert, l10n.layerPanelSelectionReset),
       ],
       quickToolPenSub => [
         (TipDiagramKind.toolbar, Icons.bolt, l10n.helpQuickToolTitle),
