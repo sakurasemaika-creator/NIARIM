@@ -37,7 +37,7 @@ Weights and generated audio are never committed to Git.
   `speech_voice_params_add_reference()` and `speech_voice_make_from()` so each
   short recording is encoded independently into one fixed profile. The app
   copies selected source WAVs into app-private storage and removes those copies
-  after provisioning; original files are not modified.
+  after provisioning; original files are not modified. RIFF/WAVE headers are parsed and the combined duration is capped at 120 seconds before model download.
 - The Android system TTS channel remains the fallback on devices without a
   ready Irodori profile, and on non-arm64 ABIs.
 - A debug-only provisioning method is intended only for the app owner's own
