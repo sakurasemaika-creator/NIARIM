@@ -188,9 +188,7 @@ void main() {
           if (call.method == 'getStorageDirectory') return directory.path;
           return null;
         });
-
         await IrodoriTtsService.instance.recoverInterruptedVoiceProvisioningArtifacts();
-
         final profile = File('${directory.path}/${IrodoriTtsService.voiceFileName}');
         expect(await profile.exists(), isTrue);
         expect(await backup.exists(), isFalse);
@@ -204,7 +202,7 @@ void main() {
       }
     });
 
-    test('keeps an installed profile and removes obsolete backup and staging files', () async {
+    test('keeps the installed profile and removes obsolete backup and staging', () async {
       final directory = await Directory.systemTemp.createTemp('irodori_recovery_current_');
       try {
         final profile = File('${directory.path}/${IrodoriTtsService.voiceFileName}');
@@ -218,9 +216,7 @@ void main() {
           if (call.method == 'getStorageDirectory') return directory.path;
           return null;
         });
-
         await IrodoriTtsService.instance.recoverInterruptedVoiceProvisioningArtifacts();
-
         expect(await profile.exists(), isTrue);
         expect(await backup.exists(), isFalse);
         expect(await staging.exists(), isFalse);
