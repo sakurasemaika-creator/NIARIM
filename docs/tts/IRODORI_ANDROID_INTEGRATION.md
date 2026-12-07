@@ -65,8 +65,9 @@ opens Android's system document picker and streams the generated GGUF profile
 to a location chosen by the owner. It verifies the GGUF header and exported
 byte count; no WAV or profile is uploaded anywhere by NIARIM.
 
-To include the exported file in a local release build, place it on the build
-machine and run this from the repository root:
+To intentionally distribute the fixed voice profile in a local release build, place it on the build
+machine and run this from the repository root. This step is optional; without it the release uses
+Android system TTS and does not contain the developer's private voice profile:
 
 ```sh
 dart run tool/prepare_irodori_release_profile.dart /path/to/niarim_fixed_voice.voice.gguf
