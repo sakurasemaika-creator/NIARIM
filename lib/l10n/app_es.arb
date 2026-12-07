@@ -2587,6 +2587,31 @@
       }
     }
   },
+  "layerKeyframeOverwriteConfirmBody": "F{n} ya tiene un fotograma clave. Al sobrescribirlo, su posición, escala, rotación y easing se reemplazarán por los nuevos valores.",
+  "@layerKeyframeOverwriteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeOverwriteAction": "Sobrescribir",
+  "layerKeyframeDeleteConfirmBody": "¿Eliminar el fotograma clave de F{n}? Puedes restaurarlo con «Deshacer» abajo.",
+  "@layerKeyframeDeleteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeDeletedNotice": "Fotograma clave de F{n} eliminado",
+  "@layerKeyframeDeletedNotice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "layerKeyframeEmpty": "Aún no hay fotogramas clave. Añade uno con el botón de arriba.",
   "layerKeyframeScaleShort": "Escala",
   "layerKeyframeRotationShort": "Rot.",

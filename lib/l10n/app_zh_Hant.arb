@@ -2587,6 +2587,31 @@
       }
     }
   },
+  "layerKeyframeOverwriteConfirmBody": "F{n}已有關鍵影格。覆寫後，位置、縮放、旋轉和緩動將取代為新內容。",
+  "@layerKeyframeOverwriteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeOverwriteAction": "覆寫",
+  "layerKeyframeDeleteConfirmBody": "要刪除F{n}的關鍵影格嗎？可以透過下方的「復原」恢復。",
+  "@layerKeyframeDeleteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeDeletedNotice": "已刪除F{n}的關鍵影格",
+  "@layerKeyframeDeletedNotice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "layerKeyframeEmpty": "還沒有關鍵影格，請用上方按鈕加入。",
   "layerKeyframeScaleShort": "縮放",
   "layerKeyframeRotationShort": "旋轉",

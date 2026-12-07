@@ -1,17 +1,22 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../config/font_fallback.dart';
+import '../../../config/signal_colors.dart';
 import '../../../engine/layer_keyframe_engine.dart';
+import '../../../engine/undo_manager.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import '../../../models/layer.dart' as model;
 import '../../../models/layer_keyframe.dart';
 import '../../../services/project_service.dart';
+import '../../../widgets/confirm_delete.dart';
+import '../../../widgets/drag_handle_bar.dart';
+import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/keyframe_preview.dart';
 import '../../../widgets/labeled_slider.dart';
-import '../../../config/font_fallback.dart';
-import '../../../widgets/drag_handle_bar.dart';
 
 /// イージング種別の表示名（一覧の行・編集シートの選択チップの両方で使う）。
 String layerKeyframeEasingLabel(
@@ -68,6 +73,35 @@ class KeyframeEasingChoices extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 保存先フレームに既存のキーフレームがあるときの上書き確認。true なら
+/// 上書きしてよい。上書きもタイムラインの Undo で戻せる操作のため、削除確認
+/// の既定文言（取り消せません）は使わず専用の文言にする。
+Future<bool> _confirmKeyframeOverwrite(
+  BuildContext context, {
+  required int frameNumber,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.layerKeyframeEditTitle(frameNumber)),
+      content: messageText(l10n.layerKeyframeOverwriteConfirmBody(frameNumber)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          style: warningFilledButtonStyle(ctx),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(l10n.layerKeyframeOverwriteAction),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
 }
 
 /// レイヤー単位の位置・拡大縮小・回転キーフレーム（パーツ単位アニメーション）を
@@ -185,15 +219,42 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
     setState(() {});
   }
 
-  void _addAtCurrentFrame() {
+  /// アプリ全体の Undo 履歴。画面に提供されていない場合は null になり、
+  /// 削除の知らせには取り消しボタンを付けない。
+  UndoManager? _undoManagerOrNull() {
+    try {
+      return context.read<UndoManager>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  void _addAtCurrentFrame() async {
+    final exists = _keyframes.any((k) => k.frameIndex == widget.currentFrame);
+    if (exists) {
+      final overwrite = await _confirmKeyframeOverwrite(
+        context,
+        frameNumber: widget.currentFrame + 1,
+      );
+      if (!overwrite || !mounted) return;
+    }
     // 既存キーフレームから現在フレームの補間値を初期値にすることで、
     // 「今見えている位置」からの微調整として編集を始められるようにする。
     final base = _engine.valueAt(_keyframes, widget.currentFrame);
     final kf = base.copyWith(frameIndex: widget.currentFrame);
-    _editKeyframe(kf, isNew: true);
+    _editKeyframe(
+      kf,
+      isNew: true,
+      // 追加時に確認済みのフレームは、編集シートの保存時に再度確認しない。
+      confirmedOverwriteFrameIndex: exists ? widget.currentFrame : null,
+    );
   }
 
-  void _editKeyframe(LayerKeyframe kf, {required bool isNew}) {
+  void _editKeyframe(
+    LayerKeyframe kf, {
+    required bool isNew,
+    int? confirmedOverwriteFrameIndex,
+  }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -207,6 +268,9 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
         totalFrames: widget.totalFrames,
         canvasWidth: widget.canvasWidth,
         canvasHeight: widget.canvasHeight,
+        isNew: isNew,
+        occupiedFrameIndices: _keyframes.map((k) => k.frameIndex).toSet(),
+        confirmedOverwriteFrameIndex: confirmedOverwriteFrameIndex,
         onSave: (newKf) {
           setState(() {
             _keyframes =
@@ -221,16 +285,71 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
           });
           _persist();
         },
-        onDelete: isNew
+        onDelete: isNew ? null : () => _removeKeyframeAndNotify(kf),
+      ),
+    );
+  }
+
+  /// 一覧の行のゴミ箱：確認してから削除する。
+  Future<void> _deleteFromList(LayerKeyframe kf) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await confirmDelete(
+      context,
+      message: l10n.layerKeyframeDeleteConfirmBody(kf.frameIndex + 1),
+    );
+    if (!confirmed || !mounted) return;
+    _removeKeyframeAndNotify(kf);
+  }
+
+  /// 削除の除去・保存・知らせまでを一か所で行う（編集シートのゴミ箱も、
+  /// 確認後にここへ来る）。取り消しは、削除がアプリ全体の Undo 履歴に
+  /// 積まれた直後の1件へ戻す。
+  void _removeKeyframeAndNotify(LayerKeyframe kf) {
+    final undoManager = _undoManagerOrNull();
+    final beforePoint = undoManager?.historyPointFor(widget.projectId);
+    setState(
+      () => _keyframes = _keyframes
+          .where((k) => k.frameIndex != kf.frameIndex)
+          .toList(),
+    );
+    _persist();
+    final afterPoint = undoManager?.historyPointFor(widget.projectId);
+    // 削除が履歴に1件積まれたかどうか。積まれていない（元々一覧と実データが
+    // 食い違っていた等）場合は、取り消しで全体の Undo を呼ばず一覧へ戻す。
+    final pushed =
+        beforePoint != null &&
+        afterPoint != null &&
+        afterPoint.count == beforePoint.count + 1;
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.layerKeyframeDeletedNotice(kf.frameIndex + 1)),
+        action: undoManager == null
             ? null
-            : () {
-                setState(
-                  () => _keyframes = _keyframes
-                      .where((k) => k.frameIndex != kf.frameIndex)
-                      .toList(),
-                );
-                _persist();
-              },
+            : SnackBarAction(
+                label: l10n.commonUndo,
+                onPressed: () {
+                  final current = undoManager.historyPointFor(widget.projectId);
+                  final stillOnTop =
+                      pushed &&
+                      current.newest == afterPoint.newest &&
+                      current.count == afterPoint.count;
+                  if (stillOnTop) {
+                    undoManager.undo(projectId: widget.projectId);
+                  }
+                  if (!mounted) return;
+                  setState(() {
+                    _keyframes = [..._keyframes, kf]
+                      ..sort((a, b) => a.frameIndex.compareTo(b.frameIndex));
+                  });
+                  if (!stillOnTop) {
+                    // 削除の後に別のタイムライン編集が入っていた場合：
+                    // 全体の Undo は呼ばず、一覧へ戻した内容をそのまま保存する。
+                    _persist();
+                  }
+                },
+              ),
       ),
     );
   }
@@ -322,14 +441,7 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
                         trailing: IconButton(
                           tooltip: l10n.commonDelete,
                           icon: const Icon(Icons.delete, size: 20),
-                          onPressed: () {
-                            setState(
-                              () => _keyframes = _keyframes
-                                  .where((k) => k.frameIndex != kf.frameIndex)
-                                  .toList(),
-                            );
-                            _persist();
-                          },
+                          onPressed: () => _deleteFromList(kf),
                         ),
                       );
                     },
@@ -353,6 +465,9 @@ class _LayerKeyframeEditSheet extends StatefulWidget {
   final int canvasHeight;
   final ValueChanged<LayerKeyframe> onSave;
   final VoidCallback? onDelete;
+  final bool isNew;
+  final Set<int> occupiedFrameIndices;
+  final int? confirmedOverwriteFrameIndex;
   const _LayerKeyframeEditSheet({
     required this.projects,
     required this.projectId,
@@ -365,6 +480,9 @@ class _LayerKeyframeEditSheet extends StatefulWidget {
     required this.canvasHeight,
     required this.onSave,
     this.onDelete,
+    required this.isNew,
+    required this.occupiedFrameIndices,
+    this.confirmedOverwriteFrameIndex,
   });
 
   @override
@@ -447,7 +565,14 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   IconButton(
                     tooltip: l10n.commonDelete,
                     icon: const Icon(Icons.delete),
-                    onPressed: () {
+                    onPressed: () async {
+                      final confirmed = await confirmDelete(
+                        context,
+                        message: l10n.layerKeyframeDeleteConfirmBody(
+                          widget.keyframe.frameIndex + 1,
+                        ),
+                      );
+                      if (!confirmed || !context.mounted) return;
                       Navigator.pop(context);
                       widget.onDelete!();
                     },
@@ -544,7 +669,20 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
             child: SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: () {
+                onPressed: () async {
+                  final target = _kf.frameIndex;
+                  final occupiedByOther =
+                      widget.occupiedFrameIndices.contains(target) &&
+                      target != widget.confirmedOverwriteFrameIndex &&
+                      (widget.isNew || target != widget.keyframe.frameIndex);
+                  if (occupiedByOther) {
+                    final overwrite = await _confirmKeyframeOverwrite(
+                      context,
+                      frameNumber: target + 1,
+                    );
+                    if (!overwrite || !context.mounted) return;
+                  }
+                  if (!context.mounted) return;
                   Navigator.pop(context);
                   widget.onSave(_kf);
                 },

@@ -3602,6 +3602,31 @@
       }
     }
   },
+  "layerKeyframeOverwriteConfirmBody": "F{n}にはすでにキーフレームがあります。上書きすると、位置・拡大縮小・回転・つなぎ方が今の内容に置き換わります。",
+  "@layerKeyframeOverwriteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeOverwriteAction": "上書きする",
+  "layerKeyframeDeleteConfirmBody": "F{n}のキーフレームを削除しますか？下の「取り消し」から元に戻せます。",
+  "@layerKeyframeDeleteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeDeletedNotice": "キーフレーム（F{n}）を削除しました",
+  "@layerKeyframeDeletedNotice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "layerKeyframeEmpty": "キーフレームがありません。上のボタンから追加してください。",
   "layerKeyframeScaleShort": "倍率",
   "layerKeyframeRotationShort": "回転",

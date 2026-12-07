@@ -2625,6 +2625,31 @@
       }
     }
   },
+  "layerKeyframeOverwriteConfirmBody": "F{n} already has a keyframe. Overwriting replaces its position, scale, rotation and easing with the new values.",
+  "@layerKeyframeOverwriteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeOverwriteAction": "Overwrite",
+  "layerKeyframeDeleteConfirmBody": "Delete the keyframe at F{n}? You can restore it with Undo below.",
+  "@layerKeyframeDeleteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeDeletedNotice": "Deleted the keyframe at F{n}",
+  "@layerKeyframeDeletedNotice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "layerKeyframeEmpty": "No keyframes yet. Add one with the button above.",
   "layerKeyframeScaleShort": "Scale",
   "layerKeyframeRotationShort": "Rot",

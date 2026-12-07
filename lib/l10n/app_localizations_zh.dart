@@ -6327,6 +6327,24 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String layerKeyframeOverwriteConfirmBody(int n) {
+    return 'F$n已有关键帧。覆盖后，位置、缩放、旋转和缓动将替换为新内容。';
+  }
+
+  @override
+  String get layerKeyframeOverwriteAction => '覆盖';
+
+  @override
+  String layerKeyframeDeleteConfirmBody(int n) {
+    return '要删除F$n的关键帧吗？可以通过下方的「撤销」恢复。';
+  }
+
+  @override
+  String layerKeyframeDeletedNotice(int n) {
+    return '已删除F$n的关键帧';
+  }
+
+  @override
   String get layerKeyframeEmpty => '还没有关键帧，请用上方按钮添加。';
 
   @override
@@ -6576,7 +6594,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get privacyPolicyArt3Body =>
-      '本应用内置以下第三方服务，各服务提供商可能在提供各自服务所需的范围内获取信息。本应用的开发者未实现独立获取或保存这些信息的功能（各服务所获取信息的管理，依照该服务提供商各自的隐私政策办理）。\n\n【广告投放（Google AdMob）】\n免费版通过Google AdMob投放广告。出于广告投放、效果测量、防止不正当行为等目的，Google或其关联公司可能会获取并使用广告标识符（Advertising ID）等设备信息。有关获取及使用的详情，请参阅Google隐私权政策（https://policies.google.com/privacy）。用户可通过设备设置（如Android设置应用中的“隐私”等）重置广告标识符或停用个性化广告。若您位于欧洲经济区（EEA）、英国或瑞士，可在启动时显示的同意表单中选择广告个性化相关的同意设置，并可随时通过本页面下方的“变更广告同意设置”按钮进行修改。\n\nGoogle Mobile Ads SDK 可能会自动收集并共享您的 IP 地址（可能用于估算大致位置）、应用互动信息（例如应用启动、点击和视频观看）、诊断信息（例如崩溃日志、应用启动时间、卡顿率和能耗），以及设备或账号标识符（例如 Advertising ID 和 App Set ID；适用时也包括与设备上账号相关的其他标识符）。这些收集和共享用于广告投放、效果衡量、分析和防止欺诈。这些信息在传输过程中通过 TLS 加密。广告个性化设置遵循您在上述同意表单中的选择。\n\n【应用内购买（Google Play Billing）】\nPremium功能的购买通过Google Play的结算系统进行。开发者不会直接获取或保存信用卡号等结算信息。结算相关信息的处理依照Google Play的规定。\n\n【使用Google账号登录（Google Sign-In）】\n仅在使用作品广场、欧泊或Premium购买确认时，才会使用Google账号登录。登录时，Google会向本应用提供包含账号标识符、电子邮件地址、显示名称等的身份确认信息。开发者的服务器仅将这些信息用于确认身份以及发放和核对NIARIM User ID（第7条），不会保存显示名称。电子邮件地址仅用于通过应用内通知和邮件向您发送运营相关通知（例如举报的确认结果，包括作品被隐藏或发布被暂停），并会随账号删除一并删除。\n\n【YouTube（YouTube API服务）】\n作品广场使用YouTube API服务。发布作品时，本应用会使用用户在Google账号上授予的权限，将视频上传到用户自己的YouTube频道，并获取频道名称和图标。发布后在“作品管理”中更改视频设置（标题、说明、公开范围、公开时间、内容声明和缩略图）时，本应用会使用用户授予的权限，读取并更改该视频的设置。更改后，为了反映到作品广场，开发者的服务器会使用该授权读取一次视频的公开状态（不会保存授权信息）。所发布的视频按照YouTube服务条款（https://www.youtube.com/t/terms）和Google隐私权政策（https://policies.google.com/privacy）进行处理。用户可随时在Google安全设置页面（https://security.google.com/settings/security/permissions）撤销对本应用的授权。\n\n【推送通知（Firebase Cloud Messaging）】\n仅当您开启作品广场通知并使用 Google 账号登录时，Google（Firebase Cloud Messaging，简称 FCM）才会为设备发放用于送达通知的设备令牌。开启通知后，FCM 还可能在创建和管理令牌及传送消息所必需的范围内，向 Google 发送应用版本、Firebase 安装 ID（用于标识本次应用安装）以及包含操作系统、设备、应用安装来源和 Firebase SDK 配置信息的 Firebase 用户代理。Firebase 安装 ID 标识的是一次应用安装；其本身不会识别某个个人或某台实体设备。关闭通知或退出登录后，应用会关闭自动注册并删除现有通知令牌。\n\n【开发者的服务器（Amazon Web Services）】\n用于作品广场、欧泊和Premium购买确认以及保存咨询（第9条第4款）的开发者服务器，运行在Amazon Web Services, Inc.提供的云（日本东京区域）上。\n\n【下载附加字体（GitHub）】\n仅当您在设置界面的“字体管理”中选择下载附加字体时，才会与字体文件的分发方 GitHub（GitHub, Inc.）的服务器进行通信。该通信仅在您选择下载时发生，应用启动时或正常使用过程中不会发生。发送的仅为通信所必需的信息（IP 地址、所请求的字体文件等），不会发送作品数据或可识别您身份的信息。所获取信息的处理遵循 GitHub 的隐私声明（https://docs.github.com/site-policy/privacy-policies/github-privacy-statement）。\n\n【崩溃分析、使用情况分析】\n本应用目前未内置以崩溃分析、使用情况分析为目的的SDK。今后如引入此类服务，将更新本政策并在本应用内进行公告。';
+      '本应用内置以下第三方服务，各服务提供商可能在提供各自服务所需的范围内获取信息。本应用的开发者未实现独立获取或保存这些信息的功能（各服务所获取信息的管理，依照该服务提供商各自的隐私政策办理）。\n\n【广告投放（Google AdMob）】\n免费版通过Google AdMob投放广告。出于广告投放、效果测量、防止不正当行为等目的，Google或其关联公司可能会获取并使用广告标识符（Advertising ID）等设备信息。有关获取及使用的详情，请参阅Google隐私权政策（https://policies.google.com/privacy）。用户可通过设备设置（如Android设置应用中的“隐私”等）重置广告标识符或停用个性化广告。若您位于欧洲经济区（EEA）、英国或瑞士，可在启动时显示的同意表单中选择广告个性化相关的同意设置，并可随时通过本页面下方的“变更广告同意设置”按钮进行修改。\n\nGoogle Mobile Ads SDK 可能会自动收集并共享您的 IP 地址（可能用于估算大致位置）、应用互动信息（例如应用启动、点击和视频观看）、诊断信息（例如崩溃日志、应用启动时间、卡顿率和能耗），以及设备或账号标识符（例如 Advertising ID 和 App Set ID；适用时也包括与设备上账号相关的其他标识符）。这些收集和共享用于广告投放、效果衡量、分析和防止欺诈。这些信息在传输过程中通过 TLS 加密。广告个性化设置遵循您在上述同意表单中的选择。\n\n【应用内购买（Google Play Billing）】\nPremium功能的购买通过Google Play的结算系统进行。开发者不会直接获取或保存信用卡号等结算信息。结算相关信息的处理依照Google Play的规定。\n\n【使用Google账号登录（Google Sign-In）】\n仅在使用作品广场、欧泊或Premium购买确认时，才会使用Google账号登录。登录时，Google会向本应用提供包含账号标识符、电子邮件地址、显示名称等的身份确认信息。开发者的服务器仅将这些信息用于确认身份以及发放和核对NIARIM User ID（第7条），不会保存显示名称。电子邮件地址仅用于通过应用内通知和邮件向您发送运营相关通知（例如举报的确认结果，包括作品被隐藏或发布被暂停），并会随账号删除一并删除。\n\n【YouTube（YouTube API服务）】\n作品广场使用YouTube API服务。发布作品时，本应用会使用用户在Google账号上授予的权限，将视频上传到用户自己的YouTube频道，并获取频道名称和图标。发布后在“作品管理”中更改视频设置（标题、说明、公开范围、公开时间、内容声明和缩略图）时，本应用会使用用户授予的权限，读取并更改该视频的设置。更改后，为了反映到作品广场，开发者的服务器会使用该授权读取一次视频的公开状态（不会保存授权信息）。所发布的视频按照YouTube服务条款（https://www.youtube.com/t/terms）和Google隐私权政策（https://policies.google.com/privacy）进行处理。用户可随时在Google安全设置页面（https://security.google.com/settings/security/permissions）撤销对本应用的授权。\n\n【推送通知（Firebase Cloud Messaging）】\nFirebase Cloud Messaging（FCM）和 Firebase Installations SDK 可能会在通知设置之外，为了提供、维护和改进 Firebase 服务而自动收集应用版本、为每次应用安装生成 Firebase Installation ID（FID），并发送 Firebase 用户代理。Firebase 用户代理可能包含操作系统版本、设备名称、型号、品牌和形态、应用安装来源，以及应用所使用的 Firebase SDK 名称和版本。FID 用于标识一次应用安装；它不会唯一识别某个人或某台实体设备。Google 在内部使用 Firebase 用户代理来提供、维护和改进 Firebase 服务，不会将其与用户 ID 或设备 ID 关联。Firebase 使用 HTTPS 对这些信息进行传输加密。除此之外，只有在用户使用 Google 账号登录并开启作品广场通知后，FCM 通知令牌才会生成并登记到开发者服务器。已登录时关闭通知，应用会请求服务器删除令牌。退出登录时，应用会关闭 FCM 自动初始化并删除设备上的令牌。退出登录后仍保留在服务器上的令牌记录，会在 FCM 判定令牌无效的发送操作时删除，或在最后一次登记 180 天后自动过期。\n\n【开发者的服务器（Amazon Web Services）】\n用于作品广场、欧泊和Premium购买确认以及保存咨询（第9条第4款）的开发者服务器，运行在Amazon Web Services, Inc.提供的云（日本东京区域）上。\n\n【下载附加字体（GitHub）】\n仅当您在设置界面的“字体管理”中选择下载附加字体时，才会与字体文件的分发方 GitHub（GitHub, Inc.）的服务器进行通信。该通信仅在您选择下载时发生，应用启动时或正常使用过程中不会发生。发送的仅为通信所必需的信息（IP 地址、所请求的字体文件等），不会发送作品数据或可识别您身份的信息。所获取信息的处理遵循 GitHub 的隐私声明（https://docs.github.com/site-policy/privacy-policies/github-privacy-statement）。\n\n【崩溃分析、使用情况分析】\n本应用目前未内置以崩溃分析、使用情况分析为目的的SDK。今后如引入此类服务，将更新本政策并在本应用内进行公告。';
 
   @override
   String get privacyPolicyArt4Title => '第4条（关于Cookie等跟踪技术）';
@@ -18674,6 +18692,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String layerKeyframeOverwriteConfirmBody(int n) {
+    return 'F$n已有關鍵影格。覆寫後，位置、縮放、旋轉和緩動將取代為新內容。';
+  }
+
+  @override
+  String get layerKeyframeOverwriteAction => '覆寫';
+
+  @override
+  String layerKeyframeDeleteConfirmBody(int n) {
+    return '要刪除F$n的關鍵影格嗎？可以透過下方的「復原」恢復。';
+  }
+
+  @override
+  String layerKeyframeDeletedNotice(int n) {
+    return '已刪除F$n的關鍵影格';
+  }
+
+  @override
   String get layerKeyframeEmpty => '還沒有關鍵影格，請用上方按鈕加入。';
 
   @override
@@ -18923,7 +18959,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get privacyPolicyArt3Body =>
-      '本應用程式內建下列第三方服務，各服務提供者可能於提供各自服務所需之範圍內取得資訊。本應用程式之開發者並未實作獨立取得或保存此等資訊之功能（各服務所取得資訊之管理，依各該服務提供者之隱私權政策辦理）。\n\n【廣告投放（Google AdMob）】\n免費版透過Google AdMob投放廣告。基於廣告投放、成效衡量、防止不當行為等目的，Google或其關係企業可能取得並使用廣告識別碼（Advertising ID）等裝置資訊。關於取得及使用之詳情，請參閱Google隱私權政策（https://policies.google.com/privacy）。使用者可透過裝置設定（如Android設定應用程式之「隱私權」等）重設廣告識別碼或停用個人化廣告。若您位於歐洲經濟區（EEA）、英國或瑞士，可於啟動時顯示之同意表單中選擇廣告個人化相關之同意設定，亦可隨時透過本畫面下方之「變更廣告同意設定」按鈕進行修改。\n\nGoogle Mobile Ads SDK 可能會自動收集並分享您的 IP 位址（可能用於估算大約位置）、應用程式互動資訊（例如應用程式啟動、點擊及影片觀看）、診斷資訊（例如當機記錄、應用程式啟動時間、卡頓率及耗電量），以及裝置或帳戶識別碼（例如 Advertising ID 和 App Set ID；適用時亦包括與裝置上帳戶相關的其他識別碼）。這些收集及分享用於廣告投放、成效衡量、分析及防止詐欺。這些資訊在傳輸過程中會透過 TLS 加密。廣告個人化設定依照您在上述同意表單中的選擇。\n\n【應用程式內購買（Google Play Billing）】\nPremium功能之購買透過Google Play之付款系統進行。開發者不會直接取得或保存信用卡卡號等付款資訊。付款相關資訊之處理依Google Play之規定辦理。\n\n【使用Google帳戶登入（Google Sign-In）】\n僅於使用作品廣場、歐泊或Premium購買確認時，才會使用Google帳戶登入。登入時，Google會向本應用程式提供包含帳戶識別碼、電子郵件地址、顯示名稱等之身分確認資訊。開發者之伺服器僅將此等資訊用於確認身分及核發與核對NIARIM User ID（第7條），不會保存顯示名稱。電子郵件地址僅用於透過應用程式內通知及電子郵件向您發送營運相關通知（例如檢舉的確認結果，包括作品被隱藏或發佈被暫停），並會隨帳戶刪除一併刪除。\n\n【YouTube（YouTube API服務）】\n作品廣場使用YouTube API服務。發布作品時，本應用程式會使用使用者於Google帳戶所授予之權限，將影片上傳至使用者自己的YouTube頻道，並取得頻道名稱及圖示。發布後於「作品管理」中變更影片設定（標題、說明、公開範圍、公開時間、內容聲明及縮圖）時，本應用程式會使用使用者所授予之權限，讀取並變更該影片之設定。變更後，為反映至作品廣場，開發者之伺服器會使用該授權讀取一次影片之公開狀態（不會保存授權資訊）。所發布之影片依YouTube服務條款（https://www.youtube.com/t/terms）及Google隱私權政策（https://policies.google.com/privacy）處理。使用者得隨時於Google安全性設定頁面（https://security.google.com/settings/security/permissions）撤銷對本應用程式之授權。\n\n【推播通知（Firebase Cloud Messaging）】\n僅當您啟用作品廣場通知並使用 Google 帳戶登入時，Google（Firebase Cloud Messaging，簡稱 FCM）才會為裝置核發用於傳送通知的裝置權杖。啟用通知後，FCM 亦可能在建立及管理權杖與傳送訊息所必要的範圍內，向 Google 傳送應用程式版本、Firebase 安裝 ID（用於識別此次應用程式安裝），以及包含作業系統、裝置、應用程式安裝來源及 Firebase SDK 設定資訊的 Firebase 使用者代理程式。Firebase 安裝 ID 識別的是一次應用程式安裝；其本身不會識別特定個人或實體裝置。關閉通知或登出後，應用程式會關閉自動註冊並刪除現有通知權杖。\n\n【開發者之伺服器（Amazon Web Services）】\n用於作品廣場、歐泊及Premium購買確認以及儲存詢問（第9條第4項）之開發者伺服器，運作於Amazon Web Services, Inc.所提供之雲端（日本東京區域）。\n\n【下載附加字型（GitHub）】\n僅當您在設定畫面的「字型管理」中選擇下載附加字型時，才會與字型檔案的散布方 GitHub（GitHub, Inc.）的伺服器進行通訊。該通訊僅在您選擇下載時發生，應用程式啟動時或正常使用過程中不會發生。傳送的僅為通訊所必需的資訊（IP 位址、所請求的字型檔案等），不會傳送作品資料或可識別您身分的資訊。所取得資訊的處理遵循 GitHub 的隱私權聲明（https://docs.github.com/site-policy/privacy-policies/github-privacy-statement）。\n\n【當機分析、使用狀況分析】\n本應用程式目前未內建以當機分析、使用狀況分析為目的之SDK。日後如導入此類服務，將更新本政策並於本應用程式內公告。';
+      '本應用程式內建下列第三方服務，各服務提供者可能於提供各自服務所需之範圍內取得資訊。本應用程式之開發者並未實作獨立取得或保存此等資訊之功能（各服務所取得資訊之管理，依各該服務提供者之隱私權政策辦理）。\n\n【廣告投放（Google AdMob）】\n免費版透過Google AdMob投放廣告。基於廣告投放、成效衡量、防止不當行為等目的，Google或其關係企業可能取得並使用廣告識別碼（Advertising ID）等裝置資訊。關於取得及使用之詳情，請參閱Google隱私權政策（https://policies.google.com/privacy）。使用者可透過裝置設定（如Android設定應用程式之「隱私權」等）重設廣告識別碼或停用個人化廣告。若您位於歐洲經濟區（EEA）、英國或瑞士，可於啟動時顯示之同意表單中選擇廣告個人化相關之同意設定，亦可隨時透過本畫面下方之「變更廣告同意設定」按鈕進行修改。\n\nGoogle Mobile Ads SDK 可能會自動收集並分享您的 IP 位址（可能用於估算大約位置）、應用程式互動資訊（例如應用程式啟動、點擊及影片觀看）、診斷資訊（例如當機記錄、應用程式啟動時間、卡頓率及耗電量），以及裝置或帳戶識別碼（例如 Advertising ID 和 App Set ID；適用時亦包括與裝置上帳戶相關的其他識別碼）。這些收集及分享用於廣告投放、成效衡量、分析及防止詐欺。這些資訊在傳輸過程中會透過 TLS 加密。廣告個人化設定依照您在上述同意表單中的選擇。\n\n【應用程式內購買（Google Play Billing）】\nPremium功能之購買透過Google Play之付款系統進行。開發者不會直接取得或保存信用卡卡號等付款資訊。付款相關資訊之處理依Google Play之規定辦理。\n\n【使用Google帳戶登入（Google Sign-In）】\n僅於使用作品廣場、歐泊或Premium購買確認時，才會使用Google帳戶登入。登入時，Google會向本應用程式提供包含帳戶識別碼、電子郵件地址、顯示名稱等之身分確認資訊。開發者之伺服器僅將此等資訊用於確認身分及核發與核對NIARIM User ID（第7條），不會保存顯示名稱。電子郵件地址僅用於透過應用程式內通知及電子郵件向您發送營運相關通知（例如檢舉的確認結果，包括作品被隱藏或發佈被暫停），並會隨帳戶刪除一併刪除。\n\n【YouTube（YouTube API服務）】\n作品廣場使用YouTube API服務。發布作品時，本應用程式會使用使用者於Google帳戶所授予之權限，將影片上傳至使用者自己的YouTube頻道，並取得頻道名稱及圖示。發布後於「作品管理」中變更影片設定（標題、說明、公開範圍、公開時間、內容聲明及縮圖）時，本應用程式會使用使用者所授予之權限，讀取並變更該影片之設定。變更後，為反映至作品廣場，開發者之伺服器會使用該授權讀取一次影片之公開狀態（不會保存授權資訊）。所發布之影片依YouTube服務條款（https://www.youtube.com/t/terms）及Google隱私權政策（https://policies.google.com/privacy）處理。使用者得隨時於Google安全性設定頁面（https://security.google.com/settings/security/permissions）撤銷對本應用程式之授權。\n\n【推播通知（Firebase Cloud Messaging）】\nFirebase Cloud Messaging（FCM）與 Firebase Installations SDK 可能會在通知設定之外，為提供、維護及改善 Firebase 服務而自動蒐集應用程式版本、為每次應用程式安裝產生 Firebase Installation ID（FID），並傳送 Firebase 使用者代理程式。Firebase 使用者代理程式可能包含作業系統版本、裝置名稱、型號、品牌及外型規格、應用程式安裝來源，以及應用程式所使用的 Firebase SDK 名稱與版本。FID 用於識別一次應用程式安裝；它不會唯一識別某個人或某台實體裝置。Google 於內部使用 Firebase 使用者代理程式以提供、維護及改善 Firebase 服務，不會將其與使用者 ID 或裝置 ID 連結。Firebase 會透過 HTTPS 加密傳輸這些資訊。除此之外，只有在使用者使用 Google 帳戶登入並啟用作品廣場通知後，FCM 通知權杖才會產生並登記至開發者伺服器。已登入時關閉通知，應用程式會要求伺服器刪除權杖。登出時，應用程式會關閉 FCM 自動初始化並刪除裝置上的權杖。登出後仍留在伺服器上的權杖紀錄，會在 FCM 判定權杖無效的傳送操作時刪除，或於最後一次登記 180 天後自動失效。\n\n【開發者之伺服器（Amazon Web Services）】\n用於作品廣場、歐泊及Premium購買確認以及儲存詢問（第9條第4項）之開發者伺服器，運作於Amazon Web Services, Inc.所提供之雲端（日本東京區域）。\n\n【下載附加字型（GitHub）】\n僅當您在設定畫面的「字型管理」中選擇下載附加字型時，才會與字型檔案的散布方 GitHub（GitHub, Inc.）的伺服器進行通訊。該通訊僅在您選擇下載時發生，應用程式啟動時或正常使用過程中不會發生。傳送的僅為通訊所必需的資訊（IP 位址、所請求的字型檔案等），不會傳送作品資料或可識別您身分的資訊。所取得資訊的處理遵循 GitHub 的隱私權聲明（https://docs.github.com/site-policy/privacy-policies/github-privacy-statement）。\n\n【當機分析、使用狀況分析】\n本應用程式目前未內建以當機分析、使用狀況分析為目的之SDK。日後如導入此類服務，將更新本政策並於本應用程式內公告。';
 
   @override
   String get privacyPolicyArt4Title => '第4條（關於Cookie等追蹤技術）';

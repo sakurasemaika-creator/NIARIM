@@ -2587,6 +2587,31 @@
       }
     }
   },
+  "layerKeyframeOverwriteConfirmBody": "F{n}已有关键帧。覆盖后，位置、缩放、旋转和缓动将替换为新内容。",
+  "@layerKeyframeOverwriteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeOverwriteAction": "覆盖",
+  "layerKeyframeDeleteConfirmBody": "要删除F{n}的关键帧吗？可以通过下方的「撤销」恢复。",
+  "@layerKeyframeDeleteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeDeletedNotice": "已删除F{n}的关键帧",
+  "@layerKeyframeDeletedNotice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "layerKeyframeEmpty": "还没有关键帧，请用上方按钮添加。",
   "layerKeyframeScaleShort": "缩放",
   "layerKeyframeRotationShort": "旋转",

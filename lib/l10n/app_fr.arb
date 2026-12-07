@@ -2587,6 +2587,31 @@
       }
     }
   },
+  "layerKeyframeOverwriteConfirmBody": "F{n} a déjà une image clé. L’écraser remplacera sa position, son échelle, sa rotation et son easing par les nouvelles valeurs.",
+  "@layerKeyframeOverwriteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeOverwriteAction": "Écraser",
+  "layerKeyframeDeleteConfirmBody": "Supprimer l’image clé de F{n} ? Vous pouvez la restaurer avec « Annuler » ci-dessous.",
+  "@layerKeyframeDeleteConfirmBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layerKeyframeDeletedNotice": "Image clé de F{n} supprimée",
+  "@layerKeyframeDeletedNotice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "layerKeyframeEmpty": "Aucune image clé pour l’instant. Ajoutez-en une avec le bouton ci-dessus.",
   "layerKeyframeScaleShort": "Échelle",
   "layerKeyframeRotationShort": "Rot.",

@@ -11505,6 +11505,30 @@ abstract class AppLocalizations {
   /// **'現在のフレーム（F{n}）に追加'**
   String layerKeyframeAddAtCurrentFrame(int n);
 
+  /// No description provided for @layerKeyframeOverwriteConfirmBody.
+  ///
+  /// In ja, this message translates to:
+  /// **'F{n}にはすでにキーフレームがあります。上書きすると、位置・拡大縮小・回転・つなぎ方が今の内容に置き換わります。'**
+  String layerKeyframeOverwriteConfirmBody(int n);
+
+  /// No description provided for @layerKeyframeOverwriteAction.
+  ///
+  /// In ja, this message translates to:
+  /// **'上書きする'**
+  String get layerKeyframeOverwriteAction;
+
+  /// No description provided for @layerKeyframeDeleteConfirmBody.
+  ///
+  /// In ja, this message translates to:
+  /// **'F{n}のキーフレームを削除しますか？下の「取り消し」から元に戻せます。'**
+  String layerKeyframeDeleteConfirmBody(int n);
+
+  /// No description provided for @layerKeyframeDeletedNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'キーフレーム（F{n}）を削除しました'**
+  String layerKeyframeDeletedNotice(int n);
+
   /// No description provided for @layerKeyframeEmpty.
   ///
   /// In ja, this message translates to:
@@ -11946,7 +11970,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyPolicyArt3Body.
   ///
   /// In ja, this message translates to:
-  /// **'本アプリは、以下の第三者サービスを組み込んでおり、それぞれのサービス提供者が、サービス提供に必要な範囲で情報を取得する場合があります。本アプリの開発者は、これらの情報を独自に取得・保存する機能を実装していません。（各サービスが取得した情報の管理は、それぞれのサービス提供者のプライバシーポリシーに従います。）\n\n【広告配信（Google AdMob）】\n無料版では、Google AdMobを通じて広告を配信しています。広告の配信、効果測定、不正防止等の目的で、広告識別子（Advertising ID）その他の端末情報が、Googleまたはその関連事業者によって取得・利用される場合があります。取得・利用の詳細は、Googleのプライバシーポリシー（https://policies.google.com/privacy）をご確認ください。端末の設定（Android設定アプリの「プライバシー」等）から、広告識別子のリセットや、パーソナライズ広告の無効化が可能です。欧州経済領域（EEA）・英国・スイスにお住まいの場合は、起動時等に表示される同意フォームで、広告のパーソナライズに関する同意設定を選択できます。設定はいつでも本画面下部の「広告の同意設定を変更」ボタンから変更できます。\n\nGoogle Mobile Ads SDKは、広告配信・効果測定・分析・不正防止のため、IPアドレス（おおよその地域の推定に利用される場合があります）、アプリの操作情報（アプリの起動・タップ・動画視聴など）、診断情報（クラッシュログ・アプリの起動時間・応答停止の割合・電力使用量など）、端末・アカウント識別子（Advertising ID、App Set ID、該当する場合は端末上のアカウントに関連するその他の識別子）を自動的に収集し、Googleまたはそのサービス提供・広告配信を支援する事業者と共有する場合があります。これらの情報は通信時にTLSで暗号化されます。広告のパーソナライズは、上記の同意フォームで選択した設定に従います。\n\n【アプリ内課金（Google Play Billing）】\nプレミアム機能の購入は、Google Playの決済システムを通じて行われます。クレジットカード番号等の決済情報は、開発者側が直接取得・保持することはありません。決済に関する情報の取扱いは、Google Playの規定に従います。\n\n【Googleアカウントでのログイン（Google Sign-In）】\n作品広場・オパール・プレミアムの購入の確認を利用するときに限り、Googleアカウントでログインします。ログインの際、Googleから本アプリへ、アカウントの識別子・メールアドレス・表示名等を含む本人確認の情報が渡されます。開発者のサーバーは、この情報を本人確認とNIARIM User ID（第7条）の発行・照合にだけ使い、表示名を保存しません。メールアドレスは、運営からのお知らせ（作品の非表示や投稿の停止など、通報の確認結果の連絡）をアプリ内のお知らせとメールで送るためにだけ保存し、アカウントの削除とともに削除します。\n\n【YouTube（YouTube APIサービス）】\n作品広場は、YouTube APIサービスを利用しています。作品を投稿するときは、ユーザーがGoogleアカウントで許可した権限で、動画をユーザー自身のYouTubeチャンネルへアップロードし、チャンネル名とアイコンを取得します。投稿した後に作品管理で動画の設定（タイトル・説明・公開範囲・公開日時・申告・サムネイル）を変えるときは、ユーザーが許可した権限で、その動画の設定を読み取り・変更します。変更の後、作品広場に反映するため、開発者のサーバーがその許可で動画の公開状態を1回読み取ります（許可の情報は保存しません）。投稿した動画は、YouTubeの利用規約（https://www.youtube.com/t/terms）とGoogleのプライバシーポリシー（https://policies.google.com/privacy）に従って扱われます。本アプリへの許可は、Googleのセキュリティ設定のページ（https://security.google.com/settings/security/permissions）からいつでも取り消せます。\n\n【プッシュ通知（Firebase Cloud Messaging）】\n作品広場の通知を有効にし、Googleアカウントでログインした場合に限り、通知を届けるためGoogle（Firebase Cloud Messaging、以下「FCM」）が端末ごとの通知用識別子（端末トークン）を発行します。通知を有効にした後、FCMはトークンの発行・管理とメッセージ配信に必要な範囲で、アプリのバージョン、FirebaseインストールID（アプリのインストール単位の識別子）、およびOS・端末・アプリのインストール元・Firebase SDKの構成情報を含むFirebaseユーザーエージェントをGoogleへ送信する場合があります。FirebaseインストールIDはアプリのインストールを識別するものであり、それ自体で個人や物理的な端末を特定するものではありません。通知を無効にするかログアウトすると、アプリは自動登録を停止し、既存の通知トークンを削除します。\n\n【開発者のサーバー（Amazon Web Services）】\n作品広場・オパール・プレミアムの購入の確認と、お問い合わせ（第9条第4項）の保存に使う開発者のサーバーは、Amazon Web Services, Inc.が提供するクラウド（日本の東京リージョン）で運用しています。\n\n【追加フォントのダウンロード（GitHub）】\n設定画面の「フォント管理」から追加フォントをダウンロードする操作を行った場合に限り、フォントの配布元であるGitHub（GitHub, Inc.）のサーバーへ通信が発生します。この通信はお客様がダウンロードを選択したときにのみ行われ、アプリの起動時や通常の利用では発生しません。送信されるのは通信に必要な情報（IPアドレス、取得するフォントファイルの指定等）のみで、作品データやお客様を特定する情報を送信することはありません。取得された情報の取扱いは、GitHubのプライバシーポリシー（https://docs.github.com/site-policy/privacy-policies/github-privacy-statement）に従います。\n\n【クラッシュ解析・利用状況分析】\n本アプリは、現時点でクラッシュ解析・利用状況分析を目的としたSDKを組み込んでいません。将来これらのサービスを導入する場合は、本ポリシーを更新し、本アプリ内で告知します。'**
+  /// **'本アプリは、以下の第三者サービスを組み込んでおり、それぞれのサービス提供者が、サービス提供に必要な範囲で情報を取得する場合があります。本アプリの開発者は、これらの情報を独自に取得・保存する機能を実装していません。（各サービスが取得した情報の管理は、それぞれのサービス提供者のプライバシーポリシーに従います。）\n\n【広告配信（Google AdMob）】\n無料版では、Google AdMobを通じて広告を配信しています。広告の配信、効果測定、不正防止等の目的で、広告識別子（Advertising ID）その他の端末情報が、Googleまたはその関連事業者によって取得・利用される場合があります。取得・利用の詳細は、Googleのプライバシーポリシー（https://policies.google.com/privacy）をご確認ください。端末の設定（Android設定アプリの「プライバシー」等）から、広告識別子のリセットや、パーソナライズ広告の無効化が可能です。欧州経済領域（EEA）・英国・スイスにお住まいの場合は、起動時等に表示される同意フォームで、広告のパーソナライズに関する同意設定を選択できます。設定はいつでも本画面下部の「広告の同意設定を変更」ボタンから変更できます。\n\nGoogle Mobile Ads SDKは、広告配信・効果測定・分析・不正防止のため、IPアドレス（おおよその地域の推定に利用される場合があります）、アプリの操作情報（アプリの起動・タップ・動画視聴など）、診断情報（クラッシュログ・アプリの起動時間・応答停止の割合・電力使用量など）、端末・アカウント識別子（Advertising ID、App Set ID、該当する場合は端末上のアカウントに関連するその他の識別子）を自動的に収集し、Googleまたはそのサービス提供・広告配信を支援する事業者と共有する場合があります。これらの情報は通信時にTLSで暗号化されます。広告のパーソナライズは、上記の同意フォームで選択した設定に従います。\n\n【アプリ内課金（Google Play Billing）】\nプレミアム機能の購入は、Google Playの決済システムを通じて行われます。クレジットカード番号等の決済情報は、開発者側が直接取得・保持することはありません。決済に関する情報の取扱いは、Google Playの規定に従います。\n\n【Googleアカウントでのログイン（Google Sign-In）】\n作品広場・オパール・プレミアムの購入の確認を利用するときに限り、Googleアカウントでログインします。ログインの際、Googleから本アプリへ、アカウントの識別子・メールアドレス・表示名等を含む本人確認の情報が渡されます。開発者のサーバーは、この情報を本人確認とNIARIM User ID（第7条）の発行・照合にだけ使い、表示名を保存しません。メールアドレスは、運営からのお知らせ（作品の非表示や投稿の停止など、通報の確認結果の連絡）をアプリ内のお知らせとメールで送るためにだけ保存し、アカウントの削除とともに削除します。\n\n【YouTube（YouTube APIサービス）】\n作品広場は、YouTube APIサービスを利用しています。作品を投稿するときは、ユーザーがGoogleアカウントで許可した権限で、動画をユーザー自身のYouTubeチャンネルへアップロードし、チャンネル名とアイコンを取得します。投稿した後に作品管理で動画の設定（タイトル・説明・公開範囲・公開日時・申告・サムネイル）を変えるときは、ユーザーが許可した権限で、その動画の設定を読み取り・変更します。変更の後、作品広場に反映するため、開発者のサーバーがその許可で動画の公開状態を1回読み取ります（許可の情報は保存しません）。投稿した動画は、YouTubeの利用規約（https://www.youtube.com/t/terms）とGoogleのプライバシーポリシー（https://policies.google.com/privacy）に従って扱われます。本アプリへの許可は、Googleのセキュリティ設定のページ（https://security.google.com/settings/security/permissions）からいつでも取り消せます。\n\n【プッシュ通知（Firebase Cloud Messaging）】\nFirebase Cloud Messaging（FCM）とFirebase Installationsは、Firebaseサービスの提供・維持・改善等のため、通知の設定にかかわらず、アプリのバージョン、Firebase Installation ID（FID。アプリのインストールごとに生成される識別子）、およびFirebaseユーザーエージェントを自動的に収集する場合があります。Firebaseユーザーエージェントには、OSのバージョン、端末の名称・モデル・ブランド・フォームファクタ、アプリのインストール元、アプリで使用するFirebase SDKとそのバージョン等が含まれます。FIDはアプリのインストールを識別するもので、個人または物理的な端末を一意に識別するものではありません。FirebaseユーザーエージェントはFirebaseサービスの提供・維持・改善のためGoogle内部で使用され、ユーザーIDや端末IDとは紐付けられません。Firebaseはこれらの情報をHTTPSで暗号化して送信します。別途、通知トークンは、ユーザーがGoogleアカウントでログインし、作品広場の通知を有効にした場合に限り発行し、開発者のサーバーに登録します。ログイン中に通知を無効にした場合、アプリはサーバーへトークンの削除を依頼します。ログアウトした場合はFCMの自動初期化を停止し、端末上のトークンを削除します。ログアウト後にサーバー側へ残るトークン記録は、FCMが無効と判定した送信時に削除するか、最終登録から180日で自動失効します。\n\n【開発者のサーバー（Amazon Web Services）】\n作品広場・オパール・プレミアムの購入の確認と、お問い合わせ（第9条第4項）の保存に使う開発者のサーバーは、Amazon Web Services, Inc.が提供するクラウド（日本の東京リージョン）で運用しています。\n\n【追加フォントのダウンロード（GitHub）】\n設定画面の「フォント管理」から追加フォントをダウンロードする操作を行った場合に限り、フォントの配布元であるGitHub（GitHub, Inc.）のサーバーへ通信が発生します。この通信はお客様がダウンロードを選択したときにのみ行われ、アプリの起動時や通常の利用では発生しません。送信されるのは通信に必要な情報（IPアドレス、取得するフォントファイルの指定等）のみで、作品データやお客様を特定する情報を送信することはありません。取得された情報の取扱いは、GitHubのプライバシーポリシー（https://docs.github.com/site-policy/privacy-policies/github-privacy-statement）に従います。\n\n【クラッシュ解析・利用状況分析】\n本アプリは、現時点でクラッシュ解析・利用状況分析を目的としたSDKを組み込んでいません。将来これらのサービスを導入する場合は、本ポリシーを更新し、本アプリ内で告知します。'**
   String get privacyPolicyArt3Body;
 
   /// No description provided for @privacyPolicyArt4Title.
