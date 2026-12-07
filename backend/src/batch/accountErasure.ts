@@ -83,6 +83,7 @@ async function removeWork(row: Row, accountId: string) {
         ExpressionAttributeValues: { ":work": TABLE_ITEM_TYPE.Work, ":owner": accountId },
       } },
       { Delete: { TableName, Key: Keys.workDetail(row.workId) } },
+      { Delete: { TableName, Key: Keys.repostRankingScore(row.workId) } },
     ] }));
   } catch (error) {
     if (!(error instanceof TransactionCanceledException) ||
