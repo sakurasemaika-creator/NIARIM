@@ -21,7 +21,9 @@ Weights and generated audio are never committed to Git.
 - Other ABIs package a small unsupported-backend JNI stub, so the app remains
   installable and uses the existing Android system TTS fallback there.
 - JNI loads the GGUF, adds one fixed voice profile, requests Japanese (`ja`),
-  and writes 48 kHz mono PCM16 WAV.
+  and writes 48 kHz mono PCM16 WAV. The model remains loaded while the
+  read-aloud dialog stays open (so a retry is responsive) and is unloaded
+  after the dialog closes to release its large native memory footprint.
 - The debug-only profile creator accepts 1–32 reference WAVs. JNI uses
   `speech_voice_params_add_reference()` and `speech_voice_make_from()` so each
   short recording is encoded independently into one fixed profile. The app

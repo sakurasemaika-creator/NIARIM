@@ -5415,6 +5415,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
         ),
       ),
     );
+
+    // Keep the large native TTS model resident while the read-aloud dialog is
+    // open so retries remain responsive, then release its memory when the
+    // user finishes or cancels this dialog.
+    if (useIrodori) {
+      try {
+        await irodori.unload();
+      } catch (error, stackTrace) {
+        AppErrorReporter.record(error, stackTrace);
+      }
+    }
   }
 
   /// 登録済みウォーターマーク一覧から選択して追加する（
