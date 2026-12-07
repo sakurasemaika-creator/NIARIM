@@ -123,13 +123,16 @@ mkdir -p "$BIN_DIR" "$APP_SCAN_ROOT"
 # Give both scanners only Android/Flutter source. This avoids unrelated iOS,
 # website, backend, generated build output, tests and internal audit material
 # elsewhere in the monorepo being misreported as Google Play findings.
-for required_dir in android lib assets; do
-  if [[ ! -d "$ROOT/$required_dir" ]]; then
-    echo "Required Android/Flutter app directory is missing: $required_dir" >&2
-    exit 2
-  fi
-  cp -a "$ROOT/$required_dir" "$APP_SCAN_ROOT/$required_dir"
-done
+if [[ ! -d "$ROOT/android" || ! -d "$ROOT/lib" || ! -d "$ROOT/assets" ]]; then
+  echo "Required Android/Flutter app directories are missing." >&2
+  exit 2
+fi
+
+# playcheck expects the Android Gradle project root to contain app/src/main.
+# Flatten android/ into APP_SCAN_ROOT rather than nesting it as android/app.
+cp -a "$ROOT/android/." "$APP_SCAN_ROOT/"
+cp -a "$ROOT/lib" "$APP_SCAN_ROOT/lib"
+cp -a "$ROOT/assets" "$APP_SCAN_ROOT/assets"
 for source_file in pubspec.yaml pubspec.lock analysis_options.yaml l10n.yaml; do
   if [[ -f "$ROOT/$source_file" ]]; then cp -a "$ROOT/$source_file" "$APP_SCAN_ROOT/$source_file"; fi
 done
