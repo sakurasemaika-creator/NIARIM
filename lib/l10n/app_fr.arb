@@ -2168,6 +2168,9 @@
   "layerPanelCopySuffix": "Copie de {name}",
   "layerCopiedNotice": "Calque copié. Balayez vers le bas pour le coller",
   "layerPastedNotice": "Calque collé",
+  "layerCopyFailedNotice": "Impossible de copier le calque",
+  "layerPasteEmptyNotice": "Aucun calque copié à coller",
+  "layerPanelTwoFingerSwipeHint": "Balayez un calque vers le haut avec deux doigts pour le copier, vers le bas pour le coller",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -2662,6 +2665,7 @@
   "frameStripHeldCellLabel": "Cellule qui maintient le dessin de F{n}",
   "frameStripTimelineModeLabel": "Timeline",
   "frameStripBulkAddTitle": "Ajouter des images en lot",
+  "frameStripBulkAddHint": "Appui long pour en ajouter plusieurs",
   "frameStripBulkAddUnit": "images",
   "progressDialogAdLoading": "Chargement de la publicité…",
   "adMockPlaceholderLabel": "Bannière publicitaire (maquette d’essai d’emplacement)",

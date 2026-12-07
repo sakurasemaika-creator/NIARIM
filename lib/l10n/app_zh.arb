@@ -2168,6 +2168,9 @@
   "layerPanelCopySuffix": "{name}的副本",
   "layerCopiedNotice": "已复制图层。向下滑动即可粘贴",
   "layerPastedNotice": "已粘贴图层",
+  "layerCopyFailedNotice": "无法复制图层",
+  "layerPasteEmptyNotice": "没有可粘贴的已复制图层",
+  "layerPanelTwoFingerSwipeHint": "用两根手指在图层上向上滑动可复制，向下滑动可粘贴",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -2662,6 +2665,7 @@
   "frameStripHeldCellLabel": "保持F{n}画面的格",
   "frameStripTimelineModeLabel": "时间轴",
   "frameStripBulkAddTitle": "批量添加帧",
+  "frameStripBulkAddHint": "长按可批量添加",
   "frameStripBulkAddUnit": "张",
   "progressDialogAdLoading": "广告加载中…",
   "adMockPlaceholderLabel": "广告横幅（用于位置试验的模型）",

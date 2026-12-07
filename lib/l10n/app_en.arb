@@ -2206,6 +2206,9 @@
   "layerPanelCopySuffix": "{name} copy",
   "layerCopiedNotice": "Layer copied. Swipe down to paste it",
   "layerPastedNotice": "Layer pasted",
+  "layerCopyFailedNotice": "Couldn't copy the layer",
+  "layerPasteEmptyNotice": "No copied layer to paste",
+  "layerPanelTwoFingerSwipeHint": "Swipe a layer up with two fingers to copy it, down to paste it",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -2700,6 +2703,7 @@
   "frameStripHeldCellLabel": "Cell holding the drawing of F{n}",
   "frameStripTimelineModeLabel": "Timeline",
   "frameStripBulkAddTitle": "Add Frames in Bulk",
+  "frameStripBulkAddHint": "Long-press to add several",
   "frameStripBulkAddUnit": "frames",
   "progressDialogAdLoading": "Loading ad…",
   "adMockPlaceholderLabel": "Ad banner (placement trial mock)",

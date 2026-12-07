@@ -5867,6 +5867,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get layerPastedNotice => 'Calque collé';
 
   @override
+  String get layerCopyFailedNotice => 'Impossible de copier le calque';
+
+  @override
+  String get layerPasteEmptyNotice => 'Aucun calque copié à coller';
+
+  @override
+  String get layerPanelTwoFingerSwipeHint =>
+      'Balayez un calque vers le haut avec deux doigts pour le copier, vers le bas pour le coller';
+
+  @override
   String get timelineFullscreenPreviewCloseTooltip =>
       'Fermer l’aperçu plein écran';
 
@@ -6924,6 +6934,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get frameStripBulkAddTitle => 'Ajouter des images en lot';
+
+  @override
+  String get frameStripBulkAddHint => 'Appui long pour en ajouter plusieurs';
 
   @override
   String get frameStripBulkAddUnit => 'images';

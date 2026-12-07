@@ -3010,6 +3010,9 @@
   "layerPanelCopySuffix": "{name}のコピー",
   "layerCopiedNotice": "レイヤーをコピーしました。下スワイプで貼り付けできます",
   "layerPastedNotice": "レイヤーを貼り付けしました",
+  "layerCopyFailedNotice": "レイヤーをコピーできませんでした",
+  "layerPasteEmptyNotice": "コピーしたレイヤーがありません",
+  "layerPanelTwoFingerSwipeHint": "レイヤーを2本指で上にスワイプするとコピー、下にスワイプすると貼り付けできます",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -3705,6 +3708,7 @@
   "@frameStripBulkAddTitle": {
     "description": "Title of the dialog that adds several frames at once."
   },
+  "frameStripBulkAddHint": "長押しでまとめて追加",
   "frameStripBulkAddUnit": "枚",
   "@frameStripBulkAddUnit": {
     "description": "Unit after the number of frames to add."

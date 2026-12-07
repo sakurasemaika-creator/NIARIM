@@ -5510,6 +5510,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get layerPastedNotice => 'レイヤーを貼り付けしました';
 
   @override
+  String get layerCopyFailedNotice => 'レイヤーをコピーできませんでした';
+
+  @override
+  String get layerPasteEmptyNotice => 'コピーしたレイヤーがありません';
+
+  @override
+  String get layerPanelTwoFingerSwipeHint =>
+      'レイヤーを2本指で上にスワイプするとコピー、下にスワイプすると貼り付けできます';
+
+  @override
   String get timelineFullscreenPreviewCloseTooltip => '全画面プレビューを閉じる';
 
   @override
@@ -6519,6 +6529,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get frameStripBulkAddTitle => 'フレームを一括追加';
+
+  @override
+  String get frameStripBulkAddHint => '長押しでまとめて追加';
 
   @override
   String get frameStripBulkAddUnit => '枚';

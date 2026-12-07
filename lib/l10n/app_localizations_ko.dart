@@ -5543,6 +5543,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get layerPastedNotice => '레이어를 붙여넣었습니다';
 
   @override
+  String get layerCopyFailedNotice => '레이어를 복사하지 못했습니다';
+
+  @override
+  String get layerPasteEmptyNotice => '붙여넣을 복사된 레이어가 없습니다';
+
+  @override
+  String get layerPanelTwoFingerSwipeHint =>
+      '레이어를 두 손가락으로 위로 스와이프하면 복사, 아래로 스와이프하면 붙여넣기할 수 있습니다';
+
+  @override
   String get timelineFullscreenPreviewCloseTooltip => '전체 화면 미리보기 닫기';
 
   @override
@@ -6557,6 +6567,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get frameStripBulkAddTitle => '프레임 일괄 추가';
+
+  @override
+  String get frameStripBulkAddHint => '길게 눌러 여러 장 추가';
 
   @override
   String get frameStripBulkAddUnit => '장';

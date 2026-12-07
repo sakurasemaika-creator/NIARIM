@@ -5866,6 +5866,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get layerPastedNotice => 'Capa pegada';
 
   @override
+  String get layerCopyFailedNotice => 'No se pudo copiar la capa';
+
+  @override
+  String get layerPasteEmptyNotice => 'No hay ninguna capa copiada para pegar';
+
+  @override
+  String get layerPanelTwoFingerSwipeHint =>
+      'Desliza una capa hacia arriba con dos dedos para copiarla y hacia abajo para pegarla';
+
+  @override
   String get timelineFullscreenPreviewCloseTooltip =>
       'Cerrar la vista previa a pantalla completa';
 
@@ -6923,6 +6933,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get frameStripBulkAddTitle => 'Añadir fotogramas en bloque';
+
+  @override
+  String get frameStripBulkAddHint => 'Mantén pulsado para añadir varios';
 
   @override
   String get frameStripBulkAddUnit => 'fotogramas';

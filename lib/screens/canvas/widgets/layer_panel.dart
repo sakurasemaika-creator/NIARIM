@@ -31,6 +31,7 @@ import '../../../models/layer_keyframe.dart';
 import '../../../models/autofill_preset.dart';
 import '../../../services/autofill_preset_service.dart';
 import '../../../services/frame_thumbnail_renderer.dart';
+import '../../../services/first_use_tooltip_service.dart';
 import '../../../services/project_service.dart';
 import '../../../services/layer_clipboard_service.dart';
 import '../../../services/tone_service.dart';
@@ -263,6 +264,47 @@ class _LayerPanelState extends State<LayerPanel> {
     _searchController.dispose();
     _searchFocus.dispose();
     super.dispose();
+  }
+
+  /// 2本指スワイプの初回ヒントを出したか（このStateでの確認済み印。
+  /// 一度だけ出すことは FirstUseTooltipService 側でも覚えている）。
+  bool _twoFingerSwipeHintChecked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _maybeShowTwoFingerSwipeHint();
+  }
+
+  /// 2本指スワイプの初回ヒントの記録キー。初回のキャンバスの案内と同じ
+  /// 記録に入れるので、設定の「機能の説明をもう一度表示」でまた出る。
+  static const _layerTwoFingerSwipeFirstUseKey = 'layer_two_finger_swipe';
+
+  /// レイヤーパネルを初めて開くときの案内。一度だけ出す（2回目以降は
+  /// 出さない）。2本指スワイプは画面にヒントがない隠し操作のため、開いた
+  /// ときにコピー（上スワイプ）・貼り付け（下スワイプ）のしかたを伝える
+  /// （監査24。出し方はコミット 17047768 の F1・初回キャンバス案内と同型）。
+  /// 記録は組み立ての後に付ける。markSeenはすぐ聞き手へ知らせるので、
+  /// didChangeDependencies（組み立ての途中）から呼ぶと、記録を見ている
+  /// 部品の作り直しが組み立ての途中に起き、例外になった。
+  void _maybeShowTwoFingerSwipeHint() {
+    if (_twoFingerSwipeHintChecked) return;
+    _twoFingerSwipeHintChecked = true;
+    final firstUse = context.read<FirstUseTooltipService>();
+    if (firstUse.hasSeen(_layerTwoFingerSwipeFirstUseKey)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(firstUse.markSeen(_layerTwoFingerSwipeFirstUseKey));
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.layerPanelTwoFingerSwipeHint),
+          duration: const Duration(seconds: 5),
+          persist: false,
+          action: SnackBarAction(label: l10n.commonClose, onPressed: () {}),
+        ),
+      );
+    });
   }
 
   @override
@@ -1453,7 +1495,18 @@ class _LayerPanelState extends State<LayerPanel> {
       frameIndex: widget.frameIndex,
       layerId: layer.id,
     );
-    if (!mounted || !copied) return;
+    if (!mounted) return;
+    if (!copied) {
+      // コピーできないレイヤー（行が消えた直後など）も無言にしない（監査24）。
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.layerCopyFailedNotice),
+          duration: const Duration(seconds: 5),
+          persist: false,
+        ),
+      );
+      return;
+    }
     final refreshed = _visibleLayers(
       projectService.layersOf(
         widget.projectId,
@@ -1475,6 +1528,7 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   void _pasteLayerBeforeWithGesture(BuildContext context, model.Layer target) {
+    final l10n = AppLocalizations.of(context)!;
     final projectService = context.read<ProjectService>();
     final pasted = LayerClipboardService.instance.pasteBefore(
       projectService: projectService,
@@ -1485,7 +1539,17 @@ class _LayerPanelState extends State<LayerPanel> {
       copyName: (name, taken) =>
           numberedCopyName(AppLocalizations.of(context)!, name, taken),
     );
-    if (pasted == null) return;
+    if (pasted == null) {
+      // 貼り付け元がない（まだ何もコピーしていない等）も無言にしない（監査24）。
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.layerPasteEmptyNotice),
+          duration: const Duration(seconds: 5),
+          persist: false,
+        ),
+      );
+      return;
+    }
     final refreshed = _visibleLayers(
       projectService.layersOf(
         widget.projectId,

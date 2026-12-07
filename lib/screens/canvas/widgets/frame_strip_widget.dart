@@ -70,6 +70,12 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
   /// frame (the current-frame outline then looked as if it were on "+").
   final ValueNotifier<int> _metricsChanged = ValueNotifier<int>(0);
   static const double _itemExtent = 50;
+
+  /// 一覧の左右の空き（最初のコマの前・最後のコマの後）の幅。組み立ての
+  /// たびに覚えておき、長押しメニューの位置決め（押したコマの枠）に使う。
+  /// 幅は組み立て時にしか変わらない（送り量は押したときに読む）ため、
+  /// 組み立て時の値で足りる。
+  double _sidePadding = 0;
   @override
   void initState() {
     super.initState();
@@ -251,22 +257,37 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     );
   }
 
-  /// コマの長押しのメニュー：そのコマを今のコマにして、複製・削除・保持セル数を
+  /// コマの長押しのメニュー：押したコマを対象に、複製・削除・保持セル数を
   /// 選べる（所有者の指定、2026-11-27「フレーム一覧の長押しで現在表示中の
-  /// フレームを複製、削除、保持セル数変更できるようにします」）。並べ替えは
-  /// タイムラインで行う（横のスクロールとぶつかるため）。複製・削除は取り
-  /// 消せる。
-  Future<void> _showFrameMenu(ProjectService service, int index) async {
-    if (index != widget.currentFrame) widget.onFrameSelected(index);
+  /// フレームを複製、削除、保持セル数変更できるようにします」）。メニューを
+  /// 開いただけでは表示中のコマは変えない（監査11。以前は開いた時点で
+  /// そのコマへ移っていた）。並べ替えはタイムラインで行う（横のスクロールと
+  /// ぶつかるため）。複製・削除は取り消せる。
+  ///
+  /// [index] は押したコマの絵（保持セルでは先頭の絵）の番号で、複製・削除の
+  /// 対象。[cellIndex] は一覧での押したコマの位置で、メニューの表示位置
+  /// （押したコマの枠）にだけ使う。
+  Future<void> _showFrameMenu(
+    ProjectService service,
+    int index,
+    int cellIndex,
+  ) async {
     final l10n = AppLocalizations.of(context)!;
     final box = context.findRenderObject() as RenderBox?;
     final overlay =
         Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (box == null || overlay == null) return;
-    // 押したコマは真ん中（今のコマの枠）へ送られるので、そこへ出す。
+    // メニューは押したコマの枠へ出す（今のコマの枠ではない）。押したコマの
+    // 横位置は、左右の空き＋コマ幅×位置－送り量で決まる。
+    final offset = _scrollController.hasClients
+        ? _scrollController.offset
+        : 0.0;
     final cell = Rect.fromCenter(
       center: box.localToGlobal(
-        box.size.center(Offset.zero),
+        Offset(
+          _sidePadding + cellIndex * _itemExtent + _itemExtent / 2 - offset,
+          box.size.height / 2,
+        ),
         ancestor: overlay,
       ),
       width: _itemExtent,
@@ -470,6 +491,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
   @override
   Widget build(BuildContext context) {
     final service = context.watch<ProjectService>();
+    final l10n = AppLocalizations.of(context)!;
     final total = service.frameCount(widget.projectId, widget.sceneId);
     final tiles = service.tileManagerOf(widget.projectId);
     final scheme = Theme.of(context).colorScheme;
@@ -490,6 +512,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
             0.0,
             double.infinity,
           );
+          _sidePadding = sidePadding;
           return NotificationListener<ScrollNotification>(
             onNotification: _handleScroll,
             child: Stack(
@@ -528,7 +551,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                             : () => widget.onFrameSelected(drawn),
                         onLongPress: widget.multiSelectMode
                             ? null
-                            : () => _showFrameMenu(service, drawn),
+                            : () => _showFrameMenu(service, drawn, index),
                         child: Container(
                           width: 50,
                           height: 50,
@@ -669,8 +692,32 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                         border: Border.all(color: scheme.outline),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Center(
-                        child: Icon(Icons.add, color: scheme.onSurfaceVariant),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.add,
+                            size: 20,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 1),
+                          // 長押しでまとめて追加できることが画面から分かるよう、
+                          // 小さなヒントを付ける（監査10）。
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: Text(
+                              l10n.frameStripBulkAddHint,
+                              style: TextStyle(
+                                fontSize: 9,
+                                height: 1.2,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

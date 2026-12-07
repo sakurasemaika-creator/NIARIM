@@ -16,6 +16,7 @@ import 'package:niarim/screens/canvas/canvas_screen.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/screens/canvas/widgets/two_finger_vertical_swipe_detector.dart';
 import 'package:niarim/screens/home/home_screen.dart';
+import 'package:niarim/services/first_use_tooltip_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -69,6 +70,64 @@ void main() {
     await tester.pump();
     await first.up();
     await second.up();
+  }
+
+  /// キャンバスを開いてレイヤーパネルを開く。プロジェクトの id・sceneId と
+  /// ProjectService・FirstUseTooltipService を返す。
+  Future<
+    ({
+      String id,
+      String sceneId,
+      ProjectService service,
+      FirstUseTooltipService firstUse,
+    })
+  >
+  openLayerPanel(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final providers = (await tester.runAsync(buildAppProviders))!;
+    await tester.pumpWidget(
+      MultiProvider(providers: providers, child: const NiarimApp()),
+    );
+    await settleIo(tester, 4);
+    final home = tester.element(find.byType(HomeScreen));
+    final service = home.read<ProjectService>();
+    final firstUse = home.read<FirstUseTooltipService>();
+    late String id;
+    late String sceneId;
+    await tester.runAsync(() async {
+      final project = await service.createProject(
+        name: '層',
+        fps: 2,
+        durationSeconds: 1,
+        backgroundColor: 0xFFFFFFFF,
+        exportWidth: 320,
+        exportHeight: 180,
+      );
+      id = project.id;
+      sceneId = service.scenesOf(id).first.id;
+    });
+    appRouter.push('/canvas/$id');
+    await settleIo(tester, 10);
+    expect(find.byType(CanvasScreen), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.layers));
+    await settleIo(tester, 3);
+    expect(find.byType(LayerPanel), findsOneWidget);
+    return (id: id, sceneId: sceneId, service: service, firstUse: firstUse);
+  }
+
+  /// レイヤーパネル内の最初のレイヤー行の中心。
+  Offset firstRowCenter(WidgetTester tester) {
+    final row = find
+        .descendant(
+          of: find.byType(LayerPanel),
+          matching: find.byType(TwoFingerVerticalSwipeDetector),
+        )
+        .first;
+    return tester.getCenter(row);
   }
 
   testWidgets('two-finger swipe copies and pastes a layer with notices', (
@@ -128,6 +187,63 @@ void main() {
     await settleIo(tester, 3);
     expect(find.text(l10n.layerPastedNotice), findsOneWidget);
     expect(service.layersOf(id, sceneId, 0).length, before + 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('swiping down with nothing copied shows a notice', (
+    tester,
+  ) async {
+    final l10n = lookupAppLocalizations(const Locale('ja'));
+    final opened = await openLayerPanel(tester);
+    final service = opened.service;
+    final before = service.layersOf(opened.id, opened.sceneId, 0).length;
+    final center = firstRowCenter(tester);
+
+    // まだ何もコピーしていない下スワイプ：貼り付け元なしの知らせが出て、
+    // 層の数は変わらない。
+    await twoFingerSwipe(tester, center, 60);
+    await settleIo(tester, 3);
+    expect(find.text(l10n.layerPasteEmptyNotice), findsOneWidget);
+    expect(service.layersOf(opened.id, opened.sceneId, 0).length, before);
+
+    // その後の上スワイプ（コピー）・下スワイプ（貼り付け）はこれまでどおり。
+    await twoFingerSwipe(tester, center, -60);
+    await settleIo(tester, 3);
+    expect(find.text(l10n.layerCopiedNotice), findsOneWidget);
+    await twoFingerSwipe(tester, center, 60);
+    await settleIo(tester, 3);
+    expect(find.text(l10n.layerPastedNotice), findsOneWidget);
+    expect(service.layersOf(opened.id, opened.sceneId, 0).length, before + 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('layer panel shows the two-finger swipe hint on first open', (
+    tester,
+  ) async {
+    final l10n = lookupAppLocalizations(const Locale('ja'));
+    // このヒントだけ未表示にする（setUp の全表示済みから外す）。
+    SharedPreferences.setMockInitialValues({
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys
+          .where((key) => key != 'layer_two_finger_swipe')
+          .toList(),
+      'first_launch': false,
+      'language': 'ja',
+    });
+    final opened = await openLayerPanel(tester);
+
+    expect(find.text(l10n.layerPanelTwoFingerSwipeHint), findsOneWidget);
+    expect(opened.firstUse.hasSeen('layer_two_finger_swipe'), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('layer panel does not repeat the swipe hint once seen', (
+    tester,
+  ) async {
+    final l10n = lookupAppLocalizations(const Locale('ja'));
+    // setUp が全てのキーを表示済みにしている（'layer_two_finger_swipe' を含む）。
+    await openLayerPanel(tester);
+
+    expect(find.text(l10n.layerPanelTwoFingerSwipeHint), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

@@ -9927,6 +9927,24 @@ abstract class AppLocalizations {
   /// **'レイヤーを貼り付けしました'**
   String get layerPastedNotice;
 
+  /// No description provided for @layerCopyFailedNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'レイヤーをコピーできませんでした'**
+  String get layerCopyFailedNotice;
+
+  /// No description provided for @layerPasteEmptyNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'コピーしたレイヤーがありません'**
+  String get layerPasteEmptyNotice;
+
+  /// No description provided for @layerPanelTwoFingerSwipeHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'レイヤーを2本指で上にスワイプするとコピー、下にスワイプすると貼り付けできます'**
+  String get layerPanelTwoFingerSwipeHint;
+
   /// No description provided for @timelineFullscreenPreviewCloseTooltip.
   ///
   /// In ja, this message translates to:
@@ -11702,6 +11720,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'フレームを一括追加'**
   String get frameStripBulkAddTitle;
+
+  /// No description provided for @frameStripBulkAddHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'長押しでまとめて追加'**
+  String get frameStripBulkAddHint;
 
   /// Unit after the number of frames to add.
   ///

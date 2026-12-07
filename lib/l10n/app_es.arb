@@ -2168,6 +2168,9 @@
   "layerPanelCopySuffix": "Copia de {name}",
   "layerCopiedNotice": "Capa copiada. Desliza hacia abajo para pegarla",
   "layerPastedNotice": "Capa pegada",
+  "layerCopyFailedNotice": "No se pudo copiar la capa",
+  "layerPasteEmptyNotice": "No hay ninguna capa copiada para pegar",
+  "layerPanelTwoFingerSwipeHint": "Desliza una capa hacia arriba con dos dedos para copiarla y hacia abajo para pegarla",
   "@layerPanelCopySuffix": {
     "placeholders": {
       "name": {
@@ -2662,6 +2665,7 @@
   "frameStripHeldCellLabel": "Celda que mantiene el dibujo de F{n}",
   "frameStripTimelineModeLabel": "Línea de tiempo",
   "frameStripBulkAddTitle": "Añadir fotogramas en bloque",
+  "frameStripBulkAddHint": "Mantén pulsado para añadir varios",
   "frameStripBulkAddUnit": "fotogramas",
   "progressDialogAdLoading": "Cargando anuncio…",
   "adMockPlaceholderLabel": "Banner publicitario (maqueta de prueba de ubicación)",

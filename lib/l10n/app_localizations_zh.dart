@@ -5451,6 +5451,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layerPastedNotice => '已粘贴图层';
 
   @override
+  String get layerCopyFailedNotice => '无法复制图层';
+
+  @override
+  String get layerPasteEmptyNotice => '没有可粘贴的已复制图层';
+
+  @override
+  String get layerPanelTwoFingerSwipeHint => '用两根手指在图层上向上滑动可复制，向下滑动可粘贴';
+
+  @override
   String get timelineFullscreenPreviewCloseTooltip => '关闭全屏预览';
 
   @override
@@ -6441,6 +6450,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get frameStripBulkAddTitle => '批量添加帧';
+
+  @override
+  String get frameStripBulkAddHint => '长按可批量添加';
 
   @override
   String get frameStripBulkAddUnit => '张';
@@ -17816,6 +17828,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get layerPastedNotice => '已貼上圖層';
 
   @override
+  String get layerCopyFailedNotice => '無法複製圖層';
+
+  @override
+  String get layerPasteEmptyNotice => '沒有可貼上的已複製圖層';
+
+  @override
+  String get layerPanelTwoFingerSwipeHint => '用兩根手指在圖層上向上滑動可複製，向下滑動可貼上';
+
+  @override
   String get timelineFullscreenPreviewCloseTooltip => '關閉全螢幕預覽';
 
   @override
@@ -18806,6 +18827,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get frameStripBulkAddTitle => '批次新增影格';
+
+  @override
+  String get frameStripBulkAddHint => '長按可批次新增';
 
   @override
   String get frameStripBulkAddUnit => '張';

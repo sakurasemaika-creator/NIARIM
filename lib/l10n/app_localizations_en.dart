@@ -5773,6 +5773,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get layerPastedNotice => 'Layer pasted';
 
   @override
+  String get layerCopyFailedNotice => 'Couldn\'t copy the layer';
+
+  @override
+  String get layerPasteEmptyNotice => 'No copied layer to paste';
+
+  @override
+  String get layerPanelTwoFingerSwipeHint =>
+      'Swipe a layer up with two fingers to copy it, down to paste it';
+
+  @override
   String get timelineFullscreenPreviewCloseTooltip =>
       'Close fullscreen preview';
 
@@ -6817,6 +6827,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get frameStripBulkAddTitle => 'Add Frames in Bulk';
+
+  @override
+  String get frameStripBulkAddHint => 'Long-press to add several';
 
   @override
   String get frameStripBulkAddUnit => 'frames';
