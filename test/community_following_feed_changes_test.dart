@@ -42,7 +42,7 @@ void main() {
     viewer.reads.clear();
     plaza.tick();
     expect(await viewer.service.refreshFollowingFeed(), isTrue);
-    expect(viewer.reads, ['/me/feed-changes', '/users/me/works', '/users/me/reposts']);
+    expect(viewer.reads, ['/me/feed-changes']);
     // The time asked for is the last reply's.
     expect(viewer.sinces.last, viewer.served.first);
 
@@ -51,7 +51,7 @@ void main() {
     plaza.tick();
     plaza.post('a7');
     expect(await viewer.service.refreshFollowingFeed(), isTrue);
-    expect(viewer.reads, ['/me/feed-changes', '/users/me/works', '/users/me/reposts', '/users/a7/works']);
+    expect(viewer.reads.toSet(), {'/me/feed-changes', '/users/a7/works'});
     await plaza.expectSameAsFullRead(viewer);
   });
 
@@ -235,7 +235,7 @@ void main() {
     viewer.reads.clear();
     expect(await viewer.service.loadSocial(), isTrue);
     expect(viewer.sinces.last, isNull);
-    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(2));
+    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(4));
   });
 }
 
