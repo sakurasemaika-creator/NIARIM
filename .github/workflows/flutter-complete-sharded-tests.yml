@@ -62,9 +62,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-# Full-suite runs execute in parallel across pushes (no concurrency group):
-# each push gets its own verdict instead of queueing behind earlier pushes.
-# The push path filter below intentionally includes this workflow and all source/test trees.
+# Pushes run analyze only (one cheap job). The 8 test shards run only on
+# manual dispatch (workflow_dispatch): run one full suite after the fix
+# batch lands, instead of one per push. No concurrency group.
 jobs:
   analyze:
     if: github.ref == 'refs/heads/dev_branch'
@@ -85,7 +85,7 @@ jobs:
         run: flutter analyze --no-pub
 
   full-tests:
-    if: github.ref == 'refs/heads/dev_branch'
+    if: github.ref == 'refs/heads/dev_branch' && github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       max-parallel: 1
