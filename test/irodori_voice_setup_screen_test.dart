@@ -71,6 +71,14 @@ void main() {
       find.text('作成済み。タイムラインの読み上げで利用できます。'),
       findsOneWidget,
     );
+    // The export control can be below the first viewport in this ListView.
+    // Scroll it into the built viewport before looking it up or tapping it.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('irodoriProfileExportButton')),
+      240,
+      scrollable: find.byType(Scrollable),
+    );
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('irodoriProfileExportButton')), findsOneWidget);
   }
 
