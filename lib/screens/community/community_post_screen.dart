@@ -31,6 +31,7 @@ import 'widgets/community_post_video_sheet.dart';
 import '../export/export_screen.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
+import '../../widgets/ad_processing_scope.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
 import 'community_error_text.dart';
@@ -2278,9 +2279,19 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                 ],
                 if (_busy && retainedVideoId == null) ...[
                   const SizedBox(height: 12),
-                  LinearProgressIndicator(
-                    value: _progress > 0 ? _progress : null,
-                  ),
+                  // YouTubeへのアップロードは数分かかることがある。アップロード
+                  // の間は、無料会員の画面の上にバナー広告を出す（メイキング
+                  // の書き出しと同じ仕組み。ふだんの投稿画面には出さない）。
+                  if (_status == _PostStatus.uploading)
+                    AdProcessingScope(
+                      child: LinearProgressIndicator(
+                        value: _progress > 0 ? _progress : null,
+                      ),
+                    )
+                  else
+                    LinearProgressIndicator(
+                      value: _progress > 0 ? _progress : null,
+                    ),
                 ],
                 if (_restoringPending) ...[
                   const SizedBox(height: 12),
