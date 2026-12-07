@@ -1,0 +1,51 @@
+name: Digest Features Capture
+
+# 紹介PV v8用のダイジェスト10機能のキャプチャ（7言語×10機能＝70枚、
+# 720×1520）を、実際のFlutterアプリ画面から撮る（手動実行のみ。入力なし）。
+# plaza-tabs-capture.yml と同じ型。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Get current NIARIM source
+        uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Capture every digest feature in all seven languages
+        run: |
+          flutter test test/visual/digest_features_capture_test.dart --reporter expanded
+
+      - name: Confirm the captures exist
+        if: always()
+        run: |
+          test -s build/digest-features-capture/manifest.txt
+          test "$(ls build/digest-features-capture/*.png | wc -l)" -eq 70
+
+      - name: Upload the digest feature captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-digest-features-capture
+          path: build/digest-features-capture/
+          if-no-files-found: warn
+          retention-days: 14
