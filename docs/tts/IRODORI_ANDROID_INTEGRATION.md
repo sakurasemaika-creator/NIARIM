@@ -17,9 +17,12 @@ Weights and generated audio are never committed to Git.
 ## Native path
 - speech.cpp is a pinned recursive submodule at `android/third_party/speech.cpp`.
 - CMake builds CPU-only `arm64-v8a` native code as `libniarim_irodori.so`.
+- Other ABIs package a small unsupported-backend JNI stub, so the app remains
+  installable and uses the existing Android system TTS fallback there.
 - JNI loads the GGUF, adds one fixed voice profile, requests Japanese (`ja`),
   and writes 48 kHz mono PCM16 WAV.
-- The Android system TTS channel remains the fallback.
+- The Android system TTS channel remains the fallback on devices without a
+  ready Irodori profile, and on non-arm64 ABIs.
 - A debug-only provisioning method is intended for the app owner's own WAV.
   It is unavailable in release builds; ordinary users cannot record/register voices.
 
@@ -40,6 +43,8 @@ git submodule update --init --recursive
 - [x] speech.cpp/ggml ARM64 CPU cross-compile passed in Actions.
 - [x] App-native CMake and JNI load/profile/synthesis/unload methods added.
 - [x] Model URL, size and SHA-256 pinned; streamed download verification added.
+- [x] Irodori, speech.cpp, ggml and the codec base-model licenses are registered
+  in the app's standard open-source license page.
 - [ ] Gradle app build with the recursive submodule.
 - [ ] JNI smoke test on a physical Android device.
 - [ ] Provision the fixed profile from the owner's recording.
