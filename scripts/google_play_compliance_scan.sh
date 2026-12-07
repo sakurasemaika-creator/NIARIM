@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+# Run two independent Google Play / Android static-compliance scanners.
+# Third-party tools are fetched into a temporary directory and are never copied
+# into the NIARIM APK or committed to this repository.
+set -uo pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  bash scripts/google_play_compliance_scan.sh [PROJECT_ROOT] [--output-dir DIR] [--enforce]
+
+Options:
+  --output-dir DIR  Directory for text/JSON reports
+  --enforce         Return exit code 1 when either scanner reports policy findings
+  -h, --help        Show this help
+
+Requirements:
+  git, bash, python3, Go 1.22 or newer, and network access to GitHub / Go modules
+USAGE
+}
+
+ROOT_ARG="."
+OUTPUT_DIR=""
+ENFORCE=0
+while (($#)); do
+  case "$1" in
+    --output-dir)
+      if (($# < 2)); then echo "Missing value for --output-dir" >&2; exit 2; fi
+      OUTPUT_DIR="$2"
+      shift 2
+      ;;
+    --enforce)
+      ENFORCE=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --*)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+    *)
+      if [[ "$ROOT_ARG" != "." ]]; then
+        echo "Only one project root may be supplied." >&2
+        exit 2
+      fi
+      ROOT_ARG="$1"
+      shift
+      ;;
+  esac
+done
+
+ROOT="$(cd "$ROOT_ARG" 2>/dev/null && pwd -P)" || {
+  echo "Project root does not exist: $ROOT_ARG" >&2
+  exit 2
+}
+
+for command_name in git python3 go; do
+  if ! command -v "$command_name" >/dev/null 2>&1; then
+    echo "Required command not found: $command_name" >&2
+    exit 2
+  fi
+done
+
+if ! find "$ROOT" -type d \( -name .git -o -name build -o -name .dart_tool -o -name .pub-cache \) -prune -o -type f -name AndroidManifest.xml -print -quit 2>/dev/null | grep -q .; then
+  echo "No AndroidManifest.xml found under: $ROOT" >&2
+  exit 2
+fi
+
+if [[ -z "$OUTPUT_DIR" ]]; then
+  OUTPUT_DIR="$ROOT/build/google-play-compliance"
+elif [[ "$OUTPUT_DIR" != /* ]]; then
+  OUTPUT_DIR="$PWD/$OUTPUT_DIR"
+fi
+mkdir -p "$OUTPUT_DIR" || {
+  echo "Cannot create report directory: $OUTPUT_DIR" >&2
+  exit 2
+}
+OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd -P)"
+
+# Pinned immutable source commits. The tag names are also checked below so a
+# moved or unexpectedly retagged release cannot silently change the scanner.
+ASC_REF="v2.5.7"
+ASC_COMMIT="f6cb4a7de70c08f76599d7fe1536b8597481343a"
+PLAYCHECK_REF="v0.1.0"
+PLAYCHECK_COMMIT="d8c9ab72102d383ee4d609735732bdcaefd310ad"
+
+TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/niarim-play-compliance.XXXXXX")" || {
+  echo "Could not create a temporary work directory." >&2
+  exit 2
+}
+cleanup() {
+  rm -rf "$TMP_ROOT"
+}
+trap cleanup EXIT
+
+clone_pinned_release() {
+  local url="$1"
+  local ref="$2"
+  local expected_commit="$3"
+  local destination="$4"
+  if ! git clone --quiet --depth 1 --single-branch --branch "$ref" "$url" "$destination"; then
+    echo "Failed to download $url at $ref" >&2
+    return 1
+  fi
+  local actual_commit
+  actual_commit="$(git -C "$destination" rev-parse HEAD 2>/dev/null)" || return 1
+  if [[ "$actual_commit" != "$expected_commit" ]]; then
+    echo "Pinned revision mismatch for $url ($ref): expected $expected_commit, got $actual_commit" >&2
+    return 1
+  fi
+}
+
+ASC_DIR="$TMP_ROOT/app-store-compliance"
+PLAYCHECK_DIR="$TMP_ROOT/playcheck"
+BIN_DIR="$TMP_ROOT/bin"
+mkdir -p "$BIN_DIR"
+
+if ! clone_pinned_release \
+  "https://github.com/mjmirza/app-store-compliance.git" \
+  "$ASC_REF" "$ASC_COMMIT" "$ASC_DIR"; then
+  exit 2
+fi
+
+if ! clone_pinned_release \
+  "https://github.com/kotaroyamazaki/playcheck.git" \
+  "$PLAYCHECK_REF" "$PLAYCHECK_COMMIT" "$PLAYCHECK_DIR"; then
+  exit 2
+fi
+
+echo "Building playcheck $PLAYCHECK_REF ($PLAYCHECK_COMMIT)..."
+if ! (cd "$PLAYCHECK_DIR" && go build -trimpath -buildvcs=false -o "$BIN_DIR/playcheck" ./cmd/playcheck); then
+  echo "Could not build the pinned playcheck release." >&2
+  exit 2
+fi
+
+ASC_LOG="$OUTPUT_DIR/app-store-compliance.log"
+PLAYCHECK_LOG="$OUTPUT_DIR/playcheck.log"
+PLAYCHECK_JSON="$OUTPUT_DIR/playcheck.json"
+
+echo "Running app-store-compliance $ASC_REF against $ROOT ..."
+if bash "$ASC_DIR/agent-os/hooks/app-store-compliance-guard.sh" "$ROOT" >"$ASC_LOG" 2>&1; then
+  ASC_STATUS=0
+else
+  ASC_STATUS=$?
+fi
+
+echo "Running playcheck $PLAYCHECK_REF against $ROOT ..."
+if "$BIN_DIR/playcheck" scan "$ROOT" --format json --output "$PLAYCHECK_JSON" >"$PLAYCHECK_LOG" 2>&1; then
+  PLAYCHECK_STATUS=0
+else
+  PLAYCHECK_STATUS=$?
+fi
+
+case "$ASC_STATUS" in
+  0) ASC_RESULT="No critical findings reported" ;;
+  2) ASC_RESULT="Critical findings reported (review the detailed log)" ;;
+  *) ASC_RESULT="Scan incomplete or execution error (review the detailed log)" ;;
+esac
+
+case "$PLAYCHECK_STATUS" in
+  0) PLAYCHECK_RESULT="No critical/error findings reported" ;;
+  1) PLAYCHECK_RESULT="Critical/error findings reported (review the JSON report)" ;;
+  *) PLAYCHECK_RESULT="Execution error (review the detailed log)" ;;
+esac
+
+cat > "$OUTPUT_DIR/summary.md" <<EOF
+# NIARIM Android / Google Play compliance scan
+
+Project: `$ROOT`
+
+| Scanner | Pinned version | Result | Raw exit code |
+|---|---|---|---:|
+| app-store-compliance | $ASC_REF ($ASC_COMMIT) | $ASC_RESULT | $ASC_STATUS |
+| playcheck | $PLAYCHECK_REF ($PLAYCHECK_COMMIT) | $PLAYCHECK_RESULT | $PLAYCHECK_STATUS |
+
+Reports:
+- `app-store-compliance.log`
+- `playcheck.log`
+- `playcheck.json` (when generated)
+
+This is a static preflight, not Google Play approval or a substitute for Play Console,
+runtime, purchase, account-deletion, privacy-label, and store-listing verification.
+EOF
+
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  cat "$OUTPUT_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY"
+fi
+
+echo
+echo "=== app-store-compliance verdict ==="
+grep -E '^(Rule pack\.|BLOCKED\.|CLEAR\.|NOT CHECKED\.)' "$ASC_LOG" | tail -n 12 || tail -n 12 "$ASC_LOG"
+
+echo
+echo "=== playcheck output ==="
+cat "$PLAYCHECK_LOG"
+
+echo
+echo "Report directory: $OUTPUT_DIR"
+
+# Scanner findings are intentionally non-blocking until the first baseline is
+# reviewed for false positives. --enforce opts into gating on findings.
+SCAN_ERROR=0
+FINDINGS=0
+if [[ "$ASC_STATUS" -eq 2 || "$PLAYCHECK_STATUS" -eq 1 ]]; then FINDINGS=1; fi
+if [[ "$ASC_STATUS" -ne 0 && "$ASC_STATUS" -ne 2 ]]; then SCAN_ERROR=1; fi
+if [[ "$PLAYCHECK_STATUS" -gt 1 ]]; then SCAN_ERROR=1; fi
+if [[ ! -s "$PLAYCHECK_JSON" ]]; then SCAN_ERROR=1; fi
+
+if [[ "$FINDINGS" -eq 1 ]]; then
+  echo "::warning::Google Play compliance findings were reported. Review the uploaded scan artifact."
+fi
+if [[ "$SCAN_ERROR" -eq 1 ]]; then
+  echo "::error::At least one compliance scanner did not complete successfully."
+  exit 2
+fi
+if [[ "$ENFORCE" -eq 1 && "$FINDINGS" -eq 1 ]]; then
+  echo "Compliance findings are blocking because --enforce was supplied." >&2
+  exit 1
+fi
+
+exit 0
