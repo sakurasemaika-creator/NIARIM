@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -60,6 +61,108 @@ class IrodoriTtsService {
   static const String highQualityModelSha256 = '293668c68ed2eec670d69c8c30d570410eedd14678acbdb1a80b3d03117c1600';
   static const String highQualityModelUrl = 'https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-GGUF/resolve/main/$highQualityModelFileName?download=true';
   static const String voiceFileName = 'niarim_fixed_voice.voice.gguf';
+
+  static const int maxReferenceDurationSeconds = 120;
+
+  /// Validate the selected WAV files and return their combined audio duration.
+  /// This runs before downloading the 1.2 GB inference model.
+  static Future<Duration> validateReferenceWavs(List<File> referenceWavs) async {
+    if (referenceWavs.isEmpty || referenceWavs.length > 32) {
+      throw ArgumentError.value(
+        referenceWavs.length,
+        'referenceWavs',
+        '参照音声は1〜32ファイル選択してください。',
+      );
+    }
+
+    var totalMicroseconds = 0;
+    for (final reference in referenceWavs) {
+      if (!reference.path.toLowerCase().endsWith('.wav') ||
+          !await reference.exists() ||
+          await reference.length() <= 44) {
+        throw ArgumentError.value(reference.path, 'referenceWavs');
+      }
+
+      final duration = await _readWavDuration(reference);
+      totalMicroseconds += duration.inMicroseconds;
+      if (totalMicroseconds > maxReferenceDurationSeconds * 1000000) {
+        throw FormatException(
+          '参照音声の合計が120秒を超えています。録音を短くするか、ファイルを減らしてください。',
+        );
+      }
+    }
+    return Duration(microseconds: totalMicroseconds);
+  }
+
+  static Future<Duration> _readWavDuration(File file) async {
+    RandomAccessFile? input;
+    try {
+      input = await file.open(mode: FileMode.read);
+      final fileLength = await input.length();
+      final header = await input.read(12);
+      if (header.length != 12 ||
+          ascii.decode(header.sublist(0, 4), allowInvalid: true) != 'RIFF' ||
+          ascii.decode(header.sublist(8, 12), allowInvalid: true) != 'WAVE') {
+        throw FormatException('標準的なRIFF/WAVE形式のWAVを選択してください: ${file.path}');
+      }
+
+      final headerData = ByteData.sublistView(Uint8List.fromList(header));
+      final riffEnd = headerData.getUint32(4, Endian.little) + 8;
+      if (riffEnd < 12 || riffEnd > fileLength) {
+        throw FormatException('WAVヘッダーのサイズが不正です: ${file.path}');
+      }
+
+      int? bytesPerSecond;
+      var dataBytes = 0;
+      while (await input.position() < riffEnd) {
+        final remaining = riffEnd - await input.position();
+        if (remaining < 8) {
+          throw FormatException('WAVチャンクのヘッダーが途中で切れています: ${file.path}');
+        }
+        final chunkHeader = await input.read(8);
+        if (chunkHeader.length != 8) {
+          throw FormatException('WAVチャンクを読み取れません: ${file.path}');
+        }
+        final chunkName = ascii.decode(chunkHeader.sublist(0, 4), allowInvalid: true);
+        final chunkSize = ByteData.sublistView(
+          Uint8List.fromList(chunkHeader),
+        ).getUint32(4, Endian.little);
+        final chunkStart = await input.position();
+        final nextChunk = chunkStart + chunkSize + (chunkSize.isOdd ? 1 : 0);
+        if (nextChunk > riffEnd) {
+          throw FormatException('WAVチャンクのサイズが不正です: ${file.path}');
+        }
+
+        if (chunkName == 'fmt ') {
+          if (chunkSize < 16) {
+            throw FormatException('WAVの音声形式情報が不足しています: ${file.path}');
+          }
+          final format = await input.read(16);
+          if (format.length != 16) {
+            throw FormatException('WAVの音声形式情報を読み取れません: ${file.path}');
+          }
+          bytesPerSecond = ByteData.sublistView(
+            Uint8List.fromList(format),
+          ).getUint32(8, Endian.little);
+        } else if (chunkName == 'data') {
+          dataBytes += chunkSize;
+        }
+
+        await input.setPosition(nextChunk);
+      }
+
+      if (bytesPerSecond == null || bytesPerSecond <= 0 || dataBytes <= 0) {
+        throw FormatException('WAVに有効な音声データがありません: ${file.path}');
+      }
+      final microseconds = (dataBytes * 1000000 / bytesPerSecond).round();
+      if (microseconds <= 0) {
+        throw FormatException('WAVの再生時間を判定できません: ${file.path}');
+      }
+      return Duration(microseconds: microseconds);
+    } finally {
+      await input?.close();
+    }
+  }
 
   bool _loaded = false;
   Future<void>? _loadInProgress;
@@ -268,13 +371,7 @@ class IrodoriTtsService {
         'Choose between 1 and 32 reference WAV files.',
       );
     }
-    for (final reference in referenceWavs) {
-      if (!reference.path.toLowerCase().endsWith('.wav') ||
-          !await reference.exists() ||
-          await reference.length() <= 44) {
-        throw ArgumentError.value(reference.path, 'referenceWavs');
-      }
-    }
+    await validateReferenceWavs(referenceWavs);
 
     final model = await ensureModelDownloaded(onProgress: onDownloadProgress);
     final directory = await _directory();
