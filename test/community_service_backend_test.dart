@@ -307,4 +307,53 @@ void main() {
     expect(seen, hasLength(2));
     expect(seen.last.queryParameters['cursor'], 'author-next');
   });
+
+  test('作品管理のタイトル・概要欄の編集は PATCH /works/{id}/metadata で保存される', () async {
+    // The NIARIM-side edit in the work settings must reach the server, not
+    // just the local list: the description lives in its own server row and
+    // the detail screen reads it back from there.
+    final seen = <http.Request>[];
+    final client = MockClient((request) async {
+      seen.add(request);
+      if (request.method == 'PATCH') {
+        return http.Response(
+          jsonEncode({'title': '新しい題', 'description': '新しい説明'}),
+          200,
+          headers: jsonHeaders,
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'authorId': 'user_1',
+          'works': [work('vid1', '元の題')],
+          'nextCursor': null,
+        }),
+        200,
+        headers: jsonHeaders,
+      );
+    });
+    final service = CommunityService(api: api(client));
+    await service.loadOwnWorks();
+    expect(service.isOwnWork(service.byId('vid1')!), isTrue);
+
+    final updated = await service.updateOwnWorkMetadata(
+      'vid1',
+      title: '  新しい題  ',
+      description: '新しい説明',
+    );
+    expect(updated.title, '新しい題');
+    expect(service.byId('vid1')!.title, '新しい題');
+
+    final patch = [
+      for (final request in seen)
+        if (request.method == 'PATCH' &&
+            request.url.path.endsWith('/works/vid1/metadata'))
+          request,
+    ];
+    expect(patch, hasLength(1));
+    expect(jsonDecode(patch.single.body), {
+      'title': '新しい題',
+      'description': '新しい説明',
+    });
+  });
 }
