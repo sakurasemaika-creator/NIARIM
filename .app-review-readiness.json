@@ -1,0 +1,23 @@
+{
+  "build": "1.0.0 (6)",
+  "checked_on": "2026-12-07",
+  "enforce": false,
+  "checks": {
+    "demo_account": "todo",
+    "live_backend": "todo",
+    "review_notes": "todo",
+    "screenshots_match_build": "todo",
+    "account_deletion_device_test": "todo",
+    "privacy_labels_match_runtime": "todo",
+    "iap_reachable_by_reviewer": "todo"
+  },
+  "notes": {
+    "demo_account": "Requires a dedicated reviewer/test account in the live Play test track; never commit credentials.",
+    "live_backend": "Requires live backend availability and a signed-out/signed-in release-device check.",
+    "review_notes": "Requires the final Play Console reviewer access path and current test credentials.",
+    "screenshots_match_build": "Existing store assets must be recaptured or verified against the final signed release candidate.",
+    "account_deletion_device_test": "Requires a real disposable test account and verification of server-side erasure completion.",
+    "privacy_labels_match_runtime": "Requires final Data safety answers reconciled against the release AAB SDK inventory and observed runtime collection; cannot be N/A.",
+    "iap_reachable_by_reviewer": "Requires Play license-tester purchases and restore/cancel/expiry testing in the review build."
+  }
+}

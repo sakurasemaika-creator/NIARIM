@@ -30,7 +30,7 @@ This is a source-level review of the exact findings in the uploaded CI artifact.
 
 - app-store-compliance: 0 Critical, 6 High, 3 Medium. Five High findings are source-level false positives; Data safety remains a genuine Play Console confirmation.
 - playcheck: 0 Critical, 0 Warning, 1 Info (MC001 Exported Activity: MainActivity). The launcher must be exported; the activity also accepts user-selected .niashare files. The scanner's summary says 2/3 checks passed and 1 failed because it counts an INFO finding as a failed checker. This is not a Critical/Warning policy finding.
-- NIARIM-specific release basics: 21/21 passed in the inspected artifact.
+- NIARIM-specific release basics: 27/27 passed in the inspected artifact from run 47783983121 (2026-12-07 08:50 UTC).
 
 ## Remaining non-automatable release checks
 

@@ -167,6 +167,10 @@ uses_sdk.set(namespace + "targetSdkVersion", str(target_sdk_floor))
 tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 print(f"playcheck temporary manifest: targetSdkVersion floor {target_sdk_floor} derived from Gradle Kotlin DSL")
 PY
+if [[ -f "$ROOT/.app-review-readiness.json" ]]; then
+  cp -a "$ROOT/.app-review-readiness.json" "$APP_SCAN_ROOT/.app-review-readiness.json"
+fi
+
 for source_file in pubspec.yaml pubspec.lock analysis_options.yaml l10n.yaml; do
   if [[ -f "$ROOT/$source_file" ]]; then cp -a "$ROOT/$source_file" "$APP_SCAN_ROOT/$source_file"; fi
 done

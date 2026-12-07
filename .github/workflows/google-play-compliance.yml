@@ -12,6 +12,7 @@ on:
       - "store/**"
       - "assets/**"
       - "docs/google-play-*.md"
+      - ".app-review-readiness.json"
       - "pubspec.yaml"
       - "pubspec.lock"
       - "scripts/google_play_compliance_scan.sh"

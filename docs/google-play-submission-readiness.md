@@ -18,7 +18,7 @@ This checklist separates source-code evidence from actions that must be complete
 
 ## Automated scan status and finding triage
 
-The 2026-12-07 CI artifact was inspected: both pinned scanner processes completed; the report contains 0 Critical, 6 High and 3 Medium app-store-compliance findings, plus one INFO-only playcheck finding. Five High findings are source-level false positives; the genuine Data safety confirmation remains a Play Console task. NIARIM-specific release basics had 21/21 checks before six source-triage checks were added; the expanded run is being validated. Follow-up source checks now validate the font catalogue, subscription cancellation path, auth-token storage boundary, exported intent filters, notification permission flow and observer-only accessibility finding. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
+The 2026-12-07 CI artifact was inspected: both pinned scanner processes completed; the report contains 0 Critical, 6 High and 3 Medium app-store-compliance findings, plus one INFO-only playcheck finding. Five High findings are source-level false positives; the genuine Data safety confirmation remains a Play Console task. NIARIM-specific release basics passed 27/27 in run 47783983121 (2026-12-07 08:50 UTC). The six additional checks verify source-level explanations for the heuristic findings. Follow-up source checks now validate the font catalogue, subscription cancellation path, auth-token storage boundary, exported intent filters, notification permission flow and observer-only accessibility finding. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
 
 ## Automated test evidence
 
@@ -99,3 +99,8 @@ The repository scanners and NIARIM-specific static checks can verify source decl
 The latest inspected scanner artifact is from run 47782463957 on commit 9a5b7142eb1c282460419c37dd0b7a2a283250f4. The later commit 1ab6c1d524c4eb98df0258e113fa86b1e7ed121d changes the Irodori release/verification workflows, not the Android app source reviewed by this compliance scan. A fresh compliance run is triggered by the follow-up documentation/source-check commit.
 
 The exact false-positive reasoning and the Play Console / device-only items are recorded in [google-play-scan-triage.md](google-play-scan-triage.md). Do not interpret a successful static check as attestation of a live Play Console form, live billing transaction, public deletion endpoint, or physical-device behavior.
+
+
+## Review attestation record
+
+The repository now includes .app-review-readiness.json using the pinned scanner's documented schema. Its seven account/build-dependent checks remain marked todo, not falsely attested: demo account, live backend, reviewer notes, screenshots from the exact release build, real-device account deletion, live Data safety/runtime agreement, and reviewer-reachable IAP. The scan workflow copies this file into the scanner's isolated app root so future reports preserve these open items. The enforce flag remains false until those checks are genuinely completed.
