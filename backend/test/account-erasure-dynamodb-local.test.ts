@@ -125,6 +125,7 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
       ...Keys.coinTransaction(owner, String(index)), itemType: "COIN_TX",
     }));
     const bookmarkedAt = "2026-11-01T00:00:00.000Z";
+    const repostedAt = "2026-11-02T00:00:00.000Z";
     const postReservation = {
       ...Keys.postReservation(owner, "0".repeat(32)), itemType: "POST_RESERVATION",
       niarimUserId: owner, reservationId: "0".repeat(32), status: "open", quotaDay: "20261130",
@@ -135,10 +136,15 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
       postReservation,
       { ...Keys.work(ownWork), workId: ownWork, authorId: owner, itemType: "WORK", title: "my title" },
       { ...Keys.workDetail(ownWork), authorId: owner, itemType: "WORK_DETAIL", description: "my details" },
-      { ...Keys.work(otherWork), workId: otherWork, authorId: other, itemType: "WORK", bookmarkCount: 2, gsi2pk: "BOOKMARK_RANKING", gsi2sk: 2 },
+      { ...Keys.work(otherWork), workId: otherWork, authorId: other, itemType: "WORK",
+        bookmarkCount: 2, repostCount: 1, gsi2pk: "BOOKMARK_RANKING", gsi2sk: 2 },
       { ...Keys.bookmark(owner, otherWork), workId: otherWork, niarimUserId: owner, itemType: "BOOKMARK",
         bookmarkedAt },
       { ...Keys.bookmarkTime(owner, bookmarkedAt, otherWork), workId: otherWork, itemType: "BOOKMARK_TIME" },
+      { ...Keys.repost(owner, otherWork), workId: otherWork, niarimUserId: owner, itemType: "REPOST", repostedAt },
+      { ...Keys.repostTime(owner, repostedAt, otherWork), workId: otherWork, itemType: "REPOST_TIME" },
+      { ...Keys.repostRankingScore(otherWork), itemType: "REPOST_RANKING_SCORE", workId: otherWork,
+        score: 1, gsi2pk: "REPOST_RANKING", gsi2sk: 1 },
       { ...Keys.followerRecord(other, owner), targetId: other, followerId: owner, itemType: "FOLLOWER_RECORD" },
       { ...Keys.followingRecord(owner, other), targetId: other, followerId: owner, itemType: "FOLLOWING_RECORD" },
       ...userRows,
@@ -176,6 +182,8 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
     for (const item of [
       Keys.user(owner), Keys.googleSubLookup(sub), Keys.workDetail(ownWork),
       Keys.bookmark(owner, otherWork), Keys.bookmarkTime(owner, bookmarkedAt, otherWork),
+      Keys.repost(owner, otherWork), Keys.repostTime(owner, repostedAt, otherWork),
+      Keys.repostRankingScore(otherWork),
       Keys.followerRecord(other, owner),
       Keys.followingRecord(owner, other), ownWallet, ownerDevice, ownReport, playBinding, key,
       postReservation,
@@ -186,7 +194,9 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
     expect(await read(Keys.work(ownWork))).toEqual({
       ...Keys.work(ownWork), workId: ownWork, itemType: "WORK_TOMBSTONE",
     });
-    expect(await read(Keys.work(otherWork))).toMatchObject({ authorId: other, bookmarkCount: 1, gsi2sk: 1 });
+    expect(await read(Keys.work(otherWork))).toMatchObject({
+      authorId: other, bookmarkCount: 1, gsi2sk: 1, repostCount: 0,
+    });
     expect(await read(Keys.user(other))).toMatchObject({ followerCount: 0 });
     expect(await read(Keys.coinWallet(other))).toEqual(otherWallet);
     expect(await read(Keys.deviceOwner("rebound-hash"))).toEqual(transferredDevice);
