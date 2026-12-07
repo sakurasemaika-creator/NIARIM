@@ -117,7 +117,7 @@ async function removeReaction(row: Row, accountId: string) {
       const nextRepostCount = (work.repostCount as number) - 1;
       if (nextRepostCount > 0) {
         changes.push({ Put: {
-          TableName, Item: {
+          TableName: tableName(), Item: {
             itemType: TABLE_ITEM_TYPE.RepostRankingScore,
             ...Keys.repostRankingScore(workId),
             workId, score: nextRepostCount,
@@ -125,7 +125,7 @@ async function removeReaction(row: Row, accountId: string) {
           },
         } });
       } else {
-        changes.push({ Delete: { TableName, Key: Keys.repostRankingScore(workId) } });
+        changes.push({ Delete: { TableName: tableName(), Key: Keys.repostRankingScore(workId) } });
       }
     }
     if (bookmark && row.periodScoreVersion === PERIOD_SCORE_VERSION &&
