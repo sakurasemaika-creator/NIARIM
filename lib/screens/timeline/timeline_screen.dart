@@ -2007,9 +2007,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
       final workDir = _previewVideoWorkDir ??= (await getTemporaryDirectory())
           .createTempSync('timeline_preview_video_frames_');
       if (!mounted || generation != _previewVideoGeneration) return;
+      // Preview walks forward through a video while it plays, so a frame
+      // that has to be decoded is decoded together with the next frames in
+      // one FFmpeg pass (as the export does), instead of one pass per frame:
+      // each pass starts the tool, seeks and decodes from the previous key
+      // frame. The run is bounded by the cache budget inside the provider,
+      // so the memory stays the same as before.
       final frames = VideoFrameProvider(
         snapshot: snapshot,
         decoder: TimelineScreen.videoDecoderFor(workDir),
+        readAhead: 8,
       );
       final strip = VideoFrameProvider(
         snapshot: snapshot,
