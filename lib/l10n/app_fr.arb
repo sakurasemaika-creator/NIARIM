@@ -934,6 +934,7 @@
   "stampEmpty": "Aucun tampon",
   "stampCreateDialogTitle": "Tampon personnalisé",
   "stampExportFailedSnackbar": "Échec de l’exportation du tampon : {error}",
+  "stampImportFailedSnackbar": "Échec du chargement du tampon : {error}",
   "stampEditTitle": "Modifier le tampon",
   "stampRotationLabel": "Rotation",
   "stampPixelModeLabel": "Mode pixel",

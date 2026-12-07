@@ -750,6 +750,17 @@ class StampService extends ChangeNotifier {
     return stamp;
   }
 
+  /// [sourcePath]の画像でスタンプの画像だけを差し替える。ID・設定・
+  /// フォルダ・お気に入りはそのまま（トーンの withReplacementTexture
+  /// と同じ形）。差し替え前の画像ファイルは残る。
+  Future<Stamp> withReplacementImage(Stamp stamp, String sourcePath) async {
+    final dir = await _stampsDir();
+    final destPath =
+        '${dir.path}/image_${DateTime.now().microsecondsSinceEpoch}.png';
+    await copyCreativeImageAsPng(sourcePath, destPath);
+    return stamp.copyWith(imagePath: destPath);
+  }
+
   // ─── 読み込み・書き出し（個別ファイル単位） ───────────────────
 
   static const _bundleDataFile = 'data.json';

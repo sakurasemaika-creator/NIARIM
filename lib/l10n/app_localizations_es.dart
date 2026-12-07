@@ -3043,6 +3043,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String stampImportFailedSnackbar(String error) {
+    return 'Error al cargar el sello: $error';
+  }
+
+  @override
   String get stampEditTitle => 'Editar sello';
 
   @override

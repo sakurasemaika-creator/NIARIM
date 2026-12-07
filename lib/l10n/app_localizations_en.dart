@@ -2997,6 +2997,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String stampImportFailedSnackbar(String error) {
+    return 'Failed to load the stamp: $error';
+  }
+
+  @override
   String get stampEditTitle => 'Edit Stamp';
 
   @override

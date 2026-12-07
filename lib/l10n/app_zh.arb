@@ -934,6 +934,7 @@
   "stampEmpty": "没有图章",
   "stampCreateDialogTitle": "自制图章",
   "stampExportFailedSnackbar": "图章导出失败：{error}",
+  "stampImportFailedSnackbar": "印章读取失败：{error}",
   "stampEditTitle": "编辑图章",
   "stampRotationLabel": "旋转",
   "stampPixelModeLabel": "像素模式",

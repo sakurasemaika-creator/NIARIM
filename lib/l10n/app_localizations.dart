@@ -5235,6 +5235,12 @@ abstract class AppLocalizations {
   /// **'スタンプの書き出しに失敗しました: {error}'**
   String stampExportFailedSnackbar(String error);
 
+  /// No description provided for @stampImportFailedSnackbar.
+  ///
+  /// In ja, this message translates to:
+  /// **'スタンプの読み込みに失敗しました: {error}'**
+  String stampImportFailedSnackbar(String error);
+
   /// No description provided for @stampEditTitle.
   ///
   /// In ja, this message translates to:

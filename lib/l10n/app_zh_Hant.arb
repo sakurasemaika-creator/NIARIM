@@ -934,6 +934,7 @@
   "stampEmpty": "沒有印章",
   "stampCreateDialogTitle": "自製印章",
   "stampExportFailedSnackbar": "印章匯出失敗：{error}",
+  "stampImportFailedSnackbar": "印章讀取失敗：{error}",
   "stampEditTitle": "編輯印章",
   "stampRotationLabel": "旋轉",
   "stampPixelModeLabel": "像素模式",

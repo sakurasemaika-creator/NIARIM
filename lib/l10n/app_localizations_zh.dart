@@ -2846,6 +2846,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String stampImportFailedSnackbar(String error) {
+    return '印章读取失败：$error';
+  }
+
+  @override
   String get stampEditTitle => '编辑图章';
 
   @override
@@ -15160,6 +15165,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String stampExportFailedSnackbar(String error) {
     return '印章匯出失敗：$error';
+  }
+
+  @override
+  String stampImportFailedSnackbar(String error) {
+    return '印章讀取失敗：$error';
   }
 
   @override

@@ -277,31 +277,29 @@ class _StampPanelState extends State<StampPanel> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Tooltip(
-                                message: stamp.isFavorite
+                              // 星の見た目は 14px のまま、当たり判定は
+                              // IconButton の既定 48×48 にする。
+                              IconButton(
+                                iconSize: 14,
+                                tooltip: stamp.isFavorite
                                     ? l10n.colorPickerFavoriteRemove
                                     : l10n.colorPickerFavoriteAdd,
-                                child: GestureDetector(
-                                  onTap: () =>
-                                      stampService.toggleFavorite(stamp.id),
-                                  child: Icon(
-                                    stamp.isFavorite
-                                        ? Icons.star
-                                        : Icons.star_outline,
-                                    size: 14,
-                                    // 選んだ行（選択色の地）では名前と同じ色。
-                                    color: selectedRowInk(
-                                      context,
-                                      selected: isSelected,
-                                      usual: stamp.isFavorite
-                                          ? ThemeService
-                                                .activeColorScheme
-                                                .tertiary
-                                          : Theme.of(
-                                              context,
-                                            ).colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
+                                onPressed: () =>
+                                    stampService.toggleFavorite(stamp.id),
+                                icon: Icon(
+                                  stamp.isFavorite
+                                      ? Icons.star
+                                      : Icons.star_outline,
+                                ),
+                                // 選んだ行（選択色の地）では名前と同じ色。
+                                color: selectedRowInk(
+                                  context,
+                                  selected: isSelected,
+                                  usual: stamp.isFavorite
+                                      ? ThemeService.activeColorScheme.tertiary
+                                      : Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               PopupMenuButton<String>(
@@ -365,17 +363,21 @@ class _StampPanelState extends State<StampPanel> {
                               if (!isFiltering)
                                 ReorderableDragStartListener(
                                   index: index,
-                                  child: Padding(
-                                    padding: EdgeInsets.only(left: 2),
-                                    child: Icon(
-                                      Icons.drag_indicator,
-                                      size: 16,
-                                      color: selectedRowInk(
-                                        context,
-                                        selected: isSelected,
-                                        usual: Theme.of(
+                                  // 見た目は 16px のまま、当たり判定は 48×48。
+                                  child: SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.drag_indicator,
+                                        size: 16,
+                                        color: selectedRowInk(
                                           context,
-                                        ).colorScheme.onSurfaceVariant,
+                                          selected: isSelected,
+                                          usual: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -586,6 +588,10 @@ class _StampSettingsSheet extends StatefulWidget {
 class _StampSettingsSheetState extends State<_StampSettingsSheet> {
   late Stamp _stamp;
   late final TextEditingController _nameController;
+  // 画像の差し替えは保存するまで確定しない（トーンと同じ形）。
+  // 選んだ画像の場所だけここに覚えておく。
+  String? _replacementPath;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -632,15 +638,18 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
           SwitchListTile(
             title: Text(l10n.stampRotationLabel),
             value: _stamp.rotation,
-            onChanged: (v) =>
-                setState(() => _stamp = _stamp.copyWith(rotation: v)),
+            onChanged: _saving
+                ? null
+                : (v) => setState(() => _stamp = _stamp.copyWith(rotation: v)),
           ),
           _intSliderRow(
             l10n.brushSettingsOpacityLabel,
             _stamp.opacity,
             1,
             100,
-            (v) => setState(() => _stamp = _stamp.copyWith(opacity: v)),
+            _saving
+                ? null
+                : (v) => setState(() => _stamp = _stamp.copyWith(opacity: v)),
           ),
           // ピクセルモード：ONにするとスタンプ
           // テクスチャをモザイク低解像度化＋色数削減でドット絵風に加工する。
@@ -651,57 +660,86 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
               style: const TextStyle(fontSize: 12),
             ),
             value: _stamp.pixelMode,
-            onChanged: (v) =>
-                setState(() => _stamp = _stamp.copyWith(pixelMode: v)),
+            onChanged: _saving
+                ? null
+                : (v) => setState(() => _stamp = _stamp.copyWith(pixelMode: v)),
           ),
           _sliderRow(
             l10n.stampDensityLabel,
             _stamp.density,
             0.1,
             5.0,
-            (v) => setState(() => _stamp = _stamp.copyWith(density: v)),
+            _saving
+                ? null
+                : (v) => setState(() => _stamp = _stamp.copyWith(density: v)),
           ),
           _sliderRow(
             l10n.stampScatterLabel,
             _stamp.scatter,
             0.0,
             1.0,
-            (v) => setState(() => _stamp = _stamp.copyWith(scatter: v)),
+            _saving
+                ? null
+                : (v) => setState(() => _stamp = _stamp.copyWith(scatter: v)),
           ),
           const SizedBox(height: 8),
+          // 画像の差し替えは保存するまで確定しない。選んだ画像は
+          // 名前だけここに出し、回転・不透明度・密度・散布・
+          // ピクセルモードの draft はそのまま残る。
           OutlinedButton.icon(
             icon: const Icon(Icons.image_outlined, size: 16),
             label: Text(l10n.stampChangeImageButton),
-            onPressed: () async {
-              final result = await FilePicker.platform.pickFiles(
-                type: FileType.image,
-              );
-              if (result == null ||
-                  result.files.isEmpty ||
-                  result.files.first.path == null) {
-                return;
-              }
-              if (!context.mounted) return;
-              final service = context.read<StampService>();
-              final typed = _nameController.text;
-              await service.createStampFromImage(
-                result.files.first.path!,
-                name: typed.trim().isEmpty
-                    ? l10n.stampCreateDialogTitle
-                    : typed,
-              );
-              service.deleteStamp(_stamp.id);
-              if (context.mounted) Navigator.pop(context);
-            },
+            onPressed: _saving
+                ? null
+                : () async {
+                    final result = await FilePicker.platform.pickFiles(
+                      type: FileType.image,
+                    );
+                    final path = result?.files.firstOrNull?.path;
+                    if (!mounted || path == null) return;
+                    setState(() => _replacementPath = path);
+                  },
           ),
+          if (_replacementPath != null)
+            Text(
+              _replacementPath!.split(RegExp(r'[/\\]')).last,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: () {
-              context.read<StampService>().updateStamp(
-                _stamp.copyWith(name: _nameController.text),
-              );
-              Navigator.pop(context);
-            },
+            onPressed: _saving
+                ? null
+                : () async {
+                    final service = context.read<StampService>();
+                    var draft = _stamp.copyWith(name: _nameController.text);
+                    final replacement = _replacementPath;
+                    if (replacement != null) {
+                      setState(() => _saving = true);
+                      try {
+                        draft = await service.withReplacementImage(
+                          draft,
+                          replacement,
+                        );
+                      } catch (error) {
+                        if (!context.mounted) return;
+                        setState(() => _saving = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              l10n.stampImportFailedSnackbar(
+                                fileFailureReason(l10n, error),
+                              ),
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                    }
+                    if (!context.mounted) return;
+                    service.updateStamp(draft);
+                    Navigator.pop(context);
+                  },
             child: Text(l10n.commonSave),
           ),
         ],
@@ -714,7 +752,7 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
     int value,
     int min,
     int max,
-    ValueChanged<int> onChanged,
+    ValueChanged<int>? onChanged,
   ) {
     return LabeledSlider(
       label: label,
@@ -722,7 +760,7 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
       min: min.toDouble(),
       max: max.toDouble(),
       valueText: value.toString(),
-      onChanged: (v) => onChanged(v.round()),
+      onChanged: onChanged == null ? null : (v) => onChanged(v.round()),
     );
   }
 
@@ -731,7 +769,7 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
     double value,
     double min,
     double max,
-    ValueChanged<double> onChanged,
+    ValueChanged<double>? onChanged,
   ) {
     return LabeledSlider(
       label: label,

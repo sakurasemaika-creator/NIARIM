@@ -306,32 +306,29 @@ class _BrushPanelState extends State<BrushPanel> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Tooltip(
-                                message: brush.isFavorite
+                              // 星の見た目は 14px のまま、当たり判定は
+                              // IconButton の既定 48×48 にする。
+                              IconButton(
+                                iconSize: 14,
+                                tooltip: brush.isFavorite
                                     ? l10n.colorPickerFavoriteRemove
                                     : l10n.colorPickerFavoriteAdd,
-                                child: GestureDetector(
-                                  onTap: () => brushService.toggleFavoriteBrush(
-                                    brush.id,
-                                  ),
-                                  child: Icon(
-                                    brush.isFavorite
-                                        ? Icons.star
-                                        : Icons.star_outline,
-                                    size: 14,
-                                    // 選んだ行（選択色の地）では名前と同じ色。
-                                    color: selectedRowInk(
-                                      context,
-                                      selected: isSelected,
-                                      usual: brush.isFavorite
-                                          ? ThemeService
-                                                .activeColorScheme
-                                                .tertiary
-                                          : Theme.of(
-                                              context,
-                                            ).colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
+                                onPressed: () =>
+                                    brushService.toggleFavoriteBrush(brush.id),
+                                icon: Icon(
+                                  brush.isFavorite
+                                      ? Icons.star
+                                      : Icons.star_outline,
+                                ),
+                                // 選んだ行（選択色の地）では名前と同じ色。
+                                color: selectedRowInk(
+                                  context,
+                                  selected: isSelected,
+                                  usual: brush.isFavorite
+                                      ? ThemeService.activeColorScheme.tertiary
+                                      : Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               PopupMenuButton<String>(

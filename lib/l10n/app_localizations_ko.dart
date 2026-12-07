@@ -2887,6 +2887,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String stampImportFailedSnackbar(String error) {
+    return '스탬프를 불러오지 못했습니다: $error';
+  }
+
+  @override
   String get stampEditTitle => '스탬프 편집';
 
   @override

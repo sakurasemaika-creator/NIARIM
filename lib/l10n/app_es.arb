@@ -934,6 +934,7 @@
   "stampEmpty": "No hay sellos",
   "stampCreateDialogTitle": "Sello personalizado",
   "stampExportFailedSnackbar": "Error al exportar el sello: {error}",
+  "stampImportFailedSnackbar": "Error al cargar el sello: {error}",
   "stampEditTitle": "Editar sello",
   "stampRotationLabel": "Rotación",
   "stampPixelModeLabel": "Modo píxel",

@@ -1283,6 +1283,14 @@
       }
     }
   },
+  "stampImportFailedSnackbar": "スタンプの読み込みに失敗しました: {error}",
+  "@stampImportFailedSnackbar": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "stampEditTitle": "スタンプを編集",
   "stampRotationLabel": "回転",
   "stampPixelModeLabel": "ドット絵モード",

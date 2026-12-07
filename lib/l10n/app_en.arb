@@ -951,6 +951,7 @@
   "stampEmpty": "No stamps",
   "stampCreateDialogTitle": "Custom Stamp",
   "stampExportFailedSnackbar": "Failed to export the stamp: {error}",
+  "stampImportFailedSnackbar": "Failed to load the stamp: {error}",
   "stampEditTitle": "Edit Stamp",
   "stampRotationLabel": "Rotation",
   "stampPixelModeLabel": "Pixel mode",

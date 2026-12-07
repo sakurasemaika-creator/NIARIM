@@ -271,31 +271,29 @@ class _TonePanelState extends State<TonePanel> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Tooltip(
-                                message: tone.isFavorite
+                              // 星の見た目は 14px のまま、当たり判定は
+                              // IconButton の既定 48×48 にする。
+                              IconButton(
+                                iconSize: 14,
+                                tooltip: tone.isFavorite
                                     ? l10n.colorPickerFavoriteRemove
                                     : l10n.colorPickerFavoriteAdd,
-                                child: GestureDetector(
-                                  onTap: () =>
-                                      toneService.toggleFavorite(tone.id),
-                                  child: Icon(
-                                    tone.isFavorite
-                                        ? Icons.star
-                                        : Icons.star_outline,
-                                    size: 14,
-                                    // 選んだ行（選択色の地）では名前と同じ色。
-                                    color: selectedRowInk(
-                                      context,
-                                      selected: isSelected,
-                                      usual: tone.isFavorite
-                                          ? ThemeService
-                                                .activeColorScheme
-                                                .tertiary
-                                          : Theme.of(
-                                              context,
-                                            ).colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
+                                onPressed: () =>
+                                    toneService.toggleFavorite(tone.id),
+                                icon: Icon(
+                                  tone.isFavorite
+                                      ? Icons.star
+                                      : Icons.star_outline,
+                                ),
+                                // 選んだ行（選択色の地）では名前と同じ色。
+                                color: selectedRowInk(
+                                  context,
+                                  selected: isSelected,
+                                  usual: tone.isFavorite
+                                      ? ThemeService.activeColorScheme.tertiary
+                                      : Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               PopupMenuButton<String>(
@@ -359,17 +357,21 @@ class _TonePanelState extends State<TonePanel> {
                               if (!isFiltering)
                                 ReorderableDragStartListener(
                                   index: index,
-                                  child: Padding(
-                                    padding: EdgeInsets.only(left: 2),
-                                    child: Icon(
-                                      Icons.drag_indicator,
-                                      size: 16,
-                                      color: selectedRowInk(
-                                        context,
-                                        selected: isSelected,
-                                        usual: Theme.of(
+                                  // 見た目は 16px のまま、当たり判定は 48×48。
+                                  child: SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.drag_indicator,
+                                        size: 16,
+                                        color: selectedRowInk(
                                           context,
-                                        ).colorScheme.onSurfaceVariant,
+                                          selected: isSelected,
+                                          usual: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                        ),
                                       ),
                                     ),
                                   ),

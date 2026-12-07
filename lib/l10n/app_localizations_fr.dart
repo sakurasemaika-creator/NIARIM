@@ -3039,6 +3039,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String stampImportFailedSnackbar(String error) {
+    return 'Échec du chargement du tampon : $error';
+  }
+
+  @override
   String get stampEditTitle => 'Modifier le tampon';
 
   @override

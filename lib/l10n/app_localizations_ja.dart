@@ -2874,6 +2874,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String stampImportFailedSnackbar(String error) {
+    return 'スタンプの読み込みに失敗しました: $error';
+  }
+
+  @override
   String get stampEditTitle => 'スタンプを編集';
 
   @override

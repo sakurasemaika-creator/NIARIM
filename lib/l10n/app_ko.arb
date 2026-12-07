@@ -934,6 +934,7 @@
   "stampEmpty": "스탬프가 없습니다",
   "stampCreateDialogTitle": "직접 제작한 스탬프",
   "stampExportFailedSnackbar": "스탬프 내보내기에 실패했습니다: {error}",
+  "stampImportFailedSnackbar": "스탬프를 불러오지 못했습니다: {error}",
   "stampEditTitle": "스탬프 편집",
   "stampRotationLabel": "회전",
   "stampPixelModeLabel": "픽셀 모드",
