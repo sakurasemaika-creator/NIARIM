@@ -10731,6 +10731,18 @@ abstract class AppLocalizations {
   /// **'コピーしたフレームが削除されたため、貼り付けられません。'**
   String get timelineFrameClipboardStale;
 
+  /// タイムライン：シーン・フレーム・クリップをコピーしたときの知らせ
+  ///
+  /// In ja, this message translates to:
+  /// **'コピーしました。貼り付けボタンで貼り付けできます。'**
+  String get timelineCopiedSnackbar;
+
+  /// タイムライン：シーン・フレーム・クリップを切り取ったときの知らせ
+  ///
+  /// In ja, this message translates to:
+  /// **'切り取りました。貼り付けボタンで貼り付けできます。'**
+  String get timelineCutSnackbar;
+
   /// タイムライン：コピー・切り取りしたシーンが貼り付ける前に削除されていたため、貼り付けなかったときの知らせ
   ///
   /// In ja, this message translates to:

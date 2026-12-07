@@ -523,6 +523,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
   // 専用のカーソル位置は持たず_moveCursorPosを共用する。
   ({List<String> ids, bool isCut})? _sceneClipboard;
   bool _isScenePasteMode = false;
+  // コピー／切り取りの知らせ。選択バーの副題に出す。貼り付けか選択の
+  // 切り替えで消えて、副題は件数に戻る。
+  String? _clipboardNotice;
   // シーンのカーソルUI（移動または貼り付け）が表示中かどうか。
   bool get _isSceneCursorActive => _isMoveMode || _isScenePasteMode;
 
@@ -1506,12 +1509,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// クリップボードへコピーする（Ctrl+C）。3種類のクリップボードは互いに
   /// 排他（いずれか1つをコピーすると他は破棄される）。
   void _copySelectionToClipboard() {
+    var copied = false;
     if (_isSceneMultiSelect && _selectedSceneIds.isNotEmpty) {
       setState(() {
         _sceneClipboard = (ids: _selectedSceneIds.toList(), isCut: false);
         _frameClipboard = null;
         _clipClipboard = null;
       });
+      copied = true;
     } else if (_isFrameMultiSelect && _selectedFrameIndices.isNotEmpty) {
       final sceneId = _selectedSceneId;
       if (sceneId == null) return;
@@ -1526,13 +1531,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
         _sceneClipboard = null;
         _clipClipboard = null;
       });
+      copied = true;
     } else if (_isClipMultiSelect && _selectedClipIds.isNotEmpty) {
       _copySelectedClips();
       setState(() {
         _sceneClipboard = null;
         _frameClipboard = null;
       });
+      copied = true;
     }
+    if (copied) _noteTimelineClipboard(cut: false);
   }
 
   /// 切り取り（Ctrl+X）。シーン・フレームはコピーと同様にクリップボードへ
@@ -1546,6 +1554,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         _frameClipboard = null;
         _clipClipboard = null;
       });
+      _noteTimelineClipboard(cut: true);
     } else if (_isFrameMultiSelect && _selectedFrameIndices.isNotEmpty) {
       final sceneId = _selectedSceneId;
       if (sceneId == null) return;
@@ -1560,13 +1569,31 @@ class _TimelineScreenState extends State<TimelineScreen> {
         _sceneClipboard = null;
         _clipClipboard = null;
       });
+      _noteTimelineClipboard(cut: true);
     } else if (_isClipMultiSelect && _selectedClipIds.isNotEmpty) {
       _cutSelectedClips();
       setState(() {
         _sceneClipboard = null;
         _frameClipboard = null;
       });
+      // クリップの切り取りは選択モードを抜けるため、副題の知らせを出す
+      // 場所がない。クリップが消えたことと、主バーに出た貼り付けボタン
+      // が知らせになる。
     }
+  }
+
+  /// コピー／切り取りしたことを、選択バーの副題で知らせる（貼り付けボタン
+  /// がどこにあるかを添える）。ホーム画面は同じことを画面下の知らせで出す
+  /// が、タイムラインで画面下の知らせを出すと、一番下の行のクリップが
+  /// 数秒ほど押せなくなるため、選択バーに出す。貼り付けたら副題は件数に
+  /// 戻る。
+  void _noteTimelineClipboard({required bool cut}) {
+    final l10n = AppLocalizations.of(context)!;
+    setState(() {
+      _clipboardNotice = cut
+          ? l10n.timelineCutSnackbar
+          : l10n.timelineCopiedSnackbar;
+    });
   }
 
   /// クリップボードの内容に応じてシーン貼り付けモード・フレーム貼り付け
@@ -1575,6 +1602,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// クリップは常に現在地（_currentFrame）へ即座に貼り付ける。
   void _pasteFromClipboard() {
     if (_isSceneCursorActive || _isFrameCursorActive) return;
+    setState(() => _clipboardNotice = null);
     if (_sceneClipboard != null) {
       _startScenePasteMode();
     } else if (_frameClipboard != null) {
@@ -7983,6 +8011,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   void _setTimelineSelection(_TimelineSelection? target) {
     if (target == _timelineSelection) return;
+    _clipboardNotice = null;
     _isSceneMultiSelect = target == _TimelineSelection.scenes;
     _isFrameMultiSelect = target == _TimelineSelection.frames;
     _isClipMultiSelect = target == _TimelineSelection.clips;
@@ -8190,7 +8219,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     ];
     return _timelineContextBar(
       title: _timelineSelectionLabel(l10n, selection),
-      subtitle: l10n.timelineStackSelectedCount(count),
+      subtitle: _clipboardNotice ?? l10n.timelineStackSelectedCount(count),
       actions: [
         IconButton(
           tooltip: l10n.commonCopy,

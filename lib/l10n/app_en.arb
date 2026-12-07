@@ -2416,6 +2416,8 @@
   "timelineAutofillUpdateHelpBody": "This scene/frame contains an autofill layer that isn’t up to date. Tap the layer in the layer panel to update it.",
   "timelineFrameTrackLabel": "Frame",
   "timelineFrameClipboardStale": "A copied frame has been deleted, so the copy can’t be pasted.",
+  "timelineCopiedSnackbar": "Copied. Use the paste button to paste it.",
+  "timelineCutSnackbar": "Cut. Use the paste button to paste it.",
   "timelineSceneClipboardGone": "A copied scene has been deleted, so the copy can’t be pasted.",
   "timelineTrackRowRenameTitle": "Rename row",
   "timelineCameraTrackLabel": "Camera",

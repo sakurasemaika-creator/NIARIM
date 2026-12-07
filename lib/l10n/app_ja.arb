@@ -3337,6 +3337,14 @@
   "@timelineFrameClipboardStale": {
     "description": "タイムライン：コピー・切り取りしたフレームが貼り付ける前に削除されていたため、貼り付けなかったときの知らせ"
   },
+  "timelineCopiedSnackbar": "コピーしました。貼り付けボタンで貼り付けできます。",
+  "@timelineCopiedSnackbar": {
+    "description": "タイムライン：シーン・フレーム・クリップをコピーしたときの知らせ"
+  },
+  "timelineCutSnackbar": "切り取りました。貼り付けボタンで貼り付けできます。",
+  "@timelineCutSnackbar": {
+    "description": "タイムライン：シーン・フレーム・クリップを切り取ったときの知らせ"
+  },
   "timelineSceneClipboardGone": "コピーしたシーンが削除されたため、貼り付けられません。",
   "@timelineSceneClipboardGone": {
     "description": "タイムライン：コピー・切り取りしたシーンが貼り付ける前に削除されていたため、貼り付けなかったときの知らせ"

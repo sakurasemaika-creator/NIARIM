@@ -5970,6 +5970,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineFrameClipboardStale => 'コピーしたフレームが削除されたため、貼り付けられません。';
 
   @override
+  String get timelineCopiedSnackbar => 'コピーしました。貼り付けボタンで貼り付けできます。';
+
+  @override
+  String get timelineCutSnackbar => '切り取りました。貼り付けボタンで貼り付けできます。';
+
+  @override
   String get timelineSceneClipboardGone => 'コピーしたシーンが削除されたため、貼り付けられません。';
 
   @override

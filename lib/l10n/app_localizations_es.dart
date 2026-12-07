@@ -6348,6 +6348,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se eliminó un fotograma copiado, así que no se puede pegar la copia.';
 
   @override
+  String get timelineCopiedSnackbar =>
+      'Copiado. Usa el botón de pegar para pegarlo.';
+
+  @override
+  String get timelineCutSnackbar =>
+      'Cortado. Usa el botón de pegar para pegarlo.';
+
+  @override
   String get timelineSceneClipboardGone =>
       'Se eliminó una escena copiada, así que no se puede pegar la copia.';
 

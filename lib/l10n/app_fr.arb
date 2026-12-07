@@ -2388,6 +2388,8 @@
   "timelineAutofillUpdateHelpBody": "Cette scène/image contient un calque de remplissage automatique qui n’est pas à jour. Touchez le calque concerné dans le panneau des calques pour le mettre à jour.",
   "timelineFrameTrackLabel": "Image",
   "timelineFrameClipboardStale": "Une image copiée a été supprimée : impossible de coller la copie.",
+  "timelineCopiedSnackbar": "Copié. Utilisez le bouton Coller pour le coller.",
+  "timelineCutSnackbar": "Coupé. Utilisez le bouton Coller pour le coller.",
   "timelineSceneClipboardGone": "Une scène copiée a été supprimée : impossible de coller la copie.",
   "timelineTrackRowRenameTitle": "Renommer la ligne",
   "timelineCameraTrackLabel": "Caméra",

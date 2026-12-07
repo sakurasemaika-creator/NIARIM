@@ -6348,6 +6348,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une image copiée a été supprimée : impossible de coller la copie.';
 
   @override
+  String get timelineCopiedSnackbar =>
+      'Copié. Utilisez le bouton Coller pour le coller.';
+
+  @override
+  String get timelineCutSnackbar =>
+      'Coupé. Utilisez le bouton Coller pour le coller.';
+
+  @override
   String get timelineSceneClipboardGone =>
       'Une scène copiée a été supprimée : impossible de coller la copie.';
 

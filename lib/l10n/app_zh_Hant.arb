@@ -2388,6 +2388,8 @@
   "timelineAutofillUpdateHelpBody": "此場景／影格中包含並非最新狀態的自動上色圖層。在圖層面板中點一下目標圖層即可更新。",
   "timelineFrameTrackLabel": "影格",
   "timelineFrameClipboardStale": "複製的影格已被刪除，無法貼上。",
+  "timelineCopiedSnackbar": "已複製，可使用貼上按鈕進行貼上。",
+  "timelineCutSnackbar": "已剪下，可使用貼上按鈕進行貼上。",
   "timelineSceneClipboardGone": "複製的場景已被刪除，無法貼上。",
   "timelineTrackRowRenameTitle": "重新命名列",
   "timelineCameraTrackLabel": "相機",

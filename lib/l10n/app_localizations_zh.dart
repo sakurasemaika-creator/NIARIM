@@ -5901,6 +5901,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineFrameClipboardStale => '复制的帧已被删除，无法粘贴。';
 
   @override
+  String get timelineCopiedSnackbar => '已复制，可使用粘贴按钮进行粘贴。';
+
+  @override
+  String get timelineCutSnackbar => '已剪切，可使用粘贴按钮进行粘贴。';
+
+  @override
   String get timelineSceneClipboardGone => '复制的场景已被删除，无法粘贴。';
 
   @override
@@ -18141,6 +18147,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get timelineFrameClipboardStale => '複製的影格已被刪除，無法貼上。';
+
+  @override
+  String get timelineCopiedSnackbar => '已複製，可使用貼上按鈕進行貼上。';
+
+  @override
+  String get timelineCutSnackbar => '已剪下，可使用貼上按鈕進行貼上。';
 
   @override
   String get timelineSceneClipboardGone => '複製的場景已被刪除，無法貼上。';

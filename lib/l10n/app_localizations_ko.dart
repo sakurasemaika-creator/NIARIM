@@ -6005,6 +6005,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineFrameClipboardStale => '복사한 프레임이 삭제되어 붙여넣을 수 없습니다.';
 
   @override
+  String get timelineCopiedSnackbar => '복사했습니다. 붙여넣기 버튼으로 붙여넣을 수 있습니다.';
+
+  @override
+  String get timelineCutSnackbar => '잘랐습니다. 붙여넣기 버튼으로 붙여넣을 수 있습니다.';
+
+  @override
   String get timelineSceneClipboardGone => '복사한 씬이 삭제되어 붙여넣을 수 없습니다.';
 
   @override

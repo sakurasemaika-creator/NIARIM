@@ -6251,6 +6251,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'A copied frame has been deleted, so the copy can’t be pasted.';
 
   @override
+  String get timelineCopiedSnackbar =>
+      'Copied. Use the paste button to paste it.';
+
+  @override
+  String get timelineCutSnackbar => 'Cut. Use the paste button to paste it.';
+
+  @override
   String get timelineSceneClipboardGone =>
       'A copied scene has been deleted, so the copy can’t be pasted.';
 

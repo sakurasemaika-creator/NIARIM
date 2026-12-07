@@ -2388,6 +2388,8 @@
   "timelineAutofillUpdateHelpBody": "Esta escena/fotograma contiene una capa de relleno automático que no está actualizada. Toca la capa en el panel de capas para actualizarla.",
   "timelineFrameTrackLabel": "Fotograma",
   "timelineFrameClipboardStale": "Se eliminó un fotograma copiado, así que no se puede pegar la copia.",
+  "timelineCopiedSnackbar": "Copiado. Usa el botón de pegar para pegarlo.",
+  "timelineCutSnackbar": "Cortado. Usa el botón de pegar para pegarlo.",
   "timelineSceneClipboardGone": "Se eliminó una escena copiada, así que no se puede pegar la copia.",
   "timelineTrackRowRenameTitle": "Renombrar fila",
   "timelineCameraTrackLabel": "Cámara",

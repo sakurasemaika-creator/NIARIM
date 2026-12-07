@@ -2388,6 +2388,8 @@
   "timelineAutofillUpdateHelpBody": "该场景/帧中包含并非最新状态的自动上色图层。在图层面板中点按目标图层即可更新。",
   "timelineFrameTrackLabel": "帧",
   "timelineFrameClipboardStale": "复制的帧已被删除，无法粘贴。",
+  "timelineCopiedSnackbar": "已复制，可使用粘贴按钮进行粘贴。",
+  "timelineCutSnackbar": "已剪切，可使用粘贴按钮进行粘贴。",
   "timelineSceneClipboardGone": "复制的场景已被删除，无法粘贴。",
   "timelineTrackRowRenameTitle": "重命名行",
   "timelineCameraTrackLabel": "相机",
