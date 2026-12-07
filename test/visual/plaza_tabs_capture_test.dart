@@ -24,6 +24,7 @@ import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/community/community_screen.dart';
+import 'package:niarim/screens/community/widgets/community_ranking_work_list.dart';
 import 'package:niarim/screens/community/widgets/community_work_card.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:provider/provider.dart';
@@ -171,6 +172,16 @@ void main() {
             findsWidgets,
             reason: '${language.slug} search tab shows the search field',
           );
+        } else if (tab.slug == 'ranking') {
+          // ランキングタブは横画面の並び（CommunityRankingWorkList）で、
+          // 作品は CommunityRankingWorkCard として出る。CommunityWorkCard
+          // ではないので、そちらで作品があることを確かめる。空なら
+          // ランキングカードが無く、ここで落ちる。
+          expect(
+            find.byType(CommunityRankingWorkCard),
+            findsWidgets,
+            reason: '${language.slug} ranking tab shows works',
+          );
         } else {
           expect(
             find.byType(CommunityWorkCard),
@@ -191,3 +202,4 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, timeout: const Timeout(Duration(minutes: 8)));
 }
+
