@@ -5138,11 +5138,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String layerPanelDefaultSelectionName(int n) {
-    return '선택$n';
-  }
-
-  @override
   String layerPanelDefaultTextName(int n) {
     return '텍스트$n';
   }
@@ -5273,9 +5268,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => '자동 채색 레이어';
-
-  @override
-  String get layerPanelMenuSelectionLayer => '선택 레이어';
 
   @override
   String get layerPanelOpacityLabel => '불투명도';
@@ -12525,4 +12517,7 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get filterNotForSelection =>
       '이 필터는 선택 범위 자체에는 사용할 수 없습니다. 흐림, 왜곡, 도트 그림처럼 모양을 바꾸는 필터를 선택해 주세요.';
+
+  @override
+  String get layerPanelMenuSelectionFromLayer => '선택 영역으로 만들기';
 }

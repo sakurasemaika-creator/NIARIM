@@ -5353,11 +5353,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String layerPanelDefaultSelectionName(int n) {
-    return 'Selection$n';
-  }
-
-  @override
   String layerPanelDefaultTextName(int n) {
     return 'Text $n';
   }
@@ -5491,9 +5486,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => 'Autofill layer';
-
-  @override
-  String get layerPanelMenuSelectionLayer => 'Selection layer';
 
   @override
   String get layerPanelOpacityLabel => 'Opacity';
@@ -13380,4 +13372,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get filterNotForSelection =>
       'This filter cannot be used on the selection itself. Choose a filter that reshapes it, such as a blur, a warp, or pixel art.';
+
+  @override
+  String get layerPanelMenuSelectionFromLayer => 'Make selection from layer';
 }

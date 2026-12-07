@@ -1982,14 +1982,6 @@
       }
     }
   },
-  "layerPanelDefaultSelectionName": "选择{n}",
-  "@layerPanelDefaultSelectionName": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "layerPanelDefaultTextName": "文字{n}",
   "@layerPanelDefaultTextName": {
     "placeholders": {
@@ -2074,7 +2066,6 @@
   "layerPanelMenuCommonLayer": "公共图层",
   "layerPanelMenuLineartLayer": "自动上色用线稿图层",
   "layerPanelMenuAutofillLayer": "自动上色图层",
-  "layerPanelMenuSelectionLayer": "选择图层",
   "layerPanelOpacityLabel": "不透明度",
   "layerPanelLockLabel": "锁定",
   "layerPanelOpacityLockLabel": "锁定不透明度",
@@ -4502,5 +4493,6 @@
     }
   },
   "filterSelectionTargetNote": "目标是选区本身。仅显示能改变其形状的滤镜。只改变颜色或绘制到新图层的滤镜对选区不起作用，因此已隐藏。",
-  "filterNotForSelection": "此滤镜不能用于选区本身。请选择能改变其形状的滤镜，例如模糊、变形或像素画。"
+  "filterNotForSelection": "此滤镜不能用于选区本身。请选择能改变其形状的滤镜，例如模糊、变形或像素画。",
+  "layerPanelMenuSelectionFromLayer": "从图层创建选区"
 }

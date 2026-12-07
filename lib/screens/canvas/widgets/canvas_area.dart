@@ -589,6 +589,13 @@ class CanvasArea extends StatefulWidget {
   final int selectAllSelectionToken;
   final int clearSelectionToken;
 
+  /// レイヤーの不透明なピクセルから選択範囲を作る（レイヤーパレットの︙
+  /// 「選択範囲にする」からcanvas_screen.dart側が指示する。meshCommitToken等と
+  /// 同じトークン方式：[selectionFromLayerToken]が増えたら
+  /// [selectionFromLayerId]のレイヤーから作る）。
+  final int selectionFromLayerToken;
+  final String? selectionFromLayerId;
+
   /// 自動選択の参照元。false=作業レイヤーのみ、true=表示中レイヤーすべて。
   final bool selectionReferenceAllVisible;
 
@@ -725,6 +732,8 @@ class CanvasArea extends StatefulWidget {
     this.invertSelectionToken = 0,
     this.selectAllSelectionToken = 0,
     this.clearSelectionToken = 0,
+    this.selectionFromLayerToken = 0,
+    this.selectionFromLayerId,
     this.selectionReferenceAllVisible = false,
     this.lassoSnapToLines = false,
     this.lassoGapTolerancePx = 6,
@@ -1298,6 +1307,10 @@ class CanvasAreaState extends State<CanvasArea> {
     if (oldWidget.selectAllSelectionToken != widget.selectAllSelectionToken) {
       _selectAllSelectionMask();
     }
+    if (oldWidget.selectionFromLayerToken != widget.selectionFromLayerToken &&
+        widget.selectionFromLayerId != null) {
+      _selectFromLayer(widget.selectionFromLayerId!);
+    }
     if (!cancelling &&
         oldWidget.clearSelectionToken != widget.clearSelectionToken) {
       _clearSelectionMask(notifyAlways: true);
@@ -1771,6 +1784,29 @@ class CanvasAreaState extends State<CanvasArea> {
       }
     }
     return mask;
+  }
+
+  /// レイヤーの不透明なピクセルから選択範囲を作る。レイヤーを1枚合成して
+  /// アルファが0でない所だけを選択範囲にする（透明な所は入らない）。
+  /// 絵が何も無ければ[_setSelectionMask]が選択範囲を解除する（空のマスクと
+  /// 同じ扱い）。共通レイヤー等、ホームが別フレームのレイヤーも
+  /// [_tileKeyFor]がホームのキーを指すのでそのまま扱える。
+  Future<void> _selectFromLayer(String layerId) async {
+    final w = _tileManager.canvasWidth;
+    final h = _tileManager.canvasHeight;
+    final image = await _tileManager.compositeLayerToImage(
+      _tileKeyFor(layerId),
+    );
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    image.dispose();
+    if (!mounted) return;
+    final rgba = bytes?.buffer.asUint8List();
+    if (rgba == null || rgba.length < w * h * 4) return;
+    final mask = Uint8List(w * h);
+    for (var i = 0; i < w * h; i++) {
+      if (rgba[i * 4 + 3] != 0) mask[i] = 1;
+    }
+    _setSelectionMask(mask, w, h);
   }
 
   /// 自動選択（マジックワンド）：タップ位置から表示中の全レイヤー合成色を基準に

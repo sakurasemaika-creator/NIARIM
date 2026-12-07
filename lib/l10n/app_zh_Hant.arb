@@ -1982,14 +1982,6 @@
       }
     }
   },
-  "layerPanelDefaultSelectionName": "選取{n}",
-  "@layerPanelDefaultSelectionName": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "layerPanelDefaultTextName": "文字{n}",
   "@layerPanelDefaultTextName": {
     "placeholders": {
@@ -2074,7 +2066,6 @@
   "layerPanelMenuCommonLayer": "共用圖層",
   "layerPanelMenuLineartLayer": "自動上色用線稿圖層",
   "layerPanelMenuAutofillLayer": "自動上色圖層",
-  "layerPanelMenuSelectionLayer": "選取圖層",
   "layerPanelOpacityLabel": "不透明度",
   "layerPanelLockLabel": "鎖定",
   "layerPanelOpacityLockLabel": "鎖定不透明度",
@@ -4502,5 +4493,6 @@
     }
   },
   "filterSelectionTargetNote": "目標是選取範圍本身。僅顯示能改變其形狀的濾鏡。只改變顏色或繪製到新圖層的濾鏡對選取範圍不起作用，因此已隱藏。",
-  "filterNotForSelection": "此濾鏡不能用於選取範圍本身。請選擇能改變其形狀的濾鏡，例如模糊、變形或像素畫。"
+  "filterNotForSelection": "此濾鏡不能用於選取範圍本身。請選擇能改變其形狀的濾鏡，例如模糊、變形或像素畫。",
+  "layerPanelMenuSelectionFromLayer": "從圖層建立選區"
 }

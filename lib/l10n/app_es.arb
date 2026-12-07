@@ -1982,14 +1982,6 @@
       }
     }
   },
-  "layerPanelDefaultSelectionName": "Selección{n}",
-  "@layerPanelDefaultSelectionName": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "layerPanelDefaultTextName": "Texto {n}",
   "@layerPanelDefaultTextName": {
     "placeholders": {
@@ -2074,7 +2066,6 @@
   "layerPanelMenuCommonLayer": "Capa común",
   "layerPanelMenuLineartLayer": "Capa de líneas para relleno automático",
   "layerPanelMenuAutofillLayer": "Capa de relleno automático",
-  "layerPanelMenuSelectionLayer": "Capa de selección",
   "layerPanelOpacityLabel": "Opacidad",
   "layerPanelLockLabel": "Bloquear",
   "layerPanelOpacityLockLabel": "Bloquear opacidad",
@@ -4502,5 +4493,6 @@
     }
   },
   "filterSelectionTargetNote": "El objetivo es la propia selección. Solo se muestran los filtros que le cambian la forma. Los que solo cambian los colores o dibujan en una capa nueva no afectan a una selección, así que están ocultos.",
-  "filterNotForSelection": "Este filtro no se puede usar en la propia selección. Elige un filtro que le cambie la forma, como un desenfoque, una deformación o el arte de píxeles."
+  "filterNotForSelection": "Este filtro no se puede usar en la propia selección. Elige un filtro que le cambie la forma, como un desenfoque, una deformación o el arte de píxeles.",
+  "layerPanelMenuSelectionFromLayer": "Crear selección desde la capa"
 }

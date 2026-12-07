@@ -6,6 +6,7 @@ import 'package:niarim/engine/undo_manager.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/layer.dart' as model;
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
+import 'package:niarim/services/autofill_preset_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:provider/provider.dart';
@@ -18,10 +19,10 @@ import 'helpers/pump_real_async.dart';
 
 /// レイヤーパネルの「レイヤーを追加」のシートと、表示範囲のダイアログ。
 ///
-/// * 追加のシートは項目（通常・共通・フォルダ・線画・自動塗り・選択）を
+/// * 追加のシートは項目（通常・共通・フォルダ・線画・自動塗り）を
 ///   スクロールしない列で並べていた。シートは画面の高さの9/16までしか
-///   取らないので、低い画面（360x440）では列が105pxはみ出し、下の項目
-///   （選択レイヤー等）が縞模様で潰れて選べなかった。
+///   取らないので、低い画面（360x440）では列がはみ出し、下の項目
+///   （自動塗り等）が縞模様で潰れて選べなかった。
 /// * 表示範囲のダイアログ（共通レイヤーの追加・範囲の変更）は、開始・終了の
 ///   入力欄の`TextEditingController`を`showDialog(...).then()`で破棄していた。
 ///   `then`はダイアログを閉じた直後（閉じる動きの最中、欄がまだ画面にある
@@ -274,7 +275,15 @@ void main() {
           .layersOf(projectId, sceneId, 0)
           .where((l) => l.type == type)
           .length;
-      final before = count(model.LayerType.selection);
+      // 自動塗りはパーツ選択シートが開く。組み込み設定があるとパーツ一覧に
+      // なるため、設定をすべて外して「パーツなしで追加」が出る状態にする。
+      final presets = tester
+          .element(find.byType(LayerPanel))
+          .read<AutofillPresetService>();
+      for (final preset in presets.presets.toList()) {
+        await tester.runAsync(() => presets.removePreset(preset.id));
+      }
+      final before = count(model.LayerType.autoFill);
 
       await tester.tap(find.byIcon(Icons.library_add).first);
       await tester.pumpAndSettle();
@@ -287,10 +296,10 @@ void main() {
         reason: 'the add-layer sheet overflowed: $overflow',
       );
 
-      // 一番下の「選択レイヤー」まで動かして押せる。
+      // 一番下の「自動塗り」まで動かして押せる。
       final last = find.descendant(
         of: sheet,
-        matching: find.text(l10n.layerPanelMenuSelectionLayer),
+        matching: find.text(l10n.layerPanelMenuAutofillLayer),
       );
       await tester.ensureVisible(last);
       await tester.pumpAndSettle();
@@ -306,7 +315,10 @@ void main() {
       expect(last.hitTestable(), findsOneWidget);
       await tester.tap(last);
       await tester.pumpAndSettle();
-      expect(count(model.LayerType.selection), before + 1);
+      // パーツ選択シートで「パーツなしで追加」を選ぶと自動塗りレイヤーが増える。
+      await tester.tap(find.byKey(const ValueKey('autofillPartPickerNoPart')));
+      await tester.pumpAndSettle();
+      expect(count(model.LayerType.autoFill), before + 1);
       expect(tester.takeException(), isNull);
     });
   }

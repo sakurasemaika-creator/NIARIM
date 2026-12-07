@@ -319,6 +319,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
   int _invertSelectionToken = 0;
   int _selectAllSelectionToken = 0;
   int _clearSelectionToken = 0;
+  // レイヤーの︙の「選択範囲にする」：対象レイヤーとトークンをCanvasAreaへ
+  // 渡し、トークンの増加でそのレイヤーの不透明なピクセルから選択範囲を
+  // 作らせる（反転・全選択と同じトークン方式）。
+  int _selectionFromLayerToken = 0;
+  String? _selectionFromLayerId;
 
   // レイヤーパレットの一番上の「選択レイヤー」を選んでいる間（ペン・消しゴム・
   // バケツは絵ではなく選択範囲を描く。所有者の依頼、2026-12-06）。描く
@@ -2181,6 +2186,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
         invertSelectionToken: _invertSelectionToken,
         selectAllSelectionToken: _selectAllSelectionToken,
         clearSelectionToken: _clearSelectionToken,
+        selectionFromLayerToken: _selectionFromLayerToken,
+        selectionFromLayerId: _selectionFromLayerId,
         selectionReferenceAllVisible: context
             .watch<SettingsService>()
             .selectionReferenceAllVisible,
@@ -2795,6 +2802,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       onSelectSelectionLayer: _selectSelectionLayer,
                       onResetSelection: _resetSelectionFromLayer,
                       onInvertSelection: _invertSelectionFromLayer,
+                      onSelectionFromLayer: _selectionFromLayer,
                       onImportImage: _pickImageToPlace,
                     ),
                   ),
@@ -3178,6 +3186,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       onSelectSelectionLayer: _selectSelectionLayer,
       onResetSelection: _resetSelectionFromLayer,
       onInvertSelection: _invertSelectionFromLayer,
+      onSelectionFromLayer: _selectionFromLayer,
       onImportImage: _pickImageToPlace,
     ),
     CanvasDockPanel.tone => _penSubToolPanel(),
@@ -5022,6 +5031,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
   }
 
   void _invertSelectionFromLayer() => setState(() => _invertSelectionToken++);
+
+  /// レイヤーパレットの︙の「選択範囲にする」：そのレイヤーの不透明な
+  /// ピクセルから選択範囲を作るようCanvasAreaへ指示する。
+  void _selectionFromLayer(String layerId) => setState(() {
+    _selectionFromLayerId = layerId;
+    _selectionFromLayerToken++;
+  });
 
   /// 選択レイヤーの「選択範囲をリセット」：選択範囲を解除して範囲選択を
   /// 終え、描くレイヤーへ戻る。

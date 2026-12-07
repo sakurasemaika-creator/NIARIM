@@ -1982,14 +1982,6 @@
       }
     }
   },
-  "layerPanelDefaultSelectionName": "Sélection{n}",
-  "@layerPanelDefaultSelectionName": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "layerPanelDefaultTextName": "Texte {n}",
   "@layerPanelDefaultTextName": {
     "placeholders": {
@@ -2074,7 +2066,6 @@
   "layerPanelMenuCommonLayer": "Calque commun",
   "layerPanelMenuLineartLayer": "Calque de trait pour remplissage auto",
   "layerPanelMenuAutofillLayer": "Calque de remplissage auto",
-  "layerPanelMenuSelectionLayer": "Calque de sélection",
   "layerPanelOpacityLabel": "Opacité",
   "layerPanelLockLabel": "Verrouiller",
   "layerPanelOpacityLockLabel": "Verrouiller l’opacité",
@@ -4502,5 +4493,6 @@
     }
   },
   "filterSelectionTargetNote": "C’est la sélection elle-même qui est ciblée. Seuls les filtres qui en changent la forme sont affichés. Ceux qui ne changent que les couleurs, ou qui dessinent sur un nouveau calque, n’ont aucun effet sur une sélection : ils sont donc masqués.",
-  "filterNotForSelection": "Ce filtre ne peut pas s’appliquer à la sélection elle-même. Choisissez un filtre qui en change la forme, comme un flou, une déformation ou le pixel art."
+  "filterNotForSelection": "Ce filtre ne peut pas s’appliquer à la sélection elle-même. Choisissez un filtre qui en change la forme, comme un flou, une déformation ou le pixel art.",
+  "layerPanelMenuSelectionFromLayer": "Créer une sélection depuis le calque"
 }

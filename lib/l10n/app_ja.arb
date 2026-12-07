@@ -2712,14 +2712,6 @@
       }
     }
   },
-  "layerPanelDefaultSelectionName": "選択{n}",
-  "@layerPanelDefaultSelectionName": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "layerPanelDefaultTextName": "テキスト{n}",
   "@layerPanelDefaultTextName": {
     "description": "テキストツールで足したテキストレイヤーの既定の名前（作った時の言語で保存する）",
@@ -2828,7 +2820,6 @@
   "layerPanelMenuCommonLayer": "共通レイヤー",
   "layerPanelMenuLineartLayer": "自動塗り用線画レイヤー",
   "layerPanelMenuAutofillLayer": "自動塗りレイヤー",
-  "layerPanelMenuSelectionLayer": "選択レイヤー",
   "layerPanelOpacityLabel": "不透明度",
   "layerPanelLockLabel": "ロック",
   "layerPanelOpacityLockLabel": "不透明度ロック",
@@ -8167,5 +8158,6 @@
     }
   },
   "filterSelectionTargetNote": "選択範囲そのものが対象です。形を変えるフィルターだけが使えます。色だけを変えるものや、新しいレイヤーへ描くものは、選択範囲には効かないため表示していません。",
-  "filterNotForSelection": "このフィルターは選択範囲そのものには使えません。形を変えるフィルター（ぼかし・ゆがみ・ドット絵など）を選んでください。"
+  "filterNotForSelection": "このフィルターは選択範囲そのものには使えません。形を変えるフィルター（ぼかし・ゆがみ・ドット絵など）を選んでください。",
+  "layerPanelMenuSelectionFromLayer": "選択範囲にする"
 }

@@ -9255,12 +9255,6 @@ abstract class AppLocalizations {
   /// **'共通{n}'**
   String layerPanelDefaultCommonName(int n);
 
-  /// No description provided for @layerPanelDefaultSelectionName.
-  ///
-  /// In ja, this message translates to:
-  /// **'選択{n}'**
-  String layerPanelDefaultSelectionName(int n);
-
   /// テキストツールで足したテキストレイヤーの既定の名前（作った時の言語で保存する）
   ///
   /// In ja, this message translates to:
@@ -9488,12 +9482,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'自動塗りレイヤー'**
   String get layerPanelMenuAutofillLayer;
-
-  /// No description provided for @layerPanelMenuSelectionLayer.
-  ///
-  /// In ja, this message translates to:
-  /// **'選択レイヤー'**
-  String get layerPanelMenuSelectionLayer;
 
   /// No description provided for @layerPanelOpacityLabel.
   ///
@@ -21609,6 +21597,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'このフィルターは選択範囲そのものには使えません。形を変えるフィルター（ぼかし・ゆがみ・ドット絵など）を選んでください。'**
   String get filterNotForSelection;
+
+  /// No description provided for @layerPanelMenuSelectionFromLayer.
+  ///
+  /// In ja, this message translates to:
+  /// **'選択範囲にする'**
+  String get layerPanelMenuSelectionFromLayer;
 }
 
 class _AppLocalizationsDelegate

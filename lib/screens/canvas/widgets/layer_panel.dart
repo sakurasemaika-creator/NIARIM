@@ -14,6 +14,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../../config/signal_colors.dart';
 import '../../../engine/autofill_batch_runner.dart';
 import '../../../engine/autofill_engine.dart' as autofill;
+import '../../../engine/layer_compositor.dart' show pixelLayerTypes;
 import '../../../engine/layer_keyframe_engine.dart';
 import '../../../engine/timeline_stack.dart' show isTimelineClipType;
 import '../../../engine/tile_manager.dart' show TileManager;
@@ -104,6 +105,11 @@ class LayerPanel extends StatefulWidget {
   final VoidCallback? onResetSelection;
   final VoidCallback? onInvertSelection;
 
+  /// レイヤーの︙の「選択範囲にする」：そのレイヤーの不透明なピクセルから
+  /// キャンバスの選択範囲を作る（canvas_screen.dart側がCanvasAreaへ
+  /// トークンで指示する）。nullなら項目を出さない。
+  final ValueChanged<String>? onSelectionFromLayer;
+
   const LayerPanel({
     super.key,
     required this.onClose,
@@ -121,6 +127,7 @@ class LayerPanel extends StatefulWidget {
     this.onSelectSelectionLayer,
     this.onResetSelection,
     this.onInvertSelection,
+    this.onSelectionFromLayer,
   });
 
   @override
@@ -2124,6 +2131,23 @@ class _LayerPanelState extends State<LayerPanel> {
                 },
               ),
             if (isCommon || isLineart) _clearLayerTile(context, ctx, layer),
+            // そのレイヤーの不透明なピクセルからキャンバスの選択範囲を作る
+            // （タイルに実ピクセルを持つレイヤーだけ。所有者の決定、2026-12-07）。
+            // 絵のない所は選択範囲に入らない。絵が何も無ければ選択範囲は空になる。
+            if (widget.onSelectionFromLayer != null &&
+                pixelLayerTypes.contains(layer.type))
+              ListTile(
+                key: const ValueKey('layerMenuSelectionFromLayer'),
+                leading: const Icon(Icons.highlight_alt),
+                title: wordsText(
+                  context,
+                  l10n.layerPanelMenuSelectionFromLayer,
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.onSelectionFromLayer!(layer.id);
+                },
+              ),
             if (isLineart)
               ListTile(
                 leading: const Icon(Icons.auto_fix_high),
@@ -2388,24 +2412,6 @@ class _LayerPanelState extends State<LayerPanel> {
               onTap: () {
                 Navigator.pop(ctx);
                 _addAutofillLayer(context, model.LayerType.autoFill);
-              },
-            ),
-            // 選択レイヤー（眼鏡断層フィルター等、範囲を指定してかけるフィルター用の
-            // マスク専用レイヤー）。通常合成には含まれず、テーマの選択色で
-            // 半透明タイントしてキャンバス上に重ねて表示する。
-            ListTile(
-              leading: Icon(
-                Icons.highlight_alt,
-                color: Theme.of(context).colorScheme.secondary,
-              ),
-              title: wordsText(context, l10n.layerPanelMenuSelectionLayer),
-              onTap: () {
-                Navigator.pop(ctx);
-                _addLayer(
-                  context,
-                  model.LayerType.selection,
-                  (n) => l10n.layerPanelDefaultSelectionName(n),
-                );
               },
             ),
             // テキストレイヤーはテキストツールからキャンバスタップで自動生成するため追加しない
@@ -2895,6 +2901,20 @@ class _LayerPanelState extends State<LayerPanel> {
           // 2026-12-06）。文字・素材は自分のデータから描き直すので出さない。
           if (ProjectService.canFlipLayerPixels(layer.type))
             _clearLayerTile(context, ctx, layer),
+          // そのレイヤーの不透明なピクセルからキャンバスの選択範囲を作る
+          // （タイルに実ピクセルを持つレイヤーだけ。所有者の決定、2026-12-07）。
+          // 絵のない所は選択範囲に入らない。絵が何も無ければ選択範囲は空になる。
+          if (widget.onSelectionFromLayer != null &&
+              pixelLayerTypes.contains(layer.type))
+            ListTile(
+              key: const ValueKey('layerOptionsSelectionFromLayer'),
+              leading: const Icon(Icons.highlight_alt),
+              title: wordsText(context, l10n.layerPanelMenuSelectionFromLayer),
+              onTap: () {
+                Navigator.pop(ctx);
+                widget.onSelectionFromLayer!(layer.id);
+              },
+            ),
           // 線画の上に無い自動塗りレイヤーは、自分のパーツの色で塗る。
           // そのパーツをここで選び直せる（線画の下の自動塗りレイヤーは
           // 線画のパーツで塗るので、線画の︙の「パーツ設定」で選ぶ）。

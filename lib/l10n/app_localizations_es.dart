@@ -5437,11 +5437,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String layerPanelDefaultSelectionName(int n) {
-    return 'Selección$n';
-  }
-
-  @override
   String layerPanelDefaultTextName(int n) {
     return 'Texto $n';
   }
@@ -5578,9 +5573,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => 'Capa de relleno automático';
-
-  @override
-  String get layerPanelMenuSelectionLayer => 'Capa de selección';
 
   @override
   String get layerPanelOpacityLabel => 'Opacidad';
@@ -13562,4 +13554,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get filterNotForSelection =>
       'Este filtro no se puede usar en la propia selección. Elige un filtro que le cambie la forma, como un desenfoque, una deformación o el arte de píxeles.';
+
+  @override
+  String get layerPanelMenuSelectionFromLayer =>
+      'Crear selección desde la capa';
 }

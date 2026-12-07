@@ -5064,11 +5064,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String layerPanelDefaultSelectionName(int n) {
-    return '选择$n';
-  }
-
-  @override
   String layerPanelDefaultTextName(int n) {
     return '文字$n';
   }
@@ -5197,9 +5192,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => '自动上色图层';
-
-  @override
-  String get layerPanelMenuSelectionLayer => '选择图层';
 
   @override
   String get layerPanelOpacityLabel => '不透明度';
@@ -12295,6 +12287,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get filterNotForSelection => '此滤镜不能用于选区本身。请选择能改变其形状的滤镜，例如模糊、变形或像素画。';
+
+  @override
+  String get layerPanelMenuSelectionFromLayer => '从图层创建选区';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -17357,11 +17352,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String layerPanelDefaultSelectionName(int n) {
-    return '選取$n';
-  }
-
-  @override
   String layerPanelDefaultTextName(int n) {
     return '文字$n';
   }
@@ -17490,9 +17480,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerPanelMenuAutofillLayer => '自動上色圖層';
-
-  @override
-  String get layerPanelMenuSelectionLayer => '選取圖層';
 
   @override
   String get layerPanelOpacityLabel => '不透明度';
@@ -24591,4 +24578,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get filterNotForSelection => '此濾鏡不能用於選取範圍本身。請選擇能改變其形狀的濾鏡，例如模糊、變形或像素畫。';
+
+  @override
+  String get layerPanelMenuSelectionFromLayer => '從圖層建立選區';
 }

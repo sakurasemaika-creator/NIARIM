@@ -5108,11 +5108,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String layerPanelDefaultSelectionName(int n) {
-    return '選択$n';
-  }
-
-  @override
   String layerPanelDefaultTextName(int n) {
     return 'テキスト$n';
   }
@@ -5244,9 +5239,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => '自動塗りレイヤー';
-
-  @override
-  String get layerPanelMenuSelectionLayer => '選択レイヤー';
 
   @override
   String get layerPanelOpacityLabel => '不透明度';
@@ -12456,4 +12448,7 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get filterNotForSelection =>
       'このフィルターは選択範囲そのものには使えません。形を変えるフィルター（ぼかし・ゆがみ・ドット絵など）を選んでください。';
+
+  @override
+  String get layerPanelMenuSelectionFromLayer => '選択範囲にする';
 }

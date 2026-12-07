@@ -5436,11 +5436,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String layerPanelDefaultSelectionName(int n) {
-    return 'Sélection$n';
-  }
-
-  @override
   String layerPanelDefaultTextName(int n) {
     return 'Texte $n';
   }
@@ -5578,9 +5573,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => 'Calque de remplissage auto';
-
-  @override
-  String get layerPanelMenuSelectionLayer => 'Calque de sélection';
 
   @override
   String get layerPanelOpacityLabel => 'Opacité';
@@ -13625,4 +13617,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get filterNotForSelection =>
       'Ce filtre ne peut pas s’appliquer à la sélection elle-même. Choisissez un filtre qui en change la forme, comme un flou, une déformation ou le pixel art.';
+
+  @override
+  String get layerPanelMenuSelectionFromLayer =>
+      'Créer une sélection depuis le calque';
 }

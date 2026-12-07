@@ -571,6 +571,34 @@ void main() {
       expect(layerBytes(s.tiles, s.key), drawn);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('the layer ⋮ 「選択範囲にする」 makes a selection from the '
+        'layer’s opaque pixels (owner’s decision, 2026-12-07)', (tester) async {
+      final s = await openCanvas(tester);
+      final l10n = lookupAppLocalizations(const Locale('ja'));
+      expect(mask(tester), isNull);
+      final layerId = projects
+          .layersOf(s.projectId, projects.scenesOf(s.projectId).first.id, 0)
+          .first
+          .id;
+      await tester.tap(find.byKey(ValueKey('canvasLayerMenu_$layerId')));
+      await tester.pumpAndSettle();
+      final item = find.byKey(const ValueKey('layerOptionsSelectionFromLayer'));
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.layerPanelMenuSelectionFromLayer), findsOneWidget);
+      await tester.tap(item);
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      // The red square outline (150..200 × 90..140) is selected;
+      // the transparent inside and outside are not.
+      expect(mask(tester), isNotNull);
+      expect(selected(tester, 150, 90), isTrue, reason: 'on the outline');
+      expect(selected(tester, 200, 140), isTrue, reason: 'on the outline');
+      expect(selected(tester, 175, 115), isFalse, reason: 'inside is empty');
+      expect(selected(tester, 10, 10), isFalse, reason: 'outside is empty');
+      expect(tester.takeException(), isNull);
+    });
   });
 
   // The palette alone, phone-sized, in long and wide languages and large
