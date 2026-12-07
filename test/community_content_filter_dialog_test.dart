@@ -528,6 +528,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(TabBar), findsOneWidget);
+    final ownL10n = AppLocalizations.of(
+      tester.element(find.byType(CommunityAuthorWorksScreen)),
+    )!;
+    expect(find.text(ownL10n.communityAuthorTabReposts), findsOneWidget);
+    expect(find.text(ownL10n.communityAuthorTabWorks), findsOneWidget);
   });
 
   testWidgets(
