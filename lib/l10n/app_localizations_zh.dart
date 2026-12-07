@@ -24586,4 +24586,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerPanelMenuSelectionFromLayer => '從圖層建立選區';
+  @override
+  String get privacyPolicyOnlineLink => '開啟線上私隱政策';
+
 }
