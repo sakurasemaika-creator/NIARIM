@@ -68,21 +68,21 @@ class IrodoriTtsService {
       if (total != modelSizeBytes) throw const FormatException('Unexpected Irodori model file size.');
 
       sink = temporary.openWrite();
-      final digestSink = AccumulatorSink<Digest>();
-      final digestInput = sha256.startChunkedConversion(digestSink);
       var received = 0;
       await for (final chunk in response) {
         received += chunk.length;
         if (received > modelSizeBytes) throw const FormatException('Irodori model is larger than expected.');
         sink.add(chunk);
-        digestInput.add(chunk);
         onProgress?.call(received, modelSizeBytes);
       }
-      digestInput.close();
       await sink.flush();
       await sink.close();
       sink = null;
-      if (received != modelSizeBytes || digestSink.events.single.toString() != modelSha256) {
+
+      // Hash the completed file as a stream. This keeps memory usage bounded
+      // for the 1.2 GB model and avoids buffering the complete file in RAM.
+      final digest = await sha256.bind(temporary.openRead()).first;
+      if (received != modelSizeBytes || digest.toString() != modelSha256) {
         throw const FormatException('Irodori model SHA-256 verification failed.');
       }
       if (await file.exists()) await file.delete();
