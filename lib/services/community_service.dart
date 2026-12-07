@@ -339,11 +339,21 @@ class CommunityService extends ChangeNotifier {
   NiarimApiException? get repostPageError => _repostPageError;
 
   /// The viewer's own reposts, newest repost first, through the viewer's filters.
-  List<CommunityWork> get repostedWorksForViewer => [
-    for (final id in _repostListIds)
-      if (byId(id) case final work? when !isAuthorBlocked(work.authorId))
-        work,
-  ];
+  List<CommunityWork> get repostedWorksForViewer {
+    final me = _selfId;
+    final ownReposts = _reposts.where((entry) => entry.reposterId == me).toList()
+      ..sort((a, b) => b.repostedAt.compareTo(a.repostedAt));
+    final ids = <String>[
+      for (final entry in ownReposts) entry.workId,
+      for (final id in _repostListIds)
+        if (!ownReposts.any((entry) => entry.workId == id)) id,
+    ];
+    return [
+      for (final id in ids)
+        if (byId(id) case final work? when !isAuthorBlocked(work.authorId))
+          work,
+    ];
+  }
 
   // The signed-in viewer's own following list, read page by page (by account
   // ID, as the server keeps it).
