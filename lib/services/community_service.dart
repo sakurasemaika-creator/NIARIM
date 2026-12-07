@@ -342,12 +342,14 @@ class CommunityService extends ChangeNotifier {
   bool get hasMoreReposts => _repostListLoaded && _repostCursor != null;
   bool get isLoadingReposts => _repostPageRequest != null;
   NiarimApiException? get repostPageError => _repostPageError;
+  bool hasLoadedAuthorReposts(String authorId) =>
+      isOwnAuthor(authorId) ? hasLoadedRepostPage : _authorRepostListIds.containsKey(authorId);
   bool hasMoreAuthorReposts(String authorId) =>
-      _authorRepostCursors[authorId] != null;
+      isOwnAuthor(authorId) ? hasMoreReposts : _authorRepostCursors[authorId] != null;
   bool isLoadingAuthorReposts(String authorId) =>
-      _loadingAuthorReposts.contains(authorId);
+      isOwnAuthor(authorId) ? isLoadingReposts : _loadingAuthorReposts.contains(authorId);
   NiarimApiException? authorRepostPageError(String authorId) =>
-      _authorRepostErrors[authorId];
+      isOwnAuthor(authorId) ? repostPageError : _authorRepostErrors[authorId];
 
   List<CommunityWork> repostedWorksOf(String authorId) {
     if (isOwnAuthor(authorId)) return repostedWorksForViewer;
