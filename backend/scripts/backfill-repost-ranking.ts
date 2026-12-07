@@ -25,7 +25,9 @@ let alreadyPresent = 0;
 do {
   const page = await client.send(new ScanCommand({
     TableName: tableName,
-    Limit: 25,
+    // The table is provisioned at 25 RCU/WCU. Keep the scan and at most
+    // ten two-item transactions per second below that shared budget.
+    Limit: 10,
     ProjectionExpression: "pk, sk, itemType, workId, repostCount",
     FilterExpression: "#type = :work",
     ExpressionAttributeNames: { "#type": "itemType" },
@@ -82,6 +84,7 @@ do {
   }
   lastKey = page.LastEvaluatedKey as Record<string, string | number> | undefined;
   console.log(JSON.stringify({ scanned, candidates, created, alreadyPresent }));
+  if (lastKey) await new Promise((resolve) => setTimeout(resolve, 1000));
 } while (lastKey);
 
 console.log(apply
