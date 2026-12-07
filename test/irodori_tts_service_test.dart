@@ -171,6 +171,67 @@ void main() {
     });
   });
 
+  group('Irodori interrupted profile provisioning recovery', () {
+    const channel = MethodChannel('com.niarim.niarim/irodori_tts');
+
+    test('restores the previous profile and removes interrupted temp files', () async {
+      final directory = await Directory.systemTemp.createTemp('irodori_recovery_');
+      try {
+        final backup = File('${directory.path}/${IrodoriTtsService.voiceFileName}.old');
+        final staging = File('${directory.path}/${IrodoriTtsService.voiceFileName}.new');
+        final reference = File('${directory.path}/voice_reference_123456_1.wav');
+        await backup.writeAsBytes([0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
+        await staging.writeAsBytes([0x47, 0x47, 0x55, 0x46, 9, 9, 9, 9]);
+        await reference.writeAsBytes([1, 2, 3]);
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'getStorageDirectory') return directory.path;
+          return null;
+        });
+
+        await IrodoriTtsService.instance.recoverInterruptedVoiceProvisioningArtifacts();
+
+        final profile = File('${directory.path}/${IrodoriTtsService.voiceFileName}');
+        expect(await profile.exists(), isTrue);
+        expect(await backup.exists(), isFalse);
+        expect(await staging.exists(), isFalse);
+        expect(await reference.exists(), isFalse);
+        expect(await profile.readAsBytes(), [0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
+      } finally {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+        await directory.delete(recursive: true);
+      }
+    });
+
+    test('keeps an installed profile and removes obsolete backup and staging files', () async {
+      final directory = await Directory.systemTemp.createTemp('irodori_recovery_current_');
+      try {
+        final profile = File('${directory.path}/${IrodoriTtsService.voiceFileName}');
+        final backup = File('${profile.path}.old');
+        final staging = File('${profile.path}.new');
+        await profile.writeAsBytes([0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
+        await backup.writeAsBytes([0x47, 0x47, 0x55, 0x46, 5, 6, 7, 8]);
+        await staging.writeAsBytes([0x47, 0x47, 0x55, 0x46, 9, 9, 9, 9]);
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'getStorageDirectory') return directory.path;
+          return null;
+        });
+
+        await IrodoriTtsService.instance.recoverInterruptedVoiceProvisioningArtifacts();
+
+        expect(await profile.exists(), isTrue);
+        expect(await backup.exists(), isFalse);
+        expect(await staging.exists(), isFalse);
+        expect(await profile.readAsBytes(), [0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
+      } finally {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+        await directory.delete(recursive: true);
+      }
+    });
+  });
   test('both qualities share the one fixed owner voice profile', () {
     expect(IrodoriTtsService.voiceFileName,
         'niarim_fixed_voice.voice.gguf');
