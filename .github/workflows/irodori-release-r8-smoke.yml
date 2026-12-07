@@ -81,10 +81,12 @@ jobs:
         run: |
           set -euo pipefail
           PROFILE="android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf"
-          mkdir -p "$(dirname "$PROFILE")"
-          # A header-only fixture is sufficient to exercise Gradle/R8 packaging.
-          # It is never uploaded, published, or used for inference.
-          printf 'GGUFNIARIM-RELEASE-SMOKE-ONLY' > "$PROFILE"
+          SOURCE="$RUNNER_TEMP/niarim-fixed-voice-smoke.gguf"
+          # A header-only fixture exercises the actual private-asset installer and
+          # Gradle/R8 packaging checks. It is never used for inference or released.
+          printf 'GGUFNIARIM-RELEASE-SMOKE-ONLY' > "$SOURCE"
+          dart run tool/prepare_irodori_release_profile.dart "$SOURCE"
+          git check-ignore -q "$PROFILE"
           KEYSTORE="$RUNNER_TEMP/niarim-release-smoke.jks"
           PASSWORD="niarim-ci-smoke-only"
           keytool -genkeypair -noprompt             -keystore "$KEYSTORE"             -storetype JKS             -storepass "$PASSWORD"             -keypass "$PASSWORD"             -alias niarim_upload             -keyalg RSA             -keysize 2048             -validity 2             -dname "CN=NIARIM CI Release Smoke Only"
