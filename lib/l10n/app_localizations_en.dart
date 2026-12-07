@@ -6965,6 +6965,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get privacyPolicyAdConsentButton => 'Manage ad consent settings';
 
+
+  @override
+  String get privacyPolicyOnlineLink => "Open the online privacy policy";
+
   @override
   String get tipsPcDexLayoutTitle =>
       'Wide screens auto-switch to the full PC Mode (DeX) layout';
