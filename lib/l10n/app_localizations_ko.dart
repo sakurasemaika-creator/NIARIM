@@ -1959,6 +1959,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '여러 레이어를 폴더로 정리할 수 있는 기능입니다. 파츠 수가 많은 일러스트에서도 레이어 패널을 보기 쉽게 유지할 수 있습니다. 클리핑은 폴더를 넘어서 적용할 수 없으므로, 클리핑을 사용할 경우 같은 폴더 안에 모아두면 안전합니다.';
 
   @override
+  String get helpSelectionLayerTitle => '선택 레이어';
+
+  @override
+  String get helpSelectionLayerDesc =>
+      '레이어 패널 맨 위에 고정된 특별한 행으로, 선택 영역 자체를 그리는 레이어입니다. 선택 도구로 만든 영역을 펜・지우개・버킷으로 그리거나 지워서 다듬 수 있습니다. 행의 ⋮ 메뉴에서 “선택 영역 초기화”와 “선택 영역 반전”을 할 수 있습니다. 선택 영역 자체의 모양을 바꾸는 그리기 필터(가우시안 흐림・렌즈 흐림・어안 렌즈・안경 렌즈 왜곡・픽셀 아트・모자이크)만 적용할 수 있습니다. 추가 메뉴에서 추가할 수 없으며, 하나만 존재합니다. 다른 레이어의 ⋮ 메뉴에 있는 “선택 영역으로 만들기”를 사용하면 해당 레이어에 그려진 부분에서 선택 영역을 만들 수 있습니다.';
+
+  @override
   String get helpLayerMultiSelectTitle => '레이어 다중 선택·일괄 조작';
 
   @override

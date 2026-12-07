@@ -3579,6 +3579,18 @@ abstract class AppLocalizations {
   /// **'複数のレイヤーをフォルダにまとめて整理できる機能です。パーツ数が多いイラストでもレイヤーパネルが見やすくなります。クリッピングはフォルダをまたいで適用できない仕様のため、クリッピングを使う場合は同じフォルダ内でまとめておくと安全です。'**
   String get helpLayerFolderDesc;
 
+  /// No description provided for @helpSelectionLayerTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'選択レイヤー'**
+  String get helpSelectionLayerTitle;
+
+  /// No description provided for @helpSelectionLayerDesc.
+  ///
+  /// In ja, this message translates to:
+  /// **'レイヤーパネルの一番上に固定されている特別な行で、選択範囲そのものを描くレイヤーです。選択ツールで作った範囲を、ペン・消しゴム・バケツで描き足したり消したりできます。行の︙からは「選択範囲をリセット」「選択範囲を反転」ができます。描画フィルターは、選択範囲そのものの形を変えるもの（ガウスぼかし・レンズぼかし・魚眼レンズ・眼鏡断層・ドット絵・モザイク）だけかけられます。追加メニューから追加することはできず、1つだけ存在します。ほかのレイヤーの︙の「選択範囲にする」を使うと、そのレイヤーの絵のある部分から選択範囲を作れます。'**
+  String get helpSelectionLayerDesc;
+
   /// No description provided for @helpLayerMultiSelectTitle.
   ///
   /// In ja, this message translates to:

@@ -2034,6 +2034,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Permet d’organiser plusieurs calques dans un dossier. Garde le panneau des calques lisible même pour des illustrations avec beaucoup de parties. L’écrêtage ne peut pas traverser les limites d’un dossier, donc si vous l’utilisez, gardez les calques concernés dans le même dossier.';
 
   @override
+  String get helpSelectionLayerTitle => 'Calque de sélection';
+
+  @override
+  String get helpSelectionLayerDesc =>
+      'La rangée spéciale épinglée en haut du panneau des calques : un calque qui contient la sélection elle-même. Ajustez une zone créée avec les outils de sélection en la dessinant ou en l’effaçant avec le pinceau, la gomme ou le pot de peinture. Son menu ⋮ propose « Réinitialiser la sélection » et « Inverser la sélection ». Seuls les filtres de dessin qui modifient la forme de la sélection elle-même peuvent lui être appliqués (Flou gaussien, Flou d’objectif, Œil de poisson, Distorsion de lentille, Pixel art et Mosaïque). Il ne peut pas être ajouté depuis le menu d’ajout : il n’y en a qu’un seul. Le menu ⋮ d’un autre calque propose « Créer une sélection depuis le calque », qui crée une sélection à partir des pixels peints de ce calque.';
+
+  @override
   String get helpLayerMultiSelectTitle =>
       'Sélection multiple et actions groupées sur les calques';
 

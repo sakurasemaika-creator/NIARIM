@@ -263,6 +263,12 @@ class _HelpScreenState extends State<HelpScreen>
       description: l10n.helpLayerFolderDesc,
       category: l10n.helpCategoryLayer,
     ),
+    _HelpEntry(
+      topicKey: '選択レイヤー',
+      title: l10n.helpSelectionLayerTitle,
+      description: l10n.helpSelectionLayerDesc,
+      category: l10n.helpCategoryLayer,
+    ),
     // 自動塗り実行・自動塗りの線画色設定・自動塗りプリセット絞り込みの説明は、
     // 独立項目にせずこちらへ統合済み。
     _HelpEntry(

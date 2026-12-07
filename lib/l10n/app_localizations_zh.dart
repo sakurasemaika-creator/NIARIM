@@ -1926,6 +1926,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '可以把多个图层整理到文件夹中的功能。即使是部位较多的插画，也能让图层面板保持清晰易看。剪裁无法跨文件夹套用，如果要使用剪裁，建议把相关图层放在同一个文件夹内。';
 
   @override
+  String get helpSelectionLayerTitle => '选择图层';
+
+  @override
+  String get helpSelectionLayerDesc =>
+      '固定在图层面板最上方的特殊行，是用来绘制选区本身的图层。可以用画笔、橡皮擦或油漆桶对选择工具创建的范围进行补充绘制或擦除。点击行的 ⋮ 菜单可以使用“重置选区”和“反转选区”。只能对其应用会改变选区本身形状的绘制滤镜（高斯模糊、镜头模糊、鱼眼镜头、眼镜断层、像素画、马赛克）。无法从添加菜单中添加，只会有一个。其他图层的 ⋮ 菜单中有“从图层创建选区”，可根据该图层上已绘制的部分创建选区。';
+
+  @override
   String get helpLayerMultiSelectTitle => '图层多选、批量操作';
 
   @override
