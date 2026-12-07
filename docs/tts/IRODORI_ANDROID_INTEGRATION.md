@@ -77,8 +77,17 @@ The helper validates the GGUF magic, copies it to
 its size and SHA-256. This asset path is explicitly ignored by Git. The
 release Gradle task now fails closed when the profile is absent or is not a
 GGUF file, rather than silently shipping a release that falls back to the
-system voice. Keep the generated profile private; do not commit the asset or
-the original WAVs.
+system voice.
+
+**Important voice-privacy boundary:** Git-ignore only prevents accidental
+source-control commits. When this profile is bundled into a public APK/AAB,
+the binary is part of the downloadable app package and can be extracted by
+recipients. Treat the voice profile as publicly distributed with the app.
+Only bundle the owner's voice after explicitly deciding that their cloned
+voice may be distributed to every app user. If it must remain personal, do
+not place it in a public store release; keep it only in a private local build
+or use a per-device provisioning design. The original WAV recordings are
+never required in the release package and must not be committed.
 
 After the owner supplies the recordings, the final data workflow is: select
 WAVs in the debug app -> create the fixed profile -> export it -> run the
