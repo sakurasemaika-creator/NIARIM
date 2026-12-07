@@ -156,7 +156,7 @@ export async function toggleRepost(
                 TableName: tableName(),
                 Key: workKey,
                 UpdateExpression: "ADD repostCount :plus",
-                ConditionExpression: "repostCount = :oldCount",
+                ConditionExpression: "attribute_not_exists(repostCount) OR repostCount = :oldCount",
                 ExpressionAttributeValues: { ":plus": 1, ":oldCount": oldCount },
               },
             },
