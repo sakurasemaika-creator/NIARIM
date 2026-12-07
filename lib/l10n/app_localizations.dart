@@ -7077,6 +7077,12 @@ abstract class AppLocalizations {
   /// **'フィルター（{count}フレームへ一括適用）'**
   String filterPanelTitleBulk(int count);
 
+  /// No description provided for @filterSearchClear.
+  ///
+  /// In ja, this message translates to:
+  /// **'検索をクリア'**
+  String get filterSearchClear;
+
   /// No description provided for @filterSearchHint.
   ///
   /// In ja, this message translates to:
@@ -7329,6 +7335,12 @@ abstract class AppLocalizations {
   /// **'曲線の何もない所をタップすると点を追加、点をドラッグすると動かせます。両端以外の点は長押しで削除できます。R・G・Bは色ごとのカーブで、RGBのカーブの後にかかります。'**
   String get filterToneCurveHint;
 
+  /// No description provided for @filterToneCurveResetChannel.
+  ///
+  /// In ja, this message translates to:
+  /// **'チャンネルをリセット'**
+  String get filterToneCurveResetChannel;
+
   /// No description provided for @filterLevelsInputBlack.
   ///
   /// In ja, this message translates to:
@@ -7364,6 +7376,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'R・G・Bは色ごとの補正で、RGBの補正の後にかかります。ガンマは中間の明るさを変えます（1より大きいと明るく、小さいと暗く）。'**
   String get filterLevelsHint;
+
+  /// No description provided for @filterApplied.
+  ///
+  /// In ja, this message translates to:
+  /// **'フィルターを適用しました'**
+  String get filterApplied;
 
   /// No description provided for @filterApplyButton.
   ///

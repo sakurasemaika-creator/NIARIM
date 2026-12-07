@@ -3874,6 +3874,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get filterSearchClear => '清除搜索';
+
+  @override
   String get filterSearchHint => '搜索滤镜';
 
   @override
@@ -4003,6 +4006,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '轻点曲线上的空白处可添加点，拖动点可移动它，长按除两端以外的点可将其删除。R、G、B 是各颜色的曲线，在 RGB 曲线之后生效。';
 
   @override
+  String get filterToneCurveResetChannel => '重置通道';
+
+  @override
   String get filterLevelsInputBlack => '输入：黑';
 
   @override
@@ -4020,6 +4026,9 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get filterLevelsHint =>
       'R、G、B 分别调整各颜色，在 RGB 调整之后生效。伽马改变中间调的亮度（大于 1 变亮，小于 1 变暗）。';
+
+  @override
+  String get filterApplied => '已应用滤镜';
 
   @override
   String get filterApplyButton => '应用';
@@ -16195,6 +16204,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get filterSearchClear => '清除搜尋';
+
+  @override
   String get filterSearchHint => '搜尋濾鏡';
 
   @override
@@ -16324,6 +16336,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '輕點曲線上的空白處可新增點，拖曳點可移動它，長按兩端以外的點可將其刪除。R、G、B 是各顏色的曲線，在 RGB 曲線之後套用。';
 
   @override
+  String get filterToneCurveResetChannel => '重設通道';
+
+  @override
   String get filterLevelsInputBlack => '輸入：黑';
 
   @override
@@ -16341,6 +16356,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get filterLevelsHint =>
       'R、G、B 分別調整各顏色，在 RGB 調整之後套用。伽瑪改變中間調的亮度（大於 1 變亮，小於 1 變暗）。';
+
+  @override
+  String get filterApplied => '已套用濾鏡';
 
   @override
   String get filterApplyButton => '套用';

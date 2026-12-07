@@ -1426,6 +1426,7 @@
       }
     }
   },
+  "filterSearchClear": "清除搜尋",
   "filterSearchHint": "搜尋濾鏡",
   "filterNameGaussianBlur": "高斯模糊",
   "filterNameLensBlur": "鏡頭模糊",
@@ -1475,12 +1476,14 @@
   "filterToneCurveLowContrast": "低對比度",
   "filterToneCurveInvert": "反轉",
   "filterToneCurveHint": "輕點曲線上的空白處可新增點，拖曳點可移動它，長按兩端以外的點可將其刪除。R、G、B 是各顏色的曲線，在 RGB 曲線之後套用。",
+  "filterToneCurveResetChannel": "重設通道",
   "filterLevelsInputBlack": "輸入：黑",
   "filterLevelsInputWhite": "輸入：白",
   "filterLevelsGamma": "伽瑪",
   "filterLevelsOutputBlack": "輸出：黑",
   "filterLevelsOutputWhite": "輸出：白",
   "filterLevelsHint": "R、G、B 分別調整各顏色，在 RGB 調整之後套用。伽瑪改變中間調的亮度（大於 1 變亮，小於 1 變暗）。",
+  "filterApplied": "已套用濾鏡",
   "filterApplyButton": "套用",
   "filterApplyBulkButton": "套用到{count}格",
   "@filterApplyBulkButton": {

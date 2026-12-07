@@ -1426,6 +1426,7 @@
       }
     }
   },
+  "filterSearchClear": "Borrar búsqueda",
   "filterSearchHint": "Buscar filtros",
   "filterNameGaussianBlur": "Desenfoque gaussiano",
   "filterNameLensBlur": "Desenfoque de lente",
@@ -1475,12 +1476,14 @@
   "filterToneCurveLowContrast": "Contraste bajo",
   "filterToneCurveInvert": "Invertir",
   "filterToneCurveHint": "Toca una zona vacía de la curva para añadir un punto, arrastra un punto para moverlo y mantén pulsado cualquier punto salvo los dos extremos para eliminarlo. R, G y B son curvas para cada color y se aplican después de la curva RGB.",
+  "filterToneCurveResetChannel": "Restablecer canal",
   "filterLevelsInputBlack": "Entrada: Negro",
   "filterLevelsInputWhite": "Entrada: Blanco",
   "filterLevelsGamma": "Gamma",
   "filterLevelsOutputBlack": "Salida: Negro",
   "filterLevelsOutputWhite": "Salida: Blanco",
   "filterLevelsHint": "R, G y B ajustan cada color por separado, después de los ajustes RGB. La gamma cambia los tonos medios (por encima de 1 aclara, por debajo oscurece).",
+  "filterApplied": "Filtro aplicado",
   "filterApplyButton": "Aplicar",
   "filterApplyBulkButton": "Aplicar a {count} fotogramas",
   "@filterApplyBulkButton": {

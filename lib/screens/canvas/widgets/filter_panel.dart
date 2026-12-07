@@ -174,6 +174,9 @@ class _FilterPanelState extends State<FilterPanel> {
   bool _reordering = false;
   bool _applying = false;
   int _toneCurveChannel = 0; // 0=RGB, 1=R, 2=G, 3=B
+
+  /// The tone-curve point being dragged, if any, in curve coordinates.
+  Offset? _toneCurveSelectedPoint;
   int _levelsChannel = 0; // 0=RGB, 1=R, 2=G, 3=B
   // While editing, the controls can be folded away to leave only the name
   // and Undo / Redo / Apply over the canvas (to see it, and to reach what a
@@ -2302,47 +2305,77 @@ class _FilterPanelState extends State<FilterPanel> {
     }).toList();
     final chosen = await showDialog<FilterDef>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.filterLoadSettings),
-        content: candidates.isEmpty
-            ? Text(l10n.filterSettingsEmpty)
-            : SizedBox(
-                width: 360,
-                height: math.min(
-                  candidates.length * 82.0,
-                  MediaQuery.sizeOf(dialog).height * .45,
+      builder: (dialog) => StatefulBuilder(
+        builder: (dialog, setDialogState) => AlertDialog(
+          title: Text(l10n.filterLoadSettings),
+          content: candidates.isEmpty
+              ? Text(l10n.filterSettingsEmpty)
+              : SizedBox(
+                  width: 360,
+                  height: math.min(
+                    candidates.length * 82.0,
+                    MediaQuery.sizeOf(dialog).height * .45,
+                  ),
+                  child: ListView.builder(
+                    itemCount: candidates.length,
+                    itemBuilder: (_, index) {
+                      final preset = candidates[index];
+                      return ListTile(
+                        key: ValueKey('filter-saved-settings-${preset.id}'),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 4,
+                        ),
+                        leading: FilterSamplePreview(
+                          preset,
+                          width: 82,
+                          height: 52,
+                        ),
+                        title: Text(
+                          filterDisplayName(l10n, preset),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: IconButton(
+                          key: ValueKey(
+                            'filter-saved-settings-delete-${preset.id}',
+                          ),
+                          icon: const Icon(Icons.delete_outline),
+                          tooltip: l10n.commonDelete,
+                          onPressed: () async {
+                            if (!await confirmDelete(
+                              dialog,
+                              itemName: filterDisplayName(l10n, preset),
+                            )) {
+                              return;
+                            }
+                            if (!service.deleteSettingsPreset(preset.id)) {
+                              if (dialog.mounted) {
+                                ScaffoldMessenger.maybeOf(dialog)?.showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      l10n.commonFavoriteDeleteBlocked,
+                                    ),
+                                  ),
+                                );
+                              }
+                              return;
+                            }
+                            setDialogState(() => candidates.removeAt(index));
+                          },
+                        ),
+                        onTap: () => Navigator.pop(dialog, preset),
+                      );
+                    },
+                  ).clipListInk(),
                 ),
-                child: ListView.builder(
-                  itemCount: candidates.length,
-                  itemBuilder: (_, index) {
-                    final preset = candidates[index];
-                    return ListTile(
-                      key: ValueKey('filter-saved-settings-${preset.id}'),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 4,
-                      ),
-                      leading: FilterSamplePreview(
-                        preset,
-                        width: 82,
-                        height: 52,
-                      ),
-                      title: Text(
-                        filterDisplayName(l10n, preset),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: () => Navigator.pop(dialog, preset),
-                    );
-                  },
-                ).clipListInk(),
-              ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: Text(l10n.commonCancel),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(l10n.commonCancel),
+            ),
+          ],
+        ),
       ),
     );
     if (!mounted || chosen == null || service.currentFilter?.id != current.id) {
@@ -2359,7 +2392,7 @@ class _FilterPanelState extends State<FilterPanel> {
     FilterDef current,
   ) {
     final bulk = widget.bulkFrameIndices;
-    const compact = BoxConstraints.tightFor(width: 36, height: 40);
+    const compact = BoxConstraints.tightFor(width: 48, height: 48);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3062,18 +3095,51 @@ class _FilterPanelState extends State<FilterPanel> {
                   .toList(),
             ),
             const SizedBox(height: 6),
-            SegmentedButton<int>(
-              key: const ValueKey('tone-curve-channel-selector'),
-              segments: const [
-                ButtonSegment(value: 0, label: Text('RGB')),
-                ButtonSegment(value: 1, label: Text('R')),
-                ButtonSegment(value: 2, label: Text('G')),
-                ButtonSegment(value: 3, label: Text('B')),
+            Row(
+              children: [
+                Expanded(
+                  child: SegmentedButton<int>(
+                    key: const ValueKey('tone-curve-channel-selector'),
+                    segments: const [
+                      ButtonSegment(value: 0, label: Text('RGB')),
+                      ButtonSegment(value: 1, label: Text('R')),
+                      ButtonSegment(value: 2, label: Text('G')),
+                      ButtonSegment(value: 3, label: Text('B')),
+                    ],
+                    selected: {_toneCurveChannel},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (v) => setState(() {
+                      _toneCurveChannel = v.first;
+                      _toneCurveSelectedPoint = null;
+                    }),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  key: const ValueKey('tone-curve-reset-channel-button'),
+                  icon: const Icon(Icons.restart_alt),
+                  tooltip: l10n.filterToneCurveResetChannel,
+                  onPressed: () {
+                    service.updateFilterParams(
+                      current.id,
+                      toneCurvePoints: _toneCurveChannel == 0
+                          ? const <double>[]
+                          : null,
+                      toneCurveRedPoints: _toneCurveChannel == 1
+                          ? const <double>[]
+                          : null,
+                      toneCurveGreenPoints: _toneCurveChannel == 2
+                          ? const <double>[]
+                          : null,
+                      toneCurveBluePoints: _toneCurveChannel == 3
+                          ? const <double>[]
+                          : null,
+                    );
+                    setState(() => _toneCurveSelectedPoint = null);
+                    _updatePreview();
+                  },
+                ),
               ],
-              selected: {_toneCurveChannel},
-              showSelectedIcon: false,
-              onSelectionChanged: (v) =>
-                  setState(() => _toneCurveChannel = v.first),
             ),
             const SizedBox(height: 8),
             _ToneCurveEditor(
@@ -3099,6 +3165,8 @@ class _FilterPanelState extends State<FilterPanel> {
               })(),
               sourceRgba: _previewBase,
               histogramChannel: _toneCurveChannel,
+              onSelectedPoint: (point) =>
+                  setState(() => _toneCurveSelectedPoint = point),
               onChanged: (points) {
                 final values = [
                   for (final p in points) ...[p.dx, p.dy],
@@ -3113,6 +3181,19 @@ class _FilterPanelState extends State<FilterPanel> {
                 _updatePreview();
               },
             ),
+            if (_toneCurveSelectedPoint != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'x ${_toneCurveSelectedPoint!.dx.toStringAsFixed(2)} · '
+                  'y ${_toneCurveSelectedPoint!.dy.toStringAsFixed(2)}',
+                  key: const ValueKey('tone-curve-selected-point'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             _hint(l10n.filterToneCurveHint),
           ],
         );
@@ -4216,6 +4297,7 @@ class _FilterPanelState extends State<FilterPanel> {
     final layerId = widget.layerId;
     final filter = context.read<FilterService>().currentFilter;
     if (layerId == null || filter == null || _applying) return;
+    final l10n = AppLocalizations.of(context)!;
     if (widget.targetIsSelection && !filterAppliesToSelection(filter.kind)) {
       _showNotForSelectionNotice();
       return;
@@ -4259,6 +4341,11 @@ class _FilterPanelState extends State<FilterPanel> {
           ..clearCurrentFilter();
         setState(() => _collapsed = false);
         await _loadPreviewBase();
+        if (mounted) {
+          ScaffoldMessenger.maybeOf(
+            context,
+          )?.showSnackBar(SnackBar(content: Text(l10n.filterApplied)));
+        }
       }
     } on _FilterLayerLocked {
       _showLockedFilterNotice();
@@ -4597,6 +4684,7 @@ class _FilterSearchField extends StatefulWidget {
 
 class _FilterSearchFieldState extends State<_FilterSearchField> {
   final _focusNode = FocusNode();
+  final _controller = TextEditingController();
 
   @override
   void initState() {
@@ -4608,8 +4696,14 @@ class _FilterSearchFieldState extends State<_FilterSearchField> {
 
   @override
   void dispose() {
+    _controller.dispose();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  void _clear() {
+    _controller.clear();
+    widget.onChanged('');
   }
 
   @override
@@ -4619,6 +4713,7 @@ class _FilterSearchFieldState extends State<_FilterSearchField> {
     },
     child: TextField(
       key: const ValueKey('filter-search-input'),
+      controller: _controller,
       focusNode: _focusNode,
       textInputAction: TextInputAction.search,
       onSubmitted: (_) => _focusNode.unfocus(),
@@ -4626,6 +4721,12 @@ class _FilterSearchFieldState extends State<_FilterSearchField> {
         isDense: true,
         hintText: widget.hint,
         prefixIcon: const Icon(Icons.search, size: 16),
+        suffixIcon: IconButton(
+          key: const ValueKey('filter-search-clear'),
+          icon: const Icon(Icons.close, size: 18),
+          tooltip: AppLocalizations.of(context)!.filterSearchClear,
+          onPressed: _clear,
+        ),
       ),
       style: const TextStyle(fontSize: 12),
       onChanged: widget.onChanged,
@@ -4639,12 +4740,17 @@ class _ToneCurveEditor extends StatefulWidget {
   final int histogramChannel;
   final ValueChanged<List<Offset>> onChanged;
 
+  /// Called with the point being dragged, in curve coordinates, or null
+  /// when the drag ends.
+  final ValueChanged<Offset?>? onSelectedPoint;
+
   const _ToneCurveEditor({
     super.key,
     required this.points,
     required this.sourceRgba,
     required this.histogramChannel,
     required this.onChanged,
+    this.onSelectedPoint,
   });
 
   @override
@@ -4710,6 +4816,12 @@ class _ToneCurveEditorState extends State<_ToneCurveEditor> {
                     recognizer.onStart = (details) {
                       final n = _normalize(details.localPosition, size);
                       _dragIndex = _nearest(_points, n, max: .10);
+                      final i = _dragIndex;
+                      widget.onSelectedPoint?.call(
+                        i == null || i < 0 || i >= _points.length
+                            ? null
+                            : _points[i],
+                      );
                     };
                     recognizer.onUpdate = (details) {
                       final i = _dragIndex;
@@ -4729,10 +4841,17 @@ class _ToneCurveEditorState extends State<_ToneCurveEditor> {
                         );
                       }
                       next[i] = n;
+                      widget.onSelectedPoint?.call(n);
                       _emit(next);
                     };
-                    recognizer.onEnd = (_) => _dragIndex = null;
-                    recognizer.onCancel = () => _dragIndex = null;
+                    recognizer.onEnd = (_) {
+                      _dragIndex = null;
+                      widget.onSelectedPoint?.call(null);
+                    };
+                    recognizer.onCancel = () {
+                      _dragIndex = null;
+                      widget.onSelectedPoint?.call(null);
+                    };
                   }),
             },
             child: GestureDetector(

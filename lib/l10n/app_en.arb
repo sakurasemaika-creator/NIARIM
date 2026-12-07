@@ -1464,6 +1464,7 @@
       }
     }
   },
+  "filterSearchClear": "Clear search",
   "filterSearchHint": "Search filters",
   "filterNameGaussianBlur": "Gaussian Blur",
   "filterNameLensBlur": "Lens Blur",
@@ -1513,12 +1514,14 @@
   "filterToneCurveLowContrast": "Low contrast",
   "filterToneCurveInvert": "Invert",
   "filterToneCurveHint": "Tap an empty spot on the curve to add a point, drag a point to move it, and long-press any point except the two ends to delete it. R, G and B are curves for each color, applied after the RGB curve.",
+  "filterToneCurveResetChannel": "Reset channel",
   "filterLevelsInputBlack": "Input: Black",
   "filterLevelsInputWhite": "Input: White",
   "filterLevelsGamma": "Gamma",
   "filterLevelsOutputBlack": "Output: Black",
   "filterLevelsOutputWhite": "Output: White",
   "filterLevelsHint": "R, G and B adjust each color on its own, after the RGB settings. Gamma changes the midtones (above 1 brightens, below 1 darkens).",
+  "filterApplied": "Filter applied",
   "filterApplyButton": "Apply",
   "filterApplyBulkButton": "Apply to {count} frames",
   "@filterApplyBulkButton": {

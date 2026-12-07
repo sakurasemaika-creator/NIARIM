@@ -3908,6 +3908,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get filterSearchClear => '検索をクリア';
+
+  @override
   String get filterSearchHint => 'フィルター検索';
 
   @override
@@ -4037,6 +4040,9 @@ class AppLocalizationsJa extends AppLocalizations {
       '曲線の何もない所をタップすると点を追加、点をドラッグすると動かせます。両端以外の点は長押しで削除できます。R・G・Bは色ごとのカーブで、RGBのカーブの後にかかります。';
 
   @override
+  String get filterToneCurveResetChannel => 'チャンネルをリセット';
+
+  @override
   String get filterLevelsInputBlack => '入力：黒';
 
   @override
@@ -4054,6 +4060,9 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get filterLevelsHint =>
       'R・G・Bは色ごとの補正で、RGBの補正の後にかかります。ガンマは中間の明るさを変えます（1より大きいと明るく、小さいと暗く）。';
+
+  @override
+  String get filterApplied => 'フィルターを適用しました';
 
   @override
   String get filterApplyButton => '適用';

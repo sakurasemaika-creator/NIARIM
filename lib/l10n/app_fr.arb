@@ -1426,6 +1426,7 @@
       }
     }
   },
+  "filterSearchClear": "Effacer la recherche",
   "filterSearchHint": "Rechercher un filtre",
   "filterNameGaussianBlur": "Flou gaussien",
   "filterNameLensBlur": "Flou d’objectif",
@@ -1475,12 +1476,14 @@
   "filterToneCurveLowContrast": "Contraste faible",
   "filterToneCurveInvert": "Inverser",
   "filterToneCurveHint": "Touchez une zone vide de la courbe pour ajouter un point, faites glisser un point pour le déplacer et appuyez longuement sur un point (sauf les deux extrémités) pour le supprimer. R, G et B sont des courbes propres à chaque couleur, appliquées après la courbe RGB.",
+  "filterToneCurveResetChannel": "Réinitialiser le canal",
   "filterLevelsInputBlack": "Entrée : Noir",
   "filterLevelsInputWhite": "Entrée : Blanc",
   "filterLevelsGamma": "Gamma",
   "filterLevelsOutputBlack": "Sortie : Noir",
   "filterLevelsOutputWhite": "Sortie : Blanc",
   "filterLevelsHint": "R, G et B règlent chaque couleur séparément, après les réglages RGB. Le gamma modifie les tons moyens (au-dessus de 1, plus clair ; en dessous, plus sombre).",
+  "filterApplied": "Filtre appliqué",
   "filterApplyButton": "Appliquer",
   "filterApplyBulkButton": "Appliquer à {count} images",
   "@filterApplyBulkButton": {

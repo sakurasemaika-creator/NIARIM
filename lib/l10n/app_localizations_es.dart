@@ -4170,6 +4170,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get filterSearchClear => 'Borrar búsqueda';
+
+  @override
   String get filterSearchHint => 'Buscar filtros';
 
   @override
@@ -4302,6 +4305,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Toca una zona vacía de la curva para añadir un punto, arrastra un punto para moverlo y mantén pulsado cualquier punto salvo los dos extremos para eliminarlo. R, G y B son curvas para cada color y se aplican después de la curva RGB.';
 
   @override
+  String get filterToneCurveResetChannel => 'Restablecer canal';
+
+  @override
   String get filterLevelsInputBlack => 'Entrada: Negro';
 
   @override
@@ -4319,6 +4325,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get filterLevelsHint =>
       'R, G y B ajustan cada color por separado, después de los ajustes RGB. La gamma cambia los tonos medios (por encima de 1 aclara, por debajo oscurece).';
+
+  @override
+  String get filterApplied => 'Filtro aplicado';
 
   @override
   String get filterApplyButton => 'Aplicar';

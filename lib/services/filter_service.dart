@@ -152,6 +152,16 @@ class FilterService extends ChangeNotifier {
     for (final filter in _filters)
       if (filter.kind == kind && !isBuiltIn(filter.id)) filter,
   ];
+
+  /// Deletes a saved settings preset. Returns false when [id] is not a
+  /// settings preset, is built in, or is a favourite (favourites cannot be
+  /// deleted, like the other asset panels).
+  bool deleteSettingsPreset(String id) {
+    final index = _filters.indexWhere((f) => f.id == id);
+    if (index < 0 || !_filters[index].isSettingsPreset) return false;
+    return removeFilter(id);
+  }
+
   String get searchQuery => _searchQuery;
   bool get favoritesOnly => _favoritesOnly;
   bool get canUndoFilterEdit => _filterEditUndo.isNotEmpty;

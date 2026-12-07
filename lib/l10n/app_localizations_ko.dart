@@ -3930,6 +3930,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get filterSearchClear => '검색 지우기';
+
+  @override
   String get filterSearchHint => '필터 검색';
 
   @override
@@ -4061,6 +4064,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '곡선의 빈 곳을 탭하면 점을 추가하고, 점을 드래그하면 움직일 수 있습니다. 양 끝을 제외한 점은 길게 눌러 삭제할 수 있습니다. R·G·B는 색마다의 곡선으로, RGB 곡선 다음에 적용됩니다.';
 
   @override
+  String get filterToneCurveResetChannel => '채널 초기화';
+
+  @override
   String get filterLevelsInputBlack => '입력: 검정';
 
   @override
@@ -4078,6 +4084,9 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get filterLevelsHint =>
       'R·G·B는 색마다의 보정으로, RGB 보정 다음에 적용됩니다. 감마는 중간 밝기를 바꿉니다(1보다 크면 밝게, 작으면 어둡게).';
+
+  @override
+  String get filterApplied => '필터를 적용했습니다';
 
   @override
   String get filterApplyButton => '적용';
