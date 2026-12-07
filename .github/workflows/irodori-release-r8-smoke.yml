@@ -74,6 +74,10 @@ jobs:
             echo "A private voice profile unexpectedly exists in the clean CI checkout."
             exit 1
           fi
+          # flutter pub get may leave a generated registrant containing the
+          # dev-only integration_test plugin. Force the Release variant to
+          # regenerate its production plugin list before the first Release build.
+          rm -f android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
           flutter build apk --release --no-pub --target-platform android-arm64
           if [ ! -s "$APK" ]; then
             echo "The public Release APK was not produced."
