@@ -245,8 +245,8 @@ void main() {
   testWidgets(
     'a provisioned Irodori profile is the only voice choice on supported devices',
     (tester) async {
-      await File('${temp.path}/${IrodoriTtsService.voiceFileName}')
-          .writeAsString('test-profile');
+      File('${temp.path}/${IrodoriTtsService.voiceFileName}')
+          .writeAsStringSync('test-profile');
       await openDialog(
         tester,
         locale: const Locale('ja'),
