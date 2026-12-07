@@ -162,7 +162,7 @@ def main() -> int:
                 and isinstance(item.get("displayName"), str) and item["displayName"].strip()
                 and isinstance(item.get("fileName"), str) and item["fileName"].strip()
                 and isinstance(item.get("sourceUrl"), str)
-                and item["sourceUrl"].startswith("https://raw.githubusercontent.com/google/fonts/")
+                and item["sourceUrl"].startswith(("https://raw.githubusercontent.com/google/fonts/", "https://raw.githubusercontent.com/notofonts/noto-cjk/"))
                 and isinstance(item.get("license"), str) and item["license"].strip()
                 and isinstance(item.get("sizeBytes"), int) and item["sizeBytes"] > 0
                 for item in font_catalog

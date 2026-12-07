@@ -18,7 +18,7 @@ This checklist separates source-code evidence from actions that must be complete
 
 ## Automated scan status and finding triage
 
-The 2026-12-07 CI artifact was inspected: both pinned scanner processes completed; the report contains 0 Critical, 6 High and 3 Medium app-store-compliance findings, plus one INFO-only playcheck finding. Five High findings are source-level false positives; the genuine Data safety confirmation remains a Play Console task. NIARIM-specific release basics passed 21/21. Follow-up source checks now validate the font catalogue, subscription cancellation path, auth-token storage boundary, exported intent filters, notification permission flow and observer-only accessibility finding. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
+The 2026-12-07 CI artifact was inspected: both pinned scanner processes completed; the report contains 0 Critical, 6 High and 3 Medium app-store-compliance findings, plus one INFO-only playcheck finding. Five High findings are source-level false positives; the genuine Data safety confirmation remains a Play Console task. NIARIM-specific release basics had 21/21 checks before six source-triage checks were added; the expanded run is being validated. Follow-up source checks now validate the font catalogue, subscription cancellation path, auth-token storage boundary, exported intent filters, notification permission flow and observer-only accessibility finding. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
 
 ## Automated test evidence
 
