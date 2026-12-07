@@ -7842,6 +7842,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityAuthorTabBookmarks => 'Bookmarks';
 
   @override
+  String get communityAuthorTabReposts => 'Reposts';
+
+  @override
   String get communityBookmarksHiddenMessage =>
       'Your bookmarked works have not loaded yet or are no longer public';
 
