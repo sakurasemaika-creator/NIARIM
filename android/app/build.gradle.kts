@@ -33,7 +33,8 @@ android {
         // google_mobile_ads 7.x系はminSdk 24を要求するため、Flutter側の既定値が
         // それより低い場合に備えて下限を明示する。
         minSdk = maxOf(flutter.minSdkVersion, 24)
-        targetSdk = flutter.targetSdkVersion
+        // Google Play submissions from 2026-08-31 require Android 16 / API 36 or higher.
+        targetSdk = maxOf(flutter.targetSdkVersion, 36)
         // Irodori inference is native on arm64-v8a. Other ABIs package a
         // small JNI stub and keep the existing Android system-TTS fallback.
         externalNativeBuild {

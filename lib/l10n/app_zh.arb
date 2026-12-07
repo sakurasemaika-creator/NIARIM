@@ -4494,5 +4494,6 @@
   },
   "filterSelectionTargetNote": "目标是选区本身。仅显示能改变其形状的滤镜。只改变颜色或绘制到新图层的滤镜对选区不起作用，因此已隐藏。",
   "filterNotForSelection": "此滤镜不能用于选区本身。请选择能改变其形状的滤镜，例如模糊、变形或像素画。",
-  "layerPanelMenuSelectionFromLayer": "从图层创建选区"
+  "layerPanelMenuSelectionFromLayer": "从图层创建选区",
+  "privacyPolicyOnlineLink": "打开在线隐私政策"
 }

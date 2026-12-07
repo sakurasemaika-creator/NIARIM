@@ -117,7 +117,22 @@ clone_pinned_release() {
 ASC_DIR="$TMP_ROOT/app-store-compliance"
 PLAYCHECK_DIR="$TMP_ROOT/playcheck"
 BIN_DIR="$TMP_ROOT/bin"
-mkdir -p "$BIN_DIR"
+APP_SCAN_ROOT="$TMP_ROOT/niarim-android-app"
+mkdir -p "$BIN_DIR" "$APP_SCAN_ROOT"
+
+# Give both scanners only Android/Flutter source. This avoids unrelated iOS,
+# website, backend, generated build output, tests and internal audit material
+# elsewhere in the monorepo being misreported as Google Play findings.
+for required_dir in android lib assets; do
+  if [[ ! -d "$ROOT/$required_dir" ]]; then
+    echo "Required Android/Flutter app directory is missing: $required_dir" >&2
+    exit 2
+  fi
+  cp -a "$ROOT/$required_dir" "$APP_SCAN_ROOT/$required_dir"
+done
+for source_file in pubspec.yaml pubspec.lock analysis_options.yaml l10n.yaml; do
+  if [[ -f "$ROOT/$source_file" ]]; then cp -a "$ROOT/$source_file" "$APP_SCAN_ROOT/$source_file"; fi
+done
 
 if ! clone_pinned_release \
   "https://github.com/mjmirza/app-store-compliance.git" \
@@ -140,16 +155,17 @@ fi
 ASC_LOG="$OUTPUT_DIR/app-store-compliance.log"
 PLAYCHECK_LOG="$OUTPUT_DIR/playcheck.log"
 PLAYCHECK_JSON="$OUTPUT_DIR/playcheck.json"
+BASICS_LOG="$OUTPUT_DIR/niarim-release-basics.log"
 
-echo "Running app-store-compliance $ASC_REF against $ROOT ..."
-if bash "$ASC_DIR/agent-os/hooks/app-store-compliance-guard.sh" "$ROOT" >"$ASC_LOG" 2>&1; then
+echo "Running app-store-compliance $ASC_REF against Android/Flutter source slice ..."
+if bash "$ASC_DIR/agent-os/hooks/app-store-compliance-guard.sh" "$APP_SCAN_ROOT" >"$ASC_LOG" 2>&1; then
   ASC_STATUS=0
 else
   ASC_STATUS=$?
 fi
 
-echo "Running playcheck $PLAYCHECK_REF against $ROOT ..."
-if "$BIN_DIR/playcheck" scan "$ROOT" --format json --output "$PLAYCHECK_JSON" >"$PLAYCHECK_LOG" 2>&1; then
+echo "Running playcheck $PLAYCHECK_REF against Android/Flutter source slice ..."
+if "$BIN_DIR/playcheck" scan "$APP_SCAN_ROOT" --format json --output "$PLAYCHECK_JSON" >"$PLAYCHECK_LOG" 2>&1; then
   PLAYCHECK_STATUS=0
 else
   PLAYCHECK_STATUS=$?
@@ -167,6 +183,15 @@ case "$PLAYCHECK_STATUS" in
   *) PLAYCHECK_RESULT="Execution error (review the detailed log)" ;;
 esac
 
+echo "Running NIARIM-specific release readiness checks ..."
+if python3 "$ROOT/scripts/verify_google_play_release_basics.py" --root "$ROOT" >"$BASICS_LOG" 2>&1; then
+  BASICS_STATUS=0
+  BASICS_RESULT="All repository-level release basics passed"
+else
+  BASICS_STATUS=$?
+  BASICS_RESULT="One or more repository-level release basics failed"
+fi
+
 cat > "$OUTPUT_DIR/summary.md" <<SUMMARY
 NIARIM Android / Google Play compliance scan
 
@@ -176,11 +201,13 @@ Project: $ROOT
 |---|---|---|---:|
 | app-store-compliance | $ASC_REF ($ASC_COMMIT) | $ASC_RESULT | $ASC_STATUS |
 | playcheck | $PLAYCHECK_REF ($PLAYCHECK_COMMIT) | $PLAYCHECK_RESULT | $PLAYCHECK_STATUS |
+| NIARIM release basics | repository checks | $BASICS_RESULT | $BASICS_STATUS |
 
 Reports:
 - $ASC_LOG
 - $PLAYCHECK_LOG
 - $PLAYCHECK_JSON (when generated)
+- $BASICS_LOG
 
 This is a static preflight, not Google Play approval or a substitute for Play Console,
 runtime, purchase, account-deletion, privacy-label, and store-listing verification.
@@ -199,6 +226,9 @@ echo
 echo "=== playcheck output ==="
 cat "$PLAYCHECK_LOG"
 
+echo "=== NIARIM release basics ==="
+cat "$BASICS_LOG"
+
 echo
 echo "Report directory: $OUTPUT_DIR"
 
@@ -206,9 +236,9 @@ echo "Report directory: $OUTPUT_DIR"
 # reviewed for false positives. --enforce opts into gating on findings.
 SCAN_ERROR=0
 FINDINGS=0
-if [[ "$ASC_STATUS" -eq 2 || "$PLAYCHECK_STATUS" -eq 1 ]]; then FINDINGS=1; fi
+if [[ "$ASC_STATUS" -eq 2 || "$PLAYCHECK_STATUS" -eq 1 || "$BASICS_STATUS" -eq 1 ]]; then FINDINGS=1; fi
 if [[ "$ASC_STATUS" -ne 0 && "$ASC_STATUS" -ne 2 ]]; then SCAN_ERROR=1; fi
-if [[ "$PLAYCHECK_STATUS" -gt 1 ]]; then SCAN_ERROR=1; fi
+if [[ "$PLAYCHECK_STATUS" -gt 1 || "$BASICS_STATUS" -gt 1 ]]; then SCAN_ERROR=1; fi
 if [[ ! -s "$PLAYCHECK_JSON" ]]; then SCAN_ERROR=1; fi
 
 if [[ "$FINDINGS" -eq 1 ]]; then

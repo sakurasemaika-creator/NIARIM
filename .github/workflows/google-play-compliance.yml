@@ -14,6 +14,7 @@ on:
       - "pubspec.yaml"
       - "pubspec.lock"
       - "scripts/google_play_compliance_scan.sh"
+      - "scripts/verify_google_play_release_basics.py"
       - ".github/workflows/google-play-compliance.yml"
   pull_request:
     branches:
@@ -29,6 +30,7 @@ on:
       - "pubspec.yaml"
       - "pubspec.lock"
       - "scripts/google_play_compliance_scan.sh"
+      - "scripts/verify_google_play_release_basics.py"
       - ".github/workflows/google-play-compliance.yml"
   workflow_dispatch:
 

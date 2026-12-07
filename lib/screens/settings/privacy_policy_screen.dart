@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/advertising_service.dart';
@@ -29,11 +30,36 @@ class PrivacyPolicyScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: const [
             _PolicyBody(),
+            SizedBox(height: 8),
+            _OnlinePrivacyPolicyButton(),
             SizedBox(height: 16),
             _PrivacyOptionsButton(),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 公開Web版の正式なプライバシーポリシーを外部ブラウザーで開く。
+class _OnlinePrivacyPolicyButton extends StatelessWidget {
+  const _OnlinePrivacyPolicyButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return TextButton.icon(
+      onPressed: () async {
+        final uri = Uri.https('niarim.miranima-studio.com', '/privacy/');
+        try {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        } catch (_) {
+          // The complete policy remains readable in this screen if no browser
+          // handler is available.
+        }
+      },
+      icon: const Icon(Icons.open_in_new),
+      label: Text(l10n.privacyPolicyOnlineLink),
     );
   }
 }

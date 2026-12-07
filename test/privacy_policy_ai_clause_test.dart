@@ -56,6 +56,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final l10n = lookupAppLocalizations(locale);
+      expect(find.text(l10n.privacyPolicyOnlineLink), findsOneWidget);
       final clause = find.text(entry.value);
       expect(clause, findsOneWidget);
       final art2 = find.text(l10n.privacyPolicyArt2Body);
