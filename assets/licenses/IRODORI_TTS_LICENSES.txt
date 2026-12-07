@@ -1,0 +1,108 @@
+NIARIM bundled Irodori-TTS notices
+===================================
+
+NIARIM uses the Japanese-only Irodori-TTS v4.1 Small-MF model in a local
+Android inference runtime. The user-facing app contains one fixed voice profile
+made from the app developer's own voice. Users cannot record, add, or replace
+speaker profiles.
+
+The model and runtime sources are pinned separately:
+- Irodori-TTS v4.1 Small-MF: https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF
+- speech.cpp 0.12.0, revision 2897aa2b9726ac4a63d78e24ea4e89faa0e556a5:
+  https://github.com/nyosegawa/speech.cpp
+- ggml submodule is pinned by the speech.cpp revision.
+
+The Irodori model card and speech.cpp's model documentation identify the
+Small-MF model family as MIT-licensed. The speech.cpp implementation and ggml
+are also MIT-licensed. The notices below are included to satisfy the
+copyright/permission-notice condition of those licenses.
+
+Irodori-TTS ethical-use guidance
+-------------------------------
+The model author asks users not to use the model to impersonate real people
+without their explicit consent, to create deceptive deepfakes, or to generate
+misinformation. The model may coincidentally produce a voice resembling a real
+person. Users remain responsible for their use of the model. NIARIM's bundled
+speaker profile is derived from the app developer's own voice with the
+developer's consent.
+
+Model and runtime information
+-----------------------------
+- Model: Irodori-TTS v4.1 Small-MF (MeanFlow, 4 steps)
+- GGUF runtime build: Q8_0
+- The model file is downloaded to app-private storage and SHA-256 checked
+  before loading. The model file itself is not included in this source tree.
+- The speech.cpp runtime is built for Android ARM64 and linked through JNI.
+- Local synthesis output is 48 kHz mono PCM WAV.
+
+MIT License — Irodori-TTS
+-------------------------
+Copyright (c) 2026 Aratako
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License — speech.cpp
+------------------------
+Copyright (c) 2026 Sakasegawa
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License — ggml
+------------------
+Copyright (c) 2023-2026 The ggml authors
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
