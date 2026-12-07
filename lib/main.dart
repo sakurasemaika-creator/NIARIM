@@ -20,6 +20,7 @@ void main() async {
   AppErrorReporter.install();
 
   _registerBundledFontLicenses();
+  _registerIrodoriTtsLicenses();
   registerPortedCodeLicenses();
 
   await SystemChrome.setPreferredOrientations([
@@ -67,6 +68,23 @@ StartupStepHook? _debugStartupFailure(int attempt) {
       throw StateError('Injected startup failure before "$step"');
     }
   };
+}
+
+
+/// Register the on-device Irodori model/runtime notices in Flutter's standard
+/// open-source license page. The full license texts and required copyright
+/// notices are kept as a single human-readable asset.
+void _registerIrodoriTtsLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString(
+      'assets/licenses/IRODORI_TTS_LICENSES.txt',
+    );
+    yield LicenseEntryWithLineBreaks(const [
+      'Irodori-TTS v4.1 Small-MF',
+      'speech.cpp',
+      'ggml',
+    ], text);
+  });
 }
 
 /// 同梱フォント（白光明朝・くらむぼん・Noto Serif JP。いずれもSIL Open
