@@ -171,7 +171,9 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       initialIndex: nextIndex,
       vsync: this,
     )..addListener(_onTabChanged);
-    _onTabChanged();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onTabChanged();
+    });
   }
 
   @override
