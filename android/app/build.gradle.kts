@@ -140,18 +140,24 @@ val niarimReleaseRequested = gradle.startParameter.taskNames.any { task ->
         simpleName.startsWith("bundle") ||
         simpleName.startsWith("package")) && simpleName.contains("release")
 }
+// Irodori is an optional on-device TTS enhancement. The application already
+// checks for the fixed voice profile before selecting this engine and falls
+// back to Android system TTS when it is absent or the ABI/memory is unsupported.
+// Do not block a Play release on the developer's private voice data: bundling
+// that GGUF makes the cloned voice extractable from every public APK/AAB.
+// When a profile is intentionally supplied for public distribution, validate it
+// strictly so a corrupt file can never be packaged as if it were usable.
 val niarimIrodoriVoiceProfile = file("src/main/assets/tts/niarim_fixed_voice.voice.gguf")
-if (niarimReleaseRequested) {
+if (niarimReleaseRequested && niarimIrodoriVoiceProfile.exists()) {
     if (!niarimIrodoriVoiceProfile.isFile || niarimIrodoriVoiceProfile.length() <= 4L) {
-        throw org.gradle.api.GradleException(
-            "The fixed Irodori voice profile is missing. Export it from the debug app, then run: " +
-                "dart run tool/prepare_irodori_release_profile.dart <profile.gguf>",
-        )
+        throw org.gradle.api.GradleException("The supplied Irodori voice profile is not a non-empty file.")
     }
     val magic = niarimIrodoriVoiceProfile.inputStream().use { it.readNBytes(4) }
     if (!magic.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))) {
-        throw org.gradle.api.GradleException("The bundled NIARIM voice profile is not a valid GGUF file.")
+        throw org.gradle.api.GradleException("The supplied Irodori voice profile is not a valid GGUF file.")
     }
+} else if (niarimReleaseRequested) {
+    logger.lifecycle("No fixed Irodori profile supplied; Android system TTS fallback will be used.")
 }
 if (niarimReleaseRequested && android.signingConfigs.findByName("niarimUpload") == null) {
     throw org.gradle.api.GradleException(
