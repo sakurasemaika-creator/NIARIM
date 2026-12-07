@@ -118,6 +118,12 @@ class FilterPanel extends StatefulWidget {
   /// null: when set, the filter changes only what is inside it.
   final Uint8List? selectionMask;
 
+  /// The target layer is the selection layer: the selection itself is what
+  /// the filter changes. Only the kinds in [filterAppliesToSelection] are
+  /// offered; the rest are hidden, and an already-open one is sent back to
+  /// the list.
+  final bool targetIsSelection;
+
   /// Inverts the canvas selection (shown with [selectionMask]): the filter
   /// then changes what was outside it.
   final VoidCallback? onInvertSelection;
@@ -140,6 +146,7 @@ class FilterPanel extends StatefulWidget {
     this.preserveCurrentFilterOnMount = false,
     this.onCanvasPreviewChanged,
     this.selectionMask,
+    this.targetIsSelection = false,
     this.onInvertSelection,
     this.lensMask,
   });
@@ -273,6 +280,32 @@ class _FilterPanelState extends State<FilterPanel> {
     if (!identical(old.selectionMask, widget.selectionMask)) {
       _refreshPreviewSelection();
       _updatePreview();
+    }
+    if (old.layerId != widget.layerId) {
+      // The target layer changed under the open panel (a PC dock stays
+      // open while layers are picked, including the selection layer): the
+      // preview is of the new layer, not the old one. Deferred past the
+      // build: clearing the preview calls back into the canvas screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _clearPendingPreview();
+        _previewBase = null;
+        if (widget.layerId != null) _loadPreviewBase();
+      });
+    }
+    if (widget.targetIsSelection &&
+        (old.targetIsSelection != widget.targetIsSelection ||
+            old.layerId != widget.layerId)) {
+      // The selection itself only takes [filterAppliesToSelection]: a
+      // filter already open for a picture layer goes back to the list
+      // (its unapplied edits are put back, as when another filter is
+      // chosen), where the note says why only some are listed.
+      final current = context.read<FilterService>().currentFilter;
+      if (current != null && !filterAppliesToSelection(current.kind)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) context.read<FilterService>().clearCurrentFilter();
+        });
+      }
     }
   }
 
@@ -554,7 +587,7 @@ class _FilterPanelState extends State<FilterPanel> {
       previewWidth,
       previewHeight,
     );
-    if (!mounted) return;
+    if (!mounted || layerId != widget.layerId) return;
 
     _previewScale = scale;
     _canvasW = width;
@@ -799,6 +832,13 @@ class _FilterPanelState extends State<FilterPanel> {
     if (_applying || (!reload && service.currentFilter?.id == filter.id)) {
       return;
     }
+    // The selection itself only takes [filterAppliesToSelection]; the
+    // rest are hidden from its list, and this is the guard for any other
+    // way one could be chosen.
+    if (widget.targetIsSelection && !filterAppliesToSelection(filter.kind)) {
+      _showNotForSelectionNotice();
+      return;
+    }
     // A locked layer is told when the filter is opened, not after the
     // settings are adjusted (the owner's choice, 2026-11-27).
     if (_targetLayerLocked()) {
@@ -894,11 +934,19 @@ class _FilterPanelState extends State<FilterPanel> {
         roughOpacity: 0.4,
       );
       final selection = _previewSelection;
-      filtered = selection == null
+      // The selection itself is the target: the filter reshapes it, so the
+      // preview is not kept inside the old selection (that would clip the
+      // feather/warp the filter is for).
+      final restrictTo = widget.targetIsSelection ? null : selection;
+      filtered = restrictTo == null
           ? composed
-          : restrictToSelection(base, composed, selection);
+          : restrictToSelection(base, composed, restrictTo);
     } else {
       final selection = _previewSelection;
+      // The selection itself is the target: the filter reshapes it, so the
+      // preview is not kept inside the old selection (that would clip the
+      // feather/warp the filter is for).
+      final restrictTo = widget.targetIsSelection ? null : selection;
       // The glasses filter bends its own lens area (started from the
       // selection); sphere shading takes the selection as its area when no
       // selection layer is painted.
@@ -923,7 +971,7 @@ class _FilterPanelState extends State<FilterPanel> {
           background: _previewBackgroundBytes,
           frameIndex: widget.frameIndex,
         ),
-        selection,
+        restrictTo,
       ));
       if (!mounted) return;
     }
@@ -967,6 +1015,11 @@ class _FilterPanelState extends State<FilterPanel> {
         ? _folderFilter
         : null;
     final filters = service.galleryFilters.where((f) {
+      // The selection itself only takes filters that reshape its coverage
+      // (see [filterAppliesToSelection]): the rest are not listed at all.
+      if (widget.targetIsSelection && !filterAppliesToSelection(f.kind)) {
+        return false;
+      }
       if (_showFavoritesOnly && !f.isFavorite) return false;
       if (folderFilter == '' && folderIds.contains(f.folderId)) return false;
       if (folderFilter != null &&
@@ -1048,6 +1101,7 @@ class _FilterPanelState extends State<FilterPanel> {
                 if (current == null) ...[
                   PanelCenterCloseBar(onClose: widget.onClose),
                   _listTitleRow(l10n),
+                  if (widget.targetIsSelection) _selectionTargetNote(l10n),
                   if (_showSearch && !_reordering) _searchField(l10n, service),
                   if (service.folders.isNotEmpty && !_reordering)
                     _folderChips(l10n, service, folderFilter),
@@ -1113,6 +1167,7 @@ class _FilterPanelState extends State<FilterPanel> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (current == null) ...[
+                if (widget.targetIsSelection) _selectionTargetNote(l10n),
                 if (_showSearch && !_reordering) _searchField(l10n, service),
                 if (service.folders.isNotEmpty && !_reordering)
                   _folderChips(l10n, service, _folderFilterIn(service)),
@@ -1932,6 +1987,24 @@ class _FilterPanelState extends State<FilterPanel> {
   /// line art's control-point editor.
   /// Shown while the canvas has a selection: the filter keeps inside it,
   /// and the selection can be inverted here to change what was outside it.
+  /// Why only some filters are listed while the selection itself is the
+  /// target (see [filterAppliesToSelection]).
+  Widget _selectionTargetNote(AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Row(
+      children: [
+        Icon(Icons.highlight_alt, size: 14, color: AccentTextTheme.of(context)),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            l10n.filterSelectionTargetNote,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _selectionScope(AppLocalizations l10n) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2372,7 +2445,10 @@ class _FilterPanelState extends State<FilterPanel> {
             Expanded(
               child: FilledButton.icon(
                 key: const ValueKey('filter-apply-button'),
-                onPressed: widget.layerId == null || _applying
+                onPressed:
+                    widget.layerId == null ||
+                        _applying ||
+                        _currentFilterNotForTarget(current)
                     ? null
                     : _applyFilter,
                 icon: _applying
@@ -4115,6 +4191,22 @@ class _FilterPanelState extends State<FilterPanel> {
         true;
   }
 
+  /// The filter being edited cannot be applied to the current target: the
+  /// selection itself only takes [filterAppliesToSelection].
+  bool _currentFilterNotForTarget(FilterDef? current) =>
+      widget.targetIsSelection &&
+      current != null &&
+      !filterAppliesToSelection(current.kind);
+
+  void _showNotForSelectionNotice() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.filterNotForSelection),
+      ),
+    );
+  }
+
   void _showLockedFilterNotice() {
     if (!mounted) return;
     showLayerLockedNotice(context);
@@ -4124,6 +4216,10 @@ class _FilterPanelState extends State<FilterPanel> {
     final layerId = widget.layerId;
     final filter = context.read<FilterService>().currentFilter;
     if (layerId == null || filter == null || _applying) return;
+    if (widget.targetIsSelection && !filterAppliesToSelection(filter.kind)) {
+      _showNotForSelectionNotice();
+      return;
+    }
     final feature = _premiumFeatureFor(filter);
     if (feature != null &&
         !context.read<PremiumService>().isFeatureAvailable(feature)) {
@@ -4300,8 +4396,12 @@ class _FilterPanelState extends State<FilterPanel> {
     }
 
     // A canvas selection keeps the filter inside it: a new layer is empty
-    // outside it, a layer changed in place keeps its pixels there.
-    if (selection != null) {
+    // outside it, a layer changed in place keeps its pixels there. When the
+    // selection itself is the target, the filter reshapes the selection: the
+    // result replaces the layer whole, since keeping it inside the old
+    // selection would clip exactly that change (a blur could not feather
+    // outwards, a warp could not move the edge).
+    if (selection != null && !widget.targetIsSelection) {
       result = filterGeneratesLayer(filter.kind)
           ? clearOutsideSelection(result, selection)
           : restrictToSelection(data, result, selection);

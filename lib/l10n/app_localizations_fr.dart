@@ -13611,10 +13611,18 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get irodoriModelDownloadNotice =>
-      'La première utilisation télécharge un modèle vocal d’environ 1,21 Go. Ensuite, la synthèse fonctionne hors ligne.';
+      'La première utilisation de chaque qualité télécharge son propre modèle vocal d’environ 1,20 Go. Standard et Haute qualité sont stockés séparément ; la synthèse fonctionne ensuite hors ligne.';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
     return 'Téléchargement du modèle vocal… $percent %';
   }
+
+  @override
+  String get filterSelectionTargetNote =>
+      'C’est la sélection elle-même qui est ciblée. Seuls les filtres qui en changent la forme sont affichés. Ceux qui ne changent que les couleurs, ou qui dessinent sur un nouveau calque, n’ont aucun effet sur une sélection : ils sont donc masqués.';
+
+  @override
+  String get filterNotForSelection =>
+      'Ce filtre ne peut pas s’appliquer à la sélection elle-même. Choisissez un filtre qui en change la forme, comme un flou, une déformation ou le pixel art.';
 }

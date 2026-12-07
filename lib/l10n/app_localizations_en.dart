@@ -13366,10 +13366,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get irodoriModelDownloadNotice =>
-      'The first use downloads an approximately 1.21 GB speech model. Afterward, generation works offline.';
+      'The first use of each quality downloads its own approximately 1.20 GB speech model. Standard and High Quality are stored separately; generation works offline after download.';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
     return 'Downloading speech model… $percent%';
   }
+
+  @override
+  String get filterSelectionTargetNote =>
+      'The selection itself is the target. Only filters that reshape it are shown. Filters that only change colours, or draw onto a new layer, do nothing to a selection, so they are hidden.';
+
+  @override
+  String get filterNotForSelection =>
+      'This filter cannot be used on the selection itself. Choose a filter that reshapes it, such as a blur, a warp, or pixel art.';
 }

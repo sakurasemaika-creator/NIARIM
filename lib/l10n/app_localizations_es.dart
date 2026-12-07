@@ -13548,10 +13548,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get irodoriModelDownloadNotice =>
-      'La primera vez se descarga un modelo de voz de aproximadamente 1,21 GB. Después, la generación funciona sin conexión.';
+      'La primera vez que uses cada calidad se descarga su propio modelo de voz de aproximadamente 1,20 GB. Estándar y Alta calidad se guardan por separado; después podrás generar sin conexión.';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
     return 'Descargando el modelo de voz… $percent%';
   }
+
+  @override
+  String get filterSelectionTargetNote =>
+      'El objetivo es la propia selección. Solo se muestran los filtros que le cambian la forma. Los que solo cambian los colores o dibujan en una capa nueva no afectan a una selección, así que están ocultos.';
+
+  @override
+  String get filterNotForSelection =>
+      'Este filtro no se puede usar en la propia selección. Elige un filtro que le cambie la forma, como un desenfoque, una deformación o el arte de píxeles.';
 }

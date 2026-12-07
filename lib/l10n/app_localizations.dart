@@ -21589,7 +21589,7 @@ abstract class AppLocalizations {
   /// No description provided for @irodoriModelDownloadNotice.
   ///
   /// In ja, this message translates to:
-  /// **'初回のみ約1.21GBの音声モデルをダウンロードします。ダウンロード後はオフラインで生成できます。'**
+  /// **'選択した品質の音声モデルを初回に約1.20GBダウンロードします。標準版と高品質版は別々に保存され、ダウンロード後はオフラインで生成できます。'**
   String get irodoriModelDownloadNotice;
 
   /// No description provided for @irodoriModelDownloadProgress.
@@ -21597,6 +21597,18 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'音声モデルをダウンロード中… {percent}%'**
   String irodoriModelDownloadProgress(int percent);
+
+  /// No description provided for @filterSelectionTargetNote.
+  ///
+  /// In ja, this message translates to:
+  /// **'選択範囲そのものが対象です。形を変えるフィルターだけが使えます。色だけを変えるものや、新しいレイヤーへ描くものは、選択範囲には効かないため表示していません。'**
+  String get filterSelectionTargetNote;
+
+  /// No description provided for @filterNotForSelection.
+  ///
+  /// In ja, this message translates to:
+  /// **'このフィルターは選択範囲そのものには使えません。形を変えるフィルター（ぼかし・ゆがみ・ドット絵など）を選んでください。'**
+  String get filterNotForSelection;
 }
 
 class _AppLocalizationsDelegate

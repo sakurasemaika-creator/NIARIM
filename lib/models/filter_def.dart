@@ -117,6 +117,51 @@ bool filterGeneratesLayer(FilterKind kind) =>
 bool filterUsesSelectionMask(FilterKind kind) =>
     kind == FilterKind.lensDistortion || kind == FilterKind.sphereShading;
 
+/// Whether a filter of this kind can be applied to the selection itself
+/// (the selection layer): a selection is only coverage — the alpha of the
+/// selection layer's pixels, which is all the lens and sphere-shading
+/// masks ever read — so a filter only counts when its own operation
+/// reshapes that coverage in a way its settings predict.
+///
+/// Applies (the coverage itself moves):
+/// - gaussianBlur, lensBlur: blur all four premultiplied channels, so the
+///   coverage spreads past the edge and the selection feathers.
+/// - fisheye: resamples whole pixels, alpha with them, so the selection's
+///   shape warps.
+/// - lensDistortion: resamples all four channels inside its lens area,
+///   which starts from the selection itself, so the selection warps there.
+/// - pixelate, mosaic: lay the coverage out in blocks, so the selection
+///   turns blocky.
+///
+/// Does not apply:
+/// - toneCurve, levels, colorAdjust, animeStyle, retroAnime,
+///   auroraHologram, noise, chromaticAberration, sharpen, unsharpMask,
+///   threshold, crt, monitor, watercolorBorder, sphereShading: they only
+///   recolour pixels (watercolour also densifies a rim's colour) and leave
+///   the coverage as it was — a mask has no colour to change. Threshold
+///   reads the colour's luminance, not the coverage, so a feathered edge
+///   stays feathered; the CRT's bleed and the chromatic shift only move the
+///   coverage as a side effect (a sideways smear, a fringe past the edge),
+///   not as a reshaping the filter's settings predict.
+/// - outline, inkPool, autoLineart: they draw onto a new layer instead of
+///   changing the selection.
+/// - vignette: it paints coverage into the canvas's corners, outside the
+///   selection's own shape.
+/// - backgroundBlend: it blends the layer's colours towards the other
+///   layers, which a mask has no use for, and leaves the coverage alone.
+/// - prism: its rainbow is colour only (the coverage only moves as a side
+///   effect of the glow's blur), and applying it would also switch the
+///   selection layer to Linear Dodge, which means nothing for a mask.
+bool filterAppliesToSelection(FilterKind kind) => switch (kind) {
+  FilterKind.gaussianBlur ||
+  FilterKind.lensBlur ||
+  FilterKind.fisheye ||
+  FilterKind.lensDistortion ||
+  FilterKind.pixelate ||
+  FilterKind.mosaic => true,
+  _ => false,
+};
+
 LayerBlendMode _blendModeNamed(Object? name, LayerBlendMode fallback) =>
     LayerBlendMode.values.firstWhere(
       (mode) => mode.name == name,

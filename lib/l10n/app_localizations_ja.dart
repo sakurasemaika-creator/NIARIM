@@ -12442,10 +12442,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get irodoriModelDownloadNotice =>
-      '初回のみ約1.21GBの音声モデルをダウンロードします。ダウンロード後はオフラインで生成できます。';
+      '選択した品質の音声モデルを初回に約1.20GBダウンロードします。標準版と高品質版は別々に保存され、ダウンロード後はオフラインで生成できます。';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
     return '音声モデルをダウンロード中… $percent%';
   }
+
+  @override
+  String get filterSelectionTargetNote =>
+      '選択範囲そのものが対象です。形を変えるフィルターだけが使えます。色だけを変えるものや、新しいレイヤーへ描くものは、選択範囲には効かないため表示していません。';
+
+  @override
+  String get filterNotForSelection =>
+      'このフィルターは選択範囲そのものには使えません。形を変えるフィルター（ぼかし・ゆがみ・ドット絵など）を選んでください。';
 }

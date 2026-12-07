@@ -12282,12 +12282,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get irodoriModelDownloadNotice =>
-      '首次使用时会下载约 1.21 GB 的语音模型。下载完成后即可离线生成。';
+      '每种音质首次使用时都会单独下载约 1.20 GB 的语音模型。标准和高画质模型分别保存，下载后即可离线生成。';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
     return '正在下载语音模型… $percent%';
   }
+
+  @override
+  String get filterSelectionTargetNote =>
+      '目标是选区本身。仅显示能改变其形状的滤镜。只改变颜色或绘制到新图层的滤镜对选区不起作用，因此已隐藏。';
+
+  @override
+  String get filterNotForSelection => '此滤镜不能用于选区本身。请选择能改变其形状的滤镜，例如模糊、变形或像素画。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -24571,10 +24578,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get irodoriModelDownloadNotice =>
-      '首次使用時會下載約 1.21 GB 的語音模型。下載完成後即可離線生成。';
+      '每種音質首次使用時都會各自下載約 1.20 GB 的語音模型。標準與高畫質模型分開保存，下載後即可離線產生。';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
     return '正在下載語音模型… $percent%';
   }
+
+  @override
+  String get filterSelectionTargetNote =>
+      '目標是選取範圍本身。僅顯示能改變其形狀的濾鏡。只改變顏色或繪製到新圖層的濾鏡對選取範圍不起作用，因此已隱藏。';
+
+  @override
+  String get filterNotForSelection => '此濾鏡不能用於選取範圍本身。請選擇能改變其形狀的濾鏡，例如模糊、變形或像素畫。';
 }

@@ -3872,27 +3872,42 @@ class _CanvasScreenState extends State<CanvasScreen> {
     );
   }
 
-  Widget _filterPanel({bool bottomBar = false}) => FilterPanel(
-    projectId: widget.projectId,
-    sceneId: _currentSceneId,
-    // 選択レイヤーを選んでいる間は絵を書き換えない（PCのドックで開いた
-    // ままのフィルターは適用できない）。
-    layerId: _editingSelection ? null : _currentLayerId,
-    frameIndex: _currentFrame,
-    bulkFrameIndices: _filterBulkFrames,
-    activeCanvasEyedropperTarget: _filterColorEyedropperTarget,
-    onStartCanvasEyedropper: _toggleFilterColorEyedropper,
-    bottomBar: bottomBar,
-    // The immersive menu is reparented from the dock/bottom row into the
-    // canvas overlay. Preserve the active filter across that widget move on
-    // both phone and desktop layouts.
-    preserveCurrentFilterOnMount: bottomBar,
-    onCanvasPreviewChanged: _setFilterCanvasPreview,
-    selectionMask: _canvasSelectionMask,
-    onInvertSelection: () => setState(() => _invertSelectionToken++),
-    lensMask: _filterLensMask,
-    onClose: _closeFilterFocusMenu,
-  );
+  /// The selection layer of the current frame, if there is one: the
+  /// selection itself as a layer, which drawing filters can target (only
+  /// the kinds in [filterAppliesToSelection]).
+  String? _selectionLayerId() => context
+      .read<ProjectService>()
+      .layersOf(widget.projectId, _currentSceneId, _currentFrame)
+      .where((l) => l.type == model.LayerType.selection)
+      .firstOrNull
+      ?.id;
+
+  Widget _filterPanel({bool bottomBar = false}) {
+    // 選択レイヤーを選んでいる間は、選択範囲そのものが対象になる：形を変える
+    // フィルターだけが使える（[filterAppliesToSelection]）。選択レイヤーが
+    // 無いコマでは、従来どおりフィルターは適用できない。
+    final selectionLayerId = _editingSelection ? _selectionLayerId() : null;
+    return FilterPanel(
+      projectId: widget.projectId,
+      sceneId: _currentSceneId,
+      layerId: selectionLayerId ?? (_editingSelection ? null : _currentLayerId),
+      targetIsSelection: selectionLayerId != null,
+      frameIndex: _currentFrame,
+      bulkFrameIndices: _filterBulkFrames,
+      activeCanvasEyedropperTarget: _filterColorEyedropperTarget,
+      onStartCanvasEyedropper: _toggleFilterColorEyedropper,
+      bottomBar: bottomBar,
+      // The immersive menu is reparented from the dock/bottom row into the
+      // canvas overlay. Preserve the active filter across that widget move on
+      // both phone and desktop layouts.
+      preserveCurrentFilterOnMount: bottomBar,
+      onCanvasPreviewChanged: _setFilterCanvasPreview,
+      selectionMask: _canvasSelectionMask,
+      onInvertSelection: () => setState(() => _invertSelectionToken++),
+      lensMask: _filterLensMask,
+      onClose: _closeFilterFocusMenu,
+    );
+  }
 
   void _closeFilterFocusMenu() {
     setState(() {
@@ -4979,7 +4994,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
   });
 
   /// レイヤーパレットの一番上の選択レイヤーを選んだ（PCのドックで開いた
-  /// ままのフィルター・色調整は、選択レイヤーの間は適用できない）。
+  /// ままのフィルターは、選択範囲そのものが対象になる。使えるのは形を変える
+  /// フィルターだけで、色調整は選択レイヤーの間は適用できない）。
   void _selectSelectionLayer() {
     if (_editingSelection) return;
     setState(() => _editingSelection = true);

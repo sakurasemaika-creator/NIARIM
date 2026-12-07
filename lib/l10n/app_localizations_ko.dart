@@ -12511,10 +12511,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get irodoriModelDownloadNotice =>
-      '처음 사용할 때 약 1.21GB의 음성 모델을 다운로드합니다. 이후에는 오프라인으로 생성할 수 있습니다.';
+      '각 품질을 처음 사용할 때 약 1.20GB의 음성 모델을 별도로 다운로드합니다. 표준과 고화질 모델은 각각 저장되며, 다운로드 후에는 오프라인으로 생성할 수 있습니다.';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
     return '음성 모델 다운로드 중… $percent%';
   }
+
+  @override
+  String get filterSelectionTargetNote =>
+      '선택 범위 자체가 대상입니다. 모양을 바꾸는 필터만 표시됩니다. 색만 바꾸거나 새 레이어에 그리는 필터는 선택 범위에 아무 효과가 없어서 표시하지 않습니다.';
+
+  @override
+  String get filterNotForSelection =>
+      '이 필터는 선택 범위 자체에는 사용할 수 없습니다. 흐림, 왜곡, 도트 그림처럼 모양을 바꾸는 필터를 선택해 주세요.';
 }
