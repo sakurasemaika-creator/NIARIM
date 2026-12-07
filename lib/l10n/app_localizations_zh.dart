@@ -24587,5 +24587,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get privacyPolicyOnlineLink => '開啟線上私隱政策';
-
 }
