@@ -2275,7 +2275,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                                       _sortAscending = !_sortAscending;
                                       _resetPage(1);
                                     });
-                                    if (_sort == _RankingSort.bookmarks) {
+                                    if (_sort != _RankingSort.posted) {
                                       _fetchRanking();
                                     }
                                   },
