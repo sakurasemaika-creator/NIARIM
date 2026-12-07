@@ -405,30 +405,48 @@ class MainActivity : FlutterActivity() {
                             return@setMethodCallHandler
                         }
                         val model = privateTtsFile(call.argument<String>("modelPath"))
-                        val reference = privateTtsFile(call.argument<String>("referenceWavPath"))
+                        val referencePaths = call.argument<List<String>>("referenceWavPaths").orEmpty()
+                        val references = referencePaths.map { privateTtsFile(it) }
                         val voice = privateTtsFile(call.argument<String>("voicePath"))
                         val threads = call.argument<Int>("threads") ?: 2
-                        if (model == null || reference == null || voice == null ||
-                            !model.isFile || !reference.isFile || threads !in 1..16
+                        if (model == null || voice == null ||
+                            !model.isFile || referencePaths.isEmpty() || referencePaths.size > 32 ||
+                            references.any { it == null || !it.isFile || it.length() <= 44L } ||
+                            threads !in 1..16
                         ) {
-                            result.error("INVALID_ARGS", "Private model, reference WAV and profile output are required", null)
+                            result.error(
+                                "INVALID_ARGS",
+                                "A private model, 1–32 private reference WAVs and profile output are required",
+                                null,
+                            )
                             return@setMethodCallHandler
                         }
+                        val referenceFiles = references.filterNotNull()
                         thread(name = "irodori-voice-profile") {
                             try {
                                 voice.parentFile?.mkdirs()
                                 val error = IrodoriTtsNative.nativeCreateVoiceProfile(
-                                    model.absolutePath, reference.absolutePath, voice.absolutePath, threads
+                                    model.absolutePath,
+                                    referenceFiles.map { it.absolutePath }.toTypedArray(),
+                                    voice.absolutePath,
+                                    threads,
                                 )
                                 mainHandler.post {
-                                    if (error.isEmpty() && voice.isFile && voice.length() > 0L) result.success(voice.absolutePath)
-                                    else {
+                                    if (error.isEmpty() && voice.isFile && voice.length() > 0L) {
+                                        result.success(voice.absolutePath)
+                                    } else {
                                         voice.delete()
-                                        result.error("IRODORI_VOICE_PROFILE_FAILED", error.ifEmpty { "Profile was not created" }, null)
+                                        result.error(
+                                            "IRODORI_VOICE_PROFILE_FAILED",
+                                            error.ifEmpty { "Profile was not created" },
+                                            null,
+                                        )
                                     }
                                 }
                             } catch (error: Throwable) {
-                                mainHandler.post { result.error("IRODORI_VOICE_PROFILE_FAILED", error.message, null) }
+                                mainHandler.post {
+                                    result.error("IRODORI_VOICE_PROFILE_FAILED", error.message, null)
+                                }
                             }
                         }
                     }
