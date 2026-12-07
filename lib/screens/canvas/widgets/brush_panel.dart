@@ -403,17 +403,21 @@ class _BrushPanelState extends State<BrushPanel> {
                               if (!isFiltering)
                                 ReorderableDragStartListener(
                                   index: index,
-                                  child: Padding(
-                                    padding: EdgeInsets.only(left: 2),
-                                    child: Icon(
-                                      Icons.drag_indicator,
-                                      size: 16,
-                                      color: selectedRowInk(
-                                        context,
-                                        selected: isSelected,
-                                        usual: Theme.of(
+                                  // 見た目は 16px のまま、当たり判定は 48×48。
+                                  child: SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.drag_indicator,
+                                        size: 16,
+                                        color: selectedRowInk(
                                           context,
-                                        ).colorScheme.onSurfaceVariant,
+                                          selected: isSelected,
+                                          usual: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                        ),
                                       ),
                                     ),
                                   ),
