@@ -332,11 +332,111 @@ class CommunityService extends ChangeNotifier {
   int _repostListGeneration = 0;
   Future<bool>? _repostPageRequest;
   NiarimApiException? _repostPageError;
+  final Map<String, List<String>> _authorRepostListIds = {};
+  final Map<String, String?> _authorRepostCursors = {};
+  final Map<String, NiarimApiException?> _authorRepostErrors = {};
+  final Set<String> _loadingAuthorReposts = {};
+
 
   bool get hasLoadedRepostPage => _repostListLoaded;
   bool get hasMoreReposts => _repostListLoaded && _repostCursor != null;
   bool get isLoadingReposts => _repostPageRequest != null;
   NiarimApiException? get repostPageError => _repostPageError;
+  bool hasMoreAuthorReposts(String authorId) =>
+      _authorRepostCursors[authorId] != null;
+  bool isLoadingAuthorReposts(String authorId) =>
+      _loadingAuthorReposts.contains(authorId);
+  NiarimApiException? authorRepostPageError(String authorId) =>
+      _authorRepostErrors[authorId];
+
+  List<CommunityWork> repostedWorksOf(String authorId) {
+    if (isOwnAuthor(authorId)) return repostedWorksForViewer;
+    final ids = api == null
+        ? (_reposts.where((entry) => entry.reposterId == authorId).toList()
+              ..sort((a, b) => b.repostedAt.compareTo(a.repostedAt)))
+            .map((entry) => entry.workId)
+        : (_authorRepostListIds[authorId] ?? const <String>[]);
+    return [
+      for (final id in ids)
+        if (byId(id) case final work? when !isAuthorBlocked(work.authorId))
+          work,
+    ];
+  }
+
+  Future<bool> refreshAuthorReposts(String authorId) {
+    if (isOwnAuthor(authorId)) return refreshViewerReposts();
+    if (api == null) return Future.value(false);
+    _authorRepostListIds.remove(authorId);
+    _authorRepostCursors.remove(authorId);
+    _authorRepostErrors.remove(authorId);
+    return _fetchAuthorRepostPage(authorId, first: true);
+  }
+
+  Future<bool> loadMoreAuthorReposts(String authorId) {
+    if (isOwnAuthor(authorId)) return loadMoreReposts();
+    if (api == null || _loadingAuthorReposts.contains(authorId)) {
+      return Future.value(false);
+    }
+    if (!_authorRepostListIds.containsKey(authorId)) {
+      return _fetchAuthorRepostPage(authorId, first: true);
+    }
+    if (_authorRepostCursors[authorId] == null) return Future.value(false);
+    return _fetchAuthorRepostPage(authorId, first: false);
+  }
+
+  Future<bool> loadAllAuthorReposts(String authorId) async {
+    if (isOwnAuthor(authorId)) return loadAllReposts();
+    while (!_authorRepostListIds.containsKey(authorId) ||
+        _authorRepostCursors[authorId] != null) {
+      if (!await loadMoreAuthorReposts(authorId)) return false;
+    }
+    return true;
+  }
+
+  Future<bool> _fetchAuthorRepostPage(String authorId, {required bool first}) async {
+    final client = api;
+    if (client == null || !_loadingAuthorReposts.add(authorId)) return false;
+    final revision = _accountRevision;
+    final cursor = first ? null : _authorRepostCursors[authorId];
+    notifyListeners();
+    try {
+      final page = await client.repostsOfPage(authorId, cursor: cursor);
+      if (!_isCurrentAccount(revision)) return false;
+      final ids = <String>[];
+      for (final entry in page.reposts) {
+        final work = _plazaCopy(entry.work);
+        _upsert(work);
+        ids.add(work.id);
+        _reposts.removeWhere((r) => r.reposterId == authorId && r.workId == work.id);
+        _reposts.add(CommunityRepost(
+          workId: work.id,
+          reposterId: authorId,
+          reposterName: page.reposterName ?? authorNameOf(authorId) ?? '',
+          repostedAt: entry.repostedAt,
+        ));
+      }
+      final listed = first
+          ? <String>{}
+          : (_authorRepostListIds[authorId] ?? const <String>[]).toSet();
+      _authorRepostListIds[authorId] = [
+        if (!first) ...(_authorRepostListIds[authorId] ?? const <String>[]),
+        for (final id in ids) if (listed.add(id)) id,
+      ];
+      _authorRepostCursors[authorId] = page.nextCursor;
+      _authorRepostErrors.remove(authorId);
+      _pruneUnconfirmed();
+      return true;
+    } on NiarimApiException catch (error) {
+      if (_isCurrentAccount(revision)) _authorRepostErrors[authorId] = error;
+      return false;
+    } on Object catch (error) {
+      if (_isCurrentAccount(revision)) _authorRepostErrors[authorId] = _unreadablePage(error);
+      return false;
+    } finally {
+      _loadingAuthorReposts.remove(authorId);
+      if (!_disposed) notifyListeners();
+    }
+  }
 
   /// The viewer's own reposts, newest repost first, through the viewer's filters.
   List<CommunityWork> get repostedWorksForViewer {
@@ -1959,6 +2059,10 @@ class CommunityService extends ChangeNotifier {
     _repostListGeneration++;
     _repostPageRequest = null;
     _repostPageError = null;
+    _authorRepostListIds.clear();
+    _authorRepostCursors.clear();
+    _authorRepostErrors.clear();
+    _loadingAuthorReposts.clear();
     _bookmarkListLoaded = false;
     _bookmarkListGeneration++;
     _bookmarkPageRequest = null;
