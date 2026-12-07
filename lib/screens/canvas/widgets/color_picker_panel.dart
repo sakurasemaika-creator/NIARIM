@@ -204,7 +204,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
       maxHeight: 680,
       selfScrolling: true,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(12, docked ? 4 : 8, 12, 12),
+        padding: EdgeInsets.fromLTRB(12, docked ? 4 : 8, 12, 8),
         // 閉じるボタンと見出し（今の色）は固定し、その下だけをスクロール
         // させる。全体を1つのスクロールにしていた頃は、色コードの欄へ
         // 入ると欄を見せるためにスクロールし、閉じるボタンが上へ隠れた。
@@ -216,7 +216,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
               PanelCenterCloseBar(onClose: widget.onClose),
             if (!docked && widget.header != null) ...[
               widget.header!,
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
             ] else if (!docked) ...[
               // 題の右に今の色。大きな文字・長い言語で題が広いときは、題を
               // 折り返し、色の帯は残りの幅（少なくとも48px）に縮める（以前は
@@ -262,7 +262,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
             ],
             Flexible(
               // 半分隠れたボタンを押した色が、固定した見出し・閉じる
@@ -284,7 +284,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           // in a compact PC dock; mobile keeps the larger wheel.
                           // The mode pills use the panel's full width, not the
                           // ring width; the wheel can therefore fill more space.
-                          size: math.min(236.0, constraints.maxWidth),
+                          // The wheel is 200dp: large enough to drag precisely,
+                          // small enough to leave room for the sliders below.
+                          size: math.min(200.0, constraints.maxWidth),
                           controlsWidth: constraints.maxWidth,
                           onEyedropperTap: widget.onEyedropperTap,
                           eyedropperTooltip: l10n.toolbarItemEyedropper,
@@ -368,7 +370,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         },
                         onChangeEnd: (_) => _commitToRecent(adjusting: true),
                       ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         Text(
@@ -449,12 +451,12 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
                     Text(
                       l10n.colorPickerRecentColorsLabel,
                       style: _sectionLabelStyle(context),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     if (paletteService.recentColors.isEmpty)
                       Text(
                         l10n.colorPickerRecentColorsEmpty,
@@ -488,9 +490,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           );
                         }).toList(),
                       ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
                     const Divider(height: 1),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     _paletteSection(context, l10n, paletteService),
                   ],
                 ),

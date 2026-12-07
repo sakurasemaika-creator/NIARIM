@@ -17,7 +17,7 @@ class StrokeSamplePreview extends StatefulWidget {
     this.tone,
     this.stamp,
     required this.color,
-    this.height = 38,
+    this.height = 30,
   }) : assert(
          (brush != null ? 1 : 0) +
                  (tone != null ? 1 : 0) +

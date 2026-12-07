@@ -113,10 +113,10 @@ class _TonePanelState extends State<TonePanel> {
 
     return PanelSurface(
       width: 280,
-      height: widget.embeddedHeight ?? 460,
+      height: widget.embeddedHeight ?? 420,
       embedded: widget.embedded,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -598,10 +598,10 @@ class _ToneSettingsSheetState extends State<_ToneSettingsSheet> {
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          16 + MediaQuery.viewInsetsOf(context).bottom,
+          12,
+          12,
+          12,
+          12 + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -614,7 +614,7 @@ class _ToneSettingsSheetState extends State<_ToneSettingsSheet> {
                 const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             TextField(
               controller: _nameController,
               decoration: InputDecoration(
@@ -653,7 +653,7 @@ class _ToneSettingsSheetState extends State<_ToneSettingsSheet> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             FilledButton(
               onPressed: _saving
                   ? null

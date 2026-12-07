@@ -127,10 +127,10 @@ class _BrushPanelState extends State<BrushPanel> {
 
     return PanelSurface(
       width: 280,
-      height: widget.embeddedHeight ?? 460,
+      height: widget.embeddedHeight ?? 420,
       embedded: widget.embedded,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1043,7 +1043,7 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
           // 一番下まで送らないと保存できなかった）。その下に、今の設定で
           // 描いた線の見本を出す（値を動かすとその場で描き直す）。
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 8),
             // 狭い幅・大きな文字で名前が字ごとに折れるときは、保存を名前の
             // 下（行の終わりの側）へ回す。
             child: ActionBesideOrBelow(
@@ -1069,12 +1069,12 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: StrokeSamplePreview(
               key: const Key('brush-settings-sample'),
               brush: _brush,
               color: _sampleColor,
-              height: 64,
+              height: 48,
             ),
           ),
           Divider(height: 1, thickness: 1, color: rule),
@@ -1082,10 +1082,10 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
             child: ListView(
               controller: controller,
               padding: EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                24 + MediaQuery.paddingOf(context).bottom,
+                12,
+                12,
+                12,
+                16 + MediaQuery.paddingOf(context).bottom,
               ),
               children: [
                 // 自作のブラシは名前を変えられる（トーン・スタンプの「編集」と
@@ -1100,10 +1100,10 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                 ],
                 for (var i = 0; i < sections.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 12),
+                  if (i > 0) const SizedBox(height: 8),
                   sections[i],
                 ],
               ],
@@ -1154,8 +1154,8 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
         collapsedIconColor: scheme.onSurfaceVariant,
         shape: const Border(),
         collapsedShape: const Border(),
-        tilePadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
-        childrenPadding: const EdgeInsets.only(bottom: 8),
+        tilePadding: const EdgeInsetsDirectional.only(start: 12, end: 12),
+        childrenPadding: const EdgeInsets.only(bottom: 6),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Divider(height: 1, thickness: 1, color: rule),
@@ -1168,7 +1168,7 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
 
   /// まとまりの中の小さな見出し（選ぶ物の名前）。
   Widget _fieldLabel(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+    padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
     child: Text(
       text,
       style: TextStyle(
@@ -1188,7 +1188,7 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
     required ValueChanged<T> onSelected,
     Key Function(T)? keyOf,
   }) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
     child: Wrap(
       spacing: 8,
       runSpacing: 8,

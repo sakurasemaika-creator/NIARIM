@@ -117,10 +117,10 @@ class _StampPanelState extends State<StampPanel> {
 
     return PanelSurface(
       width: 280,
-      height: widget.embeddedHeight ?? 460,
+      height: widget.embeddedHeight ?? 420,
       embedded: widget.embedded,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -610,7 +610,7 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
       expand: false,
       builder: (_, controller) => ListView(
         controller: controller,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         children: [
           Text(
             l10n.stampEditTitle,
@@ -619,7 +619,7 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
               const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           TextField(
             controller: _nameController,
             decoration: InputDecoration(
@@ -694,7 +694,7 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
               if (context.mounted) Navigator.pop(context);
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: () {
               context.read<StampService>().updateStamp(
