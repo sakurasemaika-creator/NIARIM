@@ -1,0 +1,49 @@
+name: Selection Layer Tips Capture
+
+# Tips用の「選択レイヤー」行のスクリーンショットを、実際のFlutterの
+# キャンバスから撮る（手動実行のみ。入力なし）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Get current NIARIM source
+        uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Capture the layer panel with the selection layer row
+        run: |
+          flutter test test/visual/selection_layer_tips_capture_test.dart --reporter expanded
+
+      - name: Confirm the capture exists
+        if: always()
+        run: |
+          test -s build/selection-layer-tips-capture/selection-layer-panel.png
+
+      - name: Upload the Tips capture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-selection-layer-tips-capture
+          path: build/selection-layer-tips-capture/
+          if-no-files-found: warn
+          retention-days: 14
