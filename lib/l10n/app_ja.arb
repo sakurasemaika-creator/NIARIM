@@ -208,6 +208,7 @@
     }
   },
   "commonCancel": "キャンセル",
+  "commonReset": "リセット",
   "commonCreate": "作成",
   "commonChange": "変更",
   "commonDelete": "削除",
@@ -2549,6 +2550,9 @@
   "meshTransformRotateLabel": "回転",
   "meshTransformScaleLabel": "拡大縮小",
   "meshTransformApplyButton": "適用",
+  "meshTransformDiscardConfirmTitle": "変形を破棄しますか？",
+  "meshTransformDiscardConfirmBody": "編集中の変形は破棄されます。",
+  "meshTransformDiscardConfirmAction": "破棄する",
   "canvasLassoEnclosedLabel": "囲って塗る",
   "canvasInvertSelectionTooltip": "選択範囲を反転",
   "canvasRulerFirstUseTip": "定規を使うとまっすぐな線や綺麗な図形が描けます。",

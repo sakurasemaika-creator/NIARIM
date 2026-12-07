@@ -36,6 +36,7 @@ import '../../models/custom_automation.dart';
 import '../../widgets/ad_processing_scope.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/background_color_picker.dart';
+import '../../config/signal_colors.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/project_not_found_view.dart';
 import '../../widgets/dispose_on_unmount.dart';
@@ -293,6 +294,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // トークン（増加するたびにCanvasArea側の対応する処理を1回起動する）
   // だけを持つ（RulerPanel等と同様、パネルの主導権はこの画面側）。
   int _meshDensity = 1;
+
+  /// パネルを開いたときの分割数（リセットと、×の変更判定の基準。自由変形
+  /// は1、選択メニューのメッシュ変形は3など、開き方で違う）。
+  int _meshInitialDensity = 1;
   bool _meshSelectionOnly = false;
   double _meshRotateDeg = 0.0;
   double _meshScaleValue = 1.0;
@@ -605,6 +610,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       _closeAllOverlayPanels();
       _meshDensityChoosable = chooseDensity;
       _meshDensity = density;
+      _meshInitialDensity = density;
       _meshSelectionOnly = selectionOnly;
       _meshRotateDeg = 0.0;
       _meshScaleValue = 1.0;
@@ -647,6 +653,82 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ? back!
         : DrawingTool.pen;
   });
+
+  /// 自由変形・メッシュ変形で、まだ適用していない変更があるか。スライダー
+  /// （分割数・回転・拡大縮小）が開いたときの値から動いていれば変更あり。
+  /// 格子点のドラッグは CanvasArea 側の格子点だけが知っているため、格子点
+  /// が「四隅からの双線形補間で決まる正規格子」から外れていれば変更ありと
+  /// みなす（回転・拡大縮小のスライダーは格子全体へアフィン変換をかける
+  /// だけなので正規性は保たれ、分割数の変更は格子を作り直す。2本指での
+  /// 回転・拡大縮小も格子点を直接動かすので変更ありになる）。
+  bool get _meshHasUncommittedChanges {
+    if (_meshDensity != _meshInitialDensity ||
+        _meshRotateDeg != 0.0 ||
+        _meshScaleValue != 1.0) {
+      return true;
+    }
+    final area = _canvasAreaKey.currentState;
+    final points = area?.meshControlPoints;
+    final rows = area?.meshRows ?? 0;
+    final cols = area?.meshCols ?? 0;
+    // 格子がまだ作られていない（非同期の初期化待ち）間は、格子点を
+    // ドラッグできていないので変更なし。
+    if (points == null || rows < 1 || cols < 1) return false;
+    if (points.length != (rows + 1) * (cols + 1)) return true;
+    final topLeft = points.first;
+    final topRight = points[cols];
+    final bottomLeft = points[rows * (cols + 1)];
+    final bottomRight = points.last;
+    for (var r = 0; r <= rows; r++) {
+      for (var c = 0; c <= cols; c++) {
+        final u = c / cols;
+        final v = r / rows;
+        final top = Offset.lerp(topLeft, topRight, u)!;
+        final bottom = Offset.lerp(bottomLeft, bottomRight, u)!;
+        final expected = Offset.lerp(top, bottom, v)!;
+        // 浮動小数点の誤差（回転・拡大縮小の差分適用で生じる）は無視し、
+        // 1pxに満たないずれは変更なしとする。
+        if ((points[r * (cols + 1) + c] - expected).distance > 0.5) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// メッシュ変形パネルの×（集中メニューの×とパネル見出しの×）。
+  /// パネルは変形モードそのものなので「閉じるだけ」にはできない（閉じた
+  /// ままモードが残ると、適用・キャンセルへ戻る手段がなくなる。再度開く
+  /// と値が初期化されるため、閉じるだけにしても編集中の変形は失われる）。
+  /// そのため×も破棄だが、変更があるときだけ確認を出し、変更がなければ
+  /// そのまま破棄して閉じる。「キャンセル」ボタンは明示の破棄操作なので、
+  /// こちらは確認なしで破棄する。
+  Future<void> _closeMeshTransformPanel() async {
+    if (_meshHasUncommittedChanges) {
+      final l10n = AppLocalizations.of(context)!;
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          insetPadding: dialogInsetPadding(ctx),
+          title: messageText(l10n.meshTransformDiscardConfirmTitle),
+          content: messageText(l10n.meshTransformDiscardConfirmBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              style: warningFilledButtonStyle(ctx),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.meshTransformDiscardConfirmAction),
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
+    _cancelMeshTransform();
+  }
 
   /// 太さ・不透明度の欄で変えた値を、ブラシの覚えにするか。ブラシで描いて
   /// いるとき（ペンのブラシ）だけ。消しゴム・ぼかし・指先・モザイク・定規・
@@ -2445,7 +2527,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                           onClose:
                                               _currentTool ==
                                                   DrawingTool.meshTransform
-                                              ? _cancelMeshTransform
+                                              ? _closeMeshTransformPanel
                                               : _exitSelectionTool,
                                           closeTooltip: AppLocalizations.of(
                                             context,
@@ -3965,6 +4047,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   Widget _meshTransformPanel({bool embedded = false}) => MeshTransformPanel(
     embedded: embedded,
     density: _meshDensity,
+    initialDensity: _meshInitialDensity,
     rotateDeg: _meshRotateDeg,
     scaleValue: _meshScaleValue,
     onDensityChanged: (v) => setState(() => _meshDensity = v),
@@ -3972,7 +4055,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     onScaleChanged: (v) => setState(() => _meshScaleValue = v),
     onApply: _applyMeshTransform,
     onCancel: _cancelMeshTransform,
-    onClose: _cancelMeshTransform,
+    onClose: _closeMeshTransformPanel,
   );
 
   void _setColorAdjustCanvasPreview(ui.Image? image) {

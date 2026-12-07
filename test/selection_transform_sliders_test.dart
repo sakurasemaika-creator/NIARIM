@@ -115,4 +115,45 @@ void main() {
     expect(seen.containsKey('rotateDeg'), isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('リセットボタンで4つの値が初期値に戻り、確定はしない', (tester) async {
+    final seen = <String, double>{};
+    var commits = 0;
+    await pumpSliders(
+      tester,
+      moveX: 10,
+      moveY: -5,
+      scale: 1.5,
+      rotateDeg: 30,
+      onChanged: ({moveX, moveY, scale, rotateDeg}) {
+        if (moveX != null) seen['moveX'] = moveX;
+        if (moveY != null) seen['moveY'] = moveY;
+        if (scale != null) seen['scale'] = scale;
+        if (rotateDeg != null) seen['rotateDeg'] = rotateDeg;
+      },
+      onCommit: () => commits++,
+    );
+    // リセットは未確定の調整だけを初期値へ戻す。実画素への確定はしない。
+    await tester.tap(find.text('リセット'));
+    await tester.pump();
+    expect(seen['moveX'], 0);
+    expect(seen['moveY'], 0);
+    expect(seen['scale'], 1.0);
+    expect(seen['rotateDeg'], 0);
+    expect(commits, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('初期値のときリセットボタンは押せない', (tester) async {
+    await pumpSliders(
+      tester,
+      onChanged: ({moveX, moveY, scale, rotateDeg}) {},
+      onCommit: () {},
+    );
+    final button = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'リセット'),
+    );
+    expect(button.onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
 }

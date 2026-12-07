@@ -17,6 +17,10 @@ class MeshTransformPanel extends StatelessWidget {
   static const _sliderPadding = EdgeInsets.symmetric(horizontal: 8);
 
   final int density;
+
+  /// パネルを開いたときの分割数。リセットはここへ戻す（自由変形は1、
+  /// 選択メニューのメッシュ変形は3など、開き方で初期値が違う）。
+  final int initialDensity;
   final double rotateDeg;
   final double scaleValue;
   final ValueChanged<int> onDensityChanged;
@@ -30,6 +34,7 @@ class MeshTransformPanel extends StatelessWidget {
   const MeshTransformPanel({
     super.key,
     required this.density,
+    required this.initialDensity,
     required this.rotateDeg,
     required this.scaleValue,
     required this.onDensityChanged,
@@ -103,6 +108,30 @@ class MeshTransformPanel extends StatelessWidget {
               onChanged: onScaleChanged,
             ),
             const SizedBox(height: 4),
+            // スライダーだけを初期値へ戻す（キャンセルは変形全体の破棄）。
+            // 既に初期値なら押せない。分割数を変えると格子が作り直される
+            // ため、分割数が初期値と違うときのリセットでは格子ドラッグも
+            // 初期状態へ戻る（分割数スライダー自体と同じ挙動）。
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed:
+                      density == initialDensity &&
+                          rotateDeg == 0 &&
+                          scaleValue == 1.0
+                      ? null
+                      : () {
+                          onDensityChanged(initialDensity);
+                          onRotateChanged(0);
+                          onScaleChanged(1.0);
+                        },
+                  icon: const Icon(Icons.restart_alt, size: 18),
+                  label: Text(l10n.commonReset),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(

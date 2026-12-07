@@ -72,6 +72,12 @@ class SelectionTransformSliders extends StatelessWidget {
 
     String signed(double v) => '${v >= 0 ? '+' : ''}${v.round()}';
 
+    // スライダーは「いまの状態を0」とした相対量で、離すまで実画素へ
+    // 確定しない。リセットは、その未確定の調整だけを初期値へ戻す
+    // （確定はしないので、絵は変わらない）。既に初期値なら押せない。
+    final isInitial =
+        moveX == 0 && moveY == 0 && scale == 1.0 && rotateDeg == 0;
+
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height / 3,
@@ -114,6 +120,22 @@ class SelectionTransformSliders extends StatelessWidget {
               min: -180,
               max: 180,
               onSlide: (v) => onChanged(rotateDeg: v),
+            ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: isInitial
+                    ? null
+                    : () => onChanged(
+                        moveX: 0,
+                        moveY: 0,
+                        scale: 1.0,
+                        rotateDeg: 0,
+                      ),
+                icon: const Icon(Icons.restart_alt, size: 18),
+                label: Text(l10n.commonReset),
+              ),
             ),
           ],
         ),
