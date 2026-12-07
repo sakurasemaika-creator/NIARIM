@@ -166,9 +166,8 @@ class MainActivity : FlutterActivity() {
             }
 
 
-        // NIARIM does not bundle or redistribute speech engines or voice models.
-        // Only offline voices already installed by the user's Android TTS provider
-        // are exposed here; each provider's own commercial-use terms still apply.
+        // Existing Android system TTS is the compatibility fallback.
+        // Irodori-TTS is handled by the separate local-only channel below.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, textToSpeechChannelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
