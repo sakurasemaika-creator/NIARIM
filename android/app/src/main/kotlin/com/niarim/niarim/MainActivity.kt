@@ -1,5 +1,6 @@
 package com.niarim.niarim
 
+import android.app.ActivityManager
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -46,6 +47,22 @@ class MainActivity : FlutterActivity() {
     // getInitialRouteで取りに来てもらう（共有ファイルURIと同じ方式）。
     private var pendingWidgetRoute: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    /**
+     * Small-MF's Q8_0 runtime has a large resident working set. Keep devices
+     * with low-memory classification or less than 2 GiB currently available
+     * on the Android system-TTS fallback rather than risking an OOM kill.
+     */
+    private fun isIrodoriMemoryReady(): Boolean {
+        val manager = getSystemService(ACTIVITY_SERVICE) as? ActivityManager ?: return false
+        val memory = ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(memory)
+        val minimumTotal = 6L * 1024L * 1024L * 1024L
+        val minimumAvailable = 2L * 1024L * 1024L * 1024L
+        return !manager.isLowRamDevice &&
+            memory.totalMem >= minimumTotal &&
+            memory.availMem >= minimumAvailable
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -319,6 +336,18 @@ class MainActivity : FlutterActivity() {
                     } catch (_: Exception) { null }
                 }
                 when (call.method) {
+                    "deviceMemoryInfo" -> {
+                        val manager = getSystemService(ACTIVITY_SERVICE) as? ActivityManager
+                        val memory = ActivityManager.MemoryInfo()
+                        manager?.getMemoryInfo(memory)
+                        result.success(
+                            mapOf(
+                                "lowRam" to (manager?.isLowRamDevice ?: true),
+                                "totalMemoryBytes" to memory.totalMem,
+                                "availableMemoryBytes" to memory.availMem,
+                            )
+                        )
+                    }
                     "getStorageDirectory" -> {
                         val directory = File(filesDir, "niarim_tts")
                         if (directory.exists() || directory.mkdirs()) {
@@ -402,6 +431,14 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "loadModel" -> {
+                        if (!isIrodoriMemoryReady()) {
+                            result.error(
+                                "IRODORI_MEMORY_UNAVAILABLE",
+                                "This device currently has insufficient available memory for the local Irodori model. Android system TTS remains available.",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
                         val model = privateTtsFile(call.argument<String>("modelPath"))
                         val voice = privateTtsFile(call.argument<String>("voicePath"))
                         val threads = call.argument<Int>("threads") ?: 2
