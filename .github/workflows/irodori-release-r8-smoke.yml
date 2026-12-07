@@ -60,16 +60,7 @@ jobs:
           set -euo pipefail
           KEYSTORE="$RUNNER_TEMP/niarim-release-smoke.jks"
           PASSWORD="niarim-ci-smoke-only"
-          keytool -genkeypair -noprompt \\
-            -keystore "$KEYSTORE" \\
-            -storetype JKS \\
-            -storepass "$PASSWORD" \\
-            -keypass "$PASSWORD" \\
-            -alias niarim_upload \\
-            -keyalg RSA \\
-            -keysize 2048 \\
-            -validity 2 \\
-            -dname "CN=NIARIM CI Release Smoke Only"
+          keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storetype JKS -storepass "$PASSWORD" -keypass "$PASSWORD" -alias niarim_upload -keyalg RSA -keysize 2048 -validity 2 -dname "CN=NIARIM CI Release Smoke Only"
           echo "NIARIM_UPLOAD_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
           echo "NIARIM_UPLOAD_STORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
 
