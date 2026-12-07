@@ -74,10 +74,23 @@ jobs:
             echo "A private voice profile unexpectedly exists in the clean CI checkout."
             exit 1
           fi
-          # flutter pub get may leave a generated registrant containing the
-          # dev-only integration_test plugin. Force the Release variant to
-          # regenerate its production plugin list before the first Release build.
-          rm -f android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+          # Flutter's generated registrant includes the dev-only integration_test
+          # plugin after pub get. Keep the generated production registrant in place,
+          # but remove that test-only registration before compiling the Release app.
+          REGISTRANT="android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java"
+          if [ ! -s "$REGISTRANT" ]; then
+            echo "Flutter did not generate the Android plugin registrant after pub get."
+            exit 1
+          fi
+          if ! grep -Fq "dev.flutter.plugins.integration_test.IntegrationTestPlugin" "$REGISTRANT"; then
+            echo "Expected dev-only integration_test registration was not found."
+            exit 1
+          fi
+          sed -i '/dev\.flutter\.plugins\.integration_test\.IntegrationTestPlugin/d' "$REGISTRANT"
+          if grep -Fq "dev.flutter.plugins.integration_test.IntegrationTestPlugin" "$REGISTRANT"; then
+            echo "The Release plugin registrant still references integration_test."
+            exit 1
+          fi
           flutter build apk --release --no-pub --target-platform android-arm64
           if [ ! -s "$APK" ]; then
             echo "The public Release APK was not produced."
@@ -120,12 +133,6 @@ jobs:
           printf 'GGUFNIARIM-RELEASE-SMOKE-ONLY' > "$SOURCE"
           dart run tool/prepare_irodori_release_profile.dart "$SOURCE"
           git check-ignore -q android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf
-
-      - name: Regenerate the Flutter plugin registrant for the Release variant
-        shell: bash
-        run: |
-          set -euo pipefail
-          rm -f android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 
       - name: Build signed Android ARM64 Release APK with R8 and optional profile
         shell: bash

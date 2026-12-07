@@ -1,5 +1,5 @@
 name: Irodori Flutter and Android app verification
-# The export-consent widget test awaits real app-private profile I/O.
+# Export-consent tests exercise the explicit confirmation gate without profile I/O.
 
 concurrency:
   group: irodori-flutter-verify-${{ github.ref }}
