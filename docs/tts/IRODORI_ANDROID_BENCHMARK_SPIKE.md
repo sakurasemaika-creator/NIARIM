@@ -163,6 +163,8 @@ revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
 - [x] 本人の参照音声からvoice fileを作成するdebug-only helperを追加（1〜32 WAV、端末内コピーを作成後削除）
 - [x] タイムライン読み上げダイアログ・素材登録・AndroidシステムTTSフォールバックへ接続
 - [x] メモリ/ABI判定とモデルダウンロード進捗表示を追加
+- [x] Flutter解析・Irodoriモデル設定テスト・タイムライン読み上げ回帰テストをCIで通過
+- [x] ARM64 JNI本体とx86_64フォールバックJNIのAndroid NDKビルドをCIで通過
 - [ ] Gradle経由のAndroid debug APKビルド完了を確認する（CI実行中）
 - [ ] CoeFontから元録音を受け取れるか確認し、本人の参照音声からvoice fileを作成する
 - [ ] Galaxy実機で音声生成・プロジェクト保存/再読込・再生・書き出しを確認
