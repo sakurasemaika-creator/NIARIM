@@ -1642,7 +1642,10 @@ void main() {
           1,
           '制作時間の記録の途中経過を送る',
         ),
-        'lib/services/premium_service.dart': (5, '購入・特典の期限の取り直しと終わり'),
+        'lib/services/premium_service.dart': (
+          6,
+          '購入・特典の期限の取り直しと終わりと、キャンペーンの終わり',
+        ),
         'lib/services/project_service.dart': (2, '制作時間を数える'),
         'lib/services/youtube_thumbnail_service.dart': (
           1,

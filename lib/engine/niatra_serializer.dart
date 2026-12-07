@@ -119,8 +119,12 @@ class NiatraSerializer {
     'premium_purchase_date',
     // サーバーで確かめた最後の契約（このアカウント・この端末のもの）。
     'premium.verifiedRights.v1',
+    // 年末キャンペーンのサーバー回答のキャッシュ（この端末のもの）。
+    'premium.releaseCampaign.v1',
     'default_preset',
     'first_launch',
+    // ログイン特典の案内をこの端末で出したこと。
+    'login_bonus.sign_in_invite.shown',
     'storage_breakdown_categories',
     'storage_breakdown_incomplete',
     'push_notifications_enabled',
@@ -149,6 +153,9 @@ class NiatraSerializer {
     'tool_opacity_',
     // The last strength of the finger, blur and mosaic tools on this device.
     'tool_strength_',
+    // Whether the finger-strength slider was shown for each tool, on this
+    // device.
+    'strength_slider_seen_',
     'community.pendingUpload.',
     'community.postingTerms.',
     // The version of the Terms and the Privacy Policy agreed to on this

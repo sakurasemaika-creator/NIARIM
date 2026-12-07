@@ -103,7 +103,7 @@ void main() {
       )!;
       final inSlider = find.descendant(
         of: find.byType(BrushSizeSlider),
-        matching: find.byType(Text),
+        matching: find.bySubtype<Text>(),
       );
       Iterable<String?> sliderWords() =>
           tester.widgetList<Text>(inSlider).map((t) => t.data);

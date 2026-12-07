@@ -472,7 +472,7 @@ void main() {
         // The row's name, if the ︙ took the tap.
         await tester.tap(
           find
-              .descendant(of: layerRow.first, matching: find.byType(Text))
+              .descendant(of: layerRow.first, matching: find.bySubtype<Text>())
               .first,
         );
         await tester.pumpAndSettle();

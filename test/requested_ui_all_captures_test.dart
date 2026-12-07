@@ -584,6 +584,14 @@ void main() {
       errors.add('13_global_pc_layout_settings: navigation button missing');
     }
 
+    // The filter demo above leaves 'Filter0001' selected when its cancel
+    // tap misses (the button sits under the dock at this size): a selected
+    // filter hides the filter dock on the next canvas open, so the loop
+    // below would find no grip for it. Clear it here, as opening the
+    // filter panel itself does.
+    demoService.clearCurrentFilter();
+    await settle();
+
     // Capture every popup-appearance fix in the *real* Flutter canvas.
     // Desktop panels use the same widgets as the smartphone popups, so these
     // captures prove the exact revised Card/Material styling is rendered.
