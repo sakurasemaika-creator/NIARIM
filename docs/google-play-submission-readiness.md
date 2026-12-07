@@ -14,6 +14,7 @@ This checklist separates source-code evidence from actions that must be complete
 - [x] AdMob is integrated and the UMP consent flow gates AdMob initialization and ad requests.
 - [x] Google Play Billing is used for digital Premium purchases and the backend verifies purchases with Google Play.
 - [x] An account-deletion API route exists; the external deletion flow verifies Google identity and enqueues server-side erasure.
+- [x] Irodori-TTS is optional at release time: when the developer-owned fixed voice profile is absent, the timeline read-aloud path uses Android system TTS; a supplied profile is validated as GGUF before packaging. The personal voice profile is not required or committed.
 
 ## Automated scan status and finding triage
 
