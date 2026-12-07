@@ -126,8 +126,13 @@ describe("the toggles keep a time-ordered key with each record", () => {
     expect(rows("REPOST_TIME#")).toEqual([
       { pk: `USER#${me}`, sk: `REPOST_TIME#${at}#${id(2)}`, itemType: "REPOST_TIME", workId: id(2) },
     ]);
+    expect(fake.get(`REPOST_RANKING#${id(2)}`, "META")).toMatchObject({
+      itemType: "REPOST_RANKING_SCORE", workId: id(2), score: 1,
+      gsi2pk: "REPOST_RANKING", gsi2sk: 1,
+    });
     expect(body(await routes.reposts.toggleRepost(event(), id(2)))).toEqual({ reposted: false });
     expect(rows("REPOST")).toEqual([]);
+    expect(fake.get(`REPOST_RANKING#${id(2)}`, "META")).toBeUndefined();
   });
 
   it("a record made before the keys (no key, or no time) is still removed", async () => {
