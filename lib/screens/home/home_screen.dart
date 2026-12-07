@@ -5639,6 +5639,21 @@ Widget _receivedShareProjectTile(
       ),
     );
   }
+  // プロジェクトのタブと同じく、詳細の行も大きさで表示する情報を変える。
+  // 大は情報を多く（メタ・日時・タグ）、中は今までどおり（メタ・日時）、
+  // 小は日時だけ。行の高さも大・中・小で変わる。
+  final size = CollectionDetailSizeScope.sizeOf(context);
+  final thumb = collectionDetailThumbExtent(context, 56);
+  final updatedOn = l10n.projectListUpdatedOn(project.updatedAt);
+  final subtitleLines = switch (size) {
+    CollectionViewSize.large => [
+      meta,
+      updatedOn,
+      if (project.tags.isNotEmpty) project.tags.map((tag) => '#$tag').join(' '),
+    ],
+    CollectionViewSize.medium => [meta, updatedOn],
+    CollectionViewSize.small => [updatedOn],
+  };
   return HomeCollectionSelectionSurface(
     selectionId: selectionId,
     grid: false,
@@ -5646,14 +5661,8 @@ Widget _receivedShareProjectTile(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       color: theme.colorScheme.surfaceContainerLow,
       child: ListTile(
-        minTileHeight: collectionDetailMinRowHeight(
-          collectionDetailThumbExtent(context, 56),
-          56,
-        ),
-        leading: SizedBox.square(
-          dimension: collectionDetailThumbExtent(context, 56),
-          child: cover(),
-        ),
+        minTileHeight: collectionDetailRowMinHeight(size, thumb, 56),
+        leading: SizedBox.square(dimension: thumb, child: cover()),
         title: KoreanWordsText(
           project.name,
           copyMarks: copyMarkParts(project.name),
@@ -5661,11 +5670,12 @@ Widget _receivedShareProjectTile(
           style: captionStyle,
         ),
         subtitle: DateLineText(
-          '$meta\n'
-          '${l10n.projectListUpdatedOn(project.updatedAt)}',
+          subtitleLines.join('\n'),
           when: project.updatedAt,
           localeName: l10n.localeName,
-          keep: numberUnitParts(meta),
+          keep: size == CollectionViewSize.small
+              ? dateLabelWords(updatedOn)
+              : [...numberUnitParts(meta), ...dateLabelWords(updatedOn)],
         ),
         onTap: selectedTap,
         onLongPress: selectedLongPress,
@@ -6851,7 +6861,8 @@ class _FolderableList<T> extends StatelessWidget {
               color: Theme.of(context).colorScheme.surfaceContainerLow,
               child: ListTile(
                 minVerticalPadding: 8,
-                minTileHeight: collectionDetailMinRowHeight(
+                minTileHeight: collectionDetailRowMinHeight(
+                  CollectionDetailSizeScope.sizeOf(context),
                   collectionDetailThumbExtent(context, 56),
                   56,
                 ),

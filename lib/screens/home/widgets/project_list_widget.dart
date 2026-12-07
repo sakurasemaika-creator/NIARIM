@@ -792,10 +792,16 @@ class ProjectListWidget extends StatelessWidget {
 
   /// 検索の結果は階層をまたぐので、どのフォルダの中にあるかを添える
   /// （同じ名前の作品が別々のフォルダにあると見分けられなかった）。
-  /// [parentId]のフォルダの場所（上の階層から「 / 」でつなぐ）。探して
-  /// いないとき・一番上にあるときはnull。
+  /// 探していないときはnull。
   String? _searchLocation(BuildContext context, String? parentId) {
     if (searchQuery.trim().isEmpty) return null;
+    return _folderPath(context, parentId);
+  }
+
+  /// [parentId]のフォルダの場所（上の階層から「 / 」でつなぐ）。一番上に
+  /// あるときはnull。大の詳細表示で、探していなくても場所を出すときにも
+  /// 使う。
+  String? _folderPath(BuildContext context, String? parentId) {
     final folders = {
       for (final folder in context.read<ProjectService>().folders)
         folder.id: folder,
@@ -880,20 +886,38 @@ class ProjectListWidget extends StatelessWidget {
       kProjectDetailThumbExtent,
     );
     final actionsBelow = _actionsBelowName(context);
-    final date = DateLineText(
-      [
+    // 詳細の行も、大きさで表示する情報を変える。大は情報を多く（メタ・
+    // 日時・場所・タグ）、中は今までどおり（メタ・日時・探しているときの
+    // 場所）、小は日時だけ。行の高さも大・中・小で変わる。
+    final size = viewMode.size;
+    final updatedOn = l10n.projectListUpdatedOn(project.updatedAt);
+    final subtitleLines = switch (size) {
+      CollectionViewSize.large => [
         meta,
-        l10n.projectListUpdatedOn(project.updatedAt),
-        if (_searchLocation(context, project.folderId) case final location?)
-          l10n.projectListInFolder(location),
-      ].join('\n'),
+        updatedOn,
+        if (_folderPath(context, project.folderId) case final path?)
+          l10n.projectListInFolder(path),
+        if (project.tags.isNotEmpty)
+          project.tags.map((tag) => '#$tag').join(' '),
+      ],
+      CollectionViewSize.medium => [
+        meta,
+        updatedOn,
+        if (_searchLocation(context, project.folderId) case final path?)
+          l10n.projectListInFolder(path),
+      ],
+      CollectionViewSize.small => [updatedOn],
+    };
+    final date = DateLineText(
+      subtitleLines.join('\n'),
       when: project.updatedAt,
       localeName: l10n.localeName,
       // 「12fps · 10秒」の数と単位も途中で折り返さない。日時に添える語
-      // （「更新」）も字の途中で折り返さない。
+      // （「更新」）も字の途中で折り返さない。メタを出さない小では、数と
+      // 単位の結びは要らない。
       keep: [
-        ...numberUnitParts(meta),
-        ...dateLabelWords(l10n.projectListUpdatedOn(project.updatedAt)),
+        if (size != CollectionViewSize.small) ...numberUnitParts(meta),
+        ...dateLabelWords(updatedOn),
       ],
     );
     // 星と︙の押せる所（48×48）が重ならないよう、隙間を分け合う。
@@ -914,7 +938,7 @@ class ProjectListWidget extends StatelessWidget {
       ],
     );
     return ListTile(
-      minTileHeight: collectionDetailMinRowHeight(thumb, 48),
+      minTileHeight: collectionDetailRowMinHeight(size, thumb, 48),
       contentPadding: actionsBelow
           ? const EdgeInsets.symmetric(horizontal: 8)
           : null,
@@ -1031,23 +1055,31 @@ class ProjectListWidget extends StatelessWidget {
     final isSelected = selectedIds.contains(folder.id);
     final thumb = collectionDetailThumbExtent(context, 48);
     final compactLargeTextLayout = _actionsBelowName(context);
+    // 作品の行と同じく、詳細の行も大きさで表示する情報を変える。大は
+    // 日時に場所（上のフォルダ）を添え、中は今までどおり（探しているとき
+    // だけ場所）、小は日時だけ。行の高さも大・中・小で変わる。
+    final size = viewMode.size;
+    final l10n = AppLocalizations.of(context)!;
+    final createdOn = l10n.projectListFolderCreatedOn(folder.createdAt);
+    final subtitleLines = switch (size) {
+      CollectionViewSize.large => [
+        createdOn,
+        if (_folderPath(context, folder.parentFolderId) case final path?)
+          l10n.projectListInFolder(path),
+      ],
+      CollectionViewSize.medium => [
+        createdOn,
+        if (_searchLocation(context, folder.parentFolderId) case final path?)
+          l10n.projectListInFolder(path),
+      ],
+      CollectionViewSize.small => [createdOn],
+    };
     final folderDate = DateLineText(
-      [
-        AppLocalizations.of(
-          context,
-        )!.projectListFolderCreatedOn(folder.createdAt),
-        if (_searchLocation(context, folder.parentFolderId)
-            case final location?)
-          AppLocalizations.of(context)!.projectListInFolder(location),
-      ].join('\n'),
+      subtitleLines.join('\n'),
       when: folder.createdAt,
-      localeName: AppLocalizations.of(context)!.localeName,
+      localeName: l10n.localeName,
       // 日時に添える語（中国語の「创建」等）を字の途中で折り返さない。
-      keep: dateLabelWords(
-        AppLocalizations.of(
-          context,
-        )!.projectListFolderCreatedOn(folder.createdAt),
-      ),
+      keep: dateLabelWords(createdOn),
     );
     final folderActions = CollectionActionRow(
       children: [
@@ -1063,7 +1095,7 @@ class ProjectListWidget extends StatelessWidget {
       ],
     );
     return ListTile(
-      minTileHeight: collectionDetailMinRowHeight(thumb, 48),
+      minTileHeight: collectionDetailRowMinHeight(size, thumb, 48),
       contentPadding: compactLargeTextLayout
           ? const EdgeInsets.symmetric(horizontal: 8)
           : null,

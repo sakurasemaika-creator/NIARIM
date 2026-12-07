@@ -146,6 +146,25 @@ double collectionDetailThumbExtentFor({
 double? collectionDetailMinRowHeight(double thumb, double usual) =>
     thumb > usual ? thumb + 16 : null;
 
+/// 詳細の行の高さの下限を、大きさから決める。
+/// 大は絵の大きさ＋16（[collectionDetailMinRowHeight]。副題ありの既定72より
+/// 小さくはしない）、中は渡さない（ListTileの副題ありの既定72。今まで
+/// どおり）、小は56（副題は日時の1行だけにするので、1行の既定56にそろえる。
+/// 渡さないと副題があるだけで72になり、副題の行を減らしても行の高さが
+/// 変わらなかった）。
+double? collectionDetailRowMinHeight(
+  CollectionViewSize size,
+  double thumb,
+  double usual,
+) => switch (size) {
+  CollectionViewSize.large => math.max(
+    collectionDetailMinRowHeight(thumb, usual) ?? 72,
+    72,
+  ),
+  CollectionViewSize.medium => null,
+  CollectionViewSize.small => 56,
+};
+
 /// 詳細の表示の大きさを、一覧の行（[collectionDetailThumbExtent]）へ渡す。
 class CollectionDetailSizeScope extends InheritedWidget {
   const CollectionDetailSizeScope({
