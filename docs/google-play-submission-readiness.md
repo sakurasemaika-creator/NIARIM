@@ -19,6 +19,16 @@ This checklist separates source-code evidence from actions that must be complete
 
 The 2026-12-07 CI preflight passed all 18 NIARIM-specific checks, and both pinned scanner processes completed. The scan emitted zero critical findings. Several High/Medium findings were traced to false-positive text matches; the remaining Play Console Data safety form and account-specific tester requirement are tracked separately. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
 
+## Automated test evidence
+
+- [x] Account-deletion transaction tests passed against a disposable DynamoDB Local table.
+- [x] Account-deletion HTTP end-to-end tests passed, including the request/status path and deletion of linked records. GitHub Actions run: https://github.com/sakurasemaika-creator/NIARIM/actions/runs/47770624768
+- [x] The test workflow, HTTP E2E test, account-deletion API route and erasure worker are unchanged between that successful run and the current source tree.
+- [x] Flutter strict static analysis and the targeted subscription/reward tests passed on commit `dcb40e2ca38b5759015ff3a7fe1deadd1cd636ec`.
+- [x] Both Google Play static scanners completed on that commit; NIARIM-specific release basics passed 18/18.
+
+These automated tests use local services and do not establish that the production website, deployed AWS resources, or live Google Play Billing catalogue behave identically. Release-device and Play test-track checks below remain required.
+
 ## Values to enter or confirm in Play Console
 
 | Play Console field | Value / action |
