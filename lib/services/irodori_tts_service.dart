@@ -111,8 +111,14 @@ class IrodoriTtsService {
         throw FormatException('WAVヘッダーのサイズが不正です: ${file.path}');
       }
 
+      int? formatTag;
+      int? channels;
+      int? sampleRate;
       int? bytesPerSecond;
+      int? blockAlign;
+      int? bitsPerSample;
       var dataBytes = 0;
+      var sawData = false;
       while (await input.position() < riffEnd) {
         final remaining = riffEnd - await input.position();
         if (remaining < 8) {
@@ -133,25 +139,62 @@ class IrodoriTtsService {
         }
 
         if (chunkName == 'fmt ') {
-          if (chunkSize < 16) {
-            throw FormatException('WAVの音声形式情報が不足しています: ${file.path}');
+          if (formatTag != null || chunkSize < 16) {
+            throw FormatException('WAVの音声形式情報が不足または重複しています: ${file.path}');
           }
           final format = await input.read(16);
           if (format.length != 16) {
             throw FormatException('WAVの音声形式情報を読み取れません: ${file.path}');
           }
-          bytesPerSecond = ByteData.sublistView(
-            Uint8List.fromList(format),
-          ).getUint32(8, Endian.little);
+          final fields = ByteData.sublistView(Uint8List.fromList(format));
+          formatTag = fields.getUint16(0, Endian.little);
+          channels = fields.getUint16(2, Endian.little);
+          sampleRate = fields.getUint32(4, Endian.little);
+          bytesPerSecond = fields.getUint32(8, Endian.little);
+          blockAlign = fields.getUint16(12, Endian.little);
+          bitsPerSample = fields.getUint16(14, Endian.little);
+          if (formatTag == 0xfffe && chunkSize >= 40) {
+            final extension = await input.read(24);
+            if (extension.length != 24) {
+              throw FormatException('WAV拡張形式を読み取れません: ${file.path}');
+            }
+            formatTag = ByteData.sublistView(
+              Uint8List.fromList(extension),
+            ).getUint16(8, Endian.little);
+          }
         } else if (chunkName == 'data') {
-          dataBytes += chunkSize;
+          if (sawData) {
+            throw FormatException('WAVの音声データチャンクが重複しています: ${file.path}');
+          }
+          sawData = true;
+          dataBytes = chunkSize;
         }
 
         await input.setPosition(nextChunk);
       }
 
-      if (bytesPerSecond == null || bytesPerSecond <= 0 || dataBytes <= 0) {
-        throw FormatException('WAVに有効な音声データがありません: ${file.path}');
+      final supportedPcm = formatTag == 1 &&
+          (bitsPerSample == 16 || bitsPerSample == 24 || bitsPerSample == 32);
+      final supportedFloat = formatTag == 3 && bitsPerSample == 32;
+      if (channels == null || channels <= 0 ||
+          sampleRate == null || sampleRate <= 0 ||
+          bytesPerSecond == null || bytesPerSecond <= 0 ||
+          blockAlign == null || blockAlign <= 0 ||
+          bitsPerSample == null ||
+          (!supportedPcm && !supportedFloat) ||
+          !sawData || dataBytes <= 0) {
+        throw FormatException(
+          'WAVは16/24/32-bit PCMまたは32-bit floatで、音声データを含む必要があります: ${file.path}',
+        );
+      }
+
+      final bytesPerSample = bitsPerSample ~/ 8;
+      final expectedBlockAlign = channels * bytesPerSample;
+      final expectedByteRate = sampleRate * expectedBlockAlign;
+      if (blockAlign != expectedBlockAlign ||
+          bytesPerSecond != expectedByteRate ||
+          dataBytes % blockAlign != 0) {
+        throw FormatException('WAVのサンプル形式・データ長が整合していません: ${file.path}');
       }
       final microseconds = (dataBytes * 1000000 / bytesPerSecond).round();
       if (microseconds <= 0) {
@@ -162,7 +205,6 @@ class IrodoriTtsService {
       await input?.close();
     }
   }
-
   bool _loaded = false;
   Future<void>? _loadInProgress;
   String? _loadedModelPath;
