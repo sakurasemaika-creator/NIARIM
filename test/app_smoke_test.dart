@@ -204,6 +204,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull, reason: '初回起動ダイアログを閉じる際に例外');
     }
+    // 使い方のあとに1度だけ出るログインボーナスのログインのお誘いは、
+    // 「ログインしない」で閉じておく（開いたままだと、このあとの戻る操作が
+    // お誘いを閉じるだけになってしまう）。
+    await tester.pump(const Duration(milliseconds: 300));
+    if (find
+        .byKey(const Key('loginBonusSignInInviteDialog'))
+        .evaluate()
+        .isNotEmpty) {
+      await tester.tap(find.byKey(const Key('loginBonusSignInInviteSkip')));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
   }
 
   Future<void> finishInitialSave(WidgetTester tester) async {

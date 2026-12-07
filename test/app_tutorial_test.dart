@@ -135,6 +135,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AppTutorial), findsNothing);
     expect(await savedFirstLaunch(), isFalse);
+    // 使い方のあとに1度だけ、ログインボーナスのログインのお誘いが出る。
+    expect(
+      find.byKey(const Key('loginBonusSignInInviteDialog')),
+      findsOneWidget,
+    );
+    expect(find.text(ja.loginBonusSignInInviteTitle), findsOneWidget);
+    await tester.tap(find.byKey(const Key('loginBonusSignInInviteSkip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('loginBonusSignInInviteDialog')), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

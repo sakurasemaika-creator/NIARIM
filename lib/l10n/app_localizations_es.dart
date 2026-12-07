@@ -10798,6 +10798,23 @@ class AppLocalizationsEs extends AppLocalizations {
       'Inicia sesión para recibir tu bonus por iniciar sesión.';
 
   @override
+  String get loginBonusMenuItem => 'Bono de inicio de sesión';
+
+  @override
+  String get loginBonusSignInInviteTitle =>
+      '¿Iniciar sesión con tu cuenta de Google para recibir tu bono de inicio de sesión?';
+
+  @override
+  String get loginBonusSignInInviteBody =>
+      'Al iniciar sesión, recibirás ópalos cada día que visites la plaza de obras. Puedes dibujar y explorar la plaza sin iniciar sesión.';
+
+  @override
+  String get loginBonusSignInInviteSignIn => 'Iniciar sesión con Google';
+
+  @override
+  String get loginBonusSignInInviteSkip => 'Ahora no';
+
+  @override
   String get rewardNavigationExchange => 'Canjear ventajas';
 
   @override
@@ -10813,7 +10830,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rewardNavigationEarn => 'Ganar ópalos gratis';
 
   @override
-  String get rewardNavigationMembership => 'Estado de membresía';
+  String get rewardNavigationMembership => 'Membresía y cuenta';
+
+  @override
+  String get membershipSignOut => 'Cerrar sesión';
+
+  @override
+  String get membershipDeleteAccount => 'Eliminar cuenta';
 
   @override
   String get rewardNavigationMembershipDetail => 'Conocer Premium';
@@ -13019,6 +13042,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsAccountDeletionTitle => 'Eliminar tu cuenta de NIARIM';
+
+  @override
+  String get accountDeletionConfirmTitle => '¿Eliminar tu cuenta?';
+
+  @override
+  String get accountDeletionConfirmBody =>
+      'Al eliminar tu cuenta perderás el acceso a los ópalos, las misiones y la suscripción premium vinculados a ella. Esta acción no se puede deshacer. Tras confirmar, se abrirá la página del procedimiento en el sitio oficial.';
+
+  @override
+  String get accountDeletionConfirmButton => 'Eliminar cuenta';
 
   @override
   String get settingsAccountDeletionSubtitle =>

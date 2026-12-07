@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -21,7 +23,7 @@ bool missionDrawerNeedsAttention(Map<String, dynamic>? result) =>
     result?['hasAchievedUnclaimed'] == true;
 
 class HomeDrawer extends StatefulWidget {
-  const HomeDrawer({super.key, this.refreshToken = 0});
+  const HomeDrawer({super.key, this.refreshToken = 0, this.onLoginBonusTap});
 
   /// 画面の幅[screenWidth]での引き出しの幅。外側（押して閉じる幕）に少なく
   /// とも上部バーの高さ（56px）を残す。普通のスマホ（360px以上）とPCは
@@ -35,6 +37,11 @@ class HomeDrawer extends StatefulWidget {
   /// Increment when the hamburger menu opens, to refresh achievements after
   /// posting a work or returning from the mission claim screen.
   final int refreshToken;
+
+  /// 未ログインのときだけ出す「ログインボーナス」の項目を押したときの動き。
+  /// 引き出しが閉じたあとに誘いとログインを進める（引き出し自身の
+  /// context は閉じると使えないため、呼び出し側の context で行う）。
+  final Future<void> Function()? onLoginBonusTap;
 
   @override
   State<HomeDrawer> createState() => _HomeDrawerState();
@@ -224,6 +231,24 @@ class _HomeDrawerState extends State<HomeDrawer> {
               },
             ),
             const Divider(height: 1),
+            // 未ログインのときだけ、ログインボーナスの項目を出す。押すと
+            // 初回起動と同じログインのお誘いが出る（ログインしなくても
+            // 描くこと・広場を見ることはできる）。
+            if (accountId == null) ...[
+              ListTile(
+                key: const Key('homeLoginBonusMenuItem'),
+                leading: drawerIcon(Icons.card_giftcard_outlined),
+                title: Text(
+                  l10n.loginBonusMenuItem,
+                  style: localizedHeadingStyle(context, const TextStyle()),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  unawaited(widget.onLoginBonusTap?.call() ?? Future.value());
+                },
+              ),
+              const Divider(height: 1),
+            ],
             // The plans and their purchase, apart from the state of the
             // contract below.
             ListTile(

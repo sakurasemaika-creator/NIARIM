@@ -10630,6 +10630,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginBonusSignInPrompt => 'Sign in to claim your login bonus.';
 
   @override
+  String get loginBonusMenuItem => 'Login bonus';
+
+  @override
+  String get loginBonusSignInInviteTitle =>
+      'Sign in with your Google account to claim your login bonus?';
+
+  @override
+  String get loginBonusSignInInviteBody =>
+      'When you sign in, you receive Opals each day you visit the Work Plaza. You can still draw and browse the plaza without signing in.';
+
+  @override
+  String get loginBonusSignInInviteSignIn => 'Sign in with Google';
+
+  @override
+  String get loginBonusSignInInviteSkip => 'Not now';
+
+  @override
   String get rewardNavigationExchange => 'Redeem benefits';
 
   @override
@@ -10645,7 +10662,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewardNavigationEarn => 'Earn free Opals';
 
   @override
-  String get rewardNavigationMembership => 'Membership status';
+  String get rewardNavigationMembership => 'Membership & account';
+
+  @override
+  String get membershipSignOut => 'Sign out';
+
+  @override
+  String get membershipDeleteAccount => 'Delete account';
 
   @override
   String get rewardNavigationMembershipDetail => 'Learn about Premium';
@@ -12840,6 +12863,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAccountDeletionTitle => 'Delete your NIARIM account';
+
+  @override
+  String get accountDeletionConfirmTitle => 'Delete your account?';
+
+  @override
+  String get accountDeletionConfirmBody =>
+      'Deleting your account removes access to the Opals, missions, and premium subscription tied to it. This cannot be undone. After confirming, the procedure page on the official site opens.';
+
+  @override
+  String get accountDeletionConfirmButton => 'Delete account';
 
   @override
   String get settingsAccountDeletionSubtitle =>

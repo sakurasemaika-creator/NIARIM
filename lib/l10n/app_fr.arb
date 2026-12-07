@@ -3858,12 +3858,40 @@
   "loginBonusSuccess": "Opales reçues",
   "loginBonusVisitMissing": "Vérification de connexion",
   "loginBonusSignInPrompt": "Connectez-vous pour recevoir votre bonus de connexion.",
+  "loginBonusMenuItem": "Bonus de connexion",
+  "@loginBonusMenuItem": {
+    "description": "ホームの引き出し：未ログインのときだけ出す「ログインボーナス」の項目"
+  },
+  "loginBonusSignInInviteTitle": "Vous connecter avec votre compte Google pour recevoir votre bonus de connexion ?",
+  "@loginBonusSignInInviteTitle": {
+    "description": "ログインボーナスのログインのお誘い：題"
+  },
+  "loginBonusSignInInviteBody": "En vous connectant, vous recevez des opales chaque jour où vous visitez la place des œuvres. Vous pouvez dessiner et parcourir la place sans vous connecter.",
+  "@loginBonusSignInInviteBody": {
+    "description": "ログインボーナスのログインのお誘い：本文（広場に入ったときに毎日もらえること、ログインしなくても描ける・見られること）"
+  },
+  "loginBonusSignInInviteSignIn": "Se connecter avec Google",
+  "@loginBonusSignInInviteSignIn": {
+    "description": "ログインボーナスのログインのお誘い：「Googleでログイン」のボタン"
+  },
+  "loginBonusSignInInviteSkip": "Pas maintenant",
+  "@loginBonusSignInInviteSkip": {
+    "description": "ログインボーナスのログインのお誘い：「ログインしない」のボタン"
+  },
   "rewardNavigationExchange": "Échanger des avantages",
   "rewardNavigationHub": "Opales et bonus",
   "rewardNavigationEarnTab": "Voir des pubs pour des opales",
   "rewardNavigationMissions": "Missions",
   "rewardNavigationEarn": "Gagner des opales",
-  "rewardNavigationMembership": "Statut d’adhésion",
+  "rewardNavigationMembership": "Abonnement et compte",
+  "membershipSignOut": "Se déconnecter",
+  "@membershipSignOut": {
+    "description": "契約状態・アカウント：ログアウトのボタン"
+  },
+  "membershipDeleteAccount": "Supprimer le compte",
+  "@membershipDeleteAccount": {
+    "description": "契約状態・アカウント：アカウント削除（退会）のボタン"
+  },
   "rewardNavigationMembershipDetail": "Découvrir Premium",
   "rewardNavigationMembershipFree": "Membre gratuit",
   "rewardNavigationMembershipMonthly": "Premium mensuel",
@@ -4324,6 +4352,18 @@
   "keyframeRetimePreview": "Position des clés : {before} → {after}",
   "keyframePreviewGestureHint": "Faites glisser l’aperçu pour déplacer. Pincez ou tournez avec deux doigts pour redimensionner ou faire pivoter.",
   "settingsAccountDeletionTitle": "Supprimer votre compte NIARIM",
+  "accountDeletionConfirmTitle": "Supprimer votre compte ?",
+  "@accountDeletionConfirmTitle": {
+    "description": "アカウント削除の確かめ：題"
+  },
+  "accountDeletionConfirmBody": "Supprimer votre compte vous fait perdre l’accès aux opales, aux missions et à l’abonnement premium qui y sont liés. Cette opération est irréversible. Après confirmation, la page de procédure du site officiel s’ouvre.",
+  "@accountDeletionConfirmBody": {
+    "description": "アカウント削除の確かめ：本文（何が使えなくなるか、元に戻せないこと、公式サイトの手続きページを開くこと）"
+  },
+  "accountDeletionConfirmButton": "Supprimer le compte",
+  "@accountDeletionConfirmButton": {
+    "description": "アカウント削除の確かめ：削除のボタン"
+  },
   "settingsAccountDeletionSubtitle": "Continuer sur le site officiel",
   "settingsAccountDeletionLinkFailed": "Impossible d’ouvrir la page de suppression du compte.",
   "settingsCommerceDisclosure": "Mentions légales (loi sur les transactions commerciales spécifiées)",

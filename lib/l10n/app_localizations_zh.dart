@@ -9971,6 +9971,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loginBonusSignInPrompt => '登录后即可领取登录奖励。';
 
   @override
+  String get loginBonusMenuItem => '登录奖励';
+
+  @override
+  String get loginBonusSignInInviteTitle => '使用 Google 账号登录并领取登录奖励吗？';
+
+  @override
+  String get loginBonusSignInInviteBody =>
+      '登录后，每天进入作品广场时都可领取欧泊。即使不登录，也可以绘画和浏览广场。';
+
+  @override
+  String get loginBonusSignInInviteSignIn => '使用 Google 账号登录';
+
+  @override
+  String get loginBonusSignInInviteSkip => '暂不登录';
+
+  @override
   String get rewardNavigationExchange => '兑换权益';
 
   @override
@@ -9986,7 +10002,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rewardNavigationEarn => '免费赚欧泊';
 
   @override
-  String get rewardNavigationMembership => '会员状态';
+  String get rewardNavigationMembership => '会员与账号';
+
+  @override
+  String get membershipSignOut => '退出登录';
+
+  @override
+  String get membershipDeleteAccount => '删除账号（退会）';
 
   @override
   String get rewardNavigationMembershipDetail => '了解 Premium';
@@ -11810,6 +11832,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAccountDeletionTitle => '删除 NIARIM 账号';
+
+  @override
+  String get accountDeletionConfirmTitle => '要删除账号吗？';
+
+  @override
+  String get accountDeletionConfirmBody =>
+      '删除账号后，将无法使用与该账号关联的欧泊、任务和高级会员等内容。此操作无法撤销。确认后，将打开官方网站的手续页面。';
+
+  @override
+  String get accountDeletionConfirmButton => '删除账号';
 
   @override
   String get settingsAccountDeletionSubtitle => '前往官方网站办理';
@@ -22183,6 +22215,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get loginBonusSignInPrompt => '登入後即可領取登入獎勵。';
 
   @override
+  String get loginBonusMenuItem => '登入獎勵';
+
+  @override
+  String get loginBonusSignInInviteTitle => '使用 Google 帳號登入並領取登入獎勵嗎？';
+
+  @override
+  String get loginBonusSignInInviteBody =>
+      '登入後，每天進入作品廣場時都可領取歐泊。即使不登入，也可以繪畫和瀏覽廣場。';
+
+  @override
+  String get loginBonusSignInInviteSignIn => '使用 Google 帳號登入';
+
+  @override
+  String get loginBonusSignInInviteSkip => '暫不登入';
+
+  @override
   String get rewardNavigationExchange => '兌換權益';
 
   @override
@@ -22198,7 +22246,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get rewardNavigationEarn => '免費賺歐泊';
 
   @override
-  String get rewardNavigationMembership => '會員狀態';
+  String get rewardNavigationMembership => '會員與帳號';
+
+  @override
+  String get membershipSignOut => '登出';
+
+  @override
+  String get membershipDeleteAccount => '刪除帳號（退會）';
 
   @override
   String get rewardNavigationMembershipDetail => '了解 Premium';
@@ -24022,6 +24076,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsAccountDeletionTitle => '刪除 NIARIM 帳號';
+
+  @override
+  String get accountDeletionConfirmTitle => '要刪除帳號嗎？';
+
+  @override
+  String get accountDeletionConfirmBody =>
+      '刪除帳號後，將無法使用與該帳號關聯的歐泊、任務和高級會員等內容。此操作無法復原。確認後，將開啟官方網站的手續頁面。';
+
+  @override
+  String get accountDeletionConfirmButton => '刪除帳號';
 
   @override
   String get settingsAccountDeletionSubtitle => '前往官方網站辦理';

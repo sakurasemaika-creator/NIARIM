@@ -3858,12 +3858,40 @@
   "loginBonusSuccess": "Ópalos recibidos",
   "loginBonusVisitMissing": "Comprobando el acceso",
   "loginBonusSignInPrompt": "Inicia sesión para recibir tu bonus por iniciar sesión.",
+  "loginBonusMenuItem": "Bono de inicio de sesión",
+  "@loginBonusMenuItem": {
+    "description": "ホームの引き出し：未ログインのときだけ出す「ログインボーナス」の項目"
+  },
+  "loginBonusSignInInviteTitle": "¿Iniciar sesión con tu cuenta de Google para recibir tu bono de inicio de sesión?",
+  "@loginBonusSignInInviteTitle": {
+    "description": "ログインボーナスのログインのお誘い：題"
+  },
+  "loginBonusSignInInviteBody": "Al iniciar sesión, recibirás ópalos cada día que visites la plaza de obras. Puedes dibujar y explorar la plaza sin iniciar sesión.",
+  "@loginBonusSignInInviteBody": {
+    "description": "ログインボーナスのログインのお誘い：本文（広場に入ったときに毎日もらえること、ログインしなくても描ける・見られること）"
+  },
+  "loginBonusSignInInviteSignIn": "Iniciar sesión con Google",
+  "@loginBonusSignInInviteSignIn": {
+    "description": "ログインボーナスのログインのお誘い：「Googleでログイン」のボタン"
+  },
+  "loginBonusSignInInviteSkip": "Ahora no",
+  "@loginBonusSignInInviteSkip": {
+    "description": "ログインボーナスのログインのお誘い：「ログインしない」のボタン"
+  },
   "rewardNavigationExchange": "Canjear ventajas",
   "rewardNavigationHub": "Ópalos y premios",
   "rewardNavigationEarnTab": "Ver anuncios por ópalos",
   "rewardNavigationMissions": "Misiones",
   "rewardNavigationEarn": "Ganar ópalos gratis",
-  "rewardNavigationMembership": "Estado de membresía",
+  "rewardNavigationMembership": "Membresía y cuenta",
+  "membershipSignOut": "Cerrar sesión",
+  "@membershipSignOut": {
+    "description": "契約状態・アカウント：ログアウトのボタン"
+  },
+  "membershipDeleteAccount": "Eliminar cuenta",
+  "@membershipDeleteAccount": {
+    "description": "契約状態・アカウント：アカウント削除（退会）のボタン"
+  },
   "rewardNavigationMembershipDetail": "Conocer Premium",
   "rewardNavigationMembershipFree": "Miembro gratis",
   "rewardNavigationMembershipMonthly": "Premium mensual",
@@ -4324,6 +4352,18 @@
   "keyframeRetimePreview": "Posiciones de las claves: {before} → {after}",
   "keyframePreviewGestureHint": "Arrastra la vista previa para mover. Pellizca o gira con dos dedos para cambiar el tamaño o rotar.",
   "settingsAccountDeletionTitle": "Eliminar tu cuenta de NIARIM",
+  "accountDeletionConfirmTitle": "¿Eliminar tu cuenta?",
+  "@accountDeletionConfirmTitle": {
+    "description": "アカウント削除の確かめ：題"
+  },
+  "accountDeletionConfirmBody": "Al eliminar tu cuenta perderás el acceso a los ópalos, las misiones y la suscripción premium vinculados a ella. Esta acción no se puede deshacer. Tras confirmar, se abrirá la página del procedimiento en el sitio oficial.",
+  "@accountDeletionConfirmBody": {
+    "description": "アカウント削除の確かめ：本文（何が使えなくなるか、元に戻せないこと、公式サイトの手続きページを開くこと）"
+  },
+  "accountDeletionConfirmButton": "Eliminar cuenta",
+  "@accountDeletionConfirmButton": {
+    "description": "アカウント削除の確かめ：削除のボタン"
+  },
   "settingsAccountDeletionSubtitle": "Continuar en el sitio web oficial",
   "settingsAccountDeletionLinkFailed": "No se pudo abrir la página de eliminación de la cuenta.",
   "settingsCommerceDisclosure": "Aviso legal (Ley de Transacciones Comerciales Específicas)",

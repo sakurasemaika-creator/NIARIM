@@ -5529,12 +5529,40 @@
   "loginBonusSuccess": "オパールの受取が確認できました",
   "loginBonusVisitMissing": "今日のログインを確認中です",
   "loginBonusSignInPrompt": "ログインすると、ログインボーナスが受け取れます。",
+  "loginBonusMenuItem": "ログインボーナス",
+  "@loginBonusMenuItem": {
+    "description": "ホームの引き出し：未ログインのときだけ出す「ログインボーナス」の項目"
+  },
+  "loginBonusSignInInviteTitle": "Googleアカウントでログインしてログインボーナスを受け取りますか？",
+  "@loginBonusSignInInviteTitle": {
+    "description": "ログインボーナスのログインのお誘い：題"
+  },
+  "loginBonusSignInInviteBody": "ログインすると、毎日作品広場に入ったときにオパールがもらえます。ログインしなくても、描くことと作品広場を見ることはできます。",
+  "@loginBonusSignInInviteBody": {
+    "description": "ログインボーナスのログインのお誘い：本文（広場に入ったときに毎日もらえること、ログインしなくても描ける・見られること）"
+  },
+  "loginBonusSignInInviteSignIn": "Googleでログイン",
+  "@loginBonusSignInInviteSignIn": {
+    "description": "ログインボーナスのログインのお誘い：「Googleでログイン」のボタン"
+  },
+  "loginBonusSignInInviteSkip": "ログインしない",
+  "@loginBonusSignInInviteSkip": {
+    "description": "ログインボーナスのログインのお誘い：「ログインしない」のボタン"
+  },
   "rewardNavigationExchange": "特典交換",
   "rewardNavigationHub": "オパール・特典",
   "rewardNavigationEarnTab": "広告を見てオパールGET",
   "rewardNavigationMissions": "ミッション",
   "rewardNavigationEarn": "無料でオパールを貯める",
-  "rewardNavigationMembership": "契約状態",
+  "rewardNavigationMembership": "契約状態・アカウント",
+  "membershipSignOut": "ログアウト",
+  "@membershipSignOut": {
+    "description": "契約状態・アカウント：ログアウトのボタン"
+  },
+  "membershipDeleteAccount": "アカウント削除（退会）",
+  "@membershipDeleteAccount": {
+    "description": "契約状態・アカウント：アカウント削除（退会）のボタン"
+  },
   "rewardNavigationMembershipDetail": "プレミアム会員について詳しく見る",
   "rewardNavigationMembershipFree": "無料会員",
   "rewardNavigationMembershipMonthly": "プレミアム（月額）",
@@ -7621,6 +7649,18 @@
   },
   "keyframePreviewGestureHint": "プレビューをドラッグして移動。2本指で拡大・縮小、回転できます。",
   "settingsAccountDeletionTitle": "NIARIMアカウントを削除",
+  "accountDeletionConfirmTitle": "アカウントを削除しますか？",
+  "@accountDeletionConfirmTitle": {
+    "description": "アカウント削除の確かめ：題"
+  },
+  "accountDeletionConfirmBody": "アカウントを削除すると、オパール・ミッション・プレミアムの契約など、このアカウントに残っているものが使えなくなります。この操作は元に戻せません。確認が終わると、公式サイトの手続きページを開きます。",
+  "@accountDeletionConfirmBody": {
+    "description": "アカウント削除の確かめ：本文（何が使えなくなるか、元に戻せないこと、公式サイトの手続きページを開くこと）"
+  },
+  "accountDeletionConfirmButton": "アカウントを削除する",
+  "@accountDeletionConfirmButton": {
+    "description": "アカウント削除の確かめ：削除のボタン"
+  },
   "settingsAccountDeletionSubtitle": "公式サイトで手続きする",
   "settingsAccountDeletionLinkFailed": "アカウント削除ページを開けませんでした。",
   "settingsCommerceDisclosure": "特定商取引法に基づく表記",

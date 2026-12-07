@@ -3858,12 +3858,40 @@
   "loginBonusSuccess": "오팔 수령 완료",
   "loginBonusVisitMissing": "오늘의 로그인 확인 중",
   "loginBonusSignInPrompt": "로그인하면 로그인 보너스를 받을 수 있습니다.",
+  "loginBonusMenuItem": "로그인 보너스",
+  "@loginBonusMenuItem": {
+    "description": "ホームの引き出し：未ログインのときだけ出す「ログインボーナス」の項目"
+  },
+  "loginBonusSignInInviteTitle": "Google 계정으로 로그인하고 로그인 보너스를 받으시겠어요?",
+  "@loginBonusSignInInviteTitle": {
+    "description": "ログインボーナスのログインのお誘い：題"
+  },
+  "loginBonusSignInInviteBody": "로그인하면 작품 광장에 들어갈 때마다 매일 오팔을 받을 수 있습니다. 로그인하지 않아도 그리기와 광장 보기는 할 수 있습니다.",
+  "@loginBonusSignInInviteBody": {
+    "description": "ログインボーナスのログインのお誘い：本文（広場に入ったときに毎日もらえること、ログインしなくても描ける・見られること）"
+  },
+  "loginBonusSignInInviteSignIn": "Google로 로그인",
+  "@loginBonusSignInInviteSignIn": {
+    "description": "ログインボーナスのログインのお誘い：「Googleでログイン」のボタン"
+  },
+  "loginBonusSignInInviteSkip": "로그인하지 않기",
+  "@loginBonusSignInInviteSkip": {
+    "description": "ログインボーナスのログインのお誘い：「ログインしない」のボタン"
+  },
   "rewardNavigationExchange": "혜택 교환",
   "rewardNavigationHub": "오팔·혜택",
   "rewardNavigationEarnTab": "광고 보고 오팔 받기",
   "rewardNavigationMissions": "미션",
   "rewardNavigationEarn": "무료 오팔 모으기",
-  "rewardNavigationMembership": "계약 상태",
+  "rewardNavigationMembership": "멤버십 및 계정",
+  "membershipSignOut": "로그아웃",
+  "@membershipSignOut": {
+    "description": "契約状態・アカウント：ログアウトのボタン"
+  },
+  "membershipDeleteAccount": "계정 삭제(탈퇴)",
+  "@membershipDeleteAccount": {
+    "description": "契約状態・アカウント：アカウント削除（退会）のボタン"
+  },
   "rewardNavigationMembershipDetail": "프리미엄 회원 자세히 보기",
   "rewardNavigationMembershipFree": "무료 회원",
   "rewardNavigationMembershipMonthly": "프리미엄(월간)",
@@ -4324,6 +4352,18 @@
   "keyframeRetimePreview": "키 위치: {before} → {after}",
   "keyframePreviewGestureHint": "미리보기를 드래그하여 이동하세요. 두 손가락으로 확대, 축소 또는 회전할 수 있습니다.",
   "settingsAccountDeletionTitle": "NIARIM 계정 삭제",
+  "accountDeletionConfirmTitle": "계정을 삭제하시겠어요?",
+  "@accountDeletionConfirmTitle": {
+    "description": "アカウント削除の確かめ：題"
+  },
+  "accountDeletionConfirmBody": "계정을 삭제하면 오팔, 미션, 프리미엄 계약 등 이 계정에 남은 것을 사용할 수 없게 됩니다. 이 작업은 되돌릴 수 없습니다. 확인이 끝나면 공식 사이트의 절차 페이지가 열립니다.",
+  "@accountDeletionConfirmBody": {
+    "description": "アカウント削除の確かめ：本文（何が使えなくなるか、元に戻せないこと、公式サイトの手続きページを開くこと）"
+  },
+  "accountDeletionConfirmButton": "계정 삭제",
+  "@accountDeletionConfirmButton": {
+    "description": "アカウント削除の確かめ：削除のボタン"
+  },
   "settingsAccountDeletionSubtitle": "공식 사이트에서 진행",
   "settingsAccountDeletionLinkFailed": "계정 삭제 페이지를 열 수 없습니다.",
   "settingsCommerceDisclosure": "일본 특정상거래법에 따른 표기",

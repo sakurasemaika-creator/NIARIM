@@ -10106,6 +10106,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get loginBonusSignInPrompt => 'ログインすると、ログインボーナスが受け取れます。';
 
   @override
+  String get loginBonusMenuItem => 'ログインボーナス';
+
+  @override
+  String get loginBonusSignInInviteTitle =>
+      'Googleアカウントでログインしてログインボーナスを受け取りますか？';
+
+  @override
+  String get loginBonusSignInInviteBody =>
+      'ログインすると、毎日作品広場に入ったときにオパールがもらえます。ログインしなくても、描くことと作品広場を見ることはできます。';
+
+  @override
+  String get loginBonusSignInInviteSignIn => 'Googleでログイン';
+
+  @override
+  String get loginBonusSignInInviteSkip => 'ログインしない';
+
+  @override
   String get rewardNavigationExchange => '特典交換';
 
   @override
@@ -10121,7 +10138,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rewardNavigationEarn => '無料でオパールを貯める';
 
   @override
-  String get rewardNavigationMembership => '契約状態';
+  String get rewardNavigationMembership => '契約状態・アカウント';
+
+  @override
+  String get membershipSignOut => 'ログアウト';
+
+  @override
+  String get membershipDeleteAccount => 'アカウント削除（退会）';
 
   @override
   String get rewardNavigationMembershipDetail => 'プレミアム会員について詳しく見る';
@@ -11960,6 +11983,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsAccountDeletionTitle => 'NIARIMアカウントを削除';
+
+  @override
+  String get accountDeletionConfirmTitle => 'アカウントを削除しますか？';
+
+  @override
+  String get accountDeletionConfirmBody =>
+      'アカウントを削除すると、オパール・ミッション・プレミアムの契約など、このアカウントに残っているものが使えなくなります。この操作は元に戻せません。確認が終わると、公式サイトの手続きページを開きます。';
+
+  @override
+  String get accountDeletionConfirmButton => 'アカウントを削除する';
 
   @override
   String get settingsAccountDeletionSubtitle => '公式サイトで手続きする';

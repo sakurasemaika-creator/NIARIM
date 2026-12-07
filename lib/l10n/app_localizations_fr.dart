@@ -10823,6 +10823,23 @@ class AppLocalizationsFr extends AppLocalizations {
       'Connectez-vous pour recevoir votre bonus de connexion.';
 
   @override
+  String get loginBonusMenuItem => 'Bonus de connexion';
+
+  @override
+  String get loginBonusSignInInviteTitle =>
+      'Vous connecter avec votre compte Google pour recevoir votre bonus de connexion ?';
+
+  @override
+  String get loginBonusSignInInviteBody =>
+      'En vous connectant, vous recevez des opales chaque jour où vous visitez la place des œuvres. Vous pouvez dessiner et parcourir la place sans vous connecter.';
+
+  @override
+  String get loginBonusSignInInviteSignIn => 'Se connecter avec Google';
+
+  @override
+  String get loginBonusSignInInviteSkip => 'Pas maintenant';
+
+  @override
   String get rewardNavigationExchange => 'Échanger des avantages';
 
   @override
@@ -10838,7 +10855,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rewardNavigationEarn => 'Gagner des opales';
 
   @override
-  String get rewardNavigationMembership => 'Statut d’adhésion';
+  String get rewardNavigationMembership => 'Abonnement et compte';
+
+  @override
+  String get membershipSignOut => 'Se déconnecter';
+
+  @override
+  String get membershipDeleteAccount => 'Supprimer le compte';
 
   @override
   String get rewardNavigationMembershipDetail => 'Découvrir Premium';
@@ -13078,6 +13101,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsAccountDeletionTitle => 'Supprimer votre compte NIARIM';
+
+  @override
+  String get accountDeletionConfirmTitle => 'Supprimer votre compte ?';
+
+  @override
+  String get accountDeletionConfirmBody =>
+      'Supprimer votre compte vous fait perdre l’accès aux opales, aux missions et à l’abonnement premium qui y sont liés. Cette opération est irréversible. Après confirmation, la page de procédure du site officiel s’ouvre.';
+
+  @override
+  String get accountDeletionConfirmButton => 'Supprimer le compte';
 
   @override
   String get settingsAccountDeletionSubtitle =>

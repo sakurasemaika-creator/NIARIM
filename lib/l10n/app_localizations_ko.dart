@@ -10162,6 +10162,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loginBonusSignInPrompt => '로그인하면 로그인 보너스를 받을 수 있습니다.';
 
   @override
+  String get loginBonusMenuItem => '로그인 보너스';
+
+  @override
+  String get loginBonusSignInInviteTitle =>
+      'Google 계정으로 로그인하고 로그인 보너스를 받으시겠어요?';
+
+  @override
+  String get loginBonusSignInInviteBody =>
+      '로그인하면 작품 광장에 들어갈 때마다 매일 오팔을 받을 수 있습니다. 로그인하지 않아도 그리기와 광장 보기는 할 수 있습니다.';
+
+  @override
+  String get loginBonusSignInInviteSignIn => 'Google로 로그인';
+
+  @override
+  String get loginBonusSignInInviteSkip => '로그인하지 않기';
+
+  @override
   String get rewardNavigationExchange => '혜택 교환';
 
   @override
@@ -10177,7 +10194,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rewardNavigationEarn => '무료 오팔 모으기';
 
   @override
-  String get rewardNavigationMembership => '계약 상태';
+  String get rewardNavigationMembership => '멤버십 및 계정';
+
+  @override
+  String get membershipSignOut => '로그아웃';
+
+  @override
+  String get membershipDeleteAccount => '계정 삭제(탈퇴)';
 
   @override
   String get rewardNavigationMembershipDetail => '프리미엄 회원 자세히 보기';
@@ -12026,6 +12049,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsAccountDeletionTitle => 'NIARIM 계정 삭제';
+
+  @override
+  String get accountDeletionConfirmTitle => '계정을 삭제하시겠어요?';
+
+  @override
+  String get accountDeletionConfirmBody =>
+      '계정을 삭제하면 오팔, 미션, 프리미엄 계약 등 이 계정에 남은 것을 사용할 수 없게 됩니다. 이 작업은 되돌릴 수 없습니다. 확인이 끝나면 공식 사이트의 절차 페이지가 열립니다.';
+
+  @override
+  String get accountDeletionConfirmButton => '계정 삭제';
 
   @override
   String get settingsAccountDeletionSubtitle => '공식 사이트에서 진행';

@@ -19,9 +19,6 @@ import '../../engine/niapro_serializer.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/home_list_filters.dart';
 import '../../models/project.dart';
-import '../../services/community_service.dart';
-import '../../services/google_auth_service.dart';
-import '../../services/api/community_api.dart';
 import '../../services/export_share_service.dart';
 import '../../services/export_storage.dart';
 import '../../services/project_service.dart';
@@ -51,7 +48,6 @@ import '../../widgets/collection_tile_layout.dart';
 import '../../widgets/home_collection_selection_scope.dart';
 import '../../widgets/secondary_click_menu.dart';
 import '../../widgets/share_project_file_action.dart';
-import '../../widgets/mission_completion_dialog.dart';
 import '../../widgets/moved_to_trash_snack_bar.dart';
 import '../../widgets/name_entry_dialog.dart';
 import '../../widgets/copy_name_text.dart';
@@ -69,6 +65,8 @@ import 'widgets/project_thumbnail_dialog.dart';
 import 'widgets/home_selection_toolbar.dart';
 import 'widgets/home_drawer.dart';
 import '../rewards/login_bonus_sign_in_banner.dart';
+import '../rewards/login_bonus_sign_in_prompt.dart';
+import '../community/google_account_connect.dart';
 import 'widgets/chip_focus_ring.dart';
 import 'widgets/exported_work_card.dart';
 import 'widgets/exported_work_thumbnail_dialog.dart';
@@ -563,47 +561,6 @@ class _HomeScreenState extends State<HomeScreen>
   // left of the fixed AppBar. The page-level project list has its own scroll.
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   int _missionDrawerRefreshToken = 0;
-  String? _lastVisitRequest;
-  void _maybeRecordLogin(String? ownerId, CommunityApi? api) {
-    if (ownerId == null || api == null) return;
-    // Local date merely suppresses redundant traffic. The server determines
-    // the actual JST day and checks the visit transaction atomically.
-    final day = DateTime.now()
-        .toUtc()
-        .add(const Duration(hours: 9))
-        .toIso8601String()
-        .substring(0, 10);
-    final requestKey = '$ownerId/$day';
-    if (_lastVisitRequest == requestKey) return;
-    _lastVisitRequest = requestKey;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted ||
-          context.read<GoogleAuthService>().account?.id != ownerId ||
-          !identical(context.read<CommunityService>().api, api)) {
-        return;
-      }
-      try {
-        final visit = await api.visitLoginBonus();
-        if (mounted &&
-            (ModalRoute.of(context)?.isCurrent ?? false) &&
-            context.read<GoogleAuthService>().account?.id == ownerId) {
-          await showServerMissionCompletions(context, visit);
-        }
-      } catch (error) {
-        debugPrint('Cumulative login visit could not be saved: $error');
-      }
-    });
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      _maybeRecordLogin(
-        context.read<GoogleAuthService>().account?.id,
-        context.read<CommunityService>().api,
-      );
-    }
-  }
 
   final _projectScrollController = ScrollController();
   late _HomeTabController _tabController;
@@ -1205,8 +1162,9 @@ class _HomeScreenState extends State<HomeScreen>
             l10n.homeSharedFileNoSpace(fileSizeLabel(l10n, bytes)),
           _ => l10n.homeSharedFileUnreadable,
         };
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
       }
     } finally {
       if (copy != null) await ShareIntentService.discardCopy(copy);
@@ -1232,8 +1190,18 @@ class _HomeScreenState extends State<HomeScreen>
     final settings = context.read<SettingsService>();
     if (!settings.isFirstLaunch) return;
     // 初回起動は図つきの使い方（6ページ）。「スキップ」「はじめる」は見たことを
-    // 保存できてから閉じる。
-    AppTutorial.show(context, onFinish: settings.markFirstLaunchDone);
+    // 保存できてから閉じる。使い方のあとに1度だけ、ログインボーナスの
+    // ログインのお誘いを出す（初回起動に規約同意の画面は無いため、初回起動の
+    // 流れの終わりである使い方のあとを合図にする）。
+    unawaited(
+      AppTutorial.show(context, onFinish: settings.markFirstLaunchDone).then((
+        _,
+      ) {
+        if (mounted) {
+          unawaited(maybeShowFirstLaunchLoginBonusInvite(context));
+        }
+      }),
+    );
   }
 
   // 現在の並び替えが名前基準かどうか（項目自体はProjectSortMode
@@ -1295,10 +1263,6 @@ class _HomeScreenState extends State<HomeScreen>
       _syncProjectsCanGoUp();
       _syncFloatingActionsClearance();
     });
-    _maybeRecordLogin(
-      context.watch<GoogleAuthService>().account?.id,
-      context.read<CommunityService>().api,
-    );
 
     // マウス/キーボード入力・左手デバイス：設定画面「ショートカット設定」
     // で割り当てたキーで、全選択・コピー・切り取り・貼り付けを
@@ -1361,9 +1325,9 @@ class _HomeScreenState extends State<HomeScreen>
                           child: LayoutBuilder(
                             builder: (context, constraints) {
                               final hint = _searchHint(l10n);
-                              final themeHint = Theme.of(context)
-                                  .inputDecorationTheme
-                                  .hintStyle;
+                              final themeHint = Theme.of(
+                                context,
+                              ).inputDecorationTheme.hintStyle;
                               // 塗った入力欄は、左右の余白にさらに4pxずつ
                               // 空ける（Materialの入力欄の決まり）。
                               final showsText = _searchHintFits(
@@ -1511,6 +1475,15 @@ class _HomeScreenState extends State<HomeScreen>
               : HomeDrawer(
                   key: _endDrawerKey,
                   refreshToken: _missionDrawerRefreshToken,
+                  // 引き出しの「ログインボーナス」は、引き出しが閉じたあとも
+                  // 使えるホーム画面の context で誘いとログインを進める。
+                  onLoginBonusTap: () async {
+                    final accepted = await showLoginBonusSignInInvite(context);
+                    if (!context.mounted) return;
+                    if (accepted) {
+                      await connectGoogleAccount(context);
+                    }
+                  },
                 ),
           // 引き出しの開閉で画面のショートカットを組み替える
           // （_buildShortcutBindings）。
@@ -1579,19 +1552,19 @@ class _HomeScreenState extends State<HomeScreen>
                                       context,
                                       TextStyle(
                                         color: _showFavoritesOnly
-                                            ? Theme.of(context)
-                                                  .colorScheme
-                                                  .onPrimary
+                                            ? Theme.of(
+                                                context,
+                                              ).colorScheme.onPrimary
                                             : null,
                                       ),
                                     ),
                                   ),
-                                  selectedColor: Theme.of(context)
-                                      .colorScheme
-                                      .primary,
-                                  checkmarkColor: Theme.of(context)
-                                      .colorScheme
-                                      .onPrimary,
+                                  selectedColor: Theme.of(
+                                    context,
+                                  ).colorScheme.primary,
+                                  checkmarkColor: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimary,
                                   selected: _showFavoritesOnly,
                                   onSelected: (v) => _changeProjectScope(
                                     () => _showFavoritesOnly = v,
@@ -2375,8 +2348,9 @@ class _HomeScreenState extends State<HomeScreen>
             valueListenable: _projectsCanGoUp,
             builder: (context, canGoUp, _) =>
                 canGoUp &&
-                    _visibleProjectIds(context.watch<ProjectService>())
-                        .isNotEmpty
+                    _visibleProjectIds(
+                      context.watch<ProjectService>(),
+                    ).isNotEmpty
                 ? _buildHomeAction(
                     compact: compact,
                     key: const Key('homeScrollToTopFab'),
@@ -4243,13 +4217,9 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
 
   _HomeTraversalPolicy._(this.listArea, this.floatingActions, this._step)
     : super(
-        requestFocusCallback: (
-          node, {
-          alignmentPolicy,
-          alignment,
-          duration,
-          curve,
-        }) => _step.policy!._moveTo(node),
+        requestFocusCallback:
+            (node, {alignmentPolicy, alignment, duration, curve}) =>
+                _step.policy!._moveTo(node),
       ) {
     _step.policy = this;
   }
@@ -5991,18 +5961,16 @@ Future<void> _outgoingShareAction(
   } catch (error, stackTrace) {
     AppErrorReporter.record(error, stackTrace);
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.homeTrashOperationFailed)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.homeTrashOperationFailed)));
     }
   }
 }
 
 /// 作成した共有ファイルの名前を変えたとき（前の場所・新しい場所・新しい名前）。
-typedef _OutgoingShareRenamed = void Function(
-  String oldPath,
-  String newPath,
-  String newName,
-);
+typedef _OutgoingShareRenamed =
+    void Function(String oldPath, String newPath, String newName);
 
 class _OutgoingSharesList extends StatelessWidget {
   const _OutgoingSharesList({
@@ -6046,8 +6014,9 @@ class _OutgoingSharesList extends StatelessWidget {
               header,
               ProjectsLoadFailureNotice(
                 key: const Key('outgoingSharesLoadFailed'),
-                message: AppLocalizations.of(context)!
-                    .homeOutgoingSharesLoadFailed,
+                message: AppLocalizations.of(
+                  context,
+                )!.homeOutgoingSharesLoadFailed,
                 onRetry: () async {
                   if (service.projectsLoadFailed) {
                     await service.retryLoadProjects();
@@ -7022,26 +6991,23 @@ class _FolderableList<T> extends StatelessWidget {
     Offset globalPosition,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final action = await SecondaryClickMenu.showItemsAt<String>(
-      context,
-      globalPosition,
-      [
-        if (onSetFolderThumbnail != null)
+    final action =
+        await SecondaryClickMenu.showItemsAt<String>(context, globalPosition, [
+          if (onSetFolderThumbnail != null)
+            PopupMenuItem(
+              value: 'thumbnail',
+              child: Text(l10n.thumbnailChangeAction),
+            ),
+          PopupMenuItem(value: 'rename', child: Text(l10n.commonRename)),
+          const PopupMenuDivider(),
           PopupMenuItem(
-            value: 'thumbnail',
-            child: Text(l10n.thumbnailChangeAction),
+            value: 'delete',
+            child: MenuActionLabel(
+              icon: Icons.delete_outline,
+              label: l10n.homeMoveToTrash,
+            ),
           ),
-        PopupMenuItem(value: 'rename', child: Text(l10n.commonRename)),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'delete',
-          child: MenuActionLabel(
-            icon: Icons.delete_outline,
-            label: l10n.homeMoveToTrash,
-          ),
-        ),
-      ],
-    );
+        ]);
     if (action == null || !context.mounted) return;
     switch (action) {
       case 'thumbnail':
@@ -7091,8 +7057,9 @@ class _FolderableList<T> extends StatelessWidget {
     } catch (error, stackTrace) {
       AppErrorReporter.record(error, stackTrace);
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.homeWorksLoadFailed)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.homeWorksLoadFailed)));
       }
       return;
     }
@@ -7377,8 +7344,9 @@ class _TrashTabState extends State<_TrashTab> {
     final heading = _deletedLabel(record.deletedAt, l10n);
     // 中の作品の名前が複製の名前なら、その印（「(コピー 12)」）も途中で
     // 折り返さない。
-    final detailKeep = {for (final name in projectNames) ...copyMarkParts(name)}
-        .toList();
+    final detailKeep = {
+      for (final name in projectNames) ...copyMarkParts(name),
+    }.toList();
     return _trashCard(
       selectionId: 'trash_folder:$id',
       first: first,
@@ -7744,8 +7712,9 @@ class _TrashTabState extends State<_TrashTab> {
               subtitle,
               keep: [
                 if (subtitleDate != null)
-                  DateFormat.yMd(AppLocalizations.of(context)!.localeName)
-                      .format(subtitleDate),
+                  DateFormat.yMd(
+                    AppLocalizations.of(context)!.localeName,
+                  ).format(subtitleDate),
               ],
             )
           else if (subtitleDate == null)
@@ -8081,8 +8050,9 @@ class _TrashFilesLoading extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: color),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: color),
             ),
           ),
         ],

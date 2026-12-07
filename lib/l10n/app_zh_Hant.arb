@@ -3857,12 +3857,40 @@
   "loginBonusSuccess": "歐泊已領取",
   "loginBonusVisitMissing": "正在確認今日登入",
   "loginBonusSignInPrompt": "登入後即可領取登入獎勵。",
+  "loginBonusMenuItem": "登入獎勵",
+  "@loginBonusMenuItem": {
+    "description": "ホームの引き出し：未ログインのときだけ出す「ログインボーナス」の項目"
+  },
+  "loginBonusSignInInviteTitle": "使用 Google 帳號登入並領取登入獎勵嗎？",
+  "@loginBonusSignInInviteTitle": {
+    "description": "ログインボーナスのログインのお誘い：題"
+  },
+  "loginBonusSignInInviteBody": "登入後，每天進入作品廣場時都可領取歐泊。即使不登入，也可以繪畫和瀏覽廣場。",
+  "@loginBonusSignInInviteBody": {
+    "description": "ログインボーナスのログインのお誘い：本文（広場に入ったときに毎日もらえること、ログインしなくても描ける・見られること）"
+  },
+  "loginBonusSignInInviteSignIn": "使用 Google 帳號登入",
+  "@loginBonusSignInInviteSignIn": {
+    "description": "ログインボーナスのログインのお誘い：「Googleでログイン」のボタン"
+  },
+  "loginBonusSignInInviteSkip": "暫不登入",
+  "@loginBonusSignInInviteSkip": {
+    "description": "ログインボーナスのログインのお誘い：「ログインしない」のボタン"
+  },
   "rewardNavigationExchange": "兌換權益",
   "rewardNavigationHub": "歐泊與獎勵",
   "rewardNavigationEarnTab": "看廣告賺歐泊",
   "rewardNavigationMissions": "任務",
   "rewardNavigationEarn": "免費賺歐泊",
-  "rewardNavigationMembership": "會員狀態",
+  "rewardNavigationMembership": "會員與帳號",
+  "membershipSignOut": "登出",
+  "@membershipSignOut": {
+    "description": "契約状態・アカウント：ログアウトのボタン"
+  },
+  "membershipDeleteAccount": "刪除帳號（退會）",
+  "@membershipDeleteAccount": {
+    "description": "契約状態・アカウント：アカウント削除（退会）のボタン"
+  },
   "rewardNavigationMembershipDetail": "了解 Premium",
   "rewardNavigationMembershipFree": "免費會員",
   "rewardNavigationMembershipMonthly": "Premium 會員（月付）",
@@ -4323,6 +4351,18 @@
   "keyframeRetimePreview": "關鍵影格位置：{before} → {after}",
   "keyframePreviewGestureHint": "拖曳預覽可移動。用雙指捏合或旋轉就能縮放或轉動。",
   "settingsAccountDeletionTitle": "刪除 NIARIM 帳號",
+  "accountDeletionConfirmTitle": "要刪除帳號嗎？",
+  "@accountDeletionConfirmTitle": {
+    "description": "アカウント削除の確かめ：題"
+  },
+  "accountDeletionConfirmBody": "刪除帳號後，將無法使用與該帳號關聯的歐泊、任務和高級會員等內容。此操作無法復原。確認後，將開啟官方網站的手續頁面。",
+  "@accountDeletionConfirmBody": {
+    "description": "アカウント削除の確かめ：本文（何が使えなくなるか、元に戻せないこと、公式サイトの手続きページを開くこと）"
+  },
+  "accountDeletionConfirmButton": "刪除帳號",
+  "@accountDeletionConfirmButton": {
+    "description": "アカウント削除の確かめ：削除のボタン"
+  },
   "settingsAccountDeletionSubtitle": "前往官方網站辦理",
   "settingsAccountDeletionLinkFailed": "無法開啟帳號刪除頁面。",
   "settingsCommerceDisclosure": "特定商業交易法規定之標示",

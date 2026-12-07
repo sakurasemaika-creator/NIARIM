@@ -17982,6 +17982,36 @@ abstract class AppLocalizations {
   /// **'ログインすると、ログインボーナスが受け取れます。'**
   String get loginBonusSignInPrompt;
 
+  /// ホームの引き出し：未ログインのときだけ出す「ログインボーナス」の項目
+  ///
+  /// In ja, this message translates to:
+  /// **'ログインボーナス'**
+  String get loginBonusMenuItem;
+
+  /// ログインボーナスのログインのお誘い：題
+  ///
+  /// In ja, this message translates to:
+  /// **'Googleアカウントでログインしてログインボーナスを受け取りますか？'**
+  String get loginBonusSignInInviteTitle;
+
+  /// ログインボーナスのログインのお誘い：本文（広場に入ったときに毎日もらえること、ログインしなくても描ける・見られること）
+  ///
+  /// In ja, this message translates to:
+  /// **'ログインすると、毎日作品広場に入ったときにオパールがもらえます。ログインしなくても、描くことと作品広場を見ることはできます。'**
+  String get loginBonusSignInInviteBody;
+
+  /// ログインボーナスのログインのお誘い：「Googleでログイン」のボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'Googleでログイン'**
+  String get loginBonusSignInInviteSignIn;
+
+  /// ログインボーナスのログインのお誘い：「ログインしない」のボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'ログインしない'**
+  String get loginBonusSignInInviteSkip;
+
   /// No description provided for @rewardNavigationExchange.
   ///
   /// In ja, this message translates to:
@@ -18015,8 +18045,20 @@ abstract class AppLocalizations {
   /// No description provided for @rewardNavigationMembership.
   ///
   /// In ja, this message translates to:
-  /// **'契約状態'**
+  /// **'契約状態・アカウント'**
   String get rewardNavigationMembership;
+
+  /// 契約状態・アカウント：ログアウトのボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'ログアウト'**
+  String get membershipSignOut;
+
+  /// 契約状態・アカウント：アカウント削除（退会）のボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'アカウント削除（退会）'**
+  String get membershipDeleteAccount;
 
   /// No description provided for @rewardNavigationMembershipDetail.
   ///
@@ -20751,6 +20793,24 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'NIARIMアカウントを削除'**
   String get settingsAccountDeletionTitle;
+
+  /// アカウント削除の確かめ：題
+  ///
+  /// In ja, this message translates to:
+  /// **'アカウントを削除しますか？'**
+  String get accountDeletionConfirmTitle;
+
+  /// アカウント削除の確かめ：本文（何が使えなくなるか、元に戻せないこと、公式サイトの手続きページを開くこと）
+  ///
+  /// In ja, this message translates to:
+  /// **'アカウントを削除すると、オパール・ミッション・プレミアムの契約など、このアカウントに残っているものが使えなくなります。この操作は元に戻せません。確認が終わると、公式サイトの手続きページを開きます。'**
+  String get accountDeletionConfirmBody;
+
+  /// アカウント削除の確かめ：削除のボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'アカウントを削除する'**
+  String get accountDeletionConfirmButton;
 
   /// No description provided for @settingsAccountDeletionSubtitle.
   ///

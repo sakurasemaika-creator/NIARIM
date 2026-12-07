@@ -15,6 +15,7 @@ import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
+import 'account_deletion_confirm_dialog.dart';
 import 'rewards_sign_in_button.dart';
 
 /// Current entitlements are read from the authenticated server; plan details
@@ -276,6 +277,45 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                 // 途中で折らず（320pxで「…詳しく見 / る」と折れた）、韓国語の
                 // 語も途中で折らない（「보 / 기」）。
                 label: messageText(t['membershipDetail'], keepLastPhrase: true),
+              ),
+            ],
+            // ログイン中は、アカウントの操作をここに置く。ログアウトは
+            // 元に戻せるのでそのまま行い、アカウント削除は戻せないので
+            // 手打ちの確かめと赤文字で念入りに確かめてから、公式サイトの
+            // 手続きページを開く。
+            if (_owner != null) ...[
+              const SizedBox(height: 28),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  key: const Key('membershipSignOutButton'),
+                  icon: const Icon(Icons.logout_outlined),
+                  onPressed: () async {
+                    await context.read<GoogleAuthService>().signOut();
+                  },
+                  label: messageText(l10n.membershipSignOut),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  key: const Key('membershipDeleteAccountButton'),
+                  icon: const Icon(Icons.person_remove_outlined),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  onPressed: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (_) => const AccountDeletionConfirmDialog(),
+                    );
+                    if (confirmed == true && context.mounted) {
+                      await openAccountDeletionPage(context);
+                    }
+                  },
+                  label: messageText(l10n.membershipDeleteAccount),
+                ),
               ),
             ],
           ],

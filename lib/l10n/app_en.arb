@@ -3893,12 +3893,40 @@
   "loginBonusSuccess": "Opals claimed",
   "loginBonusVisitMissing": "Checking today’s visit",
   "loginBonusSignInPrompt": "Sign in to claim your login bonus.",
+  "loginBonusMenuItem": "Login bonus",
+  "@loginBonusMenuItem": {
+    "description": "ホームの引き出し：未ログインのときだけ出す「ログインボーナス」の項目"
+  },
+  "loginBonusSignInInviteTitle": "Sign in with your Google account to claim your login bonus?",
+  "@loginBonusSignInInviteTitle": {
+    "description": "ログインボーナスのログインのお誘い：題"
+  },
+  "loginBonusSignInInviteBody": "When you sign in, you receive Opals each day you visit the Work Plaza. You can still draw and browse the plaza without signing in.",
+  "@loginBonusSignInInviteBody": {
+    "description": "ログインボーナスのログインのお誘い：本文（広場に入ったときに毎日もらえること、ログインしなくても描ける・見られること）"
+  },
+  "loginBonusSignInInviteSignIn": "Sign in with Google",
+  "@loginBonusSignInInviteSignIn": {
+    "description": "ログインボーナスのログインのお誘い：「Googleでログイン」のボタン"
+  },
+  "loginBonusSignInInviteSkip": "Not now",
+  "@loginBonusSignInInviteSkip": {
+    "description": "ログインボーナスのログインのお誘い：「ログインしない」のボタン"
+  },
   "rewardNavigationExchange": "Redeem benefits",
   "rewardNavigationHub": "Opals & rewards",
   "rewardNavigationEarnTab": "Watch ads for Opals",
   "rewardNavigationMissions": "Missions",
   "rewardNavigationEarn": "Earn free Opals",
-  "rewardNavigationMembership": "Membership status",
+  "rewardNavigationMembership": "Membership & account",
+  "membershipSignOut": "Sign out",
+  "@membershipSignOut": {
+    "description": "契約状態・アカウント：ログアウトのボタン"
+  },
+  "membershipDeleteAccount": "Delete account",
+  "@membershipDeleteAccount": {
+    "description": "契約状態・アカウント：アカウント削除（退会）のボタン"
+  },
   "rewardNavigationMembershipDetail": "Learn about Premium",
   "rewardNavigationMembershipFree": "Free member",
   "rewardNavigationMembershipMonthly": "Premium (monthly)",
@@ -4366,6 +4394,18 @@
   "keyframeRetimePreview": "Key positions: {before} → {after}",
   "keyframePreviewGestureHint": "Drag the preview to move. Pinch or twist to resize or rotate.",
   "settingsAccountDeletionTitle": "Delete your NIARIM account",
+  "accountDeletionConfirmTitle": "Delete your account?",
+  "@accountDeletionConfirmTitle": {
+    "description": "アカウント削除の確かめ：題"
+  },
+  "accountDeletionConfirmBody": "Deleting your account removes access to the Opals, missions, and premium subscription tied to it. This cannot be undone. After confirming, the procedure page on the official site opens.",
+  "@accountDeletionConfirmBody": {
+    "description": "アカウント削除の確かめ：本文（何が使えなくなるか、元に戻せないこと、公式サイトの手続きページを開くこと）"
+  },
+  "accountDeletionConfirmButton": "Delete account",
+  "@accountDeletionConfirmButton": {
+    "description": "アカウント削除の確かめ：削除のボタン"
+  },
   "settingsAccountDeletionSubtitle": "Continue on the official website",
   "settingsAccountDeletionLinkFailed": "Could not open the account deletion page.",
   "settingsCommerceDisclosure": "Legal Notice (Specified Commercial Transactions Act)",
