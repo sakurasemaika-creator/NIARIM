@@ -79,10 +79,26 @@ Official source: https://developers.google.com/youtube/terms/developer-policies
 |---|---|---|
 | Google Mobile Ads / AdMob | google_mobile_ads, UMP consent gate, rewarded ads, banner ads | Advertising ID and other device/diagnostic data, purposes, personalization/consent choices, sharing, retention and deletion options. |
 | Google Sign-In | google_sign_in | Identity/account data the SDK transmits, and the relationship between the Google identity and NIARIM's backend records. |
-| Firebase Cloud Messaging | firebase_messaging | Device token, delivery metadata and any diagnostic data sent by the SDK. |
+| Firebase Cloud Messaging + Firebase Installations | `firebase_messaging 16.7.1` (Firebase Installations is a transitive Android dependency) | FCM/Installations may automatically collect the app version, per-installation Firebase Installation ID (FID), and Firebase user agent (OS/device metadata, app install source, Firebase SDK names/versions). The FCM notification token is generated/registered only after a signed-in user enables Work Plaza notifications. Review how each item is classified in the current Play form. |
 | Google Play Billing | in_app_purchase | Purchase and subscription information transmitted through Google Play; distinguish payment data held by Google from purchase tokens and entitlement data held by NIARIM. |
 | YouTube Data API | Explicit upload and video-management flows | User-initiated video upload, channel metadata, permissions/scopes and data exchanged with Google/YouTube. |
 | GitHub font download | Manual font download from Settings | IP address and requested font file metadata at download time. This is user-initiated; no artwork is sent. |
+
+## SDK versions and Firebase opt-in behavior
+
+The locked Flutter dependencies reviewed on 2026-12-07 include:
+
+- Google Mobile Ads Flutter plugin: `google_mobile_ads 7.0.0`.
+- Firebase Core: `firebase_core 4.15.2`.
+- Firebase Cloud Messaging: `firebase_messaging 16.7.1` (Firebase Installations is a transitive Android dependency).
+- Google Sign-In: `google_sign_in 7.2.0`.
+- Google Play Billing: `in_app_purchase 3.3.0`.
+
+Google's current Firebase Android disclosure lists app version and Firebase user agent for Cloud Messaging, and Firebase Installation ID plus Firebase user agent for Firebase Installations. The user agent can contain OS version, device name/model/brand/form factor, app installation source, and Firebase SDK names/versions. Google says the FID identifies an app installation, not uniquely a person or physical device, and the user agent is used internally without linkage to a user ID or device ID. These SDK disclosures are separate from the per-device FCM notification token, which NIARIM requests only after a signed-in user enables Work Plaza notifications. The main Android manifest explicitly sets FCM auto-init to false and disables Firebase Analytics collection; Firebase Analytics is not present in the current locked dependency graph.
+
+When a signed-in user turns notifications off, NIARIM sends an authenticated request to remove the server-side token immediately. On sign-out, NIARIM disables FCM auto-init and deletes the device-side FCM token; because the app no longer has the signed-in API credential, a server-side token record may remain until FCM reports it invalid on a later send or until its 180-day TTL expires. Account erasure removes the user's linked device token records as part of the server-side deletion process.
+
+Google's SDK disclosures describe the latest release of each SDK. Verify the exact native Android SDK versions included in the release AAB before finalizing Play Console answers.
 
 ## Local-only data to distinguish from off-device collection
 
@@ -98,5 +114,7 @@ NIARIM's drawing projects, frame data, local fonts/materials/brushes and ordinar
 - [ ] Reopen the form after any SDK or backend change that affects data collection.
 
 Official Google guidance:
+- Google Mobile Ads SDK Data safety disclosure: https://developers.google.com/admob/android/privacy/play-data-disclosure
+- Firebase Android SDK Data safety disclosure: https://firebase.google.com/docs/android/play-data-disclosure
 - Data safety form: https://support.google.com/googleplay/android-developer/answer/10787469
 - User Data policy and account deletion: https://support.google.com/googleplay/android-developer/answer/10144311
