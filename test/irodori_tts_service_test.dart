@@ -180,9 +180,11 @@ void main() {
         final backup = File('${directory.path}/${IrodoriTtsService.voiceFileName}.old');
         final staging = File('${directory.path}/${IrodoriTtsService.voiceFileName}.new');
         final reference = File('${directory.path}/voice_reference_123456_1.wav');
+        final unrelated = File('${directory.path}/voice_reference_notes.wav');
         await backup.writeAsBytes([0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
         await staging.writeAsBytes([0x47, 0x47, 0x55, 0x46, 9, 9, 9, 9]);
         await reference.writeAsBytes([1, 2, 3]);
+        await unrelated.writeAsBytes([4, 5, 6]);
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {
           if (call.method == 'getStorageDirectory') return directory.path;
@@ -194,6 +196,7 @@ void main() {
         expect(await backup.exists(), isFalse);
         expect(await staging.exists(), isFalse);
         expect(await reference.exists(), isFalse);
+        expect(await unrelated.exists(), isTrue);
         expect(await profile.readAsBytes(), [0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
       } finally {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
