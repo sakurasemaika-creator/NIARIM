@@ -1,5 +1,9 @@
 name: Irodori Flutter and Android app verification
 
+concurrency:
+  group: irodori-flutter-verify-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
@@ -7,6 +11,9 @@ on:
     paths:
       - "lib/services/irodori_tts_service.dart"
       - "lib/screens/timeline/timeline_screen.dart"
+      - "lib/screens/settings/irodori_voice_setup_screen.dart"
+      - "lib/screens/settings/settings_screen.dart"
+      - "lib/router.dart"
       - "lib/l10n/*.arb"
       - "test/irodori_tts_service_test.dart"
       - "test/timeline_read_aloud_dialog_test.dart"
@@ -52,6 +59,9 @@ jobs:
           flutter analyze --no-pub
           lib/services/irodori_tts_service.dart
           lib/screens/timeline/timeline_screen.dart
+          lib/screens/settings/irodori_voice_setup_screen.dart
+          lib/screens/settings/settings_screen.dart
+          lib/router.dart
           test/irodori_tts_service_test.dart
           test/timeline_read_aloud_dialog_test.dart
           --no-fatal-infos
