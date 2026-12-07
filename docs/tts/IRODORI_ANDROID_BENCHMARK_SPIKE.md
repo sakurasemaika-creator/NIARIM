@@ -83,7 +83,7 @@ voice fileは同一codecのSmall-MF / Small間で共有可能。参照音声は�
 4. voice file作成、選択した品質モデルのロード、voice登録、WAV生成、model unloadをKotlin/JNI側へ実装する。参照WAVはアプリ内の一時領域へコピーし、生成後に削除する。モデルダウンロードには進捗表示を付ける。
 5. 出力は48kHz mono WAVとして既存の素材登録フローへ渡す。タイムラインの読み上げダイアログと素材登録経路への接続、およびプロファイル不在時・非対応ABI・低メモリ時のAndroidシステムTTSへのフォールバックを実装済み。
 6. 端末のRAM、空き容量、ABI、model load実績、thermal status、ウォームアップ実績を使うTTS専用利用可否判定を用意する。既存PerformanceServiceのCPUコア数プリセットだけで判定しない。
-7. 低メモリ・非対応端末・モデル取得失敗時はアプリを落とさず、既存AndroidシステムTTSへフォールバックする。
+7. 低メモリ・非対応ABI・固定プロファイル未設定時は、既存AndroidシステムTTSへ切り替える。モデルのダウンロード・ロード・生成に失敗した場合は読み上げダイアログ内にエラーを表示して再試行できるが、現状は自動でシステムTTSへ切り替えない。
 8. R8有効release build、JNI load、model load/unload、連続生成、OOM・クラッシュを確認する。
 
 ## Rust / ONNX Runtimeは代替候補として保持
@@ -165,12 +165,14 @@ revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
 - [x] 本人の参照音声からvoice fileを作成するdebug-only helperを追加（1〜32 WAV、端末内コピーを作成後削除）
 - [x] タイムライン読み上げダイアログ・素材登録・AndroidシステムTTSフォールバックへ接続
 - [x] メモリ/ABI判定とモデルダウンロード進捗表示を追加
+- [x] 参照WAVのRIFF/WAVEヘッダー解析と合計120秒上限の事前検証、境界テストを追加
 - [x] Flutter解析・Irodoriモデル設定テスト・タイムライン読み上げ回帰テストをCIで通過
 - [x] ARM64 JNI本体とx86_64フォールバックJNIのAndroid NDKビルドをCIで通過
 - [x] GradleのCMake targetをJNI共有ライブラリに限定し、host CLI / checksのビルドを回避する設定を追加
 - [x] 参照音声から作成したGGUF固定プロファイルのSAF書き出しを追加
 - [x] ローカル非公開assetへのprofile配置スクリプトとrelease時のGGUF検証を追加
 - [x] Gradle経由のAndroid debug APKビルドと成果物アップロードをCIで確認（run `47759751138`）
+- [x] プロファイル未設定時のReleaseビルド拒否と、CI専用プロファイル/一時鍵でR8 Releaseを検査するworkflowを追加（CI実行結果待ち）
 - [ ] CoeFontから元録音を受け取れるか確認し、本人の参照音声からvoice fileを作成する
 - [ ] Galaxy実機で音声生成・プロジェクト保存/再読込・再生・書き出しを確認
 - [ ] 同一端末で標準/高品質の速度・RAM・音質を比較（両モデルのアプリ統合は済み、実機測定待ち）
