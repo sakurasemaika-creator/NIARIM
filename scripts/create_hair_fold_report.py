@@ -24,7 +24,7 @@ def main():
     parser.add_argument("--revision", default="curve-tip-fix")
     parser.add_argument("--baseline-revision", default="939f23cf")
     args = parser.parse_args()
-    font = Path(__file__).resolve().parents[1] / "assets/fonts/NotoSerifJP.ttf"
+    font = Path(__file__).resolve().parents[1] / "assets/fonts/HakkouMincho.ttf"  # 源ノ明朝は同梱をやめたため白光明朝を使う（2026-12-07）
     pdfmetrics.registerFont(TTFont("JP", str(font)))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     width, height = 842, 595

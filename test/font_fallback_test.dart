@@ -3,8 +3,11 @@
 //
 // くらむぼん（8,262文字）は改変元のDela Gothic One（9,030文字）より収録
 // 文字が少なく、未収録の文字はそのままだと豆腐（□）になる。テーマ側の
-// fontFamilyFallbackで「Dela Gothic One → Noto Serif JP」の順に補うよう
-// 配線しているため、それが将来壊れないよう固定する。
+// fontFamilyFallbackで「Dela Gothic One → 白光明朝」の順に補うよう
+// 配線しているため、それが将来壊れないよう固定する。白光明朝は以前の
+// 改変元である源ノ明朝（Noto Serif JP）と収録文字が完全に一致するため、
+// 源ノ明朝の代わりに白光明朝が補う（源ノ明朝は同梱をやめ、2026-12-07に
+// オンデマンド化した）。
 //
 // 判定方法：フォールバックが効いていれば、補完側フォントで直接描いた場合と
 // 同じ字幅になる。効いていなければ豆腐（.notdef）の幅になり一致しない。
@@ -47,14 +50,13 @@ void main() {
   setUpAll(() async {
     await loadFont('Kuramubon', 'assets/fonts/Kuramubon.otf');
     await loadFont('DelaGothicOne', 'assets/fonts/DelaGothicOne-Regular.ttf');
-    await loadFont('NotoSerifJP', 'assets/fonts/NotoSerifJP.ttf');
     await loadFont('HakkouMincho', 'assets/fonts/HakkouMincho.ttf');
   });
 
   // くらむぼんに無く、改変元のDela Gothic Oneにある文字。
   const inDelaOnly = '〖';
-  // くらむぼんにもDela Gothic Oneにも無く、Noto Serif JPにある文字。
-  const inNotoOnly = '丂';
+  // くらむぼんにもDela Gothic Oneにも無く、白光明朝にある文字。
+  const inHakkouOnly = '丂';
 
   test('代替フォント列が改変元フォントを先頭に持つ', () {
     expect(
@@ -64,8 +66,8 @@ void main() {
     );
     expect(
       kBodyFontFallback,
-      contains('NotoSerifJP'),
-      reason: '白光明朝の補完には改変元のNoto Serif JPを含める',
+      contains('HakkouMincho'),
+      reason: '白光明朝の補完には白光明朝そのものを含める（源ノ明朝と収録文字が一致するため）',
     );
   });
 
@@ -92,19 +94,19 @@ void main() {
     );
   });
 
-  testWidgets('本文用スタックではDela Gothic Oneにも無い文字がNoto Serif JPで補われる', (
+  testWidgets('本文用スタックではDela Gothic Oneにも無い文字が白光明朝で補われる', (
     WidgetTester tester,
   ) async {
     final fallbackWidth = widthOf(
-      inNotoOnly,
+      inHakkouOnly,
       'Kuramubon',
       fallback: kBodyFontFallback,
     );
-    final directWidth = widthOf(inNotoOnly, 'NotoSerifJP');
+    final directWidth = widthOf(inHakkouOnly, 'HakkouMincho');
     expect(
       fallbackWidth,
       closeTo(directWidth, 0.5),
-      reason: 'Noto Serif JPで描いた場合と字幅が一致しない＝補われていない',
+      reason: '白光明朝で描いた場合と字幅が一致しない＝補われていない',
     );
   });
 

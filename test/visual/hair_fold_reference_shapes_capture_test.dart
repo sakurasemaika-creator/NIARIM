@@ -45,8 +45,8 @@ List<ui.Offset> taperedWave() => [
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
-    final loader = FontLoader('NotoSerifJP')
-      ..addFont(rootBundle.load('assets/fonts/NotoSerifJP.ttf'));
+    final loader = FontLoader('HakkouMincho')
+      ..addFont(rootBundle.load('assets/fonts/HakkouMincho.ttf'));
     await loader.load();
   });
   final hair = brushExtensionPresets().singleWhere((b) => b.id == 'Brush0023');

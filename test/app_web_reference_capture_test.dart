@@ -102,7 +102,7 @@ void main() {
       await Future.wait([
         loadFamily('HakkouMincho', 'assets/fonts/HakkouMincho.ttf'),
         loadFamily('Kuramubon', 'assets/fonts/Kuramubon.otf'),
-        loadFamily('NotoSerifJP', 'assets/fonts/NotoSerifJP.ttf'),
+        loadFamily('HakkouMincho', 'assets/fonts/HakkouMincho.ttf'),
         loadFamily('FontAwesomeSolid', 'fa-solid-900.ttf'),
         loadFamily('FontAwesomeRegular', 'fa-regular-400.ttf'),
         loadFamily('FontAwesomeBrands', 'fa-brands-400.ttf'),

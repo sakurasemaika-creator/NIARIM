@@ -56,15 +56,6 @@ License     : This Font Software is licensed under the SIL Open Font License,
 License URL : https://scripts.sil.org/OFL
 
 
---- assets/fonts/NotoSerifJP.ttf（Noto Serif JP / テキストツール同梱フォント）---
-Family      : Noto Serif JP ExtraLight
-Copyright   : (c) 2017-2024 Adobe (http://www.adobe.com/).
-License     : This Font Software is licensed under the SIL Open Font License,
-              Version 1.1. This license is available with a FAQ at:
-              https://openfontlicense.org
-License URL : https://openfontlicense.org
-
-
 --- assets/fonts/NotoSerifKRSubset.ttf / NotoSerifSCSubset.ttf
     （韓国語・中国語（簡体字・繁体字）の本文用。Noto Serif KR / Noto Serif SC のサブセット）---
 --- assets/fonts/NotoSansKRBlackSubset.ttf / NotoSansSCBlackSubset.ttf

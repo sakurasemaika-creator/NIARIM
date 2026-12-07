@@ -72,7 +72,7 @@ Future<Uint8List> capture(
     ..drawColor(const ui.Color(0xffedf1f5), ui.BlendMode.src);
   final paragraph =
       (ui.ParagraphBuilder(
-              ui.ParagraphStyle(fontSize: 23, fontFamily: 'NotoSerifJP'),
+              ui.ParagraphStyle(fontSize: 23, fontFamily: 'HakkouMincho'),
             )
             ..pushStyle(ui.TextStyle(color: const ui.Color(0xff182233)))
             ..addText(name))
@@ -96,8 +96,8 @@ Future<Uint8List> capture(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
-    final loader = FontLoader('NotoSerifJP')
-      ..addFont(rootBundle.load('assets/fonts/NotoSerifJP.ttf'));
+    final loader = FontLoader('HakkouMincho')
+      ..addFont(rootBundle.load('assets/fonts/HakkouMincho.ttf'));
     await loader.load();
   });
   final presets = brushExtensionPresets();

@@ -191,7 +191,7 @@ void main() {
       expect(texts().map((layer) => layer.id), orderedEquals(priorTextIds));
       history.redo();
       expect(texts().map((layer) => layer.id), orderedEquals(addedIds));
-      // The edit panel opens on the text: choose the bundled 源ノ明朝 (the
+      // The edit panel opens on the text: choose the bundled 白光明朝 (the
       // test has no system fonts, so the captures show the letters).
       await tester.tap(find.byType(TextFontField));
       await tester.pumpAndSettle();

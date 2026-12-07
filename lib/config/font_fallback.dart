@@ -51,15 +51,18 @@ import 'package:flutter/widgets.dart';
 /// - `DelaGothicOne`：白光明朝に無い拡張ラテン254文字（Ą ć Č İ 等）を補う。
 ///   白光明朝が取りこぼす文字はちょうどこの254文字だけなので、先頭に
 ///   置いても「セリフ体で出せる文字がゴシック体になる」ことは起こらない。
-/// - `NotoSerifJP`：白光明朝の改変元。実測では収録文字が完全に一致して
-///   おり、白光明朝が主フォントの文では補える文字は無い（その文の列
-///   [bodyFontFallbackFor]からは外してある）。主フォントを別の書体にした
-///   文（[fallbackUnderOtherFamily]）と、Noto Serif JPを主にした文の補完に使う。
+/// - `HakkouMincho`：白光明朝そのもの。以前はここに改変元のNoto Serif JP
+///   （源ノ明朝）が入っていたが、実測では収録文字が白光明朝と完全に一致
+///   しており、源ノ明朝は同梱をやめた（2026-12-07）。主フォントを別の書体
+///   にした文（[fallbackUnderOtherFamily]）では、源ノ明朝が描いていた字を
+///   白光明朝が同じ字形の範囲で受け持つ。源ノ明朝を主にした文（以前の作品
+///   のテキスト等）は、描くときに白光明朝へ読み替える
+///   （lib/engine/text_render.dart の _renderFontFamily を参照）。
 /// - `NotoSerifKRSubset` / `NotoSerifSCSubset`：ハングル・簡体字。
 ///   本文と同じSource Han Serif系なので混植しても継ぎ目が出ない。
 const List<String> kBodyFontFallback = <String>[
   'DelaGothicOne',
-  'NotoSerifJP',
+  'HakkouMincho',
   'NotoSerifKRSubset',
   'NotoSerifSCSubset',
 ];
@@ -85,7 +88,6 @@ const List<String> kHeadingFontFallback = <String>[
 const List<String> kChineseBodyFontFallback = <String>[
   'HakkouMincho',
   'DelaGothicOne',
-  'NotoSerifJP',
   'NotoSerifKRSubset',
 ];
 
@@ -99,7 +101,6 @@ const List<String> kChineseBodyFontFallback = <String>[
 const List<String> kKoreanBodyFontFallback = <String>[
   'HakkouMincho',
   'DelaGothicOne',
-  'NotoSerifJP',
   'NotoSerifSCSubset',
 ];
 
@@ -122,11 +123,11 @@ String bodyFontFamilyFor(Locale? locale) => switch (locale?.languageCode) {
 
 /// 表示言語[locale]の本文の代替フォント列（[bodyFontFamilyFor]と組で使う）。
 ///
-/// 主フォントの白光明朝（中国語・韓国語では列の先頭）はNoto Serif JPと
-/// 収録文字が完全に一致するので、Noto Serif JPが描く字は無い。それでも列に
-/// 名前があると、その列で最初に文を並べたときに書体のデータ（約13.6MB）が
-/// 読み込まれ、アプリを閉じるまでメモリに残る。描く字が変わらないよう、
-/// この列からだけ外してある（`test/font_fallback_memory_test.dart`）。
+/// 主フォントの白光明朝（中国語・韓国語では列の先頭）は、以前の改変元で
+/// あるNoto Serif JP（源ノ明朝）と収録文字が完全に一致する。源ノ明朝は
+/// 同梱をやめた（2026-12-07）ため、どの列にも名前は無い。源ノ明朝を主に
+/// した文（以前の作品のテキスト等）は、描くときに白光明朝へ読み替える
+/// （lib/engine/text_render.dart の _renderFontFamily を参照）。
 List<String> bodyFontFallbackFor(Locale? locale) =>
     switch (locale?.languageCode) {
       'zh' => _chineseBodyFallbackUnderBodyFont,
@@ -153,9 +154,9 @@ const List<String> _koreanBodyFallbackUnderBodyFont = <String>[
 ];
 
 /// 本文の書式を受け継いで、主フォントだけを別の書体（monospace等）にした
-/// 文の代替フォント列。[inherited]が[bodyFontFallbackFor]の列なら、外した
-/// Noto Serif JPを戻した元の列（[kBodyFontFallback]等）を返す。別の書体には
-/// 無い字をNoto Serif JPが描くことがあるため。それ以外の列はそのまま返す。
+/// 文の代替フォント列。[inherited]が[bodyFontFallbackFor]の列なら、主フォント
+/// （白光明朝）を含めた元の列（[kBodyFontFallback]等）を返す。別の書体には
+/// 無い字を白光明朝が描くことがあるため。それ以外の列はそのまま返す。
 List<String>? fallbackUnderOtherFamily(List<String>? inherited) {
   if (inherited == null) return null;
   for (final (underBody, full) in const [

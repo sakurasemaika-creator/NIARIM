@@ -117,7 +117,6 @@ Set<int> _format12(ByteData b, int o) {
 const Map<String, String> _fontFiles = {
   'HakkouMincho': 'assets/fonts/HakkouMincho.ttf',
   'Kuramubon': 'assets/fonts/Kuramubon.otf',
-  'NotoSerifJP': 'assets/fonts/NotoSerifJP.ttf',
   'DelaGothicOne': 'assets/fonts/DelaGothicOne-Regular.ttf',
   'NotoSerifKRSubset': 'assets/fonts/NotoSerifKRSubset.ttf',
   'NotoSerifSCSubset': 'assets/fonts/NotoSerifSCSubset.ttf',

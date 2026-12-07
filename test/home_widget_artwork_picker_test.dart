@@ -230,7 +230,7 @@ void main() {
       await Future.wait([
         loadFamily('HakkouMincho', 'assets/fonts/HakkouMincho.ttf'),
         loadFamily('Kuramubon', 'assets/fonts/Kuramubon.otf'),
-        loadFamily('NotoSerifJP', 'assets/fonts/NotoSerifJP.ttf'),
+        loadFamily('HakkouMincho', 'assets/fonts/HakkouMincho.ttf'),
         loadSdkMaterialIcons(),
       ]);
     });

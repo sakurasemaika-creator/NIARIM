@@ -14,8 +14,8 @@ import 'package:niarim/screens/canvas/widgets/brush_extension_settings.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
-    final loader = FontLoader('NotoSerifJP')
-      ..addFont(rootBundle.load('assets/fonts/NotoSerifJP.ttf'));
+    final loader = FontLoader('HakkouMincho')
+      ..addFont(rootBundle.load('assets/fonts/HakkouMincho.ttf'));
     await loader.load();
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
@@ -39,7 +39,7 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(
-            fontFamily: 'NotoSerifJP',
+            fontFamily: 'HakkouMincho',
             colorSchemeSeed: const Color(0xff7459b8),
           ),
           home: Scaffold(
@@ -125,7 +125,7 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             theme: ThemeData(
-              fontFamily: 'NotoSerifJP',
+              fontFamily: 'HakkouMincho',
               colorSchemeSeed: const Color(0xff7459b8),
             ),
             home: Scaffold(

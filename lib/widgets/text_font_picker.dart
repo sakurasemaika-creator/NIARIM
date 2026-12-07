@@ -32,6 +32,11 @@ String textFontNameOf(
   String family,
 ) {
   if (family == kStandardTextFontFamily) return l10n.canvasTextStandardFont;
+  // 同梱をやめた源ノ明朝（2026-12-07、オンデマンド化）。以前の作品で
+  // 選んだ文字は白光明朝で描くが、欄に表示する名前は今までどおり
+  // 「源ノ明朝」にする（カタログの「Noto Serif JP ExtraLight」が
+  // 同じ太さの書体）。
+  if (family == 'NotoSerifJP') return l10n.textFontBundledNotoSerifJp;
   for (final bundled in kBundledFonts) {
     if (bundled.family == family) return bundled.nameIn(l10n);
   }

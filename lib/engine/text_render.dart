@@ -14,6 +14,16 @@ final RegExp _rubyPattern = RegExp(r'\{([^{}|]+)\|([^{}|]+)\}');
 /// TextObjectをキャンバスサイズのRGBAバッファへ焼き込む。編集時のみ文字情報を
 /// 保持し、表示・書き出し時はこの結果（キャッシュ画像）を使うというラスター専用
 /// アプリの方針に沿う。横書き・縦書きの両方に対応する。
+///
+/// [family]を描くときに使う書体へ読み替える。同梱をやめた源ノ明朝
+/// （'NotoSerifJP'、太さ200のExtraLight）は、収録文字が白光明朝と完全に
+/// 一致するため、白光明朝で描く。以前の作品で源ノ明朝を選んだ文字も、
+/// 同じ字が出る（太さだけ白光明朝の600になる。まったく同じ太さで描き
+/// たいときは、カタログの「Noto Serif JP ExtraLight」をダウンロードして
+/// 選び直す）。それ以外の書体はそのまま返す。
+String _renderFontFamily(String family) =>
+    family == 'NotoSerifJP' ? 'HakkouMincho' : family;
+
 /// [pixelMode]がtrueの場合、ラスタライズ後にアンチエイリアスを除去する
 /// （呼び出し元でFontService.pixelModeForFamily(text.fontFamily)の結果を
 /// 渡す想定。ドットフォントをにじませずくっきり表示するための設定で、
@@ -126,7 +136,7 @@ Future<Uint8List?> _rasterizeHorizontalSimple(
   final style = ui.TextStyle(
     color: text.color.withValues(alpha: text.color.a * text.opacity),
     fontSize: text.fontSize,
-    fontFamily: text.fontFamily,
+    fontFamily: _renderFontFamily(text.fontFamily),
     fontStyle: fontStyle,
     fontWeight: fontWeight,
     letterSpacing: text.letterSpacing,
@@ -166,7 +176,7 @@ Future<Uint8List?> _rasterizeHorizontalSimple(
       final outlineStyle = ui.TextStyle(
         foreground: paint,
         fontSize: text.fontSize,
-        fontFamily: text.fontFamily,
+        fontFamily: _renderFontFamily(text.fontFamily),
         fontStyle: fontStyle,
         fontWeight: fontWeight,
         letterSpacing: text.letterSpacing,
@@ -235,7 +245,7 @@ Future<Uint8List?> _rasterizeHorizontalWithRuby(
         color: paint == null ? color : null,
         foreground: paint,
         fontSize: size ?? text.fontSize,
-        fontFamily: text.fontFamily,
+        fontFamily: _renderFontFamily(text.fontFamily),
         fontStyle: fontStyle,
         fontWeight: fontWeight,
       );
@@ -447,7 +457,7 @@ Future<Uint8List?> _rasterizeVertical(
         color: paint == null ? color : null,
         foreground: paint,
         fontSize: size ?? text.fontSize,
-        fontFamily: text.fontFamily,
+        fontFamily: _renderFontFamily(text.fontFamily),
         fontStyle: fontStyle,
         fontWeight: fontWeight,
       );

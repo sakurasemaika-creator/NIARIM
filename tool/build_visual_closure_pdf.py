@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "visual-closure"
-FONT = ROOT / "assets" / "fonts" / "NotoSerifJP.ttf"
+FONT = ROOT / "assets" / "fonts" / "HakkouMincho.ttf"  # 源ノ明朝は同梱をやめたため白光明朝を使う（2026-12-07）
 PAGE_W, PAGE_H = 1654, 2339  # A4 at 200 dpi
 MARGIN = 60
 ROW_H = 300

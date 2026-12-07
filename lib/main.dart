@@ -70,7 +70,6 @@ StartupStepHook? _debugStartupFailure(int attempt) {
   };
 }
 
-
 /// Register the on-device Irodori model/runtime notices in Flutter's standard
 /// open-source license page. The full license texts and required copyright
 /// notices are kept as a single human-readable asset.
@@ -87,7 +86,7 @@ void _registerIrodoriTtsLicenses() {
   });
 }
 
-/// 同梱フォント（白光明朝・くらむぼん・Noto Serif JP。いずれもSIL Open
+/// 同梱フォント（白光明朝・くらむぼん。いずれもSIL Open
 /// Font License 1.1）の著作権表示とライセンス本文を、Flutter標準の
 /// ライセンス一覧（設定 → 利用規約・ライセンス → オープンソース
 /// ライセンス）へ登録する。
@@ -104,7 +103,6 @@ void _registerBundledFontLicenses() {
     yield LicenseEntryWithLineBreaks(const [
       'HakkouMincho',
       'Kuramubon',
-      'Noto Serif JP',
       'Dela Gothic One',
       'Noto Serif KR / SC',
       'Noto Sans KR / SC',

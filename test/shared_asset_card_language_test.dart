@@ -163,7 +163,7 @@ void main() {
   testWidgets('7言語で作ったカードの文は、どれも枠の中に収まる（…で切らない）・'
       '同梱フォントに字がある', (tester) async {
     await loadAppFonts(tester);
-    final card = coverageOf(['NotoSerifJP', ...kBodyFontFallback]);
+    final card = coverageOf(['HakkouMincho', ...kBodyFontFallback]);
     final problems = <String>[];
     for (final locale in AppLocalizations.supportedLocales) {
       final l10n = lookupAppLocalizations(locale);

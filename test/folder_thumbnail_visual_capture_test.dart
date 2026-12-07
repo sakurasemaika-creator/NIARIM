@@ -89,7 +89,7 @@ void main() {
           child: MaterialApp(
             theme: ThemeData(
               fontFamily: 'HakkouMincho',
-              fontFamilyFallback: const ['NotoSerifJP'],
+              fontFamilyFallback: const ['DelaGothicOne'],
             ),
             locale: const Locale('ja'),
             supportedLocales: AppLocalizations.supportedLocales,

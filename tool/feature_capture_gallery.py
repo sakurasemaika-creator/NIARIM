@@ -34,7 +34,7 @@ EXCLUDED_FILTER_IDS = set()
 EXCLUDED_KINDS = set()
 
 HEADING_FONT = ROOT / "assets/fonts/Kuramubon.otf"
-BODY_FONT = ROOT / "assets/fonts/NotoSerifJP.ttf"
+BODY_FONT = ROOT / "assets/fonts/HakkouMincho.ttf"  # 源ノ明朝は同梱をやめたため白光明朝を使う（2026-12-07）
 PAGE_W, PAGE_H = 1754, 1240  # A4 landscape at 150 dpi
 CARD_W, CARD_H = 817, 520
 INK = "#253047"

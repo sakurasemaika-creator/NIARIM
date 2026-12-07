@@ -61,10 +61,12 @@ void main() {
     final text = await rootBundle.loadString(
       'assets/licenses/FONT_LICENSES.txt',
     );
-    // 3書体すべての著作権表示が含まれていること。
+    // 同梱フォントの著作権表示が含まれていること。源ノ明朝（Noto Serif JP）
+    // は同梱をやめ、オンデマンドダウンロードへ移した（2026-12-07）。その
+    // ライセンス文はダウンロード時に取得して端末へ保存する
+    // （FontService.downloadCatalogFont）。
     expect(text, contains('HakkouMincho'));
     expect(text, contains('Kuramubon.otf'));
-    expect(text, contains('NotoSerifJP.ttf'));
     expect(text, contains('DelaGothicOne-Regular.ttf'));
     expect(text, contains('NotoSerifKRSubset.ttf'));
     expect(text, contains('NotoSansKRBlackSubset.ttf'));
@@ -95,7 +97,6 @@ void main() {
       yield LicenseEntryWithLineBreaks(const [
         'HakkouMincho',
         'Kuramubon',
-        'Noto Serif JP',
         'Dela Gothic One',
         'Noto Serif KR / SC',
         'Noto Sans KR / SC',
@@ -109,7 +110,6 @@ void main() {
       containsAll([
         'HakkouMincho',
         'Kuramubon',
-        'Noto Serif JP',
         'Dela Gothic One',
         'Noto Serif KR / SC',
         'Noto Sans KR / SC',

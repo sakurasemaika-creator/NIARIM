@@ -93,7 +93,7 @@ void main() {
         theme: ThemeData(
           useMaterial3: true,
           fontFamily: 'HakkouMincho',
-          fontFamilyFallback: const ['NotoSerifJP'],
+          fontFamilyFallback: const ['DelaGothicOne'],
         ),
         home: Scaffold(
           appBar: AppBar(title: const Text('作品をつくる')),

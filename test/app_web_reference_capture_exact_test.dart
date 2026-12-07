@@ -94,7 +94,7 @@ void main() {
       await Future.wait([
         family('HakkouMincho', 'assets/fonts/HakkouMincho.ttf'),
         family('Kuramubon', 'assets/fonts/Kuramubon.otf'),
-        family('NotoSerifJP', 'assets/fonts/NotoSerifJP.ttf'),
+        family('HakkouMincho', 'assets/fonts/HakkouMincho.ttf'),
         loadSdkMaterialIcons(),
       ]);
     });

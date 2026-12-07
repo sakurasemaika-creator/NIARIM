@@ -68,9 +68,7 @@ void main() {
         ..addFont(rootBundle.load('assets/fonts/HakkouMincho.ttf'));
       final kuramubon = FontLoader('Kuramubon')
         ..addFont(rootBundle.load('assets/fonts/Kuramubon.otf'));
-      final noto = FontLoader('NotoSerifJP')
-        ..addFont(rootBundle.load('assets/fonts/NotoSerifJP.ttf'));
-      await Future.wait([hakkou.load(), kuramubon.load(), noto.load()]);
+      await Future.wait([hakkou.load(), kuramubon.load()]);
     });
 
     final screenshotKey = GlobalKey();

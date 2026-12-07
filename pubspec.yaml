@@ -165,22 +165,22 @@ flutter:
     - family: Kuramubon
       fonts:
         - asset: assets/fonts/Kuramubon.otf
-    # 白光明朝のフォールバック用（源ノ明朝相当。GoogleがSource Han Serifを
-    # ベースにビルドしたNoto Serif JP、SIL Open Font License 1.1）。常時
-    # 必要なため同梱し、テキストツールの選択肢としても使用する。
+    # 白光明朝のフォールバック用だった源ノ明朝（Noto Serif JP、SIL Open Font
+    # License 1.1）は、実測では白光明朝と収録文字が完全に一致しており、
+    # 本文のフォールバックとしては何も補っていなかったため、同梱をやめた
+    # （2026-12-07）。テキストツールではカタログの「Noto Serif JP」
+    # の太さ違い（ExtraLightが同梱していたものと同じ太さ）から
+    # ダウンロードして使える（lib/models/downloadable_font.dart参照）。
     # それ以外のテキストツール用フリーフォント（旧NotoSansJP・
     # MPLUSRounded1c・MochiyPopOne・YuseiMagic・HachiMaruPop・ReggaeOne）は
     # 初期インストール容量を抑えるため同梱をやめ、設定画面「フォント管理」
     # からのオンデマンドダウンロード方式へ移行した
     # （lib/models/downloadable_font.dart参照）。
-    - family: NotoSerifJP
-      fonts:
-        - asset: assets/fonts/NotoSerifJP.ttf
     # くらむぼんのフォールバック用（くらむぼんの改変元であるDela Gothic One。
     # SIL Open Font License 1.1）。くらむぼんは8,262文字しか収録しておらず、
     # 未収録の文字は豆腐（□）になってしまう。改変元のDela Gothic Oneは
     # 9,030文字を収録しており、くらむぼんに無い1,456文字を見た目の近い
-    # 字形で補える。それでも足りない分はNotoSerifJPが受け持つ
+    # 字形で補える。それでも足りない分は白光明朝が受け持つ
     # （lib/config/font_fallback.dart参照）。
     - family: DelaGothicOne
       fonts:

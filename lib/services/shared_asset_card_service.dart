@@ -952,7 +952,7 @@ class SharedAssetCardService {
               style: const TextStyle(
                 color: Color(0xff343c55),
                 fontSize: 36,
-                fontFamily: 'NotoSerifJP',
+                fontFamily: 'HakkouMincho',
                 fontFamilyFallback: kBodyFontFallback,
               ),
             ),
@@ -1005,7 +1005,7 @@ class SharedAssetCardService {
               style: const TextStyle(
                 color: Color(0xff343c55),
                 fontSize: 38,
-                fontFamily: 'NotoSerifJP',
+                fontFamily: 'HakkouMincho',
                 fontFamilyFallback: kBodyFontFallback,
               ),
             ),
@@ -1291,7 +1291,7 @@ class _CardText {
         text: TextSpan(
           text: text,
           style: TextStyle(
-            fontFamily: 'NotoSerifJP',
+            fontFamily: 'HakkouMincho',
             // Hangul and simplified Chinese come from the bundled subsets.
             fontFamilyFallback: kBodyFontFallback,
             fontSize: size,
