@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/screens/canvas/widgets/focus_mode_menu.dart';
+import 'package:niarim/services/first_use_tooltip_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -385,11 +389,12 @@ void main() {
     expect((material.shape! as RoundedRectangleBorder).side, BorderSide.none);
   });
 
-  testWidgets('a title that does not fit is not shown, never cut with …', (
+  testWidgets('a title that does not fit is cut with an ellipsis', (
     tester,
   ) async {
-    // The selection tool's panel said 「選択ツ…」 over its move grip (U36):
-    // a screen's name that does not fit is not shown.
+    // Owner decision 2026-12-07: this window shows a long title with an
+    // ellipsis, changing the 2026-11-11 hide-when-it-does-not-fit rule
+    // for this window (the rule still applies to screen names elsewhere).
     await tester.binding.setSurfaceSize(const Size(400, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     Future<void> show(String title) => tester.pumpWidget(
@@ -408,10 +413,60 @@ void main() {
     );
     await show('Tool');
     expect(find.text('Tool'), findsOneWidget);
+    expect(find.byKey(const Key('dataTitleFullName')), findsNothing);
     const long = 'A much longer panel title than the header holds';
     await show(long);
-    expect(find.text(long), findsNothing);
+    expect(find.text(long), findsOneWidget);
+    final text = tester.widget<Text>(find.text(long));
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(find.byKey(const Key('dataTitleFullName')), findsOneWidget);
     expect(find.bySemanticsLabel(long), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('first tap on the title shows the pull-down hint once', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = FirstUseTooltipService();
+    await tester.binding.setSurfaceSize(const Size(400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      Provider<FirstUseTooltipService>.value(
+        value: service,
+        child: MaterialApp(
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: FocusModeMenu(
+              title: '色調調整',
+              collapseTooltip: 'Minimize',
+              expandTooltip: 'Expand',
+              closeTooltip: 'Close',
+              onClose: () {},
+              child: const SizedBox(width: 180, height: 80),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    const hint =
+        'When the window is at the bottom of the screen, pulling the title further down shrinks the window, and lifting your finger collapses it.';
+    expect(find.text(hint), findsNothing);
+    await tester.tap(find.text('色調調整'));
+    await tester.pumpAndSettle();
+    expect(find.text(hint), findsOneWidget);
+
+    // Closing the card marks it seen: tapping the title again shows nothing.
+    await tester.tap(find.text(hint));
+    await tester.pumpAndSettle();
+    expect(find.text(hint), findsNothing);
+    await tester.tap(find.text('色調調整'));
+    await tester.pumpAndSettle();
+    expect(find.text(hint), findsNothing);
+    expect(service.hasSeen('focus_mode_menu_pull_down'), isTrue);
     expect(tester.takeException(), isNull);
   });
 }

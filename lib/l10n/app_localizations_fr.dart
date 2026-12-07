@@ -2736,6 +2736,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une simple pression sur une icône de la barre d’outils bascule vers cet outil. Appuyez longuement sur cette même icône, ou faites-la glisser vers le haut, pour ouvrir ses réglages détaillés (type de pinceau, mode de remplissage, mode de sélection, etc.). Appuyez deux fois sur une icône pour afficher une brève description de l’outil. Vous pouvez relire tout cela dans l’Aide.';
 
   @override
+  String get focusModeMenuPullDownFirstUseTip =>
+      'Quand la fenêtre est en bas de l’écran, tirez le titre vers le bas pour la réduire, puis relâchez le doigt pour la replier.';
+
+  @override
   String get helpBasicGestureTitle =>
       'Commandes de base (appui, appui long, balayage)';
 

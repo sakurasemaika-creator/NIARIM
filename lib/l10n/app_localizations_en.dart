@@ -2698,6 +2698,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'A single tap on a toolbar icon switches to that tool. Long-press the same icon, or swipe up on it, to open that tool’s detailed settings (brush type, fill mode, selection mode and so on). Double-tap an icon for a short description of the tool. You can read all of this again in Help.';
 
   @override
+  String get focusModeMenuPullDownFirstUseTip =>
+      'When the window is at the bottom of the screen, pulling the title further down shrinks the window, and lifting your finger collapses it.';
+
+  @override
   String get helpBasicGestureTitle => 'Basic controls (tap, long-press, swipe)';
 
   @override

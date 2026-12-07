@@ -269,13 +269,17 @@ class _OnionSkinPanelState extends State<OnionSkinPanel> {
         content: Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: presets
-              .map(
-                (c) => GestureDetector(
-                  onTap: () {
-                    onChanged(c);
-                    Navigator.pop(ctx);
-                  },
+          children: presets.map((c) {
+            final selected = c == current;
+            return GestureDetector(
+              onTap: () {
+                onChanged(c);
+                Navigator.pop(ctx);
+              },
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
                   child: Container(
                     width: 36,
                     height: 36,
@@ -283,16 +287,29 @@ class _OnionSkinPanelState extends State<OnionSkinPanel> {
                       color: c,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: c == current
+                        color: selected
                             ? Theme.of(ctx).colorScheme.primary
                             : Theme.of(ctx).colorScheme.outlineVariant,
-                        width: c == current ? 3 : 1,
+                        width: selected ? 3 : 1,
                       ),
                     ),
+                    // 選んだ色がどれか、枠線の太さだけでなく印でも
+                    // 分かるようにする。印の色は色の明るさに合わせる
+                    // （白や黄色の上では黒、濃い色の上では白）。
+                    child: selected
+                        ? Icon(
+                            Icons.check,
+                            size: 20,
+                            color: c.computeLuminance() > 0.5
+                                ? Colors.black
+                                : Colors.white,
+                          )
+                        : null,
                   ),
                 ),
-              )
-              .toList(),
+              ),
+            );
+          }).toList(),
         ),
         actions: [
           // Any colour, in the app's colour picker (the owner's choice,

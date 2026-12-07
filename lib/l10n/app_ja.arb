@@ -1131,6 +1131,7 @@
   "@firstUseTipOperationGuideBody": {
     "description": "Shared operation guide shown in every first-use tutorial card"
   },
+  "focusModeMenuPullDownFirstUseTip": "窓が画面の下端にあるときは、タイトルをさらに下へ引くと窓が縮み、指を離すとたたまれます。",
   "helpBasicGestureTitle": "基本の操作（タップ・長押し・スワイプ）",
   "@helpBasicGestureTitle": {
     "description": "Help entry title for basic tap / long-press / swipe controls"

@@ -2596,6 +2596,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '도구 모음의 아이콘을 한 번 탭하면 해당 도구로 전환됩니다. 같은 아이콘을 길게 누르거나 위로 쓸어올리면 그 도구의 세부 설정(브러시 종류, 채우기 방식, 선택 방식 등)이 열립니다. 아이콘을 두 번 탭하면 그 도구의 간단한 설명이 표시됩니다. 여기서 닫은 뒤에도 도움말에서 다시 읽을 수 있습니다.';
 
   @override
+  String get focusModeMenuPullDownFirstUseTip =>
+      '창이 화면 아래쪽에 있을 때는 제목을 아래로 더 당기면 창이 줄어들고, 손을 떼면 접힙니다.';
+
+  @override
   String get helpBasicGestureTitle => '기본 조작(탭·길게 누르기·쓸어올리기)';
 
   @override

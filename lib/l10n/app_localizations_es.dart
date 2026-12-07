@@ -2742,6 +2742,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Un toque simple en un icono de la barra de herramientas cambia a esa herramienta. Mantén pulsado ese mismo icono, o deslízalo hacia arriba, para abrir sus ajustes detallados (tipo de pincel, modo de relleno, modo de selección, etc.). Toca dos veces un icono para ver una breve descripción de la herramienta. Puedes volver a leer todo esto en la Ayuda.';
 
   @override
+  String get focusModeMenuPullDownFirstUseTip =>
+      'Cuando la ventana está en la parte inferior de la pantalla, arrastra el título hacia abajo para reducirla y suelta el dedo para plegarla.';
+
+  @override
   String get helpBasicGestureTitle =>
       'Controles básicos (toque, pulsación larga, deslizamiento)';
 

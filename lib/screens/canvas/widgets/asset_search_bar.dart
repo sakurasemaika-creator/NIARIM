@@ -69,6 +69,11 @@ class AssetSearchBar extends StatefulWidget {
 class _AssetSearchBarState extends State<AssetSearchBar> {
   final _focusNode = FocusNode();
 
+  /// タグ列の横スクロール。右に続きがあるときだけ右端をフェードさせ、
+  /// 後ろにタグがあることに気づけるようにする（項目25）。
+  final _tagScrollController = ScrollController();
+  bool _tagHasMoreRight = false;
+
   @override
   void initState() {
     super.initState();
@@ -76,10 +81,31 @@ class _AssetSearchBarState extends State<AssetSearchBar> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focusNode.requestFocus();
     });
+    _tagScrollController.addListener(_updateTagFade);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateTagFade());
+  }
+
+  @override
+  void didUpdateWidget(covariant AssetSearchBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.availableTags != oldWidget.availableTags) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _updateTagFade());
+    }
+  }
+
+  void _updateTagFade() {
+    if (!mounted || !_tagScrollController.hasClients) return;
+    final hasMore =
+        _tagScrollController.position.maxScrollExtent >
+        _tagScrollController.offset;
+    if (hasMore != _tagHasMoreRight) {
+      setState(() => _tagHasMoreRight = hasMore);
+    }
   }
 
   @override
   void dispose() {
+    _tagScrollController.dispose();
     _focusNode.dispose();
     super.dispose();
   }
@@ -166,34 +192,52 @@ class _AssetSearchBarState extends State<AssetSearchBar> {
                     )
                   // 素材が増えるとタグも増えるため、折り返さず横スクロール
                   // させる（縦に伸びると一覧の表示領域を圧迫するため）。
-                  : SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final tag in widget.availableTags)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 4),
-                              child: FilterChip(
-                                label: Text(
-                                  tag,
-                                  style: localizedHeadingStyle(
-                                    context,
-                                    const TextStyle(fontSize: 11),
+                  // 右に続きがあるときだけ右端をフェードさせ、後ろに
+                  // タグがあることに気づけるようにする（項目25）。
+                  : ShaderMask(
+                      shaderCallback: (bounds) => LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: _tagHasMoreRight
+                            ? const [
+                                Colors.white,
+                                Colors.white,
+                                Colors.transparent,
+                              ]
+                            : const [Colors.white, Colors.white],
+                        stops: _tagHasMoreRight ? const [0.0, 0.85, 1.0] : null,
+                      ).createShader(bounds),
+                      blendMode: BlendMode.dstIn,
+                      child: SingleChildScrollView(
+                        controller: _tagScrollController,
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final tag in widget.availableTags)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: FilterChip(
+                                  label: Text(
+                                    tag,
+                                    style: localizedHeadingStyle(
+                                      context,
+                                      const TextStyle(fontSize: 11),
+                                    ),
                                   ),
+                                  selected: _isSelected(tag),
+                                  // 選択中のチップをもう一度押すと解除できる、
+                                  // というのは見ただけでは分からないので明示する。
+                                  tooltip: _isSelected(tag)
+                                      ? l10n.creativePanelTagClearFilter
+                                      : null,
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  onSelected: (_) => _toggleTag(tag),
                                 ),
-                                selected: _isSelected(tag),
-                                // 選択中のチップをもう一度押すと解除できる、
-                                // というのは見ただけでは分からないので明示する。
-                                tooltip: _isSelected(tag)
-                                    ? l10n.creativePanelTagClearFilter
-                                    : null,
-                                visualDensity: VisualDensity.compact,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                onSelected: (_) => _toggleTag(tag),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
             ),

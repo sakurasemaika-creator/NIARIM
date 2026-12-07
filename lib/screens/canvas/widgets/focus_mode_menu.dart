@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../config/font_fallback.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../widgets/drag_handle_bar.dart';
+import '../../../widgets/first_use_tooltip.dart';
 import '../../../widgets/fit_or_hide_title.dart';
 import '../../../widgets/resize_corner_glyph.dart';
 
@@ -592,6 +594,40 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
                                       (headerAction == null
                                           ? null
                                           : (_) => headerAction);
+                                  // 初回だけ、タイトルをタップすると下端で
+                                  // の縮小・最小化の動きを説明する（項目20）。
+                                  // 文言が取れない所（文言なしで組むテスト）
+                                  // では説明なしの題だけにする。
+                                  final l10n = AppLocalizations.of(context);
+                                  final title = DefaultTextStyle.merge(
+                                    key: const ValueKey(
+                                      'focus-mode-menu-title',
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: localizedHeadingStyle(
+                                      context,
+                                      TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: scheme.onSurface,
+                                      ),
+                                    ),
+                                    // 入らない題は「…」で切る（項目21。所有者
+                                    // の判断 2026-12-07 で、2026-11-11 の
+                                    // 「入らない画面名は隠す」をこの窓では
+                                    // 変える。全文はタップで出る）。
+                                    child: DataTitle(widget.title),
+                                  );
+                                  final titleWithHint = l10n == null
+                                      ? title
+                                      : FirstUseTooltip(
+                                          tooltipKey:
+                                              'focus_mode_menu_pull_down',
+                                          message: l10n
+                                              .focusModeMenuPullDownFirstUseTip,
+                                          toolbarGuide: false,
+                                          child: title,
+                                        );
                                   return SizedBox(
                                     key: const ValueKey(
                                       'focus-mode-menu-header',
@@ -710,31 +746,7 @@ class _FocusModeMenuState extends State<FocusModeMenu> {
                                                       CrossAxisAlignment
                                                           .stretch,
                                                   children: [
-                                                    // A title that does not fit is
-                                                    // not shown (no ellipsis): it is
-                                                    // still read out and on hover.
-                                                    DefaultTextStyle.merge(
-                                                      key: const ValueKey(
-                                                        'focus-mode-menu-title',
-                                                      ),
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style:
-                                                          localizedHeadingStyle(
-                                                            context,
-                                                            TextStyle(
-                                                              fontSize: 12,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w600,
-                                                              color: scheme
-                                                                  .onSurface,
-                                                            ),
-                                                          ),
-                                                      child: FitOrHideTitle(
-                                                        widget.title,
-                                                      ),
-                                                    ),
+                                                    titleWithHint,
                                                     const SizedBox(height: 2),
                                                     // The app's drag handle (the same bar
                                                     // as sheets and the floating preview).

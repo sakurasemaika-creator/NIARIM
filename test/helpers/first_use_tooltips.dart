@@ -14,6 +14,7 @@ const List<String> kAllFirstUseTooltipKeys = <String>[
   'autofill_mark',
   'bucket_tool',
   'canvas_first_panels',
+  'focus_mode_menu_pull_down',
   'pen_subtool_stamp',
   'pen_subtool_tone',
   'pen_tool',

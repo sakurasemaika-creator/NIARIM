@@ -4683,6 +4683,12 @@ abstract class AppLocalizations {
   /// **'ツールバーのアイコンは、シングルタップでそのツールに切り替わります。同じアイコンを長押し、または上にスワイプすると、そのツールの詳細設定（ブラシの種類・塗り方・選択方法など）が開きます。アイコンをダブルタップすると、そのツールの短い説明が出ます。ここで閉じたあとも、ヘルプで読み直せます。'**
   String get firstUseTipOperationGuideBody;
 
+  /// No description provided for @focusModeMenuPullDownFirstUseTip.
+  ///
+  /// In ja, this message translates to:
+  /// **'窓が画面の下端にあるときは、タイトルをさらに下へ引くと窓が縮み、指を離すとたたまれます。'**
+  String get focusModeMenuPullDownFirstUseTip;
+
   /// Help entry title for basic tap / long-press / swipe controls
   ///
   /// In ja, this message translates to:

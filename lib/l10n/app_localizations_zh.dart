@@ -2556,6 +2556,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '单击工具栏图标即可切换到该工具。长按同一图标或向上滑动，可打开该工具的详细设置（画笔种类、填充方式、选择方式等）。双击图标会显示该工具的简短说明。关闭之后，也可以在帮助中重新阅读。';
 
   @override
+  String get focusModeMenuPullDownFirstUseTip =>
+      '窗口位于屏幕底部时，将标题继续向下拖动可缩小窗口，松开手指即可收起。';
+
+  @override
   String get helpBasicGestureTitle => '基本操作（点击、长按、上滑）';
 
   @override
@@ -14885,6 +14889,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get firstUseTipOperationGuideBody =>
       '單擊工具列圖示即可切換到該工具。長按同一圖示或向上滑動，可開啟該工具的詳細設定（筆刷種類、填色方式、選取方式等）。雙擊圖示會顯示該工具的簡短說明。關閉之後，也可以在說明中重新閱讀。';
+
+  @override
+  String get focusModeMenuPullDownFirstUseTip =>
+      '視窗位於螢幕底部時，將標題繼續向下拖曳可縮小視窗，放開手指即可收合。';
 
   @override
   String get helpBasicGestureTitle => '基本操作（點擊、長按、上滑）';
