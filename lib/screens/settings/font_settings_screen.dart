@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/font_asset.dart';
 import '../../services/font_service.dart';
 import '../../services/project_service.dart';
+import '../../services/theme_service.dart';
 import '../../services/watermark_service.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/keep_together_text.dart';
@@ -102,6 +103,11 @@ class _DownloadedFontsTabState extends State<_DownloadedFontsTab>
     final l10n = AppLocalizations.of(context)!;
     final service = context.watch<FontService>();
     final scheme = Theme.of(context).colorScheme;
+    // Tonalボタンの下地はメニューの面の色味（secondaryContainerは
+    // popupColorの上に重ねた色）なので、文字はメニューの文字色にする。
+    // onSecondaryContainer（＝用紙の文字色）のままだと、本文とメニューの
+    // 文字色が違う自作テーマで読めない（surface_ink_split_theme）。
+    final menuInk = context.watch<ThemeService>().current.menuTextColor;
     var fonts = service.fonts;
     if (fonts.isEmpty) {
       return desktopCentered(
@@ -117,6 +123,7 @@ class _DownloadedFontsTabState extends State<_DownloadedFontsTab>
               FilledButton.tonalIcon(
                 key: const ValueKey('fontEmptyGoSearch'),
                 onPressed: () => DefaultTabController.of(context).animateTo(1),
+                style: FilledButton.styleFrom(foregroundColor: menuInk),
                 icon: const Icon(Icons.travel_explore_outlined),
                 label: Text(l10n.fontSettingsTabSearch),
               ),
