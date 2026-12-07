@@ -43,6 +43,16 @@ class IrodoriTtsService {
   Future<String> runtimeInfo() async =>
       await _channel.invokeMethod<String>('runtimeInfo') ?? 'unknown';
 
+  /// Check that this ABI includes the real speech.cpp backend. Unsupported
+  /// ABIs keep using the system TTS path without attempting a model load.
+  Future<bool> isRuntimeSupported() async {
+    try {
+      return (await runtimeInfo()).startsWith('speech.cpp ');
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<File> ensureModelDownloaded({
     void Function(int receivedBytes, int totalBytes)? onProgress,
   }) async {
