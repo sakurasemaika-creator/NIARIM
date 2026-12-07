@@ -167,10 +167,10 @@ case "$PLAYCHECK_STATUS" in
   *) PLAYCHECK_RESULT="Execution error (review the detailed log)" ;;
 esac
 
-cat > "$OUTPUT_DIR/summary.md" <<EOF
-# NIARIM Android / Google Play compliance scan
+cat > "$OUTPUT_DIR/summary.md" <<SUMMARY
+NIARIM Android / Google Play compliance scan
 
-Project: `$ROOT`
+Project: $ROOT
 
 | Scanner | Pinned version | Result | Raw exit code |
 |---|---|---|---:|
@@ -178,13 +178,14 @@ Project: `$ROOT`
 | playcheck | $PLAYCHECK_REF ($PLAYCHECK_COMMIT) | $PLAYCHECK_RESULT | $PLAYCHECK_STATUS |
 
 Reports:
-- `app-store-compliance.log`
-- `playcheck.log`
-- `playcheck.json` (when generated)
+- $ASC_LOG
+- $PLAYCHECK_LOG
+- $PLAYCHECK_JSON (when generated)
 
 This is a static preflight, not Google Play approval or a substitute for Play Console,
 runtime, purchase, account-deletion, privacy-label, and store-listing verification.
-EOF
+SUMMARY
+
 
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   cat "$OUTPUT_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY"
