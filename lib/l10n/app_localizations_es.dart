@@ -7080,6 +7080,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get privacyPolicyAdConsentButton =>
       'Cambiar la configuración de consentimiento de anuncios';
 
+
+  @override
+  String get privacyPolicyOnlineLink => "Abrir la política de privacidad en línea";
+
   @override
   String get tipsPcDexLayoutTitle =>
       'En pantallas anchas se activa el modo PC (DeX)';
