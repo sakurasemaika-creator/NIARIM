@@ -589,7 +589,7 @@ class MainActivity : FlutterActivity() {
                         val speed = call.argument<Double>("speed") ?: 1.0
                         val steps = call.argument<Int>("steps") ?: 4
                         if (text.isNullOrBlank() || text.length > 3500 || output == null ||
-                            !speed.isFinite() || speed !in 0.25..4.0 || steps !in 1..16
+                            !speed.isFinite() || speed !in 0.25..4.0 || steps !in 1..40
                         ) {
                             result.error("INVALID_ARGS", "Text, private output path, speed or steps are invalid", null)
                             return@setMethodCallHandler

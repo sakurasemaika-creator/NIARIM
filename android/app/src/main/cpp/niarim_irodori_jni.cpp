@@ -202,7 +202,7 @@ std::vector<std::string> splitJapaneseText(const std::string& text) {
 jstring synthesize(JNIEnv* env, jobject, jstring textArg, jstring outputArg, jdouble speed, jint steps) {
     const std::string text = fromJava(env, textArg), output = fromJava(env, outputArg);
     if (text.empty() || output.empty() || !std::isfinite(speed) ||
-        speed < 0.25 || speed > 4.0 || steps < 1 || steps > 16) {
+        speed < 0.25 || speed > 4.0 || steps < 1 || steps > 40) {
         return toJava(env, "invalid_argument: text, output, speed or steps are invalid");
     }
 

@@ -5092,6 +5092,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         .toInt();
     var generating = false;
     var failed = false;
+    var ttsQuality = IrodoriTtsQuality.standard;
     int? modelDownloadPercent;
 
     // 打った文の欄は、閉じる動きが終わってからダイアログと一緒に破棄する
@@ -5167,6 +5168,35 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                       setDialogState(
                                         () => selectedVoiceName = value,
                                       );
+                                    }
+                                  },
+                          ),
+                        ),
+                      if (useIrodori)
+                        MenuSurface(
+                          child: DropdownButtonFormField<IrodoriTtsQuality>(
+                            key: const Key('timelineReadAloudQuality'),
+                            initialValue: ttsQuality,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText: l10n.perfSettingsQualitySection,
+                              border: const OutlineInputBorder(),
+                            ),
+                            items: [
+                              DropdownMenuItem(
+                                value: IrodoriTtsQuality.standard,
+                                child: Text(l10n.exportPresetStandard),
+                              ),
+                              DropdownMenuItem(
+                                value: IrodoriTtsQuality.highQuality,
+                                child: Text(l10n.exportPresetHighQuality),
+                              ),
+                            ],
+                            onChanged: generating
+                                ? null
+                                : (value) {
+                                    if (value != null) {
+                                      setDialogState(() => ttsQuality = value);
                                     }
                                   },
                           ),
@@ -5313,6 +5343,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             if (useIrodori) {
                               var lastPercent = -1;
                               await irodori.load(
+                                quality: ttsQuality,
                                 onDownloadProgress: (received, total) {
                                   final percent = total <= 0
                                       ? 0
@@ -5333,6 +5364,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               wav = await irodori.synthesizeToFile(
                                 text: textController.text,
                                 speed: speechRate,
+                                quality: ttsQuality,
                               );
                             } else {
                               final voice = voices.firstWhere(
