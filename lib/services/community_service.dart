@@ -325,6 +325,26 @@ class CommunityService extends ChangeNotifier {
   bool get isLoadingBookmarks => _bookmarkPageRequest != null;
   NiarimApiException? get bookmarkPageError => _bookmarkPageError;
 
+  // The signed-in viewer's own repost list, newest repost first.
+  List<String> _repostListIds = const [];
+  String? _repostCursor;
+  bool _repostListLoaded = false;
+  int _repostListGeneration = 0;
+  Future<bool>? _repostPageRequest;
+  NiarimApiException? _repostPageError;
+
+  bool get hasLoadedRepostPage => _repostListLoaded;
+  bool get hasMoreReposts => _repostListLoaded && _repostCursor != null;
+  bool get isLoadingReposts => _repostPageRequest != null;
+  NiarimApiException? get repostPageError => _repostPageError;
+
+  /// The viewer's own reposts, newest repost first, through the viewer's filters.
+  List<CommunityWork> get repostedWorksForViewer => [
+    for (final id in _repostListIds)
+      if (byId(id) case final work? when !isAuthorBlocked(work.authorId))
+        work,
+  ];
+
   // The signed-in viewer's own following list, read page by page (by account
   // ID, as the server keeps it).
   List<String> _ownFollowingListIds = const [];
@@ -333,6 +353,102 @@ class CommunityService extends ChangeNotifier {
   int _ownFollowingGeneration = 0;
   Future<bool>? _ownFollowingRequest;
   NiarimApiException? _ownFollowingPageError;
+
+  Future<bool> refreshViewerReposts() {
+    if (api == null || _currentUserId == null) return Future.value(false);
+    _repostListGeneration++;
+    return _requestRepostPage(first: true);
+  }
+
+  Future<bool> loadMoreReposts() {
+    if (api == null || _currentUserId == null) return Future.value(false);
+    if (_repostPageRequest case final pending?) return pending;
+    if (_repostListLoaded && _repostCursor == null) return Future.value(false);
+    return _requestRepostPage(first: !_repostListLoaded);
+  }
+
+  Future<bool> loadAllReposts() async {
+    final revision = _accountRevision;
+    while (!_repostListLoaded || _repostCursor != null) {
+      if (!await loadMoreReposts() || !_isCurrentAccount(revision)) return false;
+    }
+    return true;
+  }
+
+  Future<bool> _requestRepostPage({required bool first}) {
+    final completer = Completer<bool>();
+    final request = completer.future;
+    _repostPageRequest = request;
+    _repostPageError = null;
+    notifyListeners();
+    _fetchRepostPage(first: first, generation: _repostListGeneration).then(
+      (value) {
+        if (identical(_repostPageRequest, request)) {
+          _repostPageRequest = null;
+          if (!_disposed) notifyListeners();
+        }
+        completer.complete(value);
+      },
+      onError: (Object error, StackTrace stack) {
+        if (identical(_repostPageRequest, request)) {
+          _repostPageRequest = null;
+          if (!_disposed) notifyListeners();
+        }
+        completer.completeError(error, stack);
+      },
+    );
+    return request;
+  }
+
+  Future<bool> _fetchRepostPage({required bool first, required int generation}) async {
+    final client = api;
+    final me = _currentUserId;
+    if (client == null || me == null) return false;
+    final revision = _accountRevision;
+    final cursor = first ? null : _repostCursor;
+    if (first) _repostToggles.settle();
+    bool current() => _isCurrentAccount(revision) && generation == _repostListGeneration;
+    try {
+      final page = await client.repostsOfPage(me, cursor: cursor);
+      if (!current()) return false;
+      final works = [for (final entry in page.reposts) _plazaCopy(entry.work)];
+      for (final work in works) { _upsert(work); }
+      final pageIds = [for (final work in works) work.id];
+      if (first) {
+        final pending = [
+          for (final id in _repostToggles.wantedOnNewestFirst)
+            if (!pageIds.contains(id)) id,
+        ];
+        _repostListIds = [...pending, ...pageIds];
+      } else {
+        final listed = _repostListIds.toSet();
+        _repostListIds = [..._repostListIds, for (final id in pageIds) if (listed.add(id)) id];
+      }
+      final atById = {for (final entry in page.reposts) entry.work.workId: entry.repostedAt};
+      final name = page.reposterName ?? '';
+      _reposts.removeWhere((entry) => entry.reposterId == me && pageIds.contains(entry.workId));
+      for (final id in pageIds) {
+        if (_repostToggles.wanted(id) != false) {
+          _reposts.add(CommunityRepost(workId: id, reposterId: me, reposterName: name,
+            repostedAt: atById[id] ?? DateTime.now()));
+        }
+      }
+      _repostCursor = page.nextCursor;
+      _repostListLoaded = true;
+      _repostPageError = null;
+      _pruneUnconfirmed();
+      return true;
+    } on NiarimApiException catch (error) {
+      if (!current()) return false;
+      _repostPageError = error;
+      _lastError = error;
+      return false;
+    } on Object catch (error) {
+      if (!current()) return false;
+      _repostPageError = _unreadablePage(error);
+      return false;
+    }
+  }
 
   /// The accounts on the viewer's own following list in the order read so
   /// far (an account unfollowed since stays, so its row can follow again).
@@ -1531,7 +1647,7 @@ class CommunityService extends ChangeNotifier {
     if (client == null) return false;
     final revision = _accountRevision;
     final me = _currentUserId;
-    final authors = {..._favoriteAuthorIds}..remove(me);
+    final authors = {..._favoriteAuthorIds, if (me != null) me};
     try {
       ApiFeedChanges? changes;
       if (authors.isNotEmpty) {
@@ -1554,14 +1670,14 @@ class CommunityService extends ChangeNotifier {
       final keyOf = feedUserKey;
       final worksToRead = [
         for (final id in authors)
-          if (!known ||
+          if (id == me || !known ||
               _feedWorks[id] == null ||
               _feedWorks[id]!.changedBy(keyOf(id), changes))
             id,
       ];
       final repostsToRead = [
         for (final id in authors)
-          if (!known ||
+          if (id == me || !known ||
               _feedReposts[id] == null ||
               _feedReposts[id]!.changedBy(keyOf(id), changes))
             id,
@@ -1621,7 +1737,7 @@ class CommunityService extends ChangeNotifier {
           feed.add(work.id);
         }
       }
-      // The viewer's own reposts stay: they are not part of the feed.
+      // Keep the viewer's own reposts: they are also part of the following feed.
       _reposts.removeWhere((r) => r.reposterId != me);
       for (final reposterId in authors) {
         final page = repostPages[reposterId]!;
@@ -1680,12 +1796,12 @@ class CommunityService extends ChangeNotifier {
     try {
       final targets = {
         for (final entry in _feedAuthorCursors.entries)
-          if (entry.value != null && _favoriteAuthorIds.contains(entry.key))
+          if (entry.value != null && (entry.key == _currentUserId || _favoriteAuthorIds.contains(entry.key)))
             entry.key: entry.value!,
       };
       final repostTargets = {
         for (final entry in _feedRepostCursors.entries)
-          if (entry.value != null && _favoriteAuthorIds.contains(entry.key))
+          if (entry.value != null && (entry.key == _currentUserId || _favoriteAuthorIds.contains(entry.key)))
             entry.key: entry.value!,
       };
       if (targets.isEmpty && repostTargets.isEmpty) return false;
@@ -2672,14 +2788,14 @@ class CommunityService extends ChangeNotifier {
   List<FavoriteFeedEntry> get favoriteAuthorFeed {
     final byWork = <String, FavoriteFeedEntry>{};
     for (final w in discoverableWorks) {
-      if (_favoriteAuthorIds.contains(w.authorId) &&
+      if ((_favoriteAuthorIds.contains(w.authorId) || isOwnAuthor(w.authorId)) &&
           isDiscoverableForViewer(w) &&
           (api == null || _feedIds.contains(w.id))) {
         byWork[w.id] = FavoriteFeedEntry(work: w, feedTime: w.postedAt);
       }
     }
     for (final r in _reposts) {
-      if (!_favoriteAuthorIds.contains(r.reposterId) ||
+      if ((!_favoriteAuthorIds.contains(r.reposterId) && !isOwnAuthor(r.reposterId)) ||
           isAuthorBlocked(r.reposterId)) {
         continue;
       }
