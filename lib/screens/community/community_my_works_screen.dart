@@ -490,7 +490,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
 
   Future<void> _openWorkSettings(CommunityWork work) async {
     if (_bulkBusy) return;
-    final deleted = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       adMockMaterialPageRoute<bool>(
         builder: (_) => CommunityWorkSettingsScreen(
           workId: work.id,
@@ -500,22 +500,11 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
       ),
     );
     if (!mounted) return;
-    if (deleted != true) {
-      // A title edit is stored server-side. Reload the owner page so its
-      // cached 25-item list also reflects the new title.
-      await _reloadOwnerWorks();
-      if (!mounted) return;
-    }
-    setState(() {
-      if (deleted == true) {
-        _ownerWorks?.removeWhere((item) => item.id == work.id);
-        _youtubePrivacyById = Map.of(_youtubePrivacyById)..remove(work.id);
-        _scheduledPublishById = Map.of(_scheduledPublishById)..remove(work.id);
-        _goneOnYoutubeIds = Set.of(_goneOnYoutubeIds)..remove(work.id);
-        _selectedIds.remove(work.id);
-        if (_selectedIds.isEmpty) _selectionMode = false;
-      }
-    });
+    // A title edit is stored server-side. Reload the owner page so its
+    // cached 25-item list also reflects the new title.
+    // 設定画面は削除を返さない（投稿済み作品の削除は YouTube Studio 任せ
+    // で、設定画面に削除ボタン自体がない）ため、戻り値での削除分岐は持たない。
+    await _reloadOwnerWorks();
   }
 
   /// Sequential, idempotent visibility updates: a partial failure remains
