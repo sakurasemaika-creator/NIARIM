@@ -1,120 +1,164 @@
 # Irodori-TTS Android benchmark spike
 
 作成日: 2026-12-07  
-基点: `dev_branch` / `9dddb4ce3b38be6a685412554a28dc477a6a1fb9`  
-目的: Irodori-TTS v4.1 Small-MF (4-step) と Small (40-step) を、同じAndroid端末・同じ参照音声・同じ文章で比較し、NIARIMの「標準品質 / 高品質」の採否を判断する。
+対象ブランチ: `feature/irodori-tts-android-benchmark`  
+基点: `dev_branch` / `9dddb4ce3b38be6a685412554a28dc477a6a1fb9`
 
-## 現在の結論
+## 目的
 
-- 比較対象は、第三者配布の `david419kr/Irodori-TTS-v4.1-Mobile-MNN` にある `small-mf-w8` と `small-w8`。W8を先に比較し、W4はメモリ不足・容量削減の代替候補として別試験にする。
-- 配布READMEはSmall-MFをMeanFlow 4ステップ、SmallをRectified Flow 40ステップと説明している。W8/W4はDiT重みの保存精度を意味し、全パイプラインが整数演算になるわけではない。codec decoderはW8 CPU、reference encoderは非量子化、condition encoderはFP32 ONNXである。
-- この配布物はモデルデータのみで、README内にAndroid推論エンジンのソースコードや、NIARIMに直接取り込めるFlutter APIは含まれていない。さらに公開manifestでは `quality_validated: false`、decoderの検証状態も `candidate_not_phone_validated` とされている。したがって、モデルを取得しただけでは音声生成できず、まず推論パイプラインの実装・検証が必要。
-- `mnn_engine` Flutter packageはMNNのLLMをロードしOpenAI互換チャットAPIとして提供する独立プラグインであり、このTTSモデルの複数のMNN/ONNXコンポーネントを実行するIrodori推論パイプラインの代替にはならない。現時点では依存追加しない。
-- よって、この最初のコミットはベンチマークの条件・合否基準・統合境界を固定するための調査記録。未検証のランタイムを仮定した実装や、動作していないUIを「実装済み」とは扱わない。
+Irodori-TTS v4.1 Small-MF（4-step）とSmall（40-step）をAndroid端末で同じ条件で実行し、NIARIMの「標準品質 / 高品質」として採用できるかを判断する。本人が利用を許可した参照音声だけを端末内で処理し、入力文・録音音声を外部へ送信しない。
 
-## 比較対象
+## 重要な方針変更（2026-12-07）
 
-| NIARIM上の候補 | 配布variant | 推論方式 | step数 | 初期方針 |
-|---|---|---:|---:|---|
-| 標準品質 | `small-mf-w8` | MeanFlow | 4 | 第一候補 |
-| 高品質 | `small-w8` | Rectified Flow / Euler + CFG | 40 | 実機の速度・品質を確認して採否 |
+初期案では第三者配布のMNNモデルパックを比較対象にしたが、配布物にはAndroid推論エンジン本体が含まれず、公開manifestでも音質・スマホ検証が未完了だった。そのため**MNNパックを現時点の主経路にはしない**。参考候補として記録に残す。
 
-モデル配布元: https://huggingface.co/david419kr/Irodori-TTS-v4.1-Mobile-MNN  
-上流Small: https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small  
-上流Small-MF: https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF  
-MNN: https://github.com/alibaba/MNN  
-関連Flutterプラグイン（TTS用ではないため採用保留）: https://github.com/ArkaneFans/mnn_engine
+現在の主経路は **ONNX Runtime Android（まずCPU）** とする。
 
-配布元のREADME / model catalog / 各pack manifestはモデル取得時に再確認し、revisionと各ファイルのSHA-256を固定する。ブランチに巨大なモデルファイルはコミットしない。
+理由:
+- Irodori v4.1 Small-MFとSmallの両方をONNX化した公開モデルが存在する。
+- 別のRust実装 `utyujinn/irodori-onnx` はv4.1-Small-MFの推論パイプラインをONNX Runtimeで実装し、CPU上のPyTorchとの一致試験を公開している。Android対応は未検証だが、既存のRustパイプラインをARM64 Android向けに移植する出発点がある。
+- MicrosoftはAndroid向けONNX Runtime AARとC/C++共有ライブラリの利用方法を公式に案内しており、Maven Centralに1.23.2がある。Rust側の `ort 2.0.0-rc.11` はONNX Runtime 1.23を対象にしているため、まずAPI/ABIの整合を確認する。
 
-## 既存NIARIMコードとの接続点
+ただし、**ONNX化済みモデルがあることはAndroid CPUで快適に動く証明ではない**。公開WebGPU実装者の日本語TTSツールは、計算時に約3GBのメモリを使用し、AndroidではGPUメモリを確保できない端末が多いため日本語TTSを停止している。これはWebGPU経路の制限であり、ONNX Runtime CPU経路の実測結果ではないが、Androidメモリ検証が最重要であることを示す。よって、WebGPUをそのままWebViewへ埋め込む案は採用しない。
 
-- 現行のAndroid標準TTS: `lib/services/android_tts_service.dart`
-- 既存のAndroid MethodChannelとTTS実装: `android/app/src/main/kotlin/com/niarim/niarim/MainActivity.kt`
-- 読み上げダイアログと音声素材・タイムライン登録: `lib/screens/timeline/timeline_screen.dart`
-- 既存UI失敗ケースのテスト: `test/timeline_read_aloud_dialog_test.dart`
+## 比較対象モデル
 
-既存 `com.niarim.niarim/text_to_speech` チャネルは維持する。新エンジンは別チャネル（仮名 `com.niarim.niarim/irodori_tts`）と独立サービスに分け、従来Android TTSをフォールバックとして残す。検証段階では既存の読み上げダイアログを置換せず、検証専用画面またはdebug-only入口から呼び出す。正常なWAVが生成できることを確認してから既存の素材追加処理へ接続する。
+### ONNXモデル一式（Small-MF / Small共通）
 
-### 推論エンジン統合の前提
+配布元: https://huggingface.co/ryusei-46/Irodori-TTS-v4.1-ONNX-WebGPU
 
-モデルパックには、MNNファイル、ONNXファイル、重みデータ、tokenizer等が混在する。必要な処理（tokenizer、duration予測、テキスト/字幕条件付け、参照音声・話者特徴抽出、DiTサンプリング、codecデコード、48kHz mono PCM生成）を一貫して呼び出すAndroid実装が必要。単にMNN Interpreterを生成するだけでは完成しない。
+| ファイル群 | 用途 | 公開サイズ |
+|---|---|---:|
+| `shared/encoder.onnx` | テキスト / キャプション符号化 | 644 MB |
+| `shared/duration.onnx` | 発話長予測 | 44 MB |
+| `shared/decoder.onnx` | 潜在表現から48kHz波形へ | 167 MB |
+| `shared/dac_encoder.onnx` | 参照音声符号化 | 56 MB |
+| `shared/speaker.onnx` | 話者表現生成 | 122 MB |
+| `dit-meanflow/dit.onnx` | Small-MF DiT | 749 MB |
+| `dit-rf/dit.onnx` | Small DiT | 734 MB |
+| `tokenizer/` | tokenizer / 分割表など | 約7 MB |
 
-実装前に、配布者が参照している「Irodori Android engine」のソース/APIが別途公開されていないか確認する。利用可能な再利用コードが見つからない場合は、次の選択肢を比較する。
-1. 配布者の推論コード/API提供を確認する。
-2. MNN + ONNX Runtimeを用いてKotlin/JNIでパイプラインを移植する。
-3. 既存のAndroid実績があるONNX INT8版を標準品質用の暫定候補として維持し、40-step Smallの移植は別途実施する。
+※各ONNXグラフの重みは外部データファイルに分離されている。重みはFP16保存だが、公開READMEでは計算はFP32と記載されている。W8/W4 INT8/INT4モデルと同じものではない。
 
-MNNモデルの変換バージョン（manifest記載）と、採用するAndroidネイティブライブラリのバージョンを一致させること。MNN 3.6.1向けに変換されたモデルを、別バージョンのruntimeで動かす場合は互換性試験を先に実施する。
+| NIARIM上の候補 | モデル | サンプラー | 既定ステップ |
+|---|---|---|---:|
+| 標準品質 | v4.1-Small-MF | MeanFlow | 4 |
+| 高品質 | v4.1-Small | Rectified Flow + CFG | 40 |
 
-## 公平な端末比較手順
+README記載の推論アルゴリズム:
+- MeanFlow: 4回のDiT推論。時刻1→0を等間隔に進める。
+- RF: 40回のDiT推論。所定の時刻以降はCFG分岐をバッチ処理する。
+- 参照音声を使う場合、48kHz monoへ前処理し、DAC encoder→speaker encoder→duration/DiT conditioningへ渡す。
+- どちらもデコーダからmono 48kHz PCMを生成する。
+
+標準のみを入れる場合も約1.7GBの初回取得が必要。標準と高品質のDiTを両方保存すると、共通ファイルを共有して合計約2.5GBになる。巨大ファイルはNIARIM Gitにコミットせず、revision固定・再開可能ダウンロード・SHA-256検証・ライセンス同梱を前提にする。
+
+## Androidで再利用できる推論コード
+
+### Rust / ONNX Runtime
+
+リポジトリ: https://github.com/utyujinn/irodori-onnx  
+固定する参照revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
+
+確認済み内容:
+- v4.1-Small-MF（MeanFlow 4-step）に対するRust推論クレート `irodori-tts`。
+- ONNX Runtimeを使用し、テキスト正規化、tokenizer、duration予測、DiTサンプリング、codec decode、参照音声登録を含む。
+- `EngineConfig.cuda_device = None` でCPU推論を選べる。
+- 参照音声から `VoiceRegistrar` で話者状態を作り、`Voice` として保存・再利用できる。
+- 公開READMEではONNX Runtime CPUとPyTorchの比較において、合成latent相対誤差4.2e-6、波形相関1.000000を報告。
+- MITライセンス。モデル重みのライセンスと倫理制限は別途遵守する。
+
+未確認:
+- Android NDK ARM64でのクロスコンパイル。
+- Android同梱ONNX Runtime 1.23.xとの動的ロード。
+- Android端末での演算子互換性、RAM、速度、熱、長時間安定性。
+- このRust実装のONNXファイル構成は上記RyuseiのWebGPU用ファイル構成と同一と仮定しない。モデルファイルを混ぜず、まずどちらか一方のexport/graph名/入出力shapeに揃える。
+
+### 40-stepモデルについて
+
+現状のRustクレートはMeanFlow用であり、`steps=40` と指定するだけでSmallのRFモデルへ切り替わるわけではない。RFは別のDiTとCFG計算を必要とする。40-stepを高品質モードとして実装するには、Small用DiTグラフの入力・出力と条件分岐を確認し、RF Euler + CFGを別経路として実装する必要がある。
+
+## Android統合方針
+
+- 推論ランタイム: ONNX Runtime Android 1.23.x（最初はCPU Execution Provider）。
+- 言語: 既存Flutter UIからMethodChannelを介してKotlinへ、モデル推論はRust JNIブリッジで実行する案を第一候補とする。
+- ABI: まず `arm64-v8a`。非対応ABIは既存AndroidシステムTTSへフォールバック。
+- 既存の `com.niarim.niarim/text_to_speech` と `AndroidTtsService` は変更・削除しない。専用チャネル `com.niarim.niarim/irodori_tts` に分離する。
+- 既存の読み上げUIと素材・タイムライン登録処理は、ネイティブ生成した正常なWAVを渡せる段階で再利用する。
+- モデルはアプリのprivate files領域へ取得する。モデルの版・ファイルサイズ・SHA-256をマニフェストで検証し、破損時は当該ファイルを破棄して再取得する。
+- 参照音声はユーザーが選んだ自分の音声のみ。話者プロファイルは端末内に保存し、アカウント同期やクラウド送信はしない。
+- メモリ・空き容量・ABI・初回ロード・ウォームアップ実績を用いるTTS専用利用可否判定を追加する。既存PerformanceServiceのCPUコア数プリセットだけで判定しない。
+- 低メモリ・非対応端末でアプリ全体を落とさない。TTS機能のみ利用不可として既存システムTTSへ戻す。
+- R8を有効にしたreleaseビルドも確認する。ONNX Runtime Java APIを直接使う場合は公式指定のkeepルールが必要か確認する。
+
+## ベンチマーク仕様
 
 ### 固定条件
 
-- 同じGalaxy端末、同じAndroid OS、同じアプリbuild、同じ電源/省電力状態。
-- 画面録画・ゲームモード・省電力モード等、負荷に影響する条件を記録。
-- 同じ本人の参照音声を使う。本人が録音・利用を明示的に許可した音声のみ。
-- 参照音声は同じ内容・同じ前処理・同じ長さに固定（まず30秒程度の明瞭な日本語音声を候補とする）。端末内に保持し、外部送信しない。
-- 同じテキスト、同じcaption/style、同じ出力形式（mono 48kHz PCM/WAV）を使う。
-- まずW8同士を比較する。W4を混ぜて「品質差がステップ数による」と誤認しない。
+- 同一Android端末、OS、アプリbuild、電源/省電力設定。
+- 同一の本人の参照音声（まず30秒程度の明瞭な日本語録音を候補とし、同じファイルを再利用）。
+- 同じテキスト、caption/style、音量正規化、出力フォーマット（mono 48kHz PCM/WAV）。
+- 最初はCPU 4スレッドで測り、その後1/2/4スレッドを比較する。CPU・GPU実行経路の数値を混ぜない。
+- 4-stepと40-stepは、それぞれ正しい対応グラフを使用する。MeanFlowモデルへ40ステップを設定して高品質と呼ばない。
 
-### 試験用文章（すべて両モデルで同一）
+### 固定テスト文
 
 1. 短文: 「こんにちは。これはNIARIMの音声合成テストです。」
 2. 日常文: 「今日は新しいアニメーションを作ります。完成したら、音声と映像を合わせて確認しましょう。」
 3. 読み分け: 「明日は一日中晴れる予定です。六月一日に、二十人で会場へ行きます。」
-4. 英数字・専門語: 「NIARIM v4.1、48 kHz、Android、MNN、ONNX Runtimeの動作を確認します。」
-5. 長文: 200〜250文字程度の固定文章（モデルmanifestの最大テキスト長以内）。
+4. 英数字: 「NIARIM v4.1、48 kHz、Android、MNN、ONNX Runtimeの動作を確認します。」
+5. 長文: 200〜250文字の固定文。モデルの最大トークン/秒数制約内に収める。
 
-実装したら試験文章を固定fixtureとして保存し、モデル間で文章を変えない。
-
-### 記録する指標
+### 記録項目
 
 | 指標 | 記録方法 |
 |---|---|
-| 初回モデル読み込み時間 | 起動からモデルreadyまで |
-| 参照音声の特徴抽出時間 | reference conditioningの完了まで |
-| 初回生成時間 | ボタン押下からWAV確定まで |
-| 暖機後生成時間 | 同一文を最低5回生成し中央値・最小・最大を記録 |
-| 音声実時間比 (RTF) | 生成時間 ÷ 生成された音声の長さ |
-| メモリ | Android Debug.MemoryInfoのPSS、Java heap、native heap、ピーク値 |
-| 空き容量 | ダウンロード前・後、モデル削除後 |
-| 温度/スロットリング | 試験前後の端末温度・thermal status（取得可能な範囲） |
-| 実行環境 | CPU/GPU backend、thread数、ABI、OS、端末型番 |
-| 音質 | 同じ音量に正規化したA/B試聴。読み間違い、声質類似、自然さ、ノイズ、途切れを評価 |
-| 安定性 | OOM、クラッシュ、長時間停止、WAV破損、2回目以降の劣化 |
+| モデル取得 | 総バイト数、所要時間、再開・再試行の成功 |
+| モデルロード | cold / warmの所要時間 |
+| 参照音声登録 | 初回所要時間、保存profileのサイズ、再ロード時間 |
+| 生成時間 | 生成音声の長さとwall time、初回とwarm後5回の中央値・最小・最大 |
+| RTF | wall time ÷ 生成音声の長さ |
+| メモリ | PSS / native heap / Java heap / 最大値 |
+| 安定性 | OOM、クラッシュ、ハング、WAV破損、連続生成の劣化 |
+| 熱 | Thermal statusと生成時間の変動 |
+| 音質 | 同音量A/B試聴、読み誤り、声質類似、自然さ、ノイズ |
+| 互換性 | Android版、端末型番、ABI、CPUスレッド数、ORT版 |
 
-モデル読み込み時間と音声生成時間は分けて報告する。測定は各文章につき初回1回 + 暖機後5回を基本とし、モデルごとの実行順序は交互にして熱やキャッシュの偏りを減らす。
+### 暫定合格条件
 
-## 暫定合格基準（実測値で調整）
+- 5つの文章すべてでクラッシュ・OOM・空WAVがない。
+- 同じ端末で複数回生成しても音質・速度が大きく劣化しない。
+- 高品質版は標準版より自然さ・読み精度・話者類似のいずれかで明確な改善があり、待ち時間との釣り合いが取れる。
+- 端末要件（ABI/RAM/空き容量/最低OS）を実測に基づき説明できる。
+- エラー時に既存の読み上げ機能が使える。
 
-- 5試験文すべてでクラッシュ・OOM・空WAVがない。
-- 連続試験後も生成時間と音質が大きく悪化しない。
-- 参照音声を変えずに、文章を変えても同一話者として聞こえる。
-- 速度は短文だけでなく長文でも実用範囲であること。最終判定は単一文のRTFだけでしない。
-- 高品質版が標準版より遅い場合でも、その遅さに見合う音質差をブラインド試聴で確認できること。
-- モデル利用可能容量、RAM、対応ABI、OS条件を明示できること。CPUコア数だけで対応可否を決めない。
-- R8有効のreleaseビルドでも動作すること。既存のproguard設定は、実際にネイティブ/JNIライブラリを導入した段階で必要なkeepルールを追加して検証する。
+## 既存NIARIMコードの接続点
 
-## 参考ベースライン（別実装のため直接比較不可）
+- 現行Android標準TTS: `lib/services/android_tts_service.dart`
+- 既存Android MethodChannel: `android/app/src/main/kotlin/com/niarim/niarim/MainActivity.kt`
+- 読み上げダイアログと素材・タイムライン登録: `lib/screens/timeline/timeline_screen.dart`
+- UI失敗テスト: `test/timeline_read_aloud_dialog_test.dart`
+- 現行パフォーマンス判定: `lib/services/performance_service.dart`
+- R8設定: `android/app/proguard-rules.pro`
 
-以前確認したONNX INT8版では、Galaxy Z Fold6で約4.9秒の文を4ステップ生成するのに8.2秒、ピークRSS約1.32GBという第三者計測がある。これはMNN版・40-step版の性能予測には使用しない。あくまで「Androidで4-step版をローカル生成した際の既存の参考値」として扱う。
+## 作業状況
 
-## 現在の作業状態
+- [x] `dev_branch` の基点を確認
+- [x] 既存TTSサービス・MethodChannel・タイムライン素材追加経路を確認
+- [x] 専用検証ブランチを作成
+- [x] MNNモデルパックが推論エンジンを含まない点を確認し、主経路から外した
+- [x] v4.1 Small-MF / Smallを両方含むONNXモデルパックを確認
+- [x] Android WebGPUではメモリ制約があることを確認
+- [x] CPU動作可能なRust/ONNX Runtime推論実装（Small-MF）の存在を確認
+- [ ] RustクレートをAndroid NDK ARM64へクロスコンパイル
+- [ ] Android ONNX Runtimeとの動的ロードを確認
+- [ ] Small-MF（4-step）JNI PoCを実装
+- [ ] Small（40-step RF + CFG）の推論経路を実装
+- [ ] 同一モデル形式・tokenizer・graph namesの整合性を検証
+- [ ] 同一端末で標準/高品質を比較
+- [ ] 必要なTTS専用メモリ判定とダウンロード管理を実装
+- [ ] Android release/R8ビルド、既存TTS回帰試験を実施
 
-- [x] `dev_branch` の現行HEADを確認
-- [x] 既存TTSチャネル・Flutterサービス・タイムライン追加経路を確認
-- [x] 比較用の独立ブランチを作成
-- [x] MNN配布物のモデル構成と検証状態を整理
-- [ ] Irodori Android engineの実行ソース/APIを特定
-- [ ] 推論エンジンとライセンスの再確認
-- [ ] モデルをアプリ外部から取得する仕組み（revision固定・再開・SHA-256検証）を実装
-- [ ] Androidネイティブ推論アダプターを実装
-- [ ] debug-only比較画面と測定ログを実装
-- [ ] 同一端末でSmall-MF W8 / Small W8を測定
-- [ ] A/B音質試聴と結果記録
-- [ ] R8有効ビルド、既存TTS回帰テスト、クラッシュ/OOM試験
+## 現段階の結論
 
-## 注意
-
-このブランチの現コミットは、調査とベンチマーク設計を固定する最初のスパイクであり、まだ音声を生成する実装やAPKではない。推論エンジンが確認できるまで既存アプリのTTS動作を変更しない。
+ONNX Runtime Android + Rust JNIが最も再利用可能性の高い経路だが、まだAndroid端末で動作が確認されたわけではない。最初の実装マイルストーンは「ARM64 Android向けに推論クレートをコンパイルし、Android同梱ONNX Runtimeをロードできること」。これが通るまで既存UIや本番TTSサービスは変更しない。
