@@ -319,6 +319,47 @@ class MainActivity : FlutterActivity() {
                     } catch (_: Exception) { null }
                 }
                 when (call.method) {
+                    "getStorageDirectory" -> {
+                        val directory = File(filesDir, "niarim_tts")
+                        if (directory.exists() || directory.mkdirs()) {
+                            result.success(directory.absolutePath)
+                        } else {
+                            result.error("IRODORI_STORAGE_UNAVAILABLE", "Could not create private TTS storage", null)
+                        }
+                    }
+                    "installBundledVoiceProfile" -> thread(name = "irodori-install-profile") {
+                        try {
+                            val directory = File(filesDir, "niarim_tts")
+                            if (!directory.exists() && !directory.mkdirs()) {
+                                throw java.io.IOException("Could not create private TTS storage")
+                            }
+                            val target = File(directory, "niarim_fixed_voice.voice.gguf")
+                            if (!target.isFile || target.length() <= 0L) {
+                                val temporary = File(directory, "niarim_fixed_voice.voice.gguf.tmp")
+                                assets.open("tts/niarim_fixed_voice.voice.gguf").use { input ->
+                                    temporary.outputStream().use { output -> input.copyTo(output) }
+                                }
+                                if (!temporary.isFile || temporary.length() <= 0L) {
+                                    temporary.delete()
+                                    throw java.io.IOException("The bundled fixed voice profile is empty")
+                                }
+                                if (target.exists()) target.delete()
+                                if (!temporary.renameTo(target)) {
+                                    temporary.delete()
+                                    throw java.io.IOException("Could not install the fixed voice profile")
+                                }
+                            }
+                            mainHandler.post { result.success(target.absolutePath) }
+                        } catch (error: java.io.FileNotFoundException) {
+                            mainHandler.post {
+                                result.error("IRODORI_PROFILE_NOT_BUNDLED", "The private NIARIM voice profile is not included in this build", null)
+                            }
+                        } catch (error: Exception) {
+                            mainHandler.post {
+                                result.error("IRODORI_PROFILE_INSTALL_FAILED", error.message, null)
+                            }
+                        }
+                    }
                     "runtimeInfo" -> thread(name = "irodori-runtime-info") {
                         try {
                             val info = IrodoriTtsNative.nativeRuntimeInfo()
