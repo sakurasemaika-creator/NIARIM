@@ -135,6 +135,18 @@ describe("the toggles keep a time-ordered key with each record", () => {
     expect(fake.get(`REPOST_RANKING#${id(2)}`, "META")).toBeUndefined();
   });
 
+  it("a legacy work without repostCount can receive its first repost", async () => {
+    const legacy = fake.get(`WORK#${id(7)}`, "META")!;
+    delete legacy.repostCount;
+    fake.put(legacy);
+
+    expect(body(await routes.reposts.toggleRepost(event(), id(7)))).toEqual({ reposted: true });
+    expect(fake.get(`WORK#${id(7)}`, "META")?.repostCount).toBe(1);
+    expect(fake.get(`REPOST_RANKING#${id(7)}`, "META")).toMatchObject({
+      itemType: "REPOST_RANKING_SCORE", score: 1, gsi2pk: "REPOST_RANKING",
+    });
+  });
+
   it("a record made before the keys (no key, or no time) is still removed", async () => {
     fake.put({ ...fake.get(`WORK#${id(3)}`, "META"), bookmarkCount: 1 });
     fake.put({ ...fake.get(`WORK#${id(4)}`, "META"), repostCount: 1 });
