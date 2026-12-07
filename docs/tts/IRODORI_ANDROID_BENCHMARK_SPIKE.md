@@ -34,7 +34,7 @@ version: `0.12.0`
 - speech.cppは公式配布のAndroidバイナリ・Android対応保証を提供していない。今回はAndroid NDKでARM64 CPU版を自前クロスビルドできるか試す。
 - CIでのcross compile成功は、Galaxy実機でライブラリをロードできることや、モデルがRAMに収まることを証明しない。
 - Android CPU実行の速度・電力・発熱・メモリ使用量は未測定。Apple M5 MetalやRTX 2080 Vulkanの公表値をAndroidへ当てはめない。
-- JNIのモデルロード・声プロファイル生成・日本語音声合成・WAV書き出しのコードは実装済み。標準4-stepと高品質40-stepの選択、両モデル別のダウンロード・SHA-256検証も実装済み。ARM64 JNIのCIクロスビルドは成功したが、最新の両品質統合APKのビルド確認と、Galaxy実機でのロード・生成・速度・メモリ・発熱は未検証。
+- JNIのモデルロード・声プロファイル生成・日本語音声合成・WAV書き出しのコードは実装済み。標準4-stepと高品質40-stepの選択、両モデル別のダウンロード・SHA-256検証も実装済み。ARM64 JNIのCIクロスビルドに加え、2026-12-07のActions run `47759751138` でFlutter経由のdebug APKビルドと成果物アップロードまで成功した。Galaxy実機でのロード・生成・速度・メモリ・発熱は未検証。
 
 ## 比較対象と初期モデル候補
 
@@ -80,7 +80,7 @@ voice fileは同一codecのSmall-MF / Small間で共有可能。参照音声は�
 1. Android NDKでspeech.cppのCPU backendを `arm64-v8a` 向けにビルドする。
 2. `libspeech.so` と、JNI APIを呼ぶ `libniarim_irodori` をAndroid appに組み込む。
 3. 新しいMethodChannel `com.niarim.niarim/irodori_tts` を作る。既存 `com.niarim.niarim/text_to_speech` は維持する。
-4. voice file作成、Small-MFのモデルロード、voice登録、WAV生成、model unloadをKotlin/JNI側へ実装する。参照WAVはアプリ内の一時領域へコピーし、生成後に削除する。モデルダウンロードには進捗表示を付ける。
+4. voice file作成、選択した品質モデルのロード、voice登録、WAV生成、model unloadをKotlin/JNI側へ実装する。参照WAVはアプリ内の一時領域へコピーし、生成後に削除する。モデルダウンロードには進捗表示を付ける。
 5. 出力は48kHz mono WAVとして既存の素材登録フローへ渡す。タイムラインの読み上げダイアログと素材登録経路への接続、およびプロファイル不在時・非対応ABI・低メモリ時のAndroidシステムTTSへのフォールバックを実装済み。
 6. 端末のRAM、空き容量、ABI、model load実績、thermal status、ウォームアップ実績を使うTTS専用利用可否判定を用意する。既存PerformanceServiceのCPUコア数プリセットだけで判定しない。
 7. 低メモリ・非対応端末・モデル取得失敗時はアプリを落とさず、既存AndroidシステムTTSへフォールバックする。
@@ -161,7 +161,7 @@ revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
 - [x] speech.cppのAndroid ARM64 CPU buildをCIで成功させる（複数参照WAV対応JNIを含む）
 - [ ] Android実機でJNI library load / API version smoke test
 - [x] GGUFをダウンロードしSHA-256検証する処理を実装
-- [x] Small-MFをロード・unloadし、48kHz WAVを出力するJNI実装を追加
+- [x] Small-MF / Smallの両モデルをロード・unloadし、step数を切り替えて48kHz WAVを出力するJNI実装を追加
 - [x] 本人の参照音声からvoice fileを作成するdebug-only helperを追加（1〜32 WAV、端末内コピーを作成後削除）
 - [x] タイムライン読み上げダイアログ・素材登録・AndroidシステムTTSフォールバックへ接続
 - [x] メモリ/ABI判定とモデルダウンロード進捗表示を追加
@@ -170,12 +170,12 @@ revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
 - [x] GradleのCMake targetをJNI共有ライブラリに限定し、host CLI / checksのビルドを回避する設定を追加
 - [x] 参照音声から作成したGGUF固定プロファイルのSAF書き出しを追加
 - [x] ローカル非公開assetへのprofile配置スクリプトとrelease時のGGUF検証を追加
-- [ ] Gradle経由のAndroid debug APKビルドをCIで確認する
+- [x] Gradle経由のAndroid debug APKビルドと成果物アップロードをCIで確認（run `47759751138`）
 - [ ] CoeFontから元録音を受け取れるか確認し、本人の参照音声からvoice fileを作成する
 - [ ] Galaxy実機で音声生成・プロジェクト保存/再読込・再生・書き出しを確認
-- [ ] 同一端末で標準/高品質の速度・RAM・音質を比較（Small 40-stepは別途実装が必要）
+- [ ] 同一端末で標準/高品質の速度・RAM・音質を比較（両モデルのアプリ統合は済み、実機測定待ち）
 - [ ] Android release/R8ビルドと実機回帰試験を実施
 
 ## 現段階の結論
 
-Androidではspeech.cpp C APIを使うSmall-MFの音声合成経路を実装し、ARM64 native cross-buildとFlutter/Dartの静的解析・単体テスト・タイムライン回帰テストまで確認できている。残る主要なゲートはGradle APKビルドのCI確認、Galaxy実機でのネイティブロードと音声生成、本人の参照録音からのvoice profile作成・ローカルrelease assetへの配置、速度・RAM・発熱・音質測定である。Small 40-stepは今後の比較対象であり、現時点のアプリ統合には含まれていない。
+Androidではspeech.cpp C APIを使うSmall-MF（標準4-step）とSmall（高品質40-step）の両音声合成経路を実装し、ARM64 native cross-build、Flutter/Dartの静的解析・単体テスト・タイムライン回帰テスト、JNI/CMakeを含むdebug APKビルドと成果物アップロードまでCIで確認できている。残る主要なゲートはGalaxy実機でのネイティブロードと音声生成、本人の参照録音からのvoice profile作成・ローカルrelease assetへの配置、速度・RAM・発熱・音質測定、プロジェクト保存/再読込・再生・書き出しの確認である。
