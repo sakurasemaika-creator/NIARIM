@@ -151,9 +151,11 @@ class IrodoriTtsService {
   Future<File> prepareFixedVoiceProfileFromReference(
     File referenceWav, {
     int threads = 2,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
   }) => prepareFixedVoiceProfileFromReferences(
     [referenceWav],
     threads: threads,
+    onDownloadProgress: onDownloadProgress,
   );
 
   /// Debug-only helper for the app owner's own reference recordings.
@@ -165,6 +167,7 @@ class IrodoriTtsService {
   Future<File> prepareFixedVoiceProfileFromReferences(
     List<File> referenceWavs, {
     int threads = 2,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
   }) async {
     if (!kDebugMode) {
       throw UnsupportedError('Voice provisioning is disabled in release builds.');
@@ -182,7 +185,7 @@ class IrodoriTtsService {
       }
     }
 
-    final model = await ensureModelDownloaded();
+    final model = await ensureModelDownloaded(onProgress: onDownloadProgress);
     final directory = await _directory();
     final profile = await voiceProfileFile;
     final staging = File('${profile.path}.new');
