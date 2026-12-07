@@ -129,7 +129,7 @@ class CommunityAuthorWorksScreen extends StatefulWidget {
 class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController = TabController(
-    length: 2,
+    length: 3,
     vsync: this,
   );
 
@@ -139,9 +139,12 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       context.read<CommunityService>().plazaOrientation;
   final ScrollController _authorWorksScroll = ScrollController();
   final ScrollController _bookmarksScroll = ScrollController();
+  final ScrollController _repostsScroll = ScrollController();
   bool _refreshingAuthorWorks = false;
   bool _refreshingBookmarks = false;
   bool _readingBookmarks = false;
+  bool _refreshingReposts = false;
+  bool _readingReposts = false;
   int _visibleWorks = CommunityService.pageSize;
   bool _loadingMoreWorks = false;
 
@@ -159,6 +162,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     setState(() => _visibleWorks = CommunityService.pageSize);
     if (_authorWorksScroll.hasClients) _authorWorksScroll.jumpTo(0);
     if (_bookmarksScroll.hasClients) _bookmarksScroll.jumpTo(0);
+    if (_repostsScroll.hasClients) _repostsScroll.jumpTo(0);
     unawaited(context.read<CommunityService>().setPlazaOrientation(side));
   }
 
@@ -217,6 +221,30 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     if (mounted && _needsCompleteList) await _loadMoreAuthorWorks();
   }
 
+  Future<void> _refreshReposts() async {
+    if (_refreshingReposts) return;
+    final service = context.read<CommunityService>();
+    if (!service.isBackendConnected || !service.isOwnAuthor(widget.authorId)) return;
+    setState(() => _refreshingReposts = true);
+    try {
+      if (await service.refreshViewerReposts()) await service.loadAllReposts();
+    } finally {
+      if (mounted) setState(() => _refreshingReposts = false);
+    }
+  }
+
+  Future<void> _readReposts() async {
+    final service = context.read<CommunityService>();
+    if (_readingReposts || _refreshingReposts || !service.isBackendConnected ||
+        !service.isOwnAuthor(widget.authorId)) return;
+    setState(() => _readingReposts = true);
+    try {
+      await service.loadAllReposts();
+    } finally {
+      if (mounted) setState(() => _readingReposts = false);
+    }
+  }
+
   Future<void> _refreshBookmarks() async {
     if (_refreshingBookmarks) return;
     final service = context.read<CommunityService>();
@@ -254,11 +282,14 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   }
 
   void _onTabChanged() {
-    if (_tabController.index != 1 || !mounted) return;
+    if (!mounted || (_tabController.index != 1 && _tabController.index != 2)) return;
     final service = context.read<CommunityService>();
-    if (service.bookmarkPageError == null &&
+    if (_tabController.index == 1 && service.bookmarkPageError == null &&
         (!service.hasLoadedBookmarkPage || service.hasMoreBookmarks)) {
       unawaited(_readBookmarks());
+    } else if (_tabController.index == 2 && service.repostPageError == null &&
+        (!service.hasLoadedRepostPage || service.hasMoreReposts)) {
+      unawaited(_readReposts());
     }
   }
 
@@ -303,6 +334,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     _tabController.dispose();
     _authorWorksScroll.dispose();
     _bookmarksScroll.dispose();
+    _repostsScroll.dispose();
     super.dispose();
   }
 
@@ -333,6 +365,13 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         ? communityService.bookmarkedWorksOf(widget.authorId)
         : const <CommunityWork>[];
     final bookmarkedWorks = side.apply(savedWorks);
+    final repostedWorks = side.apply(communityService.repostedWorksForViewer);
+    final repostsReading = isSelf && communityService.isBackendConnected &&
+        communityService.repostPageError == null &&
+        (_readingReposts || communityService.isLoadingReposts ||
+            !communityService.hasLoadedRepostPage || communityService.hasMoreReposts);
+    final repostsError = isSelf && communityService.isBackendConnected
+        ? communityService.repostPageError : null;
     // The pane sorts the whole bookmark list, so it waits for every page.
     final bookmarksReading =
         isSelf &&
@@ -521,6 +560,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                 tabs: [
                   Tab(text: l10n.communityAuthorTabWorks),
                   Tab(text: l10n.communityAuthorTabBookmarks),
+                  Tab(text: l10n.communityAuthorTabReposts),
                 ],
               )
             : null,
@@ -722,6 +762,39 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                   ),
                                 if (side.other.apply(savedWorks).isNotEmpty &&
                                     !bookmarksReading)
+                                  otherSideButton(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        CommunityTopEdgeRefresh(
+                          key: const Key('communityAuthorRepostsPullRefresh'),
+                          controller: _repostsScroll,
+                          enabled: communityService.isBackendConnected,
+                          onRefresh: _refreshReposts,
+                          child: SingleChildScrollView(
+                            controller: _repostsScroll,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: Column(
+                              children: [
+                                if (repostedWorks.isEmpty && !repostsReading && repostsError == null)
+                                  Padding(
+                                    padding: const EdgeInsets.all(32),
+                                    child: Text(l10n.communityNoWorksMessage, textAlign: TextAlign.center),
+                                  )
+                                else if (repostedWorks.isNotEmpty)
+                                  workGrid(_sortWorks(repostedWorks)),
+                                if (repostsReading)
+                                  const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+                                else if (repostsError != null)
+                                  Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Column(children: [
+                                      Text(communityErrorText(l10n, repostsError), textAlign: TextAlign.center),
+                                      TextButton(key: const Key('communityAuthorRepostsRetry'), onPressed: _readReposts, child: Text(l10n.communityRetry)),
+                                    ]),
+                                  ),
+                                if (side.other.apply(communityService.repostedWorksForViewer).isNotEmpty && !repostsReading)
                                   otherSideButton(),
                               ],
                             ),
