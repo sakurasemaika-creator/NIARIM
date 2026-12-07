@@ -7977,6 +7977,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityAuthorTabBookmarks => 'Marcadores';
 
   @override
+  String get communityAuthorTabReposts => 'Republicaciones';
+
+  @override
   String get communityBookmarksHiddenMessage =>
       'Tus obras marcadas aún no se han cargado o ya no son públicas';
 
