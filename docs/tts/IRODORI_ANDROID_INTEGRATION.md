@@ -101,6 +101,7 @@ git submodule update --init --recursive
 - [ ] JNI smoke test on a physical Android device.
 - [x] Add debug-only SAF export of the generated private GGUF voice profile.
 - [x] Add local release asset installer/validator and fail-closed Gradle check.
+- [x] Add an Actions smoke workflow for the missing-profile release guard and an ephemeral-key R8 release build; workflow run is pending and the smoke APK is not uploaded.
 - [ ] Provision the fixed profile from the owner's recording.
 - [ ] Measure load, generation, RAM, heat and long-session stability.
 - [x] Connect to the timeline dialog and keep system-TTS fallback for missing profiles / unsupported devices.
