@@ -61,3 +61,10 @@ app.*.map.json
 *.pfx
 /android/key.properties
 /android/signing.properties
+
+# Keep the developer's personal voice data out of the public repository.
+android/app/src/main/assets/tts/*.gguf
+android/app/src/main/assets/tts/*.wav
+android/app/src/main/assets/tts/*.pcm
+*.voice.gguf
+voice_reference.wav
