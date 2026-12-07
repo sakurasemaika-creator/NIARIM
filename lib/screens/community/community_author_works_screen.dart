@@ -333,10 +333,12 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       try {
         await service.loadMoreAuthorReposts(widget.authorId);
       } finally {
-        if (mounted) setState(() {
-          _visibleReposts += CommunityService.pageSize;
-          _readingReposts = false;
-        });
+        if (mounted) {
+          setState(() {
+            _visibleReposts += CommunityService.pageSize;
+            _readingReposts = false;
+          });
+        }
       }
     } else if (mounted) {
       setState(() => _visibleReposts += CommunityService.pageSize);
