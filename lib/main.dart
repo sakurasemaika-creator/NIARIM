@@ -80,6 +80,7 @@ void _registerIrodoriTtsLicenses() {
     );
     yield LicenseEntryWithLineBreaks(const [
       'Irodori-TTS v4.1 Small-MF',
+      'Irodori-TTS v4.1 Small',
       'speech.cpp',
       'ggml',
     ], text);
