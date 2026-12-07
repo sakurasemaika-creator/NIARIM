@@ -30,14 +30,10 @@ class _RecurringMissionsPanelState extends State<RecurringMissionsPanel> {
   Future<Map<String, dynamic>>? _future;
   final _busy = <String>{};
 
-  Future<Map<String, dynamic>> _load(CommunityApi api) async {
-    try {
-      await api.visitLoginBonus();
-    } catch (_) {
-      // Opening the panel never creates a local or unverified coin grant.
-    }
-    return api.myRecurringMissions();
-  }
+  // Visits are registered only when entering the Works Plaza
+  // (CommunityScreen); opening this panel must not register one.
+  Future<Map<String, dynamic>> _load(CommunityApi api) =>
+      api.myRecurringMissions();
 
   @override
   void didChangeDependencies() {

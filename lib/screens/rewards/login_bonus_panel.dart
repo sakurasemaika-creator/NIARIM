@@ -25,6 +25,8 @@ bool canClaimLoginBonus({
 }) => enabled && achieved && !claimed;
 
 /// Login visits are registered independently from reward claims.
+/// A visit is registered only when entering the Works Plaza; opening
+/// this panel only reads the bonus state.
 /// Receiving a notification or opening the page NEVER credits local coins.
 class LoginBonusPanel extends StatefulWidget {
   const LoginBonusPanel({super.key});
@@ -39,14 +41,9 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
   Future<Map<String, dynamic>>? _future;
   final Set<String> _busy = {};
 
-  Future<Map<String, dynamic>> _load(CommunityApi api) async {
-    try {
-      await api.visitLoginBonus();
-    } catch (_) {
-      // A temporary visit failure is not a reason to hide saved progress.
-    }
-    return api.myLoginBonus();
-  }
+  // Visits are registered only when entering the Works Plaza
+  // (CommunityScreen); opening this panel must not register one.
+  Future<Map<String, dynamic>> _load(CommunityApi api) => api.myLoginBonus();
 
   @override
   void didChangeDependencies() {
