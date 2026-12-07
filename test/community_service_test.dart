@@ -235,6 +235,23 @@ void main() {
       expect(service.isRepostedBySelf(work.id), isFalse);
     });
 
+    test('他のユーザーのプロフィール用に、そのユーザーのリポスト一覧を取得できる', () {
+      final service = CommunityService();
+      const reposterId = 'author_02';
+      final work = service.works.firstWhere(
+        (entry) => entry.authorId != reposterId && entry.authorId != kDummySelfAuthorId,
+      );
+      service.toggleRepost(work.id, authorId: reposterId);
+      expect(
+        service.repostedWorksOf(reposterId).map((entry) => entry.id),
+        contains(work.id),
+      );
+      expect(
+        service.repostedWorksOf(reposterId).every((entry) => entry.id != work.id || entry.authorId != reposterId),
+        isTrue,
+      );
+    });
+
     test('自分自身が投稿した作品もリポストできる', () {
       final service = CommunityService();
       final ownWork = service.works.firstWhere(
