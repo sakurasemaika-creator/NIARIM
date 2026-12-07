@@ -207,6 +207,7 @@ class IrodoriTtsService {
   }
   bool _loaded = false;
   Future<void>? _loadInProgress;
+  Future<File>? _voiceProvisioningInProgress;
   String? _loadedModelPath;
   String? _voiceProfilePath;
 
@@ -423,6 +424,34 @@ class IrodoriTtsService {
   Future<File> prepareFixedVoiceProfileFromReferences(
     List<File> referenceWavs, {
     int threads = 2,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+    void Function()? onProfileGeneration,
+  }) {
+    // Profile generation replaces the on-disk speaker file and unloads the
+    // native model. Reject overlapping requests rather than racing staging,
+    // backup, and reference-copy files.
+    if (_voiceProvisioningInProgress != null) {
+      return Future<File>.error(
+        StateError('Irodori voice profile generation is already in progress.'),
+      );
+    }
+    final operation = _prepareFixedVoiceProfileFromReferences(
+      referenceWavs,
+      threads: threads,
+      onDownloadProgress: onDownloadProgress,
+      onProfileGeneration: onProfileGeneration,
+    );
+    _voiceProvisioningInProgress = operation;
+    return operation.whenComplete(() {
+      if (identical(_voiceProvisioningInProgress, operation)) {
+        _voiceProvisioningInProgress = null;
+      }
+    });
+  }
+
+  Future<File> _prepareFixedVoiceProfileFromReferences(
+    List<File> referenceWavs, {
+    required int threads,
     void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
     void Function()? onProfileGeneration,
   }) async {
