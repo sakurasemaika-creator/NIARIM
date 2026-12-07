@@ -34,6 +34,13 @@ The 2026-12-07 CI preflight passed all 18 NIARIM-specific checks, and both pinne
 | Store listing | Confirm app name, descriptions, icon, phone/tablet screenshots, feature graphic (if required), support contact, and each localized listing. |
 | Release | Upload a signed Android App Bundle (.aab), verify Play App Signing, and inspect the pre-launch report before production rollout. |
 
+## Android developer verification (2027 rollout)
+
+- [ ] In Google Play Console, confirm the developer identity is verified and the package `com.niarim.niarim` is registered to the correct developer account. Google says Play developers should check package registration status and register any apps not already registered. The global Android developer-verification rollout begins in January 2027; the initial regional rollout is already active in Brazil, Indonesia, Singapore, and Thailand.
+- [ ] If NIARIM is also distributed outside Google Play, check whether its package and signing key require separate registration for those distribution channels.
+
+Official guidance: https://developer.android.com/blog/posts/android-developer-verification-2027
+
 ## Tests required on a Play test track
 
 - [ ] Sign in and sign out with a clean test account. Confirm optional sign-in is explained and reviewers can reach sign-in-only features.
