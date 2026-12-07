@@ -36,13 +36,13 @@ void main() {
     // the posts are made well before it.
     plaza.tick(const Duration(minutes: 2));
     final viewer = await plaza.signIn();
-    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(100));
+    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(102));
     expect(viewer.sinces, [null]);
 
     viewer.reads.clear();
     plaza.tick();
     expect(await viewer.service.refreshFollowingFeed(), isTrue);
-    expect(viewer.reads, ['/me/feed-changes']);
+    expect(viewer.reads, ['/me/feed-changes', '/users/me/works', '/users/me/reposts']);
     // The time asked for is the last reply's.
     expect(viewer.sinces.last, viewer.served.first);
 
@@ -51,7 +51,7 @@ void main() {
     plaza.tick();
     plaza.post('a7');
     expect(await viewer.service.refreshFollowingFeed(), isTrue);
-    expect(viewer.reads, ['/me/feed-changes', '/users/a7/works']);
+    expect(viewer.reads, ['/me/feed-changes', '/users/me/works', '/users/me/reposts', '/users/a7/works']);
     await plaza.expectSameAsFullRead(viewer);
   });
 
@@ -106,7 +106,7 @@ void main() {
       expect(await viewer.service.refreshFollowingFeed(), isTrue);
       expect(
         viewer.reads.where((r) => r.startsWith('/users/')),
-        hasLength(6),
+        hasLength(8),
         reason: answer,
       );
       await plaza.expectSameAsFullRead(viewer, reason: answer);
@@ -137,7 +137,7 @@ void main() {
     plaza.tick();
     plaza.blocked.add('c');
     expect(await viewer.service.refreshFollowingFeed(), isTrue);
-    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(6));
+    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(8));
     await plaza.expectSameAsFullRead(viewer);
   });
 
