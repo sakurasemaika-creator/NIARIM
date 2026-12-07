@@ -299,6 +299,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           if (_profileReady) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              key: const Key('irodoriProfileExportButton'),
               onPressed: _busy ? null : _exportProfile,
               icon: const Icon(Icons.save_alt_outlined),
               label: const Text('固定音声プロファイルを書き出す（リリース用）'),
