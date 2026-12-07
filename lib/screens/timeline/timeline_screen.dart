@@ -10840,9 +10840,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final anchor = copied
         .map((c) => c.startFrame)
         .reduce((a, b) => a < b ? a : b);
+    // 貼り付け先はシーンの中へ収める（複製と同じ）。以前は開始位置だけを
+    // 0以上に抑え、末尾を越える分はそのまま保存していた。
     final targets = <String, int>{
       for (final c in copied)
-        c.id: (_currentFrame + (c.startFrame - anchor)).clamp(0, 1 << 30),
+        c.id: (_currentFrame + (c.startFrame - anchor)).clamp(
+          0,
+          (_totalFrames - c.lengthFrames).clamp(0, 1 << 30),
+        ),
     };
 
     // 貼り付け先が既存クリップと重なっていないか判定する（切り取った
@@ -10944,7 +10949,22 @@ class _TimelineScreenState extends State<TimelineScreen> {
               conflictingClipIds.contains(c.id)) {
             overrideRow = newRowForClipId[c.id];
           }
-          _pasteCopy(copy, start, overrideTrackRow: overrideRow);
+          // 「後ろに配置」などで末尾を越えた分は、複製と同じくシーンの中へ
+          // 収める。収めた位置が同じ行の既存クリップと重なる場合は、空き行へ
+          // 移す（読み上げは行0のまま、位置だけ収める）。
+          final maxStart = (_totalFrames - c.lengthFrames).clamp(0, 1 << 30);
+          final fitted = start.clamp(0, maxStart);
+          if (fitted != start &&
+              !c.isReadAloud &&
+              _rowTaken(
+                c.trackType,
+                overrideRow ?? c.trackRow,
+                fitted,
+                c.lengthFrames,
+              )) {
+            overrideRow = _freeRowFor(c.trackType, fitted, c.lengthFrames);
+          }
+          _pasteCopy(copy, fitted, overrideTrackRow: overrideRow);
         }
       },
     );
