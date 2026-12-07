@@ -79,7 +79,8 @@ jstring loadModel(JNIEnv* env, jobject, jstring modelArg, jstring voiceArg, jint
     std::lock_guard<std::mutex> lock(g_mutex);
     speech_load_params* params = nullptr;
     speech_status s = speech_load_params_new(&params);
-    if (s != SPEECH_OK || !params) return toJava(env, errorText(s));
+    if (s == SPEECH_OK && !params) s = SPEECH_ERROR_OUT_OF_MEMORY;
+    if (s != SPEECH_OK) return toJava(env, errorText(s));
     s = speech_load_params_set_device(params, "cpu");
     if (s == SPEECH_OK) s = speech_load_params_set_threads(params, threads);
     if (s == SPEECH_OK) s = speech_load_params_set_warmup(params, 1);
@@ -217,7 +218,11 @@ jstring synthesize(JNIEnv* env, jobject, jstring textArg, jstring outputArg, jdo
     for (size_t index = 0; index < chunks.size(); ++index) {
         speech_request* request = nullptr;
         speech_status status = speech_request_new(g_model, &request);
-        if (status != SPEECH_OK || !request) return toJava(env, errorText(status));
+        if (status == SPEECH_OK && !request) status = SPEECH_ERROR_OUT_OF_MEMORY;
+        if (status != SPEECH_OK) {
+            speech_request_free(request);
+            return toJava(env, errorText(status));
+        }
 
         status = speech_request_set_text(request, chunks[index].c_str());
         if (status == SPEECH_OK) {
