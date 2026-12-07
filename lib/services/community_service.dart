@@ -2929,7 +2929,7 @@ class CommunityService extends ChangeNotifier {
         continue;
       }
       final work = byId(r.workId);
-      if (work == null || !isDiscoverableForViewer(work)) {
+      if (work == null || isAuthorBlocked(work.authorId) || !isDiscoverableForViewer(work)) {
         continue;
       }
       final existing = byWork[r.workId];
