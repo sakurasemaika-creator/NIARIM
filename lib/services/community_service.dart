@@ -2178,6 +2178,8 @@ class CommunityService extends ChangeNotifier {
       ..._ownIds,
       ..._feedIds,
       ..._bookmarkWorkIds,
+      ..._repostListIds,
+      for (final ids in _authorRepostListIds.values) ...ids,
       for (final ids in _authorPageIds.values) ...ids,
     };
     _works.removeWhere((w) => !confirmed.contains(w.id));
