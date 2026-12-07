@@ -1,0 +1,79 @@
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import {
+  ConditionalCheckFailedException,
+  DynamoDBDocumentClient,
+  PutCommand,
+  ScanCommand,
+} from "@aws-sdk/lib-dynamodb";
+
+const tableName = process.env.TABLE_NAME;
+if (!tableName) throw new Error("TABLE_NAME is required");
+
+const apply = process.argv.includes("--apply");
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
+  marshallOptions: { removeUndefinedValues: true },
+});
+
+type WorkRow = {
+  itemType?: string;
+  workId?: string;
+  repostCount?: number;
+};
+
+let lastKey: Record<string, unknown> | undefined;
+let scanned = 0;
+let candidates = 0;
+let created = 0;
+let alreadyPresent = 0;
+
+do {
+  const page = await client.send(new ScanCommand({
+    TableName: tableName,
+    Limit: 25,
+    ProjectionExpression: "pk, sk, itemType, workId, repostCount",
+    FilterExpression: "#type = :work",
+    ExpressionAttributeNames: { "#type": "itemType" },
+    ExpressionAttributeValues: { ":work": "WORK" },
+    ...(lastKey ? { ExclusiveStartKey: lastKey } : {}),
+  }));
+  for (const raw of page.Items ?? []) {
+    scanned++;
+    const work = raw as WorkRow;
+    const count = Number.isSafeInteger(work.repostCount)
+      ? Math.max(0, work.repostCount as number)
+      : 0;
+    if (!work.workId || count <= 0) continue;
+    candidates++;
+    if (!apply) continue;
+    try {
+      await client.send(new PutCommand({
+        TableName: tableName,
+        Item: {
+          pk: `REPOST_RANKING#${work.workId}`,
+          sk: "META",
+          itemType: "REPOST_RANKING_SCORE",
+          workId: work.workId,
+          score: count,
+          gsi2pk: "REPOST_RANKING",
+          gsi2sk: count,
+        },
+        // A live repost toggle may already have created and updated this
+        // row. Never overwrite its newer score with the scan snapshot.
+        ConditionExpression: "attribute_not_exists(pk)",
+      }));
+      created++;
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) {
+        alreadyPresent++;
+      } else {
+        throw error;
+      }
+    }
+  }
+  lastKey = page.LastEvaluatedKey;
+  console.log(JSON.stringify({ scanned, candidates, created, alreadyPresent }));
+} while (lastKey);
+
+console.log(apply
+  ? "Repost ranking backfill completed."
+  : "Dry run only. Re-run with --apply to create missing score rows.");
