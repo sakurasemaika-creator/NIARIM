@@ -104,11 +104,29 @@ async function removeReaction(row: Row, accountId: string) {
     changes.push({ Update: {
       TableName: tableName(), Key: workKey,
       UpdateExpression: hasIndex ? "ADD #count :delta, gsi2sk :delta" : "ADD #count :delta",
-      ConditionExpression: "itemType = :work AND #count > :zero AND " +
+      ConditionExpression: "itemType = :work AND #count = :oldCount AND #count > :zero AND " +
         (bookmark ? (hasIndex ? "attribute_exists(gsi2sk)" : "attribute_not_exists(gsi2sk)") : "attribute_exists(pk)"),
       ExpressionAttributeNames: { "#count": count },
-      ExpressionAttributeValues: { ":delta": -1, ":zero": 0, ":work": TABLE_ITEM_TYPE.Work },
+      ExpressionAttributeValues: {
+        ":delta": -1, ":zero": 0, ":work": TABLE_ITEM_TYPE.Work,
+        ":oldCount": work[count],
+      },
     } });
+    if (!bookmark) {
+      const nextRepostCount = (work.repostCount as number) - 1;
+      if (nextRepostCount > 0) {
+        changes.push({ Put: {
+          TableName, Item: {
+            itemType: TABLE_ITEM_TYPE.RepostRankingScore,
+            ...Keys.repostRankingScore(workId),
+            workId, score: nextRepostCount,
+            gsi2pk: "REPOST_RANKING", gsi2sk: nextRepostCount,
+          },
+        } });
+      } else {
+        changes.push({ Delete: { TableName, Key: Keys.repostRankingScore(workId) } });
+      }
+    }
     if (bookmark && row.periodScoreVersion === PERIOD_SCORE_VERSION &&
         typeof row.periodScoreRecordedAt === "string") {
       const now = new Date();
