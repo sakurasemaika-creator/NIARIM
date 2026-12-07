@@ -1,8 +1,7 @@
 package com.niarim.niarim
 
+import android.app.Activity
 import android.app.ActivityManager
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -49,7 +48,7 @@ class MainActivity : FlutterActivity() {
     // getInitialRouteで取りに来てもらう（共有ファイルURIと同じ方式）。
     private var pendingWidgetRoute: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
-    private lateinit var irodoriProfileExportLauncher: ActivityResultLauncher<String>
+    private val irodoriProfileExportRequestCode = 0x4952
     private var pendingIrodoriProfileExportResult: MethodChannel.Result? = null
     private var pendingIrodoriProfileExportSource: File? = null
 
@@ -73,40 +72,54 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         pendingUri = extractUri(intent)
         pendingWidgetRoute = CommunityNotices.tappedRoute(this, intent)
-        irodoriProfileExportLauncher = registerForActivityResult(
-            ActivityResultContracts.CreateDocument("application/octet-stream")
-        ) { uri ->
-            val callback = pendingIrodoriProfileExportResult
-            val source = pendingIrodoriProfileExportSource
-            pendingIrodoriProfileExportResult = null
-            pendingIrodoriProfileExportSource = null
-            if (callback == null) return@registerForActivityResult
-            if (uri == null) {
-                callback.success(null)
-                return@registerForActivityResult
-            }
-            if (source == null || !source.isFile) {
-                callback.error("IRODORI_PROFILE_EXPORT_SOURCE_MISSING", "The private voice profile is unavailable", null)
-                return@registerForActivityResult
-            }
-            thread(name = "irodori-profile-export") {
-                try {
-                    val output = contentResolver.openOutputStream(uri, "w")
-                        ?: throw java.io.IOException("Could not open the selected destination")
-                    val copied = output.use { destination ->
-                        source.inputStream().use { input -> input.copyTo(destination) }
-                    }
-                    if (copied != source.length()) {
-                        throw java.io.IOException("The exported voice profile size does not match the source")
-                    }
-                    mainHandler.post {
-                        callback.success(mapOf("fileName" to "niarim_fixed_voice.voice.gguf", "bytes" to copied))
-                    }
-                } catch (error: Exception) {
-                    try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
-                    mainHandler.post {
-                        callback.error("IRODORI_PROFILE_EXPORT_FAILED", error.message, null)
-                    }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != irodoriProfileExportRequestCode) return
+
+        val callback = pendingIrodoriProfileExportResult
+        val source = pendingIrodoriProfileExportSource
+        pendingIrodoriProfileExportResult = null
+        pendingIrodoriProfileExportSource = null
+        if (callback == null) return
+
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            callback.success(null)
+            return
+        }
+        if (source == null || !source.isFile) {
+            callback.error(
+                "IRODORI_PROFILE_EXPORT_SOURCE_MISSING",
+                "The private voice profile is unavailable",
+                null,
+            )
+            return
+        }
+
+        thread(name = "irodori-profile-export") {
+            try {
+                val output = contentResolver.openOutputStream(uri, "w")
+                    ?: throw java.io.IOException("Could not open the selected destination")
+                val copied = output.use { destination ->
+                    source.inputStream().use { input -> input.copyTo(destination) }
+                }
+                if (copied != source.length()) {
+                    throw java.io.IOException("The exported voice profile size does not match the source")
+                }
+                mainHandler.post {
+                    callback.success(
+                        mapOf(
+                            "fileName" to "niarim_fixed_voice.voice.gguf",
+                            "bytes" to copied,
+                        )
+                    )
+                }
+            } catch (error: Exception) {
+                try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+                mainHandler.post {
+                    callback.error("IRODORI_PROFILE_EXPORT_FAILED", error.message, null)
                 }
             }
         }
@@ -459,7 +472,12 @@ class MainActivity : FlutterActivity() {
                         pendingIrodoriProfileExportResult = result
                         pendingIrodoriProfileExportSource = voice
                         try {
-                            irodoriProfileExportLauncher.launch("niarim_fixed_voice.voice.gguf")
+                            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "application/octet-stream"
+                                putExtra(Intent.EXTRA_TITLE, "niarim_fixed_voice.voice.gguf")
+                            }
+                            startActivityForResult(intent, irodoriProfileExportRequestCode)
                         } catch (error: Exception) {
                             pendingIrodoriProfileExportResult = null
                             pendingIrodoriProfileExportSource = null
