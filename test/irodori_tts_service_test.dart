@@ -49,6 +49,7 @@ Future<File> _writeTestWav(
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('Irodori standard MF model manifest is pinned', () {
     expect(IrodoriTtsService.modelFileName,
         'Irodori-TTS-866M-MF-v4.1-Q8_0.gguf');
