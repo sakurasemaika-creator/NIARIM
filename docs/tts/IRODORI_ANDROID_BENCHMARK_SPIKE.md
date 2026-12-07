@@ -171,14 +171,19 @@ revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
 - [x] GradleのCMake targetをJNI共有ライブラリに限定し、host CLI / checksのビルドを回避する設定を追加
 - [x] 参照音声から作成したGGUF固定プロファイルのSAF書き出しを追加
 - [x] ローカル非公開assetへのprofile配置スクリプトとrelease時のGGUF検証を追加
-- [x] Gradle経由のAndroid debug APKビルドと成果物アップロードをCIで確認（run `47759751138`）
-- [x] プロファイル未設定時のReleaseビルド拒否と、CI専用プロファイル/一時鍵でR8 Releaseを検査するworkflowを追加（CI実行結果待ち）
-- [ ] CoeFontから元録音を受け取れるか確認し、本人の参照音声からvoice fileを作成する
+- [x] Gradle経由のAndroid debug APKビルドと成果物アップロードをCIで確認（過去run `47759751138`。現在の最新変更を含む再ビルドはrun `47774261448` 系列で再確認中）
+- [x] 公開Releaseでは個人音声プロファイルを任意にし、未同梱ならAndroidシステムTTSへフォールバックする仕様へ統一
+- [x] 任意同梱時はGGUFヘッダーをGradleで検証し、破損プロファイルを拒否
+- [x] profile export前に公開配布範囲・音声なりすましリスクを説明する確認画面を追加。キャンセル時はnative exportを呼ばないwidget testも追加（`test/irodori_voice_setup_screen_test.dart`）
+- [x] Small-MF / Small両モデルのMIT表記・モデル情報・倫理的利用指針をアプリのOpen-source licenses一覧へ登録
 - [x] AI-only synthetic-WAV regression verifies the material manifest after reopen, `.niapro` read-aloud clip round trip, and preview/export audio plan (`test/irodori_audio_project_roundtrip_test.dart`).
-- [ ] Galaxy実機で実際の音声生成・プロジェクト保存/再読込・再生・書き出しを確認
-- [ ] 同一端末で標準/高品質の速度・RAM・音質を比較（両モデルのアプリ統合は済み、実機測定待ち）
-- [ ] Android release/R8ビルドと実機回帰試験を実施
+- [x] ARM64 JNI本体とx86_64非対応ABIフォールバックJNIのCIビルド（run `47773598208`）
+- [ ] profile export consent warning test、全Irodori回帰テスト、Debug APK再ビルドを含む最新CIを完了（run `47774261448` 系列）
+- [ ] 公開プロファイル未同梱Release、壊れたGGUFの拒否、任意profile同梱R8 ReleaseのCI検証を完了（run `47774270885` 系列）
+- [ ] 本人の参照録音から固定voice profileを作成（元録音はbranchに未提供）
+- [ ] Galaxy実機でJNI load、実際の音声生成、プロジェクト保存/再読込、再生、最終音声/動画書き出しを確認
+- [ ] 同一端末で標準/高品質の速度・RAM・発熱・音質を測定
 
 ## 現段階の結論
 
-Androidではspeech.cpp C APIを使うSmall-MF（標準4-step）とSmall（高品質40-step）の両音声合成経路を実装し、ARM64 native cross-build、Flutter/Dartの静的解析・単体テスト・タイムライン回帰テスト、JNI/CMakeを含むdebug APKビルドと成果物アップロードまでCIで確認できている。残る主要なゲートはGalaxy実機でのネイティブロードと音声生成、本人の参照録音からのvoice profile作成・ローカルrelease assetへの配置、速度・RAM・発熱・音質測定、プロジェクト保存/再読込・再生・書き出しの確認である。
+Small-MF（標準4-step）とSmall（高品質40-step）のAndroid実装、WAV検証、タイムライン素材追加、プロジェクト保存/再読込・preview/export計画テスト、voice profile exportのプライバシー確認UI、ライセンス表示、ARM64/非対応ABIのnative cross-buildは実装済み。公開配布では個人音声データを必須にせず、システムTTSへフォールバックする。AI側の残る作業は上記最新CIゲートの完了確認と、失敗があった場合の修正。実機音声推論と本人の録音/profile作成、速度・RAM・発熱・音質の実測はAI単独では確定できない。
