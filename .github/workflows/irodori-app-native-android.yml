@@ -1,0 +1,72 @@
+name: Irodori app-native Android ARM64 build
+
+on:
+  push:
+    branches:
+      - feature/irodori-tts-android-benchmark
+    paths:
+      - ".gitmodules"
+      - "android/third_party/speech.cpp"
+      - "android/app/src/main/cpp/**"
+      - "android/app/src/main/kotlin/com/niarim/niarim/IrodoriTtsNative.kt"
+      - "android/app/build.gradle.kts"
+      - ".github/workflows/irodori-app-native-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app-native-arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout NIARIM and pinned recursive submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Locate Android SDK and install pinned NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?ANDROID_HOME is not set}"
+          NDK_VERSION="27.2.12479018"
+          NDK_DIR="$ANDROID_HOME/ndk/$NDK_VERSION"
+          if [ ! -f "$NDK_DIR/build/cmake/android.toolchain.cmake" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME" -type f -name sdkmanager -print -quit || true)"
+            if [ -z "$SDKMANAGER" ]; then
+              echo "sdkmanager was not found"
+              exit 1
+            fi
+            set +e
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;$NDK_VERSION"
+            SDKMANAGER_STATUS=${PIPESTATUS[1]}
+            set -e
+            if [ "$SDKMANAGER_STATUS" -ne 0 ]; then
+              echo "sdkmanager failed: $SDKMANAGER_STATUS"
+              exit "$SDKMANAGER_STATUS"
+            fi
+          fi
+          test -f "$NDK_DIR/build/cmake/android.toolchain.cmake"
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+
+      - name: Configure the exact app CMake target
+        run: |
+          cmake -S android/app/src/main/cpp -B build/irodori-app-native -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Android JNI shared library
+        run: cmake --build build/irodori-app-native --target niarim_irodori --parallel 4
+
+      - name: Upload the app-native JNI library
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-irodori-app-native-arm64
+          path: build/irodori-app-native/libniarim_irodori.so
+          if-no-files-found: error
+          retention-days: 14
