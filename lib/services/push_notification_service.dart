@@ -243,6 +243,10 @@ class PushNotificationService {
       return;
     }
     if (owner == null || account == null || api == null) {
+      // A previous opt-in must not keep FCM auto-registration active after
+      // sign-out. The manifest default is off; only a signed-in, opted-in
+      // account may turn it back on below.
+      await _setAutoInit(false);
       if (_registeredToken != null) {
         // Invalidate the old FCM token immediately after sign-out. We may no
         // longer have an OAuth ID token to DELETE the saved backend record;
