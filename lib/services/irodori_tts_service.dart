@@ -296,7 +296,7 @@ class IrodoriTtsService {
     await for (final entry in directory.list(followLinks: false)) {
       if (entry is File) {
         final name = entry.uri.pathSegments.last;
-        if (RegExp(r'^voice_reference_\\d+_\\d+\\.wav
+        if (RegExp(r'^voice_reference_\d+_\d+\.wav$').hasMatch(name)) {
           await entry.delete();
         }
       }
