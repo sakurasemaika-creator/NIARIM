@@ -202,7 +202,7 @@ else
 fi
 
 echo "Running playcheck $PLAYCHECK_REF against Android/Flutter source slice ..."
-if "$BIN_DIR/playcheck" scan "$APP_SCAN_ROOT/android" --format json --output "$PLAYCHECK_JSON" >"$PLAYCHECK_LOG" 2>&1; then
+if "$BIN_DIR/playcheck" scan "$APP_SCAN_ROOT" --format json --output "$PLAYCHECK_JSON" >"$PLAYCHECK_LOG" 2>&1; then
   PLAYCHECK_STATUS=0
 else
   PLAYCHECK_STATUS=$?
