@@ -133,8 +133,9 @@ git submodule update --init --recursive
 - [x] Gradle Android debug APK build with JNI/CMake, both quality paths, and APK artifact upload passed in Actions run `47759751138`.
 - [ ] JNI smoke test on a physical Android device.
 - [x] Add debug-only SAF export of the generated private GGUF voice profile.
-- [x] Add local release asset installer/validator and fail-closed Gradle check.
-- [x] Add an Actions smoke workflow for the missing-profile release guard and an ephemeral-key R8 release build; workflow run is pending and the smoke APK is not uploaded.
+- [x] Warn before exporting the profile that it is extractable from a public APK/AAB; a widget regression test verifies that cancel does not invoke native export.
+- [x] Add local optional release asset installer; public builds may omit the private profile and fall back to Android system TTS, while a supplied corrupt GGUF is rejected by Gradle.
+- [x] Add an Actions smoke workflow for the public no-profile release, malformed-profile rejection, and optional-profile R8 package build using an ephemeral signing key; latest run is pending and smoke APKs/keys are not retained.
 - [ ] Provision the fixed profile from the owner's recording.
 - [ ] Measure load, generation, RAM, heat and long-session stability.
 - [x] Connect to the timeline dialog and keep system-TTS fallback for missing profiles / unsupported devices.
