@@ -8,6 +8,7 @@ import 'package:niarim/engine/niapro_serializer.dart';
 import 'package:niarim/engine/preview_sound.dart';
 import 'package:niarim/engine/tile_manager.dart';
 import 'package:niarim/models/audio_clip.dart';
+import 'package:niarim/models/material_asset.dart';
 import 'package:niarim/models/project.dart';
 import 'package:niarim/models/scene.dart';
 import 'package:niarim/services/material_service.dart';
