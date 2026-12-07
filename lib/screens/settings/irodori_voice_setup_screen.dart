@@ -19,6 +19,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   static const _maxReferences = 32;
   final _service = IrodoriTtsService.instance;
   List<File> _references = const [];
+  Duration _referenceDuration = Duration.zero;
   bool _supported = false;
   bool _profileReady = false;
   bool _busy = false;
@@ -84,10 +85,12 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         }
         files.add(file);
       }
+      final totalDuration = await IrodoriTtsService.validateReferenceWavs(files);
 
       if (!mounted) return;
       setState(() {
         _references = files;
+        _referenceDuration = totalDuration;
         _message = files.isEmpty ? '参照音声が選択されていません。' : '${files.length}個のWAVを選択しました。';
         _messageIsError = false;
       });
@@ -99,6 +102,21 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       });
     }
   }
+
+  Future<void> _removeReference(File file) async {
+    final remaining = _references.where((item) => item.path != file.path).toList();
+    final duration = remaining.isEmpty
+        ? Duration.zero
+        : await IrodoriTtsService.validateReferenceWavs(remaining);
+    if (!mounted) return;
+    setState(() {
+      _references = remaining;
+      _referenceDuration = duration;
+    });
+  }
+
+  String _formatDuration(Duration duration) =>
+      '${(duration.inMicroseconds / 1000000).toStringAsFixed(1)}秒';
 
   Future<void> _createProfile() async {
     if (_busy || !_supported || _references.isEmpty || !kDebugMode) return;
@@ -208,7 +226,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    '同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。文字起こしデータは不要です。',
+                    '同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。再生時間はWAVヘッダーから自動検査し、120秒を超える入力は拒否します。文字起こしデータは不要です。',
                   ),
                   const SizedBox(height: 8),
                   const Text(
@@ -259,7 +277,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           ),
           const SizedBox(height: 8),
           if (_references.isNotEmpty) ...[
-            Text('選択中: ${_references.length}/$_maxReferences ファイル'),
+            Text('選択中: ${_references.length}/$_maxReferences ファイル · 合計 ${_formatDuration(_referenceDuration)} / 120秒'),
             const SizedBox(height: 4),
             for (final file in _references)
               ListTile(
@@ -275,9 +293,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                   tooltip: '削除',
                   onPressed: _busy
                       ? null
-                      : () => setState(() => _references = [
-                            ..._references.where((item) => item.path != file.path),
-                          ]),
+                      : () => _removeReference(file),
                   icon: const Icon(Icons.close),
                 ),
               ),
