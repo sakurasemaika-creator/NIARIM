@@ -1,0 +1,50 @@
+name: Creation Moments Capture
+
+# 紹介PV v8用の作成パート6モーメントのキャプチャ（7言語×6モーメント＝42枚、720×1520）
+# を、実際のFlutterのキャンバス／タイムライン／書き出し画面から撮る（手動実行のみ。入力なし）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get current NIARIM source
+        uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Capture every creation moment in all seven languages
+        run: |
+          flutter test test/visual/creation_moments_capture_test.dart --reporter expanded
+
+      - name: Confirm the captures exist
+        if: always()
+        run: |
+          test -s build/creation-moments-capture/manifest.txt
+          test "$(ls build/creation-moments-capture/*.png | wc -l)" -eq 42
+
+      - name: Upload the creation moment captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-creation-moments-capture
+          path: build/creation-moments-capture/
+          if-no-files-found: warn
+          retention-days: 14
