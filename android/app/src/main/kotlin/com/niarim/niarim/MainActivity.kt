@@ -398,7 +398,9 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "prepareVoiceProfile" -> {
-                        if (!BuildConfig.DEBUG) {
+                        val appIsDebuggable =
+                            (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                        if (!appIsDebuggable) {
                             result.error("DEBUG_ONLY", "Voice provisioning is disabled in release builds", null)
                             return@setMethodCallHandler
                         }
