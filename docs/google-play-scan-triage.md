@@ -1,7 +1,7 @@
 # NIARIM Android / Google Play scan finding triage
 
 Reviewed: 2026-12-07  
-Latest inspected report: GitHub Actions run 47782463957 (2026-12-07 08:40 UTC)  
+Latest inspected report: GitHub Actions run 47784206864 (2026-12-07 08:51 UTC)  
 Inspected commit: 9a5b7142eb1c282460419c37dd0b7a2a283250f4  
 Rule pack: app-store-compliance v2.5.7 and playcheck v0.1.0
 
@@ -30,7 +30,7 @@ This is a source-level review of the exact findings in the uploaded CI artifact.
 
 - app-store-compliance: 0 Critical, 6 High, 3 Medium. Five High findings are source-level false positives; Data safety remains a genuine Play Console confirmation.
 - playcheck: 0 Critical, 0 Warning, 1 Info (MC001 Exported Activity: MainActivity). The launcher must be exported; the activity also accepts user-selected .niashare files. The scanner's summary says 2/3 checks passed and 1 failed because it counts an INFO finding as a failed checker. This is not a Critical/Warning policy finding.
-- NIARIM-specific release basics: 27/27 passed in the inspected artifact from run 47783983121 (2026-12-07 08:50 UTC).
+- NIARIM-specific release basics: 27/27 passed in the inspected artifact from run 47784206864 (2026-12-07 08:51 UTC). The manual review record was also read by the scanner: 0 of 7 attestations completed, correctly leaving the release unapproved.
 
 ## Remaining non-automatable release checks
 

@@ -48,10 +48,10 @@ These automated tests use local services and do not establish that the productio
 
 ## Android developer verification (2027 rollout)
 
-- [ ] In Google Play Console, confirm the developer identity is verified and the package `com.niarim.niarim` is registered to the correct developer account. Google says Play developers should check package registration status and register any apps not already registered. The global Android developer-verification rollout begins in January 2027; the initial regional rollout is already active in Brazil, Indonesia, Singapore, and Thailand.
+- [ ] In Google Play Console, confirm the developer identity is verified and the package `com.niarim.niarim` is registered to the correct developer account. Google says Play developers should check package registration status and register any apps not already registered. The Android developer-verification rollout began regionally on 30 September 2026 and expands globally during 2027. Google Play says it automatically registers eligible apps for most verified Play developers, but any remaining unregistered package/signing-key pairs must be checked and registered. Google’s distributor guidance gives 1 March 2027 as the target readiness date.
 - [ ] If NIARIM is also distributed outside Google Play, check whether its package and signing key require separate registration for those distribution channels.
 
-Official guidance: https://developer.android.com/blog/posts/android-developer-verification-2027
+Official guidance: https://developer.android.com/blog/posts/android-developer-verification-2027 and https://developer.android.com/developer-verification/guides/distributor-resources
 
 ## Irodori TTS in the public release
 
@@ -96,7 +96,7 @@ The repository scanners and NIARIM-specific static checks can verify source decl
 
 ## Updated source-level review (2026-12-07)
 
-The latest inspected scanner artifact is from run 47782463957 on commit 9a5b7142eb1c282460419c37dd0b7a2a283250f4. The later commit 1ab6c1d524c4eb98df0258e113fa86b1e7ed121d changes the Irodori release/verification workflows, not the Android app source reviewed by this compliance scan. A fresh compliance run is triggered by the follow-up documentation/source-check commit.
+The latest inspected scanner artifact is from run 47784206864 on commit 9132e9028228b8b85b710fdd962255964113431a. Both pinned scanners completed, NIARIM-specific checks passed 27/27, and the scanner read the manual review record as 0/7 attested. This is intentionally not marked release-ready because Play Console and real-device checks remain.
 
 The exact false-positive reasoning and the Play Console / device-only items are recorded in [google-play-scan-triage.md](google-play-scan-triage.md). Do not interpret a successful static check as attestation of a live Play Console form, live billing transaction, public deletion endpoint, or physical-device behavior.
 

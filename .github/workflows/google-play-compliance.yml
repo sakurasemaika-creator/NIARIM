@@ -23,6 +23,8 @@ on:
       - main
       - dev_branch
     paths:
+      - ".app-review-readiness.json"
+      - "docs/google-play-*.md"
       - "android/**"
       - "lib/**"
       - "backend/**"
