@@ -49,9 +49,26 @@ void main() {
     }
   }
 
+  /// 書き出し座標 (x, y) に対応する画面上の位置。キャンバスの表示倍率・
+  /// 紙の持ち上がりを考慮する（描画・メッシュの隅ドラッグで共用）。
+  Offset canvasPoint(WidgetTester tester, double x, double y) {
+    const exportSize = 320.0;
+    final rect = tester.getRect(find.byType(CanvasArea));
+    final scale = math.min(rect.width / exportSize, rect.height / exportSize);
+    final top = (rect.height - exportSize * scale) / 2;
+    final origin = Offset(
+      rect.left + (rect.width - exportSize * scale) / 2,
+      rect.top + top - math.min(canvasPaperLift(tester), top),
+    );
+    return origin + Offset(x * scale, y * scale);
+  }
+
   /// ペンで短い線を描き、全選択してメッシュ変形を開く。分割数スライダー
-  /// が出た状態まで進める。
-  Future<AppLocalizations> openMeshTransform(WidgetTester tester) async {
+  /// が出た状態まで進める。`free` のときは自由変形（分割数1）で開く。
+  Future<AppLocalizations> openMeshTransform(
+    WidgetTester tester, {
+    bool free = false,
+  }) async {
     tester.view.physicalSize = const Size(960, 2160);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -107,23 +124,16 @@ void main() {
 
     // ペンで短い線を描く（空のレイヤーでもメッシュ変形は開けるが、絵が
     // ある状態で確認する）。
-    const exportSize = 320.0;
-    Offset at(double x, double y) {
-      final rect = tester.getRect(find.byType(CanvasArea));
-      final scale = math.min(rect.width / exportSize, rect.height / exportSize);
-      final top = (rect.height - exportSize * scale) / 2;
-      final origin = Offset(
-        rect.left + (rect.width - exportSize * scale) / 2,
-        rect.top + top - math.min(canvasPaperLift(tester), top),
-      );
-      return origin + Offset(x * scale, y * scale);
-    }
-
     final pen = await tester.startGesture(
-      at(96, 112),
+      canvasPoint(tester, 96, 112),
       kind: PointerDeviceKind.touch,
     );
-    for (final p in [at(128, 96), at(160, 136), at(192, 100), at(218, 148)]) {
+    for (final p in [
+      canvasPoint(tester, 128, 96),
+      canvasPoint(tester, 160, 136),
+      canvasPoint(tester, 192, 100),
+      canvasPoint(tester, 218, 148),
+    ]) {
       await pen.moveTo(p);
       await tester.pump(const Duration(milliseconds: 16));
       await tester.runAsync(
@@ -140,8 +150,14 @@ void main() {
     await tester.tap(find.byIcon(Icons.select_all).hitTestable());
     await settle(tester);
 
-    // メッシュ変形を開く（分割数3で開く）。
-    await tester.tap(find.text(l10n.canvasSelectionMeshTransform));
+    // メッシュ変形を開く（分割数3で開く。自由変形は分割数1）。
+    await tester.tap(
+      find.text(
+        free
+            ? l10n.canvasSelectionFreeTransform
+            : l10n.canvasSelectionMeshTransform,
+      ),
+    );
     await settle(tester);
     expect(find.text(l10n.meshTransformDensityLabel), findsOneWidget);
     return l10n;
@@ -169,6 +185,33 @@ void main() {
       findsOneWidget,
       reason: '破棄後は選択範囲を残したまま選択ツールの窓へ戻ること',
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('分割数1で隅だけをドラッグして×を押すと破棄の確認が出る', (tester) async {
+    final l10n = await openMeshTransform(tester, free: true);
+    // 自由変形は分割数1（格子点は四隅だけ）。
+    expect(find.text('1×1'), findsOneWidget);
+
+    // 右上の隅を内側へドラッグする。分割数1では格子点が四隅だけで、双線形
+    // 補間の期待値が隅そのものになるため、隅だけの移動は平行四辺形不変条件
+    // での判定がなければ変更と分からなかった。
+    final cornerDrag = await tester.startGesture(
+      canvasPoint(tester, 308, 12),
+      kind: PointerDeviceKind.touch,
+    );
+    await cornerDrag.moveTo(
+      canvasPoint(tester, 308, 12) + const Offset(-60, 40),
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    await cornerDrag.up();
+    await tester.pump();
+    await settle(tester);
+
+    await tester.tap(find.byKey(const ValueKey('focus-mode-menu-close')));
+    await tester.pump();
+    expect(find.text(l10n.meshTransformDiscardConfirmTitle), findsOneWidget);
+    expect(find.text(l10n.meshTransformDiscardConfirmBody), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

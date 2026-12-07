@@ -661,6 +661,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// みなす（回転・拡大縮小のスライダーは格子全体へアフィン変換をかける
   /// だけなので正規性は保たれ、分割数の変更は格子を作り直す。2本指での
   /// 回転・拡大縮小も格子点を直接動かすので変更ありになる）。
+  /// ただし分割数1では格子点が四隅だけで、双線形補間の期待値が四隅そのもの
+  /// になるため、隅だけのドラッグが下のループでは検出できない。元の格子は
+  /// 矩形で、回転・拡大縮小のスライダーや2本指操作はアフィン変換のため
+  /// 平行四辺形を保つ。そこで分割数1では対角線の和が一致する（平行四辺形
+  /// 不変条件）かどうかで変更を判定する。
   bool get _meshHasUncommittedChanges {
     if (_meshDensity != _meshInitialDensity ||
         _meshRotateDeg != 0.0 ||
@@ -679,6 +684,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final topRight = points[cols];
     final bottomLeft = points[rows * (cols + 1)];
     final bottomRight = points.last;
+    if (rows == 1 && cols == 1) {
+      // 四隅だけの格子では下のループは常に一致するため、ここで判定する。
+      // 隅を1つ動かすと、その移動量だけ対角線の和の差が出る（回転・拡大縮小
+      // のアフィン変換では差は 0 のまま）。しきい値は下のループと同じ 0.5px。
+      return ((topLeft + bottomRight) - (topRight + bottomLeft)).distance > 0.5;
+    }
     for (var r = 0; r <= rows; r++) {
       for (var c = 0; c <= cols; c++) {
         final u = c / cols;
