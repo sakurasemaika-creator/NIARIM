@@ -252,6 +252,22 @@ void main() {
       expect(service.isRepostedBySelf(ownWork.id), isFalse);
     });
 
+    test('フォロー中フィードには自分の作品も含まれる', () {
+      final service = CommunityService();
+      final ownWork = service.works.firstWhere((w) => w.authorId == kDummySelfAuthorId);
+      expect(service.favoriteAuthorFeed.map((entry) => entry.work.id), contains(ownWork.id));
+      expect(service.favoriteAuthorFeed.any((entry) => entry.work.authorId == kDummySelfAuthorId), isTrue);
+    });
+
+    test('自分のリポストもフォロー中フィードの新着として表示される', () {
+      final service = CommunityService();
+      final ownWork = service.works.firstWhere((w) => w.authorId == kDummySelfAuthorId);
+      service.toggleRepost(ownWork.id);
+      final entry = service.favoriteAuthorFeed.firstWhere((item) => item.work.id == ownWork.id);
+      expect(entry.isRepost, isTrue);
+      expect(entry.repostedByAuthorId, kDummySelfAuthorId);
+    });
+
     test('repostCountOfはリポスト数を反映する', () {
       final service = CommunityService();
       final work = service.works.firstWhere(
