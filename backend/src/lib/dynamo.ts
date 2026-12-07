@@ -140,6 +140,9 @@ export const Keys = {
     pk: "BOOKMARK_PERIOD#" + period.toUpperCase() + "#" + windowId + "#" + workId,
     sk: "META",
   }),
+  repostRankingScore: (workId: string) => ({
+    pk: `REPOST_RANKING#${workId}`, sk: "META",
+  }),
   bookmark: (niarimUserId: string, workId: string) => ({
     pk: `USER#${niarimUserId}`,
     sk: `BOOKMARK#${workId}`,
