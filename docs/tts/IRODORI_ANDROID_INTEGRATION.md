@@ -85,6 +85,27 @@ WAVs in the debug app -> create the fixed profile -> export it -> run the
 helper -> build the signed release. The 1.21 GB inference model remains a
 first-run download, not part of the APK.
 
+For a Google Play App Bundle, run the following from the repository root after
+placing the exported profile and the existing Play upload keystore on the build
+machine. The keystore alias must be `niarim_upload`, and this Gradle setup uses
+the store password as the key password as well:
+
+```sh
+dart run tool/prepare_irodori_release_profile.dart /secure/path/niarim_fixed_voice.voice.gguf
+git check-ignore android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf
+export NIARIM_UPLOAD_KEYSTORE_PATH="/secure/path/niarim-upload.jks"
+read -rsp "Play upload keystore password: " NIARIM_UPLOAD_STORE_PASSWORD
+echo
+export NIARIM_UPLOAD_STORE_PASSWORD
+flutter build appbundle --release
+unset NIARIM_UPLOAD_STORE_PASSWORD NIARIM_UPLOAD_KEYSTORE_PATH
+```
+
+Keep the exported profile, keystore, and password out of Git and CI logs. The
+resulting bundle is `build/app/outputs/bundle/release/app-release.aab`. The
+release/R8 smoke workflow uses a throwaway header-only profile and temporary
+key only to test packaging; that APK is never a real release candidate.
+
 ## Build
 ```sh
 git clone --recurse-submodules https://github.com/sakurasemaika-creator/NIARIM.git
