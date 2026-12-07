@@ -6656,6 +6656,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get privacyPolicyAdConsentButton => '広告の同意設定を変更';
 
+
+  @override
+  String get privacyPolicyOnlineLink => "オンライン版のプライバシーポリシーを開く";
+
   @override
   String get tipsPcDexLayoutTitle => 'ワイド画面ではPCモード（DeX）の本格レイアウトに';
 
