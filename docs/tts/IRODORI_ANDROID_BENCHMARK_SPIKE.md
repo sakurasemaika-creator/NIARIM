@@ -174,7 +174,8 @@ revision: `386eaf48a3b482b8f8bd509b6c65b904a0a512df`
 - [x] Gradle経由のAndroid debug APKビルドと成果物アップロードをCIで確認（run `47759751138`）
 - [x] プロファイル未設定時のReleaseビルド拒否と、CI専用プロファイル/一時鍵でR8 Releaseを検査するworkflowを追加（CI実行結果待ち）
 - [ ] CoeFontから元録音を受け取れるか確認し、本人の参照音声からvoice fileを作成する
-- [ ] Galaxy実機で音声生成・プロジェクト保存/再読込・再生・書き出しを確認
+- [x] AI-only synthetic-WAV regression verifies the material manifest after reopen, `.niapro` read-aloud clip round trip, and preview/export audio plan (`test/irodori_audio_project_roundtrip_test.dart`).
+- [ ] Galaxy実機で実際の音声生成・プロジェクト保存/再読込・再生・書き出しを確認
 - [ ] 同一端末で標準/高品質の速度・RAM・音質を比較（両モデルのアプリ統合は済み、実機測定待ち）
 - [ ] Android release/R8ビルドと実機回帰試験を実施
 
