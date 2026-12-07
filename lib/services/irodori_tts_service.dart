@@ -29,6 +29,17 @@ class IrodoriTtsService {
   Future<File> get modelFile async => File('${(await _directory()).path}/$modelFileName');
   Future<File> get voiceProfileFile async => File('${(await _directory()).path}/$voiceFileName');
 
+  /// True only when the single developer-owned profile has been installed.
+  /// A missing/corrupt profile keeps the established Android system TTS path.
+  Future<bool> hasFixedVoiceProfile() async {
+    try {
+      final file = await voiceProfileFile;
+      return await file.exists() && await file.length() > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<String> runtimeInfo() async =>
       await _channel.invokeMethod<String>('runtimeInfo') ?? 'unknown';
 
