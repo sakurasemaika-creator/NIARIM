@@ -32,6 +32,9 @@ Weights and generated audio are never committed to Git.
   reference WAVs. It is unavailable in release builds; ordinary users cannot
   record or register voices. The current helper accepts 1–32 reference files;
   curate clean clips from one speaker rather than importing an entire corpus.
+- The debug build exposes a Settings entry for selecting WAVs, showing first-time
+  model-download progress, and creating the fixed profile. This page is hidden in
+  release builds.
 
 ## Fixed voice profile still required
 The owner's reference WAVs have not been supplied to this branch. Therefore
@@ -66,4 +69,5 @@ git submodule update --init --recursive
 - [ ] Provision the fixed profile from the owner's recording.
 - [ ] Measure load, generation, RAM, heat and long-session stability.
 - [x] Connect to the timeline dialog and keep system-TTS fallback for missing profiles / unsupported devices.
+- [x] Add a debug-only Settings screen for selecting the owner's reference WAVs and creating the fixed profile.
 - [ ] Test project save/reopen, playback and export.
