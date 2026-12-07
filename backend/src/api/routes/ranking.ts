@@ -51,6 +51,18 @@ export async function getRanking(event: APIGatewayProxyEventV2, period: string) 
       nextCursor: shown.more ? String(offset + limit) : null,
     });
   }
+  if (period === "reposts") {
+    const { offset } = rankingCursor(qp.cursor, limit);
+    const blocks = await blocksAroundViewer(event);
+    const shown = await rankingList({ kind: "reposts" }, offset, limit, ascending, side);
+    return ok({
+      period: "reposts", metric: "reposts",
+      ...(side ? { side } : {}),
+      works: await rankingSlots(shown.page, blocks, ({ work, place }) =>
+        ({ ...toPublicWork(work), rankingPlace: place })),
+      nextCursor: shown.more ? String(offset + limit) : null,
+    });
+  }
   if (isBookmarkPeriod(period)) {
     const { offset, windowId } = rankingCursor(qp.cursor, limit, period);
     const blocks = await blocksAroundViewer(event);
