@@ -626,6 +626,10 @@ class _Cell {
       'language': language,
       'force_pc_mode': screen.pc ? 1 : 0,
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+      // 初回の案内のあとのログインのお誘いは、この見張りの対象ではない
+      // （案内を閉じたあとに出て、ホームが今の画面でなくなってしまう）。
+      // 見たことにして、案内の保存の各状態そのものを確かめる。
+      'login_bonus.sign_in_invite.shown': true,
     });
     _store = _AcknowledgementStore(SharedPreferencesStorePlatform.instance);
     SharedPreferencesStorePlatform.instance = _store;
@@ -1057,9 +1061,10 @@ class _Cell {
       if (outline != null) {
         final outside = _glyphsOutside(paragraph, outline);
         if (outside.isNotEmpty) {
-          final list =
-              record.putIfAbsent('glyphsOutsideRoundedCorner', () => <String>[])
-                  as List<String>;
+          final list = record.putIfAbsent(
+            'glyphsOutsideRoundedCorner',
+            () => <String>[],
+          ) as List<String>;
           list.addAll(outside);
         }
       }

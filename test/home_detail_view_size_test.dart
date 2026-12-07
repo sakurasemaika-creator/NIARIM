@@ -61,6 +61,16 @@ void main() {
     return home;
   }
 
+  // フォルダの行を押して中へ入る。作品と子フォルダはフォルダの中に
+  // あるので、一覧の先頭では出ない。
+  Future<void> openFolder(WidgetTester tester) async {
+    final row = HomeAppHarness.inProjects(
+      find.ancestor(of: find.text(folderName), matching: find.byType(ListTile)),
+    ).first;
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('detail rows grow taller and show more from small to large', (
     tester,
   ) async {
@@ -72,8 +82,11 @@ void main() {
       'detailLarge': 'large',
     }.entries) {
       final home = await openAt(tester, entry.key);
-      workHeights[entry.value] = rowHeight(tester, workName);
+      // フォルダの行は一覧の先頭に出る。作品と子フォルダはフォルダの中に
+      // あるので、フォルダを測ってから中へ入って作品を測る。
       folderHeights[entry.value] = rowHeight(tester, folderName);
+      await openFolder(tester);
+      workHeights[entry.value] = rowHeight(tester, workName);
       await home.close();
     }
     // 大・中・小で行の高さが変わる（スマホの目安：大88以上・中72・小56）。
@@ -98,6 +111,7 @@ void main() {
   ) async {
     // 大：メタ・日時・場所・タグを全部出す。
     final largeHome = await openAt(tester, 'detailLarge');
+    await openFolder(tester);
     final largeWork = rowText(tester, workName);
     expect(largeWork, contains('12fps'));
     expect(largeWork, contains('更新'));
@@ -110,6 +124,7 @@ void main() {
 
     // 中：今までどおりメタ・日時。探していないので場所・タグは出ない。
     final mediumHome = await openAt(tester, 'detail');
+    await openFolder(tester);
     final mediumWork = rowText(tester, workName);
     expect(mediumWork, contains('12fps'));
     expect(mediumWork, contains('更新'));
@@ -119,15 +134,16 @@ void main() {
 
     // 小：日時だけ。メタ・場所・タグは出ない。
     final smallHome = await openAt(tester, 'detailSmall');
+    // フォルダの行は一覧の先頭に出るので、中へ入る前に測る。
+    final smallFolder = rowText(tester, folderName);
+    expect(smallFolder, contains('作成'));
+    expect(smallFolder, isNot(contains('フォルダ：')));
+    await openFolder(tester);
     final smallWork = rowText(tester, workName);
     expect(smallWork, contains('更新'));
     expect(smallWork, isNot(contains('12fps')));
     expect(smallWork, isNot(contains('フォルダ：')));
     expect(smallWork, isNot(contains('#$tag1')));
-    // フォルダの行も、小では日時だけ。
-    final smallFolder = rowText(tester, folderName);
-    expect(smallFolder, contains('作成'));
-    expect(smallFolder, isNot(contains('フォルダ：')));
     await smallHome.close();
   });
 }

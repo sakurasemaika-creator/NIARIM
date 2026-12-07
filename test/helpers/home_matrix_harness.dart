@@ -334,6 +334,12 @@ class HomeMatrix {
   late _FirstLaunchStore _firstLaunchStore;
   final failures = <String>[];
 
+  /// ゴミ箱（中身あり）の先頭の行・フォルダのカードを確かめた結果。
+  /// 遅延して作る一覧では、両方が同時には作られないので、[cell]で先頭と
+  /// 送った先の両方を見て、ここに残す（確かめていないときは null）。
+  bool? _trashTopListed;
+  bool? _trashFolderListed;
+
   /// 続きのマトリクスの確かめ（[HomeMatrixChecks]）も行う。
   bool extended = false;
 
@@ -377,6 +383,10 @@ class HomeMatrix {
       'language': language,
       'force_pc_mode': 0,
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+      // 初回の案内のあとのログインのお誘いは、この見張りの対象ではない
+      // （案内を閉じたあとに出て、タブを覆ってしまう）。見たことにして、
+      // 案内そのものを確かめる。
+      'login_bonus.sign_in_invite.shown': true,
     });
     final store = _FirstLaunchStore(SharedPreferencesStorePlatform.instance);
     SharedPreferencesStorePlatform.instance = store;
@@ -731,6 +741,16 @@ class HomeMatrix {
     await show(view);
     final observations = [..._observations(view), ..._titleCut()];
     final defects = _matchKnownDefects(view, observations);
+    // ゴミ箱は遅延して作る一覧で、フォルダのカードが最初の画面に入らない
+    // ことがある（大きな文字でカードが高い＋案内の帯で見える所が狭い）。
+    // 先頭の行は先頭で、フォルダのカードは下へ送って確かめ、確かめたら
+    // 先頭へ戻す（撮る画面は変わらない）。
+    if (view == HomeView.trash && contents == HomeContents.seeded) {
+      await _checkTrashSeeded();
+    } else {
+      _trashTopListed = null;
+      _trashFolderListed = null;
+    }
     await _shoot(
       group,
       view.name,
@@ -739,6 +759,37 @@ class HomeMatrix {
       knownDefects: defects.ids,
       captureEnd: captureEnd,
     );
+  }
+
+  /// [cell]のゴミ箱（中身あり）で、先頭の行とフォルダのカードを確かめる。
+  /// 先頭の行は先頭で、フォルダのカードは出るまで下へ送って見る。確かめた
+  /// ら先頭へ戻す。
+  Future<void> _checkTrashSeeded() async {
+    bool hasKey(String prefix) => find
+        .byWidgetPredicate((w) {
+          final key = w.key;
+          return key is ValueKey<String> && key.value.startsWith(prefix);
+        })
+        .evaluate()
+        .isNotEmpty;
+    _trashTopListed = hasKey('trash-restore-');
+    _trashFolderListed = hasKey('trashedFolder_');
+    if (_trashFolderListed == true) return;
+    final scrollable = _contentScrollable();
+    if (scrollable == null) return;
+    final position = scrollable.position;
+    for (var i = 0; i < 40 && _trashFolderListed != true; i++) {
+      if (position.pixels >= position.maxScrollExtent) break;
+      position.jumpTo(
+        math.min(position.pixels + 300, position.maxScrollExtent),
+      );
+      await frames(1);
+      _trashFolderListed = hasKey('trashedFolder_');
+    }
+    if (position.pixels > 0) {
+      position.jumpTo(0);
+      await frames(2);
+    }
   }
 
   /// 観察した見え方を既知の不具合の表と突き合わせる。表に無い見え方と、
@@ -890,9 +941,8 @@ class HomeMatrix {
       final image = await render.toImage(pixelRatio: 0.5);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
-      File(
-        '${run.out.path}/$name.png',
-      ).writeAsBytesSync(png!.buffer.asUint8List());
+      File('${run.out.path}/$name.png')
+          .writeAsBytesSync(png!.buffer.asUint8List());
     });
   }
 
@@ -1376,9 +1426,9 @@ class HomeMatrix {
   /// のぞいたままになる。）
   Future<void> _reveal(Finder finder) async {
     final element = finder.evaluate().first;
-    final scrollable = _scrollAncestors(
-      element,
-    ).where((s) => s.position.axis == Axis.vertical).firstOrNull;
+    final scrollable = _scrollAncestors(element)
+        .where((s) => s.position.axis == Axis.vertical)
+        .firstOrNull;
     if (scrollable != null) {
       await scrollable.position.ensureVisible(
         element.renderObject!,
@@ -1451,9 +1501,13 @@ class HomeMatrix {
       ],
       // フォルダごと移したフォルダは、中身ごと1つのカードで出す（所有者の
       // 判断2・A006）。中の作品の名前はそのカードの中にだけ出る。
+      // 先頭の行・フォルダのカードは [_checkTrashSeeded] で先頭と送った先の
+      // 両方を見て残したものを使う（遅延して作る一覧では両方が同時には
+      // 作られない）。
       (HomeContents.seeded, HomeView.trash) => [
-        if (!hasKey('trash-restore-')) 'trash not listed',
-        if (!hasKey('trashedFolder_')) 'trashed folder card not listed',
+        if (!(_trashTopListed ?? hasKey('trash-restore-'))) 'trash not listed',
+        if (!(_trashFolderListed ?? hasKey('trashedFolder_')))
+          'trashed folder card not listed',
       ],
       (HomeContents.empty, HomeView.projects) => [
         if (!any(find.text(l10n.projectListEmptyTitle)))

@@ -50,7 +50,12 @@ void main() {
   late Directory tempDir;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      // 初回の案内のあとのログインのお誘いは、この見張りの対象ではない
+      // （案内を閉じたあとに出て、ホームの操作を覆ってしまう）。見たことに
+      // して、ホームの操作そのものを確かめる。
+      'login_bonus.sign_in_invite.shown': true,
+    });
     appRouter.go('/');
     FilePicker.platform = _FakeFilePicker();
 
