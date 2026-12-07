@@ -7,6 +7,11 @@ on:
     branches: [dev_branch]
     paths:
       - '.github/workflows/prelaunch-connected-debug-apk.yml'
+      - '.gitmodules'
+      - 'android/third_party/speech.cpp'
+      - 'android/app/src/main/cpp/**'
+      - 'android/app/src/main/jniLibs/**'
+      - 'android/app/build.gradle.kts'
       - 'test/coin_authenticated_client_contract_test.dart'
       - 'lib/services/api/niarim_api_client.dart'
       - 'lib/services/push_notification_service.dart'
@@ -33,6 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          submodules: recursive
           persist-credentials: false
       - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6
         with:
