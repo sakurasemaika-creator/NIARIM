@@ -8,7 +8,9 @@ run-name: NIARIM Android ${{ inputs.build-type || 'release' }} APK · ${{ github
 on:
   push:
     branches: [dev_branch]
-    paths: [".github/workflows/build-apk.yml"]
+    paths:
+      - ".github/workflows/build-apk.yml"
+      - "android/app/build.gradle.kts"
   workflow_dispatch:
     inputs:
       build-type:
