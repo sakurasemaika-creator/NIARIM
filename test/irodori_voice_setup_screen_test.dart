@@ -57,6 +57,20 @@ void main() {
       const MaterialApp(home: IrodoriVoiceSetupScreen()),
     );
     await tester.pumpAndSettle();
+    // initState starts native capability and filesystem checks asynchronously;
+    // pump frames until the private profile probe has updated the UI.
+    for (var attempt = 0;
+        attempt < 30 &&
+            find.text('作成済み。タイムラインの読み上げで利用できます。')
+                .evaluate()
+                .isEmpty;
+        attempt++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      find.text('作成済み。タイムラインの読み上げで利用できます。'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('irodoriProfileExportButton')), findsOneWidget);
   }
 
