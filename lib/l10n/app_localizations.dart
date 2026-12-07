@@ -11949,7 +11949,6 @@ abstract class AppLocalizations {
   /// **'広告の同意設定を変更'**
   String get privacyPolicyAdConsentButton;
 
-
   /// No description provided for @tipsPcDexLayoutTitle.
   ///
   /// In ja, this message translates to:
@@ -21670,6 +21669,4 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
     'that was used.',
   );
-
-
 }
