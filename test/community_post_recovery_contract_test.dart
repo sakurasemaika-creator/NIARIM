@@ -83,6 +83,55 @@ void main() {
   });
 
   test(
+    'uploaded video keeps the NIARIM title/description editable and '
+    'the YouTube ones locked',
+    () {
+      final compact = source.replaceAll(RegExp(r'\s+'), ' ');
+      expect(
+        compact,
+        contains(
+          'enabled: !_busy && (retainedVideoId == null || '
+          'canEditUploadedMetadata)',
+        ),
+      );
+      expect(
+        compact,
+        contains(
+          'onChanged: canEditUploadedMetadata ? (value) => '
+          '_savePendingMetadata(title: value) : null',
+        ),
+      );
+      expect(
+        compact,
+        contains(
+          'onChanged: canEditUploadedMetadata ? (value) => '
+          '_savePendingMetadata(description: value) : null',
+        ),
+      );
+      expect(source, contains('prefs.setString(_pendingTitleKey, title)'));
+      expect(
+        source,
+        contains('prefs.setString(_pendingDescriptionKey, description)'),
+      );
+      expect(
+        source,
+        contains("key: const Key('communityPostUploadedMetadataNote')"),
+      );
+      expect(
+        source,
+        contains('CommunityWorkMetadataLabels.of(context).info'),
+      );
+      // The YouTube fields keep the old lock: editable only before upload.
+      expect(
+        'enabled: !_busy && retainedVideoId == null,'
+            .allMatches(source)
+            .length,
+        2,
+      );
+    },
+  );
+
+  test(
     'registration retries request upload permission only for a pending thumbnail',
     () {
       final compact = source.replaceAll(RegExp(r'\s+'), ' ');

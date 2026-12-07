@@ -421,6 +421,21 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     );
   }
 
+  /// Saves an edit of the NIARIM title/description made after the upload,
+  /// so a retry registers the edited text and the edit survives the app
+  /// closing before the retry. The YouTube title/description are already
+  /// on YouTube and are never written here.
+  Future<void> _savePendingMetadata({
+    String? title,
+    String? description,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (title != null) await prefs.setString(_pendingTitleKey, title);
+    if (description != null) {
+      await prefs.setString(_pendingDescriptionKey, description);
+    }
+  }
+
   Future<void> _clearPendingUpload() async {
     final prefs = await SharedPreferences.getInstance();
     await Future.wait<bool>([
@@ -1732,6 +1747,13 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     final l10n = AppLocalizations.of(context)!;
     final retainedVideoId = _youtubeVideoId;
     final registrationClosed = _registrationClosed != null;
+    // After the upload, the NIARIM title/description stay editable until
+    // the work is registered (a retry then registers the edited text). The
+    // YouTube title/description below are already on YouTube and stay
+    // locked; changing those after registration is the settings screen's
+    // YouTube settings (item 35), not this form.
+    final canEditUploadedMetadata =
+        retainedVideoId != null && !registrationClosed;
     final error = _error;
     if (_revealErrors && error != null && !identical(error, _revealedError)) {
       _revealedError = error;
@@ -1838,7 +1860,12 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                 TextField(
                   key: const Key('communityPostTitle'),
                   controller: _titleController,
-                  enabled: !_busy && retainedVideoId == null,
+                  enabled:
+                      !_busy &&
+                      (retainedVideoId == null || canEditUploadedMetadata),
+                  onChanged: canEditUploadedMetadata
+                      ? (value) => _savePendingMetadata(title: value)
+                      : null,
                   maxLength: 100,
                   decoration: InputDecoration(
                     labelText: l10n.communityPostTitleLabel,
@@ -1886,7 +1913,12 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                 TextField(
                   key: const Key('communityPostDescription'),
                   controller: _descriptionController,
-                  enabled: !_busy && retainedVideoId == null,
+                  enabled:
+                      !_busy &&
+                      (retainedVideoId == null || canEditUploadedMetadata),
+                  onChanged: canEditUploadedMetadata
+                      ? (value) => _savePendingMetadata(description: value)
+                      : null,
                   minLines: 2,
                   maxLines: 5,
                   maxLength: 2000,
@@ -1900,6 +1932,19 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                     border: const OutlineInputBorder(),
                   ),
                 ),
+                // The same note as the settings screen's edit dialog: only
+                // the NIARIM side changes here, never YouTube's.
+                if (canEditUploadedMetadata) ...[
+                  const SizedBox(height: 6),
+                  wordsText(
+                    context,
+                    CommunityWorkMetadataLabels.of(context).info,
+                    key: const Key('communityPostUploadedMetadataNote'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 CommunityPostCopyButton(
                   key: const Key('copyNiarimDescriptionToYoutube'),
                   source: _descriptionController,
