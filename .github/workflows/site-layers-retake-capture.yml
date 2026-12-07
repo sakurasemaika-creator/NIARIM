@@ -51,19 +51,20 @@ jobs:
       - name: Keep only the layer-panel captures
         run: |
           mkdir -p build/site-layers-retake/${{ matrix.lang }}
-          for f in webref_web_layers.png webref_web_layers_v2.png webref_web_layers_v3.png webref_web_layers_v4.png webref_pc_web_layers.png webref_pc_web_layers_v2.png webref_pc_web_layers_v3.png webref_pc_web_layers_v4.png; do
+          ls build/visual-smoke/webref_02_canvas_layer_panel* build/visual-smoke/webref_pc_02_canvas_layer_panel*
+          for f in webref_02_canvas_layer_panel.png webref_02_canvas_layer_panel_v2.png webref_02_canvas_layer_panel_v3.png webref_02_canvas_layer_panel_v4.png webref_pc_02_canvas_layer_panel.png webref_pc_02_canvas_layer_panel_v2.png webref_pc_02_canvas_layer_panel_v3.png webref_pc_02_canvas_layer_panel_v4.png; do
             cp "build/visual-smoke/$f" "build/site-layers-retake/${{ matrix.lang }}/"
           done
           # Site names: variant 0 has no suffix, variants 1-3 become -v2/-v3/-v4.
           cd build/site-layers-retake/${{ matrix.lang }}
-          mv webref_web_layers.png layers.png
-          mv webref_web_layers_v2.png layers-v2.png
-          mv webref_web_layers_v3.png layers-v3.png
-          mv webref_web_layers_v4.png layers-v4.png
-          mv webref_pc_web_layers.png pc-layers.png
-          mv webref_pc_web_layers_v2.png pc-layers-v2.png
-          mv webref_pc_web_layers_v3.png pc-layers-v3.png
-          mv webref_pc_web_layers_v4.png pc-layers-v4.png
+          mv webref_02_canvas_layer_panel.png layers.png
+          mv webref_02_canvas_layer_panel_v2.png layers-v2.png
+          mv webref_02_canvas_layer_panel_v3.png layers-v3.png
+          mv webref_02_canvas_layer_panel_v4.png layers-v4.png
+          mv webref_pc_02_canvas_layer_panel.png pc-layers.png
+          mv webref_pc_02_canvas_layer_panel_v2.png pc-layers-v2.png
+          mv webref_pc_02_canvas_layer_panel_v3.png pc-layers-v3.png
+          mv webref_pc_02_canvas_layer_panel_v4.png pc-layers-v4.png
 
       - name: Confirm the captures exist
         if: always()
