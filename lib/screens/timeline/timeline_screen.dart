@@ -10156,8 +10156,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final labelCtrl = TextEditingController(
       text: asset.originalFileName.replaceAll(RegExp(r'\.[^.]+$'), ''),
     );
-    int start = _currentFrame;
-    int length = 12;
+    // 長さは開始位置からシーンの末尾までの残りに収める（テキスト追加と
+    // 同じ）。以前はシーン全体の長さまで選べ、開始位置が末尾に近いと
+    // シーンをはみ出すクリップが作られた。
+    int start = _currentFrame.clamp(0, _totalFrames - 1);
+    int length = 12.clamp(1, _totalFrames - start);
     showDialog(
       context: context,
       builder: (ctx) => DisposeOnUnmount(
@@ -10196,17 +10199,24 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       divisions: _totalFrames > 1 ? _totalFrames - 1 : 1,
                       sliderLabel: 'F${start + 1}',
                       valueText: 'F${start + 1}',
-                      onChanged: (v) => setS(() => start = v.round() - 1),
+                      onChanged: (v) => setS(() {
+                        start = v.round() - 1;
+                        length = length.clamp(1, _totalFrames - start);
+                      }),
                     ),
                     LabeledSlider(
                       label: l10n.timelineClipLengthLabel,
                       value: length.toDouble(),
                       min: 1,
-                      max: _totalFrames.toDouble(),
-                      divisions: _totalFrames,
+                      // 残りが1フレームでもスライダーが成り立つよう幅を2以上に取り、
+                      // 値は残りのフレーム数までに抑える（テキスト追加と同じ）。
+                      max: math.max(2, _totalFrames - start).toDouble(),
+                      divisions: math.max(1, _totalFrames - start - 1),
                       sliderLabel: '${length}F',
                       valueText: '${length}F',
-                      onChanged: (v) => setS(() => length = v.round()),
+                      onChanged: (v) => setS(
+                        () => length = v.round().clamp(1, _totalFrames - start),
+                      ),
                     ),
                   ],
                 ),
