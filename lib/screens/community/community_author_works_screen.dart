@@ -128,10 +128,7 @@ class CommunityAuthorWorksScreen extends StatefulWidget {
 
 class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabController = TabController(
-    length: 3,
-    vsync: this,
-  );
+  late final TabController _tabController;
 
   /// 出している側（横画面・縦画面）。作品広場と同じ側で、切り替えると
   /// 作品広場の側も変わる。
@@ -282,12 +279,14 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   }
 
   void _onTabChanged() {
-    if (!mounted || (_tabController.index != 1 && _tabController.index != 2)) return;
+    if (!mounted) return;
     final service = context.read<CommunityService>();
-    if (_tabController.index == 1 && service.bookmarkPageError == null &&
+    final isSelf = service.isOwnAuthor(widget.authorId);
+    final repostsIndex = isSelf ? 2 : 1;
+    if (isSelf && _tabController.index == 1 && service.bookmarkPageError == null &&
         (!service.hasLoadedBookmarkPage || service.hasMoreBookmarks)) {
       unawaited(_readBookmarks());
-    } else if (_tabController.index == 2 && service.repostPageError == null &&
+    } else if (_tabController.index == repostsIndex && service.repostPageError == null &&
         (!service.hasLoadedRepostPage || service.hasMoreReposts)) {
       unawaited(_readReposts());
     }
@@ -315,6 +314,10 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(
+      length: context.read<CommunityService>().isOwnAuthor(widget.authorId) ? 3 : 2,
+      vsync: this,
+    );
     _authorWorksScroll.addListener(_onAuthorScroll);
     _tabController.addListener(_onTabChanged);
     // With a backend the page lists the author's works as the server has
@@ -554,16 +557,14 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
             }),
           ),
         ],
-        bottom: isSelf
-            ? TabBar(
-                controller: _tabController,
-                tabs: [
-                  Tab(text: l10n.communityAuthorTabWorks),
-                  Tab(text: l10n.communityAuthorTabBookmarks),
-                  Tab(text: l10n.communityAuthorTabReposts),
-                ],
-              )
-            : null,
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: [
+            Tab(text: l10n.communityAuthorTabWorks),
+            if (isSelf) Tab(text: l10n.communityAuthorTabBookmarks),
+            Tab(text: l10n.communityAuthorTabReposts),
+          ],
+        ),
       ),
       body: SafeArea(
         child: Column(
@@ -691,13 +692,13 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
               ),
             ),
             Expanded(
-              child: isSelf
-                  ? TabBarView(
-                      controller: _tabController,
-                      children: [
-                        worksPane,
-                        // Private bookmarks are visible to their owner only.
-                        CommunityTopEdgeRefresh(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  worksPane,
+                  if (isSelf)
+                    // Private bookmarks are visible to their owner only.
+                    CommunityTopEdgeRefresh(
                           key: const Key('communityAuthorBookmarksPullRefresh'),
                           controller: _bookmarksScroll,
                           enabled: communityService.isBackendConnected,
@@ -800,9 +801,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                             ),
                           ),
                         ),
-                      ],
-                    )
-                  : worksPane,
+                ],
+              ),
             ),
           ],
         ),
