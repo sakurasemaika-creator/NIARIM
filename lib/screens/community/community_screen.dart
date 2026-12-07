@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'community_moderation.dart';
 import '../../config/signal_colors.dart';
 import '../../utils/tolerant_preferences.dart';
@@ -16,6 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../router.dart' show appRouter;
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -32,6 +34,7 @@ import '../../widgets/labeled_slider.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/mission_completion_dialog.dart';
+import '../rewards/login_bonus_sign_in_banner.dart';
 import 'community_edit_feedback.dart';
 import 'community_bookmarked_tab.dart';
 import 'community_author_works_screen.dart';
@@ -1149,9 +1152,10 @@ class _CommunityScreenState extends State<CommunityScreen>
     final query = _searchQuery.trim().toLowerCase();
     if (!includeQuery || query.isEmpty) return typeFiltered;
     // Positive terms must all match; -term excludes; quoted phrases supported.
-    final terms = RegExp(
-      r'-?"[^"]+"|-?\S+',
-    ).allMatches(query).map((m) => m.group(0)!).toList();
+    final terms = RegExp(r'-?"[^"]+"|-?\S+')
+        .allMatches(query)
+        .map((m) => m.group(0)!)
+        .toList();
     bool matches(CommunityWork work, String raw) {
       final term = raw.replaceAll('"', '').replaceFirst(RegExp(r'^#'), '');
       if (term.isEmpty) return false;
@@ -2085,418 +2089,444 @@ class _CommunityScreenState extends State<CommunityScreen>
         ),
       ),
       body: SafeArea(
-        child: TabBarView(
-          controller: _tabController,
+        child: Column(
           children: [
-            Builder(
-              builder: (context) {
-                final listed = _newArrivals(
-                  communityService.isBackendConnected
-                      ? communityService.latestPageWorks
-                      : allWorks,
-                );
-                final works = _visible(listed, 0);
-                if (works.isEmpty) {
-                  return _pullToRefresh(
+            const LoginBonusSignInBanner(),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  Builder(
+                    builder: (context) {
+                      final listed = _newArrivals(
+                        communityService.isBackendConnected
+                            ? communityService.latestPageWorks
+                            : allWorks,
+                      );
+                      final works = _visible(listed, 0);
+                      if (works.isEmpty) {
+                        return _pullToRefresh(
+                          communityService,
+                          0,
+                          _scrollableContent(
+                            Column(
+                              children: [
+                                searchRowFor(0),
+                                _buildPlazaEmptyState(
+                                  l10n,
+                                  communityService,
+                                  0,
+                                  plazaEmpty:
+                                      (communityService.isBackendConnected
+                                              ? communityService.latestPageWorks
+                                              : allWorks)
+                                          .isEmpty,
+                                ),
+                                _pageFooter(0, communityService),
+                              ],
+                            ),
+                            tab: 0,
+                          ),
+                        );
+                      }
+                      return _pullToRefresh(
+                        communityService,
+                        0,
+                        _scrollableContent(
+                          Column(
+                            children: [
+                              searchRowFor(0),
+                              CommunityWorkGrid(
+                                viewSize: _tileSize,
+                                detail: _showDetails,
+                                works: works,
+                                bookmarkedIds: bookmarkedIds,
+                                onTapWork: (w) => _openWork(w, listed),
+                                onToggleBookmark: (w) =>
+                                    reportFailedCommunityEdit(
+                                      context,
+                                      communityService,
+                                      communityService.toggleBookmark(w.id),
+                                    ),
+                                onTapAuthor: _openAuthorWorks,
+                                bottomPadding: 88,
+                              ),
+                              _pageFooter(0, communityService),
+                            ],
+                          ),
+                          tab: 0,
+                        ),
+                      );
+                    },
+                  ),
+                  _pullToRefresh(
                     communityService,
-                    0,
+                    1,
                     _scrollableContent(
                       Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          searchRowFor(0),
-                          _buildPlazaEmptyState(
-                            l10n,
-                            communityService,
-                            0,
-                            plazaEmpty:
-                                (communityService.isBackendConnected
-                                        ? communityService.latestPageWorks
-                                        : allWorks)
-                                    .isEmpty,
-                          ),
-                          _pageFooter(0, communityService),
-                        ],
-                      ),
-                      tab: 0,
-                    ),
-                  );
-                }
-                return _pullToRefresh(
-                  communityService,
-                  0,
-                  _scrollableContent(
-                    Column(
-                      children: [
-                        searchRowFor(0),
-                        CommunityWorkGrid(
-                          viewSize: _tileSize,
-                          detail: _showDetails,
-                          works: works,
-                          bookmarkedIds: bookmarkedIds,
-                          onTapWork: (w) => _openWork(w, listed),
-                          onToggleBookmark: (w) => reportFailedCommunityEdit(
-                            context,
-                            communityService,
-                            communityService.toggleBookmark(w.id),
-                          ),
-                          onTapAuthor: _openAuthorWorks,
-                          bottomPadding: 88,
-                        ),
-                        _pageFooter(0, communityService),
-                      ],
-                    ),
-                    tab: 0,
-                  ),
-                );
-              },
-            ),
-            _pullToRefresh(
-              communityService,
-              1,
-              _scrollableContent(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: DropdownButton<_RankingPeriod>(
-                          key: const Key('communityRankingPeriodDropdown'),
-                          value: _period,
-                          items: [
-                            for (final period in _RankingPeriod.values)
-                              DropdownMenuItem<_RankingPeriod>(
-                                value: period,
-                                enabled: true,
-                                child: Text(_periodLabel(l10n, period)),
-                              ),
-                          ],
-                          onChanged: (period) {
-                            if (period == null || period == _period) return;
-                            setState(() {
-                              _period = period;
-                              _resetPage(1);
-                            });
-                            _fetchRanking();
-                          },
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                      child: Row(
-                        children: [
-                          Expanded(
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                             child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: PopupMenuButton<_RankingSort>(
-                                tooltip: l10n.communitySortLabel,
-                                iconColor: paperMenuButtonInk(context),
-                                icon: Icon(
-                                  _sort == _RankingSort.bookmarks
-                                      ? Icons.bookmark_outline
-                                      : Icons.calendar_today_outlined,
+                              alignment: Alignment.centerLeft,
+                              child: DropdownButton<_RankingPeriod>(
+                                key: const Key(
+                                  'communityRankingPeriodDropdown',
                                 ),
-                                onSelected: (sort) {
-                                  if (sort == _sort) return;
+                                value: _period,
+                                items: [
+                                  for (final period in _RankingPeriod.values)
+                                    DropdownMenuItem<_RankingPeriod>(
+                                      value: period,
+                                      enabled: true,
+                                      child: Text(_periodLabel(l10n, period)),
+                                    ),
+                                ],
+                                onChanged: (period) {
+                                  if (period == null || period == _period)
+                                    return;
                                   setState(() {
-                                    _sort = sort;
-                                    _sortAscending = false;
+                                    _period = period;
                                     _resetPage(1);
                                   });
-                                  unawaited(_fetchRanking());
+                                  _fetchRanking();
                                 },
-                                itemBuilder: (_) => [
-                                  CheckedPopupMenuItem(
-                                    value: _RankingSort.bookmarks,
-                                    checked: _sort == _RankingSort.bookmarks,
-                                    child: Text(
-                                      l10n.communityRankingSortBookmarks,
-                                    ),
-                                  ),
-                                  CheckedPopupMenuItem(
-                                    value: _RankingSort.posted,
-                                    checked: _sort == _RankingSort.posted,
-                                    child: Text(l10n.communityAuthorSortPosted),
-                                  ),
-                                ],
                               ),
                             ),
                           ),
-                          IconButton(
-                            icon: Icon(
-                              _sortAscending
-                                  ? Icons.arrow_upward
-                                  : Icons.arrow_downward,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: PopupMenuButton<_RankingSort>(
+                                      tooltip: l10n.communitySortLabel,
+                                      iconColor: paperMenuButtonInk(context),
+                                      icon: Icon(
+                                        _sort == _RankingSort.bookmarks
+                                            ? Icons.bookmark_outline
+                                            : Icons.calendar_today_outlined,
+                                      ),
+                                      onSelected: (sort) {
+                                        if (sort == _sort) return;
+                                        setState(() {
+                                          _sort = sort;
+                                          _sortAscending = false;
+                                          _resetPage(1);
+                                        });
+                                        unawaited(_fetchRanking());
+                                      },
+                                      itemBuilder: (_) => [
+                                        CheckedPopupMenuItem(
+                                          value: _RankingSort.bookmarks,
+                                          checked:
+                                              _sort == _RankingSort.bookmarks,
+                                          child: Text(
+                                            l10n.communityRankingSortBookmarks,
+                                          ),
+                                        ),
+                                        CheckedPopupMenuItem(
+                                          value: _RankingSort.posted,
+                                          checked: _sort == _RankingSort.posted,
+                                          child: Text(
+                                            l10n.communityAuthorSortPosted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: Icon(
+                                    _sortAscending
+                                        ? Icons.arrow_upward
+                                        : Icons.arrow_downward,
+                                  ),
+                                  tooltip: _sortAscending
+                                      ? l10n.communityRankingSortAscendingTooltip
+                                      : l10n.communityRankingSortDescendingTooltip,
+                                  onPressed: () {
+                                    setState(() {
+                                      _sortAscending = !_sortAscending;
+                                      _resetPage(1);
+                                    });
+                                    if (_sort == _RankingSort.bookmarks) {
+                                      _fetchRanking();
+                                    }
+                                  },
+                                ),
+                                PopupMenuButton<CommunityRankingLayout>(
+                                  key: const Key(
+                                    'communityRankingLayoutButton',
+                                  ),
+                                  iconColor: paperMenuButtonInk(context),
+                                  tooltip: CommunityRankingLayoutLabels.of(
+                                    context,
+                                  ).title,
+                                  icon: Icon(
+                                    _rankingLayout ==
+                                            CommunityRankingLayout.horizontal
+                                        ? Icons.view_agenda_outlined
+                                        : Icons.view_stream_outlined,
+                                  ),
+                                  onSelected: _setRankingLayout,
+                                  itemBuilder: (context) {
+                                    final words =
+                                        CommunityRankingLayoutLabels.of(
+                                          context,
+                                        );
+                                    return [
+                                      CheckedPopupMenuItem(
+                                        value:
+                                            CommunityRankingLayout.horizontal,
+                                        checked:
+                                            _rankingLayout ==
+                                            CommunityRankingLayout.horizontal,
+                                        child: Text(words.horizontal),
+                                      ),
+                                      CheckedPopupMenuItem(
+                                        value: CommunityRankingLayout
+                                            .largeThumbnail,
+                                        checked:
+                                            _rankingLayout ==
+                                            CommunityRankingLayout
+                                                .largeThumbnail,
+                                        child: Text(words.largeThumbnail),
+                                      ),
+                                    ];
+                                  },
+                                ),
+                                if (_rankingLayout ==
+                                    CommunityRankingLayout.largeThumbnail)
+                                  _tileSizeButton(l10n, ranking: true),
+                              ],
                             ),
-                            tooltip: _sortAscending
-                                ? l10n.communityRankingSortAscendingTooltip
-                                : l10n.communityRankingSortDescendingTooltip,
-                            onPressed: () {
-                              setState(() {
-                                _sortAscending = !_sortAscending;
-                                _resetPage(1);
-                              });
-                              if (_sort == _RankingSort.bookmarks) {
-                                _fetchRanking();
-                              }
-                            },
                           ),
-                          PopupMenuButton<CommunityRankingLayout>(
-                            key: const Key('communityRankingLayoutButton'),
-                            iconColor: paperMenuButtonInk(context),
-                            tooltip: CommunityRankingLayoutLabels.of(
-                              context,
-                            ).title,
-                            icon: Icon(
-                              _rankingLayout ==
-                                      CommunityRankingLayout.horizontal
-                                  ? Icons.view_agenda_outlined
-                                  : Icons.view_stream_outlined,
-                            ),
-                            onSelected: _setRankingLayout,
-                            itemBuilder: (context) {
-                              final words = CommunityRankingLayoutLabels.of(
-                                context,
+                          Builder(
+                            builder: (context) {
+                              final allRanked = _rankingWorks(allWorks);
+                              // 順位は見ている側（横画面・縦画面）の中で数える
+                              // （両方を合わせた順位だと、縦画面の1位が「3」に
+                              // なった）。サーバーの順位（同じ数は同じ順位、
+                              // ランキングのミッションの確定と同じ数）があれば
+                              // それを出し、無ければ並びの順に数える。
+                              final filtered = _side.apply(allRanked);
+                              final places = communityService.rankingPlaces;
+                              final rankNumbers = _ascendingRankingScore
+                                  ? null
+                                  : {
+                                      for (var i = 0; i < filtered.length; i++)
+                                        filtered[i].id:
+                                            places[filtered[i].id] ?? i + 1,
+                                    };
+                              final ranked = _visible(
+                                _sort == _RankingSort.posted
+                                    ? sortCommunityWorks(
+                                        filtered,
+                                        byName: false,
+                                        ascending: _sortAscending,
+                                      )
+                                    : filtered,
+                                1,
                               );
-                              return [
-                                CheckedPopupMenuItem(
-                                  value: CommunityRankingLayout.horizontal,
-                                  checked:
-                                      _rankingLayout ==
-                                      CommunityRankingLayout.horizontal,
-                                  child: Text(words.horizontal),
-                                ),
-                                CheckedPopupMenuItem(
-                                  value: CommunityRankingLayout.largeThumbnail,
-                                  checked:
-                                      _rankingLayout ==
-                                      CommunityRankingLayout.largeThumbnail,
-                                  child: Text(words.largeThumbnail),
-                                ),
-                              ];
+                              if (ranked.isEmpty) {
+                                return _buildPlazaEmptyState(
+                                  l10n,
+                                  communityService,
+                                  1,
+                                  plazaEmpty: allWorks.isEmpty,
+                                );
+                              }
+                              if (_rankingLayout ==
+                                  CommunityRankingLayout.largeThumbnail) {
+                                return CommunityWorkGrid(
+                                  key: const Key('communityRankingWorkList'),
+                                  works: ranked,
+                                  viewSize: _tileSize,
+                                  rankNumbers: rankNumbers,
+                                  periodScores: communityService
+                                      .periodRankingBookmarkCounts,
+                                  bookmarkedIds: bookmarkedIds,
+                                  onTapWork: (w) =>
+                                      _openRankingPreview(w, ranked),
+                                  onToggleBookmark: (work) =>
+                                      reportFailedCommunityEdit(
+                                        context,
+                                        communityService,
+                                        communityService.toggleBookmark(
+                                          work.id,
+                                        ),
+                                      ),
+                                  onTapAuthor: _openAuthorWorks,
+                                  bottomPadding: 88,
+                                );
+                              }
+                              return CommunityRankingWorkList(
+                                layout: _rankingLayout,
+                                works: ranked,
+                                // Smallest-first responses do not carry global ranks.
+                                showRanks: !_ascendingRankingScore,
+                                rankNumbers: rankNumbers,
+                                periodScores: communityService
+                                    .periodRankingBookmarkCounts,
+                                bookmarkedIds: bookmarkedIds,
+                                onTapWork: (work) {
+                                  _openRankingPreview(work, ranked);
+                                },
+                                onToggleBookmark: (w) =>
+                                    reportFailedCommunityEdit(
+                                      context,
+                                      communityService,
+                                      communityService.toggleBookmark(w.id),
+                                    ),
+                                onTapAuthor: _openAuthorWorks,
+                                bottomPadding: 88,
+                              );
                             },
                           ),
-                          if (_rankingLayout ==
-                              CommunityRankingLayout.largeThumbnail)
-                            _tileSizeButton(l10n, ranking: true),
+                          _pageFooter(1, communityService),
                         ],
                       ),
+                      tab: 1,
                     ),
-                    Builder(
-                      builder: (context) {
-                        final allRanked = _rankingWorks(allWorks);
-                        // 順位は見ている側（横画面・縦画面）の中で数える
-                        // （両方を合わせた順位だと、縦画面の1位が「3」に
-                        // なった）。サーバーの順位（同じ数は同じ順位、
-                        // ランキングのミッションの確定と同じ数）があれば
-                        // それを出し、無ければ並びの順に数える。
-                        final filtered = _side.apply(allRanked);
-                        final places = communityService.rankingPlaces;
-                        final rankNumbers = _ascendingRankingScore
-                            ? null
-                            : {
-                                for (var i = 0; i < filtered.length; i++)
-                                  filtered[i].id:
-                                      places[filtered[i].id] ?? i + 1,
-                              };
-                        final ranked = _visible(
-                          _sort == _RankingSort.posted
-                              ? sortCommunityWorks(
-                                  filtered,
-                                  byName: false,
-                                  ascending: _sortAscending,
-                                )
-                              : filtered,
-                          1,
-                        );
-                        if (ranked.isEmpty) {
-                          return _buildPlazaEmptyState(
-                            l10n,
-                            communityService,
-                            1,
-                            plazaEmpty: allWorks.isEmpty,
-                          );
-                        }
-                        if (_rankingLayout ==
-                            CommunityRankingLayout.largeThumbnail) {
-                          return CommunityWorkGrid(
-                            key: const Key('communityRankingWorkList'),
-                            works: ranked,
-                            viewSize: _tileSize,
-                            rankNumbers: rankNumbers,
-                            periodScores:
-                                communityService.periodRankingBookmarkCounts,
-                            bookmarkedIds: bookmarkedIds,
-                            onTapWork: (w) => _openRankingPreview(w, ranked),
-                            onToggleBookmark: (work) =>
-                                reportFailedCommunityEdit(
-                                  context,
-                                  communityService,
-                                  communityService.toggleBookmark(work.id),
-                                ),
-                            onTapAuthor: _openAuthorWorks,
-                            bottomPadding: 88,
-                          );
-                        }
-                        return CommunityRankingWorkList(
-                          layout: _rankingLayout,
-                          works: ranked,
-                          // Smallest-first responses do not carry global ranks.
-                          showRanks: !_ascendingRankingScore,
-                          rankNumbers: rankNumbers,
-                          periodScores:
-                              communityService.periodRankingBookmarkCounts,
-                          bookmarkedIds: bookmarkedIds,
-                          onTapWork: (work) {
-                            _openRankingPreview(work, ranked);
-                          },
-                          onToggleBookmark: (w) => reportFailedCommunityEdit(
-                            context,
-                            communityService,
-                            communityService.toggleBookmark(w.id),
-                          ),
-                          onTapAuthor: _openAuthorWorks,
-                          bottomPadding: 88,
-                        );
-                      },
-                    ),
-                    _pageFooter(1, communityService),
-                  ],
-                ),
-                tab: 1,
-              ),
-            ),
-            Builder(
-              builder: (context) {
-                final feed = communityService.favoriteAuthorFeed;
-                final filtered = _applySearch(
-                  feed.map((item) => item.work).toList(),
-                );
-                final listed = _plazaSortChosen
-                    ? _sortPlazaWorks(filtered)
-                    : filtered;
-                final works = _visible(listed, 2);
-                final repostedByNames = {
-                  for (final e in feed)
-                    if (e.repostedByAuthorName != null)
-                      e.work.id: e.repostedByAuthorName!,
-                };
-                if (communityService.favoriteAuthorIds.isEmpty) {
-                  return _pullToRefresh(
-                    communityService,
-                    2,
-                    _scrollableContent(
-                      Column(
-                        children: [
-                          searchRowFor(2),
-                          _buildNoFavoriteAuthorsState(l10n),
-                        ],
-                      ),
-                      tab: 2,
-                    ),
-                  );
-                }
-                if (works.isEmpty) {
-                  return _pullToRefresh(
-                    communityService,
-                    2,
-                    _scrollableContent(
-                      Column(
-                        children: [
-                          searchRowFor(2),
-                          _buildSearchEmptyState(l10n, 2),
-                          _pageFooter(2, communityService),
-                        ],
-                      ),
-                      tab: 2,
-                    ),
-                  );
-                }
-                return _pullToRefresh(
-                  communityService,
-                  2,
-                  _scrollableContent(
-                    Column(
-                      children: [
-                        searchRowFor(2),
-                        CommunityWorkGrid(
-                          viewSize: _tileSize,
-                          detail: _showDetails,
-                          works: works,
-                          bookmarkedIds: bookmarkedIds,
-                          onTapWork: (w) => _openWork(w, listed),
-                          onToggleBookmark: (w) => reportFailedCommunityEdit(
-                            context,
-                            communityService,
-                            communityService.toggleBookmark(w.id),
-                          ),
-                          onTapAuthor: _openAuthorWorks,
-                          repostedByNames: repostedByNames,
-                          bottomPadding: 88,
-                        ),
-                        _pageFooter(2, communityService),
-                      ],
-                    ),
-                    tab: 2,
                   ),
-                );
-              },
-            ),
-            Builder(
-              builder: (context) {
-                final filtered = _applySearch(
-                  communityService.isBackendConnected
-                      ? communityService.searchReady
-                            ? communityService.searchedWorks
-                            : communityService.latestPageWorks
-                      : allWorks,
-                  includeQuery: true,
-                );
-                final listed = _plazaSortChosen
-                    ? _sortPlazaWorks(filtered)
-                    : filtered;
-                final works = _visible(listed, 3);
-                return _pullToRefresh(
-                  communityService,
-                  3,
-                  _scrollableContent(
-                    Column(
-                      children: [
-                        searchRowFor(3),
-                        if (works.isEmpty)
-                          _buildSearchEmptyState(l10n, 3)
-                        else
-                          CommunityWorkGrid(
-                            viewSize: _tileSize,
-                            detail: _showDetails,
-                            works: works,
-                            bookmarkedIds: bookmarkedIds,
-                            onTapWork: (w) => _openWork(w, listed),
-                            onToggleBookmark: (w) => reportFailedCommunityEdit(
-                              context,
-                              communityService,
-                              communityService.toggleBookmark(w.id),
+                  Builder(
+                    builder: (context) {
+                      final feed = communityService.favoriteAuthorFeed;
+                      final filtered = _applySearch(
+                        feed.map((item) => item.work).toList(),
+                      );
+                      final listed = _plazaSortChosen
+                          ? _sortPlazaWorks(filtered)
+                          : filtered;
+                      final works = _visible(listed, 2);
+                      final repostedByNames = {
+                        for (final e in feed)
+                          if (e.repostedByAuthorName != null)
+                            e.work.id: e.repostedByAuthorName!,
+                      };
+                      if (communityService.favoriteAuthorIds.isEmpty) {
+                        return _pullToRefresh(
+                          communityService,
+                          2,
+                          _scrollableContent(
+                            Column(
+                              children: [
+                                searchRowFor(2),
+                                _buildNoFavoriteAuthorsState(l10n),
+                              ],
                             ),
-                            onTapAuthor: _openAuthorWorks,
-                            bottomPadding: 88,
+                            tab: 2,
                           ),
-                        _pageFooter(3, communityService),
-                      ],
-                    ),
-                    tab: 3,
+                        );
+                      }
+                      if (works.isEmpty) {
+                        return _pullToRefresh(
+                          communityService,
+                          2,
+                          _scrollableContent(
+                            Column(
+                              children: [
+                                searchRowFor(2),
+                                _buildSearchEmptyState(l10n, 2),
+                                _pageFooter(2, communityService),
+                              ],
+                            ),
+                            tab: 2,
+                          ),
+                        );
+                      }
+                      return _pullToRefresh(
+                        communityService,
+                        2,
+                        _scrollableContent(
+                          Column(
+                            children: [
+                              searchRowFor(2),
+                              CommunityWorkGrid(
+                                viewSize: _tileSize,
+                                detail: _showDetails,
+                                works: works,
+                                bookmarkedIds: bookmarkedIds,
+                                onTapWork: (w) => _openWork(w, listed),
+                                onToggleBookmark: (w) =>
+                                    reportFailedCommunityEdit(
+                                      context,
+                                      communityService,
+                                      communityService.toggleBookmark(w.id),
+                                    ),
+                                onTapAuthor: _openAuthorWorks,
+                                repostedByNames: repostedByNames,
+                                bottomPadding: 88,
+                              ),
+                              _pageFooter(2, communityService),
+                            ],
+                          ),
+                          tab: 2,
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-            CommunityBookmarkedTab(
-              key: const PageStorageKey('community-bookmarks'),
-              scrollController: _tabScrollControllers[4],
-              viewSize: _tileSize,
-              detail: _showDetails,
-              onViewChanged: _setWorkView,
-              onBrowseWorks: () => _tabController.animateTo(0),
+                  Builder(
+                    builder: (context) {
+                      final filtered = _applySearch(
+                        communityService.isBackendConnected
+                            ? communityService.searchReady
+                                  ? communityService.searchedWorks
+                                  : communityService.latestPageWorks
+                            : allWorks,
+                        includeQuery: true,
+                      );
+                      final listed = _plazaSortChosen
+                          ? _sortPlazaWorks(filtered)
+                          : filtered;
+                      final works = _visible(listed, 3);
+                      return _pullToRefresh(
+                        communityService,
+                        3,
+                        _scrollableContent(
+                          Column(
+                            children: [
+                              searchRowFor(3),
+                              if (works.isEmpty)
+                                _buildSearchEmptyState(l10n, 3)
+                              else
+                                CommunityWorkGrid(
+                                  viewSize: _tileSize,
+                                  detail: _showDetails,
+                                  works: works,
+                                  bookmarkedIds: bookmarkedIds,
+                                  onTapWork: (w) => _openWork(w, listed),
+                                  onToggleBookmark: (w) =>
+                                      reportFailedCommunityEdit(
+                                        context,
+                                        communityService,
+                                        communityService.toggleBookmark(w.id),
+                                      ),
+                                  onTapAuthor: _openAuthorWorks,
+                                  bottomPadding: 88,
+                                ),
+                              _pageFooter(3, communityService),
+                            ],
+                          ),
+                          tab: 3,
+                        ),
+                      );
+                    },
+                  ),
+                  CommunityBookmarkedTab(
+                    key: const PageStorageKey('community-bookmarks'),
+                    scrollController: _tabScrollControllers[4],
+                    viewSize: _tileSize,
+                    detail: _showDetails,
+                    onViewChanged: _setWorkView,
+                    onBrowseWorks: () => _tabController.animateTo(0),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

@@ -27,11 +27,19 @@ class _Account extends Fake implements GoogleSignInAccount {
 }
 
 class _Auth extends GoogleAuthService {
-  _Auth({this.signedIn = true});
-  final bool signedIn;
+  _Auth({bool signedIn = true, this.signInAction}) : _signedIn = signedIn;
+  bool _signedIn;
+  final Future<GoogleSignInAccount> Function()? signInAction;
 
   @override
-  GoogleSignInAccount? get account => signedIn ? _Account() : null;
+  GoogleSignInAccount? get account => _signedIn ? _Account() : null;
+
+  @override
+  Future<GoogleSignInAccount> signInInteractively() async {
+    if (signInAction != null) return signInAction!();
+    _signedIn = true;
+    return _Account();
+  }
 }
 
 class _Store extends Fake implements InAppPurchase {
@@ -119,11 +127,15 @@ void main() {
   late PremiumService premium;
   late _Auth auth;
 
-  Future<void> start({bool signedIn = true, bool keepSaved = false}) async {
+  Future<void> start({
+    bool signedIn = true,
+    bool keepSaved = false,
+    Future<GoogleSignInAccount> Function()? signInAction,
+  }) async {
     if (!keepSaved) SharedPreferences.setMockInitialValues({});
     _answer = _verified;
     store = _Store();
-    auth = _Auth(signedIn: signedIn);
+    auth = _Auth(signedIn: signedIn, signInAction: signInAction);
     premium = PremiumService(store)..bindGoogleAuth(auth);
     premium.bindPlayVerifier(
       (_, _) async => _answer(),
@@ -156,6 +168,26 @@ void main() {
     expect(store.completed, [
       PremiumService.monthlyProductId,
     ], reason: 'an unacknowledged purchase is refunded by Google Play');
+  });
+
+  test(
+    'buying while signed out signs in first instead of only an error',
+    () async {
+      await start(signedIn: false);
+      // 未ログインで買おうとすると、エラーを出す代わりに対話ログインへ進み、
+      // ログインできればそのまま購入へ進む（2026-12-07の実機報告）。
+      expect(await premium.buy(PremiumService.monthlyProductId), isTrue);
+      expect(premium.purchaseError, isNull);
+    },
+  );
+
+  test('buying while signed out keeps the error when sign-in fails', () async {
+    await start(
+      signedIn: false,
+      signInAction: () async => throw StateError('declined'),
+    );
+    expect(await premium.buy(PremiumService.monthlyProductId), isFalse);
+    expect(premium.purchaseError, PremiumService.signInRequired);
   });
 
   test('restoring says what happened', () async {

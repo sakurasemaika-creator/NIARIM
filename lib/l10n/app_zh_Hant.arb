@@ -3856,6 +3856,7 @@
   "loginBonusFailed": "無法確認領取",
   "loginBonusSuccess": "歐泊已領取",
   "loginBonusVisitMissing": "正在確認今日登入",
+  "loginBonusSignInPrompt": "登入後即可領取登入獎勵。",
   "rewardNavigationExchange": "兌換權益",
   "rewardNavigationHub": "歐泊與獎勵",
   "rewardNavigationEarnTab": "看廣告賺歐泊",

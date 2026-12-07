@@ -9968,6 +9968,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loginBonusVisitMissing => '正在确认今日登录';
 
   @override
+  String get loginBonusSignInPrompt => '登录后即可领取登录奖励。';
+
+  @override
   String get rewardNavigationExchange => '兑换权益';
 
   @override
@@ -22175,6 +22178,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get loginBonusVisitMissing => '正在確認今日登入';
+
+  @override
+  String get loginBonusSignInPrompt => '登入後即可領取登入獎勵。';
 
   @override
   String get rewardNavigationExchange => '兌換權益';

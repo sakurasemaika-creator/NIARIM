@@ -3857,6 +3857,7 @@
   "loginBonusFailed": "수령 확인 실패",
   "loginBonusSuccess": "오팔 수령 완료",
   "loginBonusVisitMissing": "오늘의 로그인 확인 중",
+  "loginBonusSignInPrompt": "로그인하면 로그인 보너스를 받을 수 있습니다.",
   "rewardNavigationExchange": "혜택 교환",
   "rewardNavigationHub": "오팔·혜택",
   "rewardNavigationEarnTab": "광고 보고 오팔 받기",

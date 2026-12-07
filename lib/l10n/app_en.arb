@@ -3892,6 +3892,7 @@
   "loginBonusFailed": "Could not confirm reward",
   "loginBonusSuccess": "Opals claimed",
   "loginBonusVisitMissing": "Checking today’s visit",
+  "loginBonusSignInPrompt": "Sign in to claim your login bonus.",
   "rewardNavigationExchange": "Redeem benefits",
   "rewardNavigationHub": "Opals & rewards",
   "rewardNavigationEarnTab": "Watch ads for Opals",

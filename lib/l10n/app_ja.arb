@@ -5528,6 +5528,7 @@
   "loginBonusFailed": "受取を確認できませんでした",
   "loginBonusSuccess": "オパールの受取が確認できました",
   "loginBonusVisitMissing": "今日のログインを確認中です",
+  "loginBonusSignInPrompt": "ログインすると、ログインボーナスが受け取れます。",
   "rewardNavigationExchange": "特典交換",
   "rewardNavigationHub": "オパール・特典",
   "rewardNavigationEarnTab": "広告を見てオパールGET",

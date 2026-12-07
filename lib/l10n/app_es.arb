@@ -3857,6 +3857,7 @@
   "loginBonusFailed": "No se pudo confirmar",
   "loginBonusSuccess": "Ópalos recibidos",
   "loginBonusVisitMissing": "Comprobando el acceso",
+  "loginBonusSignInPrompt": "Inicia sesión para recibir tu bonus por iniciar sesión.",
   "rewardNavigationExchange": "Canjear ventajas",
   "rewardNavigationHub": "Ópalos y premios",
   "rewardNavigationEarnTab": "Ver anuncios por ópalos",

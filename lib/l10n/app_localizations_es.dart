@@ -10794,6 +10794,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loginBonusVisitMissing => 'Comprobando el acceso';
 
   @override
+  String get loginBonusSignInPrompt =>
+      'Inicia sesión para recibir tu bonus por iniciar sesión.';
+
+  @override
   String get rewardNavigationExchange => 'Canjear ventajas';
 
   @override

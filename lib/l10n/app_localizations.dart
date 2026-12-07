@@ -17976,6 +17976,12 @@ abstract class AppLocalizations {
   /// **'今日のログインを確認中です'**
   String get loginBonusVisitMissing;
 
+  /// No description provided for @loginBonusSignInPrompt.
+  ///
+  /// In ja, this message translates to:
+  /// **'ログインすると、ログインボーナスが受け取れます。'**
+  String get loginBonusSignInPrompt;
+
   /// No description provided for @rewardNavigationExchange.
   ///
   /// In ja, this message translates to:

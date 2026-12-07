@@ -792,9 +792,30 @@ class PremiumService extends ChangeNotifier {
   /// purchaseStream経由で非同期に届き、isPremiumへ反映される。
   Future<bool> buy(String productId) async {
     if (_disposed || purchasePending) return false;
-    if (_boundGoogleAuth?.account == null ||
-        _playVerifier == null ||
-        _playPreflight == null) {
+    final auth = _boundGoogleAuth;
+    if (auth?.account == null) {
+      // 未ログインならエラーを出す代わりに対話ログインへ進む（購入は
+      // ユーザー操作の地点）。ログインをやめた・できないときだけ
+      // 従来のエラーを出す。
+      if (auth == null) {
+        _purchaseError = signInRequired;
+        notifyListeners();
+        return false;
+      }
+      try {
+        await auth.signInInteractively();
+      } catch (_) {
+        _purchaseError = signInRequired;
+        notifyListeners();
+        return false;
+      }
+      if (auth.account == null) {
+        _purchaseError = signInRequired;
+        notifyListeners();
+        return false;
+      }
+    }
+    if (_playVerifier == null || _playPreflight == null) {
       _purchaseError = signInRequired;
       notifyListeners();
       return false;
@@ -817,9 +838,8 @@ class PremiumService extends ChangeNotifier {
     notifyListeners();
     try {
       // Keep both plans disabled while checking the account with the backend.
-      final ready = await Future<bool>.sync(
-        _playPreflight!,
-      ).onError((_, _) => false);
+      final ready = await Future<bool>.sync(_playPreflight!)
+          .onError((_, _) => false);
       if (_disposed) return false;
       if (!ready || _boundGoogleAuth?.account?.id != startingAccount) {
         _purchaseError = verifierUnavailable;

@@ -10159,6 +10159,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loginBonusVisitMissing => '오늘의 로그인 확인 중';
 
   @override
+  String get loginBonusSignInPrompt => '로그인하면 로그인 보너스를 받을 수 있습니다.';
+
+  @override
   String get rewardNavigationExchange => '혜택 교환';
 
   @override

@@ -3857,6 +3857,7 @@
   "loginBonusFailed": "无法确认领取",
   "loginBonusSuccess": "欧泊已领取",
   "loginBonusVisitMissing": "正在确认今日登录",
+  "loginBonusSignInPrompt": "登录后即可领取登录奖励。",
   "rewardNavigationExchange": "兑换权益",
   "rewardNavigationHub": "欧泊与奖励",
   "rewardNavigationEarnTab": "看广告赚欧泊",

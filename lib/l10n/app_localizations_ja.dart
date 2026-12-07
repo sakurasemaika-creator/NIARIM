@@ -10103,6 +10103,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get loginBonusVisitMissing => '今日のログインを確認中です';
 
   @override
+  String get loginBonusSignInPrompt => 'ログインすると、ログインボーナスが受け取れます。';
+
+  @override
   String get rewardNavigationExchange => '特典交換';
 
   @override

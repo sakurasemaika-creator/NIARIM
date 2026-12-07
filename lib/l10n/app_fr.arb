@@ -3857,6 +3857,7 @@
   "loginBonusFailed": "Récompense non confirmée",
   "loginBonusSuccess": "Opales reçues",
   "loginBonusVisitMissing": "Vérification de connexion",
+  "loginBonusSignInPrompt": "Connectez-vous pour recevoir votre bonus de connexion.",
   "rewardNavigationExchange": "Échanger des avantages",
   "rewardNavigationHub": "Opales et bonus",
   "rewardNavigationEarnTab": "Voir des pubs pour des opales",

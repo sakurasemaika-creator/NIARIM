@@ -10819,6 +10819,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loginBonusVisitMissing => 'Vérification de connexion';
 
   @override
+  String get loginBonusSignInPrompt =>
+      'Connectez-vous pour recevoir votre bonus de connexion.';
+
+  @override
   String get rewardNavigationExchange => 'Échanger des avantages';
 
   @override
