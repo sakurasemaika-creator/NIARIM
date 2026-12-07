@@ -210,6 +210,22 @@ class _CanvasScreenState extends State<CanvasScreen> {
     }
   }
 
+  /// 指先・ぼかし・モザイクを初めて選んだときだけ、太さ・度合いの
+  /// スライダーを自動で開く。2回目以降は折りたたみのまま。
+  bool get _autoExpandStrengthSlider =>
+      _toolStrength != null &&
+      !context.read<SettingsService>().strengthSliderSeen(_currentTool.name);
+
+  /// スライダーの初回自動展開が起きたら、そのツールを既読にする
+  /// （次からは折りたたみのまま。アプリを再起動しても残る）。
+  void _markStrengthSliderSeen() {
+    unawaited(
+      context.read<SettingsService>().rememberStrengthSliderSeen(
+        _currentTool.name,
+      ),
+    );
+  }
+
   Color get _currentColor => context.read<BrushService>().currentColor;
   int _currentFrame = 0;
   String? _historySceneId;
@@ -2637,6 +2653,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           },
                           // 指先・ぼかし・モザイクでは不透明度の代わりに度合い。
                           strength: _toolStrength,
+                          // 初めて選んだツールだけ自動で開き、開いたら既読にする。
+                          autoExpand: _autoExpandStrengthSlider,
+                          autoExpandKey: _currentTool.name,
+                          onAutoExpanded: _markStrengthSliderSeen,
                           onStrengthChanged: (v) {
                             _setToolStrength(v, remember: true);
                             _recordCanvasAutomation(

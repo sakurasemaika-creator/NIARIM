@@ -57,4 +57,137 @@ void main() {
     expect(find.byType(Slider), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  Future<void> pumpAutoExpandSlider(
+    WidgetTester tester, {
+    required bool autoExpand,
+    required VoidCallback onAutoExpanded,
+    Object? autoExpandKey,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ja'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: BrushSizeSlider(
+            brushSize: 10,
+            opacity: 100,
+            onSizeChanged: (_) {},
+            onOpacityChanged: (_) {},
+            strength: 50,
+            onStrengthChanged: (_) {},
+            autoExpand: autoExpand,
+            autoExpandKey: autoExpandKey,
+            onAutoExpanded: onAutoExpanded,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('autoExpand が true なら初めから開き、開いたことを一度だけ知らせる', (tester) async {
+    var autoExpandedCalls = 0;
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: true,
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNWidgets(2));
+    expect(autoExpandedCalls, 1);
+    // 手で閉じたあとは、開いたことを知らせる回数は増えない。
+    await tester.tap(find.byKey(const Key('brushSizeSliderToggle')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNothing);
+    expect(autoExpandedCalls, 1);
+    // autoExpand が false に戻っても、手で閉じたままになる。
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: false,
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNothing);
+    expect(autoExpandedCalls, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('autoExpand が false から true になると開く', (tester) async {
+    var autoExpandedCalls = 0;
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: false,
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNothing);
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: true,
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNWidgets(2));
+    expect(autoExpandedCalls, 1);
+    // autoExpand が true のまま再描画しても、もう一度知らせない。
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: true,
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNWidgets(2));
+    expect(autoExpandedCalls, 1);
+    // autoExpand が false に戻っても、開いたままになる（勝手に閉じない）。
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: false,
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNWidgets(2));
+    expect(autoExpandedCalls, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('対象が変わって autoExpand が true のままなら初めての対象として開く', (tester) async {
+    var autoExpandedCalls = 0;
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: true,
+      autoExpandKey: 'finger',
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNWidgets(2));
+    expect(autoExpandedCalls, 1);
+    // 手で閉じたあと、別の対象を初めて選ぶ（autoExpand は true のまま）。
+    await tester.tap(find.byKey(const Key('brushSizeSliderToggle')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNothing);
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: true,
+      autoExpandKey: 'blur',
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNWidgets(2));
+    expect(autoExpandedCalls, 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('対象が変わっても autoExpand が false なら開かない', (tester) async {
+    var autoExpandedCalls = 0;
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: false,
+      autoExpandKey: 'finger',
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNothing);
+    await pumpAutoExpandSlider(
+      tester,
+      autoExpand: false,
+      autoExpandKey: 'blur',
+      onAutoExpanded: () => autoExpandedCalls++,
+    );
+    expect(find.byType(Slider), findsNothing);
+    expect(autoExpandedCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
 }

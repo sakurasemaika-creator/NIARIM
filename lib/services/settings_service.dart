@@ -83,6 +83,22 @@ class SettingsService extends ChangeNotifier {
   // How strongly the finger (warp), blur and mosaic tools work (1-100).
   final _toolStrengths = <String, int>{};
 
+  // 指先・ぼかし・モザイクの太さ・度合いスライダーを、ツールごとに
+  // 一度だけ自動で開いたかどうか。開いたら true を保存し、次からは
+  // 折りたたみのまま（アプリを再起動しても残る）。
+  final _strengthSliderSeen = <String, bool>{};
+
+  /// [tool] の度合いスライダーを自動展開で一度でも開いたかどうか。
+  bool strengthSliderSeen(String tool) => _strengthSliderSeen[tool] ?? false;
+
+  /// [tool] の度合いスライダーを自動展開で開いたことを覚える。
+  Future<void> rememberStrengthSliderSeen(String tool) async {
+    if (_strengthSliderSeen[tool] == true) return;
+    _strengthSliderSeen[tool] = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('strength_slider_seen_$tool', true);
+  }
+
   int? toolStrength(String tool) => _toolStrengths[tool];
 
   Future<void> rememberToolStrength(String tool, int value) async {
@@ -1065,6 +1081,16 @@ class SettingsService extends ChangeNotifier {
       final value = prefs.readInt(key);
       if (value != null && value >= 1 && value <= 100) {
         _toolStrengths[key.substring(strengthPrefix.length)] = value;
+      }
+    }
+    const strengthSliderSeenPrefix = 'strength_slider_seen_';
+    _strengthSliderSeen.clear();
+    for (final key in prefs.getKeys().where(
+      (key) => key.startsWith(strengthSliderSeenPrefix),
+    )) {
+      if (prefs.readBool(key) == true) {
+        _strengthSliderSeen[key.substring(strengthSliderSeenPrefix.length)] =
+            true;
       }
     }
     _defaultFps = prefs.readInt('default_fps') ?? 12;

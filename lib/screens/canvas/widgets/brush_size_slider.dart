@@ -8,6 +8,9 @@ import 'canvas_icon_button.dart';
 /// ブラシの太さ・不透明度スライダー。描画エリアを圧迫しないよう、
 /// デフォルトでは折りたたまれた1行の要約表示にし、ユーザーが開閉
 /// ボタンをタップした時だけ2本のスライダーを展開する（描画エリア最大化のため）。
+/// ただし指先（歪み）・ぼかし・モザイクを初めて選んだときだけは
+/// [autoExpand] で自動で開く（度合いの存在に気づいてもらうため）。
+/// 2回目以降は折りたたみのままで、開閉ボタンはいつでも使える。
 /// 展開した2本はアプリのほかのスライダーと同じ形（[LabeledSlider]：1行目に
 /// 名前と値、2行目に［－］スライダー［＋］）。スライダーの行の高さは±ボタンの
 /// 押せる所（48×48、[SteppedSlider.buttonExtent]）。
@@ -34,6 +37,21 @@ class BrushSizeSlider extends StatefulWidget {
   /// [onOpacityChanged]で届く。
   final VoidCallback? onChangeEnd;
 
+  /// 指先・ぼかし・モザイクを初めて選んだときだけ、開いた状態で出す。
+  /// 2回目以降は false のまま、折りたたみで出す。
+  final bool autoExpand;
+
+  /// [autoExpand] の対象（ツール名など）。対象が変わって [autoExpand]
+  /// が true のままなら、その対象を初めて選んだものとしてもう一度
+  /// 自動で開く。対象が変わっても [autoExpand] が false なら開かない。
+  /// 指先→ぼかしのように強さツール同士を直接切り替えたとき、折りたたみ
+  /// のままだと新しい対象の初回自動展開が起きないためのもの。
+  final Object? autoExpandKey;
+
+  /// [autoExpand] で初めて開いたときに呼ぶ。呼び出し側はここで
+  /// 既読を保存し、次からは [autoExpand] を false にする。
+  final VoidCallback? onAutoExpanded;
+
   const BrushSizeSlider({
     super.key,
     required this.brushSize,
@@ -43,6 +61,9 @@ class BrushSizeSlider extends StatefulWidget {
     this.onChangeEnd,
     this.strength,
     this.onStrengthChanged,
+    this.autoExpand = false,
+    this.autoExpandKey,
+    this.onAutoExpanded,
   });
 
   /// 太さ・不透明度の行（閉じているときの全体）の高さ。押せる所の高さでも
@@ -55,6 +76,33 @@ class BrushSizeSlider extends StatefulWidget {
 
 class _BrushSizeSliderState extends State<BrushSizeSlider> {
   bool _expanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoExpand) _applyAutoExpand();
+  }
+
+  @override
+  void didUpdateWidget(BrushSizeSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.autoExpand &&
+        (!oldWidget.autoExpand ||
+            widget.autoExpandKey != oldWidget.autoExpandKey)) {
+      _applyAutoExpand();
+    }
+  }
+
+  /// 初回だけの自動展開。開いたことを[onAutoExpanded]で知らせるので、
+  /// 呼び出し側が既読を保存できる（次の描画からは折りたたみのまま）。
+  /// ユーザーが手で閉じたあとは、[autoExpand] が false になるか
+  /// [autoExpandKey] の対象が変わるまで再展開しない。
+  void _applyAutoExpand() {
+    _expanded = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onAutoExpanded?.call();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
