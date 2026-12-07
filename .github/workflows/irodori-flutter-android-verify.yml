@@ -6,7 +6,10 @@ on:
       - feature/irodori-tts-android-benchmark
     paths:
       - "lib/services/irodori_tts_service.dart"
+      - "lib/screens/timeline/timeline_screen.dart"
+      - "lib/l10n/*.arb"
       - "test/irodori_tts_service_test.dart"
+      - "test/timeline_read_aloud_dialog_test.dart"
       - "android/app/src/main/**"
       - "android/app/build.gradle.kts"
       - ".gitmodules"
