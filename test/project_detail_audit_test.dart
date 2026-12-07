@@ -539,8 +539,10 @@ void main() {
     }
 
     final track = checkAlignment();
-    // The shared seek bar (36px) sits right under the preview.
-    expect(track.center.dy - tester.getRect(preview).bottom, 18);
+    // The shared seek bar (36px) sits under the preview's resize handle
+    // (48px: the 20px bar plus 28px of grab room), not right under the
+    // preview.
+    expect(track.center.dy - tester.getRect(preview).bottom, 18 + 48);
     await tester.tapAt(Offset(track.right - 1, track.center.dy));
     await settleIo(tester);
     expect(tester.widget<Text>(counter).data, '2/2');

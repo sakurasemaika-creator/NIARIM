@@ -190,4 +190,116 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  // プロジェクト詳細画面（画面名「プロジェクト詳細」）のプレビューのつまみ。
+  // 作品広場の作品詳細と同じ仕組み：つまみは横いっぱいでつかめ、指で
+  // 動かしたぶんだけプレビューの高さが変わる。
+  Future<String> openProjectDetail(
+    WidgetTester tester, {
+    required Size screen,
+  }) async {
+    SharedPreferences.setMockInitialValues({
+      'first_launch': false,
+      'language': 'ja',
+      'force_pc_mode': 0,
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+    });
+    final directory = Directory.systemTemp.createTempSync(
+      'project-detail-resize-',
+    );
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => directory.path);
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      if (directory.existsSync()) directory.deleteSync(recursive: true);
+    });
+    tester.view.physicalSize = screen;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    appRouter.go('/');
+    final providers = await tester.runAsync(buildAppProviders);
+    await tester.pumpWidget(
+      MultiProvider(providers: providers!, child: const NiarimApp()),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final ps = tester
+        .element(find.byType(MaterialApp).first)
+        .read<ProjectService>();
+    final id = await tester.runAsync(() async {
+      final project = await ps.createProject(
+        name: 'resize',
+        fps: 12,
+        durationSeconds: 2,
+        backgroundColor: 0xFFFFFFFF,
+        exportWidth: 160,
+        exportHeight: 90,
+      );
+      return project.id;
+    });
+    appRouter.go('/project/$id');
+    await pumpRealAsync(tester, const Duration(milliseconds: 600));
+    return id!;
+  }
+
+  double projectPreviewHeight(WidgetTester tester) =>
+      tester.getSize(find.byKey(const Key('projectDetailPreviewArea'))).height;
+
+  for (final screen in [const Size(390, 844), const Size(844, 390)]) {
+    testWidgets('the project detail preview follows a finger '
+        '(${screen.width.toInt()}x${screen.height.toInt()})', (tester) async {
+      await openProjectDetail(tester, screen: screen);
+      final handle = find.byKey(const Key('projectDetailPreviewResizeHandle'));
+      expect(handle, findsOneWidget);
+      // The same resize tooltip as the community work detail.
+      expect(find.byTooltip('プレビューのサイズを変更'), findsOneWidget);
+      // It can be held anywhere across the content width, not only on the
+      // bar.
+      final contentWidth = screen.width <= 720 ? screen.width - 32 : 720 - 32;
+      expect(tester.getSize(handle).width, contentWidth);
+      // The grip may start below the fold (landscape): scroll it into view.
+      // In portrait it is already visible, so leave the page unscrolled:
+      // scrolling it to the very top would let the drag up slide it under
+      // the app bar, where the following drag could no longer grab it.
+      if (screen.height < screen.width) {
+        await tester.ensureVisible(handle);
+        await tester.pump();
+      }
+
+      final start = projectPreviewHeight(tester);
+      if (screen.height > screen.width) {
+        // Portrait: the default 16:9 height has room both ways.
+        await fingerDrag(tester, handle, -60);
+        final smaller = projectPreviewHeight(tester);
+        expect(smaller, closeTo(start - 60, 0.5), reason: 'dragged up');
+        await fingerDrag(tester, handle, 90);
+        final larger = projectPreviewHeight(tester);
+        expect(larger, closeTo(smaller + 90, 0.5), reason: 'dragged down');
+        expect(larger, greaterThan(start), reason: 'past the default');
+        // Up past the floor: the height stops at the 120px minimum.
+        await fingerDrag(tester, handle, -200);
+        expect(
+          projectPreviewHeight(tester),
+          closeTo(120, 0.5),
+          reason: 'clamped at the minimum',
+        );
+      } else {
+        // Landscape: the default 16:9 height is already the maximum, so
+        // dragging down does nothing and dragging up shrinks it.
+        await fingerDrag(tester, handle, 80);
+        expect(
+          projectPreviewHeight(tester),
+          closeTo(start, 0.5),
+          reason: 'clamped at the maximum',
+        );
+        await fingerDrag(tester, handle, -60);
+        expect(
+          projectPreviewHeight(tester),
+          closeTo(start - 60, 0.5),
+          reason: 'dragged up',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

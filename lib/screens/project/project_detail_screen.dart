@@ -1,8 +1,10 @@
 import '../home/widgets/work_folder_move_sheet.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' hide UndoManager;
 import 'package:go_router/go_router.dart';
@@ -26,6 +28,7 @@ import '../../engine/camera_engine.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/autofill_preset_selection_sheet.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/drag_handle_bar.dart';
 import '../../widgets/frame_preview_background.dart';
 import '../../widgets/label_value_row.dart';
 import '../../widgets/moved_to_trash_snack_bar.dart';
@@ -85,6 +88,17 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   bool _isPreviewFullscreen = false;
   bool _showFullscreenControls = false;
   final _fullscreenPreviewFocus = FocusNode();
+  // プレビューの高さ（作品広場の作品詳細・TLモードと同じつまみで変える）。
+  // nullのときは今までどおり内容の幅の16:9（開いたときの見た目は変えない）。
+  // 下限は作品広場の200pxではなく120px：あちらの200はYouTubeの再生欄の
+  // 下限で、ここの絵にはその下限がなく、枠の角の操作（フレーム数・全画面
+  // ボタン）が収まる高さまで小さくできる。
+  static const double _minPreviewHeight = 120;
+  double? _previewHeight;
+  // つまみのドラッグ：つかんだときの高さと、そこからの指の動き。つまみが
+  // 指の下に残るよう、タッチスロップぶんを失わない。
+  double _previewDragFrom = 0;
+  double _previewDragBy = 0;
 
   @override
   void initState() {
@@ -358,6 +372,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       return _buildFullscreenPreview(projectService, flat, project);
     }
 
+    // プレビューの高さ：内容の幅（desktopCenteredと同じ上限）の16:9が
+    // 既定で、つまみで変えた高さがあればそれを使う（最小〜最大に収める）。
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final contentWidth =
+        math.min(screenWidth, screenWidth >= 1440 ? 880.0 : 720.0) - 32;
+    final defaultPreviewHeight = contentWidth * 9 / 16;
+    final maxPreviewHeight = _maxPreviewHeight(defaultPreviewHeight);
+    final previewHeight = (_previewHeight ?? defaultPreviewHeight).clamp(
+      _minPreviewHeight,
+      maxPreviewHeight,
+    );
+
     return _lastPage = Scaffold(
       appBar: AppBar(
         // 長い作品名は「…」で切れるので、押すと全部の名前を出す。
@@ -474,9 +500,15 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
+              SizedBox(
+                height: previewHeight,
+                width: double.infinity,
                 child: _buildPreviewImage(project, totalFrames: flat.length),
+              ),
+              _withResizeHandle(
+                l10n: l10n,
+                previewHeight: previewHeight,
+                maxPreviewHeight: maxPreviewHeight,
               ),
               _buildSeekBar(flat),
               // 再生の操作は絵のすぐ下の用紙の上に並べる。以前は帯も枠も無く、
@@ -909,6 +941,79 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// プレビューを伸ばせる高さ：今の16:9の高さか画面の高さの55%
+  /// （500pxまで）の大きい方。55%は作品広場の作品詳細と同じ決め方。
+  /// 16:9の高さの方が大きいとき（横画面など）はそれを上限にする
+  /// （開いたときの見た目を変えない）。
+  double _maxPreviewHeight(double defaultHeight) {
+    final screen = MediaQuery.sizeOf(context);
+    return math.max(
+      defaultHeight,
+      (screen.height * 0.55).clamp(_minPreviewHeight, 500.0),
+    );
+  }
+
+  /// プレビューの下のつまみ（プレビューの高さを変える）。見た目の空きは
+  /// 上下8px（アプリ共通の[DragHandleBar]）にし、つかめる所は下へ広げて
+  /// 48px取る（作品広場の作品詳細と同じ）。つまみの下はシークバーで押す
+  /// 所があるため、つまみの下の28pxは空きにして重ねない（作品広場では
+  /// そこが押しても何も起きないタイトルだった）。
+  Widget _withResizeHandle({
+    required AppLocalizations l10n,
+    required double previewHeight,
+    required double maxPreviewHeight,
+  }) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: DragHandleBar(gap: DragHandleBar.resizeGap),
+            ),
+            SizedBox(height: 28),
+          ],
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 48,
+          child: Semantics(
+            label: l10n.communityFloatingPreviewResizeTooltip,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeUpDown,
+              child: Tooltip(
+                message: l10n.communityFloatingPreviewResizeTooltip,
+                child: GestureDetector(
+                  key: const Key('projectDetailPreviewResizeHandle'),
+                  behavior: HitTestBehavior.opaque,
+                  // 指を置いた所から：ドラッグが最初のタッチスロップ（18px）
+                  // を失わないようにする。
+                  dragStartBehavior: DragStartBehavior.down,
+                  onVerticalDragStart: (_) {
+                    _previewDragFrom = previewHeight;
+                    _previewDragBy = 0;
+                  },
+                  onVerticalDragUpdate: (d) {
+                    _previewDragBy += d.delta.dy;
+                    setState(() {
+                      _previewHeight = (_previewDragFrom + _previewDragBy)
+                          .clamp(_minPreviewHeight, maxPreviewHeight);
+                    });
+                  },
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
