@@ -223,6 +223,13 @@ export class NiarimBackendStack extends Stack {
         PLAY_PURCHASE_VERIFICATION_ENABLED:
           this.node.tryGetContext("playPurchaseVerificationEnabled") === "true"
             ? "true" : "false",
+        // リリース記念キャンペーン（所有者の決定、2026-12-07）。
+        // Default OFF. Playの審査中はOFFのままにし、承認された直後に
+        // cdk.json の releaseCampaignEnabled を "true" にしてデプロイ
+        // することでオンにする。2027-01-01 00:00 JSTに自動で終わる。
+        RELEASE_CAMPAIGN_ENABLED:
+          this.node.tryGetContext("releaseCampaignEnabled") === "true"
+            ? "true" : "false",
         // Independent, non-secret GCP Workload Identity Federation for the
         // Android Publisher API. Do NOT reuse the FCM sender service account.
         // Actual Billing remains OFF until the service account has explicit

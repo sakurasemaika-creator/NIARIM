@@ -46,6 +46,7 @@ import { editSessionAction } from "./routes/creatorEditSession";
 import { getMyPlazaMissions, pulseMyPlazaMissions, claimMyPlazaMission }
   from "./routes/plazaMissions";
 import { verifyMyPlayPremium, cancelMyPlayPremium, getPlayPurchaseAvailability } from "./routes/playPremium";
+import { getReleaseCampaign } from "./routes/campaign";
 import { updateWork } from "./routes/worksUpdate";
 import { deleteWork } from "./routes/worksDelete";
 import { updateTags } from "./routes/tags";
@@ -145,6 +146,7 @@ function route(method: string, path: string, handler: Handler): Route {
 
 const routes: Route[] = [
   // Public/optionally authenticated reads.
+  route("GET", "/campaign", (e) => getReleaseCampaign(e)),
   route("GET", "/ranking/visibility", (e) => getRankingVisibility(e)),
   route("GET", "/ranking/{period}", (e, p) => getRanking(e, p.period)),
   route("GET", "/works/latest", (e) => getLatestWorks(e)),
