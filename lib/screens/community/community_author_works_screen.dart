@@ -424,8 +424,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     final repostsReading = communityService.isBackendConnected &&
         communityService.authorRepostPageError(widget.authorId) == null &&
         (_readingReposts || communityService.isLoadingAuthorReposts(widget.authorId) ||
-            !communityService.hasLoadedAuthorReposts(widget.authorId) ||
-            communityService.hasMoreAuthorReposts(widget.authorId));
+            !communityService.hasLoadedAuthorReposts(widget.authorId));
     final repostsError = communityService.isBackendConnected
         ? communityService.authorRepostPageError(widget.authorId) : null;
     // The pane sorts the whole bookmark list, so it waits for every page.
@@ -845,7 +844,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                     padding: const EdgeInsets.all(16),
                                     child: Column(children: [
                                       Text(communityErrorText(l10n, repostsError), textAlign: TextAlign.center),
-                                      TextButton(key: const Key('communityAuthorRepostsRetry'), onPressed: _readReposts, child: Text(l10n.communityRetry)),
+                                      TextButton(key: const Key('communityAuthorRepostsRetry'), onPressed: _refreshReposts, child: Text(l10n.communityRetry)),
                                     ]),
                                   ),
                                 if (moreVisibleReposts || communityService.hasMoreAuthorReposts(widget.authorId))
