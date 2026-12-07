@@ -4,17 +4,72 @@ Reviewed against the repository privacy policy and current Android/Flutter integ
 
 **Do not paste this worksheet as a completed Data safety declaration.** Google defines collection to include information sent off-device by app libraries/SDKs, even when it goes directly to a third party. Sharing has its own definition and exceptions. The developer must make the final declarations in Play Console and keep them consistent with actual runtime behavior and SDK versions.
 
+## Locked package versions and SDK facts
+
+The current `pubspec.lock` pins these Flutter packages:
+
+| Flutter package | Locked version | Note |
+|---|---:|---|
+| `google_mobile_ads` | 7.0.0 | Flutter plugin; the native Android Mobile Ads SDK is resolved transitively by Gradle. Confirm its exact version from the release build's resolved dependency report before completing the form. |
+| `google_sign_in` | 7.2.0 | Google account sign-in and ID-token access. |
+| `firebase_core` | 4.15.2 | Firebase initialization. |
+| `firebase_messaging` | 16.7.1 | Push delivery; Firebase Installations is a transitive dependency. |
+| `in_app_purchase` | 3.3.0 | Google Play Billing integration. |
+
+### Google Mobile Ads SDK: automatic collection and sharing
+
+Google's current Android Data safety disclosure for the Google Mobile Ads SDK says that the SDK automatically collects **and shares** the following data for advertising, measurement, analytics and fraud prevention:
+
+- **IP address**, which Google may use to estimate a device's approximate/general location.
+- **App interactions**, including app launches, taps and video views.
+- **Diagnostic information**, including crash logs, app launch time, hang rate and energy usage.
+- **Device and account identifiers**, including Android Advertising ID, App Set ID and, where applicable, other identifiers associated with accounts on the device.
+
+Google says this data is encrypted in transit using TLS. Advertising ID collection can be disabled through SDK/manifest configuration, so inspect the merged release manifest and resolved native dependency report rather than assuming it is enabled or disabled from the main manifest alone. NIARIM currently uses UMP consent; ad-personalization choices do not, by themselves, mean that all SDK collection described above is stopped.
+
+For the current form, map each data type to Google's latest categories and purposes. IP-derived location may map to Approximate location; app interactions to App interactions; crash/performance data to Crash logs / Diagnostics; Advertising ID and App Set ID to Device or other IDs. Confirm the exact choices in the live Play Console questionnaire and the app's actual SDK configuration.
+
+Official source: https://developers.google.com/admob/android/privacy/play-data-disclosure?hl=en
+
+### Firebase Cloud Messaging and Firebase Installations
+
+Google's Firebase Android Data safety page says:
+
+- FCM automatically collects the **app version** and the **Firebase user agent**.
+- FCM depends on Firebase Installations, which creates a per-installation **Firebase Installation ID (FID)**. Google describes the FID as not uniquely identifying a user or a physical device.
+- The Firebase user agent includes device/OS/app-SDK metadata and is used internally by Google for platform and version adoption; Google says it is not linked to a user or device identifier.
+- NIARIM separately asks users to enable Work Plaza notifications. Only after that opt-in does the app register/send the FCM registration token to NIARIM's backend for notification delivery.
+
+Review app/device identifiers and app-info/diagnostic categories based on Google's current definitions. Do not conflate the Google-generated FID or user agent with NIARIM's backend notification token.
+
+Official source: https://firebase.google.com/docs/android/play-data-disclosure
+
+### YouTube API policy consent evidence
+
+NIARIM already implements a versioned legal-consent gate in `lib/widgets/legal_consent.dart`:
+
+- The current Terms of Service / Privacy Policy version is `2026-12-06`.
+- The user must agree before Google sign-in, Work Plaza posting, or Premium purchase can continue.
+- The agreement version and UTC agreement timestamp are stored locally; when the version changes, the next protected action asks the user to agree again.
+- The dialog links directly to the Terms screen and the Privacy Policy screen.
+
+Call sites were verified in `lib/screens/community/google_account_connect.dart`, `lib/screens/community/community_post_screen.dart` and `lib/screens/premium/premium_screen.dart`.
+
+YouTube's current Developer Policies require a privacy policy that describes API data accessed, collected, stored, used and shared, and require user consent before accessing/acting on authorized data. The policy must be easy to access and link to YouTube's Terms and Google's Privacy Policy. NIARIM's policy identifies YouTube API Services and links both terms/policies; the versioned gate provides the user-acceptance mechanism. The exact scopes and user-facing choices for upload/edit actions must still be checked on a release device.
+
+Official source: https://developers.google.com/youtube/terms/developer-policies
+
 ## App/backend data described by NIARIM's privacy policy
 
 | Data / activity | Source and purpose described in NIARIM | Play Console review |
 |---|---|---|
-| Google account identifier, NIARIM User ID, email address | Google Sign-In is used for Work Plaza, Opals and Premium purchase verification. The backend uses identity data to authenticate and associate the NIARIM ID; email is retained for moderation notices. | Review under Personal info (email address and any account identifier that meets Google's definitions). Check optional/required and deletion behavior. |
+| Google account identifier, NIARIM User ID, email address | Google Sign-In is user-initiated for Work Plaza, Opals and Premium purchase verification. The backend uses the ID token to authenticate and associate the NIARIM ID; display name is not stored, and email is retained for moderation notices until account deletion. | Review under Personal info (email address and any account identifier that meets Google's definitions). The consent gate runs before sign-in. Check optional/required and deletion behavior. |
 | User-generated work metadata | Work Plaza stores YouTube video ID, title, statistics, publication date, tags and channel name/icon URL to show published works. | Review App activity and any other data types that apply to uploaded metadata. Actual drawing/project files are local unless a user explicitly exports/shares/uploads them. |
 | Community interactions | Reports, blocks, follows, bookmarks, reposts, tags, moderation status and related counts are stored for Work Plaza functions and safety. | Review the appropriate App activity / Other info data types and purposes based on the current form definitions. |
-| Notification identifier | Firebase Cloud Messaging issues a device token only when Work Plaza notifications are enabled; the backend stores it to address notifications. | Review Device or other IDs and whether this is optional based on the actual opt-in flow. |
+| Notification identifier | FCM automatically collects app version and Firebase user agent; Firebase Installations generates a per-installation FID. Separately, NIARIM sends the FCM registration token to its backend only after the user enables Work Plaza notifications. | Review Device or other IDs / App info and performance categories against Google's SDK form. Distinguish Google's FID/user agent from NIARIM's opt-in backend notification token. |
 | Purchase/subscription metadata | Backend stores product ID, SHA-256 hash of the Google Play purchase token, verification outcome and expiry; no card number is collected by NIARIM. | Review Purchase history / Financial info definitions. Do not declare payment-card details as collected by NIARIM unless the runtime actually receives them. |
 | Opal balances and history | Wallet balance, coin history, bonus/mission claims, gifts and redemption history are stored for the in-app rewards system. | Review Financial info or Other info definitions and the exact purposes available in the current form. |
-| Rewarded-ad verification | AdMob server-side receipt transaction ID, reward amount and time are retained to prevent duplicate grants; a country code derived from IP is stored for the country-rate decision, not the IP itself. | Review App activity, Device or other IDs, and Approximate location where the live implementation and Google's definitions require it. |
+| Rewarded-ad verification | AdMob SDK automatically collects and shares IP address, app interactions, diagnostics, and device/account identifiers; NIARIM's rewarded-ad server verification separately retains transaction ID, reward amount/time and a country code derived from IP (the IP itself is not stored by NIARIM). | Review Approximate location, App interactions, Diagnostics and Device or other IDs, plus the server-side reward record, using the current Google form's categories and purposes. |
 | Moderation and reports | Report details, enforcement records and delivery of moderation notices are stored to operate and secure the community. | Review Personal info / App activity / Other info, depending on the actual fields. |
 | Website inquiries | The official website form and direct support email send name, email, inquiry type/content, received timestamp and attachment metadata to NIARIM's Tokyo-region server for one year; attachment contents are not stored. | Determine whether the Play Data safety form applies to any in-app initiated web flow; do not assume website-only collection is part of Android app collection. |
 
