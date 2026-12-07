@@ -221,10 +221,12 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   Future<void> _refreshReposts() async {
     if (_refreshingReposts) return;
     final service = context.read<CommunityService>();
-    if (!service.isBackendConnected || !service.isOwnAuthor(widget.authorId)) return;
+    if (!service.isBackendConnected) return;
     setState(() => _refreshingReposts = true);
     try {
-      if (await service.refreshViewerReposts()) await service.loadAllReposts();
+      if (await service.refreshAuthorReposts(widget.authorId)) {
+        await service.loadAllAuthorReposts(widget.authorId);
+      }
     } finally {
       if (mounted) setState(() => _refreshingReposts = false);
     }
@@ -236,7 +238,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         !service.isOwnAuthor(widget.authorId)) return;
     setState(() => _readingReposts = true);
     try {
-      await service.loadAllReposts();
+      await service.loadAllAuthorReposts(widget.authorId);
     } finally {
       if (mounted) setState(() => _readingReposts = false);
     }
@@ -267,7 +269,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     if (_readingBookmarks ||
         _refreshingBookmarks ||
         !service.isBackendConnected ||
-        !service.isOwnAuthor(widget.authorId)) {
+        false) {
       return;
     }
     setState(() => _readingBookmarks = true);
@@ -286,8 +288,10 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     if (isSelf && _tabController.index == 1 && service.bookmarkPageError == null &&
         (!service.hasLoadedBookmarkPage || service.hasMoreBookmarks)) {
       unawaited(_readBookmarks());
-    } else if (_tabController.index == repostsIndex && service.repostPageError == null &&
-        (!service.hasLoadedRepostPage || service.hasMoreReposts)) {
+    } else if (_tabController.index == repostsIndex &&
+        service.authorRepostPageError(widget.authorId) == null &&
+        (!service.hasLoadedAuthorReposts(widget.authorId) ||
+            service.hasMoreAuthorReposts(widget.authorId))) {
       unawaited(_readReposts());
     }
   }
@@ -368,13 +372,14 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         ? communityService.bookmarkedWorksOf(widget.authorId)
         : const <CommunityWork>[];
     final bookmarkedWorks = side.apply(savedWorks);
-    final repostedWorks = side.apply(communityService.repostedWorksForViewer);
-    final repostsReading = isSelf && communityService.isBackendConnected &&
-        communityService.repostPageError == null &&
-        (_readingReposts || communityService.isLoadingReposts ||
-            !communityService.hasLoadedRepostPage || communityService.hasMoreReposts);
-    final repostsError = isSelf && communityService.isBackendConnected
-        ? communityService.repostPageError : null;
+    final repostedWorks = side.apply(communityService.repostedWorksOf(widget.authorId));
+    final repostsReading = communityService.isBackendConnected &&
+        communityService.authorRepostPageError(widget.authorId) == null &&
+        (_readingReposts || communityService.isLoadingAuthorReposts(widget.authorId) ||
+            !communityService.hasLoadedAuthorReposts(widget.authorId) ||
+            communityService.hasMoreAuthorReposts(widget.authorId));
+    final repostsError = communityService.isBackendConnected
+        ? communityService.authorRepostPageError(widget.authorId) : null;
     // The pane sorts the whole bookmark list, so it waits for every page.
     final bookmarksReading =
         isSelf &&
@@ -795,7 +800,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                       TextButton(key: const Key('communityAuthorRepostsRetry'), onPressed: _readReposts, child: Text(l10n.communityRetry)),
                                     ]),
                                   ),
-                                if (side.other.apply(communityService.repostedWorksForViewer).isNotEmpty && !repostsReading)
+                                if (side.other.apply(communityService.repostedWorksOf(widget.authorId)).isNotEmpty && !repostsReading)
                                   otherSideButton(),
                               ],
                             ),
