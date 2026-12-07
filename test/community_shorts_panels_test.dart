@@ -1,0 +1,97 @@
+// 縦画面モードの右の列（所有者の指定、2026-12-01）：印を押すとその操作をする・欄を
+// 開く。開いたままほかの印を押してよく、操作（フォロー・ブックマーク・リポスト）は
+// 開いている欄に触れない。欄を開く印の次に別の欄の印を押したときは、欄を重ねず、
+// 前の欄を閉じて新しい欄だけを開く。同じ印をもう一度押すと閉じる。
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/screens/community/widgets/community_shorts_viewer.dart';
+import 'package:niarim/services/community_service.dart';
+import 'package:niarim/services/premium_service.dart';
+import 'package:niarim/services/settings_service.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('one panel at a time; actions leave the open panel alone', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final service = CommunityService();
+    final settings = SettingsService();
+    // Another creator's work, so the rail has a follow button.
+    final work = service.works.firstWhere((w) => !service.isOwnWork(w));
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CommunityService>.value(value: service),
+          ChangeNotifierProvider<SettingsService>.value(value: settings),
+          ChangeNotifierProvider<PremiumService>(
+            create: (_) => PremiumService(),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CommunityShortsScreen(
+            works: [work],
+            bookmarkedIds: const <String>{},
+            onToggleBookmark: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final about = find.byKey(const Key('communityShortsPanel-about'));
+    final comments = find.byKey(const Key('communityShortsPanel-comments'));
+    Future<void> press(String key) async {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    expect(about, findsNothing);
+    expect(comments, findsNothing);
+
+    // A page, then another page: the first closes, only the second is open.
+    await press('communityShortsAbout');
+    expect(about, findsOneWidget);
+    await press('communityShortsComments');
+    expect(about, findsNothing);
+    expect(comments, findsOneWidget);
+    await press('communityShortsAbout');
+    expect(about, findsOneWidget);
+    expect(comments, findsNothing);
+
+    // An action while a page is open leaves the page open.
+    expect(service.isBookmarked(work.id), isFalse);
+    await press('communityShortsBookmark');
+    expect(service.isBookmarked(work.id), isTrue);
+    expect(about, findsOneWidget);
+    await press('communityShortsFollow');
+    expect(service.isFavoriteAuthor(work.authorId), isTrue);
+    expect(about, findsOneWidget);
+
+    // The same page's button again closes it.
+    await press('communityShortsAbout');
+    expect(about, findsNothing);
+    expect(comments, findsNothing);
+
+    // An action, then a page, then an action: both still work.
+    await press('communityShortsBookmark');
+    expect(service.isBookmarked(work.id), isFalse);
+    await press('communityShortsComments');
+    expect(comments, findsOneWidget);
+    await press('communityShortsFollow');
+    expect(service.isFavoriteAuthor(work.authorId), isFalse);
+    expect(comments, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

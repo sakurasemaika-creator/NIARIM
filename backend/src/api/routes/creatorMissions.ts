@@ -1,0 +1,499 @@
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
+import {
+  ConditionalCheckFailedException,
+  TransactionCanceledException,
+} from "@aws-sdk/client-dynamodb";
+import {
+  GetCommand,
+  TransactWriteCommand,
+} from "@aws-sdk/lib-dynamodb";
+import { queryAuthorWorks } from "../../lib/plazaIndexes";
+import { authenticate, getUser } from "../../lib/auth";
+import { ddb, Keys, tableName } from "../../lib/dynamo";
+import { badRequest, conflict, forbidden, ok } from "../../lib/response";
+import { parseJsonObject } from "../../lib/request";
+import type { WorkItem } from "../../lib/types";
+import { workCountMissionById } from "../../lib/workCountMissionGrid";
+import { claimWorkCountMission } from "./creatorWorkCountClaim";
+import { isRankingVisible } from "../../lib/rankingReads";
+import {
+  CREATOR_MISSION_WORK_CONDITION, countsForCreatorMissions,
+  creatorMissionWorkConditionValues,
+} from "../../lib/missionWorks";
+import { editTimeVerificationEnabled } from "../../lib/editSessionPolicy";
+import {
+  CREATOR_MISSIONS,
+  MAX_CREATOR_MISSION_COINS,
+  MISSION_CATALOG_VERSION,
+  missionRewardCoins,
+  RANKING_MIN_BOOKMARKS,
+  missionClaimed,
+  claimMissionInMask,
+  type MissionDefinition,
+} from "../../lib/missionCatalog";
+import {
+  RANKING_MISSION_PERIODS,
+  parseRankAchievedMask,
+  parseRankAchievements,
+  parseRankingPlacement,
+  rankingRewardsEnabled,
+  type RankingPlacement,
+} from "../../lib/rankingMissions";
+
+/**
+ * Claims pay only while both deployment flags are on (set in cdk.json; the
+ * backend README describes turning a production flag off again).
+ * Initial community policy permits multiple accounts and reciprocal bookmarks;
+ * this is separate from preventing the SAME account/work/goal from receiving
+ * duplicate coins. A disabled flag cannot produce new wallet credits.
+ */
+function enabled(): boolean {
+  return process.env.CREATOR_MISSION_CLAIMS_ENABLED === "true" &&
+    process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED === "true";
+}
+
+const QUERY_WORK_PAGE_SIZE = 25;
+const MAX_OWN_WORK_PAGES = 20; // Prevent unbounded DynamoDB reads.
+type MissionStateRecord = {
+  itemType: "CREATOR_MISSIONS_V1" | "CREATOR_WORK_MISSIONS_V1";
+  claimedMask: number;
+  revision: number;
+  verifiedEditSeconds: number;
+  candidateEditSeconds: number;
+  totalMissionCoins: number;
+  claimedAt: Record<string, number>;
+  pendingCoins: Record<string, number>;
+  /** Ranking tiers reached by settled placements (per-work records only). */
+  rankAchievedMask: number;
+  rankAchievements: Record<string, RankingPlacement>;
+  rankBest?: RankingPlacement;
+};
+const missionKey = (userId: string, workId?: string, repost = false) =>
+  workId === undefined ? Keys.creatorMissionState(userId) :
+    Keys.creatorWorkMissionState(userId, workId, repost);
+
+function normalizeState(
+  raw: Record<string, unknown> | undefined, perWork = false,
+): MissionStateRecord {
+  const type = perWork ? "CREATOR_WORK_MISSIONS_V1" as const :
+    "CREATOR_MISSIONS_V1" as const;
+  const claimedMask = raw?.itemType === type &&
+    typeof raw.claimedMask === "number" &&
+    Number.isSafeInteger(raw.claimedMask) && raw.claimedMask >= 0
+      ? raw.claimedMask
+      : 0;
+  const revision = typeof raw?.revision === "number" &&
+    Number.isSafeInteger(raw.revision) && raw.revision >= 0
+      ? raw.revision
+      : 0;
+  const verifiedEditSeconds = typeof raw?.verifiedEditSeconds === "number" &&
+    Number.isSafeInteger(raw.verifiedEditSeconds) &&
+    raw.verifiedEditSeconds >= 0 ? raw.verifiedEditSeconds : 0;
+  const candidateEditSeconds = typeof raw?.candidateEditSeconds === "number" &&
+    Number.isSafeInteger(raw.candidateEditSeconds) &&
+    raw.candidateEditSeconds >= 0 ? raw.candidateEditSeconds : 0;
+  const totalMissionCoins = typeof raw?.totalMissionCoins === "number" &&
+    Number.isSafeInteger(raw.totalMissionCoins) &&
+    raw.totalMissionCoins >= 0 ? raw.totalMissionCoins : 0;
+
+  const parseDates = (data: unknown): Record<string, number> => {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+    const clean: Record<string, number> = {};
+    for (const m of CREATOR_MISSIONS) {
+      const val = (data as Record<string, unknown>)[String(m.bit)];
+      if (typeof val === "number" && Number.isSafeInteger(val) && val > 0) {
+        clean[String(m.bit)] = val;
+      }
+    }
+    return clean;
+  };
+  return {
+    itemType: type,
+    claimedMask,
+    revision,
+    verifiedEditSeconds,
+    candidateEditSeconds,
+    totalMissionCoins,
+    claimedAt: parseDates(raw?.claimedAt),
+    pendingCoins: parseDates(raw?.pendingCoins),
+    rankAchievedMask: perWork && raw?.itemType === type
+      ? parseRankAchievedMask(raw.rankAchievedMask) : 0,
+    rankAchievements: perWork && raw?.itemType === type
+      ? parseRankAchievements(raw.rankAchievements) : {},
+    rankBest: perWork && raw?.itemType === type
+      ? parseRankingPlacement(raw.rankBest) : undefined,
+  };
+}
+
+async function loadMissionState(
+  userId: string, workId?: string, repost = false,
+): Promise<MissionStateRecord> {
+  const record = await ddb.send(new GetCommand({
+    TableName: tableName(),
+    Key: missionKey(userId, workId, repost),
+    ConsistentRead: true,
+  }));
+  return normalizeState(record.Item, workId !== undefined);
+}
+
+
+/** Only existing NIARIM-native data; NEVER reward YouTube engagement. */
+async function measuredProgress(
+  userId: string,
+  mission: MissionDefinition,
+  workId?: string,
+): Promise<{ count: number; authoritative: boolean; bookmarks?: number }> {
+  switch (mission.kind) {
+    case "verifiedEditSeconds": {
+      // No client-produced duration or edit mutation count proves actual
+      // creative activity. Even if a caller forges verifiedEditSeconds or
+      // toggles deployment flags, never authorize mission coins from this.
+      return {count:0,authoritative:false};
+    }
+
+    case "followers": {
+      const user = await getUser(userId);
+      return { count: user?.followerCount ?? 0, authoritative: true };
+    }
+
+    case "workBookmarks":
+    case "workReposts": {
+      if (!workId || !/^[A-Za-z0-9_-]{11}$/.test(workId)) {
+        badRequest("作品IDを指定してください", "MISSION_WORK_ID_REQUIRED");
+      }
+      const work = await ddb.send(new GetCommand({
+        TableName: tableName(),
+        Key: Keys.work(workId),
+        ConsistentRead: true,
+      }));
+      const item = work.Item as WorkItem | undefined;
+      return {
+        count: countsForCreatorMissions(item, userId)
+          ? (mission.kind === "workReposts" ? item!.repostCount ?? 0 : item!.bookmarkCount)
+          : 0,
+        authoritative: true,
+      };
+    }
+
+    case "qualifiedWorks": {
+      let matching = 0;
+      let cursor: Record<string, any> | undefined;
+      let exhausted = false;
+      // Query the already-existing public author GSI; do not add a new index
+      // or copy all works to a mission-only per-work table.
+      for (let page = 0; page < MAX_OWN_WORK_PAGES; page++) {
+        const result = await queryAuthorWorks("author", userId, {
+          limit: QUERY_WORK_PAGE_SIZE, exclusiveStartKey: cursor,
+        });
+        for (const raw of result.Items ?? []) {
+          const w = raw as WorkItem;
+          if (countsForCreatorMissions(w, userId) &&
+              w.bookmarkCount >= (mission.eachWorkBookmarks ?? Infinity)) {
+            matching += 1;
+          }
+          if (matching >= mission.required) {
+            return { count: matching, authoritative: true };
+          }
+        }
+        cursor = result.LastEvaluatedKey;
+        if (!cursor) { exhausted = true; break; }
+      }
+      // A bounded scan cannot prove nonachievement for users with >500 works.
+      if (!exhausted) return { count: matching, authoritative: false };
+      return { count: matching, authoritative: true };
+    }
+
+    case "niarimBookmarkRanking": {
+      // Placements are settled from the closed period rankings and claimed
+      // from the work's mission record, never from a live position.
+      return {count:0,authoritative:false};
+    }
+  }
+}
+
+export async function getMyCreatorMissions(event: APIGatewayProxyEventV2) {
+  const auth = await authenticate(
+    event.headers["authorization"] ?? event.headers["Authorization"],
+  );
+  const selectedWorkId = event.queryStringParameters?.workId;
+  if (selectedWorkId && !/^[A-Za-z0-9_-]{11}$/.test(selectedWorkId)) {
+    badRequest("作品IDが不正です", "MISSION_INVALID_WORK_ID");
+  }
+  const [user, state] = await Promise.all([
+    getUser(auth.niarimUserId),
+    loadMissionState(auth.niarimUserId),
+  ]);
+  let workState: MissionStateRecord | undefined;
+  let repostState: MissionStateRecord | undefined;
+  let selectedWork: WorkItem | undefined;
+  if (selectedWorkId) {
+    const work = await ddb.send(new GetCommand({
+      TableName: tableName(), Key: Keys.work(selectedWorkId), ConsistentRead: true,
+    }));
+    selectedWork = work.Item as WorkItem | undefined;
+    if (selectedWork?.authorId !== auth.niarimUserId) {
+      forbidden("この作品のミッションは参照できません", "MISSION_NOT_YOUR_WORK");
+    }
+    [workState, repostState] = await Promise.all([
+      loadMissionState(auth.niarimUserId, selectedWorkId),
+      loadMissionState(auth.niarimUserId, selectedWorkId, true),
+    ]);
+  }
+  // A settled placement is claimed while the work is shown in the rankings.
+  const selectedRankable = selectedWork !== undefined &&
+    selectedWork.authorId === auth.niarimUserId && isRankingVisible(selectedWork);
+  return ok({
+    catalogVersion: MISSION_CATALOG_VERSION,
+    enabled: enabled(),
+    claimedMask: state.claimedMask,
+    verifiedEditSeconds: state.verifiedEditSeconds,
+    candidateEditSeconds: state.candidateEditSeconds,
+    editTimeVerificationReady: editTimeVerificationEnabled(),
+    editSessionPilotEnabled:
+      process.env.CREATOR_EDIT_SESSION_PILOT_ENABLED === "true",
+    followerCount: user?.followerCount ?? 0,
+    totalMissionCoins: state.totalMissionCoins,
+    maximumLifetimeCreatorCoins: MAX_CREATOR_MISSION_COINS,
+    perWorkRewardsAreUncapped: true,
+    selectedWorkId: selectedWorkId ?? null,
+    selectedWorkTitle: selectedWork?.title ?? null,
+    missions: CREATOR_MISSIONS.map((mission) => {
+      const repost = mission.kind === "workReposts";
+      const ranking = mission.kind === "niarimBookmarkRanking";
+      const current = repost ? repostState : mission.perWork ? workState : state;
+      const workCount = repost ? selectedWork?.repostCount ?? 0 : selectedWork?.bookmarkCount;
+      const workCountMission = mission.kind === "workBookmarks" || repost;
+      const key = String(mission.bit);
+      const eligible = mission.kind === "followers"
+        ? (user?.followerCount ?? 0) >= mission.required
+        : workCountMission && selectedWorkId
+          ? countsForCreatorMissions(selectedWork, auth.niarimUserId) &&
+            workCount !== undefined && Number.isSafeInteger(workCount) &&
+            workCount >= mission.required
+          : mission.kind === "verifiedEditSeconds"
+            ? editTimeVerificationEnabled() &&
+              state.verifiedEditSeconds>=mission.required
+          : ranking && selectedWorkId
+            ? missionClaimed(workState?.rankAchievedMask ?? 0, mission.bit)
+          : null;
+      const claimed = current ? missionClaimed(current.claimedMask, mission.bit) : null;
+      return {
+        ...mission,
+        eligible,
+        readyForClaim: eligible === true && claimed !== true &&
+          (!ranking || selectedRankable),
+        claimed,
+        claimedAt: current?.claimedAt[key] ?? null,
+        coins: current?.pendingCoins[key] ?? missionRewardCoins(mission),
+        progress: mission.kind === "followers"
+          ? user?.followerCount ?? 0
+          : mission.kind === "verifiedEditSeconds" ? state.verifiedEditSeconds
+          : workCountMission && selectedWorkId
+            ? workCount ?? 0
+          : ranking && selectedWorkId
+            ? workState?.rankBest?.place ?? null : null,
+        ...(ranking ? {
+          // The closed daily/weekly/monthly/yearly rankings that count.
+          rankingPeriods: RANKING_MISSION_PERIODS,
+          rankingMinPeriodBookmarks: RANKING_MIN_BOOKMARKS[mission.required],
+          rankingBest: selectedWorkId ? workState?.rankBest ?? null : null,
+          rankingAchievement: selectedWorkId
+            ? workState?.rankAchievements[key] ?? null : null,
+          rankingWorkVisible: selectedWorkId ? selectedRankable : null,
+        } : {}),
+        rewardEnabled: enabled() &&
+          (!ranking || rankingRewardsEnabled()) &&
+          (mission.kind !== "verifiedEditSeconds" ||
+            editTimeVerificationEnabled()) &&
+          !(mission.kind === "qualifiedWorks" &&
+            mission.required > MAX_OWN_WORK_PAGES * QUERY_WORK_PAGE_SIZE),
+      };
+    }),
+  });
+}
+
+export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
+  const auth = await authenticate(
+    event.headers["authorization"] ?? event.headers["Authorization"],
+  );
+  if (!enabled()) {
+    forbidden("ミッションの報酬の受け取りは一時的に停止しています", "CREATOR_MISSIONS_DISABLED");
+  }
+  const body = parseJsonObject(event.body);
+  const id = body.missionId;
+  if (typeof id !== "string" || id.length > 64) {
+    badRequest("ミッションIDが不正です", "INVALID_MISSION_ID");
+  }
+  const mission = CREATOR_MISSIONS.find((m) => m.id === id);
+  if (!mission) {
+    const gridMission=workCountMissionById(id);
+    if (gridMission) return claimWorkCountMission(auth.niarimUserId,gridMission);
+    badRequest("不明なミッションです", "INVALID_MISSION_ID");
+  }
+  const ranking = mission.kind === "niarimBookmarkRanking";
+  if(ranking && !rankingRewardsEnabled())
+    forbidden("順位の報酬の受け取りは一時的に停止しています",
+      "RANKING_REWARD_REVIEW_PENDING");
+
+  const workId = mission.perWork ? body.workId : undefined;
+  if (mission.perWork) {
+    if (typeof workId !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(workId)) {
+      badRequest("作品ごとのミッションは作品IDが必要です", "MISSION_WORK_ID_REQUIRED");
+    }
+    const work = await ddb.send(new GetCommand({
+      TableName: tableName(),
+      Key: Keys.work(workId),
+      ConsistentRead: true,
+    }));
+    const item = work.Item as WorkItem | undefined;
+    // A ranking reward is paid while the work is shown in the rankings, by
+    // the same rule that settled its place (public, not hidden).
+    if (!countsForCreatorMissions(item, auth.niarimUserId) ||
+        (ranking && !isRankingVisible(item))) {
+      forbidden("公開中の自分の作品に限ります", "MISSION_WORK_NOT_ELIGIBLE");
+    }
+  }
+
+  const itemWorkId = mission.perWork ? workId as string : undefined;
+  const repost = mission.kind === "workReposts";
+  const state = await loadMissionState(auth.niarimUserId, itemWorkId, repost);
+  if (missionClaimed(state.claimedMask, mission.bit)) {
+    return ok({ missionId: id, workId: itemWorkId ?? null,
+      claimed: true, awardedCoins: 0 });
+  }
+
+  if (ranking) {
+    // Reached by a settled placement of a closed period ranking; the
+    // record only grows, and the claim below requires the same revision.
+    if (!missionClaimed(state.rankAchievedMask, mission.bit)) {
+      conflict("ミッションの達成条件を確認できません", "MISSION_NOT_YET_COMPLETE");
+    }
+  } else {
+    const progress = await measuredProgress(auth.niarimUserId,mission,itemWorkId);
+    if (!progress.authoritative) {
+      forbidden("このミッションの進み具合を確かめられないため、今は受け取れません", "MISSION_VERIFICATION_PENDING");
+    }
+    if (progress.count < mission.required) {
+      conflict("ミッションの達成条件を確認できません", "MISSION_NOT_YET_COMPLETE");
+    }
+  }
+  const bitKey = String(mission.bit);
+  // An offer stored by the previous claim flow keeps its quoted amount.
+  const coins = state.pendingCoins[bitKey] ?? missionRewardCoins(mission);
+  if (!Number.isSafeInteger(coins) || coins <= 0) {
+    forbidden("報酬額の再検証が必要です", "MISSION_OFFER_MISSING");
+  }
+  const nextMask = claimMissionInMask(state.claimedMask, mission.bit);
+  const nextTotal = state.totalMissionCoins + coins;
+  if (!Number.isSafeInteger(nextTotal) || nextTotal < 0 ||
+      (!mission.perWork && nextTotal > MAX_CREATOR_MISSION_COINS)) {
+    forbidden("ミッションの獲得上限を超えています", "MISSION_REWARD_BUDGET");
+  }
+  const awardedAtMs = Date.now();
+  const claimedAt = { ...state.claimedAt, [bitKey]: Math.floor(awardedAtMs / 1000) };
+  const pendingCoins = { ...state.pendingCoins };
+  delete pendingCoins[bitKey];
+
+  // Revalidate the live source in the SAME transaction as the wallet.
+  // A GET alone would allow a simultaneous unpublish, moderation hide,
+  // unfollow or bookmark removal to race with payout. A ranking reward also
+  // needs the work to be public on YouTube (shown in the rankings).
+  const sourceCondition = mission.perWork ? {
+    ConditionCheck: {
+      TableName: tableName(),
+      Key: Keys.work(itemWorkId!),
+      ConditionExpression:
+        CREATOR_MISSION_WORK_CONDITION +
+        (mission.kind === "workBookmarks" ? " AND bookmarkCount >= :required" : "") +
+        (repost ? " AND repostCount >= :required" : "") +
+        (ranking ? " AND youtubePrivacyStatus = :public" : ""),
+      ExpressionAttributeValues: {
+        ...creatorMissionWorkConditionValues(auth.niarimUserId),
+        ...(mission.kind === "workBookmarks" || repost ? { ":required": mission.required } : {}),
+        ...(ranking ? { ":public": "public" } : {}),
+      },
+    },
+  } : mission.kind === "followers" ? {
+    ConditionCheck: {
+      TableName: tableName(),
+      Key: Keys.user(auth.niarimUserId),
+      ConditionExpression:
+        "itemType = :type AND followerCount >= :minimum",
+      ExpressionAttributeValues: { ":type": "USER", ":minimum": mission.required },
+    },
+  } : null;
+
+  // Exactly one atomic transaction: the SAME mission cannot credit twice
+  // even if two clients race, the user switches devices or a request retries.
+  try {
+    await ddb.send(new TransactWriteCommand({
+      TransactItems: [
+        {
+          Update: {
+            TableName: tableName(),
+            Key: missionKey(auth.niarimUserId, itemWorkId, repost),
+            UpdateExpression:
+              "SET itemType = :type, claimedMask = :newMask, totalMissionCoins = :total, " +
+              "claimedAt = :claimedAt, pendingCoins = :pendingCoins ADD revision :one",
+            // A ranking record exists (the settlement wrote the placement);
+            // the same revision means no placement or claim came between.
+            ConditionExpression: (ranking ? "" : "attribute_not_exists(pk) OR ") +
+              "(itemType = :type AND revision = :rev AND claimedMask = :oldMask)",
+            ExpressionAttributeValues: {
+              ":type": state.itemType,
+              ":newMask": nextMask,
+              ":oldMask": state.claimedMask,
+              ":total": nextTotal,
+              ":claimedAt": claimedAt,
+              ":pendingCoins": pendingCoins,
+              ":rev": state.revision,
+              ":one": 1,
+            },
+          },
+        },
+        {
+          Update: {
+            TableName: tableName(),
+            Key: Keys.coinWallet(auth.niarimUserId),
+            UpdateExpression:
+              "SET itemType = :walletType ADD balanceCoins :reward, " +
+              "missionEarnedCoins :reward",
+            ConditionExpression:
+              "(attribute_not_exists(itemType) OR itemType = :walletType) " +
+              "AND (attribute_not_exists(balanceCoins) OR " +
+              "balanceCoins BETWEEN :zero AND :maxBefore)",
+            ExpressionAttributeValues: {
+              ":walletType": "COIN_WALLET",
+              ":reward": coins,
+              ":zero": 0,
+              ":maxBefore": Number.MAX_SAFE_INTEGER - coins,
+            },
+          },
+        },
+        {
+          Put: {
+            TableName: tableName(),
+            Item: {
+              ...Keys.coinHistory(auth.niarimUserId, awardedAtMs,
+                `mission-${id}-${itemWorkId ?? "account"}`),
+              itemType: "COIN_HISTORY", source: "creator-mission",
+              deltaCoins: coins, occurredAtEpochMs: awardedAtMs,
+              missionId: id, workId: itemWorkId ?? null,
+            },
+            ConditionExpression: "attribute_not_exists(pk)",
+          },
+        },
+        ...(sourceCondition ? [sourceCondition] : []),
+      ],
+    }));
+  } catch (error) {
+    if (error instanceof TransactionCanceledException ||
+        error instanceof ConditionalCheckFailedException) {
+      conflict("達成状況が更新されました。再読み込みしてください", "MISSION_STATE_CHANGED");
+    }
+    throw error;
+  }
+
+  return ok({ missionId: id, workId: itemWorkId ?? null,
+    claimed: true, awardedCoins: coins });
+}

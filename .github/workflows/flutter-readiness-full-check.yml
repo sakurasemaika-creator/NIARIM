@@ -1,0 +1,118 @@
+# A repeatable, read-only full Flutter readiness check.
+# The whole suite takes four to five hours on one hosted runner, so a single
+# 55-minute job was always stopped before it finished and never gave a result.
+# The tests now run in eight file shards (the same split as the complete test
+# suite) and each shard keeps its own log. Localization and reward-unlock
+# changes already start the complete 8-shard suite, so this check runs on its
+# own only when this workflow file changes, or when it is dispatched by hand.
+name: Flutter full readiness check
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - ".github/workflows/flutter-readiness-full-check.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: flutter-readiness-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  analyze:
+    if: github.ref == 'refs/heads/dev_branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Full analyzer (record all diagnostics)
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p readiness-results
+          flutter analyze --no-pub 2>&1 | tee readiness-results/analyze.log
+      - name: Upload analyzer log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-readiness-analyze-${{ github.sha }}
+          path: readiness-results/
+          if-no-files-found: warn
+          retention-days: 7
+
+  tests:
+    if: github.ref == 'refs/heads/dev_branch'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    runs-on: ubuntu-latest
+    # The slowest shard of the complete suite takes about 55 minutes.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked dependencies
+        run: flutter pub get --enforce-lockfile
+      # Making, video export and sound tests run the system ffmpeg in place of
+      # the app's FFmpegKit; the hosted runner has none.
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version | head -n 1
+      - name: Flutter tests in this shard (record all failures)
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARD_COUNT: ${{ strategy.job-total }}
+        run: |
+          set -euo pipefail
+          mkdir -p readiness-results
+          mapfile -t tests < <(find test -type f -name '*_test.dart' | LC_ALL=C sort | awk -v s="$SHARD" -v n="$SHARD_COUNT" '(NR - 1) % n == s {print}')
+          printf 'Shard %s: %s test files\n' "$SHARD" "${#tests[@]}"
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "No test files in shard!"
+            exit 1
+          fi
+          flutter test --no-pub --reporter expanded --concurrency=1 "${tests[@]}" 2>&1 | tee readiness-results/flutter-test.log
+      - name: Summarize test failures
+        if: always()
+        shell: bash
+        run: |
+          log=readiness-results/flutter-test.log
+          if [[ ! -s "$log" ]]; then
+            echo "Flutter did not produce a shard log." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "### Readiness shard ${{ matrix.shard }}"
+            echo
+            echo '~~~text'
+            tail -n 1 "$log"
+            awk '/ \[E\]$/ { total++; if (total <= 40) print } END { if (total > 40) print total - 40 " more failure entries in the shard artifact." }' "$log"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-readiness-shard-${{ matrix.shard }}-${{ github.sha }}
+          path: readiness-results/
+          if-no-files-found: warn
+          retention-days: 7

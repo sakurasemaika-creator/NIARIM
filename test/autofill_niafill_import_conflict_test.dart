@@ -1,0 +1,174 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/models/autofill_preset.dart';
+import 'package:niarim/screens/autofill/autofill_preset_screen.dart';
+import 'package:niarim/services/autofill_preset_service.dart';
+import 'package:niarim/services/theme_service.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/fake_share_channel.dart';
+import 'helpers/first_use_tooltips.dart';
+import 'helpers/pump_real_async.dart';
+
+/// 読み込む.niafillを返すファイル選択。
+class _Picker extends FilePicker {
+  List<PlatformFile> files = const [];
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    @Deprecated('unused') bool allowCompression = false,
+    int compressionQuality = 0,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async => FilePickerResult(files);
+}
+
+PlatformFile _niafill(AutofillPreset preset) {
+  final bytes = Uint8List.fromList(
+    utf8.encode(jsonEncode(preset.toSharedJson())),
+  );
+  return PlatformFile(
+    name: '${preset.name}.niafill',
+    size: bytes.length,
+    bytes: bytes,
+  );
+}
+
+/// .niafillで自動塗り設定だけを行き来させるときも、設定はIDのまま入り、同じ
+/// IDで中身の違う設定は「上書きして更新」か「別の設定として追加」かを選べる
+/// （以前はいつも新しいIDで足し、作品のレイヤーは前の設定を指したままだった）。
+void main() {
+  final share = FakeShareChannel();
+  final picker = _Picker();
+
+  setUp(() {
+    share.install();
+    FilePicker.platform = picker;
+    SharedPreferences.setMockInitialValues({
+      'language': 'ja',
+      'first_launch': false,
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+    });
+  });
+  tearDown(share.remove);
+
+  testWidgets('importing a .niafill keeps IDs and asks only when the content '
+      'differs', (tester) async {
+    tester.view.physicalSize = const Size(450, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final providers = (await tester.runAsync(buildAppProviders))!;
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: providers,
+        child: Builder(
+          builder: (themeContext) => MaterialApp(
+            theme: themeContext.watch<ThemeService>().themeData,
+            locale: const Locale('ja'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const AutofillPresetScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    final screen = tester.element(find.byType(AutofillPresetScreen));
+    final l10n = AppLocalizations.of(screen)!;
+    final service = screen.read<AutofillPresetService>();
+
+    Future<void> import(List<AutofillPreset> presets, {String? answer}) async {
+      picker.files = [for (final p in presets) _niafill(p)];
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.autofillFabImportOption));
+      await pumpRealAsync(tester, const Duration(milliseconds: 400));
+      final ask = find.byKey(const Key('autofillShareConflictDialog'));
+      if (answer == null) {
+        expect(ask, findsNothing);
+      } else {
+        expect(ask, findsOneWidget);
+        // 作品と一緒ではないので、受け取った作品のことは言わない。
+        expect(
+          find.text(l10n.autofillShareConflictAddNewWorkHint),
+          findsNothing,
+        );
+        await tester.tap(find.byKey(Key(answer)));
+        await pumpRealAsync(tester, const Duration(milliseconds: 400));
+      }
+      expect(
+        find.text(l10n.autofillPresetImportSuccessSnackbar(presets.length)),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 5));
+    }
+
+    // この端末に無い設定はIDのまま足す。
+    const team = AutofillPreset(
+      id: 'team_preset',
+      name: 'チームの子',
+      parts: [AutofillPart(id: 'team_skin', name: '肌', color: 0xFFFFD5B0)],
+    );
+    await import([team]);
+    expect(service.findPart('team_skin')?.color, 0xFFFFD5B0);
+    final count = service.presets.length;
+
+    // 同じ中身は聞かずにそのまま使う。
+    await import([team]);
+    expect(service.presets.length, count);
+
+    // 色を変えた同じ設定は聞く。上書きすると、IDとパーツのIDはそのまま。
+    final recoloured = team.copyWith(
+      parts: [team.parts.single.copyWith(color: 0xFF3290CE)],
+    );
+    await import([recoloured], answer: 'autofillShareOverwrite');
+    expect(service.presets.length, count);
+    expect(service.findPart('team_skin')?.color, 0xFF3290CE);
+
+    // この端末でパーツを足した後に同じ.niafillを読み込み直しても、聞かず、
+    // この端末だけのパーツも消さない。
+    final here = service.presets.singleWhere((p) => p.id == team.id);
+    await tester.runAsync(
+      () => service.updatePreset(
+        here.copyWith(
+          parts: [
+            ...here.parts,
+            const AutofillPart(id: 'team_mine', name: '目', color: 0xFF0000FF),
+          ],
+        ),
+      ),
+    );
+    await import([recoloured]);
+    expect(service.presets.length, count);
+    expect(service.findPart('team_mine')?.color, 0xFF0000FF);
+    expect(service.findPart('team_skin')?.color, 0xFF3290CE);
+
+    // 別の設定として追加すると、この端末の設定は変えない。
+    await import([
+      team.copyWith(parts: [team.parts.single.copyWith(color: 0xFF00AA00)]),
+    ], answer: 'autofillShareAddNew');
+    expect(service.presets.length, count + 1);
+    expect(service.findPart('team_skin')?.color, 0xFF3290CE);
+    expect(
+      service.presets.last.parts.single.color,
+      0xFF00AA00,
+      reason: '新しい設定として足した',
+    );
+  });
+}

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_scheduled_release">Votre œuvre programmée a été publiée</string>
+    <string name="push_mission_achievement">Vous avez accompli un nouvel objectif de mission</string>
+    <string name="push_work_posted">Votre œuvre a été enregistrée</string>
+    <string name="push_work_published">Votre œuvre a été publiée</string>
+    <string name="push_work_reserved">Votre publication programmée a été acceptée</string>
+    <string name="push_work_auto_hidden">Votre œuvre a reçu 3 signalements ou plus comme publication pouvant contenir du contenu inapproprié. Elle est masquée temporairement pendant la vérification. Notre objectif est de répondre sous 10 jours ouvrés, hors week-ends et jours fériés japonais.</string>
+    <string name="push_work_auto_hidden_ai">Votre œuvre est masquée temporairement pendant que nous examinons son contenu. Nous vérifierons le contenu et déciderons s\'il pose un problème. Notre objectif est de répondre sous 10 jours ouvrés, hors week-ends et jours fériés japonais.</string>
+    <string name="push_posting_suspended">La publication sur la place est temporairement suspendue. Veuillez consulter le message reçu.</string>
+    <string name="push_moderation_followup">Vous avez un message de NIARIM.</string>
+    <string name="push_ranking_placed">Votre œuvre est entrée au classement</string>
+    <plurals name="push_ranking_placed_daily">
+        <item quantity="one">Votre œuvre s’est classée %1$dre au classement quotidien (%2$s)</item>
+        <item quantity="many">Votre œuvre s’est classée %1$de au classement quotidien (%2$s)</item>
+        <item quantity="other">Votre œuvre s’est classée %1$de au classement quotidien (%2$s)</item>
+    </plurals>
+    <plurals name="push_ranking_placed_weekly">
+        <item quantity="one">Votre œuvre s’est classée %1$dre au classement hebdomadaire (%2$s)</item>
+        <item quantity="many">Votre œuvre s’est classée %1$de au classement hebdomadaire (%2$s)</item>
+        <item quantity="other">Votre œuvre s’est classée %1$de au classement hebdomadaire (%2$s)</item>
+    </plurals>
+    <plurals name="push_ranking_placed_monthly">
+        <item quantity="one">Votre œuvre s’est classée %1$dre au classement mensuel (%2$s)</item>
+        <item quantity="many">Votre œuvre s’est classée %1$de au classement mensuel (%2$s)</item>
+        <item quantity="other">Votre œuvre s’est classée %1$de au classement mensuel (%2$s)</item>
+    </plurals>
+    <plurals name="push_ranking_placed_yearly">
+        <item quantity="one">Votre œuvre s’est classée %1$dre au classement annuel (%2$s)</item>
+        <item quantity="many">Votre œuvre s’est classée %1$de au classement annuel (%2$s)</item>
+        <item quantity="other">Votre œuvre s’est classée %1$de au classement annuel (%2$s)</item>
+    </plurals>
+    <string name="push_ranking_side_landscape">horizontal</string>
+    <string name="push_ranking_side_portrait">vertical</string>
+    <string name="push_activity_channel">Notifications de la place et des missions</string>
+</resources>

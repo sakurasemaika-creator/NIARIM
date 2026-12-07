@@ -1,0 +1,285 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+
+/// Slider本体の左右に「－」「＋」ボタンを添えた共通ウィジェット。指や
+/// マウスでの細かいドラッグ操作が難しい環境でも、ボタンタップだけで
+/// [step]刻みの微調整ができるようにする。既存の`Slider(...)`をそのまま
+/// `SteppedSlider(...)`へ置き換えるだけで使える（プロパティ構成は
+/// Sliderに準拠）。
+///
+/// ±ボタンの押せる所は48×48。スライダーの横幅（つまみが動く範囲）は
+/// ボタンが40pxだった頃と同じで、広げた分はスライダーとボタンの間の
+/// 余白（スライダーの端の、つまみが動かない所）に重ねる。つまみが端に
+/// 来て重なった所は、つまみを動かせるようにスライダーへ譲る。
+class SteppedSlider extends StatelessWidget {
+  final double value;
+  final double min;
+  final double max;
+  final int? divisions;
+  // ボタン1回あたりの増減幅。既定は1（0〜100等の一般的な整数レンジ向け）。
+  // 0〜1・-1〜1のような小数レンジのスライダーでは、呼び出し側で0.01〜0.1
+  // 程度の小さい値を指定する。
+  final double step;
+  // nullの場合はSlider同様に操作不可（無効）表示になる。
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onChangeEnd;
+  final Color? activeColor;
+  final Color? inactiveColor;
+  final String? label;
+  // シークバーのように、既に再生ボタンの左右に同じ役割のコマ送りボタンが
+  // あるなど±ボタンが冗長になる場面ではfalseにして非表示にする。
+  final bool showSteppers;
+  final bool compact;
+
+  /// スライダー本体（[Slider]）に付けるキー。
+  final Key? sliderKey;
+
+  /// ［－］［＋］が端で反対の端へ回るか（359°→0°のような角度）。回るときは
+  /// 端でもボタンを押せる。
+  final bool wrap;
+
+  /// ［－］［＋］で移る先を自分で決めるとき（対数の目盛りで区切りのよい
+  /// 値へ移る等）。[from]はスライダーの位置、返すのも位置。nullを返す向きの
+  /// ボタンは押せない。
+  final double? Function(double from, {required bool minus})? stepFrom;
+
+  /// [stepFrom]を使うときの±ボタンの吹き出し（移る先の値など）。
+  final String Function({required bool minus})? stepTooltip;
+
+  /// スライダーの左右に空けておく幅。ボタンが40pxだった頃の幅のままに
+  /// して、スライダーの横幅を変えない。
+  static const double sliderInset = 40;
+
+  /// ±ボタンの押せる所の一辺。
+  static const double buttonExtent = 48;
+
+  const SteppedSlider({
+    super.key,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    this.onChangeEnd,
+    this.divisions,
+    this.step = 1,
+    this.activeColor,
+    this.inactiveColor,
+    this.label,
+    this.showSteppers = true,
+    this.compact = false,
+    this.sliderKey,
+    this.wrap = false,
+    this.stepFrom,
+    this.stepTooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = value.clamp(min, max);
+    final slider = Slider(
+      key: sliderKey,
+      value: clamped,
+      min: min,
+      max: max,
+      divisions: divisions,
+      label: label,
+      activeColor: activeColor,
+      inactiveColor: inactiveColor,
+      onChanged: onChanged,
+      onChangeEnd: onChangeEnd,
+    );
+
+    final baseTheme = SliderTheme.of(context);
+    final sliderTheme = compact
+        ? baseTheme.copyWith(overlayShape: SliderComponentShape.noOverlay)
+        : baseTheme;
+    final sliderWidget = compact
+        ? SliderTheme(data: sliderTheme, child: slider)
+        : slider;
+    if (!showSteppers) return sliderWidget;
+
+    final enabled = onChanged != null;
+    final discrete = divisions != null;
+    final thumbSize = (sliderTheme.thumbShape ?? const RoundSliderThumbShape())
+        .getPreferredSize(enabled, discrete);
+    final overlaySize =
+        (sliderTheme.overlayShape ?? const RoundSliderOverlayShape())
+            .getPreferredSize(enabled, discrete);
+    final padding = sliderTheme.padding?.resolve(Directionality.of(context));
+    // Where the track begins inside the slider's own box: Slider keeps
+    // room for half the overlay (or half the thumb, if larger) at each end.
+    final trackInset =
+        padding?.left ?? math.max(overlaySize.width, thumbSize.width) / 2;
+    final span = max - min;
+    final thumb = _ThumbSpot(
+      fraction: span <= 0 ? 0 : ((clamped - min) / span).clamp(0.0, 1.0),
+      trackInset: trackInset,
+      size: thumbSize,
+    );
+
+    Widget stepper({required bool minus}) {
+      final custom = stepFrom?.call(clamped, minus: minus);
+      final atEnd = stepFrom != null
+          ? custom == null
+          : !wrap && (minus ? clamped <= min : clamped >= max);
+      return _YieldToThumb(
+        thumb: thumb,
+        child: Center(
+          child: SizedBox(
+            width: buttonExtent,
+            height: buttonExtent,
+            child: IconButton(
+              icon: Icon(
+                minus ? Icons.remove_circle_outline : Icons.add_circle_outline,
+                size: 22,
+              ),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(
+                width: buttonExtent,
+                height: buttonExtent,
+              ),
+              visualDensity: VisualDensity.standard,
+              tooltip:
+                  stepTooltip?.call(minus: minus) ??
+                  (minus ? '-$step' : '+$step'),
+              onPressed: (onChanged == null || atEnd)
+                  ? null
+                  : () {
+                      final v = custom != null
+                          ? custom.clamp(min, max)
+                          : _stepped(clamped, minus: minus);
+                      onChanged!(v);
+                      onChangeEnd?.call(v);
+                    },
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: buttonExtent),
+          child: Row(
+            children: [
+              const SizedBox(width: sliderInset),
+              Expanded(child: sliderWidget),
+              const SizedBox(width: sliderInset),
+            ],
+          ),
+        ),
+        PositionedDirectional(
+          start: 0,
+          top: 0,
+          bottom: 0,
+          width: buttonExtent,
+          child: stepper(minus: true),
+        ),
+        PositionedDirectional(
+          end: 0,
+          top: 0,
+          bottom: 0,
+          width: buttonExtent,
+          child: stepper(minus: false),
+        ),
+      ],
+    );
+  }
+
+  /// One step down or up from [from]. With [wrap], stepping past an end
+  /// comes round to the other end (359° + 1 → 0°).
+  double _stepped(double from, {required bool minus}) {
+    final next = minus ? from - step : from + step;
+    if (wrap) {
+      if (next > max) return min;
+      if (next < min) return max;
+    }
+    return next.clamp(min, max);
+  }
+}
+
+/// Where the slider's thumb sits, so the steppers can leave it alone.
+@immutable
+class _ThumbSpot {
+  const _ThumbSpot({
+    required this.fraction,
+    required this.trackInset,
+    required this.size,
+  });
+
+  /// How far along the track the thumb is (0 at the minimum).
+  final double fraction;
+
+  /// Where the track begins inside the slider's box.
+  final double trackInset;
+
+  final Size size;
+
+  /// The thumb's box in the steppers' [Stack], which is [area] large.
+  Rect rectIn(Size area, TextDirection direction) {
+    final track = area.width - 2 * (SteppedSlider.sliderInset + trackInset);
+    var x =
+        SteppedSlider.sliderInset + trackInset + fraction * math.max(0, track);
+    if (direction == TextDirection.rtl) x = area.width - x;
+    // A little room for the rounded track's end and a finger's wobble.
+    return Rect.fromCenter(
+      center: Offset(x, area.height / 2),
+      width: size.width + 4,
+      height: size.height + 4,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ThumbSpot &&
+      other.fraction == fraction &&
+      other.trackInset == trackInset &&
+      other.size == size;
+
+  @override
+  int get hashCode => Object.hash(fraction, trackInset, size);
+}
+
+/// A stepper that lets touches on the slider's thumb through: the stepper
+/// reaches over the slider's empty end, where the thumb sits at that end.
+class _YieldToThumb extends SingleChildRenderObjectWidget {
+  const _YieldToThumb({required this.thumb, required super.child});
+
+  final _ThumbSpot thumb;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderYieldToThumb(thumb, Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderYieldToThumb renderObject,
+  ) {
+    renderObject
+      ..thumb = thumb
+      ..direction = Directionality.of(context);
+  }
+}
+
+class _RenderYieldToThumb extends RenderProxyBox {
+  _RenderYieldToThumb(this.thumb, this.direction);
+
+  _ThumbSpot thumb;
+  TextDirection direction;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final area = parent;
+    final data = parentData;
+    if (area is RenderBox && area.hasSize && data is BoxParentData) {
+      final inArea = position + data.offset;
+      if (thumb.rectIn(area.size, direction).contains(inArea)) return false;
+    }
+    return super.hitTest(result, position: position);
+  }
+}

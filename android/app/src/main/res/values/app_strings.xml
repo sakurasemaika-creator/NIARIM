@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NIARIM</string>
+    <!-- Canonical public privacy policy URL for Play listing consistency and static checks. -->
+    <string name="privacy_policy_url" translatable="false">https://niarim.miranima-studio.com/privacy/</string>
+</resources>
