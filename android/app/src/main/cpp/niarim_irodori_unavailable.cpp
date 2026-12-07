@@ -10,7 +10,7 @@ jstring unsupported(JNIEnv* env, const char* method) {
 }
 jstring runtimeInfo(JNIEnv* env, jobject) { return unsupported(env, "runtimeInfo"); }
 jstring loadModel(JNIEnv* env, jobject, jstring, jstring, jint) { return unsupported(env, "loadModel"); }
-jstring createVoice(JNIEnv* env, jobject, jstring, jstring, jstring, jint) {
+jstring createVoice(JNIEnv* env, jobject, jstring, jobjectArray, jstring, jint) {
     return unsupported(env, "prepareVoiceProfile");
 }
 jstring synthesize(JNIEnv* env, jobject, jstring, jstring, jdouble, jint) {
@@ -30,7 +30,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     const JNINativeMethod methods[] = {
         {const_cast<char*>("nativeRuntimeInfo"), const_cast<char*>("()Ljava/lang/String;"), reinterpret_cast<void*>(runtimeInfo)},
         {const_cast<char*>("nativeLoadModel"), const_cast<char*>("(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"), reinterpret_cast<void*>(loadModel)},
-        {const_cast<char*>("nativeCreateVoiceProfile"), const_cast<char*>("(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"), reinterpret_cast<void*>(createVoice)},
+        {const_cast<char*>("nativeCreateVoiceProfile"), const_cast<char*>("(Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"), reinterpret_cast<void*>(createVoice)},
         {const_cast<char*>("nativeSynthesizeToFile"), const_cast<char*>("(Ljava/lang/String;Ljava/lang/String;DI)Ljava/lang/String;"), reinterpret_cast<void*>(synthesize)},
         {const_cast<char*>("nativeUnloadModel"), const_cast<char*>("()V"), reinterpret_cast<void*>(unload)},
     };
