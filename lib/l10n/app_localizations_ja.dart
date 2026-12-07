@@ -7503,6 +7503,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityAuthorTabBookmarks => 'ブックマーク';
 
   @override
+  String get communityAuthorTabReposts => 'リポスト';
+
+  @override
   String get communityBookmarksHiddenMessage =>
       'ブックマークした作品は、まだ読み込めていないか、今は公開されていません';
 
