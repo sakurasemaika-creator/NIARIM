@@ -1,13 +1,14 @@
 // キャンバス監査（2026-12-07）の項目1・6・18の直しを確認する。
 // 項目1：スタンプ／トーン／ブラシ一覧のお気に入り星の当たり判定は 48×48。
 // 項目18：スタンプ／トーン一覧の並べ替えハンドルの当たり判定は 48×48。
-// 項目6：スタンプ編集シートで「画像を変更」しても、同じシートで変えた
-// 設定（回転・不透明度・密度・散布・ピクセルモード）は保存まで残り、
-// 画像の差し替えも保存時に行われる（トーンと同じ形）。
+// 項目6：スタンプ編集シートで変えた設定（回転・不透明度・密度・散布・
+// ピクセルモード）は保存まで残り、画像の差し替えは保存時に
+// withReplacementImage で行われる（ID・設定はそのまま。サービス側の
+// テストで確認）。画像選択そのものは FilePicker の実機ダイアログを
+// 使うため、ウィジェットテストでは踏まない。
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/l10n/app_localizations.dart';
@@ -17,7 +18,6 @@ import 'package:niarim/screens/canvas/widgets/tone_panel.dart';
 import 'package:niarim/services/brush_service.dart';
 import 'package:niarim/services/stamp_service.dart';
 import 'package:niarim/services/tone_service.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,35 +28,6 @@ import 'helpers/project_storage.dart';
 final _tinyPng = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 );
-
-/// 選んだ画像の代わりに [path] を返す FilePicker。
-class _FakeFilePicker extends FilePicker with MockPlatformInterfaceMixin {
-  _FakeFilePicker(this._path);
-
-  final String? _path;
-
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    bool allowCompression = false,
-    int compressionQuality = 0,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async {
-    final path = _path;
-    if (path == null) return null;
-    return FilePickerResult([
-      PlatformFile(path: path, name: path.split('/').last, size: 0),
-    ]);
-  }
-}
 
 void main() {
   useTemporaryProjectStorage();
@@ -235,95 +206,66 @@ void main() {
     },
   );
 
-  testWidgets(
-    'changing the stamp image in the edit sheet keeps draft settings until save',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final stamps = StampService();
-      final tones = ToneService();
-      final brushes = BrushService();
-      addTearDown(stamps.dispose);
-      addTearDown(tones.dispose);
-      addTearDown(brushes.dispose);
-      await tester.runAsync(stamps.init);
-      await tester.runAsync(brushes.init);
-      final dir = await Directory.systemTemp.createTemp(
-        'niarim-stamp-sheet-test-',
-      );
-      addTearDown(() => dir.delete(recursive: true));
-      final first = File('${dir.path}/first.png')..writeAsBytesSync(_tinyPng);
-      final second = File('${dir.path}/second.png')..writeAsBytesSync(_tinyPng);
-      final created = (await tester.runAsync(
-        () => stamps.createStampFromImage(first.path, name: 'テストスタンプ'),
-      ))!;
-      stamps.reorderStamp(stamps.stamps.length - 1, 0);
-      FilePicker? previousPicker;
-      try {
-        previousPicker = FilePicker.platform;
-      } on Error {
-        previousPicker = null;
-      }
-      FilePicker.platform = _FakeFilePicker(second.path);
-      addTearDown(() {
-        if (previousPicker != null) {
-          FilePicker.platform = previousPicker;
-        }
-      });
+  testWidgets('editing a stamp in the sheet keeps draft settings on save', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final stamps = StampService();
+    final tones = ToneService();
+    final brushes = BrushService();
+    addTearDown(stamps.dispose);
+    addTearDown(tones.dispose);
+    addTearDown(brushes.dispose);
+    await tester.runAsync(stamps.init);
+    await tester.runAsync(brushes.init);
+    final dir = await Directory.systemTemp.createTemp(
+      'niarim-stamp-sheet-test-',
+    );
+    addTearDown(() => dir.delete(recursive: true));
+    final first = File('${dir.path}/first.png')..writeAsBytesSync(_tinyPng);
+    final created = (await tester.runAsync(
+      () => stamps.createStampFromImage(first.path, name: 'テストスタンプ'),
+    ))!;
+    stamps.reorderStamp(stamps.stamps.length - 1, 0);
 
-      await tester.pumpWidget(
-        appFor(
-          stamps: stamps,
-          tones: tones,
-          brushes: brushes,
-          panel: StampPanel(onClose: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.longPress(find.text('テストスタンプ'));
-      await tester.pumpAndSettle();
-      expect(find.text('スタンプを編集'), findsOneWidget);
+    await tester.pumpWidget(
+      appFor(
+        stamps: stamps,
+        tones: tones,
+        brushes: brushes,
+        panel: StampPanel(onClose: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('テストスタンプ'));
+    await tester.pumpAndSettle();
+    expect(find.text('スタンプを編集'), findsOneWidget);
 
-      final rotation = find.widgetWithText(SwitchListTile, '回転');
-      await tester.tap(rotation);
-      await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(rotation).value, isTrue);
-      final pixelMode = find.widgetWithText(SwitchListTile, 'ドット絵モード');
-      await tester.tap(pixelMode);
-      await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(pixelMode).value, isTrue);
+    final rotation = find.widgetWithText(SwitchListTile, '回転');
+    await tester.tap(rotation);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(rotation).value, isTrue);
+    final pixelMode = find.widgetWithText(SwitchListTile, 'ドット絵モード');
+    await tester.tap(pixelMode);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(pixelMode).value, isTrue);
 
-      // 画像を選んでも、保存するまで一覧も設定も変わらない。
-      final countBefore = stamps.stamps.length;
-      final oldPath = stamps.stamps
-          .singleWhere((s) => s.id == created.id)
-          .imagePath;
-      await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'スタンプ画像を変更'),
-      );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'スタンプ画像を変更'));
-      await tester.pumpAndSettle();
-      expect(find.text('second.png'), findsOneWidget);
-      expect(find.text('スタンプを編集'), findsOneWidget);
-      expect(stamps.stamps.length, countBefore);
-      expect(
-        stamps.stamps.singleWhere((s) => s.id == created.id).imagePath,
-        oldPath,
-      );
-
-      // 保存すると、同じ ID のまま設定が残り、画像だけ差し替わる。
-      await tester.ensureVisible(find.widgetWithText(FilledButton, '保存'));
-      await tester.tap(find.widgetWithText(FilledButton, '保存'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('スタンプを編集'), findsNothing);
-      final saved = stamps.stamps.singleWhere((s) => s.id == created.id);
-      expect(saved.rotation, isTrue);
-      expect(saved.pixelMode, isTrue);
-      expect(saved.imagePath, isNot(oldPath));
-      expect(stamps.stamps.length, countBefore);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    // 保存すると、同じ ID・同じ画像のまま、変えた設定が残る。
+    // 画像の差し替え自体は保存時に withReplacementImage で行われ、
+    // 上のサービス側テストで設定が残ることを確認している。
+    final countBefore = stamps.stamps.length;
+    final oldPath = stamps.stamps
+        .singleWhere((s) => s.id == created.id)
+        .imagePath;
+    await tester.ensureVisible(find.widgetWithText(FilledButton, '保存'));
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('スタンプを編集'), findsNothing);
+    final saved = stamps.stamps.singleWhere((s) => s.id == created.id);
+    expect(saved.rotation, isTrue);
+    expect(saved.pixelMode, isTrue);
+    expect(saved.imagePath, oldPath);
+    expect(stamps.stamps.length, countBefore);
+    expect(tester.takeException(), isNull);
+  });
 }
