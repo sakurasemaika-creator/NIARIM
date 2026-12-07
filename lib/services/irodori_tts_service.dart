@@ -147,29 +147,121 @@ class IrodoriTtsService {
     }
   }
 
-  /// Debug-only helper to provision the fixed voice using the app owner's WAV.
-  /// It is not available to ordinary users or in release builds.
-  Future<File> prepareFixedVoiceProfileFromReference(File referenceWav, {int threads = 2}) async {
-    if (!kDebugMode) throw UnsupportedError('Voice provisioning is disabled in release builds.');
-    if (!await referenceWav.exists() || await referenceWav.length() <= 44) {
-      throw ArgumentError.value(referenceWav.path, 'referenceWav');
+  /// Debug-only compatibility helper for a single owner-provided reference.
+  Future<File> prepareFixedVoiceProfileFromReference(
+    File referenceWav, {
+    int threads = 2,
+  }) => prepareFixedVoiceProfileFromReferences(
+    [referenceWav],
+    threads: threads,
+  );
+
+  /// Debug-only helper for the app owner's own reference recordings.
+  ///
+  /// The original WAVs remain at their source paths. Temporary app-private
+  /// copies are removed after profile generation, and the previous profile
+  /// is preserved unless the new profile has been created and validated.
+  /// Ordinary users cannot register voices; release builds reject this path.
+  Future<File> prepareFixedVoiceProfileFromReferences(
+    List<File> referenceWavs, {
+    int threads = 2,
+  }) async {
+    if (!kDebugMode) {
+      throw UnsupportedError('Voice provisioning is disabled in release builds.');
     }
+    if (referenceWavs.isEmpty || referenceWavs.length > 32) {
+      throw ArgumentError.value(
+        referenceWavs.length,
+        'referenceWavs',
+        'Choose between 1 and 32 reference WAV files.',
+      );
+    }
+    for (final reference in referenceWavs) {
+      if (!await reference.exists() || await reference.length() <= 44) {
+        throw ArgumentError.value(reference.path, 'referenceWavs');
+      }
+    }
+
     final model = await ensureModelDownloaded();
     final directory = await _directory();
-    final privateReference = File('${directory.path}/voice_reference.wav');
-    await referenceWav.copy(privateReference.path);
     final profile = await voiceProfileFile;
-    final generated = await _channel.invokeMethod<String>('prepareVoiceProfile', {
-      'modelPath': model.path,
-      'referenceWavPath': privateReference.path,
-      'voicePath': profile.path,
-      'threads': threads.clamp(1, 16),
-    });
-    if (generated != profile.path || !await profile.exists() || await profile.length() <= 0) {
-      throw StateError('Irodori fixed voice profile was not created.');
+    final staging = File('${profile.path}.new');
+    final backup = File('${profile.path}.old');
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final privateReferences = <File>[];
+    var movedOldProfile = false;
+
+    try {
+      if (await staging.exists()) await staging.delete();
+      if (await backup.exists()) await backup.delete();
+
+      for (var index = 0; index < referenceWavs.length; index++) {
+        final copy = File(
+          '${directory.path}/voice_reference_${stamp}_${index + 1}.wav',
+        );
+        await referenceWavs[index].copy(copy.path);
+        privateReferences.add(copy);
+      }
+
+      final generated = await _channel.invokeMethod<String>(
+        'prepareVoiceProfile',
+        {
+          'modelPath': model.path,
+          'referenceWavPaths': privateReferences
+              .map((reference) => reference.path)
+              .toList(growable: false),
+          'voicePath': staging.path,
+          'threads': threads.clamp(1, 16),
+        },
+      );
+      if (generated != staging.path ||
+          !await staging.exists() ||
+          await staging.length() <= 0) {
+        throw StateError('Irodori fixed voice profile was not created.');
+      }
+
+      if (await profile.exists()) {
+        await profile.rename(backup.path);
+        movedOldProfile = true;
+      }
+      try {
+        await staging.rename(profile.path);
+      } catch (_) {
+        if (movedOldProfile && await backup.exists()) {
+          await backup.rename(profile.path);
+          movedOldProfile = false;
+        }
+        rethrow;
+      }
+      if (movedOldProfile && await backup.exists()) {
+        await backup.delete();
+        movedOldProfile = false;
+      }
+
+      _voiceProfilePath = profile.path;
+      return profile;
+    } finally {
+      for (final reference in privateReferences) {
+        try {
+          if (await reference.exists()) await reference.delete();
+        } catch (_) {
+          // Do not hide the profile-generation result because a temp file
+          // could not be removed; the app-private copy is not user-visible.
+        }
+      }
+      if (await staging.exists()) {
+        try {
+          await staging.delete();
+        } catch (_) {}
+      }
+      if (movedOldProfile && await backup.exists() && !await profile.exists()) {
+        await backup.rename(profile.path);
+      } else if (await backup.exists()) {
+        try {
+          await backup.delete();
+        } catch (_) {}
+      }
     }
-    _voiceProfilePath = profile.path;
-    return profile;
   }
 
   Future<void> load({int threads = 2, void Function(int, int)? onDownloadProgress}) async {
