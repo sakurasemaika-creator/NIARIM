@@ -1,0 +1,50 @@
+name: Plaza Tabs Capture
+
+# 紹介PV v7用の広場タブ別キャプチャ（7言語×5タブ＝35枚、720×1520）
+# を、実際のFlutterの広場画面から撮る（手動実行のみ。入力なし）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Get current NIARIM source
+        uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Capture every plaza tab in all seven languages
+        run: |
+          flutter test test/visual/plaza_tabs_capture_test.dart --reporter expanded
+
+      - name: Confirm the captures exist
+        if: always()
+        run: |
+          test -s build/plaza-tabs-capture/manifest.txt
+          test "$(ls build/plaza-tabs-capture/*.png | wc -l)" -eq 35
+
+      - name: Upload the plaza tab captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-plaza-tabs-capture
+          path: build/plaza-tabs-capture/
+          if-no-files-found: warn
+          retention-days: 14
