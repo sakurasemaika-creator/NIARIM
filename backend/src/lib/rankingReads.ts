@@ -70,6 +70,7 @@ export interface RankingEntry { work: WorkItem; score: number }
 /** Where a ranking is read from: the all-time list or a calendar window. */
 export type RankingSource =
   | { kind: "all" }
+  | { kind: "reposts" }
   | { kind: "period"; period: BookmarkPeriod; windowId: string };
 
 /**
@@ -101,6 +102,11 @@ export async function readRankingTop(
       ExpressionAttributeValues:{":pk":"BOOKMARK_RANKING"},
       ScanIndexForward:false,Limit:wanted,
       ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
+    } : source.kind==="reposts" ? {
+      KeyConditionExpression:"gsi2pk = :pk AND gsi2sk > :zero",
+      ExpressionAttributeValues:{":pk":"REPOST_RANKING",":zero":0},
+      ScanIndexForward:false,Limit:wanted,
+      ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
     } : {
       KeyConditionExpression:"gsi2pk = :pk AND gsi2sk > :zero",
       ExpressionAttributeValues:{
@@ -110,12 +116,14 @@ export async function readRankingTop(
       ScanIndexForward:false,Limit:wanted,
       ...(nextKey?{ExclusiveStartKey:nextKey}:{}),
     });
-    // The all-time index holds the works themselves (GSI2 may lag a change,
-    // so only their ids are used); a window holds one score item per work.
+    // The all-time bookmark index holds WORK items. Period bookmarks and
+    // repost rankings hold compact score items; every candidate is re-read
+    // from the table before it can be shown.
     const candidates=source.kind==="all"
       ? reply.items.flatMap(x=>typeof x.workId==="string"
         ? [{workId:x.workId,score:undefined as number|undefined}] : [])
-      : reply.items.flatMap(x=>x.itemType==="BOOKMARK_PERIOD_SCORE" &&
+      : reply.items.flatMap(x=>(x.itemType==="BOOKMARK_PERIOD_SCORE" ||
+          x.itemType==="REPOST_RANKING_SCORE") &&
           typeof x.workId==="string" && Number.isSafeInteger(x.score) && x.score!>0
         ? [{workId:x.workId,score:x.score as number|undefined}] : []);
     const byId=await publicWorksById([...new Set(candidates.map(x=>x.workId)
