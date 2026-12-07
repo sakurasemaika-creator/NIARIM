@@ -445,10 +445,12 @@ class CommunityService extends ChangeNotifier {
     final me = _selfId;
     final ownReposts = _reposts.where((entry) => entry.reposterId == me).toList()
       ..sort((a, b) => b.repostedAt.compareTo(a.repostedAt));
+    final seen = <String>{};
     final ids = <String>[
-      for (final entry in ownReposts) entry.workId,
+      for (final entry in ownReposts)
+        if (seen.add(entry.workId)) entry.workId,
       for (final id in _repostListIds)
-        if (!ownReposts.any((entry) => entry.workId == id)) id,
+        if (seen.add(id)) id,
     ];
     return [
       for (final id in ids)
@@ -1863,6 +1865,9 @@ class CommunityService extends ChangeNotifier {
           final work = entry.work;
           keep(work, fresh: fresh);
           feed.add(work.id);
+          _reposts.removeWhere(
+            (r) => r.reposterId == reposterId && r.workId == work.id,
+          );
           _reposts.add(
             CommunityRepost(
               workId: work.id,
