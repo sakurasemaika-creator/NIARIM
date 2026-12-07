@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -176,6 +177,36 @@ void main() {
 
   group('Irodori interrupted profile provisioning recovery', () {
     const channel = MethodChannel('com.niarim.niarim/irodori_tts');
+
+    test('rejects overlapping fixed voice profile generation', () async {
+      final gate = Completer<void>();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'runtimeInfo') {
+          await gate.future;
+          return 'unsupported test runtime';
+        }
+        return null;
+      });
+      try {
+        final service = IrodoriTtsService.instance;
+        final first = service.prepareFixedVoiceProfileFromReferences([
+          File('/not-opened-first.wav'),
+        ]);
+        await expectLater(
+          service.prepareFixedVoiceProfileFromReferences([
+            File('/not-opened-second.wav'),
+          ]),
+          throwsA(isA<StateError>()),
+        );
+        gate.complete();
+        await expectLater(first, throwsA(isA<UnsupportedError>()));
+      } finally {
+        if (!gate.isCompleted) gate.complete();
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      }
+    });
 
     test('restores the previous profile and removes interrupted temp files', () async {
       final directory = await Directory.systemTemp.createTemp('irodori_recovery_');
