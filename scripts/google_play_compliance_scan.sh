@@ -148,7 +148,7 @@ from pathlib import Path
 gradle_path, manifest_path = map(Path, sys.argv[1:3])
 gradle = gradle_path.read_text(encoding="utf-8")
 match = re.search(
-    r"targetSdk\\s*=\\s*maxOf\\s*\\(\\s*flutter\\.targetSdkVersion\\s*,\\s*(\\d+)\\s*\\)",
+    r"targetSdk\s*=\s*maxOf\s*\(\s*flutter\.targetSdkVersion\s*,\s*(\d+)\s*\)",
     gradle,
 )
 if not match:
