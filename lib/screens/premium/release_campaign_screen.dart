@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/menu_surface.dart';
@@ -18,7 +19,7 @@ class ReleaseCampaignScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final sheet = menuSurfaceScheme(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.releaseCampaignTitle)),
+      appBar: AppBar(title: FitOrHideTitle(l10n.releaseCampaignTitle)),
       body: desktopCentered(
         context,
         SingleChildScrollView(

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/irodori_tts_service.dart';
-import '../../widgets/menu_card.dart';
+import '../../widgets/fit_or_hide_title.dart';
 
 /// Run a private voice-profile export only after the owner confirms the
 /// public-distribution warning. Returning null means the dialog was cancelled.
@@ -251,14 +251,14 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   Widget build(BuildContext context) {
     if (!kDebugMode) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Irodori voice setup')),
+        appBar: AppBar(title: const FitOrHideTitle('Irodori voice setup')),
         body: const Center(child: Text('この画面は開発者用ビルドでのみ利用できます。')),
       );
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Irodori音声設定（開発者用）'),
+        title: const FitOrHideTitle('Irodori音声設定（開発者用）'),
         leading: BackButton(
           onPressed: _busy ? null : () => Navigator.maybePop(context),
         ),
@@ -266,7 +266,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          MenuCard(
+          Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -288,7 +288,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          MenuCard(
+          Card(
             child: ListTile(
               leading: Icon(
                 _supported ? Icons.check_circle_outline : Icons.warning_amber_outlined,
@@ -301,7 +301,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
               ),
             ),
           ),
-          MenuCard(
+          Card(
             child: ListTile(
               leading: Icon(
                 _profileReady ? Icons.record_voice_over : Icons.record_voice_over_outlined,
@@ -369,7 +369,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           ],
           if (_message != null) ...[
             const SizedBox(height: 12),
-            MenuCard(
+            Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: SelectableText(

@@ -80,7 +80,7 @@ void main() {
     });
   }
 
-  Future<void> openMenu(
+  Future<String> openMenu(
     WidgetTester tester, {
     Size size = const Size(390, 844),
   }) async {
@@ -117,6 +117,9 @@ void main() {
     expect(find.byType(CanvasScreen), findsOneWidget);
     await tester.tap(find.byIcon(Icons.settings));
     await settle(tester, 3);
+    // 作ったプロジェクトの id を返す。ほかのテストで残したプロジェクトが
+    // 同じ一時置き場に残っていても、このテストのものを確かめられる。
+    return id;
   }
 
   Future<void> tapEntry(WidgetTester tester, String label) async {
@@ -384,12 +387,15 @@ void main() {
   testWidgets('color adjustment adds named drawing and timeline filters', (
     tester,
   ) async {
-    await openMenu(tester);
+    final projectId = await openMenu(tester);
     final canvas = tester.element(find.byType(CanvasScreen));
     final l10n = AppLocalizations.of(canvas)!;
     final ps = canvas.read<ProjectService>();
     final filters = canvas.read<FilterService>();
-    final project = ps.projects.single;
+    // ほかのテストで残したプロジェクトが同じ一時置き場に残っていることが
+    // あるので、作ったばかりのものを id で確かめる（`.single` だと
+    // 「Too many elements」で落ちる）。
+    final project = ps.projects.firstWhere((p) => p.id == projectId);
     final sceneId = ps.scenesOf(project.id).single.id;
     final startSelection = filters.currentFilter?.id;
     final initialCount = filters.filters.length;

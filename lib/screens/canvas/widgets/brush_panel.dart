@@ -303,8 +303,10 @@ class _BrushPanelState extends State<BrushPanel> {
                             shown.size.round(),
                             shown.opacity,
                           ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          trailing: Wrap(
+                            // 狭い幅で操作が名前の下へ回ったときも、操作が
+                            // 行の幅に収まるよう折り返す（Row だと右へ
+                            // はみ出す。ドック幅 120 で 26px）。
                             children: [
                               // 星の見た目は 14px のまま、当たり判定は
                               // IconButton の既定 48×48 にする。

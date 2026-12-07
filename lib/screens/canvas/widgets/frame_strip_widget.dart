@@ -495,6 +495,26 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     final total = service.frameCount(widget.projectId, widget.sceneId);
     final tiles = service.tileManagerOf(widget.projectId);
     final scheme = Theme.of(context).colorScheme;
+    // 「＋」セルのヒントは、2行でセル（50pxの枠線を除いて48px）に
+    // 入るときだけ出す。大きな文字ではヒントがセルの下へはみ出すので、
+    // そのときは「＋」の印だけにする（長押しの説明は長押しの吹き出しに
+    // 残る）。ヒントの幅はセルの内側44px（48px−左右の空き2pxずつ）。
+    final addHintStyle = TextStyle(
+      fontSize: 9,
+      height: 1.2,
+      color: scheme.onSurfaceVariant,
+    );
+    final addHintPainter = TextPainter(
+      text: TextSpan(text: l10n.frameStripBulkAddHint, style: addHintStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 2,
+      ellipsis: '…',
+    )..layout(maxWidth: 44);
+    // 印20px＋間1px＋ヒント2行が48pxに収まるか。
+    final showAddHint = 20 + 1 + addHintPainter.height <= 48;
+    addHintPainter.dispose();
     final project = service.projects
         .where((p) => p.id == widget.projectId)
         .firstOrNull;
@@ -700,23 +720,21 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                             size: 20,
                             color: scheme.onSurfaceVariant,
                           ),
-                          const SizedBox(height: 1),
-                          // 長押しでまとめて追加できることが画面から分かるよう、
-                          // 小さなヒントを付ける（監査10）。
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: Text(
-                              l10n.frameStripBulkAddHint,
-                              style: TextStyle(
-                                fontSize: 9,
-                                height: 1.2,
-                                color: scheme.onSurfaceVariant,
+                          if (showAddHint) ...[
+                            const SizedBox(height: 1),
+                            // 長押しでまとめて追加できることが画面から分かるよう、
+                            // 小さなヒントを付ける（監査10）。
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 2),
+                              child: Text(
+                                l10n.frameStripBulkAddHint,
+                                style: addHintStyle,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),
