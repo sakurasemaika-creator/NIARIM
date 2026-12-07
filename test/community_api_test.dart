@@ -221,6 +221,21 @@ void main() {
       expect(page.works, hasLength(1));
     });
 
+    test('累計リポストランキングは専用APIパスを読みリポスト数を受け取る', () async {
+      final m = mock(
+        (_) => {
+          'period': 'reposts',
+          'metric': 'reposts',
+          'works': [workJson()],
+          'nextCursor': null,
+        },
+      );
+      final page = await apiWith(m.client).ranking(RankingPeriod.reposts);
+      expect(m.requests.single.url.path, '/api/ranking/reposts');
+      expect(page.period, 'reposts');
+      expect(page.works.single.repostCount, 2);
+    });
+
     test('累計ランキングはcomputedAtがnullでも壊れない', () async {
       final m = mock(
         (_) => {

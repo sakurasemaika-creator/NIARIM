@@ -36,7 +36,7 @@ void main() {
     // the posts are made well before it.
     plaza.tick(const Duration(minutes: 2));
     final viewer = await plaza.signIn();
-    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(100));
+    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(102));
     expect(viewer.sinces, [null]);
 
     viewer.reads.clear();
@@ -51,8 +51,45 @@ void main() {
     plaza.tick();
     plaza.post('a7');
     expect(await viewer.service.refreshFollowingFeed(), isTrue);
-    expect(viewer.reads, ['/me/feed-changes', '/users/a7/works']);
+    expect(viewer.reads.toSet(), {'/me/feed-changes', '/users/a7/works'});
     await plaza.expectSameAsFullRead(viewer);
+  });
+
+  test('the viewer own posts and reposts are part of the following feed', () async {
+    final plaza = _Plaza(pageSize: 25);
+    plaza.addUser('me');
+    plaza.addUser('a');
+    final ownWorkId = plaza.post('me');
+    plaza.post('a');
+    plaza.repost('me', workOf: 'a');
+    plaza.following.add('a');
+
+    final viewer = await plaza.signIn();
+    final feed = viewer.service.favoriteAuthorFeed;
+    expect(feed.map((entry) => entry.work.id), contains(ownWorkId));
+    final ownRepost = feed.firstWhere((entry) => entry.isRepost);
+    expect(ownRepost.repostedByAuthorId, 'me');
+    expect(ownRepost.repostedByAuthorName, 'Name me');
+  });
+
+  test('an author profile reads its public repost list in pages', () async {
+    final plaza = _Plaza(pageSize: 1);
+    plaza.addUser('me');
+    plaza.addUser('reposter');
+    plaza.addUser('original');
+    plaza.post('original');
+    plaza.post('original');
+    plaza.repost('reposter', workOf: 'original');
+    plaza.repost('reposter', workOf: 'original');
+
+    final viewer = await plaza.signIn();
+    expect(await viewer.service.refreshAuthorReposts('reposter'), isTrue);
+    expect(viewer.service.repostedWorksOf('reposter'), hasLength(1));
+    expect(viewer.service.hasMoreAuthorReposts('reposter'), isTrue);
+
+    expect(await viewer.service.loadMoreAuthorReposts('reposter'), isTrue);
+    expect(viewer.service.repostedWorksOf('reposter'), hasLength(2));
+    expect(viewer.service.hasMoreAuthorReposts('reposter'), isFalse);
   });
 
   test('every change shows as a full read shows it', () async {
@@ -106,7 +143,7 @@ void main() {
       expect(await viewer.service.refreshFollowingFeed(), isTrue);
       expect(
         viewer.reads.where((r) => r.startsWith('/users/')),
-        hasLength(6),
+        hasLength(8),
         reason: answer,
       );
       await plaza.expectSameAsFullRead(viewer, reason: answer);
@@ -137,7 +174,7 @@ void main() {
     plaza.tick();
     plaza.blocked.add('c');
     expect(await viewer.service.refreshFollowingFeed(), isTrue);
-    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(6));
+    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(8));
     await plaza.expectSameAsFullRead(viewer);
   });
 
@@ -198,7 +235,7 @@ void main() {
     viewer.reads.clear();
     expect(await viewer.service.loadSocial(), isTrue);
     expect(viewer.sinces.last, isNull);
-    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(2));
+    expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(4));
   });
 }
 

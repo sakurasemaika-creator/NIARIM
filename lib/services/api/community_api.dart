@@ -65,7 +65,8 @@ enum RankingPeriod {
   month('monthly'),
   week('weekly'),
   day('daily'),
-  bookmarks('bookmarks');
+  bookmarks('bookmarks'),
+  reposts('reposts');
 
   const RankingPeriod(this.pathValue);
   final String pathValue;

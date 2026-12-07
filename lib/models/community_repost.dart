@@ -4,8 +4,8 @@
 /// 場合でも、リポストした作者をフォローしていればその作品が新着順の
 /// 一覧に混ざって表示される（`CommunityService.favoriteAuthorFeed`）。
 ///
-/// バックエンド（`29_動画投稿・ランキング機能仕様.md`）は未実装のため、
-/// ブックマーク・お気に入り作者と同じくアプリ内の一時状態のみを保持する。
+/// バックエンド（`backend/src/api/routes/reposts.ts`）にも永続化され、
+/// 本人のリポスト一覧とフォロー中フィードはページ単位で同期される。
 class CommunityRepost {
   final String workId;
   final String reposterId;

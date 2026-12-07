@@ -68,27 +68,32 @@ void main() {
     workJson('L4', portrait: false, score: 5, place: places ? 4 : null),
   ];
 
-  CommunityService serviceWith(List<Map<String, dynamic>> ranked) =>
-      CommunityService(
-        api: CommunityApi(
-          NiarimApiClient(
-            baseUrl: 'https://example.invalid',
-            httpClient: MockClient((request) async {
-              final body = request.url.path.startsWith('/ranking')
-                  ? {
-                      'period': 'daily',
-                      'windowId': '20270110',
-                      'works': ranked,
-                      'nextCursor': null,
-                    }
-                  : {'works': <Object>[], 'nextCursor': null};
-              return http.Response(jsonEncode(body), 200, headers: headers);
-            }),
-            maxGetRetries: 0,
-            retryBackoff: Duration.zero,
-          ),
-        ),
-      );
+  CommunityService serviceWith(
+    List<Map<String, dynamic>> ranked, {
+    List<http.Request>? requests,
+  }) => CommunityService(
+    api: CommunityApi(
+      NiarimApiClient(
+        baseUrl: 'https://example.invalid',
+        httpClient: MockClient((request) async {
+          requests?.add(request);
+          final reposts = request.url.path == '/ranking/reposts';
+          final body = request.url.path.startsWith('/ranking')
+              ? {
+                  'period': reposts ? 'reposts' : 'daily',
+                  'metric': reposts ? 'reposts' : 'periodBookmarks',
+                  'windowId': reposts ? null : '20270110',
+                  'works': ranked,
+                  'nextCursor': null,
+                }
+              : {'works': <Object>[], 'nextCursor': null};
+          return http.Response(jsonEncode(body), 200, headers: headers);
+        }),
+        maxGetRetries: 0,
+        retryBackoff: Duration.zero,
+      ),
+    ),
+  );
 
   Widget host(CommunityService service) => MultiProvider(
     providers: [
@@ -132,6 +137,38 @@ void main() {
         card.work.id: card.rank,
     };
   }
+
+  testWidgets('repost ranking direction changes refetch the repost endpoint', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final service = serviceWith(rankingWorks(), requests: requests);
+    addTearDown(service.dispose);
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(host(service));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('communityTab1')));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('並び替え'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('リポスト数'));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.path, '/ranking/reposts');
+    expect(requests.last.url.queryParameters['ascending'], isNull);
+
+    await tester.tap(find.byTooltip('降順（多い順）'));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.path, '/ranking/reposts');
+    expect(requests.last.url.queryParameters['ascending'], 'true');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('tied works share the place the server gives, on each side', (
     tester,

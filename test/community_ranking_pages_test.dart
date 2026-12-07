@@ -39,6 +39,61 @@ void main() {
   };
 
   test(
+    'the cumulative repost ranking requests repost pages and keeps their order',
+    () async {
+      final cursors = <String?>[];
+      final paths = <String>[];
+      final client = MockClient((request) async {
+        paths.add(request.url.path);
+        final cursor = request.url.queryParameters['cursor'];
+        cursors.add(cursor);
+        final body = cursor == null
+            ? {
+                'period': 'reposts',
+                'metric': 'reposts',
+                'works': [
+                  workJson('repost-a', 0)..remove('periodBookmarkCount'),
+                  workJson('repost-b', 0)..remove('periodBookmarkCount'),
+                ],
+                'nextCursor': '2',
+              }
+            : {
+                'period': 'reposts',
+                'metric': 'reposts',
+                'works': [workJson('repost-c', 0)..remove('periodBookmarkCount')],
+                'nextCursor': null,
+              };
+        return http.Response(jsonEncode(body), 200, headers: headers);
+      });
+      final service = CommunityService(
+        api: CommunityApi(
+          NiarimApiClient(
+            baseUrl: 'https://example.invalid',
+            httpClient: client,
+            tokenProvider: () async => 'ID_TOKEN',
+            maxGetRetries: 0,
+            retryBackoff: Duration.zero,
+          ),
+        ),
+      );
+      addTearDown(service.dispose);
+
+      await service.fetchRanking(RankingPeriod.reposts);
+      expect(await service.loadMoreRanking(RankingPeriod.reposts), isTrue);
+
+      expect(paths, ['/ranking/reposts', '/ranking/reposts']);
+      expect(cursors, [null, '2']);
+      expect(service.rankedWorks.map((w) => w.id), [
+        'repost-a',
+        'repost-b',
+        'repost-c',
+      ]);
+      expect(service.periodRankingBookmarkCounts, isEmpty);
+      expect(service.hasMoreRanking, isFalse);
+    },
+  );
+
+  test(
     'a work returned again on the next page keeps its first place',
     () async {
       final cursors = <String?>[];

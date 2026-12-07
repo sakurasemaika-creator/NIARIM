@@ -7427,6 +7427,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityAuthorTabBookmarks => '收藏';
 
   @override
+  String get communityAuthorTabReposts => '转发';
+
+  @override
   String get communityBookmarksHiddenMessage => '收藏的作品尚未加载，或目前未公开';
 
   @override
@@ -19950,6 +19953,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityAuthorTabBookmarks => '收藏';
+
+  @override
+  String get communityAuthorTabReposts => '轉發';
 
   @override
   String get communityBookmarksHiddenMessage => '收藏的作品尚未載入，或目前未公開';

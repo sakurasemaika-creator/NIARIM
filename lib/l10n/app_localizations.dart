@@ -13503,6 +13503,12 @@ abstract class AppLocalizations {
   /// **'ブックマーク'**
   String get communityAuthorTabBookmarks;
 
+  /// No description provided for @communityAuthorTabReposts.
+  ///
+  /// In ja, this message translates to:
+  /// **'リポスト'**
+  String get communityAuthorTabReposts;
+
   /// No description provided for @communityBookmarksHiddenMessage.
   ///
   /// In ja, this message translates to:

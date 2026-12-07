@@ -3077,6 +3077,7 @@
   "communityAuthorSortPosted": "Date posted",
   "communityAuthorTabWorks": "Works",
   "communityAuthorTabBookmarks": "Bookmarks",
+  "communityAuthorTabReposts": "Reposts",
   "communityBookmarksHiddenMessage": "Your bookmarked works have not loaded yet or are no longer public",
   "communityBookmarksEmptyMessage": "No bookmarked works",
   "communityShortsBadge": "Portrait",

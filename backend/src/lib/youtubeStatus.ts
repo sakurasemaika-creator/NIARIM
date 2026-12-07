@@ -655,6 +655,7 @@ export async function removeGoneWork(
           ExpressionAttributeValues: values,
         } },
         { Delete: { TableName: tableName(), Key: Keys.workDetail(work.workId) } },
+        { Delete: { TableName: tableName(), Key: Keys.repostRankingScore(work.workId) } },
       ],
       ...(onConsumed ? { ReturnConsumedCapacity: "INDEXES" as const } : {}),
     }));

@@ -37,6 +37,20 @@ function deleteRepostRecord(key: { pk: string; sk: string }, at: string) {
   };
 }
 
+/** Compact GSI2 entry for the all-time repost ranking. The score item is
+ * updated in the same transaction as the work counter, so concurrent repost
+ * toggles cannot make the ranking drift from repostCount. */
+function repostRankingScoreItem(workId: string, score: number) {
+  return {
+    itemType: TABLE_ITEM_TYPE.RepostRankingScore,
+    ...Keys.repostRankingScore(workId),
+    workId,
+    score,
+    gsi2pk: "REPOST_RANKING",
+    gsi2sk: score,
+  };
+}
+
 /**
  * `POST /works/{id}/repost`（8.5bis節）。ブックマークと同じ
  * `TransactWriteItems`パターンで「リポスト記録の作成/削除」と
@@ -83,6 +97,8 @@ export async function toggleRepost(
     return ok({ reposted: false });
   }
   const work = existingWork.Item as WorkItem;
+  const oldCount = Number.isSafeInteger(work.repostCount) ? work.repostCount : 0;
+  const nextCount = oldCount + (isReposted ? -1 : 1);
   if (!isWorkPublic(work) && !isReposted) {
     notFound("作品が見つかりません");
   }
@@ -101,10 +117,13 @@ export async function toggleRepost(
                 TableName: tableName(),
                 Key: workKey,
                 UpdateExpression: "ADD repostCount :minus",
-                ConditionExpression: "repostCount > :zero",
-                ExpressionAttributeValues: { ":minus": -1, ":zero": 0 },
+                ConditionExpression: "repostCount = :oldCount AND repostCount > :zero",
+                ExpressionAttributeValues: { ":minus": -1, ":zero": 0, ":oldCount": oldCount },
               },
             },
+            ...(nextCount > 0
+              ? [{ Put: { TableName: tableName(), Item: repostRankingScoreItem(workId, nextCount) } }]
+              : [{ Delete: { TableName: tableName(), Key: Keys.repostRankingScore(workId) } }]),
           ],
         }),
       );
@@ -137,9 +156,11 @@ export async function toggleRepost(
                 TableName: tableName(),
                 Key: workKey,
                 UpdateExpression: "ADD repostCount :plus",
-                ExpressionAttributeValues: { ":plus": 1 },
+                ConditionExpression: "attribute_not_exists(repostCount) OR repostCount = :oldCount",
+                ExpressionAttributeValues: { ":plus": 1, ":oldCount": oldCount },
               },
             },
+            { Put: { TableName: tableName(), Item: repostRankingScoreItem(workId, nextCount) } },
           ],
         }),
       );

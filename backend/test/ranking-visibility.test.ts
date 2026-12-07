@@ -16,7 +16,7 @@ const work=(id:string,privacy:"public"|"unlisted"|"private"|"deleted",published=
   title:"title:"+id,thumbnailUrl:"private-thumbnail:"+id,
   youtubeUrl:"https://www.youtube.com/watch?v="+id,
   youtubePrivacyStatus:privacy,isNiarimPublished:published,
-  bookmarkCount:12,postedAt:"2026-11-09T12:00:00Z",tags:[],lockedTags:[],
+  bookmarkCount:12,repostCount:7,postedAt:"2026-11-09T12:00:00Z",tags:[],lockedTags:[],
 });
 const ev=(period?:string,ids?:string,ascending=false)=>({
   queryStringParameters: ids===undefined?{limit:"25",...(ascending?{ascending:"true"}:{})}:{ids},
@@ -42,6 +42,11 @@ beforeEach(()=>{
      const pk=command.input.ExpressionAttributeValues?.[":pk"];
      if(pk==="BOOKMARK_RANKING"){
        return {Items:works.map(x=>({...x,gsi2pk:"BOOKMARK_RANKING",gsi2sk:12}))};
+     }
+     if(pk==="REPOST_RANKING"){
+       return {Items:works.map((x,i)=>({
+         itemType:"REPOST_RANKING_SCORE",workId:x.workId,score:80-i,
+       }))};
      }
      return {Items:works.map((x,i)=>({
        itemType:"BOOKMARK_PERIOD_SCORE",workId:x.workId,score:40-i,
@@ -91,6 +96,14 @@ describe("ranking visibility & compact rank contract",()=>{
    const reads=send.mock.calls.map(([cmd])=>cmd).filter(cmd=>cmd instanceof BatchGetCommand);
    expect(reads.map(cmd=>cmd.input.RequestItems?.test?.ConsistentRead)).toEqual([true]);
    expect(send.mock.calls.some(([cmd])=>isRecentHidesQuery(cmd))).toBe(false);
+ });
+ it("repost ranking reads the independent repost score partition and keeps visibility rules",async()=>{
+   const reply=body(await getRanking(ev(),"reposts"));
+   expect(reply).toMatchObject({period:"reposts",metric:"reposts"});
+   expect(reply.works.map((w:any)=>w.workId)).toEqual([a]);
+   expect(reply.works[0].repostCount).toBe(7);
+   const query=send.mock.calls.find(([cmd])=>cmd instanceof QueryCommand)?.[0];
+   expect(query?.input.ExpressionAttributeValues).toMatchObject({":pk":"REPOST_RANKING",":zero":0});
  });
  it("period retrieval filters private/deleted/unlisted BEFORE calculating visible rank",async()=>{
    const reply=body(await getRanking(ev(),"daily"));

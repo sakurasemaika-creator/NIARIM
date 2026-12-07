@@ -125,6 +125,23 @@ void main() {
     });
   }
 
+  testWidgets('following tab shows own works even when no authors are followed', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = CommunityService();
+    final ownWork = service.favoriteAuthorFeed.first.work;
+    await tester.pumpWidget(host(service));
+    await tester.pumpAndSettle();
+
+    tester.widget<TabBar>(find.byType(TabBar)).controller!.animateTo(2);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('communityFollowEmptyBrowseNew')), findsNothing);
+    expect(find.text(ownWork.title), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reporting a sample explains why no report can be sent', (
     tester,
   ) async {
@@ -495,7 +512,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('another creator has no bookmark tab, own page keeps bookmarks', (
+  testWidgets('every author page has reposts; own page also keeps bookmarks', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -513,8 +530,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(TabBar), findsNothing);
-    expect(find.text('ブックマーク'), findsNothing);
+    expect(find.byType(TabBar), findsOneWidget);
+    final otherL10n = AppLocalizations.of(
+      tester.element(find.byType(CommunityAuthorWorksScreen)),
+    )!;
+    expect(find.text(otherL10n.communityAuthorTabReposts), findsOneWidget);
+    expect(find.text(otherL10n.communityAuthorTabBookmarks), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
@@ -528,6 +549,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(TabBar), findsOneWidget);
+    final ownL10n = AppLocalizations.of(
+      tester.element(find.byType(CommunityAuthorWorksScreen)),
+    )!;
+    expect(find.text(ownL10n.communityAuthorTabReposts), findsOneWidget);
+    expect(find.text(ownL10n.communityAuthorTabWorks), findsOneWidget);
   });
 
   testWidgets(

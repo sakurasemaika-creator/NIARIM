@@ -55,7 +55,7 @@ import '../../widgets/menu_surface.dart';
 
 enum _RankingPeriod { allTime, yearly, monthly, weekly, daily }
 
-enum _RankingSort { posted, bookmarks }
+enum _RankingSort { posted, bookmarks, reposts }
 
 enum _PlazaSort { newest, name, bookmarks }
 
@@ -223,7 +223,7 @@ class _CommunityScreenState extends State<CommunityScreen>
   bool _showDetails = false;
 
   bool get _ascendingRankingScore =>
-      _sort == _RankingSort.bookmarks && _sortAscending;
+      _sort != _RankingSort.posted && _sortAscending;
   late final TabController _tabController;
   _RankingPeriod _period = _RankingPeriod.allTime;
   _RankingSort _sort = _RankingSort.bookmarks;
@@ -285,7 +285,9 @@ class _CommunityScreenState extends State<CommunityScreen>
     if (controller.hasClients) controller.jumpTo(0);
   }
 
-  RankingPeriod get _apiRankingPeriod => _period == _RankingPeriod.allTime
+  RankingPeriod get _apiRankingPeriod => _sort == _RankingSort.reposts
+      ? RankingPeriod.reposts
+      : _period == _RankingPeriod.allTime
       ? RankingPeriod.bookmarks
       : switch (_period) {
           _RankingPeriod.allTime => RankingPeriod.all,
@@ -965,14 +967,15 @@ class _CommunityScreenState extends State<CommunityScreen>
     await service.fetchRanking(
       period,
       ascending: _ascendingRankingScore,
-      sortBookmarks: true,
+      sortBookmarks: order != _RankingSort.reposts,
     );
     if (order != _RankingSort.posted) return;
     while (mounted &&
         _apiRankingPeriod == period &&
         _sort == order &&
         service.hasMoreRanking) {
-      if (!await service.loadMoreRanking(period, sortBookmarks: true)) break;
+      if (!await service.loadMoreRanking(
+        period, sortBookmarks: order != _RankingSort.reposts)) break;
     }
   }
 
@@ -1230,7 +1233,9 @@ class _CommunityScreenState extends State<CommunityScreen>
     final window = _periodWindow(_period);
     final now = DateTime.now();
     double scoreOf(CommunityWork w) {
-      final metric = w.bookmarkCount;
+      final metric = _sort == _RankingSort.reposts
+          ? w.repostCount
+          : w.bookmarkCount;
       if (window == null) return metric.toDouble();
       final age = now.difference(w.postedAt);
       final windowSeconds = window.inSeconds.toDouble();
@@ -2184,7 +2189,8 @@ class _CommunityScreenState extends State<CommunityScreen>
                                   for (final period in _RankingPeriod.values)
                                     DropdownMenuItem<_RankingPeriod>(
                                       value: period,
-                                      enabled: true,
+                                      enabled: _sort != _RankingSort.reposts ||
+                                          period == _RankingPeriod.allTime,
                                       child: Text(_periodLabel(l10n, period)),
                                     ),
                                 ],
@@ -2214,12 +2220,17 @@ class _CommunityScreenState extends State<CommunityScreen>
                                       icon: Icon(
                                         _sort == _RankingSort.bookmarks
                                             ? Icons.bookmark_outline
+                                            : _sort == _RankingSort.reposts
+                                            ? Icons.repeat
                                             : Icons.calendar_today_outlined,
                                       ),
                                       onSelected: (sort) {
                                         if (sort == _sort) return;
                                         setState(() {
                                           _sort = sort;
+                                          if (sort == _RankingSort.reposts) {
+                                            _period = _RankingPeriod.allTime;
+                                          }
                                           _sortAscending = false;
                                           _resetPage(1);
                                         });
@@ -2233,6 +2244,11 @@ class _CommunityScreenState extends State<CommunityScreen>
                                           child: Text(
                                             l10n.communityRankingSortBookmarks,
                                           ),
+                                        ),
+                                        CheckedPopupMenuItem(
+                                          value: _RankingSort.reposts,
+                                          checked: _sort == _RankingSort.reposts,
+                                          child: Text(l10n.communityRepostCount),
                                         ),
                                         CheckedPopupMenuItem(
                                           value: _RankingSort.posted,
@@ -2259,7 +2275,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                                       _sortAscending = !_sortAscending;
                                       _resetPage(1);
                                     });
-                                    if (_sort == _RankingSort.bookmarks) {
+                                    if (_sort != _RankingSort.posted) {
                                       _fetchRanking();
                                     }
                                   },
@@ -2414,7 +2430,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                           if (e.repostedByAuthorName != null)
                             e.work.id: e.repostedByAuthorName!,
                       };
-                      if (communityService.favoriteAuthorIds.isEmpty) {
+                      if (communityService.favoriteAuthorIds.isEmpty &&
+                          feed.isEmpty &&
+                          !communityService.hasMoreFollowing) {
                         return _pullToRefresh(
                           communityService,
                           2,

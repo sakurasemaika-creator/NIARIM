@@ -10,7 +10,8 @@
     "synth": "cdk synth",
     "diff": "cdk diff",
     "deploy": "cdk deploy",
-    "bootstrap": "cdk bootstrap"
+    "bootstrap": "cdk bootstrap",
+    "backfill:repost-ranking": "ts-node scripts/backfill-repost-ranking.ts"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.146",

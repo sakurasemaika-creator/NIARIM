@@ -3039,6 +3039,7 @@
   "communityAuthorSortPosted": "Date de publication",
   "communityAuthorTabWorks": "Œuvres",
   "communityAuthorTabBookmarks": "Favoris",
+  "communityAuthorTabReposts": "Republications",
   "communityBookmarksHiddenMessage": "Vos œuvres en favoris ne sont pas encore chargées ou ne sont plus publiques",
   "communityBookmarksEmptyMessage": "Aucune œuvre en favoris",
   "communityShortsBadge": "Vertical",
