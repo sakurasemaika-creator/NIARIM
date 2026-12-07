@@ -1,13 +1,15 @@
 NIARIM bundled Irodori-TTS notices
 ===================================
 
-NIARIM uses the Japanese-only Irodori-TTS v4.1 Small-MF model in a local
-Android inference runtime. The user-facing app contains one fixed voice profile
-made from the app developer's own voice. Users cannot record, add, or replace
+NIARIM uses two Japanese-only Irodori-TTS v4.1 model variants in a local
+Android inference runtime: Small-MF (4-step) for standard quality and Small
+(40-step) for high quality. Both variants share one fixed voice profile made
+from the app developer's own voice. Users cannot record, add, or replace
 speaker profiles.
 
 The model and runtime sources are pinned separately:
-- Irodori-TTS v4.1 Small-MF: https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small-MF
+- Irodori-TTS v4.1 Small-MF GGUF: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF
+- Irodori-TTS v4.1 Small GGUF: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-GGUF
 - speech.cpp 0.12.0, revision 2897aa2b9726ac4a63d78e24ea4e89faa0e556a5:
   https://github.com/nyosegawa/speech.cpp
 - ggml submodule is pinned by the speech.cpp revision.
@@ -28,8 +30,9 @@ developer's consent.
 
 Model and runtime information
 -----------------------------
-- Model: Irodori-TTS v4.1 Small-MF (MeanFlow, 4 steps)
-- GGUF runtime build: Q8_0
+- Standard model: Irodori-TTS v4.1 Small-MF (MeanFlow, 4 steps, Q8_0)
+- High-quality model: Irodori-TTS v4.1 Small (Euler, 40 steps, Q8_0)
+- Both variants use the same fixed voice-profile format.
 - The model file is downloaded to app-private storage and SHA-256 checked
   before loading. The model file itself is not included in this source tree.
 - The speech.cpp runtime is built for Android ARM64 and linked through JNI.
