@@ -1943,6 +1943,12 @@ class CommunityService extends ChangeNotifier {
     _repostToggles.clear();
     _bookmarkListIds = const [];
     _bookmarkCursor = null;
+    _repostListIds = const [];
+    _repostCursor = null;
+    _repostListLoaded = false;
+    _repostListGeneration++;
+    _repostPageRequest = null;
+    _repostPageError = null;
     _bookmarkListLoaded = false;
     _bookmarkListGeneration++;
     _bookmarkPageRequest = null;
@@ -2865,6 +2871,12 @@ class CommunityService extends ChangeNotifier {
       if (api != null && current != null && !current.isUnavailable) {
         final count = current.repostCount + (on ? 1 : -1);
         _upsert(current.copyWith(repostCount: max(0, count)));
+      }
+      if (reposterId == _currentUserId && _repostListLoaded) {
+        _repostListIds = [
+          if (on) workId,
+          ..._repostListIds.where((id) => id != workId),
+        ];
       }
       if (!on) {
         _reposts.removeWhere(
