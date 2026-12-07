@@ -15,14 +15,17 @@ void main() {
   late Directory storage;
   late File profile;
   var exportCalls = 0;
+  final methodCalls = <String>[];
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('irodori-profile-export-');
     storage = Directory('${root.path}/niarim_tts')..createSync();
     exportCalls = 0;
+    methodCalls.clear();
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_irodori, (call) async {
+          methodCalls.add(call.method);
           switch (call.method) {
             case 'runtimeInfo':
               return 'speech.cpp 0.12.0 / C API 0.12 / devices 1';
@@ -58,24 +61,36 @@ void main() {
   });
 
   Future<void> openScreen(WidgetTester tester) async {
-    // Prove the actual singleton service can see the generated fixture before
-    // the widget starts its asynchronous readiness probe.
+    // Prove the mocked native capability and the actual singleton's private
+    // profile path both work before the widget starts its readiness probe.
+    final capability = await tester.runAsync(
+      () => IrodoriTtsService.instance.isRuntimeSupported(),
+    );
     final storedProfileReady = await tester.runAsync(
       () => IrodoriTtsService.instance.hasStoredFixedVoiceProfile(),
     );
+    expect(capability, isTrue);
     expect(storedProfileReady, isTrue);
 
+    final callsBeforeScreen = methodCalls.length;
     await tester.pumpWidget(
       const MaterialApp(home: IrodoriVoiceSetupScreen()),
     );
 
-    // The readiness check crosses the platform channel and performs real
-    // filesystem I/O. Allow the real event loop to deliver those completions.
+    // Let the real event loop deliver the platform-channel and file-I/O
+    // completions, then record which steps the screen actually requested.
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );
     await tester.pump();
+    debugPrint(
+      'Irodori screen method calls: ${methodCalls.skip(callsBeforeScreen).join(' -> ')}',
+    );
 
+    expect(
+      methodCalls.skip(callsBeforeScreen),
+      containsAll(<String>['runtimeInfo', 'deviceMemoryInfo', 'getStorageDirectory']),
+    );
     expect(
       find.text('作成済み。タイムラインの読み上げで利用できます。'),
       findsOneWidget,
