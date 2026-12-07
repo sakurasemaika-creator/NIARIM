@@ -19,6 +19,7 @@ class IrodoriTtsService {
 
   bool _loaded = false;
   Future<void>? _loadInProgress;
+  String? _voiceProfilePath;
 
   Future<Directory> _directory() async {
     final support = await getApplicationSupportDirectory();
@@ -27,15 +28,27 @@ class IrodoriTtsService {
     return directory;
   }
   Future<File> get modelFile async => File('${(await _directory()).path}/$modelFileName');
-  Future<File> get voiceProfileFile async => File('${(await _directory()).path}/$voiceFileName');
+  Future<File> get voiceProfileFile async =>
+      File(_voiceProfilePath ?? '${(await _directory()).path}/$voiceFileName');
 
   /// True only when the single developer-owned profile has been installed.
   /// A missing/corrupt profile keeps the established Android system TTS path.
   Future<bool> hasFixedVoiceProfile() async {
     try {
-      final file = await voiceProfileFile;
+      var file = await voiceProfileFile;
+      if (await file.exists() && await file.length() > 0) return true;
+
+      // The profile is supplied privately at build time, not committed to Git.
+      // Copy the packaged asset into app-private storage on first use.
+      final installedPath = await _channel.invokeMethod<String>(
+        'installBundledVoiceProfile',
+      );
+      if (installedPath == null || installedPath.isEmpty) return false;
+      _voiceProfilePath = installedPath;
+      file = File(installedPath);
       return await file.exists() && await file.length() > 0;
     } catch (_) {
+      // Builds without the private voice profile keep using system TTS.
       return false;
     }
   }
@@ -140,6 +153,7 @@ class IrodoriTtsService {
     if (generated != profile.path || !await profile.exists() || await profile.length() <= 0) {
       throw StateError('Irodori fixed voice profile was not created.');
     }
+    _voiceProfilePath = profile.path;
     return profile;
   }
 
