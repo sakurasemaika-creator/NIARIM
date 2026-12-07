@@ -125,8 +125,9 @@ def main() -> int:
         push_service_path = root / "lib/services/push_notification_service.dart"
         push_service = read(push_service_path)
         signed_out_branch = re.search(
-            r"if \(owner == null \|\| account == null \|\| api == null\) \{(.*?)\n    \}", re.S,
+            r"if \(owner == null \|\| account == null \|\| api == null\) \{(.*?)\n    \}",
             push_service,
+            re.S,
         )
         signed_out_auto_init_off = (
             signed_out_branch is not None
