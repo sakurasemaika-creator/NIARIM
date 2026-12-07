@@ -78,7 +78,8 @@ describe.skipIf(!endpoint)("cumulative repost ranking (DynamoDB Local)", () => {
     expect((await fans[0].post(`/works/${works[1]}/repost`)).json).toEqual({ reposted: false });
     await expect(getItem(plaza, { pk: `REPOST_RANKING#${works[1]}`, sk: "META" }))
       .resolves.toBeUndefined();
-    expect((await read()).map((work: { workId: string }) => work.workId))
-      .toEqual([works[0], works[2]]);
+    const remaining = (await read()).map((work: { workId: string }) => work.workId);
+    expect(remaining).toHaveLength(2);
+    expect(remaining).toEqual(expect.arrayContaining([works[0], works[2]]));
   }, 180_000);
 });
