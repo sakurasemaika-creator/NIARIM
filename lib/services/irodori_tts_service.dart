@@ -39,6 +39,7 @@ class IrodoriTtsService {
   /// A missing/corrupt profile keeps the established Android system TTS path.
   Future<bool> hasFixedVoiceProfile() async {
     try {
+      if (!await isRuntimeSupported()) return false;
       var file = await voiceProfileFile;
       if (await file.exists() && await file.length() > 0) return true;
 
