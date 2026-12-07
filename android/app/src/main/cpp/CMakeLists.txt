@@ -23,6 +23,25 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
     message(FATAL_ERROR "speech.cpp submodule missing; run git submodule update --init --recursive")
   endif()
   add_subdirectory("${SPEECH_CPP_SOURCE_DIR}" speech_cpp EXCLUDE_FROM_ALL)
+
+  # speech.cpp also declares its host CLI and validation executables in the
+  # same directory as the C API library. Gradle's externalNativeBuild asks
+  # Ninja for the default target, which must not compile host-only tools such
+  # as speech-cli (its POSIX process-spawn code is unavailable on Android).
+  # Keep the shared C API library and its ggml dependencies in the default
+  # build, while making every unrelated executable and the unused static
+  # duplicate explicit opt-in targets.
+  get_property(SPEECH_CPP_TARGETS
+    DIRECTORY "${SPEECH_CPP_SOURCE_DIR}"
+    PROPERTY BUILDSYSTEM_TARGETS)
+  foreach(SPEECH_CPP_TARGET IN LISTS SPEECH_CPP_TARGETS)
+    get_target_property(SPEECH_CPP_TARGET_TYPE "${SPEECH_CPP_TARGET}" TYPE)
+    if(SPEECH_CPP_TARGET_TYPE STREQUAL "EXECUTABLE" OR
+       SPEECH_CPP_TARGET STREQUAL "speech-static")
+      set_property(TARGET "${SPEECH_CPP_TARGET}" PROPERTY EXCLUDE_FROM_ALL TRUE)
+    endif()
+  endforeach()
+
   add_library(niarim_irodori SHARED niarim_irodori_jni.cpp)
   target_include_directories(niarim_irodori PRIVATE "${SPEECH_CPP_SOURCE_DIR}/include")
   target_link_libraries(niarim_irodori PRIVATE speech)
