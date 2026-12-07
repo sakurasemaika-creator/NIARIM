@@ -138,7 +138,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
 
   int get _progressPercent => _totalBytes <= 0
       ? 0
-      : (_receivedBytes * 100 ~/ _totalBytes).clamp(0, 100);
+      : (_receivedBytes * 100 ~/ _totalBytes).clamp(0, 100).toInt();
 
   @override
   Widget build(BuildContext context) {
