@@ -408,6 +408,16 @@ Future<List<SingleChildWidget>> _buildAppProviders(
 
   premiumService.bindCoinRefresher(refreshCoinPremium);
 
+  // リリース記念キャンペーン（所有者の決定、2026-12-07）：サーバー側の
+  // 切り替えで全員にプレミアムを出す。審査中はサーバー側がOFFのまま
+  // なので、審査員には通常の購入画面が見える。
+  premiumService.bindCampaignFetcher(() async {
+    final api = communityService.api;
+    if (api == null) throw StateError('NIARIM backend unavailable');
+    return api.getReleaseCampaign();
+  });
+  unawaited(premiumService.refreshCampaign());
+
   Future<void> learnPoster(String accountId) async {
     try {
       await communityService.restoreOwner(accountId);

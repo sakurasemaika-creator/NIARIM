@@ -25,6 +25,11 @@ import '../utils/tolerant_preferences.dart';
 /// 無料版とPremium版を通常どおり区別する。Premiumの権限はGoogle Playで
 /// サーバー検証された購入、またはサーバー発行の有効なコイン権限のみ。
 /// 日付やビルドフラグによる全ユーザーへの自動無料開放は行わない。
+/// ただし2026年内のリリース記念キャンペーンだけは例外で、サーバー側の
+/// 切り替え（RELEASE_CAMPAIGN_ENABLED）と2027-01-01 00:00 JSTの期限で
+/// 全員にプレミアムを出す（所有者の決定、2026-12-07）。端末だけの判断
+/// では開かず、サーバーの答え（GET /campaign）がないと始まらない。
+/// キャンペーンの権利は検証済みの購入として端末に残さない。
 class PremiumService extends ChangeNotifier {
   PremiumService([this._store]);
 
@@ -486,6 +491,149 @@ class PremiumService extends ChangeNotifier {
     return expiry != null && DateTime.now().isBefore(expiry);
   }
 
+  // ---- リリース記念キャンペーン（所有者の決定、2026-12-07） ----
+  //
+  // 2026年内だけ、サーバー側の切り替えで全員にプレミアムを出す。
+  // 2027-01-01 00:00 JSTに自動で終わる。判定はサーバーの時刻で
+  // 行い、端末の時計のズレでは開かない。サーバーの答えがない
+  // （未取得・通信できない）ときは始まらない。キャンペーンの権利は
+  // 検証済みの購入として端末に残さない（期限が来れば消える）。
+
+  /// キャンペーン終了日時（サーバー時刻）。表示用。
+  DateTime? get campaignEndsAt => _campaignEndsAtMs == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(_campaignEndsAtMs!);
+
+  static const _campaignCacheKey = 'premium.releaseCampaign.v1';
+
+  Future<Map<String, dynamic>> Function()? _campaignFetcher;
+  bool _campaignEnabled = false;
+  int? _campaignEndsAtMs;
+  int? _campaignServerTimeMs;
+  int? _campaignFetchedAtMs;
+  DateTime? _campaignLastFetch;
+  Timer? _campaignEndTimer;
+  Future<void> _campaignCacheWrite = Future.value();
+
+  /// サーバーの時刻（端末の時計とのズレを直したもの）。
+  int get _serverNowMs {
+    final server = _campaignServerTimeMs;
+    final fetchedAt = _campaignFetchedAtMs;
+    if (server == null || fetchedAt == null) {
+      return DateTime.now().millisecondsSinceEpoch;
+    }
+    return DateTime.now().millisecondsSinceEpoch + (server - fetchedAt);
+  }
+
+  bool get isCampaignActive {
+    if (!_campaignEnabled) return false;
+    final endsAt = _campaignEndsAtMs;
+    if (endsAt == null) return false;
+    return _serverNowMs < endsAt;
+  }
+
+  /// キャンペーン中の全員無料。ログインしていなくても出る。
+  bool get hasCampaignPremium => isCampaignActive;
+
+  /// キャンペーンが有効な期間中かどうか（画面の切り替え用）。
+  bool get releaseCampaignActive => isCampaignActive;
+
+  void bindCampaignFetcher(Future<Map<String, dynamic>> Function() fetch) {
+    _campaignFetcher = fetch;
+  }
+
+  /// サーバーからキャンペーンの状態を読み直す。1分以内の再取得は
+  /// しない（force のときだけ直ちに読む）。
+  Future<void> refreshCampaign({bool force = false}) async {
+    final fetch = _campaignFetcher;
+    if (fetch == null || _disposed) return;
+    final last = _campaignLastFetch;
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < const Duration(minutes: 1) &&
+        _campaignEndsAtMs != null) {
+      return;
+    }
+    try {
+      _applyCampaignAnswer(await fetch());
+    } catch (_) {
+      // サーバーに届かなければ前回の答えのまま（権利は広げない）。
+    }
+  }
+
+  @visibleForTesting
+  void applyCampaignAnswerForTest(Map<String, dynamic> answer) {
+    _applyCampaignAnswer(answer);
+  }
+
+  void _applyCampaignAnswer(Map<String, dynamic> answer) {
+    final endsAt = answer['endsAtEpochMs'];
+    final serverTime = answer['serverTimeEpochMs'];
+    if (endsAt is! int || serverTime is! int) return;
+    _campaignEnabled = answer['campaignActive'] == true;
+    _campaignEndsAtMs = endsAt;
+    _campaignServerTimeMs = serverTime;
+    _campaignFetchedAtMs = DateTime.now().millisecondsSinceEpoch;
+    _campaignLastFetch = DateTime.now();
+    _scheduleCampaignEndTimer();
+    _saveCampaignCache();
+    notifyListeners();
+  }
+
+  void _scheduleCampaignEndTimer() {
+    _campaignEndTimer?.cancel();
+    final endsAt = _campaignEndsAtMs;
+    if (endsAt == null || !_campaignEnabled) return;
+    final remaining = endsAt - _serverNowMs;
+    if (remaining <= 0) {
+      notifyListeners();
+      return;
+    }
+    _campaignEndTimer = Timer(Duration(milliseconds: remaining), () {
+      _campaignEndTimer = null;
+      notifyListeners();
+    });
+  }
+
+  void _saveCampaignCache() {
+    final endsAt = _campaignEndsAtMs;
+    final serverTime = _campaignServerTimeMs;
+    final fetchedAt = _campaignFetchedAtMs;
+    if (endsAt == null || serverTime == null || fetchedAt == null) return;
+    final value = jsonEncode({
+      'enabled': _campaignEnabled,
+      'endsAt': endsAt,
+      'serverTime': serverTime,
+      'fetchedAt': fetchedAt,
+    });
+    _campaignCacheWrite = _campaignCacheWrite.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_campaignCacheKey, value);
+      } catch (_) {
+        // 今回は残らない：次にサーバーから読み直す。
+      }
+    });
+  }
+
+  void _restoreCampaign(String? raw) {
+    if (raw == null) return;
+    try {
+      final saved = jsonDecode(raw) as Map<String, dynamic>;
+      final endsAt = saved['endsAt'];
+      final serverTime = saved['serverTime'];
+      final fetchedAt = saved['fetchedAt'];
+      if (endsAt is! int || serverTime is! int || fetchedAt is! int) return;
+      _campaignEnabled = saved['enabled'] == true;
+      _campaignEndsAtMs = endsAt;
+      _campaignServerTimeMs = serverTime;
+      _campaignFetchedAtMs = fetchedAt;
+      _scheduleCampaignEndTimer();
+    } catch (_) {
+      // 壊れた記録は無視する。
+    }
+  }
+
   // ---- The last verified rights, kept on this device to their ends. ----
 
   /// Saved key of the last server-verified rights (an account's own device
@@ -697,7 +845,9 @@ class PremiumService extends ChangeNotifier {
   }
 
   /// プレミアム機能は実際に確認された権限がある場合のみ利用できる。
-  bool get isPremium => hasVerifiedPlayPremium || hasCoinPremium;
+  /// キャンペーン中は全員がプレミアム（サーバーの答えによる）。
+  bool get isPremium =>
+      hasVerifiedPlayPremium || hasCoinPremium || hasCampaignPremium;
 
   bool _storeAvailable = false;
   bool get storeAvailable => _storeAvailable;
@@ -726,6 +876,8 @@ class PremiumService extends ChangeNotifier {
     }
     _purchasedProductId = prefs.readString('premium_purchase_product_id');
     _restoreVerified(prefs.readString('premium.verifiedRights.v1'));
+    // キャンペーンの前回の答えも戻す（サーバーの時刻で期限を確かめる）。
+    _restoreCampaign(prefs.readString(_campaignCacheKey));
 
     await refreshStoreProducts();
   }
@@ -792,6 +944,9 @@ class PremiumService extends ChangeNotifier {
   /// purchaseStream経由で非同期に届き、isPremiumへ反映される。
   Future<bool> buy(String productId) async {
     if (_disposed || purchasePending) return false;
+    // キャンペーン中は購入ボタン自体を出さない。ここは念のための
+    // 二重の止め（呼ばれても課金画面は開かない）。
+    if (isCampaignActive) return false;
     final auth = _boundGoogleAuth;
     if (auth?.account == null) {
       // 未ログインならエラーを出す代わりに対話ログインへ進む（購入は
@@ -838,8 +993,9 @@ class PremiumService extends ChangeNotifier {
     notifyListeners();
     try {
       // Keep both plans disabled while checking the account with the backend.
-      final ready = await Future<bool>.sync(_playPreflight!)
-          .onError((_, _) => false);
+      final ready = await Future<bool>.sync(
+        _playPreflight!,
+      ).onError((_, _) => false);
       if (_disposed) return false;
       if (!ready || _boundGoogleAuth?.account?.id != startingAccount) {
         _purchaseError = verifierUnavailable;
@@ -1089,6 +1245,7 @@ class PremiumService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _campaignEndTimer?.cancel();
     _coinFeatureExpiryTimer?.cancel();
     _boundGoogleAuth?.removeListener(_onGoogleAccountChanged);
     _coinPremiumExpiryTimer?.cancel();

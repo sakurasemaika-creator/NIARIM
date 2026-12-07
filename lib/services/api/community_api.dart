@@ -259,6 +259,11 @@ class CommunityApi {
   Future<Map<String, dynamic>> myRewardState() =>
       _client.getJson('/me/rewards', authenticated: true);
 
+  /// リリース記念キャンペーンの状態（認証なし）。サーバーの時刻つき。
+  /// 審査中はサーバー側がOFFを返す。
+  Future<Map<String, dynamic>> getReleaseCampaign() =>
+      _client.getJson('/campaign', authenticated: false);
+
   /// Verify readiness before opening the Google Play Billing purchase sheet.
   Future<bool> canVerifyPlayPurchases() async {
     final result = await _client.getJson(
