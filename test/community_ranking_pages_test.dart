@@ -51,13 +51,16 @@ void main() {
             ? {
                 'period': 'reposts',
                 'metric': 'reposts',
-                'works': [workJson('repost-a', 0), workJson('repost-b', 0)],
+                'works': [
+                  workJson('repost-a', 0)..remove('periodBookmarkCount'),
+                  workJson('repost-b', 0)..remove('periodBookmarkCount'),
+                ],
                 'nextCursor': '2',
               }
             : {
                 'period': 'reposts',
                 'metric': 'reposts',
-                'works': [workJson('repost-c', 0)],
+                'works': [workJson('repost-c', 0)..remove('periodBookmarkCount')],
                 'nextCursor': null,
               };
         return http.Response(jsonEncode(body), 200, headers: headers);
