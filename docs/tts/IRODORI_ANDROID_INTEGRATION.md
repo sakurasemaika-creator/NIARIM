@@ -75,9 +75,11 @@ dart run tool/prepare_irodori_release_profile.dart /path/to/niarim_fixed_voice.v
 The helper validates the GGUF magic, copies it to
 `android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf`, and prints
 its size and SHA-256. This asset path is explicitly ignored by Git. The
-release Gradle task now fails closed when the profile is absent or is not a
-GGUF file, rather than silently shipping a release that falls back to the
-system voice.
+release Gradle task accepts an absent profile because the app checks for it
+before selecting Irodori and deliberately falls back to Android system TTS. If a profile
+is supplied, the build still validates its GGUF header and fails closed for a corrupt file.
+This keeps the public Play build independent of personal voice data; adding the profile is
+an explicit distribution decision because recipients can extract it from the APK/AAB.
 
 **Important voice-privacy boundary:** Git-ignore only prevents accidental
 source-control commits. When this profile is bundled into a public APK/AAB,
