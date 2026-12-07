@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/irodori_tts_service.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/menu_card.dart';
 
 /// Run a private voice-profile export only after the owner confirms the
 /// public-distribution warning. Returning null means the dialog was cancelled.
@@ -266,7 +267,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
+          MenuCard(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -288,7 +289,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Card(
+          MenuCard(
             child: ListTile(
               leading: Icon(
                 _supported ? Icons.check_circle_outline : Icons.warning_amber_outlined,
@@ -301,7 +302,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
               ),
             ),
           ),
-          Card(
+          MenuCard(
             child: ListTile(
               leading: Icon(
                 _profileReady ? Icons.record_voice_over : Icons.record_voice_over_outlined,
@@ -369,7 +370,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           ],
           if (_message != null) ...[
             const SizedBox(height: 12),
-            Card(
+            MenuCard(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: SelectableText(
