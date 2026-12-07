@@ -352,6 +352,7 @@ class CommunityService extends ChangeNotifier {
       isOwnAuthor(authorId) ? repostPageError : _authorRepostErrors[authorId];
 
   List<CommunityWork> repostedWorksOf(String authorId) {
+    if (isAuthorBlocked(authorId)) return const [];
     if (isOwnAuthor(authorId)) return repostedWorksForViewer;
     final ids = api == null
         ? (_reposts.where((entry) => entry.reposterId == authorId).toList()
@@ -360,7 +361,7 @@ class CommunityService extends ChangeNotifier {
         : (_authorRepostListIds[authorId] ?? const <String>[]);
     return [
       for (final id in ids)
-        if (byId(id) case final work? when isDiscoverableForViewer(work))
+        if (byId(id) case final work? when !isAuthorBlocked(work.authorId) && isDiscoverableForViewer(work))
           work,
     ];
   }
@@ -454,7 +455,7 @@ class CommunityService extends ChangeNotifier {
     ];
     return [
       for (final id in ids)
-        if (byId(id) case final work? when isDiscoverableForViewer(work))
+        if (byId(id) case final work? when !isAuthorBlocked(work.authorId) && isDiscoverableForViewer(work))
           work,
     ];
   }
