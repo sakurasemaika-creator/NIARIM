@@ -27,11 +27,22 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK and NDK
-        uses: android-actions/setup-android@v3
+      # GitHub-hosted Ubuntu runners already include the Android SDK.
+      # Avoid android-actions/setup-android here: on the current runner image
+      # it attempts to install the retired "tools" package before the requested NDK.
+      - name: Confirm Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -x "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Install pinned Android NDK
-        run: sdkmanager "ndk;27.2.12479018" "platforms;android-35"
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" \
+            --sdk_root="$ANDROID_HOME" \
+            "ndk;27.2.12479018" "platforms;35"
+          test -d "$ANDROID_HOME/ndk/27.2.12479018"
 
       - name: Install Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
