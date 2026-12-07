@@ -56,6 +56,18 @@ def main() -> int:
               "Canonical privacy-policy metadata is present" if metadata_ok else
               "Add com.niarim.PRIVACY_POLICY_URL metadata to the main manifest")
 
+        fcm_auto_init = manifest.find(f"./application/meta-data[@{ANDROID_NS}name='firebase_messaging_auto_init_enabled']")
+        fcm_default_off = fcm_auto_init is not None and fcm_auto_init.get(ANDROID_NS + "value", "").lower() == "false"
+        check(results, "FCM auto-init defaults to off", fcm_default_off,
+              "FCM cannot create a token before explicit signed-in opt-in" if fcm_default_off else
+              "Set firebase_messaging_auto_init_enabled=false in the main application manifest")
+
+        analytics_auto_collection = manifest.find(f"./application/meta-data[@{ANDROID_NS}name='firebase_analytics_collection_enabled']")
+        analytics_default_off = analytics_auto_collection is not None and analytics_auto_collection.get(ANDROID_NS + "value", "").lower() == "false"
+        check(results, "Firebase Analytics auto-collection defaults to off", analytics_default_off,
+              "Firebase Analytics auto-collection is explicitly disabled" if analytics_default_off else
+              "Set firebase_analytics_collection_enabled=false in the main application manifest")
+
         resources = ET.parse(strings_path).getroot()
         url_node = resources.find("./string[@name='privacy_policy_url']")
         url_ok = url_node is not None and (url_node.text or "").strip() == PRIVACY_URL
@@ -109,6 +121,21 @@ def main() -> int:
         check(results, "Account-deletion backend route", deletion_route_path.is_file(),
               "Account-deletion API route source is present" if deletion_route_path.is_file() else
               "Account-deletion API route source is missing")
+
+        push_service_path = root / "lib/services/push_notification_service.dart"
+        push_service = read(push_service_path)
+        signed_out_branch = re.search(
+            r"if \(owner == null \|\| account == null \|\| api == null\) \{([\\s\\S]*?)\\n    \}",
+            push_service,
+        )
+        signed_out_auto_init_off = (
+            signed_out_branch is not None
+            and "await _setAutoInit(false)" in signed_out_branch.group(1)
+            and "_messaging.deleteToken()" in signed_out_branch.group(1)
+        )
+        check(results, "FCM auto-init stops after sign-out", signed_out_auto_init_off,
+              "Signed-out sessions disable auto-init and invalidate the token" if signed_out_auto_init_off else
+              "Disable FCM auto-init and delete the token when no account is signed in")
 
         ads = read(ads_path)
         ump_ok = (
