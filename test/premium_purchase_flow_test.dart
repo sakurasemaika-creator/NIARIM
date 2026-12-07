@@ -27,17 +27,17 @@ class _Account extends Fake implements GoogleSignInAccount {
 }
 
 class _Auth extends GoogleAuthService {
-  _Auth({this._signedIn = true, this.signInAction});
-  bool _signedIn;
+  _Auth({this.signedIn = true, this.signInAction});
+  bool signedIn;
   final Future<GoogleSignInAccount> Function()? signInAction;
 
   @override
-  GoogleSignInAccount? get account => _signedIn ? _Account() : null;
+  GoogleSignInAccount? get account => signedIn ? _Account() : null;
 
   @override
   Future<GoogleSignInAccount> signInInteractively() async {
     if (signInAction != null) return signInAction!();
-    _signedIn = true;
+    signedIn = true;
     return _Account();
   }
 }
