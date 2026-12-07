@@ -167,6 +167,41 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
 
   Future<void> _exportProfile() async {
     if (_busy || !_profileReady || !kDebugMode) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('irodoriProfileExportWarningDialog'),
+        title: const Text('声プロファイルの公開範囲を確認'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'このファイルには、所有者本人の声を再現するための固定音声プロファイルが含まれます。'
+            'ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声で音声を生成できます。'
+            '\n\n'
+            '公開版APK/AABに組み込むと、アプリの配布パッケージから抽出でき、すべての利用者へ配布したことになります。'
+            '本人が公開配布を明示的に許可している場合に限り、公開版へ含めてください。'
+            '個人利用のみにする場合はキャンセルし、公開版には組み込まないでください。'
+            '\n\n'
+            'モデルの利用指針に従い、本人の明示的な同意がない声のなりすまし、'
+            '誤認を招くディープフェイクや偽情報の生成には使用しないでください。',
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('irodoriProfileExportCancelButton'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            key: const Key('irodoriProfileExportConfirmButton'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('理解して続行'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+
     setState(() {
       _busy = true;
       _message = '保存先を選択してください。';
