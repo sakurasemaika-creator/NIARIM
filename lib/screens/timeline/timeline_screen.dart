@@ -311,6 +311,62 @@ class _AudioWaveformThumb extends StatefulWidget {
   State<_AudioWaveformThumb> createState() => _AudioWaveformThumbState();
 }
 
+/// A 20px round button at a track row's corner whose tap area is 32px:
+/// the circle stays where it was (4px from the row's top-right corner),
+/// only the area that catches taps grows. A 20px target is easy to miss
+/// with a finger, and the same button is used for adding a track row,
+/// adding a camera keyframe and retiming the camera keys.
+class _TimelineRowCornerButton extends StatelessWidget {
+  const _TimelineRowCornerButton({
+    required this.tooltip,
+    required this.onTap,
+    required this.icon,
+    required this.color,
+    this.buttonKey,
+  });
+
+  final String tooltip;
+  final VoidCallback onTap;
+  final IconData icon;
+  final Color color;
+
+  /// Key on the tap area (the retiming button is found by its key).
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        key: buttonKey,
+        onTap: onTap,
+        child: Container(
+          width: 32,
+          height: 32,
+          color: Colors.transparent,
+          padding: const EdgeInsets.only(right: 4, top: 4),
+          child: Align(
+            alignment: Alignment.topRight,
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.8),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                size: 14,
+                color: ThemeService.activeColorScheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AudioWaveformThumbState extends State<_AudioWaveformThumb> {
   late Future<Uint8List?> _future;
 
@@ -5773,8 +5829,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () => _showSceneMenu(scene, scenes),
                                   child: const Padding(
+                                    // The icon stays 14px, but the area
+                                    // that catches taps is 28px wide and
+                                    // 30px tall: an 18px-wide target next
+                                    // to the scene chip is easy to miss.
                                     padding: EdgeInsets.symmetric(
-                                      horizontal: 2,
+                                      horizontal: 7,
+                                      vertical: 8,
                                     ),
                                     child: Icon(Icons.more_vert, size: 14),
                                   ),
@@ -7362,28 +7423,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     // 個々のクリップを消せば自動で畳まれるため、専用ボタンは持たない。
                     if (showAddButton)
                       Positioned(
-                        right: 4,
-                        top: 4,
-                        child: Tooltip(
-                          message: AppLocalizations.of(
+                        right: 0,
+                        top: 0,
+                        child: _TimelineRowCornerButton(
+                          tooltip: AppLocalizations.of(
                             context,
                           )!.timelineAddTrackRowTooltip,
-                          child: GestureDetector(
-                            onTap: () => _addTrackRow(type),
-                            child: Container(
-                              width: 20,
-                              height: 20,
-                              decoration: BoxDecoration(
-                                color: addColor.withValues(alpha: 0.8),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Icons.add,
-                                size: 14,
-                                color: ThemeService.activeColorScheme.onSurface,
-                              ),
-                            ),
-                          ),
+                          onTap: () => _addTrackRow(type),
+                          icon: Icons.add,
+                          color: addColor,
                         ),
                       ),
                   ],
@@ -8717,56 +8765,28 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     ...cameraKfs.map((kf) => _buildCameraKfMarker(kf, padding)),
                     // ＋ボタン（大きな文字で行が高くなっても行の真ん中）
                     Positioned(
-                      right: 4,
-                      top: 4 + (_denseRowHeight - 32) / 2,
-                      child: Tooltip(
-                        message: AppLocalizations.of(
+                      right: 0,
+                      top: (_denseRowHeight - 32) / 2,
+                      child: _TimelineRowCornerButton(
+                        tooltip: AppLocalizations.of(
                           context,
                         )!.timelineAddCameraKfTooltip,
-                        child: GestureDetector(
-                          onTap: () => _addCameraKf(),
-                          child: Container(
-                            width: 20,
-                            height: 20,
-                            decoration: BoxDecoration(
-                              color: ThemeService.activeColorScheme.secondary
-                                  .withValues(alpha: 0.8),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              Icons.add,
-                              size: 14,
-                              color: ThemeService.activeColorScheme.onSurface,
-                            ),
-                          ),
-                        ),
+                        onTap: () => _addCameraKf(),
+                        icon: Icons.add,
+                        color: ThemeService.activeColorScheme.secondary,
                       ),
                     ),
                     // The speed of a range of the camera's keys.
                     if (cameraKfs.length >= 2)
                       Positioned(
-                        right: 28,
+                        right: 24,
                         top: 4,
-                        child: Tooltip(
-                          message: l10n.keyframeRetimeTitle,
-                          child: GestureDetector(
-                            key: const ValueKey('cameraKeyframeRetime'),
-                            onTap: _retimeCameraKeyframes,
-                            child: Container(
-                              width: 20,
-                              height: 20,
-                              decoration: BoxDecoration(
-                                color: ThemeService.activeColorScheme.secondary
-                                    .withValues(alpha: 0.8),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Icons.speed,
-                                size: 14,
-                                color: ThemeService.activeColorScheme.onSurface,
-                              ),
-                            ),
-                          ),
+                        child: _TimelineRowCornerButton(
+                          buttonKey: const ValueKey('cameraKeyframeRetime'),
+                          tooltip: l10n.keyframeRetimeTitle,
+                          onTap: _retimeCameraKeyframes,
+                          icon: Icons.speed,
+                          color: ThemeService.activeColorScheme.secondary,
                         ),
                       ),
                   ],
@@ -9805,8 +9825,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     tooltip: hidden
                         ? l10n.timelineShowEndCard
                         : l10n.timelineHideEndCard,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    // The icon stays 14px, but the area that catches taps
+                    // is 32px (the row is 32px tall): a 14px target is
+                    // easy to miss with a finger.
+                    padding: const EdgeInsets.all(8),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
                   ),
                 ],
               ],
