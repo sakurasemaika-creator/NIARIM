@@ -307,6 +307,123 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        // Optional local-only Irodori-TTS channel. Existing Android system TTS
+        // remains unchanged and is used as a compatibility fallback.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.niarim.niarim/irodori_tts")
+            .setMethodCallHandler { call, result ->
+                fun privateTtsFile(rawPath: String?): File? {
+                    if (rawPath.isNullOrBlank()) return null
+                    return try {
+                        val root = File(filesDir, "niarim_tts").canonicalFile
+                        val candidate = File(rawPath).canonicalFile
+                        if (candidate.path.startsWith(root.path + File.separator)) candidate else null
+                    } catch (_: Exception) { null }
+                }
+                when (call.method) {
+                    "runtimeInfo" -> thread(name = "irodori-runtime-info") {
+                        try {
+                            val info = IrodoriTtsNative.nativeRuntimeInfo()
+                            mainHandler.post { result.success(info) }
+                        } catch (error: Throwable) {
+                            mainHandler.post { result.error("IRODORI_NATIVE_UNAVAILABLE", error.message, null) }
+                        }
+                    }
+                    "prepareVoiceProfile" -> {
+                        if (!BuildConfig.DEBUG) {
+                            result.error("DEBUG_ONLY", "Voice provisioning is disabled in release builds", null)
+                            return@setMethodCallHandler
+                        }
+                        val model = privateTtsFile(call.argument<String>("modelPath"))
+                        val reference = privateTtsFile(call.argument<String>("referenceWavPath"))
+                        val voice = privateTtsFile(call.argument<String>("voicePath"))
+                        val threads = call.argument<Int>("threads") ?: 2
+                        if (model == null || reference == null || voice == null ||
+                            !model.isFile || !reference.isFile || threads !in 1..16
+                        ) {
+                            result.error("INVALID_ARGS", "Private model, reference WAV and profile output are required", null)
+                            return@setMethodCallHandler
+                        }
+                        thread(name = "irodori-voice-profile") {
+                            try {
+                                voice.parentFile?.mkdirs()
+                                val error = IrodoriTtsNative.nativeCreateVoiceProfile(
+                                    model.absolutePath, reference.absolutePath, voice.absolutePath, threads
+                                )
+                                mainHandler.post {
+                                    if (error.isEmpty() && voice.isFile && voice.length() > 0L) result.success(voice.absolutePath)
+                                    else {
+                                        voice.delete()
+                                        result.error("IRODORI_VOICE_PROFILE_FAILED", error.ifEmpty { "Profile was not created" }, null)
+                                    }
+                                }
+                            } catch (error: Throwable) {
+                                mainHandler.post { result.error("IRODORI_VOICE_PROFILE_FAILED", error.message, null) }
+                            }
+                        }
+                    }
+                    "loadModel" -> {
+                        val model = privateTtsFile(call.argument<String>("modelPath"))
+                        val voice = privateTtsFile(call.argument<String>("voicePath"))
+                        val threads = call.argument<Int>("threads") ?: 2
+                        if (model == null || voice == null || !model.isFile || !voice.isFile ||
+                            model.length() <= 1024L * 1024L || voice.length() <= 0L || threads !in 1..16
+                        ) {
+                            result.error("IRODORI_FILES_MISSING", "Verified model and fixed voice profile must be installed first", null)
+                            return@setMethodCallHandler
+                        }
+                        thread(name = "irodori-model-load") {
+                            try {
+                                val error = IrodoriTtsNative.nativeLoadModel(model.absolutePath, voice.absolutePath, threads)
+                                mainHandler.post {
+                                    if (error.isEmpty()) result.success(true)
+                                    else result.error("IRODORI_MODEL_LOAD_FAILED", error, null)
+                                }
+                            } catch (error: Throwable) {
+                                mainHandler.post { result.error("IRODORI_MODEL_LOAD_FAILED", error.message, null) }
+                            }
+                        }
+                    }
+                    "synthesizeToFile" -> {
+                        val text = call.argument<String>("text")?.trim()
+                        val output = privateTtsFile(call.argument<String>("outputPath"))
+                        val speed = call.argument<Double>("speed") ?: 1.0
+                        val steps = call.argument<Int>("steps") ?: 4
+                        if (text.isNullOrBlank() || text.length > 3500 || output == null ||
+                            !speed.isFinite() || speed !in 0.25..4.0 || steps !in 1..16
+                        ) {
+                            result.error("INVALID_ARGS", "Text, private output path, speed or steps are invalid", null)
+                            return@setMethodCallHandler
+                        }
+                        thread(name = "irodori-synthesize") {
+                            try {
+                                output.parentFile?.mkdirs()
+                                output.delete()
+                                val error = IrodoriTtsNative.nativeSynthesizeToFile(text, output.absolutePath, speed, steps)
+                                mainHandler.post {
+                                    if (error.isEmpty() && output.isFile && output.length() > 44L) result.success(output.absolutePath)
+                                    else {
+                                        output.delete()
+                                        result.error("IRODORI_SYNTHESIS_FAILED", error.ifEmpty { "No WAV audio was created" }, null)
+                                    }
+                                }
+                            } catch (error: Throwable) {
+                                output.delete()
+                                mainHandler.post { result.error("IRODORI_SYNTHESIS_FAILED", error.message, null) }
+                            }
+                        }
+                    }
+                    "unloadModel" -> thread(name = "irodori-model-unload") {
+                        try {
+                            IrodoriTtsNative.nativeUnloadModel()
+                            mainHandler.post { result.success(true) }
+                        } catch (error: Throwable) {
+                            mainHandler.post { result.error("IRODORI_UNLOAD_FAILED", error.message, null) }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         // Publish completion notifications are local and have an explicit,
         // owner-only work-detail PendingIntent (works even on cold launch).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, postChannelName)
@@ -544,6 +661,11 @@ class MainActivity : FlutterActivity() {
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         textToSpeech = null
+        thread(name = "irodori-model-release") {
+            try { IrodoriTtsNative.nativeUnloadModel() } catch (_: Throwable) {
+                // The native library is loaded lazily; no-op when Irodori was never used.
+            }
+        }
         super.onDestroy()
     }
 
