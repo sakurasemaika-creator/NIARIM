@@ -117,6 +117,14 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             _message = '音声モデルをダウンロードしています。';
           });
         },
+        onProfileGeneration: () {
+          if (!mounted) return;
+          setState(() {
+            _receivedBytes = 0;
+            _totalBytes = 0;
+            _message = '固定音声プロファイルを生成しています。端末内で処理中です。';
+          });
+        },
       );
       final size = await profile.length();
       if (!mounted) return;
