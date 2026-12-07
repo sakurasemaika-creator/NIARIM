@@ -1,0 +1,103 @@
+name: Irodori Android release/R8 smoke build
+
+on:
+  push:
+    branches:
+      - dev_branch
+    paths:
+      - ".github/workflows/irodori-release-r8-smoke.yml"
+      - "android/app/src/main/**"
+      - "android/app/build.gradle.kts"
+      - "android/app/proguard-rules.pro"
+      - "android/third_party/speech.cpp"
+      - ".gitmodules"
+      - "lib/services/irodori_tts_service.dart"
+      - "lib/screens/settings/irodori_voice_setup_screen.dart"
+      - "lib/screens/timeline/timeline_screen.dart"
+      - "tool/prepare_irodori_release_profile.dart"
+      - "test/irodori_tts_service_test.dart"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: irodori-release-r8-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout NIARIM and recursive submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: false
+
+      - name: Resolve Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Verify release build fails closed without the private voice profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROFILE="android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf"
+          if [ -e "$PROFILE" ]; then
+            echo "A private voice profile unexpectedly exists in the clean CI checkout."
+            exit 1
+          fi
+          set +e
+          OUTPUT="$(flutter build apk --release --no-pub 2>&1)"
+          STATUS=$?
+          set -e
+          if [ "$STATUS" -eq 0 ]; then
+            echo "Release build unexpectedly succeeded without the owner's voice profile."
+            exit 1
+          fi
+          if ! grep -F "The fixed Irodori voice profile is missing." <<<"$OUTPUT"; then
+            printf '%s\n' "$OUTPUT"
+            echo "Release build failed for a reason other than the intended private-profile guard."
+            exit 1
+          fi
+          echo "PASS: release packaging refuses to proceed without the private GGUF profile."
+
+      - name: Create an ephemeral GGUF-header fixture and CI-only signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROFILE="android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf"
+          mkdir -p "$(dirname "$PROFILE")"
+          # A header-only fixture is sufficient to exercise Gradle/R8 packaging.
+          # It is never uploaded, published, or used for inference.
+          printf 'GGUFNIARIM-RELEASE-SMOKE-ONLY' > "$PROFILE"
+          KEYSTORE="$RUNNER_TEMP/niarim-release-smoke.jks"
+          PASSWORD="niarim-ci-smoke-only"
+          keytool -genkeypair -noprompt             -keystore "$KEYSTORE"             -storetype JKS             -storepass "$PASSWORD"             -keypass "$PASSWORD"             -alias niarim_upload             -keyalg RSA             -keysize 2048             -validity 2             -dname "CN=NIARIM CI Release Smoke Only"
+          echo "NIARIM_UPLOAD_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "NIARIM_UPLOAD_STORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build signed Android ARM64 release APK with R8 enabled
+        run: flutter build apk --release --no-pub --target-platform android-arm64
+
+      - name: Confirm the smoke fixture and signing key are not retained
+        if: always()
+        shell: bash
+        run: |
+          rm -f android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf
+          rm -f "$RUNNER_TEMP/niarim-release-smoke.jks"
+          echo "The smoke APK is intentionally not uploaded as a release artifact."
