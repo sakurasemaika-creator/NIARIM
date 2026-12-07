@@ -1,0 +1,173 @@
+import 'dart:io';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+
+/// On-device Irodori-TTS v4.1 Small-MF service. Only one developer-owned
+/// fixed voice profile is supported; user voice registration is not exposed.
+class IrodoriTtsService {
+  IrodoriTtsService._();
+  static final IrodoriTtsService instance = IrodoriTtsService._();
+  static const MethodChannel _channel = MethodChannel('com.niarim.niarim/irodori_tts');
+
+  static const String modelFileName = 'Irodori-TTS-866M-MF-v4.1-Q8_0.gguf';
+  static const int modelSizeBytes = 1207133984;
+  static const String modelSha256 = '2d161b0bbcd74f906f6b07e03d031075f8ae916db1b8bd4daf16cb37b451086a';
+  static const String modelUrl = 'https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF/resolve/main/$modelFileName?download=true';
+  static const String voiceFileName = 'niarim_fixed_voice.voice.gguf';
+
+  bool _loaded = false;
+  Future<void>? _loadInProgress;
+
+  Future<Directory> _directory() async {
+    final support = await getApplicationSupportDirectory();
+    final directory = Directory('${support.path}/niarim_tts');
+    await directory.create(recursive: true);
+    return directory;
+  }
+  Future<File> get modelFile async => File('${(await _directory()).path}/$modelFileName');
+  Future<File> get voiceProfileFile async => File('${(await _directory()).path}/$voiceFileName');
+
+  Future<String> runtimeInfo() async =>
+      await _channel.invokeMethod<String>('runtimeInfo') ?? 'unknown';
+
+  Future<File> ensureModelDownloaded({
+    void Function(int receivedBytes, int totalBytes)? onProgress,
+  }) async {
+    final file = await modelFile;
+    final marker = File('${file.path}.sha256');
+    if (await file.exists() && await file.length() == modelSizeBytes) {
+      if (await marker.exists() && (await marker.readAsString()).trim() == modelSha256) return file;
+      final existingHash = await sha256.bind(file.openRead()).first;
+      if (existingHash.toString() == modelSha256) {
+        await marker.writeAsString(modelSha256, flush: true);
+        return file;
+      }
+      await file.delete();
+      if (await marker.exists()) await marker.delete();
+    }
+
+    final temporary = File('${file.path}.download');
+    if (await temporary.exists()) await temporary.delete();
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 30)
+      ..idleTimeout = const Duration(seconds: 60)
+      ..autoUncompress = false;
+    IOSink? sink;
+    try {
+      final uri = Uri.parse(modelUrl);
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/octet-stream');
+      request.headers.set(HttpHeaders.userAgentHeader, 'NIARIM-Irodori-TTS/1.0');
+      final response = await request.close();
+      if (response.statusCode != HttpStatus.ok) {
+        throw HttpException('Irodori model download returned HTTP ${response.statusCode}.', uri: uri);
+      }
+      final total = response.contentLength > 0 ? response.contentLength : modelSizeBytes;
+      if (total != modelSizeBytes) throw const FormatException('Unexpected Irodori model file size.');
+
+      sink = temporary.openWrite();
+      final digestSink = AccumulatorSink<Digest>();
+      final digestInput = sha256.startChunkedConversion(digestSink);
+      var received = 0;
+      await for (final chunk in response) {
+        received += chunk.length;
+        if (received > modelSizeBytes) throw const FormatException('Irodori model is larger than expected.');
+        sink.add(chunk);
+        digestInput.add(chunk);
+        onProgress?.call(received, modelSizeBytes);
+      }
+      digestInput.close();
+      await sink.flush();
+      await sink.close();
+      sink = null;
+      if (received != modelSizeBytes || digestSink.events.single.toString() != modelSha256) {
+        throw const FormatException('Irodori model SHA-256 verification failed.');
+      }
+      if (await file.exists()) await file.delete();
+      await temporary.rename(file.path);
+      await marker.writeAsString(modelSha256, flush: true);
+      return file;
+    } catch (_) {
+      await sink?.close();
+      if (await temporary.exists()) await temporary.delete();
+      rethrow;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Debug-only helper to provision the fixed voice using the app owner's WAV.
+  /// It is not available to ordinary users or in release builds.
+  Future<File> prepareFixedVoiceProfileFromReference(File referenceWav, {int threads = 2}) async {
+    if (!kDebugMode) throw UnsupportedError('Voice provisioning is disabled in release builds.');
+    if (!await referenceWav.exists() || await referenceWav.length() <= 44) {
+      throw ArgumentError.value(referenceWav.path, 'referenceWav');
+    }
+    final model = await ensureModelDownloaded();
+    final directory = await _directory();
+    final privateReference = File('${directory.path}/voice_reference.wav');
+    await referenceWav.copy(privateReference.path);
+    final profile = await voiceProfileFile;
+    final generated = await _channel.invokeMethod<String>('prepareVoiceProfile', {
+      'modelPath': model.path,
+      'referenceWavPath': privateReference.path,
+      'voicePath': profile.path,
+      'threads': threads.clamp(1, 16),
+    });
+    if (generated != profile.path || !await profile.exists() || await profile.length() <= 0) {
+      throw StateError('Irodori fixed voice profile was not created.');
+    }
+    return profile;
+  }
+
+  Future<void> load({int threads = 2, void Function(int, int)? onDownloadProgress}) async {
+    if (_loaded) return;
+    final pending = _loadInProgress;
+    if (pending != null) { await pending; return; }
+    final operation = _loadInternal(threads, onDownloadProgress);
+    _loadInProgress = operation;
+    try { await operation; } finally { _loadInProgress = null; }
+  }
+
+  Future<void> _loadInternal(int threads, void Function(int, int)? onProgress) async {
+    final model = await ensureModelDownloaded(onProgress: onProgress);
+    final voice = await voiceProfileFile;
+    if (!await voice.exists() || await voice.length() <= 0) {
+      throw StateError('The NIARIM fixed voice profile has not been provisioned.');
+    }
+    await _channel.invokeMethod<bool>('loadModel', {
+      'modelPath': model.path,
+      'voicePath': voice.path,
+      'threads': threads.clamp(1, 16),
+    });
+    _loaded = true;
+  }
+
+  Future<File> synthesizeToFile({required String text, double speed = 1.0, int steps = 4}) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) throw ArgumentError.value(text, 'text');
+    if (trimmed.length > 3500) throw ArgumentError('Text is too long.');
+    await load();
+    final directory = await _directory();
+    final output = File('${directory.path}/speech_${DateTime.now().microsecondsSinceEpoch}.wav');
+    final path = await _channel.invokeMethod<String>('synthesizeToFile', {
+      'text': trimmed,
+      'outputPath': output.path,
+      'speed': speed.clamp(0.25, 4.0),
+      'steps': steps.clamp(1, 16),
+    });
+    final file = File(path ?? output.path);
+    if (!await file.exists() || await file.length() <= 44) {
+      throw StateError('Irodori-TTS did not create a valid WAV file.');
+    }
+    return file;
+  }
+
+  Future<void> unload() async {
+    if (!_loaded) return;
+    await _channel.invokeMethod<bool>('unloadModel');
+    _loaded = false;
+  }
+}
