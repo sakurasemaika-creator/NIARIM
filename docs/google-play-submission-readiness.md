@@ -38,6 +38,7 @@ These automated tests use local services and do not establish that the productio
 | Contains ads | **Yes** — NIARIM integrates Google AdMob. |
 | App access | Provide reviewer instructions and a working test account for any sign-in-only feature that reviewers need to inspect. Never place the owner's real credentials in public materials. |
 | Data safety | Complete it from the actual SDK and backend data inventory. Review AdMob, Google Sign-In, Firebase Cloud Messaging, YouTube API and NIARIM server flows. Do not copy answers from this checklist or infer the form solely from the privacy policy. |
+| Data deletion section | **Yes, a request mechanism exists.** Complete the Play Console deletion questions and enter the external account-deletion URL above. Disclose the actual deletion process and any narrow retention exceptions; do not describe a queued request as instant deletion. |
 | Content rating | Complete the current questionnaire using the app's actual drawing, animation, and user-generated-content/community features. |
 | Target audience | Select the actual intended age groups and satisfy any child/family policies triggered by that choice. The privacy-policy wording alone does not determine this field. |
 | Subscriptions | Verify product IDs, base plans, regional prices, billing periods, grace/account-hold settings, and disclosures against the live Play Console catalogue. |
