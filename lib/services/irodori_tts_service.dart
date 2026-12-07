@@ -213,6 +213,11 @@ class IrodoriTtsService {
         privateReferences.add(copy);
       }
 
+      // A model already loaded for timeline synthesis holds the old voice
+      // profile in native memory. Release it before replacing the on-disk
+      // profile so the next synthesis loads the newly generated voice.
+      await unload();
+
       final generated = await _channel.invokeMethod<String>(
         'prepareVoiceProfile',
         {
@@ -318,6 +323,11 @@ class IrodoriTtsService {
   }
 
   Future<void> unload() async {
+    // Do not free the native model while an asynchronous load is still
+    // completing. The JNI side serializes model work, but this also keeps
+    // Dart's loaded-state flag deterministic.
+    final pending = _loadInProgress;
+    if (pending != null) await pending;
     if (!_loaded) return;
     await _channel.invokeMethod<bool>('unloadModel');
     _loaded = false;
