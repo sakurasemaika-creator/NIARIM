@@ -168,6 +168,7 @@ class IrodoriTtsService {
     List<File> referenceWavs, {
     int threads = 2,
     void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+    void Function()? onProfileGeneration,
   }) async {
     if (!kDebugMode) {
       throw UnsupportedError('Voice provisioning is disabled in release builds.');
@@ -217,6 +218,7 @@ class IrodoriTtsService {
       // profile in native memory. Release it before replacing the on-disk
       // profile so the next synthesis loads the newly generated voice.
       await unload();
+      onProfileGeneration?.call();
 
       final generated = await _channel.invokeMethod<String>(
         'prepareVoiceProfile',
