@@ -63,11 +63,11 @@ export async function publicWorksById(
   return found;
 }
 
-/** A work of a ranking and its score (bookmarks in the window, or all
- * bookmarks for the all-time list). */
+/** A work of a ranking and its score (period bookmarks, all-time bookmarks,
+ * or all-time reposts). */
 export interface RankingEntry { work: WorkItem; score: number }
 
-/** Where a ranking is read from: the all-time list or a calendar window. */
+/** Where a ranking is read from: all-time bookmarks, all-time reposts, or a calendar window. */
 export type RankingSource =
   | { kind: "all" }
   | { kind: "reposts" }
