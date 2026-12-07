@@ -8,8 +8,8 @@ import { recentlyHiddenWorkIds } from "./recentHides";
 import type { WorkItem } from "./types";
 
 /**
- * The four Work Plaza listing indexes whose entries are WORK items (and the
- * period bookmark scores on the ranking index).
+ * The four Work Plaza listing indexes. The ranking index holds all-time bookmark
+ * WORK items plus compact period-bookmark and all-time repost score items.
  *
  * An index entry is rewritten whenever a projected attribute of its item
  * changes. With every attribute projected (ALL), one bookmark rewrote the
@@ -41,8 +41,9 @@ export interface PlazaIndexSpec {
 }
 
 export const PLAZA_INDEXES = {
-  /** Bookmark ranking: all-time (`BOOKMARK_RANKING`, WORK items) and the
-   * calendar periods (`BOOKMARK_PERIOD#…`, BOOKMARK_PERIOD_SCORE items). The
+  /** Bookmark/repost ranking: all-time bookmarks (`BOOKMARK_RANKING`, WORK items),
+   * period bookmarks (`BOOKMARK_PERIOD#…`) and all-time reposts
+   * (`REPOST_RANKING`, REPOST_RANKING_SCORE items). The
    * ranking re-reads each work from the table with strong consistency. */
   ranking: {
     lean: "GSI2Lean", legacy: "GSI2",
@@ -83,7 +84,7 @@ export type PlazaIndex = keyof typeof PLAZA_INDEXES;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type TableItem = Record<string, any>;
 
-/** Entries are WORK items, and on the ranking index also period scores. */
+/** Entries are WORK items, and the ranking index also holds compact score items. */
 type IndexSource = Omit<WorkItem, "itemType"> & { itemType: string; score: number };
 type EntryAttribute<K extends PlazaIndex> =
   | (typeof PLAZA_INDEXES)[K]["attributes"][number]
