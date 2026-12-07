@@ -62,9 +62,19 @@ class IrodoriTtsService {
       if (installedPath == null || installedPath.isEmpty) return false;
       _voiceProfilePath = installedPath;
       file = File(installedPath);
-      return _isValidVoiceProfile(file);
+      return await _isValidVoiceProfile(file);
     } catch (_) {
       // Builds without the private voice profile keep using system TTS.
+      return false;
+    }
+  }
+
+  /// Check the already-created private profile without requiring free RAM
+  /// for model inference. Exporting a profile does not load the TTS model.
+  Future<bool> hasStoredFixedVoiceProfile() async {
+    try {
+      return await _isValidVoiceProfile(await voiceProfileFile);
+    } catch (_) {
       return false;
     }
   }

@@ -38,7 +38,10 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
     var ready = false;
     try {
       supported = await _service.isRuntimeSupported();
-      if (supported) ready = await _service.hasFixedVoiceProfile();
+      // Exporting an existing profile only reads a private GGUF file and
+      // must remain possible even when the device is temporarily memory-tight.
+      ready = await _service.hasStoredFixedVoiceProfile();
+      if (supported && !ready) ready = await _service.hasFixedVoiceProfile();
     } catch (_) {
       // Keep the developer page usable as a diagnostic even if native code
       // cannot be loaded; the status remains unavailable and setup is disabled.
