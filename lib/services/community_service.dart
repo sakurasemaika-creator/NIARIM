@@ -1761,7 +1761,7 @@ class CommunityService extends ChangeNotifier {
     if (client == null) return false;
     final revision = _accountRevision;
     final me = _currentUserId;
-    final authors = {..._favoriteAuthorIds, if (me != null) me};
+    final authors = {..._favoriteAuthorIds, ?me};
     try {
       ApiFeedChanges? changes;
       if (authors.isNotEmpty) {
