@@ -8,10 +8,6 @@
         </intent>
     </queries>
     <application
-        <!-- FCM must not create an installation/token until the user opts in. -->
-        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
-        <!-- No Firebase Analytics collection is used by NIARIM. Keep it disabled. -->
-        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
     android:label="@string/app_name"
     android:name="${applicationName}"
     android:icon="@mipmap/ic_launcher"
@@ -21,6 +17,10 @@
     android:usesCleartextTraffic="false"
     android:networkSecurityConfig="@xml/network_security_config"
   >
+        <!-- FCM must not create an installation/token until the user opts in. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <!-- NIARIM does not use Firebase Analytics collection. -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
         <service
             android:name="io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService"
             tools:node="remove" />
