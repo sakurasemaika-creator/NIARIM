@@ -12554,4 +12554,138 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => 'オンライン版のプライバシーポリシーを開く';
+
+  @override
+  String get irodoriProfileExportTitle => '声プロファイルの公開範囲を確認';
+
+  @override
+  String get irodoriProfileExportBody =>
+      'このファイルには、所有者本人の声を再現するための固定音声プロファイルが含まれます。ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声で音声を生成できます。\n\n公開版APK/AABに組み込むと、アプリの配布パッケージから抽出でき、すべての利用者へ配布したことになります。本人が公開配布を明示的に許可している場合に限り、公開版へ含めてください。個人利用のみにする場合はキャンセルし、公開版には組み込まないでください。\n\nモデルの利用指針に従い、本人の明示的な同意がない声のなりすまし、誤認を招くディープフェイクや偽情報の生成には使用しないでください。';
+
+  @override
+  String get irodoriProfileExportConfirm => '理解して続行';
+
+  @override
+  String get irodoriDevOnlyNotice => 'この画面は開発者用ビルドでのみ利用できます。';
+
+  @override
+  String get irodoriSetupTitle => 'Irodori音声設定（開発者用）';
+
+  @override
+  String get irodoriIntroOwnerOnly =>
+      'NIARIMで使う固定音声を、所有者本人の録音から作成します。一般ユーザー向けの音声登録機能ではありません。';
+
+  @override
+  String get irodoriIntroWavSpec =>
+      '同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。16/24/32-bit PCMまたは32-bit floatの標準RIFF/WAVEに対応し、サンプルレートは問いません。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。形式・ヘッダー・再生時間はモデルのダウンロード前に検査し、不正なWAVは拒否します。文字起こしデータは不要です。';
+
+  @override
+  String get irodoriIntroPrivacy =>
+      '元のWAVは変更せず、アプリ内の非公開領域へ一時コピーして処理後に削除します。音声モデルとプロファイルは端末内に保存され、GitHubへ送信されません。';
+
+  @override
+  String get irodoriDeviceStatusTitle => '端末の対応状況';
+
+  @override
+  String get irodoriDeviceSupported => 'ARM64・メモリ条件を満たしています。';
+
+  @override
+  String get irodoriDeviceUnsupported => 'この端末ではIrodoriのプロファイル作成を利用できません。';
+
+  @override
+  String get irodoriProfileTitle => '固定音声プロファイル';
+
+  @override
+  String get irodoriProfileReady => '作成済み。タイムラインの読み上げで利用できます。';
+
+  @override
+  String get irodoriProfileNotReady => '未作成';
+
+  @override
+  String get irodoriExportButton => '固定音声プロファイルを書き出す（リリース用）';
+
+  @override
+  String get irodoriPickReferencesButton => '参照WAVを選択';
+
+  @override
+  String irodoriSelectedSummary(
+    int count,
+    int max,
+    String duration,
+    int maxSeconds,
+  ) {
+    return '選択中: $count/$max ファイル · 合計 $duration / $maxSeconds秒';
+  }
+
+  @override
+  String irodoriDurationSeconds(String seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String get irodoriCreateButton => '固定音声プロファイルを作成';
+
+  @override
+  String get irodoriCreatingButton => 'プロファイルを作成中…';
+
+  @override
+  String irodoriDownloadProgress(int percent) {
+    return '音声モデルのダウンロード: $percent%';
+  }
+
+  @override
+  String irodoriTooManyReferences(int max) {
+    return '一度に選べる参照音声は最大$maxファイルです。';
+  }
+
+  @override
+  String get irodoriNoReferenceSelected => '参照音声が選択されていません。';
+
+  @override
+  String irodoriReferencesSelected(int count) {
+    return '$count個のWAVを選択しました。';
+  }
+
+  @override
+  String irodoriPickFailed(String error) {
+    return 'WAVを選択できませんでした: $error';
+  }
+
+  @override
+  String get irodoriCheckingModel => '音声モデルを確認しています。';
+
+  @override
+  String get irodoriDownloadingModel => '音声モデルをダウンロードしています。';
+
+  @override
+  String get irodoriGeneratingProfile => '固定音声プロファイルを生成しています。端末内で処理中です。';
+
+  @override
+  String irodoriProfileCreated(String size) {
+    return '固定音声プロファイルを端末内に作成しました（$size MB）。';
+  }
+
+  @override
+  String irodoriCreateFailed(String error) {
+    return '音声プロファイルを作成できませんでした: $error';
+  }
+
+  @override
+  String get irodoriChooseSaveDestination => '保存先を選択してください。';
+
+  @override
+  String get irodoriExportCancelled => '書き出しをキャンセルしました。';
+
+  @override
+  String irodoriProfileExported(String size) {
+    return '音声プロファイルを書き出しました（$size MB）。リリース用ビルドに組み込むときに使用します。';
+  }
+
+  @override
+  String irodoriExportFailed(String error) {
+    return '音声プロファイルを書き出せませんでした: $error';
+  }
+
+  @override
+  String get irodoriRefreshStatus => '状態を再確認';
 }

@@ -652,7 +652,7 @@
   "helpLayerFolderTitle": "Layer folders",
   "helpLayerFolderDesc": "Lets you organize several layers into a folder. Keeps the layer panel manageable even in illustrations with many parts. Clipping can’t cross folder boundaries, so if you use clipping, keep the relevant layers in the same folder.",
   "helpSelectionLayerTitle": "Selection layer",
-  "helpSelectionLayerDesc": "The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ⋮ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ⋮ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.",
+  "helpSelectionLayerDesc": "The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ︙ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ︙ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.",
   "helpLayerMultiSelectTitle": "Multi-selecting and bulk layer actions",
   "helpLayerMultiSelectDesc": "Selection mode in the layer panel lets you check off several layers at once to merge or bulk-delete them. Merging only works between normal, autofill-lineart, and autofill layers (common layers, folders, and timeline materials can’t be merged).",
   "helpDrawingAreaTitle": "Drawing area",
@@ -733,7 +733,7 @@
   "tipsCommonLayerFolderTitle": "Common layers + folders to reuse across episodes",
   "tipsCommonLayerFolderDesc": "For a logo or credit text used in every episode of a series, turn it into a common layer and keep it organized in a folder — makes it easy to handle when copying it into a new episode’s project.",
   "tipsSelectionLayerTitle": "Redraw the selection itself on the selection layer",
-  "tipsSelectionLayerDesc": "The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ⋮ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ⋮ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.",
+  "tipsSelectionLayerDesc": "The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ︙ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ︙ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.",
   "tipsStrokeDecayFadeTitle": "Stroke decay + fade for a brush-pen feel",
   "tipsStrokeDecayFadeDesc": "In the brush settings, Fade sets the opacity and distance at the start and end of a stroke, and Taper (entry and exit) sets the width and distance there, each separately. Combine them with stroke decay to fade only the start, draw out only a long thin exit, or make the two ends asymmetric for expressive calligraphy- and ink-brush strokes.",
   "tipsColorMixingFadeTitle": "Color mixing + fade for a paint-like blend",
@@ -2210,7 +2210,7 @@
   "layerPanelCopySuffix": "{name} copy",
   "layerCopiedNotice": "Layer copied. Swipe down to paste it",
   "layerPastedNotice": "Layer pasted",
-  "layerCopyFailedNotice": "Couldn't copy the layer",
+  "layerCopyFailedNotice": "Couldn’t copy the layer",
   "layerPasteEmptyNotice": "No copied layer to paste",
   "layerPanelTwoFingerSwipeHint": "Swipe a layer up with two fingers to copy it, down to paste it",
   "@layerPanelCopySuffix": {
@@ -4610,5 +4610,119 @@
   "filterSelectionTargetNote": "The selection itself is the target. Only filters that reshape it are shown. Filters that only change colours, or draw onto a new layer, do nothing to a selection, so they are hidden.",
   "filterNotForSelection": "This filter cannot be used on the selection itself. Choose a filter that reshapes it, such as a blur, a warp, or pixel art.",
   "layerPanelMenuSelectionFromLayer": "Make selection from layer",
-  "privacyPolicyOnlineLink": "Open the online privacy policy"
+  "privacyPolicyOnlineLink": "Open the online privacy policy",
+  "irodoriProfileExportTitle": "Check the sharing scope of the voice profile",
+  "irodoriProfileExportBody": "This file contains a fixed voice profile that reproduces the owner’s own voice. Anyone who receives it can generate speech in the same voice by combining it with the matching Irodori-TTS model.\n\nIf you include it in a public APK/AAB, it can be extracted from the distributed package, which means it will have been distributed to every user. Include it in a public build only when the owner has explicitly allowed public distribution. For personal use only, cancel and do not include it in a public build.\n\nFollow the model’s usage guidelines, and do not use it to impersonate a voice without the person’s explicit consent, or to create misleading deepfakes or false information.",
+  "irodoriProfileExportConfirm": "I understand, continue",
+  "irodoriDevOnlyNotice": "This screen is only available in developer builds.",
+  "irodoriSetupTitle": "Irodori voice setup (developer)",
+  "irodoriIntroOwnerOnly": "Create the fixed voice NIARIM uses from the owner’s own recordings. This is not a voice registration feature for general users.",
+  "irodoriIntroWavSpec": "Choose WAV files from the same speaker, with little noise, background music, silence, or clipping. Standard RIFF/WAVE files are supported: 16/24/32-bit PCM or 32-bit float, at any sample rate. Start with several short recordings adding up to about 30 seconds. Up to 120 seconds in total, and up to 32 files. Format, headers, and playback length are checked before the model downloads, and invalid WAV files are rejected. No transcription data is needed.",
+  "irodoriIntroPrivacy": "Your original WAV files are not changed. They are copied temporarily to a private area inside the app and deleted after processing. The voice model and profile are stored on the device and are not sent to GitHub.",
+  "irodoriDeviceStatusTitle": "Device support",
+  "irodoriDeviceSupported": "Meets the ARM64 and memory requirements.",
+  "irodoriDeviceUnsupported": "This device cannot create Irodori profiles.",
+  "irodoriProfileTitle": "Fixed voice profile",
+  "irodoriProfileReady": "Created. It can be used for timeline narration.",
+  "irodoriProfileNotReady": "Not created yet",
+  "irodoriExportButton": "Export the fixed voice profile (for release)",
+  "irodoriPickReferencesButton": "Choose reference WAV files",
+  "irodoriSelectedSummary": "Selected: {count}/{max} files · Total {duration} / {maxSeconds} s",
+  "@irodoriSelectedSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "maxSeconds": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriDurationSeconds": "{seconds} s",
+  "@irodoriDurationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCreateButton": "Create the fixed voice profile",
+  "irodoriCreatingButton": "Creating profile…",
+  "irodoriDownloadProgress": "Downloading voice model: {percent}%",
+  "@irodoriDownloadProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriTooManyReferences": "You can choose up to {max} reference audio files at a time.",
+  "@irodoriTooManyReferences": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriNoReferenceSelected": "No reference audio selected.",
+  "irodoriReferencesSelected": "Selected {count} WAV files.",
+  "@irodoriReferencesSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriPickFailed": "Couldn’t choose WAV files: {error}",
+  "@irodoriPickFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCheckingModel": "Checking the voice model.",
+  "irodoriDownloadingModel": "Downloading the voice model.",
+  "irodoriGeneratingProfile": "Generating the fixed voice profile. Processing on this device.",
+  "irodoriProfileCreated": "Created the fixed voice profile on this device ({size} MB).",
+  "@irodoriProfileCreated": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCreateFailed": "Couldn’t create the voice profile: {error}",
+  "@irodoriCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriChooseSaveDestination": "Choose where to save it.",
+  "irodoriExportCancelled": "Export cancelled.",
+  "irodoriProfileExported": "Exported the voice profile ({size} MB). Use it when assembling a release build.",
+  "@irodoriProfileExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriExportFailed": "Couldn’t export the voice profile: {error}",
+  "@irodoriExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriRefreshStatus": "Check status again"
 }

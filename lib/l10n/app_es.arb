@@ -645,7 +645,7 @@
   "helpLayerFolderTitle": "Carpetas de capas",
   "helpLayerFolderDesc": "Permite organizar varias capas en una carpeta. Mantiene el panel de capas manejable incluso en ilustraciones con muchas partes. El recorte no puede cruzar los límites de las carpetas, así que si lo usas, mantén las capas relevantes en la misma carpeta.",
   "helpSelectionLayerTitle": "Capa de selección",
-  "helpSelectionLayerDesc": "La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ⋮ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ⋮ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.",
+  "helpSelectionLayerDesc": "La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ︙ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ︙ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.",
   "helpLayerMultiSelectTitle": "Selección múltiple y acciones masivas de capas",
   "helpLayerMultiSelectDesc": "El modo de selección del panel de capas permite marcar varias capas a la vez para fusionarlas o eliminarlas en bloque. La fusión solo funciona entre capas normales, de línea de relleno automático y de relleno automático (las capas comunes, carpetas y materiales de línea de tiempo no se pueden fusionar).",
   "helpDrawingAreaTitle": "Área de dibujo",
@@ -726,7 +726,7 @@
   "tipsCommonLayerFolderTitle": "Capas comunes + carpetas para reutilizar entre episodios",
   "tipsCommonLayerFolderDesc": "Para un logo o los créditos usados en todos los episodios de una serie, conviértelo en capa común y mantenlo organizado en una carpeta; así es fácil de manejar al copiarlo al proyecto de un episodio nuevo.",
   "tipsSelectionLayerTitle": "Redibuja la propia selección en la capa de selección",
-  "tipsSelectionLayerDesc": "La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ⋮ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ⋮ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.",
+  "tipsSelectionLayerDesc": "La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ︙ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ︙ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.",
   "tipsStrokeDecayFadeTitle": "Atenuación del trazo + desvanecido para un aire de pincel caligráfico",
   "tipsStrokeDecayFadeDesc": "En los ajustes del pincel, el Desvanecido ajusta la opacidad y la distancia al inicio y al final del trazo, y el Afinado (entrada y salida), el grosor y la distancia, cada uno por separado. Combínalos con la atenuación del trazo para desvanecer solo el inicio, alargar solo una salida fina o hacer ambos extremos asimétricos y conseguir trazos expresivos de caligrafía o tinta.",
   "tipsColorMixingFadeTitle": "Mezcla de color + desvanecido para un mezclado tipo pintura",
@@ -4558,5 +4558,119 @@
   "filterSelectionTargetNote": "El objetivo es la propia selección. Solo se muestran los filtros que le cambian la forma. Los que solo cambian los colores o dibujan en una capa nueva no afectan a una selección, así que están ocultos.",
   "filterNotForSelection": "Este filtro no se puede usar en la propia selección. Elige un filtro que le cambie la forma, como un desenfoque, una deformación o el arte de píxeles.",
   "layerPanelMenuSelectionFromLayer": "Crear selección desde la capa",
-  "privacyPolicyOnlineLink": "Abrir la política de privacidad en línea"
+  "privacyPolicyOnlineLink": "Abrir la política de privacidad en línea",
+  "irodoriProfileExportTitle": "Comprueba el alcance de publicación del perfil de voz",
+  "irodoriProfileExportBody": "Este archivo contiene un perfil de voz fijo que reproduce la voz del propietario. Quien lo reciba podrá generar audio con esa misma voz combinándolo con el modelo Irodori-TTS correspondiente.\n\nSi lo incluyes en un APK/AAB público, podrá extraerse del paquete distribuido, lo que significa que se habrá distribuido a todos los usuarios. Inclúyelo en una versión pública solo cuando el propietario haya permitido explícitamente la distribución pública. Para uso personal, cancela y no lo incluyas en una versión pública.\n\nSigue las directrices de uso del modelo y no lo uses para suplantar una voz sin el consentimiento explícito de la persona, ni para crear ultrafalsos engañosos o información falsa.",
+  "irodoriProfileExportConfirm": "Lo entiendo, continuar",
+  "irodoriDevOnlyNotice": "Esta pantalla solo está disponible en las compilaciones para desarrolladores.",
+  "irodoriSetupTitle": "Configuración de voz de Irodori (desarrollador)",
+  "irodoriIntroOwnerOnly": "Crea la voz fija que usa NIARIM a partir de las grabaciones del propietario. No es una función de registro de voz para usuarios generales.",
+  "irodoriIntroWavSpec": "Elige archivos WAV del mismo hablante, con poco ruido, música de fondo, silencio o saturación. Se admiten archivos RIFF/WAVE estándar: PCM de 16/24/32 bits o float de 32 bits, con cualquier frecuencia de muestreo. Empieza con varias grabaciones cortas que sumen unos 30 segundos. Hasta 120 segundos en total y hasta 32 archivos. El formato, las cabeceras y la duración se comprueban antes de descargar el modelo, y los archivos WAV no válidos se rechazan. No se necesitan datos de transcripción.",
+  "irodoriIntroPrivacy": "Tus archivos WAV originales no se modifican. Se copian temporalmente a un área privada de la aplicación y se eliminan tras el procesamiento. El modelo de voz y el perfil se guardan en el dispositivo y no se envían a GitHub.",
+  "irodoriDeviceStatusTitle": "Compatibilidad del dispositivo",
+  "irodoriDeviceSupported": "Cumple los requisitos de ARM64 y memoria.",
+  "irodoriDeviceUnsupported": "Este dispositivo no puede crear perfiles de Irodori.",
+  "irodoriProfileTitle": "Perfil de voz fijo",
+  "irodoriProfileReady": "Creado. Se puede usar para la narración de la línea de tiempo.",
+  "irodoriProfileNotReady": "Aún no creado",
+  "irodoriExportButton": "Exportar el perfil de voz fijo (para la versión pública)",
+  "irodoriPickReferencesButton": "Elegir archivos WAV de referencia",
+  "irodoriSelectedSummary": "Seleccionados: {count}/{max} archivos · Total {duration} / {maxSeconds} s",
+  "@irodoriSelectedSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "maxSeconds": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriDurationSeconds": "{seconds} s",
+  "@irodoriDurationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCreateButton": "Crear el perfil de voz fijo",
+  "irodoriCreatingButton": "Creando el perfil…",
+  "irodoriDownloadProgress": "Descargando el modelo de voz: {percent} %",
+  "@irodoriDownloadProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriTooManyReferences": "Puedes elegir hasta {max} archivos de audio de referencia a la vez.",
+  "@irodoriTooManyReferences": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriNoReferenceSelected": "No hay ningún audio de referencia seleccionado.",
+  "irodoriReferencesSelected": "Se seleccionaron {count} archivos WAV.",
+  "@irodoriReferencesSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriPickFailed": "No se pudieron elegir los archivos WAV: {error}",
+  "@irodoriPickFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCheckingModel": "Comprobando el modelo de voz.",
+  "irodoriDownloadingModel": "Descargando el modelo de voz.",
+  "irodoriGeneratingProfile": "Generando el perfil de voz fijo. Procesando en este dispositivo.",
+  "irodoriProfileCreated": "Perfil de voz fijo creado en este dispositivo ({size} MB).",
+  "@irodoriProfileCreated": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCreateFailed": "No se pudo crear el perfil de voz: {error}",
+  "@irodoriCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriChooseSaveDestination": "Elige dónde guardarlo.",
+  "irodoriExportCancelled": "Exportación cancelada.",
+  "irodoriProfileExported": "Perfil de voz exportado ({size} MB). Úsalo al preparar una compilación pública.",
+  "@irodoriProfileExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriExportFailed": "No se pudo exportar el perfil de voz: {error}",
+  "@irodoriExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriRefreshStatus": "Volver a comprobar el estado"
 }

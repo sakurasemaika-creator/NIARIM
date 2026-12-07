@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/screens/settings/irodori_voice_setup_screen.dart';
 
 void main() {
@@ -13,6 +14,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('ja'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
@@ -42,9 +46,7 @@ void main() {
     expect(find.textContaining('公開版APK/AAB'), findsOneWidget);
     expect(find.textContaining('すべての利用者'), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(const Key('irodoriProfileExportCancelButton')),
-    );
+    await tester.tap(find.byKey(const Key('irodoriProfileExportCancelButton')));
     await tester.pumpAndSettle();
 
     expect(exportCalls, 0);
@@ -60,6 +62,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('ja'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(

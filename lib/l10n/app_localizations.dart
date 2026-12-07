@@ -21777,6 +21777,221 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'オンライン版のプライバシーポリシーを開く'**
   String get privacyPolicyOnlineLink;
+
+  /// No description provided for @irodoriProfileExportTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'声プロファイルの公開範囲を確認'**
+  String get irodoriProfileExportTitle;
+
+  /// No description provided for @irodoriProfileExportBody.
+  ///
+  /// In ja, this message translates to:
+  /// **'このファイルには、所有者本人の声を再現するための固定音声プロファイルが含まれます。ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声で音声を生成できます。\n\n公開版APK/AABに組み込むと、アプリの配布パッケージから抽出でき、すべての利用者へ配布したことになります。本人が公開配布を明示的に許可している場合に限り、公開版へ含めてください。個人利用のみにする場合はキャンセルし、公開版には組み込まないでください。\n\nモデルの利用指針に従い、本人の明示的な同意がない声のなりすまし、誤認を招くディープフェイクや偽情報の生成には使用しないでください。'**
+  String get irodoriProfileExportBody;
+
+  /// No description provided for @irodoriProfileExportConfirm.
+  ///
+  /// In ja, this message translates to:
+  /// **'理解して続行'**
+  String get irodoriProfileExportConfirm;
+
+  /// No description provided for @irodoriDevOnlyNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'この画面は開発者用ビルドでのみ利用できます。'**
+  String get irodoriDevOnlyNotice;
+
+  /// No description provided for @irodoriSetupTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'Irodori音声設定（開発者用）'**
+  String get irodoriSetupTitle;
+
+  /// No description provided for @irodoriIntroOwnerOnly.
+  ///
+  /// In ja, this message translates to:
+  /// **'NIARIMで使う固定音声を、所有者本人の録音から作成します。一般ユーザー向けの音声登録機能ではありません。'**
+  String get irodoriIntroOwnerOnly;
+
+  /// No description provided for @irodoriIntroWavSpec.
+  ///
+  /// In ja, this message translates to:
+  /// **'同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。16/24/32-bit PCMまたは32-bit floatの標準RIFF/WAVEに対応し、サンプルレートは問いません。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。形式・ヘッダー・再生時間はモデルのダウンロード前に検査し、不正なWAVは拒否します。文字起こしデータは不要です。'**
+  String get irodoriIntroWavSpec;
+
+  /// No description provided for @irodoriIntroPrivacy.
+  ///
+  /// In ja, this message translates to:
+  /// **'元のWAVは変更せず、アプリ内の非公開領域へ一時コピーして処理後に削除します。音声モデルとプロファイルは端末内に保存され、GitHubへ送信されません。'**
+  String get irodoriIntroPrivacy;
+
+  /// No description provided for @irodoriDeviceStatusTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'端末の対応状況'**
+  String get irodoriDeviceStatusTitle;
+
+  /// No description provided for @irodoriDeviceSupported.
+  ///
+  /// In ja, this message translates to:
+  /// **'ARM64・メモリ条件を満たしています。'**
+  String get irodoriDeviceSupported;
+
+  /// No description provided for @irodoriDeviceUnsupported.
+  ///
+  /// In ja, this message translates to:
+  /// **'この端末ではIrodoriのプロファイル作成を利用できません。'**
+  String get irodoriDeviceUnsupported;
+
+  /// No description provided for @irodoriProfileTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'固定音声プロファイル'**
+  String get irodoriProfileTitle;
+
+  /// No description provided for @irodoriProfileReady.
+  ///
+  /// In ja, this message translates to:
+  /// **'作成済み。タイムラインの読み上げで利用できます。'**
+  String get irodoriProfileReady;
+
+  /// No description provided for @irodoriProfileNotReady.
+  ///
+  /// In ja, this message translates to:
+  /// **'未作成'**
+  String get irodoriProfileNotReady;
+
+  /// No description provided for @irodoriExportButton.
+  ///
+  /// In ja, this message translates to:
+  /// **'固定音声プロファイルを書き出す（リリース用）'**
+  String get irodoriExportButton;
+
+  /// No description provided for @irodoriPickReferencesButton.
+  ///
+  /// In ja, this message translates to:
+  /// **'参照WAVを選択'**
+  String get irodoriPickReferencesButton;
+
+  /// No description provided for @irodoriSelectedSummary.
+  ///
+  /// In ja, this message translates to:
+  /// **'選択中: {count}/{max} ファイル · 合計 {duration} / {maxSeconds}秒'**
+  String irodoriSelectedSummary(
+    int count,
+    int max,
+    String duration,
+    int maxSeconds,
+  );
+
+  /// No description provided for @irodoriDurationSeconds.
+  ///
+  /// In ja, this message translates to:
+  /// **'{seconds}秒'**
+  String irodoriDurationSeconds(String seconds);
+
+  /// No description provided for @irodoriCreateButton.
+  ///
+  /// In ja, this message translates to:
+  /// **'固定音声プロファイルを作成'**
+  String get irodoriCreateButton;
+
+  /// No description provided for @irodoriCreatingButton.
+  ///
+  /// In ja, this message translates to:
+  /// **'プロファイルを作成中…'**
+  String get irodoriCreatingButton;
+
+  /// No description provided for @irodoriDownloadProgress.
+  ///
+  /// In ja, this message translates to:
+  /// **'音声モデルのダウンロード: {percent}%'**
+  String irodoriDownloadProgress(int percent);
+
+  /// No description provided for @irodoriTooManyReferences.
+  ///
+  /// In ja, this message translates to:
+  /// **'一度に選べる参照音声は最大{max}ファイルです。'**
+  String irodoriTooManyReferences(int max);
+
+  /// No description provided for @irodoriNoReferenceSelected.
+  ///
+  /// In ja, this message translates to:
+  /// **'参照音声が選択されていません。'**
+  String get irodoriNoReferenceSelected;
+
+  /// No description provided for @irodoriReferencesSelected.
+  ///
+  /// In ja, this message translates to:
+  /// **'{count}個のWAVを選択しました。'**
+  String irodoriReferencesSelected(int count);
+
+  /// No description provided for @irodoriPickFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'WAVを選択できませんでした: {error}'**
+  String irodoriPickFailed(String error);
+
+  /// No description provided for @irodoriCheckingModel.
+  ///
+  /// In ja, this message translates to:
+  /// **'音声モデルを確認しています。'**
+  String get irodoriCheckingModel;
+
+  /// No description provided for @irodoriDownloadingModel.
+  ///
+  /// In ja, this message translates to:
+  /// **'音声モデルをダウンロードしています。'**
+  String get irodoriDownloadingModel;
+
+  /// No description provided for @irodoriGeneratingProfile.
+  ///
+  /// In ja, this message translates to:
+  /// **'固定音声プロファイルを生成しています。端末内で処理中です。'**
+  String get irodoriGeneratingProfile;
+
+  /// No description provided for @irodoriProfileCreated.
+  ///
+  /// In ja, this message translates to:
+  /// **'固定音声プロファイルを端末内に作成しました（{size} MB）。'**
+  String irodoriProfileCreated(String size);
+
+  /// No description provided for @irodoriCreateFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'音声プロファイルを作成できませんでした: {error}'**
+  String irodoriCreateFailed(String error);
+
+  /// No description provided for @irodoriChooseSaveDestination.
+  ///
+  /// In ja, this message translates to:
+  /// **'保存先を選択してください。'**
+  String get irodoriChooseSaveDestination;
+
+  /// No description provided for @irodoriExportCancelled.
+  ///
+  /// In ja, this message translates to:
+  /// **'書き出しをキャンセルしました。'**
+  String get irodoriExportCancelled;
+
+  /// No description provided for @irodoriProfileExported.
+  ///
+  /// In ja, this message translates to:
+  /// **'音声プロファイルを書き出しました（{size} MB）。リリース用ビルドに組み込むときに使用します。'**
+  String irodoriProfileExported(String size);
+
+  /// No description provided for @irodoriExportFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'音声プロファイルを書き出せませんでした: {error}'**
+  String irodoriExportFailed(String error);
+
+  /// No description provided for @irodoriRefreshStatus.
+  ///
+  /// In ja, this message translates to:
+  /// **'状態を再確認'**
+  String get irodoriRefreshStatus;
 }
 
 class _AppLocalizationsDelegate

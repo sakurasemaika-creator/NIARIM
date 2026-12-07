@@ -50,20 +50,50 @@ List<String> _widthProblems(RenderParagraph p) {
   final size = p.textScaler.scale(p.text.style?.fontSize ?? 14);
   final out = <String>[];
   final hangulWidths = <double>{};
-  for (var i = 0; i < text.length; i++) {
+  // ハングルは、語結合子（U+2060）でつないだ字の続きごとに測る。語結合子は
+  // 幅のない見えない字だが、描画エンジンは前の字とひとまとまりに扱い、字だけの
+  // 選択範囲にはそのまとまりの幅の一部（半分）を返す。そのため字ごとに測ると、
+  // 語結合子でつないだ「로그인하면…」の字が半分の幅に見えてしまう。字の続き全体を
+  // 選んでハングルの数で割れば、1字あたりの幅が正しく測れる（字の続きが途中で
+  // 折れても、箱の幅を合計するので同じ）。
+  var i = 0;
+  while (i < text.length) {
     final char = text[i];
     final isHan = _han.hasMatch(char);
     final isHangul = _hangul.hasMatch(char);
-    if (!isHan && !isHangul) continue;
-    final boxes = p.getBoxesForSelection(
-      TextSelection(baseOffset: i, extentOffset: i + 1),
-    );
-    if (boxes.isEmpty) continue;
-    final width = boxes.first.right - boxes.first.left;
-    if (isHan && (width - size).abs() > 0.5) {
-      out.add('«$text»の「$char」の幅が${width.toStringAsFixed(1)}（字の大きさ$size）');
+    if (!isHan && !isHangul) {
+      i++;
+      continue;
     }
-    if (isHangul) hangulWidths.add((width * 2).roundToDouble() / 2);
+    if (isHan) {
+      final boxes = p.getBoxesForSelection(
+        TextSelection(baseOffset: i, extentOffset: i + 1),
+      );
+      if (boxes.isNotEmpty) {
+        final width = boxes.first.right - boxes.first.left;
+        if ((width - size).abs() > 0.5) {
+          out.add('«$text»の「$char」の幅が${width.toStringAsFixed(1)}（字の大きさ$size）');
+        }
+      }
+      i++;
+      continue;
+    }
+    final start = i;
+    var hangulCount = 0;
+    while (i < text.length &&
+        (_hangul.hasMatch(text[i]) || text.codeUnitAt(i) == 0x2060)) {
+      if (_hangul.hasMatch(text[i])) hangulCount++;
+      i++;
+    }
+    final boxes = p.getBoxesForSelection(
+      TextSelection(baseOffset: start, extentOffset: i),
+    );
+    if (boxes.isEmpty || hangulCount == 0) continue;
+    var width = 0.0;
+    for (final box in boxes) {
+      width += box.right - box.left;
+    }
+    hangulWidths.add(((width / hangulCount) * 2).roundToDouble() / 2);
   }
   if (hangulWidths.length > 1) {
     out.add('«$text»のハングルの幅がそろっていない $hangulWidths');

@@ -4,6 +4,7 @@ import '../../../config/font_fallback.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/asset_tags.dart';
 import '../../../widgets/dispose_on_unmount.dart';
+import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/typing_dialog_inset.dart';
 
 /// ブラシ・トーン・スタンプへ分類タグを付け外しするダイアログ。
@@ -122,7 +123,9 @@ Future<void> showAssetTagDialog(
                       context: ctx,
                       builder: (confirmCtx) => AlertDialog(
                         title: Text(l10n.assetTagRemoveAllTitle),
-                        content: Text(l10n.assetTagRemoveAllBody(assetName)),
+                        content: messageText(
+                          l10n.assetTagRemoveAllBody(assetName),
+                        ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(confirmCtx, false),
@@ -130,7 +133,7 @@ Future<void> showAssetTagDialog(
                           ),
                           FilledButton(
                             onPressed: () => Navigator.pop(confirmCtx, true),
-                            child: Text(l10n.assetTagRemoveAllConfirm),
+                            child: messageText(l10n.assetTagRemoveAllConfirm),
                           ),
                         ],
                       ),

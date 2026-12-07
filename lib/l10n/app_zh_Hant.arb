@@ -645,7 +645,7 @@
   "helpLayerFolderTitle": "圖層資料夾",
   "helpLayerFolderDesc": "可以把多個圖層整理到資料夾中的功能。即使是部件較多的插畫，也能讓圖層面板保持清晰易看。剪裁無法跨資料夾套用，如果要使用剪裁，建議把相關圖層放在同一個資料夾內。",
   "helpSelectionLayerTitle": "選取圖層",
-  "helpSelectionLayerDesc": "固定在圖層面板最上方的特殊列，是用來繪製選取範圍本身的圖層。可以用畫筆、橡皮擦或油漆桶對選取工具建立的範圍進行補繪或擦除。點選該列的 ⋮ 選單可以使用「重設選取範圍」和「反轉選取範圍」。只能對其套用會改變選取範圍本身形狀的繪製濾鏡（高斯模糊、鏡頭模糊、魚眼鏡頭、眼鏡斷層、像素畫、馬賽克）。無法從新增選單中新增，只會有一個。其他圖層的 ⋮ 選單中有「從圖層建立選區」，可根據該圖層上已繪製的部分建立選取範圍。",
+  "helpSelectionLayerDesc": "固定在圖層面板最上方的特殊列，是用來繪製選取範圍本身的圖層。可以用畫筆、橡皮擦或油漆桶對選取工具建立的範圍進行補繪或擦除。點選該列的 ︙ 選單可以使用「重設選取範圍」和「反轉選取範圍」。只能對其套用會改變選取範圍本身形狀的繪製濾鏡（高斯模糊、鏡頭模糊、魚眼鏡頭、眼鏡斷層、像素畫、馬賽克）。無法從新增選單中新增，只會有一個。其他圖層的 ︙ 選單中有「從圖層建立選區」，可根據該圖層上已繪製的部分建立選取範圍。",
   "helpLayerMultiSelectTitle": "圖層多選、批次操作",
   "helpLayerMultiSelectDesc": "使用圖層面板的選取模式，可以用勾選框一次選取多個圖層進行合併或批次刪除。合併只能在一般圖層、自動上色用線稿、自動上色圖層之間進行（共用圖層、資料夾、時間軸素材不能合併）。",
   "helpDrawingAreaTitle": "作畫區域",
@@ -726,7 +726,7 @@
   "tipsCommonLayerFolderTitle": "共用圖層×資料夾，跨集數重複使用",
   "tipsCommonLayerFolderDesc": "系列作品中每集都會用到的Logo或字幕，做成共用圖層後整理進資料夾，複製到新一集的專案時也能輕鬆處理。",
   "tipsSelectionLayerTitle": "在選取圖層上重繪選取範圍本身",
-  "tipsSelectionLayerDesc": "固定在圖層面板最上方的特殊列，是用來繪製選取範圍本身的圖層。可以用畫筆、橡皮擦或油漆桶對選取工具建立的範圍進行補繪或擦除。點選該列的 ⋮ 選單可以使用「重設選取範圍」和「反轉選取範圍」。只能對其套用會改變選取範圍本身形狀的繪製濾鏡（高斯模糊、鏡頭模糊、魚眼鏡頭、眼鏡斷層、像素畫、馬賽克）。無法從新增選單中新增，只會有一個。其他圖層的 ⋮ 選單中有「從圖層建立選區」，可根據該圖層上已繪製的部分建立選取範圍。",
+  "tipsSelectionLayerDesc": "固定在圖層面板最上方的特殊列，是用來繪製選取範圍本身的圖層。可以用畫筆、橡皮擦或油漆桶對選取工具建立的範圍進行補繪或擦除。點選該列的 ︙ 選單可以使用「重設選取範圍」和「反轉選取範圍」。只能對其套用會改變選取範圍本身形狀的繪製濾鏡（高斯模糊、鏡頭模糊、魚眼鏡頭、眼鏡斷層、像素畫、馬賽克）。無法從新增選單中新增，只會有一個。其他圖層的 ︙ 選單中有「從圖層建立選區」，可根據該圖層上已繪製的部分建立選取範圍。",
   "tipsStrokeDecayFadeTitle": "筆觸衰減×淡出，做出毛筆般的表現",
   "tipsStrokeDecayFadeDesc": "在筆刷設定中，淡出可以調整筆畫起點和終點的不透明度與距離，入筆與收筆可以調整粗細與距離，兩者分別設定。再搭配筆觸衰減，可以只讓起點變透明、只讓收筆細長地延伸，或讓兩端採用非對稱設定，做出毛筆或墨水筆般富有輕重變化的線條。",
   "tipsColorMixingFadeTitle": "混色×淡出，做出類似顏料的融合感",
@@ -4558,5 +4558,119 @@
   "filterSelectionTargetNote": "目標是選取範圍本身。僅顯示能改變其形狀的濾鏡。只改變顏色或繪製到新圖層的濾鏡對選取範圍不起作用，因此已隱藏。",
   "filterNotForSelection": "此濾鏡不能用於選取範圍本身。請選擇能改變其形狀的濾鏡，例如模糊、變形或像素畫。",
   "layerPanelMenuSelectionFromLayer": "從圖層建立選區",
-  "privacyPolicyOnlineLink": "開啟線上私隱政策"
+  "privacyPolicyOnlineLink": "開啟線上私隱政策",
+  "irodoriProfileExportTitle": "確認語音設定檔的公開範圍",
+  "irodoriProfileExportBody": "此檔案包含用於重現擁有者本人聲音的固定語音設定檔。收到檔案的人可以將其與相應的 Irodori-TTS 模型結合，用相同的聲音生成語音。\n\n如果將其加入公開版 APK/AAB，就可以從應用程式分發套件中提取，等同於已向所有使用者分發。僅在本人明確允許公開分發的情況下，才可將其加入公開版。僅供個人使用時，請取消，不要加入公開版。\n\n請遵循模型的使用指南，不要在未經本人明確同意的情況下冒充他人聲音，也不要用於產生誤導性深度偽造內容或虛假資訊。",
+  "irodoriProfileExportConfirm": "我已了解，繼續",
+  "irodoriDevOnlyNotice": "此畫面僅在開發者版本中可用。",
+  "irodoriSetupTitle": "Irodori 語音設定（開發者用）",
+  "irodoriIntroOwnerOnly": "使用擁有者本人的錄音建立 NIARIM 所用的固定語音。這不是面向一般使用者的語音註冊功能。",
+  "irodoriIntroWavSpec": "請選擇同一說話者的 WAV，雜音、BGM、靜音和爆音較少。支援標準 RIFF/WAVE：16/24/32-bit PCM 或 32-bit float，取樣率不限。建議先用多個簡短錄音合計約 30 秒。總計不超過 120 秒，最多 32 個檔案。格式、檔頭和播放時長會在下載模型前檢查，無效的 WAV 會被拒絕。不需要轉錄資料。",
+  "irodoriIntroPrivacy": "原始 WAV 不會被修改，會暫時複製到應用程式內的非公開區域，處理後刪除。語音模型和設定檔儲存在裝置內，不會傳送到 GitHub。",
+  "irodoriDeviceStatusTitle": "裝置支援情況",
+  "irodoriDeviceSupported": "符合 ARM64 和記憶體條件。",
+  "irodoriDeviceUnsupported": "此裝置無法建立 Irodori 設定檔。",
+  "irodoriProfileTitle": "固定語音設定檔",
+  "irodoriProfileReady": "已建立。可用於時間軸朗讀。",
+  "irodoriProfileNotReady": "未建立",
+  "irodoriExportButton": "匯出固定語音設定檔（用於發布版）",
+  "irodoriPickReferencesButton": "選擇參考 WAV",
+  "irodoriSelectedSummary": "已選擇：{count}/{max} 個檔案 · 合計 {duration} / {maxSeconds} 秒",
+  "@irodoriSelectedSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "maxSeconds": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriDurationSeconds": "{seconds} 秒",
+  "@irodoriDurationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCreateButton": "建立固定語音設定檔",
+  "irodoriCreatingButton": "正在建立設定檔…",
+  "irodoriDownloadProgress": "正在下載語音模型：{percent}%",
+  "@irodoriDownloadProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriTooManyReferences": "一次最多可選擇 {max} 個參考音訊檔案。",
+  "@irodoriTooManyReferences": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriNoReferenceSelected": "未選擇參考音訊。",
+  "irodoriReferencesSelected": "已選擇 {count} 個 WAV。",
+  "@irodoriReferencesSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriPickFailed": "無法選擇 WAV：{error}",
+  "@irodoriPickFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCheckingModel": "正在檢查語音模型。",
+  "irodoriDownloadingModel": "正在下載語音模型。",
+  "irodoriGeneratingProfile": "正在產生固定語音設定檔。正在裝置內處理。",
+  "irodoriProfileCreated": "已在裝置內建立固定語音設定檔（{size} MB）。",
+  "@irodoriProfileCreated": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCreateFailed": "無法建立語音設定檔：{error}",
+  "@irodoriCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriChooseSaveDestination": "請選擇儲存位置。",
+  "irodoriExportCancelled": "已取消匯出。",
+  "irodoriProfileExported": "已匯出語音設定檔（{size} MB）。在組裝發布版時使用。",
+  "@irodoriProfileExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriExportFailed": "無法匯出語音設定檔：{error}",
+  "@irodoriExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriRefreshStatus": "重新檢查狀態"
 }

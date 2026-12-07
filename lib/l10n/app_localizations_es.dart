@@ -2045,7 +2045,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpSelectionLayerDesc =>
-      'La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ⋮ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ⋮ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.';
+      'La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ︙ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ︙ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.';
 
   @override
   String get helpLayerMultiSelectTitle =>
@@ -2352,7 +2352,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsSelectionLayerDesc =>
-      'La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ⋮ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ⋮ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.';
+      'La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ︙ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ︙ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.';
 
   @override
   String get tipsStrokeDecayFadeTitle =>
@@ -13666,4 +13666,147 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get privacyPolicyOnlineLink =>
       'Abrir la política de privacidad en línea';
+
+  @override
+  String get irodoriProfileExportTitle =>
+      'Comprueba el alcance de publicación del perfil de voz';
+
+  @override
+  String get irodoriProfileExportBody =>
+      'Este archivo contiene un perfil de voz fijo que reproduce la voz del propietario. Quien lo reciba podrá generar audio con esa misma voz combinándolo con el modelo Irodori-TTS correspondiente.\n\nSi lo incluyes en un APK/AAB público, podrá extraerse del paquete distribuido, lo que significa que se habrá distribuido a todos los usuarios. Inclúyelo en una versión pública solo cuando el propietario haya permitido explícitamente la distribución pública. Para uso personal, cancela y no lo incluyas en una versión pública.\n\nSigue las directrices de uso del modelo y no lo uses para suplantar una voz sin el consentimiento explícito de la persona, ni para crear ultrafalsos engañosos o información falsa.';
+
+  @override
+  String get irodoriProfileExportConfirm => 'Lo entiendo, continuar';
+
+  @override
+  String get irodoriDevOnlyNotice =>
+      'Esta pantalla solo está disponible en las compilaciones para desarrolladores.';
+
+  @override
+  String get irodoriSetupTitle =>
+      'Configuración de voz de Irodori (desarrollador)';
+
+  @override
+  String get irodoriIntroOwnerOnly =>
+      'Crea la voz fija que usa NIARIM a partir de las grabaciones del propietario. No es una función de registro de voz para usuarios generales.';
+
+  @override
+  String get irodoriIntroWavSpec =>
+      'Elige archivos WAV del mismo hablante, con poco ruido, música de fondo, silencio o saturación. Se admiten archivos RIFF/WAVE estándar: PCM de 16/24/32 bits o float de 32 bits, con cualquier frecuencia de muestreo. Empieza con varias grabaciones cortas que sumen unos 30 segundos. Hasta 120 segundos en total y hasta 32 archivos. El formato, las cabeceras y la duración se comprueban antes de descargar el modelo, y los archivos WAV no válidos se rechazan. No se necesitan datos de transcripción.';
+
+  @override
+  String get irodoriIntroPrivacy =>
+      'Tus archivos WAV originales no se modifican. Se copian temporalmente a un área privada de la aplicación y se eliminan tras el procesamiento. El modelo de voz y el perfil se guardan en el dispositivo y no se envían a GitHub.';
+
+  @override
+  String get irodoriDeviceStatusTitle => 'Compatibilidad del dispositivo';
+
+  @override
+  String get irodoriDeviceSupported =>
+      'Cumple los requisitos de ARM64 y memoria.';
+
+  @override
+  String get irodoriDeviceUnsupported =>
+      'Este dispositivo no puede crear perfiles de Irodori.';
+
+  @override
+  String get irodoriProfileTitle => 'Perfil de voz fijo';
+
+  @override
+  String get irodoriProfileReady =>
+      'Creado. Se puede usar para la narración de la línea de tiempo.';
+
+  @override
+  String get irodoriProfileNotReady => 'Aún no creado';
+
+  @override
+  String get irodoriExportButton =>
+      'Exportar el perfil de voz fijo (para la versión pública)';
+
+  @override
+  String get irodoriPickReferencesButton => 'Elegir archivos WAV de referencia';
+
+  @override
+  String irodoriSelectedSummary(
+    int count,
+    int max,
+    String duration,
+    int maxSeconds,
+  ) {
+    return 'Seleccionados: $count/$max archivos · Total $duration / $maxSeconds s';
+  }
+
+  @override
+  String irodoriDurationSeconds(String seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get irodoriCreateButton => 'Crear el perfil de voz fijo';
+
+  @override
+  String get irodoriCreatingButton => 'Creando el perfil…';
+
+  @override
+  String irodoriDownloadProgress(int percent) {
+    return 'Descargando el modelo de voz: $percent %';
+  }
+
+  @override
+  String irodoriTooManyReferences(int max) {
+    return 'Puedes elegir hasta $max archivos de audio de referencia a la vez.';
+  }
+
+  @override
+  String get irodoriNoReferenceSelected =>
+      'No hay ningún audio de referencia seleccionado.';
+
+  @override
+  String irodoriReferencesSelected(int count) {
+    return 'Se seleccionaron $count archivos WAV.';
+  }
+
+  @override
+  String irodoriPickFailed(String error) {
+    return 'No se pudieron elegir los archivos WAV: $error';
+  }
+
+  @override
+  String get irodoriCheckingModel => 'Comprobando el modelo de voz.';
+
+  @override
+  String get irodoriDownloadingModel => 'Descargando el modelo de voz.';
+
+  @override
+  String get irodoriGeneratingProfile =>
+      'Generando el perfil de voz fijo. Procesando en este dispositivo.';
+
+  @override
+  String irodoriProfileCreated(String size) {
+    return 'Perfil de voz fijo creado en este dispositivo ($size MB).';
+  }
+
+  @override
+  String irodoriCreateFailed(String error) {
+    return 'No se pudo crear el perfil de voz: $error';
+  }
+
+  @override
+  String get irodoriChooseSaveDestination => 'Elige dónde guardarlo.';
+
+  @override
+  String get irodoriExportCancelled => 'Exportación cancelada.';
+
+  @override
+  String irodoriProfileExported(String size) {
+    return 'Perfil de voz exportado ($size MB). Úsalo al preparar una compilación pública.';
+  }
+
+  @override
+  String irodoriExportFailed(String error) {
+    return 'No se pudo exportar el perfil de voz: $error';
+  }
+
+  @override
+  String get irodoriRefreshStatus => 'Volver a comprobar el estado';
 }

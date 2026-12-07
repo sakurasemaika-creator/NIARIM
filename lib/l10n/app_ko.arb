@@ -645,7 +645,7 @@
   "helpLayerFolderTitle": "레이어 폴더",
   "helpLayerFolderDesc": "여러 레이어를 폴더로 정리할 수 있는 기능입니다. 파츠 수가 많은 일러스트에서도 레이어 패널을 보기 쉽게 유지할 수 있습니다. 클리핑은 폴더를 넘어서 적용할 수 없으므로, 클리핑을 사용할 경우 같은 폴더 안에 모아두면 안전합니다.",
   "helpSelectionLayerTitle": "선택 레이어",
-  "helpSelectionLayerDesc": "레이어 패널 맨 위에 고정된 특별한 행으로, 선택 영역 자체를 그리는 레이어입니다. 선택 도구로 만든 영역을 펜・지우개・버킷으로 그리거나 지워서 다듬을 수 있습니다. 행의 ⋮ 메뉴에서 “선택 영역 초기화”와 “선택 영역 반전”을 할 수 있습니다. 선택 영역 자체의 모양을 바꾸는 그리기 필터(가우시안 흐림・렌즈 흐림・어안 렌즈・안경 렌즈 왜곡・픽셀 아트・모자이크)만 적용할 수 있습니다. 추가 메뉴에서 추가할 수 없으며, 하나만 존재합니다. 다른 레이어의 ⋮ 메뉴에 있는 “선택 영역으로 만들기”를 사용하면 해당 레이어에 그려진 부분에서 선택 영역을 만들 수 있습니다.",
+  "helpSelectionLayerDesc": "레이어 패널 맨 위에 고정된 특별한 행으로, 선택 영역 자체를 그리는 레이어입니다. 선택 도구로 만든 영역을 펜・지우개・버킷으로 그리거나 지워서 다듬을 수 있습니다. 행의 ︙ 메뉴에서 “선택 영역 초기화”와 “선택 영역 반전”을 할 수 있습니다. 선택 영역 자체의 모양을 바꾸는 그리기 필터(가우시안 흐림・렌즈 흐림・어안 렌즈・안경 렌즈 왜곡・픽셀 아트・모자이크)만 적용할 수 있습니다. 추가 메뉴에서 추가할 수 없으며, 하나만 존재합니다. 다른 레이어의 ︙ 메뉴에 있는 “선택 영역으로 만들기”를 사용하면 해당 레이어에 그려진 부분에서 선택 영역을 만들 수 있습니다.",
   "helpLayerMultiSelectTitle": "레이어 다중 선택·일괄 조작",
   "helpLayerMultiSelectDesc": "레이어 패널의 선택 모드를 사용하면 여러 레이어를 체크박스로 한꺼번에 선택해 병합하거나 일괄 삭제할 수 있습니다. 병합은 일반·자동 채색용 선화·자동 채색 레이어끼리만 가능합니다(공통 레이어·폴더·타임라인 소재는 병합 대상 아님).",
   "helpDrawingAreaTitle": "그리기 영역",
@@ -726,7 +726,7 @@
   "tipsCommonLayerFolderTitle": "공통 레이어 × 폴더로 회차를 넘나들며 재사용하기",
   "tipsCommonLayerFolderDesc": "시리즈물에서 매회 사용하는 로고나 크레딧 표기는 공통 레이어로 만들어 폴더에 정리해두면, 새 회차 프로젝트로 복사할 때도 헤매지 않고 다룰 수 있습니다.",
   "tipsSelectionLayerTitle": "선택 레이어에서 선택 영역 자체를 다시 그리기",
-  "tipsSelectionLayerDesc": "레이어 패널 맨 위에 고정된 특별한 행으로, 선택 영역 자체를 그리는 레이어입니다. 선택 도구로 만든 영역을 펜・지우개・버킷으로 그리거나 지워서 다듬을 수 있습니다. 행의 ⋮ 메뉴에서 “선택 영역 초기화”와 “선택 영역 반전”을 할 수 있습니다. 선택 영역 자체의 모양을 바꾸는 그리기 필터(가우시안 흐림・렌즈 흐림・어안 렌즈・안경 렌즈 왜곡・픽셀 아트・모자이크)만 적용할 수 있습니다. 추가 메뉴에서 추가할 수 없으며, 하나만 존재합니다. 다른 레이어의 ⋮ 메뉴에 있는 “선택 영역으로 만들기”를 사용하면 해당 레이어에 그려진 부분에서 선택 영역을 만들 수 있습니다.",
+  "tipsSelectionLayerDesc": "레이어 패널 맨 위에 고정된 특별한 행으로, 선택 영역 자체를 그리는 레이어입니다. 선택 도구로 만든 영역을 펜・지우개・버킷으로 그리거나 지워서 다듬을 수 있습니다. 행의 ︙ 메뉴에서 “선택 영역 초기화”와 “선택 영역 반전”을 할 수 있습니다. 선택 영역 자체의 모양을 바꾸는 그리기 필터(가우시안 흐림・렌즈 흐림・어안 렌즈・안경 렌즈 왜곡・픽셀 아트・모자이크)만 적용할 수 있습니다. 추가 메뉴에서 추가할 수 없으며, 하나만 존재합니다. 다른 레이어의 ︙ 메뉴에 있는 “선택 영역으로 만들기”를 사용하면 해당 레이어에 그려진 부분에서 선택 영역을 만들 수 있습니다.",
   "tipsStrokeDecayFadeTitle": "스트로크 감쇠 × 페이드로 붓 표현",
   "tipsStrokeDecayFadeDesc": "브러시 설정에서 페이드로는 시작점과 끝점의 불투명도와 거리를, 들어가기·빠지기로는 굵기와 거리를 각각 따로 조절할 수 있습니다. 스트로크 감쇠도 함께 사용하면 시작만 투명하게 하거나 빠지기만 가늘고 길게 빼거나 양 끝을 비대칭으로 설정해 붓이나 잉크 브러시 같은 강약을 만들 수 있습니다.",
   "tipsColorMixingFadeTitle": "혼색 × 페이드로 물감 같은 섞임",
@@ -2603,7 +2603,7 @@
     }
   },
   "layerKeyframeOverwriteAction": "덮어쓰기",
-  "layerKeyframeDeleteConfirmBody": "F{n}의 키프레임을 삭제할까요? 아래의 「실행 취소」로 되돌릴 수 있습니다.",
+  "layerKeyframeDeleteConfirmBody": "F{n}의 키프레임을 삭제할까요? 아래의 “실행 취소”로 되돌릴 수 있습니다.",
   "@layerKeyframeDeleteConfirmBody": {
     "placeholders": {
       "n": {
@@ -4558,5 +4558,119 @@
   "filterSelectionTargetNote": "선택 범위 자체가 대상입니다. 모양을 바꾸는 필터만 표시됩니다. 색만 바꾸거나 새 레이어에 그리는 필터는 선택 범위에 아무 효과가 없어서 표시하지 않습니다.",
   "filterNotForSelection": "이 필터는 선택 범위 자체에는 사용할 수 없습니다. 흐림, 왜곡, 도트 그림처럼 모양을 바꾸는 필터를 선택해 주세요.",
   "layerPanelMenuSelectionFromLayer": "선택 영역으로 만들기",
-  "privacyPolicyOnlineLink": "온라인 개인정보 처리방침 열기"
+  "privacyPolicyOnlineLink": "온라인 개인정보 처리방침 열기",
+  "irodoriProfileExportTitle": "음성 프로필의 공개 범위를 확인하세요",
+  "irodoriProfileExportBody": "이 파일에는 소유자 본인의 목소리를 재현하기 위한 고정 음성 프로필이 들어 있습니다. 이 파일을 받은 사람은 해당 Irodori-TTS 모델과 함께 사용해 같은 목소리로 음성을 생성할 수 있습니다.\n\n공개 APK/AAB에 포함하면 앱 배포 패키지에서 추출할 수 있어 모든 사용자에게 배포한 것이 됩니다. 본인이 공개 배포를 명시적으로 허용한 경우에만 공개 버전에 포함하세요. 개인 용도로만 사용할 경우 취소하고 공개 버전에 포함하지 마세요.\n\n모델 이용 지침을 따르고, 본인의 명시적인 동의 없이 목소리를 사칭하거나, 오해를 불러일으키는 딥페이크나 허위 정보를 생성하는 데 사용하지 마세요.",
+  "irodoriProfileExportConfirm": "이해하고 계속하기",
+  "irodoriDevOnlyNotice": "이 화면은 개발자용 빌드에서만 사용할 수 있습니다.",
+  "irodoriSetupTitle": "Irodori 음성 설정(개발자용)",
+  "irodoriIntroOwnerOnly": "소유자 본인의 녹음에서 NIARIM이 사용할 고정 음성을 만듭니다. 일반 사용자용 음성 등록 기능이 아닙니다.",
+  "irodoriIntroWavSpec": "같은 화자의 잡음, BGM, 무음, 음 깨짐이 적은 WAV를 선택하세요. 16/24/32-bit PCM 또는 32-bit float 표준 RIFF/WAVE를 지원하며 샘플레이트는 상관없습니다. 먼저 여러 개의 짧은 녹음을 합쳐 약 30초 정도로 만드는 것이 좋습니다. 합계 120초 이내, 최대 32개 파일입니다. 형식, 헤더, 재생 시간은 모델을 다운로드하기 전에 검사하며, 올바르지 않은 WAV는 거부합니다. 받아쓰기 데이터는 필요하지 않습니다.",
+  "irodoriIntroPrivacy": "원본 WAV는 변경하지 않으며, 앱 내 비공개 영역에 임시로 복사했다가 처리 후 삭제합니다. 음성 모델과 프로필은 기기에 저장되며 GitHub로 전송되지 않습니다.",
+  "irodoriDeviceStatusTitle": "기기 지원 상태",
+  "irodoriDeviceSupported": "ARM64 및 메모리 조건을 충족합니다.",
+  "irodoriDeviceUnsupported": "이 기기에서는 Irodori 프로필을 만들 수 없습니다.",
+  "irodoriProfileTitle": "고정 음성 프로필",
+  "irodoriProfileReady": "만들어졌습니다. 타임라인 읽어주기에 사용할 수 있습니다.",
+  "irodoriProfileNotReady": "아직 만들지 않음",
+  "irodoriExportButton": "고정 음성 프로필 내보내기(릴리스용)",
+  "irodoriPickReferencesButton": "참조 WAV 선택",
+  "irodoriSelectedSummary": "선택 중: {count}/{max}개 파일 · 합계 {duration} / {maxSeconds}초",
+  "@irodoriSelectedSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "maxSeconds": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriDurationSeconds": "{seconds}초",
+  "@irodoriDurationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCreateButton": "고정 음성 프로필 만들기",
+  "irodoriCreatingButton": "프로필 만드는 중…",
+  "irodoriDownloadProgress": "음성 모델 다운로드 중: {percent}%",
+  "@irodoriDownloadProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriTooManyReferences": "한 번에 선택할 수 있는 참조 음성은 최대 {max}개 파일입니다.",
+  "@irodoriTooManyReferences": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriNoReferenceSelected": "선택된 참조 음성이 없습니다.",
+  "irodoriReferencesSelected": "{count}개의 WAV를 선택했습니다.",
+  "@irodoriReferencesSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriPickFailed": "WAV를 선택할 수 없었습니다: {error}",
+  "@irodoriPickFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCheckingModel": "음성 모델을 확인하고 있습니다.",
+  "irodoriDownloadingModel": "음성 모델을 다운로드하고 있습니다.",
+  "irodoriGeneratingProfile": "고정 음성 프로필을 생성하고 있습니다. 기기 내에서 처리 중입니다.",
+  "irodoriProfileCreated": "기기 내에 고정 음성 프로필을 만들었습니다({size} MB).",
+  "@irodoriProfileCreated": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriCreateFailed": "음성 프로필을 만들 수 없었습니다: {error}",
+  "@irodoriCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriChooseSaveDestination": "저장 위치를 선택하세요.",
+  "irodoriExportCancelled": "내보내기를 취소했습니다.",
+  "irodoriProfileExported": "음성 프로필을 내보냈습니다({size} MB). 릴리스 빌드에 포함할 때 사용하세요.",
+  "@irodoriProfileExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriExportFailed": "음성 프로필을 내보낼 수 없었습니다: {error}",
+  "@irodoriExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriRefreshStatus": "상태 다시 확인"
 }

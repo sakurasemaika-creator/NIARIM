@@ -2006,7 +2006,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpSelectionLayerDesc =>
-      'The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ⋮ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ⋮ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.';
+      'The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ︙ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ︙ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.';
 
   @override
   String get helpLayerMultiSelectTitle =>
@@ -2310,7 +2310,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsSelectionLayerDesc =>
-      'The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ⋮ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ⋮ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.';
+      'The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ︙ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ︙ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.';
 
   @override
   String get tipsStrokeDecayFadeTitle =>
@@ -5788,7 +5788,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get layerPastedNotice => 'Layer pasted';
 
   @override
-  String get layerCopyFailedNotice => 'Couldn\'t copy the layer';
+  String get layerCopyFailedNotice => 'Couldn’t copy the layer';
 
   @override
   String get layerPasteEmptyNotice => 'No copied layer to paste';
@@ -13480,4 +13480,145 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => 'Open the online privacy policy';
+
+  @override
+  String get irodoriProfileExportTitle =>
+      'Check the sharing scope of the voice profile';
+
+  @override
+  String get irodoriProfileExportBody =>
+      'This file contains a fixed voice profile that reproduces the owner’s own voice. Anyone who receives it can generate speech in the same voice by combining it with the matching Irodori-TTS model.\n\nIf you include it in a public APK/AAB, it can be extracted from the distributed package, which means it will have been distributed to every user. Include it in a public build only when the owner has explicitly allowed public distribution. For personal use only, cancel and do not include it in a public build.\n\nFollow the model’s usage guidelines, and do not use it to impersonate a voice without the person’s explicit consent, or to create misleading deepfakes or false information.';
+
+  @override
+  String get irodoriProfileExportConfirm => 'I understand, continue';
+
+  @override
+  String get irodoriDevOnlyNotice =>
+      'This screen is only available in developer builds.';
+
+  @override
+  String get irodoriSetupTitle => 'Irodori voice setup (developer)';
+
+  @override
+  String get irodoriIntroOwnerOnly =>
+      'Create the fixed voice NIARIM uses from the owner’s own recordings. This is not a voice registration feature for general users.';
+
+  @override
+  String get irodoriIntroWavSpec =>
+      'Choose WAV files from the same speaker, with little noise, background music, silence, or clipping. Standard RIFF/WAVE files are supported: 16/24/32-bit PCM or 32-bit float, at any sample rate. Start with several short recordings adding up to about 30 seconds. Up to 120 seconds in total, and up to 32 files. Format, headers, and playback length are checked before the model downloads, and invalid WAV files are rejected. No transcription data is needed.';
+
+  @override
+  String get irodoriIntroPrivacy =>
+      'Your original WAV files are not changed. They are copied temporarily to a private area inside the app and deleted after processing. The voice model and profile are stored on the device and are not sent to GitHub.';
+
+  @override
+  String get irodoriDeviceStatusTitle => 'Device support';
+
+  @override
+  String get irodoriDeviceSupported =>
+      'Meets the ARM64 and memory requirements.';
+
+  @override
+  String get irodoriDeviceUnsupported =>
+      'This device cannot create Irodori profiles.';
+
+  @override
+  String get irodoriProfileTitle => 'Fixed voice profile';
+
+  @override
+  String get irodoriProfileReady =>
+      'Created. It can be used for timeline narration.';
+
+  @override
+  String get irodoriProfileNotReady => 'Not created yet';
+
+  @override
+  String get irodoriExportButton =>
+      'Export the fixed voice profile (for release)';
+
+  @override
+  String get irodoriPickReferencesButton => 'Choose reference WAV files';
+
+  @override
+  String irodoriSelectedSummary(
+    int count,
+    int max,
+    String duration,
+    int maxSeconds,
+  ) {
+    return 'Selected: $count/$max files · Total $duration / $maxSeconds s';
+  }
+
+  @override
+  String irodoriDurationSeconds(String seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get irodoriCreateButton => 'Create the fixed voice profile';
+
+  @override
+  String get irodoriCreatingButton => 'Creating profile…';
+
+  @override
+  String irodoriDownloadProgress(int percent) {
+    return 'Downloading voice model: $percent%';
+  }
+
+  @override
+  String irodoriTooManyReferences(int max) {
+    return 'You can choose up to $max reference audio files at a time.';
+  }
+
+  @override
+  String get irodoriNoReferenceSelected => 'No reference audio selected.';
+
+  @override
+  String irodoriReferencesSelected(int count) {
+    return 'Selected $count WAV files.';
+  }
+
+  @override
+  String irodoriPickFailed(String error) {
+    return 'Couldn’t choose WAV files: $error';
+  }
+
+  @override
+  String get irodoriCheckingModel => 'Checking the voice model.';
+
+  @override
+  String get irodoriDownloadingModel => 'Downloading the voice model.';
+
+  @override
+  String get irodoriGeneratingProfile =>
+      'Generating the fixed voice profile. Processing on this device.';
+
+  @override
+  String irodoriProfileCreated(String size) {
+    return 'Created the fixed voice profile on this device ($size MB).';
+  }
+
+  @override
+  String irodoriCreateFailed(String error) {
+    return 'Couldn’t create the voice profile: $error';
+  }
+
+  @override
+  String get irodoriChooseSaveDestination => 'Choose where to save it.';
+
+  @override
+  String get irodoriExportCancelled => 'Export cancelled.';
+
+  @override
+  String irodoriProfileExported(String size) {
+    return 'Exported the voice profile ($size MB). Use it when assembling a release build.';
+  }
+
+  @override
+  String irodoriExportFailed(String error) {
+    return 'Couldn’t export the voice profile: $error';
+  }
+
+  @override
+  String get irodoriRefreshStatus => 'Check status again';
 }

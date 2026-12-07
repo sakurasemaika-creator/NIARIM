@@ -1930,7 +1930,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpSelectionLayerDesc =>
-      '固定在图层面板最上方的特殊行，是用来绘制选区本身的图层。可以用画笔、橡皮擦或油漆桶对选择工具创建的范围进行补充绘制或擦除。点击行的 ⋮ 菜单可以使用“重置选区”和“反转选区”。只能对其应用会改变选区本身形状的绘制滤镜（高斯模糊、镜头模糊、鱼眼镜头、眼镜断层、像素画、马赛克）。无法从添加菜单中添加，只会有一个。其他图层的 ⋮ 菜单中有“从图层创建选区”，可根据该图层上已绘制的部分创建选区。';
+      '固定在图层面板最上方的特殊行，是用来绘制选区本身的图层。可以用画笔、橡皮擦或油漆桶对选择工具创建的范围进行补充绘制或擦除。点击行的 ︙ 菜单可以使用“重置选区”和“反转选区”。只能对其应用会改变选区本身形状的绘制滤镜（高斯模糊、镜头模糊、鱼眼镜头、眼镜断层、像素画、马赛克）。无法从添加菜单中添加，只会有一个。其他图层的 ︙ 菜单中有“从图层创建选区”，可根据该图层上已绘制的部分创建选区。';
 
   @override
   String get helpLayerMultiSelectTitle => '图层多选、批量操作';
@@ -2210,7 +2210,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tipsSelectionLayerDesc =>
-      '固定在图层面板最上方的特殊行，是用来绘制选区本身的图层。可以用画笔、橡皮擦或油漆桶对选择工具创建的范围进行补充绘制或擦除。点击行的 ⋮ 菜单可以使用“重置选区”和“反转选区”。只能对其应用会改变选区本身形状的绘制滤镜（高斯模糊、镜头模糊、鱼眼镜头、眼镜断层、像素画、马赛克）。无法从添加菜单中添加，只会有一个。其他图层的 ⋮ 菜单中有“从图层创建选区”，可根据该图层上已绘制的部分创建选区。';
+      '固定在图层面板最上方的特殊行，是用来绘制选区本身的图层。可以用画笔、橡皮擦或油漆桶对选择工具创建的范围进行补充绘制或擦除。点击行的 ︙ 菜单可以使用“重置选区”和“反转选区”。只能对其应用会改变选区本身形状的绘制滤镜（高斯模糊、镜头模糊、鱼眼镜头、眼镜断层、像素画、马赛克）。无法从添加菜单中添加，只会有一个。其他图层的 ︙ 菜单中有“从图层创建选区”，可根据该图层上已绘制的部分创建选区。';
 
   @override
   String get tipsStrokeDecayFadeTitle => '笔画衰减×淡出，做出毛笔般的表现';
@@ -6359,7 +6359,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String layerKeyframeDeleteConfirmBody(int n) {
-    return '要删除F$n的关键帧吗？可以通过下方的「撤销」恢复。';
+    return '要删除F$n的关键帧吗？可以通过下方的“撤销”恢复。';
   }
 
   @override
@@ -12392,6 +12392,140 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => '打开在线隐私政策';
+
+  @override
+  String get irodoriProfileExportTitle => '确认语音配置文件的公开范围';
+
+  @override
+  String get irodoriProfileExportBody =>
+      '此文件包含用于再现所有者本人声音的固定语音配置文件。收到文件的人可以将其与相应的 Irodori-TTS 模型结合，用相同的声音生成语音。\n\n如果将其加入公开版 APK/AAB，就可以从应用分发包中提取，相当于已向所有用户分发。仅在本人明确允许公开分发的情况下，才可将其加入公开版。仅供个人使用时，请取消，不要加入公开版。\n\n请遵循模型的使用指南，不要在未经本人明确同意的情况下冒充他人声音，也不要用于生成误导性深度伪造内容或虚假信息。';
+
+  @override
+  String get irodoriProfileExportConfirm => '我已了解，继续';
+
+  @override
+  String get irodoriDevOnlyNotice => '此屏幕仅在开发者版本中可用。';
+
+  @override
+  String get irodoriSetupTitle => 'Irodori 语音设置（开发者用）';
+
+  @override
+  String get irodoriIntroOwnerOnly =>
+      '使用所有者本人的录音创建 NIARIM 所用的固定语音。这不是面向普通用户的语音注册功能。';
+
+  @override
+  String get irodoriIntroWavSpec =>
+      '请选择同一说话人的 WAV，杂音、BGM、静音和爆音较少。支持标准 RIFF/WAVE：16/24/32-bit PCM 或 32-bit float，采样率不限。建议先用多个简短录音合计约 30 秒。总计不超过 120 秒，最多 32 个文件。格式、文件头和播放时长会在下载模型前检查，无效的 WAV 会被拒绝。不需要转录数据。';
+
+  @override
+  String get irodoriIntroPrivacy =>
+      '原始 WAV 不会被修改，会临时复制到应用内的非公开区域，处理后删除。语音模型和配置文件保存在设备内，不会发送到 GitHub。';
+
+  @override
+  String get irodoriDeviceStatusTitle => '设备支持情况';
+
+  @override
+  String get irodoriDeviceSupported => '满足 ARM64 和内存条件。';
+
+  @override
+  String get irodoriDeviceUnsupported => '此设备无法创建 Irodori 配置文件。';
+
+  @override
+  String get irodoriProfileTitle => '固定语音配置文件';
+
+  @override
+  String get irodoriProfileReady => '已创建。可用于时间线朗读。';
+
+  @override
+  String get irodoriProfileNotReady => '未创建';
+
+  @override
+  String get irodoriExportButton => '导出固定语音配置文件（用于发布版）';
+
+  @override
+  String get irodoriPickReferencesButton => '选择参考 WAV';
+
+  @override
+  String irodoriSelectedSummary(
+    int count,
+    int max,
+    String duration,
+    int maxSeconds,
+  ) {
+    return '已选择：$count/$max 个文件 · 合计 $duration / $maxSeconds 秒';
+  }
+
+  @override
+  String irodoriDurationSeconds(String seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String get irodoriCreateButton => '创建固定语音配置文件';
+
+  @override
+  String get irodoriCreatingButton => '正在创建配置文件…';
+
+  @override
+  String irodoriDownloadProgress(int percent) {
+    return '正在下载语音模型：$percent%';
+  }
+
+  @override
+  String irodoriTooManyReferences(int max) {
+    return '一次最多可选择 $max 个参考音频文件。';
+  }
+
+  @override
+  String get irodoriNoReferenceSelected => '未选择参考音频。';
+
+  @override
+  String irodoriReferencesSelected(int count) {
+    return '已选择 $count 个 WAV。';
+  }
+
+  @override
+  String irodoriPickFailed(String error) {
+    return '无法选择 WAV：$error';
+  }
+
+  @override
+  String get irodoriCheckingModel => '正在检查语音模型。';
+
+  @override
+  String get irodoriDownloadingModel => '正在下载语音模型。';
+
+  @override
+  String get irodoriGeneratingProfile => '正在生成固定语音配置文件。正在设备内处理。';
+
+  @override
+  String irodoriProfileCreated(String size) {
+    return '已在设备内创建固定语音配置文件（$size MB）。';
+  }
+
+  @override
+  String irodoriCreateFailed(String error) {
+    return '无法创建语音配置文件：$error';
+  }
+
+  @override
+  String get irodoriChooseSaveDestination => '请选择保存位置。';
+
+  @override
+  String get irodoriExportCancelled => '已取消导出。';
+
+  @override
+  String irodoriProfileExported(String size) {
+    return '已导出语音配置文件（$size MB）。在组装发布版时使用。';
+  }
+
+  @override
+  String irodoriExportFailed(String error) {
+    return '无法导出语音配置文件：$error';
+  }
+
+  @override
+  String get irodoriRefreshStatus => '重新检查状态';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -14321,7 +14455,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get helpSelectionLayerDesc =>
-      '固定在圖層面板最上方的特殊列，是用來繪製選取範圍本身的圖層。可以用畫筆、橡皮擦或油漆桶對選取工具建立的範圍進行補繪或擦除。點選該列的 ⋮ 選單可以使用「重設選取範圍」和「反轉選取範圍」。只能對其套用會改變選取範圍本身形狀的繪製濾鏡（高斯模糊、鏡頭模糊、魚眼鏡頭、眼鏡斷層、像素畫、馬賽克）。無法從新增選單中新增，只會有一個。其他圖層的 ⋮ 選單中有「從圖層建立選區」，可根據該圖層上已繪製的部分建立選取範圍。';
+      '固定在圖層面板最上方的特殊列，是用來繪製選取範圍本身的圖層。可以用畫筆、橡皮擦或油漆桶對選取工具建立的範圍進行補繪或擦除。點選該列的 ︙ 選單可以使用「重設選取範圍」和「反轉選取範圍」。只能對其套用會改變選取範圍本身形狀的繪製濾鏡（高斯模糊、鏡頭模糊、魚眼鏡頭、眼鏡斷層、像素畫、馬賽克）。無法從新增選單中新增，只會有一個。其他圖層的 ︙ 選單中有「從圖層建立選區」，可根據該圖層上已繪製的部分建立選取範圍。';
 
   @override
   String get helpLayerMultiSelectTitle => '圖層多選、批次操作';
@@ -14601,7 +14735,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tipsSelectionLayerDesc =>
-      '固定在圖層面板最上方的特殊列，是用來繪製選取範圍本身的圖層。可以用畫筆、橡皮擦或油漆桶對選取工具建立的範圍進行補繪或擦除。點選該列的 ⋮ 選單可以使用「重設選取範圍」和「反轉選取範圍」。只能對其套用會改變選取範圍本身形狀的繪製濾鏡（高斯模糊、鏡頭模糊、魚眼鏡頭、眼鏡斷層、像素畫、馬賽克）。無法從新增選單中新增，只會有一個。其他圖層的 ⋮ 選單中有「從圖層建立選區」，可根據該圖層上已繪製的部分建立選取範圍。';
+      '固定在圖層面板最上方的特殊列，是用來繪製選取範圍本身的圖層。可以用畫筆、橡皮擦或油漆桶對選取工具建立的範圍進行補繪或擦除。點選該列的 ︙ 選單可以使用「重設選取範圍」和「反轉選取範圍」。只能對其套用會改變選取範圍本身形狀的繪製濾鏡（高斯模糊、鏡頭模糊、魚眼鏡頭、眼鏡斷層、像素畫、馬賽克）。無法從新增選單中新增，只會有一個。其他圖層的 ︙ 選單中有「從圖層建立選區」，可根據該圖層上已繪製的部分建立選取範圍。';
 
   @override
   String get tipsStrokeDecayFadeTitle => '筆觸衰減×淡出，做出毛筆般的表現';
@@ -24785,4 +24919,138 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get privacyPolicyOnlineLink => '開啟線上私隱政策';
+
+  @override
+  String get irodoriProfileExportTitle => '確認語音設定檔的公開範圍';
+
+  @override
+  String get irodoriProfileExportBody =>
+      '此檔案包含用於重現擁有者本人聲音的固定語音設定檔。收到檔案的人可以將其與相應的 Irodori-TTS 模型結合，用相同的聲音生成語音。\n\n如果將其加入公開版 APK/AAB，就可以從應用程式分發套件中提取，等同於已向所有使用者分發。僅在本人明確允許公開分發的情況下，才可將其加入公開版。僅供個人使用時，請取消，不要加入公開版。\n\n請遵循模型的使用指南，不要在未經本人明確同意的情況下冒充他人聲音，也不要用於產生誤導性深度偽造內容或虛假資訊。';
+
+  @override
+  String get irodoriProfileExportConfirm => '我已了解，繼續';
+
+  @override
+  String get irodoriDevOnlyNotice => '此畫面僅在開發者版本中可用。';
+
+  @override
+  String get irodoriSetupTitle => 'Irodori 語音設定（開發者用）';
+
+  @override
+  String get irodoriIntroOwnerOnly =>
+      '使用擁有者本人的錄音建立 NIARIM 所用的固定語音。這不是面向一般使用者的語音註冊功能。';
+
+  @override
+  String get irodoriIntroWavSpec =>
+      '請選擇同一說話者的 WAV，雜音、BGM、靜音和爆音較少。支援標準 RIFF/WAVE：16/24/32-bit PCM 或 32-bit float，取樣率不限。建議先用多個簡短錄音合計約 30 秒。總計不超過 120 秒，最多 32 個檔案。格式、檔頭和播放時長會在下載模型前檢查，無效的 WAV 會被拒絕。不需要轉錄資料。';
+
+  @override
+  String get irodoriIntroPrivacy =>
+      '原始 WAV 不會被修改，會暫時複製到應用程式內的非公開區域，處理後刪除。語音模型和設定檔儲存在裝置內，不會傳送到 GitHub。';
+
+  @override
+  String get irodoriDeviceStatusTitle => '裝置支援情況';
+
+  @override
+  String get irodoriDeviceSupported => '符合 ARM64 和記憶體條件。';
+
+  @override
+  String get irodoriDeviceUnsupported => '此裝置無法建立 Irodori 設定檔。';
+
+  @override
+  String get irodoriProfileTitle => '固定語音設定檔';
+
+  @override
+  String get irodoriProfileReady => '已建立。可用於時間軸朗讀。';
+
+  @override
+  String get irodoriProfileNotReady => '未建立';
+
+  @override
+  String get irodoriExportButton => '匯出固定語音設定檔（用於發布版）';
+
+  @override
+  String get irodoriPickReferencesButton => '選擇參考 WAV';
+
+  @override
+  String irodoriSelectedSummary(
+    int count,
+    int max,
+    String duration,
+    int maxSeconds,
+  ) {
+    return '已選擇：$count/$max 個檔案 · 合計 $duration / $maxSeconds 秒';
+  }
+
+  @override
+  String irodoriDurationSeconds(String seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String get irodoriCreateButton => '建立固定語音設定檔';
+
+  @override
+  String get irodoriCreatingButton => '正在建立設定檔…';
+
+  @override
+  String irodoriDownloadProgress(int percent) {
+    return '正在下載語音模型：$percent%';
+  }
+
+  @override
+  String irodoriTooManyReferences(int max) {
+    return '一次最多可選擇 $max 個參考音訊檔案。';
+  }
+
+  @override
+  String get irodoriNoReferenceSelected => '未選擇參考音訊。';
+
+  @override
+  String irodoriReferencesSelected(int count) {
+    return '已選擇 $count 個 WAV。';
+  }
+
+  @override
+  String irodoriPickFailed(String error) {
+    return '無法選擇 WAV：$error';
+  }
+
+  @override
+  String get irodoriCheckingModel => '正在檢查語音模型。';
+
+  @override
+  String get irodoriDownloadingModel => '正在下載語音模型。';
+
+  @override
+  String get irodoriGeneratingProfile => '正在產生固定語音設定檔。正在裝置內處理。';
+
+  @override
+  String irodoriProfileCreated(String size) {
+    return '已在裝置內建立固定語音設定檔（$size MB）。';
+  }
+
+  @override
+  String irodoriCreateFailed(String error) {
+    return '無法建立語音設定檔：$error';
+  }
+
+  @override
+  String get irodoriChooseSaveDestination => '請選擇儲存位置。';
+
+  @override
+  String get irodoriExportCancelled => '已取消匯出。';
+
+  @override
+  String irodoriProfileExported(String size) {
+    return '已匯出語音設定檔（$size MB）。在組裝發布版時使用。';
+  }
+
+  @override
+  String irodoriExportFailed(String error) {
+    return '無法匯出語音設定檔：$error';
+  }
+
+  @override
+  String get irodoriRefreshStatus => '重新檢查狀態';
 }
