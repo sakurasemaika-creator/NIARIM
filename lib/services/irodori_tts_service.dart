@@ -65,7 +65,17 @@ class IrodoriTtsService {
   /// ABIs keep using the system TTS path without attempting a model load.
   Future<bool> isRuntimeSupported() async {
     try {
-      return (await runtimeInfo()).startsWith('speech.cpp ');
+      if (!(await runtimeInfo()).startsWith('speech.cpp ')) return false;
+      final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'deviceMemoryInfo',
+      );
+      if (raw == null) return false;
+      final lowRam = raw['lowRam'] as bool? ?? true;
+      final total = (raw['totalMemoryBytes'] as num?)?.toInt() ?? 0;
+      final available =
+          (raw['availableMemoryBytes'] as num?)?.toInt() ?? 0;
+      const gib = 1024 * 1024 * 1024;
+      return !lowRam && total >= 6 * gib && available >= 2 * gib;
     } catch (_) {
       return false;
     }
