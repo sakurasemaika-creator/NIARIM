@@ -430,10 +430,11 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     final service = FirstUseTooltipService();
+    await service.init();
     await tester.binding.setSurfaceSize(const Size(400, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      Provider<FirstUseTooltipService>.value(
+      ChangeNotifierProvider<FirstUseTooltipService>.value(
         value: service,
         child: MaterialApp(
           supportedLocales: AppLocalizations.supportedLocales,
