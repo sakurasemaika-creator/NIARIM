@@ -571,6 +571,7 @@ class MainActivity : FlutterActivity() {
                                     }
                                 }
                             } catch (error: Throwable) {
+                                voice.delete()
                                 mainHandler.post {
                                     result.error("IRODORI_VOICE_PROFILE_FAILED", error.message, null)
                                 }
