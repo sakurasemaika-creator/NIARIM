@@ -10,6 +10,8 @@ on:
       - dev_branch
     paths:
       - "lib/services/irodori_tts_service.dart"
+      - "lib/main.dart"
+      - "assets/licenses/IRODORI_TTS_LICENSES.txt"
       - "lib/screens/timeline/timeline_screen.dart"
       - "lib/screens/settings/irodori_voice_setup_screen.dart"
       - "lib/screens/settings/settings_screen.dart"
