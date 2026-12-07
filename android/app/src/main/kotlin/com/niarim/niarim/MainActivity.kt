@@ -417,20 +417,44 @@ class MainActivity : FlutterActivity() {
                             if (!directory.exists() && !directory.mkdirs()) {
                                 throw java.io.IOException("Could not create private TTS storage")
                             }
+                            fun isValidGguf(file: File): Boolean {
+                                if (!file.isFile || file.length() <= 4L) return false
+                                return try {
+                                    file.inputStream().use { input ->
+                                        val magic = ByteArray(4)
+                                        var offset = 0
+                                        while (offset < magic.size) {
+                                            val read = input.read(magic, offset, magic.size - offset)
+                                            if (read < 0) break
+                                            offset += read
+                                        }
+                                        offset == 4 && String(magic, Charsets.US_ASCII) == "GGUF"
+                                    }
+                                } catch (_: Exception) {
+                                    false
+                                }
+                            }
+
                             val target = File(directory, "niarim_fixed_voice.voice.gguf")
-                            if (!target.isFile || target.length() <= 0L) {
+                            if (!isValidGguf(target)) {
                                 val temporary = File(directory, "niarim_fixed_voice.voice.gguf.tmp")
+                                if (temporary.exists() && !temporary.delete()) {
+                                    throw java.io.IOException("Could not clear the temporary voice profile")
+                                }
                                 assets.open("tts/niarim_fixed_voice.voice.gguf").use { input ->
                                     temporary.outputStream().use { output -> input.copyTo(output) }
                                 }
-                                if (!temporary.isFile || temporary.length() <= 0L) {
+                                if (!isValidGguf(temporary)) {
                                     temporary.delete()
-                                    throw java.io.IOException("The bundled fixed voice profile is empty")
+                                    throw java.io.IOException("The bundled fixed voice profile is not a valid GGUF file")
                                 }
-                                if (target.exists()) target.delete()
-                                if (!temporary.renameTo(target)) {
+                                if (target.exists() && !target.delete()) {
                                     temporary.delete()
-                                    throw java.io.IOException("Could not install the fixed voice profile")
+                                    throw java.io.IOException("Could not replace the invalid fixed voice profile")
+                                }
+                                if (!temporary.renameTo(target) || !isValidGguf(target)) {
+                                    temporary.delete()
+                                    throw java.io.IOException("Could not install a valid fixed voice profile")
                                 }
                             }
                             mainHandler.post { result.success(target.absolutePath) }
