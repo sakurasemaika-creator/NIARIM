@@ -133,6 +133,40 @@ fi
 cp -a "$ROOT/android/." "$APP_SCAN_ROOT/"
 cp -a "$ROOT/lib" "$APP_SCAN_ROOT/lib"
 cp -a "$ROOT/assets" "$APP_SCAN_ROOT/assets"
+
+# playcheck v0.1.0 reads targetSdkVersion only from AndroidManifest.xml and
+# does not evaluate Gradle Kotlin DSL. The real app config sets a minimum floor
+# in build.gradle.kts; mirror that verified floor into the temporary scan copy
+# so the scanner can validate the effective policy baseline without changing
+# NIARIM's source manifest or pretending the source contains a uses-sdk tag.
+python3 - "$ROOT/android/app/build.gradle.kts" "$APP_SCAN_ROOT/app/src/main/AndroidManifest.xml" <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+gradle_path, manifest_path = map(Path, sys.argv[1:3])
+gradle = gradle_path.read_text(encoding="utf-8")
+match = re.search(
+    r"targetSdk\\s*=\\s*maxOf\\s*\\(\\s*flutter\\.targetSdkVersion\\s*,\\s*(\\d+)\\s*\\)",
+    gradle,
+)
+if not match:
+    raise SystemExit("Could not derive a targetSdk floor from android/app/build.gradle.kts")
+
+target_sdk_floor = int(match.group(1))
+namespace = "{http://schemas.android.com/apk/res/android}"
+ET.register_namespace("android", namespace[1:-1])
+tree = ET.parse(manifest_path)
+root = tree.getroot()
+uses_sdk = root.find("uses-sdk")
+if uses_sdk is None:
+    uses_sdk = ET.Element("uses-sdk")
+    root.insert(0, uses_sdk)
+uses_sdk.set(namespace + "targetSdkVersion", str(target_sdk_floor))
+tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+print(f"playcheck temporary manifest: targetSdkVersion floor {target_sdk_floor} derived from Gradle Kotlin DSL")
+PY
 for source_file in pubspec.yaml pubspec.lock analysis_options.yaml l10n.yaml; do
   if [[ -f "$ROOT/$source_file" ]]; then cp -a "$ROOT/$source_file" "$APP_SCAN_ROOT/$source_file"; fi
 done
