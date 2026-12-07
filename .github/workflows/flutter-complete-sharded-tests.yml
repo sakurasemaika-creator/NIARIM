@@ -62,11 +62,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-# Keep an active full-suite run intact; only the newest pending HEAD needs to wait.
+# Full-suite runs execute in parallel across pushes (no concurrency group):
+# each push gets its own verdict instead of queueing behind earlier pushes.
 # The push path filter below intentionally includes this workflow and all source/test trees.
-concurrency:
-  group: niarim-full-shards-${{ github.ref }}
-  cancel-in-progress: false
 jobs:
   analyze:
     if: github.ref == 'refs/heads/dev_branch'
