@@ -163,7 +163,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     final oldIndex = _tabController.index;
     final nextIndex = isSelf
         ? (wasSelf ? oldIndex : oldIndex == 1 ? 2 : 0)
-        : (wasSelf ? oldIndex == 2 ? 1 : 0 : oldIndex.clamp(0, 1));
+        : (wasSelf ? (oldIndex == 2 ? 1 : 0) : (oldIndex > 1 ? 1 : oldIndex));
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     _tabController = TabController(
