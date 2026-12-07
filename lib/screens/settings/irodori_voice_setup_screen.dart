@@ -1,0 +1,289 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../../services/irodori_tts_service.dart';
+
+/// Debug-only owner workflow for creating NIARIM's one fixed Irodori voice.
+/// This screen is intentionally absent from release settings.
+class IrodoriVoiceSetupScreen extends StatefulWidget {
+  const IrodoriVoiceSetupScreen({super.key});
+
+  @override
+  State<IrodoriVoiceSetupScreen> createState() => _IrodoriVoiceSetupScreenState();
+}
+
+class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
+  static const _maxReferences = 32;
+  final _service = IrodoriTtsService.instance;
+  List<File> _references = const [];
+  bool _supported = false;
+  bool _profileReady = false;
+  bool _busy = false;
+  int _receivedBytes = 0;
+  int _totalBytes = 0;
+  String? _message;
+  bool _messageIsError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshStatus();
+  }
+
+  Future<void> _refreshStatus() async {
+    var supported = false;
+    var ready = false;
+    try {
+      supported = await _service.isRuntimeSupported();
+      if (supported) ready = await _service.hasFixedVoiceProfile();
+    } catch (_) {
+      // Keep the developer page usable as a diagnostic even if native code
+      // cannot be loaded; the status remains unavailable and setup is disabled.
+    }
+    if (!mounted) return;
+    setState(() {
+      _supported = supported;
+      _profileReady = ready;
+    });
+  }
+
+  Future<void> _pickReferences() async {
+    if (_busy || !kDebugMode) return;
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['wav'],
+        allowMultiple: true,
+        withData: false,
+      );
+      if (!mounted || result == null) return;
+
+      if (result.files.length > _maxReferences) {
+        setState(() {
+          _message = '一度に選べる参照音声は最大$_maxReferencesファイルです。';
+          _messageIsError = true;
+        });
+        return;
+      }
+
+      final files = <File>[];
+      for (final selected in result.files) {
+        final path = selected.path;
+        if (path == null || path.isEmpty) {
+          throw StateError('選択したWAVファイルの実パスを取得できませんでした。');
+        }
+        final file = File(path);
+        if (!await file.exists() || await file.length() <= 44) {
+          throw FormatException('読み込めないWAVファイルです: ${selected.name}');
+        }
+        files.add(file);
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _references = files;
+        _message = files.isEmpty ? '参照音声が選択されていません。' : '${files.length}個のWAVを選択しました。';
+        _messageIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = 'WAVを選択できませんでした: $error';
+        _messageIsError = true;
+      });
+    }
+  }
+
+  Future<void> _createProfile() async {
+    if (_busy || !_supported || _references.isEmpty || !kDebugMode) return;
+    setState(() {
+      _busy = true;
+      _receivedBytes = 0;
+      _totalBytes = 0;
+      _message = '音声モデルを確認しています。';
+      _messageIsError = false;
+    });
+    try {
+      final profile = await _service.prepareFixedVoiceProfileFromReferences(
+        _references,
+        onDownloadProgress: (received, total) {
+          if (!mounted) return;
+          setState(() {
+            _receivedBytes = received;
+            _totalBytes = total;
+            _message = '音声モデルをダウンロードしています。';
+          });
+        },
+        onProfileGeneration: () {
+          if (!mounted) return;
+          setState(() {
+            _receivedBytes = 0;
+            _totalBytes = 0;
+            _message = '固定音声プロファイルを生成しています。端末内で処理中です。';
+          });
+        },
+      );
+      final size = await profile.length();
+      if (!mounted) return;
+      setState(() {
+        _profileReady = true;
+        _message = '固定音声プロファイルを端末内に作成しました（${(size / 1024 / 1024).toStringAsFixed(1)} MB）。';
+        _messageIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = '音声プロファイルを作成できませんでした: $error';
+        _messageIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  int get _progressPercent => _totalBytes <= 0
+      ? 0
+      : (_receivedBytes * 100 ~/ _totalBytes).clamp(0, 100).toInt();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!kDebugMode) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Irodori voice setup')),
+        body: const Center(child: Text('この画面は開発者用ビルドでのみ利用できます。')),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Irodori音声設定（開発者用）'),
+        leading: BackButton(
+          onPressed: _busy ? null : () => Navigator.maybePop(context),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'NIARIMで使う固定音声を、所有者本人の録音から作成します。一般ユーザー向けの音声登録機能ではありません。',
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    '同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。文字起こしデータは不要です。',
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    '元のWAVは変更せず、アプリ内の非公開領域へ一時コピーして処理後に削除します。音声モデルとプロファイルは端末内に保存され、GitHubへ送信されません。',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: Icon(
+                _supported ? Icons.check_circle_outline : Icons.warning_amber_outlined,
+              ),
+              title: const Text('端末の対応状況'),
+              subtitle: Text(
+                _supported
+                    ? 'ARM64・メモリ条件を満たしています。'
+                    : 'この端末ではIrodoriのプロファイル作成を利用できません。',
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: Icon(
+                _profileReady ? Icons.record_voice_over : Icons.record_voice_over_outlined,
+              ),
+              title: const Text('固定音声プロファイル'),
+              subtitle: Text(
+                _profileReady ? '作成済み。タイムラインの読み上げで利用できます。' : '未作成',
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy || !_supported ? null : _pickReferences,
+            icon: const Icon(Icons.audio_file_outlined),
+            label: const Text('参照WAVを選択'),
+          ),
+          const SizedBox(height: 8),
+          if (_references.isNotEmpty) ...[
+            Text('選択中: ${_references.length}/$_maxReferences ファイル'),
+            const SizedBox(height: 4),
+            for (final file in _references)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.audiotrack_outlined),
+                title: Text(
+                  file.uri.pathSegments.isEmpty ? file.path : file.uri.pathSegments.last,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text('${(file.lengthSync() / 1024).toStringAsFixed(0)} KB'),
+                trailing: IconButton(
+                  tooltip: '削除',
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _references = [
+                            ..._references.where((item) => item.path != file.path),
+                          ]),
+                  icon: const Icon(Icons.close),
+                ),
+              ),
+          ],
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _busy || !_supported || _references.isEmpty ? null : _createProfile,
+            icon: _busy
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.build_circle_outlined),
+            label: Text(_busy ? 'プロファイルを作成中…' : '固定音声プロファイルを作成'),
+          ),
+          if (_busy && _totalBytes > 0) ...[
+            const SizedBox(height: 12),
+            LinearProgressIndicator(value: _receivedBytes / _totalBytes),
+            const SizedBox(height: 4),
+            Text('音声モデルのダウンロード: $_progressPercent%'),
+          ],
+          if (_message != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: SelectableText(
+                  _message!,
+                  style: TextStyle(
+                    color: _messageIsError
+                        ? Theme.of(context).colorScheme.error
+                        : Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _busy ? null : _refreshStatus,
+            child: const Text('状態を再確認'),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -34,6 +34,16 @@ android {
         // それより低い場合に備えて下限を明示する。
         minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
+        // Irodori inference is native on arm64-v8a. Other ABIs package a
+        // small JNI stub and keep the existing Android system-TTS fallback.
+        externalNativeBuild {
+            cmake {
+                cppFlags += "-std=c++17"
+                arguments += listOf("-DGGML_NATIVE=OFF", "-DGGML_OPENMP=OFF",
+                    "-DGGML_VULKAN=OFF", "-DGGML_OPENCL=OFF", "-DGGML_CUDA=OFF",
+                    "-DGGML_METAL=OFF", "-DGGML_WEBGPU=OFF")
+            }
+        }
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -60,6 +70,12 @@ android {
         }
     }
 
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
     buildTypes {
         release {
             // Never ship a release signed with a temporary CI debug key.

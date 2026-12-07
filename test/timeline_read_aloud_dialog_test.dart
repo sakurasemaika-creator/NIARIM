@@ -22,6 +22,7 @@ import 'package:niarim/models/app_theme_preset.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/theme_service.dart';
+import 'package:niarim/services/irodori_tts_service.dart';
 import 'package:niarim/widgets/icon_notice.dart';
 import 'package:niarim/widgets/labeled_slider.dart';
 import 'package:provider/provider.dart';
@@ -31,6 +32,7 @@ import 'helpers/first_use_tooltips.dart';
 import 'helpers/pump_real_async.dart';
 
 const _tts = MethodChannel('com.niarim.niarim/text_to_speech');
+const _irodori = MethodChannel('com.niarim.niarim/irodori_tts');
 const _paths = MethodChannel('plugins.flutter.io/path_provider');
 
 /// メニューの背景だけ暗く、本文の文字も暗い自作テーマ。
@@ -61,16 +63,37 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory temp;
   var synthesizeCalls = 0;
+  var offlineVoiceCalls = 0;
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('timeline_read_aloud_');
     synthesizeCalls = 0;
+    offlineVoiceCalls = 0;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_paths, (_) async => temp.path);
+    messenger.setMockMethodCallHandler(_irodori, (call) async {
+      switch (call.method) {
+        case 'runtimeInfo':
+          return 'speech.cpp 0.12.0 / C API 0.12 / devices 1';
+        case 'deviceMemoryInfo':
+          return {
+            'lowRam': false,
+            'totalMemoryBytes': 8 * 1024 * 1024 * 1024,
+            'availableMemoryBytes': 3 * 1024 * 1024 * 1024,
+          };
+        case 'getStorageDirectory':
+          return temp.path;
+        case 'installBundledVoiceProfile':
+          return null;
+        default:
+          return null;
+      }
+    });
     messenger.setMockMethodCallHandler(_tts, (call) async {
       switch (call.method) {
         case 'offlineVoices':
+          offlineVoiceCalls++;
           return [
             {'name': 'voice-ja', 'locale': 'ja-JP', 'quality': 400},
             {'name': 'voice-fr', 'locale': 'fr-FR', 'quality': 400},
@@ -91,6 +114,7 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_paths, null);
     messenger.setMockMethodCallHandler(_tts, null);
+    messenger.setMockMethodCallHandler(_irodori, null);
     if (temp.existsSync()) temp.deleteSync(recursive: true);
   });
 
@@ -217,6 +241,42 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'a provisioned Irodori profile is the only voice choice on supported devices',
+    (tester) async {
+      File('${temp.path}/${IrodoriTtsService.voiceFileName}')
+          .writeAsStringSync('test-profile');
+      await openDialog(
+        tester,
+        locale: const Locale('ja'),
+        size: const Size(390, 844),
+        textScale: 1,
+      );
+      final l10n = lookupAppLocalizations(const Locale('ja'));
+      final dialog = find.byType(AlertDialog);
+
+      expect(
+        find.descendant(of: dialog, matching: find.text(l10n.irodoriVoicePresetLabel)),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('timelineReadAloudVoice')),
+        findsNothing,
+      );
+      // Irodori exposes speaking speed but not pitch; start-frame remains.
+      expect(
+        find.descendant(of: dialog, matching: find.byType(LabeledSlider)),
+        findsNWidgets(2),
+      );
+      expect(offlineVoiceCalls, 0);
+
+      await tester.tap(find.text(l10n.commonCancel));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('the note inside the dialog uses the menu surface ink', (
     tester,

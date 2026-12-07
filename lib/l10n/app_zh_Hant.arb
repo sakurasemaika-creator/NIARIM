@@ -4486,5 +4486,15 @@
   "opalEarnedLoginMilestone": "累計登入{days}天達成獎勵",
   "opalEarnedLoginDaily": "每日登入獎勵",
   "opalEarnedPresent": "禮物：{title}",
-  "opalEarnedCoupon": "兌換碼：{code}"
+  "opalEarnedCoupon": "兌換碼：{code}",
+  "irodoriVoicePresetLabel": "NIARIM 語音（Irodori-TTS）",
+  "irodoriModelDownloadNotice": "首次使用時會下載約 1.21 GB 的語音模型。下載完成後即可離線生成。",
+  "irodoriModelDownloadProgress": "正在下載語音模型… {percent}%",
+  "@irodoriModelDownloadProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

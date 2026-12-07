@@ -2478,7 +2478,6 @@
   "timelineEffectSizeLabel": "大小",
   "timelineEffectStrengthLabel": "强度",
   "timelineEffectFadeLengthLabel": "淡入淡出时长",
-  "timelineEffectFadeLengthLabel": "淡入淡出时长",
   "timelineEffectAmountLabel": "数量",
   "timelineEffectGrainSizeLabel": "颗粒大小",
   "timelineEffectRainIntensityLabel": "降雨强度",
@@ -4487,5 +4486,15 @@
   "opalEarnedLoginMilestone": "累计登录{days}天达成奖励",
   "opalEarnedLoginDaily": "每日登录奖励",
   "opalEarnedPresent": "礼物：{title}",
-  "opalEarnedCoupon": "兑换码：{code}"
+  "opalEarnedCoupon": "兑换码：{code}",
+  "irodoriVoicePresetLabel": "NIARIM 语音（Irodori-TTS）",
+  "irodoriModelDownloadNotice": "首次使用时会下载约 1.21 GB 的语音模型。下载完成后即可离线生成。",
+  "irodoriModelDownloadProgress": "正在下载语音模型… {percent}%",
+  "@irodoriModelDownloadProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

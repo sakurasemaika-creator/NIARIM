@@ -1,5 +1,6 @@
 package com.niarim.niarim
 
+import android.app.ActivityManager
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -46,6 +47,22 @@ class MainActivity : FlutterActivity() {
     // getInitialRouteで取りに来てもらう（共有ファイルURIと同じ方式）。
     private var pendingWidgetRoute: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    /**
+     * Small-MF's Q8_0 runtime has a large resident working set. Keep devices
+     * with low-memory classification or less than 2 GiB currently available
+     * on the Android system-TTS fallback rather than risking an OOM kill.
+     */
+    private fun isIrodoriMemoryReady(): Boolean {
+        val manager = getSystemService(ACTIVITY_SERVICE) as? ActivityManager ?: return false
+        val memory = ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(memory)
+        val minimumTotal = 6L * 1024L * 1024L * 1024L
+        val minimumAvailable = 2L * 1024L * 1024L * 1024L
+        return !manager.isLowRamDevice &&
+            memory.totalMem >= minimumTotal &&
+            memory.availMem >= minimumAvailable
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -166,9 +183,8 @@ class MainActivity : FlutterActivity() {
             }
 
 
-        // NIARIM does not bundle or redistribute speech engines or voice models.
-        // Only offline voices already installed by the user's Android TTS provider
-        // are exposed here; each provider's own commercial-use terms still apply.
+        // Existing Android system TTS is the compatibility fallback.
+        // Irodori-TTS is handled by the separate local-only channel below.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, textToSpeechChannelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -301,6 +317,212 @@ class MainActivity : FlutterActivity() {
                                 pendingSpeechResults.values.remove(result)
                                 result.error("TTS_FAILED", error.message ?: "Speech generation failed", null)
                             }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // Optional local-only Irodori-TTS channel. Existing Android system TTS
+        // remains unchanged and is used as a compatibility fallback.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.niarim.niarim/irodori_tts")
+            .setMethodCallHandler { call, result ->
+                fun privateTtsFile(rawPath: String?): File? {
+                    if (rawPath.isNullOrBlank()) return null
+                    return try {
+                        val root = File(filesDir, "niarim_tts").canonicalFile
+                        val candidate = File(rawPath).canonicalFile
+                        if (candidate.path.startsWith(root.path + File.separator)) candidate else null
+                    } catch (_: Exception) { null }
+                }
+                when (call.method) {
+                    "deviceMemoryInfo" -> {
+                        val manager = getSystemService(ACTIVITY_SERVICE) as? ActivityManager
+                        val memory = ActivityManager.MemoryInfo()
+                        manager?.getMemoryInfo(memory)
+                        result.success(
+                            mapOf(
+                                "lowRam" to (manager?.isLowRamDevice ?: true),
+                                "totalMemoryBytes" to memory.totalMem,
+                                "availableMemoryBytes" to memory.availMem,
+                            )
+                        )
+                    }
+                    "getStorageDirectory" -> {
+                        val directory = File(filesDir, "niarim_tts")
+                        if (directory.exists() || directory.mkdirs()) {
+                            result.success(directory.absolutePath)
+                        } else {
+                            result.error("IRODORI_STORAGE_UNAVAILABLE", "Could not create private TTS storage", null)
+                        }
+                    }
+                    "installBundledVoiceProfile" -> thread(name = "irodori-install-profile") {
+                        try {
+                            val directory = File(filesDir, "niarim_tts")
+                            if (!directory.exists() && !directory.mkdirs()) {
+                                throw java.io.IOException("Could not create private TTS storage")
+                            }
+                            val target = File(directory, "niarim_fixed_voice.voice.gguf")
+                            if (!target.isFile || target.length() <= 0L) {
+                                val temporary = File(directory, "niarim_fixed_voice.voice.gguf.tmp")
+                                assets.open("tts/niarim_fixed_voice.voice.gguf").use { input ->
+                                    temporary.outputStream().use { output -> input.copyTo(output) }
+                                }
+                                if (!temporary.isFile || temporary.length() <= 0L) {
+                                    temporary.delete()
+                                    throw java.io.IOException("The bundled fixed voice profile is empty")
+                                }
+                                if (target.exists()) target.delete()
+                                if (!temporary.renameTo(target)) {
+                                    temporary.delete()
+                                    throw java.io.IOException("Could not install the fixed voice profile")
+                                }
+                            }
+                            mainHandler.post { result.success(target.absolutePath) }
+                        } catch (error: java.io.FileNotFoundException) {
+                            mainHandler.post {
+                                result.error("IRODORI_PROFILE_NOT_BUNDLED", "The private NIARIM voice profile is not included in this build", null)
+                            }
+                        } catch (error: Exception) {
+                            mainHandler.post {
+                                result.error("IRODORI_PROFILE_INSTALL_FAILED", error.message, null)
+                            }
+                        }
+                    }
+                    "runtimeInfo" -> thread(name = "irodori-runtime-info") {
+                        try {
+                            val info = IrodoriTtsNative.nativeRuntimeInfo()
+                            mainHandler.post { result.success(info) }
+                        } catch (error: Throwable) {
+                            mainHandler.post { result.error("IRODORI_NATIVE_UNAVAILABLE", error.message, null) }
+                        }
+                    }
+                    "prepareVoiceProfile" -> {
+                        if (!isIrodoriMemoryReady()) {
+                            result.error(
+                                "IRODORI_MEMORY_UNAVAILABLE",
+                                "Voice profile creation requires sufficient available memory.",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
+                        val appIsDebuggable =
+                            (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                        if (!appIsDebuggable) {
+                            result.error("DEBUG_ONLY", "Voice provisioning is disabled in release builds", null)
+                            return@setMethodCallHandler
+                        }
+                        val model = privateTtsFile(call.argument<String>("modelPath"))
+                        val referencePaths = call.argument<List<String>>("referenceWavPaths").orEmpty()
+                        val references = referencePaths.map { privateTtsFile(it) }
+                        val voice = privateTtsFile(call.argument<String>("voicePath"))
+                        val threads = call.argument<Int>("threads") ?: 2
+                        if (model == null || voice == null ||
+                            !model.isFile || referencePaths.isEmpty() || referencePaths.size > 32 ||
+                            references.any { it == null || !it.isFile || it.length() <= 44L } ||
+                            threads !in 1..16
+                        ) {
+                            result.error(
+                                "INVALID_ARGS",
+                                "A private model, 1–32 private reference WAVs and profile output are required",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
+                        val referenceFiles = references.filterNotNull()
+                        thread(name = "irodori-voice-profile") {
+                            try {
+                                voice.parentFile?.mkdirs()
+                                val error = IrodoriTtsNative.nativeCreateVoiceProfile(
+                                    model.absolutePath,
+                                    referenceFiles.map { it.absolutePath }.toTypedArray(),
+                                    voice.absolutePath,
+                                    threads,
+                                )
+                                mainHandler.post {
+                                    if (error.isEmpty() && voice.isFile && voice.length() > 0L) {
+                                        result.success(voice.absolutePath)
+                                    } else {
+                                        voice.delete()
+                                        result.error(
+                                            "IRODORI_VOICE_PROFILE_FAILED",
+                                            error.ifEmpty { "Profile was not created" },
+                                            null,
+                                        )
+                                    }
+                                }
+                            } catch (error: Throwable) {
+                                mainHandler.post {
+                                    result.error("IRODORI_VOICE_PROFILE_FAILED", error.message, null)
+                                }
+                            }
+                        }
+                    }
+                    "loadModel" -> {
+                        if (!isIrodoriMemoryReady()) {
+                            result.error(
+                                "IRODORI_MEMORY_UNAVAILABLE",
+                                "This device currently has insufficient available memory for the local Irodori model. Android system TTS remains available.",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
+                        val model = privateTtsFile(call.argument<String>("modelPath"))
+                        val voice = privateTtsFile(call.argument<String>("voicePath"))
+                        val threads = call.argument<Int>("threads") ?: 2
+                        if (model == null || voice == null || !model.isFile || !voice.isFile ||
+                            model.length() <= 1024L * 1024L || voice.length() <= 0L || threads !in 1..16
+                        ) {
+                            result.error("IRODORI_FILES_MISSING", "Verified model and fixed voice profile must be installed first", null)
+                            return@setMethodCallHandler
+                        }
+                        thread(name = "irodori-model-load") {
+                            try {
+                                val error = IrodoriTtsNative.nativeLoadModel(model.absolutePath, voice.absolutePath, threads)
+                                mainHandler.post {
+                                    if (error.isEmpty()) result.success(true)
+                                    else result.error("IRODORI_MODEL_LOAD_FAILED", error, null)
+                                }
+                            } catch (error: Throwable) {
+                                mainHandler.post { result.error("IRODORI_MODEL_LOAD_FAILED", error.message, null) }
+                            }
+                        }
+                    }
+                    "synthesizeToFile" -> {
+                        val text = call.argument<String>("text")?.trim()
+                        val output = privateTtsFile(call.argument<String>("outputPath"))
+                        val speed = call.argument<Double>("speed") ?: 1.0
+                        val steps = call.argument<Int>("steps") ?: 4
+                        if (text.isNullOrBlank() || text.length > 3500 || output == null ||
+                            !speed.isFinite() || speed !in 0.25..4.0 || steps !in 1..16
+                        ) {
+                            result.error("INVALID_ARGS", "Text, private output path, speed or steps are invalid", null)
+                            return@setMethodCallHandler
+                        }
+                        thread(name = "irodori-synthesize") {
+                            try {
+                                output.parentFile?.mkdirs()
+                                output.delete()
+                                val error = IrodoriTtsNative.nativeSynthesizeToFile(text, output.absolutePath, speed, steps)
+                                mainHandler.post {
+                                    if (error.isEmpty() && output.isFile && output.length() > 44L) result.success(output.absolutePath)
+                                    else {
+                                        output.delete()
+                                        result.error("IRODORI_SYNTHESIS_FAILED", error.ifEmpty { "No WAV audio was created" }, null)
+                                    }
+                                }
+                            } catch (error: Throwable) {
+                                output.delete()
+                                mainHandler.post { result.error("IRODORI_SYNTHESIS_FAILED", error.message, null) }
+                            }
+                        }
+                    }
+                    "unloadModel" -> thread(name = "irodori-model-unload") {
+                        try {
+                            IrodoriTtsNative.nativeUnloadModel()
+                            mainHandler.post { result.success(true) }
+                        } catch (error: Throwable) {
+                            mainHandler.post { result.error("IRODORI_UNLOAD_FAILED", error.message, null) }
                         }
                     }
                     else -> result.notImplemented()
@@ -544,6 +766,11 @@ class MainActivity : FlutterActivity() {
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         textToSpeech = null
+        thread(name = "irodori-model-release") {
+            try { IrodoriTtsNative.nativeUnloadModel() } catch (_: Throwable) {
+                // The native library is loaded lazily; no-op when Irodori was never used.
+            }
+        }
         super.onDestroy()
     }
 

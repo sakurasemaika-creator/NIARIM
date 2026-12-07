@@ -1,5 +1,6 @@
 import 'widgets/settings_choice_sheet.dart';
 import 'widgets/settings_value_tile.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -359,6 +360,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         keywords: 'アカウント 退会 削除 delete account',
         onTap: _openAccountDeletion,
       ),
+      if (kDebugMode)
+        (
+          icon: Icons.record_voice_over_outlined,
+          title: 'Irodori音声設定（開発者用）',
+          group: _SettingsGroup.general,
+          subtitle: '自分の参照WAVから固定音声プロファイルを作成',
+          keywords: 'Irodori TTS 音声 profile WAV voice developer',
+          onTap: () => context.push('/settings/irodori-voice'),
+        ),
     ];
     // 法務行も検索の対象にする。検索時は下部の法務シートが隠れるため、
     // 「プライバシー」「利用規約」で探しても 0 件になっていた。

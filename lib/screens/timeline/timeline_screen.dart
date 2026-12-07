@@ -92,6 +92,7 @@ import '../../models/custom_automation.dart';
 import '../../services/autofill_preset_service.dart';
 import '../../services/material_service.dart';
 import '../../services/android_tts_service.dart';
+import '../../services/irodori_tts_service.dart';
 import '../../utils/making_strings.dart';
 import '../../utils/color_contrast.dart';
 import '../../services/premium_service.dart';
@@ -4996,52 +4997,62 @@ class _TimelineScreenState extends State<TimelineScreen> {
   Future<void> _showReadAloudDialog() async {
     final l10n = AppLocalizations.of(context)!;
     final tts = AndroidTtsService.instance;
-    List<AndroidTtsVoice> voices;
-    try {
-      voices = await tts.offlineVoices();
-    } catch (error, stackTrace) {
-      AppErrorReporter.record(error, stackTrace);
+    final irodori = IrodoriTtsService.instance;
+
+    // A fixed first-party voice profile enables Irodori on supported ABIs.
+    // Devices without that profile/backend continue to use installed offline
+    // Android voices, with the existing settings flow unchanged.
+    final useIrodori = await irodori.hasFixedVoiceProfile();
+
+    List<AndroidTtsVoice> voices = const [];
+    if (!useIrodori) {
+      try {
+        voices = await tts.offlineVoices();
+      } catch (error, stackTrace) {
+        AppErrorReporter.record(error, stackTrace);
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(MakingStrings.noVoices(context))));
+        return;
+      }
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(MakingStrings.noVoices(context))));
-      return;
+      if (voices.isEmpty) {
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(MakingStrings.readAloud(context)),
+            content: Text(MakingStrings.noVoices(context)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.commonClose),
+              ),
+              FilledButton.tonal(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    await tts.openVoiceSettings();
+                  } catch (error, stackTrace) {
+                    AppErrorReporter.record(error, stackTrace);
+                  }
+                },
+                child: Text(MakingStrings.manageVoices(context)),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
     }
     if (!mounted) return;
-    if (voices.isEmpty) {
-      showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(MakingStrings.readAloud(context)),
-          content: Text(MakingStrings.noVoices(context)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(l10n.commonClose),
-            ),
-            FilledButton.tonal(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                try {
-                  await tts.openVoiceSettings();
-                } catch (error, stackTrace) {
-                  AppErrorReporter.record(error, stackTrace);
-                }
-              },
-              child: Text(MakingStrings.manageVoices(context)),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
 
     final language = Localizations.localeOf(context).languageCode;
     final preferred = voices
         .where((voice) => voice.locale.startsWith(language))
         .firstOrNull;
     final textController = TextEditingController();
-    var selectedVoiceName = (preferred ?? voices.first).name;
+    var selectedVoiceName = useIrodori ? '' : (preferred ?? voices.first).name;
     var speechRate = 1.0;
     var pitch = 1.0;
     var startFrame = _currentFrame
@@ -5049,6 +5060,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         .toInt();
     var generating = false;
     var failed = false;
+    int? modelDownloadPercent;
 
     // 打った文の欄は、閉じる動きが終わってからダイアログと一緒に破棄する
     // （showDialogが返った直後に破棄すると、閉じる途中の欄が破棄済みの
@@ -5088,38 +5100,45 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      // 選ぶ一覧は画面の書式で用紙の上に出すので、欄も
-                      // メニューの面のテーマで描く。
-                      MenuSurface(
-                        child: DropdownButtonFormField<String>(
-                          key: const Key('timelineReadAloudVoice'),
-                          initialValue: selectedVoiceName,
-                          isExpanded: true,
+                      if (useIrodori)
+                        InputDecorator(
                           decoration: InputDecoration(
                             labelText: MakingStrings.voice(context),
                             border: const OutlineInputBorder(),
                           ),
-                          items: [
-                            for (final voice in voices)
-                              DropdownMenuItem(
-                                value: voice.name,
-                                child: Text(
-                                  voice.displayName,
-                                  overflow: TextOverflow.ellipsis,
+                          child: Text(l10n.irodoriVoicePresetLabel),
+                        )
+                      else
+                        MenuSurface(
+                          child: DropdownButtonFormField<String>(
+                            key: const Key('timelineReadAloudVoice'),
+                            initialValue: selectedVoiceName,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText: MakingStrings.voice(context),
+                              border: const OutlineInputBorder(),
+                            ),
+                            items: [
+                              for (final voice in voices)
+                                DropdownMenuItem(
+                                  value: voice.name,
+                                  child: Text(
+                                    voice.displayName,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                          ],
-                          onChanged: generating
-                              ? null
-                              : (value) {
-                                  if (value != null) {
-                                    setDialogState(
-                                      () => selectedVoiceName = value,
-                                    );
-                                  }
-                                },
+                            ],
+                            onChanged: generating
+                                ? null
+                                : (value) {
+                                    if (value != null) {
+                                      setDialogState(
+                                        () => selectedVoiceName = value,
+                                      );
+                                    }
+                                  },
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 8),
                       LabeledSlider(
                         label: MakingStrings.rate(context),
@@ -5135,19 +5154,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             : (value) =>
                                   setDialogState(() => speechRate = value),
                       ),
-                      LabeledSlider(
-                        label: MakingStrings.pitch(context),
-                        value: pitch,
-                        min: 0.5,
-                        max: 2.0,
-                        divisions: 15,
-                        step: 0.1,
-                        isInt: false,
-                        valueText: '${pitch.toStringAsFixed(2)}×',
-                        onChanged: generating
-                            ? null
-                            : (value) => setDialogState(() => pitch = value),
-                      ),
+                      if (!useIrodori)
+                        LabeledSlider(
+                          label: MakingStrings.pitch(context),
+                          value: pitch,
+                          min: 0.5,
+                          max: 2.0,
+                          divisions: 15,
+                          step: 0.1,
+                          isInt: false,
+                          valueText: '${pitch.toStringAsFixed(2)}×',
+                          onChanged: generating
+                              ? null
+                              : (value) => setDialogState(() => pitch = value),
+                        ),
                       // フレームは表示（F1〜）と同じ1始まりの目盛りで持つ。
                       // 1フレームの作品でもスライダーが成り立つよう幅は2以上。
                       LabeledSlider(
@@ -5175,6 +5195,40 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               ).colorScheme.onSurfaceVariant,
                             ),
                       ),
+                      if (useIrodori)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            l10n.irodoriModelDownloadNotice,
+                            style: Theme.of(dialogContext).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    dialogContext,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                      if (modelDownloadPercent != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              LinearProgressIndicator(
+                                value: modelDownloadPercent! / 100,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                l10n.irodoriModelDownloadProgress(
+                                  modelDownloadPercent!,
+                                ),
+                                style: Theme.of(dialogContext)
+                                    .textTheme
+                                    .bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
                       // 知らせはダイアログの幕の下に隠れるので、失敗は
                       // ダイアログの中に出す（打った文は残す）。
                       if (failed)
@@ -5190,19 +5244,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ),
               ),
               actions: [
-                TextButton(
-                  onPressed: generating
-                      ? null
-                      : () async {
-                          Navigator.pop(dialogContext);
-                          try {
-                            await tts.openVoiceSettings();
-                          } catch (error, stackTrace) {
-                            AppErrorReporter.record(error, stackTrace);
-                          }
-                        },
-                  child: Text(MakingStrings.manageVoices(context)),
-                ),
+                if (!useIrodori)
+                  TextButton(
+                    onPressed: generating
+                        ? null
+                        : () async {
+                            Navigator.pop(dialogContext);
+                            try {
+                              await tts.openVoiceSettings();
+                            } catch (error, stackTrace) {
+                              AppErrorReporter.record(error, stackTrace);
+                            }
+                          },
+                    child: Text(MakingStrings.manageVoices(context)),
+                  ),
                 TextButton(
                   onPressed: generating
                       ? null
@@ -5222,15 +5277,42 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           });
                           File? generatedWav;
                           try {
-                            final voice = voices.firstWhere(
-                              (v) => v.name == selectedVoiceName,
-                            );
-                            final wav = await tts.synthesizeToFile(
-                              text: textController.text,
-                              voice: voice,
-                              rate: speechRate,
-                              pitch: pitch,
-                            );
+                            late final File wav;
+                            if (useIrodori) {
+                              var lastPercent = -1;
+                              await irodori.load(
+                                onDownloadProgress: (received, total) {
+                                  final percent = total <= 0
+                                      ? 0
+                                      : (received * 100 ~/ total).clamp(0, 100);
+                                  if (percent != lastPercent) {
+                                    lastPercent = percent;
+                                    if (dialogContext.mounted) {
+                                      setDialogState(
+                                        () => modelDownloadPercent = percent,
+                                      );
+                                    }
+                                  }
+                                },
+                              );
+                              if (dialogContext.mounted) {
+                                setDialogState(() => modelDownloadPercent = null);
+                              }
+                              wav = await irodori.synthesizeToFile(
+                                text: textController.text,
+                                speed: speechRate,
+                              );
+                            } else {
+                              final voice = voices.firstWhere(
+                                (v) => v.name == selectedVoiceName,
+                              );
+                              wav = await tts.synthesizeToFile(
+                                text: textController.text,
+                                voice: voice,
+                                rate: speechRate,
+                                pitch: pitch,
+                              );
+                            }
                             generatedWav = wav;
                             if (!mounted) return;
                             final materialService = context
@@ -5297,6 +5379,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             setDialogState(() {
                               generating = false;
                               failed = true;
+                              modelDownloadPercent = null;
                             });
                           } finally {
                             final temporary = generatedWav;

@@ -2478,7 +2478,6 @@
   "timelineEffectSizeLabel": "Tamaño",
   "timelineEffectStrengthLabel": "Intensidad",
   "timelineEffectFadeLengthLabel": "Duración del fundido",
-  "timelineEffectFadeLengthLabel": "Duración del fundido",
   "timelineEffectAmountLabel": "Cantidad",
   "timelineEffectGrainSizeLabel": "Tamaño del grano",
   "timelineEffectRainIntensityLabel": "Intensidad",
@@ -3967,7 +3966,7 @@
   "rewardUnlockWatermark": "Añadir y editar tu propia marca de agua",
   "rewardUnlockToneCurve": "Curva de tonos",
   "rewardUnlockLevelAdjustment": "Niveles",
-  "rewardUnlockUnlimitedDuration": "Proyectos de hasta 2\u00a0horas",
+  "rewardUnlockUnlimitedDuration": "Proyectos de hasta 2 horas",
   "rewardUnlockCustomAutomation": "Automatización personalizada (grabación de acciones)",
   "rewardUnlockCommunityPostQuota": "Más publicaciones en la Plaza de Obras (3 al día en lugar de 1)",
   "rewardUnlockProjectListAds": "Sin anuncios en proyectos",
@@ -4003,7 +4002,7 @@
   "creatorMissionFollowers": "{count, plural, one{{count} seguidor} other{{count} seguidores}}",
   "creatorMissionRank": "Entre los primeros {rank} en marcadores",
   "creatorMissionLocalTime": "Tiempo de edición local: {hours, plural, one{{hours} hora} other{{hours} horas}}",
-  "creatorMissionCandidateMinutes": "Tiempo candidato registrado: {minutes}\u00a0min (sin verificar)",
+  "creatorMissionCandidateMinutes": "Tiempo candidato registrado: {minutes} min (sin verificar)",
   "creatorMissionClaimAll": "Reclamar todo",
   "creatorMissionClaimAllResult": "{received, plural, one{Se reclamó {received} recompensa} other{Se reclamaron {received} recompensas}}{failed, plural, =0{} one{; no se pudo reclamar {failed}} other{; no se pudieron reclamar {failed}}}",
   "creatorMissionClaimAllLoadFailed": "No se pudo cargar lo que se puede reclamar. Inténtalo de nuevo.",
@@ -4030,7 +4029,7 @@
   "creatorMissionRankClaimRule": "COBRO: Mientras la obra aparezca en la clasificación, pulsa Reclamar y el servidor comprobará el logro y abonará la recompensa al instante. Cada recompensa de puesto se puede cobrar una vez por obra.",
   "creatorMissionRankNotShownButton": "Fuera de la clasificación",
   "creatorMissionEditTimeUnverified": "El tiempo de edición se mide en tu dispositivo, por lo que no da ópalos. El tiempo mostrado es orientativo.",
-  "creatorMissionVerifiedMinutes": "Tiempo de edición validado con el reloj del servidor: {minutes}\u00a0min",
+  "creatorMissionVerifiedMinutes": "Tiempo de edición validado con el reloj del servidor: {minutes} min",
   "loginBonusDays": "Total {days, plural, one{{days} día} other{{days} días}}",
   "loginBonusDailyCoins": "{coins, plural, one{{coins} ópalo} other{{coins} ópalos}} al día",
   "loginBonusMilestone": "{days, plural, one{{days} día} other{{days} días}} de acceso",
@@ -4487,5 +4486,15 @@
   "opalEarnedLoginMilestone": "{days, plural, one{Bono por {days} día de acceso acumulado} other{Bono por {days} días de acceso acumulados}}",
   "opalEarnedLoginDaily": "Premio diario de acceso",
   "opalEarnedPresent": "Regalo: {title}",
-  "opalEarnedCoupon": "Cupón: {code}"
+  "opalEarnedCoupon": "Cupón: {code}",
+  "irodoriVoicePresetLabel": "Voz de NIARIM (Irodori-TTS)",
+  "irodoriModelDownloadNotice": "La primera vez se descarga un modelo de voz de aproximadamente 1,21 GB. Después, la generación funciona sin conexión.",
+  "irodoriModelDownloadProgress": "Descargando el modelo de voz… {percent}%",
+  "@irodoriModelDownloadProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }
