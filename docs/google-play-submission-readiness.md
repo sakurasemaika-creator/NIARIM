@@ -104,3 +104,9 @@ The exact false-positive reasoning and the Play Console / device-only items are 
 ## Review attestation record
 
 The repository now includes .app-review-readiness.json using the pinned scanner's documented schema. Its seven account/build-dependent checks remain marked todo, not falsely attested: demo account, live backend, reviewer notes, screenshots from the exact release build, real-device account deletion, live Data safety/runtime agreement, and reviewer-reachable IAP. The scan workflow copies this file into the scanner's isolated app root so future reports preserve these open items. The enforce flag remains false until those checks are genuinely completed.
+
+## Repository-only compliance work status (2026-12-07)
+
+Repository-side Google Play preflight work is complete for the currently inspected source tree: the NIARIM-specific release-basics validator passed 27/27 in the successful Google Play compliance workflow on `dev_branch` (run 47784476260). The source-level scanner triage and six targeted guard checks are maintained in `docs/google-play-scan-triage.md` and `scripts/verify_google_play_release_basics.py`.
+
+This status is deliberately limited to source, automated checks, and repository documentation. It does not convert account-specific Play Console declarations or live release observations into code-complete claims. When repository code or SDK dependencies change, rerun the workflow and update the evidence against the new commit.

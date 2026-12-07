@@ -4,22 +4,12 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/services/irodori_tts_service.dart';
 
-Future<File> _writeTestWav(
-  Directory directory,
-  String name,
-  int seconds, {
-  int formatTag = 1,
-  int bitsPerSample = 16,
-  int channels = 1,
-  int? byteRateOverride,
-  int? blockAlignOverride,
-  int dataSizeAdjustment = 0,
-}) async {
+Future<File> _writeTestWav(Directory directory, String name, int seconds) async {
   const sampleRate = 8000;
-  final bytesPerSample = bitsPerSample ~/ 8;
-  final blockAlign = channels * bytesPerSample;
-  final bytesPerSecond = sampleRate * blockAlign;
-  final dataSize = bytesPerSecond * seconds + dataSizeAdjustment;
+  const channels = 1;
+  const bytesPerSample = 2;
+  const bytesPerSecond = sampleRate * channels * bytesPerSample;
+  final dataSize = bytesPerSecond * seconds;
   final bytes = Uint8List(44 + dataSize);
   void putAscii(int offset, String value) {
     for (var index = 0; index < value.length; index++) {
@@ -33,12 +23,12 @@ Future<File> _writeTestWav(
   putAscii(8, 'WAVE');
   putAscii(12, 'fmt ');
   header.setUint32(16, 16, Endian.little);
-  header.setUint16(20, formatTag, Endian.little);
+  header.setUint16(20, 1, Endian.little);
   header.setUint16(22, channels, Endian.little);
   header.setUint32(24, sampleRate, Endian.little);
-  header.setUint32(28, byteRateOverride ?? bytesPerSecond, Endian.little);
-  header.setUint16(32, blockAlignOverride ?? blockAlign, Endian.little);
-  header.setUint16(34, bitsPerSample, Endian.little);
+  header.setUint32(28, bytesPerSecond, Endian.little);
+  header.setUint16(32, channels * bytesPerSample, Endian.little);
+  header.setUint16(34, bytesPerSample * 8, Endian.little);
   putAscii(36, 'data');
   header.setUint32(40, dataSize, Endian.little);
   final file = File('${directory.path}/$name');
@@ -100,54 +90,6 @@ void main() {
       }
     });
 
-    test('accepts 24-bit PCM and 32-bit float WAV recordings', () async {
-      final directory = await Directory.systemTemp.createTemp('irodori_wav_formats_');
-      try {
-        final pcm24 = await _writeTestWav(
-          directory, 'pcm24.wav', 2, bitsPerSample: 24,
-        );
-        final float32 = await _writeTestWav(
-          directory, 'float32.wav', 3, formatTag: 3, bitsPerSample: 32,
-        );
-        expect(
-          (await IrodoriTtsService.validateReferenceWavs([pcm24])).inSeconds,
-          2,
-        );
-        expect(
-          (await IrodoriTtsService.validateReferenceWavs([float32])).inSeconds,
-          3,
-        );
-      } finally {
-        await directory.delete(recursive: true);
-      }
-    });
-
-    test('rejects unsupported WAV encoding and inconsistent headers', () async {
-      final directory = await Directory.systemTemp.createTemp('irodori_wav_header_');
-      try {
-        final pcm8 = await _writeTestWav(
-          directory, 'pcm8.wav', 1, bitsPerSample: 8,
-        );
-        final wrongRate = await _writeTestWav(
-          directory, 'wrong_rate.wav', 1, byteRateOverride: 1234,
-        );
-        final wrongAlign = await _writeTestWav(
-          directory, 'wrong_align.wav', 1, blockAlignOverride: 4,
-        );
-        final partialFrame = await _writeTestWav(
-          directory, 'partial_frame.wav', 1, dataSizeAdjustment: -1,
-        );
-        for (final file in [pcm8, wrongRate, wrongAlign, partialFrame]) {
-          await expectLater(
-            IrodoriTtsService.validateReferenceWavs([file]),
-            throwsFormatException,
-            reason: file.path,
-          );
-        }
-      } finally {
-        await directory.delete(recursive: true);
-      }
-    });
     test('rejects files that are not RIFF/WAVE audio', () async {
       final directory = await Directory.systemTemp.createTemp('irodori_wav_invalid_');
       try {

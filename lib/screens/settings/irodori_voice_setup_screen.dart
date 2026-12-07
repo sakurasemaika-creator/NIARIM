@@ -275,7 +275,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    '同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。再生時間はWAVヘッダーから自動検査し、120秒を超える入力は拒否します。文字起こしデータは不要です。',
+                    '同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。16/24/32-bit PCMまたは32-bit floatの標準RIFF/WAVEに対応し、サンプルレートは問いません。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。形式・ヘッダー・再生時間はモデルのダウンロード前に検査し、不正なWAVは拒否します。文字起こしデータは不要です。',
                   ),
                   const SizedBox(height: 8),
                   const Text(
