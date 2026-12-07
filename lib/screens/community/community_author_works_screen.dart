@@ -234,8 +234,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
 
   Future<void> _readReposts() async {
     final service = context.read<CommunityService>();
-    if (_readingReposts || _refreshingReposts || !service.isBackendConnected ||
-        !service.isOwnAuthor(widget.authorId)) return;
+    if (_readingReposts || _refreshingReposts || !service.isBackendConnected) return;
     setState(() => _readingReposts = true);
     try {
       await service.loadAllAuthorReposts(widget.authorId);
@@ -269,7 +268,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     if (_readingBookmarks ||
         _refreshingBookmarks ||
         !service.isBackendConnected ||
-        false) {
+        !service.isOwnAuthor(widget.authorId)) {
       return;
     }
     setState(() => _readingBookmarks = true);
