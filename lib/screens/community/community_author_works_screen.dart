@@ -143,6 +143,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   bool _refreshingReposts = false;
   bool _readingReposts = false;
   int _visibleWorks = CommunityService.pageSize;
+  int _visibleReposts = CommunityService.pageSize;
   bool _loadingMoreWorks = false;
 
   CollectionViewSize? _chosenViewSize;
@@ -250,7 +251,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     setState(() => _refreshingReposts = true);
     try {
       if (await service.refreshAuthorReposts(widget.authorId)) {
-        await service.loadAllAuthorReposts(widget.authorId);
+        _visibleReposts = CommunityService.pageSize;
       }
     } finally {
       if (mounted) setState(() => _refreshingReposts = false);
@@ -262,7 +263,9 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     if (_readingReposts || _refreshingReposts || !service.isBackendConnected) return;
     setState(() => _readingReposts = true);
     try {
-      await service.loadAllAuthorReposts(widget.authorId);
+      if (!service.hasLoadedAuthorReposts(widget.authorId)) {
+        await service.loadMoreAuthorReposts(widget.authorId);
+      }
     } finally {
       if (mounted) setState(() => _readingReposts = false);
     }
@@ -314,9 +317,27 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       unawaited(_readBookmarks());
     } else if (_tabController.index == repostsIndex &&
         service.authorRepostPageError(widget.authorId) == null &&
-        (!service.hasLoadedAuthorReposts(widget.authorId) ||
-            service.hasMoreAuthorReposts(widget.authorId))) {
+        !service.hasLoadedAuthorReposts(widget.authorId)) {
       unawaited(_readReposts());
+    }
+  }
+
+  Future<void> _loadMoreReposts() async {
+    final service = context.read<CommunityService>();
+    if (_readingReposts || _refreshingReposts) return;
+    final loaded = service.repostedWorksOf(widget.authorId).length;
+    if (loaded <= _visibleReposts && service.hasMoreAuthorReposts(widget.authorId)) {
+      setState(() => _readingReposts = true);
+      try {
+        await service.loadMoreAuthorReposts(widget.authorId);
+      } finally {
+        if (mounted) setState(() {
+          _visibleReposts += CommunityService.pageSize;
+          _readingReposts = false;
+        });
+      }
+    } else if (mounted) {
+      setState(() => _visibleReposts += CommunityService.pageSize);
     }
   }
 
@@ -397,6 +418,9 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         : const <CommunityWork>[];
     final bookmarkedWorks = side.apply(savedWorks);
     final repostedWorks = side.apply(communityService.repostedWorksOf(widget.authorId));
+    final sortedRepostedWorks = _sortWorks(repostedWorks);
+    final visibleRepostedWorks = sortedRepostedWorks.take(_visibleReposts).toList();
+    final moreVisibleReposts = sortedRepostedWorks.length > visibleRepostedWorks.length;
     final repostsReading = communityService.isBackendConnected &&
         communityService.authorRepostPageError(widget.authorId) == null &&
         (_readingReposts || communityService.isLoadingAuthorReposts(widget.authorId) ||
@@ -812,8 +836,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                     padding: const EdgeInsets.all(32),
                                     child: Text(l10n.communityNoWorksMessage, textAlign: TextAlign.center),
                                   )
-                                else if (repostedWorks.isNotEmpty)
-                                  workGrid(_sortWorks(repostedWorks)),
+                                else if (visibleRepostedWorks.isNotEmpty)
+                                  workGrid(visibleRepostedWorks, listed: sortedRepostedWorks),
                                 if (repostsReading)
                                   const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
                                 else if (repostsError != null)
@@ -823,6 +847,13 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                       Text(communityErrorText(l10n, repostsError), textAlign: TextAlign.center),
                                       TextButton(key: const Key('communityAuthorRepostsRetry'), onPressed: _readReposts, child: Text(l10n.communityRetry)),
                                     ]),
+                                  ),
+                                if (moreVisibleReposts || communityService.hasMoreAuthorReposts(widget.authorId))
+                                  TextButton.icon(
+                                    key: const Key('communityAuthorRepostsLoadMore'),
+                                    onPressed: repostsReading ? null : _loadMoreReposts,
+                                    icon: const Icon(Icons.expand_more),
+                                    label: Text(MaterialLocalizations.of(context).moreButtonTooltip),
                                   ),
                                 if (side.other.apply(communityService.repostedWorksOf(widget.authorId)).isNotEmpty && !repostsReading)
                                   otherSideButton(),
