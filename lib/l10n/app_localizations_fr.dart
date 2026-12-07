@@ -13622,10 +13622,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get layerPanelMenuSelectionFromLayer =>
       'Créer une sélection depuis le calque';
 
-@override
-  String get privacyPolicyOnlineLink => "Ouvrir la politique de confidentialité en ligne";
+
   @override
   String get privacyPolicyOnlineLink =>
       'Ouvrir la politique de confidentialité en ligne';
-
 }

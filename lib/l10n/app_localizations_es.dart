@@ -13559,10 +13559,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get layerPanelMenuSelectionFromLayer =>
       'Crear selección desde la capa';
 
-@override
-  String get privacyPolicyOnlineLink => "Abrir la política de privacidad en línea";
+
   @override
   String get privacyPolicyOnlineLink =>
       'Abrir la política de privacidad en línea';
-
 }

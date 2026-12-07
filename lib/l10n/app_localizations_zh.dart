@@ -6577,6 +6577,7 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get privacyPolicyAdConsentButton => '变更广告同意设置';
 
+
   @override
   String get tipsPcDexLayoutTitle => '宽屏环境会自动切换为PC模式（DeX）的专业布局';
 
@@ -24585,7 +24586,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerPanelMenuSelectionFromLayer => '從圖層建立選區';
-
-  @override
-  String get privacyPolicyOnlineLink => '開啟線上私隱政策';
 }

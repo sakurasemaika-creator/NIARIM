@@ -12521,9 +12521,7 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get layerPanelMenuSelectionFromLayer => '선택 영역으로 만들기';
 
-@override
-  String get privacyPolicyOnlineLink => "온라인 개인정보 처리방침 열기";
+
   @override
   String get privacyPolicyOnlineLink => '온라인 개인정보 처리방침 열기';
-
 }
