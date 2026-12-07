@@ -48,10 +48,19 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Analyze Irodori Dart service and tests
-        run: flutter analyze --no-pub lib/services/irodori_tts_service.dart test/irodori_tts_service_test.dart --no-fatal-infos
+        run: >-
+          flutter analyze --no-pub
+          lib/services/irodori_tts_service.dart
+          lib/screens/timeline/timeline_screen.dart
+          test/irodori_tts_service_test.dart
+          test/timeline_read_aloud_dialog_test.dart
+          --no-fatal-infos
 
       - name: Run Irodori manifest tests
         run: flutter test --no-pub test/irodori_tts_service_test.dart
+
+      - name: Run timeline read-aloud regression tests
+        run: flutter test --no-pub test/timeline_read_aloud_dialog_test.dart
 
       - name: Build Android debug APK with CMake/JNI
         run: flutter build apk --debug --no-pub
