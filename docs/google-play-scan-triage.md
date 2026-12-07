@@ -1,48 +1,47 @@
 # NIARIM Android / Google Play scan finding triage
 
 Reviewed: 2026-12-07  
-Latest verified scan: 47774166390 (2026-12-07 07:44 UTC)  
-Initial finding locations: scan commit 972c610fb4a2617dda07cd793735913430ed9517  
+Latest inspected report: GitHub Actions run 47782463957 (2026-12-07 08:40 UTC)  
+Inspected commit: 9a5b7142eb1c282460419c37dd0b7a2a283250f4  
 Rule pack: app-store-compliance v2.5.7 and playcheck v0.1.0
 
-This is a source-level triage of the exact findings in the CI report. It does not replace Play Console declarations, runtime tests, or legal review.
+This is a source-level review of the exact findings in the uploaded CI artifact. It does not attest to Play Console declarations, production network traffic, or release-device behavior.
 
 ## High findings
 
-| Rule | Scanner location | Triage | Evidence / remaining action |
+| Rule | Scanner location | Result | Evidence / remaining action |
 |---|---|---|---|
-| BOTH-PLACEHOLDER | assets/font_catalog/font_catalog.json:95 | False positive | The file is the real Google Fonts download catalogue. Its real family name Noto Color Emoji contains the letters "lorem" across the word boundary, which trips a substring-based placeholder detector. The catalogue entries use real Google Fonts source URLs and list their licences. No sample text or placeholder asset was found. |
-| BOTH-SUBSCRIPTION-HARD-CANCEL | lib/widgets/secondary_click_menu.dart:111 | False positive | The matched button.onCanceled?.call() is Flutter's callback for dismissing a popup menu, not a subscription cancellation path. NIARIM's Premium screen has a self-service cancellation action and a direct Google Play subscription-management link. The real Play test-track cancellation flow remains to be tested. |
-| GOOGLE-DATASAFETY-MISMATCH | lib/services/admob_provider.dart:15 | OPEN — Play Console manual verification | AdMob is intentionally integrated. The source scan cannot see the submitted Data safety form. Complete it from the app + SDK + backend inventory in google-play-data-safety-inventory.md, then compare each disclosure with the live Play Console form. |
-| BOTH-SECURE-STORAGE | lib/l10n/app_localizations_en.dart:6932 | False positive | The matched source is generated English privacy-policy copy describing the Firebase device notification token; it is not a credential write. The application source does not persist Google ID/access tokens in SharedPreferences. The Google Sign-In SDK supplies identity tokens to the app; NIARIM's cancellation purchase token is held in memory and the backend retains only its SHA-256 hash. |
-| BOTH-UNSAFE-DEEPLINK | android/app/src/main/AndroidManifest.xml:60 | False positive for App Links | The manifest scheme is Android's content URI scheme for opening user-selected .niashare files. It is not a custom web deep link and it does not claim an HTTP(S) website domain. The niarim://widget value in native code is only the data on an explicit, package-targeted widget PendingIntent; it is not declared as an exported URI intent filter. Keep the content import flow covered by malformed-file and URI-permission tests. |
-| ANDROID-RUNTIME-PERMISSIONS | android/app/src/main/kotlin/com/niarim/niarim/CommunityNotices.kt:166 | False positive based on adjacent Flutter permission flow | Native notification display checks POST_NOTIFICATIONS before posting and returns without displaying when permission is missing. Flutter requests notification permission only after sign-in and handles a denied result by not registering the token. Confirm actual Android 13+ permission prompt/denial behavior in the release test track. |
+| BOTH-PLACEHOLDER | assets/font_catalog/font_catalog.json:95 | False positive | The match is a real Google Fonts family entry in the downloaded font catalogue, not sample copy or placeholder text. The catalogue records a Google Fonts source URL, family name, filename, licence and byte size. A new repository check validates the catalogue schema and unique IDs. |
+| BOTH-SUBSCRIPTION-HARD-CANCEL | lib/widgets/secondary_click_menu.dart:111 | False positive | The matched button.onCanceled?.call() is Flutter's callback when a popup menu is dismissed. It is unrelated to subscription cancellation. PremiumScreen exposes premiumCancelSubscriptionButton, calls premium.cancelPlaySubscription(), and links to Google Play subscription management. A new repository check guards these paths. |
+| GOOGLE-DATASAFETY-MISMATCH | lib/services/admob_provider.dart:15 | OPEN — Play Console action | AdMob is intentionally integrated. Source code cannot inspect the submitted Data safety form. Reconcile the live form against google-play-data-safety-inventory.md, the exact release AAB SDK versions, and actual backend/runtime data flows. |
+| BOTH-SECURE-STORAGE | lib/l10n/app_localizations_en.dart:6994 | False positive | The scanner matched generated English privacy-policy copy, not a credential write. GoogleAuthService keeps Google Sign-In account/token values in its in-memory account object and does not use SharedPreferences or write token strings. Purchase product IDs and non-secret owner/preferences are not OAuth credentials. A new source check guards the auth service's no-persistence behavior. |
+| BOTH-UNSAFE-DEEPLINK | android/app/src/main/AndroidManifest.xml:38 | False positive for web App Links | The exported activity is the launcher and accepts user-selected .niashare files through Android content:// URIs. It declares no BROWSABLE custom web URI scheme. Notification routes are separately allowlisted in-app routes. A new manifest check ensures no custom browsable scheme is introduced accidentally. |
+| ANDROID-RUNTIME-PERMISSIONS | android/app/src/main/kotlin/com/niarim/niarim/CommunityNotices.kt:166 | False positive for the flagged native display path | CommunityNotices checks areNotificationsEnabled(), POST_NOTIFICATIONS, and PERMISSION_GRANTED before posting. The activity has a runtime permission request path for a pending notification. Flutter's FCM flow also asks only after sign-in and does not register a token after denial. A new source check guards the native permission flow. |
 
 ## Medium findings
 
-| Rule | Triage | Evidence / remaining action |
+| Rule | Result | Evidence / remaining action |
 |---|---|---|
-| FLUTTER-NO-IOS-RUNNER-FOUND | Not applicable to this Android submission | NIARIM's current submission target is Android. No iOS build is being prepared in this workstream. |
-| ANDROID-ACCESSIBILITY-HIGHCONTRAST | Resolved at source level; real-device review remains | Both `widget_artwork.xml` and `widget_shortcut.xml` use the shared `@color/widget_fallback_foreground` resource rather than hardcoded white. The finding no longer appears in the latest scan. After initialization, native RemoteViews code applies each widget's saved foreground/background colors. Verify contrast and readability on actual launchers, including before the first refresh. |
-| ANDROID-ACCESSIBILITY-SCANNER | False positive | The reported line is a comment in AdModalVisibilityObserver; that class tracks popup routes and does not define an interactive control or touch-target dimension. |
-| GOOGLE-12-TESTER-RULE | OPEN — developer-account-specific | Applies only to personal developer accounts created after 2023-11-13. Verify the account type and creation date in Play Console. If it applies, complete 12 continuously opted-in closed testers for 14 consecutive days before requesting production access. |
+| FLUTTER-NO-IOS-RUNNER-FOUND | Not applicable | This release workstream targets Android only. No iOS submission is being prepared. |
+| ANDROID-ACCESSIBILITY-SCANNER | False positive | The reported lib/services/ad_modal_visibility_observer.dart is a NavigatorObserver; it defines no widget, interactive control, or fixed-size touch target. A new source check guards that file's observer-only role. |
+| GOOGLE-12-TESTER-RULE | Conditional — Play Console action | Applies only to personal developer accounts created after 2023-11-13. Verify account type and creation date. If applicable, maintain at least 12 opted-in closed testers for 14 consecutive days before requesting production access. |
 
-## CI result interpretation
+## Scanner artifact interpretation
 
-- NIARIM-specific release checks: 18/18 passed.
-- Both scanner processes completed successfully and their reports were uploaded.
-- The playcheck JSON listed zero findings and zero critical/warning findings. Its summary marked one checker as failed without emitting a finding; this is a scanner-level status, not a reported violation.
-- app-store-compliance reported zero critical findings. Its High/Medium results above are not all defects; the Data safety form and account-specific testing requirement remain genuinely open.
+- app-store-compliance: 0 Critical, 6 High, 3 Medium. Five High findings are source-level false positives; Data safety remains a genuine Play Console confirmation.
+- playcheck: 0 Critical, 0 Warning, 1 Info (MC001 Exported Activity: MainActivity). The launcher must be exported; the activity also accepts user-selected .niashare files. The scanner's summary says 2/3 checks passed and 1 failed because it counts an INFO finding as a failed checker. This is not a Critical/Warning policy finding.
+- NIARIM-specific release basics: 21/21 passed in the inspected artifact.
 
+## Remaining non-automatable release checks
 
-## Latest scanner run (2026-12-07 07:44 UTC)
+These cannot be truthfully marked complete from repository source alone:
 
-- Run: https://github.com/sakurasemaika-creator/NIARIM/actions/runs/47773904092 — workflow Success; both scanners and the NIARIM-specific check completed.
-- `app-store-compliance`: 0 Critical, 6 High, 3 Medium. The High findings are the same items triaged above; Data Safety remains the one real Play Console confirmation. The widget high-contrast finding disappeared after both widget layouts switched to the shared color resource.
-- `playcheck`: 0 Critical, 0 Warning, 1 Info finding. The Info finding is `MC001 Exported Activity: MainActivity`. The launcher activity must be exported to appear in the launcher, and it intentionally receives user-selected `.niashare` files. The manifest also limits the receiver to the `VIEW` action and default category; verify malformed-file and URI-grant handling in release-device tests.
-- `playcheck` JSON reports 3 checkers, 2 passed and 1 failed because the manifest validator's implementation treats every finding (including severity INFO) as a failed checker. Its sole finding is `MC001 Exported Activity: MainActivity` at `app/src/main/AndroidManifest.xml:17`; it is severity INFO, with zero Critical and zero Warning findings. The manifest exports the launcher activity and intentionally receives user-selected `.niashare` files. This is a tool-result accounting quirk, not a scanner execution failure or a Play policy violation.
-- NIARIM-specific release basics: 18/18 passed.
+1. Complete and save the Play Console Data safety form from the actual release SDK inventory and the worksheet in google-play-data-safety-inventory.md.
+2. Check developer account type and creation date; complete the 12-person / 14-day closed test only if the new-personal-account rule applies.
+3. Enter/verify reviewer access, content rating, target audience, ads declaration, store listing and localized assets in Play Console.
+4. Use a Play test track to test purchase, restore, expiry, refund/revocation and cancellation with license testers.
+5. Test in-app and external account deletion against a real test account and verify the server-side erasure outcome.
+6. Test UMP consent, ad requests, Android 13+ notification permission/denial, and .niashare import (including malformed/oversized files) on release-signed Android devices.
+7. Upload the signed AAB, inspect Play's pre-launch report, and verify package/signing identity and developer verification status.
 
-## Explicitly not attested by this document
-
-The live Data safety form, Play Console account type/creation date, reviewer credentials, store listing assets, upload certificate, Play test purchases/cancellation, production privacy/deletion URLs, and real-device runtime behavior still require separate verification.
+A static scan is not Google Play approval. The official Play Console declarations and release-device checks above remain required.

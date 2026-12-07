@@ -148,6 +148,119 @@ def main() -> int:
               "UMP consent status gates AdMob initialization and ad requests" if ump_ok else
               "Review UMP consent flow before initializing/requesting ads")
 
+
+        # Source-level evidence for heuristic scanner findings. These checks do
+        # not replace Play Console declarations or release-device verification.
+        font_catalog_path = root / "assets/font_catalog/font_catalog.json"
+        font_catalog = json.loads(read(font_catalog_path))
+        font_entries_ok = (
+            isinstance(font_catalog, list)
+            and len(font_catalog) > 0
+            and all(
+                isinstance(item, dict)
+                and isinstance(item.get("id"), str) and item["id"].strip()
+                and isinstance(item.get("displayName"), str) and item["displayName"].strip()
+                and isinstance(item.get("fileName"), str) and item["fileName"].strip()
+                and isinstance(item.get("sourceUrl"), str)
+                and item["sourceUrl"].startswith("https://raw.githubusercontent.com/google/fonts/")
+                and isinstance(item.get("license"), str) and item["license"].strip()
+                and isinstance(item.get("sizeBytes"), int) and item["sizeBytes"] > 0
+                for item in font_catalog
+            )
+            and len({item["id"] for item in font_catalog}) == len(font_catalog)
+        )
+        check(results, "Google Fonts catalogue contains real licensed font entries",
+              font_entries_ok,
+              f"{len(font_catalog)} unique Google Fonts entries have source URLs, licences and sizes"
+              if font_entries_ok else
+              "Remove invalid/placeholder entries and verify every catalogue source and licence")
+
+        premium_screen = read(root / "lib/screens/premium/premium_screen.dart")
+        self_service_cancel_ok = all(token in premium_screen for token in (
+            "premiumCancelSubscriptionButton",
+            "premiumManageSubscriptionButton",
+            "premium.cancelPlaySubscription()",
+            "play.google.com",
+            "_confirmCancelSubscription",
+        ))
+        check(results, "Premium has in-app cancellation and Play subscription management",
+              self_service_cancel_ok,
+              "An active subscriber can initiate cancellation in-app and open Google Play subscription management"
+              if self_service_cancel_ok else
+              "Provide a discoverable self-service cancellation path and Play subscription-management link")
+
+        google_auth = read(root / "lib/services/google_auth_service.dart")
+        auth_tokens_not_persisted = (
+            "SharedPreferences" not in google_auth
+            and "FlutterSecureStorage" not in google_auth
+            and "setString(" not in google_auth
+        )
+        check(results, "Google OAuth tokens are not persisted by the auth service",
+              auth_tokens_not_persisted,
+              "Google ID/access tokens remain in the in-memory Google Sign-In account object"
+              if auth_tokens_not_persisted else
+              "Review token persistence and use platform-protected storage if persistence is required")
+
+        activity = manifest.find(
+            f"./application/activity[@{ANDROID_NS}name='.MainActivity']"
+        )
+        activity_filters = [] if activity is None else activity.findall("intent-filter")
+        browsable_filters = any(
+            any(
+                category.get(ANDROID_NS + "name") == "android.intent.category.BROWSABLE"
+                for category in intent_filter.findall("category")
+            )
+            for intent_filter in activity_filters
+        )
+        declared_schemes = {
+            data.get(ANDROID_NS + "scheme")
+            for intent_filter in activity_filters
+            for data in intent_filter.findall("data")
+            if data.get(ANDROID_NS + "scheme")
+        }
+        file_import_only = (
+            activity is not None
+            and not browsable_filters
+            and declared_schemes.issubset({"content"})
+        )
+        check(results, "Exported activity has no custom browsable web deep-link scheme",
+              file_import_only,
+              "Export is for launcher/file import; URI filters are content:// only and not BROWSABLE"
+              if file_import_only else
+              "Review exported intent filters and configure verified Android App Links for web URLs")
+
+        notices_native = read(
+            root / "android/app/src/main/kotlin/com/niarim/niarim/CommunityNotices.kt"
+        )
+        activity_native = read(
+            root / "android/app/src/main/kotlin/com/niarim/niarim/MainActivity.kt"
+        )
+        permission_guard_ok = (
+            "checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)" in notices_native
+            and "PackageManager.PERMISSION_GRANTED" in notices_native
+            and "areNotificationsEnabled()" in notices_native
+            and "requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)" in activity_native
+        )
+        check(results, "Notification permission is checked and requested at runtime",
+              permission_guard_ok,
+              "Native display checks permission and the activity requests it only for a pending notification"
+              if permission_guard_ok else
+              "Add runtime permission checks, request flow and graceful denial handling")
+
+        modal_observer = read(root / "lib/services/ad_modal_visibility_observer.dart")
+        modal_is_observer_only = (
+            "class AdModalVisibilityObserver extends NavigatorObserver" in modal_observer
+            and "Widget build(" not in modal_observer
+            and "GestureDetector(" not in modal_observer
+            and "InkWell(" not in modal_observer
+            and "IconButton(" not in modal_observer
+        )
+        check(results, "Ad modal visibility observer defines no interactive touch targets",
+              modal_is_observer_only,
+              "The flagged file is a NavigatorObserver and contains no controls or fixed-size hit targets"
+              if modal_is_observer_only else
+              "Review interactive controls and ensure touch targets meet Android accessibility guidance")
+
     except (OSError, ET.ParseError) as exc:
         print(f"ERROR: Could not inspect required project files: {exc}", file=sys.stderr)
         return 2

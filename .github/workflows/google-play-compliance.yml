@@ -11,6 +11,7 @@ on:
       - "web/**"
       - "store/**"
       - "assets/**"
+      - "docs/google-play-*.md"
       - "pubspec.yaml"
       - "pubspec.lock"
       - "scripts/google_play_compliance_scan.sh"
