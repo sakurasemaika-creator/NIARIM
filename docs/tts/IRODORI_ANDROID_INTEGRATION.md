@@ -136,4 +136,5 @@ git submodule update --init --recursive
 - [ ] Measure load, generation, RAM, heat and long-session stability.
 - [x] Connect to the timeline dialog and keep system-TTS fallback for missing profiles / unsupported devices.
 - [x] Add a debug-only Settings screen for selecting the owner's reference WAVs and creating the fixed profile.
-- [ ] Test project save/reopen, playback and export.
+- [x] Add and pass the AI-only `irodori_audio_project_roundtrip_test.dart`: synthetic WAV material manifest survives a MaterialService reopen, the `isReadAloud` clip survives `.niapro` save/reopen, and preview/export planning resolves the same source.
+- [ ] Verify actual generated voice playback, project save/reopen and final audio/video export on a physical Galaxy device.
