@@ -16,7 +16,7 @@ type WorkRow = {
   repostCount?: number;
 };
 
-let lastKey: Record<string, unknown> | undefined;
+let lastKey: Record<string, string | number> | undefined;
 let scanned = 0;
 let candidates = 0;
 let created = 0;
@@ -66,7 +66,7 @@ do {
       }
     }
   }
-  lastKey = page.LastEvaluatedKey;
+  lastKey = page.LastEvaluatedKey as Record<string, string | number> | undefined;
   console.log(JSON.stringify({ scanned, candidates, created, alreadyPresent }));
 } while (lastKey);
 
