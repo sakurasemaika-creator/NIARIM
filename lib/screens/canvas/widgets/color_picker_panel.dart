@@ -1,4 +1,5 @@
 import '../../../services/shared_asset_card_service.dart';
+
 import 'package:niarim/services/theme_service.dart';
 
 import 'dart:convert';
@@ -262,7 +263,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                   ],
                 ),
               ),
-              const SizedBox(height: 6),
+              // 今の色の帯とカラーサークルの間は 8px 空ける。
+              const SizedBox(height: 8),
             ],
             Flexible(
               // 半分隠れたボタンを押した色が、固定した見出し・閉じる
@@ -376,9 +378,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         Text(
                           '#',
                           style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -481,9 +483,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                                 color: color,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.outlineVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
                                 ),
                               ),
                             ),

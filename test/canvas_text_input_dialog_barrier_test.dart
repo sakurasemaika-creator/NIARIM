@@ -101,7 +101,9 @@ void main() {
     await tester.tap(textTool);
     await settleIo(tester, 2);
     // 何もない所を押して新規入力のダイアログを開く。
-    await tester.tapAt(onCanvas(area, 20, 30));
+    // 紙の真ん中を押す（端の32pxはダブルタップ専用ゾーンで、テキスト用の
+    // 押下がそこへ吸われて対話が出ない）。
+    await tester.tapAt(onCanvas(area, 160, 90));
     await settleIo(tester, 4);
     expect(find.text('テキスト入力'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'あいう');

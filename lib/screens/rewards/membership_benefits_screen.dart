@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/accent_text_theme.dart';
+import '../../config/signal_colors.dart';
 import '../../l10n/reward_navigation_labels.dart';
 import '../../l10n/reward_unlock_labels.dart';
 import '../../services/api/community_api.dart';
@@ -122,9 +123,9 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                         Text(
                           tier,
                           // On the sheet (the menu background).
-                          style: menuSurfaceThemeData(
-                            context,
-                          ).textTheme.titleLarge,
+                          style: menuSurfaceThemeData(context)
+                              .textTheme
+                              .titleLarge,
                         ),
                         if (isPlayMember && premium.verifiedExpiryDate != null)
                           Text(
@@ -305,12 +306,12 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
               const SizedBox(height: 12),
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton.icon(
+                // アカウント削除は取り消せない操作なので、警告色の塗りの
+                // ボタンで出す（素の error 色の縁取りボタンではない）。
+                child: FilledButton.icon(
                   key: const Key('membershipDeleteAccountButton'),
                   icon: const Icon(Icons.person_remove_outlined),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.error,
-                  ),
+                  style: warningFilledButtonStyle(context),
                   onPressed: () async {
                     final confirmed = await showDialog<bool>(
                       context: context,

@@ -17,6 +17,7 @@ import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/services/filter_service.dart';
+import 'package:niarim/services/premium_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,7 +44,13 @@ Future<void> _tapFilterCard(WidgetTester tester, Finder card) async {
   await tester.pump();
 }
 
-Future<FilterService> _pumpPanel(WidgetTester tester, {String? layerId}) async {
+Future<FilterService> _pumpPanel(
+  WidgetTester tester, {
+  String? layerId,
+  // トーンカーブはプレミアムの機能で、無料のままだと札が錠前付きに
+  // なって押せない。編集そのものを確かめる試験では権利を与える。
+  bool premium = false,
+}) async {
   final providers = (await tester.runAsync(buildAppProviders))!;
   await tester.pumpWidget(
     MultiProvider(
@@ -68,6 +75,13 @@ Future<FilterService> _pumpPanel(WidgetTester tester, {String? layerId}) async {
     ),
   );
   await tester.pumpAndSettle();
+  if (premium) {
+    final premiumService = tester
+        .element(find.byType(FilterPanel))
+        .read<PremiumService>();
+    await tester.runAsync(() => premiumService.setPremium(true));
+    await tester.pump();
+  }
   return tester.element(find.byType(FilterPanel)).read<FilterService>();
 }
 
@@ -183,7 +197,7 @@ void main() {
   testWidgets('the tone-curve channel reset clears only that channel', (
     tester,
   ) async {
-    final service = await _pumpPanel(tester);
+    final service = await _pumpPanel(tester, premium: true);
     service.updateFilterParams(
       'Filter0004',
       toneCurvePoints: const [0, 0, 0.25, 0.4, 1, 1],
@@ -222,7 +236,7 @@ void main() {
   testWidgets('dragging a tone-curve point shows its coordinates', (
     tester,
   ) async {
-    await _pumpPanel(tester);
+    await _pumpPanel(tester, premium: true);
     await _tapFilterCard(
       tester,
       find.byKey(const ValueKey('filter-card-Filter0004')),

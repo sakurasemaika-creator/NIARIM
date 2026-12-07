@@ -168,16 +168,22 @@ void main() {
           .currentFrame,
       4,
     );
-    await tester.tap(find.byKey(const ValueKey('frameStripCell0')));
+    // 取り消しで4コマ目へ戻ると、0コマ目は一覧の左へ隠れている。見える所
+    // まで送ってから押す。
+    final cell0 = find.byKey(const ValueKey('frameStripCell0'));
+    await tester.ensureVisible(cell0);
+    await tester.pumpAndSettle();
+    await tester.tap(cell0);
     await tester.pumpAndSettle();
 
-    // 今のコマでないコマを長押しすると、そのコマが今のコマになる。
+    // 長押しでメニューを開くだけでは、今のコマは変わらない（監査11。
+    // 以前は開いた時点でそのコマへ移っていた）。
     await chooseOnCell(1, const Key('frameStripMenuHold'));
     expect(
       tester
           .widget<FrameStripWidget>(find.byType(FrameStripWidget))
           .currentFrame,
-      1,
+      0,
     );
     await tester.tap(find.text(l10n.commonCancel));
     await tester.pumpAndSettle();

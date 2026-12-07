@@ -204,13 +204,17 @@ void main() {
     Future<void> showCard(WidgetTester tester, String filterId) async {
       await tester.pump();
       final card = find.byKey(ValueKey('filter-card-$filterId'));
-      // Drag the grid itself: that is what reveals cards below the fold
-      // here (verified by probe: one -150 drag reveals the next row).
-      final grid = find.byKey(const ValueKey('filter-tile-grid'));
-      for (var i = 0; i < 10 && card.evaluate().isEmpty; i++) {
-        await tester.drag(grid, const Offset(0, -150));
-        await tester.pump();
-      }
+      // Scroll the grid's own Scrollable (the same way pickFilterCard does):
+      // dragging the grid itself from a card's middle does not move it when
+      // only a few cards are listed.
+      await tester.scrollUntilVisible(
+        card,
+        120,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey('filter-tile-grid')),
+          matching: find.byType(Scrollable),
+        ),
+      );
       await tester.ensureVisible(card);
       await tester.pump();
     }

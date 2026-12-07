@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/app_toast_messenger.dart';
+import '../../widgets/icon_notice.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/name_entry_dialog.dart';
 import '../../widgets/typing_dialog_inset.dart';
@@ -74,7 +75,6 @@ class _AccountDeletionConfirmDialogState
     final l10n = AppLocalizations.of(context)!;
     final matches = _matches(l10n);
     final word = l10n.storageEraseAllConfirmWord;
-    final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
       key: const Key('accountDeletionConfirmDialog'),
       insetPadding: inset,
@@ -87,12 +87,9 @@ class _AccountDeletionConfirmDialogState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 元に戻せない操作なので、本文は赤文字で出す。
-          wordsText(
-            context,
-            l10n.accountDeletionConfirmBody,
-            style: TextStyle(color: scheme.error),
-          ),
+          // 元に戻せない操作なので、警告色の印と文の部品で出す（素の
+          // error 色の字だけでは知らせだと分からない）。
+          IconNotice.warning(l10n.accountDeletionConfirmBody),
           const SizedBox(height: 20),
           wordsText(
             context,

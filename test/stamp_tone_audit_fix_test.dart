@@ -175,8 +175,11 @@ void main() {
         name: 'テストスタンプ',
       );
       stamps.moveToFolder(created.id, folder.id);
+      // フォルダへ移した後のものを元に設定を変える（作った直後のものは
+      // まだフォルダが付いていないので、そのまま写すと移した先が消える）。
+      final moved = stamps.stamps.singleWhere((s) => s.id == created.id);
       stamps.updateStamp(
-        created.copyWith(
+        moved.copyWith(
           rotation: true,
           opacity: 50,
           density: 2.5,

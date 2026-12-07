@@ -157,9 +157,8 @@ void main() {
         final image = await render.toImage(pixelRatio: 1);
         final png = await image.toByteData(format: ui.ImageByteFormat.png);
         image.dispose();
-        File(
-          '${out.path}/$name.png',
-        ).writeAsBytesSync(png!.buffer.asUint8List());
+        File('${out.path}/$name.png')
+            .writeAsBytesSync(png!.buffer.asUint8List());
       });
     }
 
@@ -327,6 +326,10 @@ void main() {
     await openColorAdjust();
     tester.widget<LabeledSlider>(brightness).onChanged!(-20);
     await pumpRealAsync(tester, const Duration(milliseconds: 250));
+    // 「適用」はシートの下端にあり、折れたままでは下のキャンバスへ当たる。
+    // 見える所まで送ってから押す。
+    await tester.ensureVisible(applyAdjustment);
+    await tester.pump();
     await tester.tap(applyAdjustment);
     await pumpRealAsync(tester, const Duration(milliseconds: 500));
     expect(colorAdjustment, findsNothing);

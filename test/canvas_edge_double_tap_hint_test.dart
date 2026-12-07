@@ -89,6 +89,9 @@ void main() {
     expect(find.text(hint), findsOneWidget);
     // 閉じて、ダブルタップ判定の窓（350ms）を実時間で過ぎてから
     // もう一度押しても、知らせは出ない。
+    // SnackBar は出始め（250ms）に高さ 0 から広がるため、開いた直後の
+    // pump では「閉じる」が切り抜かれて当たらない。入りきるまで進める。
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('閉じる'));
     await settleIo(tester, 2);
     expect(find.text(hint), findsNothing);

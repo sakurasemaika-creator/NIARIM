@@ -105,7 +105,17 @@ void main() {
     expect(find.byKey(const ValueKey('frameMultiSelectBar')), findsOneWidget);
 
     // 全選択して1コマだけ外し、23コマを削除する。
-    await tester.tap(find.text(l10n.canvasSelectAllButton));
+    // 幅が足りないときは札の行が文字なしの絵だけの行になる（削除のボタンと
+    // 同じ）ので、文字がなければ絵の方を押す。
+    final selectAllText = find.text(l10n.canvasSelectAllButton);
+    await tester.tap(
+      selectAllText.evaluate().isNotEmpty
+          ? selectAllText
+          : find.descendant(
+              of: find.byKey(const ValueKey('frameMultiSelectBar')),
+              matching: find.byIcon(Icons.select_all),
+            ),
+    );
     await settleIo(tester, 2);
     expect(find.text(l10n.canvasFrameSelectedCount(24, 24)), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('frameStripCell0')));

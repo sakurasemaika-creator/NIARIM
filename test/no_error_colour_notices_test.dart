@@ -98,6 +98,14 @@ const _warningAllowed = <String, int>{
   // 共通レイヤーの削除（このフレームだけ／すべてのフレーム）。
   'lib/screens/materials/material_list_screen.dart': 2,
   'lib/screens/canvas/widgets/layer_panel.dart': 2,
+  // メッシュ変形の破棄の確かめ（編んだ変形を捨てる）。
+  'lib/screens/canvas/canvas_screen.dart': 1,
+  // キーフレームの上書きの確かめ（今の値を置き換える）。
+  'lib/screens/canvas/widgets/layer_keyframe_sheet.dart': 1,
+  // 作品のタグ外しの確かめ。
+  'lib/screens/community/community_work_settings_screen.dart': 1,
+  // アカウント削除の確かめ（取り消せない）。
+  'lib/screens/rewards/account_deletion_confirm_dialog.dart': 1,
 };
 
 /// 注意色の知らせ（`IconNotice.caution`）を使ってよい所と数。
@@ -385,9 +393,10 @@ void main() {
     await tester.pumpAndSettle();
     final warning = service.themeData.extension<SignalColors>()!.warning;
     final menuInk = service.current.menuTextColor;
-    Color? textColour(String label) => DefaultTextStyle.of(
-      tester.element(find.text(label)),
-    ).style.merge(tester.widget<Text>(find.text(label)).style).color;
+    Color? textColour(String label) =>
+        DefaultTextStyle.of(tester.element(find.text(label))).style
+            .merge(tester.widget<Text>(find.text(label)).style)
+            .color;
 
     expect(
       tester.widget<Icon>(find.byIcon(Icons.delete_outline)).color,

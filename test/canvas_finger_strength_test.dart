@@ -129,8 +129,8 @@ void main() {
       );
       expect(find.byIcon(Icons.speed), findsOneWidget);
 
-      await tester.tap(find.text(l10n.canvasBrushSliderToggleLabel));
-      await tester.pump(const Duration(milliseconds: 200));
+      // 指先を選ぶと強さの欄はもう開いている（選んだ直後に自動で広がる）。
+      // ここで「詳細」を押すと閉じてしまうので、押さずにそのまま確かめる。
       expect(sliderWords(), contains(l10n.canvasFingerRangeLabel));
       expect(sliderWords(), contains(l10n.canvasFingerStrengthLabel));
       expect(sliderWords(), isNot(contains(l10n.brushSettingsOpacityLabel)));

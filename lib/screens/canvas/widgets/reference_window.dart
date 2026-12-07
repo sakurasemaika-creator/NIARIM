@@ -21,6 +21,12 @@ class ReferenceImageController extends ChangeNotifier {
   bool _loadFailed = false;
   bool _disposed = false;
 
+  /// 読み込みの回数。同じ画像をもう一度選んでも増えるので、見た目の
+  /// 拡大・移動を新しい画像へ引き継がないための目印になる（同じ
+  /// Uint8List の使い回しでは identical では見分けられない）。
+  int _loadGeneration = 0;
+  int get loadGeneration => _loadGeneration;
+
   Future<void> pickImage() async {
     if (_loading || _disposed) return;
     _loading = true;
@@ -45,7 +51,10 @@ class ReferenceImageController extends ChangeNotifier {
       try {
         final frame = await codec.getNextFrame();
         frame.image.dispose();
-        if (!_disposed) _bytes = bytes;
+        if (!_disposed) {
+          _bytes = bytes;
+          _loadGeneration++;
+        }
       } finally {
         codec.dispose();
       }
@@ -103,9 +112,10 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
   /// the header buttons can reset it.
   final _viewController = TransformationController();
 
-  /// The image the view was last reset for. A new image must not inherit
-  /// the previous image's pan/zoom.
-  Uint8List? _shownBytes;
+  /// The image the view was last reset for, as the controller's load
+  /// generation. A new image must not inherit the previous image's
+  /// pan/zoom (the same bytes picked again still count as new).
+  int _shownGeneration = 0;
 
   @override
   void dispose() {
@@ -131,8 +141,9 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
         final bytes = controller._bytes;
         // A newly picked image starts unzoomed; the previous image's
         // pan/zoom must not carry over to it.
-        if (!identical(bytes, _shownBytes)) {
-          _shownBytes = bytes;
+        final generation = controller.loadGeneration;
+        if (generation != _shownGeneration) {
+          _shownGeneration = generation;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _viewController.value = Matrix4.identity();
           });

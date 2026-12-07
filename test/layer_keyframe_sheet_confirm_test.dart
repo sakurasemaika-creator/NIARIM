@@ -295,6 +295,10 @@ void main() {
       1,
     );
 
+    // SnackBar は出始め（250ms）に高さ 0 から広がるため、開いた直後の
+    // pumpAndSettle では「元に戻す」が切り抜かれて当たらないことがある。
+    // 入りきるまで進めてから押す。
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.widgetWithText(SnackBarAction, l10n.commonUndo));
     await tester.pumpAndSettle();
     expect(find.text('F1'), findsOneWidget);
@@ -344,6 +348,10 @@ void main() {
       isEmpty,
     );
 
+    // SnackBar は出始め（250ms）に高さ 0 から広がるため、開いた直後の
+    // pumpAndSettle では「元に戻す」が切り抜かれて当たらないことがある。
+    // 入りきるまで進めてから押す。
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.widgetWithText(SnackBarAction, l10n.commonUndo));
     await tester.pumpAndSettle();
     expect(find.text('F1'), findsOneWidget);

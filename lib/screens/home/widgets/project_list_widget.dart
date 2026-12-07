@@ -38,6 +38,7 @@ import '../../../widgets/collection_card_keys.dart';
 import '../../../widgets/collection_tile_layout.dart';
 import '../../../widgets/date_line_text.dart';
 import '../../../widgets/keep_together_text.dart';
+import '../../../widgets/list_ink_clip.dart';
 import '../../../widgets/menu_action_label.dart';
 import '../../../widgets/secondary_click_menu.dart';
 import '../../../widgets/whole_picture.dart';
@@ -612,7 +613,9 @@ class ProjectListWidget extends StatelessWidget {
               ),
             ),
           ],
-        ),
+          // 行の選んだ色・押した色が一覧の外へはみ出さないよう、一覧の
+          // 大きさで切り抜く透明な面で包む（DISC117）。
+        ).clipListInk(),
       );
     }
     return wideCentered(
@@ -626,7 +629,9 @@ class ProjectListWidget extends StatelessWidget {
           sorted[index],
           _gridCard(context, sorted[index]),
         ),
-      ),
+        // 行の選んだ色・押した色が一覧の外へはみ出さないよう、一覧の
+        // 大きさで切り抜く透明な面で包む（DISC117）。
+      ).clipListInk(),
     );
   }
 
@@ -825,6 +830,8 @@ class ProjectListWidget extends StatelessWidget {
     List<_Entry> sorted,
   ) {
     if (header != null) {
+      // 行の選んだ色・押した色が一覧の外へはみ出さないよう、一覧の
+      // 大きさで切り抜く透明な面で包む（DISC117）。
       return CustomScrollView(
         controller: scrollController,
         slivers: [
@@ -851,8 +858,10 @@ class ProjectListWidget extends StatelessWidget {
             ),
           ),
         ],
-      );
+      ).clipListInk();
     }
+    // 行の選んだ色・押した色が一覧の外へはみ出さないよう、一覧の
+    // 大きさで切り抜く透明な面で包む（DISC117）。
     return ListView.builder(
       controller: scrollController,
       itemCount: sorted.length,
@@ -861,7 +870,7 @@ class ProjectListWidget extends StatelessWidget {
         sorted[index],
         SecondaryClickMenu(child: _detailTile(context, l10n, sorted[index])),
       ),
-    );
+    ).clipListInk();
   }
 
   Widget _detailTile(
