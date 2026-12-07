@@ -26,8 +26,8 @@ do {
   const page = await client.send(new ScanCommand({
     TableName: tableName,
     // The table is provisioned at 25 RCU/WCU. Keep the scan and at most
-    // ten two-item transactions per second below that shared budget.
-    Limit: 10,
+    // five two-item transactions per second below that shared budget.
+    Limit: 5,
     ProjectionExpression: "pk, sk, itemType, workId, repostCount",
     FilterExpression: "#type = :work",
     ExpressionAttributeNames: { "#type": "itemType" },
