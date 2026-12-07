@@ -1,0 +1,89 @@
+name: Store Layers Retake Capture
+
+# Google Play のレイヤー紹介画像（phone + 7-inch tablet、7言語）を、
+# 選択レイヤー行がレイヤーパネルに入ったあとのアプリで撮り直し、
+# 掲載用の最終 PNG まで作る。手動実行のみ。成果物の 03_layers.png を
+# store-assets-v2 へ入れるのは手作業（このワークフローは撮影と合成だけ）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [phone, tablet7]
+        lang: [ja, en, es, fr, ko, zh, zh_Hant]
+    steps:
+      - name: Get current NIARIM source
+        uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Install Playwright and listing fonts
+        run: |
+          mkdir -p /tmp/store-compose
+          cd /tmp/store-compose
+          npm init -y
+          npm install playwright @fontsource/noto-sans-kr @fontsource/noto-sans-sc @fontsource/noto-sans-tc
+          npx playwright install --with-deps chromium
+
+      - name: Build the sample artwork
+        run: |
+          python3 tool/store_listing/art.py build/store-art
+          NODE_PATH=/tmp/store-compose/node_modules node tool/store_listing/render_svg.cjs build/store-art
+
+      - name: Capture the store screens
+        env:
+          CAP_SET: ${{ matrix.set }}
+          CAP_LANG: ${{ matrix.lang }}
+          ART_DIR: build/store-art
+          CAP_OUT: build/store-capture/${{ matrix.set }}/${{ matrix.lang }}
+        run: |
+          flutter test tool/store_listing/store_capture_test.dart --reporter expanded
+
+      - name: Compose the listing image
+        env:
+          FONTSOURCE_DIR: /tmp/store-compose/node_modules/@fontsource
+          NODE_PATH: /tmp/store-compose/node_modules
+        run: |
+          node tool/store_listing/compose.cjs build/store-capture build/store-art build/store-out ${{ matrix.lang }}
+          python3 -m pip install --quiet pillow
+          python3 tool/store_listing/promo_video.py flatten build/store-out
+
+      - name: Confirm the composed image exists
+        if: always()
+        run: |
+          case "${{ matrix.lang }}" in
+            ja) locale=ja-JP;; en) locale=en-US;; es) locale=es-ES;; fr) locale=fr-FR;; ko) locale=ko-KR;; zh) locale=zh-CN;; zh_Hant) locale=zh-TW;;
+          esac
+          case "${{ matrix.set }}" in
+            phone) folder=phone;; tablet7) folder=tablet-7;;
+          esac
+          test -s "build/store-out/$folder/$locale/03_layers.png"
+
+      - name: Upload the composed layers screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-layers-retake-${{ matrix.set }}-${{ matrix.lang }}
+          path: build/store-out/
+          if-no-files-found: warn
+          retention-days: 14

@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/audio_clip.dart';
 import 'package:niarim/models/app_theme_preset.dart';
 import 'package:niarim/models/layer.dart';
@@ -224,7 +225,13 @@ void main() {
   late Directory tempDir;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({'is_premium': true});
+    // WEBREF_LANG が指定されたときだけ言語を固定する。未指定なら従来どおり
+    // （端末ロケール由来）で、フルテスト等での振る舞いは変わらない。
+    SharedPreferences.setMockInitialValues({
+      'is_premium': true,
+      if (Platform.environment['WEBREF_LANG'] != null)
+        'language': Platform.environment['WEBREF_LANG']!,
+    });
     appRouter.go('/');
     FilePicker.platform = _FakeFilePicker();
     tempDir = Directory.systemTemp.createTempSync('niarim_web_reference_v2_');
@@ -239,6 +246,13 @@ void main() {
         .setMockMethodCallHandler(channel, null);
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
+
+  /// 画面の現在の言語での文言を取る。取れなければ日本語の文言にする。
+  AppLocalizations webrefL10n(WidgetTester tester) {
+    final context = tester.element(find.byType(Scaffold).first);
+    return AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('ja'));
+  }
 
   void useReferencePhone(WidgetTester tester) {
     tester.view.physicalSize = const Size(960, 1707);
@@ -749,7 +763,7 @@ void main() {
     expectClean(tester, '新規プロジェクト画面');
     final createButton = find.widgetWithText(
       FilledButton,
-      '作成',
+      webrefL10n(tester).commonCreate,
       skipOffstage: false,
     );
     await dragIntoView(tester, createButton);
@@ -813,17 +827,22 @@ void main() {
     await createProjectAndOpenCanvas(tester);
     await capture(tester, '01_canvas_default');
 
-    await tapToolbarControl(tester, 'レイヤー');
+    await tapToolbarControl(tester, webrefL10n(tester).toolbarLayerTooltip);
     expectClean(tester, 'レイヤーパネルを開く');
     await capture(tester, '02_canvas_layer_panel');
     await closeOverlay(tester);
 
-    final settingsEdit = find.byTooltip('設定/編集', skipOffstage: false);
+    final settingsEdit = find.byTooltip(
+      webrefL10n(tester).canvasSettingsMenuTooltip,
+      skipOffstage: false,
+    );
     expect(settingsEdit, findsWidgets);
     await tester.tap(settingsEdit.last, warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 350));
     final onion = find.ancestor(
-      of: find.text('オニオンスキン', skipOffstage: false).first,
+      of: find
+          .text(webrefL10n(tester).onionSkinTitle, skipOffstage: false)
+          .first,
       matching: find.byType(ListTile),
     );
     expect(onion, findsOneWidget);
