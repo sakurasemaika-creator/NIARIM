@@ -793,6 +793,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get creativeAssetNameLabel => '名前';
 
   @override
+  String creativeAssetNameEmptyHint(String defaultName) {
+    return '空のまま作成すると「$defaultName」になります';
+  }
+
+  @override
   String get commonAdd => '追加';
 
   @override
@@ -2646,6 +2651,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get creativePanelTagsHint => 'カンマか空白で区切って入力';
+
+  @override
+  String get assetTagRemoveAllTitle => 'すべてのタグを外しますか';
+
+  @override
+  String assetTagRemoveAllBody(String name) {
+    return '「$name」のタグをすべて外します。';
+  }
+
+  @override
+  String get assetTagRemoveAllConfirm => 'すべて外す';
 
   @override
   String get creativePanelTagClearFilter => 'タグの絞り込みを解除';
@@ -6835,6 +6851,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get referenceWindowSelectImageButton => '画像を選択';
 
   @override
+  String get referenceWindowClearImage => '画像を外す';
+
+  @override
+  String get referenceWindowResetView => '表示を元に戻す';
+
+  @override
   String get workspaceDockPanelSection => 'PCモード版で既定で開くパネル';
 
   @override
@@ -6914,6 +6936,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get canvasPreviewNavigatorTitle => 'キャンバスプレビュー';
+
+  @override
+  String get canvasPreviewNavigatorHint => 'タップ／ドラッグで視点移動';
 
   @override
   String get canvasEditMenuPreviewNavigator => 'キャンバスプレビュー';

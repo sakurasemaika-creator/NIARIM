@@ -837,6 +837,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get creativeAssetNameLabel => 'Nombre';
 
   @override
+  String creativeAssetNameEmptyHint(String defaultName) {
+    return 'Si se deja vacío, se creará como «$defaultName».';
+  }
+
+  @override
   String get commonAdd => 'Añadir';
 
   @override
@@ -2810,6 +2815,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get creativePanelTagsHint => 'Sepáralas con comas o espacios';
+
+  @override
+  String get assetTagRemoveAllTitle => '¿Quitar todas las etiquetas?';
+
+  @override
+  String assetTagRemoveAllBody(String name) {
+    return 'Se quitarán todas las etiquetas de «$name».';
+  }
+
+  @override
+  String get assetTagRemoveAllConfirm => 'Quitar todas';
 
   @override
   String get creativePanelTagClearFilter => 'Quitar el filtro de etiquetas';
@@ -7272,6 +7288,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get referenceWindowSelectImageButton => 'Elegir imagen';
 
   @override
+  String get referenceWindowClearImage => 'Quitar imagen';
+
+  @override
+  String get referenceWindowResetView => 'Restablecer vista';
+
+  @override
   String get workspaceDockPanelSection =>
       'Paneles abiertos por defecto en el modo PC';
 
@@ -7357,6 +7379,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get canvasPreviewNavigatorTitle => 'Vista previa del lienzo';
+
+  @override
+  String get canvasPreviewNavigatorHint =>
+      'Toca o arrastra para mover la vista';
 
   @override
   String get canvasEditMenuPreviewNavigator => 'Vista previa del lienzo';

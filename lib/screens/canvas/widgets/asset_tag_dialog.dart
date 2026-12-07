@@ -28,6 +28,9 @@ Future<void> showAssetTagDialog(
 
   return showDialog<void>(
     context: context,
+    // 編集中のタグを外タップで失わないよう、フォルダ名変更ダイアログと
+    // 同じく外タップでは閉じない。
+    barrierDismissible: false,
     // ダイアログの閉じるトランジション中にcontrollerが破棄されると
     // 「used after being disposed」で落ちるため、破棄はStateへ委ねる。
     builder: (ctx) => DisposeOnUnmount(
@@ -110,9 +113,32 @@ Future<void> showAssetTagDialog(
                 child: Text(l10n.commonCancel),
               ),
               FilledButton(
-                onPressed: () {
-                  onSave(splitTagInput(controller.text));
-                  Navigator.pop(ctx);
+                onPressed: () async {
+                  final next = splitTagInput(controller.text);
+                  // 入力を全部消しての保存は全タグ除去になるため、無言で
+                  // 外さず確認を挟む。タグが元々ない場合の空保存は確認しない。
+                  if (next.isEmpty && normalizeTags(currentTags).isNotEmpty) {
+                    final removeAll = await showDialog<bool>(
+                      context: ctx,
+                      builder: (confirmCtx) => AlertDialog(
+                        title: Text(l10n.assetTagRemoveAllTitle),
+                        content: Text(l10n.assetTagRemoveAllBody(assetName)),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(confirmCtx, false),
+                            child: Text(l10n.commonCancel),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(confirmCtx, true),
+                            child: Text(l10n.assetTagRemoveAllConfirm),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (removeAll != true || !ctx.mounted) return;
+                  }
+                  onSave(next);
+                  if (ctx.mounted) Navigator.pop(ctx);
                 },
                 child: Text(l10n.commonSave),
               ),

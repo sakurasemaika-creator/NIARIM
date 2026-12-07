@@ -782,6 +782,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creativeAssetNameLabel => '名称';
 
   @override
+  String creativeAssetNameEmptyHint(String defaultName) {
+    return '留空将以“$defaultName”创建。';
+  }
+
+  @override
   String get commonAdd => '添加';
 
   @override
@@ -2618,6 +2623,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creativePanelTagsHint => '用逗号或空格分隔输入';
+
+  @override
+  String get assetTagRemoveAllTitle => '移除全部标签？';
+
+  @override
+  String assetTagRemoveAllBody(String name) {
+    return '这将移除“$name”的全部标签。';
+  }
+
+  @override
+  String get assetTagRemoveAllConfirm => '全部移除';
 
   @override
   String get creativePanelTagClearFilter => '清除标签筛选';
@@ -6756,6 +6772,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get referenceWindowSelectImageButton => '选择图片';
 
   @override
+  String get referenceWindowClearImage => '移除图片';
+
+  @override
+  String get referenceWindowResetView => '重置视图';
+
+  @override
   String get workspaceDockPanelSection => 'PC模式下默认打开的面板';
 
   @override
@@ -6835,6 +6857,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get canvasPreviewNavigatorTitle => '画布预览';
+
+  @override
+  String get canvasPreviewNavigatorHint => '点按或拖动以移动视图';
 
   @override
   String get canvasEditMenuPreviewNavigator => '画布预览';
@@ -13073,6 +13098,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get creativeAssetNameLabel => '名稱';
 
   @override
+  String creativeAssetNameEmptyHint(String defaultName) {
+    return '留空將以「$defaultName」建立。';
+  }
+
+  @override
   String get commonAdd => '新增';
 
   @override
@@ -14910,6 +14940,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creativePanelTagsHint => '以逗號或空格分隔輸入';
+
+  @override
+  String get assetTagRemoveAllTitle => '移除全部標籤？';
+
+  @override
+  String assetTagRemoveAllBody(String name) {
+    return '這將移除「$name」的全部標籤。';
+  }
+
+  @override
+  String get assetTagRemoveAllConfirm => '全部移除';
 
   @override
   String get creativePanelTagClearFilter => '清除標籤篩選';
@@ -19048,6 +19089,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get referenceWindowSelectImageButton => '選擇圖片';
 
   @override
+  String get referenceWindowClearImage => '移除圖片';
+
+  @override
+  String get referenceWindowResetView => '重設檢視';
+
+  @override
   String get workspaceDockPanelSection => 'PC模式下預設開啟的面板';
 
   @override
@@ -19127,6 +19174,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get canvasPreviewNavigatorTitle => '畫布預覽';
+
+  @override
+  String get canvasPreviewNavigatorHint => '點按或拖曳以移動檢視';
 
   @override
   String get canvasEditMenuPreviewNavigator => '畫布預覽';

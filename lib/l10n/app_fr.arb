@@ -260,6 +260,14 @@
   "folderMovedOutSnackbar": "Sorti du dossier",
   "creativeFolderDeleteBody": "Supprimer « {name} » ? Son contenu sera déplacé vers « Aucun dossier ».",
   "creativeAssetNameLabel": "Nom",
+  "creativeAssetNameEmptyHint": "Si ce champ est vide, l’élément sera créé sous le nom « {defaultName} ».",
+  "@creativeAssetNameEmptyHint": {
+    "placeholders": {
+      "defaultName": {
+        "type": "String"
+      }
+    }
+  },
   "commonAdd": "Ajouter",
   "commonSearch": "Rechercher",
   "autofillPresetSelectionTitle": "Réglages de remplissage auto à utiliser",
@@ -842,6 +850,16 @@
   "creativePanelTagNoneYet": "Aucune étiquette pour l’instant — ajoutez-en depuis l’écran d’édition",
   "creativePanelTagsLabel": "Étiquettes",
   "creativePanelTagsHint": "Séparez-les par des virgules ou des espaces",
+  "assetTagRemoveAllTitle": "Retirer toutes les étiquettes ?",
+  "assetTagRemoveAllBody": "Cela retirera toutes les étiquettes de « {name} ».",
+  "@assetTagRemoveAllBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assetTagRemoveAllConfirm": "Tout retirer",
   "creativePanelTagClearFilter": "Effacer le filtre par étiquette",
   "widgetSettingsTitle": "Widgets de l’écran d’accueil",
   "widgetSettingsDescription": "Placez trois widgets sur votre écran d’accueil : « Écran de démarrage », « Créer une animation » et « Place des œuvres ». Pour chacun, choisissez les couleurs du thème de l’app, des couleurs de votre choix ou une image d’une de vos œuvres. Ajoutez-les par un appui long sur l’écran d’accueil.",
@@ -2722,6 +2740,8 @@
   "canvasEditMenuReferenceWindowSubtitle": "Affiche une image de référence flottante",
   "referenceWindowTitle": "Fenêtre de référence",
   "referenceWindowSelectImageButton": "Choisir une image",
+  "referenceWindowClearImage": "Retirer l'image",
+  "referenceWindowResetView": "Réinitialiser la vue",
   "workspaceDockPanelSection": "Panneaux ouverts par défaut en mode PC",
   "workspaceDockPanelHint": "En mode PC/DeX, les panneaux cochés peuvent tous être ancrés et affichés en même temps (le mobile démarre toujours avec tous les panneaux masqués pour éviter les appuis accidentels).",
   "workspaceDockPanelBrush": "Pinceau",
@@ -2748,6 +2768,7 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "La largeur et la hauteur par défaut des panneaux seront rétablies.",
   "pcWorkspaceLayoutResetOrderConfirmBody": "L’ordre des panneaux par défaut sera rétabli.",
   "canvasPreviewNavigatorTitle": "Aperçu du canevas",
+  "canvasPreviewNavigatorHint": "Toucher ou glisser pour déplacer la vue",
   "canvasEditMenuPreviewNavigator": "Aperçu du canevas",
   "canvasEditMenuPreviewNavigatorSubtitle": "Afficher une vue d’ensemble réduite (navigateur)",
   "filterNamePrism": "Prisme",

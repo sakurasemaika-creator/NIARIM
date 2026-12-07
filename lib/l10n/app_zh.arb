@@ -260,6 +260,14 @@
   "folderMovedOutSnackbar": "已移出文件夹",
   "creativeFolderDeleteBody": "要删除“{name}”吗？其中的素材将移到“无文件夹”。",
   "creativeAssetNameLabel": "名称",
+  "creativeAssetNameEmptyHint": "留空将以“{defaultName}”创建。",
+  "@creativeAssetNameEmptyHint": {
+    "placeholders": {
+      "defaultName": {
+        "type": "String"
+      }
+    }
+  },
   "commonAdd": "添加",
   "commonSearch": "搜索",
   "autofillPresetSelectionTitle": "要使用的自动上色设置",
@@ -842,6 +850,16 @@
   "creativePanelTagNoneYet": "还没有标签，可在编辑界面添加",
   "creativePanelTagsLabel": "标签",
   "creativePanelTagsHint": "用逗号或空格分隔输入",
+  "assetTagRemoveAllTitle": "移除全部标签？",
+  "assetTagRemoveAllBody": "这将移除“{name}”的全部标签。",
+  "@assetTagRemoveAllBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assetTagRemoveAllConfirm": "全部移除",
   "creativePanelTagClearFilter": "清除标签筛选",
   "widgetSettingsTitle": "主屏幕小组件",
   "widgetSettingsDescription": "可在手机主屏幕放置三种小组件：“启动页”“创作作品”和“作品广场”。每种小组件都可以从应用主题色、自选颜色或所选作品的一帧画面中选择外观。添加小组件请长按主屏幕。",
@@ -2722,6 +2740,8 @@
   "canvasEditMenuReferenceWindowSubtitle": "悬浮显示参考图片",
   "referenceWindowTitle": "参考窗口",
   "referenceWindowSelectImageButton": "选择图片",
+  "referenceWindowClearImage": "移除图片",
+  "referenceWindowResetView": "重置视图",
   "workspaceDockPanelSection": "PC模式下默认打开的面板",
   "workspaceDockPanelHint": "在PC/DeX模式下，选中的多个面板可以同时展开固定显示（手机版为避免误触总是以全部隐藏开始）。",
   "workspaceDockPanelBrush": "画笔",
@@ -2748,6 +2768,7 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "将恢复面板的默认宽度和高度。",
   "pcWorkspaceLayoutResetOrderConfirmBody": "将恢复面板的默认顺序。",
   "canvasPreviewNavigatorTitle": "画布预览",
+  "canvasPreviewNavigatorHint": "点按或拖动以移动视图",
   "canvasEditMenuPreviewNavigator": "画布预览",
   "canvasEditMenuPreviewNavigatorSubtitle": "缩小显示全图（导航器）",
   "filterNamePrism": "棱镜",

@@ -260,6 +260,14 @@
   "folderMovedOutSnackbar": "폴더 밖으로 이동했습니다",
   "creativeFolderDeleteBody": "“{name}” 폴더를 삭제하시겠습니까? 안에 있는 소재는 “폴더 없음”으로 이동합니다.",
   "creativeAssetNameLabel": "이름",
+  "creativeAssetNameEmptyHint": "비워 두면 “{defaultName}”(으)로 만들어집니다.",
+  "@creativeAssetNameEmptyHint": {
+    "placeholders": {
+      "defaultName": {
+        "type": "String"
+      }
+    }
+  },
   "commonAdd": "추가",
   "commonSearch": "검색",
   "autofillPresetSelectionTitle": "사용할 자동 채색 설정",
@@ -842,6 +850,16 @@
   "creativePanelTagNoneYet": "아직 태그가 없습니다. 편집 화면에서 붙일 수 있습니다",
   "creativePanelTagsLabel": "태그",
   "creativePanelTagsHint": "쉼표나 공백으로 구분해 입력",
+  "assetTagRemoveAllTitle": "모든 태그를 제거할까요?",
+  "assetTagRemoveAllBody": "“{name}”의 태그를 모두 제거합니다.",
+  "@assetTagRemoveAllBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assetTagRemoveAllConfirm": "모두 제거",
   "creativePanelTagClearFilter": "태그 필터 해제",
   "widgetSettingsTitle": "홈 화면 위젯",
   "widgetSettingsDescription": "홈 화면에 “시작 화면”, “작품 만들기”, “작품 광장” 3종류의 위젯을 놓을 수 있습니다. 어느 위젯이든 앱 테마 색, 직접 고른 색, 좋아하는 작품의 한 프레임 중에서 모양을 고를 수 있습니다. 위젯 추가는 홈 화면을 길게 눌러서 하세요.",
@@ -2722,6 +2740,8 @@
   "canvasEditMenuReferenceWindowSubtitle": "참고 이미지를 항상 띄워서 표시",
   "referenceWindowTitle": "참고 창",
   "referenceWindowSelectImageButton": "이미지 선택",
+  "referenceWindowClearImage": "이미지 제거",
+  "referenceWindowResetView": "보기 초기화",
   "workspaceDockPanelSection": "PC 모드에서 기본으로 열리는 패널",
   "workspaceDockPanelHint": "PC/DeX 모드에서는 체크한 여러 패널을 동시에 고정 표시할 수 있습니다(모바일은 오작동 방지를 위해 항상 모든 패널이 숨겨진 상태로 시작).",
   "workspaceDockPanelBrush": "브러시",
@@ -2748,6 +2768,7 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "패널 너비와 높이를 기본값으로 되돌립니다.",
   "pcWorkspaceLayoutResetOrderConfirmBody": "패널 순서를 기본값으로 되돌립니다.",
   "canvasPreviewNavigatorTitle": "캔버스 미리보기",
+  "canvasPreviewNavigatorHint": "탭하거나 드래그하여 화면 이동",
   "canvasEditMenuPreviewNavigator": "캔버스 미리보기",
   "canvasEditMenuPreviewNavigatorSubtitle": "전체를 축소 표시(내비게이터)",
   "filterNamePrism": "프리즘",

@@ -1503,6 +1503,12 @@ abstract class AppLocalizations {
   /// **'名前'**
   String get creativeAssetNameLabel;
 
+  /// No description provided for @creativeAssetNameEmptyHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'空のまま作成すると「{defaultName}」になります'**
+  String creativeAssetNameEmptyHint(String defaultName);
+
   /// No description provided for @commonAdd.
   ///
   /// In ja, this message translates to:
@@ -4808,6 +4814,24 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'カンマか空白で区切って入力'**
   String get creativePanelTagsHint;
+
+  /// No description provided for @assetTagRemoveAllTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'すべてのタグを外しますか'**
+  String get assetTagRemoveAllTitle;
+
+  /// No description provided for @assetTagRemoveAllBody.
+  ///
+  /// In ja, this message translates to:
+  /// **'「{name}」のタグをすべて外します。'**
+  String assetTagRemoveAllBody(String name);
+
+  /// No description provided for @assetTagRemoveAllConfirm.
+  ///
+  /// In ja, this message translates to:
+  /// **'すべて外す'**
+  String get assetTagRemoveAllConfirm;
 
   /// No description provided for @creativePanelTagClearFilter.
   ///
@@ -12273,6 +12297,18 @@ abstract class AppLocalizations {
   /// **'画像を選択'**
   String get referenceWindowSelectImageButton;
 
+  /// No description provided for @referenceWindowClearImage.
+  ///
+  /// In ja, this message translates to:
+  /// **'画像を外す'**
+  String get referenceWindowClearImage;
+
+  /// No description provided for @referenceWindowResetView.
+  ///
+  /// In ja, this message translates to:
+  /// **'表示を元に戻す'**
+  String get referenceWindowResetView;
+
   /// No description provided for @workspaceDockPanelSection.
   ///
   /// In ja, this message translates to:
@@ -12428,6 +12464,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'キャンバスプレビュー'**
   String get canvasPreviewNavigatorTitle;
+
+  /// No description provided for @canvasPreviewNavigatorHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'タップ／ドラッグで視点移動'**
+  String get canvasPreviewNavigatorHint;
 
   /// No description provided for @canvasEditMenuPreviewNavigator.
   ///

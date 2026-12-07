@@ -797,6 +797,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get creativeAssetNameLabel => '이름';
 
   @override
+  String creativeAssetNameEmptyHint(String defaultName) {
+    return '비워 두면 “$defaultName”(으)로 만들어집니다.';
+  }
+
+  @override
   String get commonAdd => '추가';
 
   @override
@@ -2659,6 +2664,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get creativePanelTagsHint => '쉼표나 공백으로 구분해 입력';
+
+  @override
+  String get assetTagRemoveAllTitle => '모든 태그를 제거할까요?';
+
+  @override
+  String assetTagRemoveAllBody(String name) {
+    return '“$name”의 태그를 모두 제거합니다.';
+  }
+
+  @override
+  String get assetTagRemoveAllConfirm => '모두 제거';
 
   @override
   String get creativePanelTagClearFilter => '태그 필터 해제';
@@ -6875,6 +6891,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get referenceWindowSelectImageButton => '이미지 선택';
 
   @override
+  String get referenceWindowClearImage => '이미지 제거';
+
+  @override
+  String get referenceWindowResetView => '보기 초기화';
+
+  @override
   String get workspaceDockPanelSection => 'PC 모드에서 기본으로 열리는 패널';
 
   @override
@@ -6954,6 +6976,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get canvasPreviewNavigatorTitle => '캔버스 미리보기';
+
+  @override
+  String get canvasPreviewNavigatorHint => '탭하거나 드래그하여 화면 이동';
 
   @override
   String get canvasEditMenuPreviewNavigator => '캔버스 미리보기';

@@ -820,6 +820,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creativeAssetNameLabel => 'Name';
 
   @override
+  String creativeAssetNameEmptyHint(String defaultName) {
+    return 'If left empty, it will be created as “$defaultName”.';
+  }
+
+  @override
   String get commonAdd => 'Add';
 
   @override
@@ -2765,6 +2770,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creativePanelTagsHint => 'Separate with commas or spaces';
+
+  @override
+  String get assetTagRemoveAllTitle => 'Remove all tags?';
+
+  @override
+  String assetTagRemoveAllBody(String name) {
+    return 'This will remove all tags from “$name”.';
+  }
+
+  @override
+  String get assetTagRemoveAllConfirm => 'Remove all';
 
   @override
   String get creativePanelTagClearFilter => 'Clear tag filter';
@@ -7155,6 +7171,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get referenceWindowSelectImageButton => 'Choose Image';
 
   @override
+  String get referenceWindowClearImage => 'Remove image';
+
+  @override
+  String get referenceWindowResetView => 'Reset view';
+
+  @override
   String get workspaceDockPanelSection => 'Panels open by default in PC Mode';
 
   @override
@@ -7236,6 +7258,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get canvasPreviewNavigatorTitle => 'Canvas Preview';
+
+  @override
+  String get canvasPreviewNavigatorHint => 'Tap or drag to move the view';
 
   @override
   String get canvasEditMenuPreviewNavigator => 'Canvas Preview';

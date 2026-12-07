@@ -260,6 +260,14 @@
   "folderMovedOutSnackbar": "Se sacó de la carpeta",
   "creativeFolderDeleteBody": "¿Eliminar «{name}»? Su contenido se moverá a «Sin carpeta».",
   "creativeAssetNameLabel": "Nombre",
+  "creativeAssetNameEmptyHint": "Si se deja vacío, se creará como «{defaultName}».",
+  "@creativeAssetNameEmptyHint": {
+    "placeholders": {
+      "defaultName": {
+        "type": "String"
+      }
+    }
+  },
   "commonAdd": "Añadir",
   "commonSearch": "Buscar",
   "autofillPresetSelectionTitle": "Ajustes de relleno automático a usar",
@@ -842,6 +850,16 @@
   "creativePanelTagNoneYet": "Aún no hay etiquetas: añádelas desde la pantalla de edición",
   "creativePanelTagsLabel": "Etiquetas",
   "creativePanelTagsHint": "Sepáralas con comas o espacios",
+  "assetTagRemoveAllTitle": "¿Quitar todas las etiquetas?",
+  "assetTagRemoveAllBody": "Se quitarán todas las etiquetas de «{name}».",
+  "@assetTagRemoveAllBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assetTagRemoveAllConfirm": "Quitar todas",
   "creativePanelTagClearFilter": "Quitar el filtro de etiquetas",
   "widgetSettingsTitle": "Widgets de la pantalla de inicio",
   "widgetSettingsDescription": "Coloca tres widgets en tu pantalla de inicio: «Arranque», «Crear una animación» y «Plaza de Obras». En cada uno puedes elegir los colores del tema de la app, los colores que prefieras o un fotograma de una de tus obras. Añádelos manteniendo pulsada la pantalla de inicio.",
@@ -2722,6 +2740,8 @@
   "canvasEditMenuReferenceWindowSubtitle": "Muestra una imagen de referencia flotante",
   "referenceWindowTitle": "Ventana de referencia",
   "referenceWindowSelectImageButton": "Elegir imagen",
+  "referenceWindowClearImage": "Quitar imagen",
+  "referenceWindowResetView": "Restablecer vista",
   "workspaceDockPanelSection": "Paneles abiertos por defecto en el modo PC",
   "workspaceDockPanelHint": "En modo PC/DeX, los paneles marcados pueden anclarse y mostrarse todos a la vez (el móvil siempre empieza con todos ocultos para evitar toques accidentales).",
   "workspaceDockPanelBrush": "Pincel",
@@ -2748,6 +2768,7 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "Se restaurarán el ancho y el alto predeterminados de los paneles.",
   "pcWorkspaceLayoutResetOrderConfirmBody": "Se restaurará el orden predeterminado de los paneles.",
   "canvasPreviewNavigatorTitle": "Vista previa del lienzo",
+  "canvasPreviewNavigatorHint": "Toca o arrastra para mover la vista",
   "canvasEditMenuPreviewNavigator": "Vista previa del lienzo",
   "canvasEditMenuPreviewNavigatorSubtitle": "Muestra una vista general reducida (navegador)",
   "filterNamePrism": "Prisma",

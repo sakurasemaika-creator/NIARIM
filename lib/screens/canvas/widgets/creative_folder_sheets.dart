@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/confirm_delete.dart';
 import '../../../widgets/dispose_on_unmount.dart';
+import '../../../widgets/drag_handle_bar.dart';
 import '../../../widgets/name_entry_dialog.dart';
 import '../../../config/font_fallback.dart';
 import '../../../utils/reorder_index.dart';
@@ -45,6 +46,7 @@ void showFolderManagementSheet(
           expand: false,
           builder: (_, controller) => Column(
             children: [
+              const DragHandleBar(),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
@@ -77,6 +79,11 @@ void showFolderManagementSheet(
                           ),
                         );
                       },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: l10n.commonClose,
+                      onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
@@ -183,7 +190,13 @@ void showFolderManagementSheet(
                           ),
                           ReorderableDragStartListener(
                             index: index,
-                            child: const Icon(Icons.drag_handle, size: 18),
+                            // 48pxの当たり判定で包む。アイコンだけだと
+                            // 18pxしかなく、並べ替えを掴みにくい。
+                            child: const SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Icon(Icons.drag_handle, size: 18),
+                            ),
                           ),
                         ],
                       ),
@@ -258,18 +271,36 @@ Future<String?> promptCreativeAssetName(
   final l10n = AppLocalizations.of(context)!;
   return showDialog<String>(
     context: context,
+    // フォルダ名変更ダイアログと統一し、外タップでは閉じない。
+    barrierDismissible: false,
     builder: (ctx) => DisposeOnUnmount(
       controller: controller,
       builder: (ctx) => AlertDialog(
         insetPadding: typingDialogInsetPadding(ctx),
         title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: l10n.creativeAssetNameLabel,
-            border: const OutlineInputBorder(),
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: l10n.creativeAssetNameLabel,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 呼び出し元は空文字を既定名（このダイアログの題）に
+            // するため、その旨をここで伝える。
+            Text(
+              l10n.creativeAssetNameEmptyHint(title),
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(

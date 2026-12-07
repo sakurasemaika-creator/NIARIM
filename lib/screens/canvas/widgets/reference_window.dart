@@ -58,6 +58,14 @@ class ReferenceImageController extends ChangeNotifier {
     }
   }
 
+  /// 画像を外して空の状態に戻す。
+  void clearImage() {
+    if (_disposed || _bytes == null) return;
+    _bytes = null;
+    _loadFailed = false;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _disposed = true;
@@ -83,13 +91,31 @@ class ReferenceWindow extends StatefulWidget {
 
 class _ReferenceWindowState extends State<ReferenceWindow> {
   Offset _position = const Offset(16, 72);
-  // Wide enough for the title beside 48px resize, image and close buttons.
-  Size _size = const Size(264, 240);
+  // Wide enough for the title beside 48px resize, three actions and close.
+  Size _size = const Size(288, 240);
 
   /// The size when a resize drag started, and the bottom-right corner it
   /// keeps.
   Size? _resizeStartSize;
   Offset? _resizeCorner;
+
+  /// The pan/zoom of the shown image. Kept here (not on the controller) so
+  /// the header buttons can reset it.
+  final _viewController = TransformationController();
+
+  /// The image the view was last reset for. A new image must not inherit
+  /// the previous image's pan/zoom.
+  Uint8List? _shownBytes;
+
+  @override
+  void dispose() {
+    _viewController.dispose();
+    super.dispose();
+  }
+
+  void _resetView() {
+    _viewController.value = Matrix4.identity();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +129,14 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
       listenable: controller,
       builder: (context, _) {
         final bytes = controller._bytes;
+        // A newly picked image starts unzoomed; the previous image's
+        // pan/zoom must not carry over to it.
+        if (!identical(bytes, _shownBytes)) {
+          _shownBytes = bytes;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _viewController.value = Matrix4.identity();
+          });
+        }
         Widget? errorNotice() => controller._loadFailed
             ? Padding(
                 padding: const EdgeInsets.all(6),
@@ -133,6 +167,7 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
                     ),
                   )
                 : InteractiveViewer(
+                    transformationController: _viewController,
                     minScale: 0.5,
                     maxScale: 6,
                     child: SizedBox.expand(
@@ -151,16 +186,29 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (bytes != null)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    tooltip: l10n.referenceWindowSelectImageButton,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: controller._loading
-                        ? null
-                        : controller.pickImage,
-                    icon: const Icon(Icons.add_photo_alternate_outlined),
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    IconButton(
+                      tooltip: l10n.referenceWindowResetView,
+                      onPressed: controller._loading ? null : _resetView,
+                      icon: const Icon(Icons.restart_alt_outlined),
+                    ),
+                    IconButton(
+                      tooltip: l10n.referenceWindowClearImage,
+                      onPressed: controller._loading
+                          ? null
+                          : controller.clearImage,
+                      icon: const Icon(Icons.hide_image_outlined),
+                    ),
+                    IconButton(
+                      tooltip: l10n.referenceWindowSelectImageButton,
+                      onPressed: controller._loading
+                          ? null
+                          : controller.pickImage,
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                    ),
+                  ],
                 ),
               ?errorNotice(),
               Expanded(child: content),
@@ -189,7 +237,9 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
             setState(() {
               _size = Size(
                 (startSize.width - moved.dx).clamp(
-                  FloatingWindowHeader.minWidthFor(actionCount: 1),
+                  FloatingWindowHeader.minWidthFor(
+                    actionCount: bytes == null ? 1 : 3,
+                  ),
                   520.0,
                 ),
                 (startSize.height - moved.dy).clamp(140.0, 520.0),
@@ -198,6 +248,18 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
             });
           },
           actions: [
+            if (bytes != null) ...[
+              FloatingWindowAction(
+                icon: Icons.restart_alt_outlined,
+                tooltip: l10n.referenceWindowResetView,
+                onPressed: controller._loading ? null : _resetView,
+              ),
+              FloatingWindowAction(
+                icon: Icons.hide_image_outlined,
+                tooltip: l10n.referenceWindowClearImage,
+                onPressed: controller._loading ? null : controller.clearImage,
+              ),
+            ],
             FloatingWindowAction(
               icon: Icons.add_photo_alternate_outlined,
               tooltip: l10n.referenceWindowSelectImageButton,

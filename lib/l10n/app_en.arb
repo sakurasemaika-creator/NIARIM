@@ -260,6 +260,14 @@
   "folderMovedOutSnackbar": "Moved out of the folder",
   "creativeFolderDeleteBody": "Delete “{name}”? Its items will move to “No Folder”.",
   "creativeAssetNameLabel": "Name",
+  "creativeAssetNameEmptyHint": "If left empty, it will be created as “{defaultName}”.",
+  "@creativeAssetNameEmptyHint": {
+    "placeholders": {
+      "defaultName": {
+        "type": "String"
+      }
+    }
+  },
   "commonAdd": "Add",
   "commonSearch": "Search",
   "autofillPresetSelectionTitle": "Autofill settings to use",
@@ -859,6 +867,16 @@
   "creativePanelTagNoneYet": "No tags yet — add them from the edit screen",
   "creativePanelTagsLabel": "Tags",
   "creativePanelTagsHint": "Separate with commas or spaces",
+  "assetTagRemoveAllTitle": "Remove all tags?",
+  "assetTagRemoveAllBody": "This will remove all tags from “{name}”.",
+  "@assetTagRemoveAllBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assetTagRemoveAllConfirm": "Remove all",
   "creativePanelTagClearFilter": "Clear tag filter",
   "widgetSettingsTitle": "Home screen widgets",
   "widgetSettingsDescription": "Place three widgets on your home screen: “Launch screen”, “Create an Animation”, and “Work Plaza”. For each one, choose the app’s theme colors, colors you pick, or a single frame from one of your works. Add them by long-pressing your home screen.",
@@ -2760,6 +2778,8 @@
   "canvasEditMenuReferenceWindowSubtitle": "Keep a reference image floating on top",
   "referenceWindowTitle": "Reference Window",
   "referenceWindowSelectImageButton": "Choose Image",
+  "referenceWindowClearImage": "Remove image",
+  "referenceWindowResetView": "Reset view",
   "workspaceDockPanelSection": "Panels open by default in PC Mode",
   "workspaceDockPanelHint": "In PC/DeX mode, checked panels can all be docked and shown at once (mobile always starts with all panels hidden to avoid accidental taps).",
   "workspaceDockPanelBrush": "Brush",
@@ -2786,6 +2806,7 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "This restores the default panel widths and heights.",
   "pcWorkspaceLayoutResetOrderConfirmBody": "This restores the default panel order.",
   "canvasPreviewNavigatorTitle": "Canvas Preview",
+  "canvasPreviewNavigatorHint": "Tap or drag to move the view",
   "canvasEditMenuPreviewNavigator": "Canvas Preview",
   "canvasEditMenuPreviewNavigatorSubtitle": "Show a scaled-down overview (navigator)",
   "filterNamePrism": "Prism",

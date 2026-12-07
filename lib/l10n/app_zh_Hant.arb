@@ -260,6 +260,14 @@
   "folderMovedOutSnackbar": "已移出資料夾",
   "creativeFolderDeleteBody": "要刪除「{name}」嗎？其中的素材會移到「無資料夾」。",
   "creativeAssetNameLabel": "名稱",
+  "creativeAssetNameEmptyHint": "留空將以「{defaultName}」建立。",
+  "@creativeAssetNameEmptyHint": {
+    "placeholders": {
+      "defaultName": {
+        "type": "String"
+      }
+    }
+  },
   "commonAdd": "新增",
   "commonSearch": "搜尋",
   "autofillPresetSelectionTitle": "要使用的自動上色設定",
@@ -842,6 +850,16 @@
   "creativePanelTagNoneYet": "尚未有標籤，可在編輯畫面新增",
   "creativePanelTagsLabel": "標籤",
   "creativePanelTagsHint": "以逗號或空格分隔輸入",
+  "assetTagRemoveAllTitle": "移除全部標籤？",
+  "assetTagRemoveAllBody": "這將移除「{name}」的全部標籤。",
+  "@assetTagRemoveAllBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assetTagRemoveAllConfirm": "全部移除",
   "creativePanelTagClearFilter": "清除標籤篩選",
   "widgetSettingsTitle": "主畫面小工具",
   "widgetSettingsDescription": "可在手機主畫面放置三種小工具：「啟動頁」「創作作品」與「作品廣場」。每種小工具都可以從應用程式主題色、自選顏色或所選作品的一格畫面中選擇外觀。新增小工具請長按主畫面。",
@@ -2722,6 +2740,8 @@
   "canvasEditMenuReferenceWindowSubtitle": "以浮動視窗顯示參考圖片",
   "referenceWindowTitle": "參考視窗",
   "referenceWindowSelectImageButton": "選擇圖片",
+  "referenceWindowClearImage": "移除圖片",
+  "referenceWindowResetView": "重設檢視",
   "workspaceDockPanelSection": "PC模式下預設開啟的面板",
   "workspaceDockPanelHint": "在PC/DeX模式下，選中的多個面板可以同時展開固定顯示（手機版為避免誤觸總是以全部隱藏開始）。",
   "workspaceDockPanelBrush": "筆刷",
@@ -2748,6 +2768,7 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "將恢復面板的預設寬度和高度。",
   "pcWorkspaceLayoutResetOrderConfirmBody": "將恢復面板的預設順序。",
   "canvasPreviewNavigatorTitle": "畫布預覽",
+  "canvasPreviewNavigatorHint": "點按或拖曳以移動檢視",
   "canvasEditMenuPreviewNavigator": "畫布預覽",
   "canvasEditMenuPreviewNavigatorSubtitle": "顯示縮小的整體概覽（導覽器）",
   "filterNameThreshold": "二值化",

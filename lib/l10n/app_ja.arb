@@ -431,6 +431,14 @@
     }
   },
   "creativeAssetNameLabel": "名前",
+  "creativeAssetNameEmptyHint": "空のまま作成すると「{defaultName}」になります",
+  "@creativeAssetNameEmptyHint": {
+    "placeholders": {
+      "defaultName": {
+        "type": "String"
+      }
+    }
+  },
   "commonAdd": "追加",
   "commonSearch": "検索",
   "autofillPresetSelectionTitle": "使用する自動塗り設定",
@@ -1158,6 +1166,16 @@
   "creativePanelTagNoneYet": "まだタグがありません。編集画面から付けられます",
   "creativePanelTagsLabel": "タグ",
   "creativePanelTagsHint": "カンマか空白で区切って入力",
+  "assetTagRemoveAllTitle": "すべてのタグを外しますか",
+  "assetTagRemoveAllBody": "「{name}」のタグをすべて外します。",
+  "@assetTagRemoveAllBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assetTagRemoveAllConfirm": "すべて外す",
   "creativePanelTagClearFilter": "タグの絞り込みを解除",
   "widgetSettingsTitle": "ホーム画面ウィジェット",
   "widgetSettingsDescription": "スマホのホーム画面へ、「起動画面」「作品をつくる」「作品広場」の3種類のウィジェットを置けます。どのウィジェットも、アプリのテーマの色・選んだ色・好きな作品のフレーム1枚から見た目を選べます。ウィジェットの追加自体はホーム画面の長押しから行ってください。",
@@ -3787,6 +3805,8 @@
   "canvasEditMenuReferenceWindowSubtitle": "三面図・資料画像をフローティング表示",
   "referenceWindowTitle": "資料ウィンドウ",
   "referenceWindowSelectImageButton": "画像を選択",
+  "referenceWindowClearImage": "画像を外す",
+  "referenceWindowResetView": "表示を元に戻す",
   "workspaceDockPanelSection": "PCモード版で既定で開くパネル",
   "workspaceDockPanelHint": "PC/DeXモードでは、チェックした複数のパネルを同時にドッキング表示できます（スマホ版は誤操作防止のため対象外）。",
   "workspaceDockPanelBrush": "ブラシ",
@@ -3813,6 +3833,7 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "パネルの幅と高さをデフォルトに戻します。",
   "pcWorkspaceLayoutResetOrderConfirmBody": "パネルの並び順をデフォルトに戻します。",
   "canvasPreviewNavigatorTitle": "キャンバスプレビュー",
+  "canvasPreviewNavigatorHint": "タップ／ドラッグで視点移動",
   "canvasEditMenuPreviewNavigator": "キャンバスプレビュー",
   "canvasEditMenuPreviewNavigatorSubtitle": "全体を縮小表示（ナビゲーター）",
   "filterNamePrism": "プリズム",
