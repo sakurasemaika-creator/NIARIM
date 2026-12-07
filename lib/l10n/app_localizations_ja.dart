@@ -1105,6 +1105,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get premiumActiveLabel => 'プレミアム有効';
 
   @override
+  String get releaseCampaignTitle => 'リリース記念キャンペーン';
+
+  @override
+  String get releaseCampaignBody => '2026年内は、プレミアムの機能をすべて無料で使えます。購入の必要はありません。';
+
+  @override
+  String get releaseCampaignEndsNote =>
+      'キャンペーンは2026年12月31日までです。2027年1月1日からは、通常のプレミアムに戻ります。';
+
+  @override
   String get premiumVsTitle => '無料版 vs プレミアム';
 
   @override
@@ -10157,6 +10167,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rewardNavigationMembershipFree => '無料会員';
+
+  @override
+  String get rewardNavigationMembershipCampaign => 'キャンペーンでプレミアム利用中';
 
   @override
   String get rewardNavigationMembershipMonthly => 'プレミアム（月額）';

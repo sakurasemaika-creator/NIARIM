@@ -24,6 +24,7 @@ class RewardNavigationLabels {
     'membership' => _l10n.rewardNavigationMembership,
     'membershipDetail' => _l10n.rewardNavigationMembershipDetail,
     'membershipFree' => _l10n.rewardNavigationMembershipFree,
+    'membershipCampaign' => _l10n.rewardNavigationMembershipCampaign,
     'membershipMonthly' => _l10n.rewardNavigationMembershipMonthly,
     'membershipYearly' => _l10n.rewardNavigationMembershipYearly,
     'membershipPlay' => _l10n.rewardNavigationMembershipPlay,

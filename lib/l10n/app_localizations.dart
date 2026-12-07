@@ -2073,6 +2073,24 @@ abstract class AppLocalizations {
   /// **'プレミアム有効'**
   String get premiumActiveLabel;
 
+  /// No description provided for @releaseCampaignTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'リリース記念キャンペーン'**
+  String get releaseCampaignTitle;
+
+  /// No description provided for @releaseCampaignBody.
+  ///
+  /// In ja, this message translates to:
+  /// **'2026年内は、プレミアムの機能をすべて無料で使えます。購入の必要はありません。'**
+  String get releaseCampaignBody;
+
+  /// No description provided for @releaseCampaignEndsNote.
+  ///
+  /// In ja, this message translates to:
+  /// **'キャンペーンは2026年12月31日までです。2027年1月1日からは、通常のプレミアムに戻ります。'**
+  String get releaseCampaignEndsNote;
+
   /// No description provided for @premiumVsTitle.
   ///
   /// In ja, this message translates to:
@@ -18083,6 +18101,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'無料会員'**
   String get rewardNavigationMembershipFree;
+
+  /// No description provided for @rewardNavigationMembershipCampaign.
+  ///
+  /// In ja, this message translates to:
+  /// **'キャンペーンでプレミアム利用中'**
+  String get rewardNavigationMembershipCampaign;
 
   /// No description provided for @rewardNavigationMembershipMonthly.
   ///

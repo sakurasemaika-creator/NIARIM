@@ -1110,6 +1110,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get premiumActiveLabel => 'Premium 활성화됨';
 
   @override
+  String get releaseCampaignTitle => '출시 기념 캠페인';
+
+  @override
+  String get releaseCampaignBody =>
+      '2026년 말까지 프리미엄 기능을 모두 무료로 사용할 수 있습니다. 구매할 필요가 없습니다.';
+
+  @override
+  String get releaseCampaignEndsNote =>
+      '캠페인은 2026년 12월 31일까지입니다. 2027년 1월 1일부터는 일반 프리미엄으로 돌아갑니다.';
+
+  @override
   String get premiumVsTitle => '무료판 vs 프리미엄';
 
   @override
@@ -10213,6 +10224,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rewardNavigationMembershipFree => '무료 회원';
+
+  @override
+  String get rewardNavigationMembershipCampaign => '캠페인으로 프리미엄 이용 중';
 
   @override
   String get rewardNavigationMembershipMonthly => '프리미엄(월간)';

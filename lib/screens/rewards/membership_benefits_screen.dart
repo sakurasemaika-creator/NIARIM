@@ -91,6 +91,8 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
               : plan == PremiumService.monthlyProductId
               ? t['membershipMonthly']
               : t['membershipPlay'])
+        : premium.releaseCampaignActive
+        ? t['membershipCampaign']
         : premium.hasCoinPremium
         ? t['membershipCoin']
         : t['membershipFree'];
@@ -263,7 +265,11 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
             if (!isPlayMember) ...[
               const SizedBox(height: 28),
               Text(
-                t['membershipUpsell'],
+                // キャンペーン中は料金の案内ではなく、キャンペーンの期限を
+                // 出す（購入はできない）。ボタンはキャンペーン案内へ進む。
+                premium.releaseCampaignActive
+                    ? l10n.releaseCampaignEndsNote
+                    : t['membershipUpsell'],
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 12),
