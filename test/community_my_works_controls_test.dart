@@ -405,7 +405,27 @@ void main() {
     await tester.tap(find.byKey(const Key('communityWorkTagLock-編集済み')));
     await tester.pumpAndSettle();
     expect(service.byId(work.id)!.lockedTags, isNot(contains('編集済み')));
+    final ja = lookupAppLocalizations(const Locale('ja'));
     await tester.tap(find.byKey(const Key('communityWorkTagDelete-編集済み')));
+    await tester.pumpAndSettle();
+    // 削除前に確認が出て、取り消すとタグは残る。
+    expect(find.text(ja.communityTagDeleteConfirm), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(TextButton, ja.commonCancel),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(service.byId(work.id)!.tags, contains('編集済み'));
+    await tester.tap(find.byKey(const Key('communityWorkTagDelete-編集済み')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(service.byId(work.id)!.tags, isNot(contains('編集済み')));
   });

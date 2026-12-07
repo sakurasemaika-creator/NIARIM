@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../config/signal_colors.dart';
 import '../../l10n/community_work_metadata_labels.dart';
 import '../../models/community_orientation.dart';
 import '../../models/community_work.dart';
@@ -315,6 +316,33 @@ class _CommunityWorkSettingsScreenState
       if (mounted) _showError(error);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// 作品詳細と同じ確認を出してからタグを削除する（確認なしの即実行だと
+  /// 誤って押したときに取り消せない）。
+  Future<void> _confirmRemoveTag(CommunityWork work, String tag) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.communityTagDeleteConfirm),
+        content: Text(tag),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            style: warningFilledButtonStyle(ctx),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (mounted && confirmed == true) {
+      await _changeTag(work, tag, remove: true);
     }
   }
 
@@ -680,11 +708,7 @@ class _CommunityWorkSettingsScreenState
                                         ownWork &&
                                             !_busy &&
                                             !work.lockedTags.contains(tag)
-                                        ? () => _changeTag(
-                                            work,
-                                            tag,
-                                            remove: true,
-                                          )
+                                        ? () => _confirmRemoveTag(work, tag)
                                         : null,
                                     icon: const Icon(Icons.delete_outline),
                                   ),
