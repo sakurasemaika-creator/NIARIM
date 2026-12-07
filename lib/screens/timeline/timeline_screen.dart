@@ -5074,7 +5074,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                   setDialogState(() => speechRate = value),
                       ),
                       if (!useIrodori)
-                                              LabeledSlider(
+                        LabeledSlider(
                           label: MakingStrings.pitch(context),
                           value: pitch,
                           min: 0.5,
@@ -5087,7 +5087,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               ? null
                               : (value) => setDialogState(() => pitch = value),
                         ),
-                       // フレームは表示（F1〜）と同じ1始まりの目盛りで持つ。
+                      // フレームは表示（F1〜）と同じ1始まりの目盛りで持つ。
                       // 1フレームの作品でもスライダーが成り立つよう幅は2以上。
                       LabeledSlider(
                         label: MakingStrings.startFrame(context),
@@ -5164,7 +5164,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ),
               actions: [
                 if (!useIrodori)
-                                  TextButton(
+                  TextButton(
                     onPressed: generating
                         ? null
                         : () async {
@@ -5177,7 +5177,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           },
                     child: Text(MakingStrings.manageVoices(context)),
                   ),
-                 TextButton(
+                TextButton(
                   onPressed: generating
                       ? null
                       : () => Navigator.pop(dialogContext),
