@@ -55,6 +55,23 @@ void main() {
     await plaza.expectSameAsFullRead(viewer);
   });
 
+  test('the viewer own posts and reposts are part of the following feed', () async {
+    final plaza = _Plaza(pageSize: 25);
+    plaza.addUser('me');
+    plaza.addUser('a');
+    final ownWorkId = plaza.post('me');
+    plaza.post('a');
+    plaza.repost('me', workOf: 'a');
+    plaza.following.add('a');
+
+    final viewer = await plaza.signIn();
+    final feed = viewer.service.favoriteAuthorFeed;
+    expect(feed.map((entry) => entry.work.id), contains(ownWorkId));
+    final ownRepost = feed.firstWhere((entry) => entry.isRepost);
+    expect(ownRepost.repostedByAuthorId, 'me');
+    expect(ownRepost.repostedByAuthorName, 'Name me');
+  });
+
   test('every change shows as a full read shows it', () async {
     for (final seed in [1, 2, 3, 4, 5, 6]) {
       final plaza = _Plaza(pageSize: 3, random: Random(seed));
