@@ -4544,7 +4544,7 @@
   "opalEarnedPresent": "Present: {title}",
   "opalEarnedCoupon": "Coupon: {code}",
   "irodoriVoicePresetLabel": "NIARIM voice (Irodori-TTS)",
-  "irodoriModelDownloadNotice": "The first use downloads an approximately 1.21 GB speech model. Afterward, generation works offline.",
+  "irodoriModelDownloadNotice": "The first use of each quality downloads its own approximately 1.20 GB speech model. Standard and High Quality are stored separately; generation works offline after download.",
   "irodoriModelDownloadProgress": "Downloading speech model… {percent}%",
   "@irodoriModelDownloadProgress": {
     "placeholders": {

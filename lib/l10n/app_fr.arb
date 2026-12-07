@@ -4492,7 +4492,7 @@
   "opalEarnedPresent": "Cadeau : {title}",
   "opalEarnedCoupon": "Code promo : {code}",
   "irodoriVoicePresetLabel": "Voix NIARIM (Irodori-TTS)",
-  "irodoriModelDownloadNotice": "La première utilisation télécharge un modèle vocal d’environ 1,21 Go. Ensuite, la synthèse fonctionne hors ligne.",
+  "irodoriModelDownloadNotice": "La première utilisation de chaque qualité télécharge son propre modèle vocal d’environ 1,20 Go. Standard et Haute qualité sont stockés séparément ; la synthèse fonctionne ensuite hors ligne.",
   "irodoriModelDownloadProgress": "Téléchargement du modèle vocal… {percent} %",
   "@irodoriModelDownloadProgress": {
     "placeholders": {
