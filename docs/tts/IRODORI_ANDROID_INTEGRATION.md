@@ -21,17 +21,33 @@ Weights and generated audio are never committed to Git.
   installable and uses the existing Android system TTS fallback there.
 - JNI loads the GGUF, adds one fixed voice profile, requests Japanese (`ja`),
   and writes 48 kHz mono PCM16 WAV.
+- The debug-only profile creator accepts 1–32 reference WAVs. JNI uses
+  `speech_voice_params_add_reference()` and `speech_voice_make_from()` so each
+  short recording is encoded independently into one fixed profile. The app
+  copies selected source WAVs into app-private storage and removes those copies
+  after provisioning; original files are not modified.
 - The Android system TTS channel remains the fallback on devices without a
   ready Irodori profile, and on non-arm64 ABIs.
-- A debug-only provisioning method is intended for the app owner's own WAV.
-  It is unavailable in release builds; ordinary users cannot record/register voices.
+- A debug-only provisioning method is intended only for the app owner's own
+  reference WAVs. It is unavailable in release builds; ordinary users cannot
+  record or register voices. The current helper accepts 1–32 reference files;
+  curate clean clips from one speaker rather than importing an entire corpus.
 
 ## Fixed voice profile still required
-The owner's reference WAV has not been supplied to this branch. Therefore
+The owner's reference WAVs have not been supplied to this branch. Therefore
 `niarim_fixed_voice.voice.gguf` is intentionally not committed. The debug
-service helper can create it inside app-private storage from the owner's WAV.
-The release build must receive the final profile through a private build
-process; neither WAV nor profile should be uploaded to the public repository.
+service helper can create it inside app-private storage from 1–32 owner WAVs.
+For Irodori, use several clean clips from the same speaker with roughly 30
+seconds of combined speech as a practical starting point; keep the total within
+the model's 120-second reference limit. Avoid silence, clipping, music and
+other speakers. No transcript mapping is needed for this reference-based
+Irodori voice path.
+
+The release build still needs a private profile-delivery process. The current
+source tree deliberately contains no `assets/tts/niarim_fixed_voice.voice.gguf`,
+so a fresh release install without a provisioned profile continues to use
+Android system TTS. Neither original WAVs nor the generated profile should be
+uploaded to the public repository.
 
 ## Build
 ```sh
@@ -45,9 +61,9 @@ git submodule update --init --recursive
 - [x] Model URL, size and SHA-256 pinned; streamed download verification added.
 - [x] Irodori, speech.cpp, ggml and the codec base-model licenses are registered
   in the app's standard open-source license page.
-- [ ] Gradle app build with the recursive submodule.
+- [ ] Gradle app build with the recursive submodule and current multi-reference JNI bridge.
 - [ ] JNI smoke test on a physical Android device.
 - [ ] Provision the fixed profile from the owner's recording.
 - [ ] Measure load, generation, RAM, heat and long-session stability.
-- [ ] Connect to the timeline dialog and verify system-TTS fallback.
+- [x] Connect to the timeline dialog and keep system-TTS fallback for missing profiles / unsupported devices.
 - [ ] Test project save/reopen, playback and export.
