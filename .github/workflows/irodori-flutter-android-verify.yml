@@ -7,7 +7,7 @@ concurrency:
 on:
   push:
     branches:
-      - feature/irodori-tts-android-benchmark
+      - dev_branch
     paths:
       - "lib/services/irodori_tts_service.dart"
       - "lib/screens/timeline/timeline_screen.dart"
@@ -74,3 +74,11 @@ jobs:
 
       - name: Build Android debug APK with CMake/JNI
         run: flutter build apk --debug --no-pub
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-irodori-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

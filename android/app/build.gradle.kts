@@ -42,6 +42,9 @@ android {
                 arguments += listOf("-DGGML_NATIVE=OFF", "-DGGML_OPENMP=OFF",
                     "-DGGML_VULKAN=OFF", "-DGGML_OPENCL=OFF", "-DGGML_CUDA=OFF",
                     "-DGGML_METAL=OFF", "-DGGML_WEBGPU=OFF")
+                // Gradle otherwise asks Ninja to build every CMake target,
+                // including host-only CLI and validation executables.
+                targets += listOf("niarim_irodori")
             }
         }
         versionCode = flutter.versionCode
@@ -135,6 +138,19 @@ val niarimReleaseRequested = gradle.startParameter.taskNames.any { task ->
     (simpleName.startsWith("assemble") ||
         simpleName.startsWith("bundle") ||
         simpleName.startsWith("package")) && simpleName.contains("release")
+}
+val niarimIrodoriVoiceProfile = file("src/main/assets/tts/niarim_fixed_voice.voice.gguf")
+if (niarimReleaseRequested) {
+    if (!niarimIrodoriVoiceProfile.isFile || niarimIrodoriVoiceProfile.length() <= 4L) {
+        throw org.gradle.api.GradleException(
+            "The fixed Irodori voice profile is missing. Export it from the debug app, then run: " +
+                "dart run tool/prepare_irodori_release_profile.dart <profile.gguf>",
+        )
+    }
+    val magic = niarimIrodoriVoiceProfile.inputStream().use { it.readNBytes(4) }
+    if (!magic.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))) {
+        throw org.gradle.api.GradleException("The bundled NIARIM voice profile is not a valid GGUF file.")
+    }
 }
 if (niarimReleaseRequested && android.signingConfigs.findByName("niarimUpload") == null) {
     throw org.gradle.api.GradleException(

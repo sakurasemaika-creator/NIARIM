@@ -1,8 +1,9 @@
 # Irodori-TTS Android integration
 
-This branch now contains a native integration foundation. It is not yet the
-finished end-user feature: a fixed voice profile and physical-device test are
-still required.
+The native integration and release-profile handoff are implemented on
+`dev_branch`. The only owner-specific binary input still missing is the
+fixed voice profile generated from the owner's reference recordings. A
+physical Galaxy smoke test remains necessary before public release.
 
 ## Pinned model
 - Irodori-TTS v4.1 Small-MF, 4 MeanFlow steps.
@@ -47,11 +48,31 @@ the model's 120-second reference limit. Avoid silence, clipping, music and
 other speakers. No transcript mapping is needed for this reference-based
 Irodori voice path.
 
-The release build still needs a private profile-delivery process. The current
-source tree deliberately contains no `assets/tts/niarim_fixed_voice.voice.gguf`,
-so a fresh release install without a provisioned profile continues to use
-Android system TTS. Neither original WAVs nor the generated profile should be
-uploaded to the public repository.
+## Private release-profile handoff
+The debug-only setup screen now includes **Export fixed voice profile**. It
+opens Android's system document picker and streams the generated GGUF profile
+to a location chosen by the owner. It verifies the GGUF header and exported
+byte count; no WAV or profile is uploaded anywhere by NIARIM.
+
+To include the exported file in a local release build, place it on the build
+machine and run this from the repository root:
+
+```sh
+dart run tool/prepare_irodori_release_profile.dart /path/to/niarim_fixed_voice.voice.gguf
+```
+
+The helper validates the GGUF magic, copies it to
+`android/app/src/main/assets/tts/niarim_fixed_voice.voice.gguf`, and prints
+its size and SHA-256. This asset path is explicitly ignored by Git. The
+release Gradle task now fails closed when the profile is absent or is not a
+GGUF file, rather than silently shipping a release that falls back to the
+system voice. Keep the generated profile private; do not commit the asset or
+the original WAVs.
+
+After the owner supplies the recordings, the final data workflow is: select
+WAVs in the debug app -> create the fixed profile -> export it -> run the
+helper -> build the signed release. The 1.21 GB inference model remains a
+first-run download, not part of the APK.
 
 ## Build
 ```sh
@@ -65,8 +86,10 @@ git submodule update --init --recursive
 - [x] Model URL, size and SHA-256 pinned; streamed download verification added.
 - [x] Irodori, speech.cpp, ggml and the codec base-model licenses are registered
   in the app's standard open-source license page.
-- [ ] Gradle app build with the recursive submodule and current multi-reference JNI bridge.
+- [ ] Gradle app build with JNI-only target selection and current multi-reference JNI bridge.
 - [ ] JNI smoke test on a physical Android device.
+- [x] Add debug-only SAF export of the generated private GGUF voice profile.
+- [x] Add local release asset installer/validator and fail-closed Gradle check.
 - [ ] Provision the fixed profile from the owner's recording.
 - [ ] Measure load, generation, RAM, heat and long-session stability.
 - [x] Connect to the timeline dialog and keep system-TTS fallback for missing profiles / unsupported devices.

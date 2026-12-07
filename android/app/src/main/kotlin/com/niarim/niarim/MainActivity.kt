@@ -1,6 +1,8 @@
 package com.niarim.niarim
 
 import android.app.ActivityManager
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -47,6 +49,9 @@ class MainActivity : FlutterActivity() {
     // getInitialRouteで取りに来てもらう（共有ファイルURIと同じ方式）。
     private var pendingWidgetRoute: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var irodoriProfileExportLauncher: ActivityResultLauncher<String>
+    private var pendingIrodoriProfileExportResult: MethodChannel.Result? = null
+    private var pendingIrodoriProfileExportSource: File? = null
 
     /**
      * Small-MF's Q8_0 runtime has a large resident working set. Keep devices
@@ -68,6 +73,43 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         pendingUri = extractUri(intent)
         pendingWidgetRoute = CommunityNotices.tappedRoute(this, intent)
+        irodoriProfileExportLauncher = registerForActivityResult(
+            ActivityResultContracts.CreateDocument("application/octet-stream")
+        ) { uri ->
+            val callback = pendingIrodoriProfileExportResult
+            val source = pendingIrodoriProfileExportSource
+            pendingIrodoriProfileExportResult = null
+            pendingIrodoriProfileExportSource = null
+            if (callback == null) return@registerForActivityResult
+            if (uri == null) {
+                callback.success(null)
+                return@registerForActivityResult
+            }
+            if (source == null || !source.isFile) {
+                callback.error("IRODORI_PROFILE_EXPORT_SOURCE_MISSING", "The private voice profile is unavailable", null)
+                return@registerForActivityResult
+            }
+            thread(name = "irodori-profile-export") {
+                try {
+                    val output = contentResolver.openOutputStream(uri, "w")
+                        ?: throw java.io.IOException("Could not open the selected destination")
+                    val copied = output.use { destination ->
+                        source.inputStream().use { input -> input.copyTo(destination) }
+                    }
+                    if (copied != source.length()) {
+                        throw java.io.IOException("The exported voice profile size does not match the source")
+                    }
+                    mainHandler.post {
+                        callback.success(mapOf("fileName" to "niarim_fixed_voice.voice.gguf", "bytes" to copied))
+                    }
+                } catch (error: Exception) {
+                    try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+                    mainHandler.post {
+                        callback.error("IRODORI_PROFILE_EXPORT_FAILED", error.message, null)
+                    }
+                }
+            }
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -387,6 +429,41 @@ class MainActivity : FlutterActivity() {
                             mainHandler.post {
                                 result.error("IRODORI_PROFILE_INSTALL_FAILED", error.message, null)
                             }
+                        }
+                    }
+                    "exportVoiceProfile" -> {
+                        val debuggable =
+                            (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                        val voice = privateTtsFile(call.argument<String>("voicePath"))
+                        if (!debuggable || voice == null || !voice.isFile || voice.length() <= 4L) {
+                            result.error("IRODORI_PROFILE_EXPORT_UNAVAILABLE", "A generated private voice profile is required in a debug build", null)
+                            return@setMethodCallHandler
+                        }
+                        val header = ByteArray(4)
+                        var count = 0
+                        voice.inputStream().use { input ->
+                            while (count < header.size) {
+                                val read = input.read(header, count, header.size - count)
+                                if (read < 0) break
+                                count += read
+                            }
+                        }
+                        if (count != 4 || String(header, Charsets.US_ASCII) != "GGUF") {
+                            result.error("IRODORI_PROFILE_INVALID", "The fixed voice profile is not a GGUF file", null)
+                            return@setMethodCallHandler
+                        }
+                        if (pendingIrodoriProfileExportResult != null) {
+                            result.error("IRODORI_EXPORT_BUSY", "Another voice profile export is already open", null)
+                            return@setMethodCallHandler
+                        }
+                        pendingIrodoriProfileExportResult = result
+                        pendingIrodoriProfileExportSource = voice
+                        try {
+                            irodoriProfileExportLauncher.launch("niarim_fixed_voice.voice.gguf")
+                        } catch (error: Exception) {
+                            pendingIrodoriProfileExportResult = null
+                            pendingIrodoriProfileExportSource = null
+                            result.error("IRODORI_PROFILE_EXPORT_FAILED", error.message, null)
                         }
                     }
                     "runtimeInfo" -> thread(name = "irodori-runtime-info") {

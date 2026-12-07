@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -35,13 +36,23 @@ class IrodoriTtsService {
   Future<File> get voiceProfileFile async =>
       File(_voiceProfilePath ?? '${(await _directory()).path}/$voiceFileName');
 
+  Future<bool> _isValidVoiceProfile(File file) async {
+    try {
+      if (!await file.exists() || await file.length() <= 4) return false;
+      final header = await file.openRead(0, 4).expand((chunk) => chunk).toList();
+      return header.length == 4 && ascii.decode(header) == 'GGUF';
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// True only when the single developer-owned profile has been installed.
   /// A missing/corrupt profile keeps the established Android system TTS path.
   Future<bool> hasFixedVoiceProfile() async {
     try {
       if (!await isRuntimeSupported()) return false;
       var file = await voiceProfileFile;
-      if (await file.exists() && await file.length() > 0) return true;
+      if (await _isValidVoiceProfile(file)) return true;
 
       // The profile is supplied privately at build time, not committed to Git.
       // Copy the packaged asset into app-private storage on first use.
@@ -51,7 +62,7 @@ class IrodoriTtsService {
       if (installedPath == null || installedPath.isEmpty) return false;
       _voiceProfilePath = installedPath;
       file = File(installedPath);
-      return await file.exists() && await file.length() > 0;
+      return _isValidVoiceProfile(file);
     } catch (_) {
       // Builds without the private voice profile keep using system TTS.
       return false;
@@ -231,9 +242,7 @@ class IrodoriTtsService {
           'threads': threads.clamp(1, 16),
         },
       );
-      if (generated != staging.path ||
-          !await staging.exists() ||
-          await staging.length() <= 0) {
+      if (generated != staging.path || !await _isValidVoiceProfile(staging)) {
         throw StateError('Irodori fixed voice profile was not created.');
       }
 
@@ -293,8 +302,8 @@ class IrodoriTtsService {
   Future<void> _loadInternal(int threads, void Function(int, int)? onProgress) async {
     final model = await ensureModelDownloaded(onProgress: onProgress);
     final voice = await voiceProfileFile;
-    if (!await voice.exists() || await voice.length() <= 0) {
-      throw StateError('The NIARIM fixed voice profile has not been provisioned.');
+    if (!await _isValidVoiceProfile(voice)) {
+      throw StateError('The NIARIM fixed voice profile is missing or is not a valid GGUF file.');
     }
     await _channel.invokeMethod<bool>('loadModel', {
       'modelPath': model.path,
@@ -322,6 +331,29 @@ class IrodoriTtsService {
       throw StateError('Irodori-TTS did not create a valid WAV file.');
     }
     return file;
+  }
+
+  /// Export the generated private profile through Android's document picker.
+  /// This is available only in debug builds so the owner can bundle the file
+  /// privately for a release build without committing it to Git.
+  Future<int?> exportFixedVoiceProfile() async {
+    if (!kDebugMode) {
+      throw UnsupportedError('Voice profile export is disabled in release builds.');
+    }
+    final profile = await voiceProfileFile;
+    if (!await _isValidVoiceProfile(profile)) {
+      throw StateError('A valid fixed voice profile has not been created yet.');
+    }
+    final exported = await _channel.invokeMapMethod<String, Object?>(
+      'exportVoiceProfile',
+      {'voicePath': profile.path},
+    );
+    if (exported == null) return null;
+    final bytes = (exported['bytes'] as num?)?.toInt();
+    if (bytes != await profile.length()) {
+      throw StateError('The exported voice profile size does not match the source.');
+    }
+    return bytes;
   }
 
   Future<void> unload() async {

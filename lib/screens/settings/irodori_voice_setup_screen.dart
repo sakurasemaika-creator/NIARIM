@@ -144,6 +144,33 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
     }
   }
 
+  Future<void> _exportProfile() async {
+    if (_busy || !_profileReady || !kDebugMode) return;
+    setState(() {
+      _busy = true;
+      _message = '保存先を選択してください。';
+      _messageIsError = false;
+    });
+    try {
+      final bytes = await _service.exportFixedVoiceProfile();
+      if (!mounted) return;
+      setState(() {
+        _message = bytes == null
+            ? '書き出しをキャンセルしました。'
+            : '音声プロファイルを書き出しました（${(bytes / 1024 / 1024).toStringAsFixed(1)} MB）。リリース用ビルドに組み込むときに使用します。';
+        _messageIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = '音声プロファイルを書き出せませんでした: $error';
+        _messageIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   int get _progressPercent => _totalBytes <= 0
       ? 0
       : (_receivedBytes * 100 ~/ _totalBytes).clamp(0, 100).toInt();
@@ -213,6 +240,14 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
               ),
             ),
           ),
+          if (_profileReady) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _exportProfile,
+              icon: const Icon(Icons.save_alt_outlined),
+              label: const Text('固定音声プロファイルを書き出す（リリース用）'),
+            ),
+          ],
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _busy || !_supported ? null : _pickReferences,
