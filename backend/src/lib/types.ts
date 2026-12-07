@@ -48,6 +48,7 @@ export const TABLE_ITEM_TYPE = {
   ReportCounter: "REPORT_COUNTER",
   DeviceToken: "DEVICE_TOKEN",
   BookmarkPeriodScore: "BOOKMARK_PERIOD_SCORE",
+  RepostRankingScore: "REPOST_RANKING_SCORE",
   BatchState: "BATCH_STATE",
   /** The day's shared YouTube Data API count (youtubeQuotaBudget.ts). */
   YoutubeQuotaDay: "YOUTUBE_QUOTA_DAY",
