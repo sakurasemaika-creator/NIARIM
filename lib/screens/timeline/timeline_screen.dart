@@ -3576,9 +3576,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
         layer: found.layer.copyWith(trackRow: target),
       );
       setState(() => clip.trackRow = target);
-      final stillUsed = _clipsOfType(
-        clip.trackType,
-      ).any((c) => c.trackRow == oldRow);
+      final stillUsed = _clipsOfType(clip.trackType)
+          .any((c) => c.trackRow == oldRow);
       if (oldRow > 0 &&
           !stillUsed &&
           ps.removeTrackRow(widget.projectId, sceneId, kind, oldRow)) {
@@ -5050,9 +5049,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
       } catch (error, stackTrace) {
         AppErrorReporter.record(error, stackTrace);
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(MakingStrings.noVoices(context))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(MakingStrings.noVoices(context))),
+        );
         return;
       }
       if (!mounted) return;
@@ -5259,9 +5258,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         MakingStrings.speechNotice(context),
                         style: Theme.of(dialogContext).textTheme.bodySmall
                             ?.copyWith(
-                              color: Theme.of(
-                                dialogContext,
-                              ).colorScheme.onSurfaceVariant,
+                              color: Theme.of(dialogContext)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                       ),
                       if (useIrodori)
@@ -5271,9 +5270,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             l10n.irodoriModelDownloadNotice,
                             style: Theme.of(dialogContext).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    dialogContext,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(dialogContext)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                           ),
                         ),
@@ -5366,7 +5365,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 },
                               );
                               if (dialogContext.mounted) {
-                                setDialogState(() => modelDownloadPercent = null);
+                                setDialogState(
+                                  () => modelDownloadPercent = null,
+                                );
                               }
                               wav = await irodori.synthesizeToFile(
                                 text: textController.text,
@@ -5884,9 +5885,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 ),
                               ),
                               backgroundColor: isMoving
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.primaryContainer
+                                  ? Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer
                                   : null,
                             ),
                           );
@@ -5897,9 +5898,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           // heading font draws that character empty.
                           return IconButton(
                             key: const ValueKey('timelineAddScene'),
-                            tooltip: AppLocalizations.of(
-                              context,
-                            )!.timelineAddSceneTooltip,
+                            tooltip: AppLocalizations.of(context)!
+                                .timelineAddSceneTooltip,
                             icon: const Icon(Icons.add),
                             onPressed: () => context
                                 .read<ProjectService>()
@@ -6012,9 +6012,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             ),
                             if (!_isSceneMultiSelect)
                               Tooltip(
-                                message: MaterialLocalizations.of(
-                                  context,
-                                ).showMenuTooltip,
+                                message: MaterialLocalizations.of(context)
+                                    .showMenuTooltip,
                                 child: GestureDetector(
                                   key: ValueKey(
                                     'timelineSceneMenu_${scene.id}',
@@ -6758,12 +6757,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                       decoration: BoxDecoration(
                                         border: Border.all(
                                           color: isChecked
-                                              ? Theme.of(
-                                                  context,
-                                                ).colorScheme.primary
-                                              : Theme.of(
-                                                  context,
-                                                ).colorScheme.outlineVariant,
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .primary
+                                              : Theme.of(context)
+                                                    .colorScheme
+                                                    .outlineVariant,
                                         ),
                                         borderRadius: BorderRadius.circular(3),
                                       ),
@@ -6995,9 +6994,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                                 ),
                                                 width: _frameCursorWidth,
                                                 decoration: BoxDecoration(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
                                                   borderRadius:
                                                       BorderRadius.circular(
                                                         _frameCursorWidth / 2,
@@ -7503,9 +7502,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
               rowIndex: row,
               rowLabel:
                   rowNames[row] ??
-                  AppLocalizations.of(
-                    context,
-                  )!.timelineTrackRowName(defaultLabel, row + 1),
+                  AppLocalizations.of(context)!
+                      .timelineTrackRowName(defaultLabel, row + 1),
               icon: icon,
               clips: allClips.where((c) => c.trackRow == row).toList(),
               scrollCtrl: _rowScrollCtrl(type, row),
@@ -7619,9 +7617,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         right: 0,
                         top: 0,
                         child: _TimelineRowCornerButton(
-                          tooltip: AppLocalizations.of(
-                            context,
-                          )!.timelineAddTrackRowTooltip,
+                          tooltip: AppLocalizations.of(context)!
+                              .timelineAddTrackRowTooltip,
                           onTap: () => _addTrackRow(type),
                           icon: Icons.add,
                           color: addColor,
@@ -8526,9 +8523,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                             decoration: BoxDecoration(
                                               border: Border(
                                                 right: BorderSide(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.outlineVariant,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .outlineVariant,
                                                   width: 0.5,
                                                 ),
                                               ),
@@ -8962,9 +8959,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       right: 0,
                       top: (_denseRowHeight - 32) / 2,
                       child: _TimelineRowCornerButton(
-                        tooltip: AppLocalizations.of(
-                          context,
-                        )!.timelineAddCameraKfTooltip,
+                        tooltip: AppLocalizations.of(context)!
+                            .timelineAddCameraKfTooltip,
                         onTap: () => _addCameraKf(),
                         icon: Icons.add,
                         color: ThemeService.activeColorScheme.secondary,
@@ -11577,9 +11573,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final ids = _clipsReadFrameIds;
     final moved =
         ids.length != frames.length ||
-        Iterable<int>.generate(
-          ids.length,
-        ).any((i) => !identical(ids[i], frames[i].identity));
+        Iterable<int>.generate(ids.length)
+            .any((i) => !identical(ids[i], frames[i].identity));
     if (moved) _clipsReadFrameIds = [for (final f in frames) f.identity];
     return moved;
   }
@@ -12515,9 +12510,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
       if (partless.isNotEmpty)
         l10n.timelineAutofillPartlessLayers(partless.length),
     ].join(' ');
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
