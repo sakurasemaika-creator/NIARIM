@@ -14,8 +14,8 @@ The model and runtime sources are pinned separately:
   https://github.com/nyosegawa/speech.cpp
 - ggml submodule is pinned by the speech.cpp revision.
 
-The Irodori model card and speech.cpp's model documentation identify the
-Small-MF model family as MIT-licensed. The speech.cpp implementation and ggml
+The Irodori model cards and speech.cpp's model documentation identify both
+the Small-MF and Small model families as MIT-licensed. The speech.cpp implementation and ggml
 are also MIT-licensed. The notices below are included to satisfy the
 copyright/permission-notice condition of those licenses.
 
