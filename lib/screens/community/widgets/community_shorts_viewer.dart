@@ -301,9 +301,10 @@ class _CommunityShortsScreenState extends State<CommunityShortsScreen> {
           bottom: false,
           child: LayoutBuilder(
             builder: (context, box) {
-              // 上の帯は置かない（閉じる・何本目かは作品ごとの操作の列の
-              // 上と下。所有者の指定、2026-12-01「別でバーを作るのではなく
-              // 右側のアイコン群の列に追加することでさらに画面を大きく」）。
+              // 上の帯は置かない（閉じる・何本目かは作品ごとの下部の
+              // タイトル行の右。所有者の指定、2026-12-01「別でバーを作るのではなく
+              // 右側のアイコン群の列に追加することでさらに画面を大きく」、
+              // 2026-12-08に操作は下部へ移して動画を横幅いっぱいに）。
               // 広い画面（PC・タブレット）は右端に前後の作品へ送るボタン。
               final wide = box.maxWidth >= 600;
               return wide
@@ -533,13 +534,22 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
   }
 }
 
-/// 動画の右の操作の列の幅。押せる所（48px）が入る最小限まで細くして、
-/// その分動画を大きくする（所有者の指定、2026-12-08「縦に詰んだ
-/// ボタン群をもっと小さくして…もっと動画大きく表示できませんか」）。
+/// 横向き・PC（beside配置）で動画の右に置く操作の列の幅。押せる所（48px）が
+/// 入る最小限まで細くして、その分動画を大きくする（所有者の指定、
+/// 2026-12-08「縦に詰んだボタン群をもっと小さくして…もっと動画大きく
+/// 表示できませんか」）。縦向きでは列を無くして操作を下部へ移し、動画を
+/// 横幅いっぱいにする（所有者の決定、2026-12-08「右側のバーを無くして
+/// ボタンを下側の余った空間に入れたら」）。埋め込みのプレーヤーには
+/// 要素を重ねられないので、操作は動画の外（下）に置く。
 const double _kShortsRailWidth = 52;
 
-/// 動画の下の2行（タイトルと投稿者）のために空ける高さ。
-const double _kShortsCaptionHeight = 48;
+/// 縦向きの下部の操作行の高さ（押せる所48px）。
+const double _kShortsActionsHeight = 48;
+
+/// 縦向きで動画の下に空ける高さ（間隔と下部3行：タイトル22・投稿者48・
+/// 操作48）。タグ・統計などの情報は下部に常時出さず、概要欄の中に置く
+/// （所有者の指定、2026-12-08）。
+const double _kShortsBottomHeight = 122;
 
 /// YouTubeの埋め込みのプレーヤーの最小の大きさ（決まり：200×200以上）。
 const double _kYoutubeMinimumSide = 200;
@@ -547,15 +557,19 @@ const double _kYoutubeMinimumSide = 200;
 /// 操作の列から開く欄。
 enum _ShortsPanel { about, comments }
 
-/// 縦画面モードの1つの作品（所有者の提案、2026-12-01）。動画（YouTubeの
-/// プレーヤー）は左上に寄せ、右に操作の列（一番上に閉じる、一番下にいま何本目
-/// か）、下にタイトルと投稿者の2行が入る大きさにする。YouTubeの埋め込みの
-/// 決まりで、プレーヤーの上には何も重ねられないので、3つのアプリが動画の上に
-/// 置く操作はすべて動画の外に置く。動画の下にまだ空きがあれば、タグと制作情報を
-/// 続けて出す。高さの低い画面（横向きのスマホ）と横に余る画面（PC）では、
-/// タイトル以下を操作の列の右に置く。
+/// 縦画面モードの1つの作品（所有者の提案、2026-12-01）。縦向きでは動画
+/// （YouTubeのプレーヤー）を横幅いっぱいにし、下部は3行だけにする
+/// （所有者の指定、2026-12-08）：1行目タイトル、2行目アイコン・投稿者名・
+/// フォローボタン（右端に何本目か）、3行目閉じる（左端）とブックマーク・
+/// リポスト・コメント・概要欄・その他・再生が終わったときの動き。
+/// タグ・統計などの情報は概要欄の中に置く。
+/// YouTubeの埋め込みの決まりで、プレーヤーの上には何も重ねられないので、
+/// 3つのアプリが動画の上に置く操作はすべて動画の外に置く。タイトル行に
+/// まだ空きがあれば、タグと制作情報を続けて出す。高さの低い画面（横向きの
+/// スマホ）と横に余る画面（PC）では、従来どおり動画の右に操作の列、
+/// その右にタイトル以下を置く（動画は高さで決まるので列が動画を狭めない）。
 ///
-/// 概要欄・コメントは、列の印を押すとタイトルの所（動画の下、広い画面では右）に
+/// 概要欄・コメントは、操作の印を押すとタイトルの所（動画の下、広い画面では右）に
 /// 開き、もう一度押すと閉じる。開いている間、スマホでは動画を小さくして欄の
 /// 場所を作る（欄を動画の上に重ねない）。
 class _ShortsPage extends StatefulWidget {
@@ -709,7 +723,7 @@ class _ShortsPageState extends State<_ShortsPage> {
       onEnded: (replay) => widget.onPlaybackEnded(replay),
       validatePlayback: widget.validatePlayback,
     );
-    final rail = _ShortsRail(
+    _ShortsActions actions(_ShortsActionsLayout layout) => _ShortsActions(
       work: work,
       isBookmarked: widget.isBookmarked,
       onToggleBookmark: widget.onToggleBookmark,
@@ -719,6 +733,7 @@ class _ShortsPageState extends State<_ShortsPage> {
       count: widget.count,
       endBehavior: widget.endBehavior,
       onEndBehaviorChanged: widget.onEndBehaviorChanged,
+      layout: layout,
     );
     final open = _open;
     return SafeArea(
@@ -742,7 +757,12 @@ class _ShortsPageState extends State<_ShortsPage> {
           );
           final caption = SingleChildScrollView(
             primary: false,
-            padding: EdgeInsets.fromLTRB(beside ? 8 : 12, 0, 12, 4),
+            padding: EdgeInsets.fromLTRB(
+              beside ? 8 : 12,
+              0,
+              beside ? 12 : 4,
+              4,
+            ),
             child: _ShortsCaption(work: work, more: true),
           );
           if (beside) {
@@ -771,7 +791,7 @@ class _ShortsPageState extends State<_ShortsPage> {
                   SizedBox(
                     width: _kShortsRailWidth,
                     height: box.maxHeight,
-                    child: rail,
+                    child: actions(_ShortsActionsLayout.rail),
                   ),
                   SizedBox(
                     width: restWidth,
@@ -782,68 +802,71 @@ class _ShortsPageState extends State<_ShortsPage> {
               ),
             );
           }
-          final mainWidth = box.maxWidth - _kShortsRailWidth;
+          // 縦向きは操作を下部へ移し、動画を横幅いっぱいにする。
           final closedWidth = math.max(
             0.0,
             math.min(
-              mainWidth,
-              (box.maxHeight - _kShortsCaptionHeight - gap) * 9 / 16,
+              box.maxWidth,
+              (box.maxHeight - _kShortsBottomHeight) * 9 / 16,
             ),
           );
-          // 動画が幅いっぱいにならない（高さで決まる）タブレットは、動画と
-          // 列のまとまりを真ん中に置く。
-          final centred = mainWidth - closedWidth > 120;
           if (open == null) {
-            return Align(
-              alignment: centred ? Alignment.topCenter : Alignment.topLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: centred ? closedWidth : mainWidth,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        videoBox(closedWidth),
-                        const SizedBox(height: gap),
-                        Expanded(child: caption),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: _kShortsRailWidth, child: rail),
-                ],
-              ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: videoBox(closedWidth),
+                ),
+                const SizedBox(height: gap),
+                const Spacer(),
+                actions(_ShortsActionsLayout.bottom),
+              ],
             );
           }
           // 欄を開いている間：欄は画面の幅いっぱいに下から出し、動画と操作の
-          // 列はそろって欄の上へ移る（列を欄に重ねない。所有者の指定、
-          // 2026-12-01）。動画はYouTubeの決まりの最小200×200を下回らない。
+          // 行はそろって欄の上へ移る（操作を欄に重ねない。所有者の指定、
+          // 2026-12-01）。何本目かと閉じるは欄のつまみの行の右に置く。
+          // 動画はYouTubeの決まりの最小200×200を下回らない。
           final pageHeight = box.maxHeight;
           final minVideoHeight = _kYoutubeMinimumSide * 16 / 9;
-          final maxPanel = math.max(0.0, pageHeight - minVideoHeight);
+          final topChrome = gap + _kShortsActionsHeight;
+          final maxPanel = math.max(
+            0.0,
+            pageHeight - minVideoHeight - topChrome,
+          );
           // 動画は画面の幅より大きくならないので、それより下へ動かして離した
           // ときは、欄が動画のすぐ下まで広がる（間に空きを残さない）。
           final minPanel = math.min(
             maxPanel,
-            math.max(_closeBelow + 40, pageHeight - mainWidth * 16 / 9),
+            math.max(
+              _closeBelow + 40,
+              pageHeight - box.maxWidth * 16 / 9 - topChrome,
+            ),
           );
           final settled = (pageHeight * _panelShare).clamp(minPanel, maxPanel);
           final panelHeight = _dragPanelHeight ?? settled;
           final topHeight = pageHeight - panelHeight;
           final videoWidth = math.max(
             0.0,
-            math.min(mainWidth, math.min(topHeight, pageHeight) * 9 / 16),
+            math.min(
+              box.maxWidth,
+              math.max(0.0, topHeight - topChrome) * 9 / 16,
+            ),
           );
           return Column(
             children: [
               SizedBox(
                 height: topHeight,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    videoBox(videoWidth),
-                    const Spacer(),
-                    SizedBox(width: _kShortsRailWidth, child: rail),
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: videoBox(videoWidth),
+                    ),
+                    const SizedBox(height: gap),
+                    actions(_ShortsActionsLayout.row),
                   ],
                 ),
               ),
@@ -851,11 +874,21 @@ class _ShortsPageState extends State<_ShortsPage> {
                 height: panelHeight,
                 child: _panel(
                   open,
-                  handle: _dragHandle(
-                    height: settled,
-                    minHeight: minPanel,
-                    maxHeight: maxPanel,
-                    pageHeight: pageHeight,
+                  handle: Row(
+                    children: [
+                      Expanded(
+                        child: _dragHandle(
+                          height: settled,
+                          minHeight: minPanel,
+                          maxHeight: maxPanel,
+                          pageHeight: pageHeight,
+                        ),
+                      ),
+                      _ShortsPositionAndClose(
+                        position: widget.position,
+                        count: widget.count,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1062,14 +1095,28 @@ class _ShortsFacts extends StatelessWidget {
   }
 }
 
-/// 動画の右の操作の列（3つのアプリの右の列と同じ使い方。動画の上ではなく
-/// 隣に置く）。一番上に閉じる、一番下にいま何本目か、その間を下に寄せて
-/// 作者・フォロー・ブックマーク・リポスト・コメント・概要欄・その他・再生が
-/// 終わったときの動き。フォロー・ブックマーク・リポストはもう一度押すと外れ、
-/// コメント・概要欄はもう一度押すと閉じる。入らない高さでは間の印を同じ割合で
+/// 縦画面モードの操作の置き方。
+enum _ShortsActionsLayout {
+  /// 横向き・PC：動画の右の列。
+  rail,
+
+  /// 縦向き・欄を閉じているとき：動画の下の3行。
+  bottom,
+
+  /// 縦向き・欄を開いているとき：動画と欄の間の操作の行だけ。
+  row,
+}
+
+/// 縦画面モードの操作（動画の上ではなく外に置く）。縦向きの下部は3行
+/// （タイトル／アイコン・投稿者名・フォロー／閉じる・ブックマーク・
+/// リポスト・コメント・概要欄・その他・再生が終わったときの動き）で、
+/// 何本目かは2行目の右端に置く（所有者の指定、2026-12-08）。横向き・PCでは
+/// 動画の右の列に、一番上に閉じる、一番下にいま何本目か、その間を下に寄せて
+/// 並べる。フォロー・ブックマーク・リポストはもう一度押すと外れ、
+/// コメント・概要欄はもう一度押すと閉じる。入らない大きさでは印を同じ割合で
 /// 小さくする。
-class _ShortsRail extends StatelessWidget {
-  const _ShortsRail({
+class _ShortsActions extends StatelessWidget {
+  const _ShortsActions({
     required this.work,
     required this.isBookmarked,
     required this.onToggleBookmark,
@@ -1079,6 +1126,7 @@ class _ShortsRail extends StatelessWidget {
     required this.count,
     required this.endBehavior,
     required this.onEndBehaviorChanged,
+    required this.layout,
   });
 
   final CommunityWork work;
@@ -1090,6 +1138,8 @@ class _ShortsRail extends StatelessWidget {
   final int count;
   final CommunityShortsEndBehavior endBehavior;
   final ValueChanged<CommunityShortsEndBehavior> onEndBehaviorChanged;
+
+  final _ShortsActionsLayout layout;
 
   @override
   Widget build(BuildContext context) {
@@ -1103,31 +1153,29 @@ class _ShortsRail extends StatelessWidget {
     final reposts = service.repostCountOf(work.id, fallback: work.repostCount);
     final accent = AccentTextTheme.of(context);
 
-    final items = <Widget>[
-      // 作者（押すと作者のページ）。頭文字の丸は中立の面の色。
-      Tooltip(
-        message: work.authorName,
-        child: Semantics(
-          button: true,
-          label: work.authorName,
-          child: InkResponse(
-            key: const Key('communityShortsAuthor'),
-            onTap: () => _openAuthorWorks(context, work),
-            radius: 24,
-            child: SizedBox.square(
-              dimension: 48,
-              child: Center(
-                child: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: scheme.surfaceContainerHighest,
-                  child: ExcludeSemantics(
-                    child: Text(
-                      work.authorName.substring(0, 1),
-                      style: TextStyle(
-                        color: scheme.onSurface,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
+    // 作者（押すと作者のページ）。頭文字の丸は中立の面の色。
+    final authorItem = Tooltip(
+      message: work.authorName,
+      child: Semantics(
+        button: true,
+        label: work.authorName,
+        child: InkResponse(
+          key: const Key('communityShortsAuthor'),
+          onTap: () => _openAuthorWorks(context, work),
+          radius: 24,
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: CircleAvatar(
+                radius: 16,
+                backgroundColor: scheme.surfaceContainerHighest,
+                child: ExcludeSemantics(
+                  child: Text(
+                    work.authorName.substring(0, 1),
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
@@ -1136,137 +1184,311 @@ class _ShortsRail extends StatelessWidget {
           ),
         ),
       ),
-      if (!own)
-        _ShortsAction(
-          key: const Key('communityShortsFollow'),
-          icon: following ? Icons.how_to_reg : Icons.person_add_alt_1,
-          iconColor: following ? accent : null,
-          selected: following,
-          label: null,
-          tooltip: following
-              ? l10n.communityFavoriteAuthorFollowing
-              : l10n.communityFavoriteAuthorFollow,
-          onPressed: () => reportFailedCommunityEdit(
-            context,
-            service,
-            service.toggleFavoriteAuthor(work.authorId),
+    );
+    final followItem = own
+        ? null
+        : _ShortsAction(
+            key: const Key('communityShortsFollow'),
+            icon: following ? Icons.how_to_reg : Icons.person_add_alt_1,
+            iconColor: following ? accent : null,
+            selected: following,
+            label: null,
+            tooltip: following
+                ? l10n.communityFavoriteAuthorFollowing
+                : l10n.communityFavoriteAuthorFollow,
+            onPressed: () => reportFailedCommunityEdit(
+              context,
+              service,
+              service.toggleFavoriteAuthor(work.authorId),
+            ),
+          );
+    final bookmarkItem = _ShortsAction(
+      key: const Key('communityShortsBookmark'),
+      icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+      iconColor: isBookmarked ? accent : null,
+      selected: isBookmarked,
+      label: formatCompactCount(work.bookmarkCount, languageCode),
+      tooltip: isBookmarked
+          ? l10n.communityWorkDetailBookmarkRemove
+          : l10n.communityWorkDetailBookmarkAdd,
+      onPressed: onToggleBookmark,
+    );
+    final repostItem = _ShortsAction(
+      key: const Key('communityShortsRepost'),
+      icon: Icons.repeat,
+      iconColor: reposted ? accent : null,
+      selected: reposted,
+      label: formatCompactCount(reposts, languageCode),
+      tooltip: reposted
+          ? l10n.communityRepostedButton
+          : l10n.communityRepostButton,
+      onPressed: () => reportFailedCommunityEdit(
+        context,
+        service,
+        service.toggleRepost(work.id),
+      ),
+    );
+    final commentsItem = _ShortsAction(
+      key: const Key('communityShortsComments'),
+      icon: open == _ShortsPanel.comments
+          ? Icons.chat_bubble
+          : Icons.chat_bubble_outline,
+      iconColor: open == _ShortsPanel.comments ? accent : null,
+      selected: open == _ShortsPanel.comments,
+      label: null,
+      tooltip: l10n.communityYoutubeCommentHeading,
+      onPressed: () => onToggle(_ShortsPanel.comments),
+    );
+    final aboutItem = _ShortsAction(
+      key: const Key('communityShortsAbout'),
+      icon: open == _ShortsPanel.about ? Icons.article : Icons.article_outlined,
+      iconColor: open == _ShortsPanel.about ? accent : null,
+      selected: open == _ShortsPanel.about,
+      label: null,
+      tooltip: l10n.communityWorkMetadataDescription,
+      onPressed: () => onToggle(_ShortsPanel.about),
+    );
+    final moreItem = _ShortsMoreMenu(work: work, own: own);
+    // 再生が終わったとき（同じ動画をもう一度・次の作品へ）。YouTubeの
+    // 埋め込みのプレーヤーには繰り返しのボタンが無いので、NIARIMで持つ。
+    final endItem = PopupMenuButton<CommunityShortsEndBehavior>(
+      key: const Key('communityShortsEndBehavior'),
+      tooltip: l10n.communityShortsEndBehaviorTooltip,
+      initialValue: endBehavior,
+      onSelected: onEndBehaviorChanged,
+      icon: Icon(
+        endBehavior == CommunityShortsEndBehavior.loopCurrent
+            ? Icons.repeat_one_rounded
+            : Icons.vertical_align_bottom_rounded,
+        size: 22,
+        color: scheme.onSurface,
+      ),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: CommunityShortsEndBehavior.loopCurrent,
+          child: _EndBehaviorMenuItem(
+            selected: endBehavior == CommunityShortsEndBehavior.loopCurrent,
+            icon: Icons.repeat_one_rounded,
+            label: l10n.communityShortsEndBehaviorLoop,
           ),
         ),
-      _ShortsAction(
-        key: const Key('communityShortsBookmark'),
-        icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-        iconColor: isBookmarked ? accent : null,
-        selected: isBookmarked,
-        label: formatCompactCount(work.bookmarkCount, languageCode),
-        tooltip: isBookmarked
-            ? l10n.communityWorkDetailBookmarkRemove
-            : l10n.communityWorkDetailBookmarkAdd,
-        onPressed: onToggleBookmark,
-      ),
-      _ShortsAction(
-        key: const Key('communityShortsRepost'),
-        icon: Icons.repeat,
-        iconColor: reposted ? accent : null,
-        selected: reposted,
-        label: formatCompactCount(reposts, languageCode),
-        tooltip: reposted
-            ? l10n.communityRepostedButton
-            : l10n.communityRepostButton,
-        onPressed: () => reportFailedCommunityEdit(
-          context,
-          service,
-          service.toggleRepost(work.id),
+        PopupMenuItem(
+          value: CommunityShortsEndBehavior.autoAdvance,
+          child: _EndBehaviorMenuItem(
+            selected: endBehavior == CommunityShortsEndBehavior.autoAdvance,
+            icon: Icons.vertical_align_bottom_rounded,
+            label: l10n.communityShortsEndBehaviorAutoAdvance,
+          ),
         ),
-      ),
-      _ShortsAction(
-        key: const Key('communityShortsComments'),
-        icon: open == _ShortsPanel.comments
-            ? Icons.chat_bubble
-            : Icons.chat_bubble_outline,
-        iconColor: open == _ShortsPanel.comments ? accent : null,
-        selected: open == _ShortsPanel.comments,
-        label: null,
-        tooltip: l10n.communityYoutubeCommentHeading,
-        onPressed: () => onToggle(_ShortsPanel.comments),
-      ),
-      _ShortsAction(
-        key: const Key('communityShortsAbout'),
-        icon: open == _ShortsPanel.about
-            ? Icons.article
-            : Icons.article_outlined,
-        iconColor: open == _ShortsPanel.about ? accent : null,
-        selected: open == _ShortsPanel.about,
-        label: null,
-        tooltip: l10n.communityWorkMetadataDescription,
-        onPressed: () => onToggle(_ShortsPanel.about),
-      ),
-      _ShortsMoreMenu(work: work, own: own),
-      // 再生が終わったとき（同じ動画をもう一度・次の作品へ）。YouTubeの
-      // 埋め込みのプレーヤーには繰り返しのボタンが無いので、NIARIMで持つ。
-      PopupMenuButton<CommunityShortsEndBehavior>(
-        key: const Key('communityShortsEndBehavior'),
-        tooltip: l10n.communityShortsEndBehaviorTooltip,
-        initialValue: endBehavior,
-        onSelected: onEndBehaviorChanged,
-        icon: Icon(
-          endBehavior == CommunityShortsEndBehavior.loopCurrent
-              ? Icons.repeat_one_rounded
-              : Icons.vertical_align_bottom_rounded,
-          size: 22,
-          color: scheme.onSurface,
-        ),
-        itemBuilder: (context) => [
-          PopupMenuItem(
-            value: CommunityShortsEndBehavior.loopCurrent,
-            child: _EndBehaviorMenuItem(
-              selected: endBehavior == CommunityShortsEndBehavior.loopCurrent,
-              icon: Icons.repeat_one_rounded,
-              label: l10n.communityShortsEndBehaviorLoop,
+      ],
+    );
+    if (layout != _ShortsActionsLayout.rail) {
+      // 3行目（欄を開いているときはこの行だけ）：閉じるは左端、操作は
+      // 右寄せ。狭い画面では印を同じ割合で一時的に小さくする（列と同じ扱い）。
+      final actionRow = SizedBox(
+        height: _kShortsActionsHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: FittedBox(
+            key: const Key('communityShortsActionsItems'),
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (layout == _ShortsActionsLayout.bottom) ...[
+                  _ShortsCloseButton(),
+                  const SizedBox(width: 24),
+                ],
+                bookmarkItem,
+                repostItem,
+                commentsItem,
+                aboutItem,
+                moreItem,
+                endItem,
+              ],
             ),
           ),
-          PopupMenuItem(
-            value: CommunityShortsEndBehavior.autoAdvance,
-            child: _EndBehaviorMenuItem(
-              selected: endBehavior == CommunityShortsEndBehavior.autoAdvance,
-              icon: Icons.vertical_align_bottom_rounded,
-              label: l10n.communityShortsEndBehaviorAutoAdvance,
+        ),
+      );
+      if (layout == _ShortsActionsLayout.row) return actionRow;
+      // 下部3行：タイトル／アイコン・投稿者名・フォロー（右端に何本目か）／
+      // 操作。タグ・統計などは概要欄の中（下部には常時出さない）。
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: SizedBox(
+              height: 22,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  work.title,
+                  key: const Key('communityShortsTitle'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: localizedUserNameStyle(
+                    context,
+                    work.title,
+                    localizedHeadingStyle(
+                      context,
+                      const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                authorItem,
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _openAuthorWorks(context, work),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        work.authorName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: localizedHeadingStyle(
+                          context,
+                          TextStyle(
+                            color: accent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (!own) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    key: const Key('communityShortsFollow'),
+                    onPressed: () => reportFailedCommunityEdit(
+                      context,
+                      service,
+                      service.toggleFavoriteAuthor(work.authorId),
+                    ),
+                    icon: Icon(
+                      following ? Icons.how_to_reg : Icons.person_add_alt_1,
+                      size: 18,
+                      color: following ? accent : null,
+                    ),
+                    label: Text(
+                      following
+                          ? l10n.communityFavoriteAuthorFollowing
+                          : l10n.communityFavoriteAuthorFollow,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      foregroundColor: following ? accent : null,
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 8),
+                _ShortsPositionText(position: position, count: count),
+              ],
+            ),
+          ),
+          actionRow,
         ],
-      ),
-    ];
+      );
+    }
     return Column(
       children: [
-        IconButton(
-          key: const Key('communityShortsClose'),
-          tooltip: l10n.communityShortsModeExitTooltip,
-          icon: const Icon(Icons.close, size: 22),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        // 入らない高さ（下から開いた欄に押し上げられたとき・横向き）では、
-        // 間の印を重ねず、全部を同じ割合で一時的に小さくする（所有者の指定、
-        // 2026-12-01）。閉じると元の大きさに戻る。
+        _ShortsCloseButton(),
+        // 入らない高さ（横向き）では、間の印を重ねず、全部を同じ割合で
+        // 一時的に小さくする（所有者の指定、2026-12-01）。
         Expanded(
           child: FittedBox(
             key: const Key('communityShortsRailItems'),
             fit: BoxFit.scaleDown,
             alignment: Alignment.bottomCenter,
-            child: Column(mainAxisSize: MainAxisSize.min, children: items),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                authorItem,
+                ?followItem,
+                bookmarkItem,
+                repostItem,
+                commentsItem,
+                aboutItem,
+                moreItem,
+                endItem,
+              ],
+            ),
           ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(0, 2, 0, 4),
-          child: Text(
-            '$position / $count',
-            key: const Key('communityShortsPosition'),
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 11,
-              color: scheme.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+          child: _ShortsPositionText(position: position, count: count),
         ),
+      ],
+    );
+  }
+}
+
+/// 縦画面モードを閉じる印（押せる所48px）。
+class _ShortsCloseButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: const Key('communityShortsClose'),
+      tooltip: AppLocalizations.of(context)!.communityShortsModeExitTooltip,
+      icon: const Icon(Icons.close, size: 22),
+      onPressed: () => Navigator.of(context).maybePop(),
+    );
+  }
+}
+
+/// いま何本目かの表示。
+class _ShortsPositionText extends StatelessWidget {
+  const _ShortsPositionText({required this.position, required this.count});
+
+  final int position;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      '$position / $count',
+      key: const Key('communityShortsPosition'),
+      maxLines: 1,
+      style: TextStyle(
+        fontSize: 11,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+}
+
+/// 下部（タイトル行・欄のつまみの行）の右に置く、何本目かと閉じる。
+class _ShortsPositionAndClose extends StatelessWidget {
+  const _ShortsPositionAndClose({required this.position, required this.count});
+
+  final int position;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _ShortsPositionText(position: position, count: count),
+        _ShortsCloseButton(),
       ],
     );
   }

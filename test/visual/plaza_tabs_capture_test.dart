@@ -281,8 +281,8 @@ void main() {
 
       // vertical（縦画面モード）：広場の縦画面側で作品を押したときと
       // 同じ開き方（openCommunityVerticalMode）で、縦画面の見本作品の
-      // 先頭から始める。概要欄・コメントの欄は開かず、動画が一番大きく
-      // 見え、右側に操作の列が縦に積まれた通常表示で撮る。
+      // 先頭から始める。概要欄・コメントの欄は開かず、動画が横幅いっぱいに
+      // 見え、下部3行（タイトル／投稿者・フォロー／操作）の通常表示で撮る。
       appRouter.go('/community');
       await tester.pumpAndSettle();
       openCommunityVerticalMode(
@@ -313,7 +313,7 @@ void main() {
         reason: '${language.slug} vertical comments panel is closed',
       );
       // 動画の枠が縦長で、画面の高さいっぱいに近いこと（欄を閉じた
-      // ときの最大表示。360×760 では幅296・高さ約526 logical）。
+      // ときの最大表示。360×760 では幅約359・高さ約638 logical）。
       final playerBox = tester.getRect(
         find.byKey(const Key('communityShortsPlayerBox')),
       );
@@ -324,14 +324,14 @@ void main() {
       );
       expect(
         playerBox.height,
-        greaterThan(500),
+        greaterThan(600),
         reason: '${language.slug} vertical video is at its largest',
       );
-      // 右側の操作の列（何本目かの表示が列の一番下にある）。
+      // 下部の操作（何本目かの表示は投稿者の行の右端）。
       expect(
         find.textContaining('1 / '),
         findsOneWidget,
-        reason: '${language.slug} vertical shows the action rail',
+        reason: '${language.slug} vertical shows the bottom actions',
       );
       await capture('vertical');
 

@@ -1,4 +1,4 @@
-// 縦画面モードの右の列（所有者の指定、2026-12-01）：印を押すとその操作をする・欄を
+// 縦画面モードの下部の操作（所有者の指定、2026-12-01／2026-12-08）：印を押すとその操作をする・欄を
 // 開く。開いたままほかの印を押してよく、操作（フォロー・ブックマーク・リポスト）は
 // 開いている欄に触れない。欄を開く印の次に別の欄の印を押したときは、欄を重ねず、
 // 前の欄を閉じて新しい欄だけを開く。同じ印をもう一度押すと閉じる。
@@ -25,7 +25,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final service = CommunityService();
     final settings = SettingsService();
-    // Another creator's work, so the rail has a follow button.
+    // Another creator's work, so the bottom bar has a follow button.
     final work = service.works.firstWhere((w) => !service.isOwnWork(w));
 
     await tester.pumpWidget(
