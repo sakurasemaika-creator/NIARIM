@@ -4,7 +4,7 @@
 // against a local copy of the backend, 2026-11-28). GET /me/post-quota lets
 // the app look before it uploads, with the same counters and tier rules.
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand } from "@aws-sdk/lib-dynamodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { send, items } = vi.hoisted(() => {
@@ -86,11 +86,21 @@ beforeEach(() => {
   items.clear();
   send.mockReset();
   send.mockImplementation(async (command: unknown) => {
-    if (!(command instanceof GetCommand)) {
+    if (!(command instanceof BatchGetCommand)) {
       throw new Error(`GET /me/post-quota must only read: ${String(command)}`);
     }
-    const key = command.input.Key as { pk: string; sk: string };
-    return { Item: items.get(keyOf(key)) };
+    const request = command.input.RequestItems?.["test-table"];
+    if (request?.ConsistentRead !== true) {
+      throw new Error("GET /me/post-quota must use strongly consistent batch reads");
+    }
+    return {
+      Responses: {
+        "test-table": (request.Keys ?? []).flatMap((key) => {
+          const item = items.get(keyOf(key as { pk: string; sk: string }));
+          return item ? [item] : [];
+        }),
+      },
+    };
   });
   put(Keys.user("Nposter"), {
     itemType: "USER",
@@ -249,9 +259,9 @@ describe("GET /me/post-quota", () => {
 
   it("is read-only", async () => {
     await quota();
-    for (const [command] of send.mock.calls) {
-      expect(command).toBeInstanceOf(GetCommand);
-      expect(command.input.ConsistentRead).toBe(true);
-    }
+    expect(send).toHaveBeenCalledTimes(1);
+    const command = send.mock.calls[0][0] as BatchGetCommand;
+    expect(command.input.RequestItems?.["test-table"]?.ConsistentRead).toBe(true);
+    expect(command.input.RequestItems?.["test-table"]?.Keys).toHaveLength(4);
   });
 });
