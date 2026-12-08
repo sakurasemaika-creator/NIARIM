@@ -80,9 +80,9 @@ void main() {
       addTearDown(service.dispose);
       await service.contentFiltersReady;
       service.setCurrentUserId('old-owner');
-      final loaded = await service.loadSocial();
-      expect(loaded, isTrue);
-      final pending = service.refreshFollowingFeed();
+      // The social read itself is what arrives late: loadSocial no longer
+      // loads the following feed, so hold its own response.
+      final pending = service.loadSocial();
       await held.started.future;
       service.forgetOwner();
       service.setCurrentUserId('new-owner');
@@ -259,7 +259,9 @@ void main() {
       addTearDown(service.dispose);
       await service.contentFiltersReady;
       service.setCurrentUserId('old-owner');
-      final pending = service.loadSocial();
+      expect(await service.loadSocial(), isTrue);
+      // The feed loads when its tab opens, separately from loadSocial.
+      final pending = service.refreshFollowingFeed();
       await held.started.future;
       service.forgetOwner();
       service.setCurrentUserId('new');
