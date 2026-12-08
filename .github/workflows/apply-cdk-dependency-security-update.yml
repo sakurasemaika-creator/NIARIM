@@ -11,7 +11,8 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 jobs:
   update:
@@ -88,3 +89,23 @@ jobs:
             backend/package-lock.json
           if-no-files-found: error
           retention-days: 1
+
+      - name: Commit verified dependency manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/package.json backend/package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency manifest changes to commit."
+          else
+            git commit -m "chore(backend): update aws-cdk-lib to 2.278.0"
+            git push origin HEAD:dev_branch
+          fi
+          gh api --method POST repos/${GITHUB_REPOSITORY}/actions/workflows/backend-ci.yml/dispatches \
+            -f ref=dev_branch \
+            -f inputs[deploy]=false \
+            -f inputs[activate_opal_redemption]=false \
+            -f inputs[run_plaza_e2e]=false
