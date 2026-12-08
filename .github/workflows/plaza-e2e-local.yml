@@ -38,12 +38,16 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 60); do
-            status="$(curl --silent --show-error --max-time 2 --output /dev/null --write-out '%{http_code}' \
-              --request POST http://127.0.0.1:8000/ \
-              --header 'Content-Type: application/x-amz-json-1.0' \
-              --header 'X-Amz-Target: DynamoDB_20120810.ListTables' \
-              --data '{}' || true)"
-            if [[ "$status" == "200" ]]; then
+            if node --input-type=module -e '
+              import { DynamoDBClient, ListTablesCommand } from "@aws-sdk/client-dynamodb";
+              const client = new DynamoDBClient({
+                endpoint: "http://127.0.0.1:8000",
+                region: "ap-northeast-1",
+                credentials: { accessKeyId: "local", secretAccessKey: "local" },
+              });
+              await client.send(new ListTablesCommand({}));
+              await client.destroy();
+            ' >/dev/null 2>&1; then
               echo "DynamoDB Local ListTables API is ready."
               exit 0
             fi
