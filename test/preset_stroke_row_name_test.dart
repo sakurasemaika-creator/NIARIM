@@ -84,6 +84,10 @@ int _lines(RenderParagraph p) {
 }
 
 void main() {
+  Widget rowBody(Widget child) => Material(
+    child: SizedBox(width: 280, height: 160, child: child),
+  );
+
   testWidgets('PC dock stroke samples are compact while phone samples stay larger', (
     tester,
   ) async {
@@ -119,10 +123,6 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
-
-  Widget rowBody(Widget child) => Material(
-    child: SizedBox(width: 280, height: 160, child: child),
-  );
 
   testWidgets('中国語の「三角形」はドック200px×文字2倍で切れず2行に折り返す', (tester) async {
     await loadAppFonts(tester);
