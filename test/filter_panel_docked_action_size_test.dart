@@ -68,18 +68,28 @@ void main() {
 
     final panelContext = tester.element(find.byType(FilterPanel));
     final service = panelContext.read<FilterService>();
-    final l10n = AppLocalizations.of(panelContext)!;
-    service.duplicateFilter('Filter0001');
-    await tester.pumpAndSettle();
-    final custom = service.filters.singleWhere(
-      (filter) => !service.isBuiltIn(filter.id),
+    final gaussianCard = find.byKey(
+      const ValueKey('filter-card-Filter0001'),
     );
-
+    await tester.scrollUntilVisible(
+      gaussianCard,
+      120,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('filter-tile-grid')),
+        matching: find.byType(Scrollable),
+      ),
+    );
     final favorite = find.byKey(
       const ValueKey('filter-favorite-Filter0001'),
     );
     await tester.ensureVisible(favorite);
     expect(tester.getSize(favorite), const Size(36, 36));
+
+    service.duplicateFilter('Filter0001');
+    await tester.pumpAndSettle();
+    final custom = service.filters.singleWhere(
+      (filter) => !service.isBuiltIn(filter.id),
+    );
 
     final customCard = find.byKey(ValueKey('filter-card-${custom.id}'));
     await tester.scrollUntilVisible(
