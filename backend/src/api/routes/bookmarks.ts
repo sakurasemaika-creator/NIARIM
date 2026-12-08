@@ -5,7 +5,10 @@ import {
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
-import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
+import {
+  ConditionalCheckFailedException,
+  TransactionCanceledException,
+} from "@aws-sdk/client-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { authenticate, getUser, tryAuthenticate } from "../../lib/auth";
 import { badRequest, forbidden, notFound, ok } from "../../lib/response";
@@ -301,7 +304,22 @@ export async function getUserBookmarks(
     prefix: "BOOKMARK#", timePrefix: "BOOKMARK_TIME#", at: "bookmarkedAt",
   };
   const { page, nextCursor } = await ownListPage(list, query.cursor, limit);
-  if (page.length === 0) return ok({ userId: targetUserId, bookmarksPublic, works: [], nextCursor });
+  // Re-check after paging so a switch to private while this request was in
+  // flight cannot disclose the list based on the earlier profile read.
+  const latestOwner = await getUser(targetUserId);
+  if (!latestOwner) notFound("アカウントが見つかりません");
+  const latestBookmarksPublic = latestOwner.bookmarksPublic === true;
+  if (!isOwner && !latestBookmarksPublic) {
+    forbidden("このユーザーのブックマーク一覧は非公開です");
+  }
+  if (page.length === 0) {
+    return ok({
+      userId: targetUserId,
+      bookmarksPublic: latestBookmarksPublic,
+      works: [],
+      nextCursor,
+    });
+  }
 
   const blocked = await blockedFromViewer(event);
   // Read as a list (readWorksById "list"): a work hidden before this read
@@ -319,5 +337,10 @@ export async function getUserBookmarks(
     return toUnavailableWork(entry.workId);
   });
 
-  return ok({ userId: targetUserId, bookmarksPublic, works: await withAuthors(bookmarkWorks), nextCursor });
+  return ok({
+    userId: targetUserId,
+    bookmarksPublic: latestBookmarksPublic,
+    works: await withAuthors(bookmarkWorks),
+    nextCursor,
+  });
 }
