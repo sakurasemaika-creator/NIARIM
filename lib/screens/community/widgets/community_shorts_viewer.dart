@@ -533,11 +533,13 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
   }
 }
 
-/// 動画の右の操作の列の幅。
-const double _kShortsRailWidth = 64;
+/// 動画の右の操作の列の幅。押せる所（48px）が入る最小限まで細くして、
+/// その分動画を大きくする（所有者の指定、2026-12-08「縦に詰んだ
+/// ボタン群をもっと小さくして…もっと動画大きく表示できませんか」）。
+const double _kShortsRailWidth = 52;
 
-/// 動画の下の2行（タイトルと投稿者）の高さ。
-const double _kShortsCaptionHeight = 64;
+/// 動画の下の2行（タイトルと投稿者）のために空ける高さ。
+const double _kShortsCaptionHeight = 48;
 
 /// YouTubeの埋め込みのプレーヤーの最小の大きさ（決まり：200×200以上）。
 const double _kYoutubeMinimumSide = 200;
@@ -724,7 +726,7 @@ class _ShortsPageState extends State<_ShortsPage> {
       child: LayoutBuilder(
         builder: (context, box) {
           const besideWidth = 300.0;
-          const gap = 8.0;
+          const gap = 4.0;
           // 高さの低い画面（横向きのスマホ）と、高さいっぱいの動画の横に
           // 余りのある画面（PC・タブレットの横向き）は、タイトル以下（開いた
           // 欄も）を操作の列の右に置く。
@@ -740,7 +742,7 @@ class _ShortsPageState extends State<_ShortsPage> {
           );
           final caption = SingleChildScrollView(
             primary: false,
-            padding: EdgeInsets.fromLTRB(beside ? 8 : 12, 0, 12, 8),
+            padding: EdgeInsets.fromLTRB(beside ? 8 : 12, 0, 12, 4),
             child: _ShortsCaption(work: work, more: true),
           );
           if (beside) {
@@ -923,7 +925,7 @@ class _ShortsCaption extends StatelessWidget {
             work.title,
             localizedHeadingStyle(
               context,
-              const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
           ),
         ),
@@ -931,7 +933,7 @@ class _ShortsCaption extends StatelessWidget {
           onTap: () => _openAuthorWorks(context, work),
           borderRadius: BorderRadius.circular(8),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: 2),
             child: Row(
               children: [
                 Flexible(
@@ -963,10 +965,10 @@ class _ShortsCaption extends StatelessWidget {
         ),
         if (more) ...[
           if (work.tags.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Wrap(
               spacing: 6,
-              runSpacing: 6,
+              runSpacing: 4,
               children: [
                 for (final tag in work.tags)
                   _ShortsTag(
@@ -977,7 +979,7 @@ class _ShortsCaption extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           _ShortsFacts(work: work),
         ],
       ],
@@ -1003,8 +1005,8 @@ class _ShortsFacts extends StatelessWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
     final workTime = formatProjectWorkTime(l10n, work.projectWorkSeconds);
     return Wrap(
-      spacing: 14,
-      runSpacing: 6,
+      spacing: 12,
+      runSpacing: 4,
       children: [
         if (work.durationSeconds > 0)
           _InfoItem(
@@ -1111,19 +1113,19 @@ class _ShortsRail extends StatelessWidget {
           child: InkResponse(
             key: const Key('communityShortsAuthor'),
             onTap: () => _openAuthorWorks(context, work),
-            radius: 26,
+            radius: 24,
             child: SizedBox.square(
               dimension: 48,
               child: Center(
                 child: CircleAvatar(
-                  radius: 18,
+                  radius: 16,
                   backgroundColor: scheme.surfaceContainerHighest,
                   child: ExcludeSemantics(
                     child: Text(
                       work.authorName.substring(0, 1),
                       style: TextStyle(
                         color: scheme.onSurface,
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -1210,7 +1212,7 @@ class _ShortsRail extends StatelessWidget {
           endBehavior == CommunityShortsEndBehavior.loopCurrent
               ? Icons.repeat_one_rounded
               : Icons.vertical_align_bottom_rounded,
-          size: 26,
+          size: 22,
           color: scheme.onSurface,
         ),
         itemBuilder: (context) => [
@@ -1238,7 +1240,7 @@ class _ShortsRail extends StatelessWidget {
         IconButton(
           key: const Key('communityShortsClose'),
           tooltip: l10n.communityShortsModeExitTooltip,
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close, size: 22),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         // 入らない高さ（下から開いた欄に押し上げられたとき・横向き）では、
@@ -1253,13 +1255,13 @@ class _ShortsRail extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(0, 4, 0, 8),
+          padding: const EdgeInsets.fromLTRB(0, 2, 0, 4),
           child: Text(
             '$position / $count',
             key: const Key('communityShortsPosition'),
             maxLines: 1,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               color: scheme.onSurfaceVariant,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -1294,7 +1296,7 @@ class _ShortsMoreMenu extends StatelessWidget {
       tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
       icon: Icon(
         Icons.more_horiz,
-        size: 28,
+        size: 24,
         color: Theme.of(context).colorScheme.onSurface,
       ),
       onSelected: (value) {
@@ -1358,7 +1360,8 @@ class _ShortsMoreMenu extends StatelessWidget {
   }
 }
 
-/// 縦画面モードの操作（印と、下に小さな数）。押せる所は48px。
+/// 縦画面モードの操作（印と、下に小さな数）。見た目の印は小さくするが、
+/// 押せる所は48pxのまま残す。
 class _ShortsAction extends StatelessWidget {
   const _ShortsAction({
     super.key,
@@ -1389,21 +1392,21 @@ class _ShortsAction extends StatelessWidget {
         label: tooltip,
         child: InkResponse(
           onTap: onPressed,
-          radius: 26,
+          radius: 24,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 26, color: iconColor ?? scheme.onSurface),
+                Icon(icon, size: 22, color: iconColor ?? scheme.onSurface),
                 if (label != null)
                   ExcludeSemantics(
                     child: Text(
                       label!,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
