@@ -215,3 +215,14 @@ Cloudflare Browser Rendering fetched the production privacy page without authent
 
 
 The in-app privacy policy was separately checked in all seven Flutter ARB locale files. Each Article 3 includes the AdMob and Advertising ID disclosure, so the release UI's localized policy text is aligned with the public website's seven locale routes.
+
+
+## Current-head AAB / bundletool verification (2026-12-08)
+
+Supersedes the earlier AAB-pending status above. Fresh build run 48057495951 completed successfully on current app-source checkpoint 8b80e766213cc942177c789e9394f3b65ec6d43f. APK and AAB release builds passed; APK and AAB signatures passed; merged-manifest privacy guard passed; pinned bundletool 1.18.3 validate passed; bundletool's dump of the manifest embedded in the AAB was parsed and passed the same guard and exact version/package checks. The artifacts were uploaded.
+
+Downloaded AAB (niarim-release-aab, artifact ID 16165559287) checksum-verified locally: 190,369,203 bytes, SHA-256 ddb845ee68c4613fd6d1d7b8b0e3a883ddd1bb3b4b2a6e0d5482ddb7b0198aaf. jarsigner -verify also passed locally. Certificate SHA-256 fingerprint 11:D9:06:3D:97:47:C1:C2:67:E8:F7:AB:7D:C4:BB:67:1C:75:53:B5:3E:8B:28:E5:06:BB:E9:77:BC:56:E9:C5 matches the configured upload certificate checked by CI.
+
+The actual AAB manifest confirms application ID com.niarim.niarim, version 1.0.0 (versionCode 6), minSdk 24, targetSdk 36. The manifest guard confirms AD_ID / AdServices permissions, FCM auto-init false, Firebase Analytics collection false, no coarse/fine location permission or BROWSABLE web link, backup and cleartext protections, and eight reviewed exported components. AAB archive inspection found no private .gguf voice profile, keystore, google-services.json or test-ad-unit string.
+
+The full Flutter readiness suite run 48056343539 has flutter analyze success; its 8 test shards are still in progress/queued, so no full-suite result is claimed yet. Manual attestations remain 0/7; the signed AAB is not yet uploaded to Play Console and no approval is implied.
