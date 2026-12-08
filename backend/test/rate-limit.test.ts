@@ -115,7 +115,7 @@ describe("charging through sign-in", () => {
       .then(() => null, (error: unknown) => error);
     expect(refused).toBeInstanceOf(ApiError);
     expect((refused as ApiError).statusCode).toBe(429);
-    // No bucket (admin, anonymous reads): never counted.
+    // A direct token check outside an HTTP route scope has no bucket.
     for (let i = 0; i < 50; i++) await verifyGoogleIdentity("Bearer a");
   });
 
@@ -203,10 +203,12 @@ describe("which routes are limited", () => {
   it("every write route has a bucket or a machine-auth exemption, and every bucket names a real route", () => {
     const signatures = new Set(routeSignatures);
     for (const signature of routeSignatures) {
+      const [method, path] = signature.split(" ");
+      const bucket = rateLimitBucketFor(signature, event(method, path));
       if (exempt(signature)) {
-        expect(RATE_LIMITED_ROUTES[signature], signature).toBeUndefined();
+        expect(bucket, signature).toBeUndefined();
       } else {
-        expect(RATE_LIMITED_ROUTES[signature], signature).toBeDefined();
+        expect(bucket, signature).toBeDefined();
       }
     }
     for (const signature of Object.keys(RATE_LIMITED_ROUTES)) {
