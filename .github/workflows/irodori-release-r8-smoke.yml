@@ -4,20 +4,6 @@ on:
   push:
     branches:
       - dev_branch
-    paths:
-      - ".github/workflows/irodori-release-r8-smoke.yml"
-      - "android/app/src/main/**"
-      - "android/app/build.gradle.kts"
-      - "android/app/proguard-rules.pro"
-      - "android/third_party/speech.cpp"
-      - ".gitmodules"
-      - "lib/services/irodori_tts_service.dart"
-      - "lib/main.dart"
-      - "assets/licenses/IRODORI_TTS_LICENSES.txt"
-      - "lib/screens/settings/irodori_voice_setup_screen.dart"
-      - "lib/screens/timeline/timeline_screen.dart"
-      - "tool/prepare_irodori_release_profile.dart"
-      - "test/irodori_tts_service_test.dart"
   workflow_dispatch:
 
 permissions:
