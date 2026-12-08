@@ -7984,14 +7984,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityAuthorTabBookmarks => 'Favoris';
 
   @override
-  String get communityAuthorTabReposts => 'Republications';
-
-  @override
   String get communityBookmarksVisibilityLabel => 'Rendre les favoris publics';
 
   @override
   String get communityBookmarksVisibilityHelp =>
       'Lorsque cette option est activée, les autres utilisateurs peuvent voir vos œuvres enregistrées depuis votre profil.';
+
+  @override
+  String get communityAuthorTabReposts => 'Republications';
 
   @override
   String get communityBookmarksHiddenMessage =>

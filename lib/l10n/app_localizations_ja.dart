@@ -7510,14 +7510,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityAuthorTabBookmarks => 'ブックマーク';
 
   @override
-  String get communityAuthorTabReposts => 'リポスト';
-
-  @override
   String get communityBookmarksVisibilityLabel => 'ブックマーク一覧を公開';
 
   @override
   String get communityBookmarksVisibilityHelp =>
       'オンにすると、他のユーザーもプロフィールからあなたのブックマーク一覧を閲覧できます。';
+
+  @override
+  String get communityAuthorTabReposts => 'リポスト';
 
   @override
   String get communityBookmarksHiddenMessage =>

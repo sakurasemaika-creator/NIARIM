@@ -7551,14 +7551,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityAuthorTabBookmarks => '북마크';
 
   @override
-  String get communityAuthorTabReposts => '리포스트';
-
-  @override
   String get communityBookmarksVisibilityLabel => '북마크 공개';
 
   @override
   String get communityBookmarksVisibilityHelp =>
       '켜면 다른 사용자도 프로필에서 북마크한 작품을 볼 수 있습니다.';
+
+  @override
+  String get communityAuthorTabReposts => '리포스트';
 
   @override
   String get communityBookmarksHiddenMessage =>
