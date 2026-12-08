@@ -114,12 +114,17 @@ jobs:
       - name: Record Flutter dependency graph
         run: flutter pub deps --style=compact > "$RUNNER_TEMP/niarim-flutter-dependencies.txt"
 
+      - name: Install the project's pinned Gradle version
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.1.0"
+
       - name: Resolve and record Android release runtime dependencies
         shell: bash
         run: |
           set -euo pipefail
           cd android
-          ./gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/niarim-release-runtime-dependencies.txt"
+          gradle --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/niarim-release-runtime-dependencies.txt"
           grep -E 'com[.]google[.]android[.]gms:play-services-ads|com[.]google[.]firebase:firebase-messaging|com[.]google[.]firebase:firebase-installations|com[.]android[.]billingclient:billing' "$RUNNER_TEMP/niarim-release-runtime-dependencies.txt" || true
 
       - name: Upload resolved SDK inventory
