@@ -40,6 +40,12 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     expect((await rankOf("/ranking/daily", posted.workId)).periodBookmarkCount).toBe(1);
     expect(await getItem(plaza, { pk: `WORK#${posted.workId}`, sk: "META" }))
       .toMatchObject({ bookmarkCount: 1, gsi2sk: 1 });
+    // The same account may bookmark again after removing its active record.
+    expect((await fans[0].post(`/works/${posted.workId}/bookmark`)).json)
+      .toEqual({ bookmarked: true });
+    expect((await rankOf("/ranking/all", posted.workId)).bookmarkCount).toBe(2);
+    expect((await fans[0].get("/me/bookmarks")).json.works
+      .filter((w: any) => w.workId === posted.workId)).toHaveLength(1);
     // The author may bookmark their own work too; signed out may not.
     expect((await a.post(`/works/${posted.workId}/bookmark`)).status).toBe(200);
     expect((await plaza.call("POST", `/works/${posted.workId}/bookmark`)).status).toBe(401);
@@ -80,6 +86,10 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     expect((await r.post(`/works/${posted.workId}/repost`)).json).toEqual({ reposted: false });
     expect(await feed()).not.toContain(posted.workId);
     expect((await rankOf("/works/latest", posted.workId)).repostCount).toBe(0);
+    // The same account may repost again after removing its active record.
+    expect((await r.post(`/works/${posted.workId}/repost`)).json).toEqual({ reposted: true });
+    expect(await feed()).toContain(posted.workId);
+    expect((await rankOf("/works/latest", posted.workId)).repostCount).toBe(1);
     expect((await plaza.call("GET", `/users/${r.id}/reposts?cursor=3`)).status).toBe(400);
   });
 
