@@ -1,8 +1,8 @@
 # NIARIM Android / Google Play scan finding triage
 
 Reviewed: 2026-12-08  
-Latest inspected report: GitHub Actions run 48003675718 (2026-12-08, push-triggered)  
-Inspected commit: a8e4e598f95e82b8fc726d10609a4ad498204c9e  
+Latest inspected report: GitHub Actions run 48005753296 (2026-12-08, push-triggered)  
+Inspected commit: 37a526a6e30b9d9c1061f42a12932b6039054c0d  
 Rule pack: app-store-compliance v2.5.7 and playcheck v0.1.0
 
 This is a source-level review of the exact findings in the uploaded CI artifact. It does not attest to Play Console declarations, production network traffic, or release-device behavior.
@@ -30,7 +30,7 @@ This is a source-level review of the exact findings in the uploaded CI artifact.
 
 - app-store-compliance: 0 Critical, 6 High, 3 Medium. Five High findings are source-level false positives; `GOOGLE-DATASAFETY-MISMATCH` remains a genuine Play Console confirmation.
 - playcheck: 0 Critical, 0 Warning, 1 Info (MC001 Exported Activity: MainActivity). The launcher must be exported; the activity also accepts user-selected `.niashare` files. The scanner JSON reports 2/3 checks passed and 1 failed because it counts the INFO finding as a failed checker. This is not a Critical/Warning policy finding.
-- NIARIM-specific release basics: 27/27 passed in run 48003675718 (2026-12-08, commit `a8e4e598`). The guard verifies that the NIARIM session token is kept only in platform-protected storage, is not written to SharedPreferences, and that the Google ID token is not persisted. The manual review record was read as 0 of 7 attestations completed, correctly leaving the release unapproved. The complete artifact is available from [GitHub Actions run 48003675718](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48003675718).
+- NIARIM-specific release basics: 27/27 passed in run 48005753296 (2026-12-08, commit `37a526a6`). The guard verifies that the NIARIM session token is kept only in platform-protected storage, is not written to SharedPreferences, and that the Google ID token is not persisted. The manual review record was read as 0 of 7 attestations completed, correctly leaving the release unapproved. The complete artifact is available from [GitHub Actions run 48005753296](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48005753296).
 
 ## Remaining non-automatable release checks
 
