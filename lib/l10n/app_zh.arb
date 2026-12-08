@@ -4434,7 +4434,7 @@
   "settingsCommerceDisclosureLinkFailed": "无法打开特定商业交易法相关标示页面。",
   "communitySampleReportUnavailable": "无法举报示例作品或创作者。",
   "communityReportAuthor": "举报用户",
-  "communityReportReason": "举报原因（仅运营方可见）",
+  "communityReportReason": "举报原因（仅运营方可见）。儿童安全相关问题请在开头加上 [CSAE]。",
   "communityReportSend": "发送举报",
   "communityReportSent": "已向运营方发送举报",
   "communityModerationSaved": "已保存更改",
