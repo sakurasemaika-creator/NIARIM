@@ -245,6 +245,9 @@ jobs:
               echo "::error::$name is missing or invalid in the existing niarim-api Lambda environment."
               exit 1
             fi
+            # GitHub prints step-level environment names and values in the Actions log.
+            # Register the live Lambda value for masking before exporting it to later steps.
+            echo "::add-mask::$value"
             printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV"
           done
           if [[ -z "$NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN" && -z "$NIARIM_REWARDED_AD_COUNTRY_DATA" ]] && \
