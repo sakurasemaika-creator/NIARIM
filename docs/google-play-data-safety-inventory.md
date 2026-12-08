@@ -122,3 +122,10 @@ Official Google guidance:
 - Firebase Android SDK Data safety disclosure: https://firebase.google.com/docs/android/play-data-disclosure
 - Data safety form: https://support.google.com/googleplay/android-developer/answer/10787469
 - User Data policy and account deletion: https://support.google.com/googleplay/android-developer/answer/10144311
+
+
+## Child Safety Standards website addition (2026-12-08)
+
+The new public Child Safety Standards page is hosted in the separate `NIARIM-web` repository. It is a static public policy page and adds no Android SDK, Android permission, app-side data collection, backend field, or account-data retention behavior. Its public email and contact-form links lead to the already documented support channels; do not treat the website addition alone as a new Android SDK data category. If the app's release build changes to embed the site in a controlled WebView or collect information through an in-app-controlled page, re-evaluate the Data safety form.
+
+The website policy URL is https://niarim.miranima-studio.com/child-safety/. The page itself does not host or accept suspected CSAM files and explicitly instructs reporters not to attach or forward such material.
