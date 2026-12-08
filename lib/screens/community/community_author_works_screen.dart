@@ -198,7 +198,13 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     });
     if (_authorWorksScroll.hasClients) _authorWorksScroll.jumpTo(0);
     if (_bookmarksScroll.hasClients) _bookmarksScroll.jumpTo(0);
-    if (_needsCompleteList) unawaited(_loadMoreAuthorWorks());
+    if (_needsCompleteList) {
+      unawaited(_loadMoreAuthorWorks());
+      final service = context.read<CommunityService>();
+      if (service.isOwnAuthor(widget.authorId) && _tabController.index == 2) {
+        unawaited(_readBookmarks());
+      }
+    }
   }
 
   void _onAuthorScroll() {
@@ -221,6 +227,23 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       setState(() => _visibleWorks += CommunityService.pageSize);
     } else if (!_needsCompleteList) {
       unawaited(_loadMoreAuthorWorks());
+    }
+  }
+
+  void _onBookmarksScroll() {
+    if (!_bookmarksScroll.hasClients ||
+        _bookmarksScroll.position.extentAfter > 220 ||
+        _readingBookmarks ||
+        _refreshingBookmarks ||
+        !_tabController.hasClients ||
+        _tabController.index != 2) {
+      return;
+    }
+    final service = context.read<CommunityService>();
+    if (service.isOwnAuthor(widget.authorId) &&
+        service.hasMoreBookmarks &&
+        !_needsCompleteList) {
+      unawaited(_readBookmarks());
     }
   }
 
@@ -276,8 +299,9 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     }
     _refreshingBookmarks = true;
     try {
-      // The saved list belongs only to the signed-in account.
-      if (await service.refreshViewerBookmarks()) {
+      // Refresh the newest page first. Only a sort that needs the complete
+      // collection reads the remaining pages immediately.
+      if (await service.refreshViewerBookmarks() && _needsCompleteList) {
         await service.loadAllBookmarks();
       }
     } finally {
@@ -297,7 +321,11 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     }
     setState(() => _readingBookmarks = true);
     try {
-      await service.loadAllBookmarks();
+      if (_needsCompleteList) {
+        await service.loadAllBookmarks();
+      } else {
+        await service.loadMoreBookmarks();
+      }
     } finally {
       if (mounted) setState(() => _readingBookmarks = false);
     }
@@ -367,6 +395,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       vsync: this,
     );
     _authorWorksScroll.addListener(_onAuthorScroll);
+    _bookmarksScroll.addListener(_onBookmarksScroll);
     _tabController.addListener(_onTabChanged);
     // With a backend the page lists the author's works as the server has
     // them now, not only those another list happened to bring in.
@@ -431,8 +460,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         communityService.bookmarkPageError == null &&
         (_readingBookmarks ||
             communityService.isLoadingBookmarks ||
-            !communityService.hasLoadedBookmarkPage ||
-            communityService.hasMoreBookmarks);
+            !communityService.hasLoadedBookmarkPage);
     final bookmarksError = isSelf && communityService.isBackendConnected
         ? communityService.bookmarkPageError
         : null;
@@ -847,6 +875,20 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                           child: Text(l10n.communityRetry),
                                         ),
                                       ],
+                                    ),
+                                  ),
+
+                                else if (communityService.hasMoreBookmarks &&
+                                    !bookmarksReading)
+                                  TextButton.icon(
+                                    key: const Key(
+                                      'communityAuthorBookmarksLoadNextPage',
+                                    ),
+                                    onPressed: _readBookmarks,
+                                    icon: const Icon(Icons.expand_more),
+                                    label: Text(
+                                      MaterialLocalizations.of(context)
+                                          .moreButtonTooltip,
                                     ),
                                   ),
                                 if (side.other.apply(savedWorks).isNotEmpty &&
