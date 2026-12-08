@@ -207,3 +207,8 @@ This section supersedes earlier paragraphs above that said the current signed AA
 ## Live AdMob app-ads.txt verification (2026-12-08)
 
 Cloudflare Browser Rendering fetched `https://niarim.miranima-studio.com/app-ads.txt` unauthenticated from the production domain. Origin response status was HTTP 200, content type `text/plain`, and the response body exactly contained `google.com, pub-4380578821900659, DIRECT, f08c47fec0942fa0`. This matches the NIARIM-owned AdMob publisher ID configured in the release build. The repository source `NIARIM-web/public/app-ads.txt` contains the same line. This verifies public file delivery and publisher ID text, not the separate AdMob account-side app approval / inventory status.
+
+
+## Live privacy-policy AdMob disclosure check (2026-12-08)
+
+Cloudflare Browser Rendering fetched the production privacy page without authentication for all seven locale routes: /privacy/ (Japanese default), ?lang=en, ?lang=zh, ?lang=zh-Hant, ?lang=ko, ?lang=fr, and ?lang=es. Every route returned HTTP 200 and rendered the localized AdMob disclosure, including the Advertising ID reference and diagnostics disclosure. The repository's seven-locale legal dictionary also contains the full localized Mobile Ads SDK disclosure (IP address, interactions, diagnostics, device/account identifiers, sharing and TLS). This verifies the public policy routes and their localized ad disclosure; it does not establish SDK network behavior or replace the Play Console Data safety form.
