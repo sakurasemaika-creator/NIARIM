@@ -189,8 +189,7 @@ class CanvasIconButton extends StatelessWidget {
         : Color.lerp(activeColor, outline, 0.6)!;
     final toolbarMetrics = CanvasToolbarMetrics.maybeOf(context);
     final toolbarTarget = toolbarMetrics?.targetSize;
-    final toolbarTargetWidth =
-        toolbarMetrics?.targetWidth ?? toolbarTarget;
+    final toolbarTargetWidth = toolbarMetrics?.targetWidth ?? toolbarTarget;
     final icon = _renderIcon(iconColor, outline);
     final insets = EdgeInsets.symmetric(
       horizontal: padding,
