@@ -55,9 +55,17 @@ CloudFront導入は継続料金・API URL移行・オリジン直アクセス防
 - [ ] Year-end campaign flagを審査中OFFにすることを提出直前に確認。最終利用規約・プライバシー表示、リンク、同意拒否時の動作もリリース候補で確認。
 - [ ] Child Safety Standards：Play Consoleのアプリカテゴリと宣言要否、CSAE対応責任者の実名・連絡先、子どもの安全窓口/モデレーションキューの監視担当・代替担当・休暇時の引継ぎを決める。
 - [ ] Child Safetyページの第二地域からの到達性と、アプリ内通報/ブロック/解除/基準ページの実機到達性を確認。
-- [ ] 手動専用のDynamoDB Local Plaza E2Eを実行する。通常のBackend CIではmanual-onlyのためskipされる。
+- [x] 手動専用のDynamoDB Local Plaza E2Eを実行。run [48034919046](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48034919046)：DynamoDB Local + FFmpeg環境で17ファイル / 64テストすべて成功。8日間・60ユーザー・162作品のシミュレーションで `findings: []`。本番AWS・実機確認の代替ではない。
+- [ ] 同じ実行の `npm ci` でnpm auditが中程度の脆弱性2件を報告。今回のテストでは `npm audit fix --force` を実行していない。影響する依存パッケージ・依存経路・修正版の有無を確認し、破壊的更新を避けて対応要否を判断する。
 
-## 6. 現時点の結論
+## 6. Work Plaza E2E結果（2026-12-08追記）
+
+- 専用workflow [plaza-e2e-local.yml](../../.github/workflows/plaza-e2e-local.yml) を `dev_branch` 上で実行。AWSへのデプロイは発生しない。
+- DynamoDB Localの起動、FFmpeg導入、Work Plaza E2E + ranking tests がすべて成功。
+- Vitest結果：17 test files passed、64 tests passed、0 failed。長時間シミュレーションは60ユーザー・8日間・162作品、ランキング/検索/一覧の継続確認で `findings: []`。
+- 依存インストール時にmoderate vulnerability 2件の警告を確認。監査結果を取得していないため、パッケージ名・影響範囲は未特定。強制アップグレードは行わず、別途調査対象とする。
+
+## 7. 現時点の結論
 
 ソース/CI/AWSのうち、EventBridgeの配信再試行は実装・デプロイ・実設定確認まで完了。Backend CIとPlay静的preflightも成功。新たな修正必須のBackend/API実装バグは、今回の再確認範囲では特定していない。
 
