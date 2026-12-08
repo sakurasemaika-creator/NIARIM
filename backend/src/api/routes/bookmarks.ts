@@ -3,11 +3,13 @@ import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import {
   GetCommand,
   TransactWriteCommand,
+  UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
-import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
+import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
-import { authenticate, tryAuthenticate } from "../../lib/auth";
-import { forbidden, notFound, ok } from "../../lib/response";
+import { authenticate, getUser, tryAuthenticate } from "../../lib/auth";
+import { badRequest, forbidden, notFound, ok } from "../../lib/response";
+import { parseJsonObject } from "../../lib/request";
 import { requestedPageSize } from "../../lib/pagination";
 import { ownListPage, recordedTime, type TimedList } from "../../lib/ownLists";
 import type { BookmarkItem, OwnListTimeKeyItem, WorkItem } from "../../lib/types";
@@ -229,8 +231,42 @@ export async function toggleBookmark(
 }
 
 /**
+ * Owner-controlled visibility for the bookmark collection. Missing values
+ * are private, so accounts created before this setting was introduced stay
+ * private without a migration.
+ */
+export async function setMyBookmarkVisibility(event: APIGatewayProxyEventV2) {
+  const caller = await authenticate(
+    event.headers["authorization"] ?? event.headers["Authorization"],
+  );
+  const body = parseJsonObject(event.body);
+  if (typeof body.bookmarksPublic !== "boolean") {
+    badRequest("bookmarksPublicは真偽値で指定してください");
+  }
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.user(caller.niarimUserId),
+      UpdateExpression: "SET bookmarksPublic = :value",
+      ConditionExpression: "itemType = :user AND attribute_not_exists(erasureReceipt)",
+      ExpressionAttributeValues: {
+        ":value": body.bookmarksPublic,
+        ":user": TABLE_ITEM_TYPE.User,
+      },
+    }));
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) {
+      notFound("アカウントが見つかりません");
+    }
+    throw error;
+  }
+  return ok({ bookmarksPublic: body.bookmarksPublic });
+}
+
+/**
  * `GET /users/{id}/bookmarks?limit&cursor`: one page of the owner's
- * bookmarks, newest first. Only the bookmark owner can read their list.
+ * bookmarks, newest first. The owner can always read the list; other viewers
+ * can read it only while the owner has explicitly made it public.
  * Hidden works stay in the page as placeholders, so a page keeps its count.
  *
  * The page is one Query of the newest time-ordered keys (ownLists.ts,
@@ -247,8 +283,16 @@ export async function getUserBookmarks(
   const caller = await tryAuthenticate(
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
-  if (caller?.niarimUserId !== targetUserId) {
-    forbidden("本人のブックマーク一覧のみ取得できます");
+  const owner = await getUser(targetUserId);
+  if (!owner) notFound("アカウントが見つかりません");
+  const isOwner = caller?.niarimUserId === targetUserId;
+  const bookmarksPublic = owner.bookmarksPublic === true;
+  if (!isOwner && !bookmarksPublic) {
+    forbidden("このユーザーのブックマーク一覧は非公開です");
+  }
+  if (!isOwner && caller &&
+      await isBlockedBetween(caller.niarimUserId, targetUserId)) {
+    return ok({ userId: targetUserId, bookmarksPublic, works: [], nextCursor: null });
   }
   const query = event.queryStringParameters ?? {};
   const limit = requestedPageSize(query.limit);
@@ -257,7 +301,7 @@ export async function getUserBookmarks(
     prefix: "BOOKMARK#", timePrefix: "BOOKMARK_TIME#", at: "bookmarkedAt",
   };
   const { page, nextCursor } = await ownListPage(list, query.cursor, limit);
-  if (page.length === 0) return ok({ userId: targetUserId, works: [], nextCursor });
+  if (page.length === 0) return ok({ userId: targetUserId, bookmarksPublic, works: [], nextCursor });
 
   const blocked = await blockedFromViewer(event);
   // Read as a list (readWorksById "list"): a work hidden before this read
@@ -275,5 +319,5 @@ export async function getUserBookmarks(
     return toUnavailableWork(entry.workId);
   });
 
-  return ok({ userId: targetUserId, works: await withAuthors(bookmarkWorks), nextCursor });
+  return ok({ userId: targetUserId, bookmarksPublic, works: await withAuthors(bookmarkWorks), nextCursor });
 }
