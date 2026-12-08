@@ -815,7 +815,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                   SwitchListTile.adaptive(
                                     key: const Key('communityBookmarkVisibilitySwitch'),
                                     value: communityService.authorBookmarksPublicOf(widget.authorId),
-                                    onChanged: communityService.isBackendConnected
+                                    onChanged: communityService.isBackendConnected &&
+                                            communityService.hasLoadedBookmarkVisibilityOf(widget.authorId)
                                         ? (value) async {
                                             await reportFailedCommunityEdit(
                                               context,
