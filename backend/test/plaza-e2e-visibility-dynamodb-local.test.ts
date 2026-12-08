@@ -25,7 +25,8 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
   // The free plan posts once per YouTube quota day, so each scenario posts as
   // a new account (the quota itself is covered by the posting scenarios).
   let author: Actor;
-  beforeEach(async () => { author = await signIn(plaza, "author"); });
+  // DynamoDB Local + the HTTP stack can exceed Vitest's 5s hook default on CI.
+  beforeEach(async () => { author = await signIn(plaza, "author"); }, 60_000);
   const work = (workId: string, title: string, tag?: string) =>
     ({ workId, authorId: author.id, title, tag });
 
