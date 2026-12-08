@@ -1565,6 +1565,7 @@ class _FilterPanelState extends State<FilterPanel> {
       case _FilterCardAction.move:
         showMoveToCreativeFolderSheet(
           context,
+          desktopMode: DockedPanelScope.of(context),
           folders: [
             for (final folder in service.folders)
               (id: folder.id, name: folder.name),
