@@ -181,3 +181,8 @@ The AAB artifact is short-retention and expires 2026-12-09 12:25:42 UTC. This is
 ## Full Flutter suite status
 
 The full 8-shard Flutter readiness run 48056343539 was triggered by the latest app-source changes. flutter analyze completed successfully; four test shards were running and four queued at the last check. No full-suite pass/fail conclusion is claimed until all shards finish.
+
+
+## Correction: previously verified AAB is no longer current-head
+
+Run 48057495951 and its artifact remain independently verified as upload-key signed and bundletool-valid, but its source commit `8b80e766213cc942177c789e9394f3b65ec6d43f` predates the current `dev_branch` head `7569018b64107d23ed9c013b567a47816afe6c9a` by 16 commits. Those commits include app-source/localization changes, so the previous AAB must not be treated as the final latest-source submission candidate. The first full-suite attempt (48056343539) exposed two test failures: the child-safety link hardcoded locale labels (already replaced in the later branch source with localized ARB text) and a stale assertion expecting a detail-player swipe-to-mini listener that the current design intentionally removed to preserve page scrolling. The latter test expectation was aligned in commit `f971c140ab7916f4be7bb5c2a1729851d8299af1`. The updated full readiness run 48061370199 is pending behind the earlier long-running run; its result is not yet available. Rebuild and independently validate a fresh signed AAB only after the latest full suite passes.
