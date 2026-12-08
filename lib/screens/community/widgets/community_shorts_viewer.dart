@@ -1108,7 +1108,7 @@ enum _ShortsActionsLayout {
 }
 
 /// 縦画面モードの操作（動画の上ではなく外に置く）。縦向きの下部は3行
-/// （タイトル／アイコン・投稿者名・フォロー／左下に終了の左矢印、右にブックマーク・
+/// （タイトル／アイコン・投稿者名・フォロー／左端に終了の左矢印、右にブックマーク・
 /// リポスト・コメント・概要欄・その他・再生が終わったときの動き）で、
 /// 何本目かは2行目の右端に置く（所有者の指定、2026-12-08）。横向き・PCでは
 /// 動画の右の列に、一番上に閉じる、一番下にいま何本目か、その間を下に寄せて
@@ -1290,15 +1290,15 @@ class _ShortsActions extends StatelessWidget {
     );
     if (layout != _ShortsActionsLayout.rail) {
       // 3行目（欄を開いているときはこの行だけ）：操作は右寄せで、印の高さは
-      // 数の付くブックマーク・リポストに揃える。閉じるだけは揃えず左下に
-      // 置く（所有者の指定、2026-12-08）。狭い画面では操作の印を同じ割合で
+      // 数の付くブックマーク・リポストに揃える。終了の左矢印は左端に置き、
+      // 印の高さも揃える（所有者の指定、2026-12-08）。狭い画面では操作の印を同じ割合で
       // 一時的に小さくする（列と同じ扱い）。
       final actionRow = SizedBox(
         height: _kShortsActionsHeight,
         child: Row(
           children: [
             if (layout == _ShortsActionsLayout.bottom)
-              const _ShortsCloseButton(low: true),
+              const _ShortsCloseButton(bottom: true),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(right: 12),
@@ -1462,19 +1462,19 @@ class _ShortsActions extends StatelessWidget {
 
 /// 縦画面モードを終了する印（押せる所48px）。×だと下の欄を閉じると
 /// 誤解されそうなので左矢印にし、長押しで「縦画面モードを終了する」と
-/// 出す（所有者の指定、2026-12-08）。[low]なら他の操作と高さを揃えず、
-/// 左下に置く。
+/// 出す（所有者の指定、2026-12-08）。[bottom]なら下部の操作行の左端に
+/// 置き、印の高さを他の操作に揃える。
 class _ShortsCloseButton extends StatelessWidget {
-  const _ShortsCloseButton({this.low = false});
+  const _ShortsCloseButton({this.bottom = false});
 
-  final bool low;
+  final bool bottom;
 
   @override
   Widget build(BuildContext context) {
     final tooltip = AppLocalizations.of(
       context,
     )!.communityShortsModeExitTooltip;
-    if (!low) {
+    if (!bottom) {
       return IconButton(
         key: const Key('communityShortsClose'),
         tooltip: tooltip,
@@ -1494,8 +1494,13 @@ class _ShortsCloseButton extends StatelessWidget {
           child: const SizedBox.square(
             dimension: 48,
             child: Align(
-              alignment: Alignment(0, 0.55),
-              child: Icon(Icons.arrow_back, size: 22),
+              alignment: Alignment.topCenter,
+              child: Padding(
+                // 他の操作と同じ上余白で、印の中心を操作行の上から
+                // 17pxに揃える（所有者の指定、2026-12-08）。
+                padding: EdgeInsets.only(top: 6),
+                child: Icon(Icons.arrow_back, size: 22),
+              ),
             ),
           ),
         ),
