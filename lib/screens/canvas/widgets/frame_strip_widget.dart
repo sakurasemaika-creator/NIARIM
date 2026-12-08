@@ -309,6 +309,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
       height: _itemExtent,
     );
     final total = service.frameCount(widget.projectId, widget.sceneId);
+    final menuItemHeight = widget.desktopMode ? 40.0 : 56.0;
+    final menuFontSize = widget.desktopMode ? 14.0 : 16.0;
     final choice = await showMenu<_FrameMenuAction>(
       context: context,
       position: RelativeRect.fromRect(cell, Offset.zero & overlay.size),
@@ -316,13 +318,12 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
         PopupMenuItem(
           key: const Key('frameStripMenuDuplicate'),
           value: _FrameMenuAction.duplicate,
-          // 行の高さ56px・文字16px（既定の48px・約15pxでは、長押しの
-          // 一覧が詰まって見え、誤タップしやすかった）。
-          height: 56,
+          // PCはポインター向け40px、スマホは押しやすい56px。
+          height: menuItemHeight,
           child: MenuActionLabel(
             icon: Icons.copy_all_outlined,
             label: l10n.commonDuplicate,
-            fontSize: 16,
+            fontSize: menuFontSize,
           ),
         ),
         PopupMenuItem(
@@ -330,21 +331,21 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
           value: _FrameMenuAction.delete,
           // 最後の1コマは消せない（ProjectService.removeFrameも残す）。
           enabled: total > 1,
-          height: 56,
+          height: menuItemHeight,
           child: MenuActionLabel(
             icon: Icons.delete_outline,
             label: l10n.commonDelete,
-            fontSize: 16,
+            fontSize: menuFontSize,
           ),
         ),
         PopupMenuItem(
           key: const Key('frameStripMenuHold'),
           value: _FrameMenuAction.hold,
-          height: 56,
+          height: menuItemHeight,
           child: MenuActionLabel(
             icon: Icons.timer_outlined,
             label: l10n.frameStripHoldMenuItem,
-            fontSize: 16,
+            fontSize: menuFontSize,
           ),
         ),
       ],
