@@ -739,18 +739,20 @@ class HomeMatrix {
     bool captureEnd = false,
   }) async {
     await show(view);
-    final observations = [..._observations(view), ..._titleCut()];
-    final defects = _matchKnownDefects(view, observations);
     // ゴミ箱は遅延して作る一覧で、フォルダのカードが最初の画面に入らない
     // ことがある（大きな文字でカードが高い＋案内の帯で見える所が狭い）。
     // 先頭の行は先頭で、フォルダのカードは下へ送って確かめ、確かめたら
-    // 先頭へ戻す（撮る画面は変わらない）。
+    // 先頭へ戻す（撮る画面は変わらない）。見え方の記録（[_observations]）
+    // より先に確かめる。先に記録すると、まだ作られていないだけのカード
+    // を「隠れている」と誤って記録してしまう。
     if (view == HomeView.trash && contents == HomeContents.seeded) {
       await _checkTrashSeeded();
     } else {
       _trashTopListed = null;
       _trashFolderListed = null;
     }
+    final observations = [..._observations(view), ..._titleCut()];
+    final defects = _matchKnownDefects(view, observations);
     await _shoot(
       group,
       view.name,
@@ -1604,7 +1606,11 @@ class HomeMatrix {
           empty)
         _obsEmptyWhenUnreadable,
       if (contents == HomeContents.seeded && view == HomeView.trash) ...[
-        if (find.text(_trashedFolder).evaluate().isEmpty)
+        // フォルダのカードは遅延して作る一覧の下にあることがあるため、
+        // [cell]で下へ送って確かめた結果（[_trashFolderListed]）で見る。
+        // 確かめていないとき（null）は今の画面で見る（今までどおり）。
+        if (!(_trashFolderListed ??
+            find.text(_trashedFolder).evaluate().isNotEmpty))
           _obsTrashedFolderHidden,
         if (_listedOutsideFolderCard(_trashedFolderProject))
           _obsTrashedFolderLoose,

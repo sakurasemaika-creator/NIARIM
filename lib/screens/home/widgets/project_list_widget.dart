@@ -948,6 +948,7 @@ class ProjectListWidget extends StatelessWidget {
     );
     return ListTile(
       minTileHeight: collectionDetailRowMinHeight(size, thumb, 48),
+      minVerticalPadding: collectionDetailRowMinVerticalPadding(size),
       contentPadding: actionsBelow
           ? const EdgeInsets.symmetric(horizontal: 8)
           : null,
@@ -1105,6 +1106,7 @@ class ProjectListWidget extends StatelessWidget {
     );
     return ListTile(
       minTileHeight: collectionDetailRowMinHeight(size, thumb, 48),
+      minVerticalPadding: collectionDetailRowMinVerticalPadding(size),
       contentPadding: compactLargeTextLayout
           ? const EdgeInsets.symmetric(horizontal: 8)
           : null,
