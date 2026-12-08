@@ -37,7 +37,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('a public author's bookmark page is loaded into its profile list', () async {
+  test("a public author's bookmark page is loaded into its profile list", () async {
     final requests = <http.Request>[];
     final service = serviceFor(MockClient((request) async {
       requests.add(request);
@@ -76,7 +76,7 @@ void main() {
     );
   });
 
-  test('a private author's bookmarks are not requested or displayed', () async {
+  test("a private author's bookmarks are not requested or displayed", () async {
     var bookmarkRequests = 0;
     final service = serviceFor(MockClient((request) async {
       if (request.url.path == '/users/private/works') {
