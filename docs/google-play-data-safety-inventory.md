@@ -187,3 +187,22 @@ The complete exported allowlist includes MainActivity (launcher and .niashare fi
 The guard's first attempt in run 48040947071 correctly failed because its expected Google Sign-In service class name was mistakenly written with an .internal package segment. The merged manifest showed the actual class as com.google.android.gms.auth.api.signin.RevocationBoundService; the allowlist was corrected and the next run passed. This was a test-allowlist mismatch, not a change to the app manifest or an exposed unprotected component.
 
 The resolved runtime dependency graph still reports Google Mobile Ads 24.9.0. Google's currently published Android Mobile Ads Data safety page describes its latest SDK version 25.5.0 and the automatic collection/sharing categories already listed above. Treat that page as the provider's current disclosure guidance, not as proof that NIARIM embeds 25.5.0; verify the release AAB's resolved version and any version-specific disclosure before final Play Console attestation.
+
+
+## Advertising ID: permission is present, but collection is optional (2026-12-08)
+
+Important distinction: **the presence of `com.google.android.gms.permission.AD_ID` in the merged manifest does not mean Google Play requires NIARIM to collect the Advertising ID.** Google's official Mobile Ads SDK Data safety disclosure explicitly says Android Advertising ID collection is optional and developers can prevent it by updating the app manifest. Google's Android API documentation also documents removing a permission merged from a library by declaring it with `tools:node="remove"`.
+
+Current NIARIM release baseline:
+
+- The merged release manifest currently includes `com.google.android.gms.permission.AD_ID` and Android AdServices AD_ID / ATTRIBUTION / TOPICS permissions. This is the current AdMob-enabled configuration, not a Play policy requirement to collect the ID.
+- `AdMobProvider` uses the standard Google Mobile Ads SDK and ordinary `AdRequest()` requests. `AdvertisingService` gates SDK initialization and requests on UMP `canRequestAds()`, but this consent gate is not equivalent to a global opt-out of Advertising ID collection for every user/region.
+- If NIARIM retains the current AdMob default, conservatively include Advertising ID under Device or other IDs and the applicable advertising purpose in the Play Data safety form, subject to the exact SDK version's current disclosure and runtime verification.
+- If NIARIM decides not to collect Advertising IDs, remove the permission from the final merged manifest (and review related AdServices permissions / SDK behavior), verify the resulting AAB, and update the Data safety declaration. Other Google Mobile Ads data categories such as IP address, app interactions and diagnostics may still be collected/shared; removing AD_ID does not make the AdMob SDK data-free.
+
+No permission has been removed in this commit. This is a product/privacy choice because it affects ad measurement, personalization and monetization behavior; it should not be changed silently as a scanner fix. Google states that ID collection is optional, and its docs provide the manifest opt-out mechanism.
+
+Official sources:
+- Google Mobile Ads SDK Data safety disclosure: https://developers.google.com/admob/android/privacy/play-data-disclosure?hl=en
+- Google AdvertisingIdClient API (including `tools:node="remove"` example): https://developers.google.com/android/reference/com/google/android/gms/ads/identifier/AdvertisingIdClient.Info
+- Android 13 behavior changes / AD_ID permission: https://developer.android.com/about/versions/13/behavior-changes-13?hl=ja
