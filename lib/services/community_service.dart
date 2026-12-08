@@ -2324,6 +2324,7 @@ class CommunityService extends ChangeNotifier {
       ..._bookmarkWorkIds,
       ..._repostListIds,
       for (final ids in _authorRepostListIds.values) ...ids,
+      for (final ids in _authorBookmarkListIds.values) ...ids,
       for (final ids in _authorPageIds.values) ...ids,
     };
     _works.removeWhere((w) => !confirmed.contains(w.id));
