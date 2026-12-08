@@ -19,6 +19,11 @@ class _FakeSignIn implements GoogleSignIn {
   int authenticateCalls = 0;
   GoogleSignInAccount? nextAccount;
   Completer<void> initialization = Completer<void>();
+  // When set, initialize() itself fails with this error, like the real
+  // SDK. Completing the completer with an error before initialize() is
+  // called would leave the error unhandled while the service first
+  // restores the stored session.
+  Object? initializationError;
   Future<GoogleSignInAccount?>? Function()? lightweight;
   final _events = StreamController<GoogleSignInAuthenticationEvent>.broadcast();
 
@@ -30,6 +35,8 @@ class _FakeSignIn implements GoogleSignIn {
     String? hostedDomain,
   }) {
     initializeCalls++;
+    final error = initializationError;
+    if (error != null) return Future<void>.error(error);
     return initialization.future;
   }
 
@@ -471,7 +478,7 @@ void main() {
 
   test('a failed initialization is retried by the next attempt', () async {
     final signIn = _FakeSignIn();
-    signIn.initialization.completeError(StateError('offline'));
+    signIn.initializationError = StateError('offline');
     final first = GoogleAuthService(
       signIn: signIn,
       clientId: 'test',
@@ -481,6 +488,7 @@ void main() {
     expect(first.isInitialized, isFalse);
     first.dispose();
 
+    signIn.initializationError = null;
     signIn.initialization = Completer<void>()..complete();
     final second = GoogleAuthService(
       signIn: signIn,
@@ -501,8 +509,8 @@ void main() {
       // failing, and the service reports that Google sign-in is
       // unavailable on this device.
       final signIn = _FakeSignIn();
-      signIn.initialization.completeError(
-        UnimplementedError('GoogleSignIn has no Linux implementation'),
+      signIn.initializationError = UnimplementedError(
+        'GoogleSignIn has no Linux implementation',
       );
       final service = GoogleAuthService(
         signIn: signIn,
