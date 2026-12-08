@@ -136,13 +136,8 @@ class LayerPanel extends StatefulWidget {
 }
 
 class _LayerPanelState extends State<LayerPanel> {
-  /// レイヤーパネル上部のショートカットボタン用スタイル。
-  /// 既定の`TextButton`は最小高さ40dp・タップ判定48dpを確保するため、
-  /// この段だけでレイヤー1行ぶん近い高さを取ってしまう。高さは40dpに
-  /// 抑え（以前は中身の実寸の約22dpまで詰めていて、指で押しにくかった）、
-  /// 印は他のパネルの操作と同じ大きさにする。
-  // PC dock actions are cursor/stylus-first and can be denser than phone
-  // controls. Standalone/mobile panels retain the 40px target.
+  // レイヤーパネル上部のショートカットと行内操作。PC dock はマウス/
+  // スタイラス向けに34px、スマホの浮かぶパネルは従来どおり40pxにする。
   double get _controlExtent => widget.dockedMode ? 34.0 : 40.0;
 
   ButtonStyle get _shortcutButtonStyle => TextButton.styleFrom(
@@ -1272,7 +1267,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                 // 重ならないよう、常にこの位置に明示的に配置する。
                                 ReorderableDragStartListener(
                                   index: index,
-                                  child: const _RowActionTarget(
+                                  child: _RowActionTarget(extent: _controlExtent,
                                     child: Icon(Icons.drag_handle, size: 18),
                                   ),
                                 ),
@@ -1371,7 +1366,7 @@ class _LayerPanelState extends State<LayerPanel> {
     return math.max(minimum, textHeight + (widget.dockedMode ? 4 : 8)) + 1;
   }
 
-  /// The 「選択レイヤー」 row: laid out as a layer row (the 40px slot of the
+  /// The 「選択レイヤー」 row: laid out as a layer row (the compact eye slot of the
   /// eye holds the selection's mark, the thumbnail shows the selection on the
   /// paper), chosen with a tap, with its own ︙.
   Widget _selectionLayerRow(BuildContext context, int canvasBackground) {
@@ -1430,7 +1425,7 @@ class _LayerPanelState extends State<LayerPanel> {
             key: const ValueKey('layerPanelSelectionLayerMenu'),
             behavior: HitTestBehavior.opaque,
             onTap: () => _showSelectionLayerMenu(context),
-            child: const _RowActionTarget(
+            child: _RowActionTarget(extent: _controlExtent,
               child: Icon(Icons.more_vert, size: 18),
             ),
           ),
@@ -4484,8 +4479,7 @@ class _SelectionMaskThumbnailPainter extends CustomPainter {
 /// レイヤーの行の右の操作（︙・結合・削除・並べ替え）の押せる所。
 ///
 /// 印は16pxのまま、印の間の隙間（以前は8pxずつの空白）を押せる所に含めて
-/// 22×40にする。並びの幅は以前（印16px＋隙間8px）と同じなので名前の欄は
-/// 狭くならず、印と印の間を押しても何も起きない・行を選んでしまう、が無くなる。
+/// ドックでは34×34、スマホでは40×40。印と印の間も押せる所に含める。
 class _RowActionTarget extends StatelessWidget {
   const _RowActionTarget({required this.child, required this.extent});
 
