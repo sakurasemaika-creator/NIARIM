@@ -86,10 +86,8 @@ void main() {
     (size: Size(320, 640), pc: false),
     (size: Size(1280, 800), pc: true),
   ];
-  const controls = [
-    'timelinePreviewFrameCount',
-    'timelinePreviewFullscreenButton',
-  ];
+  // フレーム数はプレビューの左下ではなく、再生の操作の列の一番左にある。
+  const controls = ['timelinePreviewFullscreenButton'];
 
   Future<String> openTimeline(
     WidgetTester tester, {
@@ -672,8 +670,7 @@ void main() {
           findsOneWidget,
           reason: '$label touch target is reachable',
         );
-        // Both corner controls sit in a 48px box 4px from their corner, so
-        // their centres mirror each other across the band.
+        // The corner control sits in a 48px box 4px from its corner.
         expect(
           rect.center.dy,
           closeTo(band.top + 28, 1),
@@ -683,17 +680,6 @@ void main() {
           rect.center.dx,
           closeTo(band.right - 28, 1),
           reason: '$label right edge',
-        );
-      } else {
-        expect(
-          rect.center.dx,
-          closeTo(band.left + 28, 1),
-          reason: '$label frame count left',
-        );
-        expect(
-          rect.center.dy,
-          closeTo(band.bottom - 28, 1),
-          reason: '$label resize handle edge',
         );
       }
     }
@@ -2636,24 +2622,37 @@ void main() {
           final fullscreen = tester.getRect(
             find.byKey(const Key('timelinePreviewFullscreenButton')),
           );
-          final count = tester.getRect(
-            find.byKey(const Key('timelinePreviewFrameCount')),
-          );
           final band = tester.getRect(
             find.byKey(const Key('timelinePreviewArea')),
           );
           expect(fullscreen.top, closeTo(band.top + 4, 1), reason: label);
-          // Mirrored corners: the same distance from the band's edges.
-          expect(
-            count.center.dx - band.left,
-            closeTo(band.right - fullscreen.center.dx, 1),
-            reason: label,
+          // フレーム数は再生の操作の列の一番左、ループ切替は右端で、
+          // 左右が対になるので再生ボタンは列の真ん中に来る。
+          final count = tester.getRect(
+            find.byKey(const Key('timelinePreviewFrameCount')),
           );
-          expect(
-            band.bottom - count.center.dy,
-            closeTo(fullscreen.center.dy - band.top, 1),
-            reason: label,
+          final play = tester.getRect(
+            find.byKey(const Key('timelinePlayPauseButton')),
           );
+          final loop = tester.getRect(
+            find.byKey(const Key('timelineLoopButton')),
+          );
+          expect(count.center.dy, closeTo(play.center.dy, 1), reason: label);
+          expect(loop.center.dy, closeTo(play.center.dy, 1), reason: label);
+          expect(count.right, lessThan(play.left), reason: label);
+          expect(loop.left, greaterThan(play.right), reason: label);
+          expect(
+            play.center.dx,
+            closeTo((count.center.dx + loop.center.dx) / 2, 1),
+            reason: '$label play button centred between frame count and loop',
+          );
+          if (!screen.pc) {
+            expect(
+              play.center.dx,
+              closeTo(screen.size.width / 2, 1),
+              reason: '$label play button at screen centre',
+            );
+          }
         }
       }
     }
@@ -2661,7 +2660,7 @@ void main() {
   });
 
   testWidgets(
-    'fullscreen frame count anchors to the band; entry button disappears',
+    'fullscreen frame count sits in the transport row; entry button disappears',
     (tester) async {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -2685,9 +2684,22 @@ void main() {
           find.byKey(const Key('timelinePreviewFullscreenButton')),
           findsNothing,
         );
-        expectBandAnchors(tester, 'fullscreen $shape', screen, const [
-          'timelinePreviewFrameCount',
-        ]);
+        expectBandAnchors(tester, 'fullscreen $shape', screen, const []);
+        // 全画面でもフレーム数は再生の操作の列の一番左にあり、
+        // 再生ボタンは画面の真ん中に来る。
+        final count = tester.getRect(
+          find.byKey(const Key('timelinePreviewFrameCount')),
+        );
+        final play = tester.getRect(
+          find.byKey(const Key('timelinePlayPauseButton')),
+        );
+        expect(count.center.dy, closeTo(play.center.dy, 1), reason: shape);
+        expect(count.right, lessThan(play.left), reason: shape);
+        expect(
+          play.center.dx,
+          closeTo(screen.width / 2, 1),
+          reason: 'fullscreen $shape play button at screen centre',
+        );
       }
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -2743,9 +2755,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byIcon(Icons.fullscreen_exit), findsOneWidget);
       final label = 'pc fullscreen ${screen.width.toInt()}';
-      expectBandAnchors(tester, label, screen, const [
-        'timelinePreviewFrameCount',
-      ]);
+      expectBandAnchors(tester, label, screen, const []);
       final picture = tester.getRect(
         find.byKey(const Key('timelinePreviewPicture')),
       );

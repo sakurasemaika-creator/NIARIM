@@ -1078,7 +1078,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ),
         if (!fullscreen) ...[
           // フレーム数（左下）と全画面（右上）は同じ枠・同じ下地で、角から
-          // 同じだけ離す（タイムラインのプレビューと同じ共通の部品）。
+          // 同じだけ離す（共通の部品。タイムラインではフレーム数を再生の
+          // 操作の列の一番左に出すので、ここだけ左下に残る）。
           Positioned(
             left: kPreviewCornerControlInset,
             bottom: kPreviewCornerControlInset,

@@ -127,8 +127,10 @@ void main() {
           find.byTooltip('timeline-overflow-probe').evaluate().length,
       1,
     );
-    // The frame counter remains in the preview, while the duplicated loop
-    // control was intentionally removed from its bottom-right corner.
+    // The frame counter sits at the left end of the transport row (it used
+    // to be a badge at the preview's bottom-left), balancing the loop
+    // switch at the right end so the play button is centred. The duplicated
+    // loop control was intentionally removed from the preview corner.
     final frameCount = find.byKey(const Key('timelinePreviewFrameCount'));
     expect(frameCount, findsOneWidget);
     expect(find.text('1/12'), findsOneWidget);
@@ -144,10 +146,7 @@ void main() {
       picture.right - 56,
       picture.bottom - 56,
     );
-    for (final key in const [
-      'timelinePreviewFrameCount',
-      'timelinePreviewFullscreenButton',
-    ]) {
+    for (final key in const ['timelinePreviewFullscreenButton']) {
       final rect = tester.getRect(find.byKey(Key(key)));
       expect(
         rect.overlaps(safeArtwork),
@@ -180,7 +179,21 @@ void main() {
       expect((totalRect.center.dy - lastRect.center.dy).abs(), lessThan(12));
       expect(currentRect.center.dy, greaterThan(handle.dy + 10));
       expect(totalRect.center.dy, greaterThan(handle.dy + 10));
-      expect(tester.getCenter(frameCount).dy, lessThan(handle.dy));
+      // フレーム数は再生の操作の列の一番左で、秒数と同じ列にある。
+      expect(tester.getCenter(frameCount).dy, greaterThan(handle.dy + 10));
+      expect(
+        (tester.getCenter(frameCount).dy - currentRect.center.dy).abs(),
+        lessThan(12),
+      );
+      expect(
+        tester.getRect(frameCount).right,
+        lessThanOrEqualTo(currentRect.left + 1),
+      );
+      // 左右が対（フレーム数とループ切替）なので、再生ボタンは
+      // 320px幅でも画面の真ん中に来る。
+      final play = find.byKey(const Key('timelinePlayPauseButton'));
+      expect(play, findsOneWidget);
+      expect(tester.getCenter(play).dx, closeTo(160, 1));
     }
 
     expectPlaybackPlacement();

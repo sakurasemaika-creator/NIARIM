@@ -4061,8 +4061,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
   static double _phonePreviewBonus(BoxConstraints outer) =>
       outer.maxHeight > outer.maxWidth ? kMinInteractiveDimension : 0;
 
-  /// プレビューの絵。フレーム数と全画面操作は画像外ではなく
+  /// プレビューの絵。全画面操作は画像外ではなく
   /// _buildPreviewBandの端に固定し、絵との重なりを許容する。
+  /// フレーム数は再生の操作の列の一番左に出す。
   Widget _buildPreviewContent() {
     final l10n = AppLocalizations.of(context)!;
     final ps = context.watch<ProjectService>();
@@ -4163,10 +4164,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// プレビュー欄の操作（フレーム数・全画面）の大きさと、欄の端からの距離。
-  /// 全画面（右上）とフレーム数（左下）は同じ大きさの枠・同じ下地で、欄の
-  /// 角から同じだけ離す（以前はフレーム数だけ欄の端から8pxに字を置き、
-  /// 全画面の印は角から約25pxで、対角の2つの空きがそろわなかった）。
+  /// プレビュー欄の操作（全画面）の大きさと、欄の端からの距離。
   static const double _previewControlSize = kPreviewCornerControlSize;
   static const double _previewControlInset = kPreviewCornerControlInset;
 
@@ -4220,9 +4218,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
         : 16 / 9;
   }
 
-  /// 全画面ボタンはヘッダー直下の右端、フレーム数はサイズ変更
-  /// ハンドル直上の左端へ固定する。両者の位置にキャンバスの画像矩形を
-  /// 使用しないので、キャンバスが大きければ重なってよい。
+  /// 全画面ボタンはヘッダー直下の右端へ固定する。位置にキャンバスの
+  /// 画像矩形を使用しないので、キャンバスが大きければ重なってよい。
+  /// フレーム数はここではなく再生の操作の列の一番左に出す。
   /// 全画面プレビューでは入口の全画面ボタンを隠す。
   Widget _buildPreviewBand({
     required double aspect,
@@ -4260,19 +4258,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   child: _buildPreviewContent(),
                 ),
               ),
-              // フレーム数は全画面ボタンと点対称の枠（左下）。
-              Positioned(
-                left: edge,
-                bottom: edge,
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _currentFrameNotifier,
-                  builder: (_, frame, _) => PreviewFrameCountBadge(
-                    text:
-                        '${frame.clamp(0, _totalFrames > 0 ? _totalFrames - 1 : 0) + 1}/$_totalFrames',
-                    textKey: const Key('timelinePreviewFrameCount'),
-                  ),
-                ),
-              ),
+              // フレーム数はプレビューの左下ではなく、再生の操作の列の
+              // 一番左に出す（右端のループ切替と対にして、再生ボタンを
+              // 画面の真ん中に置くため。_buildPlaybackControls）。
               // At the band's top, beside the full-screen button: the export's
               // frame rate when the preview plays at it, and, while playing,
               // that frames are skipped because playback cannot keep up (the
@@ -4538,16 +4526,44 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final fps = projectFps > 0 ? projectFps : 24;
     final timeStyle = PlaybackTransportBar.timeStyle(context);
     // 上はシークバーにそのまま続け、下だけ少し空ける。
-    // 再生の操作の右端にループ切替を置く。作品詳細のループボタンと同じ
-    // 見た目（繰り返しアイコン・ONのときだけ差し色・同じ文言）にする。
+    // 再生の操作の一番左に現在フレーム数、右端にループ切替を同じ幅で
+    // 置く。左右が対になるので、間の再生ボタンが画面の真ん中に来る
+    // （以前は右端にだけループ切替があり、再生ボタンが左へずれていた）。
+    // フレーム数は以前プレビューの左下にあったが、ここへ移した。
+    // 幅の確保のため、列の左右の余白は8から4へ詰めている。
+    // ループ切替は作品詳細のループボタンと同じ見た目（繰り返し
+    // アイコン・ONのときだけ差し色・同じ文言）にする。
+    const sideWidth = 44.0;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       child: Row(
         children: [
+          SizedBox(
+            width: sideWidth,
+            height: kPlaybackTransportHeight,
+            child: Center(
+              child: ValueListenableBuilder<int>(
+                valueListenable: _currentFrameNotifier,
+                builder: (_, frame, _) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${frame.clamp(0, _totalFrames > 0 ? _totalFrames - 1 : 0) + 1}/$_totalFrames',
+                    key: const Key('timelinePreviewFrameCount'),
+                    maxLines: 1,
+                    style: timeStyle.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
           Expanded(
             child: PlaybackTransportBar(
               playing: _isPlaying,
+              playPauseKey: const Key('timelinePlayPauseButton'),
               currentTime: ValueListenableBuilder<int>(
                 valueListenable: _currentFrameNotifier,
                 builder: (_, frame, _) => Text(
@@ -4589,8 +4605,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   ? l10n.timelineLoopOnTooltip
                   : l10n.timelineLoopOffTooltip,
               iconSize: 20,
+              // 左端のフレーム数と同じ幅にして、再生ボタンを真ん中に置く。
               constraints: const BoxConstraints.tightFor(
-                width: kPlaybackTransportHeight,
+                width: sideWidth,
                 height: kPlaybackTransportHeight,
               ),
               visualDensity: VisualDensity.standard,
