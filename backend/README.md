@@ -19,6 +19,14 @@ Lambda `niarim-api`は`Active`、DynamoDB `niarim-table`と6つのGSIは
 作品広場の実APIを使用します。未指定のAPKはダミーデータのままです。
 機能の一般公開・認証済みE2E・全APIの実環境検証は未完了です。
 
+## Gitブランチ運用
+
+長期ブランチは **`main` と `dev_branch` の2本だけ**にする。`dev_branch`が
+既定の開発・統合先で、変更は一時ブランチからPRで取り込み、マージ後は
+一時ブランチを残さない。`.github/workflows/keep-only-main-and-dev-branch.yml`は
+`dev_branch`へのpushごとに動き、`main`・`dev_branch`以外のブランチを削除する。
+そのため、一時ブランチを使ったPRは、次の`dev_branch`更新より前にマージする。
+
 ## 技術スタック・採用理由
 
 - **AWS Lambda Function URL + DynamoDB**（API Gatewayは使わない、16章）
