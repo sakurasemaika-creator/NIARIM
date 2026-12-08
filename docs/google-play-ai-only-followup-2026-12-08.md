@@ -161,3 +161,8 @@ The public privacy policy source was also reviewed: Article 3 discloses AdMob's 
 ## Live AdMob publisher file checked
 
 The production `https://niarim.miranima-studio.com/app-ads.txt` endpoint was fetched through Cloudflare Browser Rendering without authentication. It returned HTTP 200 and `text/plain` with the exact line `google.com, pub-4380578821900659, DIRECT, f08c47fec0942fa0`, matching the NIARIM-owned publisher ID in the release build. This confirms the public file and its content; it does not prove AdMob account-side app approval or that ads are already eligible for all inventory.
+
+
+## Production privacy policy checked in all locales
+
+Cloudflare Browser Rendering fetched the production privacy policy at /privacy/ (Japanese default) and ?lang=en, ?lang=zh, ?lang=zh-Hant, ?lang=ko, ?lang=fr, ?lang=es. All seven requests returned HTTP 200. Each rendered the localized AdMob / Advertising ID and diagnostics disclosure; the repository's legal dictionary also carries the full Mobile Ads SDK data categories in all seven locales. This is a live public-page check, not a network-traffic audit or a completed Play Console Data safety declaration.
