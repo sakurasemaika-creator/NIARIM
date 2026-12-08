@@ -143,6 +143,7 @@ Google's current Child Safety Standards guidance lists externally published CSAE
 - [x] The app has in-app work reporting and user reporting; authenticated users can block creators and manage blocked users.
 - [x] Existing moderation provides an admin queue, temporary work hiding, account posting suspension, and a `child_safety` triage category.
 - [x] A seven-language public standards page has been added to `NIARIM-web/dev_branch`: https://niarim.miranima-studio.com/child-safety/
+- [x] The in-app work/user report dialog links directly to the public standards page using the app's selected language; release-device reachability remains a manual check.
 - [x] A repository-side incident response runbook has been added at `docs/google-play-child-safety-runbook.md`.
 - [ ] Deploy the website change and verify the public URL returns HTTP 200 from an unauthenticated session in multiple regions/languages.
 - [ ] Confirm the app category and complete the Child Safety Standards declaration if the category or feature scope triggers it.
