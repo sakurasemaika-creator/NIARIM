@@ -82,3 +82,12 @@ The Community YouTube official player Android build workflow run `48034758625` c
 - Recursive checkout fetched both `android/third_party/speech.cpp` and its nested `ggml` submodule.
 
 A separate Google Play compliance workflow run `48037035353` was then triggered by the SDK-inventory workflow change. At the last observation, both the static scan and the new release SDK inventory job were running.
+
+
+## Android release SDK inventory job status
+
+The compliance workflow was extended to resolve the locked Flutter dependency graph and the Android `releaseRuntimeClasspath`, using the repository's pinned Gradle 9.1.0 and Java 17. The first two attempts were superseded by later branch pushes. Run `48037360396` also completed the static scan successfully, but its SDK inventory job was cancelled while the Gradle dependency task was running; the artifact upload was consequently skipped. **No resolved native SDK versions are claimed from that run.**
+
+The Android project currently pins Android Gradle Plugin 9.0.1, Kotlin Android plugin 2.3.20, Google Services plugin 4.5.0, Firebase BoM 34.19.0, and Gradle wrapper 9.1.0. These are build configuration versions, not a substitute for the resolved release runtime dependency graph. The next uninterrupted compliance run must produce the `niarim-release-sdk-inventory-*` artifact before the native Mobile Ads, Firebase Messaging / Installations and Play Billing versions are transcribed into the Data safety worksheet.
+
+The inventory job is deliberately separate from the static scanner. A successful static scan does not imply that dependency resolution or SDK inventory succeeded.
