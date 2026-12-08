@@ -378,11 +378,9 @@ class ToolbarWidget extends StatelessWidget {
       ),
     ];
 
-    // PCの縦のツールバーは、全部のボタンが窓の高さに入るよう、ボタンの縦の
-    // 間隔を44pxから36pxまで詰める（PCは液タブ・大きなモニターで使うので、
-    // スマホより小さくてよい。所有者の判断）。48pxずつでは1280×800の窓で
-    // 早替え・保存・定規・ヘルプのボタンが送らないと見えなかった。36pxでも
-    // 入らない窓では送る。スマホの横のツールバーは[horizontalItemExtent]。
+    // PCの縦レールはマウス/スタイラス向けの32〜40pxピッチで並べ、
+    // スマホの44pxタップ領域とは分ける。高さが足りない場合だけ32pxまで詰め、
+    // それでも収まらないツールはレール内をスクロールする。
     Widget bar(double itemExtent) {
       final scaledItems = [
         for (final item in items)
@@ -390,14 +388,14 @@ class ToolbarWidget extends StatelessWidget {
             spacer
           else
             SizedBox(
-              width: vertical ? 48 : itemExtent,
+              width: vertical ? verticalRailWidth : itemExtent,
               height: itemExtent,
               child: Center(child: item),
             ),
       ];
       return Container(
         height: vertical ? null : horizontalItemExtent,
-        width: vertical ? 48 : null,
+        width: vertical ? verticalRailWidth : null,
         padding: EdgeInsets.symmetric(
           horizontal: vertical ? 0 : 4,
           vertical: vertical ? 4 : 0,
@@ -443,8 +441,9 @@ class ToolbarWidget extends StatelessWidget {
 
   /// The vertical (PC) toolbar's button pitch: the largest that fits the
   /// window, between these two.
-  static const double verticalItemExtentMax = 44;
-  static const double verticalItemExtentMin = 36;
+  static const double verticalRailWidth = 44;
+  static const double verticalItemExtentMax = 40;
+  static const double verticalItemExtentMin = 32;
 
   Widget _toolButton(
     BuildContext context,
