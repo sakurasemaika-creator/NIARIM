@@ -13,6 +13,7 @@ interface CreateReportRequestBody {
   workId?: string;
   authorId?: string;
   reason: string;
+  category?: "child_safety";
 }
 
 function isWorkPublic(work: WorkItem): boolean {
@@ -75,6 +76,7 @@ export async function createReport(event: APIGatewayProxyEventV2) {
     targetId,
     reporterId: auth.niarimUserId,
     reason: body.reason,
+    ...(body.category ? { category: body.category } : {}),
     status: "pending",
     createdAt: now,
     gsi7pk: "REPORT_STATUS#pending",
@@ -120,5 +122,11 @@ function parseBody(raw: string | undefined): CreateReportRequestBody {
   const reason = body.reason.trim();
   if (reason.length > 1000)
     badRequest("reasonは1000文字以内で指定してください");
-  return { workId: isWork ? workId : undefined, authorId: isAuthor ? authorId : undefined, reason };
+  const category = /^\\[CSAE\\](?:\\s|$)/i.test(reason) ? "child_safety" : undefined;
+  return {
+    workId: isWork ? workId : undefined,
+    authorId: isAuthor ? authorId : undefined,
+    reason,
+    category,
+  };
 }
