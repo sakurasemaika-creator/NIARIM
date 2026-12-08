@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'community_screen.dart' show openCommunityTagSearch;
@@ -13,6 +14,7 @@ import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/community_work.dart';
 import '../../services/community_local_video_store.dart';
+import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/api/community_api.dart';
