@@ -46,6 +46,23 @@ describe("bookmark visibility contract", () => {
       'ConditionExpression: "itemType = :user AND attribute_not_exists(erasureReceipt)"',
     );
   });
+
+  it("rechecks visibility after assembling work and author metadata", () => {
+    const assembled = source.indexOf(
+      "const publicWorks = await withAuthors(bookmarkWorks)",
+    );
+    const rechecked = source.indexOf(
+      "const latestOwner = await getUser(targetUserId)",
+      assembled,
+    );
+    const returned = source.indexOf("return ok({", rechecked);
+    expect(assembled).toBeGreaterThanOrEqual(0);
+    expect(rechecked).toBeGreaterThan(assembled);
+    expect(returned).toBeGreaterThan(rechecked);
+    expect(source.slice(rechecked, returned)).toContain(
+      "if (!isOwner && !latestBookmarksPublic)",
+    );
+  });
 });
 
 const { send, tryAuthenticate, authenticate, getUser } = vi.hoisted(() => ({
