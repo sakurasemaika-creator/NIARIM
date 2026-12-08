@@ -7513,6 +7513,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityAuthorTabReposts => 'リポスト';
 
   @override
+  String get communityBookmarksVisibilityLabel => "ブックマーク一覧を公開";
+
+  @override
+  String get communityBookmarksVisibilityHelp =>
+      "オンにすると、他のユーザーもプロフィールからあなたのブックマーク一覧を閲覧できます。";
+
+  @override
   String get communityBookmarksHiddenMessage =>
       'ブックマークした作品は、まだ読み込めていないか、今は公開されていません';
 
