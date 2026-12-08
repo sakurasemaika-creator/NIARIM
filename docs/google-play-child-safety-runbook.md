@@ -84,4 +84,5 @@ Google Playは、CSAM防止策と準拠状況についてGoogleからの連絡�
 - URL: https://niarim.miranima-studio.com/child-safety/
 - 言語: 日本語、英語、簡体字中国語、繁体字中国語、韓国語、フランス語、スペイン語
 - リポジトリ: `NIARIM-web` の `dev_branch`
-- 公開配信: Cloudflare Worker `niarim-web`。GitHubソースの更新だけでは本番公開完了としない。デプロイ後に外部からHTTP 200、ログイン不要、言語切替、リンクを確認する。
+- 公開配信: Cloudflare Worker `niarim-web`。GitHubソースの更新だけでは本番公開完了としない。デプロイ後にログイン不要、言語切替、リンクを確認する。
+- 2026-12-08の確認記録: Cloudflare最新デプロイはWorker version `2714`、100% traffic（deployment `d69b423c-d556-4166-b892-92d1a4440b39`、`2026-12-08T07:54:22Z`）。Cloudflare Browser Renderingから未ログインで既定英語URLと `?lang=ja` の両方を開き、本文・canonical・サポート連絡先・規約/プライバシーリンクを確認した。別地域からの直接HTTPステータス確認と他の5言語の表示確認はまだ行っていない。
