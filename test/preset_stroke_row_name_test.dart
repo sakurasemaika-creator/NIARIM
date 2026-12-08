@@ -16,6 +16,8 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/stamp.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/widgets/preset_stroke_row.dart';
+import 'package:niarim/widgets/docked_panel_scope.dart';
+import 'package:niarim/widgets/stroke_sample_preview.dart';
 
 import 'helpers/load_app_fonts.dart';
 import 'helpers/text_fit_problems.dart';
@@ -82,6 +84,46 @@ int _lines(RenderParagraph p) {
 }
 
 void main() {
+  testWidgets('PC dock stroke samples are compact while phone samples stay larger', (
+    tester,
+  ) async {
+    Widget row({required bool docked}) {
+      final sample = SizedBox(
+        width: 240,
+        child: PresetStrokeRow(
+          name: 'Test brush',
+          color: Colors.black,
+          selected: false,
+          onTap: () {},
+          stamp: Stamp(id: 'preview-size-test', name: 'Test brush'),
+        ),
+      );
+      return MaterialApp(
+        home: Scaffold(
+          body: docked
+              ? DockedPanelScope(child: rowBody(sample))
+              : rowBody(sample),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(row(docked: true));
+    expect(
+      tester.widget<StrokeSamplePreview>(find.byType(StrokeSamplePreview)).height,
+      20,
+    );
+    await tester.pumpWidget(row(docked: false));
+    expect(
+      tester.widget<StrokeSamplePreview>(find.byType(StrokeSamplePreview)).height,
+      30,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  Widget rowBody(Widget child) => Material(
+    child: SizedBox(width: 280, height: 160, child: child),
+  );
+
   testWidgets('中国語の「三角形」はドック200px×文字2倍で切れず2行に折り返す', (tester) async {
     await loadAppFonts(tester);
     final p = await _name(tester, const Locale('zh'), '三角形', 200, 2.0);
