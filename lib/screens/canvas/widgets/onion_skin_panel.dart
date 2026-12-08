@@ -252,6 +252,9 @@ class _OnionSkinPanelState extends State<OnionSkinPanel> {
 
   void _showColorPicker(Color current, ValueChanged<Color> onChanged) {
     final l10n = AppLocalizations.of(context)!;
+    final docked = DockedPanelScope.of(context);
+    final swatchExtent = docked ? 36.0 : 48.0;
+    final swatchSize = docked ? 28.0 : 36.0;
     const presets = [
       Colors.red,
       Colors.blue,
@@ -267,8 +270,8 @@ class _OnionSkinPanelState extends State<OnionSkinPanel> {
       builder: (ctx) => AlertDialog(
         title: Text(l10n.onionSkinColorPickerTitle),
         content: Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: docked ? 6 : 8,
+          runSpacing: docked ? 6 : 8,
           children: presets.map((c) {
             final selected = c == current;
             return GestureDetector(
@@ -277,12 +280,12 @@ class _OnionSkinPanelState extends State<OnionSkinPanel> {
                 Navigator.pop(ctx);
               },
               child: SizedBox(
-                width: 48,
-                height: 48,
+                width: swatchExtent,
+                height: swatchExtent,
                 child: Center(
                   child: Container(
-                    width: 36,
-                    height: 36,
+                    width: swatchSize,
+                    height: swatchSize,
                     decoration: BoxDecoration(
                       color: c,
                       shape: BoxShape.circle,
