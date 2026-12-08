@@ -1,4 +1,4 @@
-import { BatchGetCommand, type BatchGetCommandOutput } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, type BatchGetCommandInput, type BatchGetCommandOutput } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName } from "./dynamo";
 
 export type TableRow = Record<string, unknown>;
@@ -12,13 +12,19 @@ export function itemKey(item: { pk: unknown; sk: unknown }): string {
  * Reads many items by key (100 per request, unprocessed keys retried a few
  * times). Returns the found items by `itemKey`; missing keys are absent.
  */
-export async function batchGetItems(keys: { pk: string; sk: string }[]): Promise<Map<string, TableRow>> {
+export async function batchGetItems(
+  keys: { pk: string; sk: string }[],
+  options: { consistentRead?: boolean } = {},
+): Promise<Map<string, TableRow>> {
   const found = new Map<string, TableRow>();
   const unique = [...new Map(keys.map((k) => [itemKey(k), k])).values()];
   const TableName = tableName();
   for (let start = 0; start < unique.length; start += 100) {
-    let request: Record<string, { Keys: TableRow[] }> | undefined = {
-      [TableName]: { Keys: unique.slice(start, start + 100) },
+    let request: BatchGetCommandInput["RequestItems"] | undefined = {
+      [TableName]: {
+        Keys: unique.slice(start, start + 100),
+        ...(options.consistentRead ? { ConsistentRead: true } : {}),
+      },
     };
     for (let attempt = 0; request && attempt < 4; attempt++) {
       const result: BatchGetCommandOutput = await ddb.send(
@@ -27,7 +33,7 @@ export async function batchGetItems(keys: { pk: string; sk: string }[]): Promise
         found.set(itemKey(item as { pk: unknown; sk: unknown }), item);
       }
       const rest: TableRow[] | undefined = result?.UnprocessedKeys?.[TableName]?.Keys;
-      request = rest?.length ? { [TableName]: { Keys: rest } } : undefined;
+      request = rest?.length ? { [TableName]: { ...request![TableName], Keys: rest } } : undefined;
     }
   }
   return found;
