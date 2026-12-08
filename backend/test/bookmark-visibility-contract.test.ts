@@ -49,7 +49,7 @@ describe("bookmark visibility contract", () => {
 
   it("rechecks visibility after assembling work and author metadata", () => {
     const assembled = source.indexOf(
-      "const publicWorks = await withAuthors(bookmarkWorks)",
+      "const hydratedWorks = await withAuthors(bookmarkWorks)",
     );
     const rechecked = source.indexOf(
       "const latestOwner = await getUser(targetUserId)",
