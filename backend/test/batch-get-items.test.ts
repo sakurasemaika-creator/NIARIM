@@ -47,6 +47,21 @@ describe("batchGetItems", () => {
     });
   });
 
+  it("fails rather than treating exhausted unprocessed keys as absent", async () => {
+    const key = { pk: "USER#a", sk: "DEVICE#1" };
+    send.mockResolvedValue({
+      UnprocessedKeys: { "batch-test": { Keys: [key] } },
+    });
+
+    await expect(batchGetItems([key], { consistentRead: true }))
+      .rejects.toThrow("left 1 unprocessed keys after retries");
+    expect(send).toHaveBeenCalledTimes(4);
+    for (const [command] of send.mock.calls) {
+      expect((command as BatchGetCommand).input.RequestItems?.["batch-test"]?.ConsistentRead)
+        .toBe(true);
+    }
+  });
+
   it("keeps the default read eventually consistent", async () => {
     send.mockResolvedValueOnce({ Responses: { "batch-test": [] } });
     await batchGetItems([{ pk: "USER#a", sk: "META" }]);
