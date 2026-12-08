@@ -380,6 +380,17 @@ void main() {
       // 「＋」セルが見える状態。
       appRouter.go('/canvas/$lineId');
       await settle();
+      // 「＋」セルは、一覧の幅に収まる位置に来ないと木に作られない。
+      // 4コマでは開閉の矢印（40px＋右の空き13px）の分だけ幅が足りず、
+      // 初期位置では隠れている（一覧幅307pxに対し、セルの左端は
+      // 128.5＋200＝328.5px）。一覧を左へ100px送ると「＋」セルが画面内へ
+      // 出る（最大で150pxまで送れる）。コマのセルはタップと長押しだけで、
+      // 横の送りは一覧のスクロールになる。
+      await tester.drag(
+        find.byType(FrameStripWidget),
+        const Offset(-100, 0),
+      );
+      await settle();
       for (var i = 0; i < 4; i++) {
         expect(
           find.byKey(ValueKey('frameStripCell$i')),
