@@ -7772,7 +7772,7 @@
   },
   "communitySampleReportUnavailable": "見本の作品や作者は通報できません。",
   "communityReportAuthor": "ユーザーを通報",
-  "communityReportReason": "通報理由（運営のみ閲覧）",
+  "communityReportReason": "通報理由（運営のみ閲覧）。児童安全の懸念は先頭に [CSAE] を付けてください",
   "communityReportSend": "通報を送信",
   "communityReportSent": "運営に通報を送信しました",
   "communityModerationSaved": "変更を保存しました",
