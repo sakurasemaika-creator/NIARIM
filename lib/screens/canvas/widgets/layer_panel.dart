@@ -1366,8 +1366,8 @@ class _LayerPanelState extends State<LayerPanel> {
     return math.max(minimum, textHeight + (widget.dockedMode ? 4 : 8)) + 1;
   }
 
-  /// The 「選択レイヤー」 row: laid out as a layer row (the compact eye slot of the
-  /// eye holds the selection's mark, the thumbnail shows the selection on the
+  /// The 「選択レイヤー」 row: the eye control follows the dock's compact
+  /// size; the thumbnail shows the selection on the
   /// paper), chosen with a tap, with its own ︙.
   Widget _selectionLayerRow(BuildContext context, int canvasBackground) {
     final l10n = AppLocalizations.of(context)!;
@@ -1384,12 +1384,12 @@ class _LayerPanelState extends State<LayerPanel> {
         horizontalTitleGap: 6,
         minLeadingWidth: 0,
         minVerticalPadding: 4,
-        // 名前の始まりを描くレイヤーの行（目40・種別の印12＋4・絵24）に
+        // 名前の始まりを描くレイヤーの行（目・種別の印12＋4・絵24）に
         // そろえる。
         leading: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
+            SizedBox(
               width: _controlExtent,
               height: _controlExtent,
               child: Center(child: Icon(Icons.highlight_alt, size: 18)),
