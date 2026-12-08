@@ -5,6 +5,8 @@
 > 正式Route: `docs/work-audit/state/AUDIT_DELTA_ROUTE.md` の **D001.61 および D021**。BaselineのA/W ID・lock・State・実績を変えない。
 > 登録時ソース: `backend/src/api/handler.ts` の **49 HTTPルート** と `backend/src/api/routes/` の **32 route-moduleファイル**。両者は異なる集計単位。これは2026-11-10時点のコード棚卸しであり、全面監査開始時に再inventoryが必須。
 
+> **2026-12-08追記**: 上記49ルートは2026-11-10の履歴snapshotです。最新 `dev_branch` ではhandlerから **99 HTTP routes / 46 route-module files** を再抽出しました。認証・所有者境界・rate-limit・外部連携コードとlive設定の追加確認は [BACKEND_API_EXTERNAL_INTEGRATION_REVIEW_20261208.md](BACKEND_API_EXTERNAL_INTEGRATION_REVIEW_20261208.md) に記録しています。これは対象範囲の補助確認であり、下表の旧49行をPASSに変更するものでも、正式Baseline/Delta/Stateの全面監査完了を意味するものでもありません。
+
 ## 監査実行時の進め方
 
 - 最新 **App/Web両リポジトリのdev_branch HEAD SHA** を記録し、`backend/src/api/handler.ts` と `backend/src/api/routes/**`、`backend/src/lib/**`、`backend/lib/niarim-backend-stack.ts` の実体からルート・権限・副作用・データストア・呼出元（App/Web/SDK）を再列挙する。下記リストにない新規ルートはD001.61へ子項目として追加。
@@ -12,7 +14,7 @@
 - 正常・異常のリクエスト/レスポンスを個人情報・Token/Secretを除去した証拠で記録する。unit/mock・DynamoDB Local・stage/隔離アカウント・実機を区別し、**本番データの変更や実課金・実広告報酬の発行は勝手に実施しない**。
 - CIが成功しても **UI実操作・Google/YouTube/AdMob/FCM/Play Console/AWSの実環境境界は別証拠**とする。human-action-pending と implementation-pending を分離する。
 
-## 49 HTTPルートの棚卸し（確認前。未実施）
+## 49 HTTPルートの棚卸し（2026-11-10時点の履歴snapshot。現行inventoryではない）
 
 ### 公開・ランキング・動画情報
 
