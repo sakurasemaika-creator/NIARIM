@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/community_service.dart';
@@ -158,6 +159,47 @@ void _showFeedback(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
+
+String _childSafetyStandardsLabel(BuildContext context) {
+  final locale = Localizations.localeOf(context);
+  switch (locale.languageCode) {
+    case 'ja':
+      return '子どもの安全基準を確認';
+    case 'es':
+      return 'Consultar las normas de seguridad infantil';
+    case 'fr':
+      return 'Consulter nos normes de sécurité des enfants';
+    case 'ko':
+      return '아동 안전 기준 확인';
+    case 'zh':
+      return locale.scriptCode == 'Hant' ? '查看兒童安全標準' : '查看儿童安全标准';
+    default:
+      return 'Read our Child Safety Standards';
+  }
+}
+
+Uri _childSafetyStandardsUri(BuildContext context) {
+  final localeTag = Localizations.localeOf(context).toLanguageTag();
+  final language = localeTag == 'zh' ? 'zh-Hans' : localeTag;
+  const supported = {'ja', 'en', 'zh-Hans', 'zh-Hant', 'ko', 'fr', 'es'};
+  return Uri.https(
+    'niarim.miranima-studio.com',
+    '/child-safety/',
+    {'lang': supported.contains(language) ? language : 'en'},
+  );
+}
+
+Future<void> _openChildSafetyStandards(BuildContext context) async {
+  try {
+    await launchUrl(
+      _childSafetyStandardsUri(context),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    // Reporting must remain usable even if the external browser cannot open.
+  }
+}
+
 class _CommunityReportDialog extends StatefulWidget {
   const _CommunityReportDialog({required this.title});
   final String title;
@@ -176,12 +218,27 @@ class _CommunityReportDialogState extends State<_CommunityReportDialog> {
       insetPadding: typingDialogInsetPadding(context),
       title: Text(widget.title),
       scrollable: true,
-      content: TextField(
-        decoration: InputDecoration(labelText: l10n.communityReportReason),
-        minLines: 2,
-        maxLines: 5,
-        maxLength: 1000,
-        onChanged: (text) => setState(() => _reason = text.trim()),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            decoration: InputDecoration(labelText: l10n.communityReportReason),
+            minLines: 2,
+            maxLines: 5,
+            maxLength: 1000,
+            onChanged: (text) => setState(() => _reason = text.trim()),
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => _openChildSafetyStandards(context),
+              icon: const Icon(Icons.shield_outlined),
+              label: Text(_childSafetyStandardsLabel(context)),
+            ),
+          ),
+        ],
       ),
       actions: [
         TextButton(
