@@ -445,8 +445,9 @@ class CommunityService extends ChangeNotifier {
       if (_isCurrentAccount(revision)) _authorRepostErrors[authorId] = error;
       return false;
     } on Object catch (error) {
-      if (_isCurrentAccount(revision))
+      if (_isCurrentAccount(revision)) {
         _authorRepostErrors[authorId] = _unreadablePage(error);
+      }
       return false;
     } finally {
       _loadingAuthorReposts.remove(authorId);
@@ -501,8 +502,9 @@ class CommunityService extends ChangeNotifier {
   Future<bool> loadAllReposts() async {
     final revision = _accountRevision;
     while (!_repostListLoaded || _repostCursor != null) {
-      if (!await loadMoreReposts() || !_isCurrentAccount(revision))
+      if (!await loadMoreReposts() || !_isCurrentAccount(revision)) {
         return false;
+      }
     }
     return true;
   }
