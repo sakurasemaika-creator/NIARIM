@@ -20,7 +20,9 @@ import 'package:provider/provider.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/layer_compositor.dart';
+import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/router.dart';
+import 'package:niarim/screens/rewards/login_bonus_sign_in_prompt.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/save_tree_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,7 +34,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // 初回起動のログイン案内ダイアログが出ると、後で画面の重なりを数える
+    // ときに1つ余分に数えてしまうので、表示済みにしておく。
+    SharedPreferences.setMockInitialValues({
+      kLoginBonusSignInInviteShownKey: true,
+    });
     final dir = Directory.systemTemp.createTempSync('niarim_after_save');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -169,16 +175,26 @@ void main() {
           find.byType(AlertDialog).evaluate().length;
 
       final countBefore = screenCount();
-      // 保存済みスロットをタップした先（操作シート）も開いてみる。
-      final slots = find.byType(InkWell);
-      if (slots.evaluate().isNotEmpty) {
-        await tester.tap(slots.first, warnIfMissed: false);
+      // 保存済みスロットの書き込みボタンで上書き確認ダイアログを開いてみる。
+      // find.byType(InkWell).first は画面上の最初のInkWell（「手動保存」の
+      // ChoiceChip）になってしまい、意図したダイアログが開かない。
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(Scaffold).first),
+      )!;
+      final write = find.byTooltip(l10n.saveTreeSlotWriteTooltip);
+      if (write.evaluate().isNotEmpty) {
+        await tester.tap(write.first);
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pump(const Duration(milliseconds: 400));
       }
-      // 開いたシート／ダイアログを閉じる。
-      if (find.text('キャンセル').evaluate().isNotEmpty) {
-        await tester.tap(find.text('キャンセル').last, warnIfMissed: false);
+      // 開いたダイアログを閉じる（ダイアログの中のキャンセルだけを押す）。
+      final dialog = find.byType(AlertDialog);
+      final cancel = find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(TextButton, l10n.commonCancel),
+      );
+      if (cancel.evaluate().isNotEmpty) {
+        await tester.tap(cancel.first);
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pump(const Duration(milliseconds: 400));
       }

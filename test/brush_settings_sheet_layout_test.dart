@@ -93,6 +93,9 @@ void main() {
             )
             .first,
       );
+      // 送った直後は行がまだ動いていることがあり、長押しが当たらない。止まってから押す。
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
       await tester.longPress(tile);
       await tester.pumpAndSettle();
 
