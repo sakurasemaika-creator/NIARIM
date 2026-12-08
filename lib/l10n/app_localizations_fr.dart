@@ -12704,6 +12704,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityPlaybackRecheck => 'Réessayer';
 
   @override
+  String get communityPlaybackLocalVideoMissingTitle =>
+      'La vidéo d\'origine n\'est plus sur cet appareil';
+
+  @override
+  String get communityPlaybackLocalVideoMissingBody =>
+      'Cette œuvre ne peut pas être lue sur YouTube et la vidéo publiée n\'est plus conservée sur cet appareil ; elle ne peut donc pas être lue ici.';
+
+  @override
   String get communityPostThumbnailHeading => 'Miniature';
 
   @override

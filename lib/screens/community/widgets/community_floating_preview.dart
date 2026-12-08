@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -9,9 +10,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../config/font_fallback.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../router.dart';
+import '../../../services/community_local_video_store.dart';
 import '../../../services/community_preview_service.dart';
 import '../../../services/community_service.dart';
 import '../../../services/api/community_api.dart';
+import 'community_local_video_player.dart';
 import 'community_playback_status_view.dart';
 import '../../../widgets/ad_banner_mock_widget.dart';
 import '../../../widgets/drag_handle_bar.dart';
@@ -66,6 +69,12 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
 
   bool _isPlaying = true;
   CommunityPlaybackStatus _playbackStatus = CommunityPlaybackStatus.checking;
+
+  /// 投稿時に端末内に残した控えの動画。本人の作品で YouTube で再生
+  /// できないときだけ再生する（予約投稿・非公開・削除済み）。
+  File? _localVideoFile;
+  bool _localVideoChecked = false;
+  bool _localVideoFailed = false;
   String? _lastWorkId;
   bool? _showingPlayer;
   int _playbackCheckEpoch = 0;
@@ -90,11 +99,36 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
         context.read<CommunityPreviewService>().work?.id != workId) {
       return null;
     }
+    if (status != CommunityPlaybackStatus.available) {
+      await _loadLocalVideo(workId);
+      if (!mounted || _lastWorkId != workId) return null;
+    }
+    final community = context.read<CommunityService>();
+    final known =
+        community.byId(workId) ?? context.read<CommunityPreviewService>().work;
+    final canPlayLocalCopy =
+        _localVideoFile != null &&
+        !_localVideoFailed &&
+        known != null &&
+        community.isOwnWork(known);
     setState(() {
       _playbackStatus = status;
-      if (status != CommunityPlaybackStatus.available) _isPlaying = false;
+      // 本人の控えを再生できるなら止めない。それ以外は今まで通り止める。
+      if (status != CommunityPlaybackStatus.available && !canPlayLocalCopy) {
+        _isPlaying = false;
+      }
     });
     return status;
+  }
+
+  Future<void> _loadLocalVideo(String workId) async {
+    final file = await CommunityLocalVideoStore().fileFor(workId);
+    if (mounted && _lastWorkId == workId) {
+      setState(() {
+        _localVideoFile = file;
+        _localVideoChecked = true;
+      });
+    }
   }
 
   Future<void> _openDetailsIfAvailable(String workId) async {
@@ -176,6 +210,9 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
       _lastWorkId = opened.id;
       _isPlaying = service.startPlaying;
       _showingPlayer = null;
+      _localVideoFile = null;
+      _localVideoChecked = false;
+      _localVideoFailed = false;
       _playbackStatus = CommunityPlaybackStatus.checking;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _lastWorkId == opened.id) _checkPlayback(opened.id);
@@ -667,10 +704,59 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
                                   height: playerHeight,
                                   child:
                                       _playbackStatus !=
-                                          CommunityPlaybackStatus.available
+                                              CommunityPlaybackStatus
+                                                  .available &&
+                                          _playbackStatus !=
+                                              CommunityPlaybackStatus
+                                                  .checking &&
+                                          community.isOwnWork(work) &&
+                                          _localVideoFile != null &&
+                                          !_localVideoFailed
+                                      ? CommunityLocalVideoPlayer(
+                                          key: ValueKey(
+                                            'communityPreviewLocal-${work.id}',
+                                          ),
+                                          file: _localVideoFile!,
+                                          playing: _isPlaying,
+                                          startSeconds: service.startSeconds,
+                                          onPlayingChanged: (playing) {
+                                            if (mounted &&
+                                                _lastWorkId == work.id &&
+                                                _isPlaying != playing) {
+                                              setState(
+                                                () => _isPlaying = playing,
+                                              );
+                                            }
+                                          },
+                                          onFailed: () {
+                                            if (mounted) {
+                                              setState(
+                                                () => _localVideoFailed = true,
+                                              );
+                                            }
+                                          },
+                                        )
+                                      : _playbackStatus !=
+                                            CommunityPlaybackStatus.available
                                       ? CommunityPlaybackStatusView(
                                           status: _playbackStatus,
                                           onRetry: _retryPlayback,
+                                          // 本人の作品で控えが無いときは、
+                                          // 端末内の元の動画が無いことが
+                                          // 理由だと分かる文言にする。
+                                          localVideoMissing:
+                                              community.isOwnWork(work) &&
+                                              _localVideoChecked &&
+                                              _localVideoFile == null &&
+                                              (_playbackStatus ==
+                                                      CommunityPlaybackStatus
+                                                          .private ||
+                                                  _playbackStatus ==
+                                                      CommunityPlaybackStatus
+                                                          .deleted ||
+                                                  _playbackStatus ==
+                                                      CommunityPlaybackStatus
+                                                          .unavailable),
                                         )
                                       : work.youtubeAgeRestricted
                                       ? _ageRestrictedWatchButton(

@@ -61,6 +61,16 @@ class CommunityYoutubePlayer extends StatefulWidget {
 class CommunityPlayerHandle {
   Future<({double seconds, bool playing})?> Function()? _read;
 
+  /// The local-file player (the poster's own copy) reports through the
+  /// same handle, so minimizing to the floating preview keeps the place.
+  void bind(Future<({double seconds, bool playing})?> Function() read) {
+    _read = read;
+  }
+
+  void unbind(Future<({double seconds, bool playing})?> Function() read) {
+    if (identical(_read, read)) _read = null;
+  }
+
   Future<({double seconds, bool playing})?> position() async {
     final read = _read;
     if (read == null) return null;

@@ -4269,6 +4269,8 @@
   "communityPlaybackCheckingTitle": "Comprobando el vídeo",
   "communityPlaybackCheckingBody": "Comprobando si se puede reproducir.",
   "communityPlaybackRecheck": "Reintentar",
+  "communityPlaybackLocalVideoMissingTitle": "El video original ya no está en este dispositivo",
+  "communityPlaybackLocalVideoMissingBody": "Esta obra no se puede reproducir en YouTube y el video que publicaste ya no está guardado en este dispositivo, así que no se puede reproducir aquí.",
   "communityPostThumbnailHeading": "Miniatura",
   "communityPostThumbnailUnreadable": "No se pudo cargar la imagen. Elige otra.",
   "communityPostThumbnailApplied": "Miniatura configurada en YouTube",

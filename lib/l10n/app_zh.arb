@@ -4269,6 +4269,8 @@
   "communityPlaybackCheckingTitle": "正在检查视频",
   "communityPlaybackCheckingBody": "正在确认是否可以播放。",
   "communityPlaybackRecheck": "重试",
+  "communityPlaybackLocalVideoMissingTitle": "此设备上已没有原始视频",
+  "communityPlaybackLocalVideoMissingBody": "这件作品无法在 YouTube 上播放，发布时使用的视频也没有保存在此设备上，因此无法在此播放。",
   "communityPostThumbnailHeading": "缩略图",
   "communityPostThumbnailUnreadable": "无法加载图片，请重新选择。",
   "communityPostThumbnailApplied": "已在YouTube上设置缩略图",

@@ -7282,6 +7282,14 @@
   "@communityPlaybackRecheck": {
     "description": "再生の状態：もう一度確かめるボタン"
   },
+  "communityPlaybackLocalVideoMissingTitle": "端末内の元の動画がありません",
+  "@communityPlaybackLocalVideoMissingTitle": {
+    "description": "再生の状態：本人の非公開・予約投稿作品で、端末内の元の動画が無いため再生できない（見出し）"
+  },
+  "communityPlaybackLocalVideoMissingBody": "この作品はYouTubeでは再生できず、投稿したときの動画もこの端末に残っていないため、ここでは再生できません。",
+  "@communityPlaybackLocalVideoMissingBody": {
+    "description": "再生の状態：本人の非公開・予約投稿作品で、端末内の元の動画が無いため再生できない（説明）"
+  },
   "communityPostThumbnailHeading": "サムネイル",
   "@communityPostThumbnailHeading": {
     "description": "投稿の画面：サムネイルの欄の見出し"

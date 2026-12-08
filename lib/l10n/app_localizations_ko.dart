@@ -11688,6 +11688,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityPlaybackRecheck => '다시 확인';
 
   @override
+  String get communityPlaybackLocalVideoMissingTitle => '기기에 원본 동영상이 없습니다';
+
+  @override
+  String get communityPlaybackLocalVideoMissingBody =>
+      '이 작품은 YouTube에서 재생할 수 없고, 게시할 때 사용한 동영상도 이 기기에 남아 있지 않아 여기서 재생할 수 없습니다.';
+
+  @override
   String get communityPostThumbnailHeading => '썸네일';
 
   @override

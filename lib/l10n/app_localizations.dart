@@ -20130,6 +20130,18 @@ abstract class AppLocalizations {
   /// **'再確認'**
   String get communityPlaybackRecheck;
 
+  /// 再生の状態：本人の非公開・予約投稿作品で、端末内の元の動画が無いため再生できない（見出し）
+  ///
+  /// In ja, this message translates to:
+  /// **'端末内の元の動画がありません'**
+  String get communityPlaybackLocalVideoMissingTitle;
+
+  /// 再生の状態：本人の非公開・予約投稿作品で、端末内の元の動画が無いため再生できない（説明）
+  ///
+  /// In ja, this message translates to:
+  /// **'この作品はYouTubeでは再生できず、投稿したときの動画もこの端末に残っていないため、ここでは再生できません。'**
+  String get communityPlaybackLocalVideoMissingBody;
+
   /// 投稿の画面：サムネイルの欄の見出し
   ///
   /// In ja, this message translates to:

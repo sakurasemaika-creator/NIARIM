@@ -4314,6 +4314,8 @@
   "communityPlaybackCheckingTitle": "Checking video",
   "communityPlaybackCheckingBody": "Checking whether this video can be played.",
   "communityPlaybackRecheck": "Try again",
+  "communityPlaybackLocalVideoMissingTitle": "The original video is no longer on this device",
+  "communityPlaybackLocalVideoMissingBody": "This work can't be played on YouTube, and the video you posted from is no longer saved on this device, so it can't be played here.",
   "communityPostThumbnailHeading": "Thumbnail",
   "communityPostThumbnailUnreadable": "Couldn’t load the image. Please choose another one.",
   "communityPostThumbnailApplied": "Thumbnail set on YouTube",

@@ -11483,6 +11483,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPlaybackRecheck => '重试';
 
   @override
+  String get communityPlaybackLocalVideoMissingTitle => '此设备上已没有原始视频';
+
+  @override
+  String get communityPlaybackLocalVideoMissingBody =>
+      '这件作品无法在 YouTube 上播放，发布时使用的视频也没有保存在此设备上，因此无法在此播放。';
+
+  @override
   String get communityPostThumbnailHeading => '缩略图';
 
   @override
@@ -24011,6 +24018,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityPlaybackRecheck => '重試';
+
+  @override
+  String get communityPlaybackLocalVideoMissingTitle => '此裝置上已沒有原始影片';
+
+  @override
+  String get communityPlaybackLocalVideoMissingBody =>
+      '這件作品無法在 YouTube 上播放，發布時使用的影片也沒有保存在此裝置上，因此無法在此播放。';
 
   @override
   String get communityPostThumbnailHeading => '縮圖';

@@ -11627,6 +11627,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityPlaybackRecheck => '再確認';
 
   @override
+  String get communityPlaybackLocalVideoMissingTitle => '端末内の元の動画がありません';
+
+  @override
+  String get communityPlaybackLocalVideoMissingBody =>
+      'この作品はYouTubeでは再生できず、投稿したときの動画もこの端末に残っていないため、ここでは再生できません。';
+
+  @override
   String get communityPostThumbnailHeading => 'サムネイル';
 
   @override

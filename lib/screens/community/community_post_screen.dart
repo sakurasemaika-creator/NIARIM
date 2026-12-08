@@ -18,6 +18,7 @@ import '../../services/api/community_api.dart';
 import '../../services/api/niarim_api_exception.dart';
 import '../../services/api/niarim_api_models.dart';
 import '../../services/app_directories.dart';
+import '../../services/community_local_video_store.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/youtube_upload_service.dart';
@@ -175,6 +176,11 @@ class CommunityPostScreen extends StatefulWidget {
 
 class _CommunityPostScreenState extends State<CommunityPostScreen> {
   static const _pendingVideoIdKey = 'community.pendingUpload.videoId';
+
+  /// 投稿した動画ファイルの端末内のパス。登録が終わったときに、作品の
+  /// 控えとして覚えるため（非公開・予約投稿を本人が再生できるように）。
+  /// アップロード後の再試行でも控えを作れるよう、保留情報と一緒に持つ。
+  static const _pendingVideoPathKey = 'community.pendingUpload.videoPath';
   static const _pendingThumbnailPathKey =
       'community.pendingUpload.thumbnailPath';
   static const _pendingThumbnailAppliedKey =
@@ -220,6 +226,10 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   final _descriptionController = TextEditingController();
   final _youtubeDescriptionController = TextEditingController();
   File? _videoFile;
+
+  /// 続きから投稿する動画の端末内のパス（保留情報から戻したもの）。
+  /// [_videoFile] と違い、再アップロードには使わない。
+  String? _pendingVideoPath;
   File? _thumbnailFile;
   bool _thumbnailApplied = false;
   DateTime? _scheduledPublishAt;
@@ -331,6 +341,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       if (videoId != null && videoId.isNotEmpty) {
         setState(() {
           _youtubeVideoId = videoId;
+          _pendingVideoPath = prefs.readString(_pendingVideoPathKey);
           _uploadAccountId = prefs.readString(_pendingAccountIdKey);
           _uploadAccountEmail = prefs.readString(_pendingAccountEmailKey);
           _isShort = prefs.readBool(_pendingIsShortKey) ?? false;
@@ -387,6 +398,12 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_pendingVideoIdKey, videoId);
+    final videoPath = _videoFile?.path ?? _pendingVideoPath;
+    if (videoPath != null && videoPath.isNotEmpty) {
+      await prefs.setString(_pendingVideoPathKey, videoPath);
+    } else {
+      await prefs.remove(_pendingVideoPathKey);
+    }
     await prefs.setString(_pendingThumbnailPathKey, _thumbnailFile?.path ?? '');
     await prefs.setBool(_pendingThumbnailAppliedKey, _thumbnailApplied);
     if (_scheduledPublishAt != null) {
@@ -440,6 +457,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     final prefs = await SharedPreferences.getInstance();
     await Future.wait<bool>([
       prefs.remove(_pendingVideoIdKey),
+      prefs.remove(_pendingVideoPathKey),
       prefs.remove(_pendingThumbnailPathKey),
       prefs.remove(_pendingThumbnailAppliedKey),
       prefs.remove(_pendingScheduledPublishAtKey),
@@ -474,6 +492,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       _uploadAccountId = null;
       _uploadAccountEmail = null;
       _videoFile = null;
+      _pendingVideoPath = null;
       _progress = 0;
       _registrationClosed = null;
       _status = _PostStatus.pendingVideoUnavailable;
@@ -568,6 +587,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       _uploadAccountId = null;
       _uploadAccountEmail = null;
       _videoFile = null;
+      _pendingVideoPath = null;
       _thumbnailFile = null;
       _thumbnailApplied = false;
       _scheduledPublishAt = null;
@@ -1079,6 +1099,25 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     required String owner,
     bool recovered = false,
   }) async {
+    // 投稿した動画の控えを端末内に残す。非公開・予約投稿は YouTube の
+    // 埋め込みでは本人でも再生できないので、控えをコピーして本人が
+    // 再生できるようにする（所有者の提案、2026-12-08）。公開・限定公開は
+    // 永続領域にあるファイルのパスだけ覚える。控えの失敗で登録の成功を
+    // 失敗扱いにしない。
+    final localVideoPath = _videoFile?.path ?? _pendingVideoPath;
+    if (localVideoPath != null && localVideoPath.isNotEmpty) {
+      try {
+        await CommunityLocalVideoStore().remember(
+          registeredVideoId,
+          localVideoPath,
+          copy:
+              _youtubePrivacyStatus == 'private' ||
+              _youtubePrivacyStatus == 'scheduled',
+        );
+      } on Object catch (error, stack) {
+        AppErrorReporter.record(error, stack);
+      }
+    }
     // The POST /works response already confirmed success. Never let a
     // secondary feed refresh suppress the completion notification or turn
     // the successful registration into a misleading retryable failure.

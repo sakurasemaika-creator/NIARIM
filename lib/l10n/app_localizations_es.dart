@@ -12652,6 +12652,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityPlaybackRecheck => 'Reintentar';
 
   @override
+  String get communityPlaybackLocalVideoMissingTitle =>
+      'El video original ya no está en este dispositivo';
+
+  @override
+  String get communityPlaybackLocalVideoMissingBody =>
+      'Esta obra no se puede reproducir en YouTube y el video que publicaste ya no está guardado en este dispositivo, así que no se puede reproducir aquí.';
+
+  @override
   String get communityPostThumbnailHeading => 'Miniatura';
 
   @override

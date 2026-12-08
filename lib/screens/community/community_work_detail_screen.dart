@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
@@ -12,11 +13,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/community_work.dart';
+import '../../services/community_local_video_store.dart';
 import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/api/community_api.dart';
 import '../../services/api/niarim_api_exception.dart';
+import 'widgets/community_local_video_player.dart';
 import 'widgets/community_playback_status_view.dart';
 import 'widgets/community_youtube_player.dart';
 import 'widgets/community_work_description.dart';
@@ -87,6 +90,12 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   double _previewDragBy = 0;
   bool _aiDisclosureBusy = false;
   CommunityPlaybackStatus _playbackStatus = CommunityPlaybackStatus.checking;
+
+  /// 投稿時に端末内に残した控えの動画。本人の作品で YouTube で再生
+  /// できないときだけ再生する（予約投稿・非公開・削除済み）。
+  File? _localVideoFile;
+  bool _localVideoChecked = false;
+  bool _localVideoFailed = false;
   CommunityWork? _ownerOnlyWork;
   String? _ownerOnlyAccountId;
   final _playerHandle = CommunityPlayerHandle();
@@ -147,6 +156,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkPlaybackStatus();
       _loadOwnerOnlyWorkIfNeeded();
+      _loadLocalVideo();
     });
   }
 
@@ -178,6 +188,16 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       });
     } on Object catch (error) {
       debugPrint('Owner detail fetch unavailable: $error');
+    }
+  }
+
+  Future<void> _loadLocalVideo() async {
+    final file = await CommunityLocalVideoStore().fileFor(widget.workId);
+    if (mounted) {
+      setState(() {
+        _localVideoFile = file;
+        _localVideoChecked = true;
+      });
     }
   }
 
@@ -950,6 +970,31 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                       },
                     ),
                   )
+          else if (isOwner &&
+              _playbackStatus != CommunityPlaybackStatus.checking &&
+              _localVideoFile != null &&
+              !_localVideoFailed)
+            // 本人の非公開・予約投稿・削除済み作品は、投稿時に残した
+            // 端末内の控えを再生する。控えが無い古い投稿は今まで通り
+            // 状態の表示になる。
+            _swipeDownToMiniPlayer(
+              work,
+              readOnly: readOnlyBlocked,
+              SizedBox(
+                key: const Key('communityDetailLocalPlayer'),
+                height: previewHeight,
+                width: double.infinity,
+                child: CommunityLocalVideoPlayer(
+                  key: ValueKey('communityDetailLocal-${work.id}'),
+                  file: _localVideoFile!,
+                  playing: false,
+                  handle: _playerHandle,
+                  onFailed: () {
+                    if (mounted) setState(() => _localVideoFailed = true);
+                  },
+                ),
+              ),
+            )
           else
             SizedBox(
               height: previewHeight,
@@ -957,6 +1002,15 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
               child: CommunityPlaybackStatusView(
                 status: _playbackStatus,
                 onRetry: _checkPlaybackStatus,
+                // 本人の作品で控えが無いときは、端末内の元の動画が
+                // 無いことが理由だと分かる文言にする。
+                localVideoMissing:
+                    isOwner &&
+                    _localVideoChecked &&
+                    _localVideoFile == null &&
+                    (_playbackStatus == CommunityPlaybackStatus.private ||
+                        _playbackStatus == CommunityPlaybackStatus.deleted ||
+                        _playbackStatus == CommunityPlaybackStatus.unavailable),
               ),
             ),
         ],

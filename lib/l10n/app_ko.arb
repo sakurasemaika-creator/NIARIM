@@ -4269,6 +4269,8 @@
   "communityPlaybackCheckingTitle": "동영상 확인 중",
   "communityPlaybackCheckingBody": "재생 가능 여부를 확인하고 있습니다.",
   "communityPlaybackRecheck": "다시 확인",
+  "communityPlaybackLocalVideoMissingTitle": "기기에 원본 동영상이 없습니다",
+  "communityPlaybackLocalVideoMissingBody": "이 작품은 YouTube에서 재생할 수 없고, 게시할 때 사용한 동영상도 이 기기에 남아 있지 않아 여기서 재생할 수 없습니다.",
   "communityPostThumbnailHeading": "썸네일",
   "communityPostThumbnailUnreadable": "이미지를 불러올 수 없습니다. 다른 이미지를 선택해 주세요.",
   "communityPostThumbnailApplied": "YouTube에 썸네일을 설정했습니다",
