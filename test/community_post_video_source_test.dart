@@ -192,7 +192,15 @@ void main() {
     expect(find.text(l10n.communityPostChooseProjectTitle), findsOneWidget);
     expect(find.text('夏の短編'), findsOneWidget);
     expect(find.text('共有の短編'), findsOneWidget);
-    expect(find.textContaining(l10n.homeTabShared), findsOneWidget);
+    // 「共有」だけではプロジェクト名「共有の短編」や背後のタブにも当たる。
+    // シートの中で、共有プロジェクトの行の「共有 · 更新日時」を確かめる。
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('communityPostProjectSheet')),
+        matching: find.textContaining('${l10n.homeTabShared} ·'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('共有の短編'));
     await tester.pumpAndSettle();

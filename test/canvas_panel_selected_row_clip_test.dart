@@ -349,8 +349,17 @@ void main() {
         ? shape.borderRadius.resolve(TextDirection.ltr).topLeft.x
         : 0.0;
     double? coverage(int x, int edge, int inward) {
-      final out1 = pixel(x, edge - inward), out2 = pixel(x, edge - 2 * inward);
-      final in1 = pixel(x, edge + inward), in2 = pixel(x, edge + 2 * inward);
+      // Reference colours are taken 5-6px away from the edge, not 1-2px:
+      // the rows are contiguous, so the pixel rows right next to the edge
+      // can carry the neighbouring row's sample strip, a divider, or the
+      // edge's own anti-aliasing, and then no column looks clean even
+      // though the selection colour itself is painted correctly (the
+      // pc wide dock failed this way on both edges). 5-6px is still
+      // inside the row's 12px vertical padding on both sides.
+      final out1 = pixel(x, edge - 5 * inward);
+      final out2 = pixel(x, edge - 6 * inward);
+      final in1 = pixel(x, edge + 5 * inward);
+      final in2 = pixel(x, edge + 6 * inward);
       if (!same(out1, out2) || !same(in1, in2)) return null;
       var channel = 0;
       for (var c = 1; c < 3; c++) {
@@ -375,8 +384,12 @@ void main() {
         if (c != null) measured.add(c);
       }
       if (measured.length < 8) {
+        final sampleX = (row.left + corner + 1).ceil();
         failures.add(
-          '$label $edgeName: only ${measured.length} clean columns to measure',
+          '$label $edgeName: only ${measured.length} clean columns to '
+          'measure (row $row, edge pixel ${pixel(sampleX, edge)}, '
+          'inside ${pixel(sampleX, edge + 5 * inward)}, '
+          'outside ${pixel(sampleX, edge - 5 * inward)})',
         );
         return;
       }

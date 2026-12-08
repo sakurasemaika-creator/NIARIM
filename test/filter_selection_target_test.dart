@@ -204,32 +204,35 @@ void main() {
     Future<void> showCard(WidgetTester tester, String filterId) async {
       await tester.pump();
       final card = find.byKey(ValueKey('filter-card-$filterId'));
-      // Scroll the grid's own Scrollable (the same way pickFilterCard does):
-      // dragging the grid itself from a card's middle does not move it when
-      // only a few cards are listed. The grid order is the gallery order
-      // (Filter0017 first), so a card checked after scrolling down can sit
-      // above the current position: search downwards first, then upwards.
+      // Dragging the grid (scrollUntilVisible) does not reliably reach a
+      // card: a drag that starts on a card may not move the grid the full
+      // delta, and ten drags of 120px need not cover the whole gallery
+      // (the card checked after scrolling down can also sit above the
+      // current position). Walk the grid's own scroll position from the
+      // top to the bottom in half-viewport steps instead, so every card
+      // that is listed is built at some step.
       final scrollable = find.descendant(
         of: find.byKey(const ValueKey('filter-tile-grid')),
         matching: find.byType(Scrollable),
       );
-      if (card.evaluate().isEmpty) {
-        try {
-          await tester.scrollUntilVisible(
-            card,
-            120,
-            scrollable: scrollable,
-            maxScrolls: 10,
-          );
-        } on StateError {
-          await tester.scrollUntilVisible(
-            card,
-            -120,
-            scrollable: scrollable,
-            maxScrolls: 10,
-          );
+      final position = tester.state<ScrollableState>(scrollable).position;
+      var offset = position.minScrollExtent;
+      while (card.evaluate().isEmpty) {
+        position.jumpTo(offset);
+        await tester.pump();
+        if (card.evaluate().isNotEmpty || offset >= position.maxScrollExtent) {
+          break;
         }
+        offset = (offset + position.viewportDimension / 2).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        );
       }
+      expect(
+        card,
+        findsOneWidget,
+        reason: '$filterId is not listed in the filter gallery',
+      );
       await tester.ensureVisible(card);
       await tester.pump();
     }

@@ -373,7 +373,7 @@ void main() {
           .widget<Text>(
             find.descendant(
               of: find.byKey(zoomReadout),
-              matching: find.byType(Text),
+              matching: find.bySubtype<Text>(),
             ),
           )
           .data!;

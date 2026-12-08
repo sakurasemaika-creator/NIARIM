@@ -80,6 +80,40 @@ enum _FocusFilterMenuAction {
   toggleCollapse,
 }
 
+/// 知らせ（SnackBar）を出す。出す先の Scaffold が無い文脈では出さない。
+///
+/// [ScaffoldMessenger.maybeOf] が取れても、その下に Scaffold が1つも無いと
+/// `showSnackBar` は assertion で落ちる（MaterialApp のメッセンジャーは
+/// あるが画面が Scaffold を持たない文脈。パネル単体を出す文脈で起きた）。
+/// ダイアログやシートの上からでも、下の画面の Scaffold があれば今までどおり
+/// 出すので、祖先の Scaffold ではなくメッセンジャーの下全体を探す。
+void _showFilterSnackBar(BuildContext context, SnackBar snackBar) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  Element? messengerElement;
+  context.visitAncestorElements((element) {
+    if (element.widget is ScaffoldMessenger) {
+      messengerElement = element;
+      return false;
+    }
+    return true;
+  });
+  if (messengerElement == null) return;
+  var hasScaffold = false;
+  void visit(Element element) {
+    if (hasScaffold) return;
+    if (element.widget is Scaffold) {
+      hasScaffold = true;
+      return;
+    }
+    element.visitChildElements(visit);
+  }
+
+  messengerElement!.visitChildElements(visit);
+  if (!hasScaffold) return;
+  messenger.showSnackBar(snackBar);
+}
+
 /// Auto line art's control points, the automatic graph they are an edit of,
 /// and whether they were edited by hand.
 typedef _AutoLineartEditState = ({
@@ -1438,7 +1472,8 @@ class _FilterPanelState extends State<FilterPanel> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        _showFilterSnackBar(
+          context,
           SnackBar(
             content: Text(
               l10n.shareCardImportFailedSnackbar(
@@ -2294,9 +2329,10 @@ class _FilterPanelState extends State<FilterPanel> {
       ),
     );
     if (!mounted || !saved) return;
-    ScaffoldMessenger.maybeOf(
+    _showFilterSnackBar(
       context,
-    )?.showSnackBar(SnackBar(content: Text(l10n.filterSettingsSaved)));
+      SnackBar(content: Text(l10n.filterSettingsSaved)),
+    );
   }
 
   Future<void> _showSavedSettings(
@@ -2360,7 +2396,8 @@ class _FilterPanelState extends State<FilterPanel> {
                             }
                             if (!service.deleteSettingsPreset(preset.id)) {
                               if (dialog.mounted) {
-                                ScaffoldMessenger.maybeOf(dialog)?.showSnackBar(
+                                _showFilterSnackBar(
+                                  dialog,
                                   SnackBar(
                                     content: Text(
                                       l10n.commonFavoriteDeleteBlocked,
@@ -4290,7 +4327,8 @@ class _FilterPanelState extends State<FilterPanel> {
 
   void _showNotForSelectionNotice() {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    _showFilterSnackBar(
+      context,
       SnackBar(
         content: Text(AppLocalizations.of(context)!.filterNotForSelection),
       ),
@@ -4351,9 +4389,10 @@ class _FilterPanelState extends State<FilterPanel> {
         setState(() => _collapsed = false);
         // 知らせはプレビューの読み直しを待たずに出す。読み直しは画像の
         // 処理を伴い、遅い端末では適用できたことが分かるまで間が空く。
-        ScaffoldMessenger.maybeOf(
+        _showFilterSnackBar(
           context,
-        )?.showSnackBar(SnackBar(content: Text(l10n.filterApplied)));
+          SnackBar(content: Text(l10n.filterApplied)),
+        );
         await _loadPreviewBase();
       }
     } on _FilterLayerLocked {

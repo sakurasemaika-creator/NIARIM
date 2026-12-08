@@ -80,13 +80,31 @@ void main() {
     await tester.tap(menu);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text(l10n.shareCardExportMenu).last);
+    // 項目名の文字ではなく項目そのものを押す（文字が項目の幅からはみ出す
+    // 並びでは、文字の真ん中が項目の外に出てメニューが閉じるだけになる）。
+    await tester.tap(
+      find.ancestor(
+        of: find.text(l10n.shareCardExportMenu).last,
+        matching: find.byWidgetPredicate((w) => w is PopupMenuItem<String>),
+      ),
+    );
     // カードの作成（見本の描画・PNGの書き出し・読み直し）は本物の非同期処理。
-    for (var i = 0; i < 40; i++) {
+    // 混んだCIでは8秒で終わらないことがあるので、失敗の知らせが出るか
+    // 30秒たつまで待つ。
+    for (var i = 0; i < 150; i++) {
       await pumpRealAsync(tester, const Duration(milliseconds: 200));
       if (find.text(l10n.shareCardCreatedTitle).evaluate().isNotEmpty) break;
+      if (find.byType(SnackBar).evaluate().isNotEmpty) break;
     }
-    expect(find.text(l10n.shareCardCreatedTitle), findsOneWidget);
+    expect(
+      find.text(l10n.shareCardCreatedTitle),
+      findsOneWidget,
+      reason:
+          '共有カードの結果が出ない'
+          '（SnackBar: ${find.byType(SnackBar).evaluate().length}件、'
+          'メニュー項目の残り: '
+          '${find.text(l10n.shareCardExportMenu).evaluate().length}件）',
+    );
     final image = tester.widget<Image>(
       find.descendant(
         of: find.byType(AlertDialog),

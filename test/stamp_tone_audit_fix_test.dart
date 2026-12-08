@@ -271,14 +271,20 @@ void main() {
         .imagePath;
     // The sheet is a lazy ListView: the save button at its end is not
     // built until the sheet is scrolled to it.
-    final save = find.widgetWithText(FilledButton, '保存');
+    // シートの中には名前の欄（TextField）の Scrollable もあるので、
+    // 保存ボタンもスクロール先もシートの中に絞り、スクロール先は
+    // シート本体の ListView（最初の Scrollable）を指す。
+    final sheet = find.byType(DraggableScrollableSheet);
+    final save = find.descendant(
+      of: sheet,
+      matching: find.widgetWithText(FilledButton, '保存'),
+    );
     await tester.scrollUntilVisible(
       save,
       100,
-      scrollable: find.descendant(
-        of: find.byType(DraggableScrollableSheet),
-        matching: find.byType(Scrollable),
-      ),
+      scrollable: find
+          .descendant(of: sheet, matching: find.byType(Scrollable))
+          .first,
     );
     await _settle(tester);
     await tester.tap(save);

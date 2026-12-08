@@ -283,8 +283,20 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     await openMenu('Brush0002');
-    await tester.tap(find.text(l10n.brushPanelResetRememberedValues));
+    // 項目名の文字ではなく項目そのものを押す（文字が項目の幅からはみ出す
+    // 並びでは、文字の真ん中が項目の外に出てメニューが閉じるだけになる）。
+    await tester.tap(
+      find.ancestor(
+        of: find.text(l10n.brushPanelResetRememberedValues),
+        matching: find.byWidgetPredicate((w) => w is PopupMenuItem<String>),
+      ),
+    );
     await tester.pumpAndSettle();
+    expect(
+      brushes.hasRememberedBuiltInValues('Brush0002'),
+      isFalse,
+      reason: '既定へ戻す項目を押しても覚えた値が消えていない',
+    );
     final definition = BrushService();
     await tester.runAsync(() async {
       SharedPreferences.setMockInitialValues({});
