@@ -78,12 +78,18 @@ void main() {
       Icons.delete_outline,
       Icons.close,
     ]) {
-      final button = find.ancestor(
+      final buttons = find.ancestor(
         of: find.byIcon(icon),
         matching: find.byType(IconButton),
       );
-      expect(button, findsOneWidget, reason: icon.toString());
-      expect(tester.getSize(button), const Size(36, 36));
+      expect(buttons, findsWidgets, reason: icon.toString());
+      for (final button in buttons.evaluate()) {
+        expect(
+          tester.getSize(find.byWidget(button.widget)),
+          const Size(36, 36),
+          reason: icon.toString(),
+        );
+      }
     }
     final handles = find.byType(ReorderableDragStartListener);
     expect(handles, findsNWidgets(2));
