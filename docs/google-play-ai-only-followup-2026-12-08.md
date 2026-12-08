@@ -27,7 +27,7 @@ A fresh workflow run was created by the push:
 - Run ID: `48034758625`
 - Workflow: Community YouTube official player Android build
 - At the last observation, checkout, Java setup, Flutter setup and locked dependency resolution had passed; the Android APK compilation step was still running.
-- The Android APK compilation step completed successfully. Flutter analysis and the targeted privacy / Shorts tests were still running at the last observation; do not mark the entire workflow green until its final conclusion is successful.
+- The Android APK compilation and Flutter analysis both completed successfully. The targeted privacy / Shorts tests were still running at the last observation; do not mark the entire workflow green until its final conclusion is successful.
 
 ## Existing static compliance evidence
 
