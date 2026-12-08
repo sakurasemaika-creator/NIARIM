@@ -45,3 +45,17 @@ These cannot be truthfully marked complete from repository source alone:
 7. Upload the signed AAB, inspect Play's pre-launch report, and verify package/signing identity and developer verification status.
 
 A static scan is not Google Play approval. The official Play Console declarations and release-device checks above remain required.
+
+
+## Fresh scan on the 2026-12-08 follow-up commit
+
+A new scan was completed on commit `1d887d3327533eadf6aa10fa0861444d9414fe06` in [GitHub Actions run 48036487936](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48036487936).
+
+- `app-store-compliance` v2.5.7: exit code 0, 0 Critical, 6 High, 3 Medium. The six High matches are the five source-level false positives documented above plus the genuine Data safety / Play Console reconciliation task. The three Medium matches are the non-applicable iOS runner check, the already-reviewed observer-only accessibility match, and the closed-testing rule that does not apply to the organization's Play developer account (confirm the account-type display in Console before submission).
+- `playcheck` v0.1.0: exit code 0, 0 Critical, 0 Warning, one INFO-only MC001 exported-launcher review note. The report contains 3 checks, 2 passed and 1 informational finding; the informational finding is not a build or policy failure.
+- NIARIM release basics: 27/27 passed, 0 failed.
+- The scanner copied the manual attestation record: 0/7 completed. All seven remain open; do not change them to complete without the account/build/runtime evidence they require.
+
+The scanner's dated rule pack also lists upcoming legal/regulatory dates. These are not findings about NIARIM's applicability. Determine distribution territories, user age groups and service scope before deciding whether each regional law applies; obtain qualified legal review where necessary. In particular, do not treat the scanner's jurisdiction-wide deadline list as proof that NIARIM is subject to every listed law.
+
+The uploaded artifact is `google-play-compliance-48036487936` (run 48036487936, artifact SHA-256 `a32e758c494718f927850e029b4fcac97a0f42eeee95e542e43c9709a7c49510`). It contains the raw scanner logs and machine-readable playcheck report.
