@@ -113,20 +113,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
           for attempt in $(seq 1 60); do
-            # Probe the DynamoDB JSON API itself. The legacy /shell/ route is
-            # not a reliable readiness endpoint for the current Local image.
-            if curl --silent --show-error --fail \
+            status="$(curl --silent --show-error \
+              --output "$response_file" --write-out '%{http_code}' \
               -X POST http://127.0.0.1:8000/ \
               -H 'Content-Type: application/x-amz-json-1.0' \
               -H 'X-Amz-Target: DynamoDB_20120810.ListTables' \
-              --data '{}' >/dev/null; then
+              --data '{}' || true)"
+            if [[ "$status" == "200" ]]; then
               echo "DynamoDB Local API is ready."
               exit 0
             fi
+            if [[ "$status" != "000" && "$status" != "400" ]]; then
+              echo "::warning::DynamoDB Local returned HTTP $status"
+              cat "$response_file"
+            fi
             sleep 2
           done
-          echo "::error::DynamoDB Local did not become ready."
+          echo "::error::DynamoDB Local API did not become ready (last HTTP status: $status). Response:"
+          cat "$response_file"
           exit 1
       - name: 作品広場 E2E・ランキング統合テスト
         run: npx vitest run test/plaza-e2e- test/plaza-ranking-
