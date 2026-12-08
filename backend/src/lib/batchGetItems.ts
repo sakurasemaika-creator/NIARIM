@@ -27,6 +27,9 @@ export async function batchGetItems(
       },
     };
     for (let attempt = 0; request && attempt < 4; attempt++) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 25 << attempt));
+      }
       const result: BatchGetCommandOutput = await ddb.send(
         new BatchGetCommand({ RequestItems: request }));
       for (const item of result?.Responses?.[TableName] ?? []) {
@@ -34,6 +37,10 @@ export async function batchGetItems(
       }
       const rest: TableRow[] | undefined = result?.UnprocessedKeys?.[TableName]?.Keys;
       request = rest?.length ? { [TableName]: { ...request![TableName], Keys: rest } } : undefined;
+    }
+    if (request) {
+      const remaining = request[TableName]?.Keys?.length ?? 0;
+      throw new Error(`DynamoDB BatchGet left ${remaining} unprocessed keys after retries`);
     }
   }
   return found;
