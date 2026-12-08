@@ -4,6 +4,7 @@ import '../../../config/font_fallback.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/first_that_fits.dart';
+import '../../../widgets/docked_panel_scope.dart';
 import 'asset_panel_actions.dart';
 import '../../../widgets/menu_surface.dart';
 
@@ -48,6 +49,7 @@ class AssetListHeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final constraints = dockedControlConstraints(context);
     final name = l10n.customAutomationFavoritesOnly;
     // 印の大きさは隣の検索・管理の操作の印（20px）とそろえる（以前は
     // 星と検索だけ16pxで、同じ行の中で細く小さく見えた）。
@@ -93,6 +95,11 @@ class AssetListHeaderRow extends StatelessWidget {
       color: Theme.of(context).colorScheme.onSurfaceVariant,
       onPressed: onSearchPressed,
       tooltip: l10n.creativePanelSearchTooltip,
+      constraints: constraints,
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
     );
     // The name at the start and the controls at the end. No Spacer: each
     // form is measured at its natural width (see FirstThatFits).
