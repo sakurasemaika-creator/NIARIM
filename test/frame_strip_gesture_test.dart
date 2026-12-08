@@ -185,21 +185,12 @@ void main() {
     );
   }
 
-  for (final (desktopMode, expectedHeight) in [
-    (true, 40.0),
-    (false, 56.0),
-  ]) {
+  for (final (desktopMode, expectedHeight) in [(true, 40.0), (false, 56.0)]) {
     testWidgets(
       '${desktopMode ? 'PC' : 'phone'} frame context menu uses matching row density',
       (tester) async {
-        await pumpStrip(
-          tester,
-          screenWidth: 1280,
-          desktopMode: desktopMode,
-        );
-        await tester.longPress(
-          find.byKey(const ValueKey('frameStripCell1')),
-        );
+        await pumpStrip(tester, screenWidth: 1280, desktopMode: desktopMode);
+        await tester.longPress(find.byKey(const ValueKey('frameStripCell1')));
         await tester.pumpAndSettle();
 
         for (final key in [
