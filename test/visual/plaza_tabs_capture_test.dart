@@ -9,10 +9,18 @@
 // のタブが空にならないよう、見本作品の作者をフォローし、作品をブックマーク
 // してから撮る（バックエンド無しでは見本作品が並ぶ）。
 //
-// 出力は build/plaza-tabs-capture/<lang>-<tab>.png（720×1520、35枚）
-// と manifest.txt。lang は ja/en/ko/zh-Hans/zh-Hant/fr/es、
+// 出力は build/plaza-tabs-capture/<lang>-<tab>.png（720×1520、35枚）と
+// manifest.txt。lang は ja/en/ko/zh-Hans/zh-Hant/fr/es、
 // tab は new/ranking/following/search/bookmarks。
 // 画面は 360×760 logical at 2x（plaza-v7-<lang>.webp と同じ大きさ）。
+//
+// 2026-12-08 追加（所有者の指示）：広場パートで横画面の作品詳細画面と
+// 縦画面モードも紹介するため、言語ごとに2枚足す。
+// - <lang>-detail.png：横画面の見本作品の詳細画面を、端末を横向きにした
+//   760×360 logical at 2x（1520×720）で撮る。
+// - <lang>-vertical.png：縦画面モード（縦画面の作品を全画面で送る画面）を
+//   360×760 logical at 2x（720×1520）で撮る。
+// 合計49枚。
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -24,6 +32,8 @@ import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/community/community_screen.dart';
+import 'package:niarim/screens/community/community_work_detail_screen.dart';
+import 'package:niarim/screens/community/widgets/community_shorts_viewer.dart';
 import 'package:niarim/screens/community/widgets/community_ranking_work_list.dart';
 import 'package:niarim/screens/community/widgets/community_work_card.dart';
 import 'package:niarim/services/community_service.dart';
@@ -78,6 +88,8 @@ void main() {
       'Plaza tab captures for the v7 introduction video\n'
       'Screen: 720x1520 PNG (360x760 logical at 2x), phone layout\n'
       'Tabs: new/ranking/following/search/bookmarks (communityTab0..4)\n'
+      'Plus detail (1520x720, landscape work detail, device rotated) and '
+      'vertical (720x1520, vertical mode) per language; 49 PNGs total\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
       'Language prefs values: ja/en/ko/zh/zh_Hant/fr/es\n',
     );
@@ -130,7 +142,7 @@ void main() {
         reason: '${language.slug} bookmarks have works',
       );
 
-      Future<void> capture(String slug) async {
+      Future<void> capture(String slug, {String size = '720x1520'}) async {
         expect(
           tester.takeException(),
           isNull,
@@ -151,7 +163,7 @@ void main() {
         await tester.runAsync(
           () => File('${output.path}/$name').writeAsBytes(bytes!),
         );
-        manifest.writeln('$name 720x1520');
+        manifest.writeln('$name $size');
       }
 
       for (final tab in _tabs) {
@@ -189,6 +201,57 @@ void main() {
         }
         await capture(tab.slug);
       }
+
+      // detail（横画面の作品詳細画面）：横画面の見本作品の詳細を、端末を
+      // 横向きにした大きさで撮る。PVでは横向きの端末フレームに全体を
+      // 収めて見せる。
+      final landscapeWorks = [
+        for (final work in community.works)
+          if (!work.isShort) work,
+      ];
+      final portraitWorks = [
+        for (final work in community.works)
+          if (work.isShort) work,
+      ];
+      expect(
+        landscapeWorks,
+        isNotEmpty,
+        reason: '${language.slug} sample has landscape works',
+      );
+      expect(
+        portraitWorks,
+        isNotEmpty,
+        reason: '${language.slug} sample has portrait works',
+      );
+      tester.view.physicalSize = const Size(1520, 720);
+      appRouter.go('/community/work/${landscapeWorks.first.id}');
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(CommunityWorkDetailScreen),
+        findsOneWidget,
+        reason: '${language.slug} detail shows the work detail screen',
+      );
+      await capture('detail', size: '1520x720');
+
+      // vertical（縦画面モード）：縦画面の作品を全画面で送る画面。広場の
+      // 縦画面側で作品を押したときと同じ開き方（openCommunityVerticalMode）
+      // で、縦画面の見本作品の先頭から始める。
+      tester.view.physicalSize = const Size(720, 1520);
+      appRouter.go('/community');
+      await tester.pumpAndSettle();
+      openCommunityVerticalMode(
+        tester.element(find.byType(CommunityScreen)),
+        works: portraitWorks,
+        start: portraitWorks.first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(CommunityShortsScreen),
+        findsOneWidget,
+        reason: '${language.slug} vertical shows the vertical mode',
+      );
+      await capture('vertical');
+
       debugPrint('PLAZA_TABS_CAPTURE ${language.slug} done');
     }
 

@@ -763,8 +763,10 @@ void main() {
       await capture(boundary, language.slug, 'frames');
 
       // play（動かす。）：タイムライン画面で本物の再生を押す。再生中
-      // （一時停止の印が出ていること）を確かめてから撮る。
-      appRouter.go('/timeline/$lineId');
+      // （一時停止の印が出ていること）を確かめてから撮る。色を塗った後の
+      // 絵が出るよう、色付きのプロジェクトで開く（所有者の指摘、
+      // 2026-12-08。線画のままだと色塗りの場面とつながらない）。
+      appRouter.go('/timeline/$colorId');
       await settle();
       expect(
         find.byType(TimelineScreen),
@@ -810,8 +812,9 @@ void main() {
       await capture(boundary, language.slug, 'timeline');
 
       // export（MP4・GIFで書き出し）：書き出し画面。プリセット・形式
-      // 4種・書き出しボタンが見える状態。
-      appRouter.go('/export/$lineId');
+      // 4種・書き出しボタンが見える状態。タイムラインと同じ色付きの
+      // プロジェクトで開く。
+      appRouter.go('/export/$colorId');
       await settle();
       expect(
         find.byType(ExportScreen),
