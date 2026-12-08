@@ -145,6 +145,23 @@ class _CapturePremiumService extends PremiumService {
   bool get isPremium => true;
 }
 
+/// 遅延生成（`ReorderableListView.builder`）の一覧で、まだ作られていない
+/// 要素まで一覧を送る。`scrollUntilVisible` は要素が無いと `.single` で
+/// 投げるため、一覧を直接ドラッグして要素が現れるまで進める。要素が
+/// 現れたら `true` を返す。
+Future<bool> _dragListUntilBuilt(
+  WidgetTester tester,
+  Finder target,
+  Finder scrollable, {
+  int maxDrags = 20,
+}) async {
+  for (var i = 0; i < maxDrags && target.evaluate().isEmpty; i++) {
+    await tester.drag(scrollable, const Offset(0, -400));
+    await tester.pump();
+  }
+  return target.evaluate().isNotEmpty;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -197,6 +214,8 @@ void main() {
       if (tile.evaluate().isEmpty) {
         // 複製は一覧の末尾に追加される。ReorderableListView.builder は
         // 遅延生成なので、末尾のタイルはスクロールするまで作られない。
+        // scrollUntilVisible は要素が無いと .single で投げるため、一覧を
+        // 直接ドラッグして末尾まで送る。
         final list = find
             .descendant(
               of: find.byType(BrushPanel),
@@ -206,7 +225,11 @@ void main() {
               ),
             )
             .first;
-        await tester.scrollUntilVisible(tile, 84, scrollable: list);
+        expect(
+          await _dragListUntilBuilt(tester, tile, list),
+          isTrue,
+          reason: '${language.slug} duplicated brush appears after scrolling',
+        );
       }
       await tester.ensureVisible(tile.first);
       await h.settle(2);
@@ -486,11 +509,22 @@ void main() {
               ),
             )
             .first;
-        await tester.scrollUntilVisible(row, 84, scrollable: list);
+        expect(
+          await _dragListUntilBuilt(tester, row, list),
+          isTrue,
+          reason: '${language.slug} Tone0003 appears after scrolling',
+        );
       }
       await tester.ensureVisible(row);
       await h.settle(2);
-      await h.tap(row);
+      // 行の中央は末尾の操作ボタン（お気に入りの星）に重なり、タップが
+      // 星に取られてトーンが選ばれない（前回は Tone0001 のままだった）。
+      // 名前の文字を直接タップする（名前は行の左にあり、星から離れている）。
+      final nameText = find.descendant(
+        of: row,
+        matching: find.byType(Text),
+      );
+      await h.tap(nameText);
       await h.settle(4);
       expect(
         tones.currentTone?.id,
