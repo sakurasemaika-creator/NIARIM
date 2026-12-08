@@ -12455,12 +12455,12 @@ class AppLocalizationsZh extends AppLocalizations {
     String duration,
     int maxSeconds,
   ) {
-    return '已选择：$count/$max 个文件 · 合计 $duration / $maxSeconds 秒';
+    return '已选择：$count/$max 个文件 · 合计 $duration / $maxSeconds秒';
   }
 
   @override
   String irodoriDurationSeconds(String seconds) {
-    return '$seconds 秒';
+    return '$seconds秒';
   }
 
   @override
@@ -24985,12 +24985,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     String duration,
     int maxSeconds,
   ) {
-    return '已選擇：$count/$max 個檔案 · 合計 $duration / $maxSeconds 秒';
+    return '已選擇：$count/$max 個檔案 · 合計 $duration / $maxSeconds秒';
   }
 
   @override
   String irodoriDurationSeconds(String seconds) {
-    return '$seconds 秒';
+    return '$seconds秒';
   }
 
   @override

@@ -4576,7 +4576,7 @@
   "irodoriProfileNotReady": "未建立",
   "irodoriExportButton": "匯出固定語音設定檔（用於發布版）",
   "irodoriPickReferencesButton": "選擇參考 WAV",
-  "irodoriSelectedSummary": "已選擇：{count}/{max} 個檔案 · 合計 {duration} / {maxSeconds} 秒",
+  "irodoriSelectedSummary": "已選擇：{count}/{max} 個檔案 · 合計 {duration} / {maxSeconds}秒",
   "@irodoriSelectedSummary": {
     "placeholders": {
       "count": {
@@ -4593,7 +4593,7 @@
       }
     }
   },
-  "irodoriDurationSeconds": "{seconds} 秒",
+  "irodoriDurationSeconds": "{seconds}秒",
   "@irodoriDurationSeconds": {
     "placeholders": {
       "seconds": {

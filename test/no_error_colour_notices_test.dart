@@ -104,8 +104,10 @@ const _warningAllowed = <String, int>{
   'lib/screens/canvas/widgets/layer_keyframe_sheet.dart': 1,
   // 作品のタグ外しの確かめ。
   'lib/screens/community/community_work_settings_screen.dart': 1,
-  // アカウント削除の確かめ（取り消せない）。
-  'lib/screens/rewards/account_deletion_confirm_dialog.dart': 1,
+  // アカウント削除の確かめ（取り消せない）：知らせと確かめのボタン。
+  'lib/screens/rewards/account_deletion_confirm_dialog.dart': 2,
+  // 特典の画面のアカウント削除へ進むボタン（取り消せない操作）。
+  'lib/screens/rewards/membership_benefits_screen.dart': 1,
 };
 
 /// 注意色の知らせ（`IconNotice.caution`）を使ってよい所と数。
@@ -132,6 +134,8 @@ const _cautionAllowed = <String, int>{
   'lib/widgets/square_image_crop_dialog.dart': 1,
   // フォントの選択の中で、ダウンロード・読み込みができなかった（やり直せる）。
   'lib/widgets/text_font_picker.dart': 1,
+  // 音声プロファイルの作成・読み込みの失敗の知らせ（やり直せる）。
+  'lib/screens/settings/irodori_voice_setup_screen.dart': 1,
   // 入れられなかった音・読み上げを作れない・キーフレームが重なる・未設定の
   // パーツ。
   'lib/screens/export/widgets/export_complete_dialog.dart': 1,

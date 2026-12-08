@@ -103,6 +103,23 @@ void main() {
     File('${dir.path}/$name').writeAsBytesSync(bytes!);
   }
 
+  /// 初回起動のログインボーナスのお誘い（チュートリアルのあとに出る
+  /// AlertDialog）が残っていたら「ログインしない」で閉じる。閉じないと
+  /// その幕が画面全体を覆い、キャンバス上部バーのタイムラインへ移る
+  /// ボタンへのタップが幕に吸われてタイムラインが開かない。
+  /// 出ていなければ何もしない。
+  Future<void> dismissFirstLaunchLoginBonusInvite(
+    WidgetTester tester,
+  ) async {
+    final dialog = find.byKey(
+      const Key('loginBonusSignInInviteDialog'),
+      skipOffstage: false,
+    );
+    if (dialog.evaluate().isEmpty) return;
+    await tester.tap(find.byKey(const Key('loginBonusSignInInviteSkip')));
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
   testWidgets('exact export via real timeline toolbar tap', (tester) async {
     tester.view.physicalSize = const Size(960, 1707);
     tester.view.devicePixelRatio = 3;
@@ -136,6 +153,7 @@ void main() {
       await tester.tap(firstLaunch);
       await tester.pump(const Duration(milliseconds: 500));
     }
+    await dismissFirstLaunchLoginBonusInvite(tester);
 
     GoRouter.of(
       tester.element(find.byType(Scaffold).first),
@@ -171,6 +189,7 @@ void main() {
       tester.widget<CanvasIconButton>(timelineModeButton).onPressed,
       isNotNull,
     );
+    await dismissFirstLaunchLoginBonusInvite(tester);
     await tester.tap(timelineModeButton);
     await tester.pump(const Duration(milliseconds: 700));
     expect(

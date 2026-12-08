@@ -174,7 +174,7 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
                     Expanded(child: messageText(t['unknown'])),
                     IconButton(
                       tooltip: l10n.loginBonusRetry,
-                      onPressed: () => setState(() => _future = _load(_api!)),
+                      onPressed: () => setState(() { _future = _load(_api!); }),
                       icon: const Icon(Icons.refresh),
                     ),
                   ],
@@ -209,7 +209,7 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
                     title: t['title'],
                     action: IconButton(
                       tooltip: t['retry'],
-                      onPressed: () => setState(() => _future = _load(_api!)),
+                      onPressed: () => setState(() { _future = _load(_api!); }),
                       icon: const Icon(Icons.refresh),
                     ),
                   ),

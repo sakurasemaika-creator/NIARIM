@@ -4576,7 +4576,7 @@
   "irodoriProfileNotReady": "未创建",
   "irodoriExportButton": "导出固定语音配置文件（用于发布版）",
   "irodoriPickReferencesButton": "选择参考 WAV",
-  "irodoriSelectedSummary": "已选择：{count}/{max} 个文件 · 合计 {duration} / {maxSeconds} 秒",
+  "irodoriSelectedSummary": "已选择：{count}/{max} 个文件 · 合计 {duration} / {maxSeconds}秒",
   "@irodoriSelectedSummary": {
     "placeholders": {
       "count": {
@@ -4593,7 +4593,7 @@
       }
     }
   },
-  "irodoriDurationSeconds": "{seconds} 秒",
+  "irodoriDurationSeconds": "{seconds}秒",
   "@irodoriDurationSeconds": {
     "placeholders": {
       "seconds": {

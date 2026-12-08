@@ -176,6 +176,10 @@ void main() {
       '(key layerPanelSelectionLayer), pinned above every drawing layer\n',
     );
     debugPrint('SELECTION_LAYER_TIPS_CAPTURE_PASS');
+    // 影を戻すのはここで行う。addTearDown での復旧では遅い：テストの
+    // 不変条件チェック（debugAssertAllPaintingVarsUnset）はテスト本体の
+    // 終わり、tearDown より先に走るため、false のまま残ると失敗する。
+    debugDisableShadows = true;
     await tester.pumpWidget(const SizedBox());
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

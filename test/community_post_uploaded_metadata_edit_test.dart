@@ -86,7 +86,7 @@ Future<void> _pumpPostScreen(
       providers: [
         ChangeNotifierProvider(create: (_) => SettingsService()),
         ChangeNotifierProvider<GoogleAuthService>(create: (_) => _Auth()),
-        ChangeNotifierProvider(create: (_) => community),
+        ChangeNotifierProvider<CommunityService>.value(value: community),
       ],
       child: MaterialApp(
         locale: const Locale('ja'),

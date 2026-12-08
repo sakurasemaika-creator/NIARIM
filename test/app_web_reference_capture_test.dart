@@ -158,6 +158,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
+  /// 初回起動のログインボーナスのお誘い（チュートリアルのあとに出る
+  /// AlertDialog）が残っていたら「ログインしない」で閉じる。閉じないと
+  /// その幕が画面全体を覆い、キャンバスのボタンへのタップが幕に吸われて
+  /// 何も起きない（タイムラインへ移るボタン・ツールバーのボタンが押せず、
+  /// レイヤーパネルも開かない）。出ていなければ何もしない。
+  Future<void> dismissFirstLaunchLoginBonusInvite(
+    WidgetTester tester,
+  ) async {
+    final dialog = find.byKey(
+      const Key('loginBonusSignInInviteDialog'),
+      skipOffstage: false,
+    );
+    if (dialog.evaluate().isEmpty) return;
+    await tester.tap(
+      find.byKey(const Key('loginBonusSignInInviteSkip')),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
   Finder canvasToolbarButton(IconData icon) {
     final toolbar = find.byType(ToolbarWidget);
     return find.descendant(
@@ -197,6 +216,7 @@ void main() {
   }
 
   Future<void> tapCanvasToolbarIcon(WidgetTester tester, IconData icon) async {
+    await dismissFirstLaunchLoginBonusInvite(tester);
     await scrollCanvasToolbarToIcon(tester, icon);
     final target = canvasToolbarButton(icon);
     expect(target, findsOneWidget);
@@ -227,6 +247,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
       expectClean(tester, '初回案内を閉じる際に例外');
     }
+    await dismissFirstLaunchLoginBonusInvite(tester);
   }
 
   Future<(String, String)> createProjectAndOpenCanvas(
@@ -254,6 +275,7 @@ void main() {
   }
 
   Future<void> openTimelineFromCanvas(WidgetTester tester) async {
+    await dismissFirstLaunchLoginBonusInvite(tester);
     await tapReachable(
       tester,
       find.byIcon(Icons.movie_filter_outlined, skipOffstage: false),
