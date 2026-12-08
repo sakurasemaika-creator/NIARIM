@@ -89,6 +89,13 @@ beforeEach(async () => {
   vi.setSystemTime(T0);
   fake.items.clear();
   fake.calls.length = 0;
+  // Public-list endpoints now verify the owner's visibility preference from
+  // USER#.../META before and after paging. This test reads the owner's own
+  // list, so the account record must exist in the fake table.
+  fake.put({
+    pk: `USER#${me}`, sk: "META", itemType: "USER", niarimUserId: me,
+    bookmarksPublic: false,
+  });
   for (let n = 0; n < 40; n++) putWork(id(n));
   routes = await freshLambda();
 });
