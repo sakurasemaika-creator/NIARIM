@@ -141,6 +141,8 @@ jobs:
       NIARIM_REWARDED_AD_COUNTRY_DATA: ${{ vars.NIARIM_REWARDED_AD_COUNTRY_DATA }}
       NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN: ${{ vars.NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN }}
       NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN: ${{ vars.NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN }}
+      # Standard SecureString in Parameter Store; no credential value is stored in GitHub.
+      NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME: /niarim/admob/report-oauth
       NIARIM_REWARDED_AD_UNIT_TIERS: ${{ vars.NIARIM_REWARDED_AD_UNIT_TIERS }}
       NIARIM_REWARDED_AD_AUTO_RATES: ${{ vars.NIARIM_REWARDED_AD_AUTO_RATES }}
     permissions:
@@ -228,18 +230,40 @@ jobs:
               echo "NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN=$NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN" >> "$GITHUB_ENV"
             fi
           fi
-          if [[ -z "$NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN" ]] && \
+          if [[ -z "$NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME" && -z "$NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN" ]] && \
             jq -e '.REWARDED_AD_REPORTING_ENABLED == "true"' "$RUNNER_TEMP/niarim-live-env.json" >/dev/null; then
-            NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN="$(
+            live_parameter_name="$(
               "$reader" --function-name niarim-reward-ad-revenue \
-                --query 'Environment.Variables.ADMOB_REPORT_OAUTH_SECRET_ARN' --output text || true
+                --query 'Environment.Variables.ADMOB_REPORT_OAUTH_PARAMETER_NAME' --output text || true
             )"
-            if [[ "$NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN" =~ ^arn:aws:secretsmanager:ap-northeast-1:368601349794:secret:[A-Za-z0-9/_+=.@-]+$ ]]; then
-              export NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN
-              printf 'NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN=%s\n' "$NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN" >> "$GITHUB_ENV"
+            if [[ "$live_parameter_name" =~ ^/niarim/[A-Za-z0-9/_+=.@-]+$ ]]; then
+              NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME="$live_parameter_name"
+              export NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME
+              printf 'NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME=%s\n' "$NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME" >> "$GITHUB_ENV"
             else
-              unset NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN
+              NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN="$(
+                "$reader" --function-name niarim-reward-ad-revenue \
+                  --query 'Environment.Variables.ADMOB_REPORT_OAUTH_SECRET_ARN' --output text || true
+              )"
+              if [[ "$NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN" =~ ^arn:aws:secretsmanager:ap-northeast-1:368601349794:secret:[A-Za-z0-9/_+=.@-]+$ ]]; then
+                export NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN
+                printf 'NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN=%s\n' "$NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN" >> "$GITHUB_ENV"
+              else
+                unset NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN
+              fi
             fi
+          fi
+          if [[ -n "$NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME" ]]; then
+            parameter_type="$(aws ssm get-parameter \
+              --name "$NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME" \
+              --query 'Parameter.Type' --output text)"
+            if [[ "$parameter_type" != "SecureString" ]]; then
+              echo "::error::AdMob report OAuth Parameter Store value must be SecureString."
+              exit 1
+            fi
+            # The SSM source is preferred; never pass both sources to CDK.
+            NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN=""
+            printf 'NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN=\n' >> "$GITHUB_ENV"
           fi
           if [[ -z "$NIARIM_REWARDED_AD_AUTO_RATES" ]] && \
             jq -e '.REWARDED_AD_AUTO_RATES_ENABLED == "true"' "$RUNNER_TEMP/niarim-live-env.json" >/dev/null; then
@@ -262,7 +286,9 @@ jobs:
           elif [[ "$NIARIM_REWARDED_AD_COUNTRY_DATA" == 'true' ]]; then
             regional_args+=( -c "rewardedAdCountryDataDirectory=$RUNNER_TEMP/reward-country-layer" )
           fi
-          if [[ -n "$NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN" ]]; then
+          if [[ -n "$NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME" ]]; then
+            regional_args+=( -c "admobReportOAuthParameterName=$NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME" )
+          elif [[ -n "$NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN" ]]; then
             regional_args+=( -c "admobReportOAuthSecretArn=$NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN" )
           fi
           if [[ -n "$NIARIM_REWARDED_AD_UNIT_TIERS" ]]; then
