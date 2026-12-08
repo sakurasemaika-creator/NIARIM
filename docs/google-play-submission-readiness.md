@@ -134,3 +134,22 @@ The repository now includes .app-review-readiness.json using the pinned scanner'
 Repository-side Google Play preflight documentation reflects the 2026-12-08 login-session boundary, exported-only posting, organization-account testing rule, completed license-tester billing tests, and the current legal-consent gate version. The latest inspected release-basics validator passed 27/27 on commit `c2965d05` (run 48008140682). The source-level scanner triage and targeted guard checks are maintained in `docs/google-play-scan-triage.md` and `scripts/verify_google_play_release_basics.py`.
 
 This status is deliberately limited to source, automated checks, and repository documentation. It does not convert account-specific Play Console declarations or live release observations into code-complete claims. When repository code or SDK dependencies change, rerun the workflow and update the evidence against the new commit.
+
+## Child Safety Standards preparation (2026-12-08)
+
+Google's current Child Safety Standards guidance lists externally published CSAE standards, an in-app feedback mechanism, appropriate CSAM action, compliance with applicable child-safety law, and a designated point of contact. The policy applies to Social and Dating category apps, as well as the specified anonymous/random chat apps. NIARIM's primary product is an animation-creation app with a public UGC community; verify the actual Play Console category rather than assuming either applicability or exemption.
+
+- [x] The app's Terms of Use Article 3 prohibits child sexual exploitation/abuse content and sexual depictions or solicitation of children in all seven app locales.
+- [x] The app has in-app work reporting and user reporting; authenticated users can block creators and manage blocked users.
+- [x] Existing moderation provides an admin queue, temporary work hiding, account posting suspension, and a `child_safety` triage category.
+- [x] A seven-language public standards page has been added to `NIARIM-web/dev_branch`: https://niarim.miranima-studio.com/child-safety/
+- [x] A repository-side incident response runbook has been added at `docs/google-play-child-safety-runbook.md`.
+- [ ] Deploy the website change and verify the public URL returns HTTP 200 from an unauthenticated session in multiple regions/languages.
+- [ ] Confirm the app category and complete the Child Safety Standards declaration if the category or feature scope triggers it.
+- [ ] Designate a **specific individual** who can discuss CSAM prevention/enforcement and take action; enter that person's name and contact information in Play Console. The public support mailbox (`support@miranima-studio.com`) is not, by itself, the individual designation.
+- [ ] Establish and test the monitoring/backup rota for the child-safety inbox and moderation queue. Do not claim 24/7 monitoring or an SLA until it actually exists.
+- [ ] On the release candidate, verify in-app report/block controls, access to the public standards page, and the moderation actions with a test account.
+
+Important implementation limitation: the existing ordinary work auto-hide rule waits for reports from three distinct accounts. Child-safety cases must not wait for that threshold; the runbook requires a moderator to prioritize a credible report and hide the relevant Work Plaza listing manually. The current system does not provide a dedicated 24/7 CSAE alert lane. Do not describe the Muse triage helper as automatic detection or a substitute for human review.
+
+This section is source/repository preparation only. It is not a Play Console self-certification and does not attest that the public deployment, named point of contact, or release-device checks are complete.
