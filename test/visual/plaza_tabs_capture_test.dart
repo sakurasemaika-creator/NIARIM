@@ -21,7 +21,18 @@
 // - <lang>-vertical.png：縦画面モード（縦画面の作品を全画面で送る画面）を
 //   360×760 logical at 2x（720×1520）で撮る。
 // 合計49枚。
+//
+// 2026-12-08 追加（所有者の指示）：detail・vertical の再生欄が
+// 「YouTube動画が連携されていません」の空の領域になっていたため、
+// 見本作品にポスター絵を持たせて撮り直す。詳細・縦画面の再生欄は
+// 作品IDをYouTube動画IDとしてプレーヤーを出す経路しか無く、
+// thumbnailUrl は一覧の表紙にしか使われない。そのため見本作品のIDを
+// 動画IDの形（11文字）にし、テスト用の差し替え口
+// CommunityYoutubePlayer.debugPlayerBuilder で、再生欄に作品の
+// ポスター絵（夜の列車・風車・灯台をコードで描く）を出す。
+// thumbnailUrl は空のままなので、タブ一覧の見た目は変わらない。
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -30,12 +41,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/models/community_work.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/community/community_screen.dart';
 import 'package:niarim/screens/community/community_work_detail_screen.dart';
 import 'package:niarim/screens/community/widgets/community_shorts_viewer.dart';
 import 'package:niarim/screens/community/widgets/community_ranking_work_list.dart';
 import 'package:niarim/screens/community/widgets/community_work_card.dart';
+import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,6 +81,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('capture every plaza tab in all seven languages', (tester) async {
+    // 詳細・縦画面の再生欄に、作品のポスター絵を出す（冒頭の説明参照）。
+    CommunityYoutubePlayer.debugPlayerBuilder = _posterSurface;
+    addTearDown(() => CommunityYoutubePlayer.debugPlayerBuilder = null);
     final temp = Directory.systemTemp.createTempSync('niarim_plaza_tabs_');
     const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -115,6 +131,12 @@ void main() {
 
       final context = tester.element(find.byType(CommunityScreen));
       final community = context.read<CommunityService>();
+      // 見本作品のIDを動画IDの形に替える（冒頭の説明参照）。並び・題名・
+      // 作者・統計はそのままなので、タブ一覧の見た目は変わらない。
+      community.replaceWorksForTest([
+        for (final (index, work) in community.works.indexed)
+          _withPosterId(work, index),
+      ]);
       // フォロー中・ブックマークのタブが空にならないよう、見本作品の
       // 作者をフォローし、作品をブックマークしてから撮る。
       final sample = community.works.first;
@@ -231,6 +253,11 @@ void main() {
         findsOneWidget,
         reason: '${language.slug} detail shows the work detail screen',
       );
+      expect(
+        find.byKey(const Key('plazaCapturePoster')),
+        findsOneWidget,
+        reason: '${language.slug} detail shows the work poster',
+      );
       await capture('detail', size: '1520x720');
 
       // vertical（縦画面モード）：縦画面の作品を全画面で送る画面。広場の
@@ -250,6 +277,11 @@ void main() {
         findsOneWidget,
         reason: '${language.slug} vertical shows the vertical mode',
       );
+      expect(
+        find.byKey(const Key('plazaCapturePoster')),
+        findsWidgets,
+        reason: '${language.slug} vertical shows the work poster',
+      );
       await capture('vertical');
 
       debugPrint('PLAZA_TABS_CAPTURE ${language.slug} done');
@@ -260,4 +292,415 @@ void main() {
     debugPrint('PLAZA_TABS_CAPTURE_PASS');
     await tester.pumpWidget(const SizedBox());
   }, timeout: const Timeout(Duration(minutes: 8)));
+}
+
+/// 見本作品を、IDだけ動画IDの形（11文字）に替えた複製にする。
+/// 詳細・縦画面の再生欄は作品IDをYouTube動画IDとして扱い、形が
+/// 合わないと「連携されていません」の表示になるため。
+CommunityWork _withPosterId(CommunityWork work, int index) {
+  return CommunityWork(
+    id: 'niarim${index.toString().padLeft(5, '0')}',
+    title: work.title,
+    authorId: work.authorId,
+    authorName: work.authorName,
+    viewCount: work.viewCount,
+    likeCount: work.likeCount,
+    commentCount: work.commentCount,
+    bookmarkCount: work.bookmarkCount,
+    repostCount: work.repostCount,
+    postedAt: work.postedAt,
+    durationSeconds: work.durationSeconds,
+    thumbnailColorIndex: work.thumbnailColorIndex,
+    thumbnailUrl: work.thumbnailUrl,
+    projectFps: work.projectFps,
+    projectFrameCount: work.projectFrameCount,
+    projectWorkSeconds: work.projectWorkSeconds,
+    projectCreatedAt: work.projectCreatedAt,
+    projectCanvasWidth: work.projectCanvasWidth,
+    projectCanvasHeight: work.projectCanvasHeight,
+    tags: work.tags,
+    lockedTags: work.lockedTags,
+    isNiarimPublished: work.isNiarimPublished,
+    isUnavailable: work.isUnavailable,
+    isShort: work.isShort,
+    containsGenerativeAiImageOrVideo: work.containsGenerativeAiImageOrVideo,
+    youtubeMadeForKids: work.youtubeMadeForKids,
+    youtubeAgeRestricted: work.youtubeAgeRestricted,
+  );
+}
+
+/// 再生欄の差し替え表示：作品のポスター絵。実アプリではYouTubeの
+/// 動画が流れる場所で、キャプチャでは外部ネットワークに頼らず
+/// コードで描いた絵（夜の列車・風車の丘・灯台）を作品ごとに替えて出す。
+Widget _posterSurface(BuildContext context, String videoId, bool playing) {
+  final index = int.tryParse(videoId.substring(6)) ?? 0;
+  return CustomPaint(
+    key: const Key('plazaCapturePoster'),
+    painter: _PosterPainter(index % 3),
+    size: Size.infinite,
+  );
+}
+
+class _PosterPainter extends CustomPainter {
+  const _PosterPainter(this.variant);
+
+  final int variant;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (variant) {
+      case 0:
+        _nightTrain(canvas, size);
+      case 1:
+        _windmill(canvas, size);
+      default:
+        _lighthouse(canvas, size);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PosterPainter oldDelegate) =>
+      oldDelegate.variant != variant;
+
+  void _sky(Canvas canvas, Size size, List<Color> colors) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors,
+        ).createShader(rect),
+    );
+  }
+
+  /// 決定的な疑似乱数（0..1）。星や花の散らしに使う。
+  double _rand(int seed) {
+    final value = math.sin(seed * 127.1) * 43758.5453;
+    return value - value.floorToDouble();
+  }
+
+  void _hill(
+    Canvas canvas,
+    Size size,
+    Color color,
+    double baseY,
+    double rise,
+    double phase,
+  ) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(0, h)
+      ..lineTo(0, baseY)
+      ..quadraticBezierTo(w * 0.3, baseY - rise, w * (0.55 + phase), baseY)
+      ..quadraticBezierTo(w * 0.8, baseY + rise * 0.6, w, baseY - rise * 0.4)
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  void _nightTrain(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    _sky(canvas, size, const [
+      Color(0xFF16224F),
+      Color(0xFF2E3E7E),
+      Color(0xFF6E5F9E),
+    ]);
+    // 星。
+    final star = Paint()..color = Colors.white.withValues(alpha: 0.85);
+    for (var i = 0; i < 90; i++) {
+      final x = _rand(i + 1) * w;
+      final y = _rand(i + 101) * h * 0.55;
+      canvas.drawCircle(Offset(x, y), 0.8 + _rand(i + 201) * 1.4, star);
+    }
+    // 三日月。
+    final moon = Offset(w * 0.8, h * 0.18);
+    final moonR = math.min(w, h) * 0.07;
+    canvas.drawCircle(moon, moonR, Paint()..color = const Color(0xFFF6E7B8));
+    canvas.drawCircle(
+      moon.translate(moonR * 0.45, -moonR * 0.25),
+      moonR * 0.85,
+      Paint()..color = const Color(0xFF1D2A5C),
+    );
+    _hill(canvas, size, const Color(0xFF24315E), h * 0.62, h * 0.1, 0);
+    // 川。
+    final riverTop = h * 0.8;
+    canvas.drawRect(
+      Rect.fromLTRB(0, riverTop, w, h),
+      Paint()..color = const Color(0xFF1B2B4A),
+    );
+    final ripple = Paint()
+      ..color = const Color(0xFFBFD4FF).withValues(alpha: 0.35)
+      ..strokeWidth = 1.6;
+    for (var i = 0; i < 26; i++) {
+      final x = _rand(i + 301) * w;
+      final y = riverTop + _rand(i + 401) * (h - riverTop) * 0.85;
+      final len = w * (0.02 + _rand(i + 501) * 0.05);
+      canvas.drawLine(Offset(x, y), Offset(x + len, y), ripple);
+    }
+    // 石橋：橋げたのアーチと橋床。
+    final deckY = h * 0.68;
+    final stone = Paint()..color = const Color(0xFF3A4468);
+    canvas.drawRect(Rect.fromLTRB(0, deckY, w, deckY + h * 0.035), stone);
+    for (var i = 0; i < 5; i++) {
+      final x = w * (0.08 + i * 0.21);
+      canvas.drawRect(
+        Rect.fromLTRB(x, deckY, x + w * 0.045, riverTop + h * 0.04),
+        stone,
+      );
+    }
+    // 列車：機関車と客車、窓の明かり、煙。
+    final trainH = h * 0.075;
+    final carW = w * 0.13;
+    final body = Paint()..color = const Color(0xFF141C33);
+    final window = Paint()..color = const Color(0xFFFFD97A);
+    final startX = w * 0.16;
+    for (var car = 0; car < 4; car++) {
+      final x = startX + car * (carW + w * 0.012);
+      final top = deckY - trainH;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(x, top, x + carW, deckY),
+          Radius.circular(trainH * 0.18),
+        ),
+        body,
+      );
+      for (var win = 0; win < 4; win++) {
+        final wx = x + carW * (0.12 + win * 0.22);
+        canvas.drawRect(
+          Rect.fromLTRB(
+            wx,
+            top + trainH * 0.28,
+            wx + carW * 0.13,
+            top + trainH * 0.62,
+          ),
+          window,
+        );
+      }
+    }
+    final smoke = Paint()..color = Colors.white.withValues(alpha: 0.5);
+    for (var i = 0; i < 5; i++) {
+      canvas.drawCircle(
+        Offset(
+          startX + carW * 0.85 + i * w * 0.028,
+          deckY - trainH - h * (0.03 + i * 0.022),
+        ),
+        trainH * (0.22 + i * 0.09),
+        smoke,
+      );
+    }
+    _hill(canvas, size, const Color(0xFF131E3D), h * 0.94, h * 0.05, 0.08);
+  }
+
+  void _windmill(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    _sky(canvas, size, const [
+      Color(0xFFFFF3D6),
+      Color(0xFFFFD9A0),
+      Color(0xFFFFC08A),
+    ]);
+    // 太陽と雲。
+    canvas.drawCircle(
+      Offset(w * 0.18, h * 0.2),
+      math.min(w, h) * 0.08,
+      Paint()..color = const Color(0xFFFFDF8E),
+    );
+    final cloud = Paint()..color = Colors.white.withValues(alpha: 0.75);
+    for (final (cx, cy, s) in [
+      (0.55, 0.16, 1.0),
+      (0.82, 0.3, 0.7),
+      (0.3, 0.38, 0.55),
+    ]) {
+      for (var i = 0; i < 3; i++) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(w * cx + (i - 1) * w * 0.05 * s, h * cy),
+            width: w * 0.16 * s,
+            height: h * 0.055 * s,
+          ),
+          cloud,
+        );
+      }
+    }
+    _hill(canvas, size, const Color(0xFF8FBC7A), h * 0.6, h * 0.12, 0);
+    _hill(canvas, size, const Color(0xFF5E9464), h * 0.74, h * 0.1, 0.06);
+    // 風車。
+    final base = Offset(w * 0.66, h * 0.72);
+    final towerH = h * 0.34;
+    final towerW = w * 0.075;
+    final tower = Path()
+      ..moveTo(base.dx - towerW, base.dy)
+      ..lineTo(base.dx - towerW * 0.55, base.dy - towerH)
+      ..lineTo(base.dx + towerW * 0.55, base.dy - towerH)
+      ..lineTo(base.dx + towerW, base.dy)
+      ..close();
+    canvas.drawPath(tower, Paint()..color = const Color(0xFFFFF8EC));
+    final roof = Path()
+      ..moveTo(base.dx - towerW * 0.75, base.dy - towerH)
+      ..lineTo(base.dx, base.dy - towerH - h * 0.07)
+      ..lineTo(base.dx + towerW * 0.75, base.dy - towerH)
+      ..close();
+    canvas.drawPath(roof, Paint()..color = const Color(0xFFC96F4A));
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: Offset(base.dx, base.dy - h * 0.045),
+        width: towerW * 0.7,
+        height: h * 0.09,
+      ),
+      Paint()..color = const Color(0xFF8A5A3B),
+    );
+    final hub = Offset(base.dx, base.dy - towerH - h * 0.015);
+    final bladeLen = math.min(w, h) * 0.21;
+    final blade = Paint()
+      ..color = const Color(0xFFFFF8EC)
+      ..strokeWidth = math.min(w, h) * 0.016
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 4; i++) {
+      final angle = math.pi / 4 + i * math.pi / 2;
+      canvas.drawLine(
+        hub,
+        hub + Offset(math.cos(angle), math.sin(angle)) * bladeLen,
+        blade,
+      );
+    }
+    canvas.drawCircle(
+      hub,
+      math.min(w, h) * 0.018,
+      Paint()..color = const Color(0xFF8A5A3B),
+    );
+    _hill(canvas, size, const Color(0xFF3E6B4F), h * 0.9, h * 0.06, -0.04);
+    // 花。
+    const flowerColors = [
+      Color(0xFFFF8FA3),
+      Color(0xFFFFFFFF),
+      Color(0xFFFFD97A),
+    ];
+    for (var i = 0; i < 70; i++) {
+      final x = _rand(i + 601) * w;
+      final y = h * (0.8 + _rand(i + 701) * 0.18);
+      canvas.drawCircle(
+        Offset(x, y),
+        1.6 + _rand(i + 801) * 2.2,
+        Paint()..color = flowerColors[i % flowerColors.length],
+      );
+    }
+  }
+
+  void _lighthouse(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    _sky(canvas, size, const [
+      Color(0xFFBFE3F0),
+      Color(0xFFE8F6F9),
+      Color(0xFFFFE8C9),
+    ]);
+    canvas.drawCircle(
+      Offset(w * 0.84, h * 0.16),
+      math.min(w, h) * 0.065,
+      Paint()..color = const Color(0xFFFFDF8E),
+    );
+    final cloud = Paint()..color = Colors.white.withValues(alpha: 0.8);
+    for (final (cx, cy, s) in [(0.3, 0.18, 1.0), (0.62, 0.32, 0.65)]) {
+      for (var i = 0; i < 3; i++) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(w * cx + (i - 1) * w * 0.05 * s, h * cy),
+            width: w * 0.17 * s,
+            height: h * 0.05 * s,
+          ),
+          cloud,
+        );
+      }
+    }
+    // 海。
+    final seaTop = h * 0.58;
+    final seaRect = Rect.fromLTRB(0, seaTop, w, h);
+    canvas.drawRect(
+      seaRect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF5FA8B8), Color(0xFF2E6E8E)],
+        ).createShader(seaRect),
+    );
+    final wave = Paint()
+      ..color = Colors.white.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+    for (var i = 0; i < 22; i++) {
+      final x = _rand(i + 901) * w;
+      final y = seaTop + _rand(i + 1001) * (h - seaTop) * 0.9;
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: Offset(x, y),
+          width: w * 0.07,
+          height: h * 0.02,
+        ),
+        math.pi,
+        math.pi,
+        false,
+        wave,
+      );
+    }
+    // 岩と灯台。
+    final rockBase = Offset(w * 0.24, seaTop + h * 0.1);
+    final rock = Path()
+      ..moveTo(rockBase.dx - w * 0.14, rockBase.dy)
+      ..lineTo(rockBase.dx - w * 0.05, rockBase.dy - h * 0.09)
+      ..lineTo(rockBase.dx + w * 0.06, rockBase.dy - h * 0.09)
+      ..lineTo(rockBase.dx + w * 0.15, rockBase.dy)
+      ..close();
+    canvas.drawPath(rock, Paint()..color = const Color(0xFF6B7280));
+    final towerTop = rockBase.dy - h * 0.42;
+    final towerW = w * 0.045;
+    for (var i = 0; i < 4; i++) {
+      final y0 = towerTop + i * h * 0.0825;
+      canvas.drawRect(
+        Rect.fromLTRB(
+          rockBase.dx - towerW,
+          y0,
+          rockBase.dx + towerW,
+          y0 + h * 0.0825,
+        ),
+        Paint()
+          ..color = i.isEven
+              ? const Color(0xFFE4572E)
+              : const Color(0xFFFFF8EC),
+      );
+    }
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: Offset(rockBase.dx, towerTop - h * 0.03),
+        width: towerW * 1.5,
+        height: h * 0.06,
+      ),
+      Paint()..color = const Color(0xFFFFD97A),
+    );
+    final cap = Path()
+      ..moveTo(rockBase.dx - towerW * 1.1, towerTop - h * 0.06)
+      ..lineTo(rockBase.dx, towerTop - h * 0.12)
+      ..lineTo(rockBase.dx + towerW * 1.1, towerTop - h * 0.06)
+      ..close();
+    canvas.drawPath(cap, Paint()..color = const Color(0xFF374151));
+    // 帆船。
+    final boat = Offset(w * 0.68, seaTop + h * 0.16);
+    final sail = Path()
+      ..moveTo(boat.dx, boat.dy - h * 0.16)
+      ..lineTo(boat.dx, boat.dy)
+      ..lineTo(boat.dx + w * 0.09, boat.dy)
+      ..close();
+    canvas.drawPath(sail, Paint()..color = Colors.white);
+    final hull = Path()
+      ..moveTo(boat.dx - w * 0.06, boat.dy + h * 0.012)
+      ..lineTo(boat.dx + w * 0.11, boat.dy + h * 0.012)
+      ..lineTo(boat.dx + w * 0.07, boat.dy + h * 0.05)
+      ..lineTo(boat.dx - w * 0.03, boat.dy + h * 0.05)
+      ..close();
+    canvas.drawPath(hull, Paint()..color = const Color(0xFF8A5A3B));
+  }
 }
