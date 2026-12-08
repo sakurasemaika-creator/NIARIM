@@ -191,22 +191,26 @@ void main() {
         }
         // 上部バーの続きの帯（選択中の操作・貼り付け）も。帯の色は端まで。
         await m.show(HomeView.projects);
-        final cards = find
-            .descendant(
-              of: find.byType(ProjectListWidget),
-              matching: find.byWidgetPredicate(
-                (widget) => switch (widget) {
-                  ListTile(:final onLongPress) => onLongPress != null,
-                  // 作品のカード（ダブルタップでキャンバスを開く）。
-                  RawGestureDetector(:final gestures) => gestures.containsKey(
-                    CollectionCardDoubleTapRecognizer,
-                  ),
-                  _ => false,
-                },
+        final cards = find.descendant(
+          of: find.byType(ProjectListWidget),
+          matching: find.byWidgetPredicate(
+            (widget) => switch (widget) {
+              ListTile(:final onLongPress) => onLongPress != null,
+              // 作品のカード（ダブルタップでキャンバスを開く）。
+              RawGestureDetector(:final gestures) => gestures.containsKey(
+                CollectionCardDoubleTapRecognizer,
               ),
-            )
-            .hitTestable();
+              _ => false,
+            },
+          ),
+        );
         expect(cards, findsWidgets);
+        // 横向きの低い画面（844x390）では、一覧の見える高さが141pxほどしか
+        // なく、最初のカード行の中心が見出し56＋余白8＋カード169.6の半分で
+        // 約149pxと、折り返しの少し下に来る。カードの上部は見えているが、
+        // 中心で押せるかをみる hitTestable() には掛からない。長押しの前に
+        // 見える所へ送り出す。
+        await tester.ensureVisible(cards.first);
         await tester.longPress(cards.first);
         await m.frames(4);
         expect(find.byType(HomeSelectionToolbar), findsOneWidget);
