@@ -1321,6 +1321,10 @@ class _ShortsActions extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // 欄を開くと下部2行目（投稿者・フォロー）が欄に
+                      // 置き換わるので、フォローはこの行に残す。操作は
+                      // 開いている欄に触れない（所有者の指定、2026-12-01）。
+                      if (layout == _ShortsActionsLayout.row) ?followItem,
                       bookmarkItem,
                       repostItem,
                       commentsItem,

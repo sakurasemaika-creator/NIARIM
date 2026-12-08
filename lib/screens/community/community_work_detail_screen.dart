@@ -100,11 +100,73 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   String? _ownerOnlyAccountId;
   final _playerHandle = CommunityPlayerHandle();
 
-  // Keep the detail player inside the page's scrollable content. A vertical
-  // drag recognizer here competes with SingleChildScrollView and can make the
-  // page appear pinned when the gesture starts on the video. Mini-player
-  // behavior remains available from the plaza's existing floating preview;
-  // the detail player itself does not intercept page scrolling.
+  /// 下へ送り始めた所（画面の座標と時刻）。離したときにミニへ送るか決める。
+  Offset? _swipeDownFrom;
+  DateTime? _swipeDownAt;
+  bool _minimizing = false;
+
+  /// 横画面の作品の再生欄を上から下へ送ると、浮かぶプレビュー（作品の一覧で
+  /// 作品を1回押すと開く小さなウィンドウ）へ小さくして、詳細の画面を閉じる
+  /// （所有者の指定、2026-12-01）。同じ再生位置から続け、止めていたなら
+  /// 止めたまま。プレーヤーの上には何も重ねない（YouTubeの決まり）。
+  /// 縦のドラッグ認識ではページのスクロールと競合して動画からスクロール
+  /// できなくなるので、認識には参加せず指の動きだけを見る：上へ送れば
+  /// ページがスクロールし、下へ十分送って離したときだけミニへ送る。
+  /// キッズ向けの作品はミニプレイヤーへ送らない（YouTubeのミニプレイヤー
+  /// 制限の趣旨に合わせる）。詳細画面のまま再生させる。
+  /// 見る人がブロックした作者の作品を見るだけで開いているときも送らない
+  /// （ミニプレイヤーは作品広場を出ても残り、一時的な表示より長く続く）。
+  Widget _swipeDownToMiniPlayer(
+    CommunityWork work,
+    Widget player, {
+    required bool readOnly,
+  }) {
+    if (readOnly || work.isShort || work.youtubeMadeForKids) return player;
+    return Listener(
+      key: const Key('communityDetailSwipeToMini'),
+      onPointerDown: (event) {
+        _swipeDownFrom = event.position;
+        _swipeDownAt = DateTime.now();
+      },
+      onPointerUp: (event) {
+        final from = _swipeDownFrom;
+        final at = _swipeDownAt;
+        _swipeDownFrom = null;
+        _swipeDownAt = null;
+        if (from == null || at == null) return;
+        final dy = event.position.dy - from.dy;
+        final seconds = DateTime.now().difference(at).inMilliseconds / 1000.0;
+        final velocity = seconds > 0 ? dy / seconds : 0.0;
+        if (dy > 72 || (dy > 0 && velocity > 700)) {
+          _minimizeToMiniPlayer(work);
+        }
+      },
+      onPointerCancel: (_) {
+        _swipeDownFrom = null;
+        _swipeDownAt = null;
+      },
+      child: player,
+    );
+  }
+
+  Future<void> _minimizeToMiniPlayer(CommunityWork work) async {
+    if (_minimizing) return;
+    _minimizing = true;
+    final at = await _playerHandle.position();
+    if (!mounted) return;
+    context.read<CommunityPreviewService>().show(
+      work,
+      startSeconds: at?.seconds,
+      playing: at?.playing ?? true,
+    );
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      GoRouter.maybeOf(context)?.go('/community');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -894,32 +956,36 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           if (_playbackStatus == CommunityPlaybackStatus.available)
             work.youtubeAgeRestricted
                 ? _ageRestrictedWatchButton(work, previewHeight)
-                : CommunityYoutubePlayer(
-                    key: ValueKey('communityDetailYoutube-${work.id}'),
-                    videoId: work.id,
-                    playing: false,
-                    detailPreviewHeight: previewHeight,
-                    handle: _playerHandle,
-                    validatePlayback: () async {
-                      final result = await context
-                          .read<CommunityService>()
-                          .playbackStatus(work.id);
-                      final status = result.status;
-                      if (mounted && widget.workId == work.id) {
-                        setState(() {
-                          if (status != CommunityPlaybackStatus.available) {
-                            _playbackStatus = status;
-                          }
-                          _ownerOnlyWork = _applyFreshPlayback(
-                            _ownerOnlyWork,
-                            result,
-                          );
-                        });
-                      }
-                      return mounted &&
-                          widget.workId == work.id &&
-                          status == CommunityPlaybackStatus.available;
-                    },
+                : _swipeDownToMiniPlayer(
+                    work,
+                    readOnly: readOnlyBlocked,
+                    CommunityYoutubePlayer(
+                      key: ValueKey('communityDetailYoutube-${work.id}'),
+                      videoId: work.id,
+                      playing: false,
+                      detailPreviewHeight: previewHeight,
+                      handle: _playerHandle,
+                      validatePlayback: () async {
+                        final result = await context
+                            .read<CommunityService>()
+                            .playbackStatus(work.id);
+                        final status = result.status;
+                        if (mounted && widget.workId == work.id) {
+                          setState(() {
+                            if (status != CommunityPlaybackStatus.available) {
+                              _playbackStatus = status;
+                            }
+                            _ownerOnlyWork = _applyFreshPlayback(
+                              _ownerOnlyWork,
+                              result,
+                            );
+                          });
+                        }
+                        return mounted &&
+                            widget.workId == work.id &&
+                            status == CommunityPlaybackStatus.available;
+                      },
+                    ),
                   )
           else if (isOwner &&
               _playbackStatus != CommunityPlaybackStatus.checking &&

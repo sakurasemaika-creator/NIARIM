@@ -252,9 +252,10 @@ void main() {
     final box = source.indexOf(
       'child: ColoredBox(color: Colors.black, child: player)',
     );
-    // The action column and the caption/panel are laid out in Rows and
+    // The actions (rail beside, bottom rows below) and the caption/panel
+    // are laid out in Rows and
     // Columns next to the player's box, never as its children.
-    final rail = source.indexOf('final rail = _ShortsRail(');
+    final rail = source.indexOf('actions(_ShortsActionsLayout.rail)');
     final caption = source.indexOf('_ShortsCaption(work: work');
     final besideRow = source.indexOf('videoBox(videoWidth),', box);
     expect(player, greaterThanOrEqualTo(0));

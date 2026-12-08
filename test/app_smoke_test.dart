@@ -1827,10 +1827,10 @@ void main() {
       findsOneWidget,
     );
 
-    // 閉じるボタンでコミュニティ画面へ戻れる。
+    // 終了の左矢印（下部3行目の左端）でコミュニティ画面へ戻れる。
     final closeFinder = find.descendant(
       of: find.byType(CommunityShortsScreen),
-      matching: find.byIcon(Icons.close),
+      matching: find.byKey(const Key('communityShortsClose')),
     );
     expect(closeFinder, findsOneWidget);
     await tester.tap(closeFinder);
@@ -1938,12 +1938,22 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(ModalRoute.of(tester.element(shorts))?.isCurrent, isTrue);
-    final filterTag = find.descendant(
-      of: shorts,
-      matching: find.widgetWithText(ActionChip, '#$newTag'),
+    // タグは下部に常時出さず概要欄の中に置く（所有者の指定、2026-12-08）。
+    // 概要欄を開き、その中のタグから「このタグで探す」を選ぶ。
+    await tester.tap(
+      find
+          .descendant(
+            of: shorts,
+            matching: find.byKey(const Key('communityShortsAbout')),
+          )
+          .hitTestable(),
     );
-    await tester.ensureVisible(filterTag);
-    await tester.tap(filterTag);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(newTagChip);
+    await tester.pumpAndSettle();
+    await tester.tap(newTagChip);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('communityTagSearch')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'タグタップでの絞り込みで例外');
 
