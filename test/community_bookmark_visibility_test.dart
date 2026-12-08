@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:niarim/services/api/community_api.dart';
 import 'package:niarim/services/api/niarim_api_client.dart';
 import 'package:niarim/services/community_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, Object> work(String id, String author) => {
   'workId': id,
@@ -34,6 +35,7 @@ CommunityService serviceFor(MockClient client) => CommunityService(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('a public author's bookmark page is loaded into its profile list', () async {
     final requests = <http.Request>[];
