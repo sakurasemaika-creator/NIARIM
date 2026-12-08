@@ -140,7 +140,9 @@ void main() {
       final problems = <String>{};
       final errors = <String>[];
       final onError = FlutterError.onError;
-      FlutterError.onError = (d) => errors.add(d.exceptionAsString());
+      // 全文を残す。exceptionAsString() は1行目しか返さず、犯人の RenderFlex
+      // と制約が分からなくなるため。problems への追加は従来通り1行目で行う。
+      FlutterError.onError = (d) => errors.add(d.toString());
       try {
         for (final dock in [200.0, 280.0]) {
           for (final scale in [1.0, 2.0]) {
@@ -268,6 +270,8 @@ void main() {
             }
             for (final error in errors) {
               problems.add('$at ${error.split('\n').first}');
+              // 診断用：犯人の RenderFlex と制約を CI ログに残す。
+              debugPrint(error);
             }
             errors.clear();
             await tester.pumpWidget(const SizedBox.shrink());
