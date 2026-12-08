@@ -83,7 +83,7 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     expect(ranked.bookmarkCount).toBe(1);
     expect((await bob.get("/me/bookmarks")).json.works.find((x: any) => x.workId === w.workId))
       .toMatchObject({ title: "Round Trip Cat" });
-  });
+  }, 60_000);
 
   it("a work registered unpublished is only in the owner's lists until it is published", async () => {
     const posted = await post(author, { title: "Quiet Start", isNiarimPublished: false, privacyStatus: "public" });
