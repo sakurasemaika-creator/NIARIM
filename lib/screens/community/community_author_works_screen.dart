@@ -831,85 +831,84 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                               return false;
                             },
                             child: SingleChildScrollView(
-                            controller: _bookmarksScroll,
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            child: Column(
-                              children: [
-                                if (bookmarkedWorks.isEmpty &&
-                                    !bookmarksReading &&
-                                    bookmarksError == null)
-                                  Padding(
-                                    padding: const EdgeInsets.all(32),
-                                    child: Center(
-                                      // ブックマークはあるのに出せる作品が無い
-                                      // ときは「ありません」と言わない（まだ
-                                      // 読み込めていないか、今は公開されて
-                                      // いない、またはもう一方の側にある）。
-                                      child: Text(
-                                        side.other.apply(savedWorks).isNotEmpty
-                                            ? side.emptyLabel(l10n)
-                                            : savedWorks.isNotEmpty
-                                            ? l10n.communityNoWorksMessage
-                                            : bookmarkedIds.isEmpty
-                                            ? l10n.communityBookmarksEmptyMessage
-                                            : l10n.communityBookmarksHiddenMessage,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  )
-                                else if (bookmarkedWorks.isNotEmpty)
-                                  workGrid(_sortWorks(bookmarkedWorks)),
-                                if (bookmarksReading)
-                                  const Padding(
-                                    padding: EdgeInsets.all(16),
-                                    child: Center(
-                                      child: CircularProgressIndicator(),
-                                    ),
-                                  )
-                                else if (bookmarksError != null)
-                                  Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Column(
-                                      children: [
-                                        Text(
-                                          communityErrorText(
-                                            l10n,
-                                            bookmarksError,
-                                          ),
+                              controller: _bookmarksScroll,
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              child: Column(
+                                children: [
+                                  if (bookmarkedWorks.isEmpty &&
+                                      !bookmarksReading &&
+                                      bookmarksError == null)
+                                    Padding(
+                                      padding: const EdgeInsets.all(32),
+                                      child: Center(
+                                        // ブックマークはあるのに出せる作品が無い
+                                        // ときは「ありません」と言わない（まだ
+                                        // 読み込めていないか、今は公開されて
+                                        // いない、またはもう一方の側にある）。
+                                        child: Text(
+                                          side.other.apply(savedWorks).isNotEmpty
+                                              ? side.emptyLabel(l10n)
+                                              : savedWorks.isNotEmpty
+                                              ? l10n.communityNoWorksMessage
+                                              : bookmarkedIds.isEmpty
+                                              ? l10n.communityBookmarksEmptyMessage
+                                              : l10n.communityBookmarksHiddenMessage,
                                           textAlign: TextAlign.center,
                                         ),
-                                        TextButton(
-                                          key: const Key(
-                                            'communityAuthorBookmarksRetry',
+                                      ),
+                                    )
+                                  else if (bookmarkedWorks.isNotEmpty)
+                                    workGrid(_sortWorks(bookmarkedWorks)),
+                                  if (bookmarksReading)
+                                    const Padding(
+                                      padding: EdgeInsets.all(16),
+                                      child: Center(
+                                        child: CircularProgressIndicator(),
+                                      ),
+                                    )
+                                  else if (bookmarksError != null)
+                                    Padding(
+                                      padding: const EdgeInsets.all(16),
+                                      child: Column(
+                                        children: [
+                                          Text(
+                                            communityErrorText(
+                                              l10n,
+                                              bookmarksError,
+                                            ),
+                                            textAlign: TextAlign.center,
                                           ),
-                                          onPressed: _readBookmarks,
-                                          child: Text(l10n.communityRetry),
-                                        ),
-                                      ],
+                                          TextButton(
+                                            key: const Key(
+                                              'communityAuthorBookmarksRetry',
+                                            ),
+                                            onPressed: _readBookmarks,
+                                            child: Text(l10n.communityRetry),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  else if (communityService.hasMoreBookmarks &&
+                                      !bookmarksReading)
+                                    TextButton.icon(
+                                      key: const Key(
+                                        'communityAuthorBookmarksLoadNextPage',
+                                      ),
+                                      onPressed: _readBookmarks,
+                                      icon: const Icon(Icons.expand_more),
+                                      label: Text(
+                                        MaterialLocalizations.of(context)
+                                            .moreButtonTooltip,
+                                      ),
                                     ),
-                                  )
-                                else if (communityService.hasMoreBookmarks &&
-                                    !bookmarksReading)
-                                  TextButton.icon(
-                                    key: const Key(
-                                      'communityAuthorBookmarksLoadNextPage',
-                                    ),
-                                    onPressed: _readBookmarks,
-                                    icon: const Icon(Icons.expand_more),
-                                    label: Text(
-                                      MaterialLocalizations.of(context)
-                                          .moreButtonTooltip,
-                                    ),
-                                  ),
-                                if (side.other.apply(savedWorks).isNotEmpty &&
-                                    !bookmarksReading)
-                                  otherSideButton(),
-                              ],
-                            ),
+                                  if (side.other.apply(savedWorks).isNotEmpty &&
+                                      !bookmarksReading)
+                                    otherSideButton(),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                ],
+                        ),                ],
               ),
             ),
           ],
