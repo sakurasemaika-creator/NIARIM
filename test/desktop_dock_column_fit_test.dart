@@ -134,101 +134,106 @@ void main() {
     expect(off.bodyHeights.values.every((h) => h == 80), isTrue);
   });
 
-  test('minimum canvas width grows with a desktop viewport and has safe bounds', () {
-    expect(DesktopDockColumnFit.minimumCanvasWidth(600), closeTo(204, 0.001));
-    expect(DesktopDockColumnFit.minimumCanvasWidth(800), closeTo(272, 0.001));
-    expect(DesktopDockColumnFit.minimumCanvasWidth(1280), closeTo(435.2, 0.001));
-    expect(DesktopDockColumnFit.minimumCanvasWidth(1920), 640);
-    expect(DesktopDockColumnFit.minimumCanvasWidth(0), 160);
-    expect(DesktopDockColumnFit.minimumCanvasWidth(double.infinity), 160);
-  });
+  test(
+    'minimum canvas width grows with a desktop viewport and has safe bounds',
+    () {
+      expect(DesktopDockColumnFit.minimumCanvasWidth(600), closeTo(204, 0.001));
+      expect(DesktopDockColumnFit.minimumCanvasWidth(800), closeTo(272, 0.001));
+      expect(
+        DesktopDockColumnFit.minimumCanvasWidth(1280),
+        closeTo(435.2, 0.001),
+      );
+      expect(DesktopDockColumnFit.minimumCanvasWidth(1920), 640);
+      expect(DesktopDockColumnFit.minimumCanvasWidth(0), 160);
+      expect(DesktopDockColumnFit.minimumCanvasWidth(double.infinity), 160);
+    },
+  );
 
-  test('each entire dock column shares a width and leaves responsive canvas space', () {
-    final canvasAt900 = DesktopDockColumnFit.minimumCanvasWidth(900);
-    final widths = DesktopDockColumnFit.columnWidths(
-      availableWidth: 900,
-      leftDesired: 480,
-      rightDesired: 480,
-      leftVisible: true,
-      rightVisible: true,
-    );
-    expect(widths.left, closeTo(widths.right, 0.001));
-    expect(
-      widths.left + widths.right + 60 + canvasAt900 + 36,
-      lessThanOrEqualTo(900.001),
-    );
-    expect(
-      900 - widths.left - widths.right - 60 - 36,
-      greaterThanOrEqualTo(canvasAt900 - 0.001),
-    );
+  test(
+    'each entire dock column shares a width and leaves responsive canvas space',
+    () {
+      final canvasAt900 = DesktopDockColumnFit.minimumCanvasWidth(900);
+      final widths = DesktopDockColumnFit.columnWidths(
+        availableWidth: 900,
+        leftDesired: 480,
+        rightDesired: 480,
+        leftVisible: true,
+        rightVisible: true,
+      );
+      expect(widths.left, closeTo(widths.right, 0.001));
+      expect(
+        widths.left + widths.right + 60 + canvasAt900 + 36,
+        lessThanOrEqualTo(900.001),
+      );
+      expect(
+        900 - widths.left - widths.right - 60 - 36,
+        greaterThanOrEqualTo(canvasAt900 - 0.001),
+      );
 
-    final folded = DesktopDockColumnFit.columnWidths(
-      availableWidth: 700,
-      leftDesired: 52,
-      rightDesired: 480,
-      leftVisible: true,
-      rightVisible: true,
-    );
-    expect(folded.left, 52);
-    expect(
-      folded.left +
-          folded.right +
-          60 +
-          DesktopDockColumnFit.minimumCanvasWidth(700) +
-          18,
-      lessThanOrEqualTo(700.001),
-    );
+      final folded = DesktopDockColumnFit.columnWidths(
+        availableWidth: 700,
+        leftDesired: 52,
+        rightDesired: 480,
+        leftVisible: true,
+        rightVisible: true,
+      );
+      expect(folded.left, 52);
+      expect(
+        folded.left +
+            folded.right +
+            60 +
+            DesktopDockColumnFit.minimumCanvasWidth(700) +
+            18,
+        lessThanOrEqualTo(700.001),
+      );
 
-    final at1200 = DesktopDockColumnFit.columnWidths(
-      availableWidth: 1200,
-      leftDesired: 350,
-      rightDesired: 420,
-      leftVisible: true,
-      rightVisible: true,
-    );
-    final availableAt1200 =
-        1200 - 60 - DesktopDockColumnFit.minimumCanvasWidth(1200) - 36;
-    expect(at1200.left, closeTo(350 * availableAt1200 / 770, 0.001));
-    expect(
-      1200 - at1200.left - at1200.right - 60 - 36,
-      greaterThanOrEqualTo(
-        DesktopDockColumnFit.minimumCanvasWidth(1200) - 0.001,
-      ),
-    );
+      final at1200 = DesktopDockColumnFit.columnWidths(
+        availableWidth: 1200,
+        leftDesired: 350,
+        rightDesired: 420,
+        leftVisible: true,
+        rightVisible: true,
+      );
+      final availableAt1200 =
+          1200 - 60 - DesktopDockColumnFit.minimumCanvasWidth(1200) - 36;
+      expect(at1200.left, closeTo(350 * availableAt1200 / 770, 0.001));
+      expect(
+        1200 - at1200.left - at1200.right - 60 - 36,
+        greaterThanOrEqualTo(
+          DesktopDockColumnFit.minimumCanvasWidth(1200) - 0.001,
+        ),
+      );
 
-    // Two fully expanded 480px docks may grow only until the PC canvas floor
-    // is reached; the saved preferred widths themselves are never mutated.
-    final maximumAt1280 = DesktopDockColumnFit.columnWidths(
-      availableWidth: 1280,
-      leftDesired: 480,
-      rightDesired: 480,
-      leftVisible: true,
-      rightVisible: true,
-    );
-    expect(maximumAt1280.left, closeTo(maximumAt1280.right, 0.001));
-    expect(
-      1280 -
-          maximumAt1280.left -
-          maximumAt1280.right -
-          60 -
-          36,
-      closeTo(DesktopDockColumnFit.minimumCanvasWidth(1280), 0.001),
-    );
+      // Two fully expanded 480px docks may grow only until the PC canvas floor
+      // is reached; the saved preferred widths themselves are never mutated.
+      final maximumAt1280 = DesktopDockColumnFit.columnWidths(
+        availableWidth: 1280,
+        leftDesired: 480,
+        rightDesired: 480,
+        leftVisible: true,
+        rightVisible: true,
+      );
+      expect(maximumAt1280.left, closeTo(maximumAt1280.right, 0.001));
+      expect(
+        1280 - maximumAt1280.left - maximumAt1280.right - 60 - 36,
+        closeTo(DesktopDockColumnFit.minimumCanvasWidth(1280), 0.001),
+      );
 
-    final maximumAt1920 = DesktopDockColumnFit.columnWidths(
-      availableWidth: 1920,
-      leftDesired: 480,
-      rightDesired: 480,
-      leftVisible: true,
-      rightVisible: true,
-    );
-    expect(maximumAt1920.left, 480);
-    expect(maximumAt1920.right, 480);
-    expect(
-      1920 - maximumAt1920.left - maximumAt1920.right - 60 - 36,
-      greaterThan(DesktopDockColumnFit.minimumCanvasWidth(1920)),
-    );
-  });
+      final maximumAt1920 = DesktopDockColumnFit.columnWidths(
+        availableWidth: 1920,
+        leftDesired: 480,
+        rightDesired: 480,
+        leftVisible: true,
+        rightVisible: true,
+      );
+      expect(maximumAt1920.left, 480);
+      expect(maximumAt1920.right, 480);
+      expect(
+        1920 - maximumAt1920.left - maximumAt1920.right - 60 - 36,
+        greaterThan(DesktopDockColumnFit.minimumCanvasWidth(1920)),
+      );
+    },
+  );
 
   test('windows fit vertically above frame strip when enough room', () {
     const panels = [
