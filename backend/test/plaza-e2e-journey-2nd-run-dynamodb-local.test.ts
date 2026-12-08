@@ -91,9 +91,9 @@ describe.skipIf(!endpoint)("Work Plaza full journey, second run (local stack)", 
     expect((await fan1.post(`/users/${author.id}/follow`)).json).toEqual({ following: true });
     expect((await plaza.call("GET", "/ranking/all")).json.works.find((x: any) => x.workId === w.workId).bookmarkCount).toBe(1);
     expect((await plaza.call("GET", `/ranking/visibility?ids=${w.workId}`)).json.visibility[w.workId]).toBe(true);
-    expect((await fan1.get(`/users/${fan1.id}/bookmarks`)).json.works.find((x: any) => x.workId === w.workId).title)
+    expect((await fan1.get("/me/bookmarks")).json.works.find((x: any) => x.workId === w.workId).title)
       .toBe("Second Dawn");
-    expect((await fan2.get(`/users/${fan1.id}/bookmarks`)).status).toBe(403);
+    expect((await fan2.get(`/users/${fan1.id}/bookmarks`)).status).toBe(404);
 
     // The posting mission pays 10 opals once.
     const before = (await author.get("/me/rewards")).json.balanceCoins as number;
@@ -229,12 +229,12 @@ describe.skipIf(!endpoint)("Work Plaza full journey, second run (local stack)", 
     const posted = await post(author, { title: "Blocked And Bookmarked" });
     await fan.post(`/works/${posted.workId}/bookmark`);
     expect((await author.post("/blocks", { blockedUserId: fan.id })).status).toBe(201);
-    const whileBlocked = (await fan.get(`/users/${fan.id}/bookmarks`)).json.works
+    const whileBlocked = (await fan.get("/me/bookmarks")).json.works
       .find((x: any) => x.workId === posted.workId);
     expect(whileBlocked).toMatchObject({ isUnavailable: true, title: "" });
     expect(hiddenEverywhere(await presence(plaza, { workId: posted.workId, authorId: author.id, title: "Blocked And Bookmarked" }, fan))).toBe(true);
     expect((await author.del(`/blocks/${fan.id}`)).status).toBe(200);
-    expect((await fan.get(`/users/${fan.id}/bookmarks`)).json.works
+    expect((await fan.get("/me/bookmarks")).json.works
       .find((x: any) => x.workId === posted.workId)).toMatchObject({ title: "Blocked And Bookmarked" });
 
     // The owner cannot delete the work from NIARIM: it stays, with the readers' lists.
@@ -242,7 +242,7 @@ describe.skipIf(!endpoint)("Work Plaza full journey, second run (local stack)", 
     expect(await author.del(`/works/${posted.workId}`))
       .toMatchObject({ status: 403, json: { code: "WORK_DELETION_DISABLED" } });
     expect(await getItem(plaza, { pk: `WORK#${posted.workId}`, sk: "META" })).toMatchObject({ itemType: "WORK" });
-    expect((await fan.get(`/users/${fan.id}/bookmarks`)).json.works
+    expect((await fan.get("/me/bookmarks")).json.works
       .find((x: any) => x.workId === posted.workId)).toMatchObject({ title: "Blocked And Bookmarked" });
     expect(JSON.stringify((await plaza.call("GET", `/users/${fan.id}/reposts`)).json)).toContain("Blocked And Bookmarked");
 
@@ -276,7 +276,7 @@ describe.skipIf(!endpoint)("Work Plaza full journey, second run (local stack)", 
     expect(hiddenEverywhere(await presence(plaza, { workId: goneWork.workId, authorId: gone.id, title: "Leaving Two" }))).toBe(true);
     expect(await getItem(plaza, { pk: `WORK#${goneWork.workId}`, sk: "META" })).toMatchObject({ itemType: "WORK_TOMBSTONE" });
     // The erased work's bookmark shows as unavailable, and the video cannot come back.
-    expect((await stay.get(`/users/${stay.id}/bookmarks`)).json.works
+    expect((await stay.get("/me/bookmarks")).json.works
       .find((x: any) => x.workId === goneWork.workId)).toMatchObject({ isUnavailable: true, title: "" });
     expect(await stay.post("/works", { youtubeVideoId: goneWork.workId, youtubeAccessToken: stay.youtubeToken }))
       .toMatchObject({ status: 409, json: { code: "WORK_DELETED" } });
