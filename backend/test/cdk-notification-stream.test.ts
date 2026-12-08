@@ -86,3 +86,27 @@ it("retains discarded notification records with scoped access and expiry", () =>
     Value: { Ref: bucketId },
   })).toHaveProperty("NotificationStreamFailureBucket");
 }, SYNTH_TIMEOUT_MS);
+
+it("uses a scoped SSM GetParameter grant for AdMob reporting OAuth", () => {
+  const app = new App({
+    context: {
+      admobReportOAuthParameterName: "/niarim/admob/report-oauth",
+      rewardedAdCountryLayerArn:
+        "arn:aws:lambda:ap-northeast-1:123456789012:layer:country-test:1",
+    },
+  });
+  const template = Template.fromStack(new NiarimBackendStack(app, "SsmAdMob"));
+  const functions = template.findResources("AWS::Lambda::Function") as Record<string, any>;
+  const reportFunction = Object.values(functions).find(
+    (resource) => resource.Properties?.FunctionName === "niarim-reward-ad-revenue",
+  );
+  expect(reportFunction).toBeDefined();
+  const variables = reportFunction.Properties.Environment.Variables;
+  expect(variables.ADMOB_REPORT_OAUTH_PARAMETER_NAME)
+    .toBe("/niarim/admob/report-oauth");
+  expect(variables.ADMOB_REPORT_OAUTH_SECRET_ARN).toBeUndefined();
+
+  const policies = JSON.stringify(template.findResources("AWS::IAM::Policy"));
+  expect(policies).toContain("ssm:GetParameter");
+  expect(policies).toContain("parameter/niarim/admob/report-oauth");
+}, SYNTH_TIMEOUT_MS);
