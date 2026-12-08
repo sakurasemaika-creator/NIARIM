@@ -383,6 +383,8 @@ export interface ReportItem {
   targetId?: string;
   reporterId: string;
   reason: string;
+  /** Explicit child-safety flag from the [CSAE] report marker. */
+  category?: "child_safety";
   status: ReportStatus;
   createdAt: string;
   gsi7pk: string; // `REPORT_STATUS#{status}`
