@@ -113,6 +113,47 @@ void main() {
     }
   });
 
+  testWidgets('PCのフォルダ移動先は40px行高に詰める', (tester) async {
+    await pumpOpener(
+      tester,
+      (context) => showMoveToCreativeFolderSheet(
+        context,
+        desktopMode: true,
+        folders: const [(id: 'f1', name: 'フォルダ1')],
+        onSelect: (_) {},
+      ),
+    );
+    for (final label in ['フォルダなし', 'フォルダ1']) {
+      final tile = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(ListTile),
+      );
+      expect(tile, findsOneWidget, reason: label);
+      expect(tester.getSize(tile).height, 40);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('スマホのフォルダ移動先は56px行高を維持する', (tester) async {
+    await pumpOpener(
+      tester,
+      (context) => showMoveToCreativeFolderSheet(
+        context,
+        folders: const [(id: 'f1', name: 'フォルダ1')],
+        onSelect: (_) {},
+      ),
+    );
+    for (final label in ['フォルダなし', 'フォルダ1']) {
+      final tile = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(ListTile),
+      );
+      expect(tile, findsOneWidget, reason: label);
+      expect(tester.getSize(tile).height, 56);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('素材名ダイアログに既定名のヒントがあり、外タップでは閉じない', (tester) async {
     String? result;
     await pumpOpener(tester, (context) async {
