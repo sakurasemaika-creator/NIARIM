@@ -71,7 +71,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('floating colour window keeps phone-sized controls', (tester) async {
+  testWidgets('floating colour window keeps phone-sized controls', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(600, 900);
     tester.view.devicePixelRatio = 1;
