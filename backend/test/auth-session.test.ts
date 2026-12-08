@@ -133,8 +133,16 @@ describe("login sessions", () => {
       .map(([c]) => c)
       .find((c) => c instanceof UpdateCommand);
     expect(update).toBeDefined();
+    expect(update!.input.UpdateExpression).toContain("#ttl = :ttl");
+    expect(update!.input.ExpressionAttributeNames).toEqual({ "#ttl": "ttl" });
     expect(update!.input.ExpressionAttributeValues![":expires"]).toBeGreaterThan(
       Date.now() + 364 * DAY_MS,
+    );
+    expect(update!.input.ExpressionAttributeValues![":ttl"]).toBe(
+      Math.floor(
+        (update!.input.ExpressionAttributeValues![":expires"] as number) /
+          1000,
+      ),
     );
 
     send.mockReset();

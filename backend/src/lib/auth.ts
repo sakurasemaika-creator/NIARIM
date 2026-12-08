@@ -249,8 +249,9 @@ async function authenticateWithSessionToken(
         TableName: tableName(),
         Key: Keys.authSession(parsed.niarimUserId, secretHash),
         UpdateExpression:
-          "SET expiresAtEpochMs = :expires, ttl = :ttl, lastUsedAt = :now",
+          "SET expiresAtEpochMs = :expires, #ttl = :ttl, lastUsedAt = :now",
         ConditionExpression: "itemType = :type",
+        ExpressionAttributeNames: { "#ttl": "ttl" },
         ExpressionAttributeValues: {
           ":expires": expiresAtEpochMs,
           ":ttl": Math.floor(expiresAtEpochMs / 1000),
