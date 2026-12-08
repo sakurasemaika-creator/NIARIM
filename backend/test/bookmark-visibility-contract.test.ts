@@ -94,7 +94,7 @@ vi.mock("../src/lib/ownLists", async (load) => ({
   ...(await load<typeof import("../src/lib/ownLists")>()),
   ownListPage,
 }));
-vi.mock("../src/lib/blocks", async (load) => ({
+vi.mock("../src/api/routes/blocks", async (load) => ({
   ...(await load<typeof import("../src/lib/blocks")>()),
   blockedFromViewer,
 }));
