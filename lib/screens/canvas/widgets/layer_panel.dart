@@ -1248,7 +1248,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                               layers,
                                             )
                                           : null,
-                                      child: _RowActionTarget(
+                                      child: _RowActionTarget(extent: _controlExtent,
                                         child: Icon(
                                           Icons.delete_outline,
                                           size: 18,
