@@ -13584,7 +13584,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityShortsModeExitTooltip.
   ///
   /// In ja, this message translates to:
-  /// **'縦画面モードを終了'**
+  /// **'縦画面モードを終了する'**
   String get communityShortsModeExitTooltip;
 
   /// 縦画面モードの広い画面で、前の作品へ送るボタンの名前（吹き出し・読み上げ）。

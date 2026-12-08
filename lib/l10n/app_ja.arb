@@ -4143,7 +4143,7 @@
   "communityVideoTypeFilterAll": "総合",
   "communityVideoTypeFilterShortOnly": "縦画面のみ",
   "communityVideoTypeFilterLongOnly": "横画面のみ",
-  "communityShortsModeExitTooltip": "縦画面モードを終了",
+  "communityShortsModeExitTooltip": "縦画面モードを終了する",
   "communityShortsPrevious": "前の作品",
   "@communityShortsPrevious": {
     "description": "縦画面モードの広い画面で、前の作品へ送るボタンの名前（吹き出し・読み上げ）。"

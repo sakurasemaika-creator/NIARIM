@@ -511,7 +511,7 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
                 tooltip: AppLocalizations.of(
                   context,
                 )!.communityShortsModeExitTooltip,
-                icon: const Icon(Icons.close),
+                icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
             ),
@@ -546,10 +546,10 @@ const double _kShortsRailWidth = 52;
 /// 縦向きの下部の操作行の高さ（押せる所48px）。
 const double _kShortsActionsHeight = 48;
 
-/// 縦向きで動画の下に空ける高さ（間隔と下部3行：タイトル22・投稿者48・
-/// 操作48）。タグ・統計などの情報は下部に常時出さず、概要欄の中に置く
-/// （所有者の指定、2026-12-08）。
-const double _kShortsBottomHeight = 122;
+/// 縦向きで動画の下に空ける高さ（間隔と下部3行：タイトル22・投稿者36・
+/// 操作48）。2行目はタイトルより小さくする（所有者の指定、2026-12-08）。
+/// タグ・統計などの情報は下部に常時出さず、概要欄の中に置く。
+const double _kShortsBottomHeight = 110;
 
 /// YouTubeの埋め込みのプレーヤーの最小の大きさ（決まり：200×200以上）。
 const double _kYoutubeMinimumSide = 200;
@@ -560,7 +560,7 @@ enum _ShortsPanel { about, comments }
 /// 縦画面モードの1つの作品（所有者の提案、2026-12-01）。縦向きでは動画
 /// （YouTubeのプレーヤー）を横幅いっぱいにし、下部は3行だけにする
 /// （所有者の指定、2026-12-08）：1行目タイトル、2行目アイコン・投稿者名・
-/// フォローボタン（右端に何本目か）、3行目閉じる（左端）とブックマーク・
+/// フォローボタン（右端に何本目か）、3行目左下に終了の左矢印、右にブックマーク・
 /// リポスト・コメント・概要欄・その他・再生が終わったときの動き。
 /// タグ・統計などの情報は概要欄の中に置く。
 /// YouTubeの埋め込みの決まりで、プレーヤーの上には何も重ねられないので、
@@ -1108,7 +1108,7 @@ enum _ShortsActionsLayout {
 }
 
 /// 縦画面モードの操作（動画の上ではなく外に置く）。縦向きの下部は3行
-/// （タイトル／アイコン・投稿者名・フォロー／閉じる・ブックマーク・
+/// （タイトル／アイコン・投稿者名・フォロー／左下に終了の左矢印、右にブックマーク・
 /// リポスト・コメント・概要欄・その他・再生が終わったときの動き）で、
 /// 何本目かは2行目の右端に置く（所有者の指定、2026-12-08）。横向き・PCでは
 /// 動画の右の列に、一番上に閉じる、一番下にいま何本目か、その間を下に寄せて
@@ -1153,7 +1153,9 @@ class _ShortsActions extends StatelessWidget {
     final reposts = service.repostCountOf(work.id, fallback: work.repostCount);
     final accent = AccentTextTheme.of(context);
 
-    // 作者（押すと作者のページ）。頭文字の丸は中立の面の色。
+    // 作者（押すと作者のページ）。頭文字の丸は中立の面の色。下部の2行目は
+    // タイトルより小さくする（所有者の指定、2026-12-08）。
+    final compactAuthor = layout == _ShortsActionsLayout.bottom;
     final authorItem = Tooltip(
       message: work.authorName,
       child: Semantics(
@@ -1163,18 +1165,19 @@ class _ShortsActions extends StatelessWidget {
           key: const Key('communityShortsAuthor'),
           onTap: () => _openAuthorWorks(context, work),
           radius: 24,
-          child: SizedBox.square(
-            dimension: 48,
+          child: SizedBox(
+            width: compactAuthor ? 28 : 48,
+            height: compactAuthor ? 36 : 48,
             child: Center(
               child: CircleAvatar(
-                radius: 16,
+                radius: compactAuthor ? 10 : 16,
                 backgroundColor: scheme.surfaceContainerHighest,
                 child: ExcludeSemantics(
                   child: Text(
                     work.authorName.substring(0, 1),
                     style: TextStyle(
                       color: scheme.onSurface,
-                      fontSize: 14,
+                      fontSize: compactAuthor ? 10 : 14,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -1253,6 +1256,9 @@ class _ShortsActions extends StatelessWidget {
     // 埋め込みのプレーヤーには繰り返しのボタンが無いので、NIARIMで持つ。
     final endItem = PopupMenuButton<CommunityShortsEndBehavior>(
       key: const Key('communityShortsEndBehavior'),
+      // 印の高さを、数の付くブックマーク・リポストの印に揃える
+      // （所有者の指定、2026-12-08）。
+      padding: const EdgeInsets.only(bottom: 14),
       tooltip: l10n.communityShortsEndBehaviorTooltip,
       initialValue: endBehavior,
       onSelected: onEndBehaviorChanged,
@@ -1283,32 +1289,38 @@ class _ShortsActions extends StatelessWidget {
       ],
     );
     if (layout != _ShortsActionsLayout.rail) {
-      // 3行目（欄を開いているときはこの行だけ）：閉じるは左端、操作は
-      // 右寄せ。狭い画面では印を同じ割合で一時的に小さくする（列と同じ扱い）。
+      // 3行目（欄を開いているときはこの行だけ）：操作は右寄せで、印の高さは
+      // 数の付くブックマーク・リポストに揃える。閉じるだけは揃えず左下に
+      // 置く（所有者の指定、2026-12-08）。狭い画面では操作の印を同じ割合で
+      // 一時的に小さくする（列と同じ扱い）。
       final actionRow = SizedBox(
         height: _kShortsActionsHeight,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: FittedBox(
-            key: const Key('communityShortsActionsItems'),
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (layout == _ShortsActionsLayout.bottom) ...[
-                  _ShortsCloseButton(),
-                  const SizedBox(width: 24),
-                ],
-                bookmarkItem,
-                repostItem,
-                commentsItem,
-                aboutItem,
-                moreItem,
-                endItem,
-              ],
+        child: Row(
+          children: [
+            if (layout == _ShortsActionsLayout.bottom)
+              const _ShortsCloseButton(low: true),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: FittedBox(
+                  key: const Key('communityShortsActionsItems'),
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      bookmarkItem,
+                      repostItem,
+                      commentsItem,
+                      aboutItem,
+                      moreItem,
+                      endItem,
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       );
       if (layout == _ShortsActionsLayout.row) return actionRow;
@@ -1354,7 +1366,7 @@ class _ShortsActions extends StatelessWidget {
                     onTap: () => _openAuthorWorks(context, work),
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Text(
                         work.authorName,
                         maxLines: 1,
@@ -1363,7 +1375,7 @@ class _ShortsActions extends StatelessWidget {
                           context,
                           TextStyle(
                             color: accent,
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1382,17 +1394,25 @@ class _ShortsActions extends StatelessWidget {
                     ),
                     icon: Icon(
                       following ? Icons.how_to_reg : Icons.person_add_alt_1,
-                      size: 18,
+                      size: 16,
                       color: following ? accent : null,
                     ),
                     label: Text(
                       following
                           ? l10n.communityFavoriteAuthorFollowing
                           : l10n.communityFavoriteAuthorFollow,
+                      style: const TextStyle(fontSize: 12),
                     ),
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      // タイトルより小さくし、上下の余白を縮める
+                      // （所有者の指定、2026-12-08）。
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
                       foregroundColor: following ? accent : null,
                     ),
                   ),
@@ -1440,15 +1460,46 @@ class _ShortsActions extends StatelessWidget {
   }
 }
 
-/// 縦画面モードを閉じる印（押せる所48px）。
+/// 縦画面モードを終了する印（押せる所48px）。×だと下の欄を閉じると
+/// 誤解されそうなので左矢印にし、長押しで「縦画面モードを終了する」と
+/// 出す（所有者の指定、2026-12-08）。[low]なら他の操作と高さを揃えず、
+/// 左下に置く。
 class _ShortsCloseButton extends StatelessWidget {
+  const _ShortsCloseButton({this.low = false});
+
+  final bool low;
+
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      key: const Key('communityShortsClose'),
-      tooltip: AppLocalizations.of(context)!.communityShortsModeExitTooltip,
-      icon: const Icon(Icons.close, size: 22),
-      onPressed: () => Navigator.of(context).maybePop(),
+    final tooltip = AppLocalizations.of(
+      context,
+    )!.communityShortsModeExitTooltip;
+    if (!low) {
+      return IconButton(
+        key: const Key('communityShortsClose'),
+        tooltip: tooltip,
+        icon: const Icon(Icons.arrow_back, size: 22),
+        onPressed: () => Navigator.of(context).maybePop(),
+      );
+    }
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: InkResponse(
+          key: const Key('communityShortsClose'),
+          onTap: () => Navigator.of(context).maybePop(),
+          radius: 24,
+          child: const SizedBox.square(
+            dimension: 48,
+            child: Align(
+              alignment: Alignment(0, 0.55),
+              child: Icon(Icons.arrow_back, size: 22),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1515,6 +1566,9 @@ class _ShortsMoreMenu extends StatelessWidget {
     );
     return PopupMenuButton<String>(
       key: const Key('communityShortsMore'),
+      // 印の高さを、数の付くブックマーク・リポストの印に揃える
+      // （所有者の指定、2026-12-08）。
+      padding: const EdgeInsets.only(bottom: 14),
       tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
       icon: Icon(
         Icons.more_horiz,
@@ -1619,8 +1673,11 @@ class _ShortsAction extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
+              // 数の付くもの（ブックマーク・リポスト）と付かないもので印の
+              // 高さを揃える（所有者の指定、2026-12-08）。
+              mainAxisAlignment: MainAxisAlignment.start,
               children: [
+                const SizedBox(height: 6),
                 Icon(icon, size: 22, color: iconColor ?? scheme.onSurface),
                 if (label != null)
                   ExcludeSemantics(

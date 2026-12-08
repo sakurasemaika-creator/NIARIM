@@ -7550,7 +7550,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityVideoTypeFilterLongOnly => '横画面のみ';
 
   @override
-  String get communityShortsModeExitTooltip => '縦画面モードを終了';
+  String get communityShortsModeExitTooltip => '縦画面モードを終了する';
 
   @override
   String get communityShortsPrevious => '前の作品';

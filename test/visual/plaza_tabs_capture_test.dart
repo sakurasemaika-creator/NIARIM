@@ -313,7 +313,7 @@ void main() {
         reason: '${language.slug} vertical comments panel is closed',
       );
       // 動画の枠が縦長で、画面の高さいっぱいに近いこと（欄を閉じた
-      // ときの最大表示。360×760 では幅約359・高さ約638 logical）。
+      // ときの最大表示。360×760 では幅360・高さ640 logical）。
       final playerBox = tester.getRect(
         find.byKey(const Key('communityShortsPlayerBox')),
       );
