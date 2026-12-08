@@ -170,3 +170,10 @@ The post-review CI investigation, recursive submodule checkout correction, curre
 CI run [48038137504](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48038137504) completed both the static scan and Android release runtime dependency resolution. The resolved versions include Google Mobile Ads 24.9.0, Firebase Messaging 25.1.3, Firebase Installations 19.1.2, Google Play Billing 8.0.0 and Google Sign-In's Play Services Auth 21.6.0. No Firebase Analytics, Crashlytics or Performance artifact appeared in the resolved graph. See the Data Safety worksheet for the full graph and interpretation.
 
 This is not yet an AAB inspection. The merged release manifest and final signed AAB from the final source commit still need to be inspected before the Data Safety declaration is finalized. The current signed AAB evidence is from an older commit and must not be submitted.
+
+
+## Merged Android release manifest evidence (2026-12-08)
+
+CI run [48039276384](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48039276384) successfully resolved the release runtime dependencies and generated the merged release manifest without signing. The manifest targets API 36 (min API 24), includes the AdMob Advertising ID permission and Android AdServices ID / attribution / topics permissions, sets FCM auto-init default to false, disables Firebase Analytics collection, declares no coarse/fine location permission, and has backup and cleartext traffic disabled. MainActivity is exported for launcher and the intended .niashare import filters; it has no browsable web deep-link filter. See google-play-data-safety-inventory.md for the full permission and component audit.
+
+Data Safety implication: do not attest that Advertising ID is disabled. The Mobile Ads SDK's current Data Safety disclosure must be reconciled with the actual Play Console form. This is still not a signed AAB inspection, runtime network audit, Play Console attestation or release approval.
