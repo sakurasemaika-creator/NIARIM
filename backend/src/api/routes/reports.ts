@@ -122,7 +122,7 @@ function parseBody(raw: string | undefined): CreateReportRequestBody {
   const reason = body.reason.trim();
   if (reason.length > 1000)
     badRequest("reasonは1000文字以内で指定してください");
-  const category = /^\\[CSAE\\](?:\\s|$)/i.test(reason) ? "child_safety" : undefined;
+  const category = /^\[CSAE\](?:\s|$)/i.test(reason) ? "child_safety" : undefined;
   return {
     workId: isWork ? workId : undefined,
     authorId: isAuthor ? authorId : undefined,
