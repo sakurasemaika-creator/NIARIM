@@ -230,10 +230,10 @@ void main() {
     addTearDown(brushes.dispose);
     await tester.runAsync(stamps.init);
     await tester.runAsync(brushes.init);
-    final dir = await Directory.systemTemp.createTemp(
-      'niarim-stamp-sheet-test-',
-    );
-    addTearDown(() => dir.delete(recursive: true));
+    // testWidgets の中では実IOの完了を待つと、偽の時計を進める pump が
+    // 走らないまま止まる（10分タイムアウトの原因）。同期版で作る。
+    final dir = Directory.systemTemp.createTempSync('niarim-stamp-sheet-test-');
+    addTearDown(() => dir.deleteSync(recursive: true));
     final first = File('${dir.path}/first.png')..writeAsBytesSync(_tinyPng);
     final created = (await tester.runAsync(
       () => stamps.createStampFromImage(first.path, name: 'テストスタンプ'),
