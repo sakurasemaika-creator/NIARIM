@@ -93,10 +93,7 @@ void showFolderManagementSheet(
                     ),
                     IconButton(
                       constraints: desktopMode
-                          ? const BoxConstraints.tightFor(
-                              width: 36,
-                              height: 36,
-                            )
+                          ? const BoxConstraints.tightFor(width: 36, height: 36)
                           : null,
                       padding: desktopMode ? EdgeInsets.zero : null,
                       style: desktopMode
