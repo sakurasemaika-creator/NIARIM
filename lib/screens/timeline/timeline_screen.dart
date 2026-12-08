@@ -710,6 +710,22 @@ class _TimelineScreenState extends State<TimelineScreen> {
         final next = ((_timelineOffset + delta) / _cellW).round();
         _chooseFramePlacement(next.clamp(0, _totalFrames));
       });
+    } else if (keyboard.isShiftPressed &&
+        event.scrollDelta.dx == 0 &&
+        event.scrollDelta.dy != 0) {
+      // Shift + vertical wheel is the desktop convention for horizontal
+      // scrolling. The frame list owns the shared offset, so its scroll
+      // listener also moves every material/audio/video row and the playhead.
+      final position = _frameScrollCtrl.positions.singleOrNull;
+      if (position == null || !position.hasContentDimensions) return;
+      GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+        if (!position.hasContentDimensions) return;
+        final next = (position.pixels + event.scrollDelta.dy).clamp(
+          0.0,
+          position.maxScrollExtent,
+        );
+        if (next != position.pixels) position.jumpTo(next);
+      });
     }
   }
 
