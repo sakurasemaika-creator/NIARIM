@@ -1,0 +1,53 @@
+name: Plaza DynamoDB Local E2E
+
+on:
+  workflow_dispatch:
+  # Run once when this dedicated, manually-invoked workflow is introduced or changed.
+  # Ordinary app/backend commits do not start the 45-minute local integration suite.
+  push:
+    branches: [dev_branch]
+    paths:
+      - ".github/workflows/plaza-e2e-local.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  plaza-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8000:8000
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Wait for DynamoDB Local
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:8000/shell/ >/dev/null; then
+              echo "DynamoDB Local is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::DynamoDB Local did not become ready."
+          exit 1
+      - name: Run Work Plaza end-to-end and ranking integration tests
+        working-directory: backend
+        run: npx vitest run test/plaza-e2e- test/plaza-ranking-
+        env:
+          NIARIM_PLAZA_E2E_DYNAMODB: http://127.0.0.1:8000
