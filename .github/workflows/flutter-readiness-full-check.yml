@@ -11,6 +11,13 @@ on:
     branches: [dev_branch]
     paths:
       - ".github/workflows/flutter-readiness-full-check.yml"
+      - "scripts/verify_google_play_merged_manifest.py"
+      - "android/app/build.gradle.kts"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "lib/services/advertising_service.dart"
+      - "lib/services/admob_provider.dart"
+      - "lib/services/consent_service.dart"
+      - "test/**"
   workflow_dispatch:
 permissions:
   contents: read
