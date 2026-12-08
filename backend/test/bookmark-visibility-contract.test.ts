@@ -72,6 +72,7 @@ const {
   getUser,
   ownListPage,
   blockedFromViewer,
+  isBlockedBetween,
   readWorksById,
   withAuthors,
 } = vi.hoisted(() => ({
@@ -81,6 +82,7 @@ const {
   getUser: vi.fn(),
   ownListPage: vi.fn(),
   blockedFromViewer: vi.fn(),
+  isBlockedBetween: vi.fn(),
   readWorksById: vi.fn(),
   withAuthors: vi.fn(),
 }));
@@ -97,6 +99,7 @@ vi.mock("../src/lib/ownLists", async (load) => ({
 vi.mock("../src/api/routes/blocks", async (load) => ({
   ...(await load<typeof import("../src/api/routes/blocks")>()),
   blockedFromViewer,
+  isBlockedBetween,
 }));
 vi.mock("../src/lib/plazaIndexes", async (load) => ({
   ...(await load<typeof import("../src/lib/plazaIndexes")>()),
@@ -114,9 +117,12 @@ import {
 
 beforeEach(() => {
   vi.stubEnv("TABLE_NAME", "test-table");
-  vi.clearAllMocks();
+  // Reset one-time responses as well as call history: a queued response from
+  // a previous privacy scenario must not leak into the next one.
+  vi.resetAllMocks();
   ownListPage.mockResolvedValue({ page: [], nextCursor: null });
   blockedFromViewer.mockResolvedValue(new Set());
+  isBlockedBetween.mockResolvedValue(false);
   readWorksById.mockResolvedValue(new Map());
   withAuthors.mockImplementation(async (works: unknown[]) => works);
 });
