@@ -72,6 +72,7 @@ export async function processNewReport(
     autoHidden ? `${targetPk}#AUTO_HIDDEN` : targetPk,
     {
       target: report.workId ? "work" : "account",
+      category: report.category,
       reason: report.reason,
       createdAt: report.createdAt,
       workTitle: work?.title,
