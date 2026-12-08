@@ -76,9 +76,7 @@ void main() {
                 supportedLocales: AppLocalizations.supportedLocales,
                 home: Scaffold(
                   body: desktopMode
-                      ? DockedPanelScope(
-                          child: BrushPanel(onClose: () {}),
-                        )
+                      ? DockedPanelScope(child: BrushPanel(onClose: () {}))
                       : BrushPanel(onClose: () {}),
                 ),
               ),
@@ -210,6 +208,7 @@ void main() {
         expect(find.byType(BottomSheet), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    });
+      },
+    );
   }
 }
