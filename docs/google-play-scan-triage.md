@@ -86,3 +86,10 @@ Latest scan artifact: [GitHub Actions run 48041550979](https://github.com/sakura
 The first guard attempt in run 48040947071 failed only because the expected Google Sign-In RevocationBoundService class name in the new allowlist was mistyped. The log identified the actual merged-manifest class and its explicit permission; the allowlist was corrected and the new run passed. No app manifest or permission was weakened to bypass the check.
 
 This remains source/CI evidence only. The legal-deadline notices in the scanner output are territory- and service-scope-dependent alerts, not proof that every listed law applies to NIARIM.
+
+
+## Latest static preflight on current app-source checkpoint (2026-12-08)
+
+The most recent completed scan is run 48056829473 on commit 519a2bc56dbb32b732a222dc5aad70e220f2c046. It reports app-store-compliance v2.5.7 exit 0 (0 Critical / 6 High / 3 Medium), playcheck v0.1.0 exit 0 (0 Critical / 0 Warning / 1 INFO-only MC001), and NIARIM release basics 27/27. The six High findings are the five already-triaged source-level false positives plus the genuine GOOGLE-DATASAFETY-MISMATCH requiring Play Console reconciliation. The three Medium findings remain iOS runner absent (Android-only), accessibility fixed-dimension match (observer / no interactive target), and account-type-dependent 12-tester requirement. The scanner output is not Play approval.
+
+The subsequent current-head signed AAB build run 48057495951 includes the same application source checkpoint plus workflow-only validation changes. APK/AAB builds and signatures passed; bundletool validation and the AAB-embedded manifest guard passed; the AAB artifact was downloaded and checksum-verified. Manual attestations remain 0/7. The full Flutter suite run 48056343539 has analyzer success and test shards still running/queued; do not mark the suite passed until all shards conclude.
