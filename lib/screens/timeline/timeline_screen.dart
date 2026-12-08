@@ -4631,7 +4631,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
     const sideWidth = 44.0;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+      // The timeline preview host is inset 4px by its safe-area parent.
+      // Bias this inner row 2px right so the transport play target aligns
+      // with the physical screen centre on portrait and fullscreen layouts.
+      padding: const EdgeInsets.fromLTRB(6, 0, 2, 4),
       child: Row(
         children: [
           SizedBox(
