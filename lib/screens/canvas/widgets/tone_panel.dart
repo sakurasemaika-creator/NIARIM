@@ -449,6 +449,7 @@ class _TonePanelState extends State<TonePanel> {
       case 'move':
         showMoveToCreativeFolderSheet(
           context,
+          desktopMode: DockedPanelScope.of(context),
           folders: service.folders
               .map((f) => (id: f.id, name: f.name))
               .toList(),
