@@ -323,7 +323,8 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: niarim-release-aab-validation
-          path: build/reports/niarim-aab-validation.log
+          path: |
+            build/reports/niarim-aab-validation.log
             build/reports/niarim-aab-manifest.xml
           retention-days: 1
           if-no-files-found: error
