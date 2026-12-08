@@ -110,6 +110,7 @@ class _StampPanelState extends State<StampPanel> {
     }
     final stampList = stamps.toList();
     final current = stampService.currentStamp;
+    final docked = DockedPanelScope.of(context);
     final actionExtent = dockedControlExtent(context);
     final actionConstraints = dockedControlConstraints(context);
     // 絞込中（お気に入りのみ・検索・フォルダ指定）は表示順と実際の並び順が
@@ -286,10 +287,12 @@ class _StampPanelState extends State<StampPanel> {
                               IconButton(
                                 iconSize: 14,
                                 constraints: actionConstraints,
-                                padding: EdgeInsets.zero,
-                                style: IconButton.styleFrom(
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                ),
+                                padding: docked ? EdgeInsets.zero : const EdgeInsets.all(8),
+                                style: docked
+                                    ? IconButton.styleFrom(
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      )
+                                    : null,
                                 tooltip: stamp.isFavorite
                                     ? l10n.colorPickerFavoriteRemove
                                     : l10n.colorPickerFavoriteAdd,
