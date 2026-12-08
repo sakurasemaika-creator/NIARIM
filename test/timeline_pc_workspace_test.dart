@@ -251,9 +251,7 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       final pointer = TestPointer(31, PointerDeviceKind.mouse);
       await tester.sendEventToBinding(pointer.hover(at));
-      await tester.sendEventToBinding(
-        pointer.scroll(const Offset(0, 36)),
-      );
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, 36)));
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await settle(tester, 2);
 
