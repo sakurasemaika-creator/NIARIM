@@ -215,22 +215,14 @@ class ApiWorkPage {
   final List<ApiWork> works;
   final String? nextCursor;
 
-  /// Owner-controlled profile visibility for a user's bookmark collection.
-  /// Null means the profile response did not include this setting.
-  final bool? bookmarksPublic;
-
   const ApiWorkPage({
     required this.works,
     this.nextCursor,
-    this.bookmarksPublic,
   });
 
   factory ApiWorkPage.fromJson(Map<String, dynamic> json) => ApiWorkPage(
     works: _works(json['works']),
     nextCursor: json['nextCursor'] as String?,
-    bookmarksPublic: json['bookmarksPublic'] is bool
-        ? json['bookmarksPublic'] as bool
-        : null,
   );
 }
 
