@@ -1,0 +1,36 @@
+name: Dart format (non-Irodori)
+run-name: Dart format (non-Irodori) · ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev_branch]
+    paths:
+      - "**/*.dart"
+      - "!lib/services/irodori_tts_service.dart"
+      - "!test/irodori_audio_project_roundtrip_test.dart"
+      - "!test/irodori_tts_service_test.dart"
+      - "!test/timeline_read_aloud_dialog_test.dart"
+      - "!tool/prepare_irodori_release_profile.dart"
+      - "tool/check_dart_format_excluding_irodori.sh"
+      - ".github/workflows/non-irodori-dart-format.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: github.ref == 'refs/heads/dev_branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Check Dart formatting excluding Irodori-specific files
+        run: bash tool/check_dart_format_excluding_irodori.sh
