@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# Keep only one final verification for dev_branch; a newer signal supersedes
+# an older queued or running final-suite attempt.
+concurrency:
+  group: final-flutter-full-suite-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   full-tests:
     if: github.ref == 'refs/heads/dev_branch'
