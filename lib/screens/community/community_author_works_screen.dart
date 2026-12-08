@@ -231,10 +231,10 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     }
   }
 
-  void _onBookmarksScroll() {
-    if (!_bookmarksScroll.hasClients ||
-        _bookmarksScroll.position.userScrollDirection == ScrollDirection.idle ||
-        _bookmarksScroll.position.extentAfter > 220 ||
+  void _onBookmarksUserScroll(UserScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical ||
+        notification.direction == ScrollDirection.idle ||
+        notification.metrics.extentAfter > 220 ||
         _readingBookmarks ||
         _refreshingBookmarks ||
         _tabController.index != 2) {
@@ -343,7 +343,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     final repostsIndex = 1;
     if (isSelf && _tabController.index == 2 &&
         service.bookmarkPageError == null &&
-        (!service.hasLoadedBookmarkPage || service.hasMoreBookmarks)) {
+        (!service.hasLoadedBookmarkPage ||
+            (_needsCompleteList && service.hasMoreBookmarks))) {
       unawaited(_readBookmarks());
     } else if (_tabController.index == repostsIndex &&
         service.authorRepostPageError(widget.authorId) == null &&
@@ -400,7 +401,6 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       vsync: this,
     );
     _authorWorksScroll.addListener(_onAuthorScroll);
-    _bookmarksScroll.addListener(_onBookmarksScroll);
     _tabController.addListener(_onTabChanged);
     // With a backend the page lists the author's works as the server has
     // them now, not only those another list happened to bring in.
@@ -825,7 +825,12 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                           controller: _bookmarksScroll,
                           enabled: communityService.isBackendConnected,
                           onRefresh: _refreshBookmarks,
-                          child: SingleChildScrollView(
+                          child: NotificationListener<UserScrollNotification>(
+                            onNotification: (notification) {
+                              _onBookmarksUserScroll(notification);
+                              return false;
+                            },
+                            child: SingleChildScrollView(
                             controller: _bookmarksScroll,
                             physics: const AlwaysScrollableScrollPhysics(),
                             child: Column(
@@ -900,6 +905,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                     !bookmarksReading)
                                   otherSideButton(),
                               ],
+                            ),
                             ),
                           ),
                         ),
