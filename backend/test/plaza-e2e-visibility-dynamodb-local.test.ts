@@ -60,7 +60,7 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     expect((await plaza.call("GET", `/works/${w.workId}/metadata`)).status).toBe(404);
     expect((await bob.get(`/works/${w.workId}/metadata`)).status).toBe(404);
     expect((await author.get(`/works/${w.workId}/metadata`)).status).toBe(200);
-    const bobBookmarks = await bob.get(`/users/${bob.id}/bookmarks`);
+    const bobBookmarks = await bob.get("/me/bookmarks");
     expect(bobBookmarks.json.works.find((x: any) => x.workId === w.workId))
       .toMatchObject({ isUnavailable: true, title: "" });
     const bobReposts = await plaza.call("GET", `/users/${bob.id}/reposts`);
@@ -81,7 +81,7 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     }
     const ranked = (await plaza.call("GET", "/ranking/all")).json.works.find((x: any) => x.workId === w.workId);
     expect(ranked.bookmarkCount).toBe(1);
-    expect((await bob.get(`/users/${bob.id}/bookmarks`)).json.works.find((x: any) => x.workId === w.workId))
+    expect((await bob.get("/me/bookmarks")).json.works.find((x: any) => x.workId === w.workId))
       .toMatchObject({ title: "Round Trip Cat" });
   });
 
@@ -335,7 +335,7 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     expect((await author.get(`/me/works/${gone.workId}`)).json.work).toMatchObject({
       isNiarimPublished: true, youtubePrivacyStatus: "private", youtubeHiddenReason: "unavailable",
     });
-    expect((await bob.get(`/users/${bob.id}/bookmarks`)).json.works.find((x: any) => x.workId === quiet.workId))
+    expect((await bob.get("/me/bookmarks")).json.works.find((x: any) => x.workId === quiet.workId))
       .toMatchObject({ isUnavailable: true, title: "" });
     expect(await getItem(plaza, { pk: `WORK#${quiet.workId}`, sk: "META" }))
       .toMatchObject({ gsi6pk: "YOUTUBE_HIDDEN", bookmarkCount: 1 });
