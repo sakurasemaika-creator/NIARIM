@@ -4,6 +4,7 @@ import 'package:niarim/screens/canvas/widgets/desktop_dock_content_viewport.dart
 import 'package:niarim/widgets/docked_panel_scope.dart';
 import 'package:niarim/models/stamp.dart';
 import 'package:niarim/widgets/preset_stroke_row.dart';
+import 'package:niarim/widgets/stroke_sample_preview.dart';
 
 void main() {
   testWidgets('docked palettes use compact desktop control density', (
@@ -37,6 +38,7 @@ void main() {
 
   testWidgets('preset stroke rows compact in a desktop dock', (tester) async {
     double? extent;
+    BoxConstraints? actionConstraints;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -46,6 +48,7 @@ void main() {
               child: Builder(
                 builder: (context) {
                   extent = dockedControlExtent(context);
+                  actionConstraints = dockedControlConstraints(context);
                   return PresetStrokeRow(
                     name: 'Brush',
                     color: Colors.black,
@@ -62,6 +65,8 @@ void main() {
       ),
     );
     expect(extent, 36);
+    expect(actionConstraints?.minWidth, 36);
+    expect(actionConstraints?.maxHeight, 36);
     expect(
       tester.getSize(find.byType(StrokeSamplePreview)).height,
       24,
