@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/models/camera_keyframe.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/canvas_screen.dart';
 import 'package:niarim/screens/home/home_screen.dart';
@@ -240,7 +241,7 @@ void main() {
   });
 
   testWidgets(
-    'PC: Shift + wheel scrolls the timeline horizontally without zooming',
+    'PC: Ctrl + wheel scrolls the timeline horizontally without zooming',
     (tester) async {
       await openTimeline(tester, size: const Size(1280, 800));
       final frame = find.byKey(const ValueKey('timelineFrameCell0'));
@@ -248,27 +249,87 @@ void main() {
       final beforeWidth = tester.getSize(frame).width;
       expect(statusFrame(tester), contains('1/8'));
 
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       final pointer = TestPointer(31, PointerDeviceKind.mouse);
       await tester.sendEventToBinding(pointer.hover(at));
       await tester.sendEventToBinding(pointer.scroll(const Offset(0, 36)));
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await settle(tester, 2);
 
       expect(statusFrame(tester), contains('2/8'));
       expect(
         tester.getSize(frame).width,
         closeTo(beforeWidth, 0.1),
-        reason: 'Shift + wheel must scrub, not zoom',
+        reason: 'Ctrl + wheel must pan, not zoom',
       );
       expect(tester.takeException(), isNull);
     },
   );
 
+  testWidgets('PC: Shift + wheel zooms the frame width', (tester) async {
+    await openTimeline(tester, size: const Size(1280, 800));
+    final frame = find.byKey(const ValueKey('timelineFrameCell0'));
+    final at = tester.getCenter(frame);
+    final beforeWidth = tester.getSize(frame).width;
+    expect(statusFrame(tester), contains('1/8'));
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    final pointer = TestPointer(32, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.hover(at));
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, -100)));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await settle(tester, 2);
+
+    expect(tester.getSize(frame).width, greaterThan(beforeWidth));
+    expect(statusFrame(tester), contains('1/8'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('PC: plain wheel scrolls the track rows vertically', (
+    tester,
+  ) async {
+    await openTimeline(tester, size: const Size(1280, 800));
+    final tracks = find.byKey(const ValueKey('pcTimelineTracks'));
+    final service = tester.element(tracks).read<ProjectService>();
+    final projectId = service.projects.single.id;
+    final sceneId = service.scenesOf(projectId).single.id;
+    // Add a camera track beside the always-present end-card track so the
+    // compacted PC track viewport has real vertical overflow to scroll.
+    service.addCameraKeyframe(
+      projectId,
+      sceneId,
+      const CameraKeyframe(frameIndex: 0),
+    );
+    await settle(tester, 3);
+
+    // Make the upper preview panes tall, leaving the tracks at their minimum
+    // height. The ruler stays visible while the list of tracks can scroll.
+    await tester.drag(
+      find.byKey(const ValueKey('pcTimelineRowSplitter')),
+      const Offset(0, 600),
+    );
+    await settle(tester, 2);
+
+    final scrollController = tester
+        .widget<SingleChildScrollView>(
+          find.byKey(const ValueKey('timelineTrackRowsViewport')),
+        )
+        .controller!;
+    expect(scrollController.position.maxScrollExtent, greaterThan(0));
+    final beforeOffset = scrollController.offset;
+    final frame = find.byKey(const ValueKey('timelineFrameCell0'));
+    final pointer = TestPointer(33, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.hover(tester.getCenter(frame)));
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, 80)));
+    await settle(tester, 2);
+
+    expect(scrollController.offset, greaterThan(beforeOffset));
+    expect(statusFrame(tester), contains('1/8'));
+    expect(tester.takeException(), isNull);
+  });
+
+  // Phone/tablet keeps its existing Ctrl + wheel zoom behaviour.
   for (final (layout, size) in const [
-    ('PC', Size(1280, 800)),
-    // The phone layout (a mouse on a phone or tablet), the owner's choice
-    // on 2026-11-27: it zoomed only on the PC workspace.
     ('phone', Size(390, 844)),
   ]) {
     testWidgets(
