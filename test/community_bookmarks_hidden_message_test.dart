@@ -160,6 +160,24 @@ void main() {
   testWidgets('the private bookmarks tab fetches one page and loads the next on demand', (
     tester,
   ) async {
+    const owner = 'Naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    Map<String, Object?> bookmarkWork(int i) => {
+      'workId': 'saved-${i.toString().padLeft(3, '0')}',
+      'authorId': 'creator',
+      'channelName': 'creator',
+      'channelAvatarUrl': '',
+      'title': 'Saved work $i',
+      'postedAt': '2026-12-08T00:00:00Z',
+      'youtubeUrl': 'https://www.youtube.com/watch?v=00000000000',
+      'thumbnailUrl': '',
+      'bookmarkCount': 0,
+      'repostCount': 0,
+      'isShort': false,
+      'tags': <String>[],
+      'lockedTags': <String>[],
+      'isNiarimPublished': true,
+      'containsGenerativeAiImageOrVideo': false,
+    };
     final requests = <http.Request>[];
     final service = CommunityService(
       api: CommunityApi(
