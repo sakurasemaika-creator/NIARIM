@@ -129,3 +129,10 @@ Official Google guidance:
 The new public Child Safety Standards page is hosted in the separate `NIARIM-web` repository. It is a static public policy page and adds no Android SDK, Android permission, app-side data collection, backend field, or account-data retention behavior. Its public email and contact-form links lead to the already documented support channels; do not treat the website addition alone as a new Android SDK data category. If the app's release build changes to embed the site in a controlled WebView or collect information through an in-app-controlled page, re-evaluate the Data safety form.
 
 The website policy URL is https://niarim.miranima-studio.com/child-safety/. The page itself does not host or accept suspected CSAM files and explicitly instructs reporters not to attach or forward such material.
+
+
+## Child-safety report marker and priority email (2026-12-08)
+
+The app asks a user reporting a child-safety concern to begin the report reason with the literal marker `[CSAE]`. The backend derives `category: "child_safety"` from that user-entered reason and stores the category on the existing report record. The reason and related report details were already described in the privacy policy and in the “Moderation and reports” row above; the derived category is an internal moderation label, not a new identifier, contact detail, device datum, or SDK collection.
+
+The child-safety notification lane sends the same report reason and existing report metadata to the same NIARIM moderation mailbox through the existing Resend integration. It changes rate limiting and subject labeling only. It does not add a recipient, SDK, collection purpose, external data processor, or new retention store. The daily counters and per-target throttle use the existing moderation daily/notice records. The normal Data safety mapping for report content, account identifiers and moderation records therefore remains the applicable mapping; verify it against the live backend and actual Play Console form before submission.
