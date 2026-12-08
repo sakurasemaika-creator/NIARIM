@@ -39,7 +39,7 @@ jobs:
           mapfile -t remaining < <(
             gh api --paginate "repos/${GITHUB_REPOSITORY}/branches?per_page=100" --jq '.[].name'
           )
-          printf 'Remaining branch: %s\\n' "${remaining[@]}"
+          printf 'Remaining branch: %s\n' "${remaining[@]}"
           if [[ "${#remaining[@]}" -ne 2 ]] ||
              [[ "${remaining[0]}" != "dev_branch" && "${remaining[1]}" != "dev_branch" ]] ||
              [[ "${remaining[0]}" != "main" && "${remaining[1]}" != "main" ]]; then
