@@ -317,9 +317,13 @@ class _StampPanelState extends State<StampPanel> {
                                         ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
+                              // PopupMenuButton の constraints はボタンの
+                              // 大きさではなく開くメニューの幅の制約なので、
+                              // ボタン用の actionConstraints を渡さない
+                              // （渡すとメニューが 36/48px 幅に潰れ、項目名が
+                              // はみ出して押せなくなる）。
                               PopupMenuButton<String>(
                                 icon: const Icon(Icons.more_vert, size: 14),
-                                constraints: actionConstraints,
                                 padding: EdgeInsets.zero,
                                 // 行の面の文字色（スマホはパネルの面、ドックは
                                 // 用紙。テーマのボタンの色はメニューの文字色）。

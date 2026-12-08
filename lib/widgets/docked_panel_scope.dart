@@ -42,7 +42,10 @@ double dockedControlExtent(
   double touch = 48,
 }) => DockedPanelScope.of(context) ? desktop : touch;
 
-/// Matching square constraints for an icon or menu button in a canvas panel.
+/// Matching square constraints for an icon button in a canvas panel.
+/// Do not pass these to `PopupMenuButton.constraints`: that parameter
+/// constrains the opened menu's width, not the button, so the menu would
+/// be squeezed to the button's 36/48px width.
 BoxConstraints dockedControlConstraints(
   BuildContext context, {
   double desktop = 36,
