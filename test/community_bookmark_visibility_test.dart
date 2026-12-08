@@ -27,7 +27,7 @@ CommunityService serviceFor(MockClient client) => CommunityService(
     NiarimApiClient(
       baseUrl: 'https://example.invalid',
       httpClient: client,
-      tokenProvider: () async => 'bookmark-visibility-token',
+      tokenProvider: () async => 'bookmark-owner-token',
       maxGetRetries: 0,
     ),
   ),
@@ -37,22 +37,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test("a public author's bookmark page is loaded into its profile list", () async {
+  test('the signed-in user reads their own saved works from /me/bookmarks', () async {
     final requests = <http.Request>[];
     final service = serviceFor(MockClient((request) async {
       requests.add(request);
-      if (request.url.path == '/users/author/works') {
+      if (request.url.path == '/me/bookmarks') {
         return jsonReply({
-          'authorId': 'author',
-          'bookmarksPublic': true,
-          'works': [],
-          'nextCursor': null,
-        });
-      }
-      if (request.url.path == '/users/author/bookmarks') {
-        return jsonReply({
-          'userId': 'author',
-          'bookmarksPublic': true,
+          'userId': 'owner',
           'works': [work('saved-work', 'creator')],
           'nextCursor': null,
         });
@@ -61,95 +52,45 @@ void main() {
     }));
     addTearDown(service.dispose);
     await service.contentFiltersReady;
-    service.setCurrentUserId('viewer');
+    service.setCurrentUserId('owner');
 
-    expect(await service.refreshAuthorWorks('author'), isTrue);
-    expect(service.authorBookmarksPublicOf('author'), isTrue);
-    expect(await service.refreshAuthorBookmarks('author'), isTrue);
+    expect(await service.refreshViewerBookmarks(), isTrue);
     expect(
-      service.bookmarkedWorksOf('author').map((entry) => entry.id),
+      service.bookmarkedWorksForViewer.map((entry) => entry.id),
       ['saved-work'],
     );
     expect(
-      requests.where((request) => request.url.path == '/users/author/bookmarks'),
-      hasLength(1),
+      requests.map((request) => request.url.path),
+      ['/me/bookmarks'],
     );
+    expect(requests.single.method, 'GET');
   });
 
-  test("a private author's bookmarks are not requested or displayed", () async {
-    var bookmarkRequests = 0;
+  test('bookmark list state is held in memory and refreshed from the server', () async {
+    var requestCount = 0;
     final service = serviceFor(MockClient((request) async {
-      if (request.url.path == '/users/private/works') {
+      if (request.url.path == '/me/bookmarks') {
+        requestCount++;
         return jsonReply({
-          'authorId': 'private',
-          'bookmarksPublic': false,
-          'works': [],
+          'userId': 'owner',
+          'works': [work('saved-work', 'creator')],
           'nextCursor': null,
         });
       }
-      if (request.url.path == '/users/private/bookmarks') {
-        bookmarkRequests++;
-      }
       return jsonReply({'error': 'unexpected request'}, status: 404);
-    }));
-    addTearDown(service.dispose);
-    await service.contentFiltersReady;
-    service.setCurrentUserId('viewer');
-
-    expect(await service.refreshAuthorWorks('private'), isTrue);
-    expect(service.authorBookmarksPublicOf('private'), isFalse);
-    expect(await service.refreshAuthorBookmarks('private'), isFalse);
-    expect(service.bookmarkedWorksOf('private'), isEmpty);
-    expect(bookmarkRequests, 0);
-  });
-
-  test('a forbidden fetch clears a previously public bookmark collection', () async {
-    var bookmarkRequests = 0;
-    final service = serviceFor(MockClient((request) async {
-      if (request.url.path == '/users/author/works') {
-        return jsonReply({
-          'authorId': 'author',
-          'bookmarksPublic': true,
-          'works': [],
-          'nextCursor': null,
-        });
-      }
-      if (request.url.path == '/users/author/bookmarks') {
-        bookmarkRequests++;
-        return jsonReply({'error': 'private'}, status: 403);
-      }
-      return jsonReply({'error': 'unexpected request'}, status: 404);
-    }));
-    addTearDown(service.dispose);
-    await service.contentFiltersReady;
-    service.setCurrentUserId('viewer');
-
-    expect(await service.refreshAuthorWorks('author'), isTrue);
-    expect(service.authorBookmarksPublicOf('author'), isTrue);
-    expect(await service.refreshAuthorBookmarks('author'), isFalse);
-    expect(bookmarkRequests, 1);
-    expect(service.authorBookmarksPublicOf('author'), isFalse);
-    expect(service.bookmarkedWorksOf('author'), isEmpty);
-    expect(service.hasLoadedAuthorBookmarks('author'), isFalse);
-  });
-
-  test('the visibility switch sends the owner preference to the backend', () async {
-    http.Request? savedRequest;
-    final service = serviceFor(MockClient((request) async {
-      savedRequest = request;
-      return jsonReply({'bookmarksPublic': true});
     }));
     addTearDown(service.dispose);
     await service.contentFiltersReady;
     service.setCurrentUserId('owner');
 
-    expect(await service.setBookmarkVisibility(true), isTrue);
-    expect(service.authorBookmarksPublicOf('owner'), isTrue);
-    expect(savedRequest?.method, 'POST');
-    expect(savedRequest?.url.path, '/me/bookmarks-visibility');
-    expect(
-      jsonDecode(savedRequest!.body),
-      {'bookmarksPublic': true},
-    );
+    expect(service.bookmarkedIds, isEmpty);
+    expect(await service.refreshViewerBookmarks(), isTrue);
+    expect(service.isBookmarked('saved-work'), isTrue);
+    expect(requestCount, 1);
+
+    // A new service/account session gets its state from the authenticated
+    // server endpoint; no saved bookmark IDs are restored from preferences.
+    service.setCurrentUserId(null);
+    expect(service.bookmarkedIds, isEmpty);
   });
 }
