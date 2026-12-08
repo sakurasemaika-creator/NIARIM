@@ -128,7 +128,7 @@ Official Google guidance:
 
 The new public Child Safety Standards page is hosted in the separate `NIARIM-web` repository. It is a static public policy page and adds no Android SDK, Android permission, app-side data collection, backend field, or account-data retention behavior. Its public email and contact-form links lead to the already documented support channels; do not treat the website addition alone as a new Android SDK data category. If the app's release build changes to embed the site in a controlled WebView or collect information through an in-app-controlled page, re-evaluate the Data safety form.
 
-The website policy URL is https://niarim.miranima-studio.com/child-safety/. The page itself does not host or accept suspected CSAM files and explicitly instructs reporters not to attach or forward such material.
+The website policy URL is https://niarim.miranima-studio.com/child-safety/ and is deployed on the production `niarim-web` Worker (version 2714, 100% traffic; deployment `d69b423c-d556-4166-b892-92d1a4440b39`). Browser Rendering confirmed localized titles, body copy, reporting guidance, support contact, and Terms/Privacy links in all seven languages. The default English route returned navigation status 200. The page itself does not host or accept suspected CSAM files and explicitly instructs reporters not to attach or forward such material.
 
 
 ## Child-safety report marker and priority email (2026-12-08)
