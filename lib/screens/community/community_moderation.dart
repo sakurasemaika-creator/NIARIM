@@ -159,7 +159,6 @@ void _showFeedback(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
-
 String _childSafetyStandardsLabel(BuildContext context) {
   final locale = Localizations.localeOf(context);
   switch (locale.languageCode) {
