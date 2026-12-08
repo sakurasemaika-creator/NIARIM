@@ -46,6 +46,21 @@ vi.mock("@aws-sdk/client-secrets-manager", () => ({
     }
   },
 }));
+vi.mock("@aws-sdk/client-ssm", () => ({
+  GetParameterCommand: class {
+    input: unknown;
+    constructor(input: unknown) { this.input = input; }
+  },
+  SSMClient: class {
+    async send() {
+      return { Parameter: { Value: JSON.stringify({
+        client_id: "local-report-client",
+        client_secret: "local-report-secret",
+        refresh_token: "local-report-token",
+      }) } };
+    }
+  },
+}));
 vi.mock("google-auth-library", () => ({
   OAuth2Client: class {
     setCredentials() {}
@@ -270,7 +285,7 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
       process.env.REWARDED_AD_COUNTRY_DB = "/opt/GeoLite2-Country.mmdb";
       process.env.REWARDED_AD_AUTO_RATES_ENABLED = "true";
       process.env.REWARDED_AD_UNIT_TIERS = JSON.stringify({ 20: tierUnit });
-      process.env.ADMOB_REPORT_OAUTH_SECRET_ARN = "local-report-secret";
+      process.env.ADMOB_REPORT_OAUTH_PARAMETER_NAME = "/niarim/admob/report-oauth";
       try {
         const reportToday = rewardReportDay(Date.now());
         const today = Date.parse(reportToday.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3"));
@@ -327,7 +342,7 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
         delete process.env.REWARDED_AD_COUNTRY_DB;
         delete process.env.REWARDED_AD_AUTO_RATES_ENABLED;
         delete process.env.REWARDED_AD_UNIT_TIERS;
-        delete process.env.ADMOB_REPORT_OAUTH_SECRET_ARN;
+        delete process.env.ADMOB_REPORT_OAUTH_PARAMETER_NAME;
       }
     });
   },
