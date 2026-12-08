@@ -4340,12 +4340,12 @@ class _FilterPanelState extends State<FilterPanel> {
           ..keepFilterEdits()
           ..clearCurrentFilter();
         setState(() => _collapsed = false);
+        // 知らせはプレビューの読み直しを待たずに出す。読み直しは画像の
+        // 処理を伴い、遅い端末では適用できたことが分かるまで間が空く。
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text(l10n.filterApplied)));
         await _loadPreviewBase();
-        if (mounted) {
-          ScaffoldMessenger.maybeOf(
-            context,
-          )?.showSnackBar(SnackBar(content: Text(l10n.filterApplied)));
-        }
       }
     } on _FilterLayerLocked {
       _showLockedFilterNotice();

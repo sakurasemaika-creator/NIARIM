@@ -351,15 +351,38 @@ void main() {
     await settle(6);
     final apply = find.byKey(const ValueKey('filter-apply-button'));
     await tester.ensureVisible(apply);
+    await tester.pump();
+    // 押せない状態（対象レイヤーなし・適用中）で押しても何も起きず、
+    // 知らせ待ちだけが空回りする。押せることを先に確かめる。
+    expect(
+      tester.widget<FilledButton>(apply).onPressed,
+      isNotNull,
+      reason: 'the apply button must be enabled before tapping it',
+    );
+    expect(apply.hitTestable(), findsOneWidget);
+    // 先に出ている知らせがあると、適用の知らせはその後ろで待つ。
+    ScaffoldMessenger.of(
+      tester.element(find.byType(FilterPanel)),
+    ).removeCurrentSnackBar();
+    await tester.pump();
     await tester.tap(apply);
     // 適用は isolate での計算と画像の処理を終えてから知らせを出すので、
     // CI では固定の settle(12) では間に合わないことがある。知らせが出る
-    // まで待つ（最大で約 7.2 秒）。
-    for (var i = 0; i < 120; i++) {
+    // まで待つ（最大で約 18 秒）。適用が終わったこと（選択が外れて一覧に
+    // 戻る）も併せて見て、どこで止まったか分かるようにする。
+    var applied = false;
+    for (var i = 0; i < 300; i++) {
       if (find.text(l10n.filterApplied).evaluate().isNotEmpty) break;
+      if (filterService.currentFilter == null) applied = true;
       await settle(1);
     }
-    expect(find.text(l10n.filterApplied), findsOneWidget);
+    expect(
+      find.text(l10n.filterApplied),
+      findsOneWidget,
+      reason:
+          'applied=$applied '
+          'currentFilter=${filterService.currentFilter?.id}',
+    );
     expect(tester.takeException(), isNull);
   });
 }
