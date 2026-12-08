@@ -32,6 +32,29 @@ class DockedPanelScope extends InheritedWidget {
   bool updateShouldNotify(DockedPanelScope oldWidget) => false;
 }
 
+/// Hit-target extent for desktop canvas palettes. The compact value is used
+/// only inside a docked PC/DeX workspace; floating phone panels retain the
+/// full touch target.
+double dockedControlExtent(
+  BuildContext context, {
+  double desktop = 36,
+  double touch = 48,
+}) => DockedPanelScope.of(context) ? desktop : touch;
+
+/// Matching square constraints for an icon or menu button in a canvas panel.
+BoxConstraints dockedControlConstraints(
+  BuildContext context, {
+  double desktop = 36,
+  double touch = 48,
+}) {
+  final extent = dockedControlExtent(
+    context,
+    desktop: desktop,
+    touch: touch,
+  );
+  return BoxConstraints.tightFor(width: extent, height: extent);
+}
+
 /// ツールのパネルの下地。スマホでは[width]×[height]の浮かぶカード、
 /// PC/DeXモードのドックではペインいっぱいの平らな面になる。
 ///
