@@ -880,8 +880,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                                         ),
                                       ],
                                     ),
-                                  ),
-
+                                  )
                                 else if (communityService.hasMoreBookmarks &&
                                     !bookmarksReading)
                                   TextButton.icon(
