@@ -717,8 +717,29 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
            "arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-api",
            "arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-reward-ad-revenue"
          ]
+       },
+       {
+         "Sid": "VerifyAdmobReportOAuthParameterType",
+         "Effect": "Allow",
+         "Action": "ssm:GetParameter",
+         "Resource": "arn:aws:ssm:ap-northeast-1:368601349794:parameter/niarim/admob/report-oauth"
        }
      ]
+   }
+   ```
+
+   AdMobレポート用OAuthの切替後は、Parameter Storeの型（SecureString）を確認するため、
+   `ssm:GetParameter`を次の1パラメーターARNだけに許可する。GitHub Actionsロールは値を復号せず、
+   `kms:Decrypt`も付けない（値の取得・復号は`niarim-reward-ad-revenue`の実行ロールだけ）。
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{
+       "Sid": "VerifyAdmobReportOAuthParameterType",
+       "Effect": "Allow",
+       "Action": "ssm:GetParameter",
+       "Resource": "arn:aws:ssm:ap-northeast-1:368601349794:parameter/niarim/admob/report-oauth"
+     }]
    }
    ```
 
@@ -1190,6 +1211,7 @@ KMSのキーは既定の **`alias/aws/ssm`**（自分のKMSキーにする場合
 | `/niarim/moderation/admin-emails`   | 管理ページを使うGoogleアカウントのメールアドレス（複数はカンマ区切り） | 管理APIはすべて403           |
 | `/niarim/moderation/resend-api-key` | ResendのAPIキー（`re_`で始まる。送信だけの権限のキーを作る）           | メールを送らない（ログだけ） |
 | `/niarim/inquiry/ingest-secret` | Cloudflare Worker `niarim-web` のSecret `INQUIRY_INGEST_SECRET` と同じランダム値 | `POST /inquiries` は403 |
+| `/niarim/admob/report-oauth` | AdMobレポートAPI用OAuth JSON（`client_id`・`client_secret`・`refresh_token`）。Standard SecureString、`alias/aws/ssm`。値はログ・Git・CloudFormationへ出さない | 日次の地域別売上集計が失敗し、報酬額は既定値のまま |
 
 あわせて、Google Cloud ConsoleでアプリのOAuthクライアント（`GOOGLE_CLIENT_ID`と同じWebクライアント）の
 「承認済みのJavaScript生成元」に `https://niarim.miranima-studio.com` を足す（管理ページのGoogleログインのため）。
