@@ -172,18 +172,24 @@ export class NiarimBackendStack extends Stack {
       arnFormat: ArnFormat.SLASH_RESOURCE_NAME,
     });
 
-    const reportSecretArn = this.node.tryGetContext("admobReportOAuthSecretArn") as string | undefined;
+    const reportSecretArn = String(this.node.tryGetContext("admobReportOAuthSecretArn") ?? "").trim() || undefined;
+    const reportSecretParameterName =
+      String(this.node.tryGetContext("admobReportOAuthParameterName") ?? "").trim() || undefined;
+    const reportingEnabled = Boolean(reportSecretArn || reportSecretParameterName);
     const countryLayerArn = this.node.tryGetContext("rewardedAdCountryLayerArn") as string | undefined;
     const countryDataDirectory = this.node.tryGetContext("rewardedAdCountryDataDirectory") as string | undefined;
     const autoRewardRates = this.node.tryGetContext("rewardedAdAutoRatesEnabled") === "true";
     const rewardedUnitTiers = String(this.node.tryGetContext("rewardedAdUnitTiers") ?? "");
     const rewardedBaseUnit = String(this.node.tryGetContext("admobRewardedAdUnitId") ?? "");
+    if (reportSecretArn && reportSecretParameterName) {
+      throw new Error("Choose one AdMob reporting OAuth credential source");
+    }
     if (countryLayerArn && countryDataDirectory) {
       throw new Error("Choose one country database layer source");
     }
-    if ((reportSecretArn && !countryLayerArn && !countryDataDirectory) ||
-        (autoRewardRates && !reportSecretArn)) {
-      throw new Error("Regional rewarded ads require the country database layer and AdMob reporting OAuth secret");
+    if ((reportingEnabled && !countryLayerArn && !countryDataDirectory) ||
+        (autoRewardRates && !reportingEnabled)) {
+      throw new Error("Regional rewarded ads require the country database layer and AdMob reporting OAuth credential");
     }
     const rewardCountryLayer = countryDataDirectory
       ? new lambda.LayerVersion(this, "RewardAdCountryData", {
@@ -302,7 +308,7 @@ export class NiarimBackendStack extends Stack {
         ...(rewardCountryLayer ? {
           REWARDED_AD_COUNTRY_DB: usesCountryLite ? "/opt/country.mmdb" : "/opt/GeoLite2-Country.mmdb",
         } : {}),
-        ...(reportSecretArn ? { REWARDED_AD_REPORTING_ENABLED: "true" } : {}),
+        ...(reportingEnabled ? { REWARDED_AD_REPORTING_ENABLED: "true" } : {}),
         ...(autoRewardRates ? { REWARDED_AD_AUTO_RATES_ENABLED: "true" } : {}),
         ...(rewardedUnitTiers ? { REWARDED_AD_UNIT_TIERS: rewardedUnitTiers } : {}),
         REWARDED_AD_SSV_ENABLED:
@@ -523,10 +529,12 @@ export class NiarimBackendStack extends Stack {
       targets: [new targets.LambdaFunction(accountErasureFunction)],
     });
 
-    if (reportSecretArn) {
-      const reportSecret = secretsmanager.Secret.fromSecretCompleteArn(
-        this, "AdmobReportOAuthSecret", reportSecretArn,
-      );
+    if (reportingEnabled) {
+      const reportSecret = reportSecretArn
+        ? secretsmanager.Secret.fromSecretCompleteArn(
+          this, "AdmobReportOAuthSecret", reportSecretArn,
+        )
+        : undefined;
       const reportFunction = new NodejsFunction(this, "RewardAdRevenueFunction", {
         functionName: "niarim-reward-ad-revenue",
         logRetention: FUNCTION_LOG_RETENTION,
@@ -539,11 +547,19 @@ export class NiarimBackendStack extends Stack {
         environment: {
           TABLE_NAME: table.tableName,
           ADMOB_REWARDED_AD_UNIT_ID: rewardedBaseUnit,
-          ADMOB_REPORT_OAUTH_SECRET_ARN: reportSecret.secretArn,
+          ...(reportSecret ? { ADMOB_REPORT_OAUTH_SECRET_ARN: reportSecret.secretArn } : {}),
+          ...(reportSecretParameterName
+            ? { ADMOB_REPORT_OAUTH_PARAMETER_NAME: reportSecretParameterName } : {}),
           REWARDED_AD_UNIT_TIERS: rewardedUnitTiers,
         },
       });
-      reportSecret.grantRead(reportFunction);
+      reportSecret?.grantRead(reportFunction);
+      if (reportSecretParameterName) {
+        reportFunction.addToRolePolicy(new iam.PolicyStatement({
+          actions: ["ssm:GetParameter"],
+          resources: [parameterArn(reportSecretParameterName)],
+        }));
+      }
       reportFunction.addToRolePolicy(new iam.PolicyStatement({
         actions: ["dynamodb:Query", "dynamodb:PutItem"],
         resources: [table.tableArn],
