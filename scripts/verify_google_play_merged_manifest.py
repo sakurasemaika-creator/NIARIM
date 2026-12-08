@@ -14,7 +14,7 @@ EXPECTED_EXPORTED = {
         "com.google.android.c2dm.permission.SEND",
     "com.google.firebase.iid.FirebaseInstanceIdReceiver":
         "com.google.android.c2dm.permission.SEND",
-    "com.google.android.gms.auth.api.signin.internal.RevocationBoundService":
+    "com.google.android.gms.auth.api.signin.RevocationBoundService":
         "com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION",
     "androidx.glance.appwidget.GlanceRemoteViewsService":
         "android.permission.BIND_REMOTEVIEWS",
