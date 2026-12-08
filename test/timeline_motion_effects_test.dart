@@ -220,6 +220,10 @@ void main() {
       'plugins.flutter.io/path_provider',
     );
     SharedPreferences.setMockInitialValues({
+      // 初回起動チュートリアル（AppTutorial、barrierDismissible: false）
+      // が出たままだと、タイムラインの「演出フィルター」ボタンが幕の下に
+      // なり、触れるものが無くなる。初回起動ではないことにする。
+      'first_launch': false,
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
     });
     final temp = Directory.systemTemp.createTempSync('niarim_motion_timeline');

@@ -163,7 +163,16 @@ void main() {
       ),
     );
     await settle(tester);
-    expect(find.text(l10n.meshTransformDensityLabel), findsOneWidget);
+    // 自由変形は分割数1で固定のため、分割数のスライダー（と「分割数」の
+    // 文言）は出さない（canvas_screen.dart の _openMeshTransformPanel は
+    // 自由変形では _meshDensityChoosable を立てず、窓は _meshDensity > 1
+    // || _meshDensityChoosable のときだけスライダーを出す）。メッシュ変形
+    // のときだけ出ることを確かめる。
+    if (free) {
+      expect(find.text(l10n.meshTransformDensityLabel), findsNothing);
+    } else {
+      expect(find.text(l10n.meshTransformDensityLabel), findsOneWidget);
+    }
     return l10n;
   }
 
@@ -194,8 +203,13 @@ void main() {
 
   testWidgets('分割数1で隅だけをドラッグして×を押すと破棄の確認が出る', (tester) async {
     final l10n = await openMeshTransform(tester, free: true);
-    // 自由変形は分割数1（格子点は四隅だけ）。
-    expect(find.text('1×1'), findsOneWidget);
+    // 自由変形は分割数1で固定（格子点は四隅だけ）。分割数のスライダーは
+    // 出ないので「1×1」の文言は画面に無く、文言が無いことは
+    // openMeshTransform で確かめ済み。ここでは格子が1×1であることを
+    // CanvasArea の格子から確かめる。
+    final area = tester.state<CanvasAreaState>(find.byType(CanvasArea));
+    expect(area.meshRows, 1);
+    expect(area.meshCols, 1);
 
     // 右上の隅を内側へドラッグする。分割数1では格子点が四隅だけで、双線形
     // 補間の期待値が隅そのものになるため、隅だけの移動は平行四辺形不変条件

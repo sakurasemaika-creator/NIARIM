@@ -170,17 +170,17 @@ double? collectionDetailRowMinHeight(
 ///
 /// アプリの題材（`listTileTheme`）は上下の余白を12pxにしている。ListTile
 /// は題と補足が既定の高さに収まらないと「compat mode」に入り、高さが
-/// 「上下の余白×2＋題＋補足」になる（[minTileHeight]は無視される）。題は
-/// 16px×行の高さ1.4で22.4px、補足は白光明朝14pxで1行18.8px（中は2行で
-/// 37.6px）。12pxのままだと中は84px・小は65.2pxになり、目安の中72・
-/// 小56にならない。余白を中に6px・小に7.4pxまで絞ると、高さがちょうど
-/// 72px・56pxになる（中：12＋22.4＋37.6＝72、小：14.8＋22.4＋18.8
-/// ＝56）。大は既定のまま（絵の大きさで決まる88px以上になる）。
+/// 「上下の余白×2＋題＋補足」になる（[minTileHeight]は無視される）。実測
+/// では題が20.0px、補足が1行20.0px（中は2行で40.0px）。12pxのままだと
+/// 中は84px・小は64pxになり、目安の中72・小56にならない。余白を中に6px・
+/// 小に8.0pxまで絞ると、高さがちょうど72px・56pxになる（中：12＋20＋40
+/// ＝72、小：16＋20＋20＝56）。大は既定のまま（絵の大きさで決まる88px
+/// 以上になる）。
 double? collectionDetailRowMinVerticalPadding(CollectionViewSize size) =>
     switch (size) {
       CollectionViewSize.large => null,
       CollectionViewSize.medium => 6,
-      CollectionViewSize.small => 7.4,
+      CollectionViewSize.small => 8.0,
     };
 
 /// 詳細の表示の大きさを、一覧の行（[collectionDetailThumbExtent]）へ渡す。

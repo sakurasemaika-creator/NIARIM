@@ -529,6 +529,12 @@ void main() {
       await pumpRealAsync(tester, const Duration(milliseconds: 300));
     }
 
+    // レンズの適用が終わると「フィルターを適用しました」の知らせが画面の
+    // 下に出る（4秒）。そのままでは選択ツールの「全解除」が知らせの下に
+    // 隠れて当たらず、選択範囲が残ってしまう。知らせを閉じてから押す。
+    ScaffoldMessenger.of(tester.element(canvasFinder)).removeCurrentSnackBar();
+    await pumpRealAsync(tester, const Duration(milliseconds: 500));
+
     final deselect = find.text(l10n.canvasDeselectAllButton);
     await tester.ensureVisible(deselect);
     await tester.tap(deselect);
