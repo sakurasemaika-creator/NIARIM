@@ -17,6 +17,7 @@ import 'package:niarim/services/brush_service.dart';
 import 'package:niarim/services/settings_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/widgets/stroke_sample_preview.dart';
+import 'package:niarim/widgets/docked_panel_scope.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,12 +47,19 @@ void main() {
         .setMockMethodCallHandler(pathProviderChannel, null);
   });
 
-  for (final pressure in [true, false]) {
-    testWidgets('sections follow the pen pressure in use ($pressure)', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1080, 2340);
-      tester.view.devicePixelRatio = 3;
+  for (final (pressure, desktopMode) in [
+    (true, false),
+    (false, false),
+    (true, true),
+    (false, true),
+  ]) {
+    testWidgets(
+      'sections follow pen pressure $pressure (desktop: $desktopMode)',
+      (tester) async {
+      tester.view.physicalSize = desktopMode
+          ? const Size(1280, 800)
+          : const Size(1080, 2340);
+      tester.view.devicePixelRatio = desktopMode ? 1 : 3;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await loadAppFonts(tester);
@@ -66,7 +74,13 @@ void main() {
               locale: const Locale('ja'),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              home: Scaffold(body: BrushPanel(onClose: () {})),
+              home: Scaffold(
+                body: desktopMode
+                    ? DockedPanelScope(
+                        child: BrushPanel(onClose: () {}),
+                      )
+                    : BrushPanel(onClose: () {}),
+              ),
             ),
           ),
         ),
@@ -105,6 +119,10 @@ void main() {
       final sample = find.byKey(const Key('brush-settings-sample'));
       expect(sample.hitTestable(), findsOneWidget);
       expect(tester.widget<StrokeSamplePreview>(sample).brush?.id, copy.id);
+      expect(
+        tester.widget<StrokeSamplePreview>(sample).height,
+        desktopMode ? 36 : 48,
+      );
 
       // まとまりの順と、開いているかどうか。
       final inUse = pressure
