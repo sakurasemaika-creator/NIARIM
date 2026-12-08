@@ -139,6 +139,7 @@ void main() {
                 sceneId: sceneId,
                 initialFrame: currentFrame,
                 onSelected: selected.add,
+                desktopMode: desktopMode,
               ),
             ),
           ),
