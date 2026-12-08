@@ -109,6 +109,11 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - name: ffmpeg のインストール（動画投稿E2E用）
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+          ffmpeg -version | head -n 1
       - name: DynamoDB Local の起動確認
         shell: bash
         run: |
