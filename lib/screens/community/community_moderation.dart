@@ -181,11 +181,9 @@ Uri _childSafetyStandardsUri(BuildContext context) {
   final localeTag = Localizations.localeOf(context).toLanguageTag();
   final language = localeTag == 'zh' ? 'zh-Hans' : localeTag;
   const supported = {'ja', 'en', 'zh-Hans', 'zh-Hant', 'ko', 'fr', 'es'};
-  return Uri.https(
-    'niarim.miranima-studio.com',
-    '/child-safety/',
-    {'lang': supported.contains(language) ? language : 'en'},
-  );
+  return Uri.https('niarim.miranima-studio.com', '/child-safety/', {
+    'lang': supported.contains(language) ? language : 'en',
+  });
 }
 
 Future<void> _openChildSafetyStandards(BuildContext context) async {
