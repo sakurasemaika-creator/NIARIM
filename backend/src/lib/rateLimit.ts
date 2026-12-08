@@ -85,6 +85,7 @@ export const RATE_LIMIT_RULES: Readonly<Record<RateLimitBucket, RateLimitRule>> 
  */
 export const RATE_LIMITED_ROUTES: Readonly<Record<string, RateLimitBucket>> = {
   "POST /works/{id}/bookmark": "social",
+  "POST /me/bookmarks-visibility": "workEdit",
   "POST /works/{id}/repost": "social",
   "POST /users/{id}/follow": "social",
   "POST /blocks": "social",
