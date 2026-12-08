@@ -254,7 +254,7 @@ describe.skipIf(!endpoint)("Work Plaza posting, quota and no deletion (local sta
     expect(await getItem(plaza, { pk: `WORK#${w.workId}`, sk: "DETAIL" })).toBeDefined();
     expect(plaza.youtube.videos.get(w.workId)?.deleted).not.toBe(true);
     expect(await presence(plaza, w)).toMatchObject({ latest: true, authorPage: true });
-    expect((await viewer.get(`/users/${viewer.id}/bookmarks`)).json.works.map((x: any) => x.workId)).toContain(w.workId);
+    expect((await viewer.get("/me/bookmarks")).json.works.map((x: any) => x.workId)).toContain(w.workId);
     // Making it private takes it off every public place and keeps it for the owner.
     expect((await a.patch(`/works/${w.workId}`, { isNiarimPublished: false })).status).toBe(200);
     for (const reader of [undefined, viewer]) {
