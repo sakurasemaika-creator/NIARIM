@@ -229,6 +229,13 @@ void main() {
             await h.settle(4);
             await h.capture('$id-settings-bottom');
           }
+          // 前の項目の適用済みのお知らせが、底の操作の列を4秒ほど覆う。
+          // 適用を押す前に消えるのを待つ（こちらは設定の操作で時間が
+          // 経っていることが多いが、余裕が薄いので同じ守りを入れる）。
+          await h.until(
+            () => find.text(h.l10n.filterApplied).evaluate().isEmpty,
+            'previous applied snackbar must clear before Apply',
+          );
           await h.tap(find.text(h.l10n.filterApplyButton));
           await h.until(
             () =>
@@ -414,6 +421,14 @@ void main() {
           // Apply clears the selected filter and restores the tile catalog.
           // Retain the configured filter for the output audit metadata.
           final appliedSettings = current();
+          // 前の項目の適用済みのお知らせが、底の操作の列を4秒ほど覆う。
+          // 適用を押す前に消えるのを待たないと、押したつもりがお知らせに
+          // 当たって適用が始まらない（モザイクは設定の操作がないため、
+          // そのままでは知らせが残っている間に適用を押してしまう）。
+          await h.until(
+            () => find.text(h.l10n.filterApplied).evaluate().isEmpty,
+            'previous applied snackbar must clear before Apply',
+          );
           await h.tap(find.text(h.l10n.filterApplyButton));
           await h.until(
             () =>

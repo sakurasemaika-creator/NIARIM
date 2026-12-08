@@ -12,18 +12,24 @@ import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 /// place, as a user would.
 
 /// The button that closes the filter panel.
+///
+/// The focus window's own close is checked first: the panel also contains
+/// an Icons.close (the search field's clear button, filter-search-clear)
+/// which only clears the query and must never be mistaken for the panel
+/// close (search stays open, the panel stays open, and the toolbar with
+/// Icons.layers is never built again).
 Finder filterPanelCloseButton() {
+  final inFocusMenu = find.descendant(
+    of: find.byKey(const ValueKey('filter-focus-menu')),
+    matching: find.byKey(const ValueKey('focus-mode-menu-close')),
+  );
+  if (inFocusMenu.evaluate().isNotEmpty) return inFocusMenu.first;
   final inPanel = find.descendant(
     of: find.byType(FilterPanel),
     matching: find.byIcon(Icons.close),
   );
   if (inPanel.evaluate().isNotEmpty) return inPanel.first;
-  return find
-      .descendant(
-        of: find.byKey(const ValueKey('filter-focus-menu')),
-        matching: find.byKey(const ValueKey('focus-mode-menu-close')),
-      )
-      .first;
+  return inFocusMenu.first;
 }
 
 /// Closes the filter panel (from its own close button or the focus

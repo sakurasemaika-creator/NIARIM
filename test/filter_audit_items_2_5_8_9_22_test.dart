@@ -344,7 +344,13 @@ void main() {
     final apply = find.byKey(const ValueKey('filter-apply-button'));
     await tester.ensureVisible(apply);
     await tester.tap(apply);
-    await settle(12);
+    // 適用は isolate での計算と画像の処理を終えてから知らせを出すので、
+    // CI では固定の settle(12) では間に合わないことがある。知らせが出る
+    // まで待つ（最大で約 7.2 秒）。
+    for (var i = 0; i < 120; i++) {
+      if (find.text(l10n.filterApplied).evaluate().isNotEmpty) break;
+      await settle(1);
+    }
     expect(find.text(l10n.filterApplied), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
