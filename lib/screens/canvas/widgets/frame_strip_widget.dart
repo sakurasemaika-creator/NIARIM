@@ -35,6 +35,10 @@ class FrameStripWidget extends StatefulWidget {
   /// Whether the canvas is showing transparency (its checkerboard) instead
   /// of the project's background colour; the previews follow it.
   final bool showTransparency;
+
+  /// PC/DeX uses smaller thumbnails to expose more frames without taking
+  /// mobile's larger touch-oriented cells away.
+  final bool desktopMode;
   const FrameStripWidget({
     super.key,
     required this.currentFrame,
@@ -45,11 +49,14 @@ class FrameStripWidget extends StatefulWidget {
     this.selectedFrames = const {},
     this.onFrameToggle,
     this.showTransparency = false,
+    this.desktopMode = false,
   });
 
-  /// フレーム一覧の高さ（50pxのコマ＋上下3px）。以前は上下7pxの64pxで、
-  /// キャンバスの下の段が高かった。
+  /// Phone strip: 50px cells plus 3px above and below.
   static const double height = 56;
+
+  /// Desktop strip: 44px cells plus 3px above and below.
+  static const double desktopHeight = 50;
 
   @override
   State<FrameStripWidget> createState() => _FrameStripWidgetState();
@@ -69,7 +76,15 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
   /// is placed from the offset, would stay where it was and cover the current
   /// frame (the current-frame outline then looked as if it were on "+").
   final ValueNotifier<int> _metricsChanged = ValueNotifier<int>(0);
-  static const double _itemExtent = 50;
+  static const double _phoneItemExtent = 50;
+  static const double _desktopItemExtent = 44;
+
+  double get _itemExtent =>
+      widget.desktopMode ? _desktopItemExtent : _phoneItemExtent;
+
+  double get _stripHeight => widget.desktopMode
+      ? FrameStripWidget.desktopHeight
+      : FrameStripWidget.height;
 
   /// 一覧の左右の空き（最初のコマの前・最後のコマの後）の幅。組み立ての
   /// たびに覚えておき、長押しメニューの位置決め（押したコマの枠）に使う。
@@ -525,7 +540,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     // 押した指は下のキャンバスへ届ける（2本指で拡大縮小・移動できる）。
     // 透明な色で塗ると、塗った所全部が押せる所になって指を止めるので塗らない。
     return SizedBox(
-      height: FrameStripWidget.height,
+      height: _stripHeight,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final sidePadding = ((constraints.maxWidth - _itemExtent) / 2).clamp(
@@ -573,8 +588,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                             ? null
                             : () => _showFrameMenu(service, drawn, index),
                         child: Container(
-                          width: 50,
-                          height: 50,
+                          width: _itemExtent,
+                          height: _itemExtent,
                           margin: const EdgeInsets.symmetric(vertical: 3),
                           decoration: BoxDecoration(
                             color: isSelected
@@ -661,8 +676,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                   geometry: HoldCellGeometry(
                     lead: sidePadding,
                     extent: _itemExtent,
-                    boxTop: (constraints.maxHeight - 50) / 2,
-                    boxHeight: 50,
+                    boxTop: (constraints.maxHeight - _itemExtent) / 2,
+                    boxHeight: _itemExtent,
                   ),
                   scroll: _scrollController,
                   current: widget.currentFrame,
@@ -705,8 +720,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                       _showBatchAddDialog(context, service);
                     },
                     child: Container(
-                      width: 50,
-                      height: 50,
+                      width: _itemExtent,
+                      height: _itemExtent,
                       margin: const EdgeInsets.symmetric(vertical: 3),
                       decoration: BoxDecoration(
                         border: Border.all(color: scheme.outline),
@@ -717,7 +732,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                         children: [
                           Icon(
                             Icons.add,
-                            size: 20,
+                            size: widget.desktopMode ? 18 : 20,
                             color: scheme.onSurfaceVariant,
                           ),
                           if (showAddHint) ...[
@@ -746,8 +761,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                   child: Center(
                     child: Container(
                       key: const Key('canvasCurrentFrameOutline'),
-                      width: 50,
-                      height: 50,
+                      width: _itemExtent,
+                      height: _itemExtent,
                       // 今のコマの縁は選択の縁なので差し色の塗り（更新マーク
                       // 色は更新・注意の印だけ）。
                       decoration: BoxDecoration(
