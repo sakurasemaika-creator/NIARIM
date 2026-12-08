@@ -13279,8 +13279,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityReportAuthor => 'Signaler ce compte';
 
   @override
-  String get communityReportReason =>
-      'Motif du signalement (visible uniquement par la modération)';
+  String get communityReportReason => "Motif du signalement (visible uniquement par la modération). Pour un problème de sécurité concernant un enfant, commencez par [CSAE].";
 
   @override
   String get communityReportSend => 'Envoyer le signalement';
