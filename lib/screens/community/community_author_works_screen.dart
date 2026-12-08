@@ -156,7 +156,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   bool get _needsCompleteList => _sortByName || _sortAscending;
 
   void _syncTabController() {
-    final isSelf = context.read<CommunityService>().isOwnAuthor(widget.authorId);
+    final service = context.read<CommunityService>();
+    final isSelf = service.isOwnAuthor(widget.authorId);
     final canViewBookmarks = isSelf || service.authorBookmarksPublicOf(widget.authorId);
     final length = canViewBookmarks ? 3 : 2;
     if (_tabController.length == length) return;
