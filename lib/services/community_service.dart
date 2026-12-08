@@ -347,6 +347,8 @@ class CommunityService extends ChangeNotifier {
 
   bool authorBookmarksPublicOf(String authorId) =>
       _authorBookmarksPublic[authorId] == true;
+  bool hasLoadedBookmarkVisibilityOf(String authorId) =>
+      _authorBookmarksPublic.containsKey(authorId);
   bool hasLoadedAuthorBookmarks(String authorId) =>
       isOwnAuthor(authorId) ? hasLoadedBookmarkPage : _authorBookmarkListIds.containsKey(authorId);
   bool hasMoreAuthorBookmarks(String authorId) =>
@@ -2119,6 +2121,10 @@ class CommunityService extends ChangeNotifier {
         _authorBookmarksPublic[authorId] = page.bookmarksPublic!;
       } else {
         _authorBookmarksPublic.putIfAbsent(authorId, () => false);
+      }
+      if (!isOwnAuthor(authorId) && !authorBookmarksPublicOf(authorId)) {
+        _authorBookmarkListIds.remove(authorId);
+        _authorBookmarkCursors.remove(authorId);
       }
       final works = [for (final w in page.works) _plazaCopy(w)];
       for (final work in works) {
