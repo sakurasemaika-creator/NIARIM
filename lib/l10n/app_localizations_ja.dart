@@ -12143,7 +12143,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityReportAuthor => 'ユーザーを通報';
 
   @override
-  String get communityReportReason => '通報理由（運営のみ閲覧）';
+  String get communityReportReason => "通報理由（運営のみ閲覧）。児童安全の懸念は先頭に [CSAE] を付けてください";
 
   @override
   String get communityReportSend => '通報を送信';
