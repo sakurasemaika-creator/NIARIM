@@ -1,8 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/screens/canvas/widgets/desktop_dock_content_viewport.dart';
+import 'package:niarim/widgets/docked_panel_scope.dart';
 
 void main() {
+  testWidgets('docked palettes use compact desktop control density', (tester) async {
+    VisualDensity? density;
+    ListTileThemeData? listTileTheme;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DockedPanelScope(
+            child: Builder(
+              builder: (context) {
+                density = Theme.of(context).visualDensity;
+                listTileTheme = ListTileTheme.of(context);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(density, VisualDensity.compact);
+    expect(listTileTheme?.dense, isTrue);
+    expect(listTileTheme?.visualDensity, VisualDensity.compact);
+    expect(listTileTheme?.minVerticalPadding, 2);
+  });
+
   testWidgets(
     'complete visual fits narrow and short dock preserving proportions',
     (tester) async {
