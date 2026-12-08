@@ -239,6 +239,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'PC: Shift + wheel scrolls the timeline horizontally without zooming',
+    (tester) async {
+      await openTimeline(tester, size: const Size(1280, 800));
+      final frame = find.byKey(const ValueKey('timelineFrameCell0'));
+      final at = tester.getCenter(frame);
+      final beforeWidth = tester.getSize(frame).width;
+      expect(statusFrame(tester), contains('1/8'));
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      final pointer = TestPointer(31, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(at));
+      await tester.sendEventToBinding(
+        pointer.scroll(const Offset(0, 36)),
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await settle(tester, 2);
+
+      expect(statusFrame(tester), contains('2/8'));
+      expect(
+        tester.getSize(frame).width,
+        closeTo(beforeWidth, 0.1),
+        reason: 'Shift + wheel must scrub, not zoom',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final (layout, size) in const [
     ('PC', Size(1280, 800)),
     // The phone layout (a mouse on a phone or tablet), the owner's choice
