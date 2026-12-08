@@ -1,6 +1,25 @@
 name: Repost ranking Flutter regression
 
 on:
+  push:
+    branches:
+      - dev_branch
+    paths:
+      - ".github/workflows/repost-ranking-flutter-verify.yml"
+      - "lib/screens/community/community_screen.dart"
+      - "lib/screens/community/community_author_works_screen.dart"
+      - "lib/l10n/*.arb"
+      - "lib/l10n/app_localizations*.dart"
+      - "lib/services/api/community_api.dart"
+      - "lib/services/community_service.dart"
+      - "lib/models/community_work.dart"
+      - "test/community_api_test.dart"
+      - "test/community_following_feed_changes_test.dart"
+      - "test/community_service_test.dart"
+      - "test/community_content_filter_dialog_test.dart"
+      - "test/community_ranking_*.dart"
+      - "test/community_bookmark_visibility_test.dart"
+      - "test/community_bookmarks_hidden_message_test.dart"
   pull_request:
     paths:
       - ".github/workflows/repost-ranking-flutter-verify.yml"

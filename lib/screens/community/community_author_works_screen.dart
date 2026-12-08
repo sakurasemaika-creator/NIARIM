@@ -456,7 +456,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
             !communityService.hasLoadedAuthorReposts(widget.authorId));
     final repostsError = communityService.isBackendConnected
         ? communityService.authorRepostPageError(widget.authorId) : null;
-    // The pane sorts the whole bookmark list, so it waits for every page.
+    // Newest-first uses the pages already read; full name/oldest-first
+    // sorting waits for the complete private list.
     final bookmarksReading =
         isSelf &&
         communityService.isBackendConnected &&
