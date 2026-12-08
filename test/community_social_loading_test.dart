@@ -209,7 +209,7 @@ void main() {
     },
   );
   test(
-    'following-feed failure does not misreport successfully loaded bookmarks',
+    'following-feed failure is deferred until the user opens that tab',
     () async {
       final service = serviceFor(
         MockClient((r) async {
@@ -222,12 +222,16 @@ void main() {
       addTearDown(service.dispose);
       await service.contentFiltersReady;
       service.setCurrentUserId('owner');
-      expect(await service.loadSocial(), isFalse);
-      expect(service.lastError, isNotNull);
+      expect(await service.loadSocial(), isTrue);
+      expect(service.lastError, isNull);
       expect(service.hasLoadedSocial, isTrue);
       expect(service.socialError, isNull);
       expect(service.bookmarkedIds, {'saved'});
       expect(service.favoriteAuthorIds, {'author'});
+      // No followed-author pages are read until the user opens that tab.
+      expect(await service.refreshFollowingFeed(), isFalse);
+      expect(service.lastError, isNotNull);
+      expect(service.bookmarkedIds, {'saved'});
     },
   );
 }
