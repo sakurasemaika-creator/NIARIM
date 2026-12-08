@@ -91,3 +91,23 @@ The compliance workflow was extended to resolve the locked Flutter dependency gr
 The Android project currently pins Android Gradle Plugin 9.0.1, Kotlin Android plugin 2.3.20, Google Services plugin 4.5.0, Firebase BoM 34.19.0, and Gradle wrapper 9.1.0. These are build configuration versions, not a substitute for the resolved release runtime dependency graph. The next uninterrupted compliance run must produce the `niarim-release-sdk-inventory-*` artifact before the native Mobile Ads, Firebase Messaging / Installations and Play Billing versions are transcribed into the Data safety worksheet.
 
 The inventory job is deliberately separate from the static scanner. A successful static scan does not imply that dependency resolution or SDK inventory succeeded.
+
+
+## Resolved Android release SDK inventory — completed
+
+The uninterrupted SDK inventory job completed successfully in run [48038137504](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48038137504) on commit `25c78f8c74c02c1e668466172a9c8f577712dfb8`. The artifact `niarim-release-sdk-inventory-48038137504` was downloaded and inspected. It contains both the locked Flutter dependency graph and the Gradle `releaseRuntimeClasspath` dependency report.
+
+Resolved native Android versions:
+
+- Google Mobile Ads: `play-services-ads 24.9.0` (Ads API 24.9.0, Ads Identifier 18.0.0, App Set 16.0.1).
+- Firebase Cloud Messaging: `firebase-messaging 25.1.3`; Firebase Installations `19.1.2`; Firebase Common `22.2.1` (Firebase BoM 34.19.0).
+- Google Play Billing: `billing 8.0.0`.
+- Google Sign-In native dependency: `play-services-auth 21.6.0`.
+- Ads measurement transitive dependencies: `play-services-measurement-sdk-api 20.1.2` and `play-services-measurement-base 20.1.2`.
+- No Firebase Analytics, Firebase Crashlytics or Firebase Performance artifact was present in this resolved runtime graph.
+
+The detailed mapping and cautions are now in `docs/google-play-data-safety-inventory.md`. The dependency report is for `releaseRuntimeClasspath`; it is not a built AAB inspection and library presence alone does not prove a particular data transmission. In particular, Ads measurement dependencies are not Firebase Analytics, and a transitive Play Services Location dependency under Billing is not evidence of NIARIM precise-location collection.
+
+The same run's static scan completed successfully: app-store-compliance v2.5.7 exit 0 (0 Critical / 6 High / 3 Medium), playcheck v0.1.0 exit 0 (0 Critical / 0 Warning / 1 INFO), and NIARIM release basics 27/27. The scan triage is recorded in `docs/google-play-scan-triage.md`.
+
+**Remaining AI-side work:** inspect the release merged manifest / AAB and compare actual configured SDK collection with the inventory; keep the source-level Data Safety worksheet aligned after that check. The AAB and merged-manifest inspection requires a fresh final release build from the current final source state. Do not treat this dependency graph as the final artifact audit.
