@@ -5,6 +5,9 @@ on:
     branches: [dev_branch]
     paths:
       - "lib/screens/canvas/canvas_screen.dart"
+      - "lib/screens/canvas/widgets/toolbar_widget.dart"
+      - "lib/screens/canvas/widgets/canvas_icon_button.dart"
+      - "lib/screens/canvas/widgets/color_picker_panel.dart"
       - "lib/screens/canvas/widgets/frame_strip_widget.dart"
       - "lib/widgets/preset_stroke_row.dart"
       - "test/canvas_pc_dex_palette_evidence_capture_test.dart"
