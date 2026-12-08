@@ -94,6 +94,7 @@ export class NiarimBackendStack extends Stack {
       timeToLiveAttribute: "ttl",
       stream: dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
       removalPolicy: RemovalPolicy.RETAIN, // 誤ってスタックを消しても作品データを失わない
+      deletionProtection: true, // API/Consoleからの誤削除を防止（追加の継続料金なし）
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: false }, // 追加コスト回避（$0方針）
     });
 
