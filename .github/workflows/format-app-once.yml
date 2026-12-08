@@ -1,0 +1,48 @@
+name: One-time non-Irodori Dart formatting repair
+
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - "app-format-once.json"
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+          persist-credentials: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format all Dart files outside the Irodori-specific scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find lib test tool -type f -name '*.dart' \
+            ! -path 'lib/services/irodori_tts_service.dart' \
+            ! -path 'test/irodori_audio_project_roundtrip_test.dart' \
+            ! -path 'test/irodori_tts_service_test.dart' \
+            ! -path 'test/timeline_read_aloud_dialog_test.dart' \
+            ! -path 'tool/prepare_irodori_release_profile.dart' | LC_ALL=C sort)
+          test "${#files[@]}" -gt 0
+          dart format "${files[@]}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${files[@]}"
+          if git diff --cached --quiet; then
+            echo "All non-Irodori Dart files are already formatted."
+            exit 0
+          fi
+          git commit -m "style: format non-Irodori Dart test files"
+          git push origin HEAD:dev_branch
