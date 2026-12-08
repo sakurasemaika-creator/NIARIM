@@ -237,6 +237,8 @@ void main() {
     viewer.service.setCurrentUserId('me');
     viewer.reads.clear();
     expect(await viewer.service.loadSocial(), isTrue);
+    // The following feed is fetched on demand, not as part of social sync.
+    expect(await viewer.service.refreshFollowingFeed(), isTrue);
     expect(viewer.sinces.last, isNull);
     expect(viewer.reads.where((r) => r.startsWith('/users/')), hasLength(4));
   });
@@ -572,6 +574,9 @@ class _Plaza {
     await service.contentFiltersReady;
     service.setCurrentUserId('me');
     expect(await service.loadSocial(), isTrue);
+    // The test covers the following feed, so open it explicitly after the
+    // session's lightweight social-state sync.
+    expect(await service.refreshFollowingFeed(), isTrue);
     return _Viewer(service, reads, sinces, served);
   }
 
