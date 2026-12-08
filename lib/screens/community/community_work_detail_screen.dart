@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'community_screen.dart' show openCommunityTagSearch;
@@ -14,7 +13,6 @@ import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/community_work.dart';
 import '../../services/community_local_video_store.dart';
-import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/api/community_api.dart';
@@ -99,57 +97,12 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   CommunityWork? _ownerOnlyWork;
   String? _ownerOnlyAccountId;
   final _playerHandle = CommunityPlayerHandle();
-  double _swipeDown = 0;
-  bool _minimizing = false;
 
-  /// 横画面の作品の再生欄を上から下へ送ると、浮かぶプレビュー（作品の一覧で
-  /// 作品を1回押すと開く小さなウィンドウ）へ小さくして、詳細の画面を閉じる
-  /// （所有者の指定、2026-12-01）。同じ再生位置から続け、止めていたなら
-  /// 止めたまま。プレーヤーの上には何も重ねない（YouTubeの決まり）：
-  /// 縦の送りだけを受ける見えない受け口で包み、タップ・横の送り
-  /// （シークバー）はプレーヤーへ届く。
-  /// キッズ向けの作品はミニプレイヤーへ送らない（YouTubeのミニプレイヤー
-  /// 制限の趣旨に合わせる）。詳細画面のまま再生させる。
-  /// 見る人がブロックした作者の作品を見るだけで開いているときも送らない
-  /// （ミニプレイヤーは作品広場を出ても残り、一時的な表示より長く続く）。
-  Widget _swipeDownToMiniPlayer(
-    CommunityWork work,
-    Widget player, {
-    required bool readOnly,
-  }) {
-    if (readOnly || work.isShort || work.youtubeMadeForKids) return player;
-    return GestureDetector(
-      key: const Key('communityDetailSwipeToMini'),
-      onVerticalDragStart: (_) => _swipeDown = 0,
-      onVerticalDragUpdate: (details) => _swipeDown += details.delta.dy,
-      onVerticalDragEnd: (details) {
-        final velocity = details.primaryVelocity ?? 0;
-        if (_swipeDown > 72 || (_swipeDown > 0 && velocity > 700)) {
-          _minimizeToMiniPlayer(work);
-        }
-      },
-      child: player,
-    );
-  }
-
-  Future<void> _minimizeToMiniPlayer(CommunityWork work) async {
-    if (_minimizing) return;
-    _minimizing = true;
-    final at = await _playerHandle.position();
-    if (!mounted) return;
-    context.read<CommunityPreviewService>().show(
-      work,
-      startSeconds: at?.seconds,
-      playing: at?.playing ?? true,
-    );
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop();
-    } else {
-      GoRouter.maybeOf(context)?.go('/community');
-    }
-  }
-
+  // Keep the detail player inside the page's scrollable content. A vertical
+  // drag recognizer here competes with SingleChildScrollView and can make the
+  // page appear pinned when the gesture starts on the video. Mini-player
+  // behavior remains available from the plaza's existing floating preview;
+  // the detail player itself does not intercept page scrolling.
   @override
   void initState() {
     super.initState();
@@ -939,10 +892,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           if (_playbackStatus == CommunityPlaybackStatus.available)
             work.youtubeAgeRestricted
                 ? _ageRestrictedWatchButton(work, previewHeight)
-                : _swipeDownToMiniPlayer(
-                    work,
-                    readOnly: readOnlyBlocked,
-                    CommunityYoutubePlayer(
+                : CommunityYoutubePlayer(
                       key: ValueKey('communityDetailYoutube-${work.id}'),
                       videoId: work.id,
                       playing: false,
@@ -968,8 +918,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                             widget.workId == work.id &&
                             status == CommunityPlaybackStatus.available;
                       },
-                    ),
-                  )
+                    )
           else if (isOwner &&
               _playbackStatus != CommunityPlaybackStatus.checking &&
               _localVideoFile != null &&
@@ -977,10 +926,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             // 本人の非公開・予約投稿・削除済み作品は、投稿時に残した
             // 端末内の控えを再生する。控えが無い古い投稿は今まで通り
             // 状態の表示になる。
-            _swipeDownToMiniPlayer(
-              work,
-              readOnly: readOnlyBlocked,
-              SizedBox(
+            SizedBox(
                 key: const Key('communityDetailLocalPlayer'),
                 height: previewHeight,
                 width: double.infinity,
@@ -993,8 +939,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                     if (mounted) setState(() => _localVideoFailed = true);
                   },
                 ),
-              ),
-            )
+              )
           else
             SizedBox(
               height: previewHeight,
