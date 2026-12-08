@@ -10,8 +10,9 @@ import { PLAZA_INDEXES, type PlazaIndex } from "../src/lib/plazaIndexes";
  * within the Always Free tier (25 RCU / 25 WCU in total) at every moment,
  * so production moves one step per deploy: `plazaIndexStage` in cdk.json
  * names the step the stack builds (backend/README.md「作品広場の索引の作り直し」).
- * Each step adds one index, removes one index, or only raises capacity, and
- * never lowers and raises at once. The code works in every step.
+ * Each index migration is one step per deploy. The final capacity-only step
+ * trims unused write headroom after the 10x workload model is met; no feature
+ * or index is removed. The code works in every step.
  */
 
 export interface Capacity { read: number; write: number }
@@ -34,7 +35,8 @@ export interface TableLayout {
 type Step =
   | { add: PlazaIndex; capacity: Capacity }
   | { removeLegacy: PlazaIndex }
-  | { raise: Record<string, Partial<Capacity>> };
+  | { raise: Record<string, Partial<Capacity>> }
+  | { resize: Record<string, Partial<Capacity>> };
 
 function legacyIndex(index: PlazaIndex, capacity: Capacity): IndexDefinition {
   const spec = PLAZA_INDEXES[index];
@@ -97,6 +99,10 @@ const STEPS: readonly Step[] = [
   // strong consistency), writes by the table and the ranking index (a
   // bookmark writes the work and its period scores there).
   { raise: { table: { read: 19 }, [PLAZA_INDEXES.ranking.lean]: { write: 5 } } },
+  // 10x workload modelling needs at most 7 table WCU/s. Keep 2 units of
+  // table headroom; retain 5 WCU on GSI2Lean because one bookmark transaction
+  // can consume about 4.5 WCU there. This leaves 6 WCU of Always Free reserve.
+  { resize: { table: { write: 9 } } },
 ];
 
 /** The last stage: every listing index lean, capacity rebalanced. */
@@ -119,10 +125,11 @@ export function plazaIndexLayout(stage: number): TableLayout {
       const name = PLAZA_INDEXES[step.removeLegacy].legacy;
       layout.indexes = layout.indexes.filter((index) => index.name !== name);
     } else {
-      for (const [name, change] of Object.entries(step.raise)) {
+      const changes = "raise" in step ? step.raise : step.resize;
+      for (const [name, change] of Object.entries(changes)) {
         const target = name === "table"
           ? layout.table : layout.indexes.find((index) => index.name === name)?.capacity;
-        if (!target) throw new Error(`no index ${name} to raise at stage ${stage}`);
+        if (!target) throw new Error(`no index or table ${name} to resize at stage ${stage}`);
         Object.assign(target, change);
       }
     }
