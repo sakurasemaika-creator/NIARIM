@@ -19,6 +19,7 @@ class CanvasToolbarMetrics extends InheritedWidget {
   });
 
   final double iconScale;
+
   /// Optional horizontal target for wide desktop rails. [targetSize] remains
   /// the vertical pitch so desktop targets can stay short without shrinking
   /// the usable pointer area across the rail.
