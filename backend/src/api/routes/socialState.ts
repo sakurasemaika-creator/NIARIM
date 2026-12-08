@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { authenticate } from "../../lib/auth";
-import { ownListRecords, ownListTimedRecords } from "../../lib/ownLists";
+import { ownListRecords, ownListTimedRecords, ownListTimeKeysReady } from "../../lib/ownLists";
 import { ok } from "../../lib/response";
 
 /**
@@ -10,25 +10,27 @@ import { ok } from "../../lib/response";
  * with names and works are read page by page from `/me/bookmarks`,
  * `/reposts`, `/following` and `/followers`.
  *
- * The records are read strongly (three Queries under the account's own
- * partition key, about 250 bytes a record, 16 to 4 KB): the bookmark, repost
- * and follow toggles flip the stored record, so the app must not start from
- * a copy older than the last toggle it made.
+ * The read is strongly consistent. Once the one-off time-key backfill is
+ * complete, bookmarks and reposts use the compact 120-byte time keys rather
+ * than the larger reaction records; before then, it falls back to the records.
+ * Following IDs are read from their own records.
  */
 export async function getMySocialState(event: APIGatewayProxyEventV2) {
   const auth = await authenticate(
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
   const pk = `USER#${auth.niarimUserId}`;
+  // Check once, then share the result with both concurrent list reads.
+  const timeKeysReady = await ownListTimeKeysReady();
   const [bookmarks, reposts, following] = await Promise.all([
     ownListTimedRecords({
       scope: `bookmarks:${auth.niarimUserId}`,
       pk, prefix: "BOOKMARK#", timePrefix: "BOOKMARK_TIME#", at: "bookmarkedAt",
-    }),
+    }, timeKeysReady),
     ownListTimedRecords({
       scope: `reposts:${auth.niarimUserId}`,
       pk, prefix: "REPOST#", timePrefix: "REPOST_TIME#", at: "repostedAt",
-    }),
+    }, timeKeysReady),
     ownListRecords(pk, "FOLLOWING#", { projection: "targetId", consistent: true }),
   ]);
   return ok({
