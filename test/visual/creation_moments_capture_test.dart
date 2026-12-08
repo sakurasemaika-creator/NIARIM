@@ -12,8 +12,12 @@
 // 線画と色付きで2作品作り、コマごとに列車の位置を変えて4コマにする。
 //
 // 出力は build/creation-moments-capture/<lang>-<moment>.png（720×1520、
-// 42枚）と manifest.txt。lang は ja/en/ko/zh-Hans/zh-Hant/fr/es、
-// moment は line/color/frames/play/timeline/export。
+// 63枚）と manifest.txt。lang は ja/en/ko/zh-Hans/zh-Hant/fr/es、
+// moment は line/color/frames/play-0〜play-3/timeline/export。
+// play は静止画1枚ではなく、再生ボタンを押した後の再生中の画面を
+// 1コマ進むごとに撮った4枚の連番（所有者の指摘、2026-12-08）。
+// 作品は4fps・4コマ・1秒ループなので、再生中の画面はこの4状態の
+// 繰り返しになる。PV側はこの連番を作品の再生速度どおりに送る。
 // 画面は 360×760 logical at 2x。
 import 'dart:io';
 import 'dart:math' as math;
@@ -538,7 +542,9 @@ void main() {
     final manifest = StringBuffer(
       'Creation moment captures for the v8 introduction video\n'
       'Screen: 720x1520 PNG (360x760 logical at 2x), phone layout\n'
-      'Moments: line/color/frames/play/timeline/export\n'
+      'Moments: line/color/frames/play-0..play-3/timeline/export\n'
+      'Play sequence: playing states at 4fps, one image per work frame '
+      '(frame count 1/4..4/4), loop of 1 second\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
       'Language prefs values: ja/en/ko/zh/zh_Hant/fr/es\n',
     );
@@ -762,10 +768,15 @@ void main() {
       );
       await capture(boundary, language.slug, 'frames');
 
-      // play（動かす。）：タイムライン画面で本物の再生を押す。再生中
-      // （一時停止の印が出ていること）を確かめてから撮る。色を塗った後の
-      // 絵が出るよう、色付きのプロジェクトで開く（所有者の指摘、
-      // 2026-12-08。線画のままだと色塗りの場面とつながらない）。
+      // play（動かす。）：タイムライン画面で本物の再生を押し、再生中の
+      // 画面を1コマ進むごとに4枚撮る（所有者の指摘、2026-12-08。
+      // 静止画ではなく、再生ボタン押した後の動いている映像にしたい）。
+      // 作品は4fps・4コマ・1秒ループで、再生タイマーは250msごとに
+      // 1コマ進める。プレビュー・フレーム数・秒数・シークバーはすべて
+      // コマ単位で切り替わるため、再生中の画面は4状態の繰り返しに
+      // なる。PV側はこの連番を4fpsで送り、場面の尺だけループさせる。
+      // 色を塗った後の絵が出るよう、色付きのプロジェクトで開く
+      // （線画のままだと色塗りの場面とつながらない）。
       appRouter.go('/timeline/$colorId');
       await settle();
       expect(
@@ -784,13 +795,32 @@ void main() {
         reason: '${language.slug} play button exists',
       );
       await tester.tap(transportButton(l10n.commonPlay));
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(
-        transportButton(l10n.commonPause),
-        findsOneWidget,
-        reason: '${language.slug} play is playing',
-      );
-      await capture(boundary, language.slug, 'play');
+      // 押した直後（1コマ目）。最初のタイマー（250ms）が来る前に撮る。
+      // 240ms置くのは、ボタンの波紋が収まってから撮るため。
+      await tester.pump(const Duration(milliseconds: 240));
+      for (var step = 0; step < 4; step++) {
+        expect(
+          transportButton(l10n.commonPause),
+          findsOneWidget,
+          reason: '${language.slug} play-$step is playing',
+        );
+        final counter = find.byKey(const Key('timelinePreviewFrameCount'));
+        expect(
+          tester.widget<Text>(counter).data,
+          '${step + 1}/4',
+          reason: '${language.slug} play-$step shows frame ${step + 1}',
+        );
+        await capture(boundary, language.slug, 'play-$step');
+        if (step < 3) {
+          // 1コマ分（250ms）進める。プレビューの絵の用意が間に合うよう
+          // 実時間でも少し待ち、偽の時計は進めずに描き直す。
+          await tester.pump(const Duration(milliseconds: 250));
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 65)),
+          );
+          await tester.pump();
+        }
+      }
       // 再生タイマーが回ったままだと後の settle が終わらないため、止める。
       await tester.tap(transportButton(l10n.commonPause));
       await settle();

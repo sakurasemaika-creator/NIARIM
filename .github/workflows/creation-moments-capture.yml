@@ -1,6 +1,7 @@
 name: Creation Moments Capture
 
-# 紹介PV v8用の作成パート6モーメントのキャプチャ（7言語×6モーメント＝42枚、720×1520）
+# 紹介PV v8用の作成パート6モーメントのキャプチャ（7言語×9枚＝63枚、720×1520。
+# 「動かす」は再生中の4状態の連番 play-0〜play-3）
 # を、実際のFlutterのキャンバス／タイムライン／書き出し画面から撮る（手動実行のみ。入力なし）。
 on:
   workflow_dispatch:
@@ -38,7 +39,7 @@ jobs:
         if: always()
         run: |
           test -s build/creation-moments-capture/manifest.txt
-          test "$(ls build/creation-moments-capture/*.png | wc -l)" -eq 42
+          test "$(ls build/creation-moments-capture/*.png | wc -l)" -eq 63
 
       - name: Upload the creation moment captures
         if: always()
