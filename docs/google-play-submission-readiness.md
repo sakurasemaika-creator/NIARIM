@@ -55,6 +55,8 @@ These automated tests use local services and do not establish that the productio
 | Account deletion URL | `https://niarim.miranima-studio.com/account-deletion/` |
 | Contains ads | **Yes** — NIARIM integrates Google AdMob. |
 | App access | Provide reviewer instructions and a working test account for any sign-in-only feature that reviewers need to inspect. Never place the owner's real credentials in public materials. |
+
+The reviewer walkthrough is drafted in [google-play-reviewer-notes-template.md](google-play-reviewer-notes-template.md). The dedicated account, credentials, OAuth reachability and release-candidate steps remain open until verified.
 | Data safety | Complete it from the actual SDK and backend data inventory. Review AdMob, Google Sign-In, Firebase Cloud Messaging, YouTube API and NIARIM server flows. Do not copy answers from this checklist or infer the form solely from the privacy policy. |
 | Data deletion section | **Yes, a request mechanism exists.** Complete the Play Console deletion questions and enter the external account-deletion URL above. Disclose the actual deletion process and any narrow retention exceptions; do not describe a queued request as instant deletion. |
 | Content rating | Complete the current questionnaire using the app's actual drawing, animation, and user-generated-content/community features. |
