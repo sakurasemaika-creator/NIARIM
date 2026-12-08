@@ -142,6 +142,55 @@ describe("the toggles keep a time-ordered key with each record", () => {
     expect(fake.get(`REPOST_RANKING#${id(2)}`, "META")).toBeUndefined();
   });
 
+  it("a bookmark can be added again after it has been removed", async () => {
+    vi.setSystemTime(T0 + 1_000);
+    expect(body(await routes.bookmarks.toggleBookmark(event(), id(8)))).toEqual({ bookmarked: true });
+    expect(fake.get(`WORK#${id(8)}`, "META")?.bookmarkCount).toBe(1);
+
+    vi.setSystemTime(T0 + 2_000);
+    expect(body(await routes.bookmarks.toggleBookmark(event(), id(8)))).toEqual({ bookmarked: false });
+    expect(fake.get(`WORK#${id(8)}`, "META")?.bookmarkCount).toBe(0);
+    expect(rows("BOOKMARK#")).toEqual([]);
+    expect(rows("BOOKMARK_TIME#")).toEqual([]);
+
+    vi.setSystemTime(T0 + 3_000);
+    expect(body(await routes.bookmarks.toggleBookmark(event(), id(8)))).toEqual({ bookmarked: true });
+    expect(fake.get(`WORK#${id(8)}`, "META")?.bookmarkCount).toBe(1);
+    expect(rows("BOOKMARK#")).toEqual([
+      expect.objectContaining({ sk: `BOOKMARK#${id(8)}`, bookmarkedAt: new Date(T0 + 3_000).toISOString() }),
+    ]);
+    expect(rows("BOOKMARK_TIME#")).toEqual([
+      expect.objectContaining({ sk: `BOOKMARK_TIME#${new Date(T0 + 3_000).toISOString()}#${id(8)}` }),
+    ]);
+  });
+
+  it("a repost can be added again after it has been removed", async () => {
+    vi.setSystemTime(T0 + 1_000);
+    expect(body(await routes.reposts.toggleRepost(event(), id(9)))).toEqual({ reposted: true });
+    expect(fake.get(`WORK#${id(9)}`, "META")?.repostCount).toBe(1);
+    expect(fake.get(`REPOST_RANKING#${id(9)}`, "META")?.score).toBe(1);
+
+    vi.setSystemTime(T0 + 2_000);
+    expect(body(await routes.reposts.toggleRepost(event(), id(9)))).toEqual({ reposted: false });
+    expect(fake.get(`WORK#${id(9)}`, "META")?.repostCount).toBe(0);
+    expect(rows("REPOST#")).toEqual([]);
+    expect(rows("REPOST_TIME#")).toEqual([]);
+    expect(fake.get(`REPOST_RANKING#${id(9)}`, "META")).toBeUndefined();
+
+    vi.setSystemTime(T0 + 3_000);
+    expect(body(await routes.reposts.toggleRepost(event(), id(9)))).toEqual({ reposted: true });
+    expect(fake.get(`WORK#${id(9)}`, "META")?.repostCount).toBe(1);
+    expect(fake.get(`REPOST_RANKING#${id(9)}`, "META")).toMatchObject({
+      itemType: "REPOST_RANKING_SCORE", score: 1, gsi2pk: "REPOST_RANKING", gsi2sk: 1,
+    });
+    expect(rows("REPOST#")).toEqual([
+      expect.objectContaining({ sk: `REPOST#${id(9)}`, repostedAt: new Date(T0 + 3_000).toISOString() }),
+    ]);
+    expect(rows("REPOST_TIME#")).toEqual([
+      expect.objectContaining({ sk: `REPOST_TIME#${new Date(T0 + 3_000).toISOString()}#${id(9)}` }),
+    ]);
+  });
+
   it("a legacy work without repostCount can receive its first repost", async () => {
     const legacy = fake.get(`WORK#${id(7)}`, "META")!;
     delete legacy.repostCount;
