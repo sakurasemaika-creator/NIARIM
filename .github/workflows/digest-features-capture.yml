@@ -1,7 +1,8 @@
 name: Digest Features Capture
 
-# 紹介PV v8用のダイジェスト10機能のキャプチャ（7言語×10機能＝70枚、
+# 紹介PV用のダイジェスト10機能のキャプチャ（7言語×10機能＝70枚、
 # 720×1520）を、実際のFlutterアプリ画面から撮る（手動実行のみ。入力なし）。
+# 同じ10機能をPCレイアウト（2560×1600、-pc接尾辞）でも撮り、合計140枚。
 # plaza-tabs-capture.yml と同じ型。
 on:
   workflow_dispatch:
@@ -12,7 +13,7 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Get current NIARIM source
         uses: actions/checkout@v4
@@ -39,7 +40,7 @@ jobs:
         if: always()
         run: |
           test -s build/digest-features-capture/manifest.txt
-          test "$(ls build/digest-features-capture/*.png | wc -l)" -eq 70
+          test "$(ls build/digest-features-capture/*.png | wc -l)" -eq 140
 
       - name: Upload the digest feature captures
         if: always()

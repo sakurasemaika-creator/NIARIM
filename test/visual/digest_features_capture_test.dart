@@ -36,6 +36,13 @@
 //   プレビュー（6コマ目）。
 // - dots: ドット絵フィルター（Filter0018）を色数指定モードで適用し、
 //   8pxブロック（32×32ドット）になったキャンバス。
+// 2026-12-08 追加（所有者の指示）：PVの左側にPC版UIも載せるため、同じ
+// 10機能をPCレイアウト（1280×800 logical at 2x、2560×1600、
+// force_pc_mode=1）でも撮り、<lang>-<feature>-pc.png として足す（計140枚）。
+// PCではペンサブツール・レイヤー等が最初からドックに開いているため、
+// 開く長押しは「開いていなければ」にし、ドックに×が無い閉じる操作は
+// 省く（パネルが見えたままのキャンバスがPC版の絵になる）。
+//
 // - speech: 読み上げクリップ（読み上げトラック）とタイムスタンプの
 //   マーカー2つがあるタイムライン。読み上げ音声の合成はAndroid/iOSの
 //   ネイティブTTSが要るためCIでは作れず、クリップの音は1秒の無音WAV
@@ -178,6 +185,8 @@ void main() {
     File('${out.path}/manifest.txt').writeAsStringSync(
       'Digest feature captures for the v8 introduction video\n'
       'Screen: 720x1520 PNG (360x760 logical at 2x), phone layout\n'
+      'Plus PC layout: 2560x1600 PNG (1280x800 logical at 2x, '
+      'force_pc_mode=1), files suffixed -pc; 140 PNGs total\n'
       'Features: brush/lineart/ink/mix/autofill/filters/tone/effect/dots/speech\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
       'Language prefs values: ja/en/ko/zh/zh_Hant/fr/es\n',
@@ -190,204 +199,228 @@ void main() {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject('digest-brush-${language.slug}', fixture: 'color');
-      await h.goCanvas();
-      final brushes = h.context.read<BrushService>();
-      final beforeIds = brushes.brushes.map((b) => b.id).toSet();
-      brushes.duplicateBrush('Brush0001');
-      await h.settle();
-      final copy = brushes.brushes.firstWhere((b) => !beforeIds.contains(b.id));
-      // ペンの長押し：サブツールの窓（ブラシ／トーン／スタンプ）。
-      await tester.longPress(find.byIcon(Icons.brush).first);
-      await h.settle(6);
-      expect(
-        find.byType(PenSubToolPanel),
-        findsOneWidget,
-        reason: '${language.slug} pen sub-tool panel opens',
-      );
-      // 複製した自作ブラシを長押しすると設定シートが開く（組み込みブラシは
-      // 長押しで開かない）。
-      // `.first` を付けた finder は、評価時に要素が無いと空のリストでは
-      // なく「Bad state: No element」を投げるため、存在確認とスクロール
-      // には素の finder を使う。現れた後の操作では `.first` を付ける。
-      final tile = find.text(copy.name);
-      if (tile.evaluate().isEmpty) {
-        // 複製は一覧の末尾に追加される。ReorderableListView.builder は
-        // 遅延生成なので、末尾のタイルはスクロールするまで作られない。
-        // scrollUntilVisible は要素が無いと .single で投げるため、一覧を
-        // 直接ドラッグして末尾まで送る。
-        final list = find
-            .descendant(
-              of: find.byType(BrushPanel),
-              matching: find.descendant(
-                of: find.byType(ReorderableListView),
-                matching: find.byType(Scrollable),
-              ),
-            )
-            .first;
-        expect(
-          await _dragListUntilBuilt(tester, tile, list),
-          isTrue,
-          reason: '${language.slug} duplicated brush appears after scrolling',
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject(
+          'digest-brush-${language.slug}',
+          fixture: 'color',
         );
+        await h.goCanvas();
+        final brushes = h.context.read<BrushService>();
+        final beforeIds = brushes.brushes.map((b) => b.id).toSet();
+        brushes.duplicateBrush('Brush0001');
+        await h.settle();
+        final copy = brushes.brushes.firstWhere(
+          (b) => !beforeIds.contains(b.id),
+        );
+        // ペンの長押し：サブツールの窓（ブラシ／トーン／スタンプ）。
+        // PCではペンサブツールが最初からドックに開いている。長押しは
+        // 開閉トグルなので、開いていないときだけ長押しする。
+        if (find.byType(PenSubToolPanel).evaluate().isEmpty) {
+          await tester.longPress(find.byIcon(Icons.brush).first);
+        }
+        await h.settle(6);
+        expect(
+          find.byType(PenSubToolPanel),
+          findsOneWidget,
+          reason: '${language.slug} pen sub-tool panel opens',
+        );
+        // 複製した自作ブラシを長押しすると設定シートが開く（組み込みブラシは
+        // 長押しで開かない）。
+        // `.first` を付けた finder は、評価時に要素が無いと空のリストでは
+        // なく「Bad state: No element」を投げるため、存在確認とスクロール
+        // には素の finder を使う。現れた後の操作では `.first` を付ける。
+        final tile = find.text(copy.name);
+        if (tile.evaluate().isEmpty) {
+          // 複製は一覧の末尾に追加される。ReorderableListView.builder は
+          // 遅延生成なので、末尾のタイルはスクロールするまで作られない。
+          // scrollUntilVisible は要素が無いと .single で投げるため、一覧を
+          // 直接ドラッグして末尾まで送る。
+          final list = find
+              .descendant(
+                of: find.byType(BrushPanel),
+                matching: find.descendant(
+                  of: find.byType(ReorderableListView),
+                  matching: find.byType(Scrollable),
+                ),
+              )
+              .first;
+          expect(
+            await _dragListUntilBuilt(tester, tile, list),
+            isTrue,
+            reason: '${language.slug} duplicated brush appears after scrolling',
+          );
+        }
+        await tester.ensureVisible(tile.first);
+        await h.settle(2);
+        await tester.longPress(tile.first);
+        await h.settle(6);
+        expect(
+          find.byType(BottomSheet),
+          findsWidgets,
+          reason: '${language.slug} brush settings sheet opens',
+        );
+        expect(
+          find.byKey(const Key('brush-settings-save')),
+          findsOneWidget,
+          reason: '${language.slug} settings sheet shows the save button',
+        );
+        expect(
+          find.byKey(const Key('brush-settings-sample')),
+          findsOneWidget,
+          reason: '${language.slug} settings sheet shows the stroke sample',
+        );
+        await h.capture('${language.slug}-brush.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-brush done');
+        await h.finish();
       }
-      await tester.ensureVisible(tile.first);
-      await h.settle(2);
-      await tester.longPress(tile.first);
-      await h.settle(6);
-      expect(
-        find.byType(BottomSheet),
-        findsWidgets,
-        reason: '${language.slug} brush settings sheet opens',
-      );
-      expect(
-        find.byKey(const Key('brush-settings-save')),
-        findsOneWidget,
-        reason: '${language.slug} settings sheet shows the save button',
-      );
-      expect(
-        find.byKey(const Key('brush-settings-sample')),
-        findsOneWidget,
-        reason: '${language.slug} settings sheet shows the stroke sample',
-      );
-      await h.capture('${language.slug}-brush.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-brush done');
-      await h.finish();
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   testWidgets('capture auto line art in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject(
-        'digest-lineart-${language.slug}',
-        fixture: 'lineart',
-      );
-      await h.goCanvas();
-      await h.applyFilter(language, 'Filter0023', expectGeneratedLayer: true);
-      await h.capture('${language.slug}-lineart.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-lineart done');
-      await h.finish();
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject(
+          'digest-lineart-${language.slug}',
+          fixture: 'lineart',
+        );
+        await h.goCanvas();
+        await h.applyFilter(language, 'Filter0023', expectGeneratedLayer: true);
+        await h.capture('${language.slug}-lineart.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-lineart done');
+        await h.finish();
+      }
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   testWidgets('capture ink pooling in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject(
-        'digest-ink-${language.slug}',
-        fixture: 'olympicRings',
-      );
-      await h.goCanvas();
-      await h.applyFilter(language, 'Filter0021');
-      await h.capture('${language.slug}-ink.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-ink done');
-      await h.finish();
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject(
+          'digest-ink-${language.slug}',
+          fixture: 'olympicRings',
+        );
+        await h.goCanvas();
+        await h.applyFilter(language, 'Filter0021');
+        await h.capture('${language.slug}-ink.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-ink done');
+        await h.finish();
+      }
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   testWidgets('capture color mixing in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject('digest-mix-${language.slug}', fixture: 'empty');
-      await h.goCanvas();
-      final brushes = h.context.read<BrushService>();
-      final beforeIds = brushes.brushes.map((b) => b.id).toSet();
-      brushes.duplicateBrush('Brush0001');
-      await h.settle();
-      final copy = brushes.brushes.firstWhere((b) => !beforeIds.contains(b.id));
-      // 油彩風混色を筆圧ON/OFFの両方に入れる（タッチの線は筆圧なし側で
-      // 描かれるため、片方だけでは混ざらないことがある）。
-      // 複製元のペンは混色度合いが0なので、有効化だけでは色が混ざらない。
-      // 黄色と青の重なりが緑になるよう、度合いと色延びも入れる。円を
-      // なぞる線が手ぶれ補正で遅れないよう、補正も切る。
-      final mixed = copy.copyWith(
-        stabilization: false,
-        pressureOn: copy.pressureOn.copyWith(
-          mixing: copy.pressureOn.mixing.copyWith(
-            enabled: true,
-            mode: BrushMixingMode.oil,
-            weakRate: 75,
-            strongRate: 75,
-            stretch: 50,
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject('digest-mix-${language.slug}', fixture: 'empty');
+        await h.goCanvas();
+        final brushes = h.context.read<BrushService>();
+        final beforeIds = brushes.brushes.map((b) => b.id).toSet();
+        brushes.duplicateBrush('Brush0001');
+        await h.settle();
+        final copy = brushes.brushes.firstWhere(
+          (b) => !beforeIds.contains(b.id),
+        );
+        // 油彩風混色を筆圧ON/OFFの両方に入れる（タッチの線は筆圧なし側で
+        // 描かれるため、片方だけでは混ざらないことがある）。
+        // 複製元のペンは混色度合いが0なので、有効化だけでは色が混ざらない。
+        // 黄色と青の重なりが緑になるよう、度合いと色延びも入れる。円を
+        // なぞる線が手ぶれ補正で遅れないよう、補正も切る。
+        final mixed = copy.copyWith(
+          stabilization: false,
+          pressureOn: copy.pressureOn.copyWith(
+            mixing: copy.pressureOn.mixing.copyWith(
+              enabled: true,
+              mode: BrushMixingMode.oil,
+              weakRate: 75,
+              strongRate: 75,
+              stretch: 50,
+            ),
           ),
-        ),
-        pressureOff: copy.pressureOff.copyWith(
-          mixing: copy.pressureOff.mixing.copyWith(
-            enabled: true,
-            mode: BrushMixingMode.oil,
-            rate: 75,
-            stretch: 50,
+          pressureOff: copy.pressureOff.copyWith(
+            mixing: copy.pressureOff.mixing.copyWith(
+              enabled: true,
+              mode: BrushMixingMode.oil,
+              rate: 75,
+              stretch: 50,
+            ),
           ),
-        ),
-      );
-      brushes.updateBrush(mixed);
-      brushes.selectBrush(copy.id);
-      brushes.setCurrentColor(const Color(0xFFF2C230));
-      brushes.updateCurrentBrushSize(44, remember: false);
-      await h.settle();
-      expect(
-        brushes.currentBrush?.id,
-        copy.id,
-        reason: '${language.slug} mixing brush is current',
-      );
-      expect(
-        brushes.currentBrush?.pressureOff.mixing.mode,
-        BrushMixingMode.oil,
-        reason: '${language.slug} oil mixing is on',
-      );
-      final before = await h.art(null);
-      final p = h.paperRect();
-      // 下地の絵は置かず、白いキャンバスに黄色と青の円を重ねる。青い円を
-      // 描くときに油彩風混色が下の黄色を拾うので、重なった部分が緑になる。
-      await h.drag(
-        h.spiral(Offset(p.left + p.width * 0.37, p.center.dy), p.width * 0.16),
-      );
-      brushes.setCurrentColor(const Color(0xFF2456D6));
-      await h.settle(2);
-      await h.drag(
-        h.spiral(Offset(p.left + p.width * 0.63, p.center.dy), p.width * 0.16),
-      );
-      final after = await h.art(null);
-      expect(
-        _changedPixels(before, after),
-        greaterThan(0),
-        reason: '${language.slug} mixed strokes change the canvas',
-      );
-      await h.capture('${language.slug}-mix.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-mix done');
-      await h.finish();
+        );
+        brushes.updateBrush(mixed);
+        brushes.selectBrush(copy.id);
+        brushes.setCurrentColor(const Color(0xFFF2C230));
+        brushes.updateCurrentBrushSize(44, remember: false);
+        await h.settle();
+        expect(
+          brushes.currentBrush?.id,
+          copy.id,
+          reason: '${language.slug} mixing brush is current',
+        );
+        expect(
+          brushes.currentBrush?.pressureOff.mixing.mode,
+          BrushMixingMode.oil,
+          reason: '${language.slug} oil mixing is on',
+        );
+        final before = await h.art(null);
+        final p = h.paperRect();
+        // 下地の絵は置かず、白いキャンバスに黄色と青の円を重ねる。青い円を
+        // 描くときに油彩風混色が下の黄色を拾うので、重なった部分が緑になる。
+        await h.drag(
+          h.spiral(
+            Offset(p.left + p.width * 0.37, p.center.dy),
+            p.width * 0.16,
+          ),
+        );
+        brushes.setCurrentColor(const Color(0xFF2456D6));
+        await h.settle(2);
+        await h.drag(
+          h.spiral(
+            Offset(p.left + p.width * 0.63, p.center.dy),
+            p.width * 0.16,
+          ),
+        );
+        final after = await h.art(null);
+        expect(
+          _changedPixels(before, after),
+          greaterThan(0),
+          reason: '${language.slug} mixed strokes change the canvas',
+        );
+        await h.capture('${language.slug}-mix.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-mix done');
+        await h.finish();
+      }
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   testWidgets('capture auto-fill in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
     // 部位ごとに色を塗り分ける（所有者の指示：単色塗りではなく、ちゃんと
     // 色塗り分けされている状態で紹介する）。出荷時プリセット「主人公」の
@@ -399,338 +432,365 @@ void main() {
       (partId: 'p1_skin_base', fixture: 'lineartSkin', x: 115, y: 140),
       (partId: 'p1_top_base', fixture: 'lineartBody', x: 115, y: 195),
     ];
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject(
-        'digest-autofill-${language.slug}',
-        fixture: 'empty',
-      );
-      await h.goCanvas();
-      final preset = h.context.read<AutofillPresetService>().presets.firstWhere(
-        (p) => p.id == 'p1',
-      );
-      await h.ps.setEnabledAutofillPresetIds(h.projectId, [preset.id]);
-      // 上から髪・肌・服の順に重なるよう、髪から順に足す（レイヤーは
-      // 一覧の先頭が一番上。塗りレイヤーは線画のすぐ下に入る）。
-      final lineartIds = <String>[];
-      for (final region in regions) {
-        final part = preset.parts.firstWhere((p) => p.id == region.partId);
-        final lineart = h.ps.addLayer(
-          projectId: h.projectId,
-          sceneId: h.sceneId,
-          frameIndex: 0,
-          type: model.LayerType.autoFillLineart,
-          name: '${part.name}（線画）',
-          insertIndex: h.layers.length,
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject(
+          'digest-autofill-${language.slug}',
+          fixture: 'empty',
         );
-        await h.seed(lineart.id, region.fixture);
-        h.ps.assignAutofillPart(
-          projectId: h.projectId,
-          sceneId: h.sceneId,
-          frameIndex: 0,
-          lineartLayerId: lineart.id,
-          partId: part.id,
-          lineartName: '${part.name}（線画）',
-          fillName: '${part.name}（自動塗り）',
-        );
-        lineartIds.add(lineart.id);
-      }
-      await h.settle();
-      final before = await h.art(null);
-      // レイヤーパネルの「自動塗り実行」で部位ごとに塗る（利用者と同じ操作）。
-      for (final (index, lineartId) in lineartIds.indexed) {
-        await h.layerMenu(lineartId);
-        await h.tap(find.text(h.l10n.layerPanelMenuRunAutofill));
-        final repaint = find.text(h.l10n.layerPanelAutofillRepaintTitle);
-        final colorUpdate = find.text(
-          h.l10n.layerPanelAutofillColorUpdateTitle,
-        );
-        if (repaint.evaluate().isNotEmpty) {
-          await h.tap(repaint);
-        } else {
-          await h.tap(colorUpdate);
+        await h.goCanvas();
+        final preset = h.context
+            .read<AutofillPresetService>()
+            .presets
+            .firstWhere((p) => p.id == 'p1');
+        await h.ps.setEnabledAutofillPresetIds(h.projectId, [preset.id]);
+        // 上から髪・肌・服の順に重なるよう、髪から順に足す（レイヤーは
+        // 一覧の先頭が一番上。塗りレイヤーは線画のすぐ下に入る）。
+        final lineartIds = <String>[];
+        for (final region in regions) {
+          final part = preset.parts.firstWhere((p) => p.id == region.partId);
+          final lineart = h.ps.addLayer(
+            projectId: h.projectId,
+            sceneId: h.sceneId,
+            frameIndex: 0,
+            type: model.LayerType.autoFillLineart,
+            name: '${part.name}（線画）',
+            insertIndex: h.layers.length,
+          );
+          await h.seed(lineart.id, region.fixture);
+          h.ps.assignAutofillPart(
+            projectId: h.projectId,
+            sceneId: h.sceneId,
+            frameIndex: 0,
+            lineartLayerId: lineart.id,
+            partId: part.id,
+            lineartName: '${part.name}（線画）',
+            fillName: '${part.name}（自動塗り）',
+          );
+          lineartIds.add(lineart.id);
         }
-        await h.tap(find.text(h.l10n.layerPanelExecuteButton));
-        await h.until(
-          () =>
-              h.layers.where((l) => l.type == model.LayerType.autoFill).length >
-              index,
-          '${language.slug} auto-fill creates output layer ${index + 1}',
-        );
-        await h.settle(8);
-      }
-      await h.closeLayers();
-      final after = await h.art(null);
-      expect(
-        _changedPixels(before, after),
-        greaterThan(100),
-        reason: '${language.slug} auto-fill paints the line art',
-      );
-      // 部位ごとにプリセットの色で塗り分けられていること。
-      for (final region in regions) {
-        final part = preset.parts.firstWhere((p) => p.id == region.partId);
-        final offset = (region.y * 256 + region.x) * 4;
-        final pixel = Color.fromARGB(
-          after[offset + 3],
-          after[offset],
-          after[offset + 1],
-          after[offset + 2],
-        );
-        final expected = Color(part.color);
+        await h.settle();
+        final before = await h.art(null);
+        // レイヤーパネルの「自動塗り実行」で部位ごとに塗る（利用者と同じ操作）。
+        for (final (index, lineartId) in lineartIds.indexed) {
+          await h.layerMenu(lineartId);
+          await h.tap(find.text(h.l10n.layerPanelMenuRunAutofill));
+          final repaint = find.text(h.l10n.layerPanelAutofillRepaintTitle);
+          final colorUpdate = find.text(
+            h.l10n.layerPanelAutofillColorUpdateTitle,
+          );
+          if (repaint.evaluate().isNotEmpty) {
+            await h.tap(repaint);
+          } else {
+            await h.tap(colorUpdate);
+          }
+          await h.tap(find.text(h.l10n.layerPanelExecuteButton));
+          await h.until(
+            () =>
+                h.layers
+                    .where((l) => l.type == model.LayerType.autoFill)
+                    .length >
+                index,
+            '${language.slug} auto-fill creates output layer ${index + 1}',
+          );
+          await h.settle(8);
+        }
+        await h.closeLayers();
+        final after = await h.art(null);
         expect(
-          (pixel.r - expected.r).abs() +
-              (pixel.g - expected.g).abs() +
-              (pixel.b - expected.b).abs(),
-          lessThan(0.12),
-          reason:
-              '${language.slug} ${region.partId} is filled with its part '
-              'colour (got $pixel, want $expected)',
+          _changedPixels(before, after),
+          greaterThan(100),
+          reason: '${language.slug} auto-fill paints the line art',
         );
+        // 部位ごとにプリセットの色で塗り分けられていること。
+        for (final region in regions) {
+          final part = preset.parts.firstWhere((p) => p.id == region.partId);
+          final offset = (region.y * 256 + region.x) * 4;
+          final pixel = Color.fromARGB(
+            after[offset + 3],
+            after[offset],
+            after[offset + 1],
+            after[offset + 2],
+          );
+          final expected = Color(part.color);
+          expect(
+            (pixel.r - expected.r).abs() +
+                (pixel.g - expected.g).abs() +
+                (pixel.b - expected.b).abs(),
+            lessThan(0.12),
+            reason:
+                '${language.slug} ${region.partId} is filled with its part '
+                'colour (got $pixel, want $expected)',
+          );
+        }
+        await h.capture('${language.slug}-autofill.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-autofill done');
+        await h.finish();
       }
-      await h.capture('${language.slug}-autofill.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-autofill done');
-      await h.finish();
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   testWidgets('capture draw filters in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject(
-        'digest-filters-${language.slug}',
-        fixture: 'color',
-      );
-      await h.goCanvas();
-      await h.applyFilter(language, 'Filter0001');
-      await h.capture('${language.slug}-filters.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-filters done');
-      await h.finish();
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject(
+          'digest-filters-${language.slug}',
+          fixture: 'color',
+        );
+        await h.goCanvas();
+        await h.applyFilter(language, 'Filter0001');
+        await h.capture('${language.slug}-filters.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-filters done');
+        await h.finish();
+      }
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   testWidgets('capture screentone in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject('digest-tone-${language.slug}', fixture: 'empty');
-      await h.goCanvas();
-      final brushes = h.context.read<BrushService>();
-      final tones = h.context.read<ToneService>();
-      brushes.updateCurrentBrushSize(60, remember: false);
-      brushes.setCurrentColor(const Color(0xFF222222));
-      final before = await h.art(null);
-      // ペンの長押しでサブツールの窓を開き、トーンのタブへ。
-      await tester.longPress(find.byIcon(Icons.brush).first);
-      await h.settle(6);
-      expect(
-        find.byType(PenSubToolPanel),
-        findsOneWidget,
-        reason: '${language.slug} pen sub-tool panel opens',
-      );
-      // FitOrIconTabBar は、名前が全部入る幅では名前テキストを、1つでも
-      // 入らない幅では全タブをアイコンだけにする。英語は「Screentone」が
-      // パネル幅280pxのタブ欄に入らずアイコン表示になるため、名前テキスト
-      // では探せない。どちらの表示でも付く吹き出し（Tooltip の文言＝
-      // タブ名）で探す。
-      final toneTab = find.descendant(
-        of: find.descendant(
-          of: find.byType(PenSubToolPanel),
-          matching: find.byType(TabBar),
-        ),
-        matching: find.byTooltip(h.l10n.penSubToolTabTone),
-      );
-      await h.tap(toneTab);
-      await h.settle(4);
-      expect(
-        find.byType(TonePanel),
-        findsOneWidget,
-        reason: '${language.slug} tone tab shows the tone list',
-      );
-      // 網点50%を選ぶ。行のキーはトーンIDなので言語に寄らない。
-      // 一覧は ReorderableListView.builder（遅延生成）で、画面外の行は
-      // 作られない。ensureVisible だけでは現れないため、先に一覧を
-      // スクロールして行を作る（ブラシの複製タイルと同じ）。
-      final row = find.byKey(const ValueKey('Tone0003'));
-      if (row.evaluate().isEmpty) {
-        final list = find
-            .descendant(
-              of: find.byType(TonePanel),
-              matching: find.descendant(
-                of: find.byType(ReorderableListView),
-                matching: find.byType(Scrollable),
-              ),
-            )
-            .first;
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject('digest-tone-${language.slug}', fixture: 'empty');
+        await h.goCanvas();
+        final brushes = h.context.read<BrushService>();
+        final tones = h.context.read<ToneService>();
+        brushes.updateCurrentBrushSize(60, remember: false);
+        brushes.setCurrentColor(const Color(0xFF222222));
+        final before = await h.art(null);
+        // ペンの長押しでサブツールの窓を開き、トーンのタブへ。
+        // PCではペンサブツールが最初からドックに開いている。長押しは
+        // 開閉トグルなので、開いていないときだけ長押しする。
+        if (find.byType(PenSubToolPanel).evaluate().isEmpty) {
+          await tester.longPress(find.byIcon(Icons.brush).first);
+        }
+        await h.settle(6);
         expect(
-          await _dragListUntilBuilt(tester, row, list),
-          isTrue,
-          reason: '${language.slug} Tone0003 appears after scrolling',
+          find.byType(PenSubToolPanel),
+          findsOneWidget,
+          reason: '${language.slug} pen sub-tool panel opens',
         );
-      }
-      await tester.ensureVisible(row);
-      await h.settle(2);
-      // 行の中央は末尾の操作ボタン（お気に入りの星）に重なり、タップが
-      // 星に取られてトーンが選ばれない（前回は Tone0001 のままだった）。
-      // 名前の文字を直接タップする（名前は行の左にあり、星から離れている）。
-      // 名前は KeepTogetherText（Text のサブクラス）で描かれるため
-      // Text 型そのものを探す finder は一致しない（byType は runtimeType の完全一致で、
-      // 描画されるのは RichText）。名前の部品そのもので探す。
-      final nameText = find.descendant(
-        of: row,
-        matching: find.byType(KeepTogetherText),
-      );
-      await h.tap(nameText);
-      await h.settle(4);
-      expect(
-        tones.currentTone?.id,
-        'Tone0003',
-        reason: '${language.slug} halftone 50% is selected',
-      );
-      // 窓を閉じてキャンバスへ戻る。
-      final close = find.byIcon(Icons.close);
-      if (close.evaluate().isNotEmpty) {
-        await tester.tap(close.last);
+        // FitOrIconTabBar は、名前が全部入る幅では名前テキストを、1つでも
+        // 入らない幅では全タブをアイコンだけにする。英語は「Screentone」が
+        // パネル幅280pxのタブ欄に入らずアイコン表示になるため、名前テキスト
+        // では探せない。どちらの表示でも付く吹き出し（Tooltip の文言＝
+        // タブ名）で探す。
+        final toneTab = find.descendant(
+          of: find.descendant(
+            of: find.byType(PenSubToolPanel),
+            matching: find.byType(TabBar),
+          ),
+          matching: find.byTooltip(h.l10n.penSubToolTabTone),
+        );
+        await h.tap(toneTab);
         await h.settle(4);
+        expect(
+          find.byType(TonePanel),
+          findsOneWidget,
+          reason: '${language.slug} tone tab shows the tone list',
+        );
+        // 網点50%を選ぶ。行のキーはトーンIDなので言語に寄らない。
+        // 一覧は ReorderableListView.builder（遅延生成）で、画面外の行は
+        // 作られない。ensureVisible だけでは現れないため、先に一覧を
+        // スクロールして行を作る（ブラシの複製タイルと同じ）。
+        final row = find.byKey(const ValueKey('Tone0003'));
+        if (row.evaluate().isEmpty) {
+          final list = find
+              .descendant(
+                of: find.byType(TonePanel),
+                matching: find.descendant(
+                  of: find.byType(ReorderableListView),
+                  matching: find.byType(Scrollable),
+                ),
+              )
+              .first;
+          expect(
+            await _dragListUntilBuilt(tester, row, list),
+            isTrue,
+            reason: '${language.slug} Tone0003 appears after scrolling',
+          );
+        }
+        await tester.ensureVisible(row);
+        await h.settle(2);
+        // 行の中央は末尾の操作ボタン（お気に入りの星）に重なり、タップが
+        // 星に取られてトーンが選ばれない（前回は Tone0001 のままだった）。
+        // 名前の文字を直接タップする（名前は行の左にあり、星から離れている）。
+        // 名前は KeepTogetherText（Text のサブクラス）で描かれるため
+        // Text 型そのものを探す finder は一致しない（byType は runtimeType の完全一致で、
+        // 描画されるのは RichText）。名前の部品そのもので探す。
+        final nameText = find.descendant(
+          of: row,
+          matching: find.byType(KeepTogetherText),
+        );
+        await h.tap(nameText);
+        await h.settle(4);
+        expect(
+          tones.currentTone?.id,
+          'Tone0003',
+          reason: '${language.slug} halftone 50% is selected',
+        );
+        // 窓を閉じてキャンバスへ戻る。PCのドック表示には×が無く、
+        // トーンパネルが見えたまま描く（紙の矩形は再計算される）。
+        if (!h.pc) {
+          final close = find.byIcon(Icons.close);
+          if (close.evaluate().isNotEmpty) {
+            await tester.tap(close.last);
+            await h.settle(4);
+          }
+          expect(
+            find.byType(TonePanel),
+            findsNothing,
+            reason: '${language.slug} tone panel closes before drawing',
+          );
+        }
+        final p = h.paperRect();
+        // 下地の絵は置かず、白いキャンバスに大小の円形の面としてトーンを
+        // 貼る。網点の並びそのものが主役になる見せ方にする。
+        await h.drag(
+          h.spiral(
+            Offset(p.left + p.width * 0.38, p.center.dy),
+            p.width * 0.17,
+          ),
+        );
+        brushes.updateCurrentBrushSize(48, remember: false);
+        await h.settle(2);
+        await h.drag(
+          h.spiral(
+            Offset(p.left + p.width * 0.72, p.center.dy),
+            p.width * 0.095,
+          ),
+        );
+        final after = await h.art(null);
+        expect(
+          _changedPixels(before, after),
+          greaterThan(0),
+          reason: '${language.slug} tone strokes change the canvas',
+        );
+        await h.capture('${language.slug}-tone.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-tone done');
+        await h.finish();
       }
-      expect(
-        find.byType(TonePanel),
-        findsNothing,
-        reason: '${language.slug} tone panel closes before drawing',
-      );
-      final p = h.paperRect();
-      // 下地の絵は置かず、白いキャンバスに大小の円形の面としてトーンを
-      // 貼る。網点の並びそのものが主役になる見せ方にする。
-      await h.drag(
-        h.spiral(Offset(p.left + p.width * 0.38, p.center.dy), p.width * 0.17),
-      );
-      brushes.updateCurrentBrushSize(48, remember: false);
-      await h.settle(2);
-      await h.drag(
-        h.spiral(Offset(p.left + p.width * 0.72, p.center.dy), p.width * 0.095),
-      );
-      final after = await h.art(null);
-      expect(
-        _changedPixels(before, after),
-        greaterThan(0),
-        reason: '${language.slug} tone strokes change the canvas',
-      );
-      await h.capture('${language.slug}-tone.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-tone done');
-      await h.finish();
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   testWidgets('capture effect filters in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject(
-        'digest-effect-${language.slug}',
-        fixture: 'color',
-        fps: 24,
-        durationSeconds: 2,
-      );
-      // 6コマ目から見る。演出の範囲は今のコマから11コマなので6が入る。
-      appRouter.go('/timeline/${h.projectId}?frame=6');
-      await h.settle(8);
-      expect(
-        find.byType(TimelineScreen),
-        findsOneWidget,
-        reason: '${language.slug} timeline opens',
-      );
-      // 演出フィルターのシートを開く。
-      await h.tap(find.byTooltip(h.l10n.timelineEffectFilterLabel).first);
-      await h.settle(6);
-      expect(
-        find.byKey(const ValueKey('timelineEffectFilterAdd')),
-        findsOneWidget,
-        reason: '${language.slug} effect filter sheet opens',
-      );
-      await h.tap(find.byKey(const ValueKey('timelineEffectFilterAdd')));
-      await h.settle(4);
-      // 追加の一覧から雪を選ぶ。花びらへ変えるのはシートの設定ではなく
-      // サービスで行う（追加ダイアログに花びらの選択肢は無い）。
-      // 雪は一覧の14番目で、遅延生成のためスクロールするまで作られない。
-      final snowTile = find.text(h.l10n.timelineEffectTypeSnow);
-      if (snowTile.evaluate().isEmpty) {
-        final dialogList = find
-            .descendant(
-              of: find.byType(AlertDialog),
-              matching: find.byType(Scrollable),
-            )
-            .last;
-        await tester.scrollUntilVisible(snowTile, 56, scrollable: dialogList);
-      }
-      await h.tap(snowTile);
-      await h.settle(6);
-      final effects = h.ps.effectFiltersOf(h.projectId, h.sceneId);
-      expect(
-        effects.any((e) => e.type == EffectFilterType.snow),
-        isTrue,
-        reason: '${language.slug} snow effect is added',
-      );
-      final snow = effects.firstWhere((e) => e.type == EffectFilterType.snow);
-      h.ps.updateEffectFilter(
-        h.projectId,
-        h.sceneId,
-        snow.copyWith(
-          param5: FallingKind.petals.index.toDouble(),
-          fadeColor: const Color(0xFFF7B6C8),
-        ),
-      );
-      await h.settle(6);
-      // シートを閉じる。戻る操作がタイムラインを離れてしまったら戻る。
-      await tester.binding.handlePopRoute();
-      await h.settle(4);
-      if (find.byType(TimelineScreen).evaluate().isEmpty) {
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject(
+          'digest-effect-${language.slug}',
+          fixture: 'color',
+          fps: 24,
+          durationSeconds: 2,
+        );
+        // 6コマ目から見る。演出の範囲は今のコマから11コマなので6が入る。
         appRouter.go('/timeline/${h.projectId}?frame=6');
         await h.settle(8);
+        expect(
+          find.byType(TimelineScreen),
+          findsOneWidget,
+          reason: '${language.slug} timeline opens',
+        );
+        // 演出フィルターのシートを開く。
+        await h.tap(find.byTooltip(h.l10n.timelineEffectFilterLabel).first);
+        await h.settle(6);
+        expect(
+          find.byKey(const ValueKey('timelineEffectFilterAdd')),
+          findsOneWidget,
+          reason: '${language.slug} effect filter sheet opens',
+        );
+        await h.tap(find.byKey(const ValueKey('timelineEffectFilterAdd')));
+        await h.settle(4);
+        // 追加の一覧から雪を選ぶ。花びらへ変えるのはシートの設定ではなく
+        // サービスで行う（追加ダイアログに花びらの選択肢は無い）。
+        // 雪は一覧の14番目で、遅延生成のためスクロールするまで作られない。
+        final snowTile = find.text(h.l10n.timelineEffectTypeSnow);
+        if (snowTile.evaluate().isEmpty) {
+          final dialogList = find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(Scrollable),
+              )
+              .last;
+          await tester.scrollUntilVisible(snowTile, 56, scrollable: dialogList);
+        }
+        await h.tap(snowTile);
+        await h.settle(6);
+        final effects = h.ps.effectFiltersOf(h.projectId, h.sceneId);
+        expect(
+          effects.any((e) => e.type == EffectFilterType.snow),
+          isTrue,
+          reason: '${language.slug} snow effect is added',
+        );
+        final snow = effects.firstWhere((e) => e.type == EffectFilterType.snow);
+        h.ps.updateEffectFilter(
+          h.projectId,
+          h.sceneId,
+          snow.copyWith(
+            param5: FallingKind.petals.index.toDouble(),
+            fadeColor: const Color(0xFFF7B6C8),
+          ),
+        );
+        await h.settle(6);
+        // シートを閉じる。戻る操作がタイムラインを離れてしまったら戻る。
+        await tester.binding.handlePopRoute();
+        await h.settle(4);
+        if (find.byType(TimelineScreen).evaluate().isEmpty) {
+          appRouter.go('/timeline/${h.projectId}?frame=6');
+          await h.settle(8);
+        }
+        expect(
+          find.byType(TimelineScreen),
+          findsOneWidget,
+          reason: '${language.slug} timeline is shown for the capture',
+        );
+        await h.capture('${language.slug}-effect.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-effect done');
+        await h.finish();
       }
-      expect(
-        find.byType(TimelineScreen),
-        findsOneWidget,
-        reason: '${language.slug} timeline is shown for the capture',
-      );
-      await h.capture('${language.slug}-effect.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-effect done');
-      await h.finish();
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   testWidgets('capture pixel art in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject('digest-dots-${language.slug}', fixture: 'color');
-      await h.goCanvas();
-      await h.applyFilter(language, 'Filter0018', pixelColorModeCount: true);
-      await h.capture('${language.slug}-dots.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-dots done');
-      await h.finish();
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject('digest-dots-${language.slug}', fixture: 'color');
+        await h.goCanvas();
+        await h.applyFilter(language, 'Filter0018', pixelColorModeCount: true);
+        await h.capture('${language.slug}-dots.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-dots done');
+        await h.finish();
+      }
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
   testWidgets('capture read-aloud in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
@@ -749,115 +809,117 @@ void main() {
       () => messenger.setMockStreamHandler(_ffmpegEventChannel, null),
     );
     await loadAppFonts(tester);
-    _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final language in _languages) {
-      final h = await _pumpApp(tester, language, out);
-      await h.createProject(
-        'digest-speech-${language.slug}',
-        fixture: 'color',
-        fps: 24,
-        durationSeconds: 2,
-      );
-      final speechText = _speechLines[language.slug]!;
-      final markerStart = _markerStart[language.slug]!;
-      final markerEnd = _markerEnd[language.slug]!;
-      // タイムスタンプのマーカー2つ（12コマ目と36コマ目）。
-      h.ps.addTimelineMarker(
-        h.projectId,
-        h.sceneId,
-        12,
-        markerStart,
-        color: 0xFFE63A3A,
-      );
-      h.ps.addTimelineMarker(
-        h.projectId,
-        h.sceneId,
-        36,
-        markerEnd,
-        color: 0xFF3A5EE6,
-      );
-      expect(
-        h.ps.timelineMarkersOf(h.projectId, h.sceneId).length,
-        2,
-        reason: '${language.slug} two timestamp markers exist',
-      );
-      // 読み上げクリップ。音声の合成はネイティブTTSが要るためCIでは作れ
-      // ないので、1秒の無音WAVを素材として登録し、その素材を指す
-      // 読み上げクリップを置く。トラック・クリップ・タイムスタンプの
-      // 表示は実際のタイムラインのもの。
-      final wavFile = File('${temp.path}/speech-${language.slug}.wav')
-        ..writeAsBytesSync(_silentWav());
-      final materialService = h.context.read<MaterialService>();
-      final asset = (await tester.runAsync(
-        () => materialService.addMaterial(
-          projectId: h.projectId,
-          sourcePath: wavFile.path,
-          type: MaterialType.audio,
-        ),
-      ))!;
-      final savedPath = await tester.runAsync(
-        () => materialService.pathOf(h.projectId, asset.id),
-      );
-      expect(savedPath, isNotNull, reason: '${language.slug} wav is stored');
-      h.ps.addAudioClip(
-        h.projectId,
-        h.sceneId,
-        AudioClip(
-          id: 'audio_speech_${language.slug}',
-          label: speechText,
-          materialId: asset.id,
-          startFrame: 0,
-          lengthFrames: 24,
-          trackRow: 0,
-          isReadAloud: true,
-        ),
-      );
-      expect(
-        h.ps.audioClipsOf(h.projectId, h.sceneId).any((c) => c.isReadAloud),
-        isTrue,
-        reason: '${language.slug} read-aloud clip exists',
-      );
-      appRouter.go('/timeline/${h.projectId}');
-      await h.settle(8);
-      expect(
-        find.byType(TimelineScreen),
-        findsOneWidget,
-        reason: '${language.slug} timeline opens',
-      );
-      expect(
-        find.byKey(const ValueKey('timelineTimestampRow')),
-        findsOneWidget,
-        reason: '${language.slug} timestamp row is shown',
-      );
-      expect(
-        find.text(markerStart),
-        findsWidgets,
-        reason: '${language.slug} start marker is shown',
-      );
-      expect(
-        find.text(markerEnd),
-        findsWidgets,
-        reason: '${language.slug} end marker is shown',
-      );
-      final clipLabel = find.text(speechText);
-      if (clipLabel.evaluate().isNotEmpty) {
-        await tester.ensureVisible(clipLabel.first);
-        await h.settle(2);
+    for (final pc in const [false, true]) {
+      _setCaptureSize(tester, pc: pc);
+      for (final language in _languages) {
+        final h = await _pumpApp(tester, language, out, pc: pc);
+        await h.createProject(
+          'digest-speech-${language.slug}',
+          fixture: 'color',
+          fps: 24,
+          durationSeconds: 2,
+        );
+        final speechText = _speechLines[language.slug]!;
+        final markerStart = _markerStart[language.slug]!;
+        final markerEnd = _markerEnd[language.slug]!;
+        // タイムスタンプのマーカー2つ（12コマ目と36コマ目）。
+        h.ps.addTimelineMarker(
+          h.projectId,
+          h.sceneId,
+          12,
+          markerStart,
+          color: 0xFFE63A3A,
+        );
+        h.ps.addTimelineMarker(
+          h.projectId,
+          h.sceneId,
+          36,
+          markerEnd,
+          color: 0xFF3A5EE6,
+        );
+        expect(
+          h.ps.timelineMarkersOf(h.projectId, h.sceneId).length,
+          2,
+          reason: '${language.slug} two timestamp markers exist',
+        );
+        // 読み上げクリップ。音声の合成はネイティブTTSが要るためCIでは作れ
+        // ないので、1秒の無音WAVを素材として登録し、その素材を指す
+        // 読み上げクリップを置く。トラック・クリップ・タイムスタンプの
+        // 表示は実際のタイムラインのもの。
+        final wavFile = File('${temp.path}/speech-${language.slug}.wav')
+          ..writeAsBytesSync(_silentWav());
+        final materialService = h.context.read<MaterialService>();
+        final asset = (await tester.runAsync(
+          () => materialService.addMaterial(
+            projectId: h.projectId,
+            sourcePath: wavFile.path,
+            type: MaterialType.audio,
+          ),
+        ))!;
+        final savedPath = await tester.runAsync(
+          () => materialService.pathOf(h.projectId, asset.id),
+        );
+        expect(savedPath, isNotNull, reason: '${language.slug} wav is stored');
+        h.ps.addAudioClip(
+          h.projectId,
+          h.sceneId,
+          AudioClip(
+            id: 'audio_speech_${language.slug}',
+            label: speechText,
+            materialId: asset.id,
+            startFrame: 0,
+            lengthFrames: 24,
+            trackRow: 0,
+            isReadAloud: true,
+          ),
+        );
+        expect(
+          h.ps.audioClipsOf(h.projectId, h.sceneId).any((c) => c.isReadAloud),
+          isTrue,
+          reason: '${language.slug} read-aloud clip exists',
+        );
+        appRouter.go('/timeline/${h.projectId}');
+        await h.settle(8);
+        expect(
+          find.byType(TimelineScreen),
+          findsOneWidget,
+          reason: '${language.slug} timeline opens',
+        );
+        expect(
+          find.byKey(const ValueKey('timelineTimestampRow')),
+          findsOneWidget,
+          reason: '${language.slug} timestamp row is shown',
+        );
+        expect(
+          find.text(markerStart),
+          findsWidgets,
+          reason: '${language.slug} start marker is shown',
+        );
+        expect(
+          find.text(markerEnd),
+          findsWidgets,
+          reason: '${language.slug} end marker is shown',
+        );
+        final clipLabel = find.text(speechText);
+        if (clipLabel.evaluate().isNotEmpty) {
+          await tester.ensureVisible(clipLabel.first);
+          await h.settle(2);
+        }
+        expect(
+          clipLabel,
+          findsWidgets,
+          reason: '${language.slug} read-aloud clip is shown',
+        );
+        await h.capture('${language.slug}-speech.png');
+        expect(tester.takeException(), isNull);
+        debugPrint('DIGEST_CAPTURE ${language.slug}-speech done');
+        await h.finish();
       }
-      expect(
-        clipLabel,
-        findsWidgets,
-        reason: '${language.slug} read-aloud clip is shown',
-      );
-      await h.capture('${language.slug}-speech.png');
-      expect(tester.takeException(), isNull);
-      debugPrint('DIGEST_CAPTURE ${language.slug}-speech done');
-      await h.finish();
     }
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
-  testWidgets('all seventy digest captures exist', (tester) async {
+  testWidgets('all digest captures exist', (tester) async {
     final out = Directory(_captureOut);
     expect(out.existsSync(), isTrue, reason: 'capture output exists');
     final pngs = out
@@ -865,17 +927,22 @@ void main() {
         .whereType<File>()
         .where((f) => f.path.endsWith('.png'))
         .toList();
-    expect(pngs.length, 70, reason: '7 languages x 10 features');
+    expect(pngs.length, 140, reason: '7 languages x 10 features x phone/PC');
     final manifest = File('${out.path}/manifest.txt');
     expect(manifest.existsSync(), isTrue, reason: 'manifest exists');
     final lines = manifest.readAsLinesSync();
     expect(
       lines.where((l) => l.endsWith('720x1520')).length,
       70,
-      reason: 'manifest lists 70 captures',
+      reason: 'manifest lists 70 phone captures',
+    );
+    expect(
+      lines.where((l) => l.endsWith('2560x1600')).length,
+      70,
+      reason: 'manifest lists 70 PC captures',
     );
     expect(tester.takeException(), isNull);
-    debugPrint('DIGEST_CAPTURE_PASS 70 captures');
+    debugPrint('DIGEST_CAPTURE_PASS 140 captures');
   }, timeout: const Timeout(Duration(minutes: 1)));
 }
 
@@ -939,8 +1006,10 @@ void _teardownPathMock(WidgetTester tester, Directory temp) {
   if (temp.existsSync()) temp.deleteSync(recursive: true);
 }
 
-void _setPhoneSize(WidgetTester tester) {
-  tester.view.physicalSize = const Size(720, 1520);
+void _setCaptureSize(WidgetTester tester, {required bool pc}) {
+  tester.view.physicalSize = pc
+      ? const Size(2560, 1600)
+      : const Size(720, 1520);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -951,13 +1020,14 @@ void _setPhoneSize(WidgetTester tester) {
 Future<_H> _pumpApp(
   WidgetTester tester,
   ({String slug, String prefs}) language,
-  Directory out,
-) async {
+  Directory out, {
+  required bool pc,
+}) async {
   await tester.pumpWidget(const SizedBox.shrink());
   SharedPreferences.setMockInitialValues({
     'first_launch': false,
     'language': language.prefs,
-    'force_pc_mode': 0,
+    'force_pc_mode': pc ? 1 : 0,
     firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
   });
   appRouter.go('/');
@@ -977,17 +1047,20 @@ Future<_H> _pumpApp(
       ),
     ),
   );
-  final h = _H(tester, boundary, out);
+  final h = _H(tester, boundary, out, pc: pc);
   await h.settle(6);
   return h;
 }
 
 class _H {
-  _H(this.tester, this.boundaryKey, this.out);
+  _H(this.tester, this.boundaryKey, this.out, {required this.pc});
 
   final WidgetTester tester;
   final GlobalKey boundaryKey;
   final Directory out;
+
+  /// PCレイアウト（1280×800 logical、force_pc_mode=1）で撮るかどうか。
+  final bool pc;
   late String projectId;
   late String sceneId;
   late String sourceLayerId;
@@ -1142,6 +1215,8 @@ class _H {
 
   Future<void> capture(String name) async {
     await settle();
+    // PC版は <lang>-<feature>-pc.png としてスマホ版と分ける。
+    if (pc) name = name.replaceFirst('.png', '-pc.png');
     final boundary =
         boundaryKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
     await tester.runAsync(() async {
@@ -1150,9 +1225,10 @@ class _H {
       image.dispose();
       await File('${out.path}/$name').writeAsBytes(png!.buffer.asUint8List());
     });
-    File(
-      '${out.path}/manifest.txt',
-    ).writeAsStringSync('$name 720x1520\n', mode: FileMode.append);
+    File('${out.path}/manifest.txt').writeAsStringSync(
+      '$name ${pc ? '2560x1600' : '720x1520'}\n',
+      mode: FileMode.append,
+    );
   }
 
   Future<void> openMenu(String label) async {
@@ -1231,20 +1307,23 @@ class _H {
         reason: '${language.slug} $filterId adds a generated layer',
       );
     }
-    await closeFilterPanel(tester);
+    // PCではフィルターパネルがドックに開いたままで×が無い。閉じずに
+    // パネルが見えたままのキャンバスを撮る。
+    if (!pc) {
+      await closeFilterPanel(tester);
+    }
     await settle();
   }
 
   Future<void> closeLayers() async {
     if (find.byType(LayerPanel).evaluate().isEmpty) return;
-    await tap(
-      find
-          .descendant(
-            of: find.byType(LayerPanel),
-            matching: find.byIcon(Icons.close),
-          )
-          .first,
+    // PCのドック表示ではレイヤーパネルに×が無い。閉じずにそのまま撮る。
+    final close = find.descendant(
+      of: find.byType(LayerPanel),
+      matching: find.byIcon(Icons.close),
     );
+    if (close.evaluate().isEmpty) return;
+    await tap(close.first);
   }
 
   Future<void> layerMenu(String layerId) async {

@@ -13,6 +13,11 @@
 //
 // 出力は build/creation-moments-capture/<lang>-<moment>.png（720×1520、
 // 63枚）と manifest.txt。lang は ja/en/ko/zh-Hans/zh-Hant/fr/es、
+// 2026-12-08 追加（所有者の指示）：PVの左側にPC版UIも載せるため、同じ
+// 場面をPCレイアウト（1280×800 logical at 2x、2560×1600、
+// force_pc_mode=1）でも撮り、<lang>-<moment>-pc.png として足す（計126枚）。
+// 「動かす」の再生連番 play-0〜play-3 もPC版で撮る（再生操作はスマホと
+// 同じ実装のため手順は共通）。
 // moment は line/color/frames/play-0〜play-3/timeline/export。
 // play は静止画1枚ではなく、再生ボタンを押した後の再生中の画面を
 // 1コマ進むごとに撮った4枚の連番（所有者の指摘、2026-12-08）。
@@ -533,8 +538,6 @@ void main() {
       if (temp.existsSync()) temp.deleteSync(recursive: true);
     });
     await loadAppFonts(tester);
-    tester.view.physicalSize = const Size(720, 1520);
-    tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final output = Directory('build/creation-moments-capture')
@@ -542,6 +545,8 @@ void main() {
     final manifest = StringBuffer(
       'Creation moment captures for the v8 introduction video\n'
       'Screen: 720x1520 PNG (360x760 logical at 2x), phone layout\n'
+      'Plus PC layout: 2560x1600 PNG (1280x800 logical at 2x, '
+      'force_pc_mode=1), files suffixed -pc; 126 PNGs total\n'
       'Moments: line/color/frames/play-0..play-3/timeline/export\n'
       'Play sequence: playing states at 4fps, one image per work frame '
       '(frame count 1/4..4/4), loop of 1 second\n'
@@ -623,8 +628,9 @@ void main() {
     Future<void> capture(
       GlobalKey boundary,
       String languageSlug,
-      String moment,
-    ) async {
+      String moment, {
+      required bool pc,
+    }) async {
       expect(tester.takeException(), isNull, reason: '$languageSlug $moment');
       final render =
           boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -634,11 +640,11 @@ void main() {
         image.dispose();
         return encoded!.buffer.asUint8List();
       });
-      final name = '$languageSlug-$moment.png';
+      final name = '$languageSlug-$moment${pc ? '-pc' : ''}.png';
       await tester.runAsync(
         () => File('${output.path}/$name').writeAsBytes(bytes!),
       );
-      manifest.writeln('$name 720x1520');
+      manifest.writeln('$name ${pc ? '2560x1600' : '720x1520'}');
     }
 
     Finder penTool() => find.descendant(
@@ -651,235 +657,280 @@ void main() {
       matching: find.byTooltip(tooltip),
     );
 
-    for (final language in _languages) {
-      await tester.pumpWidget(const SizedBox.shrink());
-      SharedPreferences.setMockInitialValues({
-        'first_launch': false,
-        'language': language.prefs,
-        'force_pc_mode': 0,
-        firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
-      });
-      final boundary = GlobalKey();
-      appRouter.go('/');
-      final providers = await tester.runAsync(buildAppProviders);
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: boundary,
-          child: MultiProvider(providers: providers!, child: const NiarimApp()),
-        ),
-      );
-      await settle();
-      final context = tester.element(find.byType(MaterialApp).first);
-      final projects = context.read<ProjectService>();
-      final lineId = await createNightTrainProject(
-        projects,
-        name: 'night-train-line',
-        colored: false,
-      );
-      final colorId = await createNightTrainProject(
-        projects,
-        name: 'night-train-color',
-        colored: true,
-      );
-      final l10n = l10nOf();
+    for (final pc in const [false, true]) {
+      tester.view.physicalSize = pc
+          ? const Size(2560, 1600)
+          : const Size(720, 1520);
+      tester.view.devicePixelRatio = 2.0;
+      for (final language in _languages) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        SharedPreferences.setMockInitialValues({
+          'first_launch': false,
+          'language': language.prefs,
+          'force_pc_mode': pc ? 1 : 0,
+          firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+        });
+        final boundary = GlobalKey();
+        appRouter.go('/');
+        final providers = await tester.runAsync(buildAppProviders);
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundary,
+            child: MultiProvider(
+              providers: providers!,
+              child: const NiarimApp(),
+            ),
+          ),
+        );
+        await settle();
+        final context = tester.element(find.byType(MaterialApp).first);
+        final projects = context.read<ProjectService>();
+        final lineId = await createNightTrainProject(
+          projects,
+          name: 'night-train-line',
+          colored: false,
+        );
+        final colorId = await createNightTrainProject(
+          projects,
+          name: 'night-train-color',
+          colored: true,
+        );
+        final l10n = l10nOf();
 
-      // line（線を描いて）：線画の夜の列車のキャンバス。ペンを選んだ状態で、
-      // ツールバーとコマ一覧が見える。
-      appRouter.go('/canvas/$lineId');
-      await settle();
-      await tester.tap(penTool());
-      await settle();
-      expect(
-        find.byType(CanvasArea),
-        findsOneWidget,
-        reason: '${language.slug} line shows the canvas',
-      );
-      expect(
-        find.byType(ToolbarWidget),
-        findsOneWidget,
-        reason: '${language.slug} line shows the toolbar',
-      );
-      expect(
-        find.byType(FrameStripWidget),
-        findsOneWidget,
-        reason: '${language.slug} line shows the frame strip',
-      );
-      await capture(boundary, language.slug, 'line');
-
-      // color（色を塗って）：色付きの夜の列車のキャンバス。色見本を押して色の
-      // パネルを開く（スマホは浮かぶパネルが1枚ずつのため、ブラシの窓と
-      // 同時には開かない。ペンはツールバーで選んだ状態）。
-      appRouter.go('/canvas/$colorId');
-      await settle();
-      await tester.tap(penTool());
-      await settle();
-      final swatch = find.byKey(const ValueKey('canvasColorSwatch'));
-      await tester.ensureVisible(swatch);
-      await settle();
-      await tester.tap(swatch);
-      await settle();
-      expect(
-        find.byType(ColorPickerPanel),
-        findsOneWidget,
-        reason: '${language.slug} color shows the color picker',
-      );
-      await capture(boundary, language.slug, 'color');
-      // 色パネルは閉じてから次へ。/canvas/:id へ go() しても CanvasScreen
-      // の State は使い回される（router の CanvasScreen にキーが無い）ため、
-      // 開いた色パネルが次の画面へ持ち越される。パネル（left:16・top:0・
-      // bottom:16）とその下の透明バリアがコマ一覧を覆い、ドラッグが一覧の
-      // ListView へ届かない。パネルの×で閉じる。
-      await tester.tap(
-        find.descendant(
-          of: find.byType(ColorPickerPanel),
-          matching: find.byIcon(Icons.close),
-        ),
-      );
-      await settle();
-      expect(
-        find.byType(ColorPickerPanel),
-        findsNothing,
-        reason: '${language.slug} color panel closes before frames',
-      );
-
-      // frames（コマを重ねて）：線画のキャンバス＋コマ一覧。4コマと
-      // 「＋」セルが見える状態。
-      appRouter.go('/canvas/$lineId');
-      await settle();
-      // 「＋」セルは、一覧の幅に収まる位置に来ないと木に作られない。
-      // 4コマでは開閉の矢印（40px＋右の空き13px）の分だけ幅が足りず、
-      // 初期位置では隠れている（一覧幅307pxに対し、セルの左端は
-      // 128.5＋200＝328.5px）。一覧を左へ100px送ると「＋」セルが画面内へ
-      // 出る（最大で150pxまで送れる）。コマのセルはタップと長押しだけで、
-      // 横の送りは一覧のスクロールになる。
-      await tester.drag(find.byType(FrameStripWidget), const Offset(-100, 0));
-      await settle();
-      for (var i = 0; i < 4; i++) {
+        // line（線を描いて）：線画の夜の列車のキャンバス。ペンを選んだ状態で、
+        // ツールバーとコマ一覧が見える。
+        appRouter.go('/canvas/$lineId');
+        await settle();
+        await tester.tap(penTool());
+        await settle();
         expect(
-          find.byKey(ValueKey('frameStripCell$i')),
+          find.byType(CanvasArea),
           findsOneWidget,
-          reason: '${language.slug} frames shows frame $i',
+          reason: '${language.slug} line shows the canvas',
         );
-      }
-      expect(
-        find.byKey(const ValueKey('frameStripAddCell')),
-        findsOneWidget,
-        reason: '${language.slug} frames shows the add-frame cell',
-      );
-      await capture(boundary, language.slug, 'frames');
-
-      // play（動かす。）：タイムライン画面で本物の再生を押し、再生中の
-      // 画面を1コマ進むごとに4枚撮る（所有者の指摘、2026-12-08。
-      // 静止画ではなく、再生ボタン押した後の動いている映像にしたい）。
-      // 作品は4fps・4コマ・1秒ループで、再生タイマーは250msごとに
-      // 1コマ進める。プレビュー・フレーム数・秒数・シークバーはすべて
-      // コマ単位で切り替わるため、再生中の画面は4状態の繰り返しに
-      // なる。PV側はこの連番を4fpsで送り、場面の尺だけループさせる。
-      // 色を塗った後の絵が出るよう、色付きのプロジェクトで開く
-      // （線画のままだと色塗りの場面とつながらない）。
-      appRouter.go('/timeline/$colorId');
-      await settle();
-      expect(
-        find.byType(TimelineScreen),
-        findsOneWidget,
-        reason: '${language.slug} play shows the timeline',
-      );
-      expect(
-        find.byKey(const Key('timelinePreviewArea')),
-        findsOneWidget,
-        reason: '${language.slug} play shows the preview',
-      );
-      expect(
-        transportButton(l10n.commonPlay),
-        findsOneWidget,
-        reason: '${language.slug} play button exists',
-      );
-      await tester.tap(transportButton(l10n.commonPlay));
-      // 押した直後（1コマ目）。最初のタイマー（250ms）が来る前に撮る。
-      // 240ms置くのは、ボタンの波紋が収まってから撮るため。
-      await tester.pump(const Duration(milliseconds: 240));
-      for (var step = 0; step < 4; step++) {
         expect(
-          transportButton(l10n.commonPause),
+          find.byType(ToolbarWidget),
           findsOneWidget,
-          reason: '${language.slug} play-$step is playing',
+          reason: '${language.slug} line shows the toolbar',
         );
-        final counter = find.byKey(const Key('timelinePreviewFrameCount'));
         expect(
-          tester.widget<Text>(counter).data,
-          '${step + 1}/4',
-          reason: '${language.slug} play-$step shows frame ${step + 1}',
+          find.byType(FrameStripWidget),
+          findsOneWidget,
+          reason: '${language.slug} line shows the frame strip',
         );
-        await capture(boundary, language.slug, 'play-$step');
-        if (step < 3) {
-          // 1コマ分（250ms）進める。プレビューの絵の用意が間に合うよう
-          // 実時間でも少し待ち、偽の時計は進めずに描き直す。
-          await tester.pump(const Duration(milliseconds: 250));
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 65)),
+        if (pc) {
+          // PCでは色パネルが最初から右ドックに開いている。線画の場面では
+          // 色見本を押して閉じ、色の場面との差を保つ（見本は開閉トグル）。
+          expect(
+            find.byKey(const Key('pcCanvasTopBar')),
+            findsOneWidget,
+            reason: '${language.slug} line-pc shows the PC command bar',
           );
-          await tester.pump();
+          final swatch = find.byKey(const ValueKey('canvasColorSwatch'));
+          await tester.ensureVisible(swatch);
+          await settle();
+          await tester.tap(swatch);
+          await settle();
+          expect(
+            find.byType(ColorPickerPanel),
+            findsNothing,
+            reason: '${language.slug} line-pc closes the color dock',
+          );
         }
+        await capture(boundary, language.slug, 'line', pc: pc);
+
+        // color（色を塗って）：色付きの夜の列車のキャンバス。色見本を押して色の
+        // パネルを開く（スマホは浮かぶパネルが1枚ずつのため、ブラシの窓と
+        // 同時には開かない。ペンはツールバーで選んだ状態）。
+        appRouter.go('/canvas/$colorId');
+        await settle();
+        await tester.tap(penTool());
+        await settle();
+        final swatch = find.byKey(const ValueKey('canvasColorSwatch'));
+        await tester.ensureVisible(swatch);
+        await settle();
+        await tester.tap(swatch);
+        await settle();
+        expect(
+          find.byType(ColorPickerPanel),
+          findsOneWidget,
+          reason: '${language.slug} color shows the color picker',
+        );
+        await capture(boundary, language.slug, 'color', pc: pc);
+        // 色パネルは閉じてから次へ。/canvas/:id へ go() しても CanvasScreen
+        // の State は使い回される（router の CanvasScreen にキーが無い）ため、
+        // 開いた色パネルが次の画面へ持ち越される。パネル（left:16・top:0・
+        // bottom:16）とその下の透明バリアがコマ一覧を覆い、ドラッグが一覧の
+        // ListView へ届かない。パネルの×で閉じる。
+        if (pc) {
+          // PCのドック表示には×が無い。色見本をもう一度押して閉じる。
+          final swatch = find.byKey(const ValueKey('canvasColorSwatch'));
+          await tester.ensureVisible(swatch);
+          await settle();
+          await tester.tap(swatch);
+        } else {
+          await tester.tap(
+            find.descendant(
+              of: find.byType(ColorPickerPanel),
+              matching: find.byIcon(Icons.close),
+            ),
+          );
+        }
+        await settle();
+        expect(
+          find.byType(ColorPickerPanel),
+          findsNothing,
+          reason: '${language.slug} color panel closes before frames',
+        );
+
+        // frames（コマを重ねて）：線画のキャンバス＋コマ一覧。4コマと
+        // 「＋」セルが見える状態。
+        appRouter.go('/canvas/$lineId');
+        await settle();
+        // 「＋」セルは、一覧の幅に収まる位置に来ないと木に作られない。
+        // 4コマでは開閉の矢印（40px＋右の空き13px）の分だけ幅が足りず、
+        // 初期位置では隠れている（一覧幅307pxに対し、セルの左端は
+        // 128.5＋200＝328.5px）。一覧を左へ100px送ると「＋」セルが画面内へ
+        // 出る（最大で150pxまで送れる）。コマのセルはタップと長押しだけで、
+        // 横の送りは一覧のスクロールになる。
+        if (!pc) {
+          await tester.drag(
+            find.byType(FrameStripWidget),
+            const Offset(-100, 0),
+          );
+          await settle();
+        }
+        // PC幅では4コマと「＋」セルが最初から全部見える。ドラッグすると
+        // 現在コマが移ってしまうため、PCでは送らない。
+        for (var i = 0; i < 4; i++) {
+          expect(
+            find.byKey(ValueKey('frameStripCell$i')),
+            findsOneWidget,
+            reason: '${language.slug} frames shows frame $i',
+          );
+        }
+        expect(
+          find.byKey(const ValueKey('frameStripAddCell')),
+          findsOneWidget,
+          reason: '${language.slug} frames shows the add-frame cell',
+        );
+        await capture(boundary, language.slug, 'frames', pc: pc);
+
+        // play（動かす。）：タイムライン画面で本物の再生を押し、再生中の
+        // 画面を1コマ進むごとに4枚撮る（所有者の指摘、2026-12-08。
+        // 静止画ではなく、再生ボタン押した後の動いている映像にしたい）。
+        // 作品は4fps・4コマ・1秒ループで、再生タイマーは250msごとに
+        // 1コマ進める。プレビュー・フレーム数・秒数・シークバーはすべて
+        // コマ単位で切り替わるため、再生中の画面は4状態の繰り返しに
+        // なる。PV側はこの連番を4fpsで送り、場面の尺だけループさせる。
+        // 色を塗った後の絵が出るよう、色付きのプロジェクトで開く
+        // （線画のままだと色塗りの場面とつながらない）。
+        appRouter.go('/timeline/$colorId');
+        await settle();
+        expect(
+          find.byType(TimelineScreen),
+          findsOneWidget,
+          reason: '${language.slug} play shows the timeline',
+        );
+        expect(
+          find.byKey(const Key('timelinePreviewArea')),
+          findsOneWidget,
+          reason: '${language.slug} play shows the preview',
+        );
+        expect(
+          transportButton(l10n.commonPlay),
+          findsOneWidget,
+          reason: '${language.slug} play button exists',
+        );
+        await tester.tap(transportButton(l10n.commonPlay));
+        // 押した直後（1コマ目）。最初のタイマー（250ms）が来る前に撮る。
+        // 240ms置くのは、ボタンの波紋が収まってから撮るため。
+        await tester.pump(const Duration(milliseconds: 240));
+        for (var step = 0; step < 4; step++) {
+          expect(
+            transportButton(l10n.commonPause),
+            findsOneWidget,
+            reason: '${language.slug} play-$step is playing',
+          );
+          final counter = find.byKey(const Key('timelinePreviewFrameCount'));
+          expect(
+            tester.widget<Text>(counter).data,
+            '${step + 1}/4',
+            reason: '${language.slug} play-$step shows frame ${step + 1}',
+          );
+          await capture(boundary, language.slug, 'play-$step', pc: pc);
+          if (step < 3) {
+            // 1コマ分（250ms）進める。プレビューの絵の用意が間に合うよう
+            // 実時間でも少し待ち、偽の時計は進めずに描き直す。
+            await tester.pump(const Duration(milliseconds: 250));
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 65)),
+            );
+            await tester.pump();
+          }
+        }
+        // 再生タイマーが回ったままだと後の settle が終わらないため、止める。
+        await tester.tap(transportButton(l10n.commonPause));
+        await settle();
+
+        // timeline（タイムラインで仕上げて）：再生を止め、先頭コマに戻した
+        // タイムライン画面。プレビュー・再生操作・トラックが見える。
+        await tester.tap(find.byTooltip(l10n.timelineSkipToStart));
+        await settle();
+        expect(
+          find.byType(PlaybackTransportBar),
+          findsOneWidget,
+          reason: '${language.slug} timeline shows playback controls',
+        );
+        expect(
+          find.byKey(const Key('timelineLoopButton')),
+          findsOneWidget,
+          reason: '${language.slug} timeline shows the loop button',
+        );
+        await capture(boundary, language.slug, 'timeline', pc: pc);
+
+        // export（MP4・GIFで書き出し）：書き出し画面。プリセット・形式
+        // 4種・書き出しボタンが見える状態。タイムラインと同じ色付きの
+        // プロジェクトで開く。
+        appRouter.go('/export/$colorId');
+        await settle();
+        expect(
+          find.byType(ExportScreen),
+          findsOneWidget,
+          reason: '${language.slug} export shows the export screen',
+        );
+        // プリセット選択は、名前が全部入る言語では横並びのセグメント
+        // （exportPresetSegments）、入らない言語ではメニュー
+        // （exportPresetMenu）になる。韓国語は「표준／고화질／커스텀」が
+        // 入るためセグメント側で、メニューのキーは存在しない。
+        // どちらか一方だけが出ていることを確かめる。
+        expect(
+          find.byKey(const Key('exportPresetMenu')).evaluate().length +
+              find.byKey(const Key('exportPresetSegments')).evaluate().length,
+          1,
+          reason: '${language.slug} export shows the preset selector',
+        );
+        expect(
+          find.byType(RadioListTile<ExportFormat>),
+          findsNWidgets(4),
+          reason: '${language.slug} export shows 4 formats',
+        );
+        expect(
+          find.byType(FilledButton),
+          findsWidgets,
+          reason: '${language.slug} export shows the export button',
+        );
+        await capture(boundary, language.slug, 'export', pc: pc);
+
+        debugPrint(
+          'CREATION_MOMENTS_CAPTURE ${language.slug}${pc ? '-pc' : ''} done',
+        );
       }
-      // 再生タイマーが回ったままだと後の settle が終わらないため、止める。
-      await tester.tap(transportButton(l10n.commonPause));
-      await settle();
-
-      // timeline（タイムラインで仕上げて）：再生を止め、先頭コマに戻した
-      // タイムライン画面。プレビュー・再生操作・トラックが見える。
-      await tester.tap(find.byTooltip(l10n.timelineSkipToStart));
-      await settle();
-      expect(
-        find.byType(PlaybackTransportBar),
-        findsOneWidget,
-        reason: '${language.slug} timeline shows playback controls',
-      );
-      expect(
-        find.byKey(const Key('timelineLoopButton')),
-        findsOneWidget,
-        reason: '${language.slug} timeline shows the loop button',
-      );
-      await capture(boundary, language.slug, 'timeline');
-
-      // export（MP4・GIFで書き出し）：書き出し画面。プリセット・形式
-      // 4種・書き出しボタンが見える状態。タイムラインと同じ色付きの
-      // プロジェクトで開く。
-      appRouter.go('/export/$colorId');
-      await settle();
-      expect(
-        find.byType(ExportScreen),
-        findsOneWidget,
-        reason: '${language.slug} export shows the export screen',
-      );
-      // プリセット選択は、名前が全部入る言語では横並びのセグメント
-      // （exportPresetSegments）、入らない言語ではメニュー
-      // （exportPresetMenu）になる。韓国語は「표준／고화질／커스텀」が
-      // 入るためセグメント側で、メニューのキーは存在しない。
-      // どちらか一方だけが出ていることを確かめる。
-      expect(
-        find.byKey(const Key('exportPresetMenu')).evaluate().length +
-            find.byKey(const Key('exportPresetSegments')).evaluate().length,
-        1,
-        reason: '${language.slug} export shows the preset selector',
-      );
-      expect(
-        find.byType(RadioListTile<ExportFormat>),
-        findsNWidgets(4),
-        reason: '${language.slug} export shows 4 formats',
-      );
-      expect(
-        find.byType(FilledButton),
-        findsWidgets,
-        reason: '${language.slug} export shows the export button',
-      );
-      await capture(boundary, language.slug, 'export');
-
-      debugPrint('CREATION_MOMENTS_CAPTURE ${language.slug} done');
     }
 
     File('${output.path}/manifest.txt').writeAsStringSync(manifest.toString());
     expect(tester.takeException(), isNull);
     debugPrint('CREATION_MOMENTS_CAPTURE_PASS');
     await tester.pumpWidget(const SizedBox());
-  }, timeout: const Timeout(Duration(minutes: 15)));
+  }, timeout: const Timeout(Duration(minutes: 30)));
 }

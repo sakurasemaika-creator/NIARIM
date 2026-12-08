@@ -37,6 +37,12 @@
 // CommunityYoutubePlayer.debugPlayerBuilder で、再生欄に作品の
 // ポスター絵（夜の列車・風車・灯台をコードで描く）を出す。
 // thumbnailUrl は空のままなので、タブ一覧の見た目は変わらない。
+//
+// 2026-12-08 追加（所有者の指示）：PVの左側にPC版UIも載せるため、同じ
+// 場面をPC幅（1280×800 logical at 2x、2560×1600、force_pc_mode=1）でも
+// 撮り、<lang>-<tab>-pc.png として足す（計98枚）。広場・詳細・縦画面は
+// 幅だけでレイアウトが決まる（タブは全幅グリッド、詳細は中央720px
+// カラム、縦画面は動画＋操作レール＋情報列の横並び）。
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -100,8 +106,6 @@ void main() {
       if (temp.existsSync()) temp.deleteSync(recursive: true);
     });
     await loadAppFonts(tester);
-    tester.view.physicalSize = const Size(720, 1520);
-    tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final output = Directory('build/plaza-tabs-capture')
@@ -113,236 +117,249 @@ void main() {
       'Plus detail (720x1520, landscape-aspect work detail on a portrait '
       'device) and vertical (720x1520, vertical mode, panel closed) per '
       'language; 49 PNGs total\n'
+      'Plus PC width: 2560x1600 PNG (1280x800 logical at 2x, '
+      'force_pc_mode=1), files suffixed -pc; 98 PNGs total\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
       'Language prefs values: ja/en/ko/zh/zh_Hant/fr/es\n',
     );
 
-    for (final language in _languages) {
-      await tester.pumpWidget(const SizedBox.shrink());
-      SharedPreferences.setMockInitialValues({
-        'first_launch': false,
-        'language': language.prefs,
-        'force_pc_mode': 0,
-        firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
-      });
-      final boundary = GlobalKey();
-      appRouter.go('/community');
-      final providers = await tester.runAsync(buildAppProviders);
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: boundary,
-          child: MultiProvider(providers: providers!, child: const NiarimApp()),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final context = tester.element(find.byType(CommunityScreen));
-      final community = context.read<CommunityService>();
-      // 見本作品のIDを動画IDの形に替える（冒頭の説明参照）。並び・題名・
-      // 作者・統計はそのままなので、タブ一覧の見た目は変わらない。
-      community.replaceWorksForTest([
-        for (final (index, work) in community.works.indexed)
-          _withPosterId(work, index),
-      ]);
-      // フォロー中・ブックマークのタブが空にならないよう、見本作品の
-      // 作者をフォローし、作品をブックマークしてから撮る。
-      final sample = community.works.first;
-      expect(
-        await tester.runAsync(
-          () => community.toggleFavoriteAuthor(sample.authorId),
-        ),
-        isTrue,
-        reason: '${language.slug} follow ${sample.authorId}',
-      );
-      expect(
-        await tester.runAsync(() => community.toggleBookmark(sample.id)),
-        isTrue,
-        reason: '${language.slug} bookmark ${sample.id}',
-      );
-      await tester.pumpAndSettle();
-      expect(
-        community.favoriteAuthorFeed,
-        isNotEmpty,
-        reason: '${language.slug} following feed has works',
-      );
-      expect(
-        community.bookmarkedWorksForViewer,
-        isNotEmpty,
-        reason: '${language.slug} bookmarks have works',
-      );
-
-      Future<void> capture(String slug, {String size = '720x1520'}) async {
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: '${language.slug} $slug',
-        );
-        final render =
-            boundary.currentContext!.findRenderObject()
-                as RenderRepaintBoundary;
-        final bytes = await tester.runAsync(() async {
-          final image = await render.toImage(pixelRatio: 2.0);
-          final encoded = await image.toByteData(
-            format: ui.ImageByteFormat.png,
-          );
-          image.dispose();
-          return encoded!.buffer.asUint8List();
+    for (final pc in const [false, true]) {
+      tester.view.physicalSize = pc
+          ? const Size(2560, 1600)
+          : const Size(720, 1520);
+      tester.view.devicePixelRatio = 2.0;
+      for (final language in _languages) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        SharedPreferences.setMockInitialValues({
+          'first_launch': false,
+          'language': language.prefs,
+          'force_pc_mode': pc ? 1 : 0,
+          firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
         });
-        final name = '${language.slug}-$slug.png';
-        await tester.runAsync(
-          () => File('${output.path}/$name').writeAsBytes(bytes!),
+        final boundary = GlobalKey();
+        appRouter.go('/community');
+        final providers = await tester.runAsync(buildAppProviders);
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundary,
+            child: MultiProvider(
+              providers: providers!,
+              child: const NiarimApp(),
+            ),
+          ),
         );
-        manifest.writeln('$name $size');
-      }
+        await tester.pumpAndSettle();
 
-      for (final tab in _tabs) {
-        await tester.tap(find.byKey(Key('communityTab${tab.index}')));
+        final context = tester.element(find.byType(CommunityScreen));
+        final community = context.read<CommunityService>();
+        // 見本作品のIDを動画IDの形に替える（冒頭の説明参照）。並び・題名・
+        // 作者・統計はそのままなので、タブ一覧の見た目は変わらない。
+        community.replaceWorksForTest([
+          for (final (index, work) in community.works.indexed)
+            _withPosterId(work, index),
+        ]);
+        // フォロー中・ブックマークのタブが空にならないよう、見本作品の
+        // 作者をフォローし、作品をブックマークしてから撮る。
+        final sample = community.works.first;
+        expect(
+          await tester.runAsync(
+            () => community.toggleFavoriteAuthor(sample.authorId),
+          ),
+          isTrue,
+          reason: '${language.slug} follow ${sample.authorId}',
+        );
+        expect(
+          await tester.runAsync(() => community.toggleBookmark(sample.id)),
+          isTrue,
+          reason: '${language.slug} bookmark ${sample.id}',
+        );
         await tester.pumpAndSettle();
         expect(
-          tester.widget<TabBar>(find.byType(TabBar)).controller!.index,
-          tab.index,
-          reason: '${language.slug} ${tab.slug} tab selected',
+          community.favoriteAuthorFeed,
+          isNotEmpty,
+          reason: '${language.slug} following feed has works',
         );
-        if (tab.slug == 'search') {
-          // 検索タブは検索欄があること。隣のタブの検索欄も
-          // PageView のキャッシュで木に残ることがあるため、個数は問わない。
+        expect(
+          community.bookmarkedWorksForViewer,
+          isNotEmpty,
+          reason: '${language.slug} bookmarks have works',
+        );
+
+        Future<void> capture(String slug) async {
           expect(
-            find.byKey(const Key('communitySearchInput')),
-            findsWidgets,
-            reason: '${language.slug} search tab shows the search field',
+            tester.takeException(),
+            isNull,
+            reason: '${language.slug} $slug',
           );
-        } else if (tab.slug == 'ranking') {
-          // ランキングタブは横画面の並び（CommunityRankingWorkList）で、
-          // 作品は CommunityRankingWorkCard として出る。CommunityWorkCard
-          // ではないので、そちらで作品があることを確かめる。空なら
-          // ランキングカードが無く、ここで落ちる。
-          expect(
-            find.byType(CommunityRankingWorkCard),
-            findsWidgets,
-            reason: '${language.slug} ranking tab shows works',
+          final render =
+              boundary.currentContext!.findRenderObject()
+                  as RenderRepaintBoundary;
+          final bytes = await tester.runAsync(() async {
+            final image = await render.toImage(pixelRatio: 2.0);
+            final encoded = await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            image.dispose();
+            return encoded!.buffer.asUint8List();
+          });
+          final name = '${language.slug}-$slug${pc ? '-pc' : ''}.png';
+          await tester.runAsync(
+            () => File('${output.path}/$name').writeAsBytes(bytes!),
           );
-        } else {
-          expect(
-            find.byType(CommunityWorkCard),
-            findsWidgets,
-            reason: '${language.slug} ${tab.slug} tab shows works',
-          );
+          manifest.writeln('$name ${pc ? '2560x1600' : '720x1520'}');
         }
-        await capture(tab.slug);
+
+        for (final tab in _tabs) {
+          await tester.tap(find.byKey(Key('communityTab${tab.index}')));
+          await tester.pumpAndSettle();
+          expect(
+            tester.widget<TabBar>(find.byType(TabBar)).controller!.index,
+            tab.index,
+            reason: '${language.slug} ${tab.slug} tab selected',
+          );
+          if (tab.slug == 'search') {
+            // 検索タブは検索欄があること。隣のタブの検索欄も
+            // PageView のキャッシュで木に残ることがあるため、個数は問わない。
+            expect(
+              find.byKey(const Key('communitySearchInput')),
+              findsWidgets,
+              reason: '${language.slug} search tab shows the search field',
+            );
+          } else if (tab.slug == 'ranking') {
+            // ランキングタブは横画面の並び（CommunityRankingWorkList）で、
+            // 作品は CommunityRankingWorkCard として出る。CommunityWorkCard
+            // ではないので、そちらで作品があることを確かめる。空なら
+            // ランキングカードが無く、ここで落ちる。
+            expect(
+              find.byType(CommunityRankingWorkCard),
+              findsWidgets,
+              reason: '${language.slug} ranking tab shows works',
+            );
+          } else {
+            expect(
+              find.byType(CommunityWorkCard),
+              findsWidgets,
+              reason: '${language.slug} ${tab.slug} tab shows works',
+            );
+          }
+          await capture(tab.slug);
+        }
+
+        // detail（横画面の作品詳細画面）：端末は縦向きのまま、横に長い
+        // 動画の見本作品の詳細画面を開いた状態で撮る（所有者の意図）。
+        // PVではほかの場面と同じ縦向きの端末フレームに全体を収める。
+        final landscapeWorks = [
+          for (final work in community.works)
+            if (!work.isShort) work,
+        ];
+        final portraitWorks = [
+          for (final work in community.works)
+            if (work.isShort) work,
+        ];
+        expect(
+          landscapeWorks,
+          isNotEmpty,
+          reason: '${language.slug} sample has landscape works',
+        );
+        expect(
+          portraitWorks,
+          isNotEmpty,
+          reason: '${language.slug} sample has portrait works',
+        );
+        expect(
+          tester.view.physicalSize,
+          pc ? const Size(2560, 1600) : const Size(720, 1520),
+          reason: '${language.slug} detail keeps the device size',
+        );
+        appRouter.go('/community/work/${landscapeWorks.first.id}');
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(CommunityWorkDetailScreen),
+          findsOneWidget,
+          reason: '${language.slug} detail shows the work detail screen',
+        );
+        expect(
+          find.byKey(const Key('plazaCapturePoster')),
+          findsOneWidget,
+          reason: '${language.slug} detail shows the work poster',
+        );
+        final detailPoster = tester.getRect(
+          find.byKey(const Key('plazaCapturePoster')),
+        );
+        expect(
+          detailPoster.width,
+          greaterThan(detailPoster.height),
+          reason: '${language.slug} detail video is wider than tall',
+        );
+        await capture('detail');
+
+        // vertical（縦画面モード）：広場の縦画面側で作品を押したときと
+        // 同じ開き方（openCommunityVerticalMode）で、縦画面の見本作品の
+        // 先頭から始める。概要欄・コメントの欄は開かず、動画が横幅いっぱいに
+        // 見え、下部3行（タイトル／投稿者・フォロー／操作）の通常表示で撮る。
+        appRouter.go('/community');
+        await tester.pumpAndSettle();
+        openCommunityVerticalMode(
+          tester.element(find.byType(CommunityScreen)),
+          works: portraitWorks,
+          start: portraitWorks.first,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(CommunityShortsScreen),
+          findsOneWidget,
+          reason: '${language.slug} vertical shows the vertical mode',
+        );
+        expect(
+          find.byKey(const Key('plazaCapturePoster')),
+          findsWidgets,
+          reason: '${language.slug} vertical shows the work poster',
+        );
+        // 概要欄・コメントの欄が開いていないこと（開くと動画が小さくなる）。
+        expect(
+          find.byKey(const Key('communityShortsPanel-about')),
+          findsNothing,
+          reason: '${language.slug} vertical about panel is closed',
+        );
+        expect(
+          find.byKey(const Key('communityShortsPanel-comments')),
+          findsNothing,
+          reason: '${language.slug} vertical comments panel is closed',
+        );
+        // 動画の枠が縦長で、画面の高さいっぱいに近いこと（欄を閉じた
+        // ときの最大表示。360×760 では幅360・高さ640 logical）。
+        final playerBox = tester.getRect(
+          find.byKey(const Key('communityShortsPlayerBox')),
+        );
+        expect(
+          playerBox.height,
+          greaterThan(playerBox.width),
+          reason: '${language.slug} vertical video box is taller than wide',
+        );
+        expect(
+          playerBox.height,
+          greaterThan(600),
+          reason: '${language.slug} vertical video is at its largest',
+        );
+        // 下部の操作（何本目かの表示は投稿者の行の右端）。
+        expect(
+          find.textContaining('1 / '),
+          findsOneWidget,
+          reason: '${language.slug} vertical shows the bottom actions',
+        );
+        await capture('vertical');
+
+        debugPrint(
+          'PLAZA_TABS_CAPTURE ${language.slug}${pc ? '-pc' : ''} done',
+        );
       }
-
-      // detail（横画面の作品詳細画面）：端末は縦向きのまま、横に長い
-      // 動画の見本作品の詳細画面を開いた状態で撮る（所有者の意図）。
-      // PVではほかの場面と同じ縦向きの端末フレームに全体を収める。
-      final landscapeWorks = [
-        for (final work in community.works)
-          if (!work.isShort) work,
-      ];
-      final portraitWorks = [
-        for (final work in community.works)
-          if (work.isShort) work,
-      ];
-      expect(
-        landscapeWorks,
-        isNotEmpty,
-        reason: '${language.slug} sample has landscape works',
-      );
-      expect(
-        portraitWorks,
-        isNotEmpty,
-        reason: '${language.slug} sample has portrait works',
-      );
-      expect(
-        tester.view.physicalSize,
-        const Size(720, 1520),
-        reason: '${language.slug} detail keeps the device portrait',
-      );
-      appRouter.go('/community/work/${landscapeWorks.first.id}');
-      await tester.pumpAndSettle();
-      expect(
-        find.byType(CommunityWorkDetailScreen),
-        findsOneWidget,
-        reason: '${language.slug} detail shows the work detail screen',
-      );
-      expect(
-        find.byKey(const Key('plazaCapturePoster')),
-        findsOneWidget,
-        reason: '${language.slug} detail shows the work poster',
-      );
-      final detailPoster = tester.getRect(
-        find.byKey(const Key('plazaCapturePoster')),
-      );
-      expect(
-        detailPoster.width,
-        greaterThan(detailPoster.height),
-        reason: '${language.slug} detail video is wider than tall',
-      );
-      await capture('detail');
-
-      // vertical（縦画面モード）：広場の縦画面側で作品を押したときと
-      // 同じ開き方（openCommunityVerticalMode）で、縦画面の見本作品の
-      // 先頭から始める。概要欄・コメントの欄は開かず、動画が横幅いっぱいに
-      // 見え、下部3行（タイトル／投稿者・フォロー／操作）の通常表示で撮る。
-      appRouter.go('/community');
-      await tester.pumpAndSettle();
-      openCommunityVerticalMode(
-        tester.element(find.byType(CommunityScreen)),
-        works: portraitWorks,
-        start: portraitWorks.first,
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byType(CommunityShortsScreen),
-        findsOneWidget,
-        reason: '${language.slug} vertical shows the vertical mode',
-      );
-      expect(
-        find.byKey(const Key('plazaCapturePoster')),
-        findsWidgets,
-        reason: '${language.slug} vertical shows the work poster',
-      );
-      // 概要欄・コメントの欄が開いていないこと（開くと動画が小さくなる）。
-      expect(
-        find.byKey(const Key('communityShortsPanel-about')),
-        findsNothing,
-        reason: '${language.slug} vertical about panel is closed',
-      );
-      expect(
-        find.byKey(const Key('communityShortsPanel-comments')),
-        findsNothing,
-        reason: '${language.slug} vertical comments panel is closed',
-      );
-      // 動画の枠が縦長で、画面の高さいっぱいに近いこと（欄を閉じた
-      // ときの最大表示。360×760 では幅360・高さ640 logical）。
-      final playerBox = tester.getRect(
-        find.byKey(const Key('communityShortsPlayerBox')),
-      );
-      expect(
-        playerBox.height,
-        greaterThan(playerBox.width),
-        reason: '${language.slug} vertical video box is taller than wide',
-      );
-      expect(
-        playerBox.height,
-        greaterThan(600),
-        reason: '${language.slug} vertical video is at its largest',
-      );
-      // 下部の操作（何本目かの表示は投稿者の行の右端）。
-      expect(
-        find.textContaining('1 / '),
-        findsOneWidget,
-        reason: '${language.slug} vertical shows the bottom actions',
-      );
-      await capture('vertical');
-
-      debugPrint('PLAZA_TABS_CAPTURE ${language.slug} done');
     }
 
     File('${output.path}/manifest.txt').writeAsStringSync(manifest.toString());
     expect(tester.takeException(), isNull);
     debugPrint('PLAZA_TABS_CAPTURE_PASS');
     await tester.pumpWidget(const SizedBox());
-  }, timeout: const Timeout(Duration(minutes: 8)));
+  }, timeout: const Timeout(Duration(minutes: 16)));
 }
 
 /// 見本作品を、IDだけ動画IDの形（11文字）に替えた複製にする。
