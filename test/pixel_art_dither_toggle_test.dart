@@ -282,6 +282,7 @@ void main() {
       'plugins.flutter.io/path_provider',
     );
     SharedPreferences.setMockInitialValues({
+      'first_launch': false,
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
     });
     final temp = Directory.systemTemp.createTempSync('niarim_dither_timeline');

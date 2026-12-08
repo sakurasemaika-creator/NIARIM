@@ -29,6 +29,15 @@ final _tinyPng = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 );
 
+/// 決まった回数だけ進めて止める。編集シートを開いたあと pumpAndSettle()
+/// が返らず10分タイムアウトする（#1113）ため、シートのアニメーションが
+/// 終わる分だけ進める。
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   useTemporaryProjectStorage();
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -239,18 +248,18 @@ void main() {
         panel: StampPanel(onClose: () {}),
       ),
     );
-    await tester.pumpAndSettle();
+    await _settle(tester);
     await tester.longPress(find.text('テストスタンプ'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.text('スタンプを編集'), findsOneWidget);
 
     final rotation = find.widgetWithText(SwitchListTile, '回転');
     await tester.tap(rotation);
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(tester.widget<SwitchListTile>(rotation).value, isTrue);
     final pixelMode = find.widgetWithText(SwitchListTile, 'ドット絵モード');
     await tester.tap(pixelMode);
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(tester.widget<SwitchListTile>(pixelMode).value, isTrue);
 
     // 保存すると、同じ ID・同じ画像のまま、変えた設定が残る。
@@ -262,7 +271,7 @@ void main() {
         .imagePath;
     await tester.ensureVisible(find.widgetWithText(FilledButton, '保存'));
     await tester.tap(find.widgetWithText(FilledButton, '保存'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.text('スタンプを編集'), findsNothing);
     final saved = stamps.stamps.singleWhere((s) => s.id == created.id);
     expect(saved.rotation, isTrue);

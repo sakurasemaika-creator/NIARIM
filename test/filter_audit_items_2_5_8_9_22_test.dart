@@ -49,12 +49,21 @@ Future<FilterService> _pumpPanel(
   String? layerId,
   // トーンカーブはプレミアムの機能で、無料のままだと札が錠前付きに
   // なって押せない。編集そのものを確かめる試験では権利を与える。
+  // setPremium(true) だけでは検証済みの権利にならない（PremiumService は
+  // 検証済みの Play／コイン／キャンペーンの権利だけを本物のプレミアムと
+  // 見る）ので、isPremium を真にする二重身をあとから差し込む。
   bool premium = false,
 }) async {
   final providers = (await tester.runAsync(buildAppProviders))!;
   await tester.pumpWidget(
     MultiProvider(
-      providers: providers,
+      providers: [
+        ...providers,
+        if (premium)
+          ChangeNotifierProvider<PremiumService>.value(
+            value: _PremiumMember(),
+          ),
+      ],
       child: MaterialApp(
         locale: const Locale('ja'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -75,14 +84,13 @@ Future<FilterService> _pumpPanel(
     ),
   );
   await tester.pumpAndSettle();
-  if (premium) {
-    final premiumService = tester
-        .element(find.byType(FilterPanel))
-        .read<PremiumService>();
-    await tester.runAsync(() => premiumService.setPremium(true));
-    await tester.pump();
-  }
   return tester.element(find.byType(FilterPanel)).read<FilterService>();
+}
+
+/// 検証済みのプレミアム権利を持つふりをした PremiumService。
+class _PremiumMember extends PremiumService {
+  @override
+  bool get isPremium => true;
 }
 
 void main() {

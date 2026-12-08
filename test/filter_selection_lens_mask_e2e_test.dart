@@ -314,6 +314,14 @@ void main() {
       expect(find.byType(ColorAdjustSheet), findsOneWidget);
     }
 
+    // 「適用」はシートの下端にあり、画面下のツールバーに隠れて当たら
+    // ない。メニューのつまみを上へ引いてシートごと持ち上げる。
+    Future<void> liftColorAdjustSheet() async {
+      final grab = find.byKey(const ValueKey('focus-mode-menu-edge-grab'));
+      await tester.drag(grab, const Offset(0, -160));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
     final colorAdjustment = find.byType(ColorAdjustSheet);
     final brightness = find
         .descendant(of: colorAdjustment, matching: find.byType(LabeledSlider))
@@ -326,10 +334,10 @@ void main() {
     await openColorAdjust();
     tester.widget<LabeledSlider>(brightness).onChanged!(-20);
     await pumpRealAsync(tester, const Duration(milliseconds: 250));
-    // 「適用」はシートの下端にあり、折れたままでは下のキャンバスへ当たる。
-    // 見える所まで送ってから押す。
-    await tester.ensureVisible(applyAdjustment);
-    await tester.pump();
+    // 「適用」はシートの下端にあり、画面下のツールバーに隠れて当たら
+    // ない。メニューのつまみを上へ引いてシートごと持ち上げてから押す
+    // （ensureVisible では届かない。シートの体はスクロールしない）。
+    await liftColorAdjustSheet();
     await tester.tap(applyAdjustment);
     await pumpRealAsync(tester, const Duration(milliseconds: 500));
     expect(colorAdjustment, findsNothing);
@@ -348,6 +356,7 @@ void main() {
     await openColorAdjust();
     tester.widget<LabeledSlider>(brightness).onChanged!(20);
     await tester.pump();
+    await liftColorAdjustSheet();
     await tester.tap(applyAdjustment);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text(l10n.canvasLayerLockedNotice), findsOneWidget);
