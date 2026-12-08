@@ -212,8 +212,23 @@ void main() {
       }
     }
 
-    AppLocalizations l10nOf() =>
-        AppLocalizations.of(tester.element(find.byType(MaterialApp).first))!;
+    // AppLocalizations.of は Localizations の子孫の BuildContext でないと
+    // null を返す。MaterialApp 自身の context は Localizations の外側に
+    // あるため、画面のウィジェットかルート Navigator の context を使う。
+    // （digest 側の harness は CanvasArea / TimelineScreen の context を
+    // 使う方式。作成モーメントはホーム画面でも l10n が要るため、画面
+    // ウィジェットが無ければ Navigator にフォールバックする。）
+    AppLocalizations l10nOf() {
+      for (final type in <Type>[CanvasArea, TimelineScreen, ExportScreen]) {
+        final finder = find.byType(type);
+        if (finder.evaluate().isNotEmpty) {
+          return AppLocalizations.of(tester.element(finder.first))!;
+        }
+      }
+      return AppLocalizations.of(
+        tester.element(find.byType(Navigator).first),
+      )!;
+    }
 
     // 風車の作品を1つ作る。fps 4×1秒でちょうど4コマ。コマごとに羽根の
     // 角度を22.5度ずつ変える（4枚羽根なので90度回すと元と同じ絵になる）。
