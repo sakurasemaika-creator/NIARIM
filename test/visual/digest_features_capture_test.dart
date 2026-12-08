@@ -520,10 +520,7 @@ void main() {
       // 行の中央は末尾の操作ボタン（お気に入りの星）に重なり、タップが
       // 星に取られてトーンが選ばれない（前回は Tone0001 のままだった）。
       // 名前の文字を直接タップする（名前は行の左にあり、星から離れている）。
-      final nameText = find.descendant(
-        of: row,
-        matching: find.byType(Text),
-      );
+      final nameText = find.descendant(of: row, matching: find.byType(Text));
       await h.tap(nameText);
       await h.settle(4);
       expect(

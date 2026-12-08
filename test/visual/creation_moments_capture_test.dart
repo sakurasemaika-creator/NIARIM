@@ -386,10 +386,7 @@ void main() {
       // 128.5＋200＝328.5px）。一覧を左へ100px送ると「＋」セルが画面内へ
       // 出る（最大で150pxまで送れる）。コマのセルはタップと長押しだけで、
       // 横の送りは一覧のスクロールになる。
-      await tester.drag(
-        find.byType(FrameStripWidget),
-        const Offset(-100, 0),
-      );
+      await tester.drag(find.byType(FrameStripWidget), const Offset(-100, 0));
       await settle();
       for (var i = 0; i < 4; i++) {
         expect(
