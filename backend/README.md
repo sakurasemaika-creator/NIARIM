@@ -464,7 +464,7 @@ YouTubeが非公開のため一時的に非表示」を出す（`deleted`は書�
 容量：GSIは足していない（GSI6に区画を1つ足しただけで、割り当ても変えていない）。毎分の読み取りは新着の索引
 （`GSI4`、作り直しの後は`GSI4Lean`。「作品広場の索引の作り直し」）の49作品（`GSI4`は作品の大きさで数RCU〜十数RCU、
 `GSI4Lean`は写す項目が少なく1 RCU前後。どちらも割り当てのバーストで足りる）と進み具合の1項目で、書くのは外す・戻すときと
-進み具合だけ。関数の名前は変えていないので、デプロイ用のロールの変更は要らない（デプロイはBackend CIの手動実行）。
+進み具合だけ。関数の名前は変えていないので、デプロイ用のロールの変更は要らない（dev_branchへ反映後、Backend CIが成功すると自動デプロイ）。
 
 ### YouTubeで削除された動画の作品を消す（2026-12-04）
 
@@ -614,7 +614,7 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
 - 割り当ての上限を引き上げたら（Googleの審査）、`YOUTUBE_DAILY_QUOTA_UNITS`と止まる所を同じ割合で上げる。
 - サーバーの呼び出しを足すときは、呼ぶ前に`takeYoutubeQuota`（人が待つ要求は`takeYoutubeQuotaOrPause`）を通す
   （`test/youtube-quota-budget-callers.test.ts`がsrc配下の呼び出しを走査する）。
-- 新しいLambda・表・GSI・IAM・SSM・`cdk.json`は無い。デプロイはBackend CIの手動実行。
+- 新しいLambda・表・GSI・IAM・SSM・`cdk.json`は無い。dev_branchへの反映後、Backend CIの成功により自動デプロイ。
 
 ## 未実装・既知の制約（デプロイ前に把握しておくべきこと）
 
