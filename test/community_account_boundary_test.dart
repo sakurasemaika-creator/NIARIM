@@ -80,7 +80,9 @@ void main() {
       addTearDown(service.dispose);
       await service.contentFiltersReady;
       service.setCurrentUserId('old-owner');
-      final pending = service.loadSocial();
+      final loaded = await service.loadSocial();
+      expect(loaded, isTrue);
+      final pending = service.refreshFollowingFeed();
       await held.started.future;
       service.forgetOwner();
       service.setCurrentUserId('new-owner');
