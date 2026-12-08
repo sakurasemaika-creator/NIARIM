@@ -510,10 +510,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     final total = service.frameCount(widget.projectId, widget.sceneId);
     final tiles = service.tileManagerOf(widget.projectId);
     final scheme = Theme.of(context).colorScheme;
-    // 「＋」セルのヒントは、2行でセル（50pxの枠線を除いて48px）に
-    // 入るときだけ出す。大きな文字ではヒントがセルの下へはみ出すので、
-    // そのときは「＋」の印だけにする（長押しの説明は長押しの吹き出しに
-    // 残る）。ヒントの幅はセルの内側44px（48px−左右の空き2pxずつ）。
+    // 「＋」セルのヒントは、アイコンと一緒にセル内へ2行で入るときだけ出す。
+    // PCの小さいセルでも、はみ出す場合は「＋」だけにして長押しの説明へ任せる。
     final addHintStyle = TextStyle(
       fontSize: 9,
       height: 1.2,
@@ -526,9 +524,9 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
       locale: Localizations.maybeLocaleOf(context),
       maxLines: 2,
       ellipsis: '…',
-    )..layout(maxWidth: 44);
-    // 印20px＋間1px＋ヒント2行が48pxに収まるか。
-    final showAddHint = 20 + 1 + addHintPainter.height <= 48;
+    )..layout(maxWidth: _itemExtent - 6);
+    // 印20px＋間1px＋ヒント2行がセルの内側に収まるか。
+    final showAddHint = 20 + 1 + addHintPainter.height <= _itemExtent - 2;
     addHintPainter.dispose();
     final project = service.projects
         .where((p) => p.id == widget.projectId)
