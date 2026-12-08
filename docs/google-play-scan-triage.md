@@ -59,3 +59,15 @@ A new scan was completed on commit `1d887d3327533eadf6aa10fa0861444d9414fe06` in
 The scanner's dated rule pack also lists upcoming legal/regulatory dates. These are not findings about NIARIM's applicability. Determine distribution territories, user age groups and service scope before deciding whether each regional law applies; obtain qualified legal review where necessary. In particular, do not treat the scanner's jurisdiction-wide deadline list as proof that NIARIM is subject to every listed law.
 
 The uploaded artifact is `google-play-compliance-48036487936` (run 48036487936, artifact SHA-256 `a32e758c494718f927850e029b4fcac97a0f42eeee95e542e43c9709a7c49510`). It contains the raw scanner logs and machine-readable playcheck report.
+
+
+## Fresh scan confirmation (2026-12-08, run 48038137504)
+
+Latest inspected artifact: [GitHub Actions run 48038137504](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48038137504), commit `25c78f8c74c02c1e668466172a9c8f577712dfb8`.
+
+- `app-store-compliance v2.5.7`: exit 0; 0 Critical, 6 High, 3 Medium. The six High rules are the same set above; five remain source-level false positives and `GOOGLE-DATASAFETY-MISMATCH` remains an open Play Console reconciliation.
+- `playcheck v0.1.0`: exit 0; 0 Critical, 0 Warning, one INFO-only MC001 for the exported launcher `MainActivity`. This is the expected Android launcher entry point.
+- NIARIM release basics: 27/27 passed, 0 failed.
+- `.app-review-readiness.json`: manual attestations remain 0/7; no human / Play Console item was marked complete.
+
+The scanner's legal-deadline notices are jurisdiction- and distribution-dependent playbook alerts, not findings that establish NIARIM is subject to every listed law. Applicability requires confirming actual target countries, intended age groups, service model and legal scope. This scan is source preflight evidence, not Play approval.
