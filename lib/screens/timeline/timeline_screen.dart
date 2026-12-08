@@ -4628,13 +4628,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // 幅の確保のため、列の左右の余白は8から4へ詰めている。
     // ループ切替は作品詳細のループボタンと同じ見た目（繰り返し
     // アイコン・ONのときだけ差し色・同じ文言）にする。
-    const sideWidth = 44.0;
+    // 左右の幅は48にする。ループ切替のIconButtonは押せる所の最小が
+    // 48px（MaterialTapTargetSize.padded）で、constraintsで44pxに
+    // 狭めても実際は48pxになる。フレーム数側だけ44pxだと左右が
+    // 4px食い違い、再生ボタンが真ん中から2px左へずれていた。
+    const sideWidth = 48.0;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      // The timeline preview host is inset 4px by its safe-area parent.
-      // Bias this inner row 2px right so the transport play target aligns
-      // with the physical screen centre on portrait and fullscreen layouts.
-      padding: const EdgeInsets.fromLTRB(6, 0, 2, 4),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       child: Row(
         children: [
           SizedBox(
