@@ -514,6 +514,7 @@ class _TonePanelState extends State<TonePanel> {
   void _openFolderManagement(BuildContext context, ToneService service) {
     showFolderManagementSheet(
       context,
+      desktopMode: DockedPanelScope.of(context),
       getFolders: () => service.folders
           .map((f) => (id: f.id, name: f.name, isFavorite: f.isFavorite))
           .toList(),
