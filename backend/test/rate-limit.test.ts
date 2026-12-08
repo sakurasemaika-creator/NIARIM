@@ -4,9 +4,10 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { send, tokenPayload } = vi.hoisted(() => ({
+const { send, tokenPayload, readParameter } = vi.hoisted(() => ({
   send: vi.fn(),
   tokenPayload: { sub: "google-sub-a", iat: 1500 } as Record<string, unknown>,
+  readParameter: vi.fn(async () => "admin@example.com"),
 }));
 vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
@@ -18,6 +19,9 @@ vi.mock("google-auth-library", () => ({
       return { getPayload: () => ({ ...tokenPayload, sub: idToken }) };
     }
   },
+}));
+vi.mock("../src/lib/ssmParameters", () => ({
+  readSecureParameter: readParameter,
 }));
 
 import { handler, routeSignatures } from "../src/api/handler";
@@ -49,6 +53,9 @@ function event(method: string, path: string, init: { token?: string; query?: Rec
 beforeEach(() => {
   resetRateLimitsForTest();
   send.mockReset();
+  readParameter.mockReset().mockResolvedValue("admin@example.com");
+  delete tokenPayload.email;
+  delete tokenPayload.email_verified;
   // Every table call fails loudly, so a request that reaches the table shows.
   send.mockRejectedValue(new Error("table reached"));
   process.env.GOOGLE_CLIENT_ID = "test-client";
@@ -146,6 +153,23 @@ describe("the API", () => {
     expect(other.statusCode).not.toBe(429);
   });
 
+  it("rejects missing admin authentication before SSM and rate-limits verified admin requests", async () => {
+    const unauthenticated = await handler(event("GET", "/admin/me"));
+    expect(unauthenticated.statusCode).toBe(401);
+    expect(readParameter).not.toHaveBeenCalled();
+
+    tokenPayload.email = "admin@example.com";
+    tokenPayload.email_verified = true;
+    const capacity = RATE_LIMIT_RULES.admin.capacity;
+    for (let i = 0; i < capacity; i++) {
+      await handler(event("GET", "/admin/me", { token: "admin-user" }));
+    }
+    const parameterReadsBeforeRefusal = readParameter.mock.calls.length;
+    const refused = await handler(event("GET", "/admin/me", { token: "admin-user" }));
+    expect(refused.statusCode).toBe(429);
+    expect(readParameter).toHaveBeenCalledTimes(parameterReadsBeforeRefusal);
+  });
+
   it("limits signed-in searches but not anonymous reads or plain listings", async () => {
     for (let i = 0; i < RATE_LIMIT_RULES.search.capacity; i++) {
       await handler(event("GET", "/works/latest", { token: "searcher", query: { q: "cat" } }));
@@ -169,13 +193,14 @@ describe("the API", () => {
 describe("which routes are limited", () => {
   const exempt = (signature: string) => {
     const [method, path] = signature.split(" ");
-    if (path.startsWith("/admin/") || path.startsWith("/triage-bot/")) return true;
+    if (path.startsWith("/admin/")) return false;
+    if (path.startsWith("/triage-bot/")) return true;
     if (signature === "POST /inquiries") return true; // server-to-server, shared secret
     if (signature === "GET /admob/ssv") return true; // Google's signed callback
     return method === "GET";
   };
 
-  it("every non-admin write route has a bucket, and every bucket names a real route", () => {
+  it("every write route has a bucket or a machine-auth exemption, and every bucket names a real route", () => {
     const signatures = new Set(routeSignatures);
     for (const signature of routeSignatures) {
       if (exempt(signature)) {
@@ -190,6 +215,8 @@ describe("which routes are limited", () => {
   });
 
   it("only a search with a query is counted among the reads", () => {
+    expect(rateLimitBucketFor("GET /admin/me", event("GET", "/admin/me"))).toBe("admin");
+    expect(rateLimitBucketFor("POST /admin/reports/{id}/hide", event("POST", "/admin/reports/x/hide"))).toBe("admin");
     expect(rateLimitBucketFor("GET /works/latest", event("GET", "/works/latest", { query: { q: " cat " } }))).toBe("search");
     expect(rateLimitBucketFor("GET /works/latest", event("GET", "/works/latest", { query: { q: "  " } }))).toBeUndefined();
     expect(rateLimitBucketFor("GET /works/{id}/playback-status", event("GET", "/works/x/playback-status"))).toBeUndefined();

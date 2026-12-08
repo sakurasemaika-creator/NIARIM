@@ -19,9 +19,11 @@ import { ApiError } from "./response";
  * from the route the dispatcher matched (`rateLimitBucketFor`), which runs
  * the route inside `withRateLimit`. Routes without a bucket (admin, the
  * triage bot, the inquiry ingest, AdMob SSV, anonymous reads) are never
- * charged. Anonymous requests have no account and are not counted: per-IP
- * blocking is deliberately not used (carrier-grade NAT puts many people
- * behind one address).
+ * charged. Admin routes use their own account bucket so invalid tokens are
+ * rejected before SSM reads and authenticated admin traffic cannot flood the
+ * moderation store. Anonymous requests have no account and are not counted:
+ * per-IP blocking is deliberately not used (carrier-grade NAT puts many
+ * people behind one address).
  *
  * Each bucket is a token bucket: `capacity` actions at once, refilled at
  * `refillPerMinute`. The capacities let a person act as fast as they can tap
@@ -41,7 +43,8 @@ export type RateLimitBucket =
   | "purchases"
   | "background"
   | "account"
-  | "search";
+  | "search"
+  | "admin";
 
 export interface RateLimitRule {
   /** Actions allowed at once (the bucket's size). */
@@ -76,6 +79,9 @@ export const RATE_LIMIT_RULES: Readonly<Record<RateLimitBucket, RateLimitRule>> 
   account: { capacity: 30, refillPerMinute: 10 },
   // Signed-in searches (`GET /works/latest?q=`), each reading up to 10 pages.
   search: { capacity: 60, refillPerMinute: 30 },
+  // Moderation dashboard: enough burst for parallel panels, while bounding
+  // report, inquiry and account actions per verified administrator.
+  admin: { capacity: 30, refillPerMinute: 10 },
 };
 
 /**
@@ -137,6 +143,9 @@ export function rateLimitBucketFor(
   route: string,
   event: APIGatewayProxyEventV2,
 ): RateLimitBucket | undefined {
+  if (route.startsWith("GET /admin/") || route.startsWith("POST /admin/")) {
+    return "admin";
+  }
   if (route === SEARCH_ROUTE) {
     return (event.queryStringParameters?.q ?? "").trim() ? "search" : undefined;
   }

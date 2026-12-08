@@ -28,17 +28,22 @@ export function parseAdminEmails(raw: string | undefined): Set<string> {
 }
 
 export async function authenticateAdmin(event: APIGatewayProxyEventV2): Promise<AdminIdentity> {
+  // Verify the bearer token before touching Parameter Store. Invalid or
+  // unauthenticated traffic must not cause an SSM/KMS read on admin routes.
+  const payload = await verifyGoogleIdentity(
+    event.headers?.["authorization"] ?? event.headers?.["Authorization"],
+  );
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+  if (!email || payload.email_verified !== true) {
+    forbidden("このアカウントには管理の権限がありません", "ADMIN_FORBIDDEN");
+  }
   const allowlist = parseAdminEmails(
     await readSecureParameter(moderationConfig().adminEmailsParameter),
   );
   if (allowlist.size === 0) {
     forbidden("管理画面は設定されていません", "ADMIN_DISABLED");
   }
-  const payload = await verifyGoogleIdentity(
-    event.headers?.["authorization"] ?? event.headers?.["Authorization"],
-  );
-  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
-  if (!email || payload.email_verified !== true || !allowlist.has(email)) {
+  if (!allowlist.has(email)) {
     forbidden("このアカウントには管理の権限がありません", "ADMIN_FORBIDDEN");
   }
   return { email };
