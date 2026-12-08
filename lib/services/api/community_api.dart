@@ -652,20 +652,11 @@ class CommunityApi {
     return ApiWorkPage.fromJson(json);
   }
 
-  /// The signed-in user chooses whether their bookmark collection appears
-  /// on their profile. The server binds the update to the ID token.
-  Future<Map<String, dynamic>> setBookmarkVisibility(bool isPublic) =>
-      _client.postJson(
-        '/me/bookmarks-visibility',
-        authenticated: true,
-        body: {'bookmarksPublic': isPublic},
-      );
-
-  /// One page of a user's bookmark list. The backend permits other viewers
-  /// only when that user has explicitly made the collection public.
-  Future<ApiWorkPage> bookmarksPage(String userId, {String? cursor}) async {
+  /// One page of the signed-in account's private bookmark list.
+  /// The server selects the user from the authenticated ID token.
+  Future<ApiWorkPage> myBookmarksPage({String? cursor}) async {
     final json = await _client.getJson(
-      '/users/${Uri.encodeComponent(userId)}/bookmarks',
+      '/me/bookmarks',
       authenticated: true,
       query: {'limit': '25', 'cursor': ?cursor},
     );
