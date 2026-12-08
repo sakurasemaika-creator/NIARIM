@@ -267,6 +267,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     debugLabel: 'Canvas drawing area',
   );
   final _navigatorViewport = ValueNotifier<Rect?>(null);
+  final _canvasViewInfo = ValueNotifier<CanvasViewInfo?>(null);
   CanvasViewRequest? _navigatorViewRequest;
   // 表示だけの左右・上下の反転（上部バーの切り替え）。作品の絵・書き出し・
   // 保存は変えない。この画面を開いている間だけ覚え、コマを替えても残る。
@@ -1961,6 +1962,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _imagePlacement = null;
     _screenFocus.dispose();
     _navigatorViewport.dispose();
+    _canvasViewInfo.dispose();
     _referenceImage.dispose();
     _filterCanvasPreview?.dispose();
     _colorAdjustCanvasPreview?.dispose();
@@ -2217,6 +2219,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         viewFlipHorizontal: _viewFlipHorizontal,
         viewFlipVertical: _viewFlipVertical,
         navigatorViewport: _navigatorViewport,
+        viewInfo: _canvasViewInfo,
         onTapForText: _currentTool == DrawingTool.text
             ? onCanvasTapForText
             : null,
@@ -5377,17 +5380,63 @@ class _CanvasScreenState extends State<CanvasScreen> {
             onPressed: () => _toggleViewFlip(horizontal: true),
           ),
         ),
+        const PcCommandDivider(),
+        PcToolButton(
+          key: const ValueKey('pcCanvasZoomOut'),
+          icon: Icons.remove,
+          tooltip: l10n.canvasViewZoomOut,
+          onPressed: () => _requestCanvasView(CanvasViewAction.zoomOut),
+        ),
+        ValueListenableBuilder<CanvasViewInfo?>(
+          valueListenable: _canvasViewInfo,
+          builder: (context, info, _) {
+            final zoom = info?.zoom;
+            final label = zoom == null || !zoom.isFinite
+                ? '—'
+                : '${(zoom * 100).round()}%';
+            return Tooltip(
+              message: l10n.canvasViewActions,
+              child: Semantics(
+                label: l10n.canvasViewActions,
+                value: label,
+                child: SizedBox(
+                  key: const ValueKey('pcCanvasZoomReadout'),
+                  width: 48,
+                  child: Center(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasZoomIn'),
+          icon: Icons.add,
+          tooltip: l10n.canvasViewZoomIn,
+          onPressed: () => _requestCanvasView(CanvasViewAction.zoomIn),
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasFitView'),
+          icon: Icons.fit_screen_outlined,
+          tooltip: l10n.pcViewFit,
+          onPressed: () => _requestCanvasView(CanvasViewAction.fit),
+        ),
         PopupMenuButton<CanvasViewAction>(
+          key: const ValueKey('pcCanvasViewMoreActions'),
           tooltip: l10n.canvasViewActions,
           style: barStyle,
-          icon: const Icon(Icons.fit_screen_outlined, size: 18),
+          icon: const Icon(Icons.more_horiz, size: 18),
           onSelected: _requestCanvasView,
           itemBuilder: (_) => [
             for (final item in [
-              (CanvasViewAction.fit, l10n.pcViewFit),
               (CanvasViewAction.actualPixels, l10n.canvasViewActualPixels),
-              (CanvasViewAction.zoomIn, l10n.canvasViewZoomIn),
-              (CanvasViewAction.zoomOut, l10n.canvasViewZoomOut),
               (CanvasViewAction.rotateLeft, l10n.canvasViewRotateLeft),
               (CanvasViewAction.rotateRight, l10n.canvasViewRotateRight),
               (CanvasViewAction.resetRotation, l10n.canvasViewResetRotation),
