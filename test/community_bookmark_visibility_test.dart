@@ -103,6 +103,36 @@ void main() {
     expect(bookmarkRequests, 0);
   });
 
+  test('a forbidden fetch clears a previously public bookmark collection', () async {
+    var bookmarkRequests = 0;
+    final service = serviceFor(MockClient((request) async {
+      if (request.url.path == '/users/author/works') {
+        return jsonReply({
+          'authorId': 'author',
+          'bookmarksPublic': true,
+          'works': [],
+          'nextCursor': null,
+        });
+      }
+      if (request.url.path == '/users/author/bookmarks') {
+        bookmarkRequests++;
+        return jsonReply({'error': 'private'}, status: 403);
+      }
+      return jsonReply({'error': 'unexpected request'}, status: 404);
+    }));
+    addTearDown(service.dispose);
+    await service.contentFiltersReady;
+    service.setCurrentUserId('viewer');
+
+    expect(await service.refreshAuthorWorks('author'), isTrue);
+    expect(service.authorBookmarksPublicOf('author'), isTrue);
+    expect(await service.refreshAuthorBookmarks('author'), isFalse);
+    expect(bookmarkRequests, 1);
+    expect(service.authorBookmarksPublicOf('author'), isFalse);
+    expect(service.bookmarkedWorksOf('author'), isEmpty);
+    expect(service.hasLoadedAuthorBookmarks('author'), isFalse);
+  });
+
   test('the visibility switch sends the owner preference to the backend', () async {
     http.Request? savedRequest;
     final service = serviceFor(MockClient((request) async {
