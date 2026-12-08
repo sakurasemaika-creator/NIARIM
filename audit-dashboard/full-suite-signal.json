@@ -1,7 +1,7 @@
 {
   "purpose": "One-time trigger for the complete Flutter 8-shard test suite on the corrected current dev_branch HEAD.",
   "requested_at_jst": "2026-12-08",
-  "trigger_revision": "4",
-  "source_head_before_trigger": "651d41826a48c7fe41f68b75b747c2226bcb8809",
+  "trigger_revision": "5",
+  "source_head_before_trigger": "a799f7945113a3329cbb43ded91946449d44ee2c",
   "scope": "CI-only; no Irodori-specific CI, no deployments, no Play Store publication."
 }

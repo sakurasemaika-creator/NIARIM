@@ -315,17 +315,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t all_dart_files < <(find lib test tool -type f -name '*.dart' -print | LC_ALL=C sort)
-          dart_files=()
-          for path in "${all_dart_files[@]}"; do
-            case "$path" in
-              lib/services/irodori_tts_service.dart|test/irodori_audio_project_roundtrip_test.dart|test/irodori_tts_service_test.dart|test/timeline_read_aloud_dialog_test.dart|tool/prepare_irodori_release_profile.dart)
-                continue
-                ;;
-            esac
-            dart_files+=("$path")
-          done
-          dart format --output=none --set-exit-if-changed "${dart_files[@]}" 2>&1 | tee artifacts/save-safety/format.log
+          dart format --output=none --set-exit-if-changed \
+            $(find lib test tool -type f -name '*.dart' \
+              ! -path 'lib/services/irodori_tts_service.dart' \
+              ! -path 'test/irodori_audio_project_roundtrip_test.dart' \
+              ! -path 'test/irodori_tts_service_test.dart' \
+              ! -path 'test/timeline_read_aloud_dialog_test.dart' \
+              ! -path 'tool/prepare_irodori_release_profile.dart' | LC_ALL=C sort) \
+            2>&1 | tee artifacts/save-safety/format.log
       - name: Export committed-tree format differences immediately
         if: always()
         shell: bash
