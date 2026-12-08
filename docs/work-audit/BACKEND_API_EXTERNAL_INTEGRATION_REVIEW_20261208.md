@@ -186,6 +186,15 @@
 - user rate-limitはDynamoDB共通counterではなくLambda warm instance内のtoken bucketです。instance/cold startをまたぐ厳密なglobal quotaではなく、文書・コメントにも近似制限と記載されています。匿名GETはCGNAT誤遮断を避けるためIP単位の一般制限を設けず、YouTube quota等の機能別上限で保護します。これは今回新たに導入した欠陥ではなく、現行設計の限界として記録します。
 - 99 routeすべてを実データ・認証済み実ユーザーで一件ずつlive-callしたわけではありません。下記CI/既存個別testはコード契約の証拠であり、全routeの本番E2Eを意味しません。
 
+
+### 2.3 アカウント削除中の競合・遅延書き込み
+
+- `POST /account-deletion/submit` はGoogle-sub lookupとUSER itemへ `erasureReceipt` をtransactionで設定し、以後の `authenticate()` は強整合性lookupで削除処理中のアカウントを拒否します。
+- `backend/src/batch/accountErasure.ts` は `drainMs = 45_000` の猶予後に全テーブル走査を開始します。実稼働 `niarim-api` のLambda timeoutは10秒なので、通常の認証済みAPI mutationは削除走査開始前に完了する設計です。
+- 実稼働は `NOTIFICATION_STREAM_ENABLED=true`。community notification streamとmission achievementの記録処理は、USER rowが存在し `erasureReceipt` が無いことを `ConditionCheck` してから非同期通知データを作成します。
+- `POST /inquiries` のshared-secret比較は `timingSafeEqual` を使い、単純な文字列比較ではありません。
+- 以上から、単純にbookmark/repost transaction内にUSER行のConditionCheckがないことだけで削除競合と判定しません。drain windowと、通知側の削除受付ConditionCheckが対策として存在します。今回のソース確認では、削除完了後に本人データを復活させる確実な経路は確認できませんでした。
+
 ## 3. Backendテスト・デプロイ証拠
 
 最新HEADに対する既存Backend CI run:
