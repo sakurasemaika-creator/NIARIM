@@ -120,7 +120,7 @@ jobs:
           set -euo pipefail
           cd android
           ./gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/niarim-release-runtime-dependencies.txt"
-          grep -E 'com\\.google\\.android\\.gms:play-services-ads|com\\.google\\.firebase:firebase-messaging|com\\.google\\.firebase:firebase-installations|com\\.android\\.billingclient:billing' "$RUNNER_TEMP/niarim-release-runtime-dependencies.txt" || true
+          grep -E 'com[.]google[.]android[.]gms:play-services-ads|com[.]google[.]firebase:firebase-messaging|com[.]google[.]firebase:firebase-installations|com[.]android[.]billingclient:billing' "$RUNNER_TEMP/niarim-release-runtime-dependencies.txt" || true
 
       - name: Upload resolved SDK inventory
         uses: actions/upload-artifact@v4
