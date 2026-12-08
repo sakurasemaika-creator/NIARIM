@@ -33,6 +33,33 @@ describe("statistics sweep infrastructure", () => {
     expect(functions).not.toContain("statsUpdate");
   });
 
+  it("caps NIARIM Lambda concurrency to contain sudden traffic spikes", () => {
+    // Public traffic is deliberately bounded. Excess requests are throttled
+    // rather than allowing the functions to scale out without an application cap.
+    template.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "niarim-api",
+      ReservedConcurrentExecutions: 10,
+    });
+    for (const functionName of [
+      "niarim-moderation-worker",
+      "niarim-scheduled-release",
+      "niarim-stats-sweep",
+      "niarim-inquiry-mail-poll",
+    ]) {
+      template.hasResourceProperties("AWS::Lambda::Function", {
+        FunctionName: functionName,
+        ReservedConcurrentExecutions: 1,
+      });
+    }
+    const functions = template.findResources("AWS::Lambda::Function") as Record<
+      string, { Properties: { Timeout?: number; ReservedConcurrentExecutions?: number } }
+    >;
+    const accountErasure = Object.entries(functions).find(([logicalId]) =>
+      logicalId.startsWith("AccountErasureFunction"),
+    );
+    expect(accountErasure?.[1].Properties.ReservedConcurrentExecutions).toBe(1);
+  });
+
   it("lets the sweep invoke itself for page-by-page scanning", () => {
     // リソースポリシー（AWS::Lambda::Permission）で自分のロールからの
     // 呼び出しを許可する。ロールへのポリシー追加だと依存が循環する。
