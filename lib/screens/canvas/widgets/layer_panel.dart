@@ -237,12 +237,11 @@ class _LayerPanelState extends State<LayerPanel> {
   );
 
   /// 幅を等しく分けて並べるときのアイコンだけのボタン（左右の余白なし）。
-  ButtonStyle get _shortcutSharedIconButtonStyle =>
-      TextButton.styleFrom(
-        minimumSize: Size(0, _controlExtent),
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      );
+  ButtonStyle get _shortcutSharedIconButtonStyle => TextButton.styleFrom(
+    minimumSize: Size(0, _controlExtent),
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
 
   int _selectedIndex = 0;
   String? _selectedFolderId;
@@ -1185,8 +1184,9 @@ class _LayerPanelState extends State<LayerPanel> {
                                         );
                                       }
                                     },
-                                    child: _RowActionTarget(extent: _controlExtent,
-                                      child: Icon(Icons.more_vert, size: 18),
+                                    child: _RowActionTarget(
+                                      extent: _controlExtent,
+                                      extent: _controlExtent,
                                     ),
                                   ),
                                 ),
@@ -1208,8 +1208,9 @@ class _LayerPanelState extends State<LayerPanel> {
                                               layers,
                                             )
                                           : null,
-                                      child: _RowActionTarget(extent: _controlExtent,
-                                        child: Icon(
+                                      child: _RowActionTarget(
+                                        extent: _controlExtent,
+                                      extent: _controlExtent,
                                           Icons.merge_type,
                                           size: 18,
                                           // 押せない印も、選んだ行（選択色の地）では
@@ -1243,8 +1244,9 @@ class _LayerPanelState extends State<LayerPanel> {
                                               layers,
                                             )
                                           : null,
-                                      child: _RowActionTarget(extent: _controlExtent,
-                                        child: Icon(
+                                      child: _RowActionTarget(
+                                        extent: _controlExtent,
+                                      extent: _controlExtent,
                                           Icons.delete_outline,
                                           size: 18,
                                           color:
@@ -1267,8 +1269,9 @@ class _LayerPanelState extends State<LayerPanel> {
                                 // 重ならないよう、常にこの位置に明示的に配置する。
                                 ReorderableDragStartListener(
                                   index: index,
-                                  child: _RowActionTarget(extent: _controlExtent,
-                                    child: Icon(Icons.drag_handle, size: 18),
+                                  child: _RowActionTarget(
+                                    extent: _controlExtent,
+                                      extent: _controlExtent,
                                   ),
                                 ),
                               ],
@@ -1425,8 +1428,9 @@ class _LayerPanelState extends State<LayerPanel> {
             key: const ValueKey('layerPanelSelectionLayerMenu'),
             behavior: HitTestBehavior.opaque,
             onTap: () => _showSelectionLayerMenu(context),
-            child: _RowActionTarget(extent: _controlExtent,
-              child: Icon(Icons.more_vert, size: 18),
+            child: _RowActionTarget(
+              extent: _controlExtent,
+                                      extent: _controlExtent,
             ),
           ),
         ),
