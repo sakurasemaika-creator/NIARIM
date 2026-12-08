@@ -18,7 +18,7 @@ This checklist separates source-code evidence from actions that must be complete
 
 ## Automated scan status and finding triage
 
-The 2026-12-08 CI artifact was inspected (run 47999432821, commit babf0b07): both pinned scanner processes completed; the report contains 0 Critical, 6 High and 3 Medium app-store-compliance findings, plus one INFO-only playcheck finding. Five High findings are source-level false positives; the genuine Data safety confirmation remains a Play Console task. NIARIM-specific release basics passed 27/27, including the rewritten guard verifying the login-session boundary (session credential only in platform secure storage, never SharedPreferences, no persisted Google ID token); the preceding run 47999001817 stood at 26/27 under the guard's former no-persistence premise. The 27/27 results from 2026-12-07 describe the pre-session code and are not evidence for the current tree. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
+The latest inspected static preflight is GitHub Actions run 48001374167 on commit `8d1f24882491122b82a2a9db622da50e21d33332`. Both pinned scanners exited successfully: app-store-compliance reported 0 Critical, 6 High and 3 Medium findings; five High findings are source-level false positives and the Data safety declaration remains a genuine Play Console task. playcheck reported 0 Critical, 0 Warning and one INFO-only finding (MC001, the exported launcher `MainActivity`). NIARIM-specific release basics passed 27/27. The scanner also read `.app-review-readiness.json` as 0/7 manual attestations completed. This is static source evidence, not release approval. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
 
 ## Automated test evidence
 
@@ -82,7 +82,8 @@ For a **personal developer account created after 2023-11-13**, Google Play requi
 
 - [ ] Year-end campaign flag must be OFF during review so the reviewer sees the normal purchase flow (premium pages and purchase button visible). It is switched ON only after approval. Verify the flag state immediately before submitting.
 - [ ] YouTube OAuth verification (`youtube.force-ssl`) is still pending: until verified, the 100-user cap applies and API uploads can be locked private, so a reviewer testing posting may see a failure or a private video. Cover this in the reviewer notes and complete the demo-video submission.
-- [ ] Legal-consent gate version is still `2026-12-06` while the policy/terms wording changed on 2026-12-08. Decide whether to bump the version (re-asking existing users) before submission; until then the gate is not evidence of consent to the 2026-12-08 text.
+- [x] Source-level legal-consent gate version is `2026-12-08` (`kLegalDocumentsVersion`); devices with an older stored version are prompted again before sign-in, Work Plaza posting, or Premium purchase. A regression test covers the new-version prompt.
+- [ ] On the release candidate, verify the exact current Terms / Privacy Policy text is displayed, both policy links open, declining blocks the protected action, and agreeing records the current version.
 
 ## Official policy references
 
@@ -102,7 +103,7 @@ The repository scanners and NIARIM-specific static checks can verify source decl
 
 ## Updated source-level review (2026-12-08)
 
-The latest inspected scanner artifact is from run 47999432821 on commit babf0b07fd93797c2670ad189cd87fb2fc420c1f. Both pinned scanners completed (0 Critical, 6 High, 3 Medium; playcheck INFO only), NIARIM-specific checks passed 27/27 with the rewritten login-session storage guard, and the scanner read the manual review record as 0/7 attested (checked 2026-12-08). This is intentionally not marked release-ready because Play Console and real-device checks remain. (The previous review of 2026-12-07, run 47784206864, 27/27, covered the pre-session code.)
+The latest inspected scanner artifact is from run 48001374167 on commit `8d1f24882491122b82a2a9db622da50e21d33332`. Both pinned scanners completed: app-store-compliance reported 0 Critical, 6 High and 3 Medium; playcheck reported 0 Critical, 0 Warning and one INFO-only MC001 finding for the exported launcher activity. NIARIM-specific checks passed 27/27, and the scanner read the manual review record as 0/7 attested (checked 2026-12-08). The source-level gate for legal consent is now version `2026-12-08`; release-device confirmation remains open. This is intentionally not marked release-ready because Play Console and real-device checks remain.
 
 The exact false-positive reasoning and the Play Console / device-only items are recorded in [google-play-scan-triage.md](google-play-scan-triage.md). Do not interpret a successful static check as attestation of a live Play Console form, live billing transaction, public deletion endpoint, or physical-device behavior.
 
@@ -113,6 +114,6 @@ The repository now includes .app-review-readiness.json using the pinned scanner'
 
 ## Repository-only compliance work status (2026-12-08)
 
-Repository-side Google Play preflight documentation was brought back in line with the current tree on 2026-12-08 (login-session persistence, exported-only posting, organization-account testing rule, completed license-tester billing tests). The release-basics validator passed 27/27 on commit babf0b07 (run 47999432821) after the guard rewrite; it had stood at 26/27 on the preceding commit 494ff4b0 under the outdated no-persistence premise. The source-level scanner triage and targeted guard checks are maintained in `docs/google-play-scan-triage.md` and `scripts/verify_google_play_release_basics.py`.
+Repository-side Google Play preflight documentation reflects the 2026-12-08 login-session boundary, exported-only posting, organization-account testing rule, completed license-tester billing tests, and the current legal-consent gate version. The latest inspected release-basics validator passed 27/27 on commit `8d1f248` (run 48001374167). The source-level scanner triage and targeted guard checks are maintained in `docs/google-play-scan-triage.md` and `scripts/verify_google_play_release_basics.py`.
 
 This status is deliberately limited to source, automated checks, and repository documentation. It does not convert account-specific Play Console declarations or live release observations into code-complete claims. When repository code or SDK dependencies change, rerun the workflow and update the evidence against the new commit.
