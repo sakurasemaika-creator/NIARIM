@@ -44,13 +44,13 @@ describe("inquiry mailbox poller", () => {
     ]);
   });
 
-  it("runs every five minutes and the rule does not retry", () => {
+  it("runs every five minutes and retries transient target delivery failures within 15 minutes", () => {
     const [logicalId] = pollFunction();
     template.hasResourceProperties("AWS::Events::Rule", {
       ScheduleExpression: "rate(5 minutes)",
       Targets: [Match.objectLike({
         Arn: { "Fn::GetAtt": [logicalId, "Arn"] },
-        RetryPolicy: { MaximumRetryAttempts: 0 },
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 900 },
       })],
     });
   });
