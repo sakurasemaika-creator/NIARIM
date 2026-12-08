@@ -5,8 +5,8 @@ import { BatchGetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import type { WorkItem } from "../src/lib/types";
 
-const { send, authenticate, tryAuthenticate } = vi.hoisted(() => ({
-  send: vi.fn(), authenticate: vi.fn(), tryAuthenticate: vi.fn(),
+const { send, authenticate, tryAuthenticate, getUser } = vi.hoisted(() => ({
+  send: vi.fn(), authenticate: vi.fn(), tryAuthenticate: vi.fn(), getUser: vi.fn(),
 }));
 vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
@@ -14,7 +14,7 @@ vi.mock("../src/lib/dynamo", async (original) => ({
 }));
 vi.mock("../src/lib/auth", async (original) => ({
   ...(await original<typeof import("../src/lib/auth")>()),
-  authenticate, tryAuthenticate,
+  authenticate, tryAuthenticate, getUser,
 }));
 import { getUserBookmarks } from "../src/api/routes/bookmarks";
 import { getMySocialState } from "../src/api/routes/socialState";
@@ -54,6 +54,9 @@ beforeEach(() => {
   process.env.TABLE_NAME = "test-table";
   authenticate.mockResolvedValue({ niarimUserId: me });
   tryAuthenticate.mockResolvedValue({ niarimUserId: me });
+  // GET /users/{id}/bookmarks checks the owner's META record before and after
+  // paging; this suite exercises the owner's own list.
+  getUser.mockResolvedValue({ itemType: "USER", niarimUserId: me });
   bookmarks = Array.from({ length: 30 }, (_, n) => ({ workId: id(n), bookmarkedAt: at(n) }));
   hidden.clear();
   send.mockImplementation(async (c: unknown) => {
