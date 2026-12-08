@@ -2380,49 +2380,57 @@ class _TimelineScreenState extends State<TimelineScreen> {
         onPointerMove: _onTimelinePinchPointerMove,
         onPointerUp: _onTimelinePinchPointerUp,
         onPointerCancel: _onTimelinePinchPointerUp,
-        child: SingleChildScrollView(
-          key: const ValueKey('timelineTrackRowsViewport'),
+        child: Scrollbar(
           controller: _timelineTracksVerticalScrollCtrl,
-          child: Listener(
-            onPointerSignal: _onTimelinePointerSignal,
-            child: Column(
-              children: [
-                _buildCommonLayerTrack(),
-                // 並びは既定の重なり順（テキストが手前、
-                // フレームのイラスト、画像、動画）と同じ。
-                _buildMaterialTrackGroup(
-                  type: TimelineRowKind.text,
-                  icon: Icons.text_fields,
-                  defaultLabel: l10n.timelineMaterialText,
-                  allClips: _textClips,
-                  addColor: _textClipColor,
-                ),
-                _buildMaterialTrackGroup(
-                  type: TimelineRowKind.image,
-                  icon: Icons.image,
-                  defaultLabel: l10n.projectListMaterialImage,
-                  allClips: _imageClips,
-                  addColor: ThemeService.activeColorScheme.secondary,
-                ),
-                _buildMaterialTrackGroup(
-                  type: TimelineRowKind.video,
-                  icon: Icons.videocam,
-                  defaultLabel: l10n.projectListMaterialVideo,
-                  allClips: _videoClips,
-                  addColor: ThemeService.activeColorScheme.primary,
-                ),
-                _buildMaterialTrackGroup(
-                  type: TimelineRowKind.audio,
-                  icon: Icons.audiotrack,
-                  defaultLabel: l10n.projectListMaterialAudio,
-                  allClips: _audioClips.where((c) => !c.isReadAloud).toList(),
-                  addColor: ThemeService.activeColorScheme.tertiary,
-                ),
-                _buildReadAloudTrack(),
-                _buildCameraTrack(),
-                _buildEffectFilterTrack(),
-                _buildEndCardTrack(),
-              ],
+          // PCでは長いトラック一覧の現在位置を常に把握でき、
+          // スクロールバー自体をマウスでつかんで移動できるようにする。
+          // スマホでは従来どおり、スクロール中だけ一時的に表示する。
+          thumbVisibility: isWideScreen(context),
+          interactive: isWideScreen(context),
+          child: SingleChildScrollView(
+            key: const ValueKey('timelineTrackRowsViewport'),
+            controller: _timelineTracksVerticalScrollCtrl,
+            child: Listener(
+              onPointerSignal: _onTimelinePointerSignal,
+              child: Column(
+                children: [
+                  _buildCommonLayerTrack(),
+                  // 並びは既定の重なり順（テキストが手前、
+                  // フレームのイラスト、画像、動画）と同じ。
+                  _buildMaterialTrackGroup(
+                    type: TimelineRowKind.text,
+                    icon: Icons.text_fields,
+                    defaultLabel: l10n.timelineMaterialText,
+                    allClips: _textClips,
+                    addColor: _textClipColor,
+                  ),
+                  _buildMaterialTrackGroup(
+                    type: TimelineRowKind.image,
+                    icon: Icons.image,
+                    defaultLabel: l10n.projectListMaterialImage,
+                    allClips: _imageClips,
+                    addColor: ThemeService.activeColorScheme.secondary,
+                  ),
+                  _buildMaterialTrackGroup(
+                    type: TimelineRowKind.video,
+                    icon: Icons.videocam,
+                    defaultLabel: l10n.projectListMaterialVideo,
+                    allClips: _videoClips,
+                    addColor: ThemeService.activeColorScheme.primary,
+                  ),
+                  _buildMaterialTrackGroup(
+                    type: TimelineRowKind.audio,
+                    icon: Icons.audiotrack,
+                    defaultLabel: l10n.projectListMaterialAudio,
+                    allClips: _audioClips.where((c) => !c.isReadAloud).toList(),
+                    addColor: ThemeService.activeColorScheme.tertiary,
+                  ),
+                  _buildReadAloudTrack(),
+                  _buildCameraTrack(),
+                  _buildEffectFilterTrack(),
+                  _buildEndCardTrack(),
+                ],
+              ),
             ),
           ),
         ),
