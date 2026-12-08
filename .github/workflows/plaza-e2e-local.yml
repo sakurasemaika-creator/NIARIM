@@ -33,6 +33,10 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: npm ci
+      - name: Install FFmpeg for the production-run fixture
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
       - name: Wait for DynamoDB Local
         working-directory: backend
         shell: bash
