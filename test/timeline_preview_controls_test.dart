@@ -341,7 +341,7 @@ void main() {
       expect(button.hitTestable(), findsOneWidget);
       final rect = tester.getRect(button);
       final band = tester.getRect(find.byKey(const Key('timelinePreviewArea')));
-      expect((rect.top - band.top).abs(), lessThanOrEqualTo(12));
+      expect((band.bottom - rect.bottom).abs(), lessThanOrEqualTo(12));
       expect((rect.right - band.right).abs(), lessThanOrEqualTo(12));
       await _captureTimelinePreview(
         tester,
@@ -674,8 +674,8 @@ void main() {
         // (the visible circle is smaller and tucked into the corner).
         expect(
           rect.center.dy,
-          closeTo(band.top + 26, 1),
-          reason: '$label header edge',
+          closeTo(band.bottom - 26, 1),
+          reason: '$label bottom edge',
         );
         expect(
           rect.center.dx,
@@ -2626,7 +2626,7 @@ void main() {
           final band = tester.getRect(
             find.byKey(const Key('timelinePreviewArea')),
           );
-          expect(fullscreen.top, closeTo(band.top + 2, 1), reason: label);
+          expect(fullscreen.bottom, closeTo(band.bottom - 2, 1), reason: label);
           // フレーム数は再生の操作の列の一番左、ループ切替は右端で、
           // 左右が対になるので再生ボタンは列の真ん中に来る。
           final count = tester.getRect(

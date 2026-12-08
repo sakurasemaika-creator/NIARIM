@@ -189,8 +189,9 @@ void main() {
     final fullscreenButton = tester.getRect(
       find.byKey(const Key('timelinePreviewFullscreenButton')),
     );
-    // The fullscreen button (top-right) sits in a 48px corner box 2px from
-    // its corner (the visible circle is smaller, tucked into the corner). The frame count is no longer a preview badge: it sits at
+    // The fullscreen button (bottom-right) sits in a 48px corner box 2px
+    // from its corner (the visible circle is smaller, tucked into the
+    // corner). The frame count is no longer a preview badge: it sits at
     // the left end of the transport row below the preview, balancing the
     // loop switch so the play button is centred.
     const corner = 2.0 + 24.0;
@@ -205,7 +206,7 @@ void main() {
       closeTo(viewport.right - corner, 1),
       reason: 'Fullscreen control must track the preview viewport edge.',
     );
-    expect(fullscreenButton.center.dy, closeTo(viewport.top + corner, 1));
+    expect(fullscreenButton.center.dy, closeTo(viewport.bottom - corner, 1));
     await shot('04b_timeline_portrait_artwork_controls_at_viewport_edges');
 
     await navigate('/canvas/${colored.id}');

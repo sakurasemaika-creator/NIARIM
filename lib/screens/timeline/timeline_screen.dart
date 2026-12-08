@@ -4288,7 +4288,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         : 16 / 9;
   }
 
-  /// 全画面ボタンはヘッダー直下の右端へ固定する。位置にキャンバスの
+  /// 全画面ボタンはプレビュー欄の右下へ固定する。位置にキャンバスの
   /// 画像矩形を使用しないので、キャンバスが大きければ重なってよい。
   /// フレーム数はここではなく再生の操作の列の一番左に出す。
   /// 全画面プレビューでは入口の全画面ボタンを隠す。
@@ -4331,14 +4331,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
               // フレーム数はプレビューの左下ではなく、再生の操作の列の
               // 一番左に出す（右端のループ切替と対にして、再生ボタンを
               // 画面の真ん中に置くため。_buildPlaybackControls）。
-              // At the band's top, beside the full-screen button: the export's
-              // frame rate when the preview plays at it, and, while playing,
+              // At the band's top: the export's frame rate when the preview
+              // plays at it, and, while playing,
               // that frames are skipped because playback cannot keep up (the
               // export has them all).
               Positioned(
                 left: edge,
                 top: edge,
-                right: edge + _previewControlSize + edge,
+                right: edge,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -4397,10 +4397,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ),
               if (!inFullscreen)
                 Positioned(
-                  // 見た目の円は枠の右上に寄っているので、枠自体も
+                  // 見た目の円は枠の右下に寄っているので、枠自体も
                   // 角へ寄せる（円の端が角から2pxになる）。
                   right: kPreviewFullscreenInset,
-                  top: kPreviewFullscreenInset,
+                  bottom: kPreviewFullscreenInset,
                   child: FirstUseTooltip(
                     tooltipKey: 'timeline_preview_fullscreen',
                     message: l10n.timelinePreviewFullscreenTip,
@@ -4414,11 +4414,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     ),
                   ),
                 ),
-              // Bottom right: the whole canvas (the default) or the camera
+              // Bottom right, left of the full-screen button (in
+              // fullscreen, where that button is hidden, in the corner
+              // itself): the whole canvas (the default) or the camera
               // view, when they differ.
               if (_previewViewsDiffer(context.watch<ProjectService>()))
                 Positioned(
-                  right: edge,
+                  right: inFullscreen
+                      ? edge
+                      : kPreviewFullscreenInset + _previewControlSize + edge,
                   bottom: edge,
                   child: PreviewCameraViewButton(
                     key: const Key('timelinePreviewCameraViewButton'),

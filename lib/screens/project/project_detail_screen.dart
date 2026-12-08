@@ -1077,8 +1077,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             ),
           ),
         if (!fullscreen) ...[
-          // フレーム数（左下）は角から同じだけ離す。全画面（右上）は
-          // 見た目の円が小さく枠の右上に寄っているので、枠自体も角へ
+          // フレーム数（左下）は角から同じだけ離す。全画面（右下）は
+          // 見た目の円が小さく枠の右下に寄っているので、枠自体も角へ
           // 寄せる（共通の部品。タイムラインではフレーム数を再生の
           // 操作の列の一番左に出すので、ここだけ左下に残る）。
           Positioned(
@@ -1092,17 +1092,21 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ),
           Positioned(
             right: kPreviewFullscreenInset,
-            top: kPreviewFullscreenInset,
+            bottom: kPreviewFullscreenInset,
             child: PreviewFullscreenButton(
               key: const Key('projectDetailFullscreenButton'),
               tooltip: l10n.projectDetailFullscreenTooltip,
               onPressed: () => _setPreviewFullscreen(true),
             ),
           ),
-          // Bottom right: the whole canvas (the default) or the camera view.
+          // Bottom right, left of the full-screen button: the whole
+          // canvas (the default) or the camera view.
           if (view.differs)
             Positioned(
-              right: kPreviewCornerControlInset,
+              right:
+                  kPreviewFullscreenInset +
+                  kPreviewCornerControlSize +
+                  kPreviewCornerControlInset,
               bottom: kPreviewCornerControlInset,
               child: PreviewCameraViewButton(
                 key: const Key('projectDetailCameraViewButton'),
