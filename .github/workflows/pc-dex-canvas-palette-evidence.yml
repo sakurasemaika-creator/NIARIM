@@ -1,9 +1,11 @@
-name: PC DeX canvas palette visual evidence (no styling changes)
+name: PC DeX canvas palette and frame strip visual evidence
 
 on:
   push:
     branches: [dev_branch]
     paths:
+      - "lib/screens/canvas/canvas_screen.dart"
+      - "lib/screens/canvas/widgets/frame_strip_widget.dart"
       - "test/canvas_pc_dex_palette_evidence_capture_test.dart"
       - ".github/workflows/pc-dex-canvas-palette-evidence.yml"
   workflow_dispatch:
@@ -31,7 +33,7 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Analyze evidence test
         run: flutter analyze --no-fatal-infos test/canvas_pc_dex_palette_evidence_capture_test.dart
-      - name: Capture real PC DeX canvas and brush palette
+      - name: Capture real PC DeX canvas, brush palette and compact frame strip
         run: flutter test test/canvas_pc_dex_palette_evidence_capture_test.dart --reporter expanded
       - name: Upload PNGs even if a later capture fails
         if: always()
