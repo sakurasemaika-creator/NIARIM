@@ -84,9 +84,8 @@ int _lines(RenderParagraph p) {
 }
 
 void main() {
-  Widget rowBody(Widget child) => Material(
-    child: SizedBox(width: 280, height: 160, child: child),
-  );
+  Widget rowBody(Widget child) =>
+      Material(child: SizedBox(width: 280, height: 160, child: child));
 
   testWidgets(
     'PC dock stroke samples are compact while phone samples stay larger',
