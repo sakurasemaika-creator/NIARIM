@@ -150,6 +150,72 @@ export async function ownListTimeKeysReady(): Promise<boolean> {
   return ready;
 }
 
+/** Tests only: start the time-key migration check from an unknown state. */
+export function clearOwnListTimeKeysCache(): void {
+  timeKeys = undefined;
+}
+
+/**
+ * All IDs and timestamps of a bookmark or repost list, newest first.
+ * Once the one-time backfill is complete, read the compact time keys (about
+ * half the bytes of the full reaction records) with strong consistency. If
+ * the marker is absent, fall back to the records themselves so no old entry
+ * is omitted. This is used by the once-per-session card-state sync, which
+ * genuinely needs every ID rather than a 25-item display page.
+ */
+export async function ownListTimedRecords(list: TimedList): Promise<TimedEntry[]> {
+  if (!await ownListTimeKeysReady()) {
+    const records = await ownListRecords(list.pk, list.prefix, {
+      projection: `workId, ${list.at}`, consistent: true,
+    });
+    return newestFirst(records.flatMap((record) => typeof record.workId === "string"
+      ? [{ workId: record.workId, at: recordedTime(record, list.at) }]
+      : []));
+  }
+
+  const entries: TimedEntry[] = [];
+  let start: Record<string, unknown> | undefined;
+  let malformed = false;
+  do {
+    const page: QueryCommandOutput = await ddb.send(new QueryCommand({
+      TableName: tableName(),
+      KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+      ExpressionAttributeValues: { ":pk": list.pk, ":prefix": list.timePrefix },
+      ProjectionExpression: "sk",
+      ConsistentRead: true,
+      ScanIndexForward: false,
+      Limit: 100,
+      ...(start ? { ExclusiveStartKey: start } : {}),
+    }));
+    for (const item of page.Items ?? []) {
+      const sk = typeof item.sk === "string" ? item.sk : "";
+      const suffix = sk.startsWith(list.timePrefix) ? sk.slice(list.timePrefix.length) : "";
+      const separator = suffix.lastIndexOf("#");
+      if (separator <= 0 || separator >= suffix.length - 1) {
+        malformed = true;
+        break;
+      }
+      entries.push({
+        at: suffix.slice(0, separator),
+        workId: suffix.slice(separator + 1),
+      });
+    }
+    if (malformed) break;
+    start = page.LastEvaluatedKey;
+  } while (start);
+
+  if (malformed) {
+    const records = await ownListRecords(list.pk, list.prefix, {
+      projection: `workId, ${list.at}`, consistent: true,
+    });
+    return newestFirst(records.flatMap((record) => typeof record.workId === "string"
+      ? [{ workId: record.workId, at: recordedTime(record, list.at) }]
+      : []));
+  }
+  // The sort key is {time}#{workId}, so reverse Query order is exactly the
+  // stable newest-first order used by the regular list endpoint.
+  return entries;
+}
 /**
  * One page of a bookmark or repost list, newest first (same order and
  * cursor as {@link timedPage}, so a cursor from either way of reading works
