@@ -55,6 +55,7 @@ import { createBlock, deleteBlock, getMyBlocks } from "./routes/blocks";
 import {
   toggleBookmark,
   getUserBookmarks,
+  setMyBookmarkVisibility,
 } from "./routes/bookmarks";
 import { getUserReposts, toggleRepost } from "./routes/reposts";
 import { getMySocialState } from "./routes/socialState";
@@ -156,6 +157,7 @@ const routes: Route[] = [
   route("GET", "/works/{id}/youtube-comments", (e, p) => getYoutubeComments(e, p.id)),
   route("GET", "/users/{id}/works", (e, p) => getAuthorWorks(e, p.id)),
   route("GET", "/users/{id}/bookmarks", (e, p) => getUserBookmarks(e, p.id)),
+  route("POST", "/me/bookmarks-visibility", (e) => setMyBookmarkVisibility(e)),
   route("GET", "/users/{id}/social-counts", (e, p) => getSocialCounts(e, p.id)),
   route("GET", "/users/{id}/following", (e, p) => getFollowing(e, p.id)),
   route("GET", "/users/{id}/followers", (e, p) => getFollowers(e, p.id)),
