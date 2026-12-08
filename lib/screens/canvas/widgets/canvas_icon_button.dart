@@ -14,18 +14,25 @@ class CanvasToolbarMetrics extends InheritedWidget {
     super.key,
     required this.iconScale,
     this.targetSize = 48,
+    this.targetWidth,
     required super.child,
   });
 
   final double iconScale;
+  /// Optional horizontal target for wide desktop rails. [targetSize] remains
+  /// the vertical pitch so desktop targets can stay short without shrinking
+  /// the usable pointer area across the rail.
   final double targetSize;
+  final double? targetWidth;
 
   static CanvasToolbarMetrics? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CanvasToolbarMetrics>();
 
   @override
   bool updateShouldNotify(CanvasToolbarMetrics oldWidget) =>
-      iconScale != oldWidget.iconScale || targetSize != oldWidget.targetSize;
+      iconScale != oldWidget.iconScale ||
+      targetSize != oldWidget.targetSize ||
+      targetWidth != oldWidget.targetWidth;
 }
 
 /// キャンバスモード内の常設ボタン共通スタイル：
@@ -181,6 +188,8 @@ class CanvasIconButton extends StatelessWidget {
         : Color.lerp(activeColor, outline, 0.6)!;
     final toolbarMetrics = CanvasToolbarMetrics.maybeOf(context);
     final toolbarTarget = toolbarMetrics?.targetSize;
+    final toolbarTargetWidth =
+        toolbarMetrics?.targetWidth ?? toolbarTarget;
     final icon = _renderIcon(iconColor, outline);
     final insets = EdgeInsets.symmetric(
       horizontal: padding,
@@ -196,7 +205,7 @@ class CanvasIconButton extends StatelessWidget {
             ),
           )
         : SizedBox(
-            width: toolbarTarget,
+            width: toolbarTargetWidth,
             height: toolbarTarget,
             child: Center(
               child: Transform.scale(
