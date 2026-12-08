@@ -55,22 +55,25 @@ void main() {
     await plaza.expectSameAsFullRead(viewer);
   });
 
-  test('the viewer own posts and reposts are part of the following feed', () async {
-    final plaza = _Plaza(pageSize: 25);
-    plaza.addUser('me');
-    plaza.addUser('a');
-    final ownWorkId = plaza.post('me');
-    plaza.post('a');
-    plaza.repost('me', workOf: 'a');
-    plaza.following.add('a');
+  test(
+    'the viewer own posts and reposts are part of the following feed',
+    () async {
+      final plaza = _Plaza(pageSize: 25);
+      plaza.addUser('me');
+      plaza.addUser('a');
+      final ownWorkId = plaza.post('me');
+      plaza.post('a');
+      plaza.repost('me', workOf: 'a');
+      plaza.following.add('a');
 
-    final viewer = await plaza.signIn();
-    final feed = viewer.service.favoriteAuthorFeed;
-    expect(feed.map((entry) => entry.work.id), contains(ownWorkId));
-    final ownRepost = feed.firstWhere((entry) => entry.isRepost);
-    expect(ownRepost.repostedByAuthorId, 'me');
-    expect(ownRepost.repostedByAuthorName, 'Name me');
-  });
+      final viewer = await plaza.signIn();
+      final feed = viewer.service.favoriteAuthorFeed;
+      expect(feed.map((entry) => entry.work.id), contains(ownWorkId));
+      final ownRepost = feed.firstWhere((entry) => entry.isRepost);
+      expect(ownRepost.repostedByAuthorId, 'me');
+      expect(ownRepost.repostedByAuthorName, 'Name me');
+    },
+  );
 
   test('an author profile reads its public repost list in pages', () async {
     final plaza = _Plaza(pageSize: 1);

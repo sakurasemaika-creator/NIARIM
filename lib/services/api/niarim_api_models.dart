@@ -215,10 +215,7 @@ class ApiWorkPage {
   final List<ApiWork> works;
   final String? nextCursor;
 
-  const ApiWorkPage({
-    required this.works,
-    this.nextCursor,
-  });
+  const ApiWorkPage({required this.works, this.nextCursor});
 
   factory ApiWorkPage.fromJson(Map<String, dynamic> json) => ApiWorkPage(
     works: _works(json['works']),

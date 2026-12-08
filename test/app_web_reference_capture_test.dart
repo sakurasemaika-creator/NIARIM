@@ -163,17 +163,13 @@ void main() {
   /// その幕が画面全体を覆い、キャンバスのボタンへのタップが幕に吸われて
   /// 何も起きない（タイムラインへ移るボタン・ツールバーのボタンが押せず、
   /// レイヤーパネルも開かない）。出ていなければ何もしない。
-  Future<void> dismissFirstLaunchLoginBonusInvite(
-    WidgetTester tester,
-  ) async {
+  Future<void> dismissFirstLaunchLoginBonusInvite(WidgetTester tester) async {
     final dialog = find.byKey(
       const Key('loginBonusSignInInviteDialog'),
       skipOffstage: false,
     );
     if (dialog.evaluate().isEmpty) return;
-    await tester.tap(
-      find.byKey(const Key('loginBonusSignInInviteSkip')),
-    );
+    await tester.tap(find.byKey(const Key('loginBonusSignInInviteSkip')));
     await tester.pump(const Duration(milliseconds: 300));
   }
 

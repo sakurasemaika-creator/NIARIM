@@ -239,7 +239,9 @@ void main() {
       final service = CommunityService();
       const reposterId = 'author_02';
       final work = service.works.firstWhere(
-        (entry) => entry.authorId != reposterId && entry.authorId != kDummySelfAuthorId,
+        (entry) =>
+            entry.authorId != reposterId &&
+            entry.authorId != kDummySelfAuthorId,
       );
       service.toggleRepost(work.id, authorId: reposterId);
       expect(
@@ -247,7 +249,11 @@ void main() {
         contains(work.id),
       );
       expect(
-        service.repostedWorksOf(reposterId).every((entry) => entry.id != work.id || entry.authorId != reposterId),
+        service
+            .repostedWorksOf(reposterId)
+            .every(
+              (entry) => entry.id != work.id || entry.authorId != reposterId,
+            ),
         isTrue,
       );
     });
@@ -271,16 +277,30 @@ void main() {
 
     test('フォロー中フィードには自分の作品も含まれる', () {
       final service = CommunityService();
-      final ownWork = service.works.firstWhere((w) => w.authorId == kDummySelfAuthorId);
-      expect(service.favoriteAuthorFeed.map((entry) => entry.work.id), contains(ownWork.id));
-      expect(service.favoriteAuthorFeed.any((entry) => entry.work.authorId == kDummySelfAuthorId), isTrue);
+      final ownWork = service.works.firstWhere(
+        (w) => w.authorId == kDummySelfAuthorId,
+      );
+      expect(
+        service.favoriteAuthorFeed.map((entry) => entry.work.id),
+        contains(ownWork.id),
+      );
+      expect(
+        service.favoriteAuthorFeed.any(
+          (entry) => entry.work.authorId == kDummySelfAuthorId,
+        ),
+        isTrue,
+      );
     });
 
     test('自分のリポストもフォロー中フィードの新着として表示される', () {
       final service = CommunityService();
-      final ownWork = service.works.firstWhere((w) => w.authorId == kDummySelfAuthorId);
+      final ownWork = service.works.firstWhere(
+        (w) => w.authorId == kDummySelfAuthorId,
+      );
       service.toggleRepost(ownWork.id);
-      final entry = service.favoriteAuthorFeed.firstWhere((item) => item.work.id == ownWork.id);
+      final entry = service.favoriteAuthorFeed.firstWhere(
+        (item) => item.work.id == ownWork.id,
+      );
       expect(entry.isRepost, isTrue);
       expect(entry.repostedByAuthorId, kDummySelfAuthorId);
     });

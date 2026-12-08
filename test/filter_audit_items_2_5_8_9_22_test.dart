@@ -60,9 +60,7 @@ Future<FilterService> _pumpPanel(
       providers: [
         ...providers,
         if (premium)
-          ChangeNotifierProvider<PremiumService>.value(
-            value: _PremiumMember(),
-          ),
+          ChangeNotifierProvider<PremiumService>.value(value: _PremiumMember()),
       ],
       child: MaterialApp(
         locale: const Locale('ja'),

@@ -341,12 +341,15 @@ class CommunityService extends ChangeNotifier {
   bool get hasMoreReposts => _repostListLoaded && _repostCursor != null;
   bool get isLoadingReposts => _repostPageRequest != null;
   NiarimApiException? get repostPageError => _repostPageError;
-  bool hasLoadedAuthorReposts(String authorId) =>
-      isOwnAuthor(authorId) ? hasLoadedRepostPage : _authorRepostListIds.containsKey(authorId);
-  bool hasMoreAuthorReposts(String authorId) =>
-      isOwnAuthor(authorId) ? hasMoreReposts : _authorRepostCursors[authorId] != null;
-  bool isLoadingAuthorReposts(String authorId) =>
-      isOwnAuthor(authorId) ? isLoadingReposts : _loadingAuthorReposts.contains(authorId);
+  bool hasLoadedAuthorReposts(String authorId) => isOwnAuthor(authorId)
+      ? hasLoadedRepostPage
+      : _authorRepostListIds.containsKey(authorId);
+  bool hasMoreAuthorReposts(String authorId) => isOwnAuthor(authorId)
+      ? hasMoreReposts
+      : _authorRepostCursors[authorId] != null;
+  bool isLoadingAuthorReposts(String authorId) => isOwnAuthor(authorId)
+      ? isLoadingReposts
+      : _loadingAuthorReposts.contains(authorId);
   NiarimApiException? authorRepostPageError(String authorId) =>
       isOwnAuthor(authorId) ? repostPageError : _authorRepostErrors[authorId];
 
@@ -355,12 +358,14 @@ class CommunityService extends ChangeNotifier {
     if (isOwnAuthor(authorId)) return repostedWorksForViewer;
     final ids = api == null
         ? (_reposts.where((entry) => entry.reposterId == authorId).toList()
-              ..sort((a, b) => b.repostedAt.compareTo(a.repostedAt)))
-            .map((entry) => entry.workId)
+                ..sort((a, b) => b.repostedAt.compareTo(a.repostedAt)))
+              .map((entry) => entry.workId)
         : (_authorRepostListIds[authorId] ?? const <String>[]);
     return [
       for (final id in ids)
-        if (byId(id) case final work? when !isAuthorBlocked(work.authorId) && isDiscoverableForViewer(work))
+        if (byId(id) case final work?
+            when !isAuthorBlocked(work.authorId) &&
+                isDiscoverableForViewer(work))
           work,
     ];
   }
@@ -395,7 +400,10 @@ class CommunityService extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> _fetchAuthorRepostPage(String authorId, {required bool first}) async {
+  Future<bool> _fetchAuthorRepostPage(
+    String authorId, {
+    required bool first,
+  }) async {
     final client = api;
     if (client == null || !_loadingAuthorReposts.add(authorId)) return false;
     final revision = _accountRevision;
@@ -409,20 +417,25 @@ class CommunityService extends ChangeNotifier {
         final work = _plazaCopy(entry.work);
         _upsert(work);
         ids.add(work.id);
-        _reposts.removeWhere((r) => r.reposterId == authorId && r.workId == work.id);
-        _reposts.add(CommunityRepost(
-          workId: work.id,
-          reposterId: authorId,
-          reposterName: page.reposterName ?? authorNameOf(authorId) ?? '',
-          repostedAt: entry.repostedAt,
-        ));
+        _reposts.removeWhere(
+          (r) => r.reposterId == authorId && r.workId == work.id,
+        );
+        _reposts.add(
+          CommunityRepost(
+            workId: work.id,
+            reposterId: authorId,
+            reposterName: page.reposterName ?? authorNameOf(authorId) ?? '',
+            repostedAt: entry.repostedAt,
+          ),
+        );
       }
       final listed = first
           ? <String>{}
           : (_authorRepostListIds[authorId] ?? const <String>[]).toSet();
       _authorRepostListIds[authorId] = [
         if (!first) ...(_authorRepostListIds[authorId] ?? const <String>[]),
-        for (final id in ids) if (listed.add(id)) id,
+        for (final id in ids)
+          if (listed.add(id)) id,
       ];
       _authorRepostCursors[authorId] = page.nextCursor;
       _authorRepostErrors.remove(authorId);
@@ -432,7 +445,8 @@ class CommunityService extends ChangeNotifier {
       if (_isCurrentAccount(revision)) _authorRepostErrors[authorId] = error;
       return false;
     } on Object catch (error) {
-      if (_isCurrentAccount(revision)) _authorRepostErrors[authorId] = _unreadablePage(error);
+      if (_isCurrentAccount(revision))
+        _authorRepostErrors[authorId] = _unreadablePage(error);
       return false;
     } finally {
       _loadingAuthorReposts.remove(authorId);
@@ -443,8 +457,9 @@ class CommunityService extends ChangeNotifier {
   /// The viewer's own reposts, newest repost first, through the viewer's filters.
   List<CommunityWork> get repostedWorksForViewer {
     final me = _selfId;
-    final ownReposts = _reposts.where((entry) => entry.reposterId == me).toList()
-      ..sort((a, b) => b.repostedAt.compareTo(a.repostedAt));
+    final ownReposts =
+        _reposts.where((entry) => entry.reposterId == me).toList()
+          ..sort((a, b) => b.repostedAt.compareTo(a.repostedAt));
     final seen = <String>{};
     final ids = <String>[
       for (final entry in ownReposts)
@@ -454,7 +469,9 @@ class CommunityService extends ChangeNotifier {
     ];
     return [
       for (final id in ids)
-        if (byId(id) case final work? when !isAuthorBlocked(work.authorId) && isDiscoverableForViewer(work))
+        if (byId(id) case final work?
+            when !isAuthorBlocked(work.authorId) &&
+                isDiscoverableForViewer(work))
           work,
     ];
   }
@@ -484,7 +501,8 @@ class CommunityService extends ChangeNotifier {
   Future<bool> loadAllReposts() async {
     final revision = _accountRevision;
     while (!_repostListLoaded || _repostCursor != null) {
-      if (!await loadMoreReposts() || !_isCurrentAccount(revision)) return false;
+      if (!await loadMoreReposts() || !_isCurrentAccount(revision))
+        return false;
     }
     return true;
   }
@@ -514,19 +532,25 @@ class CommunityService extends ChangeNotifier {
     return request;
   }
 
-  Future<bool> _fetchRepostPage({required bool first, required int generation}) async {
+  Future<bool> _fetchRepostPage({
+    required bool first,
+    required int generation,
+  }) async {
     final client = api;
     final me = _currentUserId;
     if (client == null || me == null) return false;
     final revision = _accountRevision;
     final cursor = first ? null : _repostCursor;
     if (first) _repostToggles.settle();
-    bool current() => _isCurrentAccount(revision) && generation == _repostListGeneration;
+    bool current() =>
+        _isCurrentAccount(revision) && generation == _repostListGeneration;
     try {
       final page = await client.repostsOfPage(me, cursor: cursor);
       if (!current()) return false;
       final works = [for (final entry in page.reposts) _plazaCopy(entry.work)];
-      for (final work in works) { _upsert(work); }
+      for (final work in works) {
+        _upsert(work);
+      }
       final pageIds = [for (final work in works) work.id];
       if (first) {
         final pending = [
@@ -536,15 +560,29 @@ class CommunityService extends ChangeNotifier {
         _repostListIds = [...pending, ...pageIds];
       } else {
         final listed = _repostListIds.toSet();
-        _repostListIds = [..._repostListIds, for (final id in pageIds) if (listed.add(id)) id];
+        _repostListIds = [
+          ..._repostListIds,
+          for (final id in pageIds)
+            if (listed.add(id)) id,
+        ];
       }
-      final atById = {for (final entry in page.reposts) entry.work.workId: entry.repostedAt};
+      final atById = {
+        for (final entry in page.reposts) entry.work.workId: entry.repostedAt,
+      };
       final name = page.reposterName ?? '';
-      _reposts.removeWhere((entry) => entry.reposterId == me && pageIds.contains(entry.workId));
+      _reposts.removeWhere(
+        (entry) => entry.reposterId == me && pageIds.contains(entry.workId),
+      );
       for (final id in pageIds) {
         if (_repostToggles.wanted(id) != false) {
-          _reposts.add(CommunityRepost(workId: id, reposterId: me, reposterName: name,
-            repostedAt: atById[id] ?? DateTime.now()));
+          _reposts.add(
+            CommunityRepost(
+              workId: id,
+              reposterId: me,
+              reposterName: name,
+              repostedAt: atById[id] ?? DateTime.now(),
+            ),
+          );
         }
       }
       _repostCursor = page.nextCursor;
@@ -1912,12 +1950,16 @@ class CommunityService extends ChangeNotifier {
     try {
       final targets = {
         for (final entry in _feedAuthorCursors.entries)
-          if (entry.value != null && (entry.key == _currentUserId || _favoriteAuthorIds.contains(entry.key)))
+          if (entry.value != null &&
+              (entry.key == _currentUserId ||
+                  _favoriteAuthorIds.contains(entry.key)))
             entry.key: entry.value!,
       };
       final repostTargets = {
         for (final entry in _feedRepostCursors.entries)
-          if (entry.value != null && (entry.key == _currentUserId || _favoriteAuthorIds.contains(entry.key)))
+          if (entry.value != null &&
+              (entry.key == _currentUserId ||
+                  _favoriteAuthorIds.contains(entry.key)))
             entry.key: entry.value!,
       };
       if (targets.isEmpty && repostTargets.isEmpty) return false;
@@ -2916,19 +2958,23 @@ class CommunityService extends ChangeNotifier {
   List<FavoriteFeedEntry> get favoriteAuthorFeed {
     final byWork = <String, FavoriteFeedEntry>{};
     for (final w in discoverableWorks) {
-      if ((_favoriteAuthorIds.contains(w.authorId) || isOwnAuthor(w.authorId)) &&
+      if ((_favoriteAuthorIds.contains(w.authorId) ||
+              isOwnAuthor(w.authorId)) &&
           isDiscoverableForViewer(w) &&
           (api == null || isOwnAuthor(w.authorId) || _feedIds.contains(w.id))) {
         byWork[w.id] = FavoriteFeedEntry(work: w, feedTime: w.postedAt);
       }
     }
     for (final r in _reposts) {
-      if ((!_favoriteAuthorIds.contains(r.reposterId) && !isOwnAuthor(r.reposterId)) ||
+      if ((!_favoriteAuthorIds.contains(r.reposterId) &&
+              !isOwnAuthor(r.reposterId)) ||
           isAuthorBlocked(r.reposterId)) {
         continue;
       }
       final work = byId(r.workId);
-      if (work == null || isAuthorBlocked(work.authorId) || !isDiscoverableForViewer(work)) {
+      if (work == null ||
+          isAuthorBlocked(work.authorId) ||
+          !isDiscoverableForViewer(work)) {
         continue;
       }
       final existing = byWork[r.workId];
@@ -3085,7 +3131,9 @@ class CommunityService extends ChangeNotifier {
         if (_bookmarkedIds.contains(id))
           if (byId[id] case final work?
               when !isAuthorBlocked(work.authorId) &&
-                  (work.isUnavailable || isOwnWork(work) || work.isNiarimPublished))
+                  (work.isUnavailable ||
+                      isOwnWork(work) ||
+                      work.isNiarimPublished))
             work,
     ];
   }

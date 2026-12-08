@@ -96,10 +96,7 @@ void main() {
       await tester.pumpWidget(
         RepaintBoundary(
           key: boundary,
-          child: MultiProvider(
-            providers: providers!,
-            child: const NiarimApp(),
-          ),
+          child: MultiProvider(providers: providers!, child: const NiarimApp()),
         ),
       );
       await tester.pumpAndSettle();
@@ -140,7 +137,8 @@ void main() {
           reason: '${language.slug} $slug',
         );
         final render =
-            boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
+            boundary.currentContext!.findRenderObject()
+                as RenderRepaintBoundary;
         final bytes = await tester.runAsync(() async {
           final image = await render.toImage(pixelRatio: 2.0);
           final encoded = await image.toByteData(
@@ -194,12 +192,9 @@ void main() {
       debugPrint('PLAZA_TABS_CAPTURE ${language.slug} done');
     }
 
-    File(
-      '${output.path}/manifest.txt',
-    ).writeAsStringSync(manifest.toString());
+    File('${output.path}/manifest.txt').writeAsStringSync(manifest.toString());
     expect(tester.takeException(), isNull);
     debugPrint('PLAZA_TABS_CAPTURE_PASS');
     await tester.pumpWidget(const SizedBox());
   }, timeout: const Timeout(Duration(minutes: 8)));
 }
-

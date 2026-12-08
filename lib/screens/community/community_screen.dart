@@ -1164,10 +1164,9 @@ class _CommunityScreenState extends State<CommunityScreen>
     final query = _searchQuery.trim().toLowerCase();
     if (!includeQuery || query.isEmpty) return typeFiltered;
     // Positive terms must all match; -term excludes; quoted phrases supported.
-    final terms = RegExp(r'-?"[^"]+"|-?\S+')
-        .allMatches(query)
-        .map((m) => m.group(0)!)
-        .toList();
+    final terms = RegExp(
+      r'-?"[^"]+"|-?\S+',
+    ).allMatches(query).map((m) => m.group(0)!).toList();
     bool matches(CommunityWork work, String raw) {
       final term = raw.replaceAll('"', '').replaceFirst(RegExp(r'^#'), '');
       if (term.isEmpty) return false;
@@ -2189,10 +2188,13 @@ class _CommunityScreenState extends State<CommunityScreen>
                               children: [
                                 for (final period in _RankingPeriod.values)
                                   ChoiceChip(
-                                    key: Key('communityRankingPeriod_${period.name}'),
+                                    key: Key(
+                                      'communityRankingPeriod_${period.name}',
+                                    ),
                                     label: Text(_periodLabel(l10n, period)),
                                     selected: _period == period,
-                                    onSelected: (_sort == _RankingSort.reposts &&
+                                    onSelected:
+                                        (_sort == _RankingSort.reposts &&
                                             period != _RankingPeriod.allTime)
                                         ? null
                                         : (_) {
@@ -2205,8 +2207,12 @@ class _CommunityScreenState extends State<CommunityScreen>
                                           },
                                   ),
                                 ChoiceChip(
-                                  key: const Key('communityRankingBookmarksPill'),
-                                  label: Text(l10n.communityRankingSortBookmarks),
+                                  key: const Key(
+                                    'communityRankingBookmarksPill',
+                                  ),
+                                  label: Text(
+                                    l10n.communityRankingSortBookmarks,
+                                  ),
                                   selected: _sort == _RankingSort.bookmarks,
                                   onSelected: (_) {
                                     if (_sort == _RankingSort.bookmarks) return;
@@ -2260,7 +2266,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                                     CheckedPopupMenuItem(
                                       value: _RankingSort.posted,
                                       checked: _sort == _RankingSort.posted,
-                                      child: Text(l10n.communityAuthorSortPosted),
+                                      child: Text(
+                                        l10n.communityAuthorSortPosted,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -2285,32 +2293,48 @@ class _CommunityScreenState extends State<CommunityScreen>
                                   },
                                 ),
                                 PopupMenuButton<CommunityRankingLayout>(
-                                  key: const Key('communityRankingLayoutButton'),
+                                  key: const Key(
+                                    'communityRankingLayoutButton',
+                                  ),
                                   iconColor: paperMenuButtonInk(context),
-                                  tooltip: CommunityRankingLayoutLabels.of(context).title,
+                                  tooltip: CommunityRankingLayoutLabels.of(
+                                    context,
+                                  ).title,
                                   icon: Icon(
-                                    _rankingLayout == CommunityRankingLayout.horizontal
+                                    _rankingLayout ==
+                                            CommunityRankingLayout.horizontal
                                         ? Icons.view_agenda_outlined
                                         : Icons.view_stream_outlined,
                                   ),
                                   onSelected: _setRankingLayout,
                                   itemBuilder: (context) {
-                                    final words = CommunityRankingLayoutLabels.of(context);
+                                    final words =
+                                        CommunityRankingLayoutLabels.of(
+                                          context,
+                                        );
                                     return [
                                       CheckedPopupMenuItem(
-                                        value: CommunityRankingLayout.horizontal,
-                                        checked: _rankingLayout == CommunityRankingLayout.horizontal,
+                                        value:
+                                            CommunityRankingLayout.horizontal,
+                                        checked:
+                                            _rankingLayout ==
+                                            CommunityRankingLayout.horizontal,
                                         child: Text(words.horizontal),
                                       ),
                                       CheckedPopupMenuItem(
-                                        value: CommunityRankingLayout.largeThumbnail,
-                                        checked: _rankingLayout == CommunityRankingLayout.largeThumbnail,
+                                        value: CommunityRankingLayout
+                                            .largeThumbnail,
+                                        checked:
+                                            _rankingLayout ==
+                                            CommunityRankingLayout
+                                                .largeThumbnail,
                                         child: Text(words.largeThumbnail),
                                       ),
                                     ];
                                   },
                                 ),
-                                if (_rankingLayout == CommunityRankingLayout.largeThumbnail)
+                                if (_rankingLayout ==
+                                    CommunityRankingLayout.largeThumbnail)
                                   _tileSizeButton(l10n, ranking: true),
                               ],
                             ),

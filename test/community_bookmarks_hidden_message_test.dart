@@ -119,19 +119,23 @@ void main() {
 
       final l10n = lookupAppLocalizations(const Locale('ja'));
       expect(
-        tester.widgetList<Tab>(find.byType(Tab)).map((tab) => tab.text).toList(),
-        [
-          l10n.communityAuthorTabWorks,
-          l10n.communityAuthorTabReposts,
-        ],
+        tester
+            .widgetList<Tab>(find.byType(Tab))
+            .map((tab) => tab.text)
+            .toList(),
+        [l10n.communityAuthorTabWorks, l10n.communityAuthorTabReposts],
       );
       expect(find.text(l10n.communityAuthorTabBookmarks), findsNothing);
       expect(
-        requests.where((request) => request.url.path == '/users/$privateAuthor/works'),
+        requests.where(
+          (request) => request.url.path == '/users/$privateAuthor/works',
+        ),
         hasLength(1),
       );
       expect(
-        requests.where((request) => request.url.path == '/users/$privateAuthor/bookmarks'),
+        requests.where(
+          (request) => request.url.path == '/users/$privateAuthor/bookmarks',
+        ),
         isEmpty,
       );
       expect(
@@ -158,116 +162,116 @@ void main() {
     expect(find.text(l10n.communityBookmarksHiddenMessage), findsNothing);
   });
 
-
-  testWidgets('the private bookmarks tab fetches one page and loads the next on button tap', (
-    tester,
-  ) async {
-    const owner = 'Naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-    Map<String, Object?> bookmarkWork(int i) => {
-      'workId': 'saved-${i.toString().padLeft(3, "0")}',
-      'authorId': 'creator',
-      'channelName': 'creator',
-      'channelAvatarUrl': '',
-      'title': 'Saved work $i',
-      'postedAt': '2026-12-08T00:00:00Z',
-      'youtubeUrl': 'https://www.youtube.com/watch?v=00000000000',
-      'thumbnailUrl': '',
-      'bookmarkCount': 0,
-      'repostCount': 0,
-      'isShort': false,
-      'tags': <String>[],
-      'lockedTags': <String>[],
-      'isNiarimPublished': true,
-      'containsGenerativeAiImageOrVideo': false,
-    };
-    final requests = <http.Request>[];
-    final service = CommunityService(
-      api: CommunityApi(
-        NiarimApiClient(
-          baseUrl: 'https://example.invalid',
-          httpClient: MockClient((request) async {
-            requests.add(request);
-            if (request.url.path == '/users/$owner/works') {
+  testWidgets(
+    'the private bookmarks tab fetches one page and loads the next on button tap',
+    (tester) async {
+      const owner = 'Naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      Map<String, Object?> bookmarkWork(int i) => {
+        'workId': 'saved-${i.toString().padLeft(3, "0")}',
+        'authorId': 'creator',
+        'channelName': 'creator',
+        'channelAvatarUrl': '',
+        'title': 'Saved work $i',
+        'postedAt': '2026-12-08T00:00:00Z',
+        'youtubeUrl': 'https://www.youtube.com/watch?v=00000000000',
+        'thumbnailUrl': '',
+        'bookmarkCount': 0,
+        'repostCount': 0,
+        'isShort': false,
+        'tags': <String>[],
+        'lockedTags': <String>[],
+        'isNiarimPublished': true,
+        'containsGenerativeAiImageOrVideo': false,
+      };
+      final requests = <http.Request>[];
+      final service = CommunityService(
+        api: CommunityApi(
+          NiarimApiClient(
+            baseUrl: 'https://example.invalid',
+            httpClient: MockClient((request) async {
+              requests.add(request);
+              if (request.url.path == '/users/$owner/works') {
+                return http.Response(
+                  jsonEncode({'works': [], 'nextCursor': null}),
+                  200,
+                  headers: {'content-type': 'application/json; charset=utf-8'},
+                );
+              }
+              if (request.url.path == '/users/$owner/social-counts') {
+                return http.Response(
+                  jsonEncode({'followerCount': 0, 'followingCount': 0}),
+                  200,
+                  headers: {'content-type': 'application/json; charset=utf-8'},
+                );
+              }
+              if (request.url.path == '/me/bookmarks') {
+                final cursor = request.url.queryParameters['cursor'];
+                final page = cursor == null
+                    ? List.generate(25, (i) => bookmarkWork(i))
+                    : [bookmarkWork(25)];
+                return http.Response(
+                  jsonEncode({
+                    'userId': owner,
+                    'works': page,
+                    'nextCursor': cursor == null ? 'next-page' : null,
+                  }),
+                  200,
+                  headers: {'content-type': 'application/json; charset=utf-8'},
+                );
+              }
               return http.Response(
-                jsonEncode({'works': [], 'nextCursor': null}),
-                200,
+                jsonEncode({'error': 'unexpected request'}),
+                404,
                 headers: {'content-type': 'application/json; charset=utf-8'},
               );
-            }
-            if (request.url.path == '/users/$owner/social-counts') {
-              return http.Response(
-                jsonEncode({'followerCount': 0, 'followingCount': 0}),
-                200,
-                headers: {'content-type': 'application/json; charset=utf-8'},
-              );
-            }
-            if (request.url.path == '/me/bookmarks') {
-              final cursor = request.url.queryParameters['cursor'];
-              final page = cursor == null
-                  ? List.generate(25, (i) => bookmarkWork(i))
-                  : [bookmarkWork(25)];
-              return http.Response(
-                jsonEncode({
-                  'userId': owner,
-                  'works': page,
-                  'nextCursor': cursor == null ? 'next-page' : null,
-                }),
-                200,
-                headers: {'content-type': 'application/json; charset=utf-8'},
-              );
-            }
-            return http.Response(
-              jsonEncode({'error': 'unexpected request'}),
-              404,
-              headers: {'content-type': 'application/json; charset=utf-8'},
-            );
-          }),
-          tokenProvider: () async => 'bookmark-owner-token',
-          maxGetRetries: 0,
+            }),
+            tokenProvider: () async => 'bookmark-owner-token',
+            maxGetRetries: 0,
+          ),
         ),
-      ),
-    );
-    await open(
-      tester,
-      suppliedService: service,
-      currentUserId: owner,
-      authorId: owner,
-      authorName: 'me',
-    );
-    await openBookmarksTab(tester);
+      );
+      await open(
+        tester,
+        suppliedService: service,
+        currentUserId: owner,
+        authorId: owner,
+        authorName: 'me',
+      );
+      await openBookmarksTab(tester);
 
-    expect(requests.where((r) => r.url.path == '/me/bookmarks'), hasLength(1));
-    expect(service.bookmarkedWorksForViewer, hasLength(25));
-    expect(service.hasMoreBookmarks, isTrue);
-    expect(
-      find.byKey(const Key('communityAuthorBookmarksLoadNextPage')),
-      findsOneWidget,
-    );
+      expect(
+        requests.where((r) => r.url.path == '/me/bookmarks'),
+        hasLength(1),
+      );
+      expect(service.bookmarkedWorksForViewer, hasLength(25));
+      expect(service.hasMoreBookmarks, isTrue);
+      expect(
+        find.byKey(const Key('communityAuthorBookmarksLoadNextPage')),
+        findsOneWidget,
+      );
 
-    final loadNext = find.byKey(
-      const Key('communityAuthorBookmarksLoadNextPage'),
-    );
-    await tester.ensureVisible(loadNext);
-    await tester.pumpAndSettle();
-    await tester.tap(loadNext);
-    await tester.pumpAndSettle();
+      final loadNext = find.byKey(
+        const Key('communityAuthorBookmarksLoadNextPage'),
+      );
+      await tester.ensureVisible(loadNext);
+      await tester.pumpAndSettle();
+      await tester.tap(loadNext);
+      await tester.pumpAndSettle();
 
-    final bookmarkRequests = requests
-        .where((r) => r.url.path == '/me/bookmarks')
-        .toList();
-    expect(bookmarkRequests, hasLength(2));
-    expect(bookmarkRequests.first.url.queryParameters['cursor'], isNull);
-    expect(
-      bookmarkRequests.last.url.queryParameters['cursor'],
-      'next-page',
-    );
-    expect(service.bookmarkedWorksForViewer, hasLength(26));
-    expect(service.hasMoreBookmarks, isFalse);
-    expect(
-      find.byKey(const Key('communityAuthorBookmarksLoadNextPage')),
-      findsNothing,
-    );
-  });
+      final bookmarkRequests = requests
+          .where((r) => r.url.path == '/me/bookmarks')
+          .toList();
+      expect(bookmarkRequests, hasLength(2));
+      expect(bookmarkRequests.first.url.queryParameters['cursor'], isNull);
+      expect(bookmarkRequests.last.url.queryParameters['cursor'], 'next-page');
+      expect(service.bookmarkedWorksForViewer, hasLength(26));
+      expect(service.hasMoreBookmarks, isFalse);
+      expect(
+        find.byKey(const Key('communityAuthorBookmarksLoadNextPage')),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('bookmarks whose works cannot be displayed: explains why', (
     tester,

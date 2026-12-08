@@ -108,9 +108,7 @@ void main() {
   /// その幕が画面全体を覆い、キャンバス上部バーのタイムラインへ移る
   /// ボタンへのタップが幕に吸われてタイムラインが開かない。
   /// 出ていなければ何もしない。
-  Future<void> dismissFirstLaunchLoginBonusInvite(
-    WidgetTester tester,
-  ) async {
+  Future<void> dismissFirstLaunchLoginBonusInvite(WidgetTester tester) async {
     final dialog = find.byKey(
       const Key('loginBonusSignInInviteDialog'),
       skipOffstage: false,

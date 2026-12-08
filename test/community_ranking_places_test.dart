@@ -158,9 +158,7 @@ void main() {
 
     // Ranking metric selectors now live beside the period chips. The
     // popup menu is reserved for posted-date ordering.
-    await tester.tap(
-      find.byKey(const Key('communityRankingRepostsPill')),
-    );
+    await tester.tap(find.byKey(const Key('communityRankingRepostsPill')));
     await tester.pumpAndSettle();
     expect(requests.last.url.path, '/ranking/reposts');
     expect(requests.last.url.queryParameters['ascending'], isNull);

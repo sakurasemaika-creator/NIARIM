@@ -1061,10 +1061,9 @@ class _Cell {
       if (outline != null) {
         final outside = _glyphsOutside(paragraph, outline);
         if (outside.isNotEmpty) {
-          final list = record.putIfAbsent(
-            'glyphsOutsideRoundedCorner',
-            () => <String>[],
-          ) as List<String>;
+          final list =
+              record.putIfAbsent('glyphsOutsideRoundedCorner', () => <String>[])
+                  as List<String>;
           list.addAll(outside);
         }
       }

@@ -943,8 +943,9 @@ class HomeMatrix {
       final image = await render.toImage(pixelRatio: 0.5);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
-      File('${run.out.path}/$name.png')
-          .writeAsBytesSync(png!.buffer.asUint8List());
+      File(
+        '${run.out.path}/$name.png',
+      ).writeAsBytesSync(png!.buffer.asUint8List());
     });
   }
 
@@ -1428,9 +1429,9 @@ class HomeMatrix {
   /// のぞいたままになる。）
   Future<void> _reveal(Finder finder) async {
     final element = finder.evaluate().first;
-    final scrollable = _scrollAncestors(element)
-        .where((s) => s.position.axis == Axis.vertical)
-        .firstOrNull;
+    final scrollable = _scrollAncestors(
+      element,
+    ).where((s) => s.position.axis == Axis.vertical).firstOrNull;
     if (scrollable != null) {
       await scrollable.position.ensureVisible(
         element.renderObject!,

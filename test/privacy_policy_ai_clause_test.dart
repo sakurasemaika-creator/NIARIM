@@ -71,25 +71,38 @@ void main() {
       );
     });
   }
-  test('Google Mobile Ads automatic data disclosure is present in every supported locale', () {
-    const expected = <String, String>{
-      'ja': 'IPアドレス（おおよその地域の推定に利用される場合があります）',
-      'en': 'IP address (which may be used to estimate your approximate location)',
-      'es': 'dirección IP (que puede utilizarse para estimar su ubicación aproximada)',
-      'fr': 'adresse IP (qui peut servir à estimer votre position approximative)',
-      'ko': 'IP 주소(대략적인 위치 추정에 사용될 수 있음)',
-      'zh': 'IP 地址（可能用于估算大致位置）',
-      'zh_Hant': 'IP 位址（可能用於估算大約位置）',
-    };
+  test(
+    'Google Mobile Ads automatic data disclosure is present in every supported locale',
+    () {
+      const expected = <String, String>{
+        'ja': 'IPアドレス（おおよその地域の推定に利用される場合があります）',
+        'en':
+            'IP address (which may be used to estimate your approximate location)',
+        'es':
+            'dirección IP (que puede utilizarse para estimar su ubicación aproximada)',
+        'fr':
+            'adresse IP (qui peut servir à estimer votre position approximative)',
+        'ko': 'IP 주소(대략적인 위치 추정에 사용될 수 있음)',
+        'zh': 'IP 地址（可能用于估算大致位置）',
+        'zh_Hant': 'IP 位址（可能用於估算大約位置）',
+      };
 
-    for (final entry in expected.entries) {
-      final locale = entry.key == 'zh_Hant'
-          ? const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')
-          : Locale(entry.key);
-      final policy = lookupAppLocalizations(locale).privacyPolicyArt3Body;
-      expect(policy, contains(entry.value), reason: 'Missing AdMob IP disclosure for ${entry.key}');
-      expect(policy, contains('TLS'), reason: 'Missing in-transit encryption disclosure for ${entry.key}');
-    }
-  });
-
+      for (final entry in expected.entries) {
+        final locale = entry.key == 'zh_Hant'
+            ? const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')
+            : Locale(entry.key);
+        final policy = lookupAppLocalizations(locale).privacyPolicyArt3Body;
+        expect(
+          policy,
+          contains(entry.value),
+          reason: 'Missing AdMob IP disclosure for ${entry.key}',
+        );
+        expect(
+          policy,
+          contains('TLS'),
+          reason: 'Missing in-transit encryption disclosure for ${entry.key}',
+        );
+      }
+    },
+  );
 }

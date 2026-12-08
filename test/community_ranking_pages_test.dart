@@ -60,7 +60,9 @@ void main() {
             : {
                 'period': 'reposts',
                 'metric': 'reposts',
-                'works': [workJson('repost-c', 0)..remove('periodBookmarkCount')],
+                'works': [
+                  workJson('repost-c', 0)..remove('periodBookmarkCount'),
+                ],
                 'nextCursor': null,
               };
         return http.Response(jsonEncode(body), 200, headers: headers);

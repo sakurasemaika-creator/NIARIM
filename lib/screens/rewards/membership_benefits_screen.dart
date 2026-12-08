@@ -123,9 +123,9 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                         Text(
                           tier,
                           // On the sheet (the menu background).
-                          style: menuSurfaceThemeData(context)
-                              .textTheme
-                              .titleLarge,
+                          style: menuSurfaceThemeData(
+                            context,
+                          ).textTheme.titleLarge,
                         ),
                         if (isPlayMember && premium.verifiedExpiryDate != null)
                           Text(

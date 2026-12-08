@@ -378,9 +378,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         Text(
                           '#',
                           style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -483,9 +483,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                                 color: color,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .outlineVariant,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.outlineVariant,
                                 ),
                               ),
                             ),

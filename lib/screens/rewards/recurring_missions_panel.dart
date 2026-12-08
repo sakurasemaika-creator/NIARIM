@@ -243,7 +243,9 @@ class _RecurringMissionsPanelState extends State<RecurringMissionsPanel> {
                     ),
                     IconButton(
                       tooltip: l10n.creatorMissionRetry,
-                      onPressed: () => setState(() { _future = _load(_api!); }),
+                      onPressed: () => setState(() {
+                        _future = _load(_api!);
+                      }),
                       icon: const Icon(Icons.refresh),
                     ),
                   ],
@@ -261,7 +263,9 @@ class _RecurringMissionsPanelState extends State<RecurringMissionsPanel> {
                     title: l10n.recurringMissionsTitle,
                     action: IconButton(
                       tooltip: l10n.missionRefresh,
-                      onPressed: () => setState(() { _future = _load(_api!); }),
+                      onPressed: () => setState(() {
+                        _future = _load(_api!);
+                      }),
                       icon: const Icon(Icons.refresh),
                     ),
                   ),

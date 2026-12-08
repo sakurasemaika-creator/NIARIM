@@ -225,9 +225,7 @@ void main() {
           return AppLocalizations.of(tester.element(finder.first))!;
         }
       }
-      return AppLocalizations.of(
-        tester.element(find.byType(Navigator).first),
-      )!;
+      return AppLocalizations.of(tester.element(find.byType(Navigator).first))!;
     }
 
     // 風車の作品を1つ作る。fps 4×1秒でちょうど4コマ。コマごとに羽根の

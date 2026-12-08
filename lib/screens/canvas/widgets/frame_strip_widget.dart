@@ -725,7 +725,9 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                             // 長押しでまとめて追加できることが画面から分かるよう、
                             // 小さなヒントを付ける（監査10）。
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
                               child: Text(
                                 l10n.frameStripBulkAddHint,
                                 style: addHintStyle,

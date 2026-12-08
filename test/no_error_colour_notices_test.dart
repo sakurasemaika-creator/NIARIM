@@ -397,10 +397,9 @@ void main() {
     await tester.pumpAndSettle();
     final warning = service.themeData.extension<SignalColors>()!.warning;
     final menuInk = service.current.menuTextColor;
-    Color? textColour(String label) =>
-        DefaultTextStyle.of(tester.element(find.text(label))).style
-            .merge(tester.widget<Text>(find.text(label)).style)
-            .color;
+    Color? textColour(String label) => DefaultTextStyle.of(
+      tester.element(find.text(label)),
+    ).style.merge(tester.widget<Text>(find.text(label)).style).color;
 
     expect(
       tester.widget<Icon>(find.byIcon(Icons.delete_outline)).color,

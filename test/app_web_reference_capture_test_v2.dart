@@ -581,8 +581,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         await settleAsync(tester);
         final pcBytes = await renderPng(1.0);
-        File('${dir.path}/webref_pc_$name$suffix.png')
-            .writeAsBytesSync(pcBytes);
+        File(
+          '${dir.path}/webref_pc_$name$suffix.png',
+        ).writeAsBytesSync(pcBytes);
       } finally {
         tester.view.physicalSize = phonePhysicalSize;
         tester.view.devicePixelRatio = phoneDevicePixelRatio;
@@ -746,8 +747,9 @@ void main() {
     WidgetTester tester,
   ) async {
     await bootToHome(tester);
-    GoRouter.of(tester.element(find.byType(Scaffold).first))
-        .push('/new-project');
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).push('/new-project');
     await tester.pump(const Duration(milliseconds: 650));
     expectClean(tester, '新規プロジェクト画面');
     final createButton = find.widgetWithText(
@@ -802,8 +804,9 @@ void main() {
     // control in every layout. Navigation itself is the stable contract used
     // by the real button (context.go('/timeline/<projectId>')), so reference
     // capture should not depend on a presentation label.
-    GoRouter.of(tester.element(find.byType(Scaffold).first))
-        .go('/timeline/$projectId');
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).go('/timeline/$projectId');
     await tester.pump(const Duration(milliseconds: 700));
     consumeKnownTimelineOverflow(tester);
     // The frame thumbnails are drawn one by one with real time.
@@ -878,8 +881,9 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 800));
-    GoRouter.of(tester.element(find.byType(Scaffold).first))
-        .go('/canvas/${ids.projectId}');
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).go('/canvas/${ids.projectId}');
     await tester.pump(const Duration(milliseconds: 700));
     await openTimeline(tester, projectId: ids.projectId);
     await tester.pump(const Duration(milliseconds: 700));
@@ -905,12 +909,14 @@ void main() {
     expectClean(tester, 'Canvas→SaveTree');
     await capture(tester, '06_save_tree');
 
-    GoRouter.of(tester.element(find.byType(Scaffold).first))
-        .go('/canvas/${ids.projectId}');
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).go('/canvas/${ids.projectId}');
     await tester.pump(const Duration(milliseconds: 700));
     await openTimeline(tester, projectId: ids.projectId);
-    GoRouter.of(tester.element(find.byType(Scaffold).first))
-        .push('/export/${ids.projectId}');
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).push('/export/${ids.projectId}');
     await tester.pump(const Duration(milliseconds: 700));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 600)),
@@ -925,14 +931,16 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/settings');
     await tester.pump(const Duration(milliseconds: 650));
     expectClean(tester, '設定画面');
-    GoRouter.of(tester.element(find.byType(Scaffold).first))
-        .push('/settings/workspace');
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).push('/settings/workspace');
     await tester.pump(const Duration(milliseconds: 650));
     expectClean(tester, '設定→Workspace');
     await capture(tester, '08_workspace');
 
-    GoRouter.of(tester.element(find.byType(Scaffold).first))
-        .push('/settings/widget');
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).push('/settings/widget');
     await tester.pump(const Duration(milliseconds: 650));
     expectClean(tester, '設定→Widget');
     await capture(tester, '09_widget');

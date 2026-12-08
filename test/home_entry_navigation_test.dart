@@ -129,8 +129,9 @@ void main() {
               .toImage();
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       final directory = Directory(captureRoot)..createSync(recursive: true);
-      File('${directory.path}/$name.png')
-          .writeAsBytesSync(data!.buffer.asUint8List());
+      File(
+        '${directory.path}/$name.png',
+      ).writeAsBytesSync(data!.buffer.asUint8List());
       image.dispose();
     });
     manifest.add({
@@ -451,8 +452,9 @@ void main() {
     expect(scrollFinder, findsOneWidget);
     final fabs = find.byType(FloatingActionButton);
     expect(fabs, findsNWidgets(2));
-    final fabTheme = Theme.of(tester.element(scrollFinder))
-        .floatingActionButtonTheme;
+    final fabTheme = Theme.of(
+      tester.element(scrollFinder),
+    ).floatingActionButtonTheme;
     // 一番上へ・＋は同じ見た目（影なし・縁なしの丸）。
     for (final fab in [scrollFinder, fabs.last]) {
       final widget = tester.widget<FloatingActionButton>(fab);
@@ -583,8 +585,9 @@ void main() {
         ),
       ]) {
         await open(tester, theme: theme);
-        final scheme = Theme.of(tester.element(find.byType(HomeScreen)))
-            .colorScheme;
+        final scheme = Theme.of(
+          tester.element(find.byType(HomeScreen)),
+        ).colorScheme;
         for (final index in [0, 1, 2, 3]) {
           await switchTab(tester, index);
           final tab = find.byKey(ValueKey('home_tab_$index'));

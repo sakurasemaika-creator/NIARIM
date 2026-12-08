@@ -37,60 +37,66 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('the signed-in user reads their own saved works from /me/bookmarks', () async {
-    final requests = <http.Request>[];
-    final service = serviceFor(MockClient((request) async {
-      requests.add(request);
-      if (request.url.path == '/me/bookmarks') {
-        return jsonReply({
-          'userId': 'owner',
-          'works': [work('saved-work', 'creator')],
-          'nextCursor': null,
-        });
-      }
-      return jsonReply({'error': 'unexpected request'}, status: 404);
-    }));
-    addTearDown(service.dispose);
-    await service.contentFiltersReady;
-    service.setCurrentUserId('owner');
+  test(
+    'the signed-in user reads their own saved works from /me/bookmarks',
+    () async {
+      final requests = <http.Request>[];
+      final service = serviceFor(
+        MockClient((request) async {
+          requests.add(request);
+          if (request.url.path == '/me/bookmarks') {
+            return jsonReply({
+              'userId': 'owner',
+              'works': [work('saved-work', 'creator')],
+              'nextCursor': null,
+            });
+          }
+          return jsonReply({'error': 'unexpected request'}, status: 404);
+        }),
+      );
+      addTearDown(service.dispose);
+      await service.contentFiltersReady;
+      service.setCurrentUserId('owner');
 
-    expect(await service.refreshViewerBookmarks(), isTrue);
-    expect(
-      service.bookmarkedWorksForViewer.map((entry) => entry.id),
-      ['saved-work'],
-    );
-    expect(
-      requests.map((request) => request.url.path),
-      ['/me/bookmarks'],
-    );
-    expect(requests.single.method, 'GET');
-  });
+      expect(await service.refreshViewerBookmarks(), isTrue);
+      expect(service.bookmarkedWorksForViewer.map((entry) => entry.id), [
+        'saved-work',
+      ]);
+      expect(requests.map((request) => request.url.path), ['/me/bookmarks']);
+      expect(requests.single.method, 'GET');
+    },
+  );
 
-  test('bookmark list state is held in memory and refreshed from the server', () async {
-    var requestCount = 0;
-    final service = serviceFor(MockClient((request) async {
-      if (request.url.path == '/me/bookmarks') {
-        requestCount++;
-        return jsonReply({
-          'userId': 'owner',
-          'works': [work('saved-work', 'creator')],
-          'nextCursor': null,
-        });
-      }
-      return jsonReply({'error': 'unexpected request'}, status: 404);
-    }));
-    addTearDown(service.dispose);
-    await service.contentFiltersReady;
-    service.setCurrentUserId('owner');
+  test(
+    'bookmark list state is held in memory and refreshed from the server',
+    () async {
+      var requestCount = 0;
+      final service = serviceFor(
+        MockClient((request) async {
+          if (request.url.path == '/me/bookmarks') {
+            requestCount++;
+            return jsonReply({
+              'userId': 'owner',
+              'works': [work('saved-work', 'creator')],
+              'nextCursor': null,
+            });
+          }
+          return jsonReply({'error': 'unexpected request'}, status: 404);
+        }),
+      );
+      addTearDown(service.dispose);
+      await service.contentFiltersReady;
+      service.setCurrentUserId('owner');
 
-    expect(service.bookmarkedIds, isEmpty);
-    expect(await service.refreshViewerBookmarks(), isTrue);
-    expect(service.isBookmarked('saved-work'), isTrue);
-    expect(requestCount, 1);
+      expect(service.bookmarkedIds, isEmpty);
+      expect(await service.refreshViewerBookmarks(), isTrue);
+      expect(service.isBookmarked('saved-work'), isTrue);
+      expect(requestCount, 1);
 
-    // A new service/account session gets its state from the authenticated
-    // server endpoint; no saved bookmark IDs are restored from preferences.
-    service.setCurrentUserId(null);
-    expect(service.bookmarkedIds, isEmpty);
-  });
+      // A new service/account session gets its state from the authenticated
+      // server endpoint; no saved bookmark IDs are restored from preferences.
+      service.setCurrentUserId(null);
+      expect(service.bookmarkedIds, isEmpty);
+    },
+  );
 }
