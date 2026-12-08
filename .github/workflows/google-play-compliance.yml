@@ -1,4 +1,5 @@
 name: Google Play compliance
+# Re-run source compliance checks against the final audited dev_branch head.
 
 on:
   push:

@@ -1,8 +1,8 @@
 {
   "status": "completed",
-  "title": "2026-12-08 最新HEAD AI監査完了・最終検証起動",
-  "detail": "2026-12-08に最新dev_branchを再棚卸し。Audit Continuous Queue #29の00〜07全工程success、strict visual・実操作batch27〜38・Canvas主要パネル・全主要ルート/全フィルター・全Flutterテスト+coverage・最終analyze・最終回帰が成功した記録を確認。生成Artifact 5種、PNG監査資産4系統計215枚を確認した記録あり。feature-audit-manifest v3は74/74 final_pass=true、未完了0。最新製品コード基準6644a054から現HEADまでの差分はIrodori CI起動条件2ファイルと継続タスク資料のみで、製品コード変更なし。Backend CI #695の型チェック・テスト・CDK synth・AWSデプロイ・公開API smoke成功記録あり。Google Play complianceも6644a054で成功。残っていたAI実行可能な全件Flutter 8-shard suite、署名付きRelease APK/AAB build、Final HEAD Release Gateをこの監査更新コミットで起動するよう設定。Irodori専用CIは起動条件変更済みで、今回のコミットでは起動しない。",
-  "next": "今回のdev_branch pushで開始するFlutter 8-shard全件テスト、署名付きRelease APK/AAB検証、Final HEAD Release Gateの結果を確認する。失敗があればログを調査し、AIで修正可能な原因を修正して再検証する。実機/OS UI・Play Console・実Play Billing等はexternal-validationに分離する。",
+  "title": "2026-12-08 最新HEAD AI監査・最終リリース検証",
+  "detail": "2026-12-08に最新dev_branchを再棚卸し。Audit Continuous Queue #29の00〜07全工程success、strict visual・実操作batch27〜38・Canvas主要パネル・全主要ルート/全フィルター・全Flutterテスト+coverage・最終analyze・最終回帰が成功した記録を確認。生成Artifact 5種、PNG監査資産4系統計215枚を確認した記録あり。feature-audit-manifest v3は74/74 final_pass=true、未完了0。最新製品コード基準6644a054から現HEADまでの差分はIrodori CI起動条件2ファイルと継続タスク資料のみで、製品コード変更なし。Backend CI #695の型チェック・テスト・CDK synth・AWSデプロイ・公開API smoke成功記録あり。Google Play complianceも6644a054で成功。残っていたAI実行可能な全件Flutter 8-shard suite、署名付きRelease APK/AAB build、Final HEAD Release Gateをこの監査更新コミットで起動するよう設定。Irodori専用CIは起動条件変更済みで、今回のコミットでは起動しない。 Final follow-up: retargeted Google Play source compliance to the latest branch head and updated Final HEAD Release Gate to use the persistent Play upload key, so its arm64 APK is signed rather than an unsigned local build. Irodori-specific files/workflows remain untouched.",
+  "next": "最新HEADで起動するFinal HEAD Release Gate、Google Play compliance、全Flutter 8-shard suite、署名付きRelease APK/AABの結果を照合する。失敗があればログを確認し、AIで直せる原因だけ修正・再検証する。",
   "updated_at_jst": "2026-12-08 JST",
   "final_gate_triggered": true,
   "final_gate_retargeted_to_latest_head": true,
@@ -46,5 +46,9 @@
     }
   ],
   "full_flutter_shards_triggered": true,
-  "signed_release_apk_aab_triggered": true
+  "signed_release_apk_aab_triggered": true,
+  "final_gate_signed_apk": true,
+  "final_gate_upload_key_injected": true,
+  "google_play_compliance_retargeted": true,
+  "last_verified_head_before_retarget": "07cb7c23820f42f81f58a79213ce3b123f9d2c76"
 }

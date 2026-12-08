@@ -19,6 +19,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -63,11 +65,29 @@ jobs:
           cache: gradle
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.47.2"
           channel: stable
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Build final release APK (arm64 gate artifact)
+      - name: Restore the persistent Play upload signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NIARIM_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NIARIM_UPLOAD_STORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::NIARIM_UPLOAD_KEYSTORE_BASE64 / NIARIM_UPLOAD_STORE_PASSWORD are required for the release gate."
+            exit 1
+          fi
+          KEYSTORE="$RUNNER_TEMP/niarim-upload.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          keytool -list -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" -alias niarim_upload >/dev/null
+          echo "NIARIM_UPLOAD_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "NIARIM_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build final signed release APK (arm64 gate artifact)
         run: flutter build apk --release --target-platform android-arm64 --no-pub
       - name: Upload final APK
         uses: actions/upload-artifact@v4
