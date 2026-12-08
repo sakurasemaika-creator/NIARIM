@@ -1,0 +1,104 @@
+name: Validate aws-cdk-lib security update
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev_branch]
+    paths:
+      - ".github/workflows/validate-cdk-lib-update.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    name: Test aws-cdk-lib 2.278.0 without deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Verify baseline (locked dependencies)
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          npm test
+          npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
+          mkdir -p "$RUNNER_TEMP/niarim-cdk-baseline"
+          cp cdk.out/NiarimBackendStack.template.json "$RUNNER_TEMP/niarim-cdk-baseline/template.json"
+      - name: Apply candidate update only in the ephemeral runner
+        run: |
+          set -euo pipefail
+          npm install --save-exact aws-cdk-lib@2.278.0
+          npm run build
+          npm test
+          npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
+      - name: Compare synthesized CloudFormation templates
+        run: |
+          set -euo pipefail
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const before = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/niarim-cdk-baseline/template.json', 'utf8'));
+          const after = JSON.parse(fs.readFileSync('cdk.out/NiarimBackendStack.template.json', 'utf8'));
+          const changes = [];
+          function walk(a, b, path) {
+            if (JSON.stringify(a) === JSON.stringify(b)) return;
+            if (a && b && typeof a === 'object' && typeof b === 'object' &&
+                !Array.isArray(a) && !Array.isArray(b)) {
+              const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
+              for (const key of keys) walk(a[key], b[key], path ? path + '.' + key : key);
+              return;
+            }
+            changes.push(path || '<root>');
+          }
+          walk(before, after, '');
+          if (changes.length === 0) {
+            console.log('PASS: CloudFormation template is byte-structure equivalent after JSON parsing.');
+          } else {
+            console.log('CloudFormation template differences (' + changes.length + ' paths):');
+            for (const path of changes.slice(0, 250)) console.log(' - ' + path);
+            if (changes.length > 250) console.log(' ... ' + (changes.length - 250) + ' more paths');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+              '## CDK template differences\n\n' + changes.map(x => '- `' + x + '`').join('\n') +
+              (changes.length > 250 ? '\n- ... ' + (changes.length - 250) + ' more' : '') + '\n');
+          }
+          NODE
+      - name: Audit candidate dependency tree
+        run: |
+          set +e
+          npm audit --json > "$RUNNER_TEMP/niarim-candidate-audit.json"
+          audit_status=$?
+          set -e
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/niarim-candidate-audit.json', 'utf8'));
+          const totals = report.metadata?.vulnerabilities ?? {};
+          console.log('Candidate audit totals:', JSON.stringify(totals));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range,
+              fixAvailable: item.fixAvailable,
+              via: (item.via ?? []).map(v => typeof v === 'string' ? v : v.title) }));
+          }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            '## Candidate npm audit\n\n`' + JSON.stringify(totals) + '`\n');
+          NODE
+          # npm audit may report unrelated advisories; retain the report but don't
+          # let that obscure the build/test/synth and infrastructure comparison.
+          echo "npm audit exit code: $audit_status (see totals above)"
+      - name: Confirm no AWS deployment credentials are configured
+        run: |
+          if [[ -n "${AWS_ACCESS_KEY_ID:-}" || -n "${AWS_ROLE_ARN:-}" ]]; then
+            echo "::error::Unexpected AWS deployment credentials in this validation workflow."
+            exit 1
+          fi
+          echo "No AWS credentials or deploy steps are configured; this workflow only synthesizes templates."
