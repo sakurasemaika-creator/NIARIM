@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock("../src/lib/dynamo", async (original) => ({
@@ -54,37 +54,46 @@ describe("posting entitlement lookup", () => {
 
   it("recognizes an active post-quota reward under the existing user id", async () => {
     send.mockImplementation(async (command: unknown) => {
-      if (!(command instanceof GetCommand)) return {};
-      const key = command.input.Key;
-      return key?.sk === "ENTITLEMENT#communityPostQuota"
-        ? { Item: active("communityPostQuota") }
-        : {};
+      if (!(command instanceof BatchGetCommand)) return {};
+      const keys = command.input.RequestItems?.["test-table"]?.Keys ?? [];
+      return { Responses: { "test-table": keys
+        .filter((key) => key.sk === "ENTITLEMENT#communityPostQuota")
+        .map((key) => ({ ...key, ...active("communityPostQuota") })) } };
     });
     expect(await resolvePostMembershipTier("N123", "free", now)).toBe("premium");
-    expect(send).toHaveBeenCalledTimes(2);
-    for (const [command] of send.mock.calls) {
-      expect(command.input.Key.pk).toBe("USER#N123");
-      expect(command.input.ConsistentRead).toBe(true);
-    }
+    expect(send).toHaveBeenCalledTimes(1);
+    const command = send.mock.calls[0][0] as BatchGetCommand;
+    expect(command.input.RequestItems?.["test-table"]).toEqual({
+      Keys: [
+        { pk: "USER#N123", sk: "ENTITLEMENT#communityPostQuota" },
+        { pk: "USER#N123", sk: "ENTITLEMENT#fullPremium" },
+      ],
+      ConsistentRead: true,
+    });
   });
 
   it("full Premium reward also unlocks posting quota", async () => {
-    send.mockImplementation(async (command: unknown) =>
-      command instanceof GetCommand && command.input.Key?.sk === "ENTITLEMENT#fullPremium"
-        ? { Item: active("fullPremium") }
-        : {}
-    );
+    send.mockImplementation(async (command: unknown) => {
+      if (!(command instanceof BatchGetCommand)) return {};
+      const keys = command.input.RequestItems?.["test-table"]?.Keys ?? [];
+      return { Responses: { "test-table": keys
+        .filter((key) => key.sk === "ENTITLEMENT#fullPremium")
+        .map((key) => ({ ...key, ...active("fullPremium") })) } };
+    });
     expect(await resolvePostMembershipTier("N123", "free", now)).toBe("premium");
   });
 
   it("expired/paused records never unlock more posts", async () => {
-    send.mockImplementation(async (command: unknown) =>
-      command instanceof GetCommand
-        ? { Item: command.input.Key?.sk === "ENTITLEMENT#fullPremium"
-            ? { ...active("fullPremium"), status: "paused" }
-            : expired("communityPostQuota") }
-        : {}
-    );
+    send.mockImplementation(async (command: unknown) => {
+      if (!(command instanceof BatchGetCommand)) return {};
+      const keys = command.input.RequestItems?.["test-table"]?.Keys ?? [];
+      return { Responses: { "test-table": keys.map((key) => ({
+        ...key,
+        ...(key.sk === "ENTITLEMENT#fullPremium"
+          ? { ...active("fullPremium"), status: "paused" }
+          : expired("communityPostQuota")),
+      })) } };
+    });
     expect(await resolvePostMembershipTier("N123", "free", now)).toBe("free");
   });
 
@@ -97,13 +106,15 @@ describe("posting entitlement lookup", () => {
 describe("atomic daily quota", () => {
   it("reserves 3 per day when reward is active and preserves global cap 100", async () => {
     send.mockImplementation(async (command: unknown) => {
-      if (command instanceof GetCommand) {
-        return command.input.Key?.sk === "ENTITLEMENT#communityPostQuota"
-          ? { Item: {
-              ...active("communityPostQuota"),
-              expiresAtEpochMs: Date.now() + 60_000,
-            } }
-          : {};
+      if (command instanceof BatchGetCommand) {
+        const keys = command.input.RequestItems?.["test-table"]?.Keys ?? [];
+        return { Responses: { "test-table": keys
+          .filter((key) => key.sk === "ENTITLEMENT#communityPostQuota")
+          .map((key) => ({
+            ...key,
+            ...active("communityPostQuota"),
+            expiresAtEpochMs: Date.now() + 60_000,
+          })) } };
       }
       return {};
     });
