@@ -1643,6 +1643,7 @@ class _FilterPanelState extends State<FilterPanel> {
   void _openFolderManagement(FilterService service) {
     showFolderManagementSheet(
       context,
+      desktopMode: DockedPanelScope.of(context),
       getFolders: () => [
         for (final folder in service.folders)
           (id: folder.id, name: folder.name, isFavorite: folder.isFavorite),
