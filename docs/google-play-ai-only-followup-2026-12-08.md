@@ -166,3 +166,18 @@ The production `https://niarim.miranima-studio.com/app-ads.txt` endpoint was fet
 ## Production privacy policy checked in all locales
 
 Cloudflare Browser Rendering fetched the production privacy policy at /privacy/ (Japanese default) and ?lang=en, ?lang=zh, ?lang=zh-Hant, ?lang=ko, ?lang=fr, ?lang=es. All seven requests returned HTTP 200. Each rendered the localized AdMob / Advertising ID and diagnostics disclosure; the repository's legal dictionary also carries the full Mobile Ads SDK data categories in all seven locales. This is a live public-page check, not a network-traffic audit or a completed Play Console Data safety declaration.
+
+
+## Current-head signed AAB verified with bundletool (2026-12-08)
+
+A fresh release build was run after the later app-source commits so this candidate includes the latest audited app code. GitHub Actions run 48057495951, commit 8b80e766213cc942177c789e9394f3b65ec6d43f, completed successfully. Release APK build and signature verification passed; AAB build passed; the release merged-manifest guard passed; AAB upload-key signature verification passed; the new pinned bundletool validation and AAB-embedded manifest checks passed; APK, AAB, validation report and R8 reports uploaded successfully.
+
+Downloaded the AAB artifact (niarim-release-aab, artifact ID 16165559287) and independently verified its embedded checksum. AAB size: 190,369,203 bytes. SHA-256: ddb845ee68c4613fd6d1d7b8b0e3a883ddd1bb3b4b2a6e0d5482ddb7b0198aaf. jarsigner -verify succeeded locally. Certificate owner is NIARIM Upload Key; SHA-256 fingerprint remains 11:D9:06:3D:97:47:C1:C2:67:E8:F7:AB:7D:C4:BB:67:1C:75:53:B5:3E:8B:28:E5:06:BB:E9:77:BC:56:E9:C5 and matches the configured upload key checked by CI.
+
+The AAB's own embedded manifest (dumped by bundletool, not just Gradle's intermediate manifest) confirms package com.niarim.niarim, versionName 1.0.0, versionCode 6, minSdk 24 and targetSdk 36. The same manifest guard passed against this embedded manifest: AD_ID / AdServices declarations are present; FCM auto-init and Firebase Analytics collection are false; no coarse/fine location permissions or BROWSABLE web links; backup/cleartext protections and the eight-component exported allowlist pass. Bundletool validate exited 0. Local ZIP inspection found no .gguf voice profile, keystore, google-services.json or test-ad-unit string in the AAB.
+
+The AAB artifact is short-retention and expires 2026-12-09 12:25:42 UTC. This is the current signed upload-key candidate, not a Play Console upload, Play App Signing certificate, Play pre-launch report, or Google approval.
+
+## Full Flutter suite status
+
+The full 8-shard Flutter readiness run 48056343539 was triggered by the latest app-source changes. flutter analyze completed successfully; four test shards were running and four queued at the last check. No full-suite pass/fail conclusion is claimed until all shards finish.
