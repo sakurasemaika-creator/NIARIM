@@ -215,7 +215,8 @@ void main() {
       await service.setHideGenerativeAiImageVideo(true);
       await service.setMutedWords(['SPOILER']);
       await service.setMutedTags(['#gore']);
-      expect(feedIds(service), {'favplain001', 'other000001'});
+      // The viewer's own work has none of the filtered traits, so it stays.
+      expect(feedIds(service), {'favplain001', 'other000001', 'mine0000001'});
       await service.setHideGenerativeAiImageVideo(false);
       await service.setMutedWords(const []);
       await service.setMutedTags(const []);
@@ -223,7 +224,7 @@ void main() {
       // Refreshing the latest page (which has none of them) keeps the feed:
       // the server still confirms these works.
       await service.refreshFromBackend();
-      expect(feedIds(service), hasLength(6));
+      expect(feedIds(service), hasLength(7));
       expect(service.byId('bookmark001'), isNotNull);
     },
   );
@@ -441,6 +442,8 @@ void main() {
     addTearDown(service.dispose);
     await service.loadOwnWorks();
     expect(await service.loadSocial(), isTrue);
+    // The feed is deliberately lazy: load it when the user opens its tab.
+    expect(await service.refreshFollowingFeed(), isTrue);
 
     List<String> ids() =>
         service.favoriteAuthorFeed.map((e) => e.work.id).toList();
