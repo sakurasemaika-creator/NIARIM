@@ -532,6 +532,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     AppLocalizations l10n,
     PaletteService paletteService,
   ) {
+    final docked = DockedPanelScope.of(context);
     final active = paletteService.activePalette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
