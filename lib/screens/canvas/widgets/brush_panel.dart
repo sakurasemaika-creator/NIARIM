@@ -1106,12 +1106,7 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              12,
-              0,
-              12,
-              widget.desktopMode ? 4 : 8,
-            ),
+            padding: EdgeInsets.fromLTRB(12, 0, 12, widget.desktopMode ? 4 : 8),
             child: StrokeSamplePreview(
               key: const Key('brush-settings-sample'),
               brush: _brush,
