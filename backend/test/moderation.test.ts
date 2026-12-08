@@ -128,17 +128,20 @@ beforeEach(() => {
 });
 
 describe("admin authentication", () => {
-  it("refuses every admin request with 403 while the allowlist parameter is missing", async () => {
+  it("requires a valid Google identity before reading a missing admin allowlist", async () => {
     delete params[ADMIN_PARAM];
     const response = await call("GET", "/admin/me");
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("ADMIN_DISABLED");
-    expect(mocks.verifyGoogleIdentity).not.toHaveBeenCalled();
+    expect(mocks.verifyGoogleIdentity).toHaveBeenCalledTimes(1);
+    expect(mocks.readSecureParameter).toHaveBeenCalledWith(ADMIN_PARAM);
   });
 
   it("needs a valid Google ID token and a verified allowlisted email", async () => {
     mocks.verifyGoogleIdentity.mockRejectedValueOnce(new ApiError(401, "bad token", "UNAUTHORIZED"));
+    const readsBeforeInvalidToken = mocks.readSecureParameter.mock.calls.length;
     expect((await call("GET", "/admin/me")).status).toBe(401);
+    expect(mocks.readSecureParameter).toHaveBeenCalledTimes(readsBeforeInvalidToken);
     admin("someone@example.com");
     expect((await call("GET", "/admin/me")).body.code).toBe("ADMIN_FORBIDDEN");
     admin("owner@example.com", false);
