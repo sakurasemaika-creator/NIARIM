@@ -148,6 +148,7 @@ class PresetStrokeRow extends StatelessWidget {
         tone: tone,
         stamp: stamp,
         color: color,
+        height: docked ? 24 : 30,
       ),
 
       onTap: onTap,
