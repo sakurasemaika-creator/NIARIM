@@ -754,11 +754,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         );
       } else if (event.scrollDelta.dx != 0) {
         // A mouse with a horizontal tilt wheel can pan without a modifier.
-        _scrollTimelineWheel(
-          event,
-          _frameScrollCtrl,
-          event.scrollDelta.dx,
-        );
+        _scrollTimelineWheel(event, _frameScrollCtrl, event.scrollDelta.dx);
       }
       return;
     }
