@@ -74,6 +74,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('floating panels keep 48px touch controls', (tester) async {
+    double? extent;
+    BoxConstraints? constraints;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              extent = dockedControlExtent(context);
+              constraints = dockedControlConstraints(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(extent, 48);
+    expect(constraints?.minWidth, 48);
+    expect(constraints?.maxHeight, 48);
+  });
+
   testWidgets(
     'complete visual fits narrow and short dock preserving proportions',
     (tester) async {
