@@ -48,11 +48,7 @@ BoxConstraints dockedControlConstraints(
   double desktop = 36,
   double touch = 48,
 }) {
-  final extent = dockedControlExtent(
-    context,
-    desktop: desktop,
-    touch: touch,
-  );
+  final extent = dockedControlExtent(context, desktop: desktop, touch: touch);
   return BoxConstraints.tightFor(width: extent, height: extent);
 }
 
