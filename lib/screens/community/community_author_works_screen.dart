@@ -199,7 +199,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     if (_authorWorksScroll.hasClients) _authorWorksScroll.jumpTo(0);
     if (_bookmarksScroll.hasClients) _bookmarksScroll.jumpTo(0);
     if (_needsCompleteList) {
-      unawaited(_loadMoreAuthorWorks());
+      if (_tabController.index == 0) unawaited(_loadMoreAuthorWorks());
       final service = context.read<CommunityService>();
       if (service.isOwnAuthor(widget.authorId) && _tabController.index == 2) {
         unawaited(_readBookmarks());
@@ -325,6 +325,10 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         await service.loadAllBookmarks();
       } else {
         await service.loadMoreBookmarks();
+        // Sorting may have changed while the first page was in flight.
+        if (_needsCompleteList && service.hasMoreBookmarks) {
+          await service.loadAllBookmarks();
+        }
       }
     } finally {
       if (mounted) setState(() => _readingBookmarks = false);

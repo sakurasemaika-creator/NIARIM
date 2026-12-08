@@ -69,7 +69,7 @@ void main() {
     "another author's profile never shows the signed-in user's bookmarks",
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      final privateAuthor = 'N' + List.filled(32, 'b').join();
+      final privateAuthor = 'N${List.filled(32, "b").join()}';
       final requests = <http.Request>[];
       final service = CommunityService(
         api: CommunityApi(
@@ -106,7 +106,7 @@ void main() {
           ),
         ),
       );
-      service.setCurrentUserId('N' + List.filled(32, 'a').join());
+      service.setCurrentUserId('N${List.filled(32, "a").join()}');
 
       await open(
         tester,
@@ -154,6 +154,97 @@ void main() {
     await openBookmarksTab(tester);
     expect(find.text(l10n.communityBookmarksEmptyMessage), findsOneWidget);
     expect(find.text(l10n.communityBookmarksHiddenMessage), findsNothing);
+  });
+
+
+  testWidgets('the private bookmarks tab fetches one page and loads the next on demand', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final service = CommunityService(
+      api: CommunityApi(
+        NiarimApiClient(
+          baseUrl: 'https://example.invalid',
+          httpClient: MockClient((request) async {
+            requests.add(request);
+            if (request.url.path == '/users/$owner/works') {
+              return http.Response(
+                jsonEncode({'works': [], 'nextCursor': null}),
+                200,
+                headers: {'content-type': 'application/json; charset=utf-8'},
+              );
+            }
+            if (request.url.path == '/users/$owner/social-counts') {
+              return http.Response(
+                jsonEncode({'followerCount': 0, 'followingCount': 0}),
+                200,
+                headers: {'content-type': 'application/json; charset=utf-8'},
+              );
+            }
+            if (request.url.path == '/me/bookmarks') {
+              final cursor = request.url.queryParameters['cursor'];
+              final page = cursor == null
+                  ? List.generate(25, (i) => bookmarkWork(i))
+                  : [bookmarkWork(25)];
+              return http.Response(
+                jsonEncode({
+                  'userId': owner,
+                  'works': page,
+                  'nextCursor': cursor == null ? 'next-page' : null,
+                }),
+                200,
+                headers: {'content-type': 'application/json; charset=utf-8'},
+              );
+            }
+            return http.Response(
+              jsonEncode({'error': 'unexpected request'}),
+              404,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+          tokenProvider: () async => 'bookmark-owner-token',
+          maxGetRetries: 0,
+        ),
+      ),
+    );
+    service.setCurrentUserId(owner);
+
+    await open(
+      tester,
+      suppliedService: service,
+      authorId: owner,
+      authorName: 'me',
+    );
+    await openBookmarksTab(tester);
+
+    expect(requests.where((r) => r.url.path == '/me/bookmarks'), hasLength(1));
+    expect(service.bookmarkedWorksForViewer, hasLength(25));
+    expect(service.hasMoreBookmarks, isTrue);
+    expect(
+      find.byKey(const Key('communityAuthorBookmarksLoadNextPage')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const Key('communityAuthorBookmarksLoadNextPage')),
+    );
+    await tester.pumpAndSettle();
+
+    final bookmarkRequests = requests
+        .where((r) => r.url.path == '/me/bookmarks')
+        .toList();
+    expect(bookmarkRequests, hasLength(2));
+    expect(bookmarkRequests.first.url.queryParameters['cursor'], isNull);
+    expect(
+      bookmarkRequests.last.url.queryParameters['cursor'],
+      'next-page',
+    );
+    expect(service.bookmarkedWorksForViewer, hasLength(26));
+    expect(service.hasMoreBookmarks, isFalse);
+    expect(
+      find.byKey(const Key('communityAuthorBookmarksLoadNextPage')),
+      findsNothing,
+    );
   });
 
   testWidgets('bookmarks whose works cannot be displayed: explains why', (
