@@ -115,6 +115,36 @@ jobs:
           chmod 600 "$RUNNER_TEMP/niarim-upload.jks"
           keytool -list -keystore "$RUNNER_TEMP/niarim-upload.jks" -storepass "$KEYSTORE_PASSWORD" -alias niarim_upload >/dev/null
 
+      # GitHub-hosted Ubuntu runners contain unrelated SDKs/emulators that can
+      # exhaust the disk during this app's large native (FFmpeg/Irodori) release package.
+      # Keep the Android platform, NDK and CMake versions used by this project.
+      - name: Android release build用に不要なrunner SDKを整理
+        if: ${{ env.BUILD_TYPE == 'release' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Disk before cleanup:"
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo rm -rf "$ANDROID_HOME/system-images" "$ANDROID_HOME/emulator"
+          # Flutter's configured NDK is 28.2.13676358 (also logged by the failed build).
+          for ndk in "$ANDROID_HOME"/ndk/*; do
+            [[ -d "$ndk" ]] || continue
+            [[ "$(basename "$ndk")" == "28.2.13676358" ]] || sudo rm -rf "$ndk"
+          done
+          # compileSdk is 36; retain it and remove unused platform installations only.
+          for platform in "$ANDROID_HOME"/platforms/android-*; do
+            [[ -d "$platform" ]] || continue
+            [[ "$(basename "$platform")" == "android-36" ]] || sudo rm -rf "$platform"
+          done
+          echo "Disk after cleanup:"
+          df -h /
+          available_kb="$(df -Pk / | awk 'NR==2 {print $4}')"
+          if (( available_kb < 3000000 )); then
+            echo "::error::Less than 3 GB remains after runner cleanup."
+            exit 1
+          fi
+
       - name: 依存関係取得
         run: flutter pub get
 
