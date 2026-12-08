@@ -1,4 +1,5 @@
 import { GetSecretValueCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
+import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { TransactWriteCommand, paginateQuery } from "@aws-sdk/lib-dynamodb";
 import { OAuth2Client } from "google-auth-library";
 import { INITIAL_REWARDED_COINS_PER_COMPLETION } from "../lib/coinEconomyScale";
@@ -9,6 +10,7 @@ import { rewardAdUtcDay } from "../lib/rewardAdQuota";
 const dayMs = 86_400_000;
 const reportRows = 5_000;
 const secrets = new SecretsManagerClient({});
+const parameterStore = new SSMClient({});
 
 type Revenue = { impressions: number; earningsMicros: bigint };
 type Views = { completions: number; days: number };
@@ -91,13 +93,35 @@ export async function handler() {
   const base = process.env.ADMOB_REWARDED_AD_UNIT_ID ?? "";
   const tiers = rewardAdTiers(process.env.REWARDED_AD_UNIT_TIERS ?? "", base);
   const publisher = `pub-${base.split("/")[0].slice("ca-app-pub-".length)}`;
+  // Prefer the free Standard SecureString in Parameter Store. Keep the
+  // Secrets Manager path as a rollback-compatible fallback during migration.
+  const parameterName = process.env.ADMOB_REPORT_OAUTH_PARAMETER_NAME;
   const secretArn = process.env.ADMOB_REPORT_OAUTH_SECRET_ARN;
-  if (!secretArn) throw new Error("AdMob reporting OAuth secret is missing");
-  const { SecretString } = await secrets.send(new GetSecretValueCommand({ SecretId: secretArn }));
-  const { client_id, client_secret, refresh_token } = JSON.parse(SecretString ?? "{}");
+  let credentialJson: string | undefined;
+  if (parameterName) {
+    const { Parameter } = await parameterStore.send(new GetParameterCommand({
+      Name: parameterName,
+      WithDecryption: true,
+    }));
+    credentialJson = Parameter?.Value;
+  } else if (secretArn) {
+    const { SecretString } = await secrets.send(
+      new GetSecretValueCommand({ SecretId: secretArn }),
+    );
+    credentialJson = SecretString;
+  } else {
+    throw new Error("AdMob reporting OAuth credential source is missing");
+  }
+  let credentials: Record<string, unknown>;
+  try {
+    credentials = JSON.parse(credentialJson ?? "{}") as Record<string, unknown>;
+  } catch {
+    throw new Error("AdMob reporting OAuth credential is not valid JSON");
+  }
+  const { client_id, client_secret, refresh_token } = credentials;
   if (![client_id, client_secret, refresh_token].every(value =>
     typeof value === "string" && value.length > 0)) {
-    throw new Error("AdMob reporting OAuth secret is incomplete");
+    throw new Error("AdMob reporting OAuth credential is incomplete");
   }
   const oauth = new OAuth2Client(client_id, client_secret);
   oauth.setCredentials({ refresh_token });
