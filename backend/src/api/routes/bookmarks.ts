@@ -304,15 +304,15 @@ export async function getUserBookmarks(
     prefix: "BOOKMARK#", timePrefix: "BOOKMARK_TIME#", at: "bookmarkedAt",
   };
   const { page, nextCursor } = await ownListPage(list, query.cursor, limit);
-  // Re-check after paging so a switch to private while this request was in
-  // flight cannot disclose the list based on the earlier profile read.
-  const latestOwner = await getUser(targetUserId);
-  if (!latestOwner) notFound("アカウントが見つかりません");
-  const latestBookmarksPublic = latestOwner.bookmarksPublic === true;
-  if (!isOwner && !latestBookmarksPublic) {
-    forbidden("このユーザーのブックマーク一覧は非公開です");
-  }
   if (page.length === 0) {
+    // Even an empty page re-checks the setting after its query. A switch to
+    // private while paging must not return a stale public-state response.
+    const latestOwner = await getUser(targetUserId);
+    if (!latestOwner) notFound("アカウントが見つかりません");
+    const latestBookmarksPublic = latestOwner.bookmarksPublic === true;
+    if (!isOwner && !latestBookmarksPublic) {
+      forbidden("このユーザーのブックマーク一覧は非公開です");
+    }
     return ok({
       userId: targetUserId,
       bookmarksPublic: latestBookmarksPublic,
@@ -337,10 +337,20 @@ export async function getUserBookmarks(
     return toUnavailableWork(entry.workId);
   });
 
+  // Do the final visibility check after work metadata and author profiles
+  // have been assembled. If the owner switched to private during any of those
+  // reads, none of the list or work data is returned to another viewer.
+  const publicWorks = await withAuthors(bookmarkWorks);
+  const latestOwner = await getUser(targetUserId);
+  if (!latestOwner) notFound("アカウントが見つかりません");
+  const latestBookmarksPublic = latestOwner.bookmarksPublic === true;
+  if (!isOwner && !latestBookmarksPublic) {
+    forbidden("このユーザーのブックマーク一覧は非公開です");
+  }
   return ok({
     userId: targetUserId,
     bookmarksPublic: latestBookmarksPublic,
-    works: await withAuthors(bookmarkWorks),
+    works: publicWorks,
     nextCursor,
   });
 }
