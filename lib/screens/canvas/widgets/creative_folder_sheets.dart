@@ -11,6 +11,7 @@ import '../../../utils/reorder_index.dart';
 import '../../../utils/duplicate_name.dart';
 import '../../../widgets/scrollable_sheet_body.dart';
 import '../../../widgets/typing_dialog_inset.dart';
+import '../../../widgets/docked_panel_scope.dart';
 
 /// ブラシ・トーン・スタンプで共通のフォルダ管理UI。
 /// 各サービス（BrushService/ToneService/StampService）の型が異なるため、
@@ -26,6 +27,7 @@ void showFolderManagementSheet(
   required void Function(String id) onToggleFavorite,
   required void Function(int oldIndex, int newIndex) onReorder,
   required Future<void> Function(String id) onDelete,
+  bool desktopMode = false,
 }) {
   String uniqueName(String name, {String? exceptId}) => uniqueNumberedName(
     name,
@@ -39,7 +41,7 @@ void showFolderManagementSheet(
       builder: (ctx, setSheetState) {
         final folders = getFolders();
         final l10n = AppLocalizations.of(ctx)!;
-        return DraggableScrollableSheet(
+        final sheet = DraggableScrollableSheet(
           initialChildSize: 0.6,
           minChildSize: 0.3,
           maxChildSize: 0.9,
@@ -60,6 +62,16 @@ void showFolderManagementSheet(
                     ),
                     const Spacer(),
                     TextButton.icon(
+                      style: desktopMode
+                          ? TextButton.styleFrom(
+                              minimumSize: const Size(0, 32),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            )
+                          : null,
                       icon: const Icon(Icons.create_new_folder, size: 18),
                       label: Text(l10n.folderManagementCreateNew),
                       onPressed: () async {
@@ -81,6 +93,18 @@ void showFolderManagementSheet(
                       },
                     ),
                     IconButton(
+                      constraints: desktopMode
+                          ? const BoxConstraints.tightFor(
+                              width: 36,
+                              height: 36,
+                            )
+                          : null,
+                      padding: desktopMode ? EdgeInsets.zero : null,
+                      style: desktopMode
+                          ? IconButton.styleFrom(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            )
+                          : null,
                       icon: const Icon(Icons.close),
                       tooltip: l10n.commonClose,
                       onPressed: () => Navigator.pop(ctx),
@@ -121,6 +145,19 @@ void showFolderManagementSheet(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
+                            constraints: desktopMode
+                                ? const BoxConstraints.tightFor(
+                                    width: 36,
+                                    height: 36,
+                                  )
+                                : null,
+                            padding: desktopMode ? EdgeInsets.zero : null,
+                            style: desktopMode
+                                ? IconButton.styleFrom(
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  )
+                                : null,
                             icon: Icon(
                               f.isFavorite ? Icons.star : Icons.star_outline,
                               color: f.isFavorite
@@ -135,6 +172,19 @@ void showFolderManagementSheet(
                             },
                           ),
                           IconButton(
+                            constraints: desktopMode
+                                ? const BoxConstraints.tightFor(
+                                    width: 36,
+                                    height: 36,
+                                  )
+                                : null,
+                            padding: desktopMode ? EdgeInsets.zero : null,
+                            style: desktopMode
+                                ? IconButton.styleFrom(
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  )
+                                : null,
                             icon: const Icon(Icons.edit_outlined, size: 18),
                             tooltip: l10n.commonRename,
                             onPressed: () async {
@@ -161,6 +211,19 @@ void showFolderManagementSheet(
                             },
                           ),
                           IconButton(
+                            constraints: desktopMode
+                                ? const BoxConstraints.tightFor(
+                                    width: 36,
+                                    height: 36,
+                                  )
+                                : null,
+                            padding: desktopMode ? EdgeInsets.zero : null,
+                            style: desktopMode
+                                ? IconButton.styleFrom(
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  )
+                                : null,
                             icon: const Icon(Icons.delete_outline, size: 18),
                             tooltip: l10n.commonDelete,
                             // お気に入り登録中は削除できない。
@@ -192,10 +255,10 @@ void showFolderManagementSheet(
                             index: index,
                             // 48pxの当たり判定で包む。アイコンだけだと
                             // 18pxしかなく、並べ替えを掴みにくい。
-                            child: const SizedBox(
-                              width: 48,
-                              height: 48,
-                              child: Icon(Icons.drag_handle, size: 18),
+                            child: SizedBox(
+                              width: desktopMode ? 36 : 48,
+                              height: desktopMode ? 36 : 48,
+                              child: const Icon(Icons.drag_handle, size: 18),
                             ),
                           ),
                         ],
@@ -206,6 +269,19 @@ void showFolderManagementSheet(
               ),
             ],
           ),
+        );
+        if (!desktopMode) return sheet;
+        final theme = Theme.of(ctx);
+        return Theme(
+          data: theme.copyWith(
+            visualDensity: VisualDensity.compact,
+            listTileTheme: theme.listTileTheme.copyWith(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              minVerticalPadding: 2,
+            ),
+          ),
+          child: sheet,
         );
       },
     ),
