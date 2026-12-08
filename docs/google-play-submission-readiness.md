@@ -142,6 +142,8 @@ Google's current Child Safety Standards guidance lists externally published CSAE
 - [x] The app's Terms of Use Article 3 prohibits child sexual exploitation/abuse content and sexual depictions or solicitation of children in all seven app locales.
 - [x] The app has in-app work reporting and user reporting; authenticated users can block creators and manage blocked users.
 - [x] Existing moderation provides an admin queue, temporary work hiding, account posting suspension, and a `child_safety` triage category.
+- [x] A report reason that begins with the explicit `[CSAE]` marker is stored as `category: child_safety`; the admin card displays a dedicated priority label.
+- [x] Child-safety emails use a separate priority lane, so ordinary report-mail traffic cannot consume the 30/day ordinary budget. The safety lane is limited to one email per target per hour and 100/day (JST), with one daily overflow alert.
 - [x] A seven-language public standards page has been added to `NIARIM-web/dev_branch`: https://niarim.miranima-studio.com/child-safety/
 - [x] The in-app work/user report dialog links directly to the public standards page using the app's selected language; release-device reachability remains a manual check.
 - [x] A repository-side incident response runbook has been added at `docs/google-play-child-safety-runbook.md`.
@@ -151,6 +153,6 @@ Google's current Child Safety Standards guidance lists externally published CSAE
 - [ ] Establish and test the monitoring/backup rota for the child-safety inbox and moderation queue. Do not claim 24/7 monitoring or an SLA until it actually exists.
 - [ ] On the release candidate, verify in-app report/block controls, access to the public standards page, and the moderation actions with a test account.
 
-Important implementation limitation: the existing ordinary work auto-hide rule waits for reports from three distinct accounts. Child-safety cases must not wait for that threshold; the runbook requires a moderator to prioritize a credible report and hide the relevant Work Plaza listing manually. The current system does not provide a dedicated 24/7 CSAE alert lane. Do not describe the Muse triage helper as automatic detection or a substitute for human review.
+Important implementation limitation: the ordinary work auto-hide rule still waits for reports from three distinct accounts. A `[CSAE]` report receives a separate priority email and admin label, but does not itself auto-hide the work; the runbook requires a moderator to prioritize a credible report and hide the relevant Work Plaza listing manually without waiting for that threshold. The priority email is asynchronous and capped; it is not 24/7 monitoring, automatic detection, a response-time guarantee, or a substitute for a named human point of contact.
 
 This section is source/repository preparation only. It is not a Play Console self-certification and does not attest that the public deployment, named point of contact, or release-device checks are complete.
