@@ -742,11 +742,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             _zoomTimeline(event.scrollDelta.dy > 0 ? 1 / 1.1 : 1.1);
           });
         } else if (event.scrollDelta.dx != 0) {
-          _scrollTimelineWheel(
-            event,
-            _frameScrollCtrl,
-            event.scrollDelta.dx,
-          );
+          _scrollTimelineWheel(event, _frameScrollCtrl, event.scrollDelta.dx);
         }
         return;
       }
@@ -782,11 +778,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         _chooseFramePlacement(next.clamp(0, _totalFrames));
       });
     } else if (shift && event.scrollDelta.dy != 0) {
-      _scrollTimelineWheel(
-        event,
-        _frameScrollCtrl,
-        event.scrollDelta.dy,
-      );
+      _scrollTimelineWheel(event, _frameScrollCtrl, event.scrollDelta.dy);
     }
   }
 
