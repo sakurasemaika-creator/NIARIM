@@ -91,3 +91,5 @@ jobs:
           fi
           git commit -m "chore(deps): update aws-cdk-lib security fixes"
           git push origin HEAD:dev_branch
+
+# Re-trigger validation after workflow registration.
