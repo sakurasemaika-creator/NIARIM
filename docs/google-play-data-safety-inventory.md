@@ -49,7 +49,7 @@ Official source: https://firebase.google.com/docs/android/play-data-disclosure
 
 NIARIM already implements a versioned legal-consent gate in `lib/widgets/legal_consent.dart`:
 
-- The current Terms of Service / Privacy Policy version is `2026-12-06`. The policy/terms wording changed on 2026-12-08 (video-file handling, login-session persistence, bookmark wording revert) without a version bump, so the gate does not currently re-ask existing users for the 2026-12-08 wording. Whether to bump the version is a pending owner decision; do not treat the gate as evidence of consent to the 2026-12-08 text until that is decided.
+- The current Terms of Service / Privacy Policy version is `2026-12-08` (`kLegalDocumentsVersion`). The 2026-12-08 wording update is now reflected in the version gate; a device whose stored consent version is older is asked to agree again before the next Google sign-in, Work Plaza post, or Premium purchase. The app stores the agreed version and UTC timestamp locally. This is source-level evidence of the gate only: before submission, confirm on the release build that the exact current policy text and both links are presented and that declining blocks the protected action.
 - The user must agree before Google sign-in, Work Plaza posting, or Premium purchase can continue.
 - The agreement version and UTC agreement timestamp are stored locally; when the version changes, the next protected action asks the user to agree again.
 - The dialog links directly to the Terms screen and the Privacy Policy screen.
