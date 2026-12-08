@@ -71,3 +71,18 @@ Latest inspected artifact: [GitHub Actions run 48038137504](https://github.com/s
 - `.app-review-readiness.json`: manual attestations remain 0/7; no human / Play Console item was marked complete.
 
 The scanner's legal-deadline notices are jurisdiction- and distribution-dependent playbook alerts, not findings that establish NIARIM is subject to every listed law. Applicability requires confirming actual target countries, intended age groups, service model and legal scope. This scan is source preflight evidence, not Play approval.
+
+
+## Fresh scan and merged-manifest guard (2026-12-08, run 48041550979)
+
+Latest scan artifact: [GitHub Actions run 48041550979](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48041550979), commit 7862bf4b6ccd857aea00fa6fa7e75c1930f86157.
+
+- app-store-compliance v2.5.7: exit 0, 0 Critical, 6 High, 3 Medium. The six High rules are unchanged: five source-level false positives already described above, plus the genuine GOOGLE-DATASAFETY-MISMATCH requiring final Play Console reconciliation.
+- playcheck v0.1.0: exit 0, 0 Critical, 0 Warning, one INFO-only MC001 for exported MainActivity. The finding is an informational review note, not a Critical or Warning.
+- NIARIM release basics: 27/27 passed, 0 failed.
+- Manual review record: 0/7 attested; all seven account/build/runtime checks remain open.
+- The release merged-manifest generation and the new privacy/exported-component allowlist guard both passed. The guard confirms API 36 target, expected AD_ID / AdServices declarations, FCM auto-init false, Firebase Analytics collection false, no coarse/fine location permissions, no BROWSABLE web deep link, backup and cleartext protections, and eight reviewed exported components.
+
+The first guard attempt in run 48040947071 failed only because the expected Google Sign-In RevocationBoundService class name in the new allowlist was mistyped. The log identified the actual merged-manifest class and its explicit permission; the allowlist was corrected and the new run passed. No app manifest or permission was weakened to bypass the check.
+
+This remains source/CI evidence only. The legal-deadline notices in the scanner output are territory- and service-scope-dependent alerts, not proof that every listed law applies to NIARIM.
