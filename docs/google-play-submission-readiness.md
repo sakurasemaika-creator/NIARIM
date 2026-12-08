@@ -236,3 +236,14 @@ The signature and embedded-manifest verification above remains valid for artifac
 ## Full-suite follow-up correction (2026-12-08)
 
 The first full readiness run 48056343539 was on older commit 79b72c2081d4ccbdac12f526bb7f6d5015e3830f. It found two failures: child-safety link hardcoded localized labels (fixed in later source commit 3c7334cab2 by using ARB localization), and a blocked-author detail assertion that no longer matched the later detail-player swipe behavior. The later source commit 220343b322 restored the swipe-to-mini affordance after unblocking while retaining read-only behavior during the block. A follow-up test edit briefly changed the expected post-unblock state to absent and failed the focused repost-ranking workflow 48061370181; this was corrected in commit e2d92a050bb77a6067536ca96e2bd3ed1c3b685d to expect the restored listener. The next full readiness run from this corrected HEAD is required; neither earlier run constitutes a full-suite pass.
+
+
+## Latest-source signed AAB verification (2026-12-08)
+
+- Build workflow: [run 48062044761](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48062044761), success on app-source HEAD `5b7dbe2ad3536a0537a0559f3e90fba6e211198d`.
+- Signed AAB artifact: `niarim-release-aab` (artifact ID `16170231275`); locally extracted from the downloaded artifact wrapper to `NIARIM-1.0.0-6-release-latest.aab`.
+- SHA-256: `b94831437af9b7e67e5611af3e058b691164c7b438f61c320b1651983e8579df` (matches the SHA-256 sidecar inside the artifact).
+- Upload certificate SHA-256: `11:D9:06:3D:97:47:C1:C2:67:E8:F7:AB:7D:C4:BB:67:1C:75:53:B5:3E:8B:28:E5:06:BB:E9:77:BC:56:E9:C5`; owner `CN=NIARIM Upload Key, OU=Release, O=NIARIM, C=JP`.
+- Workflow passed APK release build/signature verification, AAB release build, merged-manifest privacy/exported-component guard, AAB signature and upload-key fingerprint match, pinned bundletool 1.18.3 validation, and bundletool extraction/verification of the AAB's embedded base manifest.
+- Embedded manifest: package `com.niarim.niarim`, version `1.0.0`, versionCode `6`, minSdk `24`, targetSdk `36`; `AD_ID` and Android AdServices permissions present by deliberate configuration; FCM auto-init and Firebase Analytics collection disabled; no coarse/fine location permission or BROWSABLE web deep link. One `base` module.
+- This is upload-key-signed, not yet uploaded to Play Console and not a Play-approved release. Full eight-shard Flutter suite is still pending behind the earlier long-running readiness run; do not mark the entire test suite green until it completes.
