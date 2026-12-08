@@ -56,8 +56,10 @@ cd backend
 npm install
 
 # 初回bootstrapは既に東京リージョンで完了済み。再実行不要。
-# 通常はGitHub Actions > Backend CI を dev_branch で手動実行し、
-# 「AWSへデプロイする」を有効にする。GitHub OIDCとSecretsを使う。
+# backend/配下を変更したPRをdev_branchへマージすると、
+# GitHub ActionsのBackend CIが型チェック・テスト・cdk synthを実行し、
+# すべて成功した場合はOIDCで自動的にAWSへデプロイする。
+# 手動確認したい場合のみworkflow_dispatchを使う。
 # APIキーをコマンドライン・シェル履歴・Git履歴に直接書かないこと。
 # FCM秘密鍵JSONはCDKコンテキストに渡さず、安全な実行時取得方式が
 # 実装されるまでプッシュ通知を無効に保つ。
@@ -349,7 +351,7 @@ support@・contact@ に届いたメールを管理画面（`/admin/`）の「sup
    `cdk-hnb659fds-cfn-exec-role-368601349794-ap-northeast-1`のLambdaの許可に
    `arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-inquiry-mail-poll`を足す（「未実装・既知の制約」の7）。
    この関数は`AWS::Lambda::EventInvokeConfig`を持たないので、版の付いたARN（`:*`）は要らない。
-   それからBackend CIを`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。
+   その後、backend/の変更を`dev_branch`へマージする。Backend CIが成功すると自動デプロイされる。
 5. **確かめる**：miranima-studio.com 以外の自分のアドレス（Gmailなど）から送る（miranima-studio.com から送ったメールは
    取り込まない）。
    - support@ へ直接、contact@ へ直接、support@ を宛先にして contact@ をCc、別の宛先にして contact@ をBccの4通。
@@ -657,15 +659,17 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
    1日窓の2段構えで、いずれも固定境界（スライディングウィンドウではない）。
    窓の境目では短時間に最大2倍まで通り得るが、1回のUpdateItemで判定できる
    ぶん安価という割り切り。
-7. **CI/CDはGitHub OIDCで稼働中**：
-   `.github/workflows/backend-ci.yml`の`ci`ジョブ（型チェック・テスト・
-   `cdk synth`）と手動`deploy`ジョブが成功済み。通常のpushでAWSへの
-   デプロイは行わない。再デプロイは`dev_branch`から明示的に手動実行する。
-   `deploy`ジョブは`cdk deploy`の前に本番のLambdaの環境変数を読み、
+7. **CI/CDはGitHub OIDCで自動稼働**：
+   `.github/workflows/backend-ci.yml`は、`dev_branch`へのバックエンド変更のpush
+   （PRマージを含む）で型チェック・テスト・`cdk synth`を実行し、成功した場合だけ
+   `deploy`ジョブでCDKデプロイを行う。PRの検証中と`main`へのpushではデプロイしない。
+   `workflow_dispatch`からの手動デプロイも可能。OIDCの信頼ポリシーは`dev_branch`だけを許可し、
+   AWSの長期アクセスキーは使わない。
+   `deploy`ジョブは`cdk deploy`の前に既存Lambdaの環境変数を読み、
    オパール・報酬の設定を`cdk.json`で上書きしないか確かめる
    （`scripts/assert-live-coin-config.mjs`）。フラグをオフからオンにするデプロイは、
    `backend/deploy-activations.json`にその名前を書く（「本番のフラグを入れる・戻す」）。読むのはデプロイ用のロール
-   （`AWS_DEPLOY_ROLE_ARN`）自身なので、そのロールに次の権限が要る
+   （`NIARIM-GitHub-Deploy-dev`）自身なので、そのロールに次の権限が要る
    （CDKのlookup roleは`kms:Decrypt`を禁じているので環境変数を読めない）：
 
    ```json
@@ -1214,8 +1218,8 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
 
 #### デプロイ
 
-ここに書いた変更は、GitHub Actions の **Backend CI** を `dev_branch` で手動実行し「AWSへデプロイする」を
-選んだときだけ本番に入る（pushでは入らない）。デプロイしてもSSMのパラメーターを作るまでは、管理APIは403、
+ここに書いた変更を `dev_branch` にマージすると、GitHub Actions の **Backend CI** が型チェック・テスト・
+`cdk synth`を行い、成功後に自動デプロイする。PRの検証中や`main`へのpushではデプロイしない。デプロイしてもSSMのパラメーターを作るまでは、管理APIは403、
 メールとAIは動かない（通報の保存・自動の一時非掲載・違反の回数と投稿の停止は動く）。
 判定ボットは、管理ページで判定用のトークンを作るまで403（`TRIAGE_BOT_DISABLED`）。
 
@@ -1321,8 +1325,8 @@ YouTubeで削除された動画の作品を消す（所有者の判断 2026-12-0
 
 ### 2. サーバーをデプロイする
 
-1. 最後に本番へデプロイしたコミットを確かめる。GitHub Actionsの **Backend CI** で「AWSへデプロイする」を有効にして
-   成功した最後の実行のコミット（以下`<前回>`）。
+1. 最後にデプロイが成功したコミットを確かめる。GitHub Actionsの **Backend CI** の
+   `deploy`ジョブが成功した最後の実行のコミット（以下`<前回>`）。
 2. その後に入ったサーバーの資源の変更を見る：
    `git diff <前回> origin/dev_branch -- backend/lib backend/bin backend/cdk.json`
    - `functionName:`が増えていれば、そのLambdaのARNをCDKの実行ロール
@@ -1333,8 +1337,8 @@ YouTubeで削除された動画の作品を消す（所有者の判断 2026-12-0
      足せない・消せないので、1段階ずつ別のデプロイにする）。`lib/plazaIndexLayout.ts`の段階の中身を変えたときも同じ。
    - 1の表のコミット・ランキングのミッション・所有者の判断の3つはどれにも当たらない（このうち`cdk.json`を変える
      のは、ランキングのミッションのフラグ1つと`plazaIndexStage: 0`だけ。`niarim-stats-sweep`は1つ目に当たる）。
-3. Backend CIを`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。`ci`ジョブ（型チェック・テスト・
-   `cdk synth`）が通ってから`deploy`ジョブが動く。`deploy`はまず本番のLambdaの環境変数を`cdk.json`と比べ
+3. この変更を単独コミットとして`dev_branch`へpushする。Backend CI（型チェック・テスト・
+   `cdk synth`）が成功すると`deploy`ジョブが自動で動く。`deploy`はまず現在のLambdaの環境変数を`cdk.json`と比べ
    （`scripts/assert-live-coin-config.mjs`）、食い違えば止まる。
    ランキングのミッションのフラグは`deploy-activations.json`にあるので、ログに
    `ACTIVATING (off -> on, listed in deploy-activations.json): CREATOR_RANKING_REWARDS_REVIEW_APPROVED`と出して通る
@@ -1617,7 +1621,7 @@ done > plaza-before.txt
 
 1. `backend/cdk.json`の`"plazaIndexStage": N−1`を`N`に変えるだけのコミットを`dev_branch`へpushする（ほかの変更と混ぜない）。
    コミットメッセージは「作品広場の索引の作り直し：段階Nへ進める（上の表のその段階の行）」とし、確かめた結果を書く。
-2. GitHub Actionsの **Backend CI** を`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。
+2. この段階だけの変更を`dev_branch`へpushする。Backend CIが成功すると自動デプロイされる。
 3. 確かめる（読み取りだけ）：
    - CloudFormationのスタックが`UPDATE_COMPLETE`（`UPDATE_ROLLBACK_COMPLETE`なら下の「失敗したとき」）。
    - DynamoDBのコンソールの`niarim-table`の「インデックス」（または`aws dynamodb describe-table --table-name niarim-table`）で、
