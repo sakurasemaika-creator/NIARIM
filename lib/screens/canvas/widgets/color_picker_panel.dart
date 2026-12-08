@@ -286,9 +286,10 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           // in a compact PC dock; mobile keeps the larger wheel.
                           // The mode pills use the panel's full width, not the
                           // ring width; the wheel can therefore fill more space.
-                          // The wheel is 200dp: large enough to drag precisely,
-                          // small enough to leave room for the sliders below.
-                          size: math.min(200.0, constraints.maxWidth),
+                          // Desktop docks can be wide enough for a larger,
+                          // more precise pointer target. Floating phone panels
+                          // keep their established 200dp wheel.
+                          size: math.min(docked ? 260.0 : 200.0, constraints.maxWidth),
                           controlsWidth: constraints.maxWidth,
                           onEyedropperTap: widget.onEyedropperTap,
                           eyedropperTooltip: l10n.toolbarItemEyedropper,
