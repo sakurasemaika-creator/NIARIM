@@ -281,10 +281,13 @@ class _TonePanelState extends State<TonePanel> {
                               IconButton(
                                 iconSize: 14,
                                 constraints: actionConstraints,
-                                padding: docked ? EdgeInsets.zero : const EdgeInsets.all(8),
+                                padding: docked
+                                    ? EdgeInsets.zero
+                                    : const EdgeInsets.all(8),
                                 style: docked
                                     ? IconButton.styleFrom(
-                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
                                       )
                                     : null,
                                 tooltip: tone.isFavorite
