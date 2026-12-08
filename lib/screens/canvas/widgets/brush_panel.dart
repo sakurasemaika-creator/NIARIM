@@ -583,20 +583,37 @@ class _BrushPanelState extends State<BrushPanel> {
   }
 
   void _showBrushSettings(BuildContext context, Brush brush) {
+    final desktopMode = DockedPanelScope.of(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => _BrushSettingsSheet(
-        brush: brush,
-        onEyedropOutlineColor: widget.onEyedropOutlineColor,
-        // 縁取りの色をキャンバスから取った後、編集中の内容のままシートを
-        // 開き直す（パネルが閉じていれば開き直せないので偽を返す）。
-        onReopen: (draft) {
-          if (!mounted) return false;
-          _showBrushSettings(this.context, draft);
-          return true;
-        },
-      ),
+      builder: (ctx) {
+        final sheet = _BrushSettingsSheet(
+          brush: brush,
+          desktopMode: desktopMode,
+          onEyedropOutlineColor: widget.onEyedropOutlineColor,
+          // 縁取りの色をキャンバスから取った後、編集中の内容のままシートを
+          // 開き直す（パネルが閉じていれば開き直せないので偽を返す）。
+          onReopen: (draft) {
+            if (!mounted) return false;
+            _showBrushSettings(this.context, draft);
+            return true;
+          },
+        );
+        if (!desktopMode) return sheet;
+        final theme = Theme.of(ctx);
+        return Theme(
+          data: theme.copyWith(
+            visualDensity: VisualDensity.compact,
+            listTileTheme: theme.listTileTheme.copyWith(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              minVerticalPadding: 2,
+            ),
+          ),
+          child: sheet,
+        );
+      },
     );
   }
 
@@ -677,10 +694,12 @@ class _BrushPanelState extends State<BrushPanel> {
 
 class _BrushSettingsSheet extends StatefulWidget {
   final Brush brush;
+  final bool desktopMode;
   final Future<int?> Function()? onEyedropOutlineColor;
   final bool Function(Brush draft)? onReopen;
   const _BrushSettingsSheet({
     required this.brush,
+    this.desktopMode = false,
     this.onEyedropOutlineColor,
     this.onReopen,
   });
@@ -1087,12 +1106,17 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            padding: EdgeInsets.fromLTRB(
+              12,
+              0,
+              12,
+              widget.desktopMode ? 4 : 8,
+            ),
             child: StrokeSamplePreview(
               key: const Key('brush-settings-sample'),
               brush: _brush,
               color: _sampleColor,
-              height: 48,
+              height: widget.desktopMode ? 36 : 48,
             ),
           ),
           Divider(height: 1, thickness: 1, color: rule),
