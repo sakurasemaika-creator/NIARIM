@@ -54,7 +54,7 @@ void main() {
   /// 192を期待して200が返る形で落ちた）。吸着の計算はコマ幅に比例するので、
   /// 値そのものではなく「コマ幅の整数倍に吸着すること」を検証したい。
   final itemExtent = double.parse(
-    RegExp(r'static const double _itemExtent = ([0-9.]+)')
+    RegExp(r'static const double _phoneItemExtent = ([0-9.]+)')
         .firstMatch(
           File(
             'lib/screens/canvas/widgets/frame_strip_widget.dart',
@@ -90,6 +90,7 @@ void main() {
     int durationSeconds = 1,
     double screenWidth = 1400,
     double screenHeight = 320,
+    bool desktopMode = false,
   }) async {
     SharedPreferences.setMockInitialValues({});
     mockPathProvider();
@@ -148,6 +149,41 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     return (projectId: projectId, sceneId: sceneId, selected: selected);
+  }
+
+  for (final (desktopMode, cellSize, stripHeight) in [
+    (true, 44.0, 50.0),
+    (false, 50.0, 56.0),
+  ]) {
+    testWidgets(
+      '${desktopMode ? 'PC' : 'phone'} frame strip uses its intended thumbnail density',
+      (tester) async {
+        await pumpStrip(
+          tester,
+          screenWidth: 1280,
+          desktopMode: desktopMode,
+        );
+        expect(
+          tester.getSize(find.byType(FrameStripWidget)).height,
+          stripHeight,
+        );
+        expect(
+          tester.getSize(find.byKey(const ValueKey('canvasCurrentFrameOutline'))),
+          Size(cellSize, cellSize),
+        );
+        final frameCell = find.byKey(const ValueKey('frameStripCell0'));
+        final frameVisual = find
+            .descendant(of: frameCell, matching: find.byType(DecoratedBox))
+            .first;
+        expect(tester.getSize(frameVisual), Size(cellSize, cellSize));
+        final addCell = find.byKey(const ValueKey('frameStripAddCell'));
+        final addVisual = find
+            .descendant(of: addCell, matching: find.byType(DecoratedBox))
+            .first;
+        expect(tester.getSize(addVisual), Size(cellSize, cellSize));
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final size in [const Size(1280, 800), const Size(360, 640)]) {
@@ -495,11 +531,13 @@ class _StripHost extends StatefulWidget {
   final String sceneId;
   final int initialFrame;
   final ValueChanged<int> onSelected;
+  final bool desktopMode;
   const _StripHost({
     required this.projectId,
     required this.sceneId,
     required this.initialFrame,
     required this.onSelected,
+    required this.desktopMode,
   });
 
   @override
@@ -517,6 +555,7 @@ class _StripHostState extends State<_StripHost> {
         currentFrame: _current,
         projectId: widget.projectId,
         sceneId: widget.sceneId,
+        desktopMode: widget.desktopMode,
         onFrameSelected: (index) {
           widget.onSelected(index);
           setState(() => _current = index);
