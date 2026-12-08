@@ -114,8 +114,14 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 60); do
-            if curl --silent --fail http://127.0.0.1:8000/shell/ >/dev/null; then
-              echo "DynamoDB Local is ready."
+            # Probe the DynamoDB JSON API itself. The legacy /shell/ route is
+            # not a reliable readiness endpoint for the current Local image.
+            if curl --silent --show-error --fail \
+              -X POST http://127.0.0.1:8000/ \
+              -H 'Content-Type: application/x-amz-json-1.0' \
+              -H 'X-Amz-Target: DynamoDB_20120810.ListTables' \
+              --data '{}' >/dev/null; then
+              echo "DynamoDB Local API is ready."
               exit 0
             fi
             sleep 2
