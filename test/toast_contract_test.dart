@@ -1592,6 +1592,10 @@ void main() {
           1,
           'ホイール操作が止まったらフレームの位置にそろえる',
         ),
+        'lib/screens/canvas/widgets/layer_keyframe_sheet.dart': (
+          1,
+          'キーフレームの削除の知らせの帯をシートの中で4秒で消す',
+        ),
         'lib/screens/community/community_screen.dart': (
           2,
           '作品広場の経過時間を2分ごとに進める・名前のダイアログが閉じ切ってから'
