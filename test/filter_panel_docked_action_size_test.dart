@@ -68,9 +68,7 @@ void main() {
 
     final panelContext = tester.element(find.byType(FilterPanel));
     final service = panelContext.read<FilterService>();
-    final gaussianCard = find.byKey(
-      const ValueKey('filter-card-Filter0001'),
-    );
+    final gaussianCard = find.byKey(const ValueKey('filter-card-Filter0001'));
     await tester.scrollUntilVisible(
       gaussianCard,
       120,
