@@ -120,8 +120,9 @@ class _CommunityShortsScreenState extends State<CommunityShortsScreen> {
     super.initState();
     final startId = widget.initialWorkId;
     if (startId != null) {
-      final start = _shownWorks(context.read<CommunityService>())
-          .indexWhere((work) => work.id == startId);
+      final start = _shownWorks(
+        context.read<CommunityService>(),
+      ).indexWhere((work) => work.id == startId);
       if (start >= 0) _currentIndex = start;
     }
     _loadEndBehavior();
@@ -511,8 +512,9 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
               left: 4,
               child: IconButton(
                 key: const Key('communityShortsClose'),
-                tooltip: AppLocalizations.of(context)!
-                    .communityShortsModeExitTooltip,
+                tooltip: AppLocalizations.of(
+                  context,
+                )!.communityShortsModeExitTooltip,
                 icon: const Icon(Icons.arrow_back, size: 22),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
@@ -934,8 +936,9 @@ void _openAuthorWorks(BuildContext context, CommunityWork work) {
 /// YouTubeのアプリ（またはブラウザ）で開く。開けないときは知らせる。
 Future<void> _openOnYoutube(BuildContext context, String workId) async {
   final messenger = ScaffoldMessenger.of(context);
-  final failed = AppLocalizations.of(context)!
-      .communityWorkDetailYoutubeOpenFailed;
+  final failed = AppLocalizations.of(
+    context,
+  )!.communityWorkDetailYoutubeOpenFailed;
   var opened = false;
   if (CommunityYoutubePlayer.isValidVideoId(workId)) {
     try {
@@ -1091,8 +1094,9 @@ class _ShortsFacts extends StatelessWidget {
         if (work.projectCreatedAt != null)
           _InfoItem(
             icon: Icons.edit_calendar_outlined,
-            text: DateFormat.yMd(l10n.localeName)
-                .format(work.projectCreatedAt!),
+            text: DateFormat.yMd(
+              l10n.localeName,
+            ).format(work.projectCreatedAt!),
           ),
         // 再生回数・高評価数・コメント数はまだ取れていないとき「取得中」
         // と出す。取れた結果が 0 のときだけ 0 と出す。
