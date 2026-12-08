@@ -6971,7 +6971,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get progressDialogTipLabel => 'Astuce';
 
   @override
-  String get legalLastUpdated => 'Dernière mise à jour : 7 décembre 2026';
+  String get legalLastUpdated => 'Dernière mise à jour : 8 décembre 2026';
 
   @override
   String get legalConsentTitle =>
@@ -7014,7 +7014,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get licenseTermsArt3Body =>
-      'Lors de l’utilisation de l’Application, l’utilisateur ne doit pas :\n・Commettre des actes contraires aux lois, règlements ou aux bonnes mœurs\n・Porter atteinte aux droits d’auteur, marques ou autres droits de propriété intellectuelle, au droit à l’image, à la vie privée ou à d’autres droits ou intérêts de l’Application, du développeur ou de tiers\n・Décompiler, désassembler, procéder à de l’ingénierie inverse ou toute autre analyse de l’Application (sauf dans les cas autorisés par la loi)\n・Modifier, dupliquer ou redistribuer l’Application sans autorisation\n・Accéder sans autorisation à l’Application ou à la plateforme qui la fournit, lui imposer une charge excessive ou entraver de toute autre manière son fonctionnement normal\n・Commettre tout autre acte que le développeur juge raisonnablement inapproprié';
+      'Lors de l’utilisation de l’Application, l’utilisateur ne doit pas :\n・Commettre des actes contraires aux lois, règlements ou aux bonnes mœurs\n・Porter atteinte aux droits d’auteur, marques ou autres droits de propriété intellectuelle, au droit à l’image, à la vie privée ou à d’autres droits ou intérêts de l’Application, du développeur ou de tiers\n・Décompiler, désassembler, procéder à de l’ingénierie inverse ou toute autre analyse de l’Application (sauf dans les cas autorisés par la loi)\n・Modifier, dupliquer ou redistribuer l’Application sans autorisation\n・Accéder sans autorisation à l’Application ou à la plateforme qui la fournit, lui imposer une charge excessive ou entraver de toute autre manière son fonctionnement normal\n・Commettre tout autre acte que le développeur juge raisonnablement inapproprié\n\nLors de la publication sur la Place des œuvres, de l’ajout de tags, d’un signalement ou de toute autre utilisation de la Fonction Communautaire, l’utilisateur ne doit pas publier les contenus suivants ni accomplir les actes suivants :\n・Contenus constituant une exploitation ou un abus sexuel d’enfants, ou représentant ou sollicitant un enfant à des fins sexuelles\n・Contenus sexuellement explicites\n・Contenus ou actes constituant une discrimination, une incitation à la haine, des menaces, du harcèlement, de l’intimidation ou une diffamation\n・Contenus ou actes portant atteinte à la vie privée d’autrui, par exemple la divulgation sans consentement de son adresse, de ses coordonnées, d’identifiants ou d’autres informations personnelles\n・Contenus excessivement violents\n・Contenus ou actes encourageant ou incitant à l’automutilation, au suicide, à des actes dangereux ou à d’autres actes illicites ou préjudiciables\n・Contenus ou actes constituant du spam, une fraude, une usurpation d’identité, ou de la publicité ou du démarchage sans rapport avec l’œuvre\nLe développeur peut, conformément à l’article 12, paragraphe 5, masquer, supprimer ou suspendre la publication d’œuvres, de tags ou d’autres contenus relevant, ou susceptibles de relever, de l’un des cas ci-dessus, ou prendre toute autre mesure nécessaire.';
 
   @override
   String get licenseTermsArt4Title => 'Article 4 (Droits sur le contenu créé)';

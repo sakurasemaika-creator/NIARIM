@@ -6970,7 +6970,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get progressDialogTipLabel => 'Consejo';
 
   @override
-  String get legalLastUpdated => 'Última actualización: 7 de diciembre de 2026';
+  String get legalLastUpdated => 'Última actualización: 8 de diciembre de 2026';
 
   @override
   String get legalConsentTitle =>
@@ -7013,7 +7013,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get licenseTermsArt3Body =>
-      'Al utilizar la Aplicación, el usuario no podrá:\n・Realizar actos contrarios a la ley o al orden público\n・Vulnerar los derechos de autor, marcas u otros derechos de propiedad intelectual, el derecho a la propia imagen, la privacidad u otros derechos o intereses de la Aplicación, del desarrollador o de terceros\n・Descompilar, desensamblar, aplicar ingeniería inversa o realizar cualquier otro análisis de la Aplicación (salvo en los casos permitidos por la ley)\n・Modificar, duplicar o redistribuir la Aplicación sin autorización\n・Acceder sin autorización a la Aplicación o a la infraestructura que la sustenta, imponerle una carga excesiva o interferir de cualquier otro modo en su funcionamiento normal\n・Realizar cualquier otro acto que el desarrollador considere razonablemente inapropiado';
+      'Al utilizar la Aplicación, el usuario no podrá:\n・Realizar actos contrarios a la ley o al orden público\n・Vulnerar los derechos de autor, marcas u otros derechos de propiedad intelectual, el derecho a la propia imagen, la privacidad u otros derechos o intereses de la Aplicación, del desarrollador o de terceros\n・Descompilar, desensamblar, aplicar ingeniería inversa o realizar cualquier otro análisis de la Aplicación (salvo en los casos permitidos por la ley)\n・Modificar, duplicar o redistribuir la Aplicación sin autorización\n・Acceder sin autorización a la Aplicación o a la infraestructura que la sustenta, imponerle una carga excesiva o interferir de cualquier otro modo en su funcionamiento normal\n・Realizar cualquier otro acto que el desarrollador considere razonablemente inapropiado\n\nAl publicar en la Plaza de Obras, añadir etiquetas, denunciar contenido o utilizar de otro modo la Función Comunitaria, el usuario no podrá publicar los siguientes contenidos ni realizar los siguientes actos:\n・Contenido que constituya explotación o abuso sexual infantil, o que represente o solicite a un menor con fines sexuales\n・Contenido sexualmente explícito\n・Contenido o actos que constituyan discriminación, odio, amenazas, acoso, intimidación o difamación\n・Contenido o actos que vulneren la privacidad de otra persona, como divulgar sin su consentimiento su dirección, datos de contacto, identificadores u otra información personal\n・Contenido excesivamente violento\n・Contenido o actos que fomenten o inciten a la autolesión, el suicidio, actos peligrosos u otros actos ilícitos o dañinos\n・Contenido o actos que constituyan spam, fraude, suplantación de identidad, o publicidad o captación ajena al contenido de la obra\nEl desarrollador podrá, conforme al artículo 12, apartado 5, ocultar, eliminar o suspender la publicación de obras, etiquetas u otros contenidos que estén comprendidos, o puedan estarlo, en alguno de los supuestos anteriores, o adoptar otras medidas necesarias.';
 
   @override
   String get licenseTermsArt4Title =>

@@ -6863,7 +6863,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressDialogTipLabel => 'Tip';
 
   @override
-  String get legalLastUpdated => 'Last updated: December 7, 2026';
+  String get legalLastUpdated => 'Last updated: December 8, 2026';
 
   @override
   String get legalConsentTitle => 'Terms of Service and Privacy Policy';
@@ -6905,7 +6905,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get licenseTermsArt3Body =>
-      'When using the App, users must not engage in any of the following acts:\n・Acts that violate laws, regulations, or public order and morals\n・Acts that infringe the copyrights, trademark rights, or other intellectual property rights, portrait rights, privacy, or other rights or interests of the App, the developer, or third parties\n・Decompiling, disassembling, reverse engineering, or otherwise analyzing the App (except where permitted by law)\n・Unauthorized modification, duplication, or redistribution of the App\n・Unauthorized access to the App or the platform on which it is provided, imposing excessive load, or otherwise interfering with its normal operation\n・Any other act that the developer reasonably determines to be inappropriate';
+      'When using the App, users must not engage in any of the following acts:\n・Acts that violate laws, regulations, or public order and morals\n・Acts that infringe the copyrights, trademark rights, or other intellectual property rights, portrait rights, privacy, or other rights or interests of the App, the developer, or third parties\n・Decompiling, disassembling, reverse engineering, or otherwise analyzing the App (except where permitted by law)\n・Unauthorized modification, duplication, or redistribution of the App\n・Unauthorized access to the App or the platform on which it is provided, imposing excessive load, or otherwise interfering with its normal operation\n・Any other act that the developer reasonably determines to be inappropriate\n\nWhen posting to the Work Plaza, adding tags, reporting content, or otherwise using the Community Feature, users must not post the following content or engage in the following acts:\n・Content that constitutes child sexual exploitation or abuse, or that depicts or solicits a child in a sexual manner\n・Sexually explicit content\n・Content or acts that constitute discrimination, hatred, threats, harassment, bullying, or defamation\n・Content or acts that infringe another person’s privacy, such as disclosing their address, contact details, identifiers, or other personal information without their consent\n・Excessively violent content\n・Content or acts that encourage or solicit self-harm, suicide, dangerous acts, or other unlawful or harmful acts\n・Content or acts that constitute spam, fraud, impersonation, or advertising or solicitation unrelated to the work\nThe developer may, under Article 12, paragraph 5, hide, remove, suspend posting of, or take other necessary measures regarding posts, tags, or other content that falls, or may fall, under any of the above.';
 
   @override
   String get licenseTermsArt4Title => 'Article 4 (Rights to Created Content)';
