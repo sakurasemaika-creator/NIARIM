@@ -205,13 +205,30 @@ void main() {
           ),
         );
         expect(cards, findsWidgets);
-        // 横向きの低い画面（844x390）では、一覧の見える高さが141pxほどしか
-        // なく、最初のカード行の中心が見出し56＋余白8＋カード169.6の半分で
-        // 約149pxと、折り返しの少し下に来る。カードの上部は見えているが、
-        // 中心で押せるかをみる hitTestable() には掛からない。長押しの前に
-        // 見える所へ送り出す。
+        // 横向きの低い画面（844x390）では、カード（高さ169.6）が一覧の
+        // 見える高さ（約141px）より高い。中心で押す longPress は
+        // ensureVisible で送り出しても中心が一覧の下端・下の帯の下に残り、
+        // カードに届かない（#1160: 中心 Offset(149.6, 346.0) が当たらず、
+        // 選ぶ帯が出なかった）。中心に頼らず、カードと一覧の見える所の
+        // 重なりの中を長押しする。
         await tester.ensureVisible(cards.first);
-        await tester.longPress(cards.first);
+        await m.frames(2);
+        final cardRect = tester.getRect(cards.first);
+        final listScrollable = content(m);
+        expect(listScrollable, isNotNull, reason: 'no vertical list found');
+        final viewRect = globalRect(
+          listScrollable!.context.findRenderObject()! as RenderBox,
+        );
+        final visible = cardRect.intersect(viewRect);
+        expect(
+          visible.isEmpty,
+          isFalse,
+          reason:
+              'first card is not inside the visible list: $cardRect vs $viewRect',
+        );
+        final cardGesture = await tester.startGesture(visible.center);
+        await tester.pump(const Duration(milliseconds: 500));
+        await cardGesture.up();
         await m.frames(4);
         expect(find.byType(HomeSelectionToolbar), findsOneWidget);
         for (final p in outside(m, padding, cutout)) {

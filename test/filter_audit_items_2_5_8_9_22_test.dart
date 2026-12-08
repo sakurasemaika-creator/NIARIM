@@ -327,19 +327,27 @@ void main() {
     await settle(3);
     await tester.tap(find.text(l10n.filterPanelTitle).last);
     await settle(4);
-    final grid = find.byKey(const ValueKey('filter-tile-grid'));
-    final tile = find.descendant(
-      of: grid,
-      matching: find.text(l10n.filterNameGaussianBlur),
+    // 文字で押すと warnIfMissed: false のため外れても黙って進み、選ばれて
+    // いないまま適用を押す。適用ボタンは選んでいなくても押せて、_applyFilter
+    // は currentFilter == null で黙って戻るので、知らせは出ない。待つだけ
+    // では直らない（#1160: 7.2 秒待っても出なかった）。同じファイルの他の
+    // 試験と同じくカードのキーで押し、選ばれたことを状態で確かめてから進む。
+    await _tapFilterCard(
+      tester,
+      find.byKey(const ValueKey('filter-card-Filter0001')),
     );
-    await tester.scrollUntilVisible(
-      tile,
-      200,
-      scrollable: find.descendant(of: grid, matching: find.byType(Scrollable)),
+    final filterService = tester
+        .element(find.byType(FilterPanel))
+        .read<FilterService>();
+    for (var i = 0; i < 60; i++) {
+      if (filterService.currentFilter?.id == 'Filter0001') break;
+      await settle(1);
+    }
+    expect(
+      filterService.currentFilter?.id,
+      'Filter0001',
+      reason: 'the Gaussian blur card tap did not select the filter',
     );
-    await tester.ensureVisible(tile);
-    await tester.pump();
-    await tester.tap(tile, warnIfMissed: false);
     await settle(6);
     final apply = find.byKey(const ValueKey('filter-apply-button'));
     await tester.ensureVisible(apply);
