@@ -123,7 +123,12 @@ class PresetStrokeRow extends StatelessWidget {
     final rowActions = trailing;
     return ListTile(
       dense: true,
-      contentPadding: EdgeInsetsDirectional.fromSTEB(6, docked ? 0 : 1, 6, docked ? 0 : 1),
+      contentPadding: EdgeInsetsDirectional.fromSTEB(
+        6,
+        docked ? 0 : 1,
+        6,
+        docked ? 0 : 1,
+      ),
       selected: selected,
       title: Padding(
         // Shift names slightly higher and separate all three asset samples.
