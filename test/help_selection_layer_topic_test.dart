@@ -20,6 +20,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+      expect(l10n.helpSelectionLayerDesc, isNot(contains('︙')));
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.controller!.text, isEmpty);
       // The entry alone, opened.
