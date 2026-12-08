@@ -50,6 +50,29 @@ void main() {
     }
   }
 
+  /// [finder] に合う部品が木から消えるまで進める。固定の時間だけ進めるの
+  /// ではなく、消えたことを確かめてから戻る（`app_toast_messenger_test.dart`
+  /// の `timeUntilGone` と同じ形）。閉じる動き（知らせは 400ms かけて
+  /// 薄くなる）の始まりが何フレーム遅れても、消えるまで待つので遅い CI
+  /// でも大丈夫。[timeout] までに消えなければ失敗させる。3秒は、知らせが
+  /// 時間切れで勝手に消える約 4.2 秒より短いので、「閉じる」が当たらな
+  /// かったのを時間切れでごまかさない。
+  Future<void> waitUntilGone(
+    WidgetTester tester,
+    Finder finder, {
+    Duration timeout = const Duration(seconds: 3),
+  }) async {
+    const step = Duration(milliseconds: 100);
+    var waited = Duration.zero;
+    while (finder.evaluate().isNotEmpty) {
+      if (waited >= timeout) {
+        fail('widget did not disappear within $timeout: $finder');
+      }
+      await tester.pump(step);
+      waited += step;
+    }
+  }
+
   Future<void> openCanvas(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -94,8 +117,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('閉じる'));
     // 「閉じる」で知らせは 400ms かけて薄くなってから木から外れる。
-    // 200ms しか進めないと、薄くなっている途中の知らせがまだ見つかる。
-    await tester.pump(const Duration(milliseconds: 500));
+    // 固定の 500ms だけ進めても、閉じる動きの始まりが1フレーム遅れると
+    // まだ見つかってしまう（#1130 shard 0）。消えたことを確かめるまで進める。
+    await waitUntilGone(tester, find.text(hint));
     await tester.pump();
     expect(find.text(hint), findsNothing);
     await tester.runAsync(

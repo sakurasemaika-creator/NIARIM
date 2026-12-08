@@ -51,6 +51,27 @@ void main() {
     }
   }
 
+  /// [finder] に合う部品が木から消えるまで進める。固定の時間だけ進めるの
+  /// ではなく、消えたことを確かめてから戻る（`app_toast_messenger_test.dart`
+  /// の `timeUntilGone` と同じ形）。閉じる動き（150ms）の始まりが何フレーム
+  /// 遅れても、消えるまで待つので遅い CI でも大丈夫。[timeout] までに
+  /// 消えなければ失敗させる。
+  Future<void> waitUntilGone(
+    WidgetTester tester,
+    Finder finder, {
+    Duration timeout = const Duration(seconds: 3),
+  }) async {
+    const step = Duration(milliseconds: 100);
+    var waited = Duration.zero;
+    while (finder.evaluate().isNotEmpty) {
+      if (waited >= timeout) {
+        fail('widget did not disappear within $timeout: $finder');
+      }
+      await tester.pump(step);
+      waited += step;
+    }
+  }
+
   Future<Rect> openCanvas(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -114,10 +135,11 @@ void main() {
     expect(find.text('テキスト入力'), findsOneWidget);
     expect(find.text('あいう'), findsOneWidget);
     // 「キャンセル」では閉じる。閉じる動き（150ms）が終わってから木から
-    // 外れるまで進める（200ms だけだと、閉じきった直後の1フレームが
-    // まだで、題が見つかってしまう）。
+    // 外れるまで進める。固定の 300ms だけ進めても、閉じる動きの始まりが
+    // 1フレーム遅れると題がまだ見つかってしまう（#1130 shard 1）。
+    // 消えたことを確かめるまで進める。
     await tester.tap(find.text('キャンセル'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await waitUntilGone(tester, find.text('テキスト入力'));
     await tester.pump();
     expect(find.text('テキスト入力'), findsNothing);
     expect(tester.takeException(), isNull);
