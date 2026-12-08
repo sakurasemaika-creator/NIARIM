@@ -1699,8 +1699,8 @@ class _FilterPanelState extends State<FilterPanel> {
                 trailing: ReorderableDragStartListener(
                   index: index,
                   child: SizedBox(
-                    width: 48,
-                    height: 48,
+                    width: dockedControlExtent(context),
+                    height: dockedControlExtent(context),
                     child: Icon(
                       Icons.drag_handle,
                       semanticLabel: l10n.filterReorder,
@@ -1930,6 +1930,11 @@ class _FilterPanelState extends State<FilterPanel> {
     bool collapsed, {
     bool withClose = true,
   }) {
+    final headerConstraints = dockedControlConstraints(
+      context,
+      desktop: 36,
+      touch: 44,
+    );
     return Row(
       children: [
         // Dismiss the uncommitted preview; the gallery itself stays visible.
@@ -1939,7 +1944,7 @@ class _FilterPanelState extends State<FilterPanel> {
           tooltip: l10n.filterBackToList,
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          constraints: headerConstraints,
           onPressed: _cancelPreview,
         ),
         Expanded(
@@ -1958,6 +1963,7 @@ class _FilterPanelState extends State<FilterPanel> {
           tooltip: l10n.shareCardExportMenu,
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
+          constraints: dockedControlConstraints(context),
           onPressed: () => SharedAssetCardService.exportSettings(
             context,
             kind: 'filter',
@@ -1977,7 +1983,7 @@ class _FilterPanelState extends State<FilterPanel> {
                 : l10n.filterPanelCollapse,
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            constraints: headerConstraints,
             onPressed: () => setState(() => _collapsed = !_collapsed),
           ),
         if (withClose) PanelCenterCloseBar(onClose: widget.onClose),
@@ -2392,7 +2398,7 @@ class _FilterPanelState extends State<FilterPanel> {
     FilterDef current,
   ) {
     final bulk = widget.bulkFrameIndices;
-    const compact = BoxConstraints.tightFor(width: 48, height: 48);
+    final compact = dockedControlConstraints(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
