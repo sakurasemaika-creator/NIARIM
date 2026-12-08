@@ -1432,7 +1432,6 @@ class _LayerPanelState extends State<LayerPanel> {
               extent: _controlExtent,
               child: Icon(Icons.more_vert, size: 18),
             ),
-            ),
           ),
         ),
         onTap: widget.onSelectSelectionLayer,
