@@ -1,6 +1,6 @@
 name: Plaza Tabs Capture
 
-# 紹介PV用の広場キャプチャ（7言語×（5タブ＋横画面の作品詳細＋縦画面モード）＝49枚）
+# 紹介PV用の広場キャプチャ（7言語×（5タブ＋横画面作品の詳細＋縦画面モード）＝49枚、全て720×1520）
 # を、実際のFlutterの広場画面から撮る（手動実行のみ。入力なし）。
 on:
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
       - name: Generate localizations
         run: flutter gen-l10n
 
-      - name: Capture every plaza tab, the landscape work detail and vertical mode in all seven languages
+      - name: Capture every plaza tab, the landscape-aspect work detail and vertical mode in all seven languages
         run: |
           flutter test test/visual/plaza_tabs_capture_test.dart --reporter expanded
 

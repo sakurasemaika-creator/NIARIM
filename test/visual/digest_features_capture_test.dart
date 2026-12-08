@@ -26,8 +26,9 @@
 // - ink: 墨溜まりフィルター（Filter0021）を五輪の線画に適用したキャンバス。
 // - mix: 白いキャンバスに黄色と青の円を重ね、油彩風混色で重なった部分が
 //   緑に混ざる様子。下地の絵は置かない。
-// - autofill: 出荷時プリセットの1パーツを線画レイヤーへ割り当て、レイヤー
-//   パネルの「自動塗り実行」で塗ったキャンバス。
+// - autofill: 出荷時プリセット「主人公」の髪・肌・トップスの3パーツを、
+//   部位ごとの線画レイヤーへ割り当て、レイヤーパネルの「自動塗り実行」で
+//   色を塗り分けたキャンバス（単色の下塗りではなく、塗り分けが見える）。
 // - filters: ガウスぼかし（Filter0001）を適用したキャンバス。
 // - tone: トーン（網点50%）を選び、白いキャンバスに大小の円形の面として
 //   貼った状態。下地の絵は置かない。
@@ -388,6 +389,16 @@ void main() {
     await loadAppFonts(tester);
     _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
+    // 部位ごとに色を塗り分ける（所有者の指示：単色塗りではなく、ちゃんと
+    // 色塗り分けされている状態で紹介する）。出荷時プリセット「主人公」の
+    // 髪・肌・トップスのベース色を使い、部位ごとの線画レイヤーへ割り当てる。
+    const regions = <({String partId, String fixture, int x, int y})>[
+      // 髪（茶）・肌（肌色）・トップス（青）。x/y は塗り分けの確認に使う
+      // 256×256 キャンバス上の各部位の中心付近。
+      (partId: 'p1_hair_base', fixture: 'lineartHair', x: 115, y: 45),
+      (partId: 'p1_skin_base', fixture: 'lineartSkin', x: 115, y: 140),
+      (partId: 'p1_top_base', fixture: 'lineartBody', x: 115, y: 195),
+    ];
     for (final language in _languages) {
       final h = await _pumpApp(tester, language, out);
       await h.createProject(
@@ -395,45 +406,59 @@ void main() {
         fixture: 'empty',
       );
       await h.goCanvas();
-      final preset = h.context.read<AutofillPresetService>().presets.first;
-      final part = preset.parts.first;
+      final preset = h.context.read<AutofillPresetService>().presets.firstWhere(
+        (p) => p.id == 'p1',
+      );
       await h.ps.setEnabledAutofillPresetIds(h.projectId, [preset.id]);
-      final lineart = h.ps.addLayer(
-        projectId: h.projectId,
-        sceneId: h.sceneId,
-        frameIndex: 0,
-        type: model.LayerType.autoFillLineart,
-        name: '${part.name}（線画）',
-        insertIndex: h.layers.length,
-      );
-      await h.seed(lineart.id, 'lineart');
-      h.ps.assignAutofillPart(
-        projectId: h.projectId,
-        sceneId: h.sceneId,
-        frameIndex: 0,
-        lineartLayerId: lineart.id,
-        partId: part.id,
-        lineartName: '${part.name}（線画）',
-        fillName: '${part.name}（自動塗り）',
-      );
+      // 上から髪・肌・服の順に重なるよう、髪から順に足す（レイヤーは
+      // 一覧の先頭が一番上。塗りレイヤーは線画のすぐ下に入る）。
+      final lineartIds = <String>[];
+      for (final region in regions) {
+        final part = preset.parts.firstWhere((p) => p.id == region.partId);
+        final lineart = h.ps.addLayer(
+          projectId: h.projectId,
+          sceneId: h.sceneId,
+          frameIndex: 0,
+          type: model.LayerType.autoFillLineart,
+          name: '${part.name}（線画）',
+          insertIndex: h.layers.length,
+        );
+        await h.seed(lineart.id, region.fixture);
+        h.ps.assignAutofillPart(
+          projectId: h.projectId,
+          sceneId: h.sceneId,
+          frameIndex: 0,
+          lineartLayerId: lineart.id,
+          partId: part.id,
+          lineartName: '${part.name}（線画）',
+          fillName: '${part.name}（自動塗り）',
+        );
+        lineartIds.add(lineart.id);
+      }
       await h.settle();
       final before = await h.art(null);
-      // レイヤーパネルの「自動塗り実行」で塗る（利用者と同じ操作）。
-      await h.layerMenu(lineart.id);
-      await h.tap(find.text(h.l10n.layerPanelMenuRunAutofill));
-      final repaint = find.text(h.l10n.layerPanelAutofillRepaintTitle);
-      final colorUpdate = find.text(h.l10n.layerPanelAutofillColorUpdateTitle);
-      if (repaint.evaluate().isNotEmpty) {
-        await h.tap(repaint);
-      } else {
-        await h.tap(colorUpdate);
+      // レイヤーパネルの「自動塗り実行」で部位ごとに塗る（利用者と同じ操作）。
+      for (final (index, lineartId) in lineartIds.indexed) {
+        await h.layerMenu(lineartId);
+        await h.tap(find.text(h.l10n.layerPanelMenuRunAutofill));
+        final repaint = find.text(h.l10n.layerPanelAutofillRepaintTitle);
+        final colorUpdate = find.text(
+          h.l10n.layerPanelAutofillColorUpdateTitle,
+        );
+        if (repaint.evaluate().isNotEmpty) {
+          await h.tap(repaint);
+        } else {
+          await h.tap(colorUpdate);
+        }
+        await h.tap(find.text(h.l10n.layerPanelExecuteButton));
+        await h.until(
+          () =>
+              h.layers.where((l) => l.type == model.LayerType.autoFill).length >
+              index,
+          '${language.slug} auto-fill creates output layer ${index + 1}',
+        );
+        await h.settle(8);
       }
-      await h.tap(find.text(h.l10n.layerPanelExecuteButton));
-      await h.until(
-        () => h.layers.any((l) => l.type == model.LayerType.autoFill),
-        '${language.slug} auto-fill must create an output layer',
-      );
-      await h.settle(8);
       await h.closeLayers();
       final after = await h.art(null);
       expect(
@@ -441,6 +466,27 @@ void main() {
         greaterThan(100),
         reason: '${language.slug} auto-fill paints the line art',
       );
+      // 部位ごとにプリセットの色で塗り分けられていること。
+      for (final region in regions) {
+        final part = preset.parts.firstWhere((p) => p.id == region.partId);
+        final offset = (region.y * 256 + region.x) * 4;
+        final pixel = Color.fromARGB(
+          after[offset + 3],
+          after[offset],
+          after[offset + 1],
+          after[offset + 2],
+        );
+        final expected = Color(part.color);
+        expect(
+          (pixel.r - expected.r).abs() +
+              (pixel.g - expected.g).abs() +
+              (pixel.b - expected.b).abs(),
+          lessThan(0.12),
+          reason:
+              '${language.slug} ${region.partId} is filled with its part '
+              'colour (got $pixel, want $expected)',
+        );
+      }
       await h.capture('${language.slug}-autofill.png');
       expect(tester.takeException(), isNull);
       debugPrint('DIGEST_CAPTURE ${language.slug}-autofill done');
@@ -1474,6 +1520,51 @@ Future<Uint8List> _fixture(
           const Color(0xff54359e),
         ]),
     );
+  } else if (kind == 'lineartHair' ||
+      kind == 'lineartSkin' ||
+      kind == 'lineartBody') {
+    // 自動塗りの色塗り分け用：キャラクターの部位ごとの輪郭だけの線画。
+    // 座標は全体の線画（'lineart'）と同じ。
+    final line = Paint()
+      ..color = const Color(0xff242739)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    if (kind == 'lineartHair') {
+      canvas.drawPath(
+        Path()
+          ..moveTo(55, 95)
+          ..quadraticBezierTo(48, 20, 115, 27)
+          ..quadraticBezierTo(186, 20, 178, 98)
+          ..lineTo(145, 66)
+          ..lineTo(114, 86)
+          ..lineTo(94, 63)
+          ..close(),
+        line,
+      );
+    } else if (kind == 'lineartSkin') {
+      canvas.drawOval(const Rect.fromLTWH(55, 33, 120, 120), line);
+      canvas.drawCircle(const Offset(91, 104), 4, Paint()..color = line.color);
+      canvas.drawCircle(const Offset(141, 104), 4, Paint()..color = line.color);
+      canvas.drawArc(
+        const Rect.fromLTWH(102, 111, 27, 22),
+        0.2,
+        2.7,
+        false,
+        line,
+      );
+    } else {
+      canvas.drawPath(
+        Path()
+          ..moveTo(64, 145)
+          ..lineTo(165, 145)
+          ..lineTo(194, 217)
+          ..quadraticBezierTo(115, 240, 35, 217)
+          ..close(),
+        line,
+      );
+    }
   } else if (kind != 'empty') {
     if (kind == 'analog') {
       canvas.drawColor(Colors.white, BlendMode.src);

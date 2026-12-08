@@ -22,6 +22,12 @@
 //   360×760 logical at 2x（720×1520）で撮る。
 // 合計49枚。
 //
+// 2026-12-08 修正（所有者の意図の確認）：「横画面」は端末を横向きにする
+// のではなく、端末は縦向きのまま、横に長い動画の作品の詳細画面を開いた
+// 状態のこと。detail も 360×760 logical at 2x（720×1520）で撮る。
+// vertical は概要欄・コメントの欄を開かず、動画が一番大きく、右側に
+// 操作の列が縦に積まれた通常表示で撮る（欄が閉じていることを assert）。
+//
 // 2026-12-08 追加（所有者の指示）：detail・vertical の再生欄が
 // 「YouTube動画が連携されていません」の空の領域になっていたため、
 // 見本作品にポスター絵を持たせて撮り直す。詳細・縦画面の再生欄は
@@ -104,8 +110,9 @@ void main() {
       'Plaza tab captures for the v7 introduction video\n'
       'Screen: 720x1520 PNG (360x760 logical at 2x), phone layout\n'
       'Tabs: new/ranking/following/search/bookmarks (communityTab0..4)\n'
-      'Plus detail (1520x720, landscape work detail, device rotated) and '
-      'vertical (720x1520, vertical mode) per language; 49 PNGs total\n'
+      'Plus detail (720x1520, landscape-aspect work detail on a portrait '
+      'device) and vertical (720x1520, vertical mode, panel closed) per '
+      'language; 49 PNGs total\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
       'Language prefs values: ja/en/ko/zh/zh_Hant/fr/es\n',
     );
@@ -224,9 +231,9 @@ void main() {
         await capture(tab.slug);
       }
 
-      // detail（横画面の作品詳細画面）：横画面の見本作品の詳細を、端末を
-      // 横向きにした大きさで撮る。PVでは横向きの端末フレームに全体を
-      // 収めて見せる。
+      // detail（横画面の作品詳細画面）：端末は縦向きのまま、横に長い
+      // 動画の見本作品の詳細画面を開いた状態で撮る（所有者の意図）。
+      // PVではほかの場面と同じ縦向きの端末フレームに全体を収める。
       final landscapeWorks = [
         for (final work in community.works)
           if (!work.isShort) work,
@@ -245,7 +252,11 @@ void main() {
         isNotEmpty,
         reason: '${language.slug} sample has portrait works',
       );
-      tester.view.physicalSize = const Size(1520, 720);
+      expect(
+        tester.view.physicalSize,
+        const Size(720, 1520),
+        reason: '${language.slug} detail keeps the device portrait',
+      );
       appRouter.go('/community/work/${landscapeWorks.first.id}');
       await tester.pumpAndSettle();
       expect(
@@ -258,12 +269,20 @@ void main() {
         findsOneWidget,
         reason: '${language.slug} detail shows the work poster',
       );
-      await capture('detail', size: '1520x720');
+      final detailPoster = tester.getRect(
+        find.byKey(const Key('plazaCapturePoster')),
+      );
+      expect(
+        detailPoster.width,
+        greaterThan(detailPoster.height),
+        reason: '${language.slug} detail video is wider than tall',
+      );
+      await capture('detail');
 
-      // vertical（縦画面モード）：縦画面の作品を全画面で送る画面。広場の
-      // 縦画面側で作品を押したときと同じ開き方（openCommunityVerticalMode）
-      // で、縦画面の見本作品の先頭から始める。
-      tester.view.physicalSize = const Size(720, 1520);
+      // vertical（縦画面モード）：広場の縦画面側で作品を押したときと
+      // 同じ開き方（openCommunityVerticalMode）で、縦画面の見本作品の
+      // 先頭から始める。概要欄・コメントの欄は開かず、動画が一番大きく
+      // 見え、右側に操作の列が縦に積まれた通常表示で撮る。
       appRouter.go('/community');
       await tester.pumpAndSettle();
       openCommunityVerticalMode(
@@ -281,6 +300,38 @@ void main() {
         find.byKey(const Key('plazaCapturePoster')),
         findsWidgets,
         reason: '${language.slug} vertical shows the work poster',
+      );
+      // 概要欄・コメントの欄が開いていないこと（開くと動画が小さくなる）。
+      expect(
+        find.byKey(const Key('communityShortsPanel-about')),
+        findsNothing,
+        reason: '${language.slug} vertical about panel is closed',
+      );
+      expect(
+        find.byKey(const Key('communityShortsPanel-comments')),
+        findsNothing,
+        reason: '${language.slug} vertical comments panel is closed',
+      );
+      // 動画の枠が縦長で、画面の高さいっぱいに近いこと（欄を閉じた
+      // ときの最大表示。360×760 では幅296・高さ約526 logical）。
+      final playerBox = tester.getRect(
+        find.byKey(const Key('communityShortsPlayerBox')),
+      );
+      expect(
+        playerBox.height,
+        greaterThan(playerBox.width),
+        reason: '${language.slug} vertical video box is taller than wide',
+      );
+      expect(
+        playerBox.height,
+        greaterThan(500),
+        reason: '${language.slug} vertical video is at its largest',
+      );
+      // 右側の操作の列（何本目かの表示が列の一番下にある）。
+      expect(
+        find.textContaining('1 / '),
+        findsOneWidget,
+        reason: '${language.slug} vertical shows the action rail',
       );
       await capture('vertical');
 
