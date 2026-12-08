@@ -153,7 +153,9 @@ class PresetStrokeRow extends StatelessWidget {
         tone: tone,
         stamp: stamp,
         color: color,
-        height: docked ? 24 : 30,
+        // The compact PC dock shows more presets per column without
+        // shrinking the phone's larger, touch-oriented preview.
+        height: docked ? 20 : 30,
       ),
 
       onTap: onTap,
