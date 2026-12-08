@@ -13038,7 +13038,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityReportAuthor => 'Report creator';
 
   @override
-  String get communityReportReason => "Reason for report (visible only to moderators). For a child-safety concern, start with [CSAE].";
+  String get communityReportReason =>
+      'Reason for report (visible only to moderators). For a child-safety concern, start with [CSAE].';
 
   @override
   String get communityReportSend => 'Send report';
