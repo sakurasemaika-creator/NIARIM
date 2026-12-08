@@ -337,6 +337,24 @@ class CommunityService extends ChangeNotifier {
   final Map<String, NiarimApiException?> _authorRepostErrors = {};
   final Set<String> _loadingAuthorReposts = {};
 
+  // A profile's public bookmark list is separate from the signed-in viewer's
+  // own bookmark state. It is populated by the author page and paged on demand.
+  final Map<String, List<String>> _authorBookmarkListIds = {};
+  final Map<String, String?> _authorBookmarkCursors = {};
+  final Map<String, NiarimApiException?> _authorBookmarkErrors = {};
+  final Set<String> _loadingAuthorBookmarks = {};
+  final Map<String, bool> _authorBookmarksPublic = {};
+
+  bool authorBookmarksPublicOf(String authorId) =>
+      _authorBookmarksPublic[authorId] == true;
+  bool hasLoadedAuthorBookmarks(String authorId) =>
+      isOwnAuthor(authorId) ? hasLoadedBookmarkPage : _authorBookmarkListIds.containsKey(authorId);
+  bool hasMoreAuthorBookmarks(String authorId) =>
+      isOwnAuthor(authorId) ? hasMoreBookmarks : _authorBookmarkCursors[authorId] != null;
+  bool isLoadingAuthorBookmarks(String authorId) =>
+      isOwnAuthor(authorId) ? isLoadingBookmarks : _loadingAuthorBookmarks.contains(authorId);
+  NiarimApiException? authorBookmarkPageError(String authorId) =>
+      isOwnAuthor(authorId) ? bookmarkPageError : _authorBookmarkErrors[authorId];
 
   bool get hasLoadedRepostPage => _repostListLoaded;
   bool get hasMoreReposts => _repostListLoaded && _repostCursor != null;
@@ -350,6 +368,110 @@ class CommunityService extends ChangeNotifier {
       isOwnAuthor(authorId) ? isLoadingReposts : _loadingAuthorReposts.contains(authorId);
   NiarimApiException? authorRepostPageError(String authorId) =>
       isOwnAuthor(authorId) ? repostPageError : _authorRepostErrors[authorId];
+
+  /// Refresh and page through another author's bookmark list. The backend
+  /// refuses the request unless the author explicitly made it public.
+  Future<bool> refreshAuthorBookmarks(String authorId) {
+    if (isOwnAuthor(authorId)) return refreshViewerBookmarks();
+    if (api == null || !authorBookmarksPublicOf(authorId)) {
+      return Future.value(false);
+    }
+    _authorBookmarkListIds.remove(authorId);
+    _authorBookmarkCursors.remove(authorId);
+    _authorBookmarkErrors.remove(authorId);
+    return _fetchAuthorBookmarkPage(authorId, first: true);
+  }
+
+  Future<bool> loadMoreAuthorBookmarks(String authorId) {
+    if (isOwnAuthor(authorId)) return loadMoreBookmarks();
+    if (api == null || !authorBookmarksPublicOf(authorId) ||
+        _loadingAuthorBookmarks.contains(authorId)) {
+      return Future.value(false);
+    }
+    if (!_authorBookmarkListIds.containsKey(authorId)) {
+      return _fetchAuthorBookmarkPage(authorId, first: true);
+    }
+    if (_authorBookmarkCursors[authorId] == null) return Future.value(false);
+    return _fetchAuthorBookmarkPage(authorId, first: false);
+  }
+
+  Future<bool> loadAllAuthorBookmarks(String authorId) async {
+    if (isOwnAuthor(authorId)) return loadAllBookmarks();
+    while (!_authorBookmarkListIds.containsKey(authorId) ||
+        _authorBookmarkCursors[authorId] != null) {
+      if (!await loadMoreAuthorBookmarks(authorId)) return false;
+    }
+    return true;
+  }
+
+  Future<bool> _fetchAuthorBookmarkPage(
+    String authorId, {
+    required bool first,
+  }) async {
+    final client = api;
+    if (client == null || !_loadingAuthorBookmarks.add(authorId)) return false;
+    final revision = _accountRevision;
+    final cursor = first ? null : _authorBookmarkCursors[authorId];
+    notifyListeners();
+    try {
+      final page = await client.bookmarksPage(authorId, cursor: cursor);
+      if (!_isCurrentAccount(revision)) return false;
+      final ids = <String>[];
+      for (final entry in page.works) {
+        final work = _plazaCopy(entry);
+        _upsert(work);
+        ids.add(work.id);
+      }
+      final listed = first
+          ? <String>{}
+          : (_authorBookmarkListIds[authorId] ?? const <String>[]).toSet();
+      _authorBookmarkListIds[authorId] = [
+        if (!first) ...(_authorBookmarkListIds[authorId] ?? const <String>[]),
+        for (final id in ids) if (listed.add(id)) id,
+      ];
+      _authorBookmarkCursors[authorId] = page.nextCursor;
+      if (page.bookmarksPublic != null) {
+        _authorBookmarksPublic[authorId] = page.bookmarksPublic!;
+      }
+      _authorBookmarkErrors.remove(authorId);
+      _pruneUnconfirmed();
+      return true;
+    } on NiarimApiException catch (error) {
+      if (_isCurrentAccount(revision)) _authorBookmarkErrors[authorId] = error;
+      return false;
+    } on Object catch (error) {
+      if (_isCurrentAccount(revision)) {
+        _authorBookmarkErrors[authorId] = _unreadablePage(error);
+      }
+      return false;
+    } finally {
+      _loadingAuthorBookmarks.remove(authorId);
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// Save the signed-in user's public/private bookmark-list preference.
+  Future<bool> setBookmarkVisibility(bool isPublic) async {
+    final client = api;
+    final me = _currentUserId;
+    if (client == null || me == null) return false;
+    final revision = _accountRevision;
+    try {
+      final response = await client.setBookmarkVisibility(isPublic);
+      if (!_isCurrentAccount(revision)) return false;
+      _authorBookmarksPublic[me] = response['bookmarksPublic'] == true;
+      notifyListeners();
+      return true;
+    } on NiarimApiException catch (error) {
+      if (!_isCurrentAccount(revision)) return false;
+      _lastError = error;
+      return false;
+    } on Object catch (error) {
+      if (!_isCurrentAccount(revision)) return false;
+      _lastError = _unreadablePage(error);
+      return false;
+    }
+  }
 
   List<CommunityWork> repostedWorksOf(String authorId) {
     if (isAuthorBlocked(authorId)) return const [];
@@ -1664,6 +1786,11 @@ class CommunityService extends ChangeNotifier {
     try {
       final page = await client.bookmarksPage(me, cursor: cursor);
       if (!current()) return false;
+      if (page.bookmarksPublic != null) {
+        _authorBookmarksPublic[me] = page.bookmarksPublic!;
+      } else {
+        _authorBookmarksPublic.putIfAbsent(me, () => false);
+      }
       final works = [for (final w in page.works) _plazaCopy(w)];
       for (final work in works) {
         _upsert(work);
@@ -1988,6 +2115,11 @@ class CommunityService extends ChangeNotifier {
       );
       if (!_isCurrentAccount(revision)) return false;
       _authorCursors[authorId] = page.nextCursor;
+      if (page.bookmarksPublic != null) {
+        _authorBookmarksPublic[authorId] = page.bookmarksPublic!;
+      } else {
+        _authorBookmarksPublic.putIfAbsent(authorId, () => false);
+      }
       final works = [for (final w in page.works) _plazaCopy(w)];
       for (final work in works) {
         _upsert(work);
@@ -2070,6 +2202,11 @@ class CommunityService extends ChangeNotifier {
     _authorRepostCursors.clear();
     _authorRepostErrors.clear();
     _loadingAuthorReposts.clear();
+    _authorBookmarkListIds.clear();
+    _authorBookmarkCursors.clear();
+    _authorBookmarkErrors.clear();
+    _loadingAuthorBookmarks.clear();
+    _authorBookmarksPublic.clear();
     _bookmarkListLoaded = false;
     _bookmarkListGeneration++;
     _bookmarkPageRequest = null;
@@ -3075,8 +3212,12 @@ class CommunityService extends ChangeNotifier {
 
   /// The signed-in viewer's bookmarks, newest first.
   List<CommunityWork> bookmarkedWorksOf(String authorId) {
-    if (!isOwnAuthor(authorId)) return const [];
-    final ids = _bookmarkedIds;
+    final isSelf = isOwnAuthor(authorId);
+    if (!isSelf && !authorBookmarksPublicOf(authorId)) return const [];
+    if (isAuthorBlocked(authorId)) return const [];
+    final ids = isSelf
+        ? _bookmarkedIds
+        : (_authorBookmarkListIds[authorId] ?? const <String>[]).toSet();
     // The viewer's own list follows their filters too; only their own
     // works stay when hidden.
     final list = _works
