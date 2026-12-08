@@ -388,6 +388,7 @@ void main() {
   for (final (name, size, language) in [
     ('narrow_1024x700', const Size(1024, 700), 'ja'),
     ('small_900x600', const Size(900, 600), 'ja'),
+    ('compact_760x600', const Size(760, 600), 'ja'),
     ('fr_1280x800', const Size(1280, 800), 'fr'),
   ]) {
     testWidgets('the PC timeline fits at $name', (tester) async {
@@ -398,6 +399,8 @@ void main() {
         find.byKey(const ValueKey('pcProgramMonitor')),
       );
       expect(monitor.width, greaterThanOrEqualTo(300));
+      expect(monitor.left, greaterThanOrEqualTo(0));
+      expect(monitor.right, lessThanOrEqualTo(size.width));
       expect(
         tester.getRect(find.byKey(const ValueKey('pcTimelineTracks'))).width,
         size.width,
