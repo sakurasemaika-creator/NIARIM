@@ -290,6 +290,14 @@ void main() {
     tester,
   ) async {
     await openTimeline(tester, size: const Size(1280, 800));
+    final trackScrollbar = tester.widget<Scrollbar>(
+      find.ancestor(
+        of: find.byKey(const ValueKey('timelineTrackRowsViewport')),
+        matching: find.byType(Scrollbar),
+      ),
+    );
+    expect(trackScrollbar.thumbVisibility, isTrue);
+    expect(trackScrollbar.interactive, isTrue);
     final tracks = find.byKey(const ValueKey('pcTimelineTracks'));
     final service = tester.element(tracks).read<ProjectService>();
     final projectId = service.projects.single.id;
