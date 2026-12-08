@@ -811,10 +811,17 @@ class _LayerPanelState extends State<LayerPanel> {
         builder: (context, limits) {
           // Short docks need the same scrollable area for the layer rows and
           // their controls. On a taller panel the controls can stay visible.
+          // The 「選択レイヤー」 row stays pinned above the list even when
+          // the controls scroll, so its height has to be counted here too:
+          // its name wraps instead of being cut, and in a narrow dock at
+          // large text it grows by one line per wrap (dock200 x2.0
+          // overflowed by 3/37/71px). Without it the pinned row alone can
+          // already be taller than the panel.
           final controlsHeight =
               (widget.dockedMode ? 150.0 : 190.0) +
               (_isSelectionMode ? 160.0 : 0) +
-              (_showSearch ? 72.0 : 0);
+              (_showSearch ? 72.0 : 0) +
+              _selectionLayerRowHeight(context, limits.maxWidth);
           final scrollControls = limits.maxHeight < controlsHeight;
           return Column(
             children: [
@@ -1316,6 +1323,38 @@ class _LayerPanelState extends State<LayerPanel> {
       ),
     );
     return widget.dockedMode ? panel : MenuSurface(child: panel);
+  }
+
+  /// Height of the pinned 「選択レイヤー」 row (plus its divider), or 0 when
+  /// the canvas does not show it. The row's name wraps instead of being cut
+  /// ([_selectionLayerRow]), so in a narrow dock at large text it grows by
+  /// one line (12px x text scale x [kHeadingLineHeight], 33.6px at x2.0)
+  /// per wrapped line. Measure it with the real name and width so the
+  /// [scrollControls] decision counts it; one spare line covers
+  /// [wordsText]'s keep-together chunks breaking a line earlier than a
+  /// plain [Text] would.
+  double _selectionLayerRowHeight(BuildContext context, double maxWidth) {
+    if (widget.onSelectSelectionLayer == null) return 0;
+    final scaler = MediaQuery.textScalerOf(context);
+    // Title slot: panel width minus the row's fixed parts (outer padding 8,
+    // ListTile padding 12, leading 40 + 16 + 24, title gap 6, trailing 40).
+    final titleWidth = (maxWidth - 146).clamp(0.0, double.infinity);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: AppLocalizations.of(context)!.layerPanelSelectionLayerName,
+        style: localizedHeadingStyle(
+          context,
+          const TextStyle(fontSize: 12, height: kHeadingLineHeight),
+        ),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    )..layout(maxWidth: titleWidth);
+    final lineHeight = scaler.scale(12) * kHeadingLineHeight;
+    final textHeight = painter.height + lineHeight;
+    // Dense ListTile: at least 48px tall, plus 4px padding above and below
+    // the text; the divider below the row adds 1px.
+    return math.max(48.0, textHeight + 8) + 1;
   }
 
   /// The 「選択レイヤー」 row: laid out as a layer row (the 40px slot of the
