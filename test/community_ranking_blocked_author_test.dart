@@ -620,9 +620,11 @@ void main() {
       expect(server.unblocked, isTrue);
       expect(find.byType(CommunityWorkDetailScreen), findsOneWidget);
       expect(readOnlyNote, findsNothing);
+      // The detail player deliberately does not intercept vertical page scrolling;
+      // mini-player behavior remains on the plaza preview, even after unblocking.
       expect(
         find.byKey(const Key('communityDetailSwipeToMini')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(button(Icons.bookmark_border), findsWidgets);
       expect(button(Icons.repeat), findsWidgets);
