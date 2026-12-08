@@ -91,11 +91,14 @@ const countryDbConfigured = process.env.NIARIM_REWARDED_AD_COUNTRY_DATA === "tru
 if (deployed.REWARDED_AD_COUNTRY_DB && !countryDbConfigured) {
   conflicts.push("REWARDED_AD_COUNTRY_DB");
 }
-if (deployed.REWARDED_AD_REPORTING_ENABLED === "true" && !process.env.NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN) {
+const admobReportCredentialConfigured =
+  Boolean(process.env.NIARIM_ADMOB_REPORT_OAUTH_PARAMETER_NAME) ||
+  Boolean(process.env.NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN);
+if (deployed.REWARDED_AD_REPORTING_ENABLED === "true" && !admobReportCredentialConfigured) {
   conflicts.push("REWARDED_AD_REPORTING_ENABLED");
 }
 if (deployed.REWARDED_AD_AUTO_RATES_ENABLED === "true" &&
-    (!process.env.NIARIM_ADMOB_REPORT_OAUTH_SECRET_ARN ||
+    (!admobReportCredentialConfigured ||
       !["true", "false"].includes(process.env.NIARIM_REWARDED_AD_AUTO_RATES))) {
   conflicts.push("REWARDED_AD_AUTO_RATES_ENABLED");
 }
