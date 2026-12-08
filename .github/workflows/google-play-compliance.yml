@@ -82,3 +82,52 @@ jobs:
           path: ${{ runner.temp }}/google-play-compliance/
           if-no-files-found: warn
           retention-days: 14
+
+
+  sdk-inventory:
+    name: Resolve Android release SDK inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out NIARIM
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+
+      - name: Resolve locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Record Flutter dependency graph
+        run: flutter pub deps --style=compact > "$RUNNER_TEMP/niarim-flutter-dependencies.txt"
+
+      - name: Resolve and record Android release runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/niarim-release-runtime-dependencies.txt"
+          grep -E 'com\\.google\\.android\\.gms:play-services-ads|com\\.google\\.firebase:firebase-messaging|com\\.google\\.firebase:firebase-installations|com\\.android\\.billingclient:billing' "$RUNNER_TEMP/niarim-release-runtime-dependencies.txt" || true
+
+      - name: Upload resolved SDK inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-release-sdk-inventory-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/niarim-flutter-dependencies.txt
+            ${{ runner.temp }}/niarim-release-runtime-dependencies.txt
+          if-no-files-found: error
+          retention-days: 30
