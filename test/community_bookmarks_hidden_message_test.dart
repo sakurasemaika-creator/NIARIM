@@ -57,8 +57,20 @@ void main() {
   testWidgets('no bookmarks: says there are none', (tester) async {
     final service = await open(tester);
     expect(service.bookmarkedIds, isEmpty);
-    await openBookmarksTab(tester);
     final l10n = lookupAppLocalizations(const Locale('ja'));
+    expect(
+      tester.widgetList<Tab>(find.byType(Tab)).map((tab) => tab.text).toList(),
+      [
+        l10n.communityAuthorTabWorks,
+        l10n.communityAuthorTabReposts,
+        l10n.communityAuthorTabBookmarks,
+      ],
+    );
+    await openBookmarksTab(tester);
+    expect(
+      find.byKey(const Key('communityBookmarkVisibilitySwitch')),
+      findsOneWidget,
+    );
     expect(find.text(l10n.communityBookmarksEmptyMessage), findsOneWidget);
     expect(find.text(l10n.communityBookmarksHiddenMessage), findsNothing);
   });
