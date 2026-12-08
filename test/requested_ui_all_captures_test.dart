@@ -189,11 +189,11 @@ void main() {
     final fullscreenButton = tester.getRect(
       find.byKey(const Key('timelinePreviewFullscreenButton')),
     );
-    // The fullscreen button (top-right) sits in a 48px corner box 4px from
-    // its corner. The frame count is no longer a preview badge: it sits at
+    // The fullscreen button (top-right) sits in a 48px corner box 2px from
+    // its corner (the visible circle is smaller, tucked into the corner). The frame count is no longer a preview badge: it sits at
     // the left end of the transport row below the preview, balancing the
     // loop switch so the play button is centred.
-    const corner = 4.0 + 24.0;
+    const corner = 2.0 + 24.0;
     expect(frameCounter.center.dy, greaterThan(viewport.bottom));
     final play = tester.getRect(
       find.byKey(const Key('timelinePlayPauseButton')),

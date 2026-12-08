@@ -670,15 +670,16 @@ void main() {
           findsOneWidget,
           reason: '$label touch target is reachable',
         );
-        // The corner control sits in a 48px box 4px from its corner.
+        // The corner control sits in a 48px box 2px from its corner
+        // (the visible circle is smaller and tucked into the corner).
         expect(
           rect.center.dy,
-          closeTo(band.top + 28, 1),
+          closeTo(band.top + 26, 1),
           reason: '$label header edge',
         );
         expect(
           rect.center.dx,
-          closeTo(band.right - 28, 1),
+          closeTo(band.right - 26, 1),
           reason: '$label right edge',
         );
       }
@@ -2625,7 +2626,7 @@ void main() {
           final band = tester.getRect(
             find.byKey(const Key('timelinePreviewArea')),
           );
-          expect(fullscreen.top, closeTo(band.top + 4, 1), reason: label);
+          expect(fullscreen.top, closeTo(band.top + 2, 1), reason: label);
           // フレーム数は再生の操作の列の一番左、ループ切替は右端で、
           // 左右が対になるので再生ボタンは列の真ん中に来る。
           final count = tester.getRect(

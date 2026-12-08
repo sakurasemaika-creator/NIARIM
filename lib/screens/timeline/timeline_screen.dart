@@ -4327,8 +4327,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ),
               if (!inFullscreen)
                 Positioned(
-                  right: edge,
-                  top: edge,
+                  // 見た目の円は枠の右上に寄っているので、枠自体も
+                  // 角へ寄せる（円の端が角から2pxになる）。
+                  right: kPreviewFullscreenInset,
+                  top: kPreviewFullscreenInset,
                   child: FirstUseTooltip(
                     tooltipKey: 'timeline_preview_fullscreen',
                     message: l10n.timelinePreviewFullscreenTip,

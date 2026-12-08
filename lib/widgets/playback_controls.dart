@@ -19,6 +19,14 @@ const double kPlaybackTransportHeight = 48;
 const double kPreviewCornerControlSize = 48;
 const double kPreviewCornerControlInset = 4;
 
+/// 全画面ボタンの見た目（円）の大きさと、角からの距離。押せる所は
+/// [kPreviewCornerControlSize] のまま残し、円だけ小さくして枠の右上に
+/// 寄せる（所有者の依頼、2026-12-08「全画面ボタンのサイズだけもう少し
+/// 小さくしてさらに右上の端に寄せてもらえますか？今ちょっとプレビューの
+/// 邪魔になってる気がするんです」）。
+const double kPreviewFullscreenVisualSize = 36;
+const double kPreviewFullscreenInset = 2;
+
 /// シークバー。線は欄の左右の端まで（外側の余白は呼ぶ側が決める）。
 class PlaybackSeekBar extends StatelessWidget {
   const PlaybackSeekBar({
@@ -206,8 +214,11 @@ class PlaybackTransportBar extends StatelessWidget {
   );
 }
 
-/// プレビューの右上の全画面ボタン。左下のフレーム数（[PreviewFrameCountBadge]）
-/// と同じ大きさの枠・同じ下地で、角から同じだけ離して置く。
+/// プレビューの右上の全画面ボタン。押せる所は他の角の操作と同じ
+/// [kPreviewCornerControlSize] の枠だが、見た目の円は
+/// [kPreviewFullscreenVisualSize] まで小さくして枠の右上に寄せるので、
+/// 絵の邪魔になりにくい。呼ぶ側は枠を角から [kPreviewFullscreenInset]
+/// だけ離して置く（円の端もその距離になる）。
 class PreviewFullscreenButton extends StatelessWidget {
   const PreviewFullscreenButton({
     super.key,
@@ -223,22 +234,41 @@ class PreviewFullscreenButton extends StatelessWidget {
     final colors = _cornerColors(context);
     return SizedBox.square(
       dimension: kPreviewCornerControlSize,
-      child: Center(
-        child: Material(
-          color: colors.surface,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: IconButton(
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(
-              width: kPreviewCornerControlSize,
-              height: kPreviewCornerControlSize,
+      child: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            right: 0,
+            child: SizedBox.square(
+              dimension: kPreviewFullscreenVisualSize,
+              child: Material(
+                color: colors.surface,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: Center(
+                  child: Icon(
+                    Icons.fullscreen,
+                    color: colors.foreground,
+                    size: 18,
+                  ),
+                ),
+              ),
             ),
-            icon: Icon(Icons.fullscreen, color: colors.foreground, size: 22),
-            tooltip: tooltip,
-            onPressed: onPressed,
           ),
-        ),
+          // 押せる所は枠全体。見た目の円より外側（左下寄り）も押せる。
+          Positioned.fill(
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(
+                width: kPreviewCornerControlSize,
+                height: kPreviewCornerControlSize,
+              ),
+              icon: const SizedBox.shrink(),
+              tooltip: tooltip,
+              onPressed: onPressed,
+            ),
+          ),
+        ],
       ),
     );
   }
