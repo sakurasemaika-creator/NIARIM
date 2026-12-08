@@ -659,7 +659,10 @@ export class NiarimBackendStack extends Stack {
     }));
     new events.Rule(this, "InquiryMailPollRule", {
       schedule: events.Schedule.rate(Duration.minutes(5)),
-      targets: [new targets.LambdaFunction(inquiryMailPollFunction, { retryAttempts: 0 })],
+      targets: [new targets.LambdaFunction(inquiryMailPollFunction, {
+        retryAttempts: 2,
+        maxEventAge: Duration.minutes(15),
+      })],
     });
 
     new CfnOutput(this, "ApiFunctionUrl", { value: functionUrl.url });
