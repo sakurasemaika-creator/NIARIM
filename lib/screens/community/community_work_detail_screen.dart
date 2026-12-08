@@ -895,32 +895,32 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             work.youtubeAgeRestricted
                 ? _ageRestrictedWatchButton(work, previewHeight)
                 : CommunityYoutubePlayer(
-                      key: ValueKey('communityDetailYoutube-${work.id}'),
-                      videoId: work.id,
-                      playing: false,
-                      detailPreviewHeight: previewHeight,
-                      handle: _playerHandle,
-                      validatePlayback: () async {
-                        final result = await context
-                            .read<CommunityService>()
-                            .playbackStatus(work.id);
-                        final status = result.status;
-                        if (mounted && widget.workId == work.id) {
-                          setState(() {
-                            if (status != CommunityPlaybackStatus.available) {
-                              _playbackStatus = status;
-                            }
-                            _ownerOnlyWork = _applyFreshPlayback(
-                              _ownerOnlyWork,
-                              result,
-                            );
-                          });
-                        }
-                        return mounted &&
-                            widget.workId == work.id &&
-                            status == CommunityPlaybackStatus.available;
-                      },
-                    )
+                    key: ValueKey('communityDetailYoutube-${work.id}'),
+                    videoId: work.id,
+                    playing: false,
+                    detailPreviewHeight: previewHeight,
+                    handle: _playerHandle,
+                    validatePlayback: () async {
+                      final result = await context
+                          .read<CommunityService>()
+                          .playbackStatus(work.id);
+                      final status = result.status;
+                      if (mounted && widget.workId == work.id) {
+                        setState(() {
+                          if (status != CommunityPlaybackStatus.available) {
+                            _playbackStatus = status;
+                          }
+                          _ownerOnlyWork = _applyFreshPlayback(
+                            _ownerOnlyWork,
+                            result,
+                          );
+                        });
+                      }
+                      return mounted &&
+                          widget.workId == work.id &&
+                          status == CommunityPlaybackStatus.available;
+                    },
+                  )
           else if (isOwner &&
               _playbackStatus != CommunityPlaybackStatus.checking &&
               _localVideoFile != null &&
@@ -929,19 +929,19 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             // 端末内の控えを再生する。控えが無い古い投稿は今まで通り
             // 状態の表示になる。
             SizedBox(
-                key: const Key('communityDetailLocalPlayer'),
-                height: previewHeight,
-                width: double.infinity,
-                child: CommunityLocalVideoPlayer(
-                  key: ValueKey('communityDetailLocal-${work.id}'),
-                  file: _localVideoFile!,
-                  playing: false,
-                  handle: _playerHandle,
-                  onFailed: () {
-                    if (mounted) setState(() => _localVideoFailed = true);
-                  },
-                ),
-              )
+              key: const Key('communityDetailLocalPlayer'),
+              height: previewHeight,
+              width: double.infinity,
+              child: CommunityLocalVideoPlayer(
+                key: ValueKey('communityDetailLocal-${work.id}'),
+                file: _localVideoFile!,
+                playing: false,
+                handle: _playerHandle,
+                onFailed: () {
+                  if (mounted) setState(() => _localVideoFailed = true);
+                },
+              ),
+            )
           else
             SizedBox(
               height: previewHeight,
