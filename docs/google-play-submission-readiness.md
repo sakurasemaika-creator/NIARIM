@@ -1,6 +1,6 @@
 # NIARIM Google Play submission readiness
 
-Last repository review: 2026-12-07
+Last repository review: 2026-12-08
 
 This checklist separates source-code evidence from actions that must be completed in Google Play Console or on a real Android device. A successful static scan is not a Google Play approval guarantee.
 
@@ -18,7 +18,7 @@ This checklist separates source-code evidence from actions that must be complete
 
 ## Automated scan status and finding triage
 
-The 2026-12-07 CI artifact was inspected: both pinned scanner processes completed; the report contains 0 Critical, 6 High and 3 Medium app-store-compliance findings, plus one INFO-only playcheck finding. Five High findings are source-level false positives; the genuine Data safety confirmation remains a Play Console task. NIARIM-specific release basics passed 27/27 in run 47783983121 (2026-12-07 08:50 UTC). The six additional checks verify source-level explanations for the heuristic findings. Follow-up source checks now validate the font catalogue, subscription cancellation path, auth-token storage boundary, exported intent filters, notification permission flow and observer-only accessibility finding. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
+The 2026-12-08 CI artifact was inspected (run 47999001817, commit 494ff4b0): both pinned scanner processes completed; the report contains 0 Critical, 6 High and 3 Medium app-store-compliance findings, plus one INFO-only playcheck finding. Five High findings are source-level false positives; the genuine Data safety confirmation remains a Play Console task. NIARIM-specific release basics passed 26/27: the one failure was the repository guard whose no-persistence premise predates the intentional secure-storage login session added on 2026-12-08. That guard was rewritten to verify the new boundary (session credential only in platform secure storage, never SharedPreferences, no persisted Google ID token); the compliance workflow re-runs automatically on the push landing the rewrite, and that artifact supersedes this paragraph. The 27/27 results from 2026-12-07 describe the pre-session code and are not evidence for the current tree. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
 
 ## Automated test evidence
 
@@ -66,9 +66,9 @@ A previous release-build attempt against the older fail-closed Gradle configurat
 ## Tests required on a Play test track
 
 - [ ] Sign in and sign out with a clean test account. Confirm optional sign-in is explained and reviewers can reach sign-in-only features.
-- [ ] Buy each Premium subscription using a Play license tester. Confirm entitlement appears only after server verification.
-- [ ] Restore purchases after reinstall and account switch. Confirm expired, refunded, revoked, and cancelled subscriptions do not grant access beyond their verified entitlement.
-- [ ] Cancel a subscription and confirm renewal stops while access continues only through the paid period.
+- [x] License-tester billing tests completed on 2026-12-05: monthly purchase and grant, cancellation and expiry, yearly purchase and grant, developer refund and revocation, with server-side purchase verification on in production.
+- [ ] Restore purchases after reinstall and account switch on the release candidate. Confirm expired, refunded, revoked, and cancelled subscriptions do not grant access beyond their verified entitlement.
+- [ ] On the release candidate, buy with the sign-in prompt shown when signed out, and cancel from inside the app; confirm renewal stops while access continues only through the paid period.
 - [ ] Complete account deletion from Settings and from the external URL. Verify posts, follows, bookmarks, reposts, opals, and notification tokens are erased as described, while only documented short-lived anti-abuse/completion records remain.
 - [ ] Exercise the consent form and privacy-options entry point in a region/account where UMP requires them. Confirm ads are not requested before `canRequestAds()` permits them.
 - [ ] Verify notifications, ads, YouTube upload/playback, font downloads, and support flows on release builds, not only debug builds.
@@ -76,7 +76,13 @@ A previous release-build attempt against the older fail-closed Gradle configurat
 
 ## Account-specific testing requirement
 
-For a **personal developer account created after 2023-11-13**, Google Play requires a closed test with at least 12 testers opted in continuously for the 14 days immediately before applying for production access. This is conditional on account type and creation date; verify those details in Play Console.
+For a **personal developer account created after 2023-11-13**, Google Play requires a closed test with at least 12 testers opted in continuously for the 14 days immediately before applying for production access. NIARIM's Play Console account is an organization account (MIRANIMA), so this requirement does not apply; confirm the account-type display in Play Console once before submission.
+
+## Submission-time state checks (2026-12-08)
+
+- [ ] Year-end campaign flag must be OFF during review so the reviewer sees the normal purchase flow (premium pages and purchase button visible). It is switched ON only after approval. Verify the flag state immediately before submitting.
+- [ ] YouTube OAuth verification (`youtube.force-ssl`) is still pending: until verified, the 100-user cap applies and API uploads can be locked private, so a reviewer testing posting may see a failure or a private video. Cover this in the reviewer notes and complete the demo-video submission.
+- [ ] Legal-consent gate version is still `2026-12-06` while the policy/terms wording changed on 2026-12-08. Decide whether to bump the version (re-asking existing users) before submission; until then the gate is not evidence of consent to the 2026-12-08 text.
 
 ## Official policy references
 
@@ -87,16 +93,16 @@ For a **personal developer account created after 2023-11-13**, Google Play requi
 
 ## Live verification still required
 
-The source repository confirms that the privacy and account-deletion pages are implemented and that Cloudflare has a configured worker/domain deployment. The live external pages have not yet been verified through a real public HTTP session in this workstream. Before submission, open both URLs in a clean browser session and test the Google sign-in, challenge cookie, request submission, status polling, and final completion screen.
+The public privacy page is live with the current wording (verified 2026-12-08 after the Cloudflare deployment of the session-persistence text; `/privacy/` and `/terms/` returned 200). The account-deletion page exists on the production branch with Google identity verification. What remains unverified is the full production deletion flow: before submission, open the deletion URL in a clean browser session with a disposable account and test Google sign-in, request submission, status polling, the final completion screen, and server-side erasure.
 
 ## Scope and sign-off
 
 The repository scanners and NIARIM-specific static checks can verify source declarations and known integration points. They cannot read Play Console forms, verify actual production network traffic, complete purchases with a live Play test account, or prove end-to-end deletion on a live account. Do not mark the release ready until the Play Console declarations and test-track items above are verified against the release candidate.
 
 
-## Updated source-level review (2026-12-07)
+## Updated source-level review (2026-12-08)
 
-The latest inspected scanner artifact is from run 47784206864 on commit 9132e9028228b8b85b710fdd962255964113431a. Both pinned scanners completed, NIARIM-specific checks passed 27/27, and the scanner read the manual review record as 0/7 attested. This is intentionally not marked release-ready because Play Console and real-device checks remain.
+The latest inspected scanner artifact is from run 47999001817 on commit 494ff4b0f1fba3d0902f2b59119fc45e2c486063. Both pinned scanners completed (0 Critical, 6 High, 3 Medium; playcheck INFO only), NIARIM-specific checks passed 26/27 with the one failure being the outdated no-persistence guard described above, and the scanner read the manual review record as 0/7 attested. This is intentionally not marked release-ready because Play Console and real-device checks remain. (The previous review of 2026-12-07, run 47784206864, 27/27, covered the pre-session code.)
 
 The exact false-positive reasoning and the Play Console / device-only items are recorded in [google-play-scan-triage.md](google-play-scan-triage.md). Do not interpret a successful static check as attestation of a live Play Console form, live billing transaction, public deletion endpoint, or physical-device behavior.
 
@@ -105,8 +111,8 @@ The exact false-positive reasoning and the Play Console / device-only items are 
 
 The repository now includes .app-review-readiness.json using the pinned scanner's documented schema. Its seven account/build-dependent checks remain marked todo, not falsely attested: demo account, live backend, reviewer notes, screenshots from the exact release build, real-device account deletion, live Data safety/runtime agreement, and reviewer-reachable IAP. The scan workflow copies this file into the scanner's isolated app root so future reports preserve these open items. The enforce flag remains false until those checks are genuinely completed.
 
-## Repository-only compliance work status (2026-12-07)
+## Repository-only compliance work status (2026-12-08)
 
-Repository-side Google Play preflight work is complete for the currently inspected source tree: the NIARIM-specific release-basics validator passed 27/27 in the successful Google Play compliance workflow on `dev_branch` (run 47784476260). The source-level scanner triage and six targeted guard checks are maintained in `docs/google-play-scan-triage.md` and `scripts/verify_google_play_release_basics.py`.
+Repository-side Google Play preflight documentation was brought back in line with the current tree on 2026-12-08 (login-session persistence, exported-only posting, organization-account testing rule, completed license-tester billing tests). The release-basics validator stood at 26/27 on commit 494ff4b0 because of the outdated guard premise; the guard rewrite and these document updates land together, and the compliance workflow re-runs automatically on that push — record that run's artifact here before citing a current-tree result. The source-level scanner triage and targeted guard checks are maintained in `docs/google-play-scan-triage.md` and `scripts/verify_google_play_release_basics.py`.
 
 This status is deliberately limited to source, automated checks, and repository documentation. It does not convert account-specific Play Console declarations or live release observations into code-complete claims. When repository code or SDK dependencies change, rerun the workflow and update the evidence against the new commit.

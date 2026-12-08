@@ -1,6 +1,6 @@
 # NIARIM Google Play Data safety inventory (preparation worksheet)
 
-Reviewed against the repository privacy policy and current Android/Flutter integrations: 2026-12-07.
+Reviewed against the repository privacy policy and current Android/Flutter integrations: 2026-12-08 (login-session persistence added the same day; see the session rows below).
 
 **Do not paste this worksheet as a completed Data safety declaration.** Google defines collection to include information sent off-device by app libraries/SDKs, even when it goes directly to a third party. Sharing has its own definition and exceptions. The developer must make the final declarations in Play Console and keep them consistent with actual runtime behavior and SDK versions.
 
@@ -15,6 +15,7 @@ The current `pubspec.lock` pins these Flutter packages:
 | `firebase_core` | 4.15.2 | Firebase initialization. |
 | `firebase_messaging` | 16.7.1 | Push delivery; Firebase Installations is a transitive dependency. |
 | `in_app_purchase` | 3.3.0 | Google Play Billing integration. |
+| `flutter_secure_storage` | 10.3.4 | Platform-protected on-device storage for the NIARIM login session (see below). |
 
 ### Google Mobile Ads SDK: automatic collection and sharing
 
@@ -48,7 +49,7 @@ Official source: https://firebase.google.com/docs/android/play-data-disclosure
 
 NIARIM already implements a versioned legal-consent gate in `lib/widgets/legal_consent.dart`:
 
-- The current Terms of Service / Privacy Policy version is `2026-12-06`.
+- The current Terms of Service / Privacy Policy version is `2026-12-06`. The policy/terms wording changed on 2026-12-08 (video-file handling, login-session persistence, bookmark wording revert) without a version bump, so the gate does not currently re-ask existing users for the 2026-12-08 wording. Whether to bump the version is a pending owner decision; do not treat the gate as evidence of consent to the 2026-12-08 text until that is decided.
 - The user must agree before Google sign-in, Work Plaza posting, or Premium purchase can continue.
 - The agreement version and UTC agreement timestamp are stored locally; when the version changes, the next protected action asks the user to agree again.
 - The dialog links directly to the Terms screen and the Privacy Policy screen.
@@ -63,8 +64,10 @@ Official source: https://developers.google.com/youtube/terms/developer-policies
 
 | Data / activity | Source and purpose described in NIARIM | Play Console review |
 |---|---|---|
-| Google account identifier, NIARIM User ID, email address | Google Sign-In is user-initiated for Work Plaza, Opals and Premium purchase verification. The backend uses the ID token to authenticate and associate the NIARIM ID; display name is not stored, and email is retained for moderation notices until account deletion. | Review under Personal info (email address and any account identifier that meets Google's definitions). The consent gate runs before sign-in. Check optional/required and deletion behavior. |
-| User-generated work metadata | Work Plaza stores YouTube video ID, title, statistics, publication date, tags and channel name/icon URL to show published works. | Review App activity and any other data types that apply to uploaded metadata. Actual drawing/project files are local unless a user explicitly exports/shares/uploads them. |
+| Google account identifier, NIARIM User ID, email address | Google Sign-In is user-initiated for Work Plaza, Opals and Premium purchase verification. The backend uses the ID token to authenticate and associate the NIARIM ID; display name is not stored on the server (it is kept on-device in secure storage as part of the login session, below), and email is retained for moderation notices until account deletion. | Review under Personal info (email address and any account identifier that meets Google's definitions). The consent gate runs before sign-in. Check optional/required and deletion behavior. |
+| Login session (device) | After Google sign-in, the app keeps the last account's Google account ID, email and display name plus the backend-issued NIARIM session token in platform secure storage (`flutter_secure_storage`) so login is restored on restart without an account chooser. Explicit logout clears it. The Google ID token itself is not persisted. | This is on-device storage of account identifiers and a credential. Judge explicitly whether it falls inside the email / user-ID declarations; it is not shared with third parties. Do not omit it from the review just because it stays on-device. |
+| Login session record (server) | The backend stores only the SHA-256 hash of the session token with issued / last-used / expiry timestamps (365 days from issue or renewal, extended with use). The token itself is not stored server-side. Logout revokes it; account deletion removes it. | Review with the account-identifier / security purposes in the current form. Encrypted in transit; deletion on logout and account deletion. |
+| User-generated work metadata | Posting accepts only videos exported inside NIARIM. The video file is sent to YouTube through the user's own Google account, never to NIARIM's server; Work Plaza stores YouTube video ID, title, statistics, publication date, tags and channel name/icon URL to show published works. | Review App activity and any other data types that apply to uploaded metadata. Actual drawing/project files are local unless a user explicitly exports/shares/uploads them. The app also remembers the on-device path of the exported video selected at post time (path string only, never sent to the server) so the owner can play their own scheduled/private works locally. |
 | Community interactions | Reports, blocks, follows, bookmarks, reposts, tags, moderation status and related counts are stored for Work Plaza functions and safety. | Review the appropriate App activity / Other info data types and purposes based on the current form definitions. |
 | Notification identifier | FCM automatically collects app version and Firebase user agent; Firebase Installations generates a per-installation FID. Separately, NIARIM sends the FCM registration token to its backend only after the user enables Work Plaza notifications. | Review Device or other IDs / App info and performance categories against Google's SDK form. Distinguish Google's FID/user agent from NIARIM's opt-in backend notification token. |
 | Purchase/subscription metadata | Backend stores product ID, SHA-256 hash of the Google Play purchase token, verification outcome and expiry; no card number is collected by NIARIM. | Review Purchase history / Financial info definitions. Do not declare payment-card details as collected by NIARIM unless the runtime actually receives them. |
@@ -96,13 +99,13 @@ The locked Flutter dependencies reviewed on 2026-12-07 include:
 
 Google's current Firebase Android disclosure lists app version and Firebase user agent for Cloud Messaging, and Firebase Installation ID plus Firebase user agent for Firebase Installations. The user agent can contain OS version, device name/model/brand/form factor, app installation source, and Firebase SDK names/versions. Google says the FID identifies an app installation, not uniquely a person or physical device, and the user agent is used internally without linkage to a user ID or device ID. These SDK disclosures are separate from the per-device FCM notification token, which NIARIM requests only after a signed-in user enables Work Plaza notifications. The main Android manifest explicitly sets FCM auto-init to false and disables Firebase Analytics collection; Firebase Analytics is not present in the current locked dependency graph.
 
-When a signed-in user turns notifications off, NIARIM sends an authenticated request to remove the server-side token immediately. On sign-out, NIARIM disables FCM auto-init and deletes the device-side FCM token; because the app no longer has the signed-in API credential, a server-side token record may remain until FCM reports it invalid on a later send or until its 180-day TTL expires. Account erasure removes the user's linked device token records as part of the server-side deletion process.
+When a signed-in user turns notifications off, NIARIM sends an authenticated request to remove the server-side token immediately. Login itself now persists across restarts through the NIARIM session described above; only an explicit logout ends it, which clears the on-device secure-storage session, revokes the server session record, disables FCM auto-init and deletes the device-side FCM token. A server-side notification-token record may remain until FCM reports it invalid on a later send or until its 180-day TTL expires. Account erasure removes the user's linked device token records and login sessions as part of the server-side deletion process.
 
 Google's SDK disclosures describe the latest release of each SDK. Verify the exact native Android SDK versions included in the release AAB before finalizing Play Console answers.
 
 ## Local-only data to distinguish from off-device collection
 
-NIARIM's drawing projects, frame data, local fonts/materials/brushes and ordinary editor settings are intended to remain on the device. Confirm no backup, crash, analytics, cloud-sync or telemetry path sends these data off-device in the release build. Do not mark locally stored data as collected merely because it exists on the device; Google's definition focuses on transmission off-device.
+NIARIM's drawing projects, frame data, local fonts/materials/brushes and ordinary editor settings are intended to remain on the device. Two on-device records deserve explicit classification rather than a blanket local-only label: the login-session identity/token in platform secure storage (account ID, email, display name, session token; cleared on logout) and the remembered exported-video file path for owner playback (path string only, never transmitted). Confirm no backup, crash, analytics, cloud-sync or telemetry path sends these data off-device in the release build. Do not mark locally stored data as collected merely because it exists on the device; Google's definition focuses on transmission off-device.
 
 ## Before completing the Play Console form
 
@@ -111,6 +114,7 @@ NIARIM's drawing projects, frame data, local fonts/materials/brushes and ordinar
 - [ ] Check all user-initiated YouTube upload, external share, contact form and font download flows.
 - [ ] Mark a data type optional only if every user can genuinely opt out or decline it without the primary functionality requiring it.
 - [ ] Reconcile collection, sharing, purposes, retention, encryption in transit and deletion answers with the actual release build.
+- [ ] Explicitly judge the login-session rows above (on-device identity/token in secure storage; server-side token hash and timestamps) against the email / user-ID declarations, and record the decision.
 - [ ] Reopen the form after any SDK or backend change that affects data collection.
 
 Official Google guidance:

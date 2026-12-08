@@ -190,16 +190,23 @@ def main() -> int:
               "Provide a discoverable self-service cancellation path and Play subscription-management link")
 
         google_auth = read(root / "lib/services/google_auth_service.dart")
-        auth_tokens_not_persisted = (
-            "SharedPreferences" not in google_auth
-            and "FlutterSecureStorage" not in google_auth
-            and "setString(" not in google_auth
+        # Since 2026-12-08 the auth service intentionally persists a NIARIM
+        # login session (last account identity + backend-issued session
+        # token) so login survives restarts. The boundary to guard is that
+        # this credential lives only in platform secure storage, never in
+        # plain SharedPreferences, and that the stored record carries the
+        # NIARIM session token rather than a Google OAuth token.
+        session_in_secure_storage = (
+            "FlutterSecureStorage" in google_auth
+            and "SharedPreferences" not in google_auth
+            and "'sessionToken': sessionToken" in google_auth
+            and "'idToken'" not in google_auth
         )
-        check(results, "Google OAuth tokens are not persisted by the auth service",
-              auth_tokens_not_persisted,
-              "Google ID/access tokens remain in the in-memory Google Sign-In account object"
-              if auth_tokens_not_persisted else
-              "Review token persistence and use platform-protected storage if persistence is required")
+        check(results, "Login session token is kept only in platform-protected storage",
+              session_in_secure_storage,
+              "NIARIM session identity/token persist only via flutter_secure_storage; no SharedPreferences credential write and no persisted Google ID token"
+              if session_in_secure_storage else
+              "Review session persistence: credentials must stay in platform secure storage, never plain SharedPreferences")
 
         activity = manifest.find(
             f"./application/activity[@{ANDROID_NS}name='.MainActivity']"
