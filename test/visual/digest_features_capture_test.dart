@@ -190,7 +190,10 @@ void main() {
       );
       // 複製した自作ブラシを長押しすると設定シートが開く（組み込みブラシは
       // 長押しで開かない）。
-      final tile = find.text(copy.name).first;
+      // `.first` を付けた finder は、評価時に要素が無いと空のリストでは
+      // なく「Bad state: No element」を投げるため、存在確認とスクロール
+      // には素の finder を使う。現れた後の操作では `.first` を付ける。
+      final tile = find.text(copy.name);
       if (tile.evaluate().isEmpty) {
         // 複製は一覧の末尾に追加される。ReorderableListView.builder は
         // 遅延生成なので、末尾のタイルはスクロールするまで作られない。
@@ -205,9 +208,9 @@ void main() {
             .first;
         await tester.scrollUntilVisible(tile, 84, scrollable: list);
       }
-      await tester.ensureVisible(tile);
+      await tester.ensureVisible(tile.first);
       await h.settle(2);
-      await tester.longPress(tile);
+      await tester.longPress(tile.first);
       await h.settle(6);
       expect(
         find.byType(BottomSheet),
@@ -469,7 +472,22 @@ void main() {
         reason: '${language.slug} tone tab shows the tone list',
       );
       // 網点50%を選ぶ。行のキーはトーンIDなので言語に寄らない。
+      // 一覧は ReorderableListView.builder（遅延生成）で、画面外の行は
+      // 作られない。ensureVisible だけでは現れないため、先に一覧を
+      // スクロールして行を作る（ブラシの複製タイルと同じ）。
       final row = find.byKey(const ValueKey('Tone0003'));
+      if (row.evaluate().isEmpty) {
+        final list = find
+            .descendant(
+              of: find.byType(TonePanel),
+              matching: find.descendant(
+                of: find.byType(ReorderableListView),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .first;
+        await tester.scrollUntilVisible(row, 84, scrollable: list);
+      }
       await tester.ensureVisible(row);
       await h.settle(2);
       await h.tap(row);
