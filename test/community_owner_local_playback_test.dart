@@ -177,7 +177,21 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      // 再生可否の確認は、覚えた動画ファイルの実在確認（実ファイルI/O）を
+      // 待つ。testWidgetsのFakeAsyncでは実I/Oの完了が届かず、確認中の
+      // スピナー（無限アニメーション）が回り続けてpumpAndSettleが
+      // タイムアウトする。実時間で少し待ってI/Oを完了させ、pumpで
+      // その完了を取り込むのを、スピナーが消えるまで繰り返す。
+      for (var i = 0; i < 100; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty) {
+          break;
+        }
+      }
+      await tester.pump();
     }
 
     testWidgets('the poster plays the remembered file of a private work', (

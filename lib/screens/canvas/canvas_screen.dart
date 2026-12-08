@@ -5408,7 +5408,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       child: Text(
                         label,
                         maxLines: 1,
+                        // 上部バー（メニューの面）の文字色。本文の文字色
+                        // （labelSmallの既定）だと、本文とメニューで明暗が
+                        // 逆のテーマでは面とほぼ同色になり読めない。
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: PcWorkspaceColors.of(context).onChrome,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
