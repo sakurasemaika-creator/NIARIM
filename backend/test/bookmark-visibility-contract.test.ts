@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const source = readFileSync(
   resolve(__dirname, "../src/api/routes/bookmarks.ts"),
@@ -65,11 +65,24 @@ describe("bookmark visibility contract", () => {
   });
 });
 
-const { send, tryAuthenticate, authenticate, getUser } = vi.hoisted(() => ({
+const {
+  send,
+  tryAuthenticate,
+  authenticate,
+  getUser,
+  ownListPage,
+  blockedFromViewer,
+  readWorksById,
+  withAuthors,
+} = vi.hoisted(() => ({
   send: vi.fn(),
   tryAuthenticate: vi.fn(),
   authenticate: vi.fn(),
   getUser: vi.fn(),
+  ownListPage: vi.fn(),
+  blockedFromViewer: vi.fn(),
+  readWorksById: vi.fn(),
+  withAuthors: vi.fn(),
 }));
 
 vi.mock("../src/lib/dynamo", async (load) => ({
@@ -77,6 +90,22 @@ vi.mock("../src/lib/dynamo", async (load) => ({
   ddb: { send },
 }));
 vi.mock("../src/lib/auth", () => ({ tryAuthenticate, authenticate, getUser }));
+vi.mock("../src/lib/ownLists", async (load) => ({
+  ...(await load<typeof import("../src/lib/ownLists")>()),
+  ownListPage,
+}));
+vi.mock("../src/lib/blocks", async (load) => ({
+  ...(await load<typeof import("../src/lib/blocks")>()),
+  blockedFromViewer,
+}));
+vi.mock("../src/lib/plazaIndexes", async (load) => ({
+  ...(await load<typeof import("../src/lib/plazaIndexes")>()),
+  readWorksById,
+}));
+vi.mock("../src/lib/authorProfiles", async (load) => ({
+  ...(await load<typeof import("../src/lib/authorProfiles")>()),
+  withAuthors,
+}));
 
 import {
   getUserBookmarks,
@@ -84,7 +113,16 @@ import {
 } from "../src/api/routes/bookmarks";
 
 beforeEach(() => {
+  vi.stubEnv("TABLE_NAME", "test-table");
   vi.clearAllMocks();
+  ownListPage.mockResolvedValue({ page: [], nextCursor: null });
+  blockedFromViewer.mockResolvedValue(new Set());
+  readWorksById.mockResolvedValue(new Map());
+  withAuthors.mockImplementation(async (works: unknown[]) => works);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 it("keeps unset or private bookmark lists inaccessible to other viewers", async () => {
@@ -128,7 +166,43 @@ it("stops a public-list request if the owner switches to private while it is pag
   await expect(getUserBookmarks(event, "author")).rejects.toMatchObject({
     statusCode: 403,
   });
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(ownListPage).toHaveBeenCalledTimes(1);
+  expect(send).not.toHaveBeenCalled();
+});
+
+it("rechecks visibility after hydrating works and author metadata", async () => {
+  tryAuthenticate.mockResolvedValueOnce({ niarimUserId: "viewer" });
+  getUser.mockResolvedValueOnce({ bookmarksPublic: true })
+    .mockResolvedValueOnce({ bookmarksPublic: false });
+  ownListPage.mockResolvedValueOnce({
+    page: [{ workId: "saved-work", at: "2026-12-08T00:00:00.000Z" }],
+    nextCursor: null,
+  });
+  readWorksById.mockResolvedValueOnce(new Map([["saved-work", {
+    itemType: "WORK",
+    workId: "saved-work",
+    authorId: "creator",
+    title: "Private after request",
+    postedAt: "2026-12-01T00:00:00.000Z",
+    youtubeUrl: "https://www.youtube.com/watch?v=saved-work",
+    thumbnailUrl: "https://example.invalid/thumb.jpg",
+    bookmarkCount: 1,
+    repostCount: 0,
+    isShort: false,
+    isNiarimPublished: true,
+    moderationHidden: false,
+    youtubePrivacyStatus: "public",
+    tags: [],
+    lockedTags: [],
+  }]]));
+  const event = { headers: {} } as Parameters<typeof getUserBookmarks>[0];
+
+  await expect(getUserBookmarks(event, "author")).rejects.toMatchObject({
+    statusCode: 403,
+  });
+  expect(readWorksById).toHaveBeenCalledTimes(1);
+  expect(withAuthors).toHaveBeenCalledTimes(1);
+  expect(getUser).toHaveBeenCalledTimes(2);
 });
 
 it("lets another viewer read the bookmark list only after it is made public", async () => {
