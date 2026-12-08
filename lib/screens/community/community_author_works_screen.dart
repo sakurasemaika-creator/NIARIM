@@ -158,8 +158,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   void _syncTabController() {
     final service = context.read<CommunityService>();
     final isSelf = service.isOwnAuthor(widget.authorId);
-    final canViewBookmarks = isSelf || service.authorBookmarksPublicOf(widget.authorId);
-    final length = canViewBookmarks ? 3 : 2;
+    final length = isSelf ? 3 : 2;
     if (_tabController.length == length) return;
     final wasSelf = _tabController.length == 3;
     final oldIndex = _tabController.index;
@@ -280,36 +279,33 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     if (_refreshingBookmarks) return;
     final service = context.read<CommunityService>();
     if (!service.isBackendConnected ||
-        (!service.isOwnAuthor(widget.authorId) &&
-            !service.authorBookmarksPublicOf(widget.authorId))) {
+        !service.isOwnAuthor(widget.authorId)) {
       return;
     }
     _refreshingBookmarks = true;
     try {
-      // The pane sorts the whole list (by posting date or name), so it reads
-      // every page.
-      if (await service.refreshAuthorBookmarks(widget.authorId)) {
-        await service.loadAllAuthorBookmarks(widget.authorId);
+      // The saved list belongs only to the signed-in account.
+      if (await service.refreshViewerBookmarks()) {
+        await service.loadAllBookmarks();
       }
     } finally {
       _refreshingBookmarks = false;
     }
   }
 
-  /// Reads the rest of the viewer's bookmark list when the bookmarks pane is
+  /// Reads the signed-in user's saved works when their own bookmarks pane is
   /// shown (or Retry is pressed), page by page.
   Future<void> _readBookmarks() async {
     final service = context.read<CommunityService>();
     if (_readingBookmarks ||
         _refreshingBookmarks ||
         !service.isBackendConnected ||
-        (!service.isOwnAuthor(widget.authorId) &&
-            !service.authorBookmarksPublicOf(widget.authorId))) {
+        !service.isOwnAuthor(widget.authorId)) {
       return;
     }
     setState(() => _readingBookmarks = true);
     try {
-      await service.loadAllAuthorBookmarks(widget.authorId);
+      await service.loadAllBookmarks();
     } finally {
       if (mounted) setState(() => _readingBookmarks = false);
     }
@@ -320,11 +316,9 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     final service = context.read<CommunityService>();
     final isSelf = service.isOwnAuthor(widget.authorId);
     final repostsIndex = 1;
-    final canViewBookmarks = isSelf || service.authorBookmarksPublicOf(widget.authorId);
-    if (canViewBookmarks && _tabController.index == 2 &&
-        service.authorBookmarkPageError(widget.authorId) == null &&
-        (!service.hasLoadedAuthorBookmarks(widget.authorId) ||
-            service.hasMoreAuthorBookmarks(widget.authorId))) {
+    if (isSelf && _tabController.index == 2 &&
+        service.bookmarkPageError == null &&
+        (!service.hasLoadedBookmarkPage || service.hasMoreBookmarks)) {
       unawaited(_readBookmarks());
     } else if (_tabController.index == repostsIndex &&
         service.authorRepostPageError(widget.authorId) == null &&
@@ -426,8 +420,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     final followerCount = communityService.followerCountOf(widget.authorId);
     final followingCount = communityService.followingCountOf(widget.authorId);
     final bookmarkedIds = communityService.bookmarkedIds;
-    final canViewBookmarks =
-        isSelf || communityService.authorBookmarksPublicOf(widget.authorId);
+    final canViewBookmarks = isSelf;
     final savedWorks = communityService.bookmarkedWorksOf(widget.authorId);
     final bookmarkedWorks = side.apply(savedWorks);
     final repostedWorks = side.apply(communityService.repostedWorksOf(widget.authorId));
@@ -442,15 +435,15 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         ? communityService.authorRepostPageError(widget.authorId) : null;
     // The pane sorts the whole bookmark list, so it waits for every page.
     final bookmarksReading =
-        canViewBookmarks &&
+        isSelf &&
         communityService.isBackendConnected &&
-        communityService.authorBookmarkPageError(widget.authorId) == null &&
+        communityService.bookmarkPageError == null &&
         (_readingBookmarks ||
-            communityService.isLoadingAuthorBookmarks(widget.authorId) ||
-            !communityService.hasLoadedAuthorBookmarks(widget.authorId) ||
-            communityService.hasMoreAuthorBookmarks(widget.authorId));
-    final bookmarksError = canViewBookmarks && communityService.isBackendConnected
-        ? communityService.authorBookmarkPageError(widget.authorId)
+            communityService.isLoadingBookmarks ||
+            !communityService.hasLoadedBookmarkPage ||
+            communityService.hasMoreBookmarks);
+    final bookmarksError = isSelf && communityService.isBackendConnected
+        ? communityService.bookmarkPageError
         : null;
     // この側に無くても、もう一方の側に作品があればそちらへ切り替える道を出す。
     Widget otherSideButton() => CommunityOtherOrientationButton(
@@ -627,7 +620,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
           tabs: [
             Tab(text: l10n.communityAuthorTabWorks),
             Tab(text: l10n.communityAuthorTabReposts),
-            if (canViewBookmarks) Tab(text: l10n.communityAuthorTabBookmarks),
+            if (isSelf) Tab(text: l10n.communityAuthorTabBookmarks),
           ],
         ),
       ),
@@ -801,7 +794,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                             ),
                           ),
                         ),
-                  if (canViewBookmarks)
+                  if (isSelf)
                     CommunityTopEdgeRefresh(
                           key: const Key('communityAuthorBookmarksPullRefresh'),
                           controller: _bookmarksScroll,
@@ -812,25 +805,6 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                             physics: const AlwaysScrollableScrollPhysics(),
                             child: Column(
                               children: [
-                                if (isSelf)
-                                  SwitchListTile.adaptive(
-                                    key: const Key('communityBookmarkVisibilitySwitch'),
-                                    value: communityService.authorBookmarksPublicOf(widget.authorId),
-                                    onChanged: communityService.isBackendConnected &&
-                                            communityService.hasLoadedBookmarkVisibilityOf(widget.authorId)
-                                        ? (value) async {
-                                            await reportFailedCommunityEdit(
-                                              context,
-                                              communityService,
-                                              communityService.setBookmarkVisibility(value),
-                                            );
-                                            if (mounted) _syncTabController();
-                                          }
-                                        : null,
-                                    title: Text(l10n.communityBookmarksVisibilityLabel),
-                                    subtitle: Text(l10n.communityBookmarksVisibilityHelp),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                                  ),
                                 if (bookmarkedWorks.isEmpty &&
                                     !bookmarksReading &&
                                     bookmarksError == null)
