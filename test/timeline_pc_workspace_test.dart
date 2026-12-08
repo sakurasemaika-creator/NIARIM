@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/models/camera_keyframe.dart';
+import 'package:niarim/models/layer.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/canvas_screen.dart';
 import 'package:niarim/screens/home/home_screen.dart';
@@ -293,8 +294,17 @@ void main() {
     final service = tester.element(tracks).read<ProjectService>();
     final projectId = service.projects.single.id;
     final sceneId = service.scenesOf(projectId).single.id;
-    // Add a camera track beside the always-present end-card track so the
-    // compacted PC track viewport has real vertical overflow to scroll.
+    // Several shared layers plus the camera and end-card rows give the
+    // compacted PC track viewport real vertical overflow to scroll.
+    for (var i = 0; i < 4; i++) {
+      service.addLayer(
+        projectId: projectId,
+        sceneId: sceneId,
+        frameIndex: 0,
+        type: LayerType.common,
+        name: 'Shared ${i + 1}',
+      );
+    }
     service.addCameraKeyframe(
       projectId,
       sceneId,
