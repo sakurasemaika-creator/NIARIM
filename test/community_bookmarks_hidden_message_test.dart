@@ -66,12 +66,11 @@ void main() {
   }
 
   testWidgets(
-    "a private author's profile does not show the bookmarks tab to visitors",
+    "another author's profile never shows the signed-in user's bookmarks",
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final privateAuthor = 'N' + List.filled(32, 'b').join();
       final requests = <http.Request>[];
-      var bookmarkRequests = 0;
       final service = CommunityService(
         api: CommunityApi(
           NiarimApiClient(
@@ -82,7 +81,6 @@ void main() {
                 return http.Response(
                   jsonEncode({
                     'authorId': privateAuthor,
-                    'bookmarksPublic': false,
                     'works': [],
                     'nextCursor': null,
                   }),
@@ -97,21 +95,13 @@ void main() {
                   headers: {'content-type': 'application/json; charset=utf-8'},
                 );
               }
-              if (request.url.path == '/users/$privateAuthor/bookmarks') {
-                bookmarkRequests++;
-                return http.Response(
-                  jsonEncode({'error': 'private'}),
-                  403,
-                  headers: {'content-type': 'application/json; charset=utf-8'},
-                );
-              }
               return http.Response(
                 jsonEncode({'error': 'unexpected request'}),
                 404,
                 headers: {'content-type': 'application/json; charset=utf-8'},
               );
             }),
-            tokenProvider: () async => 'bookmark-visibility-token',
+            tokenProvider: () async => 'bookmark-owner-token',
             maxGetRetries: 0,
           ),
         ),
@@ -126,7 +116,6 @@ void main() {
       );
 
       final l10n = lookupAppLocalizations(const Locale('ja'));
-      expect(service.authorBookmarksPublicOf(privateAuthor), isFalse);
       expect(
         tester.widgetList<Tab>(find.byType(Tab)).map((tab) => tab.text).toList(),
         [
@@ -136,13 +125,16 @@ void main() {
       );
       expect(find.text(l10n.communityAuthorTabBookmarks), findsNothing);
       expect(
-        find.byKey(const Key('communityBookmarkVisibilitySwitch')),
-        findsNothing,
-      );
-      expect(bookmarkRequests, 0);
-      expect(
         requests.where((request) => request.url.path == '/users/$privateAuthor/works'),
         hasLength(1),
+      );
+      expect(
+        requests.where((request) => request.url.path == '/users/$privateAuthor/bookmarks'),
+        isEmpty,
+      );
+      expect(
+        requests.where((request) => request.url.path == '/me/bookmarks'),
+        isEmpty,
       );
     },
   );
@@ -160,19 +152,15 @@ void main() {
       ],
     );
     await openBookmarksTab(tester);
-    expect(
-      find.byKey(const Key('communityBookmarkVisibilitySwitch')),
-      findsOneWidget,
-    );
     expect(find.text(l10n.communityBookmarksEmptyMessage), findsOneWidget);
     expect(find.text(l10n.communityBookmarksHiddenMessage), findsNothing);
   });
 
-  testWidgets('bookmarks that are not loaded or public: explains why', (
+  testWidgets('bookmarks whose works cannot be displayed: explains why', (
     tester,
   ) async {
     final service = await open(tester);
-    // まだ読み込まれていない（または公開されていない）作品のブックマーク。
+    // まだ読み込まれていない、削除済み等の作品のブックマーク。
     // ブックマークは手元へすぐ反映する（接続先の無いビルドでは送信の完了を
     // 待たない）。
     const missing = 'work-not-loaded';
