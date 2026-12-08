@@ -88,41 +88,46 @@ void main() {
     child: SizedBox(width: 280, height: 160, child: child),
   );
 
-  testWidgets('PC dock stroke samples are compact while phone samples stay larger', (
-    tester,
-  ) async {
-    Widget row({required bool docked}) {
-      final sample = SizedBox(
-        width: 240,
-        child: PresetStrokeRow(
-          name: 'Test brush',
-          color: Colors.black,
-          selected: false,
-          onTap: () {},
-          stamp: Stamp(id: 'preview-size-test', name: 'Test brush'),
-        ),
-      );
-      return MaterialApp(
-        home: Scaffold(
-          body: docked
-              ? DockedPanelScope(child: rowBody(sample))
-              : rowBody(sample),
-        ),
-      );
-    }
+  testWidgets(
+    'PC dock stroke samples are compact while phone samples stay larger',
+    (tester) async {
+      Widget row({required bool docked}) {
+        final sample = SizedBox(
+          width: 240,
+          child: PresetStrokeRow(
+            name: 'Test brush',
+            color: Colors.black,
+            selected: false,
+            onTap: () {},
+            stamp: Stamp(id: 'preview-size-test', name: 'Test brush'),
+          ),
+        );
+        return MaterialApp(
+          home: Scaffold(
+            body: docked
+                ? DockedPanelScope(child: rowBody(sample))
+                : rowBody(sample),
+          ),
+        );
+      }
 
-    await tester.pumpWidget(row(docked: true));
-    expect(
-      tester.widget<StrokeSamplePreview>(find.byType(StrokeSamplePreview)).height,
-      20,
-    );
-    await tester.pumpWidget(row(docked: false));
-    expect(
-      tester.widget<StrokeSamplePreview>(find.byType(StrokeSamplePreview)).height,
-      30,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      await tester.pumpWidget(row(docked: true));
+      expect(
+        tester
+            .widget<StrokeSamplePreview>(find.byType(StrokeSamplePreview))
+            .height,
+        20,
+      );
+      await tester.pumpWidget(row(docked: false));
+      expect(
+        tester
+            .widget<StrokeSamplePreview>(find.byType(StrokeSamplePreview))
+            .height,
+        30,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('中国語の「三角形」はドック200px×文字2倍で切れず2行に折り返す', (tester) async {
     await loadAppFonts(tester);
