@@ -190,7 +190,7 @@ void main() {
       // whole.
       expect(calls, contains('GET /me/social'));
       expect(calls, isNot(contains('GET /users/me/reposts')));
-      expect(calls, isNot(contains('GET /users/me/bookmarks')));
+      expect(calls, isNot(contains('GET /me/bookmarks')));
       expect(calls, isNot(contains('GET /users/me/following')));
       expect(service.bookmarkedWorksForViewer, isEmpty);
       expect(await service.loadMoreBookmarks(), isTrue);

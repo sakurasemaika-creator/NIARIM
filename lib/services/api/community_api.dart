@@ -652,12 +652,11 @@ class CommunityApi {
     return ApiWorkPage.fromJson(json);
   }
 
-  /// One page of the signed-in account's bookmarks, newest bookmark first
-  /// (`GET /users/{id}/bookmarks`, owner only). A work hidden since comes
-  /// back as an unavailable placeholder so the page keeps its count.
-  Future<ApiWorkPage> bookmarksPage(String userId, {String? cursor}) async {
+  /// One page of the signed-in account's private bookmark list.
+  /// The server selects the user from the authenticated ID token.
+  Future<ApiWorkPage> myBookmarksPage({String? cursor}) async {
     final json = await _client.getJson(
-      '/users/${Uri.encodeComponent(userId)}/bookmarks',
+      '/me/bookmarks',
       authenticated: true,
       query: {'limit': '25', 'cursor': ?cursor},
     );

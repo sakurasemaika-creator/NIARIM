@@ -1,0 +1,48 @@
+name: Keep only main and dev_branch
+
+on:
+  push:
+    branches: [dev_branch]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: branch-policy-dev-branch
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Remove temporary branches
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete branches other than main and dev_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t branches < <(
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/branches?per_page=100" --jq '.[].name'
+          )
+          for branch in "${branches[@]}"; do
+            case "$branch" in
+              main|dev_branch)
+                continue
+                ;;
+            esac
+            echo "Removing temporary branch: $branch"
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/$branch"
+          done
+          mapfile -t remaining < <(
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/branches?per_page=100" --jq '.[].name'
+          )
+          printf 'Remaining branch: %s\n' "${remaining[@]}"
+          if [[ "${#remaining[@]}" -ne 2 ]] ||
+             [[ "${remaining[0]}" != "dev_branch" && "${remaining[1]}" != "dev_branch" ]] ||
+             [[ "${remaining[0]}" != "main" && "${remaining[1]}" != "main" ]]; then
+            echo "::error::Expected only main and dev_branch to remain."
+            exit 1
+          fi

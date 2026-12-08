@@ -28,10 +28,12 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     for (const p of ["daily", "weekly", "monthly", "yearly"]) {
       expect((await rankOf(`/ranking/${p}`, posted.workId)).periodBookmarkCount, p).toBe(2);
     }
-    // Only the owner of a bookmark list may read it.
-    expect((await fans[0].get(`/users/${fans[0].id}/bookmarks`)).json.works.map((w: any) => w.workId)).toContain(posted.workId);
-    expect([401, 403]).toContain((await fans[1].get(`/users/${fans[0].id}/bookmarks`)).status);
-    expect([401, 403]).toContain((await plaza.call("GET", `/users/${fans[0].id}/bookmarks`)).status);
+    // The authenticated account selects its own private list; a different
+    // account can only read its own list and cannot supply another user's ID.
+    expect((await fans[0].get("/me/bookmarks")).json.works.map((w: any) => w.workId)).toContain(posted.workId);
+    expect((await fans[1].get("/me/bookmarks")).json.works).toEqual([]);
+    expect((await plaza.call("GET", "/me/bookmarks")).status).toBe(401);
+    expect((await fans[1].get(`/users/${fans[0].id}/bookmarks`)).status).toBe(404);
     // Undo.
     expect((await fans[0].post(`/works/${posted.workId}/bookmark`)).json).toEqual({ bookmarked: false });
     expect((await rankOf("/ranking/all", posted.workId)).bookmarkCount).toBe(1);

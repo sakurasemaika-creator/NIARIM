@@ -54,7 +54,7 @@ import { createReport } from "./routes/reports";
 import { createBlock, deleteBlock, getMyBlocks } from "./routes/blocks";
 import {
   toggleBookmark,
-  getUserBookmarks,
+  getMyBookmarks,
 } from "./routes/bookmarks";
 import { getUserReposts, toggleRepost } from "./routes/reposts";
 import { getMySocialState } from "./routes/socialState";
@@ -155,7 +155,6 @@ const routes: Route[] = [
   route("PATCH", "/works/{id}/metadata", (e, p) => updateWorkMetadata(e, p.id)),
   route("GET", "/works/{id}/youtube-comments", (e, p) => getYoutubeComments(e, p.id)),
   route("GET", "/users/{id}/works", (e, p) => getAuthorWorks(e, p.id)),
-  route("GET", "/users/{id}/bookmarks", (e, p) => getUserBookmarks(e, p.id)),
   route("GET", "/users/{id}/social-counts", (e, p) => getSocialCounts(e, p.id)),
   route("GET", "/users/{id}/following", (e, p) => getFollowing(e, p.id)),
   route("GET", "/users/{id}/followers", (e, p) => getFollowers(e, p.id)),
@@ -165,6 +164,7 @@ const routes: Route[] = [
   // callers do not need to know or persist the generated NIARIM user id.
   route("GET", "/me/works", (e) => getMyWorks(e)),
   route("GET", "/me/social", (e) => getMySocialState(e)),
+  route("GET", "/me/bookmarks", (e) => getMyBookmarks(e)),
   route("GET", "/me/feed-changes", (e) => getMyFeedChanges(e)),
   route("POST", "/account-deletion/verify", (e) => verifyAccountDeletion(e)),
   route("POST", "/account-deletion/submit", (e) => startAccountDeletion(e)),

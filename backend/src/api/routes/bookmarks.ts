@@ -6,8 +6,8 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
-import { authenticate, tryAuthenticate } from "../../lib/auth";
-import { forbidden, notFound, ok } from "../../lib/response";
+import { authenticate } from "../../lib/auth";
+import { notFound, ok } from "../../lib/response";
 import { requestedPageSize } from "../../lib/pagination";
 import { ownListPage, recordedTime, type TimedList } from "../../lib/ownLists";
 import type { BookmarkItem, OwnListTimeKeyItem, WorkItem } from "../../lib/types";
@@ -229,43 +229,37 @@ export async function toggleBookmark(
 }
 
 /**
- * `GET /users/{id}/bookmarks?limit&cursor`: one page of the owner's
- * bookmarks, newest first. Only the bookmark owner can read their list.
- * Hidden works stay in the page as placeholders, so a page keeps its count.
+ * `GET /me/bookmarks?limit&cursor`: the authenticated owner's own saved
+ * works, newest bookmark first. The caller's identity comes only from the
+ * verified token; there is no API for reading another user's collection.
  *
- * The page is one Query of the newest time-ordered keys (ownLists.ts,
- * about 0.5 RCU whatever the number of bookmarks; every record, read and
- * sorted, until the backfill marks the keys ready), and only the page's
- * works are read. The cursor is the last bookmark of the previous page (its
- * time and work), so a bookmark added or removed between pages never
- * repeats or skips one that stayed.
+ * The time-ordered keys let each page read at most [limit] + 1 small records
+ * with one Query, independent of the collection's total size. Only those
+ * works and their distinct author profiles are then hydrated.
  */
-export async function getUserBookmarks(
-  event: APIGatewayProxyEventV2,
-  targetUserId: string,
-) {
-  const caller = await tryAuthenticate(
+export async function getMyBookmarks(event: APIGatewayProxyEventV2) {
+  const caller = await authenticate(
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
-  if (caller?.niarimUserId !== targetUserId) {
-    forbidden("本人のブックマーク一覧のみ取得できます");
-  }
+  const userId = caller.niarimUserId;
   const query = event.queryStringParameters ?? {};
   const limit = requestedPageSize(query.limit);
   const list: TimedList = {
-    scope: `bookmarks:${targetUserId}`, pk: `USER#${targetUserId}`,
+    scope: `bookmarks:${userId}`, pk: `USER#${userId}`,
     prefix: "BOOKMARK#", timePrefix: "BOOKMARK_TIME#", at: "bookmarkedAt",
   };
   const { page, nextCursor } = await ownListPage(list, query.cursor, limit);
-  if (page.length === 0) return ok({ userId: targetUserId, works: [], nextCursor });
+  if (page.length === 0) {
+    return ok({ userId, works: [], nextCursor });
+  }
 
   const blocked = await blockedFromViewer(event);
-  // Read as a list (readWorksById "list"): a work hidden before this read
-  // started is never shown, other fields can be a moment old.
-  const works = await readWorksById(page.map((entry) => entry.workId), { consistent: "list" });
-  // Bookmarks belong to this authenticated user. Preserve their order and
-  // count even if the work was deleted, privatized or tombstoned.
-  // Never return metadata for a hidden work.
+  // Read as a list: a work hidden before this read started is never shown.
+  const works = await readWorksById(page.map((entry) => entry.workId), {
+    consistent: "list",
+  });
+  // Preserve the saved-list order/count when a saved work was deleted,
+  // privatized, or blocked by this viewer, without leaking its metadata.
   const bookmarkWorks = page.map((entry) => {
     const raw = works.get(entry.workId);
     if (raw?.itemType === TABLE_ITEM_TYPE.Work &&
@@ -275,5 +269,9 @@ export async function getUserBookmarks(
     return toUnavailableWork(entry.workId);
   });
 
-  return ok({ userId: targetUserId, works: await withAuthors(bookmarkWorks), nextCursor });
+  return ok({
+    userId,
+    works: await withAuthors(bookmarkWorks),
+    nextCursor,
+  });
 }

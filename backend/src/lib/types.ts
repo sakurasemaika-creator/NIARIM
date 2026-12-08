@@ -238,6 +238,7 @@ export interface UserItem {
 
   followerCount: number; // 常時公開の集計値（22.5節）
   followingCount: number; // 常時公開の集計値（22.5節）
+  /** Whether this account's bookmark collection is visible on its profile. */
 
   // Moderation: works hidden by a moderator count as strikes. At the
   // configured threshold posting is suspended automatically ("auto"); a

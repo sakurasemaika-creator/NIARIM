@@ -337,7 +337,6 @@ class CommunityService extends ChangeNotifier {
   final Map<String, NiarimApiException?> _authorRepostErrors = {};
   final Set<String> _loadingAuthorReposts = {};
 
-
   bool get hasLoadedRepostPage => _repostListLoaded;
   bool get hasMoreReposts => _repostListLoaded && _repostCursor != null;
   bool get isLoadingReposts => _repostPageRequest != null;
@@ -1662,7 +1661,7 @@ class CommunityService extends ChangeNotifier {
     bool current() =>
         _isCurrentAccount(revision) && generation == _bookmarkListGeneration;
     try {
-      final page = await client.bookmarksPage(me, cursor: cursor);
+      final page = await client.myBookmarksPage(cursor: cursor);
       if (!current()) return false;
       final works = [for (final w in page.works) _plazaCopy(w)];
       for (final work in works) {
@@ -3073,22 +3072,22 @@ class CommunityService extends ChangeNotifier {
     return reposts;
   }
 
-  /// The signed-in viewer's bookmarks, newest first.
+  /// The signed-in viewer's own bookmarks, newest saved first. Other
+  /// users' bookmark relationships are never exposed by this service.
   List<CommunityWork> bookmarkedWorksOf(String authorId) {
-    if (!isOwnAuthor(authorId)) return const [];
-    final ids = _bookmarkedIds;
-    // The viewer's own list follows their filters too; only their own
-    // works stay when hidden.
-    final list = _works
-        .where(
-          (w) =>
-              ids.contains(w.id) &&
-              !isAuthorBlocked(w.authorId) &&
-              (w.isUnavailable || isOwnWork(w) || w.isNiarimPublished),
-        )
-        .toList();
-    list.sort((a, b) => b.postedAt.compareTo(a.postedAt));
-    return list;
+    if (!isOwnAuthor(authorId) || isAuthorBlocked(authorId)) return const [];
+    final ids = api == null
+        ? _bookmarkedIds.toList().reversed.toList()
+        : _bookmarkListIds;
+    final byId = {for (final work in _works) work.id: work};
+    return [
+      for (final id in ids)
+        if (_bookmarkedIds.contains(id))
+          if (byId[id] case final work?
+              when !isAuthorBlocked(work.authorId) &&
+                  (work.isUnavailable || isOwnWork(work) || work.isNiarimPublished))
+            work,
+    ];
   }
 
   /// 他のダミー作者同士の「誰が誰をフォローしているか」の表示確認用

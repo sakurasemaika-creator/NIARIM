@@ -8,37 +8,19 @@
 #   `assertCapacityWithinFreeTier()`のような合成時の検証で落ちる場合が
 #   あるため（DynamoDB Always Free枠の超過を、デプロイ前のこの段階で
 #   止める狙い）。AWS認証情報は不要。
-# - `deploy`ジョブ：**手動実行のみ**（workflow_dispatch）。AWSへ実際に
-#   デプロイする。
+# - `deploy`ジョブ：dev_branchへのpushで、CIが成功したときに自動デプロイする。
+#   PRの検証中・mainへのpushではデプロイしない。workflow_dispatchからの手動実行も可能。
 #
-# ## deployを使うために必要な事前準備（未実施）
+# ## AWS認証・設定
 #
-# デプロイにはAWSの認証情報が要る。長期のアクセスキーをSecretsへ置くのは
-# 避け、GitHub ActionsのOIDCでIAMロールを引き受ける方式にしてある。
-# 使う前に、ユーザー側で以下を用意すること：
+# GitHub Actions OIDCとIAMロール `NIARIM-GitHub-Deploy-dev` はAWS側で設定済み。
+# 信頼ポリシーはこのリポジトリのdev_branchだけを許可する。長期アクセスキーは使わない。
+# ロールARNは秘密情報ではないためワークフローに固定し、GOOGLE_CLIENT_IDと
+# YOUTUBE_API_KEYは既存のniarim-api Lambda環境から取得する（ログや成果物には出さない）。
+# 初回のCDK bootstrapも完了済みであることを前提にする。
 #
-# 1. AWSアカウントでGitHub ActionsをOIDCプロバイダーとして登録する
-#    （IAM → ID プロバイダ → プロバイダを追加 → OpenID Connect、
-#    プロバイダのURL `https://token.actions.githubusercontent.com`、
-#    対象者 `sts.amazonaws.com`）。
-# 2. このリポジトリからのみ引き受けられるIAMロールを作り、CDKデプロイに
-#    必要な権限（CloudFormation・IAM・Lambda・DynamoDB・EventBridge・
-#    Logs等）を付ける。信頼ポリシーの`sub`は
-#    `repo:sakurasemaika-creator@308185400/NIARIM@1309376423:ref:refs/heads/dev_branch`
-#    に厳密一致させること（2026-07-23作成リポジトリのimmutable OIDC sub形式）。
-#    audienceは `sts.amazonaws.com`。他のブランチや別リポジトリに許可を広げない。
-#    IAM作成時はGitHubの実際のOIDC sub形式と一致することを再確認する。
-# 3. そのロールのARNを、リポジトリのSecretsへ `AWS_DEPLOY_ROLE_ARN`
-#    として登録する。
-# 4. 同じくSecretsへ `GOOGLE_CLIENT_ID`・`YOUTUBE_API_KEY` を登録する。
-#    未登録時はデプロイジョブが失敗するようガードしている。
-#    FCMサービスアカウントJSONはCloudFormationテンプレートへの秘密鍵の
-#    埋め込みを避けるためここから渡さない。初回はプッシュ通知を無効に保ち、
-#    別途安全な秘密情報取得方式を実装するまで有効にしない。
-# 5. 初回のみ、ローカルから `npx cdk bootstrap` を1度実行しておく。
-#
-# 上記が未設定のうちは`deploy`ジョブは失敗する。`ci`ジョブは認証情報
-# 不要なので、準備前からそのまま機能する。
+# FCMサービスアカウントJSONはCloudFormationテンプレートへの秘密鍵の埋め込みを
+# 避けるためここから渡さない。プッシュ通知は別途安全な秘密情報取得方式を用いる。
 
 name: Backend CI
 
@@ -55,7 +37,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: "AWSへデプロイする（事前にSecrets・OIDCロールの設定が必要）"
+        description: "CI成功後にdev_branchのバックエンドをAWSへデプロイする"
         type: boolean
         default: false
       activate_opal_redemption:
@@ -143,12 +125,15 @@ jobs:
   deploy:
     name: AWSへデプロイ
     needs: [ci, plaza_e2e]
-    # 手動実行でdeploy=trueを選んだときだけ。E2Eも選んだ場合は、その成功後に進む。
+    # dev_branchへのpushはCI成功後に自動デプロイ。手動dispatchも選択可能。
+    # E2Eを明示的に実行した場合は、その成功後に進む。
     if: >-
       always() &&
-      github.event_name == 'workflow_dispatch' &&
-      inputs.deploy &&
       github.ref == 'refs/heads/dev_branch' &&
+      (
+        github.event_name == 'push' ||
+        (github.event_name == 'workflow_dispatch' && inputs.deploy)
+      ) &&
       needs.ci.result == 'success' &&
       (needs.plaza_e2e.result == 'success' || needs.plaza_e2e.result == 'skipped')
     runs-on: ubuntu-latest
@@ -174,7 +159,7 @@ jobs:
       - name: AWS認証（OIDC）
         uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
         with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: arn:aws:iam::368601349794:role/NIARIM-GitHub-Deploy-dev
           aws-region: ap-northeast-1
       - name: Validate exact AWS deployment target
         shell: bash
@@ -183,21 +168,6 @@ jobs:
           test "$(aws sts get-caller-identity --query Account --output text)" = "368601349794"
           test "${AWS_REGION:-}" = "ap-northeast-1"
           echo "Verified NIARIM development AWS account and Tokyo region."
-      - name: Validate required deployment settings
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "$GOOGLE_CLIENT_ID" ] || [ "$GOOGLE_CLIENT_ID" = "REPLACE_ME" ]; then
-            echo "::error::GOOGLE_CLIENT_ID is not configured."
-            exit 1
-          fi
-          if [ -z "$YOUTUBE_API_KEY" ] || [ "$YOUTUBE_API_KEY" = "REPLACE_ME" ]; then
-            echo "::error::YOUTUBE_API_KEY is not configured."
-            exit 1
-          fi
-        env:
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: Block unsafe CDK drift against live reward configuration
         shell: bash
         env:
@@ -237,8 +207,19 @@ jobs:
           fi
           if ! jq -e '.Variables | type == "object"' "$RUNNER_TEMP/niarim-live-config.json" >/dev/null; then
             echo "::error::The deploy role cannot read the live Lambda environment. Allow it lambda:GetFunctionConfiguration on niarim-api and niarim-reward-ad-revenue (backend/README.md, CI/CD), then run the deploy again."
+            exit 1
           fi
           jq '.Variables' "$RUNNER_TEMP/niarim-live-config.json" > "$RUNNER_TEMP/niarim-live-env.json"
+          # Reuse the already validated live application settings instead of
+          # duplicating them in GitHub Secrets. Never print the values.
+          for name in GOOGLE_CLIENT_ID YOUTUBE_API_KEY; do
+            value="$(jq -er --arg key "$name" '.[$key] | strings | select(length > 0)' "$RUNNER_TEMP/niarim-live-env.json" 2>/dev/null)" || value=""
+            if [[ -z "$value" || "$value" == "REPLACE_ME" ]]; then
+              echo "::error::$name is missing or invalid in the existing niarim-api Lambda environment."
+              exit 1
+            fi
+            printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV"
+          done
           if [[ -z "$NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN" && -z "$NIARIM_REWARDED_AD_COUNTRY_DATA" ]] && \
             jq -e '.REWARDED_AD_COUNTRY_DB == "/opt/country.mmdb"' "$RUNNER_TEMP/niarim-live-env.json" >/dev/null; then
             NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN="$(jq -r '.LayerArns[]? | select(test(":layer:niarim-reward-country-data:[0-9]+$"))' "$RUNNER_TEMP/niarim-live-config.json")"
@@ -295,9 +276,6 @@ jobs:
             -c googleClientId="$GOOGLE_CLIENT_ID" \
             -c youtubeApiKey="$YOUTUBE_API_KEY" \
             "${regional_args[@]}"
-        env:
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: Smoke test deployed public works API
         shell: bash
         run: |

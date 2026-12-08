@@ -167,7 +167,7 @@ void main() {
         var fetches = 0;
         final service = backend(
           MockClient((r) async {
-            if (r.url.path == '/users/fixture-owner/bookmarks') fetches++;
+            if (r.url.path == '/me/bookmarks') fetches++;
             return emptyLists(r);
           }),
         );
@@ -303,7 +303,7 @@ void main() {
       final started = Completer<void>();
       final service = backend(
         MockClient((r) async {
-          if (r.url.path == '/users/fixture-owner/bookmarks') {
+          if (r.url.path == '/me/bookmarks') {
             if (!started.isCompleted) started.complete();
             return held.future;
           }
@@ -346,7 +346,7 @@ void main() {
       var bookmarkRequests = 0;
       final service = backend(
         MockClient((r) async {
-          if (r.url.path == '/users/fixture-owner/bookmarks') {
+          if (r.url.path == '/me/bookmarks') {
             return ++bookmarkRequests == 1
                 ? http.Response('{"error":"unavailable"}', 503)
                 : http.Response('{"works":[],"nextCursor":null}', 200);
@@ -385,7 +385,7 @@ void main() {
           var requests = 0;
           final service = backend(
             MockClient((r) async {
-              if (r.url.path == '/users/fixture-owner/bookmarks') requests++;
+              if (r.url.path == '/me/bookmarks') requests++;
               return emptyLists(r);
             }),
           );

@@ -7,7 +7,7 @@ import { ok } from "../../lib/response";
  * `GET /me/social`: which works the signed-in account bookmarked and
  * reposted and which accounts it follows, as IDs only, so the app can mark
  * every card it shows without reading the works or the accounts. The lists
- * with names and works are read page by page from `/users/{id}/bookmarks`,
+ * with names and works are read page by page from `/me/bookmarks`,
  * `/reposts`, `/following` and `/followers`.
  *
  * The records are read strongly (three Queries under the account's own

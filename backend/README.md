@@ -19,6 +19,14 @@ Lambda `niarim-api`は`Active`、DynamoDB `niarim-table`と6つのGSIは
 作品広場の実APIを使用します。未指定のAPKはダミーデータのままです。
 機能の一般公開・認証済みE2E・全APIの実環境検証は未完了です。
 
+## Gitブランチ運用
+
+長期ブランチは **`main` と `dev_branch` の2本だけ**にする。`dev_branch`が
+既定の開発・統合先で、変更は一時ブランチからPRで取り込み、マージ後は
+一時ブランチを残さない。`.github/workflows/keep-only-main-and-dev-branch.yml`は
+`dev_branch`へのpushごとに動き、`main`・`dev_branch`以外のブランチを削除する。
+そのため、一時ブランチを使ったPRは、次の`dev_branch`更新より前にマージする。
+
 ## 技術スタック・採用理由
 
 - **AWS Lambda Function URL + DynamoDB**（API Gatewayは使わない、16章）
@@ -56,8 +64,10 @@ cd backend
 npm install
 
 # 初回bootstrapは既に東京リージョンで完了済み。再実行不要。
-# 通常はGitHub Actions > Backend CI を dev_branch で手動実行し、
-# 「AWSへデプロイする」を有効にする。GitHub OIDCとSecretsを使う。
+# backend/配下を変更したPRをdev_branchへマージすると、
+# GitHub ActionsのBackend CIが型チェック・テスト・cdk synthを実行し、
+# すべて成功した場合はOIDCで自動的にAWSへデプロイする。
+# 手動確認したい場合のみworkflow_dispatchを使う。
 # APIキーをコマンドライン・シェル履歴・Git履歴に直接書かないこと。
 # FCM秘密鍵JSONはCDKコンテキストに渡さず、安全な実行時取得方式が
 # 実装されるまでプッシュ通知を無効に保つ。
@@ -115,7 +125,7 @@ backend/
 | POST     | `/reports`                      | 9章                                                                                                                     | 必須                                             |
 | POST     | `/blocks`                       | 9章                                                                                                                     | 必須                                             |
 | POST     | `/works/{id}/bookmark`          | 8.5節                                                                                                                   | 必須                                             |
-| GET      | `/users/{id}/bookmarks`         | 8.5節・21.2節（ブックマークした新しい順に25件ずつ。次のページは`cursor`、下の「自分の一覧のページ送り」）               | 必須（本人のみ）                                 |
+| GET      | `/me/bookmarks`                 | 8.5節（認証中の本人のブックマークを新しい順に25件ずつ。次のページは`cursor`）                                      | 必須（本人のみ。User IDはトークンから決定）       |
 | POST     | `/works/{id}/repost`            | 8.5bis節                                                                                                                | 必須                                             |
 | POST     | `/users/{id}/follow`            | 22.5節                                                                                                                  | 必須                                             |
 | GET      | `/users/{id}/following`         | 22.5節（アカウントIDの順に25件ずつ。次のページは`cursor`）                                                              | 必須（本人のみ）                                 |
@@ -349,7 +359,7 @@ support@・contact@ に届いたメールを管理画面（`/admin/`）の「sup
    `cdk-hnb659fds-cfn-exec-role-368601349794-ap-northeast-1`のLambdaの許可に
    `arn:aws:lambda:ap-northeast-1:368601349794:function:niarim-inquiry-mail-poll`を足す（「未実装・既知の制約」の7）。
    この関数は`AWS::Lambda::EventInvokeConfig`を持たないので、版の付いたARN（`:*`）は要らない。
-   それからBackend CIを`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。
+   その後、backend/の変更を`dev_branch`へマージする。Backend CIが成功すると自動デプロイされる。
 5. **確かめる**：miranima-studio.com 以外の自分のアドレス（Gmailなど）から送る（miranima-studio.com から送ったメールは
    取り込まない）。
    - support@ へ直接、contact@ へ直接、support@ を宛先にして contact@ をCc、別の宛先にして contact@ をBccの4通。
@@ -454,7 +464,7 @@ YouTubeが非公開のため一時的に非表示」を出す（`deleted`は書�
 容量：GSIは足していない（GSI6に区画を1つ足しただけで、割り当ても変えていない）。毎分の読み取りは新着の索引
 （`GSI4`、作り直しの後は`GSI4Lean`。「作品広場の索引の作り直し」）の49作品（`GSI4`は作品の大きさで数RCU〜十数RCU、
 `GSI4Lean`は写す項目が少なく1 RCU前後。どちらも割り当てのバーストで足りる）と進み具合の1項目で、書くのは外す・戻すときと
-進み具合だけ。関数の名前は変えていないので、デプロイ用のロールの変更は要らない（デプロイはBackend CIの手動実行）。
+進み具合だけ。関数の名前は変えていないので、デプロイ用のロールの変更は要らない（dev_branchへ反映後、Backend CIが成功すると自動デプロイ）。
 
 ### YouTubeで削除された動画の作品を消す（2026-12-04）
 
@@ -604,7 +614,7 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
 - 割り当ての上限を引き上げたら（Googleの審査）、`YOUTUBE_DAILY_QUOTA_UNITS`と止まる所を同じ割合で上げる。
 - サーバーの呼び出しを足すときは、呼ぶ前に`takeYoutubeQuota`（人が待つ要求は`takeYoutubeQuotaOrPause`）を通す
   （`test/youtube-quota-budget-callers.test.ts`がsrc配下の呼び出しを走査する）。
-- 新しいLambda・表・GSI・IAM・SSM・`cdk.json`は無い。デプロイはBackend CIの手動実行。
+- 新しいLambda・表・GSI・IAM・SSM・`cdk.json`は無い。dev_branchへの反映後、Backend CIの成功により自動デプロイ。
 
 ## 未実装・既知の制約（デプロイ前に把握しておくべきこと）
 
@@ -657,15 +667,17 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
    1日窓の2段構えで、いずれも固定境界（スライディングウィンドウではない）。
    窓の境目では短時間に最大2倍まで通り得るが、1回のUpdateItemで判定できる
    ぶん安価という割り切り。
-7. **CI/CDはGitHub OIDCで稼働中**：
-   `.github/workflows/backend-ci.yml`の`ci`ジョブ（型チェック・テスト・
-   `cdk synth`）と手動`deploy`ジョブが成功済み。通常のpushでAWSへの
-   デプロイは行わない。再デプロイは`dev_branch`から明示的に手動実行する。
-   `deploy`ジョブは`cdk deploy`の前に本番のLambdaの環境変数を読み、
+7. **CI/CDはGitHub OIDCで自動稼働**：
+   `.github/workflows/backend-ci.yml`は、`dev_branch`へのバックエンド変更のpush
+   （PRマージを含む）で型チェック・テスト・`cdk synth`を実行し、成功した場合だけ
+   `deploy`ジョブでCDKデプロイを行う。PRの検証中と`main`へのpushではデプロイしない。
+   `workflow_dispatch`からの手動デプロイも可能。OIDCの信頼ポリシーは`dev_branch`だけを許可し、
+   AWSの長期アクセスキーは使わない。
+   `deploy`ジョブは`cdk deploy`の前に既存Lambdaの環境変数を読み、
    オパール・報酬の設定を`cdk.json`で上書きしないか確かめる
    （`scripts/assert-live-coin-config.mjs`）。フラグをオフからオンにするデプロイは、
    `backend/deploy-activations.json`にその名前を書く（「本番のフラグを入れる・戻す」）。読むのはデプロイ用のロール
-   （`AWS_DEPLOY_ROLE_ARN`）自身なので、そのロールに次の権限が要る
+   （`NIARIM-GitHub-Deploy-dev`）自身なので、そのロールに次の権限が要る
    （CDKのlookup roleは`kms:Decrypt`を禁じているので環境変数を読めない）：
 
    ```json
@@ -1214,8 +1226,8 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
 
 #### デプロイ
 
-ここに書いた変更は、GitHub Actions の **Backend CI** を `dev_branch` で手動実行し「AWSへデプロイする」を
-選んだときだけ本番に入る（pushでは入らない）。デプロイしてもSSMのパラメーターを作るまでは、管理APIは403、
+ここに書いた変更を `dev_branch` にマージすると、GitHub Actions の **Backend CI** が型チェック・テスト・
+`cdk synth`を行い、成功後に自動デプロイする。PRの検証中や`main`へのpushではデプロイしない。デプロイしてもSSMのパラメーターを作るまでは、管理APIは403、
 メールとAIは動かない（通報の保存・自動の一時非掲載・違反の回数と投稿の停止は動く）。
 判定ボットは、管理ページで判定用のトークンを作るまで403（`TRIAGE_BOT_DISABLED`）。
 
@@ -1261,7 +1273,7 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
 | `e1695d04`・`e48a8540`                                                                     | 作品広場の一覧の索引を、写す項目を絞った新しい索引へ移せるようにする（新しい索引を読み、まだ無ければ古い索引を読む）。`gsi2sk`の食い違いを直すスクリプト。2つ目は、毎日のYouTubeの確認が比べるキッズ向け・年齢制限の旗を新着の索引に写す（1つ目だけでは旗が読めず、外れた旗が残る。2つは一緒にデプロイする）                                                      | Lambdaのコード（`niarim-api`・`niarim-scheduled-release`）と`cdk.json`の`plazaIndexStage: 0`。段階0の表は今の本番と同じ（表・GSI・容量・IAMは変えない）。表を変えるのは「作品広場の索引の作り直し」の段階1〜9（別々のデプロイ） |
 | `9b4227c3`                                                                                 | 作品を開いたときの再生数の保存（`GET /works/{id}/playback-status`）を、数が変わったときと、同じ作品で前の保存から10分たったときだけにする。YouTubeが数を返したのに作品に数が無いときも書く。作品広場の早送りの試験で、作品を1回開くたびの書き込みが表1.94→1.19 WCU、段階0の4本のGSIはそれぞれ1.00→0.26 WCU                                                        | Lambdaのコードだけ（`niarim-api`）                                                                                                                                                                                              |
 | `448a2148`                                                                                 | 作品広場の一覧（新着・ランキング・検索・投稿者のページ・ブックマーク）は作品を結果的整合性で読み、外したばかりの作品（外す前に書く印`RECENT_HIDES#{時}`/`WORK#{id}`、TTLで約1日）だけを強整合性で読み直す。1ページの表の読み：新着22.9→11.7 RCU、ランキング（全期間）39.3→20.3、週間43.2→23.9、デイリー31.2→19.1                                                  | Lambdaのコード（`niarim-api`・`niarim-scheduled-release`・`AccountErasureFunction`）。印は`ttl`の付いた小さな新しい種類の項目で、表・GSI・容量・IAMは変えない                                                                   |
-| 自分の一覧のページ送り（`4894ed6b`の後。題「サーバーとアプリ：自分の一覧をページで返す」） | `GET /users/{id}/bookmarks`・`/reposts`・`/following`・`/followers`を25件ずつのページ（`limit`は1〜25、続きは`cursor`）にし、そのページの作品・アカウントだけを読む。アプリが作品のカードに付ける印のためのIDだけの`GET /me/social`を足す。アプリも同じコミットで次のページを読む作りにした（古いアプリは最初の25件しか出さない）。下の「自分の一覧のページ送り」 | Lambdaのコードだけ（`niarim-api`）。表・GSI・容量・IAM・`cdk.json`は変えない                                                                                                                                                    |
+| 自分の一覧のページ送り（`4894ed6b`の後。題「サーバーとアプリ：自分の一覧をページで返す」） | `GET /me/bookmarks`・`/reposts`・`/following`・`/followers`を25件ずつのページ（`limit`は1〜25、続きは`cursor`）にし、そのページの作品・アカウントだけを読む。ブックマーク一覧は認証トークンから本人のUser IDを決め、他人のIDを指定して取得するAPIは設けない。アプリが作品のカードに付ける印のためのIDだけの`GET /me/social`を足す。下の「自分の一覧のページ送り」 | Lambdaのコードだけ（`niarim-api`）。表・GSI・容量・IAM・`cdk.json`は変えない                                                                                                                                                    |
 
 上の表のコミットで、新しいLambda（`functionName`）・SSMのパラメーター・IAMは増えない。`cdk.json`は`plazaIndexStage: 0`が
 増えるだけ（段階0は今の本番の表をそのまま定義する）。これらのためにCDKの実行ロールへ権限を足す必要はない。
@@ -1321,8 +1333,8 @@ YouTubeで削除された動画の作品を消す（所有者の判断 2026-12-0
 
 ### 2. サーバーをデプロイする
 
-1. 最後に本番へデプロイしたコミットを確かめる。GitHub Actionsの **Backend CI** で「AWSへデプロイする」を有効にして
-   成功した最後の実行のコミット（以下`<前回>`）。
+1. 最後にデプロイが成功したコミットを確かめる。GitHub Actionsの **Backend CI** の
+   `deploy`ジョブが成功した最後の実行のコミット（以下`<前回>`）。
 2. その後に入ったサーバーの資源の変更を見る：
    `git diff <前回> origin/dev_branch -- backend/lib backend/bin backend/cdk.json`
    - `functionName:`が増えていれば、そのLambdaのARNをCDKの実行ロール
@@ -1333,8 +1345,8 @@ YouTubeで削除された動画の作品を消す（所有者の判断 2026-12-0
      足せない・消せないので、1段階ずつ別のデプロイにする）。`lib/plazaIndexLayout.ts`の段階の中身を変えたときも同じ。
    - 1の表のコミット・ランキングのミッション・所有者の判断の3つはどれにも当たらない（このうち`cdk.json`を変える
      のは、ランキングのミッションのフラグ1つと`plazaIndexStage: 0`だけ。`niarim-stats-sweep`は1つ目に当たる）。
-3. Backend CIを`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。`ci`ジョブ（型チェック・テスト・
-   `cdk synth`）が通ってから`deploy`ジョブが動く。`deploy`はまず本番のLambdaの環境変数を`cdk.json`と比べ
+3. この変更を単独コミットとして`dev_branch`へpushする。Backend CI（型チェック・テスト・
+   `cdk synth`）が成功すると`deploy`ジョブが自動で動く。`deploy`はまず現在のLambdaの環境変数を`cdk.json`と比べ
    （`scripts/assert-live-coin-config.mjs`）、食い違えば止まる。
    ランキングのミッションのフラグは`deploy-activations.json`にあるので、ログに
    `ACTIVATING (off -> on, listed in deploy-activations.json): CREATOR_RANKING_REWARDS_REVIEW_APPROVED`と出して通る
@@ -1617,7 +1629,7 @@ done > plaza-before.txt
 
 1. `backend/cdk.json`の`"plazaIndexStage": N−1`を`N`に変えるだけのコミットを`dev_branch`へpushする（ほかの変更と混ぜない）。
    コミットメッセージは「作品広場の索引の作り直し：段階Nへ進める（上の表のその段階の行）」とし、確かめた結果を書く。
-2. GitHub Actionsの **Backend CI** を`dev_branch`で手動実行し、「AWSへデプロイする」を有効にする。
+2. この段階だけの変更を`dev_branch`へpushする。Backend CIが成功すると自動デプロイされる。
 3. 確かめる（読み取りだけ）：
    - CloudFormationのスタックが`UPDATE_COMPLETE`（`UPDATE_ROLLBACK_COMPLETE`なら下の「失敗したとき」）。
    - DynamoDBのコンソールの`niarim-table`の「インデックス」（または`aws dynamodb describe-table --table-name niarim-table`）で、
@@ -1696,7 +1708,7 @@ done > plaza-before.txt
 ミッションの記録（`MISSION_ACTIVITY_V1`・`MISSION_NOTICE_DEDUPE_V1`、段の数で上限がある）・オパールの履歴
 （`COIN_HISTORY`、読むのは1回50件まで）。
 
-**自分の一覧のページ送り**（`GET /users/{id}/bookmarks`・`/reposts`・`/following`・`/followers`と`GET /me/social`、
+**自分の一覧のページ送り**（`GET /me/bookmarks`・`/reposts`・`/following`・`/followers`と`GET /me/social`、
 2026-12-04）：以前は前の3つが一覧を全部返し、作品・相手を1件ずつ強整合性で読んでいた（ブックマーク300件で1回約300 RCU、
 1 MBを超える分は黙って切れた）。今はどれも`limit`（1〜25、既定25。範囲の外は400 `INVALID_PAGE_SIZE`）と`cursor`
 （前のページの`nextCursor`。最後のページは`null`）で1ページずつ返す。

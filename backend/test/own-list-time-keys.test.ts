@@ -70,13 +70,13 @@ async function allPages(read: (cursor?: string) => Promise<{ ids: string[]; next
   }
 }
 const bookmarkPage = (limit: number) => async (cursor?: string) => {
-  const res = body(await routes.bookmarks.getUserBookmarks(
-    event({ limit: String(limit), ...(cursor ? { cursor } : {}) }), me));
+  const res = body(await routes.bookmarks.getMyBookmarks(
+    event({ limit: String(limit), ...(cursor ? { cursor } : {}) })));
   return { ids: res.works.map((w: { workId: string }) => w.workId) as string[], next: res.nextCursor as string | null };
 };
 const repostPage = (limit: number) => async (cursor?: string) => {
-  const res = body(await routes.reposts.getUserReposts(
-    event({ limit: String(limit), ...(cursor ? { cursor } : {}) }), me));
+  const requestEvent = event({ limit: String(limit), ...(cursor ? { cursor } : {}) });
+  const res = body(await routes.reposts.getUserReposts(requestEvent, me));
   return {
     ids: res.reposts.map((r: { work: { workId: string } }) => r.work.workId) as string[],
     next: res.nextCursor as string | null,
@@ -89,6 +89,13 @@ beforeEach(async () => {
   vi.setSystemTime(T0);
   fake.items.clear();
   fake.calls.length = 0;
+  // Public-list endpoints now verify the owner's visibility preference from
+  // USER#.../META before and after paging. This test reads the owner's own
+  // list, so the account record must exist in the fake table.
+  fake.put({
+    pk: `USER#${me}`, sk: "META", itemType: "USER", niarimUserId: me,
+    bookmarksPublic: false,
+  });
   for (let n = 0; n < 40; n++) putWork(id(n));
   routes = await freshLambda();
 });
@@ -291,7 +298,7 @@ describe("the list pages", () => {
       { pk: `USER#${me}`, sk: `BOOKMARK#${id(1)}`, at: "x".repeat(65) },
       { pk: `USER#${me}`, sk: `BOOKMARK#${id(1)}`, at: 5 },
     ]) {
-      await expect(routes.bookmarks.getUserBookmarks(event({ cursor: encodePageCursor(key, scope)! }), me))
+      await expect(routes.bookmarks.getMyBookmarks(event({ cursor: encodePageCursor(key, scope)! })))
         .rejects.toMatchObject({ statusCode: 400 });
     }
   });

@@ -156,9 +156,11 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('並び替え'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('リポスト数'));
+    // Ranking metric selectors now live beside the period chips. The
+    // popup menu is reserved for posted-date ordering.
+    await tester.tap(
+      find.byKey(const Key('communityRankingRepostsPill')),
+    );
     await tester.pumpAndSettle();
     expect(requests.last.url.path, '/ranking/reposts');
     expect(requests.last.url.queryParameters['ascending'], isNull);

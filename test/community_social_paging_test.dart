@@ -97,7 +97,7 @@ void main() {
     final service = _service(
       MockClient((request) async {
         final path = request.url.path;
-        if (path == '/users/self/bookmarks') {
+        if (path == '/me/bookmarks') {
           if (request.url.queryParameters['cursor'] == null) {
             return _reply({
               'works': [_work('a'), _work('b'), _work('c')],
@@ -188,7 +188,7 @@ void main() {
             'following': <Object>[],
           });
         }
-        if (path == '/users/fixture-owner/bookmarks') {
+        if (path == '/me/bookmarks') {
           final cursor = request.url.queryParameters['cursor'];
           if (cursor == null) {
             firstPages++;

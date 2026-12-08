@@ -101,7 +101,7 @@ describe.skipIf(!endpoint)("the account's own lists read only what a page needs 
   it("pages every list to its end, newest first, with nothing repeated or skipped", async () => {
     const newestWorks = [...works].reverse();
     const sortedAccounts = [...accounts].sort();
-    const bookmarks = await pages("bookmarks", `/users/${fan.id}/bookmarks`, true,
+    const bookmarks = await pages("bookmarks", `/me/bookmarks`, true,
       (json) => json.works.map((w: any) => w.workId));
     const reposts = await pages("reposts", `/users/${fan.id}/reposts`, false,
       (json) => json.reposts.map((r: any) => r.work.workId));
@@ -121,7 +121,7 @@ describe.skipIf(!endpoint)("the account's own lists read only what a page needs 
     // A page reads its records (60 records of about 250 bytes: 2 RCU
     // eventually consistent), its works (25 at 0.5 RCU), the recent-hide
     // marks and its authors (12 at 0.5 RCU), never the other pages' works;
-    // the bookmark list also reads the owner's account and blocks.
+    // the bookmark list also reads the viewer's block list.
     for (const page of bookmarks) expect(tableRead(page)).toBeLessThanOrEqual(26);
     for (const page of reposts) expect(tableRead(page)).toBeLessThanOrEqual(24);
     // A follow page is one Query of 26 records (the list of the account the
@@ -146,7 +146,7 @@ describe.skipIf(!endpoint)("the account's own lists read only what a page needs 
   }, TEST_TIMEOUT);
 
   it("a bookmark removed and another added between pages leaves the rest in place", async () => {
-    const first = await fan.get(`/users/${fan.id}/bookmarks?limit=10`);
+    const first = await fan.get(`/me/bookmarks?limit=10`);
     const shown: string[] = first.json.works.map((w: any) => w.workId);
     const onFirst = shown[3];
     const onSecond = [...works].reverse()[14];
@@ -155,7 +155,7 @@ describe.skipIf(!endpoint)("the account's own lists read only what a page needs 
     vi.setSystemTime(Date.now() + 3_600_000);
     expect((await fan.post(`/works/${onFirst}/bookmark`)).json.bookmarked).toBe(true);
     const second = await fan.get(
-      `/users/${fan.id}/bookmarks?limit=10&cursor=${encodeURIComponent(first.json.nextCursor)}`);
+      `/me/bookmarks?limit=10&cursor=${encodeURIComponent(first.json.nextCursor)}`);
     expect(second.json.works.map((w: any) => w.workId)).toEqual(
       [...works].reverse().slice(10, 21).filter((id) => id !== onSecond));
     const otherList = await plaza.call("GET",

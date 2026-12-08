@@ -524,7 +524,7 @@ void main() {
         if (error is! FormatException) throw error;
       },
     );
-    await reach(api.bookmarksPage('U'));
+    await reach(api.myBookmarksPage());
     await reach(api.socialState());
     await api.socialCounts('U');
     await reach(api.followingPage('U'));

@@ -13509,6 +13509,12 @@ abstract class AppLocalizations {
   /// **'リポスト'**
   String get communityAuthorTabReposts;
 
+  /// Whether the signed-in user chooses to show their bookmark list publicly.
+  String get communityBookmarksVisibilityLabel;
+
+  /// Explains that enabling the setting makes the bookmark list visible on the profile.
+  String get communityBookmarksVisibilityHelp;
+
   /// No description provided for @communityBookmarksHiddenMessage.
   ///
   /// In ja, this message translates to:
