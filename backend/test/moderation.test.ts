@@ -43,7 +43,7 @@ import {
   encodeReportId,
   moderationConfig,
 } from "../src/lib/moderation";
-import { notifyNewReport, reportMail, SUBJECT_PREFIX } from "../src/lib/moderationNotify";
+import { CHILD_SAFETY_MAIL_DAILY_CAP, CHILD_SAFETY_SUBJECT_PREFIX, notifyNewReport, reportMail, SUBJECT_PREFIX } from "../src/lib/moderationNotify";
 import { processNewReport, handler as workerHandler } from "../src/batch/moderationWorker";
 
 const fake = new FakeDynamo();
@@ -322,10 +322,25 @@ describe("strikes and posting suspension", () => {
 });
 
 describe("automatic temporary hiding", () => {
-  async function report(reporter: string, workId = workIds[0]) {
+  async function report(reporter: string, workId = workIds[0], reason = "不適切") {
     mocks.authenticate.mockResolvedValue({ niarimUserId: reporter });
-    return createReport({ headers: {}, body: JSON.stringify({ workId, reason: "不適切" }) } as never);
+    return createReport({ headers: {}, body: JSON.stringify({ workId, reason }) } as never);
   }
+
+  it("marks only reports with the explicit [CSAE] prefix as child-safety reports", async () => {
+    seedWork(workIds[0]);
+    seedWork(workIds[1]);
+    await report(reporters[0], workIds[0], "[CSAE] 児童への性的勧誘が疑われます");
+    await report(reporters[1], workIds[1], "児童安全：確認してください");
+    const reportItems = [...fake.items.values()].filter((item) => item.itemType === "REPORT");
+    expect(reportItems.find((item) => item.workId === workIds[0])).toMatchObject({
+      category: "child_safety",
+    });
+    expect(reportItems.find((item) => item.workId === workIds[1])?.category).toBeUndefined();
+    const queue = await call("GET", "/admin/reports", { query: { status: "pending" } });
+    expect(queue.body.reports.find((item: { workId: string }) => item.workId === workIds[0]).category)
+      .toBe("child_safety");
+  });
 
   it("hides a work once three distinct accounts have open reports on it", async () => {
     seedWork(workIds[0]);
@@ -375,6 +390,41 @@ describe("report mail", () => {
     expect(sent.every((subject) => subject.startsWith(SUBJECT_PREFIX))).toBe(true);
     expect(sent[2]).toBe(`${SUBJECT_PREFIX}多数の通報があります`);
     expect(await notifyNewReport("WORK#e", facts, config(), undefined, now)).toBe("disabled");
+  });
+
+  it("uses an independent urgent mail lane when the ordinary daily mail budget is exhausted", async () => {
+    const sent: { subject: string; text: string }[] = [];
+    const sender = vi.fn(async (mail: { subject: string; text: string }) => { sent.push(mail); return true; });
+    const now = Date.parse("2026-11-25T03:00:00.000Z");
+    const safetyFacts = { ...facts, category: "child_safety" as const };
+    const noOrdinaryBudget = { ...config(), mailDailyCap: 0 };
+
+    expect(await notifyNewReport("WORK#safety-a", safetyFacts, noOrdinaryBudget, sender, now)).toBe("sent");
+    expect(sent[0].subject.startsWith(CHILD_SAFETY_SUBJECT_PREFIX)).toBe(true);
+    expect(sent[0].text).toContain("通常の複数通報閾値を待たず");
+    expect(sent[0].text).not.toContain("10営業日以内");
+    expect(await notifyNewReport("WORK#safety-a", safetyFacts, noOrdinaryBudget, sender, now + 60_000)).toBe("throttled");
+    expect(await notifyNewReport("WORK#safety-b", safetyFacts, noOrdinaryBudget, sender, now + 60_000)).toBe("sent");
+    expect(sent).toHaveLength(2);
+  });
+
+  it("sends one dedicated overflow notice when the child-safety daily cap is reached", async () => {
+    const sent: { subject: string; text: string }[] = [];
+    const sender = vi.fn(async (mail: { subject: string; text: string }) => { sent.push(mail); return true; });
+    const now = Date.parse("2026-11-25T03:00:00.000Z");
+    fake.put({
+      itemType: "MODERATION_DAILY",
+      pk: "MODERATION_DAILY#20261125",
+      sk: "META",
+      childSafetyMailCount: CHILD_SAFETY_MAIL_DAILY_CAP,
+    });
+    const safetyFacts = { ...facts, category: "child_safety" as const };
+    const result = await notifyNewReport("WORK#safety-overflow-a", safetyFacts, config(), sender, now);
+    expect(result).toBe("child-safety-flood-notice");
+    expect(sent[0].subject).toContain("優先通知の上限に達しました");
+    expect(sent[0].text).toContain("管理画面の未対応通報を直ちに確認");
+    expect(await notifyNewReport("WORK#safety-overflow-b", safetyFacts, config(), sender, now + 1_000)).toBe("capped");
+    expect(sent).toHaveLength(1);
   });
 
   it("writes a Japanese body with the link, count and state, and no AI line", () => {
