@@ -1186,7 +1186,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                     },
                                     child: _RowActionTarget(
                                       extent: _controlExtent,
-                                      extent: _controlExtent,
+                                      child: Icon(Icons.more_vert, size: 18),
                                     ),
                                   ),
                                 ),
@@ -1210,7 +1210,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                           : null,
                                       child: _RowActionTarget(
                                         extent: _controlExtent,
-                                      extent: _controlExtent,
+                                        child: Icon(
                                           Icons.merge_type,
                                           size: 18,
                                           // 押せない印も、選んだ行（選択色の地）では
@@ -1246,7 +1246,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                           : null,
                                       child: _RowActionTarget(
                                         extent: _controlExtent,
-                                      extent: _controlExtent,
+                                        child: Icon(
                                           Icons.delete_outline,
                                           size: 18,
                                           color:
@@ -1271,7 +1271,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                   index: index,
                                   child: _RowActionTarget(
                                     extent: _controlExtent,
-                                      extent: _controlExtent,
+                                    child: Icon(Icons.drag_handle, size: 18),
                                   ),
                                 ),
                               ],
@@ -1430,7 +1430,8 @@ class _LayerPanelState extends State<LayerPanel> {
             onTap: () => _showSelectionLayerMenu(context),
             child: _RowActionTarget(
               extent: _controlExtent,
-                                      extent: _controlExtent,
+              child: Icon(Icons.more_vert, size: 18),
+            ),
             ),
           ),
         ),
