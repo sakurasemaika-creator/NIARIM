@@ -4,7 +4,9 @@ import 'package:niarim/screens/canvas/widgets/desktop_dock_content_viewport.dart
 import 'package:niarim/widgets/docked_panel_scope.dart';
 
 void main() {
-  testWidgets('docked palettes use compact desktop control density', (tester) async {
+  testWidgets('docked palettes use compact desktop control density', (
+    tester,
+  ) async {
     VisualDensity? density;
     ListTileThemeData? listTileTheme;
     await tester.pumpWidget(
