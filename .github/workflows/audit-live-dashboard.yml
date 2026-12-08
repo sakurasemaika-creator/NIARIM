@@ -24,7 +24,7 @@ on:
       - 'Implement Background Acclimation V2'
       - 'One-shot Background Acclimation V2'
       - 'Final HEAD Release Gate'
-    types: [requested, in_progress, completed]
+    types: [completed]
 
 permissions:
   actions: read
@@ -41,9 +41,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           ref: dev_branch
+          persist-credentials: false
       # GitHubのActions一覧APIはcompletedイベント直後だけ旧statusを返すことがある。
       # 数秒待ってから再取得し、完了済みRunを「実行中」に残さない。
       - name: Allow completed state to settle
