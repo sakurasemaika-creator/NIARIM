@@ -2,8 +2,8 @@ name: Irodori Flutter and Android app verification
 # Export-consent tests exercise the explicit confirmation gate without profile I/O.
 
 concurrency:
-  group: irodori-flutter-verify-${{ github.ref }}
-  cancel-in-progress: true
+  group: irodori-flutter-verify-${{ github.run_id }}
+  cancel-in-progress: false
 
 on:
   push:

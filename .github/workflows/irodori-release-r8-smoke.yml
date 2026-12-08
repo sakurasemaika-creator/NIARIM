@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: irodori-release-r8-smoke-${{ github.ref }}
-  cancel-in-progress: true
+  group: irodori-release-r8-smoke-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   release-smoke:
