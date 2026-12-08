@@ -14,6 +14,9 @@ import { epochSeconds, jstDay, type ModerationConfig } from "./moderation";
  * "多数の通報があります" mail instead. The counters are small TTL items.
  */
 export const SUBJECT_PREFIX = "[NIARIM通報]";
+export const CHILD_SAFETY_SUBJECT_PREFIX = "[NIARIM通報][児童安全・優先]";
+/** Separate safety lane: it does not consume the ordinary 30-mail daily budget. */
+export const CHILD_SAFETY_MAIL_DAILY_CAP = 100;
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 /**
  * Marks every mail this backend sends. The inquiry mailbox poller
@@ -32,6 +35,7 @@ const DAY_TTL_SECONDS = 3 * 24 * 3600;
 
 export interface ReportMailFacts {
   target: "work" | "account";
+  category?: "child_safety";
   reason: string;
   createdAt: string;
   workTitle?: string;
@@ -54,7 +58,8 @@ function oneLine(text: string, max: number): string {
 }
 
 export function reportMail(facts: ReportMailFacts, config: ModerationConfig) {
-  const subject = SUBJECT_PREFIX + (facts.target === "work"
+  const prefix = facts.category === "child_safety" ? CHILD_SAFETY_SUBJECT_PREFIX : SUBJECT_PREFIX;
+  const subject = prefix + (facts.target === "work"
     ? `作品「${oneLine(facts.workTitle ?? "", 40)}」への通報（${facts.reporterCount}人）`
     : `アカウントへの通報（${facts.reporterCount}人）`);
   const status = facts.autoHidden === "reporters"
@@ -63,7 +68,9 @@ export function reportMail(facts: ReportMailFacts, config: ModerationConfig) {
       ? "状態：AIが重大と判定したため、確認まで自動で非掲載にしています。"
       : "状態：掲載中（確認待ち）";
   const text = [
-    "作品広場に新しい通報がありました。",
+    facts.category === "child_safety"
+      ? "【児童安全・優先確認】CSAE/CSAMに関する可能性がある通報です。通常の複数通報閾値を待たず、優先して内容を確認してください。"
+      : "作品広場に新しい通報がありました。",
     "",
     `対象：${facts.target === "work" ? "作品" : "アカウント"}`,
     ...(facts.target === "work" ? [
@@ -79,6 +86,18 @@ export function reportMail(facts: ReportMailFacts, config: ModerationConfig) {
     "目安：10営業日以内に対応してください。",
   ].join("\n");
   return { subject, text };
+}
+
+export function childSafetyFloodMail(config: ModerationConfig) {
+  return {
+    subject: `${CHILD_SAFETY_SUBJECT_PREFIX}優先通知の上限に達しました`,
+    text: [
+      "本日（日本時間）の児童安全・優先通知が専用上限に達しました。",
+      "児童安全の通報自体は受け付けて保存しています。メール通知が届かない新着もあるため、管理画面の未対応通報を直ちに確認してください。",
+      "",
+      `管理ページ：${config.adminPageUrl}`,
+    ].join("\\n"),
+  };
 }
 
 export function floodMail(config: ModerationConfig) {
@@ -162,7 +181,7 @@ export async function claimTargetSlot(targetPk: string, config: ModerationConfig
 
 /** Takes one unit of a daily counter on the JST-day item. False at the cap. */
 export async function takeDailyUnit(
-  counter: "mailCount" | "authorMailCount",
+  counter: "mailCount" | "authorMailCount" | "childSafetyMailCount",
   cap: number,
   now = Date.now(),
 ): Promise<boolean> {
@@ -177,6 +196,25 @@ export async function takeDailyUnit(
       ExpressionAttributeValues: {
         ":type": "MODERATION_DAILY", ":one": 1, ":cap": cap,
         ":ttl": epochSeconds(now) + DAY_TTL_SECONDS,
+      },
+    }));
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
+}
+
+async function claimChildSafetyFloodNotice(now: number): Promise<boolean> {
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.moderationDaily(jstDay(new Date(now))),
+      UpdateExpression: "SET itemType = :type, childSafetyFloodNoticeSentAt = :now, #ttl = :ttl",
+      ConditionExpression: "attribute_not_exists(childSafetyFloodNoticeSentAt)",
+      ExpressionAttributeNames: { "#ttl": "ttl" },
+      ExpressionAttributeValues: {
+        ":type": "MODERATION_DAILY", ":now": now, ":ttl": epochSeconds(now) + DAY_TTL_SECONDS,
       },
     }));
     return true;
@@ -205,7 +243,33 @@ async function claimFloodNotice(now: number): Promise<boolean> {
   }
 }
 
-export type NotifyOutcome = "sent" | "throttled" | "flood-notice" | "capped" | "failed" | "disabled";
+
+/**
+ * A child-safety report uses its own hourly target slot and daily counter.
+ * It never consumes the ordinary report-mail budget, so a routine report
+ * flood cannot exhaust the quota needed for a CSAE/CSAM concern.
+ */
+async function notifyChildSafetyReport(
+  targetPk: string,
+  facts: ReportMailFacts,
+  config: ModerationConfig,
+  send: MailSender,
+  now: number,
+): Promise<NotifyOutcome> {
+  try {
+    if (!await claimTargetSlot(`${targetPk}#CHILD_SAFETY`, config, now)) return "throttled";
+    if (!await takeDailyUnit("childSafetyMailCount", CHILD_SAFETY_MAIL_DAILY_CAP, now)) {
+      if (!await claimChildSafetyFloodNotice(now)) return "capped";
+      return await send(childSafetyFloodMail(config)) ? "child-safety-flood-notice" : "failed";
+    }
+    return await send(reportMail(facts, config)) ? "sent" : "failed";
+  } catch (error) {
+    console.warn("Child-safety report mail skipped", error instanceof Error ? error.name : "UnknownError");
+    return "failed";
+  }
+}
+
+export type NotifyOutcome = "sent" | "throttled" | "flood-notice" | "child-safety-flood-notice" | "capped" | "failed" | "disabled";
 
 /**
  * Sends the mail for one new report, within the throttles. Never throws.
@@ -219,6 +283,9 @@ export async function notifyNewReport(
   now = Date.now(),
 ): Promise<NotifyOutcome> {
   if (!send) return "disabled";
+  if (facts.category === "child_safety") {
+    return notifyChildSafetyReport(targetPk, facts, config, send, now);
+  }
   try {
     if (!await claimTargetSlot(targetPk, config, now)) return "throttled";
     if (!await takeDailyUnit("mailCount", config.mailDailyCap, now)) {
