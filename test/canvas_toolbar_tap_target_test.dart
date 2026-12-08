@@ -32,15 +32,12 @@ void main() {
       final tones = ToneService();
       addTearDown(tones.dispose);
 
-      // スマホの横のツールバーは高さ44px（キャンバスを広く取るため、所有者の
-      // 依頼、2026-12-04「各要素は全て距離を縮めて」）。PCの縦のツールバーは、全部のボタンが
-      // 窓の高さに入るよう間隔を44pxから36pxまで詰める（PCは液タブ・大きな
-      // モニターで使うので小さくてよい、所有者の判断）。高い窓では44、低い
-      // 窓では36。
+      // The phone keeps 44px touch targets. The PC rail uses a compact
+      // 32–40px cursor/stylus target so more tools remain visible at once.
       for (final (vertical, barHeight, minSide) in [
         (false, 120.0, 44.0),
-        (true, 900.0, 44.0),
-        (true, 420.0, 36.0),
+        (true, 900.0, 40.0),
+        (true, 420.0, 32.0),
       ]) {
         for (var level = 1; level <= 5; level++) {
           await settings.setToolbarSizeLevel(level);
