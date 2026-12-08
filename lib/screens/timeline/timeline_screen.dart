@@ -2562,10 +2562,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
               void adjust(_PcTimelineArea pane, double delta) {
                 switch (pane) {
                   case _PcTimelineArea.bin:
-                    _pcBinWidth = (binWidth + delta).clamp(180.0, 480.0);
+                    _pcBinWidth = (binWidth + delta).clamp(
+                      binMinWidth,
+                      480.0,
+                    );
                   case _PcTimelineArea.inspector:
                     _pcInspectorWidth = (inspectorWidth + delta).clamp(
-                      240.0,
+                      inspectorMinWidth,
                       560.0,
                     );
                   case _PcTimelineArea.monitor:
