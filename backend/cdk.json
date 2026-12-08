@@ -53,6 +53,6 @@
     "releaseCampaignEnabled": "false",
     "playWifAudience": "//iam.googleapis.com/projects/673224289740/locations/global/workloadIdentityPools/niarim-aws-play/providers/niarim-api-play",
     "playVerifierServiceAccount": "niarim-play-verifier@niarim-513201.iam.gserviceaccount.com",
-    "plazaIndexStage": 9
+    "plazaIndexStage": 10
   }
 }
