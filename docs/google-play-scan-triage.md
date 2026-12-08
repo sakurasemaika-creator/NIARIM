@@ -1,8 +1,8 @@
 # NIARIM Android / Google Play scan finding triage
 
 Reviewed: 2026-12-08  
-Latest inspected report: GitHub Actions run 47999432821 (2026-12-08, Google Play compliance #332, push-triggered)  
-Inspected commit: babf0b07fd93797c2670ad189cd87fb2fc420c1f  
+Latest inspected report: GitHub Actions run 48001374167 (2026-12-08, push-triggered)  
+Inspected commit: 8d1f24882491122b82a2a9db622da50e21d33332  
 Rule pack: app-store-compliance v2.5.7 and playcheck v0.1.0
 
 This is a source-level review of the exact findings in the uploaded CI artifact. It does not attest to Play Console declarations, production network traffic, or release-device behavior.
@@ -28,9 +28,9 @@ This is a source-level review of the exact findings in the uploaded CI artifact.
 
 ## Scanner artifact interpretation
 
-- app-store-compliance: 0 Critical, 6 High, 3 Medium. Five High findings are source-level false positives; Data safety remains a genuine Play Console confirmation.
-- playcheck: 0 Critical, 0 Warning, 1 Info (MC001 Exported Activity: MainActivity). The launcher must be exported; the activity also accepts user-selected .niashare files. The scanner's summary says 2/3 checks passed and 1 failed because it counts an INFO finding as a failed checker. This is not a Critical/Warning policy finding.
-- NIARIM-specific release basics: 27/27 passed in the inspected artifact from run 47999432821 (2026-12-08, commit babf0b07). The preceding run 47999001817 (commit 494ff4b0) stood at 26/27 because the repository guard `Google OAuth tokens are not persisted by the auth service` still carried the no-persistence premise from before the intentional secure-storage login session added on 2026-12-08; the guard was rewritten to verify the new boundary (session credential only in platform secure storage, never SharedPreferences, no persisted Google ID token) and passes as `Login session token is kept only in platform-protected storage`. The earlier 27/27 results (2026-12-07) describe the pre-session code and must not be cited for the current tree. The manual review record was also read by the scanner: 0 of 7 attestations completed, correctly leaving the release unapproved.
+- app-store-compliance: 0 Critical, 6 High, 3 Medium. Five High findings are source-level false positives; `GOOGLE-DATASAFETY-MISMATCH` remains a genuine Play Console confirmation.
+- playcheck: 0 Critical, 0 Warning, 1 Info (MC001 Exported Activity: MainActivity). The launcher must be exported; the activity also accepts user-selected `.niashare` files. The scanner JSON reports 2/3 checks passed and 1 failed because it counts the INFO finding as a failed checker. This is not a Critical/Warning policy finding.
+- NIARIM-specific release basics: 27/27 passed in run 48001374167 (2026-12-08, commit `8d1f248`). The guard verifies that the NIARIM session token is kept only in platform-protected storage, is not written to SharedPreferences, and that the Google ID token is not persisted. The manual review record was read as 0 of 7 attestations completed, correctly leaving the release unapproved. The complete artifact is available from [GitHub Actions run 48001374167](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48001374167).
 
 ## Remaining non-automatable release checks
 
