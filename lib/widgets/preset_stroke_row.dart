@@ -10,6 +10,7 @@ import '../utils/line_break.dart';
 import 'action_beside_or_below.dart';
 import 'keep_together_text.dart';
 import 'stroke_sample_preview.dart';
+import 'docked_panel_scope.dart';
 
 /// 字の間で折り返せる日本語・中国語の字（かな・漢字）。
 final RegExp _cjk = RegExp(
@@ -52,6 +53,7 @@ class PresetStrokeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final docked = DockedPanelScope.of(context);
     final locale = Localizations.maybeLocaleOf(context);
     final style = TextStyle(
       fontSize: 12,
@@ -121,11 +123,11 @@ class PresetStrokeRow extends StatelessWidget {
     final rowActions = trailing;
     return ListTile(
       dense: true,
-      contentPadding: const EdgeInsetsDirectional.fromSTEB(6, 1, 6, 1),
+      contentPadding: EdgeInsetsDirectional.fromSTEB(6, docked ? 0 : 1, 6, docked ? 0 : 1),
       selected: selected,
       title: Padding(
         // Shift names slightly higher and separate all three asset samples.
-        padding: const EdgeInsets.only(bottom: 4),
+        padding: EdgeInsets.only(bottom: docked ? 2 : 4),
         child: rowActions == null
             ? label
             : ActionBesideOrBelow(
