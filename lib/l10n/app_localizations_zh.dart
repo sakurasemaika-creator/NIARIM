@@ -12538,9 +12538,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
 
   @override
-  String get communityReportReason => '檢舉原因（僅營運方可見）。兒童安全相關疑慮請在開頭加上 [CSAE]。';
-
-  @override
   String get brushFoldTriggerDepthRatio => '開始折疊的曲線深度（相對筆寬）';
 
   @override
