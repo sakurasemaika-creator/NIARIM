@@ -664,7 +664,7 @@ class CanvasArea extends StatefulWidget {
   final double paperLift;
 
   /// 今の表示の倍率・回転をここへ書く（nullなら書かない）。
-  final ValueNotifier<CanvasViewInfo>? viewInfo;
+  final ValueNotifier<CanvasViewInfo?>? viewInfo;
   final ValueNotifier<Rect?>? navigatorViewport;
 
   /// ロックしたレイヤーへ描こうとした（描かずにここを呼ぶ）。
