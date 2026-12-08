@@ -7,19 +7,21 @@ void main() {
     'lib/screens/canvas/widgets/frame_strip_widget.dart',
   ).readAsStringSync();
 
-  test('フレーム一覧の通常セル・追加セル・現在枠は50x50の1:1', () {
-    final squareCellPattern = RegExp(
-      r'width:\s*50,\s*\n\s*height:\s*50,',
-      multiLine: true,
-    );
-
-    // 通常フレームセル、末尾の追加セル、中央の現在フレーム枠の3系統を
-    // すべて50x50に固定し、一覧の見た目を1:1で統一する。
+  test('phone and PC frame thumbnails keep their own square dimensions', () {
+    expect(source, contains('static const double _phoneItemExtent = 50;'));
+    expect(source, contains('static const double _desktopItemExtent = 44;'));
     expect(
-      squareCellPattern.allMatches(source).length,
+      source,
+      contains('double get _itemExtent =>'),
+    );
+    expect(
+      RegExp(
+        r'width:\s*_itemExtent,\s*\n\s*height:\s*_itemExtent,',
+        multiLine: true,
+      ).allMatches(source).length,
       greaterThanOrEqualTo(3),
     );
-    expect(source, contains('static const double _itemExtent = 50;'));
+    expect(source, contains('static const double desktopHeight = 50;'));
   });
 
   test('フレームセル内部のプレビュー領域もセル全体へ1:1で展開される', () {
