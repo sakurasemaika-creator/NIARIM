@@ -30,6 +30,8 @@ class RulerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final docked = DockedPanelScope.of(context);
+    final actionExtent = dockedControlExtent(context);
     // 文字を大きくしたときは幅も広げる（200pxのままでは文字2倍で
     // 「One-Point Pe / rspectiv / e」と語の途中で折れた）。広げ方は
     // [PanelSurface]がほかの浮かぶパネルと同じ決まりで行う。
@@ -66,9 +68,11 @@ class RulerPanel extends StatelessWidget {
                   // 押し間違いで確かめずに定規が消えた）。
                   style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.onSurface,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(48, 48),
-                    tapTargetSize: MaterialTapTargetSize.padded,
+                    padding: EdgeInsets.symmetric(horizontal: docked ? 6 : 8),
+                    minimumSize: Size(actionExtent, actionExtent),
+                    tapTargetSize: docked
+                        ? MaterialTapTargetSize.shrinkWrap
+                        : MaterialTapTargetSize.padded,
                   ),
                   child: Text(
                     l10n.commonDelete,
