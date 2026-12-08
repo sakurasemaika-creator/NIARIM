@@ -164,6 +164,8 @@ void main() {
       await service.contentFiltersReady;
       await service.loadOwnWorks();
       expect(await service.loadSocial(), isTrue);
+      // The feed is deliberately lazy: load it when the user opens its tab.
+      expect(await service.refreshFollowingFeed(), isTrue);
 
       expect(service.favoriteAuthorIds, {'fav'});
       expect(service.bookmarkedIds, {'bookmark001'});
