@@ -136,3 +136,23 @@ The website policy URL is https://niarim.miranima-studio.com/child-safety/ and i
 The app asks a user reporting a child-safety concern to begin the report reason with the literal marker `[CSAE]`. The backend derives `category: "child_safety"` from that user-entered reason and stores the category on the existing report record. The reason and related report details were already described in the privacy policy and in the “Moderation and reports” row above; the derived category is an internal moderation label, not a new identifier, contact detail, device datum, or SDK collection.
 
 The child-safety notification lane sends the same report reason and existing report metadata to the same NIARIM moderation mailbox through the existing Resend integration. It changes rate limiting and subject labeling only. It does not add a recipient, SDK, collection purpose, external data processor, or new retention store. The daily counters and per-target throttle use the existing moderation daily/notice records. The normal Data safety mapping for report content, account identifiers and moderation records therefore remains the applicable mapping; verify it against the live backend and actual Play Console form before submission.
+
+
+## Resolved Android release runtime dependency inventory (2026-12-08)
+
+A CI job resolved the Android `releaseRuntimeClasspath` from the current `dev_branch` using Flutter 3.47.2, Dart 3.13.2, Java 17 and Gradle 9.1.0. Evidence: GitHub Actions run [48038137504](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48038137504), artifact `niarim-release-sdk-inventory-48038137504`, for commit `25c78f8c74c02c1e668466172a9c8f577712dfb8`. The artifact contains the complete Flutter dependency graph and Gradle `:app:dependencies --configuration releaseRuntimeClasspath` output.
+
+| Android runtime component | Resolved version | Resolution path / notes |
+|---|---:|---|
+| Google Mobile Ads SDK | `com.google.android.gms:play-services-ads 24.9.0` | Transitive from Flutter `google_mobile_ads 7.0.0`; includes Ads API 24.9.0, Ads Identifier 18.0.0 and App Set 16.0.1. |
+| Firebase Cloud Messaging | `com.google.firebase:firebase-messaging 25.1.3` | Firebase BoM 34.19.0, from `firebase_messaging 16.7.1`. |
+| Firebase Installations | `com.google.firebase:firebase-installations 19.1.2` | Transitive from FCM / Firebase Core; Firebase Installations interop 17.3.0. |
+| Firebase Common | `com.google.firebase:firebase-common 22.2.1` | Firebase BoM 34.19.0. |
+| Google Play Billing | `com.android.billingclient:billing 8.0.0` | Transitive from Flutter `in_app_purchase 3.3.0` / Android plugin `in_app_purchase_android 0.5.2`. |
+| Google Play Services Auth | `com.google.android.gms:play-services-auth 21.6.0` | Transitive from Flutter `google_sign_in 7.2.0`; auth-api-phone 18.0.2 and auth-base 18.0.10 also appear. |
+| Google Ads measurement APIs | `play-services-measurement-sdk-api 20.1.2`, `play-services-measurement-base 20.1.2` | Transitive under Mobile Ads. This is not the Firebase Analytics SDK. |
+| Firebase Analytics / Crashlytics | Not present in resolved graph | No `firebase-analytics`, `firebase-crashlytics` or `firebase-perf` artifact was found in this runtime graph. |
+
+**Important interpretation:** this is the resolved Gradle runtime dependency graph for the release configuration, not a built/signed AAB inspection and not proof that every transitive library actively transmits data in NIARIM's runtime. In particular, the appearance of Google Play Services Location 19.0.0 beneath the Billing dependency tree does not by itself establish that NIARIM or Billing collects precise location. Likewise, Ads measurement artifacts do not mean Firebase Analytics is integrated. Review each provider's current disclosure and actual SDK configuration; do not declare a data category solely because a library appears transitively.
+
+The exact Flutter plugin versions remain those in the locked dependency graph above. The exact native versions now replace the earlier “confirm from Gradle” placeholders for this commit. Re-run the inventory after any dependency, Firebase BoM, Gradle plugin or Android build change, and inspect the final signed AAB / merged manifest before the Play Console declaration is submitted.
