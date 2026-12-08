@@ -420,7 +420,6 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     final followerCount = communityService.followerCountOf(widget.authorId);
     final followingCount = communityService.followingCountOf(widget.authorId);
     final bookmarkedIds = communityService.bookmarkedIds;
-    final canViewBookmarks = isSelf;
     final savedWorks = communityService.bookmarkedWorksOf(widget.authorId);
     final bookmarkedWorks = side.apply(savedWorks);
     final repostedWorks = side.apply(communityService.repostedWorksOf(widget.authorId));
