@@ -1609,10 +1609,11 @@ class CommunityService extends ChangeNotifier {
               ),
         );
       }
+      // Do not fetch every followed author's works and reposts at session
+      // startup. The following tab refreshes its feed when the user opens it;
+      // this keeps login and the other plaza tabs independent of follow count.
       _hasLoadedSocial = true;
-      final loaded = await refreshFollowingFeed();
-      if (!_isCurrentAccount(revision)) return false;
-      return loaded;
+      return true;
     } on NiarimApiException catch (error) {
       if (!_isCurrentAccount(revision)) return false;
       _lastError = error;
