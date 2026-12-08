@@ -83,7 +83,7 @@ export function reportMail(facts: ReportMailFacts, config: ModerationConfig) {
     "",
     `受付日時：${jstTime(facts.createdAt)}（日本時間）`,
     `管理ページ：${config.adminPageUrl}`,
-    "目安：10営業日以内に対応してください。",
+    ...(facts.category === "child_safety" ? [] : ["目安：10営業日以内に対応してください。"]),
   ].join("\n");
   return { subject, text };
 }
@@ -96,7 +96,7 @@ export function childSafetyFloodMail(config: ModerationConfig) {
       "児童安全の通報自体は受け付けて保存しています。メール通知が届かない新着もあるため、管理画面の未対応通報を直ちに確認してください。",
       "",
       `管理ページ：${config.adminPageUrl}`,
-    ].join("\\n"),
+    ].join("\n"),
   };
 }
 
