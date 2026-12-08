@@ -244,9 +244,12 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(
-      find.byKey(const Key('communityAuthorBookmarksLoadNextPage')),
+    final loadNext = find.byKey(
+      const Key('communityAuthorBookmarksLoadNextPage'),
     );
+    await tester.ensureVisible(loadNext);
+    await tester.pumpAndSettle();
+    await tester.tap(loadNext);
     await tester.pumpAndSettle();
 
     final bookmarkRequests = requests
