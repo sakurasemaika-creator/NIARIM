@@ -29,8 +29,14 @@ class DesktopDockColumnFit {
   static const double gap = 0;
   static const double minimumBodyHeight = 80;
 
-  static double minimumCanvasWidth(double viewportWidth) =>
-      viewportWidth >= 800 ? 240 : 160;
+  /// Keep the drawing area proportionate to a desktop viewport instead of
+  /// allowing two resizable dock columns to squeeze it down to a phone-sized
+  /// strip. Compact DeX windows retain a 160px floor; large desktop windows
+  /// reserve up to 640px for the canvas before any dock widths are fitted.
+  static double minimumCanvasWidth(double viewportWidth) {
+    if (!viewportWidth.isFinite || viewportWidth <= 0) return 160;
+    return (viewportWidth * 0.34).clamp(160.0, 640.0).toDouble();
+  }
 
   /// Left-handed mode mirrors the visual sides without mutating saved
   /// logical dock orders. Drag/drop uses this mapping in reverse.
