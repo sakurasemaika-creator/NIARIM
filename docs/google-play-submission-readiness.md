@@ -113,7 +113,7 @@ For a **personal developer account created after 2023-11-13**, Google Play requi
 
 ## Live verification still required
 
-The public privacy page is live with the current wording (verified 2026-12-08 after the Cloudflare deployment of the session-persistence text; `/privacy/` and `/terms/` returned 200). The account-deletion page exists on the production branch with Google identity verification. What remains unverified is the full production deletion flow: before submission, open the deletion URL in a clean browser session with a disposable account and test Google sign-in, request submission, status polling, the final completion screen, and server-side erasure.
+The public privacy page is live with the current wording (repository evidence records `/privacy/` and `/terms/` returning 200 on 2026-12-08). Cloudflare Browser Rendering confirmed the production `/account-deletion/` page loads without login and contains the Google sign-in container, confirmation form, retry control, and privacy link; this did not submit a deletion request. What remains unverified is the full production deletion flow: on a clean browser session with a disposable account, test Google sign-in, request submission, status polling, the final completion screen, and server-side erasure.
 
 ## Scope and sign-off
 
@@ -149,7 +149,8 @@ Google's current Child Safety Standards guidance lists externally published CSAE
 - [x] A seven-language public standards page has been added to `NIARIM-web/dev_branch`: https://niarim.miranima-studio.com/child-safety/
 - [x] The in-app work/user report dialog links directly to the public standards page using the app's selected language; release-device reachability remains a manual check.
 - [x] A repository-side incident response runbook has been added at `docs/google-play-child-safety-runbook.md`.
-- [ ] Deploy the website change and verify the public URL returns HTTP 200 from an unauthenticated session in multiple regions/languages.
+- [x] The public Child Safety Standards page is deployed and returned rendered HTML to unauthenticated browser requests in English (default URL) and Japanese (`?lang=ja`) on 2026-12-08. The page title, canonical URL, reporting instructions, contact mailbox, and Terms / Privacy links were verified. Cloudflare reports Worker version `2714` at 100% traffic (deployment `d69b423c-d556-4166-b892-92d1a4440b39`, `2026-12-08T07:54:22Z`).
+- [ ] Confirm direct HTTP status and reachability from a second independent region, and spot-check the remaining five localized page versions.
 - [ ] Confirm the app category and complete the Child Safety Standards declaration if the category or feature scope triggers it.
 - [ ] Designate a **specific individual** who can discuss CSAM prevention/enforcement and take action; enter that person's name and contact information in Play Console. The public support mailbox (`support@miranima-studio.com`) is not, by itself, the individual designation.
 - [ ] Establish and test the monitoring/backup rota for the child-safety inbox and moderation queue. Do not claim 24/7 monitoring or an SLA until it actually exists.
