@@ -2816,7 +2816,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                             context,
                           )!.canvasFrameStripToggleTooltip,
                           open: _showFrameStrip,
-                          height: FrameStripWidget.height,
+                          height: isDesktop
+                              ? FrameStripWidget.desktopHeight
+                              : FrameStripWidget.height,
                           onToggle: () => setState(
                             () => _showFrameStrip = !_showFrameStrip,
                           ),
@@ -2827,6 +2829,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                             showTransparency:
                                 _canvasBackground ==
                                 CanvasBackground.transparent,
+                            desktopMode: isDesktop,
                             onFrameSelected: (idx) {
                               setState(() => _currentFrame = idx);
                               _recordCanvasAutomation(
