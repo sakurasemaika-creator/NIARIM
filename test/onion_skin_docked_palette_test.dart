@@ -49,9 +49,7 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
-              body: docked
-                  ? DockedPanelScope(child: panel)
-                  : panel,
+              body: docked ? DockedPanelScope(child: panel) : panel,
             ),
           ),
         ),
@@ -71,7 +69,9 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
   }
 
-  testWidgets('PC onion colour presets use compact 36px targets', (tester) async {
+  testWidgets('PC onion colour presets use compact 36px targets', (
+    tester,
+  ) async {
     await openColorDialog(tester, docked: true);
 
     final swatches = find.descendant(
