@@ -340,7 +340,7 @@ export async function getUserBookmarks(
   // Do the final visibility check after work metadata and author profiles
   // have been assembled. If the owner switched to private during any of those
   // reads, none of the list or work data is returned to another viewer.
-  const publicWorks = await withAuthors(bookmarkWorks);
+  const hydratedWorks = await withAuthors(bookmarkWorks);
   const latestOwner = await getUser(targetUserId);
   if (!latestOwner) notFound("アカウントが見つかりません");
   const latestBookmarksPublic = latestOwner.bookmarksPublic === true;
@@ -350,7 +350,7 @@ export async function getUserBookmarks(
   return ok({
     userId: targetUserId,
     bookmarksPublic: latestBookmarksPublic,
-    works: publicWorks,
+    works: hydratedWorks,
     nextCursor,
   });
 }
