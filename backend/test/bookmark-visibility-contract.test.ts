@@ -74,7 +74,7 @@ it("keeps unset or private bookmark lists inaccessible to other viewers", async 
   tryAuthenticate.mockResolvedValueOnce(null).mockResolvedValueOnce({
     niarimUserId: "viewer",
   });
-  getUser.mockResolvedValue({ bookmarksPublic: false });
+  getUser.mockResolvedValueOnce({}).mockResolvedValueOnce({ bookmarksPublic: false });
   const event = { headers: {} } as Parameters<typeof getUserBookmarks>[0];
 
   for (let i = 0; i < 2; i++) {
@@ -99,6 +99,19 @@ it("lets the owner read their bookmark list while it is private", async () => {
     works: [],
     nextCursor: null,
   });
+});
+
+it("stops a public-list request if the owner switches to private while it is paging", async () => {
+  tryAuthenticate.mockResolvedValueOnce({ niarimUserId: "viewer" });
+  getUser.mockResolvedValueOnce({ bookmarksPublic: true })
+    .mockResolvedValueOnce({ bookmarksPublic: false });
+  send.mockResolvedValueOnce({ Items: [] });
+  const event = { headers: {} } as Parameters<typeof getUserBookmarks>[0];
+
+  await expect(getUserBookmarks(event, "author")).rejects.toMatchObject({
+    statusCode: 403,
+  });
+  expect(send).toHaveBeenCalledTimes(1);
 });
 
 it("lets another viewer read the bookmark list only after it is made public", async () => {
