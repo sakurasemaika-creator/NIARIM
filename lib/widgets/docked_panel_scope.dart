@@ -86,6 +86,15 @@ class PanelSurface extends StatelessWidget {
       // 名前は本文の文字色から作る。
       return Theme(
         data: theme.copyWith(
+          // Desktop painting palettes are cursor/stylus-first: use the compact
+          // control rhythm found in desktop art apps, without changing the
+          // phone's touch targets outside this dock.
+          visualDensity: VisualDensity.compact,
+          listTileTheme: theme.listTileTheme.copyWith(
+            dense: true,
+            visualDensity: VisualDensity.compact,
+            minVerticalPadding: 2,
+          ),
           tabBarTheme: theme.tabBarTheme.copyWith(
             unselectedLabelColor: theme.colorScheme.onSurface.withValues(
               alpha: 0.6,
