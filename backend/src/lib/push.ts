@@ -97,8 +97,9 @@ async function listDeviceTokens(
   const bindings = await batchGetItems(ownerKeys, { consistentRead: true });
   // BatchGet preserves strong consistency while avoiding one GetItem request
   // per device. Existing registrations without a reverse binding remain usable.
-  return active.filter((item, index) => {
-    const binding = bindings.get(itemKey(ownerKeys[index]));
+  return active.filter((item) => {
+    const key = Keys.deviceOwner(hashDeviceToken(item.token));
+    const binding = bindings.get(itemKey(key));
     return !binding || binding.owner === niarimUserId;
   });
 }
