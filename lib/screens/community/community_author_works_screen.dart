@@ -95,22 +95,14 @@ Future<void> confirmCommunityAuthorMute(
   );
 }
 
-/// 特定の作者の投稿作品一覧（29_動画投稿・ランキング機能仕様.md 8.4節）＋
-/// その作者のブックマーク一覧（Task#145：ユーザー別ブックマーク一覧の
-/// 実現可否調査を受けた実装）。作品カードの作者名タップから遷移する。
+/// 特定の作者の投稿作品とリポストを表示するプロフィール画面。
+/// ログイン中の本人のプロフィールを開いた場合だけ、本人専用の
+/// ブックマーク一覧も表示する（他人のブックマーク一覧は表示・取得しない）。
+/// 作品カードの作者名タップから遷移する。
 ///
-/// 【不具合修正】以前はauthorId/authorName以外に`works`・`bookmarkedIds`・
-/// `onToggleBookmark`・`onOpenWork`を呼び出し元からその都度の
-/// スナップショットとして受け取っていたが、`MaterialPageRoute`のbuilder
-/// 内で一度だけ評価される値のため、このAPI設計自体が「この画面を開いた
-/// 後にブックマーク状態が変わっても、この画面上のブックマークアイコンが
-/// 更新されない」という不具合を内包していた（この画面自身でブックマークを
-/// トグルした場合も、setStateではwidget.bookmarkedIdsという不変の
-/// フィールド自体は更新されないため、直後の再描画でも古い状態のまま
-/// 表示されていた）。`CommunityService`は既にアプリ全体で共有される
-/// Providerであるため、authorId/authorNameだけを受け取り、残りは全て
-/// `context.watch<CommunityService>()`から都度取得するよう変更し、
-/// この種のスナップショット起因の不具合が起きない設計にした。
+/// 作品・ブックマーク状態はアプリ全体で共有する`CommunityService`から
+/// 都度取得する。画面遷移時のスナップショットを保持しないことで、
+/// この画面を開いた後のブックマーク操作や一覧更新もすぐに反映される。
 class CommunityAuthorWorksScreen extends StatefulWidget {
   final String authorId;
   final String authorName;
