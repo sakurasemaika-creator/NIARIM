@@ -5,6 +5,8 @@
 # suite) and each shard keeps its own log. Localization and reward-unlock
 # changes already start the complete 8-shard suite, so this check runs on its
 # own only when this workflow file changes, or when it is dispatched by hand.
+# A comment-only workflow update is also used to deliberately queue a fresh
+# full-suite audit after an earlier run was blocked by branch concurrency.
 name: Flutter full readiness check
 on:
   push:
