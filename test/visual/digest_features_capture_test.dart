@@ -528,7 +528,7 @@ void main() {
       // 星に取られてトーンが選ばれない（前回は Tone0001 のままだった）。
       // 名前の文字を直接タップする（名前は行の左にあり、星から離れている）。
       // 名前は KeepTogetherText（Text のサブクラス）で描かれるため
-      // find.byType(Text) は一致しない（byType は runtimeType の完全一致で、
+      // Text 型そのものを探す finder は一致しない（byType は runtimeType の完全一致で、
       // 描画されるのは RichText）。名前の部品そのもので探す。
       final nameText = find.descendant(
         of: row,

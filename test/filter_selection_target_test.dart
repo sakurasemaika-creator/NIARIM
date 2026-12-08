@@ -206,15 +206,30 @@ void main() {
       final card = find.byKey(ValueKey('filter-card-$filterId'));
       // Scroll the grid's own Scrollable (the same way pickFilterCard does):
       // dragging the grid itself from a card's middle does not move it when
-      // only a few cards are listed.
-      await tester.scrollUntilVisible(
-        card,
-        120,
-        scrollable: find.descendant(
-          of: find.byKey(const ValueKey('filter-tile-grid')),
-          matching: find.byType(Scrollable),
-        ),
+      // only a few cards are listed. The grid order is the gallery order
+      // (Filter0017 first), so a card checked after scrolling down can sit
+      // above the current position: search downwards first, then upwards.
+      final scrollable = find.descendant(
+        of: find.byKey(const ValueKey('filter-tile-grid')),
+        matching: find.byType(Scrollable),
       );
+      if (card.evaluate().isEmpty) {
+        try {
+          await tester.scrollUntilVisible(
+            card,
+            120,
+            scrollable: scrollable,
+            maxScrolls: 10,
+          );
+        } on StateError {
+          await tester.scrollUntilVisible(
+            card,
+            -120,
+            scrollable: scrollable,
+            maxScrolls: 10,
+          );
+        }
+      }
       await tester.ensureVisible(card);
       await tester.pump();
     }
