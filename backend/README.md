@@ -303,10 +303,11 @@ support@・contact@ に届いたメールを管理画面（`/admin/`）の「sup
 控えのメールボックスをIMAP（TLS）で読んで保存し、保存した控えを消す。メールそのものは support@・contact@ のメールボックスに
 残り、ここに置くのは写しだけ。DNS（MX）は変えない。NIARIM-webのEmail Worker（`email()`）は使わない（外した）。
 
-- **動き方**：EventBridgeの規則`InquiryMailPollRule`（`rate(5 minutes)`）が呼ぶ。失敗しても規則は呼び直さない（次の5分で
-  続きをする）。関数はエラーを投げずにログへ書くだけなので、関数の非同期の再試行は既定のまま（タイムアウトなどで
-  もう一度動いても、借りと同じメールの条件付きのPutで二重には保存しない。0回にすると`AWS::Lambda::EventInvokeConfig`が
-  増え、実行ロールの許可がもう1つ要る）。同時に2つ動かないよう、表の1項目
+- **動き方**：EventBridgeの規則`InquiryMailPollRule`（`rate(5 minutes)`）が呼ぶ。ターゲット配信に失敗した場合は最大2回、
+  最長15分まで再試行する。これはLambda実行前の配信再試行で、関数の非同期実行設定（`AWS::Lambda::EventInvokeConfig`）は
+  追加しない。関数はエラーを投げずにログへ書く設計で、同時に2つ動かないよう表の1項目
+  （`BATCHSTATE#INQUIRY_MAIL_POLL`/`LOCK`、最長4分）を条件付きのPutで取る。1回に読むのは古い順に20通まで、書き込みの
+  見込みは60 WCUまで、関数の残り時間が30秒を切ったら止める。残りは次の回。
   （`BATCHSTATE#INQUIRY_MAIL_POLL`/`LOCK`、最長4分）を条件付きのPutで取る。1回に読むのは古い順に20通まで、書き込みの
   見込みは60 WCUまで、関数の残り時間が30秒を切ったら止める。残りは次の回。
 - **読むもの**：ヘッダーの部分・BODYSTRUCTURE・本文のテキストの部分（`text/plain`、無ければ`text/html`を文に直す。
