@@ -116,7 +116,6 @@ void main() {
         ),
       );
       service.setCurrentUserId('N' + List.filled(32, 'a').join());
-      addTearDown(service.dispose);
 
       await open(
         tester,
