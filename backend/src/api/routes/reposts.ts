@@ -37,6 +37,14 @@ function deleteRepostRecord(key: { pk: string; sk: string }, at: string) {
   };
 }
 
+/** Read the committed state after a concurrent toggle cancels our transaction. */
+async function currentRepostState(key: { pk: string; sk: string }): Promise<boolean> {
+  const result = await ddb.send(new GetCommand({
+    TableName: tableName(), Key: key, ConsistentRead: true,
+  }));
+  return Boolean(result.Item);
+}
+
 /** Compact GSI2 entry for the all-time repost ranking. The score item is
  * updated in the same transaction as the work counter, so concurrent repost
  * toggles cannot make the ranking drift from repostCount. */
@@ -90,7 +98,9 @@ export async function toggleRepost(
         { Delete: { TableName: tableName(), Key: timeKey } },
       ] }));
     } catch (err) {
-      if (err instanceof TransactionCanceledException) return ok({ reposted: false, conflict: true });
+      if (err instanceof TransactionCanceledException) {
+        return ok({ reposted: await currentRepostState(repostKey), conflict: true });
+      }
       throw err;
     }
     await noteFeedChanges([{ kind: "repost", userId: auth.niarimUserId }]);
@@ -117,8 +127,11 @@ export async function toggleRepost(
                 TableName: tableName(),
                 Key: workKey,
                 UpdateExpression: "ADD repostCount :minus",
-                ConditionExpression: "repostCount = :oldCount AND repostCount > :zero",
-                ExpressionAttributeValues: { ":minus": -1, ":zero": 0, ":oldCount": oldCount },
+                ConditionExpression: "itemType = :workType AND repostCount = :oldCount AND repostCount > :zero",
+                ExpressionAttributeValues: {
+                  ":minus": -1, ":zero": 0, ":oldCount": oldCount,
+                  ":workType": TABLE_ITEM_TYPE.Work,
+                },
               },
             },
             ...(nextCount > 0
@@ -156,8 +169,17 @@ export async function toggleRepost(
                 TableName: tableName(),
                 Key: workKey,
                 UpdateExpression: "ADD repostCount :plus",
-                ConditionExpression: "attribute_not_exists(repostCount) OR repostCount = :oldCount",
-                ExpressionAttributeValues: { ":plus": 1, ":oldCount": oldCount },
+                ConditionExpression:
+                  "itemType = :workType AND isNiarimPublished = :published " +
+                  "AND (attribute_not_exists(moderationHidden) OR moderationHidden = :visible) " +
+                  "AND (attribute_not_exists(youtubePrivacyStatus) OR " +
+                  "(youtubePrivacyStatus <> :private AND youtubePrivacyStatus <> :deleted)) " +
+                  "AND (attribute_not_exists(repostCount) OR repostCount = :oldCount)",
+                ExpressionAttributeValues: {
+                  ":plus": 1, ":oldCount": oldCount,
+                  ":workType": TABLE_ITEM_TYPE.Work, ":published": true, ":visible": false,
+                  ":private": "private", ":deleted": "deleted",
+                },
               },
             },
             { Put: { TableName: tableName(), Item: repostRankingScoreItem(workId, nextCount) } },
@@ -167,7 +189,7 @@ export async function toggleRepost(
     }
   } catch (err) {
     if (err instanceof TransactionCanceledException) {
-      return ok({ reposted: isReposted, conflict: true });
+      return ok({ reposted: await currentRepostState(repostKey), conflict: true });
     }
     throw err;
   }
