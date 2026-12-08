@@ -313,16 +313,7 @@ jobs:
       # Check committed source formatting before applying a pending, uncommitted audit candidate.
       - name: Global format gate (Irodori checked only by its own change-triggered workflow)
         shell: bash
-        run: |
-          set -euo pipefail
-          dart format --output=none --set-exit-if-changed \
-            $(find lib test tool -type f -name '*.dart' \
-              ! -path 'lib/services/irodori_tts_service.dart' \
-              ! -path 'test/irodori_audio_project_roundtrip_test.dart' \
-              ! -path 'test/irodori_tts_service_test.dart' \
-              ! -path 'test/timeline_read_aloud_dialog_test.dart' \
-              ! -path 'tool/prepare_irodori_release_profile.dart' | LC_ALL=C sort) \
-            2>&1 | tee artifacts/save-safety/format.log
+        run: bash tool/check_dart_format_excluding_irodori.sh 2>&1 | tee artifacts/save-safety/format.log
       - name: Export committed-tree format differences immediately
         if: always()
         shell: bash
