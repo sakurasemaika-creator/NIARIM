@@ -81,7 +81,7 @@ const STAGE_0: TableLayout = {
 
 /** One step per deploy, in this order (stage N = STAGE_0 + the first N steps). */
 // Totals (read / write) after each step: 24/25, 22/23, 23/24, 21/22, 22/23,
-// 21/22, 22/23, 21/22, 25/25. The ranking index starts with 2 write units:
+// 21/22, 22/23, 21/22, 25/25, 25/19. The ranking index starts with 2 write units:
 // its backfill and every bookmark write there while the legacy one is gone
 // only at the next step.
 const STEPS: readonly Step[] = [
