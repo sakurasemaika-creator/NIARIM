@@ -52,6 +52,14 @@ import { noteFeedChanges } from "./feedChanges";
  * made private before this partition existed is on no list at all, so the
  * daily check does not read it; the hourly statistics sweep applies the
  * same rule to such a work with the "offPlaza" {@link YoutubeGoneScope}.
+ *
+ * A work waiting for its scheduled release is filed under the `SCHEDULED`
+ * partition of the same index, so the daily check reads it in its fourth
+ * stage. Its video is private until the release time, which is not
+ * deleted, so only a "gone" answer moves it: to `YOUTUBE_HIDDEN` with a
+ * stamp, off the schedule, and the hidden stage removes it. Without this
+ * stage a deleted video would leave the work scheduled forever, retried
+ * by the release every few minutes and seen by no periodic check.
  */
 
 /** GSI6 partition of works hidden by the YouTube status check. */
@@ -59,6 +67,9 @@ export const YOUTUBE_HIDDEN_PARTITION = "YOUTUBE_HIDDEN";
 
 /** GSI6 partition of works their owner unpublished (a video, but off the plaza). */
 export const YOUTUBE_UNPUBLISHED_PARTITION = "YOUTUBE_UNPUBLISHED";
+
+/** GSI6 partition of works waiting for their scheduled release. */
+export const SCHEDULED_PARTITION = "SCHEDULED";
 
 /**
  * Works registered less than this long ago are not hidden for a missing or
@@ -396,6 +407,62 @@ export async function hideUnpublishedWorkForYoutube(
         ":reason": reason,
         ":hiddenPk": YOUTUBE_HIDDEN_PARTITION,
         ":unpublishedPk": YOUTUBE_UNPUBLISHED_PARTITION,
+        ":work": TABLE_ITEM_TYPE.Work,
+        ":video": work.youtubeVideoId,
+        ":graceEdge": new Date(now.getTime() - YOUTUBE_HIDE_GRACE_MS).toISOString(),
+      },
+    }));
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
+}
+
+/**
+ * Moves a work waiting for its scheduled release (filed under
+ * `SCHEDULED`) to `YOUTUBE_HIDDEN` when YouTube no longer has its video.
+ * Only a work still filed under `SCHEDULED`, past the grace period,
+ * changes, so repeating it is harmless and a work the release just
+ * published (or the owner refiled) is never moved. The stored
+ * `youtubePrivacyStatus` is not checked: a scheduled video is private
+ * until its release time, so only the oEmbed "gone" answer matters; a
+ * private video still waiting for its release is not deleted and stays
+ * scheduled. `scheduledPublishAt` goes with the schedule, so the work is
+ * no longer shown as awaiting a release that can never happen. The
+ * hidden stage then confirms the stamp and removes the work, like any
+ * hidden work.
+ * [gone]: oEmbed also said the video does not exist (the first such answer).
+ */
+export async function hideScheduledWorkForYoutube(
+  work: Pick<WorkItem, "workId" | "youtubeVideoId">,
+  reason: YoutubeHiddenReason,
+  now = new Date(),
+  gone = false,
+): Promise<boolean> {
+  const at = now.toISOString();
+  // Before the move, so the lists' eventually consistent reads cannot show
+  // the work once it is hidden (recentHides.ts).
+  await markRecentlyHidden([work.workId], now.getTime());
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.work(work.workId),
+      UpdateExpression:
+        "SET youtubePrivacyStatus = :private, youtubeHiddenAt = :at, " +
+        "youtubeHiddenReason = :reason, gsi6pk = :hiddenPk, gsi6sk = :at" +
+        (gone ? ", youtubeGoneAt = :at " : " ") +
+        "REMOVE gsi2pk, gsi2sk, gsi3pk, gsi3sk, gsi4pk, gsi4sk, scheduledPublishAt",
+      ConditionExpression:
+        "itemType = :work AND youtubeVideoId = :video " +
+        "AND gsi6pk = :scheduledPk " +
+        "AND (attribute_not_exists(createdAt) OR createdAt <= :graceEdge)",
+      ExpressionAttributeValues: {
+        ":private": "private",
+        ":at": at,
+        ":reason": reason,
+        ":hiddenPk": YOUTUBE_HIDDEN_PARTITION,
+        ":scheduledPk": SCHEDULED_PARTITION,
         ":work": TABLE_ITEM_TYPE.Work,
         ":video": work.youtubeVideoId,
         ":graceEdge": new Date(now.getTime() - YOUTUBE_HIDE_GRACE_MS).toISOString(),

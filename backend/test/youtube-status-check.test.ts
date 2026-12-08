@@ -128,6 +128,20 @@ function seedUnpublishedWork(id: string, extra: Record<string, unknown> = {}) {
   });
 }
 
+function seedScheduledWork(id: string, extra: Record<string, unknown> = {}) {
+  const release = "2026-12-10T00:00:00.000Z";
+  fake.put({
+    itemType: "WORK", pk: `WORK#${id}`, sk: "META", workId: id, youtubeVideoId: id,
+    authorId: AUTHOR, title: `Title ${id}`, tags: [], lockedTags: [], channelName: "Channel",
+    isNiarimPublished: true, youtubePrivacyStatus: "private",
+    scheduledPublishAt: release,
+    postedAt: POSTED, createdAt: POSTED, bookmarkCount: 0, repostCount: 0, isShort: false,
+    gsi3AllPk: `AUTHOR_ALL#${AUTHOR}`, gsi3AllSk: POSTED,
+    gsi6pk: "SCHEDULED", gsi6sk: release,
+    ...extra,
+  });
+}
+
 function work(id: string) {
   return fake.get(`WORK#${id}`, "META")!;
 }
@@ -393,17 +407,77 @@ describe("daily YouTube status check", () => {
     expect(work(videoId(1)).youtubePrivacyStatus).toBe("public");
   });
 
-  it("does not touch scheduled works waiting for their release", async () => {
-    fake.put({
-      itemType: "WORK", pk: `WORK#${videoId(1)}`, sk: "META", workId: videoId(1), youtubeVideoId: videoId(1),
-      authorId: AUTHOR, isNiarimPublished: true, youtubePrivacyStatus: "private",
-      scheduledPublishAt: "2026-12-10T00:00:00.000Z", gsi6pk: "SCHEDULED", gsi6sk: "2026-12-10T00:00:00.000Z",
-      postedAt: POSTED, createdAt: POSTED, bookmarkCount: 0,
+  it("leaves a scheduled work whose video is still private alone", async () => {
+    // Waiting for its release: the video is private, which is not
+    // deleted (oEmbed 401). The schedule is the release's to keep.
+    seedScheduledWork(videoId(1));
+    videos.set(videoId(1), "private");
+    await runPass();
+    expect(work(videoId(1))).toMatchObject({
+      youtubePrivacyStatus: "private", gsi6pk: "SCHEDULED",
+      scheduledPublishAt: "2026-12-10T00:00:00.000Z",
     });
+    expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
+    expect(work(videoId(1)).youtubeHiddenAt).toBeUndefined();
+    expect(state()).toMatchObject({ checkedWorks: 1, goneMarked: 0, removedWorks: 0 });
+  });
+
+  it("leaves a scheduled work whose video is public alone", async () => {
+    // The release time has come and YouTube shows the video; publishing
+    // it is the scheduled release's job, not this check's.
+    seedScheduledWork(videoId(1));
     videos.set(videoId(1), "public");
     await runPass();
-    expect(work(videoId(1))).toMatchObject({ youtubePrivacyStatus: "private", gsi6pk: "SCHEDULED" });
-    expect(requests).toHaveLength(0);
+    expect(work(videoId(1))).toMatchObject({
+      youtubePrivacyStatus: "private", gsi6pk: "SCHEDULED",
+      scheduledPublishAt: "2026-12-10T00:00:00.000Z",
+    });
+    expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
+    expect(state()).toMatchObject({ checkedWorks: 1, goneMarked: 0, removedWorks: 0 });
+  });
+
+  it("moves a scheduled work whose video was deleted to hidden with a stamp", async () => {
+    seedScheduledWork(videoId(1));
+    seedScheduledWork(videoId(2));
+    videos.set(videoId(1), "gone");
+    videos.set(videoId(2), "private");
+    await runPass();
+    // Fourth tick: the first three walk the (empty) hidden, plaza and
+    // unpublished lists.
+    const at = new Date(MORNING.getTime() + 3 * 60_000).toISOString();
+    expect(work(videoId(1))).toMatchObject({
+      youtubePrivacyStatus: "private",
+      youtubeHiddenReason: "unavailable",
+      youtubeHiddenAt: at,
+      gsi6pk: YOUTUBE_HIDDEN_PARTITION,
+      isNiarimPublished: true,
+      // oEmbed also says the video does not exist: the first "gone" answer.
+      youtubeGoneAt: at,
+    });
+    // Off the schedule: no release is awaited any more.
+    expect(work(videoId(1)).scheduledPublishAt).toBeUndefined();
+    expect(listed(videoId(1))).toEqual(NOT_LISTED);
+    // Untouched neighbour, still waiting for its release.
+    expect(work(videoId(2))).toMatchObject({
+      youtubePrivacyStatus: "private", gsi6pk: "SCHEDULED",
+      scheduledPublishAt: "2026-12-10T00:00:00.000Z",
+    });
+    // The work was not on the plaza, so it is not counted as hidden.
+    expect(state()).toMatchObject({
+      stage: "done", checkedWorks: 2, hiddenWorks: 0, restoredWorks: 0, goneMarked: 1, removedWorks: 0,
+    });
+  });
+
+  it("leaves a scheduled work registered within the last hour alone", async () => {
+    const fresh = new Date(MORNING.getTime() - 10 * 60_000).toISOString();
+    seedScheduledWork(videoId(1), { createdAt: fresh, postedAt: fresh });
+    videos.set(videoId(1), "gone");
+    await runPass();
+    expect(work(videoId(1))).toMatchObject({
+      youtubePrivacyStatus: "private", gsi6pk: "SCHEDULED",
+      scheduledPublishAt: "2026-12-10T00:00:00.000Z",
+    });
+    expect(work(videoId(1)).youtubeGoneAt).toBeUndefined();
   });
 
   it("moves an unpublished work whose video was deleted to hidden with a stamp", async () => {
@@ -515,8 +589,8 @@ describe("daily YouTube status check", () => {
     expect(state()).toBeUndefined();
     const outcomes = await runPass();
     // One (empty) hidden page, then three plaza pages, then one (empty)
-    // unpublished page.
-    expect(outcomes).toEqual(["checked", "checked", "checked", "checked", "checked"]);
+    // unpublished page and one (empty) scheduled page.
+    expect(outcomes).toEqual(["checked", "checked", "checked", "checked", "checked", "checked"]);
     expect(requests).toHaveLength(3);
     for (const url of requests) {
       expect(url.pathname).toBe("/youtube/v3/videos");
@@ -694,6 +768,39 @@ describe("videos deleted on YouTube", () => {
     expect(await playback(videoId(1))).toBe("deleted");
     // The neighbour is untouched, still filed as unpublished.
     expect(work(videoId(2))).toMatchObject({ gsi6pk: YOUTUBE_UNPUBLISHED_PARTITION });
+    expect(fake.get(`WORK#${videoId(2)}`, "DETAIL")).toBeDefined();
+  });
+
+  it("removes a scheduled work whose video is still gone a day after the first answer", async () => {
+    expect(YOUTUBE_GONE_CONFIRM_MS).toBe(86_400_000);
+    seedScheduledWork(videoId(1));
+    seedScheduledWork(videoId(2));
+    seedDetail(videoId(1));
+    seedDetail(videoId(2));
+    videos.set(videoId(1), "gone");
+    videos.set(videoId(2), "private");
+    await runPass(day(0));
+    // Fourth tick: the first three walk the (empty) hidden, plaza and
+    // unpublished lists.
+    const stamp = new Date(MORNING.getTime() + 3 * 60_000).toISOString();
+    expect(work(videoId(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: stamp });
+    expect(work(videoId(1)).gsi6pk).toBe(YOUTUBE_HIDDEN_PARTITION);
+    expect(work(videoId(1)).scheduledPublishAt).toBeUndefined();
+    // The next morning is less than 24 hours after the stamp: kept.
+    await runPass(day(1));
+    expect(work(videoId(1))).toMatchObject({ itemType: "WORK", youtubeGoneAt: stamp, gsi6pk: YOUTUBE_HIDDEN_PARTITION });
+    expect(state()).toMatchObject({ removedWorks: 0, goneMarked: 0 });
+    await runPass(day(2));
+    expect(work(videoId(1))).toEqual({
+      pk: `WORK#${videoId(1)}`, sk: "META", itemType: "WORK_TOMBSTONE", workId: videoId(1),
+    });
+    expect(fake.get(`WORK#${videoId(1)}`, "DETAIL")).toBeUndefined();
+    expect(state()).toMatchObject({ removedWorks: 1, hiddenWorks: 0 });
+    expect(await playback(videoId(1))).toBe("deleted");
+    // The neighbour is untouched, still waiting for its release.
+    expect(work(videoId(2))).toMatchObject({
+      gsi6pk: "SCHEDULED", scheduledPublishAt: "2026-12-10T00:00:00.000Z",
+    });
     expect(fake.get(`WORK#${videoId(2)}`, "DETAIL")).toBeDefined();
   });
 
