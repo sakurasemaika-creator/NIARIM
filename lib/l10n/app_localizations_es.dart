@@ -7988,6 +7988,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityAuthorTabReposts => 'Republicaciones';
 
   @override
+  String get communityBookmarksVisibilityLabel => "Hacer públicos los marcadores";
+
+  @override
+  String get communityBookmarksVisibilityHelp =>
+      "Si está activado, otras personas podrán ver tus obras guardadas desde tu perfil.";
+
+  @override
   String get communityBookmarksHiddenMessage =>
       'Tus obras marcadas aún no se han cargado o ya no son públicas';
 
