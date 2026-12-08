@@ -35,7 +35,7 @@ Repository evidence reviewed on `dev_branch`:
 
 ## Automated scan status and finding triage
 
-The latest inspected static preflight is GitHub Actions run 48008140682 on commit `c2965d05391aaf38a64b150302d753be1d502000`. Both pinned scanners exited successfully: app-store-compliance reported 0 Critical, 6 High and 3 Medium findings; five High findings are source-level false positives and the Data safety declaration remains a genuine Play Console task. playcheck reported 0 Critical, 0 Warning and one INFO-only finding (MC001, the exported launcher `MainActivity`). NIARIM-specific release basics passed 27/27. The scanner also read `.app-review-readiness.json` as 0/7 manual attestations completed. This is static source evidence, not release approval. See [the full scan triage](google-play-scan-triage.md) and [the Data safety inventory worksheet](google-play-data-safety-inventory.md).
+The latest inspected static preflight is GitHub Actions run [48038137504](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48038137504) on commit `25c78f8c74c02c1e668466172a9c8f577712dfb8`. Both pinned scanners exited successfully: app-store-compliance v2.5.7 reported 0 Critical, 6 High and 3 Medium findings; five High findings are source-level false positives and the Data safety declaration remains a genuine Play Console reconciliation task. playcheck v0.1.0 reported 0 Critical, 0 Warning and one INFO-only finding (MC001, the exported launcher `MainActivity`). NIARIM-specific release basics passed 27/27. `.app-review-readiness.json` remains at 0/7 manual attestations. The same run successfully resolved the Android `releaseRuntimeClasspath`; exact native versions are recorded in [the Data safety inventory worksheet](google-play-data-safety-inventory.md). This is static/dependency evidence, not release approval or a built-AAB audit. See [the full scan triage](google-play-scan-triage.md).
 
 ## Automated test evidence
 
@@ -163,3 +163,10 @@ This section is source/repository preparation only. It is not a Play Console sel
 ## AI-only follow-up record (2026-12-08)
 
 The post-review CI investigation, recursive submodule checkout correction, current workflow run state, and remaining AI-completable vs. human-only tasks are tracked in [google-play-ai-only-followup-2026-12-08.md](google-play-ai-only-followup-2026-12-08.md). The follow-up is intentionally not a release sign-off; its CI build and fresh compliance scan must be observed to completion.
+
+
+## Resolved Android runtime SDK inventory (2026-12-08)
+
+CI run [48038137504](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48038137504) completed both the static scan and Android release runtime dependency resolution. The resolved versions include Google Mobile Ads 24.9.0, Firebase Messaging 25.1.3, Firebase Installations 19.1.2, Google Play Billing 8.0.0 and Google Sign-In's Play Services Auth 21.6.0. No Firebase Analytics, Crashlytics or Performance artifact appeared in the resolved graph. See the Data Safety worksheet for the full graph and interpretation.
+
+This is not yet an AAB inspection. The merged release manifest and final signed AAB from the final source commit still need to be inspected before the Data Safety declaration is finalized. The current signed AAB evidence is from an older commit and must not be submitted.
