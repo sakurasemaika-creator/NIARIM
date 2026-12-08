@@ -2006,7 +2006,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpSelectionLayerDesc =>
-      'The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. Its ︙ menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s ︙ menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.';
+      'The special row pinned to the top of the layer panel — a layer that holds the selection itself. Refine a range made with the selection tools by drawing or erasing it with the pen, eraser, or bucket. The row’s menu offers “Reset selection” and “Invert selection”. Only draw filters that reshape the selection itself can be applied to it (Gaussian Blur, Lens Blur, Fisheye, Lens Distortion, Pixel Art, and Mosaic). It can’t be added from the add menu — there is only one. Another layer’s menu has “Make selection from layer”, which builds a selection from that layer’s painted pixels.';
 
   @override
   String get helpLayerMultiSelectTitle =>

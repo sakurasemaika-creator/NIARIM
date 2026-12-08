@@ -2045,7 +2045,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpSelectionLayerDesc =>
-      'La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ︙ ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú ︙ de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.';
+      'La fila especial fijada en la parte superior del panel de capas: una capa que contiene la propia selección. Ajusta un rango creado con las herramientas de selección dibujándolo o borrándolo con el lápiz, la goma o el cubo. Su menú ofrece «Restablecer la selección» e «Invertir selección». Solo se le pueden aplicar los filtros de dibujo que cambian la forma de la propia selección (Desenfoque gaussiano, Desenfoque de lente, Ojo de pez, Distorsión de lente, Pixel art y Mosaico). No se puede añadir desde el menú de añadir: solo existe una. El menú de otra capa tiene «Crear selección desde la capa», que crea una selección a partir de los píxeles pintados de esa capa.';
 
   @override
   String get helpLayerMultiSelectTitle =>

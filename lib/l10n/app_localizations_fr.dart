@@ -2038,7 +2038,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpSelectionLayerDesc =>
-      'La rangée spéciale épinglée en haut du panneau des calques : un calque qui contient la sélection elle-même. Ajustez une zone créée avec les outils de sélection en la dessinant ou en l’effaçant avec le pinceau, la gomme ou le pot de peinture. Son menu ︙ propose « Réinitialiser la sélection » et « Inverser la sélection ». Seuls les filtres de dessin qui modifient la forme de la sélection elle-même peuvent lui être appliqués (Flou gaussien, Flou d’objectif, Œil de poisson, Distorsion de lentille, Pixel art et Mosaïque). Il ne peut pas être ajouté depuis le menu d’ajout : il n’y en a qu’un seul. Le menu ︙ d’un autre calque propose « Créer une sélection depuis le calque », qui crée une sélection à partir des pixels peints de ce calque.';
+      'La rangée spéciale épinglée en haut du panneau des calques : un calque qui contient la sélection elle-même. Ajustez une zone créée avec les outils de sélection en la dessinant ou en l’effaçant avec le pinceau, la gomme ou le pot de peinture. Son menu propose « Réinitialiser la sélection » et « Inverser la sélection ». Seuls les filtres de dessin qui modifient la forme de la sélection elle-même peuvent lui être appliqués (Flou gaussien, Flou d’objectif, Œil de poisson, Distorsion de lentille, Pixel art et Mosaïque). Il ne peut pas être ajouté depuis le menu d’ajout : il n’y en a qu’un seul. Le menu d’un autre calque propose « Créer une sélection depuis le calque », qui crée une sélection à partir des pixels peints de ce calque.';
 
   @override
   String get helpLayerMultiSelectTitle =>
