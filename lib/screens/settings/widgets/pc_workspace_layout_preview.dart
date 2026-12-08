@@ -324,7 +324,7 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
     final leftHanded = context.watch<SettingsService>().isLeftHanded;
     return Container(
       key: const ValueKey('pcPreviewToolbar'),
-      width: 52,
+      width: 44,
       decoration: BoxDecoration(
         border: Border(
           left: leftHanded
@@ -348,9 +348,12 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
             Icons.category_outlined,
             Icons.palette_outlined,
           ])
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Icon(icon, size: 22, color: scheme.onSurface),
+            SizedBox(
+              width: 44,
+              height: 36,
+              child: Center(
+                child: Icon(icon, size: 18, color: scheme.onSurface),
+              ),
             ),
         ],
       ),
