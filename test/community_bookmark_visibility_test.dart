@@ -60,6 +60,7 @@ void main() {
       return jsonReply({'error': 'unexpected request'}, status: 404);
     }));
     addTearDown(service.dispose);
+    await service.contentFiltersReady;
     service.setCurrentUserId('viewer');
 
     expect(await service.refreshAuthorWorks('author'), isTrue);
@@ -92,6 +93,7 @@ void main() {
       return jsonReply({'error': 'unexpected request'}, status: 404);
     }));
     addTearDown(service.dispose);
+    await service.contentFiltersReady;
     service.setCurrentUserId('viewer');
 
     expect(await service.refreshAuthorWorks('private'), isTrue);
@@ -108,6 +110,7 @@ void main() {
       return jsonReply({'bookmarksPublic': true});
     }));
     addTearDown(service.dispose);
+    await service.contentFiltersReady;
     service.setCurrentUserId('owner');
 
     expect(await service.setBookmarkVisibility(true), isTrue);
