@@ -293,12 +293,13 @@ void showMoveToCreativeFolderSheet(
   BuildContext context, {
   required List<({String id, String name})> folders,
   required void Function(String? folderId) onSelect,
+  bool desktopMode = false,
 }) {
   showModalBottomSheet(
     context: context,
     builder: (ctx) {
       final l10n = AppLocalizations.of(ctx)!;
-      return ScrollableSheetBody(
+      final sheet = ScrollableSheetBody(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -332,6 +333,19 @@ void showMoveToCreativeFolderSheet(
             ),
           ],
         ),
+      );
+      if (!desktopMode) return sheet;
+      final theme = Theme.of(ctx);
+      return Theme(
+        data: theme.copyWith(
+          visualDensity: VisualDensity.compact,
+          listTileTheme: theme.listTileTheme.copyWith(
+            dense: true,
+            visualDensity: VisualDensity.compact,
+            minVerticalPadding: 2,
+          ),
+        ),
+        child: sheet,
       );
     },
   );
