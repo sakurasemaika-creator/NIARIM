@@ -1896,9 +1896,9 @@ class _FilterPanelState extends State<FilterPanel> {
                         style: IconButton.styleFrom(
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        constraints: const BoxConstraints.tightFor(
-                          width: 48,
-                          height: 48,
+                        constraints: BoxConstraints.tightFor(
+                          width: actionExtent,
+                          height: actionExtent,
                         ),
                         tooltip: l10n.shareCardExportMenu,
                         onPressed: () => SharedAssetCardService.exportSettings(
