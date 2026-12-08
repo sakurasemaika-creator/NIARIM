@@ -206,3 +206,10 @@ Official sources:
 - Google Mobile Ads SDK Data safety disclosure: https://developers.google.com/admob/android/privacy/play-data-disclosure?hl=en
 - Google AdvertisingIdClient API (including `tools:node="remove"` example): https://developers.google.com/android/reference/com/google/android/gms/ads/identifier/AdvertisingIdClient.Info
 - Android 13 behavior changes / AD_ID permission: https://developer.android.com/about/versions/13/behavior-changes-13?hl=ja
+
+
+### NIARIM policy and source cross-check for AdMob
+
+The production website privacy policy (`NIARIM-web/public/privacy/index.html` and `public/js/i18n-dict-legal.js`) discloses the Google AdMob SDK's advertising identifier, App Set ID, IP address, app interactions, diagnostics, third-party sharing and TLS encryption. The same SDK disclosure appears in all seven supported website locales (ja, en, zh, zh-Hant, ko, fr, es). The in-app privacy-policy screen renders the matching localized Article 3 text and links to the public policy. The in-app privacy options button is shown when UMP returns `PrivacyOptionsRequirementStatus.required`, and it opens the UMP privacy options form.
+
+A repository search found no direct NIARIM call to `AdvertisingIdClient.getAdvertisingIdInfo()` or `AdvertisingIdClient` APIs. This does **not** establish that the ID is not collected: the Google Mobile Ads SDK can collect it automatically. The code uses `MobileAds.instance.initialize()` and ordinary `AdRequest()` requests after the UMP `canRequestAds()` gate.
