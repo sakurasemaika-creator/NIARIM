@@ -49,6 +49,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The dock's 280px width leaves 256px after its 12px side padding.
+    // The PC wheel uses that available area instead of stopping at 200px.
+    expect(
+      tester.getSize(find.byKey(const ValueKey('color-picker-hue-ring'))),
+      const Size(256, 256),
+    );
+
     for (final icon in [
       Icons.copy,
       Icons.paste,
@@ -102,6 +109,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    // The floating phone panel retains the established 200px hue ring.
+    expect(
+      tester.getSize(find.byKey(const ValueKey('color-picker-hue-ring'))),
+      const Size(200, 200),
+    );
 
     final copy = find.ancestor(
       of: find.byIcon(Icons.copy),
