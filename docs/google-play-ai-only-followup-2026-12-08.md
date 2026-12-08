@@ -127,3 +127,14 @@ Important findings:
 - allowBackup=false and usesCleartextTraffic=false are present.
 
 The exact permissions and component interpretation are recorded in docs/google-play-data-safety-inventory.md. This is an unsigned merged-manifest inspection, not a final AAB or network-traffic audit. AI-only source and CI tasks can continue, but the final signed artifact, runtime behavior, Play Console declarations and manual attestations remain unverified.
+
+
+## Merged-manifest guard and latest preflight
+
+The merged-manifest guard was added to the compliance workflow and the signed release build workflow. The first guard run (48040947071) failed because the allowlist used the wrong package name for Google's exported RevocationBoundService. The log identified the actual manifest component and its revocation permission; the allowlist was corrected to the actual class name. No app permission or component was changed to make the check pass.
+
+The corrected guard passed in [run 48041550979](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48041550979) on commit 7862bf4b6ccd857aea00fa6fa7e75c1930f86157. It verified the release merged manifest's API floors, AD_ID / AdServices permission presence, FCM auto-init false, Firebase Analytics collection false, absence of coarse/fine location permissions and BROWSABLE web links, backup/cleartext settings, and all eight exported components including the permission-protected ProfileInstallReceiver.
+
+The same run's compliance scan completed successfully: app-store-compliance v2.5.7 exit 0 (0 Critical / 6 High / 3 Medium), playcheck v0.1.0 exit 0 (0 Critical / 0 Warning / 1 INFO-only MC001 exported MainActivity), and NIARIM release basics 27/27. Manual attestations remain 0/7. The Data Safety mismatch is still a Play Console reconciliation item, not a code-scan failure.
+
+The existing release build workflow was updated so a push changing the manifest guard script also builds the current release APK and AAB with the persistent upload key and production API / OAuth / NIARIM-owned AdMob settings, checks the merged manifest with the same guard, verifies APK/AAB signatures, and uploads short-lived Actions artifacts. Current run [48041551137](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48041551137) is building the signed release candidate; do not claim the AAB is complete until its AAB signature and artifact upload steps finish successfully.
