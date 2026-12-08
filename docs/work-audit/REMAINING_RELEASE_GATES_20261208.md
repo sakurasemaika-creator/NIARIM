@@ -56,14 +56,14 @@ CloudFront導入は継続料金・API URL移行・オリジン直アクセス防
 - [ ] Child Safety Standards：Play Consoleのアプリカテゴリと宣言要否、CSAE対応責任者の実名・連絡先、子どもの安全窓口/モデレーションキューの監視担当・代替担当・休暇時の引継ぎを決める。
 - [ ] Child Safetyページの第二地域からの到達性と、アプリ内通報/ブロック/解除/基準ページの実機到達性を確認。
 - [x] 手動専用のDynamoDB Local Plaza E2Eを実行。run [48034919046](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48034919046)：DynamoDB Local + FFmpeg環境で17ファイル / 64テストすべて成功。8日間・60ユーザー・162作品のシミュレーションで `findings: []`。本番AWS・実機確認の代替ではない。
-- [ ] 同じ実行の `npm ci` でnpm auditが中程度の脆弱性2件を報告。今回のテストでは `npm audit fix --force` を実行していない。影響する依存パッケージ・依存経路・修正版の有無を確認し、破壊的更新を避けて対応要否を判断する。
+- [x] backend依存監査 run [48036265925](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48036265925) でnpm auditを再現・詳細化。Moderate 2件はいずれも `minimatch` の脆弱性が原因で、直接依存 `aws-cdk-lib@2.275.0` の依存経路に存在。`aws-cdk-lib@2.278.0` へのSemVer非major更新で修正可能とnpmが報告。該当アドバイザリ： [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)、[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)。
 
 ## 6. Work Plaza E2E結果（2026-12-08追記）
 
 - 専用workflow [plaza-e2e-local.yml](../../.github/workflows/plaza-e2e-local.yml) を `dev_branch` 上で実行。AWSへのデプロイは発生しない。
 - DynamoDB Localの起動、FFmpeg導入、Work Plaza E2E + ranking tests がすべて成功。
 - Vitest結果：17 test files passed、64 tests passed、0 failed。長時間シミュレーションは60ユーザー・8日間・162作品、ランキング/検索/一覧の継続確認で `findings: []`。
-- 依存インストール時にmoderate vulnerability 2件の警告を確認。監査結果を取得していないため、パッケージ名・影響範囲は未特定。強制アップグレードは行わず、別途調査対象とする。
+- npm auditでmoderate 2件を確認。`aws-cdk-lib@2.275.0` の推移依存 `minimatch` によるもので、npmは `aws-cdk-lib@2.278.0` を修正版として提示。CDKライブラリ更新はCDK synth / diffを経てAWSデプロイへ影響し得るため、今回の作業では依存更新・自動デプロイを実行していない。修正対象と修正版は特定済みで、CDK差分をレビューした上で次に更新する。
 
 ## 7. 現時点の結論
 
