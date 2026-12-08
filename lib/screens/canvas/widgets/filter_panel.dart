@@ -1780,6 +1780,10 @@ class _FilterPanelState extends State<FilterPanel> {
             final selected = filter.id == current?.id;
             final scheme = Theme.of(context).colorScheme;
             final builtIn = service.isBuiltIn(filter.id);
+            final docked = DockedPanelScope.of(context);
+            final actionExtent = dockedControlExtent(context);
+            final actionOffset = docked ? 3.0 : -3.0;
+            final actionBottom = docked ? 7.0 : 1.0;
             final shape = RoundedRectangleBorder(
               side: BorderSide(
                 color: selected ? scheme.primary : scheme.outlineVariant,
@@ -1856,24 +1860,21 @@ class _FilterPanelState extends State<FilterPanel> {
                           : () => _showFilterActions(service, filter, l10n),
                     ),
                   ),
-                  // Keep the favorite on the leading edge of the filter-name row.
-                  // The button is a 48x48 touch target whose icon is centered on
-                  // the name row's 32px leading slot (card padding 5 + 16, name
-                  // row center 5 + 20 from the bottom). A smaller button would be
-                  // padded to 48x48 on Android only and its icon would shift 8px
-                  // onto the name.
+                  // PC docks use a 36px pointer target; phones keep 48px.
+                  // Shift the smaller desktop target so the icon stays on the
+                  // same centerline as the filter-name row.
                   PositionedDirectional(
-                    start: -3,
-                    bottom: 1,
+                    start: actionOffset,
+                    bottom: actionBottom,
                     child: IconButton(
                       key: ValueKey('filter-favorite-${filter.id}'),
                       padding: EdgeInsets.zero,
                       style: IconButton.styleFrom(
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
+                      constraints: BoxConstraints.tightFor(
+                        width: actionExtent,
+                        height: actionExtent,
                       ),
                       tooltip: filter.isFavorite
                           ? l10n.colorPickerFavoriteRemove
@@ -1887,8 +1888,8 @@ class _FilterPanelState extends State<FilterPanel> {
                   ),
                   if (!builtIn)
                     PositionedDirectional(
-                      end: -3,
-                      bottom: 1,
+                      end: actionOffset,
+                      bottom: actionBottom,
                       child: IconButton(
                         key: ValueKey('filter-export-${filter.id}'),
                         padding: EdgeInsets.zero,
