@@ -45,7 +45,7 @@ on:
         type: boolean
         default: false
       run_plaza_e2e:
-        description: "作品広場のDynamoDB Local E2E（通常のPush/PRでは実行しない）"
+        description: "作品広場のDynamoDB Local E2E（dev_branchへのPushでは常時実行）"
         type: boolean
         default: false
 
@@ -85,8 +85,13 @@ jobs:
   plaza_e2e:
     name: 作品広場 DynamoDB Local E2E
     needs: ci
-    # 10分以上かかるローカル統合テストは、手動実行で明示的に選んだときだけ。
-    if: github.event_name == 'workflow_dispatch' && inputs.run_plaza_e2e && github.ref == 'refs/heads/dev_branch'
+    # dev_branchへのPushでは毎回実行し、手動実行ではrun_plaza_e2eで選択できる。
+    if: >-
+      github.ref == 'refs/heads/dev_branch' &&
+      (
+        github.event_name == 'push' ||
+        (github.event_name == 'workflow_dispatch' && inputs.run_plaza_e2e)
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -126,7 +131,7 @@ jobs:
     name: AWSへデプロイ
     needs: [ci, plaza_e2e]
     # dev_branchへのpushはCI成功後に自動デプロイ。手動dispatchも選択可能。
-    # E2Eを明示的に実行した場合は、その成功後に進む。
+    # dev_branchへのPushではE2E成功後に進む。PR・mainではE2Eをスキップする。
     if: >-
       always() &&
       github.ref == 'refs/heads/dev_branch' &&
