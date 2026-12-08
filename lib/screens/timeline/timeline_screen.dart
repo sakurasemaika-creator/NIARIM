@@ -724,8 +724,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final shift = keyboard.isShiftPressed;
 
     if (_isPcTimelineWorkspace) {
-      // PC: plain wheel scrolls the track rows vertically; Shift + wheel
-      // pans horizontally; Ctrl/Command + wheel changes frame width.
+      // PC: plain wheel scrolls the track rows vertically; Ctrl/Command +
+      // wheel pans horizontally; Shift + wheel changes frame width.
       // This keeps the fixed frame ruler in place while the tracks move below
       // it, and the shared horizontal controller keeps every row aligned.
       if (control && shift) return;
