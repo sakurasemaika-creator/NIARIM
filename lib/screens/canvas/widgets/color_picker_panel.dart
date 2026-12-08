@@ -420,10 +420,13 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           constraints: docked
                               ? dockedControlConstraints(context)
                               : null,
-                          padding: docked ? EdgeInsets.zero : const EdgeInsets.all(8),
+                          padding: docked
+                              ? EdgeInsets.zero
+                              : const EdgeInsets.all(8),
                           style: docked
                               ? IconButton.styleFrom(
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                 )
                               : null,
                           icon: const Icon(Icons.copy, size: 20),
@@ -681,7 +684,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     children: [
       IconButton(
         constraints: dockedControlConstraints(context),
-        padding: DockedPanelScope.of(context) ? EdgeInsets.zero : const EdgeInsets.all(8),
+        padding: DockedPanelScope.of(context)
+            ? EdgeInsets.zero
+            : const EdgeInsets.all(8),
         style: DockedPanelScope.of(context)
             ? IconButton.styleFrom(
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
