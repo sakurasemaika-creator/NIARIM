@@ -12477,7 +12477,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPlaybackLocalVideoMissingBody =>
-      'This work can\'t be played on YouTube, and the video you posted from is no longer saved on this device, so it can\'t be played here.';
+      'This work can’t be played on YouTube, and the video you posted from is no longer saved on this device, so it can’t be played here.';
 
   @override
   String get communityPostThumbnailHeading => 'Thumbnail';
