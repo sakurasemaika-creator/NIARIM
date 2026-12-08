@@ -157,6 +157,10 @@ class NiatraSerializer {
     // device.
     'strength_slider_seen_',
     'community.pendingUpload.',
+    // The on-device path of the video a work was posted from, for owner
+    // playback of scheduled/private works. A path on this device means
+    // nothing on another one.
+    'community.localVideo.',
     'community.postingTerms.',
     // The version of the Terms and the Privacy Policy agreed to on this
     // device, and when. Agreement is asked on each device.
