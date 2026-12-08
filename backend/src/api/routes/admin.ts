@@ -113,6 +113,7 @@ function reportSummary(report: ReportItem) {
     status: report.status,
     createdAt: report.createdAt,
     reason: report.reason,
+    category: report.category ?? "general",
     reporterId: report.reporterId,
     decision: report.decision ?? null,
     reviewedAt: report.reviewedAt ?? null,
