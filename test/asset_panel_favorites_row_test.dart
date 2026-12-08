@@ -136,6 +136,15 @@ void main() {
             continue;
           }
           final searchRect = tester.getRect(search.first);
+          final expectedSearchExtent = name.startsWith('dock') ? 36.0 : 48.0;
+          if ((searchRect.width - expectedSearchExtent).abs() > 0.5 ||
+              (searchRect.height - expectedSearchExtent).abs() > 0.5) {
+            problems.add(
+              '$where: 検索ボタンの大きさが'
+              '${searchRect.width}×${searchRect.height}（期待値'
+              '${expectedSearchExtent}×${expectedSearchExtent}）',
+            );
+          }
           if (searchRect.right > panelRight + 0.5 ||
               chipRect.right > panelRight + 0.5) {
             problems.add(
