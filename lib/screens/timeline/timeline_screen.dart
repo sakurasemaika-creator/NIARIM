@@ -692,13 +692,84 @@ class _TimelineScreenState extends State<TimelineScreen> {
     }
   }
 
+  bool get _isPcTimelineWorkspace =>
+      isWideScreen(context, listen: false) &&
+      MediaQuery.sizeOf(context).width >= 760 &&
+      MediaQuery.sizeOf(context).height >= 520;
+
+  /// Scroll a shared timeline axis from a wheel event. The frame controller
+  /// synchronizes every horizontal row; the vertical controller moves the
+  /// track stack beneath the fixed frame ruler.
+  void _scrollTimelineWheel(
+    PointerScrollEvent event,
+    ScrollController controller,
+    double delta,
+  ) {
+    if (delta == 0) return;
+    final position = controller.positions.singleOrNull;
+    if (position == null || !position.hasContentDimensions) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      if (!position.hasContentDimensions) return;
+      final next = (position.pixels + delta)
+          .clamp(0.0, position.maxScrollExtent)
+          .toDouble();
+      if (next != position.pixels) position.jumpTo(next);
+    });
+  }
+
   void _onTimelinePointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent || _timelineDragStartX != null) return;
     final keyboard = HardwareKeyboard.instance;
-    // Ctrl (⌘) + wheel zooms the frames on the phone layout too (a mouse on
-    // a phone or tablet; the owner's choice, 2026-11-27).
-    if ((keyboard.isControlPressed || keyboard.isMetaPressed) &&
-        event.scrollDelta.dy != 0) {
+    final control = keyboard.isControlPressed || keyboard.isMetaPressed;
+    final shift = keyboard.isShiftPressed;
+
+    if (_isPcTimelineWorkspace) {
+      // PC: plain wheel scrolls the track rows vertically; Shift + wheel
+      // pans horizontally; Ctrl/Command + wheel changes frame width.
+      // This keeps the fixed frame ruler in place while the tracks move below
+      // it, and the shared horizontal controller keeps every row aligned.
+      if (control && shift) return;
+      if (control) {
+        final delta = event.scrollDelta.dx == 0
+            ? event.scrollDelta.dy
+            : event.scrollDelta.dx;
+        _scrollTimelineWheel(event, _frameScrollCtrl, delta);
+        return;
+      }
+      if (shift) {
+        if (event.scrollDelta.dy != 0) {
+          GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+            _zoomTimeline(event.scrollDelta.dy > 0 ? 1 / 1.1 : 1.1);
+          });
+        } else if (event.scrollDelta.dx != 0) {
+          _scrollTimelineWheel(
+            event,
+            _frameScrollCtrl,
+            event.scrollDelta.dx,
+          );
+        }
+        return;
+      }
+      if (event.scrollDelta.dy != 0) {
+        _scrollTimelineWheel(
+          event,
+          _timelineTracksVerticalScrollCtrl,
+          event.scrollDelta.dy,
+        );
+      } else if (event.scrollDelta.dx != 0) {
+        // A mouse with a horizontal tilt wheel can pan without a modifier.
+        _scrollTimelineWheel(
+          event,
+          _frameScrollCtrl,
+          event.scrollDelta.dx,
+        );
+      }
+      return;
+    }
+
+    // Phone/tablet retains its existing controls: Ctrl/Command zooms, while
+    // frame-placement mode uses the wheel to choose a destination frame.
+    if (control && event.scrollDelta.dy != 0) {
       GestureBinding.instance.pointerSignalResolver.register(event, (_) {
         _zoomTimeline(event.scrollDelta.dy > 0 ? 1 / 1.1 : 1.1);
       });
@@ -710,22 +781,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
         final next = ((_timelineOffset + delta) / _cellW).round();
         _chooseFramePlacement(next.clamp(0, _totalFrames));
       });
-    } else if (keyboard.isShiftPressed &&
-        event.scrollDelta.dx == 0 &&
-        event.scrollDelta.dy != 0) {
-      // Shift + vertical wheel is the desktop convention for horizontal
-      // scrolling. The frame list owns the shared offset, so its scroll
-      // listener also moves every material/audio/video row and the playhead.
-      final position = _frameScrollCtrl.positions.singleOrNull;
-      if (position == null || !position.hasContentDimensions) return;
-      GestureBinding.instance.pointerSignalResolver.register(event, (_) {
-        if (!position.hasContentDimensions) return;
-        final next = (position.pixels + event.scrollDelta.dy).clamp(
-          0.0,
-          position.maxScrollExtent,
-        );
-        if (next != position.pixels) position.jumpTo(next);
-      });
+    } else if (shift && event.scrollDelta.dy != 0) {
+      _scrollTimelineWheel(
+        event,
+        _frameScrollCtrl,
+        event.scrollDelta.dy,
+      );
     }
   }
 
@@ -748,6 +809,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   // 横スクロール連動
   late final ScrollController _frameScrollCtrl;
+  late final ScrollController _timelineTracksVerticalScrollCtrl;
   late final ScrollController _audioScrollCtrl;
   late final ScrollController _videoScrollCtrl;
   late final ScrollController _imageScrollCtrl;
@@ -1088,6 +1150,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         if (mounted && _timelineDragStartX == null) _centerFrameInList();
       }),
     );
+    _timelineTracksVerticalScrollCtrl = ScrollController();
     _audioScrollCtrl = ScrollController();
     _videoScrollCtrl = ScrollController();
     _imageScrollCtrl = ScrollController();
@@ -1213,6 +1276,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     for (final ctrl in _trackScrollCtrls) {
       ctrl.dispose();
     }
+    _timelineTracksVerticalScrollCtrl.dispose();
     for (final p in _audioPlayers.values) {
       p.dispose();
     }
@@ -2329,6 +2393,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
         onPointerUp: _onTimelinePinchPointerUp,
         onPointerCancel: _onTimelinePinchPointerUp,
         child: SingleChildScrollView(
+          key: const ValueKey('timelineTrackRowsViewport'),
+          controller: _timelineTracksVerticalScrollCtrl,
           child: Listener(
             onPointerSignal: _onTimelinePointerSignal,
             child: Column(
