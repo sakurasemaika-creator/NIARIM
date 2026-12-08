@@ -27,7 +27,7 @@ A fresh workflow run was created by the push:
 - Run ID: `48034758625`
 - Workflow: Community YouTube official player Android build
 - At the last observation, checkout, Java setup, Flutter setup and locked dependency resolution had passed; the Android APK compilation step was still running.
-- The Android APK compilation and Flutter analysis both completed successfully. The targeted privacy / Shorts tests were still running at the last observation; do not mark the entire workflow green until its final conclusion is successful.
+- The full workflow completed successfully in [run 48034758625](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48034758625): Android debug APK compilation passed, Flutter analysis passed, and all 15 targeted player privacy / Shorts tests passed. The run also completed its post-job cleanup successfully.
 
 ## Existing static compliance evidence
 
@@ -70,3 +70,15 @@ The following can continue without physical-device or Play Console access:
 - The report route and moderation source were reviewed: `POST /reports` authenticates reporters, validates one existing public target, rejects self-reporting, limits report reasons to 1,000 characters, reserves per-reporter quota, and derives the child-safety category only from the explicit `[CSAE]` prefix. Existing unit and DynamoDB Local tests cover the quota and marker behavior.
 - Account deletion source and DynamoDB Local test coverage were reviewed: Google identity must be verified, nonce-matched and recent; deletion is queued transactionally; status is checked using a high-entropy receipt; the worker erases linked records. This remains subject to release-device / live-account confirmation.
 - Website source review confirmed `/child-safety/` is registered in the Worker route map, included in the SEO page paths and sitemap, and has a seven-locale translation dictionary. Earlier production verification is documented in the readiness materials; this source review does not substitute for a fresh production deployment check.
+
+
+## Successful player build regression
+
+The Community YouTube official player Android build workflow run `48034758625` completed with conclusion `success` on 2026-12-08. Its logs confirm:
+
+- Debug APK compilation succeeded with the real YouTube WebView dependency.
+- `flutter analyze --no-pub --no-fatal-infos` succeeded.
+- All 15 targeted tests passed, covering player privacy actions, Shorts YouTube playback, Shorts live state and Home bookmark playback in both SP and PC layouts.
+- Recursive checkout fetched both `android/third_party/speech.cpp` and its nested `ggml` submodule.
+
+A separate Google Play compliance workflow run `48037035353` was then triggered by the SDK-inventory workflow change. At the last observation, both the static scan and the new release SDK inventory job were running.
