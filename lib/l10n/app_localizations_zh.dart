@@ -7430,6 +7430,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityAuthorTabReposts => '转发';
 
   @override
+  String get communityBookmarksVisibilityLabel => '公开收藏';
+
+  @override
+  String get communityBookmarksVisibilityHelp =>
+      '开启后，其他用户也可以从你的个人主页查看你收藏的作品。';
+
+  @override
   String get communityBookmarksHiddenMessage => '收藏的作品尚未加载，或目前未公开';
 
   @override
@@ -19956,6 +19963,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityAuthorTabReposts => '轉發';
+
+  @override
+  String get communityBookmarksVisibilityLabel => '公開收藏';
+
+  @override
+  String get communityBookmarksVisibilityHelp =>
+      '開啟後，其他使用者也可以從你的個人頁面查看你收藏的作品。';
 
   @override
   String get communityBookmarksHiddenMessage => '收藏的作品尚未載入，或目前未公開';
