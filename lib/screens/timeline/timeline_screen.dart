@@ -2536,9 +2536,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     },
                   )
                   .toList();
+              // 画面幅が狭いときは、プレビューを確保しつつ左右の
+              // 補助ペインを段階的に細くする。従来は左右の最小幅
+              // （180 + 240px）を固定していたため、760〜840px付近で
+              // プレビューの確保幅と合計が画面幅を超えることがあった。
+              final compact = constraints.maxWidth < 840;
+              final monitorMinWidth = compact ? 300.0 : 360.0;
+              final binMinWidth = compact ? 144.0 : 180.0;
+              final inspectorMinWidth = compact ? 180.0 : 240.0;
               final sides =
                   constraints.maxWidth -
-                  360 -
+                  monitorMinWidth -
                   PcDockSplitter.width * (panes.length - 1);
               final wanted =
                   (_pcShowBin ? _pcBinWidth : 0) +
@@ -2546,8 +2554,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
               final scale = wanted > sides && wanted > 0
                   ? math.max(0.0, sides) / wanted
                   : 1.0;
-              final binWidth = math.max(180.0, _pcBinWidth * scale);
-              final inspectorWidth = math.max(240.0, _pcInspectorWidth * scale);
+              final binWidth = math.max(binMinWidth, _pcBinWidth * scale);
+              final inspectorWidth = math.max(
+                inspectorMinWidth,
+                _pcInspectorWidth * scale,
+              );
               void adjust(_PcTimelineArea pane, double delta) {
                 switch (pane) {
                   case _PcTimelineArea.bin:
