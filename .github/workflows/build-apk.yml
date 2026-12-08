@@ -15,6 +15,7 @@ on:
     paths:
       - ".github/workflows/build-apk.yml"
       - "android/app/build.gradle.kts"
+      - "scripts/verify_google_play_merged_manifest.py"
   workflow_dispatch:
     inputs:
       build-type:
@@ -231,6 +232,16 @@ jobs:
             --dart-define="NIARIM_GOOGLE_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID" \
             --dart-define="NIARIM_ADMOB_ANDROID_BANNER_AD_UNIT_ID=$RELEASE_BANNER_ID" \
             --dart-define="NIARIM_ADMOB_ANDROID_RECTANGLE_AD_UNIT_ID=$RELEASE_RECTANGLE_ID"
+
+      - name: リリース用マージ済みManifestのプライバシー・公開コンポーネント検査
+        if: ${{ env.BUILD_TYPE == 'release' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="$(find build/app/intermediates -type f -path '*merged_manifest*release*AndroidManifest.xml' -print -quit)"
+          test -n "$manifest"
+          test -s "$manifest"
+          python scripts/verify_google_play_merged_manifest.py "$manifest"
 
       # The bundle must be signed by the upload key (not a debug key): Play
       # App Signing rejects any other certificate. Only public fingerprints
