@@ -159,3 +159,7 @@ Google's current Child Safety Standards guidance lists externally published CSAE
 Important implementation limitation: the ordinary work auto-hide rule still waits for reports from three distinct accounts. A `[CSAE]` report receives a separate priority email and admin label, but does not itself auto-hide the work; the runbook requires a moderator to prioritize a credible report and hide the relevant Work Plaza listing manually without waiting for that threshold. The priority email is asynchronous and capped; it is not 24/7 monitoring, automatic detection, a response-time guarantee, or a substitute for a named human point of contact.
 
 This section is source/repository preparation only. It is not a Play Console self-certification and does not attest that the public deployment, named point of contact, or release-device checks are complete.
+
+## AI-only follow-up record (2026-12-08)
+
+The post-review CI investigation, recursive submodule checkout correction, current workflow run state, and remaining AI-completable vs. human-only tasks are tracked in [google-play-ai-only-followup-2026-12-08.md](google-play-ai-only-followup-2026-12-08.md). The follow-up is intentionally not a release sign-off; its CI build and fresh compliance scan must be observed to completion.
