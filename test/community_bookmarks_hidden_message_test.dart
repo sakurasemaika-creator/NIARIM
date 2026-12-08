@@ -25,12 +25,14 @@ void main() {
   Future<CommunityService> open(
     WidgetTester tester, {
     CommunityService? suppliedService,
+    String? currentUserId,
     String authorId = kDummySelfAuthorId,
     String authorName = 'me',
   }) async {
     SharedPreferences.setMockInitialValues({});
     final service = suppliedService ?? CommunityService();
     await service.contentFiltersReady;
+    if (currentUserId != null) service.setCurrentUserId(currentUserId);
     final auth = GoogleAuthService();
     await auth.init();
     addTearDown(service.dispose);
@@ -225,11 +227,10 @@ void main() {
         ),
       ),
     );
-    service.setCurrentUserId(owner);
-
     await open(
       tester,
       suppliedService: service,
+      currentUserId: owner,
       authorId: owner,
       authorName: 'me',
     );
