@@ -159,7 +159,7 @@ void main() {
   });
 
 
-  testWidgets('the private bookmarks tab fetches one page and loads the next on demand', (
+  testWidgets('the private bookmarks tab fetches one page and loads the next on button tap', (
     tester,
   ) async {
     const owner = 'Naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';

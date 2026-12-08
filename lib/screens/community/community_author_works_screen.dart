@@ -232,6 +232,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
 
   void _onBookmarksScroll() {
     if (!_bookmarksScroll.hasClients ||
+        _bookmarksScroll.position.userScrollDirection == ScrollDirection.idle ||
         _bookmarksScroll.position.extentAfter > 220 ||
         _readingBookmarks ||
         _refreshingBookmarks ||
