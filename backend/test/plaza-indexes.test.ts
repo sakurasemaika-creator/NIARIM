@@ -55,11 +55,11 @@ describe("index layout, step by step", () => {
     }
   });
 
-  it("ends with the capacity the simulation measured for", () => {
+  it("ends with a 10x-model write reserve without changing indexes", () => {
     // Changing these numbers means measuring again (backend/README.md
     // 「作品広場の索引の作り直し」) and updating the runbook there.
     const final = plazaIndexLayout(FINAL_PLAZA_INDEX_STAGE);
-    expect(final.table).toEqual({ read: 19, write: 15 });
+    expect(final.table).toEqual({ read: 19, write: 9 });
     expect(Object.fromEntries(final.indexes.map((index) => [index.name, index.capacity]))).toEqual({
       GSI2Lean: { read: 1, write: 5 },
       GSI3Lean: { read: 1, write: 1 },
@@ -68,10 +68,10 @@ describe("index layout, step by step", () => {
       GSI6Scheduled: { read: 1, write: 1 },
       GSI7: { read: 1, write: 1 },
     });
-    expect(totalCapacity(final)).toEqual({ read: FREE_TIER_CAPACITY, write: FREE_TIER_CAPACITY });
+    expect(totalCapacity(final)).toEqual({ read: FREE_TIER_CAPACITY, write: 19 });
   });
 
-  it("changes one index per stage, or only raises capacity", () => {
+  it("changes one index per migration stage and only trims table writes at the final stage", () => {
     for (const stage of stages.slice(1)) {
       const before = plazaIndexLayout(stage - 1);
       const after = plazaIndexLayout(stage);
@@ -94,8 +94,15 @@ describe("index layout, step by step", () => {
           expect(spec, label).toBeDefined();
           expect(now.has(spec!.lean), label).toBe(true);
         }
+      } else if (stage === FINAL_PLAZA_INDEX_STAGE) {
+        // The final capacity-only step lowers only table writes. No index,
+        // projection, key or read capacity changes.
+        expect(changed, label).toEqual([]);
+        expect(tableChanged, label).toBe(true);
+        expect(before.table, label).toEqual({ read: 19, write: 15 });
+        expect(after.table, label).toEqual({ read: 19, write: 9 });
       } else {
-        // Raising only: no projection or key changes, and nothing lowered.
+        // Earlier capacity changes only raise; no projection or key changes.
         expect(changed.length + (tableChanged ? 1 : 0), label).toBeGreaterThan(0);
         for (const name of changed) {
           const a = was.get(name)!;
