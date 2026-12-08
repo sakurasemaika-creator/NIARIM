@@ -11,6 +11,10 @@ on:
       - 'lib/screens/canvas/widgets/docked_panel_close_scope.dart'
       - 'lib/screens/canvas/widgets/panel_close_bar.dart'
       - 'lib/screens/canvas/widgets/brush_panel.dart'
+      - 'lib/screens/canvas/widgets/layer_panel.dart'
+      - 'lib/screens/canvas/widgets/toolbar_widget.dart'
+      - 'lib/screens/canvas/widgets/canvas_icon_button.dart'
+      - 'lib/widgets/docked_panel_scope.dart'
       - 'lib/screens/canvas/widgets/reference_window.dart'
       - 'lib/screens/settings/pc_workspace_layout_settings_screen.dart'
       - 'lib/screens/settings/widgets/pc_workspace_layout_preview.dart'
@@ -18,6 +22,8 @@ on:
       - 'test/desktop_dock_interactions_test.dart'
       - 'test/docked_panel_close_scope_test.dart'
       - 'test/desktop_dock_content_viewport_test.dart'
+      - 'test/canvas_toolbar_tap_target_test.dart'
+      - 'test/layer_panel_action_row_test.dart'
       - 'test/desktop_dock_column_fit_test.dart'
       - '.github/workflows/desktop-dock-ui-verification.yml'
   workflow_dispatch:
@@ -43,6 +49,6 @@ jobs:
           channel: stable
       - run: flutter pub get --enforce-lockfile
       - name: Verify collapsible docks, persistence and preview
-        run: flutter test test/desktop_dock_interactions_test.dart test/desktop_dock_content_viewport_test.dart test/desktop_dock_column_fit_test.dart test/docked_panel_close_scope_test.dart --reporter expanded
+        run: flutter test test/desktop_dock_interactions_test.dart test/desktop_dock_content_viewport_test.dart test/desktop_dock_column_fit_test.dart test/docked_panel_close_scope_test.dart test/canvas_toolbar_tap_target_test.dart test/layer_panel_action_row_test.dart --reporter expanded
       - name: Analyze PC layout changes
-        run: flutter analyze lib/services/settings_service.dart lib/screens/canvas/canvas_screen.dart lib/screens/settings/pc_workspace_layout_settings_screen.dart lib/screens/settings/widgets/pc_workspace_layout_preview.dart lib/screens/canvas/widgets/desktop_dock_content_viewport.dart lib/screens/canvas/widgets/canvas_preview_navigator.dart lib/screens/canvas/widgets/docked_panel_close_scope.dart lib/screens/canvas/widgets/panel_close_bar.dart lib/screens/canvas/widgets/brush_panel.dart lib/screens/canvas/widgets/reference_window.dart lib/utils/desktop_dock_column_fit.dart test/desktop_dock_interactions_test.dart test/desktop_dock_content_viewport_test.dart test/desktop_dock_column_fit_test.dart test/docked_panel_close_scope_test.dart --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze lib/services/settings_service.dart lib/screens/canvas/canvas_screen.dart lib/screens/settings/pc_workspace_layout_settings_screen.dart lib/screens/settings/widgets/pc_workspace_layout_preview.dart lib/screens/canvas/widgets/desktop_dock_content_viewport.dart lib/screens/canvas/widgets/canvas_preview_navigator.dart lib/screens/canvas/widgets/docked_panel_close_scope.dart lib/screens/canvas/widgets/panel_close_bar.dart lib/screens/canvas/widgets/brush_panel.dart lib/screens/canvas/widgets/layer_panel.dart lib/screens/canvas/widgets/toolbar_widget.dart lib/screens/canvas/widgets/canvas_icon_button.dart lib/widgets/docked_panel_scope.dart lib/screens/canvas/widgets/reference_window.dart lib/utils/desktop_dock_column_fit.dart test/desktop_dock_interactions_test.dart test/desktop_dock_content_viewport_test.dart test/desktop_dock_column_fit_test.dart test/docked_panel_close_scope_test.dart test/canvas_toolbar_tap_target_test.dart test/layer_panel_action_row_test.dart --no-fatal-infos --no-fatal-warnings
