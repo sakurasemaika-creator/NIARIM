@@ -124,6 +124,7 @@ class _BrushPanelState extends State<BrushPanel> {
     final isFiltering =
         _showFavoritesOnly || query.isNotEmpty || folderFilter != null;
     final current = brushService.currentBrush;
+    final docked = DockedPanelScope.of(context);
     final actionExtent = dockedControlExtent(context);
     final actionConstraints = dockedControlConstraints(context);
 
@@ -315,10 +316,12 @@ class _BrushPanelState extends State<BrushPanel> {
                               IconButton(
                                 iconSize: 14,
                                 constraints: actionConstraints,
-                                padding: EdgeInsets.zero,
-                                style: IconButton.styleFrom(
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                ),
+                                padding: docked ? EdgeInsets.zero : const EdgeInsets.all(8),
+                                style: docked
+                                    ? IconButton.styleFrom(
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      )
+                                    : null,
                                 tooltip: brush.isFavorite
                                     ? l10n.colorPickerFavoriteRemove
                                     : l10n.colorPickerFavoriteAdd,
