@@ -199,6 +199,31 @@ void main() {
       find.byKey(const Key('communityShortsPlayerBox')),
     );
     expect(closeRect.right, lessThanOrEqualTo(playerRect.left));
+
+    // アイコン群は動画の右ではなく左に並び、左矢印の下には入らない
+    // （所有者の指定、2026-12-09）。1280×800では動画は450px幅で
+    // 左52pxから始まり、右側の情報は残り778pxを使う。
+    final railRect = tester.getRect(
+      find.byKey(const Key('communityShortsRailItems')),
+    );
+    expect(railRect.right, lessThanOrEqualTo(playerRect.left));
+    expect(railRect.top, greaterThanOrEqualTo(closeRect.bottom));
+    expect(playerRect.left, 52);
+    expect(playerRect.width, 450);
+    final titleRect = tester.getRect(
+      find.byKey(const Key('communityShortsTitle')),
+    );
+    expect(titleRect.left, greaterThan(playerRect.right));
+    expect(titleRect.width, greaterThan(700));
+
+    // 概要欄を開いても、欄は動画の右側の広い範囲に出る。
+    await tester.tap(find.byKey(const Key('communityShortsAbout')));
+    await tester.pumpAndSettle();
+    final panelRect = tester.getRect(
+      find.byKey(const Key('communityShortsPanel-about')),
+    );
+    expect(panelRect.left, greaterThanOrEqualTo(playerRect.right));
+    expect(panelRect.width, greaterThan(700));
     expect(tester.takeException(), isNull);
   });
 }

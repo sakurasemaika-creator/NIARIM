@@ -538,7 +538,7 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
   }
 }
 
-/// 横向き・PC（beside配置）で動画の右に置く操作の列の幅。押せる所（48px）が
+/// 横向き・PC（beside配置）で動画の左に置く操作の列の幅。押せる所（48px）が
 /// 入る最小限まで細くして、その分動画を大きくする（所有者の指定、
 /// 2026-12-08「縦に詰んだボタン群をもっと小さくして…もっと動画大きく
 /// 表示できませんか」）。縦向きでは列を無くして操作を下部へ移し、動画を
@@ -750,8 +750,8 @@ class _ShortsPageState extends State<_ShortsPage> {
           const besideWidth = 300.0;
           const gap = 4.0;
           // 高さの低い画面（横向きのスマホ）と、高さいっぱいの動画の横に
-          // 余りのある画面（PC・タブレットの横向き）は、タイトル以下（開いた
-          // 欄も）を操作の列の右に置く。
+          // 余りのある画面（PC・タブレットの横向き）は、操作の列を動画の
+          // 左に置き、タイトル以下（開いた欄も）を動画の右に置く。
           final beside =
               box.maxHeight < 480 ||
               box.maxWidth - box.maxHeight * 9 / 16 - _kShortsRailWidth >=
@@ -777,48 +777,41 @@ class _ShortsPageState extends State<_ShortsPage> {
             // 他の画面の戻るボタンと同じ画面内左上に置く（所有者の指定、
             // 2026-12-08）。AppBarのleading（幅56・高さ56の中央に48pxの
             // ボタン）と同じく、左4・上4に置いて印の中心を(28, 28)に
-            // する。動画に重ねないよう、左に56px分を空けて中身を置く。
-            const closeWidth = 56.0;
-            final contentWidth = math.max(0.0, box.maxWidth - closeWidth);
+            // する。
+            // 操作の列（アイコン群）は動画の右ではなく左に置く（所有者の
+            // 指定、2026-12-09）。列は画面の左端に置き、左矢印の下に
+            // 入らないよう列の上56pxを空ける。動画の右は全部タイトル
+            // 以下（開いた欄も）に使い、情報を表示できる幅を広げる。
             final videoWidth = math.max(
               0.0,
               math.min(
-                contentWidth -
+                box.maxWidth -
                     _kShortsRailWidth -
-                    math.min(besideWidth, contentWidth * .3),
+                    math.min(besideWidth, box.maxWidth * .3),
                 box.maxHeight * 9 / 16,
               ),
             );
-            final restWidth = math.min(
-              besideWidth + 140,
-              contentWidth - videoWidth - _kShortsRailWidth,
-            );
             return Stack(
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: closeWidth),
-                  child: Align(
-                    alignment: box.maxHeight < 480
-                        ? Alignment.topLeft
-                        : Alignment.topCenter,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        videoBox(videoWidth),
-                        SizedBox(
-                          width: _kShortsRailWidth,
-                          height: box.maxHeight,
-                          child: actions(_ShortsActionsLayout.rail),
-                        ),
-                        SizedBox(
-                          width: restWidth,
-                          height: box.maxHeight,
-                          child: open == null ? caption : _panel(open),
-                        ),
-                      ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: _kShortsRailWidth,
+                      height: box.maxHeight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 56),
+                        child: actions(_ShortsActionsLayout.rail),
+                      ),
                     ),
-                  ),
+                    videoBox(videoWidth),
+                    Expanded(
+                      child: SizedBox(
+                        height: box.maxHeight,
+                        child: open == null ? caption : _panel(open),
+                      ),
+                    ),
+                  ],
                 ),
                 const Positioned(top: 4, left: 4, child: _ShortsCloseButton()),
               ],
