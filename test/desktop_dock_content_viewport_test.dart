@@ -67,7 +67,7 @@ void main() {
     expect(extent, 36);
     expect(actionConstraints?.minWidth, 36);
     expect(actionConstraints?.maxHeight, 36);
-    expect(tester.getSize(find.byType(StrokeSamplePreview)).height, 24);
+    expect(tester.getSize(find.byType(StrokeSamplePreview)).height, 20);
     expect(tester.takeException(), isNull);
   });
 
