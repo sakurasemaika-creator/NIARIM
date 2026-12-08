@@ -417,6 +417,15 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         ),
                         // HEXコピー・貼り付け（入力・コピー・貼り付けすべて対応）
                         IconButton(
+                          constraints: docked
+                              ? dockedControlConstraints(context)
+                              : null,
+                          padding: docked ? EdgeInsets.zero : const EdgeInsets.all(8),
+                          style: docked
+                              ? IconButton.styleFrom(
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                )
+                              : null,
                           icon: const Icon(Icons.copy, size: 20),
                           tooltip: l10n.commonCopy,
                           onPressed: () {
@@ -435,6 +444,15 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           },
                         ),
                         IconButton(
+                          constraints: docked
+                              ? dockedControlConstraints(context)
+                              : null,
+                          padding: docked ? EdgeInsets.zero : const EdgeInsets.all(8),
+                          style: docked
+                              ? IconButton.styleFrom(
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                )
+                              : null,
                           icon: const Icon(Icons.paste, size: 20),
                           tooltip: l10n.commonPaste,
                           onPressed: () async {
@@ -466,8 +484,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       )
                     else
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: docked ? 6 : 8,
+                        runSpacing: docked ? 6 : 8,
                         children: paletteService.recentColors.map((argb) {
                           final color = Color(argb);
                           return GestureDetector(
@@ -477,8 +495,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                               _commitToRecent();
                             },
                             child: Container(
-                              width: 28,
-                              height: 28,
+                              width: docked ? 30 : 28,
+                              height: docked ? 30 : 28,
                               decoration: BoxDecoration(
                                 color: color,
                                 shape: BoxShape.circle,
@@ -592,8 +610,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           )
         else
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: docked ? 6 : 8,
+            runSpacing: docked ? 6 : 8,
             children: [
               for (int i = 0; i < active.colors.length; i++)
                 GestureDetector(
@@ -601,8 +619,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                   onLongPress: () =>
                       paletteService.removeColorFromPalette(active.id, i),
                   child: Container(
-                    width: 28,
-                    height: 28,
+                    width: docked ? 30 : 28,
+                    height: docked ? 30 : 28,
                     decoration: BoxDecoration(
                       color: Color(active.colors[i]),
                       shape: BoxShape.circle,
@@ -626,6 +644,16 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
         const SizedBox(height: 4),
         if (active != null)
           TextButton.icon(
+            style: docked
+                ? TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  )
+                : null,
             onPressed: () {
               paletteService.addColorToPalette(
                 active.id,
@@ -651,17 +679,38 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     mainAxisSize: MainAxisSize.min,
     children: [
       IconButton(
+        constraints: dockedControlConstraints(context),
+        padding: DockedPanelScope.of(context) ? EdgeInsets.zero : const EdgeInsets.all(8),
+        style: DockedPanelScope.of(context)
+            ? IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              )
+            : null,
         icon: const Icon(Icons.add, size: 20),
         tooltip: l10n.colorPickerNewPaletteTooltip,
         onPressed: () =>
             _showCreatePaletteDialog(context, l10n, paletteService),
       ),
       IconButton(
+        constraints: dockedControlConstraints(context),
+        padding: DockedPanelScope.of(context) ? EdgeInsets.zero : const EdgeInsets.all(8),
+        style: DockedPanelScope.of(context)
+            ? IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              )
+            : null,
         icon: const Icon(Icons.download_outlined, size: 20),
         tooltip: l10n.colorPickerImportPaletteTooltip,
         onPressed: () => _showImportPaletteSheet(context, l10n, paletteService),
       ),
       IconButton(
+        constraints: dockedControlConstraints(context),
+        padding: DockedPanelScope.of(context) ? EdgeInsets.zero : const EdgeInsets.all(8),
+        style: DockedPanelScope.of(context)
+            ? IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              )
+            : null,
         icon: const Icon(Icons.more_horiz, size: 20),
         tooltip: l10n.colorPickerManagePaletteTooltip,
         onPressed: active == null
