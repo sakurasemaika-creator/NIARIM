@@ -8,8 +8,9 @@
 #   `assertCapacityWithinFreeTier()`のような合成時の検証で落ちる場合が
 #   あるため（DynamoDB Always Free枠の超過を、デプロイ前のこの段階で
 #   止める狙い）。AWS認証情報は不要。
-# - `deploy`ジョブ：**手動実行のみ**（workflow_dispatch）。AWSへ実際に
-#   デプロイする。
+# - `deploy`ジョブ：workflow_dispatchでdeploy=trueを選ぶか、dev_branchへの
+#   pushコミットメッセージに`[deploy-backend]`を明記したときだけAWSへデプロイする。
+#   通常のpush/PRではデプロイしない。
 #
 # ## deployを使うために必要な事前準備（未実施）
 #
@@ -143,12 +144,15 @@ jobs:
   deploy:
     name: AWSへデプロイ
     needs: [ci, plaza_e2e]
-    # 手動実行でdeploy=trueを選んだときだけ。E2Eも選んだ場合は、その成功後に進む。
+    # 手動dispatchのdeploy=true、またはdev_branch上の明示的な[deploy-backend]
+    # コミットのみ。E2Eを選んだ場合は、その成功後に進む。
     if: >-
       always() &&
-      github.event_name == 'workflow_dispatch' &&
-      inputs.deploy &&
       github.ref == 'refs/heads/dev_branch' &&
+      (
+        (github.event_name == 'workflow_dispatch' && inputs.deploy) ||
+        (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-backend]'))
+      ) &&
       needs.ci.result == 'success' &&
       (needs.plaza_e2e.result == 'success' || needs.plaza_e2e.result == 'skipped')
     runs-on: ubuntu-latest
