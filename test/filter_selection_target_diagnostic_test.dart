@@ -210,15 +210,16 @@ void main() {
       // 観測値。GridView.builder は可視＋cacheExtent 分だけ作る）。
       List<String> builtCardIds() {
         final ids = <String>[];
-        for (final element in find
-            .byWidgetPredicate(
-              (widget) =>
-                  widget.key is ValueKey<String> &&
-                  (widget.key as ValueKey<String>).value.startsWith(
-                    'filter-card-',
-                  ),
-            )
-            .evaluate()) {
+        for (final element
+            in find
+                .byWidgetPredicate(
+                  (widget) =>
+                      widget.key is ValueKey<String> &&
+                      (widget.key as ValueKey<String>).value.startsWith(
+                        'filter-card-',
+                      ),
+                )
+                .evaluate()) {
           ids.add((element.widget.key as ValueKey<String>).value);
         }
         return ids;
