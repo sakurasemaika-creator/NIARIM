@@ -168,7 +168,7 @@ void main() {
     expect(first, findsOneWidget);
     expect(last, findsOneWidget);
 
-    void expectPlaybackPlacement() {
+    void expectPlaybackPlacement(double width) {
       final currentRect = tester.getRect(currentFinder);
       final firstRect = tester.getRect(first);
       final lastRect = tester.getRect(last);
@@ -190,14 +190,13 @@ void main() {
         lessThanOrEqualTo(currentRect.left + 1),
       );
       // 左右が対（フレーム数とループ切替）なので、再生ボタンは
-      // 320px幅でも画面の真ん中に来る。
+      // どの幅でも画面の真ん中に来る。
       final play = find.byKey(const Key('timelinePlayPauseButton'));
       expect(play, findsOneWidget);
-      debugPrint('TIMELINE_GEOMETRY viewPhysical=${tester.view.physicalSize} dpr=${tester.view.devicePixelRatio} logical=${tester.view.physicalSize / tester.view.devicePixelRatio} materialApp=${tester.getRect(find.byType(MaterialApp).first)} scaffold=${tester.getRect(find.byType(Scaffold).last)} play=${tester.getRect(play)} frame=${tester.getRect(frameCount)} loop=${tester.getRect(find.byKey(const Key('timelineLoopButton')))}');
-      expect(tester.getCenter(play).dx, closeTo(160, 1));
+      expect(tester.getCenter(play).dx, closeTo(width / 2, 1));
     }
 
-    expectPlaybackPlacement();
+    expectPlaybackPlacement(320);
     expect(find.text('0.0s'), findsOneWidget);
     expect(find.text('1.0s'), findsOneWidget);
 
@@ -217,7 +216,7 @@ void main() {
     for (final width in [360.0, 390.0]) {
       tester.view.physicalSize = Size(width * 3, 1707);
       await tester.pump(const Duration(milliseconds: 100));
-      expectPlaybackPlacement();
+      expectPlaybackPlacement(width);
       expect(tester.takeException(), isNull, reason: 'width $width');
     }
 
