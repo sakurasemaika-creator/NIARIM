@@ -559,8 +559,9 @@ enum _ShortsPanel { about, comments }
 
 /// 縦画面モードの1つの作品（所有者の提案、2026-12-01）。縦向きでは動画
 /// （YouTubeのプレーヤー）を横幅いっぱいにし、下部は3行だけにする
-/// （所有者の指定、2026-12-08）：1行目タイトル、2行目アイコン・投稿者名・
-/// フォローボタン（右端に何本目か）、3行目左下に終了の左矢印、右にブックマーク・
+/// （所有者の指定、2026-12-08）：1行目タイトル（右端に何本目か）、2行目
+/// アイコン・投稿者名・フォローボタン（右端に右揃え）、3行目左下に終了の
+/// 左矢印、右にブックマーク・
 /// リポスト・コメント・概要欄・その他・再生が終わったときの動き。
 /// タグ・統計などの情報は概要欄の中に置く。
 /// YouTubeの埋め込みの決まりで、プレーヤーの上には何も重ねられないので、
@@ -1110,7 +1111,9 @@ enum _ShortsActionsLayout {
 /// 縦画面モードの操作（動画の上ではなく外に置く）。縦向きの下部は3行
 /// （タイトル／アイコン・投稿者名・フォロー／左端に終了の左矢印、右にブックマーク・
 /// リポスト・コメント・概要欄・その他・再生が終わったときの動き）で、
-/// 何本目かは2行目の右端に置く（所有者の指定、2026-12-08）。横向き・PCでは
+/// 何本目かは下部の一番右上（タイトル行の右端）に置き、フォローは2行目の
+/// 右端に右揃えにする（所有者の指定、2026-12-08）。タイトルと投稿者名は
+/// 横幅に収まらなければ1行で切り捨てて三点リーダで省略する。横向き・PCでは
 /// 動画の右の列に、一番上に閉じる、一番下にいま何本目か、その間を下に寄せて
 /// 並べる。フォロー・ブックマーク・リポストはもう一度押すと外れ、
 /// コメント・概要欄はもう一度押すと閉じる。入らない大きさでは印を同じ割合で
@@ -1324,8 +1327,9 @@ class _ShortsActions extends StatelessWidget {
         ),
       );
       if (layout == _ShortsActionsLayout.row) return actionRow;
-      // 下部3行：タイトル／アイコン・投稿者名・フォロー（右端に何本目か）／
-      // 操作。タグ・統計などは概要欄の中（下部には常時出さない）。
+      // 下部3行：タイトル（右端に何本目か）／アイコン・投稿者名・フォロー
+      // （右端に右揃え）／操作。タグ・統計などは概要欄の中（下部には常時
+      // 出さない）。タイトルと投稿者名は1行で三点リーダ省略。
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1334,25 +1338,31 @@ class _ShortsActions extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: SizedBox(
               height: 22,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  work.title,
-                  key: const Key('communityShortsTitle'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: localizedUserNameStyle(
-                    context,
-                    work.title,
-                    localizedHeadingStyle(
-                      context,
-                      const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      work.title,
+                      key: const Key('communityShortsTitle'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: localizedUserNameStyle(
+                        context,
+                        work.title,
+                        localizedHeadingStyle(
+                          context,
+                          const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  // 何本目かは下部の一番右上（所有者の指定、2026-12-08）。
+                  _ShortsPositionText(position: position, count: count),
+                ],
               ),
             ),
           ),
@@ -1417,8 +1427,6 @@ class _ShortsActions extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(width: 8),
-                _ShortsPositionText(position: position, count: count),
               ],
             ),
           ),
