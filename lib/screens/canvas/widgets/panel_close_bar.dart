@@ -84,7 +84,9 @@ class PanelHeaderRow extends StatelessWidget {
     return Padding(
       padding: padding,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+        constraints: BoxConstraints(
+          minHeight: docked ? 40 : kMinInteractiveDimension,
+        ),
         child: showTitle
             // 題が操作の横で語の途中で折れる幅（狭いパネル・大きな文字）では、
             // 操作と×を上の行の右端に置き、題をその下に行の幅いっぱいで出す
