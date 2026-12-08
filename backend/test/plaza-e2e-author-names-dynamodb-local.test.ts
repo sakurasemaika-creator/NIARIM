@@ -45,7 +45,7 @@ describe.skipIf(!endpoint)("author names and icons (DynamoDB Local)", () => {
     const ownOne = await author.get(`/me/works/${workId}`);
     const all = await plaza.call("GET", "/ranking/all");
     const daily = await plaza.call("GET", "/ranking/daily");
-    const bookmarks = await fan.get(`/users/${fan.id}/bookmarks`);
+    const bookmarks = await fan.get("/me/bookmarks");
     const reposts = await plaza.call("GET", `/users/${fan.id}/reposts`);
     for (const reply of [latest, authorPage, own, ownOne, all, daily, bookmarks, reposts]) {
       expect(reply.status, reply.text).toBe(200);
