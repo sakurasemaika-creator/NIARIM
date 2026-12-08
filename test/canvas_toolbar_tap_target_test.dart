@@ -34,10 +34,10 @@ void main() {
 
       // The phone keeps 44px touch targets. The PC rail uses a compact
       // 32–40px cursor/stylus target so more tools remain visible at once.
-      for (final (vertical, barHeight, minSide) in [
-        (false, 120.0, 44.0),
-        (true, 900.0, 40.0),
-        (true, 420.0, 32.0),
+      for (final (vertical, barHeight, minWidth, minHeight) in [
+        (false, 120.0, 44.0, 44.0),
+        (true, 900.0, 52.0, 40.0),
+        (true, 420.0, 52.0, 32.0),
       ]) {
         for (var level = 1; level <= 5; level++) {
           await settings.setToolbarSizeLevel(level);
@@ -101,12 +101,12 @@ void main() {
             final size = tester.getSize(ink);
             expect(
               size.width,
-              greaterThanOrEqualTo(minSide),
+              greaterThanOrEqualTo(minWidth),
               reason: '$scope: $size',
             );
             expect(
               size.height,
-              greaterThanOrEqualTo(minSide),
+              greaterThanOrEqualTo(minHeight),
               reason: '$scope: $size',
             );
           }
@@ -114,12 +114,12 @@ void main() {
           final swatch = find.byKey(const ValueKey('canvasColorSwatch'));
           expect(
             tester.getSize(swatch).width,
-            greaterThanOrEqualTo(minSide),
+            greaterThanOrEqualTo(minWidth),
             reason: scope,
           );
           expect(
             tester.getSize(swatch).height,
-            greaterThanOrEqualTo(minSide),
+            greaterThanOrEqualTo(minHeight),
             reason: scope,
           );
           expect(tester.takeException(), isNull, reason: scope);
