@@ -75,8 +75,8 @@ const bookmarkPage = (limit: number) => async (cursor?: string) => {
   return { ids: res.works.map((w: { workId: string }) => w.workId) as string[], next: res.nextCursor as string | null };
 };
 const repostPage = (limit: number) => async (cursor?: string) => {
-  const res = body(await routes.reposts.getUserReposts(
-    event({ limit: String(limit), ...(cursor ? { cursor } : {}) }), me));
+  const requestEvent = event({ limit: String(limit), ...(cursor ? { cursor } : {}) });
+  const res = body(await routes.reposts.getUserReposts(requestEvent, me));
   return {
     ids: res.reposts.map((r: { work: { workId: string } }) => r.work.workId) as string[],
     next: res.nextCursor as string | null,
