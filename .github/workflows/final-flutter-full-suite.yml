@@ -1,0 +1,78 @@
+name: Final Flutter full suite (one-shot audit signal)
+run-name: Final Flutter full suite
+
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - "audit-dashboard/full-suite-signal.json"
+
+permissions:
+  contents: read
+
+jobs:
+  full-tests:
+    if: github.ref == 'refs/heads/dev_branch'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version | head -n 1
+      - name: Run every Flutter test in this shard
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARD_COUNT: ${{ strategy.job-total }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          mapfile -t tests < <(find test -type f -name '*_test.dart' | LC_ALL=C sort | awk -v s="$SHARD" -v n="$SHARD_COUNT" '(NR - 1) % n == s {print}')
+          printf 'Shard %s: %s test files\n' "$SHARD" "${#tests[@]}"
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "No test files in shard!"
+            exit 1
+          fi
+          flutter test --no-pub --reporter expanded --concurrency=1 "${tests[@]}" 2>&1 | tee reports/flutter-shard.log
+      - name: Summarize test failures
+        if: always()
+        shell: bash
+        run: |
+          log=reports/flutter-shard.log
+          if [[ ! -s "$log" ]]; then
+            echo "Flutter did not produce a shard log." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "### Flutter shard ${{ matrix.shard }}"
+            echo
+            echo '~~~text'
+            tail -n 1 "$log"
+            awk '/ \[E\]$/ { total++; if (total <= 40) print } END { if (total > 40) print total - 40 " more failure entries in the shard artifact." }' "$log"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload full result log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-final-shard-${{ matrix.shard }}-${{ github.sha }}
+          path: reports/
+          retention-days: 7
+          if-no-files-found: warn
