@@ -383,6 +383,30 @@ describe("the list pages", () => {
       .toBe(true);
   });
 
+  it("falls back to reaction records when a migrated time key is malformed", async () => {
+    const at = new Date(T0 + 4_000).toISOString();
+    markReady();
+    fake.put({
+      pk: `USER#${me}`, sk: "BOOKMARK_TIME#broken",
+      itemType: "BOOKMARK_TIME", workId: id(4),
+    });
+    fake.put({
+      pk: `USER#${me}`, sk: `BOOKMARK#${id(4)}`,
+      itemType: "BOOKMARK", workId: id(4), bookmarkedAt: at,
+    });
+    routes = await freshLambda();
+    fake.calls.length = 0;
+
+    const reply = body(await routes.socialState.getMySocialState(event()));
+
+    expect(reply.bookmarks).toEqual([id(4)]);
+    const prefixes = fake.calls
+      .filter((command): command is QueryCommand => command instanceof QueryCommand)
+      .map((query) => query.input.ExpressionAttributeValues?.[":prefix"]);
+    expect(prefixes).toContain("BOOKMARK_TIME#");
+    expect(prefixes).toContain("BOOKMARK#");
+  });
+
   it("refuses a cursor whose time or work could not be a key", async () => {
     markReady();
     const { encodePageCursor } = await import("../src/lib/pagination");
