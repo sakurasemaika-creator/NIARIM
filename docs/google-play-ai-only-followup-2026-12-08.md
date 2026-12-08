@@ -27,7 +27,7 @@ A fresh workflow run was created by the push:
 - Run ID: `48034758625`
 - Workflow: Community YouTube official player Android build
 - At the last observation, checkout, Java setup, Flutter setup and locked dependency resolution had passed; the Android APK compilation step was still running.
-- Do not mark the build green until the final workflow conclusion is successful.
+- The Android APK compilation step completed successfully. Flutter analysis and the targeted privacy / Shorts tests were still running at the last observation; do not mark the entire workflow green until its final conclusion is successful.
 
 ## Existing static compliance evidence
 
@@ -38,7 +38,7 @@ The latest previously inspected compliance scan was run `48008140682` on commit 
 - NIARIM-specific release basics: 27/27 passed.
 - Manual review attestations: 0/7 completed.
 
-This is historical scanner evidence. A fresh scan must be completed against the current branch after this documentation update. The 27/27 result is not a Google Play approval or a substitute for Play Console declarations.
+This scan was rerun against the follow-up commit and completed successfully in [run 48036487936](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48036487936): 0 Critical, 6 High and 3 Medium in app-store-compliance; 0 Critical, 0 Warning and one INFO-only MC001 in playcheck; NIARIM release basics 27/27. The High/Medium triage and applicability qualifications are recorded in google-play-scan-triage.md. The 27/27 result is not a Google Play approval or a substitute for Play Console declarations.
 
 ## AI-completable work still in scope
 
@@ -62,3 +62,11 @@ The following can continue without physical-device or Play Console access:
 ## Release decision
 
 **Not marked ready for submission.** Source-side work and automated checks are useful evidence, but the manual attestations remain `todo` in `.app-review-readiness.json` until their exact conditions are genuinely verified.
+
+
+## Additional repository review evidence
+
+- The fresh scan's machine-readable report and raw logs were downloaded and inspected. It confirms 0 critical/error findings, while retaining the non-critical source matches and 0/7 manual attestations.
+- The report route and moderation source were reviewed: `POST /reports` authenticates reporters, validates one existing public target, rejects self-reporting, limits report reasons to 1,000 characters, reserves per-reporter quota, and derives the child-safety category only from the explicit `[CSAE]` prefix. Existing unit and DynamoDB Local tests cover the quota and marker behavior.
+- Account deletion source and DynamoDB Local test coverage were reviewed: Google identity must be verified, nonce-matched and recent; deletion is queued transactionally; status is checked using a high-entropy receipt; the worker erases linked records. This remains subject to release-device / live-account confirmation.
+- Website source review confirmed `/child-safety/` is registered in the Worker route map, included in the SEO page paths and sitemap, and has a seven-locale translation dictionary. Earlier production verification is documented in the readiness materials; this source review does not substitute for a fresh production deployment check.
