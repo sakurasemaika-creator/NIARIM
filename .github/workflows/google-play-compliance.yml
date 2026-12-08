@@ -18,6 +18,7 @@ on:
       - "pubspec.lock"
       - "scripts/google_play_compliance_scan.sh"
       - "scripts/verify_google_play_release_basics.py"
+      - "scripts/verify_google_play_merged_manifest.py"
       - ".github/workflows/google-play-compliance.yml"
   pull_request:
     branches:
@@ -138,6 +139,9 @@ jobs:
           test -n "$merged_manifest"
           test -s "$merged_manifest"
           cp "$merged_manifest" "$RUNNER_TEMP/niarim-release-merged-manifest.xml"
+
+      - name: Verify merged manifest privacy and exported-component guardrails
+        run: python scripts/verify_google_play_merged_manifest.py "$RUNNER_TEMP/niarim-release-merged-manifest.xml"
 
       - name: Upload resolved SDK inventory
         uses: actions/upload-artifact@v4
