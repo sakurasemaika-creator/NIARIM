@@ -213,7 +213,7 @@ describe.skipIf(!endpoint)("Work Plaza moderation and account erasure (local sta
     expect(await queryPartition(plaza, `USER#${gone.id}`)).toEqual([]);
     expect((await scanAll(plaza)).filter((row) => JSON.stringify(row).includes(gone.id))).toEqual([]);
     // The bookmark the stayer made on the erased work shows as unavailable.
-    expect((await stay.get(`/users/${stay.id}/bookmarks`)).json.works.find((x: any) => x.workId === goneWork.workId))
+    expect((await stay.get("/me/bookmarks")).json.works.find((x: any) => x.workId === goneWork.workId))
       .toMatchObject({ isUnavailable: true });
     // An ID token issued before the erasure cannot recreate the account.
     expect((await plaza.call("GET", "/me/works", { auth: gone.auth({ iat: Math.floor(Date.now() / 1000) - 60 }) })).status)
