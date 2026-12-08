@@ -329,9 +329,7 @@ void main() {
   });
 
   // Phone/tablet keeps its existing Ctrl + wheel zoom behaviour.
-  for (final (layout, size) in const [
-    ('phone', Size(390, 844)),
-  ]) {
+  for (final (layout, size) in const [('phone', Size(390, 844))]) {
     testWidgets(
       '$layout: Ctrl + wheel zooms the timeline, the wheel alone scrolls',
       (tester) async {
