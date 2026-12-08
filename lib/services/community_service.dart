@@ -1542,11 +1542,10 @@ class CommunityService extends ChangeNotifier {
   }
 
   /// With a backend and a known poster, takes in which works the viewer
-  /// bookmarked and reposted and whom they follow (IDs only, one read), then
-  /// the following feed ([refreshFollowingFeed]). The lists with their works
-  /// and names are read page by page ([loadMoreBookmarks],
-  /// [refreshOwnFollowing]). Returns false when there is nothing to load or
-  /// it failed ([lastError]).
+  /// bookmarked and reposted and whom they follow (IDs only, one read).
+  /// The following feed is loaded separately when its tab is opened
+  /// ([refreshFollowingFeed]); the lists with their works and names are read
+  /// page by page ([loadMoreBookmarks], [refreshOwnFollowing]).
   Future<bool> loadSocial() {
     if (api == null || _currentUserId == null) return Future.value(false);
     if (_socialRequest case final pending?) return pending;
