@@ -11991,7 +11991,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityReportAuthor => '举报用户';
 
   @override
-  String get communityReportReason => "举报原因（仅运营方可见）。儿童安全相关问题请在开头加上 [CSAE]。";
+  String get communityReportReason => '举报原因（仅运营方可见）。儿童安全相关问题请在开头加上 [CSAE]。';
 
   @override
   String get communityReportSend => '发送举报';
@@ -24526,7 +24526,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityReportAuthor => '檢舉使用者';
 
   @override
-  String get communityReportReason => '檢舉原因（僅營運方可見）';
+  String get communityReportReason => '檢舉原因（僅營運方可見）。兒童安全相關疑慮請在開頭加上 [CSAE]。';
 
   @override
   String get communityReportSend => '送出檢舉';
