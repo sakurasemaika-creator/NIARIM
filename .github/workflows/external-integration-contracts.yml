@@ -8,11 +8,15 @@ on:
     paths:
       - ".github/workflows/external-integration-contracts.yml"
       - "lib/services/admob_provider.dart"
+      - "lib/services/google_auth_service.dart"
+      - "lib/services/youtube_video_edit_service.dart"
       - "lib/services/push_notification_service.dart"
       - "lib/services/premium_service.dart"
       - "lib/services/api/**"
       - "test/ad_mock_layout_test.dart"
       - "test/push_notification_service_test.dart"
+      - "test/google_auth_init_once_test.dart"
+      - "test/community_work_youtube_settings_test.dart"
       - "test/premium_play_verification_policy_test.dart"
       - "test/premium_coin_account_isolation_test.dart"
   workflow_dispatch:
@@ -43,11 +47,15 @@ jobs:
             lib/services/api \
             lib/services/push_notification_service.dart \
             lib/services/admob_provider.dart \
+            lib/services/google_auth_service.dart \
+            lib/services/youtube_video_edit_service.dart \
             lib/services/premium_service.dart \
             test/push_notification_service_test.dart \
+            test/google_auth_init_once_test.dart \
+            test/community_work_youtube_settings_test.dart \
             test/community_api_contract_test.dart \
             test/premium_play_verification_policy_test.dart
-      - name: Run FCM, login-backend, Billing, coin and ad UI contracts
+      - name: Run FCM, Google OAuth, YouTube edit, Billing, coin and ad UI contracts
         run: |
           flutter test --no-pub --reporter expanded \
             test/push_notification_service_test.dart \
