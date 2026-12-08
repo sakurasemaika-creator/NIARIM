@@ -159,11 +159,7 @@ void main() {
     testWidgets(
       '${desktopMode ? 'PC' : 'phone'} frame strip uses its intended thumbnail density',
       (tester) async {
-        await pumpStrip(
-          tester,
-          screenWidth: 1280,
-          desktopMode: desktopMode,
-        );
+        await pumpStrip(tester, screenWidth: 1280, desktopMode: desktopMode);
         expect(
           tester.getSize(find.byType(FrameStripWidget)).height,
           stripHeight,
