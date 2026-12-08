@@ -75,6 +75,7 @@ import 'package:niarim/services/material_service.dart';
 import 'package:niarim/services/premium_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/tone_service.dart';
+import 'package:niarim/widgets/keep_together_text.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -520,7 +521,10 @@ void main() {
       // 行の中央は末尾の操作ボタン（お気に入りの星）に重なり、タップが
       // 星に取られてトーンが選ばれない（前回は Tone0001 のままだった）。
       // 名前の文字を直接タップする（名前は行の左にあり、星から離れている）。
-      final nameText = find.descendant(of: row, matching: find.byType(Text));
+      // 名前は KeepTogetherText（Text のサブクラス）で描かれるため
+      // find.byType(Text) は一致しない（byType は runtimeType の完全一致で、
+      // 描画されるのは RichText）。名前の部品そのもので探す。
+      final nameText = find.descendant(of: row, matching: find.byType(KeepTogetherText));
       await h.tap(nameText);
       await h.settle(4);
       expect(

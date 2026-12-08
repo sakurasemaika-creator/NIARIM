@@ -375,6 +375,23 @@ void main() {
         reason: '${language.slug} color shows the color picker',
       );
       await capture(boundary, language.slug, 'color');
+      // 色パネルは閉じてから次へ。/canvas/:id へ go() しても CanvasScreen
+      // の State は使い回される（router の CanvasScreen にキーが無い）ため、
+      // 開いた色パネルが次の画面へ持ち越される。パネル（left:16・top:0・
+      // bottom:16）とその下の透明バリアがコマ一覧を覆い、ドラッグが一覧の
+      // ListView へ届かない。パネルの×で閉じる。
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ColorPickerPanel),
+          matching: find.byIcon(Icons.close),
+        ),
+      );
+      await settle();
+      expect(
+        find.byType(ColorPickerPanel),
+        findsNothing,
+        reason: '${language.slug} color panel closes before frames',
+      );
 
       // frames（コマを重ねて）：線画のキャンバス＋コマ一覧。4コマと
       // 「＋」セルが見える状態。
