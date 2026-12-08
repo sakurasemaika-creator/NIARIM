@@ -110,6 +110,8 @@ class _StampPanelState extends State<StampPanel> {
     }
     final stampList = stamps.toList();
     final current = stampService.currentStamp;
+    final actionExtent = dockedControlExtent(context);
+    final actionConstraints = dockedControlConstraints(context);
     // 絞込中（お気に入りのみ・検索・フォルダ指定）は表示順と実際の並び順が
     // 一致しないため、並べ替えは絞込なしのときだけ有効にする。
     final isFiltering =
@@ -283,6 +285,11 @@ class _StampPanelState extends State<StampPanel> {
                               // IconButton の既定 48×48 にする。
                               IconButton(
                                 iconSize: 14,
+                                constraints: actionConstraints,
+                                padding: EdgeInsets.zero,
+                                style: IconButton.styleFrom(
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
                                 tooltip: stamp.isFavorite
                                     ? l10n.colorPickerFavoriteRemove
                                     : l10n.colorPickerFavoriteAdd,
@@ -306,6 +313,8 @@ class _StampPanelState extends State<StampPanel> {
                               ),
                               PopupMenuButton<String>(
                                 icon: const Icon(Icons.more_vert, size: 14),
+                                constraints: actionConstraints,
+                                padding: EdgeInsets.zero,
                                 // 行の面の文字色（スマホはパネルの面、ドックは
                                 // 用紙。テーマのボタンの色はメニューの文字色）。
                                 iconColor: selectedRowInk(
@@ -365,10 +374,10 @@ class _StampPanelState extends State<StampPanel> {
                               if (!isFiltering)
                                 ReorderableDragStartListener(
                                   index: index,
-                                  // 見た目は 16px のまま、当たり判定は 48×48。
+                                  // PCドックでは36px、スマホでは48pxの並べ替え操作領域。
                                   child: SizedBox(
-                                    width: 48,
-                                    height: 48,
+                                    width: actionExtent,
+                                    height: actionExtent,
                                     child: Center(
                                       child: Icon(
                                         Icons.drag_indicator,
