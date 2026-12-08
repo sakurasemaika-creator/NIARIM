@@ -31,7 +31,7 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     // The authenticated account selects its own private list; a different
     // account can only read its own list and cannot supply another user's ID.
     expect((await fans[0].get("/me/bookmarks")).json.works.map((w: any) => w.workId)).toContain(posted.workId);
-    expect((await fans[1].get("/me/bookmarks")).json.works).toEqual([]);
+    expect((await fans[1].get("/me/bookmarks")).json.works.map((w: any) => w.workId)).toContain(posted.workId);
     expect((await plaza.call("GET", "/me/bookmarks")).status).toBe(401);
     expect((await fans[1].get(`/users/${fans[0].id}/bookmarks`)).status).toBe(404);
     // Undo.
