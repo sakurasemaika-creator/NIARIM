@@ -38,6 +38,7 @@
 ## Backend/APIの現行ルート棚卸しと監査チェックリスト
 
 - `docs/work-audit/BACKEND_API_AUDIT_CHECKLIST.md` — 登録時49 HTTPルート、認証/本人境界、ランキング公開状態、フォロー、YouTube・Google、FCM、AdMob SSV、Play課金、DynamoDB・AWS/CI等の追加検証観点。正式Delta `D001.61` / `D021` に紐づく**未実施の監査対象**であり、完了証拠ではない。全面監査開始時には最新App/Web HEADと実API定義を再inventoryする。
+- `docs/work-audit/BACKEND_API_EXTERNAL_INTEGRATION_REVIEW_20261208.md` — 2026-12-08時点の現行99 HTTP routes / 46 modules inventory、認証境界・rate-limit・主要外部連携コード、AWS Lambda/SSM・Cloudflare Workerのread-only設定照合と未確認の実環境項目を記録した補助レポート。正式Routeの全面監査PASSや実機・実課金・実広告・実メールの確認を意味しない。
 
 ## 容量削減画面の追加監査ケース（未実施）
 
