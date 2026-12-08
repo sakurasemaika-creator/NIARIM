@@ -142,7 +142,7 @@ void main() {
             problems.add(
               '$where: 検索ボタンの大きさが'
               '${searchRect.width}×${searchRect.height}（期待値'
-              '${expectedSearchExtent}×${expectedSearchExtent}）',
+              '$expectedSearchExtent×$expectedSearchExtent）',
             );
           }
           if (searchRect.right > panelRight + 0.5 ||
