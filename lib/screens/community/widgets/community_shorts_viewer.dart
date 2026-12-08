@@ -9,6 +9,7 @@ import '../../../config/font_fallback.dart';
 import 'package:provider/provider.dart';
 
 import '../community_screen.dart' show openCommunityTagSearch;
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -24,8 +25,10 @@ import '../../../services/api/community_api.dart';
 import '../community_edit_feedback.dart';
 import '../../../utils/tolerant_preferences.dart';
 import '../../../config/accent_text_theme.dart';
+
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import 'community_youtube_comments_section.dart';
 import '../community_moderation.dart';
 import '../community_work_detail_screen.dart';
@@ -117,9 +120,8 @@ class _CommunityShortsScreenState extends State<CommunityShortsScreen> {
     super.initState();
     final startId = widget.initialWorkId;
     if (startId != null) {
-      final start = _shownWorks(
-        context.read<CommunityService>(),
-      ).indexWhere((work) => work.id == startId);
+      final start = _shownWorks(context.read<CommunityService>())
+          .indexWhere((work) => work.id == startId);
       if (start >= 0) _currentIndex = start;
     }
     _loadEndBehavior();
@@ -493,7 +495,8 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
   Widget build(BuildContext context) {
     if (!widget.isCurrentPage) return const SizedBox.expand();
     if (_status != CommunityPlaybackStatus.available) {
-      // 動画が無いので、閉じるは右上に重ねてよい（上の帯は無い）。
+      // 動画が無いときも、閉じるは他の画面の戻るボタンと同じ画面内
+      // 左上に置く（所有者の指定、2026-12-08）。
       return SafeArea(
         child: Stack(
           children: [
@@ -504,14 +507,13 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
               ),
             ),
             Positioned(
-              top: 0,
-              right: 8,
+              top: 4,
+              left: 4,
               child: IconButton(
                 key: const Key('communityShortsClose'),
-                tooltip: AppLocalizations.of(
-                  context,
-                )!.communityShortsModeExitTooltip,
-                icon: const Icon(Icons.arrow_back),
+                tooltip: AppLocalizations.of(context)!
+                    .communityShortsModeExitTooltip,
+                icon: const Icon(Icons.arrow_back, size: 22),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
             ),
@@ -568,8 +570,9 @@ enum _ShortsPanel { about, comments }
 /// YouTubeの埋め込みの決まりで、プレーヤーの上には何も重ねられないので、
 /// 3つのアプリが動画の上に置く操作はすべて動画の外に置く。タイトル行に
 /// まだ空きがあれば、タグと制作情報を続けて出す。高さの低い画面（横向きの
-/// スマホ）と横に余る画面（PC）では、従来どおり動画の右に操作の列、
-/// その右にタイトル以下を置く（動画は高さで決まるので列が動画を狭めない）。
+/// スマホ）と横に余る画面（PC）では、動画の右に操作の列、その右にタイトル
+/// 以下を置き（動画は高さで決まるので列が動画を狭めない）、終了の左矢印は
+/// 他の画面の戻るボタンと同じ画面内左上に置く（所有者の指定、2026-12-08）。
 ///
 /// 概要欄・コメントは、操作の印を押すとタイトルの所（動画の下、広い画面では右）に
 /// 開き、もう一度押すと閉じる。開いている間、スマホでは動画を小さくして欄の
@@ -768,40 +771,55 @@ class _ShortsPageState extends State<_ShortsPage> {
             child: _ShortsCaption(work: work, more: true),
           );
           if (beside) {
+            // 終了の左矢印はプレビューの右上（操作の列の上）ではなく、
+            // 他の画面の戻るボタンと同じ画面内左上に置く（所有者の指定、
+            // 2026-12-08）。AppBarのleading（幅56・高さ56の中央に48pxの
+            // ボタン）と同じく、左4・上4に置いて印の中心を(28, 28)に
+            // する。動画に重ねないよう、左に56px分を空けて中身を置く。
+            const closeWidth = 56.0;
+            final contentWidth = math.max(0.0, box.maxWidth - closeWidth);
             final videoWidth = math.max(
               0.0,
               math.min(
-                box.maxWidth -
+                contentWidth -
                     _kShortsRailWidth -
-                    math.min(besideWidth, box.maxWidth * .3),
+                    math.min(besideWidth, contentWidth * .3),
                 box.maxHeight * 9 / 16,
               ),
             );
             final restWidth = math.min(
               besideWidth + 140,
-              box.maxWidth - videoWidth - _kShortsRailWidth,
+              contentWidth - videoWidth - _kShortsRailWidth,
             );
-            return Align(
-              alignment: box.maxHeight < 480
-                  ? Alignment.topLeft
-                  : Alignment.topCenter,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  videoBox(videoWidth),
-                  SizedBox(
-                    width: _kShortsRailWidth,
-                    height: box.maxHeight,
-                    child: actions(_ShortsActionsLayout.rail),
+            return Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: closeWidth),
+                  child: Align(
+                    alignment: box.maxHeight < 480
+                        ? Alignment.topLeft
+                        : Alignment.topCenter,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        videoBox(videoWidth),
+                        SizedBox(
+                          width: _kShortsRailWidth,
+                          height: box.maxHeight,
+                          child: actions(_ShortsActionsLayout.rail),
+                        ),
+                        SizedBox(
+                          width: restWidth,
+                          height: box.maxHeight,
+                          child: open == null ? caption : _panel(open),
+                        ),
+                      ],
+                    ),
                   ),
-                  SizedBox(
-                    width: restWidth,
-                    height: box.maxHeight,
-                    child: open == null ? caption : _panel(open),
-                  ),
-                ],
-              ),
+                ),
+                const Positioned(top: 4, left: 4, child: _ShortsCloseButton()),
+              ],
             );
           }
           // 縦向きは操作を下部へ移し、動画を横幅いっぱいにする。
@@ -916,9 +934,8 @@ void _openAuthorWorks(BuildContext context, CommunityWork work) {
 /// YouTubeのアプリ（またはブラウザ）で開く。開けないときは知らせる。
 Future<void> _openOnYoutube(BuildContext context, String workId) async {
   final messenger = ScaffoldMessenger.of(context);
-  final failed = AppLocalizations.of(
-    context,
-  )!.communityWorkDetailYoutubeOpenFailed;
+  final failed = AppLocalizations.of(context)!
+      .communityWorkDetailYoutubeOpenFailed;
   var opened = false;
   if (CommunityYoutubePlayer.isValidVideoId(workId)) {
     try {
@@ -1074,9 +1091,8 @@ class _ShortsFacts extends StatelessWidget {
         if (work.projectCreatedAt != null)
           _InfoItem(
             icon: Icons.edit_calendar_outlined,
-            text: DateFormat.yMd(
-              l10n.localeName,
-            ).format(work.projectCreatedAt!),
+            text: DateFormat.yMd(l10n.localeName)
+                .format(work.projectCreatedAt!),
           ),
         // 再生回数・高評価数・コメント数はまだ取れていないとき「取得中」
         // と出す。取れた結果が 0 のときだけ 0 と出す。
@@ -1485,9 +1501,10 @@ class _ShortsActions extends StatelessWidget {
         ],
       );
     }
+    // 終了の左矢印はこの列の上ではなく画面内左上（beside配置の側で
+    // 置く。所有者の指定、2026-12-08）。
     return Column(
       children: [
-        _ShortsCloseButton(),
         // 入らない高さ（横向き）では、間の印を重ねず、全部を同じ割合で
         // 一時的に小さくする（所有者の指定、2026-12-01）。
         Expanded(
@@ -1530,9 +1547,8 @@ class _ShortsCloseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tooltip = AppLocalizations.of(
-      context,
-    )!.communityShortsModeExitTooltip;
+    final tooltip = AppLocalizations.of(context)!
+        .communityShortsModeExitTooltip;
     if (!bottom) {
       return IconButton(
         key: const Key('communityShortsClose'),

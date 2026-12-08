@@ -148,4 +148,57 @@ void main() {
     expect(find.byType(CommunityAuthorWorksScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  // PC・横向き（beside配置）では、終了の左矢印はプレビューの右上
+  // （操作の列の上）ではなく、他の画面の戻るボタンと同じ画面内左上に
+  // ある（所有者の指定、2026-12-08）。動画には重ならない。
+  testWidgets('beside layout close button sits at the screen top-left', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final service = CommunityService();
+    final settings = SettingsService();
+    final work = service.works.firstWhere((w) => !service.isOwnWork(w));
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CommunityService>.value(value: service),
+          ChangeNotifierProvider<SettingsService>.value(value: settings),
+          ChangeNotifierProvider<PremiumService>(
+            create: (_) => PremiumService(),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CommunityShortsScreen(
+            works: [work],
+            bookmarkedIds: const <String>{},
+            onToggleBookmark: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final close = find.byKey(const Key('communityShortsClose'));
+    expect(close, findsOneWidget);
+    final closeRect = tester.getRect(close);
+    // AppBarのleading（幅56・高さ56の中央に48pxのボタン）と同じ位置。
+    expect(closeRect.left, 4);
+    expect(closeRect.top, 4);
+    expect(closeRect.width, 48);
+    expect(closeRect.height, 48);
+
+    final playerRect = tester.getRect(
+      find.byKey(const Key('communityShortsPlayerBox')),
+    );
+    expect(closeRect.right, lessThanOrEqualTo(playerRect.left));
+    expect(tester.takeException(), isNull);
+  });
 }
