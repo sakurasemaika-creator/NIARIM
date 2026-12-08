@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../config/font_fallback.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/first_that_fits.dart';
+import '../../../widgets/docked_panel_scope.dart';
 
 /// ブラシ・トーン・スタンプのパネルの「フォルダ・新規・読込」の行。
 ///
@@ -54,12 +55,23 @@ class AssetPanelActions extends StatelessWidget {
       const TextStyle(fontSize: 12),
     );
     final ink = Theme.of(context).colorScheme.onSurfaceVariant;
+    final docked = DockedPanelScope.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final action in actions)
           TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: ink),
+            style: TextButton.styleFrom(
+              foregroundColor: ink,
+              minimumSize: Size(0, docked ? 32 : 48),
+              padding: EdgeInsets.symmetric(
+                horizontal: docked ? 6 : 12,
+                vertical: docked ? 2 : 8,
+              ),
+              tapTargetSize: docked
+                  ? MaterialTapTargetSize.shrinkWrap
+                  : MaterialTapTargetSize.padded,
+            ),
             icon: Icon(action.icon, size: 18),
             label: Text(action.name, style: labelStyle),
             onPressed: action.onPressed,
@@ -76,6 +88,7 @@ class AssetPanelActions extends StatelessWidget {
     bool wrap = false,
   }) {
     final ink = Theme.of(context).colorScheme.onSurfaceVariant;
+    final constraints = dockedControlConstraints(context);
     final buttons = [
       for (final action in actions)
         IconButton(
@@ -83,6 +96,11 @@ class AssetPanelActions extends StatelessWidget {
           color: ink,
           tooltip: action.name,
           onPressed: action.onPressed,
+          constraints: constraints,
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
         ),
     ];
     return wrap
