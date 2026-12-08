@@ -266,6 +266,68 @@ jobs:
           cd build/app/outputs/bundle/release
           sha256sum app-release.aab | tee app-release.aab.sha256 >> "$GITHUB_STEP_SUMMARY"
 
+      # Validate the actual AAB, not only Gradle's intermediate merged manifest.
+      # Pin bundletool by release version and SHA-256; dump the manifest from the
+      # bundle itself, then run the same permission/exported-component guard.
+      - name: Google Play AAB構造・内包Manifest・version検証
+        if: ${{ env.BUILD_TYPE == 'release' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/reports
+          bundletool="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl -fsSL --retry 3 --retry-delay 2 \\
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \\
+            -o "$bundletool"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $bundletool" | sha256sum --check --status
+          aab=build/app/outputs/bundle/release/app-release.aab
+          java -jar "$bundletool" validate --bundle="$aab" 2>&1 | tee build/reports/niarim-aab-validation.log
+          java -jar "$bundletool" dump manifest --bundle="$aab" --module=base \\
+            > build/reports/niarim-aab-manifest.xml
+          python - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          android = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse("build/reports/niarim-aab-manifest.xml").getroot()
+          assert root.tag == "manifest", f"Unexpected manifest root: {root.tag}"
+          assert root.get("package") == "com.niarim.niarim", root.get("package")
+          version_line = next(
+              line.split(":", 1)[1].strip()
+              for line in Path("pubspec.yaml").read_text(encoding="utf-8").splitlines()
+              if line.startswith("version:")
+          )
+          match = re.fullmatch(r"([^+]+)\\+([0-9]+)", version_line)
+          assert match, f"Cannot parse pubspec version: {version_line}"
+          expected_name, expected_code = match.group(1), match.group(2)
+          actual_name = root.get(android + "versionName")
+          actual_code = root.get(android + "versionCode")
+          assert actual_name == expected_name, (actual_name, expected_name)
+          assert actual_code == expected_code, (actual_code, expected_code)
+          sdk = root.find("uses-sdk")
+          assert sdk is not None, "AAB manifest has no uses-sdk"
+          min_sdk = int(sdk.get(android + "minSdkVersion", "0"))
+          target_sdk = int(sdk.get(android + "targetSdkVersion", "0"))
+          assert min_sdk >= 24, f"Unexpected minSdkVersion: {min_sdk}"
+          assert target_sdk >= 36, f"Unexpected targetSdkVersion: {target_sdk}"
+          print(
+              f"AAB manifest PASS: package={root.get('package')} "
+              f"version={actual_name} ({actual_code}) minSdk={min_sdk} targetSdk={target_sdk}"
+          )
+          PY
+          python scripts/verify_google_play_merged_manifest.py build/reports/niarim-aab-manifest.xml
+
+      - name: AAB検証レポートをArtifactsへアップロード
+        if: ${{ env.BUILD_TYPE == 'release' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: niarim-release-aab-validation
+          path: build/reports/niarim-aab-validation.log
+            build/reports/niarim-aab-manifest.xml
+          retention-days: 1
+          if-no-files-found: error
+
       # Actions Storage（無料枠0.5GB）の上限に達していると、このステップ
       # だけが失敗してもビルド済みAPKは下のGitHub Releaseから取得できる。
       - name: APKをArtifactsへアップロード
