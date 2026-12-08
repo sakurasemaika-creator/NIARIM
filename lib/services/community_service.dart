@@ -439,7 +439,19 @@ class CommunityService extends ChangeNotifier {
       _pruneUnconfirmed();
       return true;
     } on NiarimApiException catch (error) {
-      if (_isCurrentAccount(revision)) _authorBookmarkErrors[authorId] = error;
+      if (_isCurrentAccount(revision)) {
+        if (!isOwnAuthor(authorId) && error.isForbidden) {
+          // The profile may have been public when opened and made private
+          // before this page request. Do not leave a stale tab or cached list
+          // visible after the server refuses the fetch.
+          _authorBookmarksPublic[authorId] = false;
+          _authorBookmarkListIds.remove(authorId);
+          _authorBookmarkCursors.remove(authorId);
+          _authorBookmarkErrors.remove(authorId);
+        } else {
+          _authorBookmarkErrors[authorId] = error;
+        }
+      }
       return false;
     } on Object catch (error) {
       if (_isCurrentAccount(revision)) {
