@@ -12210,7 +12210,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityReportAuthor => '사용자 신고';
 
   @override
-  String get communityReportReason => '신고 이유(운영자만 볼 수 있음)';
+  String get communityReportReason => "신고 사유(운영자만 볼 수 있음). 아동 안전 관련 우려는 [CSAE]로 시작해 주세요.";
 
   @override
   String get communityReportSend => '신고 보내기';
