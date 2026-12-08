@@ -205,12 +205,11 @@ export class NiarimBackendStack extends Stack {
       memorySize: 256,
       ...(rewardCountryLayer ? { layers: [rewardCountryLayer] } : {}),
       timeout: Duration.seconds(10),
-      // 2026-11-06: ap-northeast-1 のアカウント同時実行上限は10。
-      // AWS Lambdaは予約なしの同時実行枠を最低10残す必要があるため、
-      // reservedConcurrentExecutions: 10 はCREATE_FAILEDになる。
-      // この環境ではアカウント全体の上限10が代わりに同時実行を制限する。
-      // 将来クォータを20以上へ引き上げた場合は、公開APIの費用抑制のため
-      // 予約同時実行10を改めて設定・検証すること。
+      // Explicitly cap the public API at 10 concurrent executions. Requests
+      // above this limit are throttled rather than allowing unlimited scale-out.
+      // This function also consumes the DynamoDB stream, so stream work shares
+      // the same cap and may be delayed during a request burst.
+      reservedConcurrentExecutions: 10,
       environment: {
         ...commonEnvironment,
         ...moderationEnvironment,
@@ -442,6 +441,8 @@ export class NiarimBackendStack extends Stack {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
       timeout: Duration.seconds(90),
+      // Reports are processed one at a time; a burst waits in the DynamoDB stream.
+      reservedConcurrentExecutions: 1,
       environment: {
         TABLE_NAME: table.tableName,
         ...moderationEnvironment,
@@ -487,6 +488,8 @@ export class NiarimBackendStack extends Stack {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 128,
       timeout: Duration.seconds(60),
+      // Scheduled work should not overlap; a busy invocation throttles the next tick.
+      reservedConcurrentExecutions: 1,
       environment: {
         TABLE_NAME: table.tableName,
         YOUTUBE_API_KEY:
@@ -508,6 +511,8 @@ export class NiarimBackendStack extends Stack {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
       timeout: Duration.seconds(40),
+      // A single deletion sweep is enough; the scheduled rule runs every minute.
+      reservedConcurrentExecutions: 1,
       environment: { TABLE_NAME: table.tableName },
       bundling: { minify: true, sourceMap: false },
     });
@@ -529,6 +534,7 @@ export class NiarimBackendStack extends Stack {
         runtime: lambda.Runtime.NODEJS_22_X,
         memorySize: 256,
         timeout: Duration.seconds(60),
+        reservedConcurrentExecutions: 1,
         environment: {
           TABLE_NAME: table.tableName,
           ADMOB_REWARDED_AD_UNIT_ID: rewardedBaseUnit,
@@ -571,6 +577,8 @@ export class NiarimBackendStack extends Stack {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
       timeout: Duration.minutes(5),
+      // Prevent overlapping page sweeps; continuation is async and retries after this run.
+      reservedConcurrentExecutions: 1,
       environment: {
         TABLE_NAME: table.tableName,
         YOUTUBE_API_KEY:
@@ -615,6 +623,8 @@ export class NiarimBackendStack extends Stack {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 256,
       timeout: Duration.seconds(120),
+      // The poller has a DynamoDB lease and must not run overlapping sessions.
+      reservedConcurrentExecutions: 1,
       environment: {
         TABLE_NAME: table.tableName,
         INQUIRY_IMAP_HOST_PARAMETER: INQUIRY_MAILBOX_PARAMETERS.host,
