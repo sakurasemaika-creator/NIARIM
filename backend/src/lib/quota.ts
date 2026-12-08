@@ -190,7 +190,7 @@ export interface PostQuotaStatus {
  * カウンターのキー・日付・会員種別の決め方は`reservePostQuota`と同じ。
  * 決めるのは今までどおり`reservePostQuota`の条件付き書き込みで、ここは目安
  * （読んでからアップロードし終えるまでに、別の端末の投稿で枠が埋まることは
- * ある）。読むのは利用者と全体のカウンターの2件だけ（インデックスは使わない）。
+ * ある）。利用者・全体のカウンターと無料会員の権利情報を、強整合性のBatchGet 1回で読む。
  */
 export async function readPostQuota(
   niarimUserId: string,
