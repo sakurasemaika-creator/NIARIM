@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { authenticate } from "../../lib/auth";
-import { newestFirst, ownListRecords } from "../../lib/ownLists";
+import { ownListRecords, ownListTimedRecords } from "../../lib/ownLists";
 import { ok } from "../../lib/response";
 
 /**
@@ -21,18 +21,20 @@ export async function getMySocialState(event: APIGatewayProxyEventV2) {
   );
   const pk = `USER#${auth.niarimUserId}`;
   const [bookmarks, reposts, following] = await Promise.all([
-    ownListRecords(pk, "BOOKMARK#", { projection: "workId, bookmarkedAt", consistent: true }),
-    ownListRecords(pk, "REPOST#", { projection: "workId, repostedAt", consistent: true }),
+    ownListTimedRecords({
+      scope: `bookmarks:${auth.niarimUserId}`,
+      pk, prefix: "BOOKMARK#", timePrefix: "BOOKMARK_TIME#", at: "bookmarkedAt",
+    }),
+    ownListTimedRecords({
+      scope: `reposts:${auth.niarimUserId}`,
+      pk, prefix: "REPOST#", timePrefix: "REPOST_TIME#", at: "repostedAt",
+    }),
     ownListRecords(pk, "FOLLOWING#", { projection: "targetId", consistent: true }),
   ]);
-  const timed = (records: Record<string, unknown>[], at: string) =>
-    newestFirst(records.flatMap((record) => typeof record.workId === "string"
-      ? [{ workId: record.workId, at: typeof record[at] === "string" ? record[at] as string : "" }]
-      : []));
   return ok({
     userId: auth.niarimUserId,
-    bookmarks: timed(bookmarks, "bookmarkedAt").map((entry) => entry.workId),
-    reposts: timed(reposts, "repostedAt").map((entry) => ({ workId: entry.workId, repostedAt: entry.at })),
+    bookmarks: bookmarks.map((entry) => entry.workId),
+    reposts: reposts.map((entry) => ({ workId: entry.workId, repostedAt: entry.at })),
     following: following.flatMap((record) => typeof record.targetId === "string" ? [record.targetId] : []),
   });
 }
