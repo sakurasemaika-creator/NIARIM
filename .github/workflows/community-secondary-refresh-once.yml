@@ -8,6 +8,7 @@ on:
       - lib/screens/community/community_screen.dart
       - lib/screens/community/widgets/community_ranking_work_list.dart
       - lib/services/community_service.dart
+      - test/community_secondary_pull_to_refresh_test.dart
       - test/community_ranking_privacy_visibility_test.dart
       - test/community_pull_to_refresh_test.dart
       - lib/screens/community/widgets/community_floating_preview.dart

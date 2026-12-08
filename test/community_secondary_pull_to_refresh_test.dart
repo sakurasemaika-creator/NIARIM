@@ -292,7 +292,7 @@ void main() {
     var followFetches = 0;
     final service = _service(
       MockClient((request) async {
-        if (request.url.path == '/users/self/bookmarks') {
+        if (request.url.path == '/me/bookmarks') {
           bookmarkFetches++;
           return _reply({
             'works': [_work('other', title)],
