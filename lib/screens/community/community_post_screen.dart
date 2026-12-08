@@ -177,9 +177,10 @@ class CommunityPostScreen extends StatefulWidget {
 class _CommunityPostScreenState extends State<CommunityPostScreen> {
   static const _pendingVideoIdKey = 'community.pendingUpload.videoId';
 
-  /// 投稿した動画ファイルの端末内のパス。登録が終わったときに、作品の
-  /// 控えとして覚えるため（非公開・予約投稿を本人が再生できるように）。
-  /// アップロード後の再試行でも控えを作れるよう、保留情報と一緒に持つ。
+  /// 投稿した動画ファイルの端末内のフルパス。登録が終わったときに、
+  /// 作品に紐付けて覚えるため（非公開・予約投稿を本人が再生できる
+  /// ように）。アップロード後の再試行でも覚えられるよう、保留情報と
+  /// 一緒に持つ。動画ファイルそのものはコピーしない。
   static const _pendingVideoPathKey = 'community.pendingUpload.videoPath';
   static const _pendingThumbnailPathKey =
       'community.pendingUpload.thumbnailPath';
@@ -1099,20 +1100,19 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     required String owner,
     bool recovered = false,
   }) async {
-    // 投稿した動画の控えを端末内に残す。非公開・予約投稿は YouTube の
-    // 埋め込みでは本人でも再生できないので、控えをコピーして本人が
-    // 再生できるようにする（所有者の提案、2026-12-08）。公開・限定公開は
-    // 永続領域にあるファイルのパスだけ覚える。控えの失敗で登録の成功を
-    // 失敗扱いにしない。
+    // 投稿した動画ファイルのフルパスを作品に紐付けて覚える。非公開・
+    // 予約投稿は YouTube の埋め込みでは本人でも再生できないので、本人が
+    // 端末内の元動画を直接再生できるようにする（所有者の提案、
+    // 2026-12-08）。動画ファイルそのものはコピーしない（容量を2倍
+    // 使わないため）。パス文字列だけなので公開設定によらず覚え、公開・
+    // 限定公開でも後から削除・非公開化されたときの代替になる。覚える
+    // 処理の失敗で登録の成功を失敗扱いにしない。
     final localVideoPath = _videoFile?.path ?? _pendingVideoPath;
     if (localVideoPath != null && localVideoPath.isNotEmpty) {
       try {
         await CommunityLocalVideoStore().remember(
           registeredVideoId,
           localVideoPath,
-          copy:
-              _youtubePrivacyStatus == 'private' ||
-              _youtubePrivacyStatus == 'scheduled',
         );
       } on Object catch (error, stack) {
         AppErrorReporter.record(error, stack);

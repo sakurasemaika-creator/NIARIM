@@ -40,93 +40,62 @@ void main() {
 
   group('CommunityLocalVideoStore', () {
     late Directory root;
-    late Directory support;
-    late Directory documents;
-    late Directory outside;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       root = await Directory.systemTemp.createTemp('local-video-store-');
-      support = Directory('${root.path}/support');
-      documents = Directory('${root.path}/documents');
-      outside = Directory('${root.path}/outside');
-      await support.create(recursive: true);
-      await documents.create(recursive: true);
-      await outside.create(recursive: true);
     });
 
     tearDown(() async {
       if (await root.exists()) await root.delete(recursive: true);
     });
 
-    CommunityLocalVideoStore store({int maxCopiedBytes = 1024}) =>
-        CommunityLocalVideoStore(
-          supportDirectory: () async => support,
-          documentsDirectory: () async => documents,
-          maxCopiedBytes: maxCopiedBytes,
-        );
-
-    test('copies a private post video into the support area', () async {
-      final source = File('${outside.path}/movie.mp4');
+    test('remembers the full path without copying the file', () async {
+      final source = File('${root.path}/movie.mp4');
       await source.writeAsBytes([1, 2, 3]);
 
-      await store().remember(_id, source.path, copy: true);
+      await CommunityLocalVideoStore().remember(_id, source.path);
+
+      // The remembered file is the original itself, not a copy elsewhere.
+      final kept = await CommunityLocalVideoStore().fileFor(_id);
+      expect(kept?.path, source.path);
+      expect(await kept!.readAsBytes(), [1, 2, 3]);
+    });
+
+    test('a moved or deleted original is forgotten', () async {
+      final source = File('${root.path}/movie.mp4');
+      await source.writeAsBytes([1, 2]);
+      await CommunityLocalVideoStore().remember(_id, source.path);
       await source.delete();
 
-      final kept = await store().fileFor(_id);
-      expect(kept, isNotNull);
-      expect(kept!.path, startsWith('${support.path}/posted_videos/'));
-      expect(await kept.readAsBytes(), [1, 2, 3]);
+      // No copy exists, so playback falls back to the reason message.
+      expect(await CommunityLocalVideoStore().fileFor(_id), isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('community.localVideo.$_id'), isNull);
     });
 
-    test(
-      'remembers only the path of a persistent file for a public post',
-      () async {
-        final exported = File('${documents.path}/niarim/exports/movie.mp4');
-        await exported.parent.create(recursive: true);
-        await exported.writeAsBytes([4, 5]);
+    test('does not remember a missing or empty file', () async {
+      await CommunityLocalVideoStore().remember(
+        _id,
+        '${root.path}/missing.mp4',
+      );
+      expect(await CommunityLocalVideoStore().fileFor(_id), isNull);
 
-        await store().remember(_id, exported.path, copy: false);
-
-        expect((await store().fileFor(_id))?.path, exported.path);
-        // forget must not delete the user's exported file.
-        await store().forget(_id);
-        expect(await exported.exists(), isTrue);
-        expect(await store().fileFor(_id), isNull);
-      },
-    );
-
-    test('does not remember an outside file without copying', () async {
-      final source = File('${outside.path}/movie.mp4');
-      await source.writeAsBytes([1]);
-
-      await store().remember(_id, source.path, copy: false);
-
-      expect(await store().fileFor(_id), isNull);
+      final empty = File('${root.path}/empty.mp4');
+      await empty.writeAsBytes([]);
+      await CommunityLocalVideoStore().remember(_id, empty.path);
+      expect(await CommunityLocalVideoStore().fileFor(_id), isNull);
     });
 
-    test('a missing kept file is forgotten', () async {
-      final source = File('${outside.path}/movie.mp4');
-      await source.writeAsBytes([1, 2]);
-      await store().remember(_id, source.path, copy: true);
-      final kept = await store().fileFor(_id);
-      await kept!.delete();
+    test('forget drops the path but never deletes the original', () async {
+      final source = File('${root.path}/movie.mp4');
+      await source.writeAsBytes([4, 5]);
+      await CommunityLocalVideoStore().remember(_id, source.path);
 
-      expect(await store().fileFor(_id), isNull);
-    });
+      await CommunityLocalVideoStore().forget(_id);
 
-    test('prunes the oldest copies over the size cap', () async {
-      final small = store(maxCopiedBytes: 4);
-      for (final id in ['aaaaaaaaaaa', 'bbbbbbbbbbb']) {
-        final source = File('${outside.path}/$id.mp4');
-        await source.writeAsBytes([1, 2, 3]);
-        await small.remember(id, source.path, copy: true);
-        // savedAt has millisecond resolution; keep the order unambiguous.
-        await Future<void>.delayed(const Duration(milliseconds: 2));
-      }
-
-      expect(await small.fileFor('aaaaaaaaaaa'), isNull);
-      expect(await small.fileFor('bbbbbbbbbbb'), isNotNull);
+      expect(await source.exists(), isTrue);
+      expect(await CommunityLocalVideoStore().fileFor(_id), isNull);
     });
   });
 
@@ -141,7 +110,6 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'community.localVideo.$_id': jsonEncode({
           'path': localFile.path,
-          'copied': true,
           'savedAt': 1,
         }),
       });
@@ -212,7 +180,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the poster plays the kept copy of a private work', (
+    testWidgets('the poster plays the remembered file of a private work', (
       tester,
     ) async {
       await pumpPreview(tester, authorId: 'me', currentUserId: 'me');
@@ -229,9 +197,9 @@ void main() {
     });
 
     testWidgets(
-      'the poster without a kept copy is told the device video is gone',
+      'the poster without a remembered file is told the device video is gone',
       (tester) async {
-        // 既存の投稿済み作品のように、控えが保持されていない状態。
+        // 既存の投稿済み作品のように、パスが保持されていない状態。
         SharedPreferences.setMockInitialValues({});
         await pumpPreview(tester, authorId: 'me', currentUserId: 'me');
 
@@ -241,7 +209,9 @@ void main() {
       },
     );
 
-    testWidgets('another viewer never gets the kept copy', (tester) async {
+    testWidgets('another viewer never gets the remembered file', (
+      tester,
+    ) async {
       await pumpPreview(tester, authorId: 'someone', currentUserId: 'me');
 
       expect(find.byKey(Key('mockLocal-${localFile.path}-true')), findsNothing);
