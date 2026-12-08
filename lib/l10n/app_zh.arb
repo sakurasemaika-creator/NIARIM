@@ -3039,8 +3039,6 @@
   "communityAuthorSortPosted": "投稿时间",
   "communityAuthorTabWorks": "作品",
   "communityAuthorTabBookmarks": "收藏",
-  "communityBookmarksVisibilityLabel": "公开收藏",
-  "communityBookmarksVisibilityHelp": "开启后，其他用户也可以从你的个人主页查看你收藏的作品。",
   "communityAuthorTabReposts": "转发",
   "communityBookmarksHiddenMessage": "收藏的作品尚未加载，或目前未公开",
   "communityBookmarksEmptyMessage": "暂无收藏的作品",

@@ -7850,13 +7850,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityAuthorTabBookmarks => 'Bookmarks';
 
   @override
-  String get communityBookmarksVisibilityLabel => 'Make bookmarks public';
-
-  @override
-  String get communityBookmarksVisibilityHelp =>
-      'When on, other users can view your bookmarked works from your profile.';
-
-  @override
   String get communityAuthorTabReposts => 'Reposts';
 
   @override

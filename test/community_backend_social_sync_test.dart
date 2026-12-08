@@ -174,6 +174,8 @@ void main() {
         'favtag00001',
         'other000001',
         'otherai0001',
+        // The following feed also carries the viewer's own works.
+        'mine0000001',
       });
       final repost = service.favoriteAuthorFeed.firstWhere(
         (e) => e.work.id == 'other000001',
@@ -186,10 +188,10 @@ void main() {
       expect(service.isRepostedBySelf('favplain001'), isTrue);
       expect(calls, contains('GET /users/fav/works'));
       expect(calls, contains('GET /users/fav/reposts'));
-      // The viewer's own lists come as IDs in one request; none is read
-      // whole.
+      // The viewer's own lists come as IDs in one request, but the
+      // following feed reads the viewer's own works and repost pages too.
       expect(calls, contains('GET /me/social'));
-      expect(calls, isNot(contains('GET /users/me/reposts')));
+      expect(calls, contains('GET /users/me/reposts'));
       expect(calls, isNot(contains('GET /me/bookmarks')));
       expect(calls, isNot(contains('GET /users/me/following')));
       expect(service.bookmarkedWorksForViewer, isEmpty);

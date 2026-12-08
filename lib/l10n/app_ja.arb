@@ -4130,8 +4130,6 @@
   "communityAuthorSortPosted": "投稿日時",
   "communityAuthorTabWorks": "作品",
   "communityAuthorTabBookmarks": "ブックマーク",
-  "communityBookmarksVisibilityLabel": "ブックマーク一覧を公開",
-  "communityBookmarksVisibilityHelp": "オンにすると、他のユーザーもプロフィールからあなたのブックマーク一覧を閲覧できます。",
   "communityAuthorTabReposts": "リポスト",
   "communityBookmarksHiddenMessage": "ブックマークした作品は、まだ読み込めていないか、今は公開されていません",
   "communityBookmarksEmptyMessage": "ブックマークした作品がありません",

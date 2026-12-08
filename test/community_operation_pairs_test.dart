@@ -455,8 +455,11 @@ void main() {
           '$when: the bookmarks tab shows "${w.title}", not bookmarked',
         );
       }
+      // The following feed also carries the viewer's own posts and reposts,
+      // so own works may show on the following tab without being followed.
       if (tab == 2 &&
           !s.isFavoriteAuthor(w.authorId) &&
+          !s.isOwnAuthor(w.authorId) &&
           !s.favoriteAuthorFeed.any((f) => f.work.id == w.id && f.isRepost)) {
         c.problem(
           '$when: the following tab shows "${w.title}" by ${w.authorId}, '

@@ -3038,8 +3038,6 @@
   "communityAuthorSortPosted": "投稿時間",
   "communityAuthorTabWorks": "作品",
   "communityAuthorTabBookmarks": "收藏",
-  "communityBookmarksVisibilityLabel": "公開收藏",
-  "communityBookmarksVisibilityHelp": "開啟後，其他使用者也可以從你的個人頁面查看你收藏的作品。",
   "communityAuthorTabReposts": "轉發",
   "communityBookmarksHiddenMessage": "收藏的作品尚未載入，或目前未公開",
   "communityBookmarksEmptyMessage": "尚無收藏的作品",

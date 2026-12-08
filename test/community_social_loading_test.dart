@@ -54,6 +54,14 @@ void main() {
             started.complete();
             return held.future;
           }
+          // The following feed now reads the viewer as one of its authors,
+          // so the feed pages must answer too.
+          if (r.url.path == '/users/owner/works') {
+            return reply({'works': []});
+          }
+          if (r.url.path == '/users/owner/reposts') {
+            return reply({'reposts': []});
+          }
           return reply({'error': 'not expected'}, status: 404);
         }),
       );
@@ -90,6 +98,14 @@ void main() {
               'works': [work],
               'nextCursor': null,
             });
+          }
+          // The following feed now reads the viewer as one of its authors,
+          // so the feed pages must answer too.
+          if (r.url.path == '/users/owner/works') {
+            return reply({'works': []});
+          }
+          if (r.url.path == '/users/owner/reposts') {
+            return reply({'reposts': []});
           }
           return reply({'error': 'not expected'}, status: 404);
         }),
@@ -128,6 +144,14 @@ void main() {
                 ? reply({'userId': 'owner', 'bookmarks': []})
                 : reply(social(bookmarks: ['saved']));
           }
+          // The following feed now reads the viewer as one of its authors,
+          // so the feed pages must answer too.
+          if (r.url.path == '/users/owner/works') {
+            return reply({'works': []});
+          }
+          if (r.url.path == '/users/owner/reposts') {
+            return reply({'reposts': []});
+          }
           return reply({'error': 'not expected'}, status: 404);
         }),
       );
@@ -151,6 +175,14 @@ void main() {
           if (r.url.path == '/me/social') {
             started++;
             return started == 1 ? old.future : next.future;
+          }
+          // The following feed now reads the viewer as one of its authors,
+          // so the feed pages must answer too.
+          if (r.url.path == '/users/new/works') {
+            return reply({'works': []});
+          }
+          if (r.url.path == '/users/new/reposts') {
+            return reply({'reposts': []});
           }
           return reply({'error': 'not expected'}, status: 404);
         }),

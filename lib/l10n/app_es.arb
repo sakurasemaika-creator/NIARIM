@@ -3039,8 +3039,6 @@
   "communityAuthorSortPosted": "Fecha de publicación",
   "communityAuthorTabWorks": "Obras",
   "communityAuthorTabBookmarks": "Marcadores",
-  "communityBookmarksVisibilityLabel": "Hacer públicos los marcadores",
-  "communityBookmarksVisibilityHelp": "Si está activado, otras personas podrán ver tus obras guardadas desde tu perfil.",
   "communityAuthorTabReposts": "Republicaciones",
   "communityBookmarksHiddenMessage": "Tus obras marcadas aún no se han cargado o ya no son públicas",
   "communityBookmarksEmptyMessage": "No hay obras marcadas",

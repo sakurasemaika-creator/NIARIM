@@ -3077,8 +3077,6 @@
   "communityAuthorSortPosted": "Date posted",
   "communityAuthorTabWorks": "Works",
   "communityAuthorTabBookmarks": "Bookmarks",
-  "communityBookmarksVisibilityLabel": "Make bookmarks public",
-  "communityBookmarksVisibilityHelp": "When on, other users can view your bookmarked works from your profile.",
   "communityAuthorTabReposts": "Reposts",
   "communityBookmarksHiddenMessage": "Your bookmarked works have not loaded yet or are no longer public",
   "communityBookmarksEmptyMessage": "No bookmarked works",

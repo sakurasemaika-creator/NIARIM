@@ -244,6 +244,13 @@ void main() {
             });
           }
           if (p == '/users/fav/reposts') return held.call(r);
+          // The following feed now reads the viewer's own pages too.
+          if (p == '/users/old-owner/works') {
+            return jsonReply({'works': []});
+          }
+          if (p == '/users/old-owner/reposts') {
+            return jsonReply({'reposts': []});
+          }
           return jsonReply({'error': 'not expected'}, status: 404);
         }),
       );

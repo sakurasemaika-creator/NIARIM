@@ -3039,8 +3039,6 @@
   "communityAuthorSortPosted": "게시 날짜",
   "communityAuthorTabWorks": "작품",
   "communityAuthorTabBookmarks": "북마크",
-  "communityBookmarksVisibilityLabel": "북마크 공개",
-  "communityBookmarksVisibilityHelp": "켜면 다른 사용자도 프로필에서 북마크한 작품을 볼 수 있습니다.",
   "communityAuthorTabReposts": "리포스트",
   "communityBookmarksHiddenMessage": "북마크한 작품을 아직 불러오지 못했거나 지금은 공개되어 있지 않습니다",
   "communityBookmarksEmptyMessage": "북마크한 작품이 없습니다",

@@ -13503,18 +13503,6 @@ abstract class AppLocalizations {
   /// **'ブックマーク'**
   String get communityAuthorTabBookmarks;
 
-  /// No description provided for @communityBookmarksVisibilityLabel.
-  ///
-  /// In ja, this message translates to:
-  /// **'ブックマーク一覧を公開'**
-  String get communityBookmarksVisibilityLabel;
-
-  /// No description provided for @communityBookmarksVisibilityHelp.
-  ///
-  /// In ja, this message translates to:
-  /// **'オンにすると、他のユーザーもプロフィールからあなたのブックマーク一覧を閲覧できます。'**
-  String get communityBookmarksVisibilityHelp;
-
   /// No description provided for @communityAuthorTabReposts.
   ///
   /// In ja, this message translates to:
