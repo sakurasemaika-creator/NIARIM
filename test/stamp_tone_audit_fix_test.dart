@@ -269,8 +269,19 @@ void main() {
     final oldPath = stamps.stamps
         .singleWhere((s) => s.id == created.id)
         .imagePath;
-    await tester.ensureVisible(find.widgetWithText(FilledButton, '保存'));
-    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    // The sheet is a lazy ListView: the save button at its end is not
+    // built until the sheet is scrolled to it.
+    final save = find.widgetWithText(FilledButton, '保存');
+    await tester.scrollUntilVisible(
+      save,
+      100,
+      scrollable: find.descendant(
+        of: find.byType(DraggableScrollableSheet),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await _settle(tester);
+    await tester.tap(save);
     await _settle(tester);
     expect(find.text('スタンプを編集'), findsNothing);
     final saved = stamps.stamps.singleWhere((s) => s.id == created.id);
