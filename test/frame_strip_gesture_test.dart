@@ -165,7 +165,9 @@ void main() {
           stripHeight,
         );
         expect(
-          tester.getSize(find.byKey(const ValueKey('canvasCurrentFrameOutline'))),
+          tester.getSize(
+            find.byKey(const ValueKey('canvasCurrentFrameOutline')),
+          ),
           Size(cellSize, cellSize),
         );
         final frameCell = find.byKey(const ValueKey('frameStripCell0'));
