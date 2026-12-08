@@ -202,3 +202,8 @@ The signed AAB from run 48041551137 was downloaded and checked locally. Its embe
 The public privacy policy's AdMob disclosure (Advertising ID / App Set ID, IP address, app interactions, diagnostics, sharing and TLS) is present in all seven supported website locales; the in-app privacy screen displays the localized policy and conditionally exposes the UMP privacy-options form when required. No direct `AdvertisingIdClient` call was found in NIARIM source; the Mobile Ads SDK may nevertheless collect identifiers automatically. The presence of `AD_ID` is not a Play requirement to collect it; collection is optional. Current release configuration retains the permission, so use the current SDK disclosure for the conservative Data safety declaration unless the product owner chooses an opt-out build.
 
 This section supersedes earlier paragraphs above that said the current signed AAB was still pending. The AAB has now been built, downloaded, checksum-verified and confirmed by CI to use the configured upload key. It has not yet been uploaded to Play Console or accepted by Google Play.
+
+
+## Live AdMob app-ads.txt verification (2026-12-08)
+
+Cloudflare Browser Rendering fetched `https://niarim.miranima-studio.com/app-ads.txt` unauthenticated from the production domain. Origin response status was HTTP 200, content type `text/plain`, and the response body exactly contained `google.com, pub-4380578821900659, DIRECT, f08c47fec0942fa0`. This matches the NIARIM-owned AdMob publisher ID configured in the release build. The repository source `NIARIM-web/public/app-ads.txt` contains the same line. This verifies public file delivery and publisher ID text, not the separate AdMob account-side app approval / inventory status.
