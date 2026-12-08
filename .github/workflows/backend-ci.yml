@@ -109,6 +109,8 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      # The production-run dry test invokes ffmpeg to create a short local MP4;
+      # keep this dependency installed before the DynamoDB Local E2E suite.
       - name: ffmpeg のインストール（動画投稿E2E用）
         run: |
           sudo apt-get update
