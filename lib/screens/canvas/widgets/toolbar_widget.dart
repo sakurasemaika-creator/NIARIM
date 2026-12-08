@@ -320,9 +320,12 @@ class ToolbarWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final settings = context.watch<SettingsService>();
-    final iconScale = SettingsService.toolbarIconScaleForLevel(
+    final savedIconScale = SettingsService.toolbarIconScaleForLevel(
       settings.toolbarSizeLevel,
     );
+    // The PC rail is a dedicated mouse/stylus surface: enlarge its glyphs
+    // slightly while leaving the phone toolbar at the user's exact setting.
+    final iconScale = savedIconScale * (vertical ? 1.1 : 1.0);
     context.watch<ThemeService>();
     final colorScheme = Theme.of(context).colorScheme;
     final spacer = vertical
@@ -404,6 +407,7 @@ class ToolbarWidget extends StatelessWidget {
         child: CanvasToolbarMetrics(
           iconScale: iconScale,
           targetSize: itemExtent,
+          targetWidth: vertical ? verticalRailWidth : itemExtent,
           // The buttons' hover and press colours stay inside the bar when it
           // is scrolled (they were painted on the screen behind it).
           child: SingleChildScrollView(
@@ -441,7 +445,7 @@ class ToolbarWidget extends StatelessWidget {
 
   /// The vertical (PC) toolbar's button pitch: the largest that fits the
   /// window, between these two.
-  static const double verticalRailWidth = 44;
+  static const double verticalRailWidth = 52;
   static const double verticalItemExtentMax = 40;
   static const double verticalItemExtentMin = 32;
 
