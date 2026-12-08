@@ -68,6 +68,7 @@ void main() {
   testWidgets(
     "a private author's profile does not show the bookmarks tab to visitors",
     (tester) async {
+      SharedPreferences.setMockInitialValues({});
       final privateAuthor = 'N' + List.filled(32, 'b').join();
       final requests = <http.Request>[];
       var bookmarkRequests = 0;
