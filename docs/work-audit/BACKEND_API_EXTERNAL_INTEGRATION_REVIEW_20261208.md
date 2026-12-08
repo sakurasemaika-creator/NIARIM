@@ -279,3 +279,15 @@
 - API監査の残りは「全99 routeに対する実ユーザー/本番環境live E2E」ではなく、隔離環境での追加検証と運用設定判断である。今回の静的ソース確認では修正必須のAPI実装バグを新規特定していない。
 - AdMob本番の `REWARDED_AD_DAILY_LIMIT=unlimited` は前節のとおり現行設定の事実として残す。広告収益・報酬上限の運用判断に関わるため、AI側で数値を推測して変更していない。
 
+## 8. 2026-12-08 follow-up — latest HEAD and repost concurrency
+
+- Follow-up HEAD: `e302782a83f41789261cebdeec14c5110db003fc` (NIARIM `dev_branch`).
+- The backend/API route inventory remains 99 HTTP routes / 46 route modules. Between the earlier API audit baseline `925972431101b9609eec9a16061d95bd01e9e463` and this follow-up, the backend route changes are limited to the repost concurrency hardening recorded below; the other intervening changes are Flutter/UI/tests, workflow configuration, and audit documentation.
+- Repost remains server-managed. Each record uses `USER#{niarimUserId}` + `REPOST#{workId}`; creation uses a conditional Put, and the repost record, `repostCount`, and ranking score are in one DynamoDB transaction. Flutter's in-memory toggle is an optimistic UI copy only; `POST /works/{id}/repost` is the persistence path, and the server response is reconciled back into that copy.
+- A code review found a transaction-time visibility race: the initial read rejected already-hidden works, but the add transaction did not recheck publication/visibility. It could therefore race with unpublishing/moderation hiding; the old condition could also update a non-WORK tombstone if its count attribute was absent. The removal path similarly lacked an explicit item-type condition.
+- Fixed in `backend/src/api/routes/reposts.ts`: the add transaction now requires `itemType=WORK`, `isNiarimPublished=true`, `moderationHidden` absent/false, and YouTube privacy status absent or neither private nor deleted. The decrement transaction also requires `itemType=WORK`. On a transaction conflict, the handler now performs a strongly consistent read of the account's repost record and returns the committed state instead of the stale pre-transaction read.
+- Added source-contract assertions in `backend/test/repost-visibility-contract.test.ts` for the transaction-time visibility/type guards and strong-read conflict result.
+- Commits: `3b74b57d32d9a1f7c102171537b6ebff7bbe8a9c` (backend fix), `e302782a83f41789261cebdeec14c5110db003fc` (contract assertions).
+- Backend CI run [47989957087](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/47989957087) was queued for the latest follow-up commit at the time this note was written; this report does not claim its result before it finishes.
+- The expanded External integration contract checks [47988249930](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/47988249930) completed successfully on `adfbdccab673cc8f661d660eb2398b8db90efc52`. The Google OAuth / YouTube integration files covered by that workflow were not changed between that commit and this follow-up HEAD.
+- No additional full Flutter suite or APK gate was started by this follow-up. Real device behavior, Google Play transactions, AdMob live callbacks, FCM delivery, and real email delivery remain outside source/contract validation and require the human/isolated-account steps in section 5.
