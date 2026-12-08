@@ -85,6 +85,37 @@ jobs:
           channel: stable
           cache: false
 
+      # GitHub-hosted runners ship with large unrelated SDKs and emulator images.
+      # NIARIM needs the Android SDK/NDK, but not emulator images, .NET, CodeQL or GHC.
+      # Reclaim disk before Gradle expands native libraries and packages the release APK/AAB.
+      - name: 不要なRunner SDK・エミュレーターを削除して空き容量を確保
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Disk space before cleanup:"
+          df -h "$GITHUB_WORKSPACE"
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/.ghcup \
+            "$ANDROID_HOME/system-images" \
+            "$ANDROID_HOME/emulator" \
+            "$ANDROID_HOME/sources" \
+            "$ANDROID_HOME/skins" \
+            "$ANDROID_HOME/ndk-bundle"
+          sudo apt-get clean
+          if command -v docker >/dev/null 2>&1; then
+            docker system prune --all --force --volumes || true
+          fi
+          echo "Disk space after cleanup:"
+          df -h "$GITHUB_WORKSPACE"
+          available_kb="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
+          if [[ "$available_kb" -lt 8388608 ]]; then
+            echo "::error::Less than 8 GiB of free disk space remains after cleanup."
+            exit 1
+          fi
+
       - name: 固定debug署名鍵を復元
         if: ${{ env.BUILD_TYPE == 'debug' }}
         env:
