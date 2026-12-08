@@ -55,9 +55,10 @@ export async function resolvePostMembershipTier(
   ];
   const keys = targets.map((target) => Keys.rewardEntitlement(niarimUserId, target));
   const records = await batchGetItems(keys, { consistentRead: true });
-  return targets.some((target, index) =>
-    isActiveRewardEntitlement(records.get(itemKey(keys[index])), target, now)
-  )
+  return targets.some((target) => {
+    const key = Keys.rewardEntitlement(niarimUserId, target);
+    return isActiveRewardEntitlement(records.get(itemKey(key)), target, now);
+  })
     ? "premium"
     : "free";
 }
