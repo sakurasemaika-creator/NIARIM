@@ -211,9 +211,10 @@ export async function readPostQuota(
     [...entitlementKeys, userCounterKey, globalCounterKey],
     { consistentRead: true },
   );
-  const effectiveTier = tier === "premium" || entitlementTargets.some((target, index) =>
-    isActiveRewardEntitlement(rows.get(itemKey(entitlementKeys[index])), target, now)
-  ) ? "premium" : "free";
+  const effectiveTier = tier === "premium" || entitlementTargets.some((target) => {
+    const key = Keys.rewardEntitlement(niarimUserId, target);
+    return isActiveRewardEntitlement(rows.get(itemKey(key)), target, now);
+  }) ? "premium" : "free";
   const countOf = (key: { pk: string; sk: string }) => {
     const count = rows.get(itemKey(key))?.count;
     return typeof count === "number" && Number.isSafeInteger(count) && count > 0
