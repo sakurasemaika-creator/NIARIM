@@ -1,0 +1,93 @@
+name: Apply validated CDK dependency security update
+
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - ".github/workflows/apply-cdk-dependency-security-update.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    name: Verify and commit aws-cdk-lib 2.278.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Verify baseline and apply tested update
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          npm test
+          npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
+          cp cdk.out/NiarimBackendStack.template.json "$RUNNER_TEMP/baseline-template.json"
+          npm install --save-exact aws-cdk-lib@2.278.0
+          npm run build
+          npm test
+          npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
+      - name: Enforce infrastructure equivalence and security threshold
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const before = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/baseline-template.json', 'utf8'));
+          const after = JSON.parse(fs.readFileSync('cdk.out/NiarimBackendStack.template.json', 'utf8'));
+          function stripAnalytics(x) {
+            const copy = structuredClone(x);
+            if (copy.Resources?.CDKMetadata?.Properties) delete copy.Resources.CDKMetadata.Properties.Analytics;
+            return copy;
+          }
+          if (JSON.stringify(stripAnalytics(before)) !== JSON.stringify(stripAnalytics(after))) {
+            throw new Error('Unexpected CloudFormation template change outside CDK analytics metadata.');
+          }
+          console.log('PASS: no infrastructure change outside CDK analytics metadata.');
+          NODE
+          set +e
+          npm audit --json > "$RUNNER_TEMP/audit.json"
+          audit_status=$?
+          set -e
+          node <<'NODE'
+          const fs = require('node:fs');
+          const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/audit.json', 'utf8'));
+          const v = r.metadata?.vulnerabilities ?? {};
+          console.log('npm audit totals:', JSON.stringify(v));
+          for (const [name, item] of Object.entries(r.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({package:name,severity:item.severity,range:item.range,
+              via:(item.via ?? []).map(x => typeof x === 'string' ? x : x.title)}));
+          }
+          if ((v.moderate ?? 0) > 0 || (v.high ?? 0) > 0 || (v.critical ?? 0) > 0) {
+            throw new Error('Moderate or higher npm audit findings remain.');
+          }
+          if ((v.low ?? 0) > 0) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+              '## Low-severity residual findings\n\n' +
+              'Low-severity npm audit findings remain in the transitive dependency tree. They are listed in the job log; no moderate/high/critical findings remain. Recheck when AWS CDK updates its minimatch dependency.\n');
+          }
+          NODE
+          echo "npm audit exit code: $audit_status (low-only findings are documented)"
+      - name: Commit generated dependency manifests
+        run: |
+          set -euo pipefail
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency manifest changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(deps): update aws-cdk-lib security fixes"
+          git push origin HEAD:dev_branch
