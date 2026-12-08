@@ -111,3 +111,19 @@ The detailed mapping and cautions are now in `docs/google-play-data-safety-inven
 The same run's static scan completed successfully: app-store-compliance v2.5.7 exit 0 (0 Critical / 6 High / 3 Medium), playcheck v0.1.0 exit 0 (0 Critical / 0 Warning / 1 INFO), and NIARIM release basics 27/27. The scan triage is recorded in `docs/google-play-scan-triage.md`.
 
 **Remaining AI-side work:** inspect the release merged manifest / AAB and compare actual configured SDK collection with the inventory; keep the source-level Data Safety worksheet aligned after that check. The AAB and merged-manifest inspection requires a fresh final release build from the current final source state. Do not treat this dependency graph as the final artifact audit.
+
+
+## Merged release manifest successfully inspected
+
+The Android inventory workflow now also runs :app:processReleaseMainManifest and uploads the merged release manifest without signing. Run [48039276384](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48039276384) completed both jobs successfully on commit 528b892c1612b15b87589596f3c7deeef0d7a162; artifact niarim-release-sdk-inventory-48039276384 was downloaded and inspected.
+
+Important findings:
+
+- The merged manifest targets API 36 (min API 24).
+- The Google Mobile Ads merge contributes com.google.android.gms.permission.AD_ID and Android AdServices ID / attribution / topics permissions. This is a real declaration, not a false positive. The Data Safety worksheet now explicitly says not to claim Advertising ID is disabled and to include the Mobile Ads SDK's current disclosed collection/sharing.
+- FCM auto-init default is explicitly false; Firebase Analytics collection is explicitly false. Source code only opts into FCM after signed-in notification opt-in and deletes/disables the token on opt-out/sign-out. Device confirmation remains a human gate.
+- No coarse or fine location permission appears in the merged manifest.
+- MainActivity's exported filters are the launcher and intentional .niashare file import. It has no browsable web deep-link filter. Framework-exported components have explicit platform permissions (FCM send, BIND_REMOTEVIEWS, BIND_JOB_SERVICE, DUMP, Google Sign-In revocation permission).
+- allowBackup=false and usesCleartextTraffic=false are present.
+
+The exact permissions and component interpretation are recorded in docs/google-play-data-safety-inventory.md. This is an unsigned merged-manifest inspection, not a final AAB or network-traffic audit. AI-only source and CI tasks can continue, but the final signed artifact, runtime behavior, Play Console declarations and manual attestations remain unverified.
