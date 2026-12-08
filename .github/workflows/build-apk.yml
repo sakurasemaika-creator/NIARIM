@@ -275,7 +275,7 @@ jobs:
           assert root.tag == "manifest", f"Unexpected manifest root: {root.tag}"
           assert root.get("package") == "com.niarim.niarim", root.get("package")
           version_line = next(line.split(":", 1)[1].strip() for line in Path("pubspec.yaml").read_text(encoding="utf-8").splitlines() if line.startswith("version:"))
-          match = re.fullmatch(r"([^+]+)\\+([0-9]+)", version_line)
+          match = re.fullmatch(r"([^+]+)\+([0-9]+)", version_line)
           assert match, f"Cannot parse pubspec version: {version_line}"
           expected_name, expected_code = match.group(1), match.group(2)
           actual_name, actual_code = root.get(android + "versionName"), root.get(android + "versionCode")
