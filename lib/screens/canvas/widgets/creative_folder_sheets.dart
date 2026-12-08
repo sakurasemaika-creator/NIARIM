@@ -11,7 +11,6 @@ import '../../../utils/reorder_index.dart';
 import '../../../utils/duplicate_name.dart';
 import '../../../widgets/scrollable_sheet_body.dart';
 import '../../../widgets/typing_dialog_inset.dart';
-import '../../../widgets/docked_panel_scope.dart';
 
 /// ブラシ・トーン・スタンプで共通のフォルダ管理UI。
 /// 各サービス（BrushService/ToneService/StampService）の型が異なるため、
