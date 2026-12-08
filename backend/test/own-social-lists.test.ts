@@ -5,8 +5,8 @@ import { BatchGetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import type { WorkItem } from "../src/lib/types";
 
-const { send, authenticate, tryAuthenticate, getUser } = vi.hoisted(() => ({
-  send: vi.fn(), authenticate: vi.fn(), tryAuthenticate: vi.fn(), getUser: vi.fn(),
+const { send, authenticate } = vi.hoisted(() => ({
+  send: vi.fn(), authenticate: vi.fn(),
 }));
 vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
@@ -14,9 +14,9 @@ vi.mock("../src/lib/dynamo", async (original) => ({
 }));
 vi.mock("../src/lib/auth", async (original) => ({
   ...(await original<typeof import("../src/lib/auth")>()),
-  authenticate, tryAuthenticate, getUser,
+  authenticate,
 }));
-import { getUserBookmarks } from "../src/api/routes/bookmarks";
+import { getMyBookmarks } from "../src/api/routes/bookmarks";
 import { getMySocialState } from "../src/api/routes/socialState";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
 import { forgetListedWorks } from "../src/lib/listWorkCache";
@@ -53,10 +53,6 @@ beforeEach(() => {
   forgetListedWorks(Array.from({ length: 200 }, (_, n) => id(n)));
   process.env.TABLE_NAME = "test-table";
   authenticate.mockResolvedValue({ niarimUserId: me });
-  tryAuthenticate.mockResolvedValue({ niarimUserId: me });
-  // GET /users/{id}/bookmarks checks the owner's META record before and after
-  // paging; this suite exercises the owner's own list.
-  getUser.mockResolvedValue({ itemType: "USER", niarimUserId: me });
   bookmarks = Array.from({ length: 30 }, (_, n) => ({ workId: id(n), bookmarkedAt: at(n) }));
   hidden.clear();
   send.mockImplementation(async (c: unknown) => {
@@ -97,7 +93,7 @@ beforeEach(() => {
 
 describe("the bookmark list", () => {
   it("pages newest first and reads only the page's works", async () => {
-    const first = await getUserBookmarks(event({ limit: "10" }), me);
+    const first = await getMyBookmarks(event({ limit: "10" }));
     expect(body(first).works.map((w: { workId: string }) => w.workId))
       .toEqual(Array.from({ length: 10 }, (_, i) => id(29 - i)));
     expect(workReads()).toBe(10);
@@ -111,7 +107,7 @@ describe("the bookmark list", () => {
     let cursor = body(first).nextCursor as string | null;
     const seen: string[] = body(first).works.map((w: { workId: string }) => w.workId);
     while (cursor) {
-      const page = await getUserBookmarks(event({ limit: "10", cursor }), me);
+      const page = await getMyBookmarks(event({ limit: "10", cursor }));
       seen.push(...body(page).works.map((w: { workId: string }) => w.workId));
       cursor = body(page).nextCursor;
     }
@@ -120,7 +116,7 @@ describe("the bookmark list", () => {
 
   it("keeps a hidden work as a placeholder, so a page keeps its count", async () => {
     hidden.add(id(28));
-    const page = await getUserBookmarks(event({ limit: "3" }), me);
+    const page = await getMyBookmarks(event({ limit: "3" }));
     const works = body(page).works;
     expect(works).toHaveLength(3);
     expect(works[1]).toEqual(expect.objectContaining({ workId: id(28) }));
@@ -129,22 +125,22 @@ describe("the bookmark list", () => {
   });
 
   it("a bookmark added or removed between pages never repeats or skips one that stayed", async () => {
-    const first = await getUserBookmarks(event({ limit: "10" }), me);
+    const first = await getMyBookmarks(event({ limit: "10" }));
     bookmarks = [
       ...bookmarks.filter((b) => b.workId !== id(25) && b.workId !== id(15)),
       { workId: id(99), bookmarkedAt: at(200) },
     ];
-    const second = await getUserBookmarks(event({ limit: "10", cursor: body(first).nextCursor }), me);
+    const second = await getMyBookmarks(event({ limit: "10", cursor: body(first).nextCursor }));
     expect(body(second).works.map((w: { workId: string }) => w.workId))
       .toEqual([19, 18, 17, 16, 14, 13, 12, 11, 10, 9].map(id));
   });
 
   it("has a default page and a maximum", async () => {
-    const page = await getUserBookmarks(event(), me);
+    const page = await getMyBookmarks(event());
     expect(body(page).works).toHaveLength(25);
-    await expect(getUserBookmarks(event({ limit: "26" }), me))
+    await expect(getMyBookmarks(event({ limit: "26" })))
       .rejects.toMatchObject({ statusCode: 400, code: "INVALID_PAGE_SIZE" });
-    await expect(getUserBookmarks(event({ cursor: "x" }), me))
+    await expect(getMyBookmarks(event({ cursor: "x" })))
       .rejects.toMatchObject({ statusCode: 400, code: "INVALID_PAGE_CURSOR" });
   });
 });
