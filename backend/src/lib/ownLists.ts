@@ -163,8 +163,11 @@ export function clearOwnListTimeKeysCache(): void {
  * is omitted. This is used by the once-per-session card-state sync, which
  * genuinely needs every ID rather than a 25-item display page.
  */
-export async function ownListTimedRecords(list: TimedList): Promise<TimedEntry[]> {
-  if (!await ownListTimeKeysReady()) {
+export async function ownListTimedRecords(
+  list: TimedList,
+  timeKeysReady: boolean,
+): Promise<TimedEntry[]> {
+  if (!timeKeysReady) {
     const records = await ownListRecords(list.pk, list.prefix, {
       projection: `workId, ${list.at}`, consistent: true,
     });
