@@ -95,7 +95,7 @@ vi.mock("../src/lib/ownLists", async (load) => ({
   ownListPage,
 }));
 vi.mock("../src/api/routes/blocks", async (load) => ({
-  ...(await load<typeof import("../src/lib/blocks")>()),
+  ...(await load<typeof import("../src/api/routes/blocks")>()),
   blockedFromViewer,
 }));
 vi.mock("../src/lib/plazaIndexes", async (load) => ({
