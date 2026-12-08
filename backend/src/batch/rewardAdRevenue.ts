@@ -119,8 +119,9 @@ export async function handler() {
     throw new Error("AdMob reporting OAuth credential is not valid JSON");
   }
   const { client_id, client_secret, refresh_token } = credentials;
-  if (![client_id, client_secret, refresh_token].every(value =>
-    typeof value === "string" && value.length > 0)) {
+  if (typeof client_id !== "string" || client_id.length === 0 ||
+      typeof client_secret !== "string" || client_secret.length === 0 ||
+      typeof refresh_token !== "string" || refresh_token.length === 0) {
     throw new Error("AdMob reporting OAuth credential is incomplete");
   }
   const oauth = new OAuth2Client(client_id, client_secret);
