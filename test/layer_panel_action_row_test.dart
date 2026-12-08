@@ -8,6 +8,7 @@ import 'package:niarim/models/layer.dart' show LayerType;
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/theme_service.dart';
+import 'package:niarim/widgets/docked_panel_scope.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -215,6 +216,43 @@ void main() {
       expect(size.width, greaterThanOrEqualTo(40), reason: key);
       expect(size.height, greaterThanOrEqualTo(40), reason: key);
     }
+
+    // PC dock: the same layer actions use compact desktop targets instead of
+    // inheriting the larger phone hit areas.
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: providers,
+        child: Builder(
+          builder: (context) => MaterialApp(
+            theme: context.watch<ThemeService>().themeData,
+            locale: const Locale('ja'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: DockedPanelScope(
+                child: SizedBox(
+                  width: 420,
+                  height: 700,
+                  child: LayerPanel(
+                    onClose: () {},
+                    projectId: project.id,
+                    sceneId: sceneId,
+                    frameIndex: 0,
+                    dockedMode: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final pcMenu = find.byKey(ValueKey('canvasLayerMenu_$layerId'));
+    expect(pcMenu, findsOneWidget);
+    expect(sizeOf(pcMenu).width, closeTo(34, 0.1));
+    expect(sizeOf(pcMenu).height, closeTo(34, 0.1));
+    expect(tester.takeException(), isNull);
   });
 
   // 行が狭く、結合・削除を行に置かないときは、その行の三点のメニューの
