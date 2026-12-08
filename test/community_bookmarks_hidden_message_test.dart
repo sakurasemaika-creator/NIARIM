@@ -1,10 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/community_work.dart';
 import 'package:niarim/screens/community/community_author_works_screen.dart';
+import 'package:niarim/services/api/community_api.dart';
+import 'package:niarim/services/api/niarim_api_client.dart';
 import 'package:niarim/services/community_preview_service.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/google_auth_service.dart';
@@ -17,9 +22,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 作品が無い（まだ読み込めていない・今は公開されていない）ときは、
 /// 「ブックマークした作品がありません」と言わない（DISC008）。
 void main() {
-  Future<CommunityService> open(WidgetTester tester) async {
+  Future<CommunityService> open(
+    WidgetTester tester, {
+    CommunityService? suppliedService,
+    String authorId = kDummySelfAuthorId,
+    String authorName = 'me',
+  }) async {
     SharedPreferences.setMockInitialValues({});
-    final service = CommunityService();
+    final service = suppliedService ?? CommunityService();
+    await service.contentFiltersReady;
     final auth = GoogleAuthService();
     await auth.init();
     addTearDown(service.dispose);
@@ -37,9 +48,9 @@ void main() {
           locale: const Locale('ja'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const CommunityAuthorWorksScreen(
-            authorId: kDummySelfAuthorId,
-            authorName: 'me',
+          home: CommunityAuthorWorksScreen(
+            authorId: authorId,
+            authorName: authorName,
           ),
         ),
       ),
@@ -53,6 +64,88 @@ void main() {
     await tester.tap(find.text(l10n.communityAuthorTabBookmarks));
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    "a private author's profile does not show the bookmarks tab to visitors",
+    (tester) async {
+      final privateAuthor = 'N' + List.filled(32, 'b').join();
+      final requests = <http.Request>[];
+      var bookmarkRequests = 0;
+      final service = CommunityService(
+        api: CommunityApi(
+          NiarimApiClient(
+            baseUrl: 'https://example.invalid',
+            httpClient: MockClient((request) async {
+              requests.add(request);
+              if (request.url.path == '/users/$privateAuthor/works') {
+                return http.Response(
+                  jsonEncode({
+                    'authorId': privateAuthor,
+                    'bookmarksPublic': false,
+                    'works': [],
+                    'nextCursor': null,
+                  }),
+                  200,
+                  headers: {'content-type': 'application/json; charset=utf-8'},
+                );
+              }
+              if (request.url.path == '/users/$privateAuthor/social-counts') {
+                return http.Response(
+                  jsonEncode({'followerCount': 0, 'followingCount': 0}),
+                  200,
+                  headers: {'content-type': 'application/json; charset=utf-8'},
+                );
+              }
+              if (request.url.path == '/users/$privateAuthor/bookmarks') {
+                bookmarkRequests++;
+                return http.Response(
+                  jsonEncode({'error': 'private'}),
+                  403,
+                  headers: {'content-type': 'application/json; charset=utf-8'},
+                );
+              }
+              return http.Response(
+                jsonEncode({'error': 'unexpected request'}),
+                404,
+                headers: {'content-type': 'application/json; charset=utf-8'},
+              );
+            }),
+            tokenProvider: () async => 'bookmark-visibility-token',
+            maxGetRetries: 0,
+          ),
+        ),
+      );
+      service.setCurrentUserId('N' + List.filled(32, 'a').join());
+      addTearDown(service.dispose);
+
+      await open(
+        tester,
+        suppliedService: service,
+        authorId: privateAuthor,
+        authorName: 'private author',
+      );
+
+      final l10n = lookupAppLocalizations(const Locale('ja'));
+      expect(service.authorBookmarksPublicOf(privateAuthor), isFalse);
+      expect(
+        tester.widgetList<Tab>(find.byType(Tab)).map((tab) => tab.text).toList(),
+        [
+          l10n.communityAuthorTabWorks,
+          l10n.communityAuthorTabReposts,
+        ],
+      );
+      expect(find.text(l10n.communityAuthorTabBookmarks), findsNothing);
+      expect(
+        find.byKey(const Key('communityBookmarkVisibilitySwitch')),
+        findsNothing,
+      );
+      expect(bookmarkRequests, 0);
+      expect(
+        requests.where((request) => request.url.path == '/users/$privateAuthor/works'),
+        hasLength(1),
+      );
+    },
+  );
 
   testWidgets('no bookmarks: says there are none', (tester) async {
     final service = await open(tester);
