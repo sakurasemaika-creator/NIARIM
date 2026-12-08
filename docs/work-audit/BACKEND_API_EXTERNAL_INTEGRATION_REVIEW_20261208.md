@@ -264,3 +264,18 @@
 - **コード側の対象範囲**: 現行route inventory、認証境界、所有者データ境界、rate-limit mapping、主な外部連携実装と既存テスト、AWS/Cloudflare上の設定存在まで確認。
 - **静的確認で修正必須の不具合**: 今回の対象範囲では新しい修正必須バグを特定していません。rate-limit admin bucketは現行実装・テストの両方で存在するため問題なし。
 - **未完了の意味**: 99 routesの実ユーザーlive E2E、実購入・実広告・実通知・実メールは未確認。NIARIM全体の全面監査や法令・ストア審査もこの報告のPASS対象ではありません。
+
+
+## 7. 2026-12-08 追加作業（外部連携CIの監視漏れを修正）
+
+- 最新 `dev_branch` HEAD: `adfbdccab673cc8f661d660eb2398b8db90efc52`。
+- 監査対象のAPI handler・route module・認証・rate-limit・外部連携本体は、監査時点の `925972431101b9609eec9a16061d95bd01e9e463` からこのHEADまで変更されていない（GitHub compareで差分はworkflowと監査文書のみ）。したがって99-routeのソース所見は継続して有効。
+- 外部連携workflowに監視漏れがあった。従来は `google_auth_service.dart` と `youtube_video_edit_service.dart` の変更がpush path filterに含まれず、YouTube設定画面の契約テストもworkflowの対象外だった。
+- `.github/workflows/external-integration-contracts.yml` を修正し、次を追加した。
+  - Google OAuthサービスとYouTube動画編集サービスをpush path filterに追加。
+  - `google_auth_init_once_test.dart` と `community_work_youtube_settings_test.dart` をpath filter、静的解析、テスト実行に追加。
+  - workflow step名をGoogle OAuth/YouTube editを含む説明に更新。
+- この変更で起動したActions: [External integration contract checks #47988249930](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/47988249930)。記録時点ではFlutter setup中で、依存解決・解析・テストはまだ未完了。成功判定はrun完了後に行う。
+- API監査の残りは「全99 routeに対する実ユーザー/本番環境live E2E」ではなく、隔離環境での追加検証と運用設定判断である。今回の静的ソース確認では修正必須のAPI実装バグを新規特定していない。
+- AdMob本番の `REWARDED_AD_DAILY_LIMIT=unlimited` は前節のとおり現行設定の事実として残す。広告収益・報酬上限の運用判断に関わるため、AI側で数値を推測して変更していない。
+
