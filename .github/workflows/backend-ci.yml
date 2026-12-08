@@ -207,13 +207,20 @@ jobs:
           fi
           if ! jq -e '.Variables | type == "object"' "$RUNNER_TEMP/niarim-live-config.json" >/dev/null; then
             echo "::error::The deploy role cannot read the live Lambda environment. Allow it lambda:GetFunctionConfiguration on niarim-api and niarim-reward-ad-revenue (backend/README.md, CI/CD), then run the deploy again."
+            exit 1
           fi
           jq '.Variables' "$RUNNER_TEMP/niarim-live-config.json" > "$RUNNER_TEMP/niarim-live-env.json"
           # Reuse the already validated live application settings instead of
           # duplicating them in GitHub Secrets. Never print the values.
           for name in GOOGLE_CLIENT_ID YOUTUBE_API_KEY; do
             value="$(jq -er --arg key "$name" '.[$key] | strings | select(length > 0)' "$RUNNER_TEMP/niarim-live-env.json" 2>/dev/null)" || value=""
-            if [[ -z "$value" || "$value" == "REPLACE_ME" || "$value" == * && -z "$NIARIM_REWARDED_AD_COUNTRY_DATA" ]] && \
+            if [[ -z "$value" || "$value" == "REPLACE_ME" ]]; then
+              echo "::error::$name is missing or invalid in the existing niarim-api Lambda environment."
+              exit 1
+            fi
+            printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV"
+          done
+          if [[ -z "$NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN" && -z "$NIARIM_REWARDED_AD_COUNTRY_DATA" ]] && \
             jq -e '.REWARDED_AD_COUNTRY_DB == "/opt/country.mmdb"' "$RUNNER_TEMP/niarim-live-env.json" >/dev/null; then
             NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN="$(jq -r '.LayerArns[]? | select(test(":layer:niarim-reward-country-data:[0-9]+$"))' "$RUNNER_TEMP/niarim-live-config.json")"
             if [[ -n "$NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN" ]]; then
