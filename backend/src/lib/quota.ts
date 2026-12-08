@@ -3,7 +3,6 @@ import {
   TransactionCanceledException,
 } from "@aws-sdk/client-dynamodb";
 import {
-  GetCommand,
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
@@ -11,7 +10,8 @@ import type { TransactWriteCommandInput } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys, GLOBAL_COUNTER_USER_ID } from "./dynamo";
 import type { MembershipTier } from "./types";
 import { conflict } from "./response";
-import { resolvePostMembershipTier } from "./rewardEntitlement";
+import { isActiveRewardEntitlement, resolvePostMembershipTier, type RewardEntitlementName } from "./rewardEntitlement";
+import { batchGetItems, itemKey } from "./batchGetItems";
 import { nextYoutubeQuotaReset, youtubeQuotaDay } from "./youtubeQuotaDay";
 
 /** 投稿枠の予約と同じトランザクションで書く、ほかの書き込み。 */
@@ -198,11 +198,29 @@ export async function readPostQuota(
   now: Date = new Date(),
 ): Promise<PostQuotaStatus> {
   const date = youtubeQuotaDay(now);
-  const [effectiveTier, used, globalUsed] = await Promise.all([
-    resolvePostMembershipTier(niarimUserId, tier, now),
-    readCounter(Keys.dailyCounter(niarimUserId, date)),
-    readCounter(Keys.dailyCounter(GLOBAL_COUNTER_USER_ID, date)),
-  ]);
+  const userCounterKey = Keys.dailyCounter(niarimUserId, date);
+  const globalCounterKey = Keys.dailyCounter(GLOBAL_COUNTER_USER_ID, date);
+  const entitlementTargets: RewardEntitlementName[] = tier === "premium"
+    ? []
+    : ["communityPostQuota", "fullPremium"];
+  const entitlementKeys = entitlementTargets.map((target) =>
+    Keys.rewardEntitlement(niarimUserId, target));
+  // One strongly-consistent BatchGet replaces four independent GetItem
+  // requests (two entitlements and two counters) without changing quota truth.
+  const rows = await batchGetItems(
+    [...entitlementKeys, userCounterKey, globalCounterKey],
+    { consistentRead: true },
+  );
+  const effectiveTier = tier === "premium" || entitlementTargets.some((target, index) =>
+    isActiveRewardEntitlement(rows.get(itemKey(entitlementKeys[index])), target, now)
+  ) ? "premium" : "free";
+  const countOf = (key: { pk: string; sk: string }) => {
+    const count = rows.get(itemKey(key))?.count;
+    return typeof count === "number" && Number.isSafeInteger(count) && count > 0
+      ? count : 0;
+  };
+  const used = countOf(userCounterKey);
+  const globalUsed = countOf(globalCounterKey);
   const limit = DAILY_POST_LIMIT_PER_USER[effectiveTier];
   const remaining = Math.max(
     0,
@@ -214,16 +232,6 @@ export async function readPostQuota(
     remaining,
     resetsAt: nextYoutubeQuotaReset(now).toISOString(),
   };
-}
-
-async function readCounter(key: { pk: string; sk: string }): Promise<number> {
-  const result = await ddb.send(
-    new GetCommand({ TableName: tableName(), Key: key, ConsistentRead: true }),
-  );
-  const count = result.Item?.count;
-  return typeof count === "number" && Number.isSafeInteger(count) && count > 0
-    ? count
-    : 0;
 }
 
 /**
