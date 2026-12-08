@@ -141,9 +141,16 @@ class _LayerPanelState extends State<LayerPanel> {
   /// この段だけでレイヤー1行ぶん近い高さを取ってしまう。高さは40dpに
   /// 抑え（以前は中身の実寸の約22dpまで詰めていて、指で押しにくかった）、
   /// 印は他のパネルの操作と同じ大きさにする。
-  static final ButtonStyle _shortcutButtonStyle = TextButton.styleFrom(
-    minimumSize: const Size(0, 40),
-    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+  // PC dock actions are cursor/stylus-first and can be denser than phone
+  // controls. Standalone/mobile panels retain the 40px target.
+  double get _controlExtent => widget.dockedMode ? 34.0 : 40.0;
+
+  ButtonStyle get _shortcutButtonStyle => TextButton.styleFrom(
+    minimumSize: Size(0, _controlExtent),
+    padding: EdgeInsets.symmetric(
+      horizontal: widget.dockedMode ? 3 : 4,
+      vertical: 4,
+    ),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
@@ -225,16 +232,19 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   /// アイコンだけのショートカットボタン（押せる所を名前つきより少し広く）。
-  static final ButtonStyle _shortcutIconButtonStyle = TextButton.styleFrom(
-    minimumSize: const Size(40, 40),
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+  ButtonStyle get _shortcutIconButtonStyle => TextButton.styleFrom(
+    minimumSize: Size(_controlExtent, _controlExtent),
+    padding: EdgeInsets.symmetric(
+      horizontal: widget.dockedMode ? 7 : 10,
+      vertical: 4,
+    ),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
   /// 幅を等しく分けて並べるときのアイコンだけのボタン（左右の余白なし）。
-  static final ButtonStyle _shortcutSharedIconButtonStyle =
+  ButtonStyle get _shortcutSharedIconButtonStyle =>
       TextButton.styleFrom(
-        minimumSize: const Size(0, 40),
+        minimumSize: Size(0, _controlExtent),
         padding: const EdgeInsets.symmetric(vertical: 4),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       );
@@ -1012,8 +1022,8 @@ class _LayerPanelState extends State<LayerPanel> {
                                             ),
                                           ),
                                       child: SizedBox(
-                                        width: 40,
-                                        height: 40,
+                                        width: _controlExtent,
+                                        height: _controlExtent,
                                         child: Align(
                                           alignment: Alignment.center,
                                           child: Icon(
@@ -1180,7 +1190,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                         );
                                       }
                                     },
-                                    child: const _RowActionTarget(
+                                    child: _RowActionTarget(extent: _controlExtent,
                                       child: Icon(Icons.more_vert, size: 18),
                                     ),
                                   ),
@@ -1203,7 +1213,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                               layers,
                                             )
                                           : null,
-                                      child: _RowActionTarget(
+                                      child: _RowActionTarget(extent: _controlExtent,
                                         child: Icon(
                                           Icons.merge_type,
                                           size: 18,
@@ -1336,9 +1346,12 @@ class _LayerPanelState extends State<LayerPanel> {
   double _selectionLayerRowHeight(BuildContext context, double maxWidth) {
     if (widget.onSelectSelectionLayer == null) return 0;
     final scaler = MediaQuery.textScalerOf(context);
-    // Title slot: panel width minus the row's fixed parts (outer padding 8,
-    // ListTile padding 12, leading 40 + 16 + 24, title gap 6, trailing 40).
-    final titleWidth = (maxWidth - 146).clamp(0.0, double.infinity);
+    // Title slot: panel width minus the row's fixed parts. In desktop docks,
+    // the eye/menu targets contract with the compact 34px layer controls.
+    final titleWidth = (maxWidth - (66 + _controlExtent * 2)).clamp(
+      0.0,
+      double.infinity,
+    );
     final painter = TextPainter(
       text: TextSpan(
         text: AppLocalizations.of(context)!.layerPanelSelectionLayerName,
@@ -1352,9 +1365,10 @@ class _LayerPanelState extends State<LayerPanel> {
     )..layout(maxWidth: titleWidth);
     final lineHeight = scaler.scale(12) * kHeadingLineHeight;
     final textHeight = painter.height + lineHeight;
-    // Dense ListTile: at least 48px tall, plus 4px padding above and below
-    // the text; the divider below the row adds 1px.
-    return math.max(48.0, textHeight + 8) + 1;
+    // Keep phone targets comfortably tall; the desktop dock uses the
+    // compact list rhythm and shorter icon targets.
+    final minimum = widget.dockedMode ? 40.0 : 48.0;
+    return math.max(minimum, textHeight + (widget.dockedMode ? 4 : 8)) + 1;
   }
 
   /// The 「選択レイヤー」 row: laid out as a layer row (the 40px slot of the
@@ -1381,8 +1395,8 @@ class _LayerPanelState extends State<LayerPanel> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(
-              width: 40,
-              height: 40,
+              width: _controlExtent,
+              height: _controlExtent,
               child: Center(child: Icon(Icons.highlight_alt, size: 18)),
             ),
             const SizedBox(width: 16),
@@ -4473,13 +4487,17 @@ class _SelectionMaskThumbnailPainter extends CustomPainter {
 /// 22×40にする。並びの幅は以前（印16px＋隙間8px）と同じなので名前の欄は
 /// 狭くならず、印と印の間を押しても何も起きない・行を選んでしまう、が無くなる。
 class _RowActionTarget extends StatelessWidget {
-  const _RowActionTarget({required this.child});
+  const _RowActionTarget({required this.child, required this.extent});
 
   final Widget child;
+  final double extent;
 
   @override
-  Widget build(BuildContext context) =>
-      SizedBox(width: 40, height: 40, child: Center(child: child));
+  Widget build(BuildContext context) => SizedBox(
+    width: extent,
+    height: extent,
+    child: Center(child: child),
+  );
 }
 
 /// [palette] (the layer list of a frame, front first) with the timeline
