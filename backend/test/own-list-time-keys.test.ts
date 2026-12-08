@@ -70,8 +70,8 @@ async function allPages(read: (cursor?: string) => Promise<{ ids: string[]; next
   }
 }
 const bookmarkPage = (limit: number) => async (cursor?: string) => {
-  const res = body(await routes.bookmarks.getUserBookmarks(
-    event({ limit: String(limit), ...(cursor ? { cursor } : {}) }), me));
+  const res = body(await routes.bookmarks.getMyBookmarks(
+    event({ limit: String(limit), ...(cursor ? { cursor } : {}) })));
   return { ids: res.works.map((w: { workId: string }) => w.workId) as string[], next: res.nextCursor as string | null };
 };
 const repostPage = (limit: number) => async (cursor?: string) => {
@@ -298,7 +298,7 @@ describe("the list pages", () => {
       { pk: `USER#${me}`, sk: `BOOKMARK#${id(1)}`, at: "x".repeat(65) },
       { pk: `USER#${me}`, sk: `BOOKMARK#${id(1)}`, at: 5 },
     ]) {
-      await expect(routes.bookmarks.getUserBookmarks(event({ cursor: encodePageCursor(key, scope)! }), me))
+      await expect(routes.bookmarks.getMyBookmarks(event({ cursor: encodePageCursor(key, scope)! })))
         .rejects.toMatchObject({ statusCode: 400 });
     }
   });
