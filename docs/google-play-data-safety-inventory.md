@@ -216,3 +216,10 @@ A repository search found no direct NIARIM call to `AdvertisingIdClient.getAdver
 
 
 The in-app privacy policy's Article 3 was also checked directly in all seven Flutter ARB locale files (`app_en.arb`, `app_es.arb`, `app_fr.arb`, `app_ja.arb`, `app_ko.arb`, `app_zh.arb`, `app_zh_Hant.arb`). Every locale contains the AdMob disclosure and Advertising ID reference. This aligns the in-app text with the seven production website privacy routes verified on 2026-12-08.
+
+
+## Current-head AAB embedded-manifest evidence (2026-12-08)
+
+The latest signed AAB from run 48057495951 was downloaded and checksum-verified. Bundletool 1.18.3 validated the AAB and dumped its actual base-module manifest; that embedded manifest passed scripts/verify_google_play_merged_manifest.py and a separate package/version check. It reports package com.niarim.niarim, versionName 1.0.0, versionCode 6, minSdk 24 and targetSdk 36. It retains AD_ID and AdServices permissions, sets FCM auto-init and Firebase Analytics collection to false, has no coarse/fine location permission or BROWSABLE deep-link, and passes the reviewed exported-component allowlist plus backup/cleartext checks. This closes the earlier gap between the Gradle intermediate merged manifest and the manifest actually embedded in the AAB.
+
+The AAB is signed with the configured NIARIM upload key (CI fingerprint comparison and local jarsigner verification passed). AAB SHA-256: ddb845ee68c4613fd6d1d7b8b0e3a883ddd1bb3b4b2a6e0d5482ddb7b0198aaf. This verifies the upload-key candidate, not the Play App Signing certificate or live runtime traffic.
