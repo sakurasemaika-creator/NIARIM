@@ -12220,6 +12220,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityReportSent => '운영자에게 신고를 보냈습니다';
 
   @override
+  String get communityChildSafetyStandards => '아동 안전 기준 확인';
+
+  @override
   String get communityModerationSaved => '변경 사항을 저장했습니다';
 
   @override

@@ -159,24 +159,6 @@ void _showFeedback(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
-String _childSafetyStandardsLabel(BuildContext context) {
-  final locale = Localizations.localeOf(context);
-  switch (locale.languageCode) {
-    case 'ja':
-      return '子どもの安全基準を確認';
-    case 'es':
-      return 'Consultar las normas de seguridad infantil';
-    case 'fr':
-      return 'Consulter nos normes de sécurité des enfants';
-    case 'ko':
-      return '아동 안전 기준 확인';
-    case 'zh':
-      return locale.scriptCode == 'Hant' ? '查看兒童安全標準' : '查看儿童安全标准';
-    default:
-      return 'Read our Child Safety Standards';
-  }
-}
-
 Uri _childSafetyStandardsUri(BuildContext context) {
   final localeTag = Localizations.localeOf(context).toLanguageTag();
   final language = localeTag == 'zh' ? 'zh-Hans' : localeTag;
@@ -232,7 +214,7 @@ class _CommunityReportDialogState extends State<_CommunityReportDialog> {
             child: TextButton.icon(
               onPressed: () => _openChildSafetyStandards(context),
               icon: const Icon(Icons.shield_outlined),
-              label: Text(_childSafetyStandardsLabel(context)),
+              label: Text(l10n.communityChildSafetyStandards),
             ),
           ),
         ],

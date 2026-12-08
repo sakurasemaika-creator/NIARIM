@@ -13231,6 +13231,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityReportSent => 'Denuncia enviada al equipo de moderación';
 
   @override
+  String get communityChildSafetyStandards =>
+      'Consultar las normas de seguridad infantil';
+
+  @override
   String get communityModerationSaved => 'Cambios guardados';
 
   @override

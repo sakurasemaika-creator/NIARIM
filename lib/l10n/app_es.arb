@@ -4437,6 +4437,7 @@
   "communityReportReason": "Motivo de la denuncia (solo visible para moderación). Para una preocupación de seguridad infantil, empieza con [CSAE].",
   "communityReportSend": "Enviar denuncia",
   "communityReportSent": "Denuncia enviada al equipo de moderación",
+  "communityChildSafetyStandards": "Consultar las normas de seguridad infantil",
   "communityModerationSaved": "Cambios guardados",
   "communityModerationFailed": "No se pudo completar la acción. Vuelve a intentarlo más tarde.",
   "communityBlockAuthor": "Bloquear esta cuenta",

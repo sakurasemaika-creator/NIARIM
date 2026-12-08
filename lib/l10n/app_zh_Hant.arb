@@ -4437,6 +4437,7 @@
   "communityReportReason": "檢舉原因（僅營運方可見）。兒童安全相關疑慮請在開頭加上 [CSAE]。",
   "communityReportSend": "送出檢舉",
   "communityReportSent": "已向營運方送出檢舉",
+  "communityChildSafetyStandards": "查看兒童安全標準",
   "communityModerationSaved": "已儲存變更",
   "communityModerationFailed": "無法完成操作。請稍後再試。",
   "communityBlockAuthor": "封鎖使用者",

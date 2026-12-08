@@ -13048,6 +13048,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityReportSent => 'Report sent to the moderation team';
 
   @override
+  String get communityChildSafetyStandards => 'Read our Child Safety Standards';
+
+  @override
   String get communityModerationSaved => 'Changes saved';
 
   @override

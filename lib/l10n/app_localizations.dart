@@ -21088,6 +21088,12 @@ abstract class AppLocalizations {
   /// **'運営に通報を送信しました'**
   String get communityReportSent;
 
+  /// No description provided for @communityChildSafetyStandards.
+  ///
+  /// In ja, this message translates to:
+  /// **'子どもの安全基準を確認'**
+  String get communityChildSafetyStandards;
+
   /// No description provided for @communityModerationSaved.
   ///
   /// In ja, this message translates to:

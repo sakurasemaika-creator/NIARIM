@@ -4437,6 +4437,7 @@
   "communityReportReason": "Motif du signalement (visible uniquement par la modération). Pour un problème de sécurité concernant un enfant, commencez par [CSAE].",
   "communityReportSend": "Envoyer le signalement",
   "communityReportSent": "Signalement envoyé à la modération",
+  "communityChildSafetyStandards": "Consulter nos normes de sécurité des enfants",
   "communityModerationSaved": "Modifications enregistrées",
   "communityModerationFailed": "Impossible de terminer cette action. Réessayez plus tard.",
   "communityBlockAuthor": "Bloquer ce compte",

@@ -348,26 +348,56 @@ void main() {
     final corner = shape is RoundedRectangleBorder
         ? shape.borderRadius.resolve(TextDirection.ltr).topLeft.x
         : 0.0;
+    // The inside reference colour is the tile colour the row is actually
+    // painted with (the ListTile's own selectedTileColor, else the
+    // theme's), not a pixel sampled inside the row. In the pc wide dock
+    // the brush/tone/stamp row's sample strip (paper-coloured) ends only
+    // a few px above the row's bottom edge, so sampling 5-6px inside
+    // that edge read the strip's paper ([245, 242, 240], within 5 of the
+    // outside panel colour [250, 247, 245]) at every column and no
+    // column counted as clean, even though the edge pixel itself
+    // ([253, 169, 183]) is exactly half the selection colour
+    // ([255, 92, 122]) over the outside. The outside reference is still
+    // sampled 5-6px beyond the edge, clear of the neighbouring row's
+    // sample strip, a divider, and the edge's own anti-aliasing (the
+    // pixel rows 1-2px away can carry all three). A translucent tile
+    // colour (the ruler row's) is blended over that outside colour,
+    // which is the surface it is painted on.
+    final rowWidget = rowElement.widget;
+    final tileColor = rowWidget is ListTile
+        ? rowWidget.selectedTileColor ??
+              Theme.of(rowElement).listTileTheme.selectedTileColor
+        : Theme.of(rowElement).listTileTheme.selectedTileColor;
     double? coverage(int x, int edge, int inward) {
-      // Reference colours are taken 5-6px away from the edge, not 1-2px:
-      // the rows are contiguous, so the pixel rows right next to the edge
-      // can carry the neighbouring row's sample strip, a divider, or the
-      // edge's own anti-aliasing, and then no column looks clean even
-      // though the selection colour itself is painted correctly (the
-      // pc wide dock failed this way on both edges). 5-6px is still
-      // inside the row's 12px vertical padding on both sides.
       final out1 = pixel(x, edge - 5 * inward);
       final out2 = pixel(x, edge - 6 * inward);
-      final in1 = pixel(x, edge + 5 * inward);
-      final in2 = pixel(x, edge + 6 * inward);
-      if (!same(out1, out2) || !same(in1, in2)) return null;
+      if (!same(out1, out2)) return null;
+      final List<int> inside;
+      if (tileColor != null) {
+        final blended = Color.alphaBlend(
+          tileColor,
+          Color.fromARGB(255, out1[0], out1[1], out1[2]),
+        );
+        inside = [
+          (blended.r * 255).round(),
+          (blended.g * 255).round(),
+          (blended.b * 255).round(),
+          255,
+        ];
+      } else {
+        final in1 = pixel(x, edge + 5 * inward);
+        final in2 = pixel(x, edge + 6 * inward);
+        if (!same(in1, in2)) return null;
+        inside = in1;
+      }
       var channel = 0;
       for (var c = 1; c < 3; c++) {
-        if ((in1[c] - out1[c]).abs() > (in1[channel] - out1[channel]).abs()) {
+        if ((inside[c] - out1[c]).abs() >
+            (inside[channel] - out1[channel]).abs()) {
           channel = c;
         }
       }
-      final span = in1[channel] - out1[channel];
+      final span = inside[channel] - out1[channel];
       if (span.abs() < 12) return null;
       return (pixel(x, edge)[channel] - out1[channel]) / span;
     }
@@ -388,7 +418,7 @@ void main() {
         failures.add(
           '$label $edgeName: only ${measured.length} clean columns to '
           'measure (row $row, edge pixel ${pixel(sampleX, edge)}, '
-          'inside ${pixel(sampleX, edge + 5 * inward)}, '
+          'tile colour $tileColor, '
           'outside ${pixel(sampleX, edge - 5 * inward)})',
         );
         return;

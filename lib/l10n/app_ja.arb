@@ -7775,6 +7775,7 @@
   "communityReportReason": "通報理由（運営のみ閲覧）。児童安全の懸念は先頭に [CSAE] を付けてください",
   "communityReportSend": "通報を送信",
   "communityReportSent": "運営に通報を送信しました",
+  "communityChildSafetyStandards": "子どもの安全基準を確認",
   "communityModerationSaved": "変更を保存しました",
   "communityModerationFailed": "操作を完了できませんでした。時間をおいてもう一度お試しください。",
   "communityBlockAuthor": "ブロックする",

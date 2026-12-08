@@ -12153,6 +12153,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityReportSent => '運営に通報を送信しました';
 
   @override
+  String get communityChildSafetyStandards => '子どもの安全基準を確認';
+
+  @override
   String get communityModerationSaved => '変更を保存しました';
 
   @override

@@ -13289,6 +13289,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityReportSent => 'Signalement envoyé à la modération';
 
   @override
+  String get communityChildSafetyStandards =>
+      'Consulter nos normes de sécurité des enfants';
+
+  @override
   String get communityModerationSaved => 'Modifications enregistrées';
 
   @override

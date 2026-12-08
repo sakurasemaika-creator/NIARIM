@@ -12000,6 +12000,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityReportSent => '已向运营方发送举报';
 
   @override
+  String get communityChildSafetyStandards => '查看儿童安全标准';
+
+  @override
   String get communityModerationSaved => '已保存更改';
 
   @override
@@ -24530,6 +24533,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityReportSent => '已向營運方送出檢舉';
+
+  @override
+  String get communityChildSafetyStandards => '查看兒童安全標準';
 
   @override
   String get communityModerationSaved => '已儲存變更';

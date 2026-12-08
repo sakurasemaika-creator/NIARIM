@@ -4437,6 +4437,7 @@
   "communityReportReason": "신고 사유(운영자만 볼 수 있음). 아동 안전 관련 우려는 [CSAE]로 시작해 주세요.",
   "communityReportSend": "신고 보내기",
   "communityReportSent": "운영자에게 신고를 보냈습니다",
+  "communityChildSafetyStandards": "아동 안전 기준 확인",
   "communityModerationSaved": "변경 사항을 저장했습니다",
   "communityModerationFailed": "작업을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   "communityBlockAuthor": "사용자 차단",

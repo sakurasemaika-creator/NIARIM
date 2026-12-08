@@ -4437,6 +4437,7 @@
   "communityReportReason": "举报原因（仅运营方可见）。儿童安全相关问题请在开头加上 [CSAE]。",
   "communityReportSend": "发送举报",
   "communityReportSent": "已向运营方发送举报",
+  "communityChildSafetyStandards": "查看儿童安全标准",
   "communityModerationSaved": "已保存更改",
   "communityModerationFailed": "无法完成操作。请稍后重试。",
   "communityBlockAuthor": "屏蔽用户",
