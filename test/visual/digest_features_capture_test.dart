@@ -482,11 +482,17 @@ void main() {
         findsOneWidget,
         reason: '${language.slug} pen sub-tool panel opens',
       );
-      // FitOrIconTabBar は幅が入る場合は名前テキストだけを出し、アイコンは
-      // 出さない。タブは名前で探す。
+      // FitOrIconTabBar は、名前が全部入る幅では名前テキストを、1つでも
+      // 入らない幅では全タブをアイコンだけにする。英語は「Screentone」が
+      // パネル幅280pxのタブ欄に入らずアイコン表示になるため、名前テキスト
+      // では探せない。どちらの表示でも付く吹き出し（Tooltip の文言＝
+      // タブ名）で探す。
       final toneTab = find.descendant(
-        of: find.byType(PenSubToolPanel),
-        matching: find.text(h.l10n.penSubToolTabTone),
+        of: find.descendant(
+          of: find.byType(PenSubToolPanel),
+          matching: find.byType(TabBar),
+        ),
+        matching: find.byTooltip(h.l10n.penSubToolTabTone),
       );
       await h.tap(toneTab);
       await h.settle(4);
@@ -524,7 +530,10 @@ void main() {
       // 名前は KeepTogetherText（Text のサブクラス）で描かれるため
       // find.byType(Text) は一致しない（byType は runtimeType の完全一致で、
       // 描画されるのは RichText）。名前の部品そのもので探す。
-      final nameText = find.descendant(of: row, matching: find.byType(KeepTogetherText));
+      final nameText = find.descendant(
+        of: row,
+        matching: find.byType(KeepTogetherText),
+      );
       await h.tap(nameText);
       await h.settle(4);
       expect(

@@ -475,10 +475,16 @@ void main() {
         findsOneWidget,
         reason: '${language.slug} export shows the export screen',
       );
+      // プリセット選択は、名前が全部入る言語では横並びのセグメント
+      // （exportPresetSegments）、入らない言語ではメニュー
+      // （exportPresetMenu）になる。韓国語は「표준／고화질／커스텀」が
+      // 入るためセグメント側で、メニューのキーは存在しない。
+      // どちらか一方だけが出ていることを確かめる。
       expect(
-        find.byKey(const Key('exportPresetMenu')),
-        findsOneWidget,
-        reason: '${language.slug} export shows the preset menu',
+        find.byKey(const Key('exportPresetMenu')).evaluate().length +
+            find.byKey(const Key('exportPresetSegments')).evaluate().length,
+        1,
+        reason: '${language.slug} export shows the preset selector',
       );
       expect(
         find.byType(RadioListTile<ExportFormat>),
