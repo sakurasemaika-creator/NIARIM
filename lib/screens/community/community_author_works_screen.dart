@@ -235,7 +235,6 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
         _bookmarksScroll.position.extentAfter > 220 ||
         _readingBookmarks ||
         _refreshingBookmarks ||
-        !_tabController.hasClients ||
         _tabController.index != 2) {
       return;
     }
