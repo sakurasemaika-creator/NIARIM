@@ -3,7 +3,7 @@ import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { ok, notFound } from "../../lib/response";
 import { decodePageCursor, encodePageCursor, requestedPageSize } from "../../lib/pagination";
-import { authenticate, tryAuthenticate } from "../../lib/auth";
+import { authenticate, getUser, tryAuthenticate } from "../../lib/auth";
 import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { withAuthor, withAuthors } from "../../lib/authorProfiles";
@@ -125,8 +125,10 @@ export async function getAuthorWorks(
       (work.youtubePrivacyStatus === "public" || work.youtubePrivacyStatus === "unlisted") ? work : null;
   });
   if (!includeHidden) works = publicWorks.filter((work): work is WorkItem => work !== null);
+  const profile = await getUser(authorId);
   return ok({
     authorId,
+    bookmarksPublic: profile?.bookmarksPublic === true,
     works: await withAuthors(
       includeHidden ? works.map(toOwnerWork) : works.map(toPublicWork),
     ),
