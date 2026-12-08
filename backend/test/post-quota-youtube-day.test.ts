@@ -8,6 +8,7 @@ import {
   TransactionCanceledException,
 } from "@aws-sdk/client-dynamodb";
 import {
+  BatchGetCommand,
   GetCommand,
   TransactWriteCommand,
   UpdateCommand,
@@ -43,6 +44,17 @@ type Update = {
 
 /** A tiny in-memory stand-in for the counter writes quota.ts sends. */
 function fakeDynamo(command: unknown) {
+  if (command instanceof BatchGetCommand) {
+    const request = command.input.RequestItems?.["test-table"];
+    return {
+      Responses: {
+        "test-table": (request?.Keys ?? []).flatMap((key) => {
+          const item = counters.get((key as { pk: string }).pk);
+          return item ? [item] : [];
+        }),
+      },
+    };
+  }
   if (command instanceof GetCommand) {
     const key = command.input.Key as { pk: string };
     return { Item: counters.get(key.pk) };
