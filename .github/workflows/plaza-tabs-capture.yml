@@ -2,6 +2,8 @@ name: Plaza Tabs Capture
 
 # 紹介PV用の広場キャプチャ（7言語×（5タブ＋横画面作品の詳細＋縦画面モード）＝49枚、全て720×1520）。
 # 同じ場面をPC幅（2560×1600、-pc接尾辞）でも撮り、合計98枚。
+# 2026-12-09追加：テーマカラー場面用に、テーマ設定画面を組み込み
+# プリセット6色で撮る theme-0〜theme-5 を言語・幅ごとに足し、合計182枚。
 # を、実際のFlutterの広場画面から撮る（手動実行のみ。入力なし）。
 on:
   workflow_dispatch:
@@ -12,7 +14,7 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - name: Get current NIARIM source
         uses: actions/checkout@v4
@@ -39,7 +41,7 @@ jobs:
         if: always()
         run: |
           test -s build/plaza-tabs-capture/manifest.txt
-          test "$(ls build/plaza-tabs-capture/*.png | wc -l)" -eq 98
+          test "$(ls build/plaza-tabs-capture/*.png | wc -l)" -eq 182
 
       - name: Upload the plaza tab captures
         if: always()

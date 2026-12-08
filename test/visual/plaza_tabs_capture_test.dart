@@ -43,6 +43,15 @@
 // 撮り、<lang>-<tab>-pc.png として足す（計98枚）。広場・詳細・縦画面は
 // 幅だけでレイアウトが決まる（タブは全幅グリッド、詳細は中央720px
 // カラム、縦画面は動画＋操作レール＋情報列の横並び）。
+//
+// 2026-12-09 追加（所有者の指示）：広場紹介の後に「テーマカラーは自由に
+// 変えられる」場面を差し込むため、テーマ設定画面（/settings/theme）を
+// 組み込みプリセット6色（赤・オレンジ・イエロー・グリーン・ブルー・
+// パープル、いずれもライト）で順に撮り、<lang>-theme-0.png〜
+// <lang>-theme-5.png（PC版は -pc 接尾辞）として足す。PVではスマホ・PC
+// とも同じ順で切り替え、色が順に変わっていく表現にする。配色の取り込み
+// はテーマ一覧の行タップと同じ ThemeService.adoptPresetColors を直接
+// 呼ぶ（知らせの帯が画面に残らないようにするため）。計182枚。
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -61,7 +70,9 @@ import 'package:niarim/screens/community/widgets/community_shorts_viewer.dart';
 import 'package:niarim/screens/community/widgets/community_ranking_work_list.dart';
 import 'package:niarim/screens/community/widgets/community_work_card.dart';
 import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
+import 'package:niarim/screens/settings/theme_settings_screen.dart';
 import 'package:niarim/services/community_service.dart';
+import 'package:niarim/services/theme_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,6 +89,17 @@ const _languages = <({String slug, String prefs})>[
   (slug: 'zh-Hant', prefs: 'zh_Hant'),
   (slug: 'fr', prefs: 'fr'),
   (slug: 'es', prefs: 'es'),
+];
+
+/// テーマカラー場面で順に取り込む組み込みプリセット（虹の順に6色）。
+/// PVでは theme-0 から theme-5 へ切り替えて色の変化を見せる。
+const _themePresetIds = <String>[
+  'default_light',
+  'orange_light',
+  'yellow_light',
+  'green_light',
+  'blue_light',
+  'purple_light',
 ];
 
 /// TabBar の並びと同じ順（新着／ランキング／フォロー中／検索／ブックマーク）。
@@ -119,6 +141,9 @@ void main() {
       'language; 49 PNGs total\n'
       'Plus PC width: 2560x1600 PNG (1280x800 logical at 2x, '
       'force_pc_mode=1), files suffixed -pc; 98 PNGs total\n'
+      'Plus theme colors: theme-0..theme-5 (theme settings screen in '
+      'six built-in presets, red/orange/yellow/green/blue/purple, '
+      'all light) per language and width; 182 PNGs total\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
       'Language prefs values: ja/en/ko/zh/zh_Hant/fr/es\n',
     );
@@ -349,6 +374,40 @@ void main() {
         );
         await capture('vertical');
 
+        // theme（テーマカラー）：テーマ設定画面の先頭（画面プレビューと
+        // カラーカスタマイズ）が見える位置で、組み込みプリセット6色を
+        // 順に取り込んで撮る。画面全体の色が変わるので、PVで切り替えると
+        // 「色んな色に変えられる」ことが伝わる。行タップと同じ
+        // adoptPresetColors を直接呼び、知らせの帯は出さない。
+        appRouter.go('/settings/theme');
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(ThemeSettingsScreen),
+          findsOneWidget,
+          reason: '${language.slug} theme shows the theme settings screen',
+        );
+        expect(
+          find.byKey(const Key('themeInlinePreview')),
+          findsOneWidget,
+          reason: '${language.slug} theme shows the inline preview',
+        );
+        final themeService = tester
+            .element(find.byType(ThemeSettingsScreen))
+            .read<ThemeService>();
+        for (final (index, presetId) in _themePresetIds.indexed) {
+          themeService.adoptPresetColors(presetId);
+          await tester.pumpAndSettle();
+          final preset = themeService.presets.firstWhere(
+            (preset) => preset.id == presetId,
+          );
+          expect(
+            themeService.current.accentColor,
+            preset.accentColor,
+            reason: '${language.slug} theme-$index applies $presetId',
+          );
+          await capture('theme-$index');
+        }
+
         debugPrint(
           'PLAZA_TABS_CAPTURE ${language.slug}${pc ? '-pc' : ''} done',
         );
@@ -359,7 +418,7 @@ void main() {
     expect(tester.takeException(), isNull);
     debugPrint('PLAZA_TABS_CAPTURE_PASS');
     await tester.pumpWidget(const SizedBox());
-  }, timeout: const Timeout(Duration(minutes: 16)));
+  }, timeout: const Timeout(Duration(minutes: 24)));
 }
 
 /// 見本作品を、IDだけ動画IDの形（11文字）に替えた複製にする。
