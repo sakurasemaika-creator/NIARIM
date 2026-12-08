@@ -4434,7 +4434,7 @@
   "settingsCommerceDisclosureLinkFailed": "Impossible d’ouvrir la page des mentions légales.",
   "communitySampleReportUnavailable": "Vous ne pouvez pas signaler les œuvres ni les créateurs de démonstration.",
   "communityReportAuthor": "Signaler ce compte",
-  "communityReportReason": "Motif du signalement (visible uniquement par la modération)",
+  "communityReportReason": "Motif du signalement (visible uniquement par la modération). Pour un problème de sécurité concernant un enfant, commencez par [CSAE].",
   "communityReportSend": "Envoyer le signalement",
   "communityReportSent": "Signalement envoyé à la modération",
   "communityModerationSaved": "Modifications enregistrées",
