@@ -61,6 +61,7 @@ import 'package:niarim/models/layer.dart' as model;
 import 'package:niarim/models/material_asset.dart';
 import 'package:niarim/models/pixel_color_mode.dart';
 import 'package:niarim/router.dart';
+import 'package:niarim/screens/canvas/widgets/brush_panel.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
@@ -133,6 +134,12 @@ const _markerEnd = <String, String>{
 /// 出力先。ワークフローはここを成果物として上げる。
 const _captureOut = 'build/digest-features-capture';
 
+/// FFmpegKit の知らせの流れ（波形サムネイルが購読する）。widget test には
+/// ネイティブの実装が無い。
+const _ffmpegEventChannel = EventChannel(
+  'flutter.arthenica.com/ffmpeg_kit_event',
+);
+
 class _CapturePremiumService extends PremiumService {
   @override
   bool get isPremium => true;
@@ -184,6 +191,20 @@ void main() {
       // 複製した自作ブラシを長押しすると設定シートが開く（組み込みブラシは
       // 長押しで開かない）。
       final tile = find.text(copy.name).first;
+      if (tile.evaluate().isEmpty) {
+        // 複製は一覧の末尾に追加される。ReorderableListView.builder は
+        // 遅延生成なので、末尾のタイルはスクロールするまで作られない。
+        final list = find
+            .descendant(
+              of: find.byType(BrushPanel),
+              matching: find.descendant(
+                of: find.byType(ReorderableListView),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .first;
+        await tester.scrollUntilVisible(tile, 84, scrollable: list);
+      }
       await tester.ensureVisible(tile);
       await h.settle(2);
       await tester.longPress(tile);
@@ -434,9 +455,11 @@ void main() {
         findsOneWidget,
         reason: '${language.slug} pen sub-tool panel opens',
       );
+      // FitOrIconTabBar は幅が入る場合は名前テキストだけを出し、アイコンは
+      // 出さない。タブは名前で探す。
       final toneTab = find.descendant(
         of: find.byType(PenSubToolPanel),
-        matching: find.byIcon(Icons.gradient_outlined),
+        matching: find.text(h.l10n.penSubToolTabTone),
       );
       await h.tap(toneTab);
       await h.settle(4);
@@ -517,7 +540,18 @@ void main() {
       await h.settle(4);
       // 追加の一覧から雪を選ぶ。花びらへ変えるのはシートの設定ではなく
       // サービスで行う（追加ダイアログに花びらの選択肢は無い）。
-      await h.tap(find.text(h.l10n.timelineEffectTypeSnow));
+      // 雪は一覧の14番目で、遅延生成のためスクロールするまで作られない。
+      final snowTile = find.text(h.l10n.timelineEffectTypeSnow);
+      if (snowTile.evaluate().isEmpty) {
+        final dialogList = find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(Scrollable),
+            )
+            .last;
+        await tester.scrollUntilVisible(snowTile, 56, scrollable: dialogList);
+      }
+      await h.tap(snowTile);
       await h.settle(6);
       final effects = h.ps.effectFiltersOf(h.projectId, h.sceneId);
       expect(
@@ -575,6 +609,19 @@ void main() {
   testWidgets('capture read-aloud in all seven languages', (tester) async {
     final temp = _setupPathMock(tester);
     addTearDown(() => _teardownPathMock(tester, temp));
+    // 読み上げクリップの波形サムネイルは FFmpegKit を呼ぶ。widget test には
+    // ネイティブの実装が無く、知らせの流れの購読が MissingPluginException
+    // になる（端末には実装がある）。購読だけを受けておく（波形は作れず、
+    // 音声クリップは色帯のまま）。
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockStreamHandler(
+      _ffmpegEventChannel,
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
+    addTearDown(
+      () => messenger.setMockStreamHandler(_ffmpegEventChannel, null),
+    );
     await loadAppFonts(tester);
     _setPhoneSize(tester);
     final out = Directory(_captureOut)..createSync(recursive: true);
@@ -961,9 +1008,7 @@ class _H {
     final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (name != null) {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      await File(
-        '${out.path}/$name.png',
-      ).writeAsBytes(png!.buffer.asUint8List());
+      await File('${out.path}/$name').writeAsBytes(png!.buffer.asUint8List());
     }
     image.dispose();
     return rgba!.buffer.asUint8List();
@@ -977,9 +1022,7 @@ class _H {
       final image = await boundary.toImage(pixelRatio: 2);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
-      await File(
-        '${out.path}/$name.png',
-      ).writeAsBytes(png!.buffer.asUint8List());
+      await File('${out.path}/$name').writeAsBytes(png!.buffer.asUint8List());
     });
     File(
       '${out.path}/manifest.txt',
