@@ -193,6 +193,7 @@ void main() {
       // 320px幅でも画面の真ん中に来る。
       final play = find.byKey(const Key('timelinePlayPauseButton'));
       expect(play, findsOneWidget);
+      debugPrint('TIMELINE_GEOMETRY viewPhysical=${tester.view.physicalSize} dpr=${tester.view.devicePixelRatio} logical=${tester.view.physicalSize / tester.view.devicePixelRatio} materialApp=${tester.getRect(find.byType(MaterialApp).first)} scaffold=${tester.getRect(find.byType(Scaffold).last)} play=${tester.getRect(play)} frame=${tester.getRect(frameCount)} loop=${tester.getRect(find.byKey(const Key('timelineLoopButton')))}');
       expect(tester.getCenter(play).dx, closeTo(160, 1));
     }
 
