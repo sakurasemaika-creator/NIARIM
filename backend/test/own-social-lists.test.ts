@@ -20,7 +20,7 @@ import { getMyBookmarks } from "../src/api/routes/bookmarks";
 import { getMySocialState } from "../src/api/routes/socialState";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
 import { forgetListedWorks } from "../src/lib/listWorkCache";
-import { newestFirst, timedPage } from "../src/lib/ownLists";
+import { clearOwnListTimeKeysCache, newestFirst, timedPage } from "../src/lib/ownLists";
 import { authorRowsReply } from "./helpers/authorRows";
 import { ownListTimeKeysReply } from "./helpers/ownListTimeKeys";
 import { recentHidesReply } from "./helpers/recentHides";
@@ -49,6 +49,7 @@ const workReads = () => send.mock.calls
 beforeEach(() => {
   send.mockReset();
   clearAuthorProfileCache();
+  clearOwnListTimeKeysCache();
   // Each test reads its own table, not what the last one left in memory.
   forgetListedWorks(Array.from({ length: 200 }, (_, n) => id(n)));
   process.env.TABLE_NAME = "test-table";
@@ -155,11 +156,17 @@ describe("GET /me/social", () => {
       following: ["Nb", "Nc"],
     });
     const commands = send.mock.calls.map(([c]) => c);
-    expect(commands).toHaveLength(5);
-    expect(commands.every((c) => c instanceof QueryCommand)).toBe(true);
-    expect(commands.every((c) => (c as QueryCommand).input.ConsistentRead === true)).toBe(true);
-    expect(commands.every((c) =>
-      (c as QueryCommand).input.ExpressionAttributeValues?.[":pk"] === `USER#${me}`)).toBe(true);
+    const markerReads = commands.filter((c) => c.constructor.name === "GetCommand");
+    const queries = commands.filter((c) => c instanceof QueryCommand) as QueryCommand[];
+    expect(markerReads).toHaveLength(1);
+    expect(queries).toHaveLength(5);
+    expect(queries.every((q) => q.input.ConsistentRead === true)).toBe(true);
+    expect(queries.every((q) =>
+      q.input.ExpressionAttributeValues?.[":pk"] === `USER#${me}`)).toBe(true);
+    expect(queries.some((q) =>
+      q.input.ExpressionAttributeValues?.[":prefix"] === "BOOKMARK#")).toBe(true);
+    expect(queries.some((q) =>
+      q.input.ExpressionAttributeValues?.[":prefix"] === "REPOST#")).toBe(true);
   });
 });
 
