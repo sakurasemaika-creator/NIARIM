@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { GoogleAuth } from "google-auth-library";
-import { DeleteCommand, GetCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
+import { batchGetItems, itemKey } from "./batchGetItems";
 import type { DeviceTokenItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
 
@@ -92,15 +93,14 @@ async function listDeviceTokens(
   );
   const now = Math.floor(Date.now() / 1000);
   const active = ((result.Items ?? []) as DeviceTokenItem[]).filter((item) => item.ttl > now);
-  const matches = await Promise.all(active.map(async (item) => {
-    const { Item: binding } = await ddb.send(new GetCommand({
-      TableName: tableName(), Key: Keys.deviceOwner(hashDeviceToken(item.token)),
-      ConsistentRead: true,
-    }));
-    // Existing registrations without a reverse binding remain usable.
+  const ownerKeys = active.map((item) => Keys.deviceOwner(hashDeviceToken(item.token)));
+  const bindings = await batchGetItems(ownerKeys, { consistentRead: true });
+  // BatchGet preserves strong consistency while avoiding one GetItem request
+  // per device. Existing registrations without a reverse binding remain usable.
+  return active.filter((item, index) => {
+    const binding = bindings.get(itemKey(ownerKeys[index]));
     return !binding || binding.owner === niarimUserId;
-  }));
-  return active.filter((_, index) => matches[index]);
+  });
 }
 
 // External-account credentials contain only non-secret WIF metadata. AWS Lambda
