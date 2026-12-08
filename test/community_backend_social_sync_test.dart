@@ -102,6 +102,14 @@ void main() {
           ],
           'following': ['fav'],
         };
+      } else if (path == '/me/bookmarks') {
+        // The viewer's own bookmark list is private: it is read from
+        // /me/bookmarks (the server picks the user from the token), not
+        // from /users/me/bookmarks.
+        body = {
+          'works': [work('bookmark001', author: 'stranger')],
+          'nextCursor': null,
+        };
       } else if (path == '/me/works') {
         body = {'authorId': 'me', 'works': serverWorks['me']};
       } else if (path.startsWith('/ranking/')) {
