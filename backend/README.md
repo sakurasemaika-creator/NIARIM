@@ -19,6 +19,13 @@ Lambda `niarim-api`は`Active`、DynamoDB `niarim-table`と6つのGSIは
 作品広場の実APIを使用します。未指定のAPKはダミーデータのままです。
 機能の一般公開・認証済みE2E・全APIの実環境検証は未完了です。
 
+## 依存ライブラリ更新（2026-12-08）
+
+- `aws-cdk-lib`を`2.278.0`に固定。Moderate以上のnpm audit指摘を解消し、Lowの指摘2件は残存として記録。
+- 更新候補で型チェック・全Vitest・CDK synthを実行。1,107件成功、117件スキップ。
+- 更新前後のCloudFormationテンプレートは、CDK分析メタデータ（`CDKMetadata.Properties.Analytics`）以外に差分がないことを確認。
+- この更新を本番へ反映する際も、既存のBackend CI/CDの事前検査とデプロイ後の`GET /works/latest`スモークテストを通す。
+
 ## Gitブランチ運用
 
 長期ブランチは **`main` と `dev_branch` の2本だけ**にする。`dev_branch`が
