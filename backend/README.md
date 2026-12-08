@@ -115,7 +115,7 @@ backend/
 | POST     | `/reports`                      | 9章                                                                                                                     | 必須                                             |
 | POST     | `/blocks`                       | 9章                                                                                                                     | 必須                                             |
 | POST     | `/works/{id}/bookmark`          | 8.5節                                                                                                                   | 必須                                             |
-| GET      | `/users/{id}/bookmarks`         | 8.5節・21.2節（ブックマークした新しい順に25件ずつ。次のページは`cursor`、下の「自分の一覧のページ送り」）               | 必須（本人のみ）                                 |
+| GET      | `/me/bookmarks`                 | 8.5節（認証中の本人のブックマークを新しい順に25件ずつ。次のページは`cursor`）                                      | 必須（本人のみ。User IDはトークンから決定）       |
 | POST     | `/works/{id}/repost`            | 8.5bis節                                                                                                                | 必須                                             |
 | POST     | `/users/{id}/follow`            | 22.5節                                                                                                                  | 必須                                             |
 | GET      | `/users/{id}/following`         | 22.5節（アカウントIDの順に25件ずつ。次のページは`cursor`）                                                              | 必須（本人のみ）                                 |
@@ -1261,7 +1261,7 @@ AWS_PROFILE=<運営用プロファイル> TABLE_NAME=<対象テーブル> npx ts
 | `e1695d04`・`e48a8540`                                                                     | 作品広場の一覧の索引を、写す項目を絞った新しい索引へ移せるようにする（新しい索引を読み、まだ無ければ古い索引を読む）。`gsi2sk`の食い違いを直すスクリプト。2つ目は、毎日のYouTubeの確認が比べるキッズ向け・年齢制限の旗を新着の索引に写す（1つ目だけでは旗が読めず、外れた旗が残る。2つは一緒にデプロイする）                                                      | Lambdaのコード（`niarim-api`・`niarim-scheduled-release`）と`cdk.json`の`plazaIndexStage: 0`。段階0の表は今の本番と同じ（表・GSI・容量・IAMは変えない）。表を変えるのは「作品広場の索引の作り直し」の段階1〜9（別々のデプロイ） |
 | `9b4227c3`                                                                                 | 作品を開いたときの再生数の保存（`GET /works/{id}/playback-status`）を、数が変わったときと、同じ作品で前の保存から10分たったときだけにする。YouTubeが数を返したのに作品に数が無いときも書く。作品広場の早送りの試験で、作品を1回開くたびの書き込みが表1.94→1.19 WCU、段階0の4本のGSIはそれぞれ1.00→0.26 WCU                                                        | Lambdaのコードだけ（`niarim-api`）                                                                                                                                                                                              |
 | `448a2148`                                                                                 | 作品広場の一覧（新着・ランキング・検索・投稿者のページ・ブックマーク）は作品を結果的整合性で読み、外したばかりの作品（外す前に書く印`RECENT_HIDES#{時}`/`WORK#{id}`、TTLで約1日）だけを強整合性で読み直す。1ページの表の読み：新着22.9→11.7 RCU、ランキング（全期間）39.3→20.3、週間43.2→23.9、デイリー31.2→19.1                                                  | Lambdaのコード（`niarim-api`・`niarim-scheduled-release`・`AccountErasureFunction`）。印は`ttl`の付いた小さな新しい種類の項目で、表・GSI・容量・IAMは変えない                                                                   |
-| 自分の一覧のページ送り（`4894ed6b`の後。題「サーバーとアプリ：自分の一覧をページで返す」） | `GET /users/{id}/bookmarks`・`/reposts`・`/following`・`/followers`を25件ずつのページ（`limit`は1〜25、続きは`cursor`）にし、そのページの作品・アカウントだけを読む。アプリが作品のカードに付ける印のためのIDだけの`GET /me/social`を足す。アプリも同じコミットで次のページを読む作りにした（古いアプリは最初の25件しか出さない）。下の「自分の一覧のページ送り」 | Lambdaのコードだけ（`niarim-api`）。表・GSI・容量・IAM・`cdk.json`は変えない                                                                                                                                                    |
+| 自分の一覧のページ送り（`4894ed6b`の後。題「サーバーとアプリ：自分の一覧をページで返す」） | `GET /me/bookmarks`・`/reposts`・`/following`・`/followers`を25件ずつのページ（`limit`は1〜25、続きは`cursor`）にし、そのページの作品・アカウントだけを読む。ブックマーク一覧は認証トークンから本人のUser IDを決め、他人のIDを指定して取得するAPIは設けない。アプリが作品のカードに付ける印のためのIDだけの`GET /me/social`を足す。下の「自分の一覧のページ送り」 | Lambdaのコードだけ（`niarim-api`）。表・GSI・容量・IAM・`cdk.json`は変えない                                                                                                                                                    |
 
 上の表のコミットで、新しいLambda（`functionName`）・SSMのパラメーター・IAMは増えない。`cdk.json`は`plazaIndexStage: 0`が
 増えるだけ（段階0は今の本番の表をそのまま定義する）。これらのためにCDKの実行ロールへ権限を足す必要はない。
@@ -1696,7 +1696,7 @@ done > plaza-before.txt
 ミッションの記録（`MISSION_ACTIVITY_V1`・`MISSION_NOTICE_DEDUPE_V1`、段の数で上限がある）・オパールの履歴
 （`COIN_HISTORY`、読むのは1回50件まで）。
 
-**自分の一覧のページ送り**（`GET /users/{id}/bookmarks`・`/reposts`・`/following`・`/followers`と`GET /me/social`、
+**自分の一覧のページ送り**（`GET /me/bookmarks`・`/reposts`・`/following`・`/followers`と`GET /me/social`、
 2026-12-04）：以前は前の3つが一覧を全部返し、作品・相手を1件ずつ強整合性で読んでいた（ブックマーク300件で1回約300 RCU、
 1 MBを超える分は黙って切れた）。今はどれも`limit`（1〜25、既定25。範囲の外は400 `INVALID_PAGE_SIZE`）と`cursor`
 （前のページの`nextCursor`。最後のページは`null`）で1ページずつ返す。
