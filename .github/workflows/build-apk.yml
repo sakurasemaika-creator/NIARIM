@@ -276,13 +276,13 @@ jobs:
           set -euo pipefail
           mkdir -p build/reports
           bundletool="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
-          curl -fsSL --retry 3 --retry-delay 2 \\
-            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \\
+          curl -fsSL --retry 3 --retry-delay 2 \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
             -o "$bundletool"
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $bundletool" | sha256sum --check --status
           aab=build/app/outputs/bundle/release/app-release.aab
           java -jar "$bundletool" validate --bundle="$aab" 2>&1 | tee build/reports/niarim-aab-validation.log
-          java -jar "$bundletool" dump manifest --bundle="$aab" --module=base \\
+          java -jar "$bundletool" dump manifest --bundle="$aab" --module=base \
             > build/reports/niarim-aab-manifest.xml
           python - <<'PY'
           import re
@@ -298,7 +298,7 @@ jobs:
               for line in Path("pubspec.yaml").read_text(encoding="utf-8").splitlines()
               if line.startswith("version:")
           )
-          match = re.fullmatch(r"([^+]+)\\+([0-9]+)", version_line)
+          match = re.fullmatch(r"([^+]+)\+([0-9]+)", version_line)
           assert match, f"Cannot parse pubspec version: {version_line}"
           expected_name, expected_code = match.group(1), match.group(2)
           actual_name = root.get(android + "versionName")
