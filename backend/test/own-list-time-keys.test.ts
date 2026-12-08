@@ -19,6 +19,7 @@ const fake = new FakeDynamo();
 type Routes = {
   bookmarks: typeof import("../src/api/routes/bookmarks");
   reposts: typeof import("../src/api/routes/reposts");
+  socialState: typeof import("../src/api/routes/socialState");
   Keys: typeof import("../src/lib/dynamo")["Keys"];
 };
 let routes: Routes;
@@ -31,6 +32,7 @@ async function freshLambda(): Promise<Routes> {
   return {
     bookmarks: await import("../src/api/routes/bookmarks"),
     reposts: await import("../src/api/routes/reposts"),
+    socialState: await import("../src/api/routes/socialState"),
     Keys: dynamo.Keys,
   };
 }
@@ -336,6 +338,49 @@ describe("the list pages", () => {
     expect(before).toEqual(Array.from({ length: 12 }, (_, n) => id(11 - n)));
     expect(queriesOf("REPOST#")).toEqual([]);
     expect(queriesOf("REPOST_TIME#")).toHaveLength(3);
+  });
+
+  it("syncs every social ID from compact time keys with strong consistency", async () => {
+    const older = new Date(T0 + 1_000).toISOString();
+    const newer = new Date(T0 + 2_000).toISOString();
+    const reposted = new Date(T0 + 3_000).toISOString();
+    markReady();
+    fake.put({
+      pk: `USER#${me}`, sk: `BOOKMARK_TIME#${older}#${id(1)}`,
+      itemType: "BOOKMARK_TIME", workId: id(1),
+    });
+    fake.put({
+      pk: `USER#${me}`, sk: `BOOKMARK_TIME#${newer}#${id(2)}`,
+      itemType: "BOOKMARK_TIME", workId: id(2),
+    });
+    fake.put({
+      pk: `USER#${me}`, sk: `REPOST_TIME#${reposted}#${id(3)}`,
+      itemType: "REPOST_TIME", workId: id(3),
+    });
+    fake.put({
+      pk: `USER#${me}`, sk: `FOLLOWING#${"N" + "b".repeat(32)}`,
+      itemType: "FOLLOWING_RECORD", targetId: "N" + "b".repeat(32),
+    });
+    // The Lambda must not reuse the pre-migration "not ready" answer.
+    routes = await freshLambda();
+    fake.calls.length = 0;
+
+    const reply = body(await routes.socialState.getMySocialState(event()));
+
+    expect(reply).toEqual({
+      userId: me,
+      bookmarks: [id(2), id(1)],
+      reposts: [{ workId: id(3), repostedAt: reposted }],
+      following: ["N" + "b".repeat(32)],
+    });
+    const queries = fake.calls.filter((command): command is QueryCommand =>
+      command instanceof QueryCommand);
+    expect(queries).toHaveLength(3);
+    expect(queries.every((query) => query.input.ConsistentRead === true)).toBe(true);
+    expect(queries.map((query) => query.input.ExpressionAttributeValues?.[":prefix"]))
+      .toEqual(["BOOKMARK_TIME#", "REPOST_TIME#", "FOLLOWING#"]);
+    expect(queries.slice(0, 2).every((query) => query.input.ProjectionExpression === "sk"))
+      .toBe(true);
   });
 
   it("refuses a cursor whose time or work could not be a key", async () => {
