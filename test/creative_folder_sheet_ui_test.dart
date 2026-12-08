@@ -56,6 +56,43 @@ void main() {
     expect(find.text('フォルダ管理'), findsNothing);
   });
 
+  testWidgets('PCのフォルダ管理は36pxのポインター操作に詰める', (tester) async {
+    await pumpOpener(
+      tester,
+      (context) => showFolderManagementSheet(
+        context,
+        desktopMode: true,
+        getFolders: () => folders,
+        onCreate: (_) async {},
+        onRename: (_, _) async {},
+        onToggleFavorite: (_) {},
+        onReorder: (_, _) {},
+        onDelete: (_) async {},
+      ),
+    );
+
+    for (final icon in [
+      Icons.star_outline,
+      Icons.star,
+      Icons.edit_outlined,
+      Icons.delete_outline,
+      Icons.close,
+    ]) {
+      final button = find.ancestor(
+        of: find.byIcon(icon),
+        matching: find.byType(IconButton),
+      );
+      expect(button, findsOneWidget, reason: icon.toString());
+      expect(tester.getSize(button), const Size(36, 36));
+    }
+    final handles = find.byType(ReorderableDragStartListener);
+    expect(handles, findsNWidgets(2));
+    for (final handle in handles.evaluate()) {
+      expect(tester.getSize(find.byWidget(handle.widget)), const Size(36, 36));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('並べ替えハンドルの当たり判定は48px', (tester) async {
     await pumpOpener(
       tester,
