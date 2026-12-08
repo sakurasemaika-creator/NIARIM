@@ -6,6 +6,7 @@ on:
     paths:
       - "lib/screens/canvas/canvas_screen.dart"
       - "lib/screens/canvas/widgets/layer_panel.dart"
+      - "lib/screens/canvas/widgets/frame_strip_widget.dart"
       - "lib/utils/desktop_dock_column_fit.dart"
       - "lib/services/layer_thumbnail_renderer.dart"
       - "lib/screens/timeline/timeline_screen.dart"
@@ -14,6 +15,8 @@ on:
       - "test/desktop_dock_gap_test.dart"
       - "test/layer_thumbnail_renderer_test.dart"
       - "test/timeline_preview_controls_test.dart"
+      - "test/frame_strip_gesture_test.dart"
+      - "test/frame_strip_square_ratio_test.dart"
       - "test/layer_panel_add_sheet_and_range_dialog_test.dart"
       - "lib/utils/duplicate_name.dart"
       - ".github/workflows/canvas-free-window-timeline-preview-regression.yml"
@@ -41,7 +44,7 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - name: Static analysis of affected code
-        run: flutter analyze --no-fatal-infos lib/screens/canvas/canvas_screen.dart lib/screens/canvas/widgets/layer_panel.dart lib/services/layer_thumbnail_renderer.dart lib/utils/desktop_dock_column_fit.dart lib/screens/timeline/timeline_screen.dart test/canvas_dock_compact_interaction_test.dart test/desktop_dock_gap_test.dart test/layer_thumbnail_renderer_test.dart test/timeline_preview_controls_test.dart
+        run: flutter analyze --no-fatal-infos lib/screens/canvas/canvas_screen.dart lib/screens/canvas/widgets/layer_panel.dart lib/screens/canvas/widgets/frame_strip_widget.dart lib/services/layer_thumbnail_renderer.dart lib/utils/desktop_dock_column_fit.dart lib/screens/timeline/timeline_screen.dart test/canvas_dock_compact_interaction_test.dart test/desktop_dock_gap_test.dart test/layer_thumbnail_renderer_test.dart test/timeline_preview_controls_test.dart test/frame_strip_gesture_test.dart test/frame_strip_square_ratio_test.dart
       - name: Dock geometry and compact panel interactions
         run: |
           flutter test test/desktop_dock_gap_test.dart --reporter expanded
