@@ -15,8 +15,8 @@ import { TABLE_ITEM_TYPE } from "./types";
  * bytes), written and deleted in the same transaction as its record (the
  * record keeps the time, so a removal finds the key). A page of those lists
  * is then one Query of the newest keys ({@link ownListPage}) instead of every
- * record. The records stay: the toggles and `/me/social` look a work up by
- * its ID.
+ * record. The records stay for toggles and direct state checks; the once-per-
+ * session `/me/social` sync can read the compact time keys instead.
  */
 
 /** Every record of one list, following the Query's 1 MB pages. */
