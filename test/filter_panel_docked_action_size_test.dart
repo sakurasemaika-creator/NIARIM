@@ -79,9 +79,7 @@ void main() {
         matching: find.byType(Scrollable),
       ),
     );
-    final favorite = find.byKey(
-      const ValueKey('filter-favorite-Filter0001'),
-    );
+    final favorite = find.byKey(const ValueKey('filter-favorite-Filter0001'));
     await tester.ensureVisible(favorite);
     expect(tester.getSize(favorite), const Size(36, 36));
 
