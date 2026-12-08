@@ -21073,7 +21073,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityReportReason.
   ///
   /// In ja, this message translates to:
-  /// **'通報理由（運営のみ閲覧）'**
+  /// **'通報理由（運営のみ閲覧）。児童安全の懸念は先頭に [CSAE] を付けてください'**
   String get communityReportReason;
 
   /// No description provided for @communityReportSend.
