@@ -6,7 +6,9 @@ on:
     paths:
       - "lib/screens/canvas/canvas_screen.dart"
       - "lib/screens/canvas/widgets/frame_strip_widget.dart"
+      - "lib/widgets/preset_stroke_row.dart"
       - "test/canvas_pc_dex_palette_evidence_capture_test.dart"
+      - "test/preset_stroke_row_name_test.dart"
       - ".github/workflows/pc-dex-canvas-palette-evidence.yml"
   workflow_dispatch:
 
