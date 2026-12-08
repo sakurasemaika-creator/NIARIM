@@ -1551,8 +1551,9 @@ class _ShortsCloseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tooltip = AppLocalizations.of(context)!
-        .communityShortsModeExitTooltip;
+    final tooltip = AppLocalizations.of(
+      context,
+    )!.communityShortsModeExitTooltip;
     if (!bottom) {
       return IconButton(
         key: const Key('communityShortsClose'),
