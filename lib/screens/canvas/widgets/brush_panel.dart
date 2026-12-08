@@ -505,6 +505,7 @@ class _BrushPanelState extends State<BrushPanel> {
       case 'move':
         showMoveToCreativeFolderSheet(
           context,
+          desktopMode: DockedPanelScope.of(context),
           folders: service.folders
               .map((f) => (id: f.id, name: f.name))
               .toList(),
