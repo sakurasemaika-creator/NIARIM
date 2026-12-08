@@ -4486,7 +4486,7 @@
   "settingsCommerceDisclosureLinkFailed": "Couldn’t open the Legal Notice page.",
   "communitySampleReportUnavailable": "Sample works and creators can’t be reported.",
   "communityReportAuthor": "Report creator",
-  "communityReportReason": "Reason for reporting (visible only to moderators)",
+  "communityReportReason": "Reason for report (visible only to moderators). For a child-safety concern, start with [CSAE].",
   "communityReportSend": "Send report",
   "communityReportSent": "Report sent to the moderation team",
   "communityModerationSaved": "Changes saved",
