@@ -10,10 +10,7 @@ void main() {
   test('phone and PC frame thumbnails keep their own square dimensions', () {
     expect(source, contains('static const double _phoneItemExtent = 50;'));
     expect(source, contains('static const double _desktopItemExtent = 44;'));
-    expect(
-      source,
-      contains('double get _itemExtent =>'),
-    );
+    expect(source, contains('double get _itemExtent =>'));
     expect(
       RegExp(
         r'width:\s*_itemExtent,\s*\n\s*height:\s*_itemExtent,',
