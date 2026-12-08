@@ -49,6 +49,7 @@ class AssetListHeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final docked = DockedPanelScope.of(context);
     final constraints = dockedControlConstraints(context);
     final name = l10n.customAutomationFavoritesOnly;
     // 印の大きさは隣の検索・管理の操作の印（20px）とそろえる（以前は
@@ -95,11 +96,13 @@ class AssetListHeaderRow extends StatelessWidget {
       color: Theme.of(context).colorScheme.onSurfaceVariant,
       onPressed: onSearchPressed,
       tooltip: l10n.creativePanelSearchTooltip,
-      constraints: constraints,
-      padding: EdgeInsets.zero,
-      style: IconButton.styleFrom(
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
+      constraints: docked ? constraints : null,
+      padding: docked ? EdgeInsets.zero : const EdgeInsets.all(8),
+      style: docked
+          ? IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            )
+          : null,
     );
     // The name at the start and the controls at the end. No Spacer: each
     // form is measured at its natural width (see FirstThatFits).
