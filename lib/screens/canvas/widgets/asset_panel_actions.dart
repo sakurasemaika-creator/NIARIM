@@ -61,17 +61,17 @@ class AssetPanelActions extends StatelessWidget {
       children: [
         for (final action in actions)
           TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: ink,
-              minimumSize: Size(0, docked ? 32 : 48),
-              padding: EdgeInsets.symmetric(
-                horizontal: docked ? 6 : 12,
-                vertical: docked ? 2 : 8,
-              ),
-              tapTargetSize: docked
-                  ? MaterialTapTargetSize.shrinkWrap
-                  : MaterialTapTargetSize.padded,
-            ),
+            style: docked
+                ? TextButton.styleFrom(
+                    foregroundColor: ink,
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  )
+                : TextButton.styleFrom(foregroundColor: ink),
             icon: Icon(action.icon, size: 18),
             label: Text(action.name, style: labelStyle),
             onPressed: action.onPressed,
@@ -88,6 +88,7 @@ class AssetPanelActions extends StatelessWidget {
     bool wrap = false,
   }) {
     final ink = Theme.of(context).colorScheme.onSurfaceVariant;
+    final docked = DockedPanelScope.of(context);
     final constraints = dockedControlConstraints(context);
     final buttons = [
       for (final action in actions)
@@ -96,11 +97,13 @@ class AssetPanelActions extends StatelessWidget {
           color: ink,
           tooltip: action.name,
           onPressed: action.onPressed,
-          constraints: constraints,
-          padding: EdgeInsets.zero,
-          style: IconButton.styleFrom(
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
+          constraints: docked ? constraints : null,
+          padding: docked ? EdgeInsets.zero : const EdgeInsets.all(8),
+          style: docked
+              ? IconButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                )
+              : null,
         ),
     ];
     return wrap
