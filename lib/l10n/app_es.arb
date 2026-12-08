@@ -4434,7 +4434,7 @@
   "settingsCommerceDisclosureLinkFailed": "No se pudo abrir la página del aviso legal.",
   "communitySampleReportUnavailable": "No se pueden denunciar las obras ni los autores de muestra.",
   "communityReportAuthor": "Denunciar esta cuenta",
-  "communityReportReason": "Motivo de la denuncia (solo visible para moderación)",
+  "communityReportReason": "Motivo de la denuncia (solo visible para moderación). Para una preocupación de seguridad infantil, empieza con [CSAE].",
   "communityReportSend": "Enviar denuncia",
   "communityReportSent": "Denuncia enviada al equipo de moderación",
   "communityModerationSaved": "Cambios guardados",
