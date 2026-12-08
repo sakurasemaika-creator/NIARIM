@@ -212,3 +212,6 @@ Cloudflare Browser Rendering fetched `https://niarim.miranima-studio.com/app-ads
 ## Live privacy-policy AdMob disclosure check (2026-12-08)
 
 Cloudflare Browser Rendering fetched the production privacy page without authentication for all seven locale routes: /privacy/ (Japanese default), ?lang=en, ?lang=zh, ?lang=zh-Hant, ?lang=ko, ?lang=fr, and ?lang=es. Every route returned HTTP 200 and rendered the localized AdMob disclosure, including the Advertising ID reference and diagnostics disclosure. The repository's seven-locale legal dictionary also contains the full localized Mobile Ads SDK disclosure (IP address, interactions, diagnostics, device/account identifiers, sharing and TLS). This verifies the public policy routes and their localized ad disclosure; it does not establish SDK network behavior or replace the Play Console Data safety form.
+
+
+The in-app privacy policy was separately checked in all seven Flutter ARB locale files. Each Article 3 includes the AdMob and Advertising ID disclosure, so the release UI's localized policy text is aligned with the public website's seven locale routes.
