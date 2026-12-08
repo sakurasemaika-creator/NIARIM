@@ -130,6 +130,8 @@ export const RATE_LIMITED_ROUTES: Readonly<Record<string, RateLimitBucket>> = {
   "POST /me/missions/edit-session": "background",
   "PUT /users/{id}/push-token": "background",
 
+  "POST /auth/session": "account",
+  "DELETE /auth/session": "account",
   "POST /account-deletion/verify": "account",
   "POST /account-deletion/submit": "account",
   "POST /account-deletion/status": "account",

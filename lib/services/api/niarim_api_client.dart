@@ -66,12 +66,14 @@ class NiarimApiClient {
     Object? body,
     bool authenticated = true,
     int retries = 0,
+    String? bearerToken,
   }) => _sendWithRetry(
     'POST',
     _uri(path),
     body: body,
     authenticated: authenticated,
     retries: retries,
+    bearerToken: bearerToken,
   );
 
   Future<Map<String, dynamic>> patchJson(
@@ -102,11 +104,13 @@ class NiarimApiClient {
   Future<Map<String, dynamic>> deleteJson(
     String path, {
     bool authenticated = true,
+    String? bearerToken,
   }) => _sendWithRetry(
     'DELETE',
     _uri(path),
     authenticated: authenticated,
     retries: 0,
+    bearerToken: bearerToken,
   );
 
   /// Whether a request turned away as unauthorised may be sent once more
@@ -124,12 +128,18 @@ class NiarimApiClient {
     return false;
   }
 
+  /// [bearerToken] sends exactly that credential instead of the token
+  /// provider's, with no refresh or erased-session handling: creating a
+  /// NIARIM session needs the Google ID token while the provider would
+  /// return the session token, and revoking one needs the exact session
+  /// token being revoked.
   Future<Map<String, dynamic>> _sendWithRetry(
     String method,
     Uri uri, {
     Object? body,
     required bool authenticated,
     required int retries,
+    String? bearerToken,
   }) async {
     NiarimApiException? lastError;
     var transientAttempts = 0;
@@ -137,7 +147,8 @@ class NiarimApiClient {
     String? refreshedToken;
 
     while (true) {
-      final token = authenticated ? await _tokenProvider() : null;
+      final token =
+          bearerToken ?? (authenticated ? await _tokenProvider() : null);
       // A queued retry belongs to the session that made the original request.
       if (refreshedToken != null && token != refreshedToken) {
         throw lastError!;
@@ -145,7 +156,10 @@ class NiarimApiClient {
       try {
         return await _sendOnce(method, uri, body: body, token: token);
       } on NiarimApiException catch (e) {
-        if (authenticated && token != null && e.code == 'ACCOUNT_ERASED') {
+        if (authenticated &&
+            bearerToken == null &&
+            token != null &&
+            e.code == 'ACCOUNT_ERASED') {
           try {
             await _onAccountErased?.call(token);
           } on Object {
@@ -154,6 +168,7 @@ class NiarimApiClient {
           rethrow;
         }
         if (authenticated &&
+            bearerToken == null &&
             e.isUnauthorized &&
             !authRetryUsed &&
             (e.code == 'UNAUTHORIZED' || _canRetryUnauthorized(method, uri))) {

@@ -26,6 +26,13 @@ dependencies:
   # `youtube.upload` スコープ認可に使用。7.xでは認証と追加スコープ認可を
   # 分離して扱うため、lib/services/google_auth_service.dartで一元管理する。
   google_sign_in: ^7.2.0
+  # 復元したセッションのアカウント指定YouTube認可（id・メールで対象を
+  # 指定し、アカウント選択画面を出さない）に直接使うため本番依存にする。
+  google_sign_in_platform_interface: 3.1.0
+  # ログインセッション（最後のアカウントとNIARIMセッショントークン）を
+  # 再起動をまたいで保持する安全な保存領域（Android Keystore）。
+  # v11はcompileSdk 37を要求するため、現在のcompileSdk 36で使える
+  # 10.3.4系を使う。
   # Android-only FCM; Firestore/Storage/Auth are not used for NIARIM data.
   firebase_core: ^4.15.2
   firebase_messaging: ^16.7.1
@@ -96,6 +103,7 @@ dependencies:
   # settings_share_screen.dartのコメント参照）。
   qr_flutter: ^4.1.0
   home_widget: ^0.9.3
+  flutter_secure_storage: ^10.3.4
 
 dev_dependencies:
   flutter_test:
@@ -113,7 +121,6 @@ dev_dependencies:
   # GoogleSignIn platform implementation.
   integration_test:
     sdk: flutter
-  google_sign_in_platform_interface: 3.1.0
 
 # アプリアイコン生成設定（flutter_launcher_icons）。
 # コーラルピンク（既定テーマのアクセントカラー、0xFFFF5C7A）の正方形

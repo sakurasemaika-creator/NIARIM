@@ -2,7 +2,168 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart'
+    as gsi_platform;
+
+/// A NIARIM login session issued by the backend in exchange for a verified
+/// Google ID token (POST /auth/session). The token is opaque; the backend
+/// stores only its hash and can revoke it (DELETE /auth/session).
+class AuthSessionGrant {
+  const AuthSessionGrant({
+    required this.sessionToken,
+    required this.niarimUserId,
+    required this.expiresAtEpochMs,
+  });
+
+  final String sessionToken;
+  final String niarimUserId;
+  final int expiresAtEpochMs;
+}
+
+/// Exchanges a Google ID token for a NIARIM session. Bound from
+/// app_bootstrap once the API client exists; the auth service itself does
+/// not know the API base URL.
+typedef AuthSessionExchanger =
+    Future<AuthSessionGrant> Function(String googleIdToken);
+
+/// Revokes a NIARIM session on the backend (explicit logout).
+typedef AuthSessionRevoker = Future<void> Function(String sessionToken);
+
+/// YouTube authorization for the remembered account when there is no live
+/// Google SDK account (after a restart). Injectable for tests; the default
+/// asks the platform implementation for the remembered account by id and
+/// email, so no account chooser is involved.
+typedef RememberedYoutubeTokenProvider =
+    Future<String?> Function(
+      List<String> scopes, {
+      required String accountId,
+      required String email,
+      required bool promptIfNecessary,
+    });
+
+/// Where the NIARIM session is kept between launches. Injectable for
+/// tests; the default is the platform secure storage (Android Keystore).
+abstract interface class AuthSessionStore {
+  Future<String?> read();
+  Future<void> write(String value);
+  Future<void> clear();
+}
+
+class _SecureAuthSessionStore implements AuthSessionStore {
+  static const _key = 'niarim_auth_session_v1';
+  final _storage = const FlutterSecureStorage();
+
+  @override
+  Future<String?> read() => _storage.read(key: _key);
+
+  @override
+  Future<void> write(String value) => _storage.write(key: _key, value: value);
+
+  @override
+  Future<void> clear() => _storage.delete(key: _key);
+}
+
+/// The session as kept on the device: who was signed in, plus the backend
+/// session token. The expiry is the backend's to enforce (it extends the
+/// session on use), so it is recorded for information only and never used
+/// to sign the user out locally.
+class _StoredSession {
+  const _StoredSession({
+    required this.googleAccountId,
+    required this.email,
+    required this.displayName,
+    required this.niarimUserId,
+    required this.sessionToken,
+    required this.expiresAtEpochMs,
+  });
+
+  final String googleAccountId;
+  final String email;
+  final String? displayName;
+  final String niarimUserId;
+  final String sessionToken;
+  final int expiresAtEpochMs;
+
+  String encode() => jsonEncode({
+    'version': 1,
+    'googleAccountId': googleAccountId,
+    'email': email,
+    'displayName': displayName,
+    'niarimUserId': niarimUserId,
+    'sessionToken': sessionToken,
+    'expiresAtEpochMs': expiresAtEpochMs,
+  });
+
+  static _StoredSession? tryDecode(String raw) {
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map<String, dynamic> || json['version'] != 1) return null;
+      final googleAccountId = json['googleAccountId'];
+      final email = json['email'];
+      final displayName = json['displayName'];
+      final niarimUserId = json['niarimUserId'];
+      final sessionToken = json['sessionToken'];
+      final expiresAtEpochMs = json['expiresAtEpochMs'];
+      if (googleAccountId is! String || googleAccountId.isEmpty) return null;
+      if (email is! String || email.isEmpty) return null;
+      if (displayName is! String?) return null;
+      if (niarimUserId is! String || niarimUserId.isEmpty) return null;
+      if (sessionToken is! String || !sessionToken.startsWith('ns1.')) {
+        return null;
+      }
+      if (expiresAtEpochMs is! int || expiresAtEpochMs <= 0) return null;
+      return _StoredSession(
+        googleAccountId: googleAccountId,
+        email: email,
+        displayName: displayName,
+        niarimUserId: niarimUserId,
+        sessionToken: sessionToken,
+        expiresAtEpochMs: expiresAtEpochMs,
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+}
+
+/// The signed-in identity restored from the stored session. It carries the
+/// remembered account's id, email and display name, but no live Google SDK
+/// session: [authentication] has no ID token (the NIARIM session token is
+/// the backend credential instead) and [authorizationClient] is unusable
+/// (YouTube tokens go through [GoogleAuthService]'s methods, which ask the
+/// platform for the remembered account).
+class _RestoredGoogleSignInAccount implements GoogleSignInAccount {
+  const _RestoredGoogleSignInAccount({
+    required this.id,
+    required this.email,
+    required this.displayName,
+  });
+
+  @override
+  final String id;
+
+  @override
+  final String email;
+
+  @override
+  final String? displayName;
+
+  @override
+  String? get photoUrl => null;
+
+  @override
+  GoogleSignInAuthentication get authentication =>
+      const GoogleSignInAuthentication(idToken: null);
+
+  @override
+  GoogleSignInAuthorizationClient get authorizationClient =>
+      throw UnsupportedError(
+        'A restored NIARIM session has no live Google authorization client; '
+        'use GoogleAuthService YouTube token methods',
+      );
+}
 
 /// NIARIMバックエンド認証とYouTube投稿認可を同じGoogleアカウントへ
 /// ひも付けるサービス。
@@ -11,14 +172,28 @@ import 'package:google_sign_in/google_sign_in.dart';
 /// - [backendIdToken] はNIARIM APIの `Authorization: Bearer ...` 用。
 /// - [youtubeUploadAccessToken] はYouTube `videos.insert` 用。
 ///
+/// ログイン状態は再起動をまたいで保持する（所有者の決定、2026-12-08）。
+/// Googleでログインしたときにバックエンドが長寿命のNIARIMセッションを
+/// 発行し、端末の安全な保存領域に保持する。起動時はそのセッションから
+/// 最後のアカウントを復元するだけで、Googleの軽量認証は呼ばない
+/// （複数アカウントの端末で選択画面が出るため）。明示的にログアウト
+/// するまでアカウントはそのままである。
+///
 /// OAuthクライアントIDはリポジトリへ直書きせず、
 /// `--dart-define=NIARIM_GOOGLE_CLIENT_ID=...` で渡す。この値はbackendの
 /// `GOOGLE_CLIENT_ID` と同じWeb OAuth client IDにすること。Androidで
 /// google-services.jsonを使わない構成ではgoogle_sign_inのserverClientId
 /// としても利用する。
 class GoogleAuthService extends ChangeNotifier {
-  GoogleAuthService({GoogleSignIn? signIn, this._clientId = googleClientId})
-    : _signIn = signIn ?? GoogleSignIn.instance;
+  GoogleAuthService({
+    GoogleSignIn? signIn,
+    this._clientId = googleClientId,
+    AuthSessionStore? sessionStore,
+    RememberedYoutubeTokenProvider? rememberedYoutubeTokenProvider,
+  }) : _signIn = signIn ?? GoogleSignIn.instance,
+       _sessionStore = sessionStore ?? _SecureAuthSessionStore(),
+       _rememberedYoutubeTokenProvider =
+           rememberedYoutubeTokenProvider ?? _platformRememberedYoutubeToken;
 
   static const String googleClientId = String.fromEnvironment(
     'NIARIM_GOOGLE_CLIENT_ID',
@@ -41,6 +216,8 @@ class GoogleAuthService extends ChangeNotifier {
 
   final GoogleSignIn _signIn;
   final String _clientId;
+  final AuthSessionStore _sessionStore;
+  final RememberedYoutubeTokenProvider _rememberedYoutubeTokenProvider;
   StreamSubscription<GoogleSignInAuthenticationEvent>? _authSubscription;
 
   /// GoogleSignInごとの`initialize`。SDKは1プロセスにつき1回しか
@@ -48,7 +225,22 @@ class GoogleAuthService extends ChangeNotifier {
   /// Serviceを作り直した場合も、最初の呼び出しの結果を使い回す。
   static final Expando<Future<void>> _sdkInitializations = Expando();
 
+  /// The signed-in identity the app sees: the live Google account while
+  /// the SDK has one, otherwise the identity restored from the stored
+  /// NIARIM session. Null only when signed out.
   GoogleSignInAccount? _account;
+
+  /// The live Google SDK account, when the SDK has signed one in during
+  /// this process. Null after a restart until the user signs in again;
+  /// the NIARIM session keeps the app signed in meanwhile.
+  GoogleSignInAccount? _googleAccount;
+
+  _StoredSession? _session;
+  AuthSessionExchanger? _sessionExchanger;
+  AuthSessionRevoker? _sessionRevoker;
+  Future<void>? _sessionEstablishment;
+  DateTime? _lastSessionAttemptAt;
+
   Future<void>? _initialization;
   bool _initialized = false;
   bool _authOperationInProgress = false;
@@ -66,6 +258,10 @@ class GoogleAuthService extends ChangeNotifier {
   bool get googleSignInUnsupported => _googleSignInUnsupported;
 
   GoogleSignInAccount? get account => _account;
+
+  /// The live Google SDK account, if any. Most callers want [account]
+  /// (the signed-in identity, restored or live).
+  GoogleSignInAccount? get googleAccount => _googleAccount;
 
   /// The account was signed out by the user (sign out, disconnect, a deleted
   /// account), not lost because a session could not be renewed (offline).
@@ -121,6 +317,10 @@ class GoogleAuthService extends ChangeNotifier {
   }
 
   Future<void> _initialize() async {
+    // Restore the last signed-in account from the stored NIARIM session
+    // before anything else reads the identity (premium binding, plaza
+    // owner, login bonus). This never shows sign-in UI.
+    await _restoreStoredSession();
     await _initializeSdkOnce();
     if (_disposed) return;
     _initialized = true;
@@ -131,9 +331,12 @@ class GoogleAuthService extends ChangeNotifier {
           case GoogleSignInAuthenticationEventSignIn(:final user):
             // A renewal must validate the returned account before adopting
             // it. In particular, an OS account chooser may return a new user.
-            if (_backendTokenRefresh == null) _setAccount(user);
+            if (_backendTokenRefresh == null) _setGoogleAccount(user);
           case GoogleSignInAuthenticationEventSignOut():
-            _setAccount(null);
+            // The SDK signing out does not end the NIARIM session: only
+            // the app's own logout does. Without a session this still
+            // clears the identity, as before.
+            _setGoogleAccount(null);
         }
       },
       onError: (Object error) {
@@ -146,10 +349,40 @@ class GoogleAuthService extends ChangeNotifier {
     // google_sign_in_android の軽量認証は、自動選択できるアカウントが無いと
     // アカウント選択シートを出すフォールバックに落ちる。認可済みアカウントが
     // 複数ある端末では起動のたびに選択画面が出てしまうため、起動時にサイン
-    // インUIは一切出さない。セッションの復元は authenticationEvents 経由の
-    // 通知と、ユーザー操作の地点での対話ログインに限る（セッション継続中の
+    // インUIは一切出さない。ログイン状態の復元は保存済みのNIARIM
+    // セッションから行い（_restoreStoredSession）、Googleのアカウントは
+    // ユーザー操作の地点での対話ログインでだけ確定する（セッション継続中の
     // トークン更新では、対象アカウントが確定しているため軽量認証を使う）。
   }
+
+  Future<void> _restoreStoredSession() async {
+    final String? raw;
+    try {
+      raw = await _sessionStore.read();
+    } on Object catch (error) {
+      // A secure-storage failure must not fail startup, and must not
+      // destroy the stored session either: continue signed out for this
+      // launch and leave the stored value for the next one.
+      debugPrint('Could not read the stored login session: $error');
+      return;
+    }
+    if (_disposed || raw == null) return;
+    final session = _StoredSession.tryDecode(raw);
+    if (session == null) {
+      // Malformed stored data can never become valid; drop it.
+      await _clearStoredSession();
+      return;
+    }
+    _session = session;
+    _setIdentity(_identityFromSession(session));
+  }
+
+  _RestoredGoogleSignInAccount _identityFromSession(_StoredSession session) =>
+      _RestoredGoogleSignInAccount(
+        id: session.googleAccountId,
+        email: session.email,
+        displayName: session.displayName,
+      );
 
   Future<void> _initializeSdkOnce() async {
     final pending =
@@ -167,12 +400,117 @@ class GoogleAuthService extends ChangeNotifier {
     }
   }
 
+  /// Binds the backend session exchange (app_bootstrap, once the API
+  /// client exists). If a Google account is already signed in without a
+  /// session (signed in before the API was ready, or before this feature
+  /// existed), a session is established for it now.
+  void bindSessionExchange({
+    required AuthSessionExchanger exchanger,
+    required AuthSessionRevoker revoker,
+  }) {
+    _sessionExchanger = exchanger;
+    _sessionRevoker = revoker;
+    if (_googleAccount != null && _session == null) {
+      unawaited(_ensureSession(force: true));
+    }
+  }
+
+  /// Establishes and stores a NIARIM session for the live Google account,
+  /// unless one is already stored for it. Failure (offline, backend not
+  /// yet deployed) keeps the live sign-in working with Google ID tokens
+  /// and is retried on later backend calls; it never signs the user out.
+  Future<void> _ensureSession({bool force = false}) {
+    final user = _googleAccount;
+    if (user == null || _disposed) return Future<void>.value();
+    if (_session?.googleAccountId == user.id) return Future<void>.value();
+    final exchanger = _sessionExchanger;
+    if (exchanger == null) return Future<void>.value();
+    final pending = _sessionEstablishment;
+    if (pending != null) return pending;
+    final lastAttempt = _lastSessionAttemptAt;
+    if (!force &&
+        lastAttempt != null &&
+        DateTime.now().difference(lastAttempt) < const Duration(seconds: 30)) {
+      return Future<void>.value();
+    }
+    _lastSessionAttemptAt = DateTime.now();
+    final establishment = _establishSession(user, exchanger);
+    _sessionEstablishment = establishment;
+    return establishment.whenComplete(() {
+      if (identical(_sessionEstablishment, establishment)) {
+        _sessionEstablishment = null;
+      }
+    });
+  }
+
+  Future<void> _establishSession(
+    GoogleSignInAccount user,
+    AuthSessionExchanger exchanger,
+  ) async {
+    try {
+      final idToken = await _freshGoogleIdToken(user);
+      if (idToken == null) return;
+      final grant = await exchanger(idToken);
+      if (_disposed || _googleAccount?.id != user.id || _signedOutByUser) {
+        // Signed out or switched while exchanging: do not resurrect the
+        // old account. Revoke the just-issued session instead.
+        await _revokeSessionBestEffort(grant.sessionToken);
+        return;
+      }
+      final session = _StoredSession(
+        googleAccountId: user.id,
+        email: user.email,
+        displayName: user.displayName,
+        niarimUserId: grant.niarimUserId,
+        sessionToken: grant.sessionToken,
+        expiresAtEpochMs: grant.expiresAtEpochMs,
+      );
+      _session = session;
+      try {
+        await _sessionStore.write(session.encode());
+      } on Object catch (error) {
+        // The session still works for this process; persistence retries
+        // on the next sign-in.
+        debugPrint('Could not store the login session: $error');
+      }
+      notifyListeners();
+    } on Object catch (error) {
+      debugPrint('Could not establish a login session: $error');
+    }
+  }
+
+  Future<void> _clearStoredSession({String? revokeToken}) async {
+    try {
+      await _sessionStore.clear();
+    } on Object catch (error) {
+      debugPrint('Could not clear the stored login session: $error');
+    }
+    if (revokeToken != null) await _revokeSessionBestEffort(revokeToken);
+  }
+
+  Future<void> _revokeSessionBestEffort(String sessionToken) async {
+    final revoker = _sessionRevoker;
+    if (revoker == null) return;
+    try {
+      await revoker(sessionToken).timeout(const Duration(seconds: 5));
+    } on Object catch (error) {
+      // Local logout must succeed even when the backend is unreachable.
+      // The orphaned session expires on the backend by itself.
+      debugPrint('Could not revoke the login session: $error');
+    }
+  }
+
   /// ユーザー操作から呼ぶ対話ログイン。
   ///
   /// Google SDKのauthenticate/signOut/disconnect/追加scope認可は同時実行しない。
   /// アカウント切替と投稿用scope取得が競合すると、IDトークンとYouTube tokenが
   /// 別アカウント由来になる可能性があるため、先行操作中の新規操作は明示的に
   /// 拒否してUI側から再試行してもらう。
+  ///
+  /// 既にログインしていても、明示的に呼ばれたらアカウント選択を出す
+  /// （作品管理のアカウント切替）。ログイン済みかどうかで呼ぶかどうかは
+  /// 呼び出し側が決める。復元されたセッションがある間は呼び出し側が
+  /// ログイン済みと見るため、選択画面は出ない。
   Future<GoogleSignInAccount> signInInteractively() =>
       _runExclusive(_signInInteractivelyInternal);
 
@@ -182,33 +520,82 @@ class GoogleAuthService extends ChangeNotifier {
       throw UnsupportedError('このプラットフォームでは対話Googleログインに未対応です');
     }
     final user = await _signIn.authenticate();
-    _setAccount(user);
+    _setGoogleAccount(user);
+    // Persist the sign-in across restarts. Failure keeps this process
+    // signed in with Google ID tokens (see _ensureSession).
+    await _ensureSession(force: true);
     return user;
   }
 
-  /// NIARIM APIが検証するOpenID Connect IDトークン。
+  /// NIARIM APIの `Authorization: Bearer ...` 用の資格情報。
   ///
-  /// 期限切れの場合は、同じアカウントでの軽量認証を一度試す。
-  /// 再認証できなければ、次の操作からログインし直せるようにログアウト扱いにする。
+  /// NIARIMセッションがあればそれを返す（再起動後も、GoogleのIDトークンが
+  /// 切れていても有効）。無ければGoogleのIDトークンを返し、ついでに
+  /// セッションの確立を試みる。IDトークンが期限切れの場合は、同じ
+  /// アカウントでの軽量認証を一度試す。
   Future<String?> backendIdToken() async {
     if (!isConfigured || _disposed) return null;
-    final user = _account;
+    final session = _session;
+    if (session != null) return session.sessionToken;
+    final user = _googleAccount;
     if (user == null) return null;
-    final token = user.authentication.idToken;
-    if (token == null || token.isEmpty || _isExpired(token)) {
-      return _renewBackendIdToken(user);
+    await _ensureSession();
+    if (_session != null) return _session!.sessionToken;
+    final original = user.authentication.idToken;
+    final token = await _freshGoogleIdToken(user);
+    if (token != null && token != original) {
+      // Renewal produced a token the failed establishment did not have.
+      await _ensureSession(force: true);
+      if (_session != null) return _session!.sessionToken;
     }
     return token;
   }
 
+  /// A Google ID token for [user], renewing it with lightweight
+  /// authentication when it is missing or known-expired. Renewal failure
+  /// signs out only when there is no NIARIM session to fall back on.
+  Future<String?> _freshGoogleIdToken(GoogleSignInAccount user) async {
+    final token = user.authentication.idToken;
+    if (token != null && token.isNotEmpty && !_isExpired(token)) return token;
+    return _renewBackendIdToken(user);
+  }
+
   Future<String?> refreshRejectedBackendIdToken(String rejected) async {
-    final user = _account;
-    if (!isConfigured || _disposed || user == null) return null;
+    if (!isConfigured || _disposed) return null;
+    final session = _session;
+    if (session != null && session.sessionToken == rejected) {
+      // The backend refused the session (revoked or expired). Drop it;
+      // with a live Google account for the same identity, establish a
+      // fresh session, otherwise the sign-in is over until the user
+      // signs in again.
+      _session = null;
+      _lastRejectedBackendToken = rejected;
+      await _clearStoredSession();
+      final user = _googleAccount;
+      if (user != null && user.id == session.googleAccountId) {
+        await _ensureSession(force: true);
+        if (_session != null) return _session!.sessionToken;
+        return _freshGoogleIdToken(user);
+      }
+      _googleAccount = null;
+      _setIdentity(null);
+      return null;
+    }
+    final user = _googleAccount;
+    if (user == null) return null;
     final current = user.authentication.idToken;
-    if (current == rejected) return _renewBackendIdToken(user);
+    if (current == rejected) {
+      final renewed = await _renewBackendIdToken(user);
+      if (renewed == null) return null;
+      await _ensureSession(force: true);
+      return _session?.sessionToken ?? renewed;
+    }
     // Parallel requests might both have sent the same old token. Reuse the
     // completed renewal only if this is the token actually replaced.
-    return rejected == _lastRejectedBackendToken ? current : null;
+    if (rejected == _lastRejectedBackendToken) {
+      return _session?.sessionToken ?? current;
+    }
+    return null;
   }
 
   bool _isExpired(String token) {
@@ -250,7 +637,7 @@ class GoogleAuthService extends ChangeNotifier {
       } on Object {
         // A failed renewal is handled like an expired session.
       }
-      if (_disposed || !identical(_account, user)) return;
+      if (_disposed || _googleAccount?.id != user.id) return;
 
       final rejected = user.authentication.idToken;
       final token = renewed?.authentication.idToken;
@@ -260,12 +647,25 @@ class GoogleAuthService extends ChangeNotifier {
           token.isEmpty ||
           token == rejected ||
           _isExpired(token)) {
-        _setAccount(null);
+        // With a NIARIM session the sign-in survives a failed Google
+        // renewal, and a different account returned by the OS chooser
+        // never silently replaces the last signed-in account. Without a
+        // session, keep the previous behaviour: sign out so the next
+        // action can sign in again.
+        final session = _session;
+        if (session != null && session.googleAccountId == user.id) {
+          _googleAccount = null;
+          _setIdentity(_identityFromSession(session));
+        } else {
+          _googleAccount = null;
+          _setIdentity(null);
+        }
         return;
       }
 
       _lastRejectedBackendToken = rejected;
-      _setAccount(renewed);
+      _googleAccount = renewed;
+      _setIdentity(renewed);
       replacement = token;
     } finally {
       _backendTokenRefresh = null;
@@ -304,8 +704,22 @@ class GoogleAuthService extends ChangeNotifier {
     required bool promptIfNecessary,
   }) => _runExclusive(() async {
     _ensureReadyForGoogle();
-    var user = _account;
+    var user = _googleAccount;
     if (user == null) {
+      final identity = _account;
+      if (identity != null && _session != null) {
+        // Signed in through a restored session: ask for the remembered
+        // account's authorization by id and email. This shows at most
+        // that account's consent, never an account chooser, and never
+        // switches accounts. Failure is surfaced; the repair path is an
+        // explicit logout and sign-in.
+        return _rememberedYoutubeTokenProvider(
+          scopes,
+          accountId: identity.id,
+          email: identity.email,
+          promptIfNecessary: promptIfNecessary,
+        );
+      }
       if (!promptIfNecessary) return null;
       user = await _signInInteractivelyInternal();
     }
@@ -319,39 +733,85 @@ class GoogleAuthService extends ChangeNotifier {
     return authorization?.accessToken;
   });
 
+  static Future<String?> _platformRememberedYoutubeToken(
+    List<String> scopes, {
+    required String accountId,
+    required String email,
+    required bool promptIfNecessary,
+  }) async {
+    final data = await gsi_platform.GoogleSignInPlatform.instance
+        .clientAuthorizationTokensForScopes(
+          gsi_platform.ClientAuthorizationTokensForScopesParameters(
+            request: gsi_platform.AuthorizationRequestDetails(
+              scopes: scopes,
+              userId: accountId,
+              email: email,
+              promptIfUnauthorized: promptIfNecessary,
+            ),
+          ),
+        );
+    return data?.accessToken;
+  }
+
+  /// 明示的なログアウト。保持セッションを消去してバックエンドでも
+  /// 失効させ、次回は別アカウントでログインできる。ローカルの
+  /// ログアウトは、バックエンドやGoogle SDKが失敗しても必ず成立する。
   Future<void> signOut() => _runExclusive(() async {
-    _ensureReadyForGoogle();
-    await _signIn.signOut();
+    final sessionToken = _session?.sessionToken;
+    _session = null;
+    _googleAccount = null;
     _signedOutByUser = true;
-    _setAccount(null);
+    _setIdentity(null);
+    await _clearStoredSession(revokeToken: sessionToken);
+    await _signOutGoogleBestEffort();
   });
+
+  Future<void> _signOutGoogleBestEffort() async {
+    if (!isConfigured || !_initialized || _googleSignInUnsupported) return;
+    try {
+      await _signIn.signOut();
+    } on Object catch (error) {
+      debugPrint('Google sign-out failed: $error');
+    }
+  }
 
   Future<void> signOutDeletedAccount(String token) async {
     await _backendTokenRefresh;
-    final user = _account;
-    if (_disposed || user == null || authOperationInProgress) return;
-    if (user.authentication.idToken != token &&
+    final identity = _account;
+    if (_disposed || identity == null || authOperationInProgress) return;
+    final isSessionToken = _session?.sessionToken == token;
+    if (!isSessionToken &&
+        _googleAccount?.authentication.idToken != token &&
         _lastRejectedBackendToken != token) {
       return;
     }
     await _runExclusive(() async {
-      try {
-        await _signIn.signOut();
-      } finally {
-        if (_account?.id == user.id) {
-          _signedOutByUser = true;
-          _setAccount(null);
-        }
-      }
+      // The account is erased on the backend, so its sessions are gone
+      // with it; only the local copy needs clearing.
+      _session = null;
+      _googleAccount = null;
+      _signedOutByUser = true;
+      _setIdentity(null);
+      await _clearStoredSession();
+      await _signOutGoogleBestEffort();
     });
   }
 
   /// Google側のNIARIM認可そのものも取り消す場合に使う。
   Future<void> disconnect() => _runExclusive(() async {
-    _ensureReadyForGoogle();
-    await _signIn.disconnect();
+    final sessionToken = _session?.sessionToken;
+    _session = null;
+    _googleAccount = null;
     _signedOutByUser = true;
-    _setAccount(null);
+    _setIdentity(null);
+    await _clearStoredSession(revokeToken: sessionToken);
+    if (isConfigured && _initialized && !_googleSignInUnsupported) {
+      try {
+        await _signIn.disconnect();
+      } on Object catch (error) {
+        debugPrint('Google disconnect failed: $error');
+      }
+    }
   });
 
   Future<T> _runExclusive<T>(Future<T> Function() operation) async {
@@ -372,7 +832,28 @@ class GoogleAuthService extends ChangeNotifier {
     }
   }
 
-  void _setAccount(GoogleSignInAccount? value) {
+  /// Adopts a live Google account (sign-in event, interactive sign-in),
+  /// or records that the SDK no longer has one. A different account than
+  /// the stored session's is an explicit switch: the old session is
+  /// dropped and revoked, and a new one is established.
+  void _setGoogleAccount(GoogleSignInAccount? user) {
+    if (user == null) {
+      _googleAccount = null;
+      final session = _session;
+      _setIdentity(session == null ? null : _identityFromSession(session));
+      return;
+    }
+    final session = _session;
+    if (session != null && session.googleAccountId != user.id) {
+      _session = null;
+      unawaited(_clearStoredSession(revokeToken: session.sessionToken));
+    }
+    _googleAccount = user;
+    _setIdentity(user);
+    unawaited(_ensureSession());
+  }
+
+  void _setIdentity(GoogleSignInAccount? value) {
     if (identical(_account, value)) return;
     if (value != null) _signedOutByUser = false;
     if (_account?.id != value?.id) _lastRejectedBackendToken = null;

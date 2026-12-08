@@ -29,6 +29,11 @@ export const Keys = {
   workDetail: (workId: string) => ({ pk: `WORK#${workId}`, sk: "DETAIL" }),
   user: (niarimUserId: string) => ({ pk: `USER#${niarimUserId}`, sk: "META" }),
   googleSubLookup: (sub: string) => ({ pk: `GOOGLESUB#${sub}`, sk: "META" }),
+  /** A login session, keyed by the hash of its secret (auth.ts). */
+  authSession: (niarimUserId: string, secretHash: string) => ({
+    pk: `USER#${niarimUserId}`,
+    sk: `AUTH_SESSION#${secretHash}`,
+  }),
   accountErasureJob: (receipt: string) => ({ pk: "ACCOUNT_ERASURE_QUEUE", sk: receipt }),
   accountErasureReceipt: (receipt: string) => ({ pk: `ACCOUNT_ERASURE#${receipt}`, sk: "META" }),
   accountErasureBoundary: (sub: string) => ({

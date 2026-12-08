@@ -79,6 +79,19 @@ class CommunityApi {
 
   const CommunityApi(this._client);
 
+  /// Exchanges a verified Google ID token for a long-lived NIARIM login
+  /// session (POST /auth/session), so the sign-in survives restarts
+  /// without showing Google's account chooser. Returns the raw grant
+  /// (`sessionToken`, `niarimUserId`, `expiresAtEpochMs`).
+  Future<Map<String, dynamic>> createAuthSession(String googleIdToken) =>
+      _client.postJson('/auth/session', bearerToken: googleIdToken);
+
+  /// Revokes a NIARIM login session (DELETE /auth/session) on explicit
+  /// logout. Idempotent on the backend.
+  Future<void> revokeAuthSession(String sessionToken) async {
+    await _client.deleteJson('/auth/session', bearerToken: sessionToken);
+  }
+
   Future<void> report({
     String? workId,
     String? authorId,

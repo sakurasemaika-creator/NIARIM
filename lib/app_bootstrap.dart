@@ -325,6 +325,24 @@ Future<List<SingleChildWidget>> _buildAppProviders(
           ),
     ),
   );
+  // Login sessions: exchange a verified Google ID token for a long-lived
+  // NIARIM session so the last account stays signed in across restarts
+  // without Google's account chooser. The identity itself was already
+  // restored from secure storage during googleAuthService.init() above.
+  final sessionApi = communityService.api;
+  if (sessionApi != null) {
+    googleAuthService.bindSessionExchange(
+      exchanger: (googleIdToken) async {
+        final grant = await sessionApi.createAuthSession(googleIdToken);
+        return AuthSessionGrant(
+          sessionToken: grant['sessionToken'] as String,
+          niarimUserId: grant['niarimUserId'] as String,
+          expiresAtEpochMs: (grant['expiresAtEpochMs'] as num).toInt(),
+        );
+      },
+      revoker: sessionApi.revokeAuthSession,
+    );
+  }
   // The purchase token is verified through Google Play on the NIARIM backend.
   // Client-side Billing callbacks and local preferences never mint access.
   premiumService.bindPlayVerifier(

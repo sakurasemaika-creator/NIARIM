@@ -1,25 +1,43 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { OAuth2Client, type TokenPayload } from "google-auth-library";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import {
+  DeleteCommand,
   GetCommand,
+  PutCommand,
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
 import { forgetAuthorProfile } from "./authorProfiles";
-import type { GoogleSubLookupItem, MembershipTier, UserItem } from "./types";
+import type {
+  AuthSessionItem,
+  GoogleSubLookupItem,
+  MembershipTier,
+  UserItem,
+} from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
 import { ApiError, conflict, unauthorized } from "./response";
 import { chargeRateLimit } from "./rateLimit";
 import { noteFeedChanges } from "./feedChanges";
 
 /**
- * Google IDトークンの検証＋NIARIM User IDの発行・再利用（4章）。
+ * Google IDトークンの検証＋NIARIM User IDの発行・再利用（4章）と、
+ * ログインセッション（再起動をまたいでログイン状態を保つための長寿命
+ * トークン）。
  *
  * 書き込み系エンドポイント（投稿・通報・ブロック・ブックマーク・
- * フォロー等）はすべてこの関数を通し、`Authorization: Bearer <IDトークン>`
- * ヘッダーからGoogleの`sub`を取り出してNIARIM User IDへ変換する。
+ * フォロー等）はすべてこの関数を通す。`Authorization: Bearer ...` は
+ * GoogleのIDトークンか、NIARIMセッショントークン
+ * （`ns1.{niarimUserId}.{secret}`）のどちらか。セッションは、Googleの
+ * IDトークンで本人確認できたときにだけ発行し（POST /auth/session）、
+ * サーバーにはsecretのハッシュだけを保存する。アプリはセッション
+ * トークンを端末の安全な保存領域に保持し、起動時にGoogleのアカウント
+ * 選択画面を出さずにログイン状態を復元する。明示的なログアウトで
+ * DELETE /auth/session により失効させる。
+ *
+ * アカウント削除と管理APIはセッショントークンでは通らない
+ * （verifyGoogleIdentityでGoogleのIDトークンを直接確かめる）。
  *
  * NIARIM_GOOGLE_CLIENT_ID環境変数は、15章のOAuth審査で確定するWebまたは
  * モバイル向けOAuthクライアントIDを設定する（audience検証に使う）。
@@ -37,24 +55,215 @@ export interface AuthenticatedUser {
 export async function authenticate(
   authorizationHeader: string | undefined,
 ): Promise<AuthenticatedUser> {
+  if (parseSessionToken(authorizationHeader) !== null) {
+    return authenticateWithSessionToken(authorizationHeader);
+  }
+  return authenticateWithGoogleIdToken(authorizationHeader);
+}
+
+/** GoogleのIDトークンで本人確認し、NIARIM User IDへ変換する。 */
+export async function authenticateWithGoogleIdToken(
+  authorizationHeader: string | undefined,
+): Promise<AuthenticatedUser> {
   const { sub, iat, email, email_verified } = await verifyGoogleIdentity(authorizationHeader);
   const contactEmail = email_verified === true && typeof email === "string" && email.includes("@")
     ? email.trim().toLowerCase()
     : undefined;
   const user = await findOrCreateUser(sub, iat, contactEmail);
+  return toAuthenticatedUser(user, sub);
+}
+
+function toAuthenticatedUser(user: UserItem, googleSub: string): AuthenticatedUser {
   return {
     niarimUserId: user.niarimUserId,
-    googleSub: sub,
+    googleSub,
     accountCreatedAt: typeof user.createdAt === "string" ? user.createdAt : undefined,
-    membershipTier:
-      (typeof user.playPremiumExpiresAtEpochMs === "number" &&
-       typeof user.playPremiumVerifiedUntilEpochMs === "number" &&
-       user.playPremiumExpiresAtEpochMs > Date.now() &&
-       user.playPremiumVerifiedUntilEpochMs > Date.now()) ||
-      (typeof user.coinPremiumExpiresAtEpochMs === "number" &&
-       user.coinPremiumExpiresAtEpochMs > Date.now())
-        ? "premium" : user.membershipTier,
+    membershipTier: membershipTierOf(user),
   };
+}
+
+function membershipTierOf(user: UserItem): MembershipTier {
+  const now = Date.now();
+  return (typeof user.playPremiumExpiresAtEpochMs === "number" &&
+     typeof user.playPremiumVerifiedUntilEpochMs === "number" &&
+     user.playPremiumExpiresAtEpochMs > now &&
+     user.playPremiumVerifiedUntilEpochMs > now) ||
+    (typeof user.coinPremiumExpiresAtEpochMs === "number" &&
+     user.coinPremiumExpiresAtEpochMs > now)
+      ? "premium" : user.membershipTier;
+}
+
+// --- ログインセッション -------------------------------------------------
+
+const SESSION_TOKEN_PREFIX = "ns1.";
+/** A session lasts a year from its last extension (see below). */
+const SESSION_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
+/** Using a session with less than this left extends it by a full lifetime. */
+const SESSION_EXTEND_WITHIN_MS = 180 * 24 * 60 * 60 * 1000;
+const NIARIM_USER_ID_PATTERN = /^N[0-9a-f]{32}$/;
+/** 32 random bytes, base64url without padding. */
+const SESSION_SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+interface ParsedSessionToken {
+  niarimUserId: string;
+  secret: string;
+}
+
+/**
+ * The session token in the header, or null when the header does not carry
+ * one (a Google ID token, or nothing). A header that starts with the
+ * session prefix but is malformed is refused, never treated as a Google
+ * token.
+ */
+function parseSessionToken(
+  authorizationHeader: string | undefined,
+): ParsedSessionToken | null {
+  if (!authorizationHeader?.startsWith("Bearer ")) return null;
+  const token = authorizationHeader.slice("Bearer ".length);
+  if (!token.startsWith(SESSION_TOKEN_PREFIX)) return null;
+  const parts = token.split(".");
+  if (
+    parts.length !== 3 ||
+    !NIARIM_USER_ID_PATTERN.test(parts[1]) ||
+    !SESSION_SECRET_PATTERN.test(parts[2])
+  ) {
+    unauthorized("Authorizationヘッダーが不正です");
+  }
+  return { niarimUserId: parts[1], secret: parts[2] };
+}
+
+function hashSessionSecret(secret: string): string {
+  return createHash("sha256").update(secret).digest("hex");
+}
+
+export interface CreatedAuthSession {
+  sessionToken: string;
+  niarimUserId: string;
+  expiresAtEpochMs: number;
+}
+
+/**
+ * POST /auth/session: exchange a verified Google ID token for a
+ * long-lived NIARIM session. Only the secret's hash is stored.
+ */
+export async function createAuthSession(
+  authorizationHeader: string | undefined,
+): Promise<CreatedAuthSession> {
+  const user = await authenticateWithGoogleIdToken(authorizationHeader);
+  const now = Date.now();
+  const expiresAtEpochMs = now + SESSION_LIFETIME_MS;
+  for (let attempt = 0; ; attempt++) {
+    const secret = randomBytes(32).toString("base64url");
+    const item: AuthSessionItem = {
+      itemType: TABLE_ITEM_TYPE.AuthSession,
+      ...Keys.authSession(user.niarimUserId, hashSessionSecret(secret)),
+      niarimUserId: user.niarimUserId,
+      googleSub: user.googleSub,
+      createdAt: new Date(now).toISOString(),
+      lastUsedAt: new Date(now).toISOString(),
+      expiresAtEpochMs,
+      ttl: Math.floor(expiresAtEpochMs / 1000),
+    };
+    try {
+      await ddb.send(new PutCommand({
+        TableName: tableName(),
+        Item: item,
+        ConditionExpression: "attribute_not_exists(pk)",
+      }));
+      return {
+        sessionToken: `${SESSION_TOKEN_PREFIX}${user.niarimUserId}.${secret}`,
+        niarimUserId: user.niarimUserId,
+        expiresAtEpochMs,
+      };
+    } catch (error) {
+      // A hash collision is practically impossible; retry with a fresh
+      // secret rather than overwriting an existing session.
+      const name = (error as { name?: string })?.name;
+      if (name !== "ConditionalCheckFailedException" || attempt >= 2) throw error;
+    }
+  }
+}
+
+/**
+ * DELETE /auth/session: revoke the session the header carries. Idempotent:
+ * revoking an already-gone session still succeeds, so logout never fails
+ * because the session expired first.
+ */
+export async function revokeAuthSession(
+  authorizationHeader: string | undefined,
+): Promise<{ revoked: true }> {
+  const parsed = parseSessionToken(authorizationHeader);
+  if (parsed === null) unauthorized("Authorizationヘッダーが不正です");
+  const secretHash = hashSessionSecret(parsed.secret);
+  chargeRateLimit(`session:${secretHash}`);
+  await ddb.send(new DeleteCommand({
+    TableName: tableName(),
+    Key: Keys.authSession(parsed.niarimUserId, secretHash),
+  }));
+  return { revoked: true };
+}
+
+async function authenticateWithSessionToken(
+  authorizationHeader: string | undefined,
+): Promise<AuthenticatedUser> {
+  const parsed = parseSessionToken(authorizationHeader);
+  if (parsed === null) unauthorized("Authorizationヘッダーが不正です");
+  const secretHash = hashSessionSecret(parsed.secret);
+  // Count the request against the session before any table read, like the
+  // Google path counts by verified `sub`. The hash is not forgeable into
+  // another account's counter.
+  chargeRateLimit(`session:${secretHash}`);
+  const result = await ddb.send(new GetCommand({
+    TableName: tableName(),
+    Key: Keys.authSession(parsed.niarimUserId, secretHash),
+    ConsistentRead: true,
+  }));
+  const session = result.Item as AuthSessionItem | undefined;
+  const now = Date.now();
+  if (
+    !session ||
+    session.itemType !== TABLE_ITEM_TYPE.AuthSession ||
+    session.niarimUserId !== parsed.niarimUserId ||
+    typeof session.googleSub !== "string" ||
+    typeof session.expiresAtEpochMs !== "number" ||
+    session.expiresAtEpochMs <= now
+  ) {
+    unauthorized("セッションの有効期限が切れています");
+  }
+  const user = await getUser(parsed.niarimUserId);
+  if (!user) {
+    // The account is gone (erased). Tell the app so it drops the stored
+    // session instead of retrying it forever.
+    throw new ApiError(410, "アカウントが削除されました", "ACCOUNT_ERASED");
+  }
+  if (user.googleSub !== session.googleSub) {
+    unauthorized("セッションの有効期限が切れています");
+  }
+  if (session.expiresAtEpochMs - now < SESSION_EXTEND_WITHIN_MS) {
+    // Sliding expiry: an app in regular use never has its session expire
+    // under it. Best effort; a failed extension must not fail the request
+    // (the session is still valid until its current expiry).
+    const expiresAtEpochMs = now + SESSION_LIFETIME_MS;
+    try {
+      await ddb.send(new UpdateCommand({
+        TableName: tableName(),
+        Key: Keys.authSession(parsed.niarimUserId, secretHash),
+        UpdateExpression:
+          "SET expiresAtEpochMs = :expires, ttl = :ttl, lastUsedAt = :now",
+        ConditionExpression: "itemType = :type",
+        ExpressionAttributeValues: {
+          ":expires": expiresAtEpochMs,
+          ":ttl": Math.floor(expiresAtEpochMs / 1000),
+          ":now": new Date(now).toISOString(),
+          ":type": TABLE_ITEM_TYPE.AuthSession,
+        },
+      }));
+    } catch {
+      // The session may have been revoked concurrently; the next request
+      // will see that. This request was already authenticated.
+    }
+  }
+  return toAuthenticatedUser(user, session.googleSub);
 }
 
 export async function verifyGoogleIdentity(authorizationHeader: string | undefined) {

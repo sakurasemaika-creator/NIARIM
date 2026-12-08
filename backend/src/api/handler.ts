@@ -13,6 +13,7 @@ import {
 import { handleNotificationStream } from "../lib/communityNotifications";
 import { rateLimitBucketFor, withRateLimit } from "../lib/rateLimit";
 import { getAccountDeletionStatus, startAccountDeletion, verifyAccountDeletion } from "./routes/accountDeletion";
+import { deleteAuthSession, postAuthSession } from "./routes/authSession";
 import { getRanking, getRankingVisibility } from "./routes/ranking";
 import { refreshMyYoutubeChannel } from "./routes/youtubeChannelRefresh";
 import { reserveWorkYoutubeEdit, syncWorkFromYoutube } from "./routes/workYoutubeSettings";
@@ -166,6 +167,8 @@ const routes: Route[] = [
   route("GET", "/me/social", (e) => getMySocialState(e)),
   route("GET", "/me/bookmarks", (e) => getMyBookmarks(e)),
   route("GET", "/me/feed-changes", (e) => getMyFeedChanges(e)),
+  route("POST", "/auth/session", (e) => postAuthSession(e)),
+  route("DELETE", "/auth/session", (e) => deleteAuthSession(e)),
   route("POST", "/account-deletion/verify", (e) => verifyAccountDeletion(e)),
   route("POST", "/account-deletion/submit", (e) => startAccountDeletion(e)),
   route("POST", "/account-deletion/status", (e) => getAccountDeletionStatus(e)),

@@ -56,6 +56,8 @@ export const TABLE_ITEM_TYPE = {
   StatsDue: "STATS_DUE",
   /** A change the following feed must see (feedChanges.ts). */
   FeedChange: "FEED_CHANGE",
+  /** A long-lived NIARIM login session (auth.ts). */
+  AuthSession: "AUTH_SESSION",
 } as const;
 
 /** What YouTube answered when the status check hid a work. */
@@ -265,6 +267,28 @@ export interface GoogleSubLookupItem {
   sk: string;
   googleSub: string;
   niarimUserId: string;
+}
+
+/**
+ * ログインセッション（アプリが再起動をまたいでログイン状態を保つため）。
+ * PK = `USER#{niarimUserId}` / SK = `AUTH_SESSION#{sha256(secret)}`
+ *
+ * The app holds an opaque token `ns1.{niarimUserId}.{secret}` in secure
+ * storage; only the secret's hash is stored here, never the token itself.
+ * The item lives in the user's own partition, so account erasure removes
+ * it with the rest of the account. `ttl` (epoch seconds) lets DynamoDB
+ * drop expired sessions without a sweep.
+ */
+export interface AuthSessionItem {
+  itemType: typeof TABLE_ITEM_TYPE.AuthSession;
+  pk: string;
+  sk: string;
+  niarimUserId: string;
+  googleSub: string;
+  createdAt: string; // ISO8601
+  lastUsedAt: string; // ISO8601
+  expiresAtEpochMs: number;
+  ttl: number; // epoch seconds
 }
 
 /**

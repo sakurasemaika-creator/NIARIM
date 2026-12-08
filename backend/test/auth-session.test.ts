@@ -1,0 +1,209 @@
+import { createHash } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  DeleteCommand,
+  GetCommand,
+  PutCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
+
+const { send, tokenPayload } = vi.hoisted(() => ({
+  send: vi.fn(),
+  tokenPayload: { sub: "google-sub", iat: 1500 } as Record<string, unknown>,
+}));
+vi.mock("../src/lib/dynamo", async (original) => ({
+  ...(await original<typeof import("../src/lib/dynamo")>()),
+  ddb: { send },
+}));
+vi.mock("google-auth-library", () => ({
+  OAuth2Client: class {
+    async verifyIdToken() {
+      return { getPayload: () => tokenPayload };
+    }
+  },
+}));
+import {
+  authenticate,
+  createAuthSession,
+  revokeAuthSession,
+} from "../src/lib/auth";
+
+const NIARIM_USER_ID = `N${"0123456789abcdef".repeat(2)}`;
+const SECRET = "A".repeat(43);
+const SESSION_TOKEN = `ns1.${NIARIM_USER_ID}.${SECRET}`;
+const SECRET_HASH = createHash("sha256").update(SECRET).digest("hex");
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const userItem = {
+  itemType: "USER",
+  pk: `USER#${NIARIM_USER_ID}`,
+  sk: "META",
+  niarimUserId: NIARIM_USER_ID,
+  googleSub: "google-sub",
+  membershipTier: "free",
+  coinPremiumExpiresAtEpochMs: Date.now() + DAY_MS,
+  createdAt: "2026-12-01T00:00:00.000Z",
+};
+
+function sessionItem(expiresAtEpochMs: number) {
+  return {
+    itemType: "AUTH_SESSION",
+    pk: `USER#${NIARIM_USER_ID}`,
+    sk: `AUTH_SESSION#${SECRET_HASH}`,
+    niarimUserId: NIARIM_USER_ID,
+    googleSub: "google-sub",
+    createdAt: "2026-12-01T00:00:00.000Z",
+    lastUsedAt: "2026-12-01T00:00:00.000Z",
+    expiresAtEpochMs,
+    ttl: Math.floor(expiresAtEpochMs / 1000),
+  };
+}
+
+/** Answers GetCommand from a key->item map; other commands succeed. */
+function serveItems(items: Record<string, unknown>) {
+  send.mockImplementation(async (command: { input: { Key?: { pk: string; sk: string } } }) => {
+    if (command instanceof GetCommand) {
+      const key = command.input.Key!;
+      const item = items[`${key.pk}|${key.sk}`];
+      return item ? { Item: item } : {};
+    }
+    return {};
+  });
+}
+
+beforeEach(() => {
+  send.mockReset();
+  process.env.GOOGLE_CLIENT_ID = "test-client";
+  process.env.TABLE_NAME = "test-table";
+});
+
+describe("login sessions", () => {
+  it("issues a session for a verified Google ID token, storing only the hash", async () => {
+    serveItems({
+      "GOOGLESUB#google-sub|META": { niarimUserId: NIARIM_USER_ID },
+      [`USER#${NIARIM_USER_ID}|META`]: userItem,
+    });
+    const created = await createAuthSession("Bearer google-id-token");
+    expect(created.niarimUserId).toBe(NIARIM_USER_ID);
+    expect(created.sessionToken).toMatch(
+      new RegExp(`^ns1\\.${NIARIM_USER_ID}\\.[A-Za-z0-9_-]{43}$`),
+    );
+    expect(created.expiresAtEpochMs).toBeGreaterThan(Date.now() + 364 * DAY_MS);
+
+    const put = send.mock.calls
+      .map(([c]) => c)
+      .find((c) => c instanceof PutCommand);
+    expect(put).toBeDefined();
+    const secret = created.sessionToken.split(".")[2];
+    const hash = createHash("sha256").update(secret).digest("hex");
+    expect(put!.input.Item!.pk).toBe(`USER#${NIARIM_USER_ID}`);
+    expect(put!.input.Item!.sk).toBe(`AUTH_SESSION#${hash}`);
+    expect(put!.input.Item!.itemType).toBe("AUTH_SESSION");
+    expect(put!.input.ConditionExpression).toBe("attribute_not_exists(pk)");
+    // The raw secret is never stored.
+    expect(JSON.stringify(put!.input.Item)).not.toContain(secret);
+  });
+
+  it("authenticates with a session token without Google", async () => {
+    serveItems({
+      [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
+        sessionItem(Date.now() + 300 * DAY_MS),
+      [`USER#${NIARIM_USER_ID}|META`]: userItem,
+    });
+    const user = await authenticate(`Bearer ${SESSION_TOKEN}`);
+    expect(user.niarimUserId).toBe(NIARIM_USER_ID);
+    expect(user.googleSub).toBe("google-sub");
+    // Coin premium still applies through the session path.
+    expect(user.membershipTier).toBe("premium");
+    // Far from expiry: no extension write.
+    expect(
+      send.mock.calls.some(([c]) => c instanceof UpdateCommand),
+    ).toBe(false);
+  });
+
+  it("extends a session that is near expiry, even if the write fails", async () => {
+    const items = {
+      [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
+        sessionItem(Date.now() + 30 * DAY_MS),
+      [`USER#${NIARIM_USER_ID}|META`]: userItem,
+    };
+    serveItems(items);
+    await authenticate(`Bearer ${SESSION_TOKEN}`);
+    const update = send.mock.calls
+      .map(([c]) => c)
+      .find((c) => c instanceof UpdateCommand);
+    expect(update).toBeDefined();
+    expect(update!.input.ExpressionAttributeValues![":expires"]).toBeGreaterThan(
+      Date.now() + 364 * DAY_MS,
+    );
+
+    send.mockReset();
+    send.mockImplementation(async (command: { input: { Key?: { pk: string; sk: string } } }) => {
+      if (command instanceof UpdateCommand) throw new Error("throttled");
+      const key = command.input.Key!;
+      const item = items[`${key.pk}|${key.sk}` as keyof typeof items];
+      return item ? { Item: item } : {};
+    });
+    await expect(
+      authenticate(`Bearer ${SESSION_TOKEN}`),
+    ).resolves.toMatchObject({ niarimUserId: NIARIM_USER_ID });
+  });
+
+  it("refuses an expired or unknown session", async () => {
+    serveItems({
+      [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
+        sessionItem(Date.now() - 1000),
+      [`USER#${NIARIM_USER_ID}|META`]: userItem,
+    });
+    await expect(authenticate(`Bearer ${SESSION_TOKEN}`)).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+
+    serveItems({});
+    await expect(authenticate(`Bearer ${SESSION_TOKEN}`)).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it("tells the app when the account behind a session was erased", async () => {
+    serveItems({
+      [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
+        sessionItem(Date.now() + 300 * DAY_MS),
+      // No USER item: erased.
+    });
+    await expect(authenticate(`Bearer ${SESSION_TOKEN}`)).rejects.toMatchObject({
+      statusCode: 410,
+      code: "ACCOUNT_ERASED",
+    });
+  });
+
+  it("refuses a malformed session token without touching the table", async () => {
+    serveItems({});
+    await expect(authenticate("Bearer ns1.not-a-user.short")).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("revokes a session idempotently", async () => {
+    serveItems({});
+    await expect(revokeAuthSession(`Bearer ${SESSION_TOKEN}`)).resolves.toEqual({
+      revoked: true,
+    });
+    await expect(revokeAuthSession(`Bearer ${SESSION_TOKEN}`)).resolves.toEqual({
+      revoked: true,
+    });
+    const deletes = send.mock.calls
+      .map(([c]) => c)
+      .filter((c) => c instanceof DeleteCommand);
+    expect(deletes).toHaveLength(2);
+    expect(deletes[0].input.Key).toEqual({
+      pk: `USER#${NIARIM_USER_ID}`,
+      sk: `AUTH_SESSION#${SECRET_HASH}`,
+    });
+    // A Google ID token cannot revoke a session.
+    await expect(revokeAuthSession("Bearer google-id-token")).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+});
