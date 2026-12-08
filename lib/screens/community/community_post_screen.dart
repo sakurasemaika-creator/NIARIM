@@ -610,9 +610,9 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     ).showSnackBar(SnackBar(content: Text(l10n.communityPostPendingDiscarded)));
   }
 
-  /// 投稿する動画を選ぶ。作品一覧に書き出した動画・プロジェクトをここで
-  /// 書き出す・端末のほかの動画から選べる（以前は端末のファイル選択だけで、
-  /// アプリの中にある作品一覧の動画は選べなかった）。
+  /// 投稿する動画を選ぶ。選べるのは作品一覧に書き出した動画だけで、
+  /// まだ書き出していないプロジェクト（共有プロジェクトを含む）はここから
+  /// 作品一覧へ書き出してから選ぶ。端末のほかの動画は選べない。
   Future<void> _pickVideo() async {
     if (_busy || _youtubeVideoId != null) return;
     final choice = await showCommunityPostVideoSheet(context);
@@ -630,13 +630,6 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         );
         if (!mounted || path == null || path.isEmpty) return;
         await _useVideo(path, File(path).uri.pathSegments.last);
-      case DevicePostVideo():
-        final result = await FilePicker.platform.pickFiles(
-          type: FileType.video,
-        );
-        final path = result?.files.single.path;
-        if (!mounted || path == null || path.isEmpty) return;
-        await _useVideo(path, result!.files.single.name);
     }
   }
 

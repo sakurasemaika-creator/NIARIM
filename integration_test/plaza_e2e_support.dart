@@ -5,7 +5,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 
 /// Hosts the app reaches directly (YouTube upload, thumbnails, avatars). The
@@ -262,33 +261,4 @@ class LocalGoogleSignIn extends GoogleSignInPlatform {
 
   @override
   Future<void> disconnect(DisconnectParams params) async => signedIn = false;
-}
-
-/// Returns the one video file the test prepared, whatever the dialog asks.
-class OneFilePicker extends FilePicker {
-  OneFilePicker(this.path);
-
-  final String path;
-
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    @Deprecated('unused') bool allowCompression = false,
-    int compressionQuality = 0,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async => FilePickerResult([
-    PlatformFile(
-      path: path,
-      name: path.split('/').last,
-      size: File(path).lengthSync(),
-    ),
-  ]);
 }

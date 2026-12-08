@@ -6,9 +6,7 @@
 // 読み終える前に投稿を押したときは、読み終えてから送る
 // （community_post_quota_testの最後）。
 import 'dart:async';
-import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,29 +20,7 @@ import 'package:niarim/services/settings_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _VideoPicker extends FilePicker {
-  _VideoPicker(this.file);
-
-  final File file;
-
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    @Deprecated('unused') bool allowCompression = false,
-    int compressionQuality = 0,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async => FilePickerResult([
-    PlatformFile(name: 'film.mp4', path: file.path, size: file.lengthSync()),
-  ]);
-}
+import 'helpers/community_post_exported_video.dart';
 
 class _Account implements GoogleSignInAccount {
   @override
@@ -78,10 +54,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     SharedPreferences.setMockInitialValues({});
-    final directory = Directory.systemTemp.createTempSync('post_orientation_');
-    addTearDown(() => directory.deleteSync(recursive: true));
-    final video = File('${directory.path}/film.mp4')..writeAsBytesSync([0, 1]);
-    FilePicker.platform = _VideoPicker(video);
+    final video = await seedCommunityPostExportedVideo(tester);
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (
       call,
     ) async {
@@ -120,10 +93,12 @@ void main() {
     await tester.ensureVisible(pick);
     await tester.tap(pick.hitTestable());
     await tester.pumpAndSettle();
-    // The sheet offers Works, exporting a project and the device's videos.
-    final device = find.byKey(const Key('communityPostDeviceVideo'));
-    await tester.ensureVisible(device);
-    await tester.tap(device.hitTestable());
+    // The sheet offers Works and exporting a project; the device's other
+    // videos cannot be chosen.
+    expect(find.byKey(const Key('communityPostDeviceVideo')), findsNothing);
+    final exported = communityPostExportedVideo('film.mp4');
+    await tester.ensureVisible(exported);
+    await tester.tap(exported.hitTestable());
     await tester.pumpAndSettle();
   }
 

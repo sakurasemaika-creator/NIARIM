@@ -15468,7 +15468,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityPostVideoHint.
   ///
   /// In ja, this message translates to:
-  /// **'作品一覧に書き出した動画から選べます。動画にしていないプロジェクトはここから書き出せます。'**
+  /// **'作品一覧に書き出した動画から選べます。共有プロジェクトを含む、動画にしていないプロジェクトはここから書き出せます。'**
   String get communityPostVideoHint;
 
   /// No description provided for @communityPostChooseVideoTitle.
@@ -15500,18 +15500,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'書き出した動画は作品一覧にも残ります'**
   String get communityPostExportProjectDesc;
-
-  /// No description provided for @communityPostDeviceVideo.
-  ///
-  /// In ja, this message translates to:
-  /// **'端末のほかの動画から選ぶ'**
-  String get communityPostDeviceVideo;
-
-  /// No description provided for @communityPostDeviceVideoDesc.
-  ///
-  /// In ja, this message translates to:
-  /// **'写真アプリなどに保存した動画から選びます'**
-  String get communityPostDeviceVideoDesc;
 
   /// No description provided for @communityPostChooseProjectTitle.
   ///

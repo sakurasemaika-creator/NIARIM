@@ -15,9 +15,9 @@ import '../../../widgets/scrollable_sheet_body.dart';
 import '../../home/widgets/exported_work_thumbnail_dialog.dart';
 import '../../home/widgets/folder_thumbnail.dart';
 
-/// 作品広場へ投稿する動画をどこから持ってくるか（所有者の指摘、2026-12-04：
-/// 投稿の画面は端末のファイル選択だけで、書き出した作品〔アプリの中の
-/// 作品一覧〕を選べず、プロジェクトしか無い人は投稿の仕方が分からなかった）。
+/// 作品広場へ投稿する動画をどこから持ってくるか。NIARIMの作品広場なので、
+/// 選べるのはNIARIMで書き出した動画だけにする（所有者の決定、
+/// 2026-12-08）。端末のほかの動画は選べない。
 sealed class CommunityPostVideoChoice {
   const CommunityPostVideoChoice();
 }
@@ -36,11 +36,6 @@ final class ExportProjectForPost extends CommunityPostVideoChoice {
   final String projectId;
 }
 
-/// 端末のほかの動画（OSのファイル選択）。
-final class DevicePostVideo extends CommunityPostVideoChoice {
-  const DevicePostVideo();
-}
-
 /// YouTubeに上げられる、作品一覧の書き出した動画の形式（GIF・静止画は
 /// 上げられない）。
 const kCommunityPostVideoExtensions = {'mp4', 'webm', 'avi'};
@@ -49,8 +44,9 @@ bool isCommunityPostVideo(File file) => kCommunityPostVideoExtensions.contains(
   file.path.split('.').last.toLowerCase(),
 );
 
-/// 投稿する動画の選び方のシートを開く。作品一覧の動画（新しい順）、
-/// プロジェクトを動画に書き出す、端末のほかの動画、の順に並べる。
+/// 投稿する動画の選び方のシートを開く。作品一覧の動画（新しい順）と、
+/// プロジェクトを動画に書き出す入口を並べる。書き出し済みが無ければ、
+/// プロジェクト一覧から書き出して作品一覧に入れてから選ぶ流れになる。
 Future<CommunityPostVideoChoice?> showCommunityPostVideoSheet(
   BuildContext context,
 ) async {
@@ -144,13 +140,6 @@ class _PostVideoSheetState extends State<_PostVideoSheet> {
             title: Text(l10n.communityPostExportProject),
             subtitle: Text(l10n.communityPostExportProjectDesc),
             onTap: () => Navigator.pop(context, _chooseProject),
-          ),
-          ListTile(
-            key: const Key('communityPostDeviceVideo'),
-            leading: const _Thumb(child: Icon(Icons.folder_open_outlined)),
-            title: Text(l10n.communityPostDeviceVideo),
-            subtitle: Text(l10n.communityPostDeviceVideoDesc),
-            onTap: () => Navigator.pop(context, const DevicePostVideo()),
           ),
           const SizedBox(height: 8),
         ],
@@ -258,6 +247,11 @@ class _Thumb extends StatelessWidget {
 }
 
 /// 書き出すプロジェクトを選ぶシート（更新の新しい順）。
+///
+/// [ProjectService.projects] は通常プロジェクトと共有インポートの両方を
+/// 含む。共有プロジェクトは編集してもホームのプロジェクトタブへは移らず
+/// 「共有」タブに残るため、ここで明示的に含め、行にも「共有」と出す。
+/// これで個人製作でも共同制作でも、作品一覧へ書き出してから投稿できる。
 class _ProjectSheet extends StatelessWidget {
   const _ProjectSheet();
 
@@ -306,6 +300,7 @@ class _ProjectTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final thumbnail = project.thumbnailPath;
     const placeholder = Icon(Icons.movie_outlined);
     return ListTile(
@@ -321,7 +316,11 @@ class _ProjectTile extends StatelessWidget {
               ),
       ),
       title: Text(project.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(_when(context, project.updatedAt)),
+      subtitle: Text(
+        project.isSharedImport
+            ? '${l10n.homeTabShared} · ${_when(context, project.updatedAt)}'
+            : _when(context, project.updatedAt),
+      ),
       onTap: () => Navigator.pop(context, project.id),
     );
   }

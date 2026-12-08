@@ -12,16 +12,17 @@
 //     --dart-define=NIARIM_PLAZA_E2E_DIR=<the directory serve.ts wrote>
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:niarim/engine/export_engine.dart';
 import 'package:niarim/main.dart' as app;
 import 'package:niarim/screens/community/community_work_detail_screen.dart';
 import 'package:niarim/screens/community/community_work_settings_screen.dart';
 import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
+import 'package:niarim/services/export_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test/helpers/first_use_tooltips.dart';
@@ -56,7 +57,12 @@ void main() {
       });
       final video = File('$_directory/e2e-walk-cycle.mp4')
         ..writeAsBytesSync(List<int>.generate(300 * 1024, (i) => i % 251));
-      FilePicker.platform = OneFilePicker(video.path);
+      // 投稿動画は作品一覧に書き出した動画だけ選べる。fixtureを作品一覧
+      // （アプリ管理下のexports）へ置いて、そこから選ぶ流れで投稿する。
+      final exports = await ExportEngine.exportsDir();
+      await video.copy('${exports.path}/e2e-walk-cycle.mp4');
+      ExportStorage.invalidate();
+      await ExportEngine.listExportedFileMetadata();
       // The Linux desktop has no WebView for the YouTube IFrame player.
       CommunityYoutubePlayer.debugPlayerBuilder = (context, id, playing) =>
           ColoredBox(
@@ -130,15 +136,25 @@ void main() {
 
       // ---- The post form.
       await _tap(tester, find.byIcon(Icons.video_file_outlined).first);
-      // The sheet offers exported videos, exporting a project, or a file on
-      // the device; nothing is exported yet, so the file picker is used.
+      // The sheet offers exported videos in Works or exporting a project;
+      // the device's other videos cannot be chosen.
       await _waitFor(tester, find.byKey(const Key('communityPostVideoSheet')));
       expect(
         find.byKey(const Key('communityPostNoExportedVideos')),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(find.byKey(const Key('communityPostDeviceVideo')), findsNothing);
       await shots.take('04b-post-video-sheet');
-      await _tap(tester, find.byKey(const Key('communityPostDeviceVideo')));
+      await _tap(
+        tester,
+        find.byWidgetPredicate(
+          (widget) =>
+              widget.key is ValueKey<String> &&
+              (widget.key! as ValueKey<String>).value.endsWith(
+                '/e2e-walk-cycle.mp4',
+              ),
+        ),
+      );
       await _settle(tester);
       await tester.enterText(
         find.byKey(const Key('communityPostTitle')),

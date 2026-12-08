@@ -8623,7 +8623,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityPostVideoHint =>
-      '작품 목록에 내보낸 동영상에서 고를 수 있습니다. 아직 동영상으로 만들지 않은 프로젝트는 여기에서 내보낼 수 있습니다.';
+      '작품 목록에 내보낸 동영상에서 고를 수 있습니다. 공유 프로젝트를 포함해 아직 동영상으로 만들지 않은 프로젝트는 여기에서 내보낼 수 있습니다.';
 
   @override
   String get communityPostChooseVideoTitle => '게시할 동영상 고르기';
@@ -8640,12 +8640,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityPostExportProjectDesc => '내보낸 동영상은 작품 목록에도 남습니다';
-
-  @override
-  String get communityPostDeviceVideo => '기기의 다른 동영상에서 고르기';
-
-  @override
-  String get communityPostDeviceVideoDesc => '사진 앱 등에 저장한 동영상에서 고릅니다';
 
   @override
   String get communityPostChooseProjectTitle => '내보낼 프로젝트 고르기';

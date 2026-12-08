@@ -1,7 +1,7 @@
-// 作品広場へ投稿する動画は、作品一覧に書き出した動画から選べ、動画に
-// していないプロジェクトは投稿の画面から書き出せる（所有者の指摘、
-// 2026-12-04：投稿の画面は端末のファイル選択だけで、アプリの中の作品一覧の
-// 動画を選べず、プロジェクトしか無い人は投稿の仕方が分からなかった）。
+// 作品広場へ投稿する動画は、作品一覧に書き出した動画だけから選べる
+// （所有者の決定、2026-12-08：NIARIMの作品広場なので、NIARIMで書き出した
+// 動画以外は選べない）。動画にしていないプロジェクトは、共有プロジェクトを
+// 含め、投稿の画面から作品一覧へ書き出してから選ぶ。
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,7 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/export_engine.dart';
+import 'package:niarim/engine/niapro_serializer.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/models/project.dart';
 import 'package:niarim/screens/community/community_post_screen.dart';
 import 'package:niarim/screens/export/export_screen.dart';
 import 'package:niarim/screens/export/widgets/export_complete_dialog.dart';
@@ -118,7 +120,8 @@ void main() {
       findsNothing,
     );
     expect(find.byKey(const Key('communityPostExportProject')), findsOneWidget);
-    expect(find.byKey(const Key('communityPostDeviceVideo')), findsOneWidget);
+    // NIARIMの作品広場なので、端末のほかの動画は選べない。
+    expect(find.byKey(const Key('communityPostDeviceVideo')), findsNothing);
 
     await tester.tap(row('film_a.mp4'));
     await tester.pumpAndSettle();
@@ -155,6 +158,26 @@ void main() {
         exportHeight: 180,
       ),
     );
+    // 共有プロジェクトは編集してもホームのプロジェクトタブへ移らず
+    // 「共有」タブに残る。投稿画面から書き出せることを固定する。
+    await tester.runAsync(
+      () => projects.importSharedProject(
+        NiaproData(
+          project: Project(
+            id: 'shared-source',
+            name: '共有の短編',
+            fps: 12,
+            durationSeconds: 2,
+            backgroundColor: 0xFFFFFFFF,
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+            totalWorkSeconds: 0,
+          ),
+          scenes: const [],
+          tileData: const {},
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await openSheet(tester);
     expect(
@@ -168,12 +191,18 @@ void main() {
     expect(find.byKey(const Key('communityPostProjectSheet')), findsOneWidget);
     expect(find.text(l10n.communityPostChooseProjectTitle), findsOneWidget);
     expect(find.text('夏の短編'), findsOneWidget);
+    expect(find.text('共有の短編'), findsOneWidget);
+    expect(find.textContaining(l10n.homeTabShared), findsOneWidget);
 
-    await tester.tap(find.text('夏の短編'));
+    await tester.tap(find.text('共有の短編'));
     await tester.pumpAndSettle();
     // The export screen opens for posting: no GIF, and it says why.
     final export = tester.widget<ExportScreen>(find.byType(ExportScreen));
     expect(export.forPost, isTrue);
+    expect(
+      export.projectId,
+      projects.projects.singleWhere((p) => p.isSharedImport).id,
+    );
     expect(find.text(l10n.exportFormatGif), findsNothing);
     expect(find.text(l10n.exportForPostNote), findsOneWidget);
     expect(find.text(l10n.exportFormatMp4), findsOneWidget);

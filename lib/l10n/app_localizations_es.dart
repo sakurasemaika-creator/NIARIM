@@ -9106,7 +9106,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityPostVideoHint =>
-      'Elige un vídeo que hayas exportado a Obras. Si un proyecto aún no es un vídeo, puedes exportarlo desde aquí.';
+      'Elige un vídeo que hayas exportado a Obras. Si un proyecto aún no es un vídeo, incluidos los proyectos compartidos, puedes exportarlo desde aquí.';
 
   @override
   String get communityPostChooseVideoTitle =>
@@ -9125,13 +9125,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get communityPostExportProjectDesc =>
       'El vídeo exportado también queda en Obras';
-
-  @override
-  String get communityPostDeviceVideo => 'Elegir otro vídeo del dispositivo';
-
-  @override
-  String get communityPostDeviceVideoDesc =>
-      'Elige entre los vídeos guardados en la app de fotos u otro lugar';
 
   @override
   String get communityPostChooseProjectTitle =>

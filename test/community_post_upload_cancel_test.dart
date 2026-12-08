@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -19,31 +18,8 @@ import 'package:niarim/services/youtube_upload_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/community_post_exported_video.dart';
 import 'helpers/pump_real_async.dart';
-
-class _VideoPicker extends FilePicker {
-  _VideoPicker(this.file);
-
-  final File file;
-
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    @Deprecated('unused') bool allowCompression = false,
-    int compressionQuality = 0,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async => FilePickerResult([
-    PlatformFile(name: 'test.mp4', path: file.path, size: file.lengthSync()),
-  ]);
-}
 
 class _Account implements GoogleSignInAccount {
   @override
@@ -173,7 +149,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
         SharedPreferences.setMockInitialValues({});
-        FilePicker.platform = _VideoPicker(_sampleVideo());
+        await seedCommunityPostExportedVideo(tester, name: 'test.mp4');
 
         final registrations = <Map<String, dynamic>>[];
         final reservationsGivenBack = <String>[];
@@ -298,10 +274,10 @@ void main() {
 
         final submit = find.byKey(const Key('communityPostSubmitButton'));
         await tapVisible(find.text(l10n.communityPostPickVideo));
-        // The sheet of video sources slides up; the device's videos are
-        // last.
+        // The sheet of video sources slides up; pick the exported video
+        // in Works.
         await tester.pump(const Duration(milliseconds: 500));
-        await tapVisible(find.byKey(const Key('communityPostDeviceVideo')));
+        await tapVisible(communityPostExportedVideo('test.mp4'));
         Finder answer(String group, bool yes) => find.descendant(
           of: find.byKey(Key(group)),
           matching: find.widgetWithText(

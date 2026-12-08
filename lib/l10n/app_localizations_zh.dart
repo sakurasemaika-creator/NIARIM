@@ -8481,7 +8481,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPostPickVideo => '选择视频';
 
   @override
-  String get communityPostVideoHint => '可以从导出到作品列表的视频中选择。尚未导出为视频的项目可以在这里导出。';
+  String get communityPostVideoHint =>
+      '可以从导出到作品列表的视频中选择。尚未导出为视频的项目（包括共享项目）可以在这里导出。';
 
   @override
   String get communityPostChooseVideoTitle => '选择要发布的视频';
@@ -8498,12 +8499,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityPostExportProjectDesc => '导出的视频也会保留在作品列表中';
-
-  @override
-  String get communityPostDeviceVideo => '从设备中的其他视频选择';
-
-  @override
-  String get communityPostDeviceVideoDesc => '从保存在相册等位置的视频中选择';
 
   @override
   String get communityPostChooseProjectTitle => '选择要导出的项目';
@@ -21017,7 +21012,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityPostPickVideo => '選擇影片';
 
   @override
-  String get communityPostVideoHint => '可以從匯出到作品列表的影片中選擇。尚未匯出為影片的專案可以在這裡匯出。';
+  String get communityPostVideoHint =>
+      '可以從匯出到作品列表的影片中選擇。尚未匯出為影片的專案（包括共享專案）可以在這裡匯出。';
 
   @override
   String get communityPostChooseVideoTitle => '選擇要發佈的影片';
@@ -21034,12 +21030,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityPostExportProjectDesc => '匯出的影片也會保留在作品列表中';
-
-  @override
-  String get communityPostDeviceVideo => '從裝置中的其他影片選擇';
-
-  @override
-  String get communityPostDeviceVideoDesc => '從儲存在相簿等位置的影片中選擇';
 
   @override
   String get communityPostChooseProjectTitle => '選擇要匯出的專案';

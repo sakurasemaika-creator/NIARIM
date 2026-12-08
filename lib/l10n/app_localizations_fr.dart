@@ -9111,7 +9111,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityPostVideoHint =>
-      'Choisissez une vidéo exportée dans Œuvres. Un projet qui n’est pas encore une vidéo peut être exporté d’ici.';
+      'Choisissez une vidéo exportée dans Œuvres. Un projet qui n’est pas encore une vidéo, y compris un projet partagé, peut être exporté d’ici.';
 
   @override
   String get communityPostChooseVideoTitle => 'Choisir la vidéo à publier';
@@ -9129,14 +9129,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get communityPostExportProjectDesc =>
       'La vidéo exportée reste aussi dans Œuvres';
-
-  @override
-  String get communityPostDeviceVideo =>
-      'Choisir une autre vidéo de l’appareil';
-
-  @override
-  String get communityPostDeviceVideoDesc =>
-      'Choisissez parmi les vidéos enregistrées dans l’app Photos ou ailleurs';
 
   @override
   String get communityPostChooseProjectTitle => 'Choisir le projet à exporter';

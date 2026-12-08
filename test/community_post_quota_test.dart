@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +22,7 @@ import 'package:niarim/widgets/legal_consent.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/community_post_exported_video.dart';
 import 'helpers/pump_real_async.dart';
 
 /// The day's post limit used to be checked only by POST /works, after the
@@ -41,30 +40,6 @@ import 'helpers/pump_real_async.dart';
 /// でしたっけ？これに合わせて欲しいです。」), so the refusal says when, in
 /// this device's time: the server's `resetsAt`, or the next Pacific midnight
 /// from a server that does not say.
-class _VideoPicker extends FilePicker {
-  _VideoPicker(this.file);
-
-  final File file;
-
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    @Deprecated('unused') bool allowCompression = false,
-    int compressionQuality = 0,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async => FilePickerResult([
-    PlatformFile(name: 'film.mp4', path: file.path, size: file.lengthSync()),
-  ]);
-}
-
 class _Account implements GoogleSignInAccount {
   @override
   String get id => 'poster';
@@ -230,17 +205,14 @@ Future<void> _post(
   WidgetTester tester, {
   Future<void> Function()? beforeSubmit,
 }) async {
-  final directory = Directory.systemTemp.createTempSync('post_quota_');
-  addTearDown(() => directory.deleteSync(recursive: true));
-  final file = File('${directory.path}/film.mp4')..writeAsBytesSync([0, 1]);
-  FilePicker.platform = _VideoPicker(file);
+  await seedCommunityPostExportedVideo(tester);
   for (final field in ['communityPostTitle', 'communityPostYoutubeTitle']) {
     await tester.enterText(find.byKey(Key(field)), 'My film');
   }
   await _tapVisible(tester, find.text(_l10n.communityPostPickVideo));
-  // The sheet of video sources slides up; the device's videos are last.
+  // The sheet of video sources slides up; pick the exported video in Works.
   await tester.pump(const Duration(milliseconds: 500));
-  await _tapVisible(tester, find.byKey(const Key('communityPostDeviceVideo')));
+  await _tapVisible(tester, communityPostExportedVideo('film.mp4'));
   for (final group in [
     'communityYoutubeSyntheticMedia',
     'communityYoutubeMadeForKids',

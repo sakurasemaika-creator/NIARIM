@@ -8580,7 +8580,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityPostVideoHint =>
-      '作品一覧に書き出した動画から選べます。動画にしていないプロジェクトはここから書き出せます。';
+      '作品一覧に書き出した動画から選べます。共有プロジェクトを含む、動画にしていないプロジェクトはここから書き出せます。';
 
   @override
   String get communityPostChooseVideoTitle => '投稿する動画を選ぶ';
@@ -8597,12 +8597,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityPostExportProjectDesc => '書き出した動画は作品一覧にも残ります';
-
-  @override
-  String get communityPostDeviceVideo => '端末のほかの動画から選ぶ';
-
-  @override
-  String get communityPostDeviceVideoDesc => '写真アプリなどに保存した動画から選びます';
 
   @override
   String get communityPostChooseProjectTitle => '書き出すプロジェクトを選ぶ';

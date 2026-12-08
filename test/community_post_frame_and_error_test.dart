@@ -10,7 +10,6 @@
 //   ように見えた）。
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,31 +23,8 @@ import 'package:niarim/widgets/icon_notice.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/community_post_exported_video.dart';
 import 'helpers/project_storage.dart';
-
-class _VideoPicker extends FilePicker {
-  _VideoPicker(this.file);
-
-  final File file;
-
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    @Deprecated('unused') bool allowCompression = false,
-    int compressionQuality = 0,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async => FilePickerResult([
-    PlatformFile(name: 'film.mp4', path: file.path, size: file.lengthSync()),
-  ]);
-}
 
 class _Account implements GoogleSignInAccount {
   @override
@@ -120,8 +96,7 @@ void main() {
       'uses that frame', (tester) async {
     final directory = Directory.systemTemp.createTempSync('post_frame_');
     addTearDown(() => directory.deleteSync(recursive: true));
-    final video = File('${directory.path}/film.mp4')..writeAsBytesSync([0, 1]);
-    FilePicker.platform = _VideoPicker(video);
+    await seedCommunityPostExportedVideo(tester);
     final asked = <int>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (
       call,
@@ -150,7 +125,7 @@ void main() {
 
     await open(tester);
     await tapVisible(tester, find.byKey(const Key('communityPostPickVideo')));
-    await tapVisible(tester, find.byKey(const Key('communityPostDeviceVideo')));
+    await tapVisible(tester, communityPostExportedVideo('film.mp4'));
     await tapVisible(
       tester,
       find.byKey(const Key('communityPostChooseVideoFrame')),
