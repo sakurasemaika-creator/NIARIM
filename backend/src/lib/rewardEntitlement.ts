@@ -1,5 +1,5 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, Keys, tableName } from "./dynamo";
+import { Keys } from "./dynamo";
+import { batchGetItems, itemKey } from "./batchGetItems";
 import type { MembershipTier } from "./types";
 
 /**
@@ -53,20 +53,10 @@ export async function resolvePostMembershipTier(
     "communityPostQuota",
     "fullPremium",
   ];
-  const records = await Promise.all(
-    targets.map(async (target) => {
-      const response = await ddb.send(
-        new GetCommand({
-          TableName: tableName(),
-          Key: Keys.rewardEntitlement(niarimUserId, target),
-          ConsistentRead: true,
-        }),
-      );
-      return { target, record: response.Item };
-    }),
-  );
-  return records.some(({ target, record }) =>
-    isActiveRewardEntitlement(record, target, now)
+  const keys = targets.map((target) => Keys.rewardEntitlement(niarimUserId, target));
+  const records = await batchGetItems(keys, { consistentRead: true });
+  return targets.some((target, index) =>
+    isActiveRewardEntitlement(records.get(itemKey(keys[index])), target, now)
   )
     ? "premium"
     : "free";
