@@ -93,7 +93,10 @@ void main() {
     // pump では「閉じる」が切り抜かれて当たらない。入りきるまで進める。
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('閉じる'));
-    await settleIo(tester, 2);
+    // 「閉じる」で知らせは 400ms かけて薄くなってから木から外れる。
+    // 200ms しか進めないと、薄くなっている途中の知らせがまだ見つかる。
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
     expect(find.text(hint), findsNothing);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 400)),

@@ -286,20 +286,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('F1'), findsNothing);
     expect(find.text(l10n.layerKeyframeDeletedNotice(1)), findsOneWidget);
-    expect(
-      find.widgetWithText(SnackBarAction, l10n.commonUndo),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(TextButton, l10n.commonUndo), findsOneWidget);
     expect(
       modelKeyframes(handle.service, handle.projectId, handle.sceneId).length,
       1,
     );
 
-    // SnackBar は出始め（250ms）に高さ 0 から広がるため、開いた直後の
-    // pumpAndSettle では「元に戻す」が切り抜かれて当たらないことがある。
-    // 入りきるまで進めてから押す。
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.widgetWithText(SnackBarAction, l10n.commonUndo));
+    // 知らせはシートの中の帯（SnackBar ではない）ので、そのまま押せる。
+    await tester.tap(find.widgetWithText(TextButton, l10n.commonUndo));
     await tester.pumpAndSettle();
     expect(find.text('F1'), findsOneWidget);
     expect(
@@ -348,11 +342,8 @@ void main() {
       isEmpty,
     );
 
-    // SnackBar は出始め（250ms）に高さ 0 から広がるため、開いた直後の
-    // pumpAndSettle では「元に戻す」が切り抜かれて当たらないことがある。
-    // 入りきるまで進めてから押す。
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.widgetWithText(SnackBarAction, l10n.commonUndo));
+    // 知らせはシートの中の帯（SnackBar ではない）ので、そのまま押せる。
+    await tester.tap(find.widgetWithText(TextButton, l10n.commonUndo));
     await tester.pumpAndSettle();
     expect(find.text('F1'), findsOneWidget);
     expect(

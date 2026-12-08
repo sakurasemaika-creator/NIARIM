@@ -144,8 +144,12 @@ void main() {
     await pen.up();
     await settle(tester);
 
-    // 選択ツールへ切り替え、全選択する。
-    await tester.tap(find.byIcon(Icons.highlight_alt).first);
+    // 選択ツールへ切り替え、全選択する。狭い画面ではツールバーが横に
+    // 送れるため、見える所へ送ってから、触れるものを押す（先頭のものは
+    // 隠れた方のツールバーのもので、当たらない）。
+    await tester.ensureVisible(find.byIcon(Icons.highlight_alt).first);
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.highlight_alt).hitTestable().first);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byIcon(Icons.select_all).hitTestable());
     await settle(tester);

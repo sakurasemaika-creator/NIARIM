@@ -113,9 +113,12 @@ void main() {
     await tester.pump();
     expect(find.text('テキスト入力'), findsOneWidget);
     expect(find.text('あいう'), findsOneWidget);
-    // 「キャンセル」では閉じる。
+    // 「キャンセル」では閉じる。閉じる動き（150ms）が終わってから木から
+    // 外れるまで進める（200ms だけだと、閉じきった直後の1フレームが
+    // まだで、題が見つかってしまう）。
     await tester.tap(find.text('キャンセル'));
-    await settleIo(tester, 2);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
     expect(find.text('テキスト入力'), findsNothing);
     expect(tester.takeException(), isNull);
   });

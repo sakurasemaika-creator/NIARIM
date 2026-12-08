@@ -183,8 +183,10 @@ void main() {
     expect(service.layersOf(id, sceneId, 0).length, before);
 
     // 下スワイプで貼り付け：知らせが出て、層が1つ増える。
+    // 前の知らせ（コピー）は新しい知らせへ 300ms かけて入れ替わるため、
+    // 300ms しか進めないと貼り付けの知らせはまだ木に入っていない。
     await twoFingerSwipe(tester, center, 60);
-    await settleIo(tester, 3);
+    await settleIo(tester, 6);
     expect(find.text(l10n.layerPastedNotice), findsOneWidget);
     expect(service.layersOf(id, sceneId, 0).length, before + 1);
     expect(tester.takeException(), isNull);
@@ -237,11 +239,12 @@ void main() {
     expect(service.layersOf(opened.id, opened.sceneId, 0).length, before);
 
     // その後の上スワイプ（コピー）・下スワイプ（貼り付け）はこれまでどおり。
+    // どちらも前の知らせからの入れ替え（300ms）なので、長めに進める。
     await twoFingerSwipe(tester, center, -60);
-    await settleIo(tester, 3);
+    await settleIo(tester, 6);
     expect(find.text(l10n.layerCopiedNotice), findsOneWidget);
     await twoFingerSwipe(tester, center, 60);
-    await settleIo(tester, 3);
+    await settleIo(tester, 6);
     expect(find.text(l10n.layerPastedNotice), findsOneWidget);
     expect(service.layersOf(opened.id, opened.sceneId, 0).length, before + 1);
     expect(tester.takeException(), isNull);

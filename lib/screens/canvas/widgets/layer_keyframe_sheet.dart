@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -213,6 +214,29 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
   late List<LayerKeyframe> _keyframes = [...widget.initialKeyframes];
   final _engine = LayerKeyframeEngine();
 
+  /// 削除の知らせ（シートの中に置く、取り消し付きの帯）。モーダルシートの
+  /// 上から出す SnackBar は、シートの下の Scaffold に描かれてシートに
+  /// 隠れ、「元に戻す」が押せなかった（シートが知らせを覆う）。そのため
+  /// 知らせはシートの中に置き、4秒で消える。
+  LayerKeyframe? _deletedKeyframe;
+  VoidCallback? _deletedUndo;
+  Timer? _deletedNoticeTimer;
+
+  @override
+  void dispose() {
+    _deletedNoticeTimer?.cancel();
+    super.dispose();
+  }
+
+  void _undoDelete() {
+    final undo = _deletedUndo;
+    _deletedNoticeTimer?.cancel();
+    _deletedNoticeTimer = null;
+    _deletedUndo = null;
+    _deletedKeyframe = null;
+    undo?.call();
+  }
+
   void _persist() {
     _keyframes.sort((a, b) => a.frameIndex.compareTo(b.frameIndex));
     widget.onChanged(_keyframes);
@@ -321,37 +345,40 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
         afterPoint != null &&
         afterPoint.count == beforePoint.count + 1;
     if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.layerKeyframeDeletedNotice(kf.frameIndex + 1)),
-        action: undoManager == null
-            ? null
-            : SnackBarAction(
-                label: l10n.commonUndo,
-                onPressed: () {
-                  final current = undoManager.historyPointFor(widget.projectId);
-                  final stillOnTop =
-                      pushed &&
-                      current.newest == afterPoint.newest &&
-                      current.count == afterPoint.count;
-                  if (stillOnTop) {
-                    undoManager.undo(projectId: widget.projectId);
-                  }
-                  if (!mounted) return;
-                  setState(() {
-                    _keyframes = [..._keyframes, kf]
-                      ..sort((a, b) => a.frameIndex.compareTo(b.frameIndex));
-                  });
-                  if (!stillOnTop) {
-                    // 削除の後に別のタイムライン編集が入っていた場合：
-                    // 全体の Undo は呼ばず、一覧へ戻した内容をそのまま保存する。
-                    _persist();
-                  }
-                },
-              ),
-      ),
-    );
+    // 知らせはシートの中の帯で出す（上の _deletedKeyframe 参照）。
+    // SnackBar にするとシートに隠れて「元に戻す」が押せない。
+    _deletedNoticeTimer?.cancel();
+    _deletedKeyframe = kf;
+    _deletedUndo = undoManager == null
+        ? null
+        : () {
+            final current = undoManager.historyPointFor(widget.projectId);
+            final stillOnTop =
+                pushed &&
+                current.newest == afterPoint.newest &&
+                current.count == afterPoint.count;
+            if (stillOnTop) {
+              undoManager.undo(projectId: widget.projectId);
+            }
+            if (!mounted) return;
+            setState(() {
+              _keyframes = [..._keyframes, kf]
+                ..sort((a, b) => a.frameIndex.compareTo(b.frameIndex));
+            });
+            if (!stillOnTop) {
+              // 削除の後に別のタイムライン編集が入っていた場合：
+              // 全体の Undo は呼ばず、一覧へ戻した内容をそのまま保存する。
+              _persist();
+            }
+          };
+    _deletedNoticeTimer = Timer(const Duration(seconds: 4), () {
+      if (!mounted) return;
+      setState(() {
+        _deletedKeyframe = null;
+        _deletedUndo = null;
+      });
+    });
+    setState(() {});
   }
 
   @override
@@ -447,6 +474,38 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
                     },
                   ),
           ),
+          // 削除の知らせと取り消し（シートの中の帯。SnackBar はシートに
+          // 隠れて「元に戻す」が押せないためここに置く）。
+          if (_deletedKeyframe != null)
+            Container(
+              width: double.infinity,
+              color: Theme.of(context).colorScheme.inverseSurface,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.layerKeyframeDeletedNotice(
+                        _deletedKeyframe!.frameIndex + 1,
+                      ),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onInverseSurface,
+                      ),
+                    ),
+                  ),
+                  if (_deletedUndo != null)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.inversePrimary,
+                      ),
+                      onPressed: _undoDelete,
+                      child: Text(l10n.commonUndo),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );

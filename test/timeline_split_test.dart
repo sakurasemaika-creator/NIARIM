@@ -579,9 +579,21 @@ void main() {
       expect(line.center.dx, lessThan(clipA.right));
 
       // Tapping a clip chooses it: only it is cut, the other is faded.
+      // クリップの中心は、最後尾の行の右上にある「行を追加」の＋ボタン
+      // （32×32、行の上に重なる）に当たることがある。中心を押すと＋が
+      // 開いてクリップが選ばれないので、見えている範囲の左寄りを押す。
       final clipB = find.byKey(const ValueKey('timelineClip-b'));
       await tester.ensureVisible(clipB);
-      await tester.tap(clipB);
+      final clipBRect = tester.getRect(clipB);
+      final clipBVisible = clipBRect.intersect(
+        Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio,
+      );
+      await tester.tapAt(
+        Offset(
+          clipBVisible.left + clipBVisible.width * 0.25,
+          clipBVisible.center.dy,
+        ),
+      );
       await pumpRealAsync(tester, const Duration(milliseconds: 200));
       expect(
         shown('timelineSplitResult'),

@@ -273,7 +273,11 @@ void main() {
     List<EffectFilterInstance> effects() =>
         projects.effectFiltersOf(project.id, sceneId);
 
-    await tester.tap(find.byTooltip(l10n.timelineEffectFilterLabel).first);
+    // 同じ tooltip のボタンは PC 用のツールバーにもあり、先頭のものは
+    // 隠れた方（当たらない）。触れるものを押す。
+    await tester.tap(
+      find.byTooltip(l10n.timelineEffectFilterLabel).hitTestable().first,
+    );
     await settle(rounds: 3);
 
     Future<void> add(String name) async {
