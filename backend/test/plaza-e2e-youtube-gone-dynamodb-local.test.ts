@@ -113,10 +113,10 @@ describe.skipIf(!endpoint)("works whose YouTube video was deleted (local stack)"
     expect((await plaza.call("GET", `/works/${ids.deleted}/metadata`)).status).toBe(404);
     // A bookmark of it stays in its place without anything of the work, as
     // for an erased account's work, and can be taken off.
-    expect((await fan.get(`/users/${fan.id}/bookmarks`)).json.works).toContainEqual(
+    expect((await fan.get("/me/bookmarks")).json.works).toContainEqual(
       expect.objectContaining({ workId: ids.deleted, isUnavailable: true, title: "" }));
     expect((await fan.post(`/works/${ids.deleted}/bookmark`)).json).toMatchObject({ bookmarked: false });
-    expect((await fan.get(`/users/${fan.id}/bookmarks`)).json.works).toEqual([]);
+    expect((await fan.get("/me/bookmarks")).json.works).toEqual([]);
     // The private video and the one oEmbed did not answer for stay hidden;
     // the latter got its first stamp now that oEmbed answers.
     expect((await work(ids.private))).toMatchObject({ itemType: "WORK", gsi6pk: "YOUTUBE_HIDDEN" });
