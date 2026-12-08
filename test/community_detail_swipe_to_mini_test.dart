@@ -59,36 +59,25 @@ void main() {
   }
 
   testWidgets(
-    'swiping the landscape preview down hands it to the mini player',
+    'dragging the detail video scrolls the page instead of pinning the preview',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final service = CommunityService();
       final work = service.works.firstWhere((w) => !w.isShort);
-      final preview = await openDetail(tester, service, work);
-      final area = find.byKey(const Key('communityDetailSwipeToMini'));
-      expect(area, findsOneWidget);
-
-      // Upward and short drags leave the detail open.
-      await tester.drag(area, const Offset(0, -160));
+      await openDetail(tester, service, work);
+      final player = find.byKey(const Key('communityDetailPlayer'));
+      expect(player, findsOneWidget);
+      final before = tester.getTopLeft(player);
+      await tester.drag(player, const Offset(0, -260));
       await tester.pumpAndSettle();
-      await tester.drag(area, const Offset(0, 30));
-      await tester.pumpAndSettle();
-      expect(preview.work, isNull);
+      final after = tester.getTopLeft(player);
+      expect(after.dy, lessThan(before.dy));
       expect(find.byType(CommunityWorkDetailScreen), findsOneWidget);
-
-      await tester.drag(area, const Offset(0, 160));
-      await tester.pumpAndSettle();
-      expect(preview.work?.id, work.id);
-      // No player answered (a test surface), so it starts at the beginning
-      // and plays, as a mini player opened from the list does.
-      expect(preview.startSeconds, isNull);
-      expect(preview.startPlaying, isTrue);
-      expect(find.byType(CommunityWorkDetailScreen), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('a portrait work has no swipe to the mini player', (
+  testWidgets('a portrait work has no page scroll from the video', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
