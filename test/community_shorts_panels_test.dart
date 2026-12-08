@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/screens/community/community_author_works_screen.dart';
 import 'package:niarim/screens/community/widgets/community_shorts_viewer.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/premium_service.dart';
@@ -92,6 +93,59 @@ void main() {
     await press('communityShortsFollow');
     expect(service.isFavoriteAuthor(work.authorId), isFalse);
     expect(comments, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  // 下部2行目は投稿者アイコンからフォローボタンのすぐ手前までが1つの
+  // ボタンで、文字の無い所を押しても投稿者ページへ飛ぶ
+  // （所有者の指定、2026-12-08）。
+  testWidgets('author row tap area reaches just before the follow button', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final service = CommunityService();
+    final settings = SettingsService();
+    final work = service.works.firstWhere((w) => !service.isOwnWork(w));
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CommunityService>.value(value: service),
+          ChangeNotifierProvider<SettingsService>.value(value: settings),
+          ChangeNotifierProvider<PremiumService>(
+            create: (_) => PremiumService(),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CommunityShortsScreen(
+            works: [work],
+            bookmarkedIds: const <String>{},
+            onToggleBookmark: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final author = find.byKey(const Key('communityShortsAuthor'));
+    final follow = find.byKey(const Key('communityShortsFollow'));
+    expect(author, findsOneWidget);
+    expect(follow, findsOneWidget);
+    final authorRect = tester.getRect(author);
+    final followRect = tester.getRect(follow);
+    expect(authorRect.left, 12);
+    expect(authorRect.height, 36);
+    expect(authorRect.right, followRect.left - 8);
+
+    await tester.tapAt(Offset(authorRect.right - 2, authorRect.center.dy));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommunityAuthorWorksScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

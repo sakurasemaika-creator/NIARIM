@@ -964,37 +964,43 @@ class _ShortsCaption extends StatelessWidget {
             ),
           ),
         ),
-        InkWell(
-          onTap: () => _openAuthorWorks(context, work),
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    work.authorName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: localizedHeadingStyle(
-                      context,
-                      TextStyle(
-                        color: AccentTextTheme.of(context),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+        // 投稿者名の行は、文字の上だけでなく行の右端まで押せる
+        // （所有者の指定、2026-12-08）。見た目は変えない。
+        SizedBox(
+          width: double.infinity,
+          child: InkWell(
+            onTap: () => _openAuthorWorks(context, work),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: Text(
+                      work.authorName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: localizedHeadingStyle(
+                        context,
+                        TextStyle(
+                          color: AccentTextTheme.of(context),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Text(
-                  '  ·  ${DateFormat.yMd(l10n.localeName).format(work.postedAt.toLocal())}',
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12,
+                  Text(
+                    '  ·  ${DateFormat.yMd(l10n.localeName).format(work.postedAt.toLocal())}',
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -1113,8 +1119,10 @@ enum _ShortsActionsLayout {
 /// （タイトル／アイコン・投稿者名・フォロー／左端に終了の左矢印、右にブックマーク・
 /// リポスト・コメント・概要欄・再生が終わったときの動き・その他）で、
 /// 何本目かは下部の一番右上（タイトル行の右端）に置き、フォローは2行目の
-/// 右端に右揃えにする（所有者の指定、2026-12-08）。タイトルと投稿者名は
-/// 横幅に収まらなければ1行で切り捨てて三点リーダで省略する。横向き・PCでは
+/// 右端に右揃えにする（所有者の指定、2026-12-08）。投稿者アイコンから
+/// フォローボタンのすぐ手前までは投稿者ページへ飛ぶ1つのボタンにする。
+/// タイトルと投稿者名は横幅に収まらなければ1行で切り捨てて三点リーダで
+/// 省略する。横向き・PCでは
 /// 動画の右の列に、一番上に閉じる、一番下にいま何本目か、その間を下に寄せて
 /// 並べる。フォロー・ブックマーク・リポストはもう一度押すと外れ、
 /// コメント・概要欄はもう一度押すと閉じる。入らない大きさでは印を同じ割合で
@@ -1373,23 +1381,59 @@ class _ShortsActions extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               children: [
-                authorItem,
+                // 投稿者アイコンからフォローボタンのすぐ手前まで（自分の
+                // 作品では行の右端まで）を、投稿者ページへ飛ぶ1つのボタンに
+                // する（所有者の指定、2026-12-08）。見た目は変えない。
                 Expanded(
-                  child: InkWell(
-                    onTap: () => _openAuthorWorks(context, work),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Text(
-                        work.authorName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: localizedHeadingStyle(
-                          context,
-                          TextStyle(
-                            color: accent,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                  child: Tooltip(
+                    message: work.authorName,
+                    child: Semantics(
+                      button: true,
+                      label: work.authorName,
+                      child: InkWell(
+                        key: const Key('communityShortsAuthor'),
+                        onTap: () => _openAuthorWorks(context, work),
+                        borderRadius: BorderRadius.circular(8),
+                        child: ExcludeSemantics(
+                          child: SizedBox(
+                            height: 36,
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 28,
+                                  child: Center(
+                                    child: CircleAvatar(
+                                      radius: 10,
+                                      backgroundColor:
+                                          scheme.surfaceContainerHighest,
+                                      child: Text(
+                                        work.authorName.substring(0, 1),
+                                        style: TextStyle(
+                                          color: scheme.onSurface,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    work.authorName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: localizedHeadingStyle(
+                                      context,
+                                      TextStyle(
+                                        color: accent,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
