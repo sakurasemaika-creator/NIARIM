@@ -24,11 +24,13 @@
 // - lineart: 自動線画フィルター（Filter0023）をUIから適用し、新しい線画
 //   レイヤーが見えるキャンバス。
 // - ink: 墨溜まりフィルター（Filter0021）を五輪の線画に適用したキャンバス。
-// - mix: 油彩風混色にしたブラシで赤・青の線を重ねて描いたキャンバス。
+// - mix: 白いキャンバスに黄色と青の円を重ね、油彩風混色で重なった部分が
+//   緑に混ざる様子。下地の絵は置かない。
 // - autofill: 出荷時プリセットの1パーツを線画レイヤーへ割り当て、レイヤー
 //   パネルの「自動塗り実行」で塗ったキャンバス。
 // - filters: ガウスぼかし（Filter0001）を適用したキャンバス。
-// - tone: トーン（網点50%）を選び、キャンバスへトーンの線を描いた状態。
+// - tone: トーン（網点50%）を選び、白いキャンバスに大小の円形の面として
+//   貼った状態。下地の絵は置かない。
 // - effect: タイムラインで雪の演出フィルターを追加し、花びらへ変えた
 //   プレビュー（6コマ目）。
 // - dots: ドット絵フィルター（Filter0018）を色数指定モードで適用し、
@@ -308,7 +310,7 @@ void main() {
     final out = Directory(_captureOut)..createSync(recursive: true);
     for (final language in _languages) {
       final h = await _pumpApp(tester, language, out);
-      await h.createProject('digest-mix-${language.slug}', fixture: 'color');
+      await h.createProject('digest-mix-${language.slug}', fixture: 'empty');
       await h.goCanvas();
       final brushes = h.context.read<BrushService>();
       final beforeIds = brushes.brushes.map((b) => b.id).toSet();
@@ -317,24 +319,33 @@ void main() {
       final copy = brushes.brushes.firstWhere((b) => !beforeIds.contains(b.id));
       // 油彩風混色を筆圧ON/OFFの両方に入れる（タッチの線は筆圧なし側で
       // 描かれるため、片方だけでは混ざらないことがある）。
+      // 複製元のペンは混色度合いが0なので、有効化だけでは色が混ざらない。
+      // 黄色と青の重なりが緑になるよう、度合いと色延びも入れる。円を
+      // なぞる線が手ぶれ補正で遅れないよう、補正も切る。
       final mixed = copy.copyWith(
+        stabilization: false,
         pressureOn: copy.pressureOn.copyWith(
           mixing: copy.pressureOn.mixing.copyWith(
             enabled: true,
             mode: BrushMixingMode.oil,
+            weakRate: 75,
+            strongRate: 75,
+            stretch: 50,
           ),
         ),
         pressureOff: copy.pressureOff.copyWith(
           mixing: copy.pressureOff.mixing.copyWith(
             enabled: true,
             mode: BrushMixingMode.oil,
+            rate: 75,
+            stretch: 50,
           ),
         ),
       );
       brushes.updateBrush(mixed);
       brushes.selectBrush(copy.id);
-      brushes.setCurrentColor(const Color(0xFFE63A3A));
-      brushes.updateCurrentBrushSize(48, remember: false);
+      brushes.setCurrentColor(const Color(0xFFF2C230));
+      brushes.updateCurrentBrushSize(44, remember: false);
       await h.settle();
       expect(
         brushes.currentBrush?.id,
@@ -348,16 +359,15 @@ void main() {
       );
       final before = await h.art(null);
       final p = h.paperRect();
-      // 赤い線を下地の絵の上に引き、青い線をその上へ重ねる。油彩風混色は
-      // 下の色を拾って引きずるので、重なった所が混ざった色になる。
-      await h.drag(h.line(p.topLeft + const Offset(40, 60), p.center));
-      brushes.setCurrentColor(const Color(0xFF3A5EE6));
+      // 下地の絵は置かず、白いキャンバスに黄色と青の円を重ねる。青い円を
+      // 描くときに油彩風混色が下の黄色を拾うので、重なった部分が緑になる。
+      await h.drag(
+        h.spiral(Offset(p.left + p.width * 0.37, p.center.dy), p.width * 0.16),
+      );
+      brushes.setCurrentColor(const Color(0xFF2456D6));
       await h.settle(2);
       await h.drag(
-        h.line(
-          p.bottomLeft + const Offset(40, -40),
-          p.topRight + const Offset(-40, 20),
-        ),
+        h.spiral(Offset(p.left + p.width * 0.63, p.center.dy), p.width * 0.16),
       );
       final after = await h.art(null);
       expect(
@@ -467,7 +477,7 @@ void main() {
     final out = Directory(_captureOut)..createSync(recursive: true);
     for (final language in _languages) {
       final h = await _pumpApp(tester, language, out);
-      await h.createProject('digest-tone-${language.slug}', fixture: 'color');
+      await h.createProject('digest-tone-${language.slug}', fixture: 'empty');
       await h.goCanvas();
       final brushes = h.context.read<BrushService>();
       final tones = h.context.read<ToneService>();
@@ -553,8 +563,16 @@ void main() {
         reason: '${language.slug} tone panel closes before drawing',
       );
       final p = h.paperRect();
-      await h.drag(h.line(p.topLeft + const Offset(50, 80), p.bottomRight));
-      await h.drag(h.line(p.bottomLeft + const Offset(50, -60), p.topRight));
+      // 下地の絵は置かず、白いキャンバスに大小の円形の面としてトーンを
+      // 貼る。網点の並びそのものが主役になる見せ方にする。
+      await h.drag(
+        h.spiral(Offset(p.left + p.width * 0.38, p.center.dy), p.width * 0.17),
+      );
+      brushes.updateCurrentBrushSize(48, remember: false);
+      await h.settle(2);
+      await h.drag(
+        h.spiral(Offset(p.left + p.width * 0.72, p.center.dy), p.width * 0.095),
+      );
       final after = await h.art(null);
       expect(
         _changedPixels(before, after),
@@ -1230,6 +1248,20 @@ class _H {
   List<Offset> line(Offset a, Offset b, [int n = 12]) => [
     for (var i = 0; i <= n; i++) Offset.lerp(a, b, i / n)!,
   ];
+
+  /// 中心から外へ広がる渦巻き。太いブラシでなぞると、縁の整った円形の
+  /// 面になる（混色とトーンの見せ方に使う）。
+  List<Offset> spiral(Offset center, double radius, {double turns = 3}) {
+    final steps = (turns * 60).round();
+    return [
+      for (var i = 0; i <= steps; i++)
+        center +
+            Offset(
+              math.cos(i / steps * turns * math.pi * 2) * radius * i / steps,
+              math.sin(i / steps * turns * math.pi * 2) * radius * i / steps,
+            ),
+    ];
+  }
 
   Future<TestGesture> drag(
     List<Offset> points, {

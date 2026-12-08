@@ -5,11 +5,11 @@
 // 実際のキャプチャではなかった。
 //
 // 対応：広場5タブと同じ方式（test/visual/plaza_tabs_capture_test.dart）で、
-// 実際のFlutterのキャンバス／タイムライン／書き出し画面を撮る。風車の絵は
-// 既存のテスト用フィクスチャ（feature_operation_capture_test.dartの
+// 実際のFlutterのキャンバス／タイムライン／書き出し画面を撮る。絵は既存のテスト用フィクスチャ（feature_operation_capture_test.dartの
 // _fixture）と同じく、テスト内でCanvas描画して本物のプロジェクトの
-// レイヤーへ流し込む（見本画像や古い映像の切り抜きではない）。線画と色付き
-// で2作品作り、コマごとに羽根の角度を変えて4コマにする。
+// レイヤーへ流し込む（見本画像や古い映像の切り抜きではない）。PV冒頭の
+// 風車と丘の昼の風景とは題材を分け、夜の列車が石橋を渡る風景にする。
+// 線画と色付きで2作品作り、コマごとに列車の位置を変えて4コマにする。
 //
 // 出力は build/creation-moments-capture/<lang>-<moment>.png（720×1520、
 // 42枚）と manifest.txt。lang は ja/en/ko/zh-Hans/zh-Hant/fr/es、
@@ -54,13 +54,16 @@ const _languages = <({String slug, String prefs})>[
   (slug: 'es', prefs: 'es'),
 ];
 
-/// 風車の絵を [size]×[size] のRGBAバイト列で描く。線画（[colored]が偽）か
-/// 色付きかを選べ、[bladeDegrees]だけ羽根を回す（コマごとに角度を変えて
-/// 4コマのアニメにする）。feature_operation_capture_test.dartの_fixtureと
-/// 同じ作りで、描いた絵は本物のプロジェクトのレイヤーへ流し込む。
-Future<Uint8List> _windmillPixels({
+/// 夜の列車が石橋を渡る風景を [size]×[size] のRGBAバイト列で描く。
+/// 線画（[colored]が偽）か色付きかを選べ、[frameIndex]ごとに列車の位置、
+/// 車輪の角度、煙と川面の波を少しずつ変えて4コマのアニメにする。
+///
+/// PV冒頭の風車と丘の昼の風景とは、題材・構図・色合いをはっきり分ける。
+/// feature_operation_capture_test.dartの_fixtureと同じ作りで、描いた絵は
+/// 本物のプロジェクトのレイヤーへ流し込む。
+Future<Uint8List> _nightTrainPixels({
   required int size,
-  required double bladeDegrees,
+  required int frameIndex,
   required bool colored,
 }) async {
   final recorder = ui.PictureRecorder();
@@ -68,99 +71,439 @@ Future<Uint8List> _windmillPixels({
   final scale = size / 256.0;
   canvas.scale(scale);
   const ink = Color(0xff242739);
+  const paper = Color(0xffffffff);
   final outline = Paint()
     ..color = ink
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 5
+    ..strokeWidth = 3.4
     ..strokeJoin = StrokeJoin.round
     ..strokeCap = StrokeCap.round;
   final thin = Paint()
     ..color = ink
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.5
+    ..strokeWidth = 2
     ..strokeJoin = StrokeJoin.round
     ..strokeCap = StrokeCap.round;
-  Paint fill(Color color) => Paint()..color = color;
+  Paint fill(Color color) => Paint()..color = colored ? color : paper;
+  Paint stroke(Color color, double width) => Paint()
+    ..color = colored ? color : ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeJoin = StrokeJoin.round
+    ..strokeCap = StrokeCap.round;
 
-  // 太陽（右上）と雲（左上）。
-  if (colored) {
-    canvas.drawCircle(const Offset(204, 46), 13, fill(const Color(0xffffd94d)));
-  }
-  canvas.drawCircle(const Offset(204, 46), 13, outline);
-  for (var k = 0; k < 8; k++) {
-    final angle = k * math.pi / 4;
-    final from = Offset(204 + 19 * math.cos(angle), 46 + 19 * math.sin(angle));
-    final to = Offset(204 + 25 * math.cos(angle), 46 + 25 * math.sin(angle));
-    canvas.drawLine(from, to, thin);
-  }
-  canvas.drawCircle(const Offset(46, 54), 10, outline);
-  canvas.drawCircle(const Offset(62, 46), 13, outline);
-  canvas.drawCircle(const Offset(78, 54), 10, outline);
-  canvas.drawLine(const Offset(36, 56), const Offset(88, 56), thin);
-
-  // 塔と屋根。
-  final tower = Path()
-    ..moveTo(104, 214)
-    ..lineTo(116, 120)
-    ..lineTo(140, 120)
-    ..lineTo(152, 214)
-    ..close();
-  if (colored) canvas.drawPath(tower, fill(const Color(0xfff6e7c8)));
-  canvas.drawPath(tower, outline);
-  final roof = Path()
-    ..moveTo(110, 122)
-    ..lineTo(128, 92)
-    ..lineTo(146, 122)
-    ..close();
-  if (colored) canvas.drawPath(roof, fill(const Color(0xffd95745)));
-  canvas.drawPath(roof, outline);
-
-  // 羽根4枚（中心のまわりで回す）。下向きの1枚は塔の前に来る。
-  void blade(double degrees) {
-    canvas.save();
-    canvas.translate(128, 104);
-    canvas.rotate(degrees * math.pi / 180);
-    final sail = Path()
-      ..moveTo(-6, -10)
-      ..lineTo(-9, -60)
-      ..lineTo(9, -60)
-      ..lineTo(6, -10)
-      ..close();
-    if (colored) canvas.drawPath(sail, fill(const Color(0xfffdf3d8)));
-    canvas.drawPath(sail, outline);
-    for (final y in [-22.0, -34.0, -46.0]) {
-      canvas.drawLine(Offset(-8, y), Offset(8, y), thin);
+  Path polygon(List<Offset> points) {
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final point in points.skip(1)) {
+      path.lineTo(point.dx, point.dy);
     }
-    canvas.restore();
+    return path..close();
   }
 
-  for (var k = 0; k < 4; k++) {
-    blade(bladeDegrees + k * 90);
+  void drawShape(Path path, Color color, {Paint? line}) {
+    canvas.drawPath(path, fill(color));
+    canvas.drawPath(path, line ?? outline);
   }
-  // 中心の軸。
-  if (colored) {
-    canvas.drawCircle(const Offset(128, 104), 7, fill(const Color(0xffd95745)));
-  }
-  canvas.drawCircle(const Offset(128, 104), 7, outline);
 
-  // 丸窓と扉、地面。
-  if (colored) {
-    canvas.drawCircle(const Offset(128, 152), 6, fill(const Color(0xffbfe3f0)));
+  void drawRect(Rect rect, Color color, {double radius = 0, Paint? line}) {
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+    drawShape(path, color, line: line);
   }
-  canvas.drawCircle(const Offset(128, 152), 6, outline);
-  final door = Path()
-    ..moveTo(121, 214)
-    ..lineTo(121, 192)
-    ..quadraticBezierTo(128, 184, 135, 192)
-    ..lineTo(135, 214)
-    ..close();
-  if (colored) canvas.drawPath(door, fill(const Color(0xff8a5a3b)));
-  canvas.drawPath(door, outline);
-  canvas.drawLine(const Offset(16, 214), const Offset(240, 214), outline);
-  canvas.drawLine(const Offset(56, 214), const Offset(52, 204), thin);
-  canvas.drawLine(const Offset(56, 214), const Offset(60, 204), thin);
-  canvas.drawLine(const Offset(200, 214), const Offset(196, 204), thin);
-  canvas.drawLine(const Offset(200, 214), const Offset(204, 204), thin);
+
+  void drawOval(Rect rect, Color color, {Paint? line}) {
+    final path = Path()..addOval(rect);
+    drawShape(path, color, line: line);
+  }
+
+  // 夕空と川。線画では塗らず、形の輪郭だけで見せる。
+  if (colored) {
+    canvas.drawRect(
+      const Rect.fromLTWH(0, 0, 256, 172),
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          const Offset(0, 172),
+          const [
+            Color(0xff16224d),
+            Color(0xff4b3f72),
+            Color(0xffb45f78),
+            Color(0xfff2a65a),
+          ],
+          const [0, 0.55, 0.82, 1],
+        ),
+    );
+    canvas.drawRect(
+      const Rect.fromLTWH(0, 170, 256, 86),
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(0, 170),
+          const Offset(0, 256),
+          const [Color(0xff1d6f86), Color(0xff0d3557)],
+        ),
+    );
+  }
+
+  // 三日月。円から円を引いた形そのものを塗り、輪郭も同じ形に沿わせる。
+  final moon = Path.combine(
+    PathOperation.difference,
+    Path()..addOval(const Rect.fromLTWH(32, 24, 42, 42)),
+    Path()..addOval(const Rect.fromLTWH(45, 18, 38, 38)),
+  );
+  drawShape(moon, const Color(0xffffecaa));
+
+  // 星。コマごとに大きさを少し変えて、瞬いているように見せる。
+  void sparkle(Offset center, double radius) {
+    final inner = radius * 0.24;
+    drawShape(
+      polygon([
+        Offset(center.dx, center.dy - radius),
+        Offset(center.dx + inner, center.dy - inner),
+        Offset(center.dx + radius, center.dy),
+        Offset(center.dx + inner, center.dy + inner),
+        Offset(center.dx, center.dy + radius),
+        Offset(center.dx - inner, center.dy + inner),
+        Offset(center.dx - radius, center.dy),
+        Offset(center.dx - inner, center.dy - inner),
+      ]),
+      const Color(0xfffff4be),
+      line: thin,
+    );
+  }
+
+  final twinkle = frameIndex.isEven ? 1.0 : 0.78;
+  sparkle(const Offset(104, 38), 5.5 * twinkle);
+  sparkle(const Offset(142, 27), 4.2 / twinkle);
+  sparkle(const Offset(188, 47), 5.2 / twinkle);
+  sparkle(const Offset(228, 29), 4.4 * twinkle);
+  sparkle(const Offset(82, 72), 4.2 / twinkle);
+  sparkle(const Offset(218, 82), 4.0 * twinkle);
+
+  // 細い雲。空の明るさに合わせて、色付きでは半透明にする。
+  void cloud(Rect rect) {
+    final path = Path()
+      ..moveTo(rect.left + 8, rect.bottom)
+      ..quadraticBezierTo(
+        rect.left,
+        rect.top + 4,
+        rect.left + rect.width * 0.28,
+        rect.top + 5,
+      )
+      ..quadraticBezierTo(
+        rect.left + rect.width * 0.45,
+        rect.top - 3,
+        rect.left + rect.width * 0.64,
+        rect.top + 5,
+      )
+      ..quadraticBezierTo(rect.right, rect.top + 3, rect.right - 6, rect.bottom)
+      ..close();
+    if (colored) {
+      canvas.drawPath(
+        path,
+        Paint()..color = const Color.fromRGBO(255, 226, 214, 0.42),
+      );
+    } else {
+      canvas.drawPath(path, fill(paper));
+      canvas.drawPath(path, thin);
+    }
+  }
+
+  cloud(const Rect.fromLTWH(92, 76, 62, 15));
+  cloud(const Rect.fromLTWH(188, 58, 58, 14));
+
+  // 雪をかぶった山並みと、手前の針葉樹の丘。
+  drawShape(
+    polygon(const [
+      Offset(0, 154),
+      Offset(0, 108),
+      Offset(42, 72),
+      Offset(80, 114),
+      Offset(106, 88),
+      Offset(144, 134),
+      Offset(172, 104),
+      Offset(216, 142),
+      Offset(256, 112),
+      Offset(256, 154),
+    ]),
+    const Color(0xff54648a),
+  );
+  drawShape(
+    polygon(const [
+      Offset(31, 83),
+      Offset(42, 72),
+      Offset(55, 85),
+      Offset(46, 85),
+      Offset(40, 91),
+      Offset(35, 86),
+    ]),
+    const Color(0xfff2f6ff),
+    line: thin,
+  );
+  drawShape(
+    polygon(const [
+      Offset(95, 99),
+      Offset(106, 88),
+      Offset(118, 101),
+      Offset(108, 101),
+      Offset(102, 107),
+      Offset(98, 102),
+    ]),
+    const Color(0xfff2f6ff),
+    line: thin,
+  );
+  drawShape(
+    polygon(const [
+      Offset(0, 170),
+      Offset(0, 140),
+      Offset(54, 124),
+      Offset(110, 148),
+      Offset(168, 130),
+      Offset(256, 150),
+      Offset(256, 170),
+    ]),
+    const Color(0xff256b5e),
+  );
+
+  void pine(double x, double y, double scale) {
+    drawShape(
+      polygon([
+        Offset(x, y - 30 * scale),
+        Offset(x - 9 * scale, y - 12 * scale),
+        Offset(x + 9 * scale, y - 12 * scale),
+      ]),
+      const Color(0xff185647),
+      line: thin,
+    );
+    drawShape(
+      polygon([
+        Offset(x, y - 21 * scale),
+        Offset(x - 12 * scale, y - 2 * scale),
+        Offset(x + 12 * scale, y - 2 * scale),
+      ]),
+      const Color(0xff185647),
+      line: thin,
+    );
+    canvas.drawLine(
+      Offset(x, y - 2 * scale),
+      Offset(x, y + 8 * scale),
+      stroke(ink, 3),
+    );
+  }
+
+  pine(17, 145, 0.8);
+  pine(36, 153, 0.6);
+  pine(226, 148, 0.8);
+  pine(244, 156, 0.62);
+  pine(206, 156, 0.52);
+
+  // 川面の波と、月の光の反射。位相をコマごとにずらす。
+  void wave(double y, double amplitude, double phase) {
+    final path = Path()..moveTo(-4, y);
+    for (var x = -4.0; x < 260; x += 16) {
+      path.quadraticBezierTo(
+        x + 8,
+        y + math.sin((x + phase) / 17) * amplitude,
+        x + 16,
+        y + math.sin((x + 16 + phase) / 17) * amplitude,
+      );
+    }
+    canvas.drawPath(path, stroke(const Color(0xff97dee8), 2));
+  }
+
+  wave(207, 2, frameIndex * 7);
+  wave(224, 2.5, frameIndex * 7 + 9);
+  wave(241, 2, frameIndex * 7 + 18);
+  for (var i = 0; i < 4; i++) {
+    final y = 184.0 + i * 15;
+    final half = 15.0 - i * 2;
+    canvas.drawLine(
+      Offset(53 - half, y),
+      Offset(53 + half, y),
+      stroke(const Color(0xffffdf8e), 2.4),
+    );
+  }
+
+  // 石橋。橋桁、アーチの上の石積み、橋脚を分けて描き、アーチの向こうに
+  // 川が見える形にする。
+  const stone = Color(0xff8a6a5c);
+  const stoneDark = Color(0xff6f5348);
+  drawRect(const Rect.fromLTWH(0, 164, 256, 12), stone);
+  for (var x = 14.0; x < 256; x += 28) {
+    canvas.drawLine(Offset(x, 164), Offset(x, 176), stroke(stoneDark, 1.4));
+  }
+  const pierLefts = [8.0, 64.0, 120.0, 176.0, 232.0];
+  for (final left in pierLefts) {
+    drawShape(
+      polygon([
+        Offset(left, 176),
+        Offset(left + 16, 176),
+        Offset(left + 18, 220),
+        Offset(left - 2, 220),
+      ]),
+      stone,
+    );
+    canvas.drawLine(
+      Offset(left - 1, 198),
+      Offset(left + 17, 198),
+      stroke(stoneDark, 1.4),
+    );
+  }
+  for (var i = 0; i < 4; i++) {
+    final left = pierLefts[i] + 16;
+    final right = pierLefts[i + 1];
+    final spandrel = Path()
+      ..moveTo(left, 176)
+      ..lineTo(right, 176)
+      ..lineTo(right, 198)
+      ..arcToPoint(
+        Offset(left, 198),
+        radius: const Radius.circular(20),
+        clockwise: false,
+      )
+      ..close();
+    drawShape(spandrel, stone);
+    final arch = Path()
+      ..moveTo(left, 198)
+      ..arcToPoint(
+        Offset(right, 198),
+        radius: const Radius.circular(20),
+        clockwise: true,
+      );
+    canvas.drawPath(arch, stroke(stoneDark, 4.5));
+  }
+
+  // 列車。4コマで橋の上を少しずつ進む。
+  final trainOffset = const [-12.0, -4.0, 4.0, 12.0][frameIndex];
+  Offset at(double x, double y) => Offset(x + trainOffset, y);
+  Rect trainRect(double left, double top, double width, double height) =>
+      Rect.fromLTWH(left + trainOffset, top, width, height);
+
+  // 煙は機関車の後ろ（左）へ流れる。列車より先に描いて、車体の後ろに置く。
+  final smoke = <(double, double, double)>[
+    (188, 108, 7),
+    (175, 94, 10),
+    (158, 80, 13),
+    (137, 65, 16),
+  ];
+  for (var i = 0; i < smoke.length; i++) {
+    final (x, y, radius) = smoke[i];
+    final drift = frameIndex * (i + 1) * 1.2;
+    drawOval(
+      Rect.fromCircle(
+        center: Offset(x + trainOffset - drift, y - frameIndex * i),
+        radius: radius,
+      ),
+      const Color.fromRGBO(245, 242, 238, 0.94),
+      line: thin,
+    );
+  }
+
+  // 前照灯の光。色付きでは半透明、線画では輪郭だけにする。
+  final beam = polygon([
+    at(214, 146),
+    const Offset(256, 131),
+    const Offset(256, 163),
+  ]);
+  if (colored) {
+    canvas.drawPath(
+      beam,
+      Paint()..color = const Color.fromRGBO(255, 224, 130, 0.30),
+    );
+  } else {
+    canvas.drawPath(beam, fill(paper));
+    canvas.drawPath(beam, thin);
+  }
+
+  // 客車2両。窓明かりと側面の帯で、夜の列車らしく見せる。
+  const carColors = [Color(0xff37748c), Color(0xff7e5296)];
+  for (var i = 0; i < 2; i++) {
+    final left = 30.0 + i * 60;
+    drawRect(trainRect(left, 130, 52, 29), carColors[i], radius: 5);
+    drawRect(
+      trainRect(left + 3, 125, 46, 8),
+      const Color(0xff2b2d42),
+      radius: 4,
+    );
+    canvas.drawLine(
+      at(left, 151),
+      at(left + 52, 151),
+      stroke(const Color(0xffffd678), 2),
+    );
+    for (var window = 0; window < 4; window++) {
+      drawRect(
+        trainRect(left + 7 + window * 11, 138, 8, 11),
+        const Color(0xffffd678),
+        radius: 2,
+        line: thin,
+      );
+    }
+  }
+
+  // 機関車。運転室、ボイラー、煙突、蒸気ドーム、前照灯、排障器。
+  drawRect(trainRect(146, 118, 28, 41), const Color(0xffb4403e), radius: 4);
+  drawRect(
+    trainRect(151, 125, 18, 16),
+    const Color(0xffffe096),
+    radius: 3,
+    line: thin,
+  );
+  drawRect(trainRect(172, 134, 36, 25), const Color(0xffd95745), radius: 8);
+  drawOval(trainRect(198, 134, 16, 25), const Color(0xffee7052));
+  drawRect(trainRect(190, 121, 11, 16), const Color(0xff2b2d42));
+  drawRect(trainRect(187, 117, 17, 7), const Color(0xff2b2d42), radius: 3);
+  drawOval(trainRect(178, 126, 12, 12), const Color(0xffffb75c), line: thin);
+  drawShape(
+    polygon([at(208, 159), at(224, 159), at(208, 145)]),
+    const Color(0xffffb75c),
+  );
+  drawOval(trainRect(205, 141, 11, 11), const Color(0xffffecaa), line: thin);
+  canvas.drawLine(at(82, 151), at(90, 151), stroke(ink, 3));
+  canvas.drawLine(at(142, 151), at(146, 151), stroke(ink, 3));
+
+  // 車輪。スポークの角度をコマごとに変えて、回っていることを示す。
+  for (final x in const [43.0, 69.0, 103.0, 129.0, 157.0, 183.0, 207.0]) {
+    final center = at(x, 158);
+    drawOval(
+      Rect.fromCircle(center: center, radius: 8),
+      const Color(0xff2b2d42),
+    );
+    final angle = frameIndex * 0.45;
+    for (var spoke = 0; spoke < 2; spoke++) {
+      final a = angle + spoke * math.pi / 2;
+      canvas.drawLine(
+        center + Offset(math.cos(a) * 6, math.sin(a) * 6),
+        center - Offset(math.cos(a) * 6, math.sin(a) * 6),
+        stroke(paper, 1.4),
+      );
+    }
+    drawOval(Rect.fromCircle(center: center, radius: 2), paper, line: thin);
+  }
+
+  // 手前の岸と岩。橋の脚元を締めて、風景の奥行きを作る。
+  drawShape(
+    polygon(const [
+      Offset(0, 256),
+      Offset(0, 239),
+      Offset(24, 232),
+      Offset(48, 240),
+      Offset(70, 248),
+      Offset(88, 256),
+    ]),
+    const Color(0xff19484e),
+  );
+  drawShape(
+    polygon(const [
+      Offset(256, 256),
+      Offset(256, 237),
+      Offset(232, 231),
+      Offset(208, 240),
+      Offset(188, 248),
+      Offset(172, 256),
+    ]),
+    const Color(0xff19484e),
+  );
+  pine(18, 238, 0.55);
+  pine(238, 236, 0.55);
 
   final picture = recorder.endRecording();
   final image = await picture.toImage(size, size);
@@ -228,9 +571,9 @@ void main() {
       return AppLocalizations.of(tester.element(find.byType(Navigator).first))!;
     }
 
-    // 風車の作品を1つ作る。fps 4×1秒でちょうど4コマ。コマごとに羽根の
-    // 角度を22.5度ずつ変える（4枚羽根なので90度回すと元と同じ絵になる）。
-    Future<String> createWindmillProject(
+    // 夜の列車の作品を1つ作る。fps 4×1秒でちょうど4コマ。コマごとに
+    // 列車の位置、車輪、煙、川面の波を少しずつ変える。
+    Future<String> createNightTrainProject(
       ProjectService projects, {
       required String name,
       required bool colored,
@@ -249,9 +592,9 @@ void main() {
       expect(scene.frames.length, 4, reason: '$name has 4 frames');
       for (var frameIndex = 0; frameIndex < 4; frameIndex++) {
         final pixels = await tester.runAsync(
-          () => _windmillPixels(
+          () => _nightTrainPixels(
             size: 720,
-            bladeDegrees: frameIndex * 22.5,
+            frameIndex: frameIndex,
             colored: colored,
           ),
         );
@@ -322,19 +665,19 @@ void main() {
       await settle();
       final context = tester.element(find.byType(MaterialApp).first);
       final projects = context.read<ProjectService>();
-      final lineId = await createWindmillProject(
+      final lineId = await createNightTrainProject(
         projects,
-        name: 'windmill-line',
+        name: 'night-train-line',
         colored: false,
       );
-      final colorId = await createWindmillProject(
+      final colorId = await createNightTrainProject(
         projects,
-        name: 'windmill-color',
+        name: 'night-train-color',
         colored: true,
       );
       final l10n = l10nOf();
 
-      // line（線を描いて）：線画の風車のキャンバス。ペンを選んだ状態で、
+      // line（線を描いて）：線画の夜の列車のキャンバス。ペンを選んだ状態で、
       // ツールバーとコマ一覧が見える。
       appRouter.go('/canvas/$lineId');
       await settle();
@@ -357,7 +700,7 @@ void main() {
       );
       await capture(boundary, language.slug, 'line');
 
-      // color（色を塗って）：色付きの風車のキャンバス。色見本を押して色の
+      // color（色を塗って）：色付きの夜の列車のキャンバス。色見本を押して色の
       // パネルを開く（スマホは浮かぶパネルが1枚ずつのため、ブラシの窓と
       // 同時には開かない。ペンはツールバーで選んだ状態）。
       appRouter.go('/canvas/$colorId');
