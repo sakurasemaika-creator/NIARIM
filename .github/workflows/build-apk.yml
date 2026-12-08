@@ -6,6 +6,7 @@ run-name: NIARIM Android ${{ inputs.build-type || 'release' }} APK · ${{ github
 # BUILD_TYPE=release (workflow_dispatch input absent) and validates the upload-key-signed AAB.
 # Push runs store files as Actions artifacts only; GitHub Release publication remains manual-dispatch only.
 # Irodori is optional in the public bundle; without the owner's private GGUF, Android system TTS remains the fallback.
+# Final automated verification build: rebuild the latest audited dev_branch and verify the signed APK/AAB.
 # 細かな修正ごとには起動せず、対象テスト・flutter analyze・必要な実キャプチャを先に完了し、
 # 一連の追加修正がすべて揃った最後に1回だけ起動する。
 on:
