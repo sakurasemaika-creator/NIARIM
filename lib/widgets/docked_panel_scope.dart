@@ -32,9 +32,10 @@ class DockedPanelScope extends InheritedWidget {
   bool updateShouldNotify(DockedPanelScope oldWidget) => false;
 }
 
-/// Hit-target extent for desktop canvas palettes. The compact value is used
-/// only inside a docked PC/DeX workspace; floating phone panels retain the
-/// full touch target.
+/// Shared control sizing for canvas palettes:
+/// - Docked PC/DeX panels use a 36px pointer/stylus target to fit more controls.
+/// - Floating phone panels retain the 48px touch target.
+/// Keep the distinction here so every asset and tool panel follows one scale.
 double dockedControlExtent(
   BuildContext context, {
   double desktop = 36,
