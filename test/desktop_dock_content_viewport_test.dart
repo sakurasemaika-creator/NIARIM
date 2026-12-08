@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/screens/canvas/widgets/desktop_dock_content_viewport.dart';
 import 'package:niarim/widgets/docked_panel_scope.dart';
+import 'package:niarim/models/stamp.dart';
+import 'package:niarim/widgets/preset_stroke_row.dart';
 
 void main() {
   testWidgets('docked palettes use compact desktop control density', (
@@ -13,12 +15,15 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: DockedPanelScope(
-            child: Builder(
-              builder: (context) {
-                density = Theme.of(context).visualDensity;
-                listTileTheme = ListTileTheme.of(context);
-                return const SizedBox();
-              },
+            child: PanelSurface(
+              width: 280,
+              child: Builder(
+                builder: (context) {
+                  density = Theme.of(context).visualDensity;
+                  listTileTheme = ListTileTheme.of(context);
+                  return const SizedBox();
+                },
+              ),
             ),
           ),
         ),
@@ -28,6 +33,40 @@ void main() {
     expect(listTileTheme?.dense, isTrue);
     expect(listTileTheme?.visualDensity, VisualDensity.compact);
     expect(listTileTheme?.minVerticalPadding, 2);
+  });
+
+  testWidgets('preset stroke rows compact in a desktop dock', (tester) async {
+    double? extent;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DockedPanelScope(
+            child: PanelSurface(
+              width: 280,
+              child: Builder(
+                builder: (context) {
+                  extent = dockedControlExtent(context);
+                  return PresetStrokeRow(
+                    name: 'Brush',
+                    color: Colors.black,
+                    selected: false,
+                    onTap: () {},
+                    stamp: Stamp(id: 'desktop-preset', name: 'Brush'),
+                    trailing: const SizedBox(width: 100, height: 36),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(extent, 36);
+    expect(
+      tester.getSize(find.byType(StrokeSamplePreview)).height,
+      24,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
