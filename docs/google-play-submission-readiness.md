@@ -226,3 +226,8 @@ Downloaded AAB (niarim-release-aab, artifact ID 16165559287) checksum-verified l
 The actual AAB manifest confirms application ID com.niarim.niarim, version 1.0.0 (versionCode 6), minSdk 24, targetSdk 36. The manifest guard confirms AD_ID / AdServices permissions, FCM auto-init false, Firebase Analytics collection false, no coarse/fine location permission or BROWSABLE web link, backup and cleartext protections, and eight reviewed exported components. AAB archive inspection found no private .gguf voice profile, keystore, google-services.json or test-ad-unit string.
 
 The full Flutter readiness suite run 48056343539 has flutter analyze success; its 8 test shards are still in progress/queued, so no full-suite result is claimed yet. Manual attestations remain 0/7; the signed AAB is not yet uploaded to Play Console and no approval is implied.
+
+
+## AAB freshness correction and rebuild gate (2026-12-08)
+
+The signature and embedded-manifest verification above remains valid for artifact run 48057495951, but the phrase “current-head” is superseded: comparing its source commit `8b80e766213cc942177c789e9394f3b65ec6d43f` with the later `dev_branch` head `7569018b64107d23ed9c013b567a47816afe6c9a` shows 16 intervening commits, including app-source and localization changes. Therefore that AAB is a verified historical candidate, not a bundle of the latest source. A new full readiness run was queued after the regression-test alignment commit `f971c140ab7916f4be7bb5c2a1729851d8299af1` (run 48061370199); wait for all shards to complete, resolve any real failures, then rebuild and re-verify the signed AAB from the final tested HEAD before upload. Do not submit the older artifact as the final candidate.
