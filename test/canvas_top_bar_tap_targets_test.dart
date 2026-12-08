@@ -338,11 +338,129 @@ void main() {
       await settleIo(tester, 12);
       expect(tester.takeException(), isNull);
       const flipH = Key('pcCanvasViewFlipHorizontal');
+      const zoomOut = Key('pcCanvasZoomOut');
+      const zoomReadout = Key('pcCanvasZoomReadout');
+      const zoomIn = Key('pcCanvasZoomIn');
+      const fitView = Key('pcCanvasFitView');
+      const viewMore = Key('pcCanvasViewMoreActions');
       expect(find.byKey(flipH), findsOneWidget);
       expect(find.byKey(const Key('pcCanvasViewFlipVertical')), findsNothing);
-      final rect = tester.getRect(find.byKey(flipH));
-      expect(rect.left, greaterThanOrEqualTo(0), reason: '$rect');
-      expect(rect.right, lessThanOrEqualTo(width), reason: '$rect');
+      for (final key in [zoomOut, zoomReadout, zoomIn, fitView, viewMore]) {
+        expect(find.byKey(key), findsOneWidget, reason: '$key');
+        final rect = tester.getRect(find.byKey(key));
+        expect(rect.left, greaterThanOrEqualTo(0), reason: '$key: $rect');
+        expect(rect.right, lessThanOrEqualTo(width), reason: '$key: $rect');
+        expect(rect.top, greaterThanOrEqualTo(0), reason: '$key: $rect');
+        expect(rect.bottom, lessThanOrEqualTo(800), reason: '$key: $rect');
+      }
+      String zoomLabel() => tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(zoomReadout),
+              matching: find.byType(Text),
+            ),
+          )
+          .data!;
+      int zoomPercent() => int.parse(zoomLabel().replaceAll('%', ''));
+      expect(zoomLabel(), matches(RegExp(r'^\\d+%
+      await settleIo(tester, 2);
+      expect(area().viewFlipHorizontal, isTrue);
+      await toggleVerticalFromMenu(tester);
+      expect(area().viewFlipVertical, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(() async {
+        final render =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final image = await render.toImage(pixelRatio: 1);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        final out = Directory('build/canvas-top-bar')
+          ..createSync(recursive: true);
+        File(
+          '${out.path}/pc_${width.toInt()}_${language}_x${scale.toInt()}_flipped.png',
+        ).writeAsBytesSync(png!.buffer.asUint8List());
+      });
+      await tester.tap(find.byKey(flipH));
+      await settleIo(tester, 2);
+      await toggleVerticalFromMenu(tester);
+      expect(area().viewFlipHorizontal, isFalse);
+      expect(area().viewFlipVertical, isFalse);
+    });
+  }
+}
+
+Future<void> settleIo(WidgetTester tester, [int rounds = 8]) async {
+  for (var i = 0; i < rounds; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Opens the 設定/編集 menu, flips the view upside down (or back) with its
+/// switch in the 表示 group, checks the switch shows the new state, and
+/// closes the menu.
+Future<void> toggleVerticalFromMenu(
+  WidgetTester tester, {
+  Future<void> Function()? whileOpen,
+}) async {
+  final l10n = AppLocalizations.of(tester.element(find.byType(CanvasScreen)))!;
+  final area = find.byType(CanvasArea);
+  final before = tester.widget<CanvasArea>(area).viewFlipVertical;
+  await tester.tap(find.byTooltip(l10n.canvasSettingsMenuTooltip).first);
+  await settleIo(tester, 2);
+  final row = find.byKey(const ValueKey('canvasEditMenuViewFlipVertical'));
+  // A [SwitchListTile], or a row with the switch below its name where the
+  // name's words do not fit beside it.
+  bool switchOn() => tester
+      .widget<Switch>(find.descendant(of: row, matching: find.byType(Switch)))
+      .value;
+  await tester.ensureVisible(row);
+  await tester.pump();
+  expect(switchOn(), before);
+  await tester.tap(row);
+  await tester.pump();
+  // The menu stays open and its switch follows at once.
+  expect(switchOn(), !before);
+  await tester.pump(const Duration(milliseconds: 400));
+  await whileOpen?.call();
+  await tester.tap(find.byKey(TallSheet.closeKey));
+  await settleIo(tester, 4);
+  expect(row, findsNothing);
+  expect(tester.widget<CanvasArea>(area).viewFlipVertical, !before);
+}
+)));
+      final initialZoom = zoomPercent();
+
+      // The percentage is sourced from CanvasArea's live view state, not a
+      // hard-coded/default value. The direct buttons must update it in place.
+      await tester.tap(find.byKey(zoomIn));
+      await settleIo(tester, 3);
+      expect(zoomPercent(), greaterThan(initialZoom));
+      await tester.tap(find.byKey(zoomOut));
+      await settleIo(tester, 3);
+      expect(zoomPercent(), closeTo(initialZoom, 1));
+
+      // Fit is also a one-click action; the advanced view operations remain
+      // available from the overflow menu.
+      await tester.tap(find.byKey(fitView));
+      await settleIo(tester, 3);
+      expect(zoomPercent(), closeTo(initialZoom, 1));
+      await tester.tap(find.byKey(viewMore));
+      await settleIo(tester, 2);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(CanvasScreen)),
+      )!;
+      expect(find.text(l10n.canvasViewActualPixels), findsOneWidget);
+      expect(find.text(l10n.canvasViewRotateLeft), findsOneWidget);
+      await tester.tapAt(const Offset(12, 500));
+      await settleIo(tester, 2);
+
+      final flipRect = tester.getRect(find.byKey(flipH));
+      expect(flipRect.left, greaterThanOrEqualTo(0), reason: '$flipRect');
+      expect(flipRect.right, lessThanOrEqualTo(width), reason: '$flipRect');
       CanvasArea area() => tester.widget<CanvasArea>(find.byType(CanvasArea));
       await tester.tap(find.byKey(flipH));
       await settleIo(tester, 2);
