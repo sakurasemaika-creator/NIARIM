@@ -348,10 +348,26 @@ void main() {
       for (final key in [zoomOut, zoomReadout, zoomIn, fitView, viewMore]) {
         expect(find.byKey(key), findsOneWidget);
         final rect = tester.getRect(find.byKey(key));
-        expect(rect.left, greaterThanOrEqualTo(0), reason: 'control is off the left edge');
-        expect(rect.right, lessThanOrEqualTo(width), reason: 'control is off the right edge');
-        expect(rect.top, greaterThanOrEqualTo(0), reason: 'control is above the screen');
-        expect(rect.bottom, lessThanOrEqualTo(800), reason: 'control is below the screen');
+        expect(
+          rect.left,
+          greaterThanOrEqualTo(0),
+          reason: 'control is off the left edge',
+        );
+        expect(
+          rect.right,
+          lessThanOrEqualTo(width),
+          reason: 'control is off the right edge',
+        );
+        expect(
+          rect.top,
+          greaterThanOrEqualTo(0),
+          reason: 'control is above the screen',
+        );
+        expect(
+          rect.bottom,
+          lessThanOrEqualTo(800),
+          reason: 'control is below the screen',
+        );
       }
       String zoomLabel() => tester
           .widget<Text>(
