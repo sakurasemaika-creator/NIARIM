@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:archive/archive_io.dart';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -989,8 +989,8 @@ class IrodoriTtsService {
     return bytes;
   }
 
-  /// Export a selected local voice as a portable .niavoice ZIP package.
-  /// The package is created locally and is never uploaded to NIARIM servers.
+  /// Export a selected local voice as a portable .niavoice package.
+  /// The package is streamed to local temporary storage and never uploaded.
   Future<File> exportVoiceProfileBundle(String id) async {
     final profiles = await listVoiceProfiles();
     final profileIndex = profiles.indexWhere((item) => item.id == id);
@@ -1005,111 +1005,156 @@ class IrodoriTtsService {
     if (voiceBytes > maxVoiceBytes) {
       throw StateError('The voice profile is too large to package.');
     }
+    final metadata = utf8.encode(jsonEncode({
+      'format': 'niavoice',
+      'version': 1,
+      'name': profile.name,
+      'createdAt': profile.createdAt.toUtc().toIso8601String(),
+      'voiceBytes': voiceBytes,
+      'sha256': (await sha256.bind(voice.openRead()).first).toString(),
+    }));
+    if (metadata.length > 16 * 1024) {
+      throw StateError('The voice profile metadata is too large.');
+    }
+
     final root = await Directory.systemTemp.createTemp('niavoice_export_');
+    final output = File('${root.path}/${_safeVoiceExportName(profile.name)}.niavoice');
+    IOSink? sink;
     try {
-      final metadata = File('${root.path}/manifest.json');
-      await metadata.writeAsString(jsonEncode({
-        'format': 'niavoice',
-        'version': 1,
-        'name': profile.name,
-        'createdAt': profile.createdAt.toUtc().toIso8601String(),
-        'voiceFile': 'voice.gguf',
-        'voiceBytes': voiceBytes,
-        'sha256': (await sha256.bind(voice.openRead()).first).toString(),
-      }), flush: true);
-      final output = File('${root.path}/${_safeVoiceExportName(profile.name)}.niavoice');
-      final encoder = ZipFileEncoder();
-      encoder.create(output.path, level: 0);
-      await encoder.addFile(metadata, 'manifest.json', 0);
-      await encoder.addFile(voice, 'voice.gguf', 0);
-      await encoder.close();
+      final manifestLength = ByteData(4)
+        ..setUint32(0, metadata.length, Endian.little);
+      sink = output.openWrite();
+      sink.add(ascii.encode('NIAVOICE'));
+      sink.add(manifestLength.buffer.asUint8List());
+      sink.add(metadata);
+      await for (final chunk in voice.openRead()) {
+        sink.add(chunk);
+      }
+      await sink.flush();
+      await sink.close();
+      sink = null;
+      final expectedLength = 12 + metadata.length + voiceBytes;
+      if (await output.length() != expectedLength) {
+        throw StateError('The exported voice package size does not match its contents.');
+      }
       return output;
     } catch (_) {
+      await sink?.close();
       await root.delete(recursive: true);
       rethrow;
     }
   }
 
   static String _safeVoiceExportName(String name) {
-    final cleaned = name.trim().replaceAll(RegExp(r'[^A-Za-z0-9ぁ-んァ-ヶ一-龠_-]+'), '_');
-    return cleaned.isEmpty ? 'voice' : cleaned.substring(0, cleaned.length.clamp(0, 40).toInt());
+    final cleaned = name.trim().replaceAll(
+      RegExp(r'[^A-Za-z0-9ぁ-んァ-ヶ一-龠_-]+'),
+      '_',
+    );
+    return cleaned.isEmpty
+        ? 'voice'
+        : cleaned.substring(0, cleaned.length.clamp(0, 40).toInt());
   }
 
-  /// Import a .niavoice package into private app storage without replacing
-  /// existing profiles. Archive paths are never extracted to the filesystem.
+  /// Import a .niavoice package as a new local profile. The GGUF payload is
+  /// copied in chunks; no archive paths are extracted and no large byte array
+  /// is allocated for the voice model.
   Future<IrodoriVoiceProfile> importVoiceProfileBundle(File bundle) async {
-    const maxBundleBytes = 520 * 1024 * 1024;
-    const maxVoiceBytes = 512 * 1024 * 1024;
-    if (!await bundle.exists() || await bundle.length() <= 0 ||
-        await bundle.length() > maxBundleBytes ||
+    const headerBytes = 12;
+    const maxBundleBytes = 512 * 1024 * 1024 + 16 * 1024 + headerBytes;
+    const maxMetadataBytes = 16 * 1024;
+    if (!await bundle.exists() ||
         !bundle.path.toLowerCase().endsWith('.niavoice')) {
-      throw const FormatException('Select a valid .niavoice file within the size limit.');
+      throw const FormatException('Select a valid .niavoice file.');
     }
-    final archive = ZipDecoder().decodeBytes(await bundle.readAsBytes(), verify: true);
-    if (archive.files.length != 2) {
-      throw const FormatException('The .niavoice package has an unexpected file list.');
+    final bundleLength = await bundle.length();
+    if (bundleLength <= headerBytes || bundleLength > maxBundleBytes) {
+      throw const FormatException('The .niavoice file size is invalid.');
     }
-    final manifestEntries = archive.files.where((entry) => entry.name == 'manifest.json').toList();
-    final voiceEntries = archive.files.where((entry) => entry.name == 'voice.gguf').toList();
-    if (manifestEntries.length != 1 || voiceEntries.length != 1 ||
-        !manifestEntries.single.isFile || !voiceEntries.single.isFile ||
-        voiceEntries.single.size <= 4 || voiceEntries.single.size > maxVoiceBytes) {
-      throw const FormatException('The .niavoice package is invalid.');
-    }
-    final manifestContent = manifestEntries.single.content;
-    if (manifestContent is! List<int> || manifestContent.length > 16 * 1024) {
-      throw const FormatException('The .niavoice metadata is invalid.');
-    }
-    final decoded = jsonDecode(utf8.decode(manifestContent));
-    if (decoded is! Map || decoded['format'] != 'niavoice' ||
-        decoded['version'] != 1 || decoded['voiceFile'] != 'voice.gguf' ||
-        decoded['voiceBytes'] is! int || decoded['sha256'] is! String ||
-        decoded['name'] is! String || decoded['createdAt'] is! String) {
-      throw const FormatException('The .niavoice metadata is unsupported.');
-    }
-    final name = (decoded['name'] as String).trim();
-    final createdAt = DateTime.tryParse(decoded['createdAt'] as String);
-    if (name.isEmpty || name.length > 40 || createdAt == null ||
-        decoded['voiceBytes'] != voiceEntries.single.size) {
-      throw const FormatException('The .niavoice metadata does not match its voice file.');
-    }
-    final profiles = await listVoiceProfiles();
-    if (profiles.length >= maxVoiceProfiles) {
-      throw StateError('You can keep up to $maxVoiceProfiles voice profiles on this device.');
-    }
-    final content = voiceEntries.single.content;
-    if (content is! List<int> || content.length != voiceEntries.single.size ||
-        content.length < 4 || ascii.decode(content.take(4).toList()) != 'GGUF') {
-      throw const FormatException('The voice file is not a valid GGUF profile.');
-    }
-    final digest = sha256.convert(content).toString();
-    if (digest != decoded['sha256']) {
-      throw const FormatException('The voice profile checksum does not match.');
-    }
-    final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
-    final profile = IrodoriVoiceProfile(
-      id: id,
-      name: name,
-      fileName: 'voice_$id.voice.gguf',
-      createdAt: createdAt.toLocal(),
-    );
-    final destination = await _voiceFileFor(profile);
-    final staging = File('${destination.path}.new');
+
+    RandomAccessFile? input;
     try {
-      await staging.writeAsBytes(content, flush: true);
-      if (!await _isValidVoiceProfile(staging)) {
-        throw const FormatException('The imported voice profile is invalid.');
+      input = await bundle.open(mode: FileMode.read);
+      final header = await input.read(headerBytes);
+      if (header.length != headerBytes ||
+          ascii.decode(header.sublist(0, 8), allowInvalid: true) != 'NIAVOICE') {
+        throw const FormatException('The .niavoice header is invalid.');
       }
-      await staging.rename(destination.path);
-      await _writeVoiceManifest([profile, ...profiles], profile.id);
-      return profile;
-    } catch (_) {
-      if (await staging.exists()) await staging.delete();
-      if (await destination.exists() &&
-          !(await listVoiceProfiles()).any((item) => item.id == profile.id)) {
-        await destination.delete();
+      final metadataLength = ByteData.sublistView(
+        Uint8List.fromList(header),
+      ).getUint32(8, Endian.little);
+      if (metadataLength <= 0 ||
+          metadataLength > maxMetadataBytes ||
+          headerBytes + metadataLength >= bundleLength) {
+        throw const FormatException('The .niavoice metadata length is invalid.');
       }
-      rethrow;
+      final metadataBytes = await input.read(metadataLength);
+      if (metadataBytes.length != metadataLength) {
+        throw const FormatException('The .niavoice metadata is truncated.');
+      }
+      final decoded = jsonDecode(utf8.decode(metadataBytes));
+      if (decoded is! Map ||
+          decoded['format'] != 'niavoice' ||
+          decoded['version'] != 1 ||
+          decoded['voiceBytes'] is! int ||
+          decoded['sha256'] is! String ||
+          decoded['name'] is! String ||
+          decoded['createdAt'] is! String) {
+        throw const FormatException('The .niavoice metadata is unsupported.');
+      }
+      final name = (decoded['name'] as String).trim();
+      final createdAt = DateTime.tryParse(decoded['createdAt'] as String);
+      final voiceBytes = bundleLength - headerBytes - metadataLength;
+      if (name.isEmpty ||
+          name.length > 40 ||
+          createdAt == null ||
+          decoded['voiceBytes'] != voiceBytes) {
+        throw const FormatException('The .niavoice metadata does not match its voice file.');
+      }
+
+      final profiles = await listVoiceProfiles();
+      if (profiles.length >= maxVoiceProfiles) {
+        throw StateError('You can keep up to $maxVoiceProfiles voice profiles on this device.');
+      }
+      final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+      final profile = IrodoriVoiceProfile(
+        id: id,
+        name: name,
+        fileName: 'voice_$id.voice.gguf',
+        createdAt: createdAt.toLocal(),
+      );
+      final destination = await _voiceFileFor(profile);
+      final staging = File('${destination.path}.new');
+      IOSink? sink;
+      try {
+        sink = staging.openWrite();
+        await for (final chunk in bundle.openRead(headerBytes + metadataLength)) {
+          sink.add(chunk);
+        }
+        await sink.flush();
+        await sink.close();
+        sink = null;
+        if (await staging.length() != voiceBytes ||
+            !await _isValidVoiceProfile(staging)) {
+          throw const FormatException('The imported voice file is not a valid GGUF profile.');
+        }
+        final digest = (await sha256.bind(staging.openRead()).first).toString();
+        if (digest != decoded['sha256']) {
+          throw const FormatException('The voice profile checksum does not match.');
+        }
+        await staging.rename(destination.path);
+        await _writeVoiceManifest([profile, ...profiles], profile.id);
+        return profile;
+      } catch (_) {
+        await sink?.close();
+        if (await staging.exists()) await staging.delete();
+        if (await destination.exists() &&
+            !(await listVoiceProfiles()).any((item) => item.id == profile.id)) {
+          await destination.delete();
+        }
+        rethrow;
+      }
+    } finally {
+      await input?.close();
     }
   }
 
