@@ -142,6 +142,26 @@ void main() {
       }
     });
 
+    test('rejects less than five seconds unless collecting another take', () async {
+      final directory = await Directory.systemTemp.createTemp('irodori_wav_min_');
+      try {
+        final short = await _writeTestWav(directory, 'short.wav', 4);
+        await expectLater(
+          IrodoriTtsService.validateReferenceWavs([short]),
+          throwsFormatException,
+        );
+        expect(
+          (await IrodoriTtsService.validateReferenceWavs(
+            [short],
+            requireMinimumDuration: false,
+          )).inSeconds,
+          4,
+        );
+      } finally {
+        await directory.delete(recursive: true);
+      }
+    });
+
     test('rejects a combined duration longer than 120 seconds', () async {
       final directory = await Directory.systemTemp.createTemp('irodori_wav_over_');
       try {
@@ -166,11 +186,11 @@ void main() {
           directory, 'float32.wav', 3, formatTag: 3, bitsPerSample: 32,
         );
         expect(
-          (await IrodoriTtsService.validateReferenceWavs([pcm24])).inSeconds,
+          (await IrodoriTtsService.validateReferenceWavs([pcm24], requireMinimumDuration: false)).inSeconds,
           2,
         );
         expect(
-          (await IrodoriTtsService.validateReferenceWavs([float32])).inSeconds,
+          (await IrodoriTtsService.validateReferenceWavs([float32], requireMinimumDuration: false)).inSeconds,
           3,
         );
       } finally {
