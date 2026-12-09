@@ -1434,26 +1434,26 @@ class _TagChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final key = ValueKey('communityDetailTag-$label');
-    Widget mark(IconData icon) => SizedBox(
-      width: 16,
-      height: 16,
-      child: Icon(icon, size: 15, color: scheme.onSurfaceVariant),
+    Widget mark(IconData icon) =>
+        Icon(icon, size: 15, color: scheme.onSurfaceVariant);
+    // 先頭はハッシュタグの文字ではなくタグの印にする。ロック中は
+    // 南京錠も並べ、印の大きさ・線の雰囲気をそろえる
+    // （所有者の指定、2026-12-09）。
+    final chipLabel = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        mark(Icons.sell_outlined),
+        if (isLocked) ...[const SizedBox(width: 4), mark(Icons.lock_outline)],
+        const SizedBox(width: 4),
+        Flexible(child: Text(label)),
+      ],
     );
     final onTap = this.onTap;
     return Semantics(
       label: isLocked ? l10n.communityTagLockedMessage : null,
       child: onTap == null
-          ? Chip(
-              key: key,
-              avatar: isLocked ? mark(Icons.lock_outline) : null,
-              label: Text(label),
-            )
-          : ActionChip(
-              key: key,
-              avatar: mark(isLocked ? Icons.lock_outline : Icons.edit_outlined),
-              label: Text(label),
-              onPressed: onTap,
-            ),
+          ? Chip(key: key, label: chipLabel)
+          : ActionChip(key: key, label: chipLabel, onPressed: onTap),
     );
   }
 }

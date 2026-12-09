@@ -210,36 +210,35 @@ void main() {
     expect(railRect.top, greaterThanOrEqualTo(closeRect.bottom));
     expect(playerRect.left, 52);
     expect(playerRect.width, 450);
-    final titleRect = tester.getRect(
-      find.byKey(const Key('communityShortsTitle')),
-    );
-    expect(titleRect.left, greaterThan(playerRect.right));
-    // 右側の欄は共通の上余白24pxを持ち、タイトルが画面上端に
-    // 寄りすぎない（所有者の指定、2026-12-09）。
-    expect(titleRect.top, 24);
-    // タイトル文字自体の幅は題名の長さで決まるので、情報欄全体
-    // （タイトルを含むスクロール欄）の幅で右側の広さを見る。
-    final captionRect = tester.getRect(
-      find
-          .ancestor(
-            of: find.byKey(const Key('communityShortsTitle')),
-            matching: find.byType(SingleChildScrollView),
-          )
-          .first,
-    );
-    expect(captionRect.left, greaterThanOrEqualTo(playerRect.right));
-    expect(captionRect.width, greaterThan(700));
-
-    // 概要欄を開いても、欄は動画の右側の広い範囲に出る。
-    await tester.tap(find.byKey(const Key('communityShortsAbout')));
-    await tester.pumpAndSettle();
-    final panelRect = tester.getRect(
-      find.byKey(const Key('communityShortsPanel-about')),
-    );
+    // PC・横向きではタイトルと作者名だけの状態はなく、最初から作品詳細
+    // 情報（概要欄）が右側に出ている（所有者の指定、2026-12-09）。
+    // 欄は動画の右側の広い範囲に出て、右側共通の上余白24pxから始まる。
+    final about = find.byKey(const Key('communityShortsPanel-about'));
+    final comments = find.byKey(const Key('communityShortsPanel-comments'));
+    expect(about, findsOneWidget);
+    expect(comments, findsNothing);
+    final panelRect = tester.getRect(about);
     expect(panelRect.left, greaterThanOrEqualTo(playerRect.right));
     expect(panelRect.width, greaterThan(700));
-    // 概要欄も右側共通の上余白24pxから始まる。
     expect(panelRect.top, 24);
+
+    // 同じ印をもう一度押しても閉じず、別の印で切り替わるだけ。
+    await tester.tap(find.byKey(const Key('communityShortsAbout')));
+    await tester.pumpAndSettle();
+    expect(about, findsOneWidget);
+    expect(comments, findsNothing);
+    await tester.tap(find.byKey(const Key('communityShortsComments')));
+    await tester.pumpAndSettle();
+    expect(about, findsNothing);
+    expect(comments, findsOneWidget);
+    expect(tester.getRect(comments).top, 24);
+    await tester.tap(find.byKey(const Key('communityShortsComments')));
+    await tester.pumpAndSettle();
+    expect(comments, findsOneWidget);
+    await tester.tap(find.byKey(const Key('communityShortsAbout')));
+    await tester.pumpAndSettle();
+    expect(about, findsOneWidget);
+    expect(comments, findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

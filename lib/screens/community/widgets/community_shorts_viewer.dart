@@ -8,8 +8,6 @@ import '../../../config/font_fallback.dart';
 
 import 'package:provider/provider.dart';
 
-import '../community_screen.dart' show openCommunityTagSearch;
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -26,7 +24,6 @@ import '../community_edit_feedback.dart';
 import '../../../utils/tolerant_preferences.dart';
 import '../../../config/accent_text_theme.dart';
 
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'community_youtube_comments_section.dart';
@@ -578,7 +575,10 @@ enum _ShortsPanel { about, comments }
 ///
 /// 概要欄・コメントは、操作の印を押すとタイトルの所（動画の下、広い画面では右）に
 /// 開き、もう一度押すと閉じる。開いている間、スマホでは動画を小さくして欄の
-/// 場所を作る（欄を動画の上に重ねない）。
+/// 場所を作る（欄を動画の上に重ねない）。ただしPC・横向き（beside配置）では
+/// 右側に空きがあるので、タイトルと作者名だけの状態はなく、最初から作品詳細
+/// 情報（概要欄）を右側に出し、印は欄の切り替えとしてだけ働いて閉じない
+/// （所有者の指定、2026-12-09）。
 class _ShortsPage extends StatefulWidget {
   final CommunityWork work;
   final bool isCurrentPage;
@@ -634,9 +634,11 @@ class _ShortsPageState extends State<_ShortsPage> {
     super.dispose();
   }
 
-  void _toggle(_ShortsPanel panel) {
+  /// [beside]（PC・横向き）では欄を閉じず、押した欄へ切り替えるだけ。
+  /// 縦向きのスマホでは同じ印をもう一度押すと閉じる。
+  void _toggle(_ShortsPanel panel, {required bool beside}) {
     setState(() {
-      _open = _open == panel ? null : panel;
+      _open = !beside && _open == panel ? null : panel;
       _dragPanelHeight = null;
     });
     if (_panelScroll.hasClients) _panelScroll.jumpTo(0);
@@ -730,19 +732,6 @@ class _ShortsPageState extends State<_ShortsPage> {
       onEnded: (replay) => widget.onPlaybackEnded(replay),
       validatePlayback: widget.validatePlayback,
     );
-    _ShortsActions actions(_ShortsActionsLayout layout) => _ShortsActions(
-      work: work,
-      isBookmarked: widget.isBookmarked,
-      onToggleBookmark: widget.onToggleBookmark,
-      open: _open,
-      onToggle: _toggle,
-      position: widget.position,
-      count: widget.count,
-      endBehavior: widget.endBehavior,
-      onEndBehaviorChanged: widget.onEndBehaviorChanged,
-      layout: layout,
-    );
-    final open = _open;
     return SafeArea(
       top: false,
       child: LayoutBuilder(
@@ -756,21 +745,26 @@ class _ShortsPageState extends State<_ShortsPage> {
               box.maxHeight < 480 ||
               box.maxWidth - box.maxHeight * 9 / 16 - _kShortsRailWidth >=
                   besideWidth;
+          // beside配置では欄を閉じた状態がなく、未選択なら作品詳細情報
+          // （概要欄）を既定で出す。作品が変わって _open が戻っても同じ。
+          final open = beside ? (_open ?? _ShortsPanel.about) : _open;
+          _ShortsActions actions(_ShortsActionsLayout layout) => _ShortsActions(
+            work: work,
+            isBookmarked: widget.isBookmarked,
+            onToggleBookmark: widget.onToggleBookmark,
+            open: open,
+            onToggle: (panel) => _toggle(panel, beside: beside),
+            position: widget.position,
+            count: widget.count,
+            endBehavior: widget.endBehavior,
+            onEndBehaviorChanged: widget.onEndBehaviorChanged,
+            layout: layout,
+          );
           Widget videoBox(double width) => SizedBox(
             key: const Key('communityShortsPlayerBox'),
             width: width,
             height: width * 16 / 9,
             child: ColoredBox(color: Colors.black, child: player),
-          );
-          final caption = SingleChildScrollView(
-            primary: false,
-            padding: EdgeInsets.fromLTRB(
-              beside ? 8 : 12,
-              0,
-              beside ? 12 : 4,
-              4,
-            ),
-            child: _ShortsCaption(work: work, more: true),
           );
           if (beside) {
             // 終了の左矢印はプレビューの右上（操作の列の上）ではなく、
@@ -813,7 +807,7 @@ class _ShortsPageState extends State<_ShortsPage> {
                         height: box.maxHeight,
                         child: Padding(
                           padding: const EdgeInsets.only(top: 24),
-                          child: open == null ? caption : _panel(open),
+                          child: _panel(open!),
                         ),
                       ),
                     ),
@@ -952,176 +946,6 @@ Future<void> _openOnYoutube(BuildContext context, String workId) async {
   if (!opened) messenger.showSnackBar(SnackBar(content: Text(failed)));
 }
 
-/// 動画の下（または右）のタイトルと投稿者。[more]なら、その下にタグと
-/// 制作情報も続ける（空いている所だけ見え、残りはスクロール）。
-class _ShortsCaption extends StatelessWidget {
-  const _ShortsCaption({required this.work, required this.more});
-
-  final CommunityWork work;
-  final bool more;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          work.title,
-          key: const Key('communityShortsTitle'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          // 作品の詳細の画面のタイトルと同じ書体（小さく）。
-          style: localizedUserNameStyle(
-            context,
-            work.title,
-            localizedHeadingStyle(
-              context,
-              const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-        // 投稿者名の行は、文字の上だけでなく行の右端まで押せる
-        // （所有者の指定、2026-12-08）。見た目は変えない。
-        SizedBox(
-          width: double.infinity,
-          child: InkWell(
-            onTap: () => _openAuthorWorks(context, work),
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  Flexible(
-                    fit: FlexFit.loose,
-                    child: Text(
-                      work.authorName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: localizedHeadingStyle(
-                        context,
-                        TextStyle(
-                          color: AccentTextTheme.of(context),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '  ·  ${DateFormat.yMd(l10n.localeName).add_Hm().format(work.postedAt.toLocal())}',
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (more) ...[
-          if (work.tags.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final tag in work.tags)
-                  _ShortsTag(
-                    tag: tag,
-                    locked: work.lockedTags.contains(tag),
-                    onPressed: () => openCommunityTagSearch(tag),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 6),
-          _ShortsFacts(work: work),
-        ],
-      ],
-    );
-  }
-}
-
-/// 制作情報（長さ・コマ数・fps・大きさ・制作時間・作った日・再生回数）。
-class _ShortsFacts extends StatelessWidget {
-  const _ShortsFacts({required this.work});
-
-  final CommunityWork work;
-
-  String _formatDuration(int seconds) {
-    final minutes = seconds ~/ 60;
-    final remain = seconds % 60;
-    return '$minutes:${remain.toString().padLeft(2, '0')}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final workTime = formatProjectWorkTime(l10n, work.projectWorkSeconds);
-    return Wrap(
-      spacing: 12,
-      runSpacing: 4,
-      children: [
-        if (work.durationSeconds > 0)
-          _InfoItem(
-            icon: Icons.schedule_rounded,
-            text: _formatDuration(work.durationSeconds),
-          ),
-        if (work.projectFrameCount > 0)
-          _InfoItem(
-            icon: Icons.movie_outlined,
-            text: '${work.projectFrameCount}f',
-          ),
-        if (work.projectFps > 0)
-          _InfoItem(
-            icon: Icons.speed_rounded,
-            text: l10n.pcStatusFps(work.projectFps),
-          ),
-        if (work.projectCanvasWidth > 0 && work.projectCanvasHeight > 0)
-          _InfoItem(
-            icon: Icons.aspect_ratio_rounded,
-            text: '${work.projectCanvasWidth}×${work.projectCanvasHeight}',
-          ),
-        if (workTime.isNotEmpty)
-          _InfoItem(icon: Icons.timer_outlined, text: workTime),
-        if (work.projectCreatedAt != null)
-          _InfoItem(
-            icon: Icons.edit_calendar_outlined,
-            text: DateFormat.yMd(
-              l10n.localeName,
-            ).format(work.projectCreatedAt!),
-          ),
-        // 再生回数・高評価数・コメント数はまだ取れていないとき「取得中」
-        // と出す。取れた結果が 0 のときだけ 0 と出す。
-        _InfoItem(
-          icon: Icons.play_arrow_rounded,
-          text: work.viewCount != null
-              ? formatCompactCount(work.viewCount!, languageCode)
-              : l10n.communityCountsFetching,
-        ),
-        _InfoItem(
-          icon: Icons.thumb_up_outlined,
-          text: work.likeCount != null
-              ? formatCompactCount(work.likeCount!, languageCode)
-              : l10n.communityCountsFetching,
-        ),
-        _InfoItem(
-          icon: Icons.comment_outlined,
-          text: work.commentCount != null
-              ? formatCompactCount(work.commentCount!, languageCode)
-              : l10n.communityCountsFetching,
-        ),
-      ],
-    );
-  }
-}
-
 /// 縦画面モードの操作の置き方。
 enum _ShortsActionsLayout {
   /// 横向き・PC：動画の右の列。
@@ -1144,7 +968,7 @@ enum _ShortsActionsLayout {
 /// 省略する。横向き・PCでは
 /// 動画の右の列に、一番上に閉じる、一番下にいま何本目か、その間を下に寄せて
 /// 並べる。フォロー・ブックマーク・リポストはもう一度押すと外れ、
-/// コメント・概要欄はもう一度押すと閉じる。入らない大きさでは印を同じ割合で
+/// コメント・概要欄は縦向きではもう一度押すと閉じ、横向き・PCでは切り替わるだけ。入らない大きさでは印を同じ割合で
 /// 小さくする。
 class _ShortsActions extends StatelessWidget {
   const _ShortsActions({
@@ -1783,34 +1607,6 @@ class _ShortsAction extends StatelessWidget {
   }
 }
 
-/// タグ（押すと作品広場でそのタグを探す）。黒い地の上の細い縁の丸い札。
-class _ShortsTag extends StatelessWidget {
-  const _ShortsTag({
-    required this.tag,
-    required this.locked,
-    required this.onPressed,
-  });
-
-  final String tag;
-  final bool locked;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ActionChip(
-      avatar: locked
-          ? Icon(Icons.lock_outline, size: 13, color: scheme.onSurfaceVariant)
-          : null,
-      label: Text('#$tag'),
-      labelStyle: const TextStyle(fontSize: 12),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      onPressed: onPressed,
-    );
-  }
-}
-
 class _EndBehaviorMenuItem extends StatelessWidget {
   final bool selected;
   final IconData icon;
@@ -1840,22 +1636,3 @@ class _EndBehaviorMenuItem extends StatelessWidget {
   }
 }
 
-class _InfoItem extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _InfoItem({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 3),
-        Text(text, style: TextStyle(fontSize: 12, color: color)),
-      ],
-    );
-  }
-}
