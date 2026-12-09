@@ -92,6 +92,8 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
     var ready = false;
     var profiles = <IrodoriVoiceProfile>[];
     String? selectedId;
+    var savedRecordings = <File>[];
+    var savedRecordingDuration = Duration.zero;
     try {
       await _service.recoverInterruptedVoiceProvisioningArtifacts();
       supported = await _service.isRuntimeSupported();
@@ -101,6 +103,19 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
       if (supported && !ready) ready = await _service.hasFixedVoiceProfile();
       profiles = await _service.listVoiceProfiles();
       selectedId = (await _service.selectedVoiceProfile())?.id;
+      try {
+        savedRecordings = await _service.listVoiceReferenceRecordings();
+        if (savedRecordings.isNotEmpty) {
+          savedRecordingDuration =
+              await IrodoriTtsService.validateReferenceWavs(savedRecordings);
+        }
+      } catch (_) {
+        try {
+          await _service.deleteAllVoiceReferenceRecordings();
+        } catch (_) {}
+        savedRecordings = [];
+        savedRecordingDuration = Duration.zero;
+      }
     } catch (_) {
       // Keep the developer page usable as a diagnostic even if native code
       // cannot be loaded; the status remains unavailable and setup is disabled.
@@ -111,6 +126,10 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
       _profileReady = ready;
       _profiles = profiles;
       _selectedProfileId = selectedId;
+      if (_references.isEmpty) {
+        _references = savedRecordings;
+        _referenceDuration = savedRecordingDuration;
+      }
     });
   }
 
@@ -154,7 +173,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
   Future<void> _startRecording() async {
     final l10n = AppLocalizations.of(context)!;
     if (_busy || _recording || !_supported || _references.length >= _maxReferences) return;
-    if (_referenceDuration.inSeconds >= 120) {
+    if (120000 - _referenceDuration.inMilliseconds < 3000) {
       setState(() {
         _message = l10n.irodoriQualityGuide;
         _messageIsError = true;
@@ -173,8 +192,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
       _recordingTimer?.cancel();
       _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted || !_recording) return;
-        final remainingSeconds = 120 - _referenceDuration.inSeconds;
-        if (_recordingSeconds >= (remainingSeconds - 1).clamp(2, 119)) {
+        final remainingSeconds =
+            (120000 - _referenceDuration.inMilliseconds) ~/ 1000;
+        if (_recordingSeconds >= remainingSeconds) {
           _stopRecording();
         } else {
           setState(() => _recordingSeconds++);
@@ -210,10 +230,10 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
       });
     } catch (error) {
       final file = recordedFile;
-      if (file != null &&
-          file.path.contains('/niarim_tts/voice_capture_') &&
-          await file.exists()) {
-        await file.delete();
+      if (file != null) {
+        try {
+          await _service.deleteVoiceReferenceRecording(file);
+        } catch (_) {}
       }
       if (!mounted) return;
       setState(() {
@@ -238,8 +258,10 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
         ? Duration.zero
         : await IrodoriTtsService.validateReferenceWavs(remaining);
     if (!mounted) return;
-    if (file.path.contains('/niarim_tts/voice_capture_') && await file.exists()) {
-      await file.delete();
+    try {
+      await _service.deleteVoiceReferenceRecording(file);
+    } on ArgumentError {
+      // Imported WAVs belong to the user and are never deleted by NIARIM.
     }
     setState(() {
       _references = remaining;
@@ -322,8 +344,17 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
         },
       );
       final size = await profile.length();
+      for (final reference in _references) {
+        try {
+          await _service.deleteVoiceReferenceRecording(reference);
+        } catch (_) {
+          // Imported WAVs belong to the user and are never deleted by NIARIM.
+        }
+      }
       if (!mounted) return;
       setState(() {
+        _references = [];
+        _referenceDuration = Duration.zero;
         _profileReady = true;
         _message = l10n.irodoriProfileCreated(
           (size / 1024 / 1024).toStringAsFixed(1),
