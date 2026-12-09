@@ -170,9 +170,11 @@ void main() {
       find.byKey(const Key('communityDetailWatchOnYoutube')),
       findsOneWidget,
     );
-    // The label appears twice: the player-area button and the existing
-    // bottom "Watch on YouTube" button.
-    expect(find.text('YouTubeでみる'), findsNWidgets(2));
+    // The player-area button carries the full label; the existing bottom
+    // "Watch on YouTube" button may shorten its label with width, so it is
+    // located by its always-full-name tooltip.
+    expect(find.text('YouTubeでみる'), findsOneWidget);
+    expect(find.byTooltip('YouTubeでみる'), findsOneWidget);
     expect(find.byKey(const Key('communityDetailPlayer')), findsNothing);
     expect(find.byKey(const Key('communityDetailSwipeToMini')), findsNothing);
     expect(tester.takeException(), isNull);

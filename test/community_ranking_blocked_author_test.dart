@@ -575,7 +575,9 @@ void main() {
       expect(tester.widget(tag), isA<Chip>());
       // Reporting and watching on YouTube stay.
       expect(find.text('通報'), findsOneWidget);
-      expect(find.text('YouTubeでみる'), findsOneWidget);
+      // The YouTube button label shortens with width; its tooltip always
+      // carries the full name.
+      expect(find.byTooltip('YouTubeでみる'), findsOneWidget);
       // The author's name is not a link to their page.
       await tester.tap(find.text('Blocked creator'));
       await tester.pumpAndSettle();

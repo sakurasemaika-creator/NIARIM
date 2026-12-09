@@ -45,8 +45,10 @@ class IrodoriVoiceProfile {
             unit == 95) ||
         name is! String ||
         name.trim().isEmpty ||
-        fileName != 'voice_' + id + '.voice.gguf' ||
-        createdAt is! String) return null;
+        fileName != 'voice_$id.voice.gguf' ||
+        createdAt is! String) {
+      return null;
+    }
     final date = DateTime.tryParse(createdAt);
     if (date == null) return null;
     return IrodoriVoiceProfile(
@@ -276,7 +278,6 @@ class IrodoriTtsService {
   Future<File>? _voiceProvisioningInProgress;
   String? _loadedModelPath;
   String? _loadedVoiceProfileId;
-  String? _voiceProfilePath;
 
   _IrodoriModelSpec _specFor(IrodoriTtsQuality quality) =>
       _irodoriModelSpecs[quality]!;
@@ -427,7 +428,6 @@ class IrodoriTtsService {
       throw StateError('Register a voice profile before using Irodori-TTS.');
     }
     final file = await _voiceFileFor(selected);
-    _voiceProfilePath = file.path;
     return file;
   }
 
@@ -474,7 +474,6 @@ class IrodoriTtsService {
     }
     if (_loaded && _loadedVoiceProfileId != id) await unload();
     await _writeVoiceManifest(profiles, id);
-    _voiceProfilePath = null;
   }
 
   Future<void> renameVoiceProfile(String id, String name) async {
@@ -513,7 +512,6 @@ class IrodoriTtsService {
         ? (remaining.isEmpty ? null : remaining.first.id)
         : oldSelected;
     await _writeVoiceManifest(remaining, nextSelected);
-    _voiceProfilePath = null;
   }
 
   Future<void> recoverInterruptedVoiceProvisioningArtifacts() async {
@@ -613,10 +611,14 @@ class IrodoriTtsService {
   Future<bool> isModelDownloaded(IrodoriTtsQuality quality) async {
     final spec = _specFor(quality);
     final file = await modelFileFor(quality);
-    if (!await file.exists() || await file.length() != spec.sizeBytes) return false;
+    if (!await file.exists() || await file.length() != spec.sizeBytes) {
+      return false;
+    }
     final marker = File('${file.path}.sha256');
     if (await marker.exists() &&
-        (await marker.readAsString()).trim() == spec.sha256) return true;
+        (await marker.readAsString()).trim() == spec.sha256) {
+      return true;
+    }
     final digest = await sha256.bind(file.openRead()).first;
     if (digest.toString() != spec.sha256) return false;
     await marker.writeAsString(spec.sha256, flush: true);
@@ -821,7 +823,6 @@ class IrodoriTtsService {
       installed = true;
       final profiles = [profile, ...await listVoiceProfiles()];
       await _writeVoiceManifest(profiles, profile.id);
-      _voiceProfilePath = destination.path;
       return destination;
     } catch (_) {
       if (installed && await destination.exists()) await destination.delete();
@@ -871,7 +872,9 @@ class IrodoriTtsService {
     );
     if (_loaded &&
         _loadedModelPath == model.path &&
-        _loadedVoiceProfileId == selected.id) return;
+        _loadedVoiceProfileId == selected.id) {
+      return;
+    }
     if (_loaded) await unload();
 
     final operation = _loadInternal(

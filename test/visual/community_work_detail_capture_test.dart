@@ -131,9 +131,11 @@ void main() {
             of: leftColumn,
             matching: find.byIcon(Icons.repeat),
           );
+          // The YouTube button label shortens with the narrow left column;
+          // locate it by its always-full-name tooltip instead.
           final youtubeLabel = find.descendant(
             of: leftColumn,
-            matching: find.text(l10nJa.communityWorkDetailViewOnYoutube),
+            matching: find.byTooltip(l10nJa.communityWorkDetailViewOnYoutube),
           );
           expect(bookmarkIcon, findsOneWidget, reason: item.name);
           expect(repostIcon, findsOneWidget, reason: item.name);

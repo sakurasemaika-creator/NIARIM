@@ -541,9 +541,10 @@ void main() {
             _paragraphsUnder(tester, note).any(_splitsWord)) {
           failures.add('$name: read-only note split mid-word');
         }
-        if (find.text(l10n.communityRepostButton).evaluate().isNotEmpty ||
+        // Button labels shorten with width; tooltips keep the full name.
+        if (find.byTooltip(l10n.communityRepostButton).evaluate().isNotEmpty ||
             find
-                .text(l10n.communityWorkDetailBookmarkAdd)
+                .byTooltip(l10n.communityWorkDetailBookmarkAdd)
                 .evaluate()
                 .isNotEmpty ||
             find.text(l10n.communityBlockAuthor).evaluate().isNotEmpty ||

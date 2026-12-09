@@ -160,7 +160,18 @@ void main() {
     await tester.tap(find.byKey(const Key('timelineAddMaterialMenu')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('timelineReadAloudMenuItem')));
-    await pumpRealAsync(tester, const Duration(milliseconds: 200));
+    // The dialog opens after an async voice-profile check (including a
+    // one-time legacy profile migration with real file IO), so wait for it
+    // instead of assuming a fixed delay is enough under CI load.
+    for (var attempt = 0; attempt < 50; attempt++) {
+      await pumpRealAsync(tester, const Duration(milliseconds: 100));
+      if (find
+          .byKey(const Key('timelineReadAloudTextField'))
+          .evaluate()
+          .isNotEmpty) {
+        break;
+      }
+    }
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('timelineReadAloudTextField')), findsOneWidget);
   }
@@ -245,8 +256,9 @@ void main() {
   testWidgets(
     'a provisioned Irodori profile is the only voice choice on supported devices',
     (tester) async {
-      File('${temp.path}/${IrodoriTtsService.voiceFileName}')
-          .writeAsStringSync('GGUFtest-profile');
+      File(
+        '${temp.path}/${IrodoriTtsService.voiceFileName}',
+      ).writeAsStringSync('GGUFtest-profile');
       await openDialog(
         tester,
         locale: const Locale('ja'),
@@ -257,13 +269,13 @@ void main() {
       final dialog = find.byType(AlertDialog);
 
       expect(
-        find.descendant(of: dialog, matching: find.text(l10n.irodoriVoicePresetLabel)),
+        find.descendant(
+          of: dialog,
+          matching: find.text(l10n.irodoriVoicePresetLabel),
+        ),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('timelineReadAloudVoice')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('timelineReadAloudVoice')), findsNothing);
       // Irodori exposes speaking speed but not pitch; start-frame remains.
       expect(
         find.descendant(of: dialog, matching: find.byType(LabeledSlider)),
