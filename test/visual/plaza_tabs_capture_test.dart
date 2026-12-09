@@ -59,6 +59,11 @@
 // とも同じ順で切り替え、色が順に変わっていく表現にする。配色の取り込み
 // はテーマ一覧の行タップと同じ ThemeService.adoptPresetColors を直接
 // 呼ぶ（知らせの帯が画面に残らないようにするため）。計182枚。
+// 2026-12-09 追加（所有者の指示）：作品詳細画面の全体（投稿者名より下の
+// 概要欄・タグ・ボタン・制作クレジット、右カラム下部まで）を確認できる
+// よう、日本語・PC幅のみ縦長ビューポート（1280×1600 logical at 2x、
+// 2560×3200）で ja-detail-full-pc.png（閲覧者視点）と
+// ja-detail-owner-full-pc.png（投稿者視点）を足す。計212枚。
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -181,6 +186,9 @@ void main() {
       'LoginBonusSignInBanner.debugForceSignedIn) and detail-viewer '
       '(work detail as a non-owner viewer, no owner switches); '
       '196 PNGs total\n'
+      'Plus detail full page (ja PC only): ja-detail-full-pc.png '
+      '(viewer) and ja-detail-owner-full-pc.png (owner) at '
+      '2560x3200 PNG (1280x1600 logical at 2x); 212 PNGs total\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
       'Language prefs values: ja/en/ko/zh/zh_Hant/fr/es\n',
     );
@@ -248,7 +256,7 @@ void main() {
           reason: '${language.slug} bookmarks have works',
         );
 
-        Future<void> capture(String slug) async {
+        Future<void> capture(String slug, {String? sizeLabel}) async {
           expect(
             tester.takeException(),
             isNull,
@@ -269,7 +277,9 @@ void main() {
           await tester.runAsync(
             () => File('${output.path}/$name').writeAsBytes(bytes!),
           );
-          manifest.writeln('$name ${pc ? '2560x1600' : '720x1520'}');
+          manifest.writeln(
+            '$name ${sizeLabel ?? (pc ? '2560x1600' : '720x1520')}',
+          );
         }
 
         for (final tab in _tabs) {
@@ -416,6 +426,57 @@ void main() {
           );
           await capture('detail-viewer');
           community.setCurrentUserId(null);
+          await tester.pumpAndSettle();
+        }
+
+        // detail-full / detail-owner-full（所有者の確認用、日本語・PCのみ）：
+        // 投稿者名より下（概要欄・タグ・ボタン・制作クレジット、右カラム
+        // 下部）まで含めた詳細画面全体を、縦長ビューポートで撮る。
+        // 既存の detail / detail-viewer の撮影条件は変えない。
+        if (pc && language.slug == 'ja') {
+          tester.view.physicalSize = const Size(2560, 3200);
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(CommunityWorkDetailScreen),
+            findsOneWidget,
+            reason: 'ja detail-owner-full shows the work detail screen',
+          );
+          expect(
+            find.byKey(const Key('plazaCapturePoster')),
+            findsOneWidget,
+            reason: 'ja detail-owner-full shows the work poster',
+          );
+          expect(
+            find.byType(Switch),
+            findsWidgets,
+            reason: 'ja detail-owner-full shows the owner switches',
+          );
+          expect(
+            find.text(_sampleDescriptions[language.slug]!),
+            findsOneWidget,
+            reason: 'ja detail-owner-full shows the description',
+          );
+          await capture('detail-owner-full', sizeLabel: '2560x3200');
+          community.setCurrentUserId('capture-viewer');
+          await tester.pumpAndSettle();
+          expect(
+            community.isOwnWork(landscapeWorks.first),
+            isFalse,
+            reason: 'ja detail-full is not the owner',
+          );
+          expect(
+            find.byType(Switch),
+            findsNothing,
+            reason: 'ja detail-full has no owner switches',
+          );
+          expect(
+            find.text(_sampleDescriptions[language.slug]!),
+            findsOneWidget,
+            reason: 'ja detail-full shows the description',
+          );
+          await capture('detail-full', sizeLabel: '2560x3200');
+          community.setCurrentUserId(null);
+          tester.view.physicalSize = const Size(2560, 1600);
           await tester.pumpAndSettle();
         }
 
