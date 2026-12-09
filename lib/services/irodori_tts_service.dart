@@ -1001,19 +1001,24 @@ class IrodoriTtsService {
       }
       await staging.rename(destination.path);
       installed = true;
-      final profiles = [profile, ...await listVoiceProfiles()];
-      await _writeVoiceManifest(profiles, profile.id);
       final sourceDirectory = await _voiceSourceDirectory(profile.id);
       for (var index = 0; index < durableReferences.length; index++) {
         final sourceCopy = File('${sourceDirectory.path}/reference_${index + 1}.wav');
         await durableReferences[index].copy(sourceCopy.path);
       }
+      final profiles = [profile, ...await listVoiceProfiles()];
+      await _writeVoiceManifest(profiles, profile.id);
       // Pending inputs are removed only after both model and retained source
-      // copies are durable. Any failure above leaves the pending set intact.
+      // copies and the profile manifest are durable. Any failure above leaves
+      // the pending set intact for a retry.
       await clearPendingReferenceWavs();
       return destination;
     } catch (_) {
       if (installed && await destination.exists()) await destination.delete();
+      final sourceDirectory = Directory('${(await _directory()).path}/voice_references/profiles/$id');
+      if (await sourceDirectory.exists()) {
+        try { await sourceDirectory.delete(recursive: true); } catch (_) {}
+      }
       rethrow;
     } finally {
       for (final reference in privateReferences) {
