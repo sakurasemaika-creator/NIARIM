@@ -1185,6 +1185,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         GroupedSheet(
           children: [
             _NiarimVisibilitySwitch(
+              stacked: _threeColumn,
               isPublished: work.isNiarimPublished,
               onChanged: () => _reportFailedEdit(
                 communityService,
@@ -1192,6 +1193,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
               ),
             ),
             _AiImageVideoSwitch(
+              stacked: _threeColumn,
               value: work.containsGenerativeAiImageOrVideo,
               onChanged: _aiDisclosureBusy
                   ? null
@@ -1654,60 +1656,85 @@ class _NiarimVisibilitySwitch extends StatelessWidget {
   final bool isPublished;
   final VoidCallback onChanged;
 
+  /// 大きな画面の左カラム（細い）では、タイトル行とトグル・説明の行を
+  /// 分けてタイトルの横幅を確保する。スマホ・埋め込みは従来の横並び。
+  final bool stacked;
+
   const _NiarimVisibilitySwitch({
     required this.isPublished,
     required this.onChanged,
+    this.stacked = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final icon = Icon(
+      isPublished ? Icons.public : Icons.lock_outline,
+      color: isPublished
+          ? AccentTextTheme.of(context)
+          : scheme.onSurfaceVariant,
+    );
+    final title = Text(
+      l10n.communityVisibilityCardTitle,
+      style: localizedHeadingStyle(
+        context,
+        const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+      ),
+    );
+    final description = Text(
+      isPublished
+          ? l10n.communityVisibilityPublishedDesc
+          : l10n.communityVisibilityHiddenDesc,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: scheme.onSurfaceVariant,
+        height: 1.4,
+      ),
+    );
+    final toggle = Switch(value: isPublished, onChanged: (_) => onChanged());
     return InkWell(
       onTap: onChanged,
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              isPublished ? Icons.public : Icons.lock_outline,
-              color: isPublished
-                  ? AccentTextTheme.of(context)
-                  : scheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
+        child: stacked
+            ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    l10n.communityVisibilityCardTitle,
-                    style: localizedHeadingStyle(
-                      context,
-                      const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      icon,
+                      const SizedBox(width: 10),
+                      Expanded(child: title),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    isPublished
-                        ? l10n.communityVisibilityPublishedDesc
-                        : l10n.communityVisibilityHiddenDesc,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: description),
+                      const SizedBox(width: 8),
+                      toggle,
+                    ],
                   ),
                 ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  icon,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [title, const SizedBox(height: 2), description],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  toggle,
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Switch(value: isPublished, onChanged: (_) => onChanged()),
-          ],
-        ),
       ),
     );
   }
@@ -1718,59 +1745,85 @@ class _AiImageVideoSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
 
-  const _AiImageVideoSwitch({required this.value, required this.onChanged});
+  /// 大きな画面の左カラム（細い）では、タイトル行とトグル・説明の行を
+  /// 分けてタイトルの横幅を確保する。スマホ・埋め込みは従来の横並び。
+  final bool stacked;
+
+  const _AiImageVideoSwitch({
+    required this.value,
+    required this.onChanged,
+    this.stacked = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final icon = Icon(
+      Icons.smart_toy_outlined,
+      color: value ? AccentTextTheme.of(context) : scheme.onSurfaceVariant,
+    );
+    final title = Text(
+      l10n.communityContainsGenerativeAiImageVideo,
+      style: localizedHeadingStyle(
+        context,
+        const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+      ),
+    );
+    final description = Text(
+      l10n.communityContainsGenerativeAiImageVideoHelp,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: scheme.onSurfaceVariant,
+        height: 1.4,
+      ),
+    );
+    final toggle = Switch(
+      key: const ValueKey('communityDetailAiImageVideoSwitch'),
+      value: value,
+      onChanged: onChanged,
+    );
     return InkWell(
       onTap: onChanged == null ? null : () => onChanged!(!value),
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.smart_toy_outlined,
-              color: value
-                  ? AccentTextTheme.of(context)
-                  : scheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
+        child: stacked
+            ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    l10n.communityContainsGenerativeAiImageVideo,
-                    style: localizedHeadingStyle(
-                      context,
-                      const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      icon,
+                      const SizedBox(width: 10),
+                      Expanded(child: title),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.communityContainsGenerativeAiImageVideoHelp,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: description),
+                      const SizedBox(width: 8),
+                      toggle,
+                    ],
                   ),
                 ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  icon,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [title, const SizedBox(height: 2), description],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  toggle,
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Switch(
-              key: const ValueKey('communityDetailAiImageVideoSwitch'),
-              value: value,
-              onChanged: onChanged,
-            ),
-          ],
-        ),
       ),
     );
   }
