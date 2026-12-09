@@ -12528,7 +12528,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String irodoriProfileCreated(String size) {
-    return "已在此设备上创建声音配置（\$size MB）。";
+    return "已在此设备上创建声音配置（$size MB）。";
   }
 
   @override
@@ -12544,7 +12544,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return "声音配置已导出（\$size MB）。文件在此设备上创建，不会发送到 NIARIM 服务器。";
+    return "声音配置已导出（$size MB）。文件在此设备上创建，不会发送到 NIARIM 服务器。";
   }
 
   @override
