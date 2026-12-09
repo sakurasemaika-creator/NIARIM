@@ -27,9 +27,9 @@ permissions:
   contents: read
 concurrency:
   group: flutter-readiness-${{ github.ref }}
-  # Do not cancel a long full-suite run when audit automation pushes another commit.
-  # The branch group allows one running verification and the newest pending one.
-  cancel-in-progress: false
+  # A new relevant app/test/workflow push supersedes the older source snapshot.
+  # Documentation-only updates do not match the push paths above, so they do not cancel a running suite.
+  cancel-in-progress: true
 jobs:
   analyze:
     if: github.ref == 'refs/heads/dev_branch'
