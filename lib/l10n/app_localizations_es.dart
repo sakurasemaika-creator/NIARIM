@@ -7848,10 +7848,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityWorkDetailViewOnYoutube => 'Ver en YouTube';
 
   @override
+  String get communityWorkDetailViewOnYoutubeShort => 'YouTube';
+
+  @override
   String get communityWorkDetailBookmarkAdd => 'Marcar';
 
   @override
+  String get communityWorkDetailBookmarkAddShort => 'Marcar';
+
+  @override
   String get communityWorkDetailBookmarkRemove => 'Marcado';
+
+  @override
+  String get communityWorkDetailBookmarkRemoveShort => 'Marcado';
 
   @override
   String get communityWorkDetailReportButton => 'Denunciar';
@@ -7968,7 +7977,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityRepostButton => 'Republicar';
 
   @override
+  String get communityRepostButtonShort => 'Republicar';
+
+  @override
   String get communityRepostedButton => 'Republicado';
+
+  @override
+  String get communityRepostedButtonShort => 'Republicado';
 
   @override
   String communityRepostedByBadge(String name) {

@@ -2972,8 +2972,11 @@
     }
   },
   "communityWorkDetailViewOnYoutube": "在YouTube上观看",
+  "communityWorkDetailViewOnYoutubeShort": "YouTube",
   "communityWorkDetailBookmarkAdd": "收藏",
+  "communityWorkDetailBookmarkAddShort": "收藏",
   "communityWorkDetailBookmarkRemove": "已收藏",
+  "communityWorkDetailBookmarkRemoveShort": "已收藏",
   "communityWorkDetailReportButton": "举报",
   "communityWorkDetailBlockButton": "屏蔽",
   "communityVisibilityCardTitle": "在作品广场的公开状态",
@@ -3027,7 +3030,9 @@
   "communityCommentCount": "评论",
   "communityCountsFetching": "加载中",
   "communityRepostButton": "转发",
+  "communityRepostButtonShort": "转发",
   "communityRepostedButton": "已转发",
+  "communityRepostedButtonShort": "已转发",
   "communityRepostedByBadge": "{name}转发了",
   "@communityRepostedByBadge": {
     "placeholders": {

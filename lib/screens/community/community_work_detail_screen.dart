@@ -1243,91 +1243,171 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     // 左カラム幅いっぱいの全幅で縦に積む。スマホと埋め込み表示は
     // ブックマーク・リポストを同じサイズで横並びにし、「YouTubeで
     // みる」はその下に置く従来の並びのまま。
-    // 名前が1行に入らない幅（狭い画面・大きな文字・長い言語）では、
-    // 「…」で切らず、「YouTubeでみる」と同じくアイコンの形にして
-    // 名前は吹き出しで分かるようにする。スマホではブックマークと
-    // リポストが同じサイズで横並びになるため、半分の幅に入らない
-    // 名前はこの形になる。
+    // 文字の段階は3ボタンで揃える。フル名が全て1行に入る幅ではフル名、
+    // 入らなければ短縮名（ブクマ／リポスト／YouTube）が全て入るか見て、
+    // それも入らない幅（狭い画面・大きな文字・長い言語）では3つとも
+    // アイコンの形にする。ボタンごとに切り替えると段階が混ざって
+    // 統一感が無くなる。吹き出しはどの段階でもフル名で分かるようにする。
+    final repostLabel = isReposted
+        ? l10n.communityRepostedButton
+        : l10n.communityRepostButton;
+    final youtubeLabel = l10n.communityWorkDetailViewOnYoutube;
+    final bookmarkShortLabel = isBookmarked
+        ? l10n.communityWorkDetailBookmarkRemoveShort
+        : l10n.communityWorkDetailBookmarkAddShort;
+    final repostShortLabel = isReposted
+        ? l10n.communityRepostedButtonShort
+        : l10n.communityRepostButtonShort;
+    final youtubeShortLabel = l10n.communityWorkDetailViewOnYoutubeShort;
+    // アイコン付きボタンの名前が1行に収まるのに要る幅。ボタンの文字の
+    // 書体・大きさ、アイコン（18px）と名前の間（8px）、左右の余白
+    // （文字が大きいほど余白は縮むMaterialの決まり）で測る。
+    double labelledButtonWidth(String label, {required bool filled}) {
+      final theme = Theme.of(context);
+      final buttonStyle = filled
+          ? FilledButtonTheme.of(context).style
+          : OutlinedButtonTheme.of(context).style;
+      final textStyle =
+          buttonStyle?.textStyle?.resolve(const <WidgetState>{}) ??
+          theme.textTheme.labelLarge ??
+          const TextStyle();
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: textStyle),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.localeOf(context),
+        maxLines: 1,
+      )..layout();
+      final textWidth = painter.width;
+      painter.dispose();
+      final fontSize = textStyle.fontSize ?? 14;
+      final padding =
+          buttonStyle?.padding?.resolve(const <WidgetState>{}) ??
+          ButtonStyleButton.scaledPadding(
+            const EdgeInsetsDirectional.fromSTEB(16, 0, 24, 0),
+            const EdgeInsetsDirectional.fromSTEB(8, 0, 12, 0),
+            const EdgeInsetsDirectional.fromSTEB(4, 0, 6, 0),
+            MediaQuery.textScalerOf(context).scale(fontSize) / 14,
+          );
+      final iconSize =
+          buttonStyle?.iconSize?.resolve(const <WidgetState>{}) ?? 18;
+      final minimumWidth =
+          buttonStyle?.minimumSize?.resolve(const <WidgetState>{})?.width ?? 64;
+      final needed = padding.horizontal + iconSize + 8 + textWidth;
+      return needed < minimumWidth ? minimumWidth : needed;
+    }
+
     Widget outlinedActionButton({
       required IconData icon,
       required String label,
+      required String? displayLabel,
       required VoidCallback onPressed,
       ButtonStyle? style,
-    }) => FirstThatFits(
-      children: [
-        OutlinedButton.icon(
-          style: style,
-          onPressed: onPressed,
-          icon: Icon(icon),
-          label: Text(label, maxLines: 1, softWrap: false),
-        ),
-        Tooltip(
-          message: label,
-          child: OutlinedButton(
-            style: style,
-            onPressed: onPressed,
-            child: Icon(icon),
-          ),
-        ),
-      ],
-    );
-    final bookmarkButton = outlinedActionButton(
-      icon: bookmarkIcon,
-      label: bookmarkLabel,
-      onPressed: toggleBookmark,
-    );
-    final repostButton = outlinedActionButton(
-      style: isReposted
-          ? OutlinedButton.styleFrom(
-              foregroundColor: repostAccent,
-              side: BorderSide(color: repostAccent!),
+    }) => Tooltip(
+      message: label,
+      child: displayLabel != null
+          ? OutlinedButton.icon(
+              style: style,
+              onPressed: onPressed,
+              icon: Icon(icon),
+              label: Text(displayLabel, maxLines: 1, softWrap: false),
             )
-          : null,
-      onPressed: () => _reportFailedEdit(
-        communityService,
-        communityService.toggleRepost(work.id),
-      ),
-      icon: Icons.repeat,
-      label: isReposted
-          ? l10n.communityRepostedButton
-          : l10n.communityRepostButton,
-    );
-    final youtubeButton = SizedBox(
-      width: double.infinity,
-      child: FirstThatFits(
-        children: [
-          FilledButton.icon(
-            onPressed: () => _openYoutubeIfAvailable(work.id),
-            icon: const Icon(Icons.smart_display_outlined),
-            label: Text(l10n.communityWorkDetailViewOnYoutube),
-          ),
-          Tooltip(
-            message: l10n.communityWorkDetailViewOnYoutube,
-            child: FilledButton(
-              onPressed: () => _openYoutubeIfAvailable(work.id),
-              child: const Icon(Icons.smart_display_outlined),
+          : OutlinedButton(
+              style: style,
+              onPressed: onPressed,
+              child: Icon(icon),
             ),
-          ),
-        ],
-      ),
     );
     final actionButtons = <Widget>[
-      if (!readOnlyBlocked) ...[
-        if (_threeColumn) ...[
-          SizedBox(width: double.infinity, child: bookmarkButton),
-          const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: repostButton),
-        ] else
-          Row(
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          // スマホではブックマークとリポストは半分の幅、大きな画面では
+          // 3つとも左カラムの全幅が使える幅になる。
+          final pairWidth = _threeColumn ? width : (width - 8) / 2;
+          bool allFit(String bookmark, String repost, String youtube) =>
+              labelledButtonWidth(youtube, filled: true) <= width + 0.01 &&
+              (readOnlyBlocked ||
+                  (labelledButtonWidth(bookmark, filled: false) <=
+                          pairWidth + 0.01 &&
+                      labelledButtonWidth(repost, filled: false) <=
+                          pairWidth + 0.01));
+          // 0: フル名、1: 短縮名、2: アイコン表示。
+          final stage = allFit(bookmarkLabel, repostLabel, youtubeLabel)
+              ? 0
+              : allFit(bookmarkShortLabel, repostShortLabel, youtubeShortLabel)
+              ? 1
+              : 2;
+          String? displayLabel(String full, String short) => switch (stage) {
+            0 => full,
+            1 => short,
+            _ => null,
+          };
+          final bookmarkButton = outlinedActionButton(
+            icon: bookmarkIcon,
+            label: bookmarkLabel,
+            displayLabel: displayLabel(bookmarkLabel, bookmarkShortLabel),
+            onPressed: toggleBookmark,
+          );
+          final repostButton = outlinedActionButton(
+            style: isReposted
+                ? OutlinedButton.styleFrom(
+                    foregroundColor: repostAccent,
+                    side: BorderSide(color: repostAccent!),
+                  )
+                : null,
+            onPressed: () => _reportFailedEdit(
+              communityService,
+              communityService.toggleRepost(work.id),
+            ),
+            icon: Icons.repeat,
+            label: repostLabel,
+            displayLabel: displayLabel(repostLabel, repostShortLabel),
+          );
+          final youtubeDisplayLabel = displayLabel(
+            youtubeLabel,
+            youtubeShortLabel,
+          );
+          final youtubeButton = Tooltip(
+            message: youtubeLabel,
+            child: youtubeDisplayLabel != null
+                ? FilledButton.icon(
+                    onPressed: () => _openYoutubeIfAvailable(work.id),
+                    icon: const Icon(Icons.smart_display_outlined),
+                    label: Text(
+                      youtubeDisplayLabel,
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  )
+                : FilledButton(
+                    onPressed: () => _openYoutubeIfAvailable(work.id),
+                    child: const Icon(Icons.smart_display_outlined),
+                  ),
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: bookmarkButton),
-              const SizedBox(width: 8),
-              Expanded(child: repostButton),
+              if (!readOnlyBlocked) ...[
+                if (_threeColumn) ...[
+                  bookmarkButton,
+                  const SizedBox(height: 8),
+                  repostButton,
+                ] else
+                  Row(
+                    children: [
+                      Expanded(child: bookmarkButton),
+                      const SizedBox(width: 8),
+                      Expanded(child: repostButton),
+                    ],
+                  ),
+                const SizedBox(height: 8),
+              ],
+              youtubeButton,
             ],
-          ),
-        const SizedBox(height: 8),
-      ],
-      youtubeButton,
+          );
+        },
+      ),
     ];
     final reportRow = <Widget>[
       if (!isOwner) ...[

@@ -3010,8 +3010,11 @@
     }
   },
   "communityWorkDetailViewOnYoutube": "Watch on YouTube",
+  "communityWorkDetailViewOnYoutubeShort": "YouTube",
   "communityWorkDetailBookmarkAdd": "Bookmark",
+  "communityWorkDetailBookmarkAddShort": "Bookmark",
   "communityWorkDetailBookmarkRemove": "Bookmarked",
+  "communityWorkDetailBookmarkRemoveShort": "Bookmarked",
   "communityWorkDetailReportButton": "Report",
   "communityWorkDetailBlockButton": "Block",
   "communityVisibilityCardTitle": "Visibility in the Work Plaza",
@@ -3065,7 +3068,9 @@
   "communityCommentCount": "Comments",
   "communityCountsFetching": "Loading",
   "communityRepostButton": "Repost",
+  "communityRepostButtonShort": "Repost",
   "communityRepostedButton": "Reposted",
+  "communityRepostedButtonShort": "Reposted",
   "communityRepostedByBadge": "Reposted by {name}",
   "@communityRepostedByBadge": {
     "placeholders": {

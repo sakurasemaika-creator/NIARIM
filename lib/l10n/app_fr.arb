@@ -2972,8 +2972,11 @@
     }
   },
   "communityWorkDetailViewOnYoutube": "Voir sur YouTube",
+  "communityWorkDetailViewOnYoutubeShort": "YouTube",
   "communityWorkDetailBookmarkAdd": "Ajouter aux favoris",
+  "communityWorkDetailBookmarkAddShort": "Favoris",
   "communityWorkDetailBookmarkRemove": "Dans les favoris",
+  "communityWorkDetailBookmarkRemoveShort": "En favoris",
   "communityWorkDetailReportButton": "Signaler",
   "communityWorkDetailBlockButton": "Bloquer",
   "communityVisibilityCardTitle": "Visibilité sur la Place des œuvres",
@@ -3027,7 +3030,9 @@
   "communityCommentCount": "Commentaires",
   "communityCountsFetching": "Chargement",
   "communityRepostButton": "Repartager",
+  "communityRepostButtonShort": "Repartager",
   "communityRepostedButton": "Repartagé",
+  "communityRepostedButtonShort": "Repartagé",
   "communityRepostedByBadge": "Repartagé par {name}",
   "@communityRepostedByBadge": {
     "placeholders": {

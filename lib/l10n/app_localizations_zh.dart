@@ -7298,10 +7298,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityWorkDetailViewOnYoutube => '在YouTube上观看';
 
   @override
+  String get communityWorkDetailViewOnYoutubeShort => 'YouTube';
+
+  @override
   String get communityWorkDetailBookmarkAdd => '收藏';
 
   @override
+  String get communityWorkDetailBookmarkAddShort => '收藏';
+
+  @override
   String get communityWorkDetailBookmarkRemove => '已收藏';
+
+  @override
+  String get communityWorkDetailBookmarkRemoveShort => '已收藏';
 
   @override
   String get communityWorkDetailReportButton => '举报';
@@ -7410,7 +7419,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityRepostButton => '转发';
 
   @override
+  String get communityRepostButtonShort => '转发';
+
+  @override
   String get communityRepostedButton => '已转发';
+
+  @override
+  String get communityRepostedButtonShort => '已转发';
 
   @override
   String communityRepostedByBadge(String name) {
@@ -19837,10 +19852,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityWorkDetailViewOnYoutube => '在YouTube上觀看';
 
   @override
+  String get communityWorkDetailViewOnYoutubeShort => 'YouTube';
+
+  @override
   String get communityWorkDetailBookmarkAdd => '收藏';
 
   @override
+  String get communityWorkDetailBookmarkAddShort => '收藏';
+
+  @override
   String get communityWorkDetailBookmarkRemove => '已收藏';
+
+  @override
+  String get communityWorkDetailBookmarkRemoveShort => '已收藏';
 
   @override
   String get communityWorkDetailReportButton => '檢舉';
@@ -19949,7 +19973,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityRepostButton => '轉發';
 
   @override
+  String get communityRepostButtonShort => '轉發';
+
+  @override
   String get communityRepostedButton => '已轉發';
+
+  @override
+  String get communityRepostedButtonShort => '已轉發';
 
   @override
   String communityRepostedByBadge(String name) {

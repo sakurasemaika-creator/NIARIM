@@ -3,9 +3,11 @@
 // 見張る。
 //
 // スマホではブックマークとリポストが同じサイズで横並びになり、大きな
-// 画面では左カラムに全幅で縦に積まれる。どちらの並びでも、名前が1行に
-// 入らない幅では「…」で切らず、アイコンの形にして名前は吹き出しで
-// 分かるようにする（仏語の長い名前×文字2.0など）。
+// 画面では左カラムに全幅で縦に積まれる。どちらの並びでも、文字の段階は
+// 3つで揃える。フル名が全て入らなければ短縮名、それも入らなければ
+// 3つとも「…」で切らずアイコンの形にする（仏語の長い名前×文字2.0
+// など）。吹き出しはどの段階でもフル名で分かること、段階が混ざらない
+// ことも見張る。
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,34 +120,63 @@ void main() {
               reason: '$where: preview resize tooltip',
             );
             expect(resizeHandle.hitTestable(), findsOneWidget, reason: where);
-            for (final label in [
-              l.communityWorkDetailViewOnYoutube,
+            // 段階は0: フル名、1: 短縮名、2: アイコン表示。
+            final stages = <int>[];
+            for (final (label, shortLabel) in [
+              (
+                l.communityWorkDetailViewOnYoutube,
+                l.communityWorkDetailViewOnYoutubeShort,
+              ),
               bookmarked
-                  ? l.communityWorkDetailBookmarkRemove
-                  : l.communityWorkDetailBookmarkAdd,
-              l.communityRepostButton,
+                  ? (
+                      l.communityWorkDetailBookmarkRemove,
+                      l.communityWorkDetailBookmarkRemoveShort,
+                    )
+                  : (
+                      l.communityWorkDetailBookmarkAdd,
+                      l.communityWorkDetailBookmarkAddShort,
+                    ),
+              (l.communityRepostButton, l.communityRepostButtonShort),
             ]) {
-              final text = find.text(label);
-              if (text.evaluate().isEmpty) {
-                // アイコンの形なら、名前は吹き出しで分かること。
-                if (find.byTooltip(label).evaluate().isEmpty) {
-                  problems.add('$where: «$label»のボタンが無い');
-                }
-                continue;
+              // 吹き出しはどの段階でもフル名で分かること。
+              if (find.byTooltip(label).evaluate().isEmpty) {
+                problems.add('$where: «$label»の吹き出しが無い');
               }
+              final fullText = find.text(label);
+              final shortText = shortLabel == label
+                  ? fullText
+                  : find.text(shortLabel);
+              // 短縮名がフル名と同じ言語では、文字が見えても段階は
+              // 特定できない（-1として他の2つの段階に合わせる）。
+              final stage = fullText.evaluate().isNotEmpty
+                  ? (shortLabel == label ? -1 : 0)
+                  : shortText.evaluate().isNotEmpty
+                  ? 1
+                  : 2;
+              stages.add(stage);
+              final shown = stage == 2
+                  ? null
+                  : stage == 1
+                  ? shortText
+                  : fullText;
+              if (shown == null) continue;
+              final shownLabel = stage == 1 ? shortLabel : label;
               final p = tester.renderObject<RenderParagraph>(
                 find.descendant(
-                  of: text.first,
+                  of: shown.first,
                   matching: find.byType(RichText),
                 ),
               );
               for (final problem in textFitProblems(p)) {
-                problems.add('$where: «$label» $problem');
+                problems.add('$where: «$shownLabel» $problem');
               }
               final lines = _lines(p);
               if (lines > 1) {
-                problems.add('$where: «$label»が$lines行に折れる');
+                problems.add('$where: «$shownLabel»が$lines行に折れる');
               }
+            }
+            if (stages.where((stage) => stage >= 0).toSet().length > 1) {
+              problems.add('$where: 段階が混ざっている $stages');
             }
           }
         }

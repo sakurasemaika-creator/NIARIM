@@ -13269,17 +13269,35 @@ abstract class AppLocalizations {
   /// **'YouTubeでみる'**
   String get communityWorkDetailViewOnYoutube;
 
+  /// No description provided for @communityWorkDetailViewOnYoutubeShort.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTube'**
+  String get communityWorkDetailViewOnYoutubeShort;
+
   /// No description provided for @communityWorkDetailBookmarkAdd.
   ///
   /// In ja, this message translates to:
   /// **'ブックマーク'**
   String get communityWorkDetailBookmarkAdd;
 
+  /// No description provided for @communityWorkDetailBookmarkAddShort.
+  ///
+  /// In ja, this message translates to:
+  /// **'ブクマ'**
+  String get communityWorkDetailBookmarkAddShort;
+
   /// No description provided for @communityWorkDetailBookmarkRemove.
   ///
   /// In ja, this message translates to:
   /// **'ブックマーク済み'**
   String get communityWorkDetailBookmarkRemove;
+
+  /// No description provided for @communityWorkDetailBookmarkRemoveShort.
+  ///
+  /// In ja, this message translates to:
+  /// **'ブクマ済み'**
+  String get communityWorkDetailBookmarkRemoveShort;
 
   /// No description provided for @communityWorkDetailReportButton.
   ///
@@ -13473,11 +13491,23 @@ abstract class AppLocalizations {
   /// **'リポスト'**
   String get communityRepostButton;
 
+  /// No description provided for @communityRepostButtonShort.
+  ///
+  /// In ja, this message translates to:
+  /// **'リポスト'**
+  String get communityRepostButtonShort;
+
   /// No description provided for @communityRepostedButton.
   ///
   /// In ja, this message translates to:
   /// **'リポスト済み'**
   String get communityRepostedButton;
+
+  /// No description provided for @communityRepostedButtonShort.
+  ///
+  /// In ja, this message translates to:
+  /// **'リポスト済み'**
+  String get communityRepostedButtonShort;
 
   /// No description provided for @communityRepostedByBadge.
   ///

@@ -7419,10 +7419,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityWorkDetailViewOnYoutube => 'YouTube에서 보기';
 
   @override
+  String get communityWorkDetailViewOnYoutubeShort => 'YouTube';
+
+  @override
   String get communityWorkDetailBookmarkAdd => '북마크';
 
   @override
+  String get communityWorkDetailBookmarkAddShort => '북마크';
+
+  @override
   String get communityWorkDetailBookmarkRemove => '북마크됨';
+
+  @override
+  String get communityWorkDetailBookmarkRemoveShort => '북마크됨';
 
   @override
   String get communityWorkDetailReportButton => '신고';
@@ -7534,7 +7543,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityRepostButton => '리포스트';
 
   @override
+  String get communityRepostButtonShort => '리포스트';
+
+  @override
   String get communityRepostedButton => '리포스트함';
+
+  @override
+  String get communityRepostedButtonShort => '리포스트함';
 
   @override
   String communityRepostedByBadge(String name) {

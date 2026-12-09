@@ -2971,8 +2971,11 @@
     }
   },
   "communityWorkDetailViewOnYoutube": "在YouTube上觀看",
+  "communityWorkDetailViewOnYoutubeShort": "YouTube",
   "communityWorkDetailBookmarkAdd": "收藏",
+  "communityWorkDetailBookmarkAddShort": "收藏",
   "communityWorkDetailBookmarkRemove": "已收藏",
+  "communityWorkDetailBookmarkRemoveShort": "已收藏",
   "communityWorkDetailReportButton": "檢舉",
   "communityWorkDetailBlockButton": "封鎖",
   "communityVisibilityCardTitle": "在作品廣場的公開狀態",
@@ -3026,7 +3029,9 @@
   "communityCommentCount": "留言",
   "communityCountsFetching": "載入中",
   "communityRepostButton": "轉發",
+  "communityRepostButtonShort": "轉發",
   "communityRepostedButton": "已轉發",
+  "communityRepostedButtonShort": "已轉發",
   "communityRepostedByBadge": "{name}轉發了",
   "@communityRepostedByBadge": {
     "placeholders": {

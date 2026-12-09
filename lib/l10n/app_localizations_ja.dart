@@ -7378,10 +7378,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityWorkDetailViewOnYoutube => 'YouTubeでみる';
 
   @override
+  String get communityWorkDetailViewOnYoutubeShort => 'YouTube';
+
+  @override
   String get communityWorkDetailBookmarkAdd => 'ブックマーク';
 
   @override
+  String get communityWorkDetailBookmarkAddShort => 'ブクマ';
+
+  @override
   String get communityWorkDetailBookmarkRemove => 'ブックマーク済み';
+
+  @override
+  String get communityWorkDetailBookmarkRemoveShort => 'ブクマ済み';
 
   @override
   String get communityWorkDetailReportButton => '通報';
@@ -7493,7 +7502,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityRepostButton => 'リポスト';
 
   @override
+  String get communityRepostButtonShort => 'リポスト';
+
+  @override
   String get communityRepostedButton => 'リポスト済み';
+
+  @override
+  String get communityRepostedButtonShort => 'リポスト済み';
 
   @override
   String communityRepostedByBadge(String name) {

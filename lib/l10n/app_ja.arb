@@ -4063,8 +4063,11 @@
     }
   },
   "communityWorkDetailViewOnYoutube": "YouTubeでみる",
+  "communityWorkDetailViewOnYoutubeShort": "YouTube",
   "communityWorkDetailBookmarkAdd": "ブックマーク",
+  "communityWorkDetailBookmarkAddShort": "ブクマ",
   "communityWorkDetailBookmarkRemove": "ブックマーク済み",
+  "communityWorkDetailBookmarkRemoveShort": "ブクマ済み",
   "communityWorkDetailReportButton": "通報",
   "communityWorkDetailBlockButton": "ブロック",
   "communityVisibilityCardTitle": "作品広場での公開状態",
@@ -4118,7 +4121,9 @@
   "communityCommentCount": "コメント数",
   "communityCountsFetching": "取得中",
   "communityRepostButton": "リポスト",
+  "communityRepostButtonShort": "リポスト",
   "communityRepostedButton": "リポスト済み",
+  "communityRepostedButtonShort": "リポスト済み",
   "communityRepostedByBadge": "{name}さんがリポスト",
   "@communityRepostedByBadge": {
     "placeholders": {

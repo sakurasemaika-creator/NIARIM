@@ -2972,8 +2972,11 @@
     }
   },
   "communityWorkDetailViewOnYoutube": "YouTube에서 보기",
+  "communityWorkDetailViewOnYoutubeShort": "YouTube",
   "communityWorkDetailBookmarkAdd": "북마크",
+  "communityWorkDetailBookmarkAddShort": "북마크",
   "communityWorkDetailBookmarkRemove": "북마크됨",
+  "communityWorkDetailBookmarkRemoveShort": "북마크됨",
   "communityWorkDetailReportButton": "신고",
   "communityWorkDetailBlockButton": "차단",
   "communityVisibilityCardTitle": "작품 광장에서의 공개 상태",
@@ -3027,7 +3030,9 @@
   "communityCommentCount": "댓글",
   "communityCountsFetching": "불러오는 중",
   "communityRepostButton": "리포스트",
+  "communityRepostButtonShort": "리포스트",
   "communityRepostedButton": "리포스트함",
+  "communityRepostedButtonShort": "리포스트함",
   "communityRepostedByBadge": "{name}님이 리포스트함",
   "@communityRepostedByBadge": {
     "placeholders": {

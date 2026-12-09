@@ -2972,8 +2972,11 @@
     }
   },
   "communityWorkDetailViewOnYoutube": "Ver en YouTube",
+  "communityWorkDetailViewOnYoutubeShort": "YouTube",
   "communityWorkDetailBookmarkAdd": "Marcar",
+  "communityWorkDetailBookmarkAddShort": "Marcar",
   "communityWorkDetailBookmarkRemove": "Marcado",
+  "communityWorkDetailBookmarkRemoveShort": "Marcado",
   "communityWorkDetailReportButton": "Denunciar",
   "communityWorkDetailBlockButton": "Bloquear",
   "communityVisibilityCardTitle": "Visibilidad en la Plaza de Obras",
@@ -3027,7 +3030,9 @@
   "communityCommentCount": "Comentarios",
   "communityCountsFetching": "Cargando",
   "communityRepostButton": "Republicar",
+  "communityRepostButtonShort": "Republicar",
   "communityRepostedButton": "Republicado",
+  "communityRepostedButtonShort": "Republicado",
   "communityRepostedByBadge": "Republicado por {name}",
   "@communityRepostedByBadge": {
     "placeholders": {
