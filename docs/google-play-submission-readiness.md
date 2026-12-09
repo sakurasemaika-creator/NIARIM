@@ -1,6 +1,6 @@
 # NIARIM Google Play submission readiness
 
-Last repository review: 2026-12-09
+Last repository review: 2026-12-09 (latest source-head check `07231e3`)
 
 This checklist separates source-code evidence from actions that must be completed in Google Play Console or on a real Android device. A successful static scan is not a Google Play approval guarantee.
 
@@ -294,3 +294,30 @@ The signed AAB 1.0.0 (7) in run 48185380129 remains technically valid for source
 The full eight-shard Flutter readiness run [48230830850](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48230830850) is running against app-source checkpoint `d55f60b4f2d270d6cdc0613bc00feeb09657a9e1`. The only app-source change after that checkpoint is the canonical formatter's removal of one trailing blank line from `community_shorts_viewer.dart` in commit `f49b305f7597d049a0451e8ee1e883102ad94a54`; the latest subsequent commits are documentation / CI workflow changes. The formatter check passed on `f49b305`, and the latest static analyzer passed.
 
 **Do not submit AAB build 7 as the final release.** After every shard in the eight-part Flutter suite passes, create a new signed release APK/AAB from the then-current `dev_branch` HEAD, verify the APK/AAB signatures, upload-certificate fingerprint, bundletool structure and embedded manifest, and then compare the store screenshots and reviewer instructions against that exact build. The seven manual Play attestations remain open; this correction does not change any of them.
+## Latest source-head checks and near-term account tasks — 2026-12-09
+
+[Google Play compliance run 48232964461](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48232964461) completed successfully on branch head `07231e3406497d56741f7c55fa64b01d45bcd0a5`. The static scanner and Android release SDK / merged-manifest jobs both succeeded:
+
+- app-store-compliance v2.5.7: 0 Critical code risks, 7 High findings, 3 Medium findings. Five High findings are the source-level false positives already triaged in docs/google-play-scan-triage.md. The two open items are the Data safety / AdMob disclosure and the Advertising ID declaration; these need actual Play Console confirmation.
+- playcheck v0.1.0: 0 Critical, 0 Warning and one INFO-only MC001 for the intentionally exported MainActivity launcher / selected `.niashare` file import.
+- NIARIM release basics: 27/27 passed, 0 failed.
+- Release SDK inventory and merged-manifest guard completed successfully. Exact native SDKs and manifest interpretation are recorded in docs/google-play-data-safety-inventory.md.
+
+### Store listing metadata and creative inventory
+
+The source metadata validator's rules were re-run against the current store/aso/metadata.json: all seven locales have the required Apple and Google Play title / short / full text fields; every field is non-empty, URL-free and within its configured character limit; Apple keywords fit the 100-byte limit and contain no duplicates. Google Play text lengths are: title 6/30 in every locale; short description 23–57/80; full description 789–2,812/4,000.
+
+The recursive asset inventory contains 212 files: 204 PNGs, 7 promo MP4s and the README. Each of the seven locales has 8 phone screenshots, 8 7-inch tablet screenshots, 6 10-inch tablet screenshots, 6 Chromebook screenshots, one feature graphic and one promo video. The 512×512 icon source is present; no PNG or MP4 exceeds 8 MB. This validates the committed source inventory and file sizes, not the pixel dimensions of every binary asset, upload to Play Console, YouTube hosting of the promo videos, or exact screen parity with the eventual current-source signed AAB.
+
+### Two global administrative deadlines to schedule
+
+- **Android developer verification:** Google announced that global rollout begins in January 2027 and expands gradually. In Play Console, check whether package `com.niarim.niarim` is already registered to the verified developer identity and register it if it is not. This is a rollout milestone, not a January 1 hard deadline. Google says most Play apps are registered automatically, but the developer must check the actual package status and any apps distributed outside Play. Sources: https://developer.android.com/blog/posts/android-developer-verification-2027 and https://developer.android.com/developer-verification/.
+- **Trader / non-trader declaration:** all active Play developer accounts must submit the declaration by **2027-02-01**, regardless of app distribution country. The choice must reflect actual commercial activity under EEA / UK law; it is a legal self-declaration and must not be selected from assumptions about the Japan-first launch. The planned ads and in-app purchases make it important to assess the actual business activity. Complete the declaration truthfully in Play Console. Source: https://support.google.com/googleplay/android-developer/answer/17594752?hl=ja.
+
+These account declarations are not CI checks. No Play Console connection is available to this workflow, so actual package-registration status, developer identity verification, and trader declaration remain unverified.
+
+### Current test and AAB release gate
+
+The signed AAB build 7 from run 48185380129 is a historical signed artifact and does not contain the later Work Plaza / PC portrait viewer / description / comments / login-bonus source changes listed in the Release AAB freshness correction above. Do not upload it as the final current release. The latest full eight-shard Flutter readiness run [48230830850](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48230830850) is still queued/running; its analyzer job succeeded and its test shards have not all completed. A formatter-only source cleanup in `community_shorts_viewer.dart` subsequently passed its dedicated format run `48232518565`. Wait for all eight readiness shards to finish successfully, then increment `versionCode` from 7 to at least 8, rerun the relevant tests, and build a new upload-key-signed AAB from the final tested source. Validate APK/AAB signature, upload-key SHA-256, bundletool, embedded manifest, SDK inventory and screenshots against that exact build. No build 8 AAB has been created in this update.
+
+Play Console and real release-device gates remain open: Data safety / Advertising ID declaration; target audience and content rating; ads / app access / reviewer account; Child Safety Point of Contact; live product base plans and restore/reviewer purchase flow; completed real account-deletion test; promo video URLs and final screenshot parity; Play App Signing and pre-launch report. The seven `.app-review-readiness.json` attestations remain todo.
