@@ -407,9 +407,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   ) async {
     if (_aiDisclosureBusy) return;
     final messenger = ScaffoldMessenger.of(context);
-    final failed = AppLocalizations.of(
-      context,
-    )!.communityAiImageVideoUpdateFailed;
+    final failed = AppLocalizations.of(context)!
+        .communityAiImageVideoUpdateFailed;
     setState(() => _aiDisclosureBusy = true);
     try {
       await service.setAiImageVideoDisclosure(workId, value);
@@ -958,12 +957,11 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         .clamp(_minPreviewHeight, maxPreviewHeight);
 
     // 部品を先に作り、単一カラム（スマホ・埋め込み）と2カラム
-    // （大きな画面）で並べ替える。2カラムは動画配信サービスの
-    // 良いところ取り（調査: research_notes/video-detail-layout-20261209）:
-    // タイトルと統計をプレーヤーの上（bilibili式）、タグをタイトル
-    // 直下に目立たせ（ニコニコ・pixiv式）、操作はプレーヤー直下、
-    // 右カラムは作者カードとコメント（bilibili・ニコニコ・Twitch式）、
-    // 説明文と制作クレジットは左下（Vimeo式）。右カラムを
+    // （大きな画面）で並べ替える。2カラムでもスマホ版と統一感を
+    // 持たせるため、動画の埋め込みを一番上に置き、タイトル・
+    // 投稿日時と統計・タグ・操作・説明文・制作クレジットは
+    // 動画の下に並べる。右カラムは作者カードとコメント
+    // （bilibili・ニコニコ・Twitch式）で、右カラムを
     // おすすめ欄にするYouTube式にはしない。
     final titleText = Text(
       work.title,
@@ -1200,31 +1198,30 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       isMadeForKids: work.youtubeMadeForKids,
       onOpenYouTube: () => _openYoutubeIfAvailable(work.id),
     );
+    // アプリ内の操作（ブックマーク・リポスト）を横並びにし、外部へ
+    // 移動する「YouTubeで見る」はその下に置く。ボタンの機能の
+    // 方向性が分かりやすくなる。大きな画面でもスマホでも同じ並び。
+    // 名前の幅のまま1行に入らなければ1つずつの行に分ける（狭い幅・
+    // 大きな文字で名前が押しつぶされないように）。行の幅いっぱいでも
+    // 名前が1行に入らなければアイコン（名前は吹き出しと読み上げ）。
     final actionButtons = <Widget>[
-      // 2つのボタンは、名前の幅のまま1行に入るなら並べ（「YouTubeで
-      // 見る」を広げる）、入らなければ1つずつの行に分ける（狭い幅・
-      // 大きな文字で「YouTubeで見る」が押しつぶされ、名前が語の途中で
-      // 折れた）。行の幅いっぱいでも名前が1行に入らなければアイコン
-      // （名前は吹き出しと読み上げ）。
-      ButtonRowOrStack(
-        children: [
-          FirstThatFits(
-            children: [
-              FilledButton.icon(
-                onPressed: () => _openYoutubeIfAvailable(work.id),
-                icon: const Icon(Icons.smart_display_outlined),
-                label: Text(l10n.communityWorkDetailViewOnYoutube),
-              ),
-              Tooltip(
-                message: l10n.communityWorkDetailViewOnYoutube,
-                child: FilledButton(
-                  onPressed: () => _openYoutubeIfAvailable(work.id),
-                  child: const Icon(Icons.smart_display_outlined),
+      if (!readOnlyBlocked) ...[
+        ButtonRowOrStack(
+          children: [
+            FirstThatFits(
+              children: [
+                OutlinedButton.icon(
+                  onPressed: toggleBookmark,
+                  icon: Icon(bookmarkIcon),
+                  label: Text(bookmarkLabel),
                 ),
-              ),
-            ],
-          ),
-          if (!readOnlyBlocked)
+                IconButton.outlined(
+                  onPressed: toggleBookmark,
+                  tooltip: bookmarkLabel,
+                  icon: Icon(bookmarkIcon),
+                ),
+              ],
+            ),
             FirstThatFits(
               children: [
                 OutlinedButton.icon(
@@ -1258,28 +1255,29 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                 ),
               ],
             ),
-        ],
-      ),
-      if (!readOnlyBlocked) ...[
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: FirstThatFits(
-            children: [
-              OutlinedButton.icon(
-                onPressed: toggleBookmark,
-                icon: Icon(bookmarkIcon),
-                label: Text(bookmarkLabel),
-              ),
-              IconButton.outlined(
-                onPressed: toggleBookmark,
-                tooltip: bookmarkLabel,
-                icon: Icon(bookmarkIcon),
-              ),
-            ],
-          ),
+          ],
         ),
+        const SizedBox(height: 8),
       ],
+      SizedBox(
+        width: double.infinity,
+        child: FirstThatFits(
+          children: [
+            FilledButton.icon(
+              onPressed: () => _openYoutubeIfAvailable(work.id),
+              icon: const Icon(Icons.smart_display_outlined),
+              label: Text(l10n.communityWorkDetailViewOnYoutube),
+            ),
+            Tooltip(
+              message: l10n.communityWorkDetailViewOnYoutube,
+              child: FilledButton(
+                onPressed: () => _openYoutubeIfAvailable(work.id),
+                child: const Icon(Icons.smart_display_outlined),
+              ),
+            ),
+          ],
+        ),
+      ),
     ];
     final reportRow = <Widget>[
       if (!isOwner) ...[
@@ -1345,23 +1343,19 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             ),
           ),
         ),
-      if (_twoColumn) ...[
-        titleText,
-        const SizedBox(height: 6),
-        counts,
-        const SizedBox(height: 10),
-        tagsWrap,
-        const SizedBox(height: 14),
-      ],
       ...playerSection,
       _withResizeHandle(
         l10n: l10n,
         previewHeight: previewHeight,
         maxPreviewHeight: maxPreviewHeight,
-        title: _twoColumn ? const SizedBox(height: 4) : titleText,
+        title: titleText,
       ),
       if (_twoColumn) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
+        counts,
+        const SizedBox(height: 10),
+        tagsWrap,
+        const SizedBox(height: 14),
         ...actionButtons,
         const SizedBox(height: 16),
         CommunityWorkDescription(
