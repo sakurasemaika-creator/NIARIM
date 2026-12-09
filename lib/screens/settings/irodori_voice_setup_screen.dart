@@ -1,7 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -44,8 +44,7 @@ Future<T?> runIrodoriProfileExportAfterConsent<T>(
   return exportProfile();
 }
 
-/// Debug-only owner workflow for creating NIARIM's one fixed Irodori voice.
-/// This screen is intentionally absent from release settings.
+/// On-device Irodori voice creation and portable voice-profile sharing.
 class IrodoriVoiceSetupScreen extends StatefulWidget {
   const IrodoriVoiceSetupScreen({super.key});
 
@@ -66,6 +65,11 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   int _totalBytes = 0;
   String? _message;
   bool _messageIsError = false;
+  final _nameController = TextEditingController(text: 'My voice');
+  Timer? _recordingTimer;
+  bool _recording = false;
+  int _recordingElapsedSeconds = 0;
+  int _recordingLimitSeconds = IrodoriTtsService.maxReferenceDurationSeconds;
 
   @override
   void initState() {
@@ -81,8 +85,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       supported = await _service.isRuntimeSupported();
       // Exporting an existing profile only reads a private GGUF file and
       // must remain possible even when the device is temporarily memory-tight.
-      ready = await _service.hasStoredFixedVoiceProfile();
-      if (supported && !ready) ready = await _service.hasFixedVoiceProfile();
+      ready = (await _service.listVoiceProfiles()).isNotEmpty;
     } catch (_) {
       // Keep the developer page usable as a diagnostic even if native code
       // cannot be loaded; the status remains unavailable and setup is disabled.
@@ -95,7 +98,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   }
 
   Future<void> _pickReferences() async {
-    if (_busy || !kDebugMode) return;
+    if (_busy || _recording) return;
     final l10n = AppLocalizations.of(context)!;
     try {
       final result = await FilePicker.platform.pickFiles(
@@ -154,7 +157,10 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         .toList();
     final duration = remaining.isEmpty
         ? Duration.zero
-        : await IrodoriTtsService.validateReferenceWavs(remaining);
+        : await IrodoriTtsService.validateReferenceWavs(
+            remaining,
+            requireMinimumDuration: false,
+          );
     if (!mounted) return;
     setState(() {
       _references = remaining;
@@ -167,8 +173,155 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         (duration.inMicroseconds / 1000000).toStringAsFixed(1),
       );
 
+  String _localized(
+    BuildContext context, {
+    required String ja,
+    required String en,
+    required String es,
+    required String fr,
+    required String ko,
+    required String zh,
+  }) {
+    switch (Localizations.localeOf(context).languageCode) {
+      case 'ja': return ja;
+      case 'es': return es;
+      case 'fr': return fr;
+      case 'ko': return ko;
+      case 'zh': return zh;
+      default: return en;
+    }
+  }
+
+  Future<void> _startRecording() async {
+    if (_busy || _recording || !_supported || _references.length >= _maxReferences) return;
+    final currentSeconds = (_referenceDuration.inMilliseconds / 1000).ceil();
+    final remainingSeconds = IrodoriTtsService.maxReferenceDurationSeconds - currentSeconds;
+    if (remainingSeconds <= 0) {
+      setState(() {
+        _message = '参照音声の合計は120秒までです。既存の録音を削除してから追加してください。';
+        _messageIsError = true;
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = _localized(
+        context,
+        ja: 'マイクの使用許可を確認しています。',
+        en: 'Requesting microphone access.',
+        es: 'Solicitando acceso al micrófono.',
+        fr: 'Demande d’accès au microphone.',
+        ko: '마이크 권한을 요청하고 있습니다.',
+        zh: '正在请求麦克风权限。',
+      );
+      _messageIsError = false;
+    });
+    try {
+      await _service.startReferenceRecording();
+      if (!mounted) {
+        await _service.cancelReferenceRecording();
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _recording = true;
+        _recordingElapsedSeconds = 0;
+        _recordingLimitSeconds = remainingSeconds;
+        _message = _localized(
+          context,
+          ja: '録音中です。静かな場所で、普段の声で自然に話してください。',
+          en: 'Recording. Speak naturally in a quiet place.',
+          es: 'Grabando. Habla con naturalidad en un lugar tranquilo.',
+          fr: 'Enregistrement. Parlez naturellement dans un endroit calme.',
+          ko: '녹음 중입니다. 조용한 곳에서 평소 목소리로 자연스럽게 말해 주세요.',
+          zh: '正在录音。请在安静的环境中自然说话。',
+        );
+        _messageIsError = false;
+      });
+      _recordingTimer?.cancel();
+      _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted || !_recording) return;
+        setState(() => _recordingElapsedSeconds++);
+        if (_recordingElapsedSeconds >= _recordingLimitSeconds) {
+          unawaited(_stopRecording());
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _recording = false;
+        _message = '録音を開始できませんでした: $error';
+        _messageIsError = true;
+      });
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    if (!_recording || _busy) return;
+    _recordingTimer?.cancel();
+    _recordingTimer = null;
+    setState(() {
+      _recording = false;
+      _busy = true;
+      _message = _localized(
+        context,
+        ja: '録音ファイルを検証しています。',
+        en: 'Validating the recording.',
+        es: 'Validando la grabación.',
+        fr: 'Vérification de l’enregistrement.',
+        ko: '녹음 파일을 검사하고 있습니다.',
+        zh: '正在检查录音文件。',
+      );
+      _messageIsError = false;
+    });
+    File? recording;
+    try {
+      recording = await _service.stopReferenceRecording();
+      final candidate = [..._references, recording];
+      final duration = await IrodoriTtsService.validateReferenceWavs(
+        candidate,
+        requireMinimumDuration: false,
+      );
+      if (!mounted) return;
+      setState(() {
+        _references = candidate;
+        _referenceDuration = duration;
+        _message = _localized(
+          context,
+          ja: '録音を追加しました。合計5秒以上、約30秒を目安にしてください。',
+          en: 'Recording added. Use at least 5 seconds; about 30 seconds is recommended.',
+          es: 'Grabación añadida. Usa al menos 5 segundos; se recomiendan unos 30.',
+          fr: 'Enregistrement ajouté. Prévoyez au moins 5 secondes ; environ 30 sont recommandées.',
+          ko: '녹음이 추가되었습니다. 최소 5초, 약 30초를 권장합니다.',
+          zh: '已添加录音。至少需要5秒，建议约30秒。',
+        );
+        _messageIsError = false;
+      });
+    } catch (error) {
+      if (recording != null && await recording.exists()) {
+        try { await recording.delete(); } catch (_) {}
+      }
+      if (!mounted) return;
+      setState(() {
+        _message = '録音を追加できませんでした。形式・長さを確認してください: $error';
+        _messageIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _recordingTimer?.cancel();
+    if (_recording) unawaited(_service.cancelReferenceRecording());
+    _nameController.dispose();
+    super.dispose();
+  }
+
   Future<void> _createProfile() async {
-    if (_busy || !_supported || _references.isEmpty || !kDebugMode) return;
+    if (_busy || _recording || !_supported || _references.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     setState(() {
       _busy = true;
@@ -178,8 +331,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       _messageIsError = false;
     });
     try {
-      final profile = await _service.prepareFixedVoiceProfileFromReferences(
-        _references,
+      final profile = await _service.createVoiceProfile(
+        name: _nameController.text.trim(),
+        referenceWavs: _references,
         onDownloadProgress: (received, total) {
           if (!mounted) return;
           setState(() {
@@ -218,7 +372,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   }
 
   Future<void> _exportProfile() async {
-    if (_busy || !_profileReady || !kDebugMode) return;
+    if (_busy || _recording || !_profileReady) return;
     final l10n = AppLocalizations.of(context)!;
     File? bundle;
     try {
@@ -263,7 +417,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   }
 
   Future<void> _importProfile() async {
-    if (_busy || !kDebugMode) return;
+    if (_busy || _recording) return;
     final l10n = AppLocalizations.of(context)!;
     try {
       final picked = await FilePicker.platform.pickFiles(
@@ -304,7 +458,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    if (!kDebugMode) {
+    if (false) {
       return Scaffold(
         appBar: AppBar(title: const FitOrHideTitle('Irodori voice setup')),
         body: Center(child: Text(l10n.irodoriDevOnlyNotice)),
@@ -327,11 +481,11 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l10n.irodoriIntroOwnerOnly),
+                  Text(_localized(context, ja: '端末内で音声を録音するか、対応する音声ファイルを読み込んで、自分の音声プロフィールを作成できます。', en: 'Create a voice profile on this device by recording with your microphone or importing a supported audio file.', es: 'Crea un perfil de voz en este dispositivo grabando con el micrófono o importando un archivo compatible.', fr: 'Créez un profil vocal sur cet appareil en enregistrant avec le microphone ou en important un fichier compatible.', ko: '이 기기에서 마이크로 녹음하거나 지원되는 오디오 파일을 가져와 음성 프로필을 만들 수 있습니다.', zh: '可在此设备上通过麦克风录音或导入受支持的音频文件来创建声音配置。')),
                   const SizedBox(height: 8),
-                  Text(l10n.irodoriIntroWavSpec),
+                  Text(_localized(context, ja: '読み込める形式はWAV（RIFF/WAVE）のみです。16/24/32-bit PCMまたは32-bit float、8〜192kHz、モノラル/ステレオに対応します。合計5〜120秒、最大32ファイルです。約30秒の、同じ話者による雑音やBGMの少ない音声をおすすめします。形式・ヘッダー・再生時間を検証し、不適合なファイルではモデルを作成しません。', en: 'Supported input is WAV (RIFF/WAVE) only: 16/24/32-bit PCM or 32-bit float, 8–192 kHz, mono or stereo. Total duration must be 5–120 seconds across up to 32 files. About 30 seconds of clean speech from one speaker is recommended. Format, headers and duration are checked before model creation.', es: 'Solo se admite WAV (RIFF/WAVE): PCM de 16/24/32 bits o float de 32 bits, 8–192 kHz, mono o estéreo. Duración total de 5 a 120 segundos y hasta 32 archivos. Se recomiendan unos 30 segundos de voz clara de una sola persona. Se comprueban el formato, los encabezados y la duración antes de crear el modelo.', fr: 'Seul le WAV (RIFF/WAVE) est accepté : PCM 16/24/32 bits ou float 32 bits, 8–192 kHz, mono ou stéréo. Durée totale de 5 à 120 secondes, jusqu’à 32 fichiers. Environ 30 secondes de voix claire d’une seule personne sont recommandées. Le format, les en-têtes et la durée sont vérifiés avant la création.', ko: 'WAV(RIFF/WAVE)만 지원합니다. 16/24/32비트 PCM 또는 32비트 float, 8~192kHz, 모노/스테레오를 지원하며 최대 32개 파일, 총 5~120초여야 합니다. 한 사람의 깨끗한 음성 약 30초를 권장합니다. 모델 생성 전에 형식, 헤더, 길이를 검사합니다.', zh: '仅支持WAV（RIFF/WAVE）：16/24/32位PCM或32位float、8–192kHz、单声道或立体声。最多32个文件，总时长须为5–120秒。建议使用同一说话者约30秒的清晰语音。创建模型前会检查格式、文件头和时长。')),
                   const SizedBox(height: 8),
-                  Text(l10n.irodoriIntroPrivacy),
+                  Text(_localized(context, ja: '録音・元音声・生成モデル・プロフィールは端末内だけに保存します。NIARIMのサーバーやDBには送信・保存しません。', en: 'Recordings, source audio, generated models and profiles stay on this device. Nothing is sent to or stored on NIARIM servers or databases.', es: 'Las grabaciones, el audio original, los modelos y perfiles permanecen en este dispositivo. No se envían ni guardan en los servidores o bases de datos de NIARIM.', fr: 'Les enregistrements, fichiers audio sources, modèles et profils restent sur cet appareil. Rien n’est envoyé ni stocké sur les serveurs ou bases de données de NIARIM.', ko: '녹음, 원본 오디오, 생성 모델 및 프로필은 이 기기에만 저장됩니다. NIARIM 서버나 DB로 전송하거나 저장하지 않습니다.', zh: '录音、源音频、生成模型和配置文件仅保存在本设备上，不会发送或存储到NIARIM服务器或数据库。')),
                 ],
               ),
             ),
@@ -384,10 +538,37 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             ),
           ],
           const SizedBox(height: 12),
+          TextField(
+            controller: _nameController,
+            maxLength: 40,
+            enabled: !_busy && !_recording,
+            decoration: InputDecoration(
+              labelText: _localized(context, ja: '音声プロフィール名', en: 'Voice profile name', es: 'Nombre del perfil de voz', fr: 'Nom du profil vocal', ko: '음성 프로필 이름', zh: '声音配置名称'),
+            ),
+          ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: _busy || !_supported ? null : _pickReferences,
+            key: const Key('irodoriRecordReferenceButton'),
+            onPressed: _busy || !_supported || (!_recording && _references.length >= _maxReferences)
+                ? null
+                : (_recording ? _stopRecording : _startRecording),
+            icon: Icon(_recording ? Icons.stop_circle_outlined : Icons.mic_none),
+            label: Text(_recording
+                ? _localized(context, ja: '録音を停止', en: 'Stop recording', es: 'Detener grabación', fr: 'Arrêter l’enregistrement', ko: '녹음 중지', zh: '停止录音')
+                : _localized(context, ja: 'マイクで録音する', en: 'Record with microphone', es: 'Grabar con el micrófono', fr: 'Enregistrer au microphone', ko: '마이크로 녹음', zh: '使用麦克风录音')),
+          ),
+          if (_recording) ...[
+            const SizedBox(height: 8),
+            Text(_localized(context, ja: '録音中: $_recordingElapsedSeconds / $_recordingLimitSeconds 秒', en: 'Recording: $_recordingElapsedSeconds / $_recordingLimitSeconds s', es: 'Grabando: $_recordingElapsedSeconds / $_recordingLimitSeconds s', fr: 'Enregistrement : $_recordingElapsedSeconds / $_recordingLimitSeconds s', ko: '녹음 중: $_recordingElapsedSeconds / $_recordingLimitSeconds초', zh: '录音中：$_recordingElapsedSeconds / $_recordingLimitSeconds秒')),
+            const SizedBox(height: 4),
+            LinearProgressIndicator(value: _recordingElapsedSeconds / _recordingLimitSeconds),
+          ],
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('irodoriImportReferenceWavButton'),
+            onPressed: _busy || _recording || !_supported ? null : _pickReferences,
             icon: const Icon(Icons.audio_file_outlined),
-            label: Text(l10n.irodoriPickReferencesButton),
+            label: Text(_localized(context, ja: '音声ファイル（WAV）を読み込む', en: 'Import audio file (WAV)', es: 'Importar archivo de audio (WAV)', fr: 'Importer un fichier audio (WAV)', ko: '오디오 파일(WAV) 가져오기', zh: '导入音频文件（WAV）')),
           ),
           const SizedBox(height: 8),
           if (_references.isNotEmpty) ...[
@@ -423,7 +604,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           ],
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: _busy || !_supported || _references.isEmpty
+            onPressed: _busy || _recording || !_supported || _references.isEmpty ||
+                    _referenceDuration < const Duration(seconds: IrodoriTtsService.minReferenceDurationSeconds) ||
+                    _nameController.text.trim().isEmpty
                 ? null
                 : _createProfile,
             icon: _busy
