@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -141,6 +142,26 @@ void main() {
       }
     });
 
+    test('rejects less than five seconds unless collecting another take', () async {
+      final directory = await Directory.systemTemp.createTemp('irodori_wav_min_');
+      try {
+        final short = await _writeTestWav(directory, 'short.wav', 4);
+        await expectLater(
+          IrodoriTtsService.validateReferenceWavs([short]),
+          throwsFormatException,
+        );
+        expect(
+          (await IrodoriTtsService.validateReferenceWavs(
+            [short],
+            requireMinimumDuration: false,
+          )).inSeconds,
+          4,
+        );
+      } finally {
+        await directory.delete(recursive: true);
+      }
+    });
+
     test('rejects a combined duration longer than 120 seconds', () async {
       final directory = await Directory.systemTemp.createTemp('irodori_wav_over_');
       try {
@@ -165,11 +186,11 @@ void main() {
           directory, 'float32.wav', 3, formatTag: 3, bitsPerSample: 32,
         );
         expect(
-          (await IrodoriTtsService.validateReferenceWavs([pcm24])).inSeconds,
+          (await IrodoriTtsService.validateReferenceWavs([pcm24], requireMinimumDuration: false)).inSeconds,
           2,
         );
         expect(
-          (await IrodoriTtsService.validateReferenceWavs([float32])).inSeconds,
+          (await IrodoriTtsService.validateReferenceWavs([float32], requireMinimumDuration: false)).inSeconds,
           3,
         );
       } finally {
@@ -320,5 +341,107 @@ void main() {
     expect(IrodoriTtsService.voiceFileName,
         'niarim_fixed_voice.voice.gguf');
     expect(IrodoriTtsQuality.values, hasLength(2));
+  });
+
+  group('Irodori pending original audio retention', () {
+    const channel = MethodChannel('com.niarim.niarim/irodori_tts');
+
+    test('copies reference WAVs into durable local staging and keeps them until explicitly cleared', () async {
+      final root = await Directory.systemTemp.createTemp('irodori_pending_sources_');
+      final picked = await Directory.systemTemp.createTemp('irodori_picked_sources_');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getStorageDirectory') return root.path;
+        return null;
+      });
+      try {
+        final original = await _writeTestWav(picked, 'picked.wav', 6);
+        final service = IrodoriTtsService.instance;
+        final preserved = await service.preservePendingReferenceWavs([original]);
+        expect(preserved, hasLength(1));
+        expect(preserved.single.path, contains('/voice_references/pending/'));
+        expect(await preserved.single.exists(), isTrue);
+
+        // A new screen/service lookup after a failed generation can recover it.
+        final restored = await service.listPendingReferenceWavs();
+        expect(restored, hasLength(1));
+        expect(await restored.single.length(), await original.length());
+
+        await service.clearPendingReferenceWavs();
+        expect(await service.listPendingReferenceWavs(), isEmpty);
+      } finally {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+        await root.delete(recursive: true);
+        await picked.delete(recursive: true);
+      }
+    });
+  });
+
+  group('Irodori .niavoice offline package sharing', () {
+    const channel = MethodChannel('com.niarim.niarim/irodori_tts');
+
+    test('exports and imports a voice profile without replacing local profiles', () async {
+      final sourceRoot = await Directory.systemTemp.createTemp('niavoice_source_');
+      final destinationRoot = await Directory.systemTemp.createTemp('niavoice_target_');
+      var storagePath = sourceRoot.path;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getStorageDirectory') return storagePath;
+        return null;
+      });
+      try {
+        final voices = Directory('${sourceRoot.path}/voices');
+        await voices.create(recursive: true);
+        final voice = File('${voices.path}/voice_original.voice.gguf');
+        final voiceBytes = <int>[0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4, 5, 6];
+        await voice.writeAsBytes(voiceBytes, flush: true);
+        await File('${sourceRoot.path}/voice_profiles.json').writeAsString(
+          jsonEncode({
+            'selectedId': 'original',
+            'profiles': [{
+              'id': 'original',
+              'name': 'My sample voice',
+              'fileName': 'voice_original.voice.gguf',
+              'createdAt': DateTime.utc(2026, 12, 9).toIso8601String(),
+            }],
+          }),
+        );
+
+        final service = IrodoriTtsService.instance;
+        final bundle = await service.exportVoiceProfileBundle('original');
+        expect(bundle.path, endsWith('.niavoice'));
+        expect(await bundle.exists(), isTrue);
+
+        storagePath = destinationRoot.path;
+        final imported = await service.importVoiceProfileBundle(bundle);
+        expect(imported.name, 'My sample voice');
+        expect(imported.id, isNot('original'));
+        final importedFile = File('${destinationRoot.path}/voices/${imported.fileName}');
+        expect(await importedFile.readAsBytes(), voiceBytes);
+        expect((await service.listVoiceProfiles()).map((item) => item.id),
+            contains(imported.id));
+        await bundle.parent.delete(recursive: true);
+      } finally {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+        await sourceRoot.delete(recursive: true);
+        await destinationRoot.delete(recursive: true);
+      }
+    });
+
+    test('rejects a non-archive file masquerading as .niavoice', () async {
+      final directory = await Directory.systemTemp.createTemp('niavoice_invalid_');
+      try {
+        final invalid = File('${directory.path}/broken.niavoice');
+        await invalid.writeAsBytes([1, 2, 3, 4, 5]);
+        await expectLater(
+          IrodoriTtsService.instance.importVoiceProfileBundle(invalid),
+          throwsFormatException,
+        );
+      } finally {
+        await directory.delete(recursive: true);
+      }
+    });
   });
 }
