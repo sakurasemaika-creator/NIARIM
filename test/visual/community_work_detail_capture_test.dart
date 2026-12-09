@@ -108,15 +108,74 @@ void main() {
         final secondaryRect = tester.getRect(secondaryColumn);
         if (item.size.width >= 1024) {
           // PC: 3カラム。左に作者・ボタン類・設定・通報等、中央に
-          // タイトル・動画・タグ・概要欄、右にコメント欄を置く。
-          // 中央の動画欄が最も広く、左は細く、右のコメントは
-          // 動画を大きくするため少し細めに取る（2026-12-09）。
+          // タイトル・動画・制作情報・タグ・概要欄（概要欄が一番下）、
+          // 右にコメント欄を置く。中央の動画欄が最も広く、左は細く、
+          // 右のコメントは動画を大きくするため少し細めに取る
+          // （2026-12-09）。
           expect(leftColumn, findsOneWidget, reason: item.name);
           final leftRect = tester.getRect(leftColumn);
           expect(leftRect.width, inInclusiveRange(200, 300), reason: item.name);
           expect(
             secondaryRect.width,
             inInclusiveRange(300, 400),
+            reason: item.name,
+          );
+          // 左カラムのボタンはブックマーク→リポスト→YouTubeでみるの
+          // 順に縦に積む（横並びではない）。
+          final l10nJa = lookupAppLocalizations(item.locale);
+          final bookmarkIcon = find.descendant(
+            of: leftColumn,
+            matching: find.byIcon(Icons.bookmark_border),
+          );
+          final repostIcon = find.descendant(
+            of: leftColumn,
+            matching: find.byIcon(Icons.repeat),
+          );
+          final youtubeLabel = find.descendant(
+            of: leftColumn,
+            matching: find.text(l10nJa.communityWorkDetailViewOnYoutube),
+          );
+          expect(bookmarkIcon, findsOneWidget, reason: item.name);
+          expect(repostIcon, findsOneWidget, reason: item.name);
+          expect(youtubeLabel, findsOneWidget, reason: item.name);
+          expect(
+            tester.getTopLeft(bookmarkIcon).dy,
+            lessThan(tester.getTopLeft(repostIcon).dy),
+            reason: item.name,
+          );
+          expect(
+            tester.getTopLeft(repostIcon).dy,
+            lessThan(tester.getTopLeft(youtubeLabel).dy),
+            reason: item.name,
+          );
+          // 中央カラムの動画の下は制作情報→タグ→概要欄の順。
+          final credits = find.descendant(
+            of: primaryColumn,
+            matching: find.text('${work.projectFrameCount}f'),
+          );
+          final firstTag = find.descendant(
+            of: primaryColumn,
+            matching: find.byKey(
+              ValueKey('communityDetailTag-${work.tags.first}'),
+            ),
+          );
+          final description = find.descendant(
+            of: primaryColumn,
+            matching: find.byKey(
+              ValueKey('communityWorkDescription-${work.id}'),
+            ),
+          );
+          expect(credits, findsOneWidget, reason: item.name);
+          expect(firstTag, findsOneWidget, reason: item.name);
+          expect(description, findsOneWidget, reason: item.name);
+          expect(
+            tester.getTopLeft(credits).dy,
+            lessThan(tester.getTopLeft(firstTag).dy),
+            reason: item.name,
+          );
+          expect(
+            tester.getTopLeft(firstTag).dy,
+            lessThan(tester.getTopLeft(description).dy),
             reason: item.name,
           );
           expect(
