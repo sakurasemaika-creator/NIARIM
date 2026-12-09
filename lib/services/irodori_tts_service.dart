@@ -1032,7 +1032,7 @@ class IrodoriTtsService {
 
   static String _safeVoiceExportName(String name) {
     final cleaned = name.trim().replaceAll(RegExp(r'[^A-Za-z0-9ぁ-んァ-ヶ一-龠_-]+'), '_');
-    return cleaned.isEmpty ? 'voice' : cleaned.substring(0, cleaned.length.clamp(0, 40));
+    return cleaned.isEmpty ? 'voice' : cleaned.substring(0, cleaned.length.clamp(0, 40).toInt());
   }
 
   /// Import a .niavoice package into private app storage without replacing
