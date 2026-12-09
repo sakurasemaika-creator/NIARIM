@@ -157,7 +157,7 @@ void main() {
     expect(community.byId('unknown'), isNull);
   });
 
-  testWidgets('年齢制限の作品は埋め込みの代わりに「YouTubeで見る」ボタンが出る', (tester) async {
+  testWidgets('年齢制限の作品は埋め込みの代わりに「YouTubeでみる」ボタンが出る', (tester) async {
     final playbackResponse = Completer<http.Response>();
     final community = await makeServiceWithPlayback(playbackResponse);
     community.applyServerWork(makeWork(id: 'w1', youtubeAgeRestricted: true));
@@ -172,7 +172,7 @@ void main() {
     );
     // The label appears twice: the player-area button and the existing
     // bottom "Watch on YouTube" button.
-    expect(find.text('YouTubeで見る'), findsNWidgets(2));
+    expect(find.text('YouTubeでみる'), findsNWidgets(2));
     expect(find.byKey(const Key('communityDetailPlayer')), findsNothing);
     expect(find.byKey(const Key('communityDetailSwipeToMini')), findsNothing);
     expect(tester.takeException(), isNull);

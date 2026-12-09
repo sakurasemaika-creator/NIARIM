@@ -4062,7 +4062,7 @@
       }
     }
   },
-  "communityWorkDetailViewOnYoutube": "YouTubeで見る",
+  "communityWorkDetailViewOnYoutube": "YouTubeでみる",
   "communityWorkDetailBookmarkAdd": "ブックマーク",
   "communityWorkDetailBookmarkRemove": "ブックマーク済み",
   "communityWorkDetailReportButton": "通報",
@@ -5542,7 +5542,7 @@
   "communityWorkMetadataCopyConfirmAction": "コピーする",
   "communityYoutubeCommentHeading": "YouTubeのコメントを見る",
   "communityYoutubeCommentLoadMore": "さらに表示",
-  "communityYoutubeCommentOpenYouTube": "続きをYouTubeで見る",
+  "communityYoutubeCommentOpenYouTube": "続きをYouTubeでみる",
   "communityYoutubeCommentNoComments": "コメントはまだありません",
   "communityYoutubeCommentUnavailable": "YouTubeコメントを取得できませんでした",
   "communityYoutubeCommentMadeForKids": "この動画はキッズ向けです。そのためコメント無効になっています",

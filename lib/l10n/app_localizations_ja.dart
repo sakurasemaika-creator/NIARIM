@@ -7375,7 +7375,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get communityWorkDetailViewOnYoutube => 'YouTubeで見る';
+  String get communityWorkDetailViewOnYoutube => 'YouTubeでみる';
 
   @override
   String get communityWorkDetailBookmarkAdd => 'ブックマーク';
@@ -10013,7 +10013,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityYoutubeCommentLoadMore => 'さらに表示';
 
   @override
-  String get communityYoutubeCommentOpenYouTube => '続きをYouTubeで見る';
+  String get communityYoutubeCommentOpenYouTube => '続きをYouTubeでみる';
 
   @override
   String get communityYoutubeCommentNoComments => 'コメントはまだありません';

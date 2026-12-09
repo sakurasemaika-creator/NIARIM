@@ -1228,71 +1228,70 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       isMadeForKids: work.youtubeMadeForKids,
       onOpenYouTube: () => _openYoutubeIfAvailable(work.id),
     );
-    // アプリ内の操作（ブックマーク・リポスト）は同じサイズで横並びに
-    // し、外部へ移動する「YouTubeで見る」はその下に置く。2つ並べて
-    // 隙間が入る幅（下のボタンの半分より少し小さい）になるよう、
-    // 行を等分する。大きな画面でもスマホでも同じ並び。
+    // ブックマーク・リポスト・「YouTubeでみる」の3ボタン。大きな画面
+    // （3カラム）の左カラムは細いので、横並びだと文字が切れる。
+    // 左カラム幅いっぱいの全幅で縦に積む。スマホと埋め込み表示は
+    // ブックマーク・リポストを同じサイズで横並びにし、「YouTubeで
+    // みる」はその下に置く従来の並びのまま。
+    final bookmarkButton = OutlinedButton.icon(
+      onPressed: toggleBookmark,
+      icon: Icon(bookmarkIcon),
+      label: Text(bookmarkLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+    final repostButton = OutlinedButton.icon(
+      style: isReposted
+          ? OutlinedButton.styleFrom(
+              foregroundColor: repostAccent,
+              side: BorderSide(color: repostAccent!),
+            )
+          : null,
+      onPressed: () => _reportFailedEdit(
+        communityService,
+        communityService.toggleRepost(work.id),
+      ),
+      icon: const Icon(Icons.repeat),
+      label: Text(
+        isReposted ? l10n.communityRepostedButton : l10n.communityRepostButton,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+    final youtubeButton = SizedBox(
+      width: double.infinity,
+      child: FirstThatFits(
+        children: [
+          FilledButton.icon(
+            onPressed: () => _openYoutubeIfAvailable(work.id),
+            icon: const Icon(Icons.smart_display_outlined),
+            label: Text(l10n.communityWorkDetailViewOnYoutube),
+          ),
+          Tooltip(
+            message: l10n.communityWorkDetailViewOnYoutube,
+            child: FilledButton(
+              onPressed: () => _openYoutubeIfAvailable(work.id),
+              child: const Icon(Icons.smart_display_outlined),
+            ),
+          ),
+        ],
+      ),
+    );
     final actionButtons = <Widget>[
       if (!readOnlyBlocked) ...[
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: toggleBookmark,
-                icon: Icon(bookmarkIcon),
-                label: Text(
-                  bookmarkLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                style: isReposted
-                    ? OutlinedButton.styleFrom(
-                        foregroundColor: repostAccent,
-                        side: BorderSide(color: repostAccent!),
-                      )
-                    : null,
-                onPressed: () => _reportFailedEdit(
-                  communityService,
-                  communityService.toggleRepost(work.id),
-                ),
-                icon: const Icon(Icons.repeat),
-                label: Text(
-                  isReposted
-                      ? l10n.communityRepostedButton
-                      : l10n.communityRepostButton,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-          ],
-        ),
+        if (_threeColumn) ...[
+          SizedBox(width: double.infinity, child: bookmarkButton),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: repostButton),
+        ] else
+          Row(
+            children: [
+              Expanded(child: bookmarkButton),
+              const SizedBox(width: 8),
+              Expanded(child: repostButton),
+            ],
+          ),
         const SizedBox(height: 8),
       ],
-      SizedBox(
-        width: double.infinity,
-        child: FirstThatFits(
-          children: [
-            FilledButton.icon(
-              onPressed: () => _openYoutubeIfAvailable(work.id),
-              icon: const Icon(Icons.smart_display_outlined),
-              label: Text(l10n.communityWorkDetailViewOnYoutube),
-            ),
-            Tooltip(
-              message: l10n.communityWorkDetailViewOnYoutube,
-              child: FilledButton(
-                onPressed: () => _openYoutubeIfAvailable(work.id),
-                child: const Icon(Icons.smart_display_outlined),
-              ),
-            ),
-          ],
-        ),
-      ),
+      youtubeButton,
     ];
     final reportRow = <Widget>[
       if (!isOwner) ...[

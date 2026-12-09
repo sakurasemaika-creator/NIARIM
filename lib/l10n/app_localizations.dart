@@ -13266,7 +13266,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityWorkDetailViewOnYoutube.
   ///
   /// In ja, this message translates to:
-  /// **'YouTubeで見る'**
+  /// **'YouTubeでみる'**
   String get communityWorkDetailViewOnYoutube;
 
   /// No description provided for @communityWorkDetailBookmarkAdd.
@@ -17793,7 +17793,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityYoutubeCommentOpenYouTube.
   ///
   /// In ja, this message translates to:
-  /// **'続きをYouTubeで見る'**
+  /// **'続きをYouTubeでみる'**
   String get communityYoutubeCommentOpenYouTube;
 
   /// No description provided for @communityYoutubeCommentNoComments.
