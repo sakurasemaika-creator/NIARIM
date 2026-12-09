@@ -112,7 +112,11 @@ void main() {
             greaterThan(secondaryRect.width * 2.5),
             reason: item.name,
           );
-          expect(primaryRect.right, lessThan(secondaryRect.left), reason: item.name);
+          expect(
+            primaryRect.right,
+            lessThan(secondaryRect.left),
+            reason: item.name,
+          );
         } else {
           // スマホ: 今までどおり動画・作者・情報欄が縦に続く。
           expect(
