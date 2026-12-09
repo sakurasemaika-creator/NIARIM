@@ -33,6 +33,12 @@ import java.nio.ByteBuffer
 object HardwareVideoEncoder {
     private const val MIME_TYPE = "video/avc"
     private const val TIMEOUT_US = 10_000L
+
+    /**
+     * 入力も出力も進まないまま待つ上限。端末のエンコーダーが終わりの印を返さないと、
+     * 進捗100%のまま無限に待つため、停滞したら失敗として知らせる。
+     */
+    private const val STALL_TIMEOUT_MS = 60_000L
     private const val I_FRAME_INTERVAL = 2
 
     /** 書き出しの画質「標準」のビットレート（1画素あたりのビット数）。 */
@@ -99,9 +105,13 @@ object HardwareVideoEncoder {
         var nextFrameToSubmit = 0
         var inputDone = false
         var outputDone = false
+        var lastProgressMs = System.currentTimeMillis()
 
         try {
             while (!outputDone) {
+                if (System.currentTimeMillis() - lastProgressMs > STALL_TIMEOUT_MS) {
+                    throw IllegalStateException("映像のエンコードが進みませんでした")
+                }
                 if (!inputDone) {
                     val inputIndex = codec.dequeueInputBuffer(TIMEOUT_US)
                     if (inputIndex >= 0) {
@@ -119,6 +129,7 @@ object HardwareVideoEncoder {
                             val pts = nextFrameToSubmit.toLong() * frameDurationUs
                             codec.queueInputBuffer(inputIndex, 0, 0, pts, 0)
                             nextFrameToSubmit++
+                            lastProgressMs = System.currentTimeMillis()
                         } else {
                             // 終わりの印にも最後のコマの続きの時刻を付ける。0にすると、その時刻の
                             // まま最後の出力を返す端末があり、時刻が巻き戻ってMP4の仕上げに失敗した。
@@ -130,11 +141,15 @@ object HardwareVideoEncoder {
                                 MediaCodec.BUFFER_FLAG_END_OF_STREAM,
                             )
                             inputDone = true
+                            lastProgressMs = System.currentTimeMillis()
                         }
                     }
                 }
 
                 val outputIndex = codec.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
+                if (outputIndex >= 0 || outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    lastProgressMs = System.currentTimeMillis()
+                }
                 when {
                     outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER -> {
                         /* 次のループへ */
@@ -329,7 +344,11 @@ object HardwareVideoEncoder {
                 var inputDone = false
                 var outputDone = false
                 var chunk = ByteArray(0)
+                var lastProgressMs = System.currentTimeMillis()
                 while (!outputDone) {
+                    if (System.currentTimeMillis() - lastProgressMs > STALL_TIMEOUT_MS) {
+                        throw IllegalStateException("音声のエンコードが進みませんでした")
+                    }
                     if (!inputDone) {
                         val index = codec.dequeueInputBuffer(TIMEOUT_US)
                         if (index >= 0) {
@@ -350,6 +369,7 @@ object HardwareVideoEncoder {
                                     MediaCodec.BUFFER_FLAG_END_OF_STREAM,
                                 )
                                 inputDone = true
+                                lastProgressMs = System.currentTimeMillis()
                             } else {
                                 if (chunk.size < want) chunk = ByteArray(want)
                                 // 長さが書かれていないWAVもあるので、ファイルの終わりで止める。
@@ -363,11 +383,15 @@ object HardwareVideoEncoder {
                                 buffer.put(chunk, 0, usable)
                                 codec.queueInputBuffer(index, 0, usable, pts, 0)
                                 framesSubmitted += usable / frameBytes
+                                lastProgressMs = System.currentTimeMillis()
                                 remaining = if (got < want) 0 else remaining - want
                             }
                         }
                     }
                     val outIndex = codec.dequeueOutputBuffer(info, TIMEOUT_US)
+                    if (outIndex >= 0 || outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                        lastProgressMs = System.currentTimeMillis()
+                    }
                     when {
                         outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                             outputFormat = codec.outputFormat
