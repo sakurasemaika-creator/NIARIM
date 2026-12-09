@@ -169,6 +169,30 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   Future<void> _createProfile() async {
     if (_busy || !_supported || _references.isEmpty || !kDebugMode) return;
     final l10n = AppLocalizations.of(context)!;
+    // Voice-profile extraction also needs the codec/model. Do not silently
+    // consume roughly 0.95 GB merely because the user opened this screen.
+    if (!await _service.isModelDownloaded(IrodoriTtsQuality.standard)) {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.irodoriSetupTitle),
+          content: SingleChildScrollView(
+            child: Text(l10n.irodoriModelDownloadNotice),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.irodoriProfileExportConfirm),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || accepted != true) return;
+    }
     setState(() {
       _busy = true;
       _receivedBytes = 0;

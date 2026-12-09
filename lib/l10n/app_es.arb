@@ -4555,7 +4555,7 @@
   "opalEarnedPresent": "Regalo: {title}",
   "opalEarnedCoupon": "Cupón: {code}",
   "irodoriVoicePresetLabel": "Voz de NIARIM (Irodori-TTS)",
-  "irodoriModelDownloadNotice": "La primera vez que uses cada calidad se descarga su propio modelo de voz de aproximadamente 1,20 GB. Estándar y Alta calidad se guardan por separado; después podrás generar sin conexión.",
+  "irodoriModelDownloadNotice": "Los modelos de voz no se incluyen en la instalación de la aplicación. El modelo se descarga solo la primera vez que generas una lectura en voz alta o creas un perfil de voz, y únicamente para la calidad elegida. Estándar ocupa unos 0,95 GB y Alta calidad unos 1,25 GB. Se guarda en el dispositivo y después funciona sin conexión. La otra calidad no se descarga si no la utilizas.",
   "irodoriModelDownloadProgress": "Descargando el modelo de voz… {percent}%",
   "@irodoriModelDownloadProgress": {
     "placeholders": {

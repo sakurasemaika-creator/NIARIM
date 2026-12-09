@@ -4555,7 +4555,7 @@
   "opalEarnedPresent": "禮物：{title}",
   "opalEarnedCoupon": "兌換碼：{code}",
   "irodoriVoicePresetLabel": "NIARIM 語音（Irodori-TTS）",
-  "irodoriModelDownloadNotice": "每種音質首次使用時都會各自下載約 1.20 GB 的語音模型。標準與高畫質模型分開保存，下載後即可離線產生。",
+  "irodoriModelDownloadNotice": "語音模型不包含在應用程式安裝檔中。只有首次產生朗讀音訊或建立語音設定檔時，才會下載所選音質的模型。標準版約 0.95 GB，高畫質版約 1.25 GB。模型會儲存在裝置中，之後可離線使用。不使用的音質不會下載。",
   "irodoriModelDownloadProgress": "正在下載語音模型… {percent}%",
   "@irodoriModelDownloadProgress": {
     "placeholders": {

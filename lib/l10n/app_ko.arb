@@ -4555,7 +4555,7 @@
   "opalEarnedPresent": "선물: {title}",
   "opalEarnedCoupon": "쿠폰: {code}",
   "irodoriVoicePresetLabel": "NIARIM 음성(Irodori-TTS)",
-  "irodoriModelDownloadNotice": "각 품질을 처음 사용할 때 약 1.20GB의 음성 모델을 별도로 다운로드합니다. 표준과 고화질 모델은 각각 저장되며, 다운로드 후에는 오프라인으로 생성할 수 있습니다.",
+  "irodoriModelDownloadNotice": "음성 모델은 앱 설치 파일에 포함되지 않습니다. 처음으로 읽어주기를 생성하거나 음성 프로필을 만들 때 선택한 품질의 모델만 다운로드합니다. 표준은 약 0.95GB, 고화질은 약 1.25GB입니다. 모델은 기기에 저장되며 이후 오프라인으로 사용할 수 있습니다. 사용하지 않는 품질의 모델은 다운로드하지 않습니다.",
   "irodoriModelDownloadProgress": "음성 모델 다운로드 중… {percent}%",
   "@irodoriModelDownloadProgress": {
     "placeholders": {

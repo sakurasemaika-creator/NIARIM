@@ -8233,7 +8233,7 @@
     }
   },
   "irodoriVoicePresetLabel": "NIARIMの声（Irodori-TTS）",
-  "irodoriModelDownloadNotice": "選択した品質の音声モデルを初回に約1.20GBダウンロードします。標準版と高品質版は別々に保存され、ダウンロード後はオフラインで生成できます。",
+  "irodoriModelDownloadNotice": "音声モデルはアプリ本体には含まれません。読み上げ、または自分の声の登録を初めて行うときに、選択した品質のモデルだけをダウンロードします。標準版は約0.95 GB、高品質版は約1.25 GBです。端末内に保存され、次回からはオフラインで利用できます。使わない品質のモデルはダウンロードされません。",
   "irodoriModelDownloadProgress": "音声モデルをダウンロード中… {percent}%",
   "@irodoriModelDownloadProgress": {
     "placeholders": {
