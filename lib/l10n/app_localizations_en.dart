@@ -13525,7 +13525,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This screen is only available in developer builds.';
 
   @override
-  String get irodoriSetupTitle => 'Irodori voice setup (developer)';
+  String get irodoriSetupTitle => "Irodori voice profiles";
 
   @override
   String get irodoriIntroOwnerOnly =>
@@ -13551,11 +13551,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device cannot create Irodori profiles.';
 
   @override
-  String get irodoriProfileTitle => 'Fixed voice profile';
+  String get irodoriProfileTitle => "Voice profiles";
 
   @override
-  String get irodoriProfileReady =>
-      'Created. It can be used for timeline narration.';
+  String get irodoriProfileReady => "Created and saved on this device. Ready for narration.";
 
   @override
   String get irodoriProfileNotReady => 'Not created yet';
@@ -13583,7 +13582,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => 'Create the fixed voice profile';
+  String get irodoriCreateButton => "Create a voice profile";
 
   @override
   String get irodoriCreatingButton => 'Creating profile…';
