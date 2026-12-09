@@ -193,7 +193,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           setState(() {
             _receivedBytes = 0;
             _totalBytes = 0;
-            _message = l10n.irodoriGeneratingProfile;
+            _message = l10n.commonAdd;
           });
         },
       );
@@ -228,7 +228,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           if (!mounted) return null;
           setState(() {
             _busy = true;
-            _message = l10n.irodoriChooseSaveDestination;
+            _message = l10n.commonShare;
             _messageIsError = false;
           });
           final profile = await _service.selectedVoiceProfile();
