@@ -214,7 +214,18 @@ void main() {
       find.byKey(const Key('communityShortsTitle')),
     );
     expect(titleRect.left, greaterThan(playerRect.right));
-    expect(titleRect.width, greaterThan(700));
+    // タイトル文字自体の幅は題名の長さで決まるので、情報欄全体
+    // （タイトルを含むスクロール欄）の幅で右側の広さを見る。
+    final captionRect = tester.getRect(
+      find
+          .ancestor(
+            of: find.byKey(const Key('communityShortsTitle')),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first,
+    );
+    expect(captionRect.left, greaterThanOrEqualTo(playerRect.right));
+    expect(captionRect.width, greaterThan(700));
 
     // 概要欄を開いても、欄は動画の右側の広い範囲に出る。
     await tester.tap(find.byKey(const Key('communityShortsAbout')));
