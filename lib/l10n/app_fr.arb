@@ -4568,9 +4568,9 @@
   "filterNotForSelection": "Ce filtre ne peut pas s’appliquer à la sélection elle-même. Choisissez un filtre qui en change la forme, comme un flou, une déformation ou le pixel art.",
   "layerPanelMenuSelectionFromLayer": "Créer une sélection depuis le calque",
   "privacyPolicyOnlineLink": "Ouvrir la politique de confidentialité en ligne",
-  "irodoriProfileExportTitle": "Vérifier la portée de diffusion du profil vocal",
-  "irodoriProfileExportBody": "Ce fichier contient un profil vocal fixe qui reproduit la voix du propriétaire. Quiconque le reçoit peut générer de l’audio avec cette même voix en le combinant avec le modèle Irodori-TTS correspondant.\n\nSi vous l’incluez dans un APK/AAB public, il pourra être extrait du paquet distribué, ce qui signifie qu’il aura été distribué à tous les utilisateurs. Incluez-le dans une version publique uniquement lorsque le propriétaire a explicitement autorisé la diffusion publique. Pour un usage personnel, annulez et ne l’incluez pas dans une version publique.\n\nSuivez les consignes d’utilisation du modèle et ne l’utilisez pas pour usurper une voix sans le consentement explicite de la personne, ni pour créer des deepfakes trompeurs ou de fausses informations.",
-  "irodoriProfileExportConfirm": "J’ai compris, continuer",
+  "irodoriProfileExportTitle": "Partager le profil vocal",
+  "irodoriProfileExportBody": "Le fichier partagé contient un modèle vocal. Ne partagez que votre propre voix ou une voix dont le locuteur vous a explicitement donné l’autorisation. Les destinataires peuvent l’associer à un modèle Irodori-TTS compatible pour générer cette voix. Après le partage, NIARIM ne peut pas supprimer ni récupérer les copies enregistrées par les destinataires. N’utilisez pas une voix sans consentement pour usurper une identité ou tromper autrui.",
+  "irodoriProfileExportConfirm": "J’ai compris, partager",
   "irodoriDevOnlyNotice": "Cet écran est disponible uniquement dans les versions de développement.",
   "irodoriSetupTitle": "Profils vocaux Irodori",
   "irodoriIntroOwnerOnly": "Créez la voix fixe utilisée par NIARIM à partir des enregistrements du propriétaire. Il ne s’agit pas d’une fonction d’enregistrement vocal pour les utilisateurs ordinaires.",
@@ -4646,8 +4646,8 @@
   },
   "irodoriCheckingModel": "Vérification du modèle vocal.",
   "irodoriDownloadingModel": "Téléchargement du modèle vocal.",
-  "irodoriGeneratingProfile": "Génération du profil vocal fixe. Traitement sur cet appareil.",
-  "irodoriProfileCreated": "Profil vocal fixe créé sur cet appareil ({size} Mo).",
+  "irodoriGeneratingProfile": "Création locale du profil vocal sur cet appareil.",
+  "irodoriProfileCreated": "Profil vocal créé sur cet appareil ({size} Mo).",
   "@irodoriProfileCreated": {
     "placeholders": {
       "size": {
@@ -4665,7 +4665,7 @@
   },
   "irodoriChooseSaveDestination": "Choisissez où l’enregistrer.",
   "irodoriExportCancelled": "Exportation annulée.",
-  "irodoriProfileExported": "Profil vocal exporté ({size} Mo). Utilisez-le lors de l’assemblage d’une version publique.",
+  "irodoriProfileExported": "Profil vocal exporté ({size} Mo). Le fichier est créé sur cet appareil et n’est pas envoyé aux serveurs NIARIM.",
   "@irodoriProfileExported": {
     "placeholders": {
       "size": {
