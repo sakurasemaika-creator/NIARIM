@@ -25,8 +25,10 @@
 // 2026-12-08 修正（所有者の意図の確認）：「横画面」は端末を横向きにする
 // のではなく、端末は縦向きのまま、横に長い動画の作品の詳細画面を開いた
 // 状態のこと。detail も 360×760 logical at 2x（720×1520）で撮る。
-// vertical は概要欄・コメントの欄を開かず、動画が一番大きく、右側に
-// 操作の列が縦に積まれた通常表示で撮る（欄が閉じていることを assert）。
+// vertical はスマホでは概要欄・コメントの欄を開かず、動画が一番大きく
+// 見える通常表示で撮る（欄が閉じていることを assert）。PCでは右側に
+// 作品詳細情報（概要欄）が常に出ている状態で撮る（所有者の指定、
+// 2026-12-09。PCはスペースが余るので情報を常に出しておく）。
 //
 // 2026-12-08 追加（所有者の指示）：detail・vertical の再生欄が
 // 「YouTube動画が連携されていません」の空の領域になっていたため、
@@ -137,7 +139,8 @@ void main() {
       'Screen: 720x1520 PNG (360x760 logical at 2x), phone layout\n'
       'Tabs: new/ranking/following/search/bookmarks (communityTab0..4)\n'
       'Plus detail (720x1520, landscape-aspect work detail on a portrait '
-      'device) and vertical (720x1520, vertical mode, panel closed) per '
+      'device) and vertical (720x1520, vertical mode, panel closed on '
+      'phone / about panel open on PC) per '
       'language; 49 PNGs total\n'
       'Plus PC width: 2560x1600 PNG (1280x800 logical at 2x, '
       'force_pc_mode=1), files suffixed -pc; 98 PNGs total\n'
@@ -320,8 +323,10 @@ void main() {
 
         // vertical（縦画面モード）：広場の縦画面側で作品を押したときと
         // 同じ開き方（openCommunityVerticalMode）で、縦画面の見本作品の
-        // 先頭から始める。概要欄・コメントの欄は開かず、動画が横幅いっぱいに
-        // 見え、下部3行（タイトル／投稿者・フォロー／操作）の通常表示で撮る。
+        // 先頭から始める。スマホでは概要欄・コメントの欄は開かず、動画が
+        // 横幅いっぱいに見え、下部3行（タイトル／投稿者・フォロー／操作）の
+        // 通常表示で撮る。PCでは右側に作品詳細情報（概要欄）が常に出ている
+        // 状態で撮る（所有者の指定、2026-12-09）。
         appRouter.go('/community');
         await tester.pumpAndSettle();
         openCommunityVerticalMode(
@@ -340,11 +345,15 @@ void main() {
           findsWidgets,
           reason: '${language.slug} vertical shows the work poster',
         );
-        // 概要欄・コメントの欄が開いていないこと（開くと動画が小さくなる）。
+        // スマホでは概要欄・コメントの欄が開いていないこと（開くと動画が
+        // 小さくなる）。PCでは右側に作品詳細情報（概要欄）が常に出ている
+        // こと（所有者の指定、2026-12-09）。
         expect(
           find.byKey(const Key('communityShortsPanel-about')),
-          findsNothing,
-          reason: '${language.slug} vertical about panel is closed',
+          pc ? findsOneWidget : findsNothing,
+          reason: pc
+              ? '${language.slug} vertical about panel is open on PC'
+              : '${language.slug} vertical about panel is closed',
         );
         expect(
           find.byKey(const Key('communityShortsPanel-comments')),
