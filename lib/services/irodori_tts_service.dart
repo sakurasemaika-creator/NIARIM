@@ -993,8 +993,9 @@ class IrodoriTtsService {
   /// The package is created locally and is never uploaded to NIARIM servers.
   Future<File> exportVoiceProfileBundle(String id) async {
     final profiles = await listVoiceProfiles();
-    final profile = profiles.where((item) => item.id == id).firstOrNull;
-    if (profile == null) throw ArgumentError.value(id, 'id');
+    final profileIndex = profiles.indexWhere((item) => item.id == id);
+    if (profileIndex < 0) throw ArgumentError.value(id, 'id');
+    final profile = profiles[profileIndex];
     final voice = await _voiceFileFor(profile);
     if (!await _isValidVoiceProfile(voice)) {
       throw StateError('The selected voice profile is not a valid GGUF file.');
