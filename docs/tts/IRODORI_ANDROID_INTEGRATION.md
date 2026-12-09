@@ -85,9 +85,12 @@ generation. Short takes can be accumulated; profile creation remains disabled
 until the combined audio reaches five seconds.
 
 The user must confirm that the voice is their own or that the speaker has
-explicitly authorized its use. Reference files selected from external storage
-are copied temporarily to app-private storage for processing and the temporary
-copies are removed afterward. No transcript is required.
+explicitly authorized its use. Reference files selected from external storage are copied into app-private
+pending storage before model generation. Pending copies survive failed
+provisioning, navigation and app restart so the user can retry. After successful
+generation, the original WAVs are retained under the created voice profile;
+pending copies are removed only after the model, retained source copies and
+local profile manifest have all been committed. No transcript is required.
 
 ## Portable voice-profile sharing
 
@@ -108,9 +111,14 @@ copies are removed afterward. No transcript is required.
 
 ## Privacy and release packaging
 
-- Recordings, imported references during processing, voice profiles and
-  .niavoice files are handled locally. No Irodori audio or profile data is
+- Recordings, pending references, retained original WAVs, voice profiles,
+  and .niavoice files are handled locally. No Irodori audio or profile data is
   sent to NIARIM's API, database, S3 or moderation services.
+- Original WAVs can be exported separately as a ZIP at profile creation or
+  later from the voice setup screen. This is independent from the .niavoice
+  export, which contains the generated GGUF voice profile only.
+- Original audio and voice models are not included in .niatra device-transfer
+  archives; users must export/import them through their dedicated local flows.
 - The normal Play APK/AAB must not contain a user voice profile or reference
   audio. Each device creates or imports its own profile.
 - The inference weights are a separate on-demand device download. They are
