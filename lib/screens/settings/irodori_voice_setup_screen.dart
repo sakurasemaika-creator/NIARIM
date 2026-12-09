@@ -521,12 +521,12 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                   Text(
                     _localized(
                       context,
-                      ja: '読み込める形式はWAV（RIFF/WAVE）のみです。16/24/32-bit PCMまたは32-bit float、8〜192kHz、モノラル/ステレオに対応します。合計5〜120秒、最大32ファイルです。約30秒の、同じ話者による雑音やBGMの少ない音声をおすすめします。形式・ヘッダー・再生時間を検証し、不適合なファイルではモデルを作成しません。',
-                      en: 'Supported input is WAV (RIFF/WAVE) only: 16/24/32-bit PCM or 32-bit float, 8–192 kHz, mono or stereo. Total duration must be 5–120 seconds across up to 32 files. About 30 seconds of clean speech from one speaker is recommended. Format, headers and duration are checked before model creation.',
-                      es: 'Solo se admite WAV (RIFF/WAVE): PCM de 16/24/32 bits o float de 32 bits, 8–192 kHz, mono o estéreo. Duración total de 5 a 120 segundos y hasta 32 archivos. Se recomiendan unos 30 segundos de voz clara de una sola persona. Se comprueban el formato, los encabezados y la duración antes de crear el modelo.',
-                      fr: 'Seul le WAV (RIFF/WAVE) est accepté : PCM 16/24/32 bits ou float 32 bits, 8–192 kHz, mono ou stéréo. Durée totale de 5 à 120 secondes, jusqu’à 32 fichiers. Environ 30 secondes de voix claire d’une seule personne sont recommandées. Le format, les en-têtes et la durée sont vérifiés avant la création.',
-                      ko: 'WAV(RIFF/WAVE)만 지원합니다. 16/24/32비트 PCM 또는 32비트 float, 8~192kHz, 모노/스테레오를 지원하며 최대 32개 파일, 총 5~120초여야 합니다. 한 사람의 깨끗한 음성 약 30초를 권장합니다. 모델 생성 전에 형식, 헤더, 길이를 검사합니다.',
-                      zh: '仅支持WAV（RIFF/WAVE）：16/24/32位PCM或32位float、8–192kHz、单声道或立体声。最多32个文件，总时长须为5–120秒。建议使用同一说话者约30秒的清晰语音。创建模型前会检查格式、文件头和时长。',
+                      ja: '読み込める形式はWAV（RIFF/WAVE）のみです。16/24/32-bit PCMまたは32-bit float、8〜192kHz、モノラル/ステレオに対応します。合計5〜120秒、最大32ファイル、1ファイル256MB以下です。約30秒の、同じ話者による雑音やBGMの少ない音声をおすすめします。形式・ヘッダー・再生時間を検証し、不適合なファイルではモデルを作成しません。',
+                      en: 'Supported input is WAV (RIFF/WAVE) only: 16/24/32-bit PCM or 32-bit float, 8–192 kHz, mono or stereo. Total duration must be 5–120 seconds across up to 32 files (max 256 MB each). About 30 seconds of clean speech from one speaker is recommended. Format, headers and duration are checked before model creation.',
+                      es: 'Solo se admite WAV (RIFF/WAVE): PCM de 16/24/32 bits o float de 32 bits, 8–192 kHz, mono o estéreo. Duración total de 5 a 120 segundos, hasta 32 archivos (máximo 256 MB cada uno). Se recomiendan unos 30 segundos de voz clara de una sola persona. Se comprueban el formato, los encabezados y la duración antes de crear el modelo.',
+                      fr: 'Seul le WAV (RIFF/WAVE) est accepté : PCM 16/24/32 bits ou float 32 bits, 8–192 kHz, mono ou stéréo. Durée totale de 5 à 120 secondes, jusqu’à 32 fichiers (256 Mo maximum chacun). Environ 30 secondes de voix claire d’une seule personne sont recommandées. Le format, les en-têtes et la durée sont vérifiés avant la création.',
+                      ko: 'WAV(RIFF/WAVE)만 지원합니다. 16/24/32비트 PCM 또는 32비트 float, 8~192kHz, 모노/스테레오를 지원하며 최대 32개 파일, 파일당 256MB 이하, 총 5~120초여야 합니다. 한 사람의 깨끗한 음성 약 30초를 권장합니다. 모델 생성 전에 형식, 헤더, 길이를 검사합니다.',
+                      zh: '仅支持WAV（RIFF/WAVE）：16/24/32位PCM或32位float、8–192kHz、单声道或立体声。最多32个文件，每个文件不超过256MB，总时长须为5–120秒。建议使用同一说话者约30秒的清晰语音。创建模型前会检查格式、文件头和时长。',
                     ),
                   ),
                   const SizedBox(height: 8),
