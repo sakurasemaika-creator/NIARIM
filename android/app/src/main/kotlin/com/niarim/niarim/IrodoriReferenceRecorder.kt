@@ -125,8 +125,16 @@ class IrodoriReferenceRecorder {
         } catch (_: Exception) {
             // The writer is still joined and the resulting WAV is validated below.
         }
-        writerThread?.join(5000)
-        check(writerThread?.isAlive != true) { "The microphone did not stop in time." }
+        val writer = writerThread
+        writer?.join(5000)
+        if (writer?.isAlive == true) {
+            recorder?.release()
+            recorder = null
+            writerThread = null
+            outputFile = null
+            file.delete()
+            throw IllegalStateException("The microphone did not stop in time.")
+        }
         recorder?.release()
         recorder = null
         writerThread = null
@@ -160,7 +168,7 @@ class IrodoriReferenceRecorder {
                 if (it.recordingState == AudioRecord.RECORDSTATE_RECORDING) it.stop()
             }
         } catch (_: Exception) {}
-        try { writerThread?.join(2000) } catch (_: InterruptedException) {
+        try { writerThread?.join(5000) } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
         }
         recorder?.release()
