@@ -5474,7 +5474,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             if (useIrodori) {
                               // The model is optional and is not bundled in the app.
                               // Ask before the first large download for this quality.
-                              if (!await irodori.isModelDownloaded(ttsQuality)) {
+                              final modelDownloaded = await irodori
+                                  .isModelDownloaded(ttsQuality);
+                              if (!modelDownloaded) {
+                                if (!dialogContext.mounted) return;
                                 final accepted = await showDialog<bool>(
                                   context: dialogContext,
                                   builder: (downloadContext) => AlertDialog(
