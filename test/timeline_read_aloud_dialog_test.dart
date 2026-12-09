@@ -256,9 +256,13 @@ void main() {
   testWidgets(
     'a provisioned Irodori profile is the only voice choice on supported devices',
     (tester) async {
-      File(
-        '${temp.path}/${IrodoriTtsService.voiceFileName}',
-      ).writeAsStringSync('GGUFtest-profile');
+      final voiceDirectory = Directory('${temp.path}/voices')
+        ..createSync(recursive: true);
+      File('${voiceDirectory.path}/voice_imported.voice.gguf')
+          .writeAsStringSync('GGUFtest-profile');
+      File('${temp.path}/voice_profiles.json').writeAsStringSync(
+        '{"selectedId":"imported","profiles":[{"id":"imported","name":"Imported voice","fileName":"voice_imported.voice.gguf","createdAt":"2026-12-09T00:00:00.000Z"}]}',
+      );
       await openDialog(
         tester,
         locale: const Locale('ja'),
@@ -271,7 +275,7 @@ void main() {
       expect(
         find.descendant(
           of: dialog,
-          matching: find.text(l10n.irodoriVoicePresetLabel),
+          matching: find.text('Imported voice'),
         ),
         findsOneWidget,
       );
