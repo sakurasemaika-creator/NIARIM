@@ -1011,7 +1011,7 @@ class _ShortsCaption extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '  ·  ${DateFormat.yMd(l10n.localeName).format(work.postedAt.toLocal())}',
+                    '  ·  ${DateFormat.yMd(l10n.localeName).add_Hm().format(work.postedAt.toLocal())}',
                     maxLines: 1,
                     style: TextStyle(
                       color: scheme.onSurfaceVariant,

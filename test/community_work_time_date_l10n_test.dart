@@ -328,10 +328,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       final l = lookupAppLocalizations(locale);
-      final expected = DateFormat.yMd(l.localeName).format(published);
+      final expected = DateFormat.yMd(l.localeName).add_Hm().format(published);
       if (!_shownTexts(tester).contains(_plain(expected))) {
         problems.add(
-          '$tag：コメントの日付「$expected」が出ていない '
+          '$tag：コメントの日時「$expected」が出ていない '
           '${_shownTexts(tester).where((t) => t.contains('2026')).toList()}',
         );
       }

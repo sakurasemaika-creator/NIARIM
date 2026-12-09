@@ -129,12 +129,12 @@ class _CommunityYoutubeCommentsSectionState
     final avatar = data['avatar'] as String? ?? '';
     final body = data['text'] as String? ?? '';
     final publishedAt = DateTime.tryParse(data['publishedAt'] as String? ?? '');
-    // 日付は表示言語の書き方（作品の詳細の投稿日と同じ`yMd`）。
+    // 日時は表示言語の書き方（作品の詳細の投稿日時と同じ`yMd`＋`Hm`）。
     final stamp = publishedAt == null
         ? ''
         : DateFormat.yMd(
             appLocalizationsOf(context).localeName,
-          ).format(publishedAt.toLocal());
+          ).add_Hm().format(publishedAt.toLocal());
     return Padding(
       padding: EdgeInsets.only(left: reply ? 28 : 0, top: 10, bottom: 10),
       child: Row(
