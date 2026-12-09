@@ -535,7 +535,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _message = l10n.irodoriExportFailed('$error');
+        _message = AppLocalizations.of(context)!.irodoriExportFailed('$error');
         _messageIsError = true;
       });
     } finally {
@@ -609,9 +609,12 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         _messageIsError = false;
       });
       final imported = await _service.importVoiceProfileBundle(File(path));
+      final importedHasSources = await _service.hasVoiceSourceAudio(imported.id);
       if (!mounted) return;
       setState(() {
         _profileReady = true;
+        _selectedProfileId = imported.id;
+        _selectedProfileHasSourceAudio = importedHasSources;
         _message = l10n.irodoriProfileReady + ' · ' + imported.name;
         _messageIsError = false;
       });
