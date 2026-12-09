@@ -128,6 +128,9 @@ jobs:
             test/coin_authenticated_client_contract_test.dart \
             test/coin_authenticated_client_contract_test.dart \
             test/premium_play_verification_policy_test.dart
+      - name: Run privacy policy localization regressions
+        run: flutter test --no-pub --reporter expanded test/privacy_policy_ai_clause_test.dart
+
       - name: Verify that local purchase metadata cannot grant Premium
         run: |
           flutter test --no-pub --reporter expanded \
