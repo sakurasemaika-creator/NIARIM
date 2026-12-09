@@ -181,12 +181,21 @@ class IrodoriTtsService {
     }
 
     var totalMicroseconds = 0;
+    var totalFileBytes = 0;
     for (final reference in referenceWavs) {
       if (!reference.path.toLowerCase().endsWith('.wav') ||
-          !await reference.exists() ||
-          await reference.length() <= 44 ||
-          await reference.length() > 256 * 1024 * 1024) {
+          !await reference.exists()) {
         throw ArgumentError.value(reference.path, 'referenceWavs');
+      }
+      final fileBytes = await reference.length();
+      if (fileBytes <= 44 || fileBytes > 256 * 1024 * 1024) {
+        throw ArgumentError.value(reference.path, 'referenceWavs');
+      }
+      totalFileBytes += fileBytes;
+      if (totalFileBytes > 512 * 1024 * 1024) {
+        throw FormatException(
+          '参照音声ファイルの合計サイズは512 MiB以下にしてください。',
+        );
       }
 
       final duration = await _readWavDuration(reference);
