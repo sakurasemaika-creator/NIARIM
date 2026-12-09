@@ -130,12 +130,12 @@ void main() {
         expect(
           policy,
           contains('Irodori-TTS'),
-          reason: 'Missing Irodori voice-data section for ' + entry.key,
+          reason: 'Missing Irodori voice-data section for ${entry.key}',
         );
         expect(
           policy,
           contains(entry.value),
-          reason: 'Missing local-only storage disclosure for ' + entry.key,
+          reason: 'Missing local-only storage disclosure for ${entry.key}',
         );
       }
     },
