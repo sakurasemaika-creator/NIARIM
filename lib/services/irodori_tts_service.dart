@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -138,7 +137,6 @@ class IrodoriTtsService {
 
   /// Start recording a mono PCM16 WAV directly into the app-private directory.
   Future<File> startReferenceRecording() async {
-    final directory = await _directory();
     final pending = await _pendingReferenceDirectory();
     final file = File('${pending.path}/recording_${DateTime.now().microsecondsSinceEpoch}.wav');
     try {
