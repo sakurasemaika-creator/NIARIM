@@ -6,6 +6,7 @@ import '../../config/accent_text_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/downloadable_font.dart';
 import '../../services/font_service.dart';
+import '../../utils/file_size_label.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/scrollable_sheet_body.dart';
@@ -196,10 +197,16 @@ class _FontCatalogTabState extends State<FontCatalogTab>
                         child: ListTile(
                           title: Text(entry.displayName),
                           subtitle: Text(
-                            l10n.fontCatalogEntrySubtitle(
-                              fontCategoryLabel(l10n, entry.category),
-                              entry.license,
-                            ),
+                            entry.sizeBytes == null
+                                ? l10n.fontCatalogEntrySubtitle(
+                                    fontCategoryLabel(l10n, entry.category),
+                                    entry.license,
+                                  )
+                                : l10n.fontCatalogEntrySubtitleWithSize(
+                                    fontCategoryLabel(l10n, entry.category),
+                                    entry.license,
+                                    fileSizeLabel(l10n, entry.sizeBytes!),
+                                  ),
                             style: TextStyle(
                               fontSize: 12,
                               color: scheme.onSurfaceVariant,
