@@ -374,13 +374,11 @@ class IrodoriTtsService {
     if (await file.exists() && await file.length() == spec.sizeBytes) {
       if (await marker.exists() &&
           (await marker.readAsString()).trim() == spec.sha256) {
-        await _removeSupersededModelFiles();
         return file;
       }
       final existingHash = await sha256.bind(file.openRead()).first;
       if (existingHash.toString() == spec.sha256) {
         await marker.writeAsString(spec.sha256, flush: true);
-        await _removeSupersededModelFiles();
         return file;
       }
       await file.delete();
@@ -434,7 +432,6 @@ class IrodoriTtsService {
       if (await file.exists()) await file.delete();
       await temporary.rename(file.path);
       await marker.writeAsString(spec.sha256, flush: true);
-      await _removeSupersededModelFiles();
       return file;
     } catch (_) {
       await sink?.close();
@@ -631,6 +628,10 @@ class IrodoriTtsService {
     _loadInProgress = operation;
     try {
       await operation;
+      // Do not unlink the previous model while it may still be loaded in
+      // native memory. Remove obsolete downloads only after the replacement
+      // model has loaded successfully.
+      await _removeSupersededModelFiles();
     } finally {
       if (identical(_loadInProgress, operation)) _loadInProgress = null;
     }
