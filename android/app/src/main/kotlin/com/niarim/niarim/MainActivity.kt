@@ -49,6 +49,9 @@ class MainActivity : FlutterActivity() {
     private var pendingWidgetRoute: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val irodoriProfileExportRequestCode = 0x4952
+    private val irodoriRecordingRequestCode = 4312
+    private val irodoriReferenceRecorder = IrodoriReferenceRecorder()
+    private var pendingIrodoriRecordingStart: Pair<File, MethodChannel.Result>? = null
     private var pendingIrodoriProfileExportResult: MethodChannel.Result? = null
     private var pendingIrodoriProfileExportSource: File? = null
 
@@ -378,6 +381,51 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.niarim.niarim/irodori_recording",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "start" -> {
+                    val rawPath = call.argument<String>("path")
+                    val path = try {
+                        val root = File(filesDir, "niarim_tts").canonicalFile
+                        val candidate = if (rawPath.isNullOrBlank()) null else File(rawPath).canonicalFile
+                        if (candidate != null && candidate.path.startsWith(root.path + File.separator)) candidate else null
+                    } catch (_: Exception) { null }
+                    if (path == null) {
+                        result.error("INVALID_RECORDING_PATH", "A private Irodori recording path is required.", null)
+                    } else if (pendingIrodoriRecordingStart != null) {
+                        result.error("RECORDING_PERMISSION_PENDING", "Microphone permission is already being requested.", null)
+                    } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                        pendingIrodoriRecordingStart = path to result
+                        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), irodoriRecordingRequestCode)
+                    } else {
+                        try {
+                            result.success(irodoriReferenceRecorder.start(path))
+                        } catch (error: Exception) {
+                            result.error("IRODORI_RECORDING_START_FAILED", error.message, null)
+                        }
+                    }
+                }
+                "stop" -> thread(name = "irodori-recording-finalize") {
+                    try {
+                        val recording = irodoriReferenceRecorder.stop()
+                        mainHandler.post { result.success(recording) }
+                    } catch (error: Exception) {
+                        mainHandler.post {
+                            result.error("IRODORI_RECORDING_STOP_FAILED", error.message, null)
+                        }
+                    }
+                }
+                "cancel" -> {
+                    irodoriReferenceRecorder.cancel()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
 
         // Optional local-only Irodori-TTS channel. Existing Android system TTS
         // remains unchanged and is used as a compatibility fallback.
@@ -798,6 +846,23 @@ class MainActivity : FlutterActivity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == irodoriRecordingRequestCode) {
+            val pending = pendingIrodoriRecordingStart
+            pendingIrodoriRecordingStart = null
+            if (pending != null) {
+                val (path, callback) = pending
+                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                    try {
+                        callback.success(irodoriReferenceRecorder.start(path))
+                    } catch (error: Exception) {
+                        callback.error("IRODORI_RECORDING_START_FAILED", error.message, null)
+                    }
+                } else {
+                    callback.error("MICROPHONE_PERMISSION_DENIED", "Microphone permission is required to record a voice reference.", null)
+                }
+            }
+            return
+        }
         if (requestCode != 4311) return
         val pending = pendingPostNotification
         pendingPostNotification = null
@@ -888,6 +953,13 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        pendingIrodoriRecordingStart?.second?.error(
+            "ACTIVITY_DESTROYED",
+            "The recording request was interrupted.",
+            null,
+        )
+        pendingIrodoriRecordingStart = null
+        irodoriReferenceRecorder.cancel()
         pendingSpeechResults.values.forEach {
             it.error("ACTIVITY_DESTROYED", "Speech generation was interrupted", null)
         }
