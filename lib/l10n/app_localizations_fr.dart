@@ -13759,15 +13759,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ouvrir la politique de confidentialité en ligne';
 
   @override
-  String get irodoriProfileExportTitle =>
-      'Vérifier la portée de diffusion du profil vocal';
+  String get irodoriProfileExportTitle => "Partager le profil vocal";
 
   @override
-  String get irodoriProfileExportBody =>
-      'Ce fichier contient un profil vocal fixe qui reproduit la voix du propriétaire. Quiconque le reçoit peut générer de l’audio avec cette même voix en le combinant avec le modèle Irodori-TTS correspondant.\n\nSi vous l’incluez dans un APK/AAB public, il pourra être extrait du paquet distribué, ce qui signifie qu’il aura été distribué à tous les utilisateurs. Incluez-le dans une version publique uniquement lorsque le propriétaire a explicitement autorisé la diffusion publique. Pour un usage personnel, annulez et ne l’incluez pas dans une version publique.\n\nSuivez les consignes d’utilisation du modèle et ne l’utilisez pas pour usurper une voix sans le consentement explicite de la personne, ni pour créer des deepfakes trompeurs ou de fausses informations.';
+  String get irodoriProfileExportBody => "Le fichier partagé contient un modèle vocal. Ne partagez que votre propre voix ou une voix dont le locuteur vous a explicitement donné l’autorisation. Les destinataires peuvent l’associer à un modèle Irodori-TTS compatible pour générer cette voix. Après le partage, NIARIM ne peut pas supprimer ni récupérer les copies enregistrées par les destinataires. N’utilisez pas une voix sans consentement pour usurper une identité ou tromper autrui.";
 
   @override
-  String get irodoriProfileExportConfirm => 'J’ai compris, continuer';
+  String get irodoriProfileExportConfirm => "J’ai compris, partager";
 
   @override
   String get irodoriDevOnlyNotice =>
@@ -13868,12 +13866,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get irodoriDownloadingModel => 'Téléchargement du modèle vocal.';
 
   @override
-  String get irodoriGeneratingProfile =>
-      'Génération du profil vocal fixe. Traitement sur cet appareil.';
+  String get irodoriGeneratingProfile => "Création locale du profil vocal sur cet appareil.";
 
   @override
   String irodoriProfileCreated(String size) {
-    return 'Profil vocal fixe créé sur cet appareil ($size Mo).';
+    return "Profil vocal créé sur cet appareil (\$size Mo).";
   }
 
   @override
@@ -13889,7 +13886,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return 'Profil vocal exporté ($size Mo). Utilisez-le lors de l’assemblage d’une version publique.';
+    return "Profil vocal exporté (\$size Mo). Le fichier est créé sur cet appareil et n’est pas envoyé aux serveurs NIARIM.";
   }
 
   @override
