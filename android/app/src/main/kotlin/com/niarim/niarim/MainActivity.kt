@@ -574,12 +574,6 @@ class MainActivity : FlutterActivity() {
                             )
                             return@setMethodCallHandler
                         }
-                        val appIsDebuggable =
-                            (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-                        if (!appIsDebuggable) {
-                            result.error("DEBUG_ONLY", "Voice provisioning is disabled in release builds", null)
-                            return@setMethodCallHandler
-                        }
                         val model = privateTtsFile(call.argument<String>("modelPath"))
                         val referencePaths = call.argument<List<String>>("referenceWavPaths").orEmpty()
                         val references = referencePaths.map { privateTtsFile(it) }
