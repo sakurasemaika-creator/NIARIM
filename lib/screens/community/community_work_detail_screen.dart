@@ -699,19 +699,22 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// して動画を大きく見たいので、この画面だけ広く使う（設定系など
   /// 他の画面のdesktopCenteredは変えない）。1024px以上は2カラム
   /// （左にタイトル・動画・作者・概要欄・タグ、右にコメント・設定等）
-  /// になり、本文は1400px、1440px以上では1920pxまで広げる。
+  /// になり、本文は1280px、1440px以上では1600pxまで広げる。左右に
+  /// 余白を残した引きの構図にして、動画の下の情報まで見通せるように
+  /// する（2026-12-09）。
   /// 配置は動画配信サービスの良いところ取りで、タイトル・投稿日時を
   /// プレーヤーの上に、作者カード・概要欄・タグを動画の下に置き、
   /// 右カラムはコメントにする。
   double _detailMaxWidth(double screenWidth) =>
-      screenWidth >= 1440 ? 1920.0 : (screenWidth >= 1024 ? 1400.0 : 720.0);
+      screenWidth >= 1440 ? 1600.0 : (screenWidth >= 1024 ? 1280.0 : 720.0);
 
   /// 2カラムにするかどうか（埋め込み表示は単一カラムのまま）。
   bool get _twoColumn =>
       !widget.embedded && MediaQuery.sizeOf(context).width >= 1024;
 
   /// 再生欄の幅。2カラムでは左カラム（全体の3/4、カラム間24px）の
-  /// 幅、単一カラムでは本文幅（左右16pxの余白を除く）。
+  /// 幅（左右32pxの余白を除く）、単一カラムでは本文幅（左右16pxの
+  /// 余白を除く）。
   double _contentWidth() {
     final screen = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
@@ -720,20 +723,20 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           screen.width - padding.horizontal,
           _detailMaxWidth(screen.width),
         ) -
-        32;
+        (_twoColumn ? 64 : 32);
     return _twoColumn ? (bodyWidth - 24) * 3 / 4 : bodyWidth;
   }
 
   /// 再生欄の初期の高さ。狭い画面では今までどおり220px。大きな画面
   /// （1024px以上・2カラム）では、縦長作品でも表示範囲を16:9にし、
-  /// 左カラム幅×9/16を基本にする（画面の高さの75%まで）。タグを
+  /// 左カラム幅×9/16を基本にする（画面の高さの60%まで）。タグを
   /// 動画の下へ移して空いた分をこの高さに使う。埋め込み表示は
   /// 従来どおり動画が欄の幅いっぱいに収まる高さ（画面高55%まで）。
   double _defaultPreviewHeightFor(CommunityWork work) {
     final screen = MediaQuery.sizeOf(context);
     if (screen.width < 1024) return _defaultPreviewHeight;
     if (_twoColumn) {
-      return math.min(_contentWidth() * 9 / 16, screen.height * 0.75);
+      return math.min(_contentWidth() * 9 / 16, screen.height * 0.60);
     }
     final fillsWidth = _contentWidth() / CommunityPreviewService.aspectOf(work);
     return math.min(fillsWidth, screen.height * 0.55);
@@ -761,7 +764,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     if (!_twoColumn) return base;
     return math.max(
       base,
-      math.min(_contentWidth() * 9 / 16, screen.height * 0.75),
+      math.min(_contentWidth() * 9 / 16, screen.height * 0.60),
     );
   }
 
@@ -993,7 +996,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     final sampleBadge = <Widget>[
       if (!widget.embedded && !communityService.isBackendConnected)
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: EdgeInsets.only(bottom: _twoColumn ? 4 : 8),
           child: Text(
             l10n.communitySampleBadge,
             style: Theme.of(context).textTheme.labelLarge,
@@ -1320,7 +1323,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       ],
     ];
     final authorCard = Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
@@ -1349,7 +1352,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         titleText,
         const SizedBox(height: 6),
         counts,
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         ...playerSection,
         // つまみはプレーヤーの下。タイトルは上にあるので、下は余白だけに
         // する。判定領域48pxは上下の空きを広げてレイアウト内に確保し、
@@ -1364,7 +1367,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         ),
         ...sampleBadge,
         authorCard,
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
@@ -1443,7 +1446,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       body: desktopCentered(
         context,
         SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: _twoColumn
+              ? const EdgeInsets.fromLTRB(32, 16, 32, 24)
+              : const EdgeInsets.all(16),
           child: content,
         ),
         maxWidth: _detailMaxWidth(MediaQuery.sizeOf(context).width),
