@@ -12521,7 +12521,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriGeneratingProfile => '正在此裝置上本機產生語音設定檔。';
 
   @override
-  String get irodoriProfileCreated => '已在此裝置上建立語音設定檔（{size} MB）。';
+  String irodoriProfileCreated(String size) {
+    return '已在此设备上创建语音配置（$size MB）。';
+  }
 
   @override
   String irodoriCreateFailed(String error) {
@@ -12532,7 +12534,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriExportCancelled => '已取消导出。';
 
   @override
-  String get irodoriProfileExported => '語音設定檔已匯出（{size} MB）。檔案在此裝置上建立，不會傳送到 NIARIM 伺服器。';
+  String irodoriProfileExported(String size) {
+    return '声音配置已导出（$size MB）。文件在此设备上创建，不会发送到 NIARIM 服务器。';
+  }
 
   @override
   String irodoriExportFailed(String error) {
