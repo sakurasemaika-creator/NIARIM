@@ -1,6 +1,6 @@
 {
-  "build": "1.0.0 (6)",
-  "checked_on": "2026-12-08",
+  "build": "1.0.0 (7)",
+  "checked_on": "2026-12-09",
   "enforce": false,
   "checks": {
     "demo_account": "todo",
@@ -13,11 +13,11 @@
   },
   "notes": {
     "demo_account": "Requires a dedicated reviewer/test account in the live Play test track; never commit credentials.",
-    "live_backend": "Backend deployed 2026-12-08 (scheduled-work check and login-session backend live). Still requires signed-out/signed-in release-device check on the release candidate.",
+    "live_backend": "Backend deployed 2026-12-08 (scheduled-work check and login-session backend live). Release AAB 1.0.0 (7) from commit 686c303 passed CI static analysis, APK/AAB signing, upload-certificate SHA-256 comparison, bundletool validation and merged-manifest checks. Still requires signed-out/signed-in release-device check.",
     "review_notes": "Requires the final Play Console reviewer access path and current test credentials.",
-    "screenshots_match_build": "Existing store assets must be recaptured or verified against the final signed release candidate.",
+    "screenshots_match_build": "AAB 1.0.0 (7) is available as Actions artifact; existing store assets still require recapture or explicit visual comparison against the final signed release candidate.",
     "account_deletion_device_test": "Requires a real disposable test account and verification of server-side erasure completion.",
-    "privacy_labels_match_runtime": "Requires final Data safety answers reconciled against the release AAB SDK inventory and observed runtime collection; cannot be N/A.",
+    "privacy_labels_match_runtime": "Release AAB 1.0.0 (7) manifest and package inventory inspected; AD_ID and AdServices permissions are present. Final Data safety answers still require reconciliation against resolved native SDK inventory and observed runtime collection; cannot be N/A.",
     "iap_reachable_by_reviewer": "License-tester purchases, cancellation/expiry and refund/revocation verified 2026-12-05. Still requires release-candidate restore after reinstall/account switch and reviewer reachability of the purchase flow."
   }
 }
