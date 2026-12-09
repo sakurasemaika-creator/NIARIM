@@ -132,3 +132,26 @@ Artifacts from the latest run: google-play-compliance-48201936850 (artifact ID 1
 - Artifact: `google-play-compliance-48232770922`, ID `16251360252`.
 
 Later commits after this inspected checkpoint changed only the compliance workflow concurrency behavior and readiness documentation; the app-source checkpoint remains unchanged. A newer compliance run is queued after the workflow concurrency fix so SDK inventory is not cancelled by a subsequent documentation-only push.
+
+## Latest source-head scan and administrative deadline review — 2026-12-09
+
+The latest workflow [48232964461](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48232964461) completed successfully on `dev_branch` commit `07231e3406497d56741f7c55fa64b01d45bcd0a5`. Both static scanner and Android release SDK / merged-manifest jobs succeeded. The static report confirms:
+
+- app-store-compliance v2.5.7: 0 Critical code risks, 7 High findings, 3 Medium findings. Five Highs are the known source-level false positives (BOTH-PLACEHOLDER, BOTH-SUBSCRIPTION-HARD-CANCEL, BOTH-SECURE-STORAGE, BOTH-UNSAFE-DEEPLINK, ANDROID-RUNTIME-PERMISSIONS). Two are Play Console disclosures still requiring action: GOOGLE-DATASAFETY-MISMATCH and ANDROID-ADVERTISING-ID.
+- playcheck v0.1.0: 0 Critical, 0 Warning, one INFO-only MC001 for the exported launcher / file-import MainActivity.
+- NIARIM release basics: 27/27 passed, 0 failed.
+- Android release dependency resolution and merged-manifest privacy / exported-component guard completed successfully. Artifact `niarim-release-sdk-inventory-48232964461` (ID `16250044843`).
+- Seven Play Console / release-device attestations remain 0/7. A static pass is not a release approval.
+
+The three Medium items remain FLUTTER-NO-IOS-RUNNER-FOUND (not applicable to the Android release), ANDROID-ACCESSIBILITY-SCANNER (the matched file is a NavigatorObserver, not an interactive control), and GOOGLE-12-TESTER-RULE (account-type-dependent; the organization-account rationale is documented, but confirm the actual account type in Console).
+
+### Regulatory deadline output is separate from code findings
+
+The scanner's dated rule pack contains 117 sources; its report notes that two sources were last verified more than 60 days before this run. Its jurisdictional deadline calendar is separate from the source-code findings above. Do not treat every territory's scheduled alert as applicable without checking NIARIM's actual distribution countries, intended age groups, UGC / subscription model and legal scope.
+
+Two global administrative tasks merit explicit tracking for this Japan-first release:
+
+- Android developer verification: Google says global rollout begins in January 2027 and will expand gradually to certified Android devices. Google Play developers should check each package's registration status in Play Console and register any app not already registered, including apps distributed outside Play. This is not a January 1 hard cutoff; follow the rollout and current Console status. Official guidance: https://developer.android.com/blog/posts/android-developer-verification-2027 and https://developer.android.com/developer-verification/.
+- Play Console trader / non-trader declaration: all active developer accounts must submit the declaration by 2027-02-01 regardless of app distribution region. The declaration must reflect actual commercial activity. The fact that NIARIM is planned to monetize through ads / IAP does not authorize the assistant to choose the legal status; the account owner must assess and submit a truthful declaration. Official Japanese help: https://support.google.com/googleplay/android-developer/answer/17594752?hl=ja.
+
+These account tasks are not Android source defects and cannot be completed by a GitHub scan. The exact Play Console state remains unverified.
