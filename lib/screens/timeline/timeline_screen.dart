@@ -5158,6 +5158,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // Devices without that profile/backend continue to use installed offline
     // Android voices, with the existing settings flow unchanged.
     final useIrodori = await irodori.hasFixedVoiceProfile();
+    final selectedIrodoriVoice = useIrodori
+        ? await irodori.selectedVoiceProfile()
+        : null;
 
     List<AndroidTtsVoice> voices = const [];
     if (!useIrodori) {
@@ -5262,7 +5265,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             labelText: MakingStrings.voice(context),
                             border: const OutlineInputBorder(),
                           ),
-                          child: Text(l10n.irodoriVoicePresetLabel),
+                          child: Text(
+                            selectedIrodoriVoice?.name ??
+                                l10n.irodoriVoicePresetLabel,
+                          ),
                         )
                       else
                         MenuSurface(
@@ -5464,6 +5470,47 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           try {
                             late final File wav;
                             if (useIrodori) {
+                              // The model is optional and is not bundled in the app.
+                              // Ask before the first large download for this quality.
+                              if (!await irodori.isModelDownloaded(ttsQuality)) {
+                                final accepted = await showDialog<bool>(
+                                  context: dialogContext,
+                                  builder: (downloadContext) => AlertDialog(
+                                    title: Text(l10n.irodoriSetupTitle),
+                                    content: SingleChildScrollView(
+                                      child: Text(
+                                        l10n.irodoriModelDownloadNotice,
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(
+                                          downloadContext,
+                                          false,
+                                        ),
+                                        child: Text(l10n.commonCancel),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () => Navigator.pop(
+                                          downloadContext,
+                                          true,
+                                        ),
+                                        child: Text(
+                                          l10n.irodoriProfileExportConfirm,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (accepted != true) {
+                                  if (dialogContext.mounted) {
+                                    setDialogState(
+                                      () => generating = false,
+                                    );
+                                  }
+                                  return;
+                                }
+                              }
                               var lastPercent = -1;
                               await irodori.load(
                                 quality: ttsQuality,
