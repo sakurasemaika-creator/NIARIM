@@ -139,8 +139,16 @@ class IrodoriTtsService {
   Future<File> startReferenceRecording() async {
     final directory = await _directory();
     final file = File('${directory.path}/reference_recording_${DateTime.now().microsecondsSinceEpoch}.wav');
-    await _recordingChannel.invokeMethod<Map<Object?, Object?>>('start', {'path': file.path});
-    return file;
+    try {
+      await _recordingChannel.invokeMethod<Map<Object?, Object?>>(
+        'start',
+        {'path': file.path},
+      );
+      return file;
+    } catch (_) {
+      if (await file.exists()) await file.delete();
+      rethrow;
+    }
   }
 
   /// Stop the native recorder and finalize its WAV header.
