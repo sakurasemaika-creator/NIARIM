@@ -24984,6 +24984,44 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get irodoriModelDownloadNotice =>
       '每種音質首次使用時都會各自下載約 1.20 GB 的語音模型。標準與高畫質模型分開保存，下載後即可離線產生。';
 
+
+  @override
+  String get irodoriTutorialTitle => "錄音教學";
+
+  @override
+  String get irodoriTutorialBody => "1. 找個安靜的房間，將手機放在距離嘴巴約 15–20 公分的位置。2. 用平常的音色和語速朗讀文字。3. 如果讀錯，請停止並重新錄製，或單獨錄製該段。錄音僅在本機處理，不會上傳。";
+
+  @override
+  String get irodoriQualityGuide => "參考：30 秒（約 8–10 句）適合快速試用；建議 60 秒（約 15–20 句）；90–120 秒（約 25–35 句）可包含更多變化。時間越長不代表品質一定越好。清晰無雜音、麥克風距離穩定、自然說話更重要。總長度上限為 120 秒。";
+
+  @override
+  String get irodoriScriptTitle => "朗讀文字（日文）";
+
+  @override
+  String get irodoriReadingScript => "こんにちは。今日は、いつもの自分の声で、ゆっくり文章を読んでいます。声の高さや大きさを無理に変えず、自然な速さで話します。朝、窓を開けると、やわらかな風が部屋に入ってきました。机の上には、青いノートと小さな鉛筆があります。昨日の出来事を思い出しながら、気づいたことを一つずつ書き留めます。雨の日には、屋根や窓に当たる音が聞こえます。晴れた日には、遠くの鳥の声や、風に揺れる木の葉が見えます。どちらの日にも、それぞれ違った心地よさがあります。新しいことを始めるときは、少し不安になることもあります。それでも、一歩ずつ進めば、昨日できなかったことが今日できるようになります。急がず、焦らず、自分のペースを大切にします。駅へ向かう道には、小さな花屋と、焼きたてのパンを並べた店があります。店の前を通ると、甘い香りがふわりと広がります。信号が青に変わったら、左右を確かめてからゆっくり渡ります。今日は午後から少し雨が降るそうです。出かける前に、傘と鍵を忘れないように確認します。帰ったら温かいお茶をいれて、好きな音楽を聴きながら休みます。この録音では、短い言葉も長い文章も、同じくらい自然に話すことを意識しています。疑問文では少しだけ声の調子を変えます。文の終わりでは、無理に声を下げず、普段の話し方を保ちます。一日の中には、静かな時間も、にぎやかな時間もあります。小さな変化に気づけると、いつもの景色が少し違って見えます。あいうえお、かきくけこ、さしすせそ、たちつてと、なにぬねの。はひふへほ、まみむめも、やゆよ、らりるれろ、わをん。数字は一、二、三、十、二十五、百、千。時刻は午前九時三十分、午後六時十五分。最後まで聞いてくださって、ありがとうございます。これで録音を終わります。";
+
+  @override
+  String get irodoriCopyScript => "複製文字";
+
+  @override
+  String get irodoriRecordStart => "開始錄音";
+
+  @override
+  String get irodoriRecordStop => "停止錄音";
+
+  @override
+  String get irodoriRecordingActive => "錄音中…";
+
+  @override
+  String get irodoriRecordingAdded => "已新增錄音。";
+
+  @override
+  String get irodoriImportWav => "匯入現有 WAV 檔案";
+
+  @override
+  String get irodoriScriptCopied => "已複製文字。";
+
+
   @override
   String irodoriModelDownloadProgress(int percent) {
     return '正在下載語音模型… $percent%';
