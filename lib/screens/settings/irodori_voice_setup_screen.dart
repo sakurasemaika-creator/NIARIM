@@ -11,8 +11,8 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/menu_card.dart';
 
-/// Run a private voice-profile export only after the owner confirms the
-/// public-distribution warning. Returning null means the dialog was cancelled.
+/// Export a voice profile only after the user confirms the speaker-consent
+/// warning. Returning null means the dialog was cancelled.
 Future<T?> runIrodoriProfileExportAfterConsent<T>(
   BuildContext context, {
   required Future<T> Function() exportProfile,
@@ -302,7 +302,10 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         candidate,
         requireMinimumDuration: false,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        try { await recording.delete(); } catch (_) {}
+        return;
+      }
       setState(() {
         _references = candidate;
         _referenceDuration = duration;
@@ -338,7 +341,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   @override
   void dispose() {
     _recordingTimer?.cancel();
-    unawaited(_service.cancelReferenceRecording());
+    unawaited(_service.cancelReferenceRecording().catchError((_) {}));
     _nameController.dispose();
     super.dispose();
   }
@@ -748,13 +751,14 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _busy ||
-                _recording ||
-                !_supported ||
-                _references.isEmpty ||
+                    _recording ||
+                    !_supported ||
+                    _references.isEmpty ||
                     _referenceDuration < const Duration(
                       seconds: IrodoriTtsService.minReferenceDurationSeconds,
                     ) ||
-                    _nameController.text.trim().isEmpty || !_speakerConsent
+                    _nameController.text.trim().isEmpty ||
+                    !_speakerConsent
                 ? null
                 : _createProfile,
             icon: _busy
