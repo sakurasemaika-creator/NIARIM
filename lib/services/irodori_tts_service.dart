@@ -158,7 +158,10 @@ class IrodoriTtsService {
 
   /// Validate the selected WAV files and return their combined audio duration.
   /// This runs before downloading the selected 0.95–1.25 GB inference model.
-  static Future<Duration> validateReferenceWavs(List<File> referenceWavs) async {
+  static Future<Duration> validateReferenceWavs(
+    List<File> referenceWavs, {
+    bool requireMinimumDuration = true,
+  }) async {
     if (referenceWavs.isEmpty || referenceWavs.length > 32) {
       throw ArgumentError.value(
         referenceWavs.length,
@@ -171,7 +174,8 @@ class IrodoriTtsService {
     for (final reference in referenceWavs) {
       if (!reference.path.toLowerCase().endsWith('.wav') ||
           !await reference.exists() ||
-          await reference.length() <= 44) {
+          await reference.length() <= 44 ||
+          await reference.length() > 256 * 1024 * 1024) {
         throw ArgumentError.value(reference.path, 'referenceWavs');
       }
 
@@ -184,7 +188,8 @@ class IrodoriTtsService {
       }
     }
     final totalDuration = Duration(microseconds: totalMicroseconds);
-    if (totalDuration < const Duration(seconds: minReferenceDurationSeconds)) {
+    if (requireMinimumDuration &&
+        totalDuration < const Duration(seconds: minReferenceDurationSeconds)) {
       throw FormatException(
         '参照音声は合計5秒以上必要です。できれば約30秒の、同じ話者による明瞭な音声を用意してください。',
       );
@@ -275,15 +280,15 @@ class IrodoriTtsService {
       final supportedPcm = formatTag == 1 &&
           (bitsPerSample == 16 || bitsPerSample == 24 || bitsPerSample == 32);
       final supportedFloat = formatTag == 3 && bitsPerSample == 32;
-      if (channels == null || channels <= 0 ||
-          sampleRate == null || sampleRate <= 0 ||
+      if (channels == null || channels < 1 || channels > 2 ||
+          sampleRate == null || sampleRate < 8000 || sampleRate > 192000 ||
           bytesPerSecond == null || bytesPerSecond <= 0 ||
           blockAlign == null || blockAlign <= 0 ||
           bitsPerSample == null ||
           (!supportedPcm && !supportedFloat) ||
           !sawData || dataBytes <= 0) {
         throw FormatException(
-          'WAVは16/24/32-bit PCMまたは32-bit floatで、音声データを含む必要があります: ${file.path}',
+          'WAVは8–192 kHz・1–2チャンネルの16/24/32-bit PCMまたは32-bit floatで、音声データを含む必要があります: ${file.path}',
         );
       }
 
