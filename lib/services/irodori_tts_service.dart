@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:archive/archive.dart';
+import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -1020,9 +1021,9 @@ class IrodoriTtsService {
       final output = File('${root.path}/${_safeVoiceExportName(profile.name)}.niavoice');
       final encoder = ZipFileEncoder();
       encoder.create(output.path, level: 0);
-      encoder.addFile(metadata, filename: 'manifest.json', level: 0);
-      encoder.addFile(voice, filename: 'voice.gguf', level: 0);
-      encoder.close();
+      await encoder.addFile(metadata, 'manifest.json', 0);
+      await encoder.addFile(voice, 'voice.gguf', 0);
+      await encoder.close();
       return output;
     } catch (_) {
       await root.delete(recursive: true);
