@@ -592,6 +592,16 @@ class MainActivity : FlutterActivity() {
                             return@setMethodCallHandler
                         }
                         val referenceFiles = references.filterNotNull()
+                        val referenceValidationError =
+                            IrodoriReferenceWavValidator.validate(referenceFiles)
+                        if (referenceValidationError != null) {
+                            result.error(
+                                "INVALID_IRODORI_REFERENCE_AUDIO",
+                                referenceValidationError,
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
                         thread(name = "irodori-voice-profile") {
                             try {
                                 voice.parentFile?.mkdirs()
