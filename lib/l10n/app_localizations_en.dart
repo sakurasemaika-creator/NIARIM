@@ -13487,7 +13487,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irodoriVoicePresetLabel => 'NIARIM voice (Irodori-TTS)';
 
   @override
-  String get irodoriModelDownloadNotice => "Speech models are not included in the app installation. A model is downloaded only when you first generate read-aloud audio or create a voice profile, and only for the selected quality. Standard is about 0.95 GB; High Quality is about 1.25 GB. The model is stored on your device and works offline afterward. The other quality is not downloaded unless you use it."; generation works offline after download.';
+  String get irodoriModelDownloadNotice => "Speech models are not included in the app installation. A model is downloaded only when you first generate read-aloud audio or create a voice profile, and only for the selected quality. Standard is about 0.95 GB; High Quality is about 1.25 GB. The model is stored on your device and works offline afterward. The other quality is not downloaded unless you use it.";
 
   @override
   String irodoriModelDownloadProgress(int percent) {

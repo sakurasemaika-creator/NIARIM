@@ -13672,7 +13672,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get irodoriVoicePresetLabel => 'Voz de NIARIM (Irodori-TTS)';
 
   @override
-  String get irodoriModelDownloadNotice => "Los modelos de voz no se incluyen en la instalación de la aplicación. El modelo se descarga solo la primera vez que generas una lectura en voz alta o creas un perfil de voz, y únicamente para la calidad elegida. Estándar ocupa unos 0,95 GB y Alta calidad unos 1,25 GB. Se guarda en el dispositivo y después funciona sin conexión. La otra calidad no se descarga si no la utilizas."; después podrás generar sin conexión.';
+  String get irodoriModelDownloadNotice => "Los modelos de voz no se incluyen en la instalación de la aplicación. El modelo se descarga solo la primera vez que generas una lectura en voz alta o creas un perfil de voz, y únicamente para la calidad elegida. Estándar ocupa unos 0,95 GB y Alta calidad unos 1,25 GB. Se guarda en el dispositivo y después funciona sin conexión. La otra calidad no se descarga si no la utilizas.";
 
   @override
   String irodoriModelDownloadProgress(int percent) {
