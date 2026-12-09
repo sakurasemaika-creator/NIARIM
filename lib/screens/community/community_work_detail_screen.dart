@@ -700,8 +700,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// 他の画面のdesktopCenteredは変えない）。1024px以上は2カラム
   /// （左に動画・タイトル・作者、右に設定・タグ・コメント等の情報欄）
   /// になり、本文は1400px、1440px以上では1920pxまで広げる。
-  /// 配置は動画配信サービスの良いところ取りで、タイトルとタグを
-  /// プレーヤーの上に置き、右カラムは作者カードとコメントにする。
+  /// 配置は動画配信サービスの良いところ取りで、タイトル・投稿日時・
+  /// 概要欄をプレーヤーの上に、タグを動画の下に置き、右カラムは
+  /// 作者カードとコメントにする。
   double _detailMaxWidth(double screenWidth) =>
       screenWidth >= 1440 ? 1920.0 : (screenWidth >= 1024 ? 1400.0 : 720.0);
 
@@ -724,12 +725,16 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   }
 
   /// 再生欄の初期の高さ。狭い画面では今までどおり220px。大きな画面
-  /// （1024px以上）では、動画が欄の幅いっぱいに収まる高さにする
-  /// （画面の高さの55%まで）。以前は大きな画面でも220px固定で、
-  /// 横長動画が中央に小さく出て左右にグレーの柱が出ていた。
+  /// （1024px以上・2カラム）では、縦長作品でも表示範囲を16:9にし、
+  /// 左カラム幅×9/16を基本にする（画面の高さの75%まで）。タグを
+  /// 動画の下へ移して空いた分をこの高さに使う。埋め込み表示は
+  /// 従来どおり動画が欄の幅いっぱいに収まる高さ（画面高55%まで）。
   double _defaultPreviewHeightFor(CommunityWork work) {
     final screen = MediaQuery.sizeOf(context);
     if (screen.width < 1024) return _defaultPreviewHeight;
+    if (_twoColumn) {
+      return math.min(_contentWidth() * 9 / 16, screen.height * 0.75);
+    }
     final fillsWidth = _contentWidth() / CommunityPreviewService.aspectOf(work);
     return math.min(fillsWidth, screen.height * 0.55);
   }
@@ -748,9 +753,15 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     // grip stays on the screen at the largest height.
     final shown = screen.height - padding.vertical - kToolbarHeight - 32 - 48;
     final heightCap = screen.width >= 1024 ? 1200.0 : 500.0;
-    return math.max(
+    final base = math.max(
       (screen.height * 0.55).clamp(_minPreviewHeight, heightCap),
       math.min(fillsWidth, shown),
+    );
+    // 2カラムでは初期の16:9の高さまで必ず伸ばせるようにする。
+    if (!_twoColumn) return base;
+    return math.max(
+      base,
+      math.min(_contentWidth() * 9 / 16, screen.height * 0.75),
     );
   }
 
@@ -764,6 +775,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     required double previewHeight,
     required double maxPreviewHeight,
     required Widget title,
+    double dragAreaHeight = 48,
   }) {
     if (widget.embedded) return title;
     return Stack(
@@ -783,7 +795,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           top: 0,
           left: 0,
           right: 0,
-          height: 48,
+          height: dragAreaHeight,
           child: Semantics(
             label: l10n.communityFloatingPreviewResizeTooltip,
             child: MouseRegion(
@@ -957,12 +969,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         .clamp(_minPreviewHeight, maxPreviewHeight);
 
     // 部品を先に作り、単一カラム（スマホ・埋め込み）と2カラム
-    // （大きな画面）で並べ替える。2カラムでもスマホ版と統一感を
-    // 持たせるため、動画の埋め込みを一番上に置き、タイトル・
-    // 投稿日時と統計・タグ・操作・説明文・制作クレジットは
-    // 動画の下に並べる。右カラムは作者カードとコメント
-    // （bilibili・ニコニコ・Twitch式）で、右カラムを
-    // おすすめ欄にするYouTube式にはしない。
+    // （大きな画面）で並べ替える。2カラムではタイトル・投稿日時と
+    // 統計・概要欄をプレーヤーの上に置き、タグだけ動画の下に置く。
+    // 右カラムは作者カードとコメント（bilibili・ニコニコ・Twitch式）
+    // で、右カラムをおすすめ欄にするYouTube式にはしない。
     final titleText = Text(
       work.title,
       style: localizedUserNameStyle(
@@ -1343,27 +1353,38 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             ),
           ),
         ),
-      ...playerSection,
-      _withResizeHandle(
-        l10n: l10n,
-        previewHeight: previewHeight,
-        maxPreviewHeight: maxPreviewHeight,
-        title: titleText,
-      ),
       if (_twoColumn) ...[
+        titleText,
         const SizedBox(height: 6),
         counts,
         const SizedBox(height: 10),
-        tagsWrap,
-        const SizedBox(height: 14),
-        ...actionButtons,
-        const SizedBox(height: 16),
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
         ),
+        const SizedBox(height: 14),
+        ...playerSection,
+        // つまみはプレーヤーの下。タイトルは上にあるので、つまみの
+        // 下は余白だけにし、ドラッグ範囲がタグに被らないようにする。
+        _withResizeHandle(
+          l10n: l10n,
+          previewHeight: previewHeight,
+          maxPreviewHeight: maxPreviewHeight,
+          title: const SizedBox(height: 8),
+          dragAreaHeight: 32,
+        ),
+        tagsWrap,
+        const SizedBox(height: 14),
+        ...actionButtons,
         ...metadataSection,
       ] else ...[
+        ...playerSection,
+        _withResizeHandle(
+          l10n: l10n,
+          previewHeight: previewHeight,
+          maxPreviewHeight: maxPreviewHeight,
+          title: titleText,
+        ),
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
