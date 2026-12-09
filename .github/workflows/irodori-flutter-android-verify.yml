@@ -67,6 +67,7 @@ jobs:
             tool/prepare_irodori_release_profile.dart
 
       - name: Export canonical Irodori formatter patch for repair
+        id: export_formatter_patch
         if: always()
         shell: bash
         run: |
@@ -84,9 +85,14 @@ jobs:
             test/timeline_read_aloud_dialog_test.dart \
             tool/prepare_irodori_release_profile.dart \
             > artifacts/irodori-format/format.patch
+          if [ -s artifacts/irodori-format/format.patch ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload canonical Irodori formatter patch
-        if: always()
+        if: always() && steps.export_formatter_patch.outputs.changed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: irodori-format-patch-\${{ github.sha }}
