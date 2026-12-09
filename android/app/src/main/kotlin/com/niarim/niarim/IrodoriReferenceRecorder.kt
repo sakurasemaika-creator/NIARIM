@@ -105,7 +105,9 @@ class IrodoriReferenceRecorder {
                     output.fd.sync()
                 }
             } catch (error: Exception) {
-                failure = error.message ?: "Microphone recording failed."
+                if (recording.get()) {
+                    failure = error.message ?: "Microphone recording failed."
+                }
                 recording.set(false)
             }
         }
