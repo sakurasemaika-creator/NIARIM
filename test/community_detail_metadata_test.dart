@@ -119,12 +119,21 @@ void main() {
       tester.element(find.byType(CommunityWorkDetailScreen)),
     )!;
     final originalChip = find.byKey(ValueKey('communityDetailTag-$original'));
+    // The chip's leading mark is the tag icon; editing/deleting only
+    // happens through the explicit actions dialog opened by tapping it.
+    expect(
+      find.descendant(
+        of: originalChip,
+        matching: find.byIcon(Icons.sell_outlined),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
         of: originalChip,
         matching: find.byIcon(Icons.edit_outlined),
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.byTooltip(l.communityRemoveTagTooltip), findsNothing);
     await tester.ensureVisible(originalChip);
@@ -246,23 +255,38 @@ void main() {
       'lib/screens/community/widgets/community_shorts_viewer.dart',
     ).readAsStringSync();
     // The YouTube player is the only child of its own box; the action column
-    // and the title/author caption are its siblings, never drawn over it
+    // and the work-info panel are its siblings, never drawn over it
     // (YouTube's embedded-player rules forbid anything in front of it).
     final player = source.indexOf('final player = CommunityYoutubePlayer(');
     final box = source.indexOf(
       'child: ColoredBox(color: Colors.black, child: player)',
     );
-    // The actions (rail beside, bottom rows below) and the caption/panel
-    // are laid out in Rows and
-    // Columns next to the player's box, never as its children.
+    // The actions (rail beside, bottom rows below) and the info panel
+    // are laid out in Rows and Columns next to the player's box, never
+    // as its children. In the beside layout the panel sits in the same
+    // Row, after the player's box.
     final rail = source.indexOf('actions(_ShortsActionsLayout.rail)');
-    final caption = source.indexOf('_ShortsCaption(work: work');
     final besideRow = source.indexOf('videoBox(videoWidth),', box);
+    final panel = source.indexOf('_panel(open!)', besideRow);
     expect(player, greaterThanOrEqualTo(0));
     expect(box, greaterThan(player));
     expect(rail, greaterThan(player), reason: 'actions beside the player');
-    expect(caption, greaterThan(player), reason: 'caption outside the player');
     expect(besideRow, greaterThan(box));
+    expect(
+      panel,
+      greaterThan(besideRow),
+      reason: 'info panel beside the player, not over it',
+    );
+    // The only Stack over the beside Row carries the close button at the
+    // top-left, inside the 52px action rail, so it never covers the
+    // player box that starts after the rail.
+    expect(
+      source.contains(
+        'const Positioned(top: 4, left: 4, child: _ShortsCloseButton())',
+      ),
+      isTrue,
+      reason: 'close button stays in the rail, off the player',
+    );
     expect(
       RegExp(r'Stack\([^)]*player').hasMatch(source),
       isFalse,
