@@ -155,3 +155,23 @@ Two global administrative tasks merit explicit tracking for this Japan-first rel
 - Play Console trader / non-trader declaration: all active developer accounts must submit the declaration by 2027-02-01 regardless of app distribution region. The declaration must reflect actual commercial activity. The fact that NIARIM is planned to monetize through ads / IAP does not authorize the assistant to choose the legal status; the account owner must assess and submit a truthful declaration. Official Japanese help: https://support.google.com/googleplay/android-developer/answer/17594752?hl=ja.
 
 These account tasks are not Android source defects and cannot be completed by a GitHub scan. The exact Play Console state remains unverified.
+## Newest workflow confirmation — 2026-12-09 (run 48232964461)
+
+The latest static scan and release SDK / merged-manifest inventory completed successfully on branch checkpoint `07231e3406497d56741f7c55fa64b01d45bcd0a5`: [GitHub Actions run 48232964461](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48232964461). The workflow was changed to keep the SDK inventory alive rather than cancelling a running release manifest audit when another push arrives.
+
+Exact findings from the downloaded report:
+
+- app-store-compliance v2.5.7: 0 Critical code risks, 7 High, 3 Medium. High: five existing source-level false positives (font catalog placeholder, popup cancellation callback, generated privacy-policy copy matched as SharedPreferences credential storage, selected `.niashare` content URI import mistaken for web deep link, and notification permission path with explicit runtime checks), plus two open Console disclosure tasks (AdMob Data safety and Advertising ID). Medium: missing iOS runner (not applicable for this Android-only release), observer-only accessibility match, and account-type-dependent 12-tester rule.
+- playcheck v0.1.0: 0 Critical, 0 Warning, one INFO-only MC001 for `MainActivity` being exported as the launcher and selected `.niashare` file-import activity. Its JSON marks 2/3 checks passed and the one INFO finding as failed; that is not a Critical or Warning finding.
+- NIARIM release basics: 27/27 passed, 0 failed.
+- Android release SDK inventory and merged-manifest guard: both jobs completed successfully; artifact ID `16250044843`.
+- Compliance report artifact ID `16249704729`; manual attestations remain 0/7.
+
+The app-store scanner also emits a separate regulatory-deadline calendar. Its `CRITICAL` / `HIGH` date labels are not severity ratings for NIARIM code findings and do not establish jurisdictional applicability. The pack contains 117 dated sources and notes that two sources were last verified more than 60 days earlier. Determine distribution countries, age groups, UGC and payment service scope, and then verify the current law / counsel where necessary.
+
+Two global administrative milestones were confirmed against current official sources:
+
+- Android developer verification global rollout begins in January 2027 and expands gradually. Google Play developers should check package registration status in Play Console and register any app not already registered. There is no single January 1 hard deadline in the current announcement. Sources: https://developer.android.com/blog/posts/android-developer-verification-2027 and https://developer.android.com/developer-verification/.
+- Existing Google Play developer accounts must declare trader / non-trader status by 2027-02-01, irrespective of distribution country. The declaration is based on actual commercial activity under EEA / UK rules; do not infer a category from the developer's location. Source: https://support.google.com/googleplay/android-developer/answer/17594752?hl=ja.
+
+Neither account milestone is visible to a repository scanner. Check and complete them in the actual Play Console / Android developer verification UI; no status has been attested here.
