@@ -5158,6 +5158,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // Devices without that profile/backend continue to use installed offline
     // Android voices, with the existing settings flow unchanged.
     final useIrodori = await irodori.hasFixedVoiceProfile();
+    final selectedIrodoriVoice = useIrodori
+        ? await irodori.selectedVoiceProfile()
+        : null;
 
     List<AndroidTtsVoice> voices = const [];
     if (!useIrodori) {
@@ -5262,7 +5265,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             labelText: MakingStrings.voice(context),
                             border: const OutlineInputBorder(),
                           ),
-                          child: Text(l10n.irodoriVoicePresetLabel),
+                          child: Text(
+                            selectedIrodoriVoice?.name ??
+                                l10n.irodoriVoicePresetLabel,
+                          ),
                         )
                       else
                         MenuSurface(

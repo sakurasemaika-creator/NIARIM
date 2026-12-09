@@ -257,7 +257,7 @@ void main() {
       final dialog = find.byType(AlertDialog);
 
       expect(
-        find.descendant(of: dialog, matching: find.text(l10n.irodoriVoicePresetLabel)),
+        find.descendant(of: dialog, matching: find.text('Imported voice')),
         findsOneWidget,
       );
       expect(
