@@ -12,6 +12,7 @@ namespace {
 std::mutex g_mutex;
 speech_model* g_model = nullptr;
 int g_sample_rate = 48000;
+bool g_is_v5_model = false;
 constexpr const char* kVoiceName = "niarim_fixed_voice";
 
 std::string errorText(speech_status status) {
@@ -103,13 +104,17 @@ jstring loadModel(JNIEnv* env, jobject, jstring modelArg, jstring voiceArg, jint
     }
     speech_model_info* info = nullptr;
     s = speech_model_get_info(candidate, &info);
+    bool candidateIsV5 = false;
     if (s == SPEECH_OK && info) {
         const int sampleRate = speech_model_info_sample_rate(info);
         if (sampleRate > 0) g_sample_rate = sampleRate;
+        const char* version = speech_model_info_version(info);
+        candidateIsV5 = version && std::string(version) == "v5";
     }
     speech_model_info_free(info);
     speech_model_free(g_model);
     g_model = candidate;
+    g_is_v5_model = candidateIsV5;
     return toJava(env, "");
 }
 jstring makeVoice(JNIEnv* env, jobject, jstring modelArg, jobjectArray refsArg, jstring voiceArg, jint threads) {
@@ -169,10 +174,14 @@ jstring makeVoice(JNIEnv* env, jobject, jstring modelArg, jobjectArray refsArg, 
     speech_load_params_free(loadParams);
     return toJava(env, error);
 }
-std::vector<std::string> splitJapaneseText(const std::string& text) {
+std::vector<std::string> splitJapaneseText(
+    const std::string& text, bool v5Model, double speed) {
     std::vector<std::string> chunks;
     std::string current;
     size_t characters = 0;
+    const size_t maximumV5Chunk =
+        static_cast<size_t>(260.0 * std::clamp(speed, 0.5, 1.25));
+    const size_t preferredV5Boundary = maximumV5Chunk * 2 / 3;
 
     for (size_t offset = 0; offset < text.size();) {
         const unsigned char lead = static_cast<unsigned char>(text[offset]);
@@ -192,9 +201,14 @@ std::vector<std::string> splitJapaneseText(const std::string& text) {
             codepoint == "!" || codepoint == "?" || codepoint == "、" ||
             codepoint == "，" || codepoint == "," || codepoint == "；" ||
             codepoint == ";" || codepoint == "\n" || codepoint == "\r";
-        // Small-MF can lose clarity in long unpunctuated clauses. Keep chunks
-        // comfortably below the model's 256-token / roughly 100-char region.
-        if (sentenceBoundary || characters >= 80) {
+        // MF v4.1 benefits from short clauses. v5 can synthesize a paragraph
+        // in one request, so it keeps sentences together until a later
+        // punctuation boundary. Lower playback speed reduces the chunk limit.
+        const bool shouldSplit = v5Model
+            ? ((characters >= preferredV5Boundary && sentenceBoundary) ||
+               characters >= maximumV5Chunk)
+            : (sentenceBoundary || characters >= 80);
+        if (shouldSplit) {
             if (!current.empty()) chunks.push_back(current);
             current.clear();
             characters = 0;
@@ -214,7 +228,8 @@ jstring synthesize(JNIEnv* env, jobject, jstring textArg, jstring outputArg, jdo
     std::lock_guard<std::mutex> lock(g_mutex);
     if (!g_model) return toJava(env, "model_not_loaded");
 
-    const std::vector<std::string> chunks = splitJapaneseText(text);
+    const bool useV5 = g_is_v5_model;
+    const std::vector<std::string> chunks = splitJapaneseText(text, useV5, speed);
     if (chunks.empty()) return toJava(env, "invalid_argument: no speech text remains after splitting");
 
     Audio combined;
@@ -228,7 +243,12 @@ jstring synthesize(JNIEnv* env, jobject, jstring textArg, jstring outputArg, jdo
             return toJava(env, errorText(status));
         }
 
-        status = speech_request_set_text(request, chunks[index].c_str());
+        // v5 training text is tag-conditioned. Prefix a neutral narration tag
+        // instead of passing a voice caption, which conflicts with reference voices.
+        const std::string requestText = useV5
+            ? "[natural, clear Japanese narration] " + chunks[index]
+            : chunks[index];
+        status = speech_request_set_text(request, requestText.c_str());
         if (status == SPEECH_OK) {
             status = speech_request_set_string(request, SPEECH_OPT_VOICE, kVoiceName);
         }
@@ -271,6 +291,7 @@ void unload(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(g_mutex);
     speech_model_free(g_model);
     g_model = nullptr;
+    g_is_v5_model = false;
 }
 }  // namespace
 

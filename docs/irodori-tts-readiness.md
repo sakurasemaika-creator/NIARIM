@@ -1,51 +1,62 @@
 # Irodori-TTS integration readiness
 
-Reviewed: 2026-12-07
+Reviewed: 2026-12-09
 
-## Implementation status
+## Product scope
 
-- Android on-device inference is integrated through the pinned `speech.cpp` C API and JNI. The supported native backend is Android `arm64-v8a`; other ABIs retain Android system TTS fallback.
-- Japanese synthesis is local. Model downloads and generated audio/voice-profile files are stored in the app-private `filesDir/niarim_tts` directory. No per-request cloud inference service or per-use API charge is used.
-- Two Q8_0 model choices are supported: standard Irodori-TTS v4.1 Small-MF (4 steps; 1,207,133,984 bytes) and high-quality Small (40 steps; 1,199,474,528 bytes). Both downloads are SHA-256 verified before use.
-- The app uses one developer-owned fixed speaker profile shared by the two model variants. Ordinary users cannot record, upload, or replace speaker profiles.
-- The profile-generation path is a local speaker-profile extraction (`speech_voice_make_from`), not fine-tuning or retraining the base model weights.
-- The app checks device ABI and memory before provisioning/inference. Devices classified as low-RAM, below 6 GiB total memory, or below 2 GiB currently available memory use Android system TTS instead.
+NIARIM intentionally ships one fixed voice profile made from the app developer's own voice. App users do not record voices, create profiles, train models, upload voice data, select speakers, or manage model libraries. They enter text and generate speech in the developer's fixed voice.
+
+The runtime keeps one model loaded at a time and uses local Android inference. There is no per-request cloud inference or voice-generation API charge.
+
+## Model configuration
+
+- **Standard (temporary MF model):** Irodori-TTS v4.1 Small-MF, MeanFlow 4-step, Q5_K, 949,728,032 bytes.
+  - SHA-256: `9f5516a00afc6411d5e9cd825fccc8cf00ce4157f973f6657ebb2f9e04eacf60`
+  - Immutable GGUF revision: `9db7da1bec3d1069ef8e29732e0497be60c7b047`
+  - The v5-Small-MF checkpoint is not yet available in the pinned speech.cpp catalog. Replace this model only after that checkpoint is published and its Android speed/quality is measured.
+- **High quality:** Irodori-TTS v5-Small, 40-step baseline, Q5_K, 1,250,495,200 bytes.
+  - SHA-256: `69bda22a917dad8bae66084643f444329b1d4d67e5c28e3069efaf2f0cf407aa`
+  - Immutable GGUF revision: `2ee8d8a2446038ea34ef09d55f5c0ad51251af33`
+- **Runtime:** speech.cpp v0.15.0, commit `13bb86b506776965308efc64808303d2fdc37cb7`, MIT.
+- Both models are downloaded on demand into app-private storage and SHA-256 verified. Only the selected model is loaded into native memory.
+- Q5_K reduces v5-Small model download/storage by about 24.6% compared with its Q8_0 file. The Standard MF file is also reduced from Q8_0 to Q5_K.
+- The model's reference codec is shared by v4.1 and v5. The single fixed GGUF voice profile is reused across both model variants; no user-specific profile or model management is added.
+- v5 separates voice caption and speaking style. NIARIM supplies the fixed reference voice and a neutral text tag; it does not send a voice-caption prompt that would conflict with a reference voice.
+
+## Device memory policy
+
+- Standard: non-low-RAM ARM64 device, at least 6 GiB total RAM and 2 GiB currently available.
+- High quality v5: non-low-RAM ARM64 device, at least 8 GiB total RAM and 3 GiB currently available.
+- Dart checks these thresholds before downloading/loading; Android checks the selected thresholds again immediately before native model load.
+- Only one model is resident at a time. Switching quality unloads the previous model first.
+- Unsupported ABI or insufficient memory retains the existing Android system-TTS path.
+
+These are initial safety guards, not measured guarantees. Real Galaxy testing remains necessary for load time, PSS/native heap, latency, thermal behavior and repeated synthesis.
 
 ## Reference WAV input
 
-Before downloading the approximately 1.2 GB model, NIARIM validates the selected recordings:
+The developer-only debug setup accepts 1–32 RIFF/WAVE recordings, up to 120 seconds combined. It supports PCM 16/24/32-bit and IEEE float 32-bit WAV. The app validates headers and data lengths before model download, copies selected recordings into app-private temporary storage, and removes those copies after profile generation. Source recordings are not modified or uploaded.
 
-- 1–32 RIFF/WAVE files, combined duration no longer than 120 seconds.
-- PCM 16-bit, 24-bit, or 32-bit; or IEEE float 32-bit. Any sample rate is accepted by the pinned `speech.cpp` voice encoder.
-- The WAV format tag, channel count, sample rate, byte rate, block alignment, chunk bounds, and complete sample-frame length must be internally consistent.
-- No transcript is required. The original files are left untouched; temporary copies are removed after profile generation.
+The profile-generation feature is developer-only. It extracts one reusable voice profile; it does not fine-tune or retrain Irodori model weights.
 
-The reference-WAV validator is covered by tests for the 120-second boundary, 24-bit PCM, 32-bit float, invalid encodings, inconsistent headers, truncated frames, non-WAV input, and the 32-file limit.
+## Android integration
 
-## Model and runtime licensing
+- Native inference is built for `arm64-v8a` through speech.cpp C API and JNI.
+- Other ABIs keep the small unavailable-backend stub and Android system-TTS fallback.
+- Generated speech is written as local 48 kHz mono PCM WAV and handed to the existing NIARIM timeline/material pipeline.
+- The JNI detects the loaded model version. v4.1 MF keeps short-clause chunking; v5 uses paragraph-sized chunks and a neutral narration tag because v5 is trained with text tags.
+- Users cannot add speakers, upload models, train models or choose an alternate voice.
 
-The pinned model cards identify Irodori-TTS v4.1 Small-MF and Small as MIT-licensed. The bundled notice includes the MIT texts for Irodori-TTS, `speech.cpp`, and `ggml`, plus the Apache-2.0 text for the Meta DACVAE base-model lineage. The model/runtime source revisions are pinned in the repository. The model author's ethical-use guidance says not to impersonate a person without explicit consent and not to create deceptive deepfakes or misinformation; NIARIM's fixed profile is intended to be derived from the developer's own voice.
+## Licensing and distribution
 
-Sources:
+The v5-Small model, v4.1 Small-MF standard model, speech.cpp, ggml and codec lineage carry the notices recorded in `assets/licenses/IRODORI_TTS_LICENSES.txt`. Public builds do not bundle the private developer voice profile by default. A release that deliberately bundles it distributes an extractable copy of the developer's voice to every recipient; keep it out of public releases unless that distribution is explicitly intended.
 
-- https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF
-- https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-GGUF
-- https://github.com/nyosegawa/speech.cpp/tree/2897aa2b9726ac4a63d78e24ea4e89faa0e556a5
+## Verification status
 
-## Release privacy behavior
-
-- Public Release builds do not require or bundle the developer's personal voice profile by default; the normal path falls back to Android system TTS.
-- The private profile is gitignored. The debug-only export flow requires an explicit warning confirmation. A local release build only packages a profile when the owner deliberately supplies it.
-- Release CI verifies both that the public APK excludes the absent private profile and that an intentionally supplied GGUF-header fixture is packaged. It also rejects a malformed profile. The fixture is not a real voice profile and is not retained.
-
-## Automated verification
-
-- `Irodori Flutter and Android app verification`: Flutter analysis, WAV/profile manifest tests, timeline read-aloud regression tests, audio project persistence/export tests, export-consent tests, and Android debug JNI/CMake build.
-- `Irodori Android release/R8 smoke build`: public Release APK without a profile, malformed-profile rejection, and signed ARM64 Release/R8 packaging with a temporary fixture.
-- The workflows run on pushes to `dev_branch` when their relevant source, tests, or workflow files change.
-
-## Final owner-input-dependent step
-
-The only required source input not present in the repository is the owner's actual reference recording. Once that recording is supplied, generate the fixed profile on a supported ARM64 Galaxy device, then perform the final real-profile synthesis check and assess voice similarity, intelligibility, latency, memory use, and thermal behavior on that device. CI's dummy GGUF fixture validates packaging only; it does not prove real voice quality or device performance.
-
-Qwen3-TTS is not the current NIARIM integration. The implementation documented here is Irodori-TTS v4.1.
+- [x] Pinned Q5_K model manifests and SHA-256 values.
+- [x] Model-specific memory thresholds checked in Dart and again in Android before native load.
+- [x] One fixed developer profile retained; v4/v5 profile compatibility based on the shared codec.
+- [x] Native version detection and v5 text-tag handling.
+- [ ] Flutter formatting, static analysis, service tests, timeline regressions, and Android debug build in CI.
+- [ ] Galaxy physical-device load, playback, load/unload, long-text generation, memory and thermal tests.
+- [ ] Compare Standard MF and v5 high-quality A/B speech quality on the developer's actual voice profile.

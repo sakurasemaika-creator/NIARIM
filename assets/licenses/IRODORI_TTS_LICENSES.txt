@@ -1,23 +1,30 @@
 NIARIM bundled Irodori-TTS notices
 ===================================
 
-NIARIM uses two Japanese-only Irodori-TTS v4.1 model variants in a local
-Android inference runtime: Small-MF (4-step) for standard quality and Small
-(40-step) for high quality. Both variants share one fixed voice profile made
-from the app developer's own voice. Users cannot record, add, or replace
-speaker profiles.
+NIARIM uses one developer-owned fixed voice profile. App users enter text and
+generate speech; they cannot record voices, create or train models, upload
+profiles, or manage multiple speakers.
 
-The model and runtime sources are pinned separately:
-- Irodori-TTS v4.1 Small-MF GGUF: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF
-- Irodori-TTS v4.1 Small GGUF: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-GGUF
-- speech.cpp 0.12.0, revision 2897aa2b9726ac4a63d78e24ea4e89faa0e556a5:
+The local Android runtime currently uses:
+- Standard (temporary MF): Irodori-TTS v4.1 Small-MF, MeanFlow 4-step, Q5_K.
+- High Quality: Irodori-TTS v5-Small, 40-step baseline, Q5_K.
+- Both models use the same reference codec, so one reference-derived voice
+  profile is reused. Only one inference model is loaded at a time.
+
+Pinned model sources:
+- Irodori-TTS v4.1 Small-MF GGUF:
+  https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF/tree/9db7da1bec3d1069ef8e29732e0497be60c7b047
+- Irodori-TTS v5-Small GGUF:
+  https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-GGUF/tree/2ee8d8a2446038ea34ef09d55f5c0ad51251af33
+- speech.cpp v0.15.0, revision 13bb86b506776965308efc64808303d2fdc37cb7:
   https://github.com/nyosegawa/speech.cpp
-- ggml submodule is pinned by the speech.cpp revision.
+- Semantic-DACVAE-Japanese-32dim codec:
+  https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim
+- ggml is pinned by the speech.cpp revision.
 
-The Irodori model cards and speech.cpp's model documentation identify both
-the Small-MF and Small model families as MIT-licensed. The speech.cpp implementation and ggml
-are also MIT-licensed. The notices below are included to satisfy the
-copyright/permission-notice condition of those licenses.
+The Irodori model cards identify the models as MIT-licensed. speech.cpp and
+ggml are also MIT-licensed. The codec lineage includes Meta's DACVAE base model
+under Apache License 2.0. The notices below are included for redistribution.
 
 Irodori-TTS ethical-use guidance
 -------------------------------
@@ -30,12 +37,12 @@ developer's consent.
 
 Model and runtime information
 -----------------------------
-- Standard model: Irodori-TTS v4.1 Small-MF (MeanFlow, 4 steps, Q8_0)
-- High-quality model: Irodori-TTS v4.1 Small (Euler, 40 steps, Q8_0)
-- Both variants use the same fixed voice-profile format.
-- The model file is downloaded to app-private storage and SHA-256 checked
-  before loading. The model file itself is not included in this source tree.
-- The speech.cpp runtime is built for Android ARM64 and linked through JNI.
+- Standard model: Irodori-TTS v4.1 Small-MF (MeanFlow, 4 steps, Q5_K).
+- High-quality model: Irodori-TTS v5-Small (40-step baseline, Q5_K).
+- The v4.1 and v5 models share the reference codec and use one fixed developer voice profile.
+- The selected GGUF is downloaded to app-private storage and SHA-256 checked before loading; neither model file is included in this source tree.
+- Only one model is resident at a time. v5 high-quality loading is gated on at least 8 GiB total RAM and 3 GiB currently available; Standard MF uses 6 GiB / 2 GiB.
+- The speech.cpp v0.15.0 runtime is built for Android ARM64 and linked through JNI.
 - Local synthesis output is 48 kHz mono PCM WAV.
 
 MIT License — Irodori-TTS

@@ -75,7 +75,7 @@ void main() {
     messenger.setMockMethodCallHandler(_irodori, (call) async {
       switch (call.method) {
         case 'runtimeInfo':
-          return 'speech.cpp 0.12.0 / C API 0.12 / devices 1';
+          return 'speech.cpp 0.15.0 / C API 0.15 / devices 1';
         case 'deviceMemoryInfo':
           return {
             'lowRam': false,

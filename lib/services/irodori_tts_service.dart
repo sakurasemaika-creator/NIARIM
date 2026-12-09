@@ -4,9 +4,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// The fast distilled model and the higher-quality 40-step model share
-/// the v4.1 voice-profile format. Only the app owner's fixed profile is
-/// supported; ordinary users cannot register or upload voices.
+/// NIARIM keeps one developer-owned voice profile. Users only enter text;
+/// there is no in-app voice training, recording, upload, or speaker management.
 enum IrodoriTtsQuality { standard, highQuality }
 
 class _IrodoriModelSpec {
@@ -16,6 +15,8 @@ class _IrodoriModelSpec {
     required this.sha256,
     required this.url,
     required this.steps,
+    required this.minimumTotalMemoryBytes,
+    required this.minimumAvailableMemoryBytes,
   });
 
   final String fileName;
@@ -23,48 +24,61 @@ class _IrodoriModelSpec {
   final String sha256;
   final String url;
   final int steps;
+  final int minimumTotalMemoryBytes;
+  final int minimumAvailableMemoryBytes;
 }
 
 const _irodoriModelSpecs = <IrodoriTtsQuality, _IrodoriModelSpec>{
+  // v5-Small-MF is not in the pinned upstream catalog yet. Keep the current
+  // v4.1 Small-MF engine for Standard, using Q5_K to reduce storage.
   IrodoriTtsQuality.standard: _IrodoriModelSpec(
-    fileName: 'Irodori-TTS-866M-MF-v4.1-Q8_0.gguf',
-    sizeBytes: 1207133984,
-    sha256: '2d161b0bbcd74f906f6b07e03d031075f8ae916db1b8bd4daf16cb37b451086a',
-    url: 'https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF/resolve/main/Irodori-TTS-866M-MF-v4.1-Q8_0.gguf?download=true',
+    fileName: 'Irodori-TTS-866M-MF-v4.1-Q5_K.gguf',
+    sizeBytes: 949728032,
+    sha256: '9f5516a00afc6411d5e9cd825fccc8cf00ce4157f973f6657ebb2f9e04eacf60',
+    url: 'https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF/resolve/9db7da1bec3d1069ef8e29732e0497be60c7b047/Irodori-TTS-866M-MF-v4.1-Q5_K.gguf?download=true',
     steps: 4,
+    minimumTotalMemoryBytes: 6 * 1024 * 1024 * 1024,
+    minimumAvailableMemoryBytes: 2 * 1024 * 1024 * 1024,
   ),
+  // v5-Small is the higher-quality engine. Q5_K saves about 24.6% versus
+  // Q8_0 while retaining more precision than Q4_K.
   IrodoriTtsQuality.highQuality: _IrodoriModelSpec(
-    fileName: 'Irodori-TTS-859M-v4.1-Q8_0.gguf',
-    sizeBytes: 1199474528,
-    sha256: '293668c68ed2eec670d69c8c30d570410eedd14678acbdb1a80b3d03117c1600',
-    url: 'https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-GGUF/resolve/main/Irodori-TTS-859M-v4.1-Q8_0.gguf?download=true',
+    fileName: 'Irodori-TTS-1.3B-v5-Q5_K.gguf',
+    sizeBytes: 1250495200,
+    sha256: '69bda22a917dad8bae66084643f444329b1d4d67e5c28e3069efaf2f0cf407aa',
+    url: 'https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-GGUF/resolve/2ee8d8a2446038ea34ef09d55f5c0ad51251af33/Irodori-TTS-1.3B-v5-Q5_K.gguf?download=true',
     steps: 40,
+    minimumTotalMemoryBytes: 8 * 1024 * 1024 * 1024,
+    minimumAvailableMemoryBytes: 3 * 1024 * 1024 * 1024,
   ),
 };
 
-/// On-device Irodori-TTS v4.1 service with one shared owner voice profile.
+/// On-device Irodori-TTS service. One fixed developer voice is shared by
+/// both model variants; users only submit text for synthesis.
 class IrodoriTtsService {
   IrodoriTtsService._();
   static final IrodoriTtsService instance = IrodoriTtsService._();
   static const MethodChannel _channel = MethodChannel('com.niarim.niarim/irodori_tts');
 
-  // Backwards-compatible manifest constants for the default standard model.
-  static const String modelFileName = 'Irodori-TTS-866M-MF-v4.1-Q8_0.gguf';
+  // Public manifests are pinned to immutable upstream model revisions.
+  static const String modelFileName = 'Irodori-TTS-866M-MF-v4.1-Q5_K.gguf';
   static const int standardModelSteps = 4;
   static const int highQualityModelSteps = 40;
-  static const int modelSizeBytes = 1207133984;
-  static const String modelSha256 = '2d161b0bbcd74f906f6b07e03d031075f8ae916db1b8bd4daf16cb37b451086a';
-  static const String modelUrl = 'https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF/resolve/main/$modelFileName?download=true';
-  static const String highQualityModelFileName = 'Irodori-TTS-859M-v4.1-Q8_0.gguf';
-  static const int highQualityModelSizeBytes = 1199474528;
-  static const String highQualityModelSha256 = '293668c68ed2eec670d69c8c30d570410eedd14678acbdb1a80b3d03117c1600';
-  static const String highQualityModelUrl = 'https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-GGUF/resolve/main/$highQualityModelFileName?download=true';
+  static const int modelSizeBytes = 949728032;
+  static const String modelSha256 = '9f5516a00afc6411d5e9cd825fccc8cf00ce4157f973f6657ebb2f9e04eacf60';
+  static const String modelUrl = 'https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF/resolve/9db7da1bec3d1069ef8e29732e0497be60c7b047/$modelFileName?download=true';
+  static const String highQualityModelFileName = 'Irodori-TTS-1.3B-v5-Q5_K.gguf';
+  static const int highQualityModelSizeBytes = 1250495200;
+  static const String highQualityModelSha256 = '69bda22a917dad8bae66084643f444329b1d4d67e5c28e3069efaf2f0cf407aa';
+  static const String highQualityModelUrl = 'https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-GGUF/resolve/2ee8d8a2446038ea34ef09d55f5c0ad51251af33/$highQualityModelFileName?download=true';
+  static const int highQualityMinimumTotalMemoryBytes = 8 * 1024 * 1024 * 1024;
+  static const int highQualityMinimumAvailableMemoryBytes = 3 * 1024 * 1024 * 1024;
   static const String voiceFileName = 'niarim_fixed_voice.voice.gguf';
 
   static const int maxReferenceDurationSeconds = 120;
 
   /// Validate the selected WAV files and return their combined audio duration.
-  /// This runs before downloading the 1.2 GB inference model.
+  /// This runs before downloading the selected 0.95–1.25 GB inference model.
   static Future<Duration> validateReferenceWavs(List<File> referenceWavs) async {
     if (referenceWavs.isEmpty || referenceWavs.length > 32) {
       throw ArgumentError.value(
@@ -308,7 +322,9 @@ class IrodoriTtsService {
 
   /// Check that this ABI includes the real speech.cpp backend. Unsupported
   /// ABIs keep using the system TTS path without attempting a model load.
-  Future<bool> isRuntimeSupported() async {
+  Future<bool> isRuntimeSupported({
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+  }) async {
     try {
       if (!(await runtimeInfo()).startsWith('speech.cpp ')) return false;
       final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
@@ -319,10 +335,32 @@ class IrodoriTtsService {
       final total = (raw['totalMemoryBytes'] as num?)?.toInt() ?? 0;
       final available =
           (raw['availableMemoryBytes'] as num?)?.toInt() ?? 0;
-      const gib = 1024 * 1024 * 1024;
-      return !lowRam && total >= 6 * gib && available >= 2 * gib;
+      final spec = _specFor(quality);
+      return !lowRam &&
+          total >= spec.minimumTotalMemoryBytes &&
+          available >= spec.minimumAvailableMemoryBytes;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Delete obsolete v4.1 Q8_0 downloads only after a replacement has passed
+  /// SHA-256 verification. The developer voice profile is retained.
+  Future<void> _removeSupersededModelFiles() async {
+    final directory = await _directory();
+    const obsoleteNames = [
+      'Irodori-TTS-866M-MF-v4.1-Q8_0.gguf',
+      'Irodori-TTS-859M-v4.1-Q8_0.gguf',
+    ];
+    for (final name in obsoleteNames) {
+      for (final suffix in ['', '.sha256', '.download']) {
+        final obsolete = File('${directory.path}/$name$suffix');
+        try {
+          if (await obsolete.exists()) await obsolete.delete();
+        } catch (_) {
+          // Cleanup is best-effort; it must not invalidate the new model.
+        }
+      }
     }
   }
 
@@ -336,11 +374,13 @@ class IrodoriTtsService {
     if (await file.exists() && await file.length() == spec.sizeBytes) {
       if (await marker.exists() &&
           (await marker.readAsString()).trim() == spec.sha256) {
+        await _removeSupersededModelFiles();
         return file;
       }
       final existingHash = await sha256.bind(file.openRead()).first;
       if (existingHash.toString() == spec.sha256) {
         await marker.writeAsString(spec.sha256, flush: true);
+        await _removeSupersededModelFiles();
         return file;
       }
       await file.delete();
@@ -394,6 +434,7 @@ class IrodoriTtsService {
       if (await file.exists()) await file.delete();
       await temporary.rename(file.path);
       await marker.writeAsString(spec.sha256, flush: true);
+      await _removeSupersededModelFiles();
       return file;
     } catch (_) {
       await sink?.close();
@@ -564,6 +605,13 @@ class IrodoriTtsService {
     int threads = 2,
     void Function(int, int)? onDownloadProgress,
   }) async {
+    if (!await isRuntimeSupported(quality: quality)) {
+      throw UnsupportedError(
+        quality == IrodoriTtsQuality.highQuality
+            ? 'Irodori v5-Small requires an ARM64 device with at least 8 GiB RAM and 3 GiB currently available.'
+            : 'Irodori standard mode requires a supported ARM64 device with sufficient memory.',
+      );
+    }
     final model = await ensureModelDownloaded(
       quality: quality,
       onProgress: onDownloadProgress,
@@ -579,7 +627,7 @@ class IrodoriTtsService {
     if (_loaded && _loadedModelPath == model.path) return;
     if (_loaded) await unload();
 
-    final operation = _loadInternal(model, threads);
+    final operation = _loadInternal(model, threads, _specFor(quality));
     _loadInProgress = operation;
     try {
       await operation;
@@ -588,7 +636,11 @@ class IrodoriTtsService {
     }
   }
 
-  Future<void> _loadInternal(File model, int threads) async {
+  Future<void> _loadInternal(
+    File model,
+    int threads,
+    _IrodoriModelSpec spec,
+  ) async {
     final voice = await voiceProfileFile;
     if (!await _isValidVoiceProfile(voice)) {
       throw StateError(
@@ -600,6 +652,8 @@ class IrodoriTtsService {
         'modelPath': model.path,
         'voicePath': voice.path,
         'threads': threads.clamp(1, 16),
+        'minimumTotalMemoryBytes': spec.minimumTotalMemoryBytes,
+        'minimumAvailableMemoryBytes': spec.minimumAvailableMemoryBytes,
       });
       if (loaded != true) {
         throw StateError('Irodori-TTS reported that the model was not loaded.');

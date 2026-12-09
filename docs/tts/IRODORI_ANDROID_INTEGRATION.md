@@ -6,21 +6,27 @@ fixed voice profile generated from the owner's reference recordings. A
 physical Galaxy smoke test remains necessary before public release.
 
 ## Pinned models
-- **Standard:** Irodori-TTS v4.1 Small-MF, MeanFlow 4-step, Q8_0.
-  - File: `Irodori-TTS-866M-MF-v4.1-Q8_0.gguf`
-  - Size: 1,207,133,984 bytes.
-  - SHA-256: `2d161b0bbcd74f906f6b07e03d031075f8ae916db1b8bd4daf16cb37b451086a`
-  - Source: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF
-- **High Quality:** Irodori-TTS v4.1 Small, Euler 40-step, Q8_0.
-  - File: `Irodori-TTS-859M-v4.1-Q8_0.gguf`
-  - Size: 1,199,474,528 bytes.
-  - SHA-256: `293668c68ed2eec670d69c8c30d570410eedd14678acbdb1a80b3d03117c1600`
-  - Source: https://huggingface.co/sakasegawa/Irodori-TTS-v4.1-Small-GGUF
-- speech.cpp revision `2897aa2b9726ac4a63d78e24ea4e89faa0e556a5` (0.12.0, MIT).
-- Both models use the same v4.1 voice-profile format, so one owner profile is shared.
-- Each selected quality is downloaded to a separate app-private file and SHA-256-verified. If both are downloaded, they use about 2.4 GB of storage.
 
-Weights and generated audio are never committed to Git.
+- **Standard (temporary MF):** Irodori-TTS v4.1 Small-MF, MeanFlow 4-step, Q5_K.
+  - File: `Irodori-TTS-866M-MF-v4.1-Q5_K.gguf`
+  - Size: 949,728,032 bytes.
+  - SHA-256: `9f5516a00afc6411d5e9cd825fccc8cf00ce4157f973f6657ebb2f9e04eacf60`
+  - Immutable source: `sakasegawa/Irodori-TTS-v4.1-Small-MF-GGUF`, revision `9db7da1bec3d1069ef8e29732e0497be60c7b047`.
+  - v5-Small-MF is not yet available in the pinned catalog; keep this fallback until its release is verified.
+- **High Quality:** Irodori-TTS v5-Small, 40-step baseline, Q5_K.
+  - File: `Irodori-TTS-1.3B-v5-Q5_K.gguf`
+  - Size: 1,250,495,200 bytes.
+  - SHA-256: `69bda22a917dad8bae66084643f444329b1d4d67e5c28e3069efaf2f0cf407aa`
+  - Immutable source: `sakasegawa/Irodori-TTS-v5-Small-GGUF`, revision `2ee8d8a2446038ea34ef09d55f5c0ad51251af33`.
+- speech.cpp revision `13bb86b506776965308efc64808303d2fdc37cb7` (v0.15.0, MIT).
+- v4.1 and v5 share the same reference codec; one developer-owned voice profile is reused by both models.
+- Q5_K makes the v5 file about 24.6% smaller than Q8_0. Models are downloaded on demand, stored privately and SHA-256 checked. They are never resident in memory together.
+
+## Model-specific memory guard
+
+- Standard MF: at least 6 GiB total RAM and 2 GiB currently available.
+- High Quality v5-Small: at least 8 GiB total RAM and 3 GiB currently available.
+- Dart checks before download/load, and Android checks again before native loading. Only one model is resident at a time. Devices below the selected mode's threshold must use Standard or Android system TTS.
 
 ## Native path
 - speech.cpp is a pinned recursive submodule at `android/third_party/speech.cpp`.
@@ -29,7 +35,7 @@ Weights and generated audio are never committed to Git.
   installable and uses the existing Android system TTS fallback there.
 - JNI loads the selected GGUF, adds the same fixed voice profile, requests Japanese (`ja`),
   and writes 48 kHz mono PCM16 WAV. The timeline selector chooses Standard (4-step)
-  or High Quality (40-step); switching quality unloads the previous model before
+  or High Quality v5 (40-step); switching quality unloads the previous model before
   loading the selected one. The model remains loaded while the
   read-aloud dialog stays open (so a retry is responsive) and is unloaded
   after the dialog closes to release its large native memory footprint.
@@ -94,7 +100,7 @@ never required in the release package and must not be committed.
 
 After the owner supplies the recordings, the final data workflow is: select
 WAVs in the debug app -> create the fixed profile -> export it -> run the
-helper -> build the signed release. The 1.21 GB inference model remains a
+helper -> build the signed release. The selected 0.95–1.25 GB inference model remains a
 first-run download, not part of the APK.
 
 For a Google Play App Bundle, run the following from the repository root after

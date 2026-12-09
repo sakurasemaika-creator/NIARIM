@@ -80,9 +80,10 @@ void _registerIrodoriTtsLicenses() {
     );
     yield LicenseEntryWithLineBreaks(const [
       'Irodori-TTS v4.1 Small-MF',
-      'Irodori-TTS v4.1 Small',
+      'Irodori-TTS v5-Small',
       'speech.cpp',
       'ggml',
+      'Semantic-DACVAE-Japanese-32dim',
     ], text);
   });
 }

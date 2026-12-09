@@ -51,24 +51,28 @@ Future<File> _writeTestWav(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('Irodori standard MF model manifest is pinned', () {
+  test('Irodori standard MF model manifest is pinned to Q5_K', () {
     expect(IrodoriTtsService.modelFileName,
-        'Irodori-TTS-866M-MF-v4.1-Q8_0.gguf');
-    expect(IrodoriTtsService.modelSizeBytes, 1207133984);
+        'Irodori-TTS-866M-MF-v4.1-Q5_K.gguf');
+    expect(IrodoriTtsService.modelSizeBytes, 949728032);
     expect(IrodoriTtsService.modelSha256,
-        '2d161b0bbcd74f906f6b07e03d031075f8ae916db1b8bd4daf16cb37b451086a');
+        '9f5516a00afc6411d5e9cd825fccc8cf00ce4157f973f6657ebb2f9e04eacf60');
     expect(IrodoriTtsService.modelUrl,
-        contains('Irodori-TTS-v4.1-Small-MF-GGUF/resolve/main/'));
+        contains('/resolve/9db7da1bec3d1069ef8e29732e0497be60c7b047/'));
   });
 
-  test('Irodori high-quality 40-step model manifest is pinned', () {
+  test('Irodori high-quality model is v5-Small Q5_K at 40 steps', () {
     expect(IrodoriTtsService.highQualityModelFileName,
-        'Irodori-TTS-859M-v4.1-Q8_0.gguf');
-    expect(IrodoriTtsService.highQualityModelSizeBytes, 1199474528);
+        'Irodori-TTS-1.3B-v5-Q5_K.gguf');
+    expect(IrodoriTtsService.highQualityModelSizeBytes, 1250495200);
     expect(IrodoriTtsService.highQualityModelSha256,
-        '293668c68ed2eec670d69c8c30d570410eedd14678acbdb1a80b3d03117c1600');
+        '69bda22a917dad8bae66084643f444329b1d4d67e5c28e3069efaf2f0cf407aa');
     expect(IrodoriTtsService.highQualityModelUrl,
-        contains('Irodori-TTS-v4.1-Small-GGUF/resolve/main/'));
+        contains('/resolve/2ee8d8a2446038ea34ef09d55f5c0ad51251af33/'));
+    expect(IrodoriTtsService.highQualityMinimumTotalMemoryBytes,
+        8 * 1024 * 1024 * 1024);
+    expect(IrodoriTtsService.highQualityMinimumAvailableMemoryBytes,
+        3 * 1024 * 1024 * 1024);
   });
 
   test('quality step counts are distinct and pinned', () {
@@ -76,8 +80,37 @@ void main() {
     expect(IrodoriTtsService.highQualityModelSteps, 40);
   });
 
+  test('v5 high-quality mode requires more free RAM than standard mode', () async {
+    const channel = MethodChannel('com.niarim.niarim/irodori_tts');
+    var availableBytes = 2500 * 1024 * 1024;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'runtimeInfo':
+          return 'speech.cpp 0.15.0 / C API 0.15 / devices 1';
+        case 'deviceMemoryInfo':
+          return {
+            'lowRam': false,
+            'totalMemoryBytes': 12 * 1024 * 1024 * 1024,
+            'availableMemoryBytes': availableBytes,
+          };
+        default:
+          return null;
+      }
+    });
+    try {
+      final service = IrodoriTtsService.instance;
+      expect(await service.isRuntimeSupported(quality: IrodoriTtsQuality.standard), isTrue);
+      expect(await service.isRuntimeSupported(quality: IrodoriTtsQuality.highQuality), isFalse);
+      availableBytes = 4 * 1024 * 1024 * 1024;
+      expect(await service.isRuntimeSupported(quality: IrodoriTtsQuality.highQuality), isTrue);
+    } finally {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    }
+  });
 
-  group('Irodori reference WAV validation', () {
+  group('Irodori reference WAV validation', {
     test('accepts a combined duration of exactly 120 seconds', () async {
       final directory = await Directory.systemTemp.createTemp('irodori_wav_limit_');
       try {

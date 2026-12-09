@@ -53,19 +53,20 @@ class MainActivity : FlutterActivity() {
     private var pendingIrodoriProfileExportSource: File? = null
 
     /**
-     * Small-MF's Q8_0 runtime has a large resident working set. Keep devices
-     * with low-memory classification or less than 2 GiB currently available
-     * on the Android system-TTS fallback rather than risking an OOM kill.
+     * Model-specific RAM guard. v5-Small has a larger working set than the
+     * distilled standard model, so Dart passes its conservative minimums and
+     * Android checks them again immediately before native load.
      */
-    private fun isIrodoriMemoryReady(): Boolean {
+    private fun isIrodoriMemoryReady(
+        minimumTotalBytes: Long = 6L * 1024L * 1024L * 1024L,
+        minimumAvailableBytes: Long = 2L * 1024L * 1024L * 1024L,
+    ): Boolean {
         val manager = getSystemService(ACTIVITY_SERVICE) as? ActivityManager ?: return false
         val memory = ActivityManager.MemoryInfo()
         manager.getMemoryInfo(memory)
-        val minimumTotal = 6L * 1024L * 1024L * 1024L
-        val minimumAvailable = 2L * 1024L * 1024L * 1024L
         return !manager.isLowRamDevice &&
-            memory.totalMem >= minimumTotal &&
-            memory.availMem >= minimumAvailable
+            memory.totalMem >= minimumTotalBytes &&
+            memory.availMem >= minimumAvailableBytes
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -579,10 +580,20 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "loadModel" -> {
-                        if (!isIrodoriMemoryReady()) {
+                        val minimumTotalBytes =
+                            call.argument<Number>("minimumTotalMemoryBytes")?.toLong()
+                                ?: 6L * 1024L * 1024L * 1024L
+                        val minimumAvailableBytes =
+                            call.argument<Number>("minimumAvailableMemoryBytes")?.toLong()
+                                ?: 2L * 1024L * 1024L * 1024L
+                        if (minimumTotalBytes < 6L * 1024L * 1024L * 1024L ||
+                            minimumAvailableBytes < 2L * 1024L * 1024L * 1024L ||
+                            minimumAvailableBytes > minimumTotalBytes ||
+                            !isIrodoriMemoryReady(minimumTotalBytes, minimumAvailableBytes)
+                        ) {
                             result.error(
                                 "IRODORI_MEMORY_UNAVAILABLE",
-                                "This device currently has insufficient available memory for the local Irodori model. Android system TTS remains available.",
+                                "This device currently has insufficient available memory for the selected local Irodori model. Android system TTS remains available.",
                                 null,
                             )
                             return@setMethodCallHandler
