@@ -671,7 +671,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get transferInstructionHint => '다른 기기로 이전할 항목을 선택하세요.';
 
   @override
-  String get transferVoiceModelNote => '음성 읽기 모델과 원본 오디오는 이 전송 파일에 포함되지 않습니다. 설정 > 음성 읽기에서 .niavoice 파일로 별도 공유하거나 가져오세요. 원본 오디오는 모델과 별도로 저장할 수 있습니다.';
+  String get transferVoiceModelNote =>
+      '음성 읽기 모델과 원본 오디오는 이 전송 파일에 포함되지 않습니다. 설정 > 음성 읽기에서 .niavoice 파일로 별도 공유하거나 가져오세요. 원본 오디오는 모델과 별도로 저장할 수 있습니다.';
 
   @override
   String get transferItemSettings => '설정';
@@ -6730,7 +6731,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get privacyPolicyArt2Body =>
-      "본 앱은 사용자가 제작한 일러스트·애니메이션 등의 콘텐츠(프로젝트 데이터·내보낸 이미지·동영상 등을 포함합니다. 이하 동일합니다)를 개발자의 서버로 전송·수집·저장하는 기능을 제공하지 않습니다. 이들 데이터는 원칙적으로 사용자의 단말기 내에만 저장됩니다(클라우드 동기화 기능은 탑재되어 있지 않습니다). 개발자는 이러한 콘텐츠를 스스로 저장하는 기능을 가지고 있지 않으므로, 개발자 측에서의 보관 기간이라는 개념 자체가 존재하지 않습니다. 단말기 내에 저장된 데이터는 본 앱의 삭제 기능을 통해 언제든지 삭제할 수 있으며, 앱을 삭제(언인스톨)한 경우에는 프로젝트·설정·추가한 폰트 등의 데이터도 함께 삭제됩니다(작품 광장에 게시하는 경우에도 동영상 파일 자체는 사용자 본인의 Google 계정을 통해 YouTube로 전송되며, 개발자의 서버로는 전송되지 않습니다. 개발자의 서버에서 관리하는 것은 게시 작품을 식별·표시하기 위한 정보(YouTube 동영상 ID, 제목, 통계 정보, 게시 일시, 태그 등) 및 NIARIM User ID입니다. 자세한 내용은 제7조 및 이용약관 제12조를 참조하십시오.)\n\n【Irodori-TTS 음성 기능】음성 모델 생성을 위해 마이크로 녹음한 오디오, 가져온 참조 오디오, 생성된 음성 모델, 음성 프로필 및 공유 파일은 기기에서 처리되고 저장됩니다. NIARIM 개발자 서버나 데이터베이스로 전송하거나 저장하지 않습니다. 공유 파일은 운영체제의 공유 기능을 통해 사용자가 선택한 앱으로 직접 전달됩니다. 수신 앱과 서비스의 파일 처리 방식은 해당 제공자의 정책을 따릅니다.";
+      '본 앱은 사용자가 제작한 일러스트·애니메이션 등의 콘텐츠(프로젝트 데이터·내보낸 이미지·동영상 등을 포함합니다. 이하 동일합니다)를 개발자의 서버로 전송·수집·저장하는 기능을 제공하지 않습니다. 이들 데이터는 원칙적으로 사용자의 단말기 내에만 저장됩니다(클라우드 동기화 기능은 탑재되어 있지 않습니다). 개발자는 이러한 콘텐츠를 스스로 저장하는 기능을 가지고 있지 않으므로, 개발자 측에서의 보관 기간이라는 개념 자체가 존재하지 않습니다. 단말기 내에 저장된 데이터는 본 앱의 삭제 기능을 통해 언제든지 삭제할 수 있으며, 앱을 삭제(언인스톨)한 경우에는 프로젝트·설정·추가한 폰트 등의 데이터도 함께 삭제됩니다(작품 광장에 게시하는 경우에도 동영상 파일 자체는 사용자 본인의 Google 계정을 통해 YouTube로 전송되며, 개발자의 서버로는 전송되지 않습니다. 개발자의 서버에서 관리하는 것은 게시 작품을 식별·표시하기 위한 정보(YouTube 동영상 ID, 제목, 통계 정보, 게시 일시, 태그 등) 및 NIARIM User ID입니다. 자세한 내용은 제7조 및 이용약관 제12조를 참조하십시오.)\n\n【Irodori-TTS 음성 기능】음성 모델 생성을 위해 마이크로 녹음한 오디오, 가져온 참조 오디오, 생성된 음성 모델, 음성 프로필 및 공유 파일은 기기에서 처리되고 저장됩니다. NIARIM 개발자 서버나 데이터베이스로 전송하거나 저장하지 않습니다. 공유 파일은 운영체제의 공유 기능을 통해 사용자가 선택한 앱으로 직접 전달됩니다. 수신 앱과 서비스의 파일 처리 방식은 해당 제공자의 정책을 따릅니다.';
 
   @override
   String get privacyPolicyArt2AiTrainingClause =>
@@ -12660,7 +12661,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriProfileExportTitle => '음성 프로필 공유';
 
   @override
-  String get irodoriProfileExportBody => '공유 파일에는 음성 모델이 포함됩니다. 본인의 목소리 또는 화자의 명시적인 허가를 받은 목소리만 공유하세요. 수신자는 호환되는 Irodori-TTS 모델과 함께 사용해 같은 목소리로 음성을 생성할 수 있습니다. 공유 후에는 수신자가 저장한 사본을 NIARIM에서 삭제하거나 회수할 수 없습니다. 동의 없이 사칭하거나 다른 사람을 오인하게 만드는 용도로 사용하지 마세요.';
+  String get irodoriProfileExportBody =>
+      '공유 파일에는 음성 모델이 포함됩니다. 본인의 목소리 또는 화자의 명시적인 허가를 받은 목소리만 공유하세요. 수신자는 호환되는 Irodori-TTS 모델과 함께 사용해 같은 목소리로 음성을 생성할 수 있습니다. 공유 후에는 수신자가 저장한 사본을 NIARIM에서 삭제하거나 회수할 수 없습니다. 동의 없이 사칭하거나 다른 사람을 오인하게 만드는 용도로 사용하지 마세요.';
 
   @override
   String get irodoriProfileExportConfirm => '이해했으며 공유합니다';
@@ -12669,10 +12671,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriSetupTitle => 'Irodori 음성 프로필';
 
   @override
-  String get irodoriIntroWavSpec => 'WAV(RIFF/WAVE)만 지원합니다. 16/24/32비트 PCM 또는 32비트 float, 8~192kHz, 모노/스테레오를 지원하며 최대 32개 파일, 파일당 256MB 이하, 총 5~120초여야 합니다. 한 사람의 깨끗한 음성 약 30초를 권장합니다. 모델 생성 전에 형식, 헤더, 길이를 검사합니다.';
+  String get irodoriIntroWavSpec =>
+      'WAV(RIFF/WAVE)만 지원합니다. 16/24/32비트 PCM 또는 32비트 float, 8~192kHz, 모노/스테레오를 지원하며 최대 32개 파일, 파일당 256MB 이하, 총 5~120초여야 합니다. 한 사람의 깨끗한 음성 약 30초를 권장합니다. 모델 생성 전에 형식, 헤더, 길이를 검사합니다.';
 
   @override
-  String get irodoriIntroPrivacy => '녹음, 원본 오디오, 생성 모델 및 프로필은 이 기기에만 저장됩니다. NIARIM 서버나 DB로 전송하거나 저장하지 않습니다.';
+  String get irodoriIntroPrivacy =>
+      '녹음, 원본 오디오, 생성 모델 및 프로필은 이 기기에만 저장됩니다. NIARIM 서버나 DB로 전송하거나 저장하지 않습니다.';
 
   @override
   String get irodoriDeviceStatusTitle => '기기 지원 상태';
@@ -12778,7 +12782,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriRefreshStatus => '상태 다시 확인';
 
   @override
-  String get irodoriReadingScript => '안녕하세요. 오늘은 평소처럼 자연스러운 목소리로 이야기하겠습니다. 아침에 창문을 열고 신선한 공기를 천천히 들이마셨습니다. 책상 위에는 책과 노트가 있고, 오늘 할 일을 적고 있습니다. 서두르지 않고 한 단어씩 또렷하게 발음하겠습니다. 짧은 문장 뒤에는 잠시 쉬고 긴 문장도 차분하게 읽겠습니다. 목소리 크기와 말하는 속도는 평소와 비슷하게 유지하겠습니다. 기쁜 일이 있으면 목소리가 조금 밝아집니다. 생각할 때는 조금 더 조용하고 차분하게 말합니다. 이제 하나부터 다섯까지 세어 보겠습니다. 오늘은 맑지만 저녁에는 비가 올 수도 있습니다. 마지막까지 자연스럽게 읽겠습니다. 감사합니다.';
+  String get irodoriReadingScript =>
+      '안녕하세요. 오늘은 평소처럼 자연스러운 목소리로 이야기하겠습니다. 아침에 창문을 열고 신선한 공기를 천천히 들이마셨습니다. 책상 위에는 책과 노트가 있고, 오늘 할 일을 적고 있습니다. 서두르지 않고 한 단어씩 또렷하게 발음하겠습니다. 짧은 문장 뒤에는 잠시 쉬고 긴 문장도 차분하게 읽겠습니다. 목소리 크기와 말하는 속도는 평소와 비슷하게 유지하겠습니다. 기쁜 일이 있으면 목소리가 조금 밝아집니다. 생각할 때는 조금 더 조용하고 차분하게 말합니다. 이제 하나부터 다섯까지 세어 보겠습니다. 오늘은 맑지만 저녁에는 비가 올 수도 있습니다. 마지막까지 자연스럽게 읽겠습니다. 감사합니다.';
 
   @override
   String get irodoriReadingScriptCopied => '읽기 문장을 복사했습니다.';
@@ -12787,7 +12792,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriRequestingMicrophone => '마이크 권한을 요청하고 있습니다.';
 
   @override
-  String get irodoriRecordingInProgress => '녹음 중입니다. 조용한 곳에서 평소 목소리로 자연스럽게 말해 주세요.';
+  String get irodoriRecordingInProgress =>
+      '녹음 중입니다. 조용한 곳에서 평소 목소리로 자연스럽게 말해 주세요.';
 
   @override
   String get irodoriValidatingRecording => '녹음 파일을 검사하고 있습니다.';
@@ -12799,7 +12805,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriVoiceModelCreatedTitle => '음성 모델이 완성되었습니다';
 
   @override
-  String get irodoriVoiceModelCreatedBody => '원본 녹음은 이 기기에 보관됩니다. 지금 별도 파일로 저장할까요? 나중에 “원본 오디오 다운로드”에서도 저장할 수 있습니다.';
+  String get irodoriVoiceModelCreatedBody =>
+      '원본 녹음은 이 기기에 보관됩니다. 지금 별도 파일로 저장할까요? 나중에 “원본 오디오 다운로드”에서도 저장할 수 있습니다.';
 
   @override
   String get irodoriSaveSourceAudioLater => '나중에 저장';
@@ -12814,13 +12821,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriSourceAudioReady => '원본 오디오를 저장하거나 공유할 수 있습니다.';
 
   @override
-  String get irodoriIntro => '이 기기에서 마이크로 녹음하거나 지원되는 오디오 파일을 가져와 음성 프로필을 만들 수 있습니다.';
+  String get irodoriIntro =>
+      '이 기기에서 마이크로 녹음하거나 지원되는 오디오 파일을 가져와 음성 프로필을 만들 수 있습니다.';
 
   @override
   String get irodoriReadingScriptTitle => '녹음용 읽기 문장';
 
   @override
-  String get irodoriReadingScriptGuidance => '조용한 곳에서 마이크와 약 15~20cm 거리를 두고 평소 목소리와 속도로 읽어 주세요. 배경 음악이나 효과음은 피하고 한 사람이 이어서 녹음하는 것이 좋습니다. 아래 문장을 복사해 사용할 수 있습니다.';
+  String get irodoriReadingScriptGuidance =>
+      '조용한 곳에서 마이크와 약 15~20cm 거리를 두고 평소 목소리와 속도로 읽어 주세요. 배경 음악이나 효과음은 피하고 한 사람이 이어서 녹음하는 것이 좋습니다. 아래 문장을 복사해 사용할 수 있습니다.';
 
   @override
   String get irodoriCopyReadingScriptButton => '읽기 문장 복사';
