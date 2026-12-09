@@ -13697,15 +13697,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Abrir la política de privacidad en línea';
 
   @override
-  String get irodoriProfileExportTitle =>
-      'Comprueba el alcance de publicación del perfil de voz';
+  String get irodoriProfileExportTitle => "Compartir perfil de voz";
 
   @override
-  String get irodoriProfileExportBody =>
-      'Este archivo contiene un perfil de voz fijo que reproduce la voz del propietario. Quien lo reciba podrá generar audio con esa misma voz combinándolo con el modelo Irodori-TTS correspondiente.\n\nSi lo incluyes en un APK/AAB público, podrá extraerse del paquete distribuido, lo que significa que se habrá distribuido a todos los usuarios. Inclúyelo en una versión pública solo cuando el propietario haya permitido explícitamente la distribución pública. Para uso personal, cancela y no lo incluyas en una versión pública.\n\nSigue las directrices de uso del modelo y no lo uses para suplantar una voz sin el consentimiento explícito de la persona, ni para crear ultrafalsos engañosos o información falsa.';
+  String get irodoriProfileExportBody => "El archivo compartido contiene un modelo de voz. Comparte solo tu propia voz o una voz cuyo hablante te haya dado permiso explícito. Los destinatarios pueden combinarlo con un modelo Irodori-TTS compatible para generar voz. Después de compartirlo, NIARIM no puede eliminar ni recuperar las copias guardadas por los destinatarios. No uses voces sin consentimiento para suplantar a alguien o engañar.";
 
   @override
-  String get irodoriProfileExportConfirm => 'Lo entiendo, continuar';
+  String get irodoriProfileExportConfirm => "Entiendo, compartir";
 
   @override
   String get irodoriDevOnlyNotice =>
@@ -13805,12 +13803,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get irodoriDownloadingModel => 'Descargando el modelo de voz.';
 
   @override
-  String get irodoriGeneratingProfile =>
-      'Generando el perfil de voz fijo. Procesando en este dispositivo.';
+  String get irodoriGeneratingProfile => "Generando el perfil de voz localmente en este dispositivo.";
 
   @override
   String irodoriProfileCreated(String size) {
-    return 'Perfil de voz fijo creado en este dispositivo ($size MB).';
+    return "Perfil de voz creado en este dispositivo (\$size MB).";
   }
 
   @override
@@ -13826,7 +13823,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return 'Perfil de voz exportado ($size MB). Úsalo al preparar una compilación pública.';
+    return "Perfil de voz exportado (\$size MB). El archivo se crea en este dispositivo y no se envía a los servidores de NIARIM.";
   }
 
   @override
