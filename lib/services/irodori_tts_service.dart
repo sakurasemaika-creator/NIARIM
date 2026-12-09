@@ -791,7 +791,11 @@ class IrodoriTtsService {
       onProgress: onDownloadProgress,
     );
     final root = await _directory();
-    final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    var uniqueId = DateTime.now().microsecondsSinceEpoch;
+    var id = uniqueId.toRadixString(36);
+    while (profiles.any((item) => item.id == id)) {
+      id = (++uniqueId).toRadixString(36);
+    }
     final profile = IrodoriVoiceProfile(
       id: id,
       name: cleanName,
