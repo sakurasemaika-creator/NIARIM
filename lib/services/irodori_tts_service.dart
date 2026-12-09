@@ -449,11 +449,14 @@ class IrodoriTtsService {
     try {
       final encoder = ZipFileEncoder();
       encoder.create(output.path);
+      final archiveInputs = Directory('${root.path}/audio');
+      await archiveInputs.create();
       for (var index = 0; index < wavs.length; index++) {
-        encoder.addFile(
-          wavs[index],
-          filename: 'reference_${index + 1}.wav',
+        final normalized = File(
+          '${archiveInputs.path}/reference_${index + 1}.wav',
         );
+        await wavs[index].copy(normalized.path);
+        encoder.addFile(normalized);
       }
       encoder.close();
       if (!await output.exists() || await output.length() <= 22) {
