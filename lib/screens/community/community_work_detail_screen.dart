@@ -716,9 +716,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   double get _leftColumnWidth =>
       MediaQuery.sizeOf(context).width >= 1440 ? 280 : 240;
 
-  /// 右カラム（コメント）の幅。従来の右カラムより広く取る。
+  /// 右カラム（コメント）の幅。動画再生窓を少し大きくするため、
+  /// コメント欄はほんの少しだけ細くする（2026-12-09）。
   double get _rightColumnWidth =>
-      MediaQuery.sizeOf(context).width >= 1440 ? 420 : 360;
+      MediaQuery.sizeOf(context).width >= 1440 ? 380 : 330;
 
   /// 再生欄の幅。3カラムでは中央カラムの幅（左右32pxの余白、左右
   /// カラムとカラム間24px×2を除く）、単一カラムでは本文幅（左右
