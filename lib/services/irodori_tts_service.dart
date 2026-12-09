@@ -107,7 +107,6 @@ const _irodoriModelSpecs = <IrodoriTtsQuality, _IrodoriModelSpec>{
 };
 
 /// On-device Irodori-TTS service with shared model weights and per-user voices.
-// Keep this file formatted by the Irodori-specific CI formatter.
 class IrodoriTtsService {
   IrodoriTtsService._();
   static final IrodoriTtsService instance = IrodoriTtsService._();
