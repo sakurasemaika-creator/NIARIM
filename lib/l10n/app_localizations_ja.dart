@@ -12585,14 +12585,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get privacyPolicyOnlineLink => 'オンライン版のプライバシーポリシーを開く';
 
   @override
-  String get irodoriProfileExportTitle => '声プロファイルの公開範囲を確認';
+  String get irodoriProfileExportTitle => "音声プロフィールを共有";
 
   @override
-  String get irodoriProfileExportBody =>
-      'このファイルには、所有者本人の声を再現するための固定音声プロファイルが含まれます。ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声で音声を生成できます。\n\n公開版APK/AABに組み込むと、アプリの配布パッケージから抽出でき、すべての利用者へ配布したことになります。本人が公開配布を明示的に許可している場合に限り、公開版へ含めてください。個人利用のみにする場合はキャンセルし、公開版には組み込まないでください。\n\nモデルの利用指針に従い、本人の明示的な同意がない声のなりすまし、誤認を招くディープフェイクや偽情報の生成には使用しないでください。';
+  String get irodoriProfileExportBody => "共有ファイルには音声モデルが含まれます。自分の声、または話者本人から明示的な許可を得た声だけを共有してください。ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声の読み上げを生成できます。共有後は、受け取った人が保存したコピーをNIARIMから削除・回収することはできません。本人の同意がないなりすましや、誤認を招く用途には使用しないでください。";
 
   @override
-  String get irodoriProfileExportConfirm => '理解して続行';
+  String get irodoriProfileExportConfirm => "理解して共有する";
 
   @override
   String get irodoriDevOnlyNotice => 'この画面は開発者用ビルドでのみ利用できます。';
@@ -12687,11 +12686,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get irodoriDownloadingModel => '音声モデルをダウンロードしています。';
 
   @override
-  String get irodoriGeneratingProfile => '固定音声プロファイルを生成しています。端末内で処理中です。';
+  String get irodoriGeneratingProfile => "音声プロフィールを生成しています。端末内で処理中です。";
 
   @override
   String irodoriProfileCreated(String size) {
-    return '固定音声プロファイルを端末内に作成しました（$size MB）。';
+    return "音声プロフィールを端末内に作成しました（\$size MB）。";
   }
 
   @override
@@ -12707,7 +12706,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return '音声プロファイルを書き出しました（$size MB）。リリース用ビルドに組み込むときに使用します。';
+    return "音声プロフィールを書き出しました（\$size MB）。ファイルは端末内で作成され、NIARIMのサーバーには送信されません。";
   }
 
   @override
