@@ -407,8 +407,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   ) async {
     if (_aiDisclosureBusy) return;
     final messenger = ScaffoldMessenger.of(context);
-    final failed = AppLocalizations.of(context)!
-        .communityAiImageVideoUpdateFailed;
+    final failed = AppLocalizations.of(
+      context,
+    )!.communityAiImageVideoUpdateFailed;
     setState(() => _aiDisclosureBusy = true);
     try {
       await service.setAiImageVideoDisclosure(workId, value);
@@ -1145,9 +1146,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         work: work,
         fontSize: 14,
         postedLabel: l10n.communityWorkDetailPostedLabel(
-          DateFormat.yMd(l10n.localeName)
-              .add_Hm()
-              .format(work.postedAt.toLocal()),
+          DateFormat.yMd(
+            l10n.localeName,
+          ).add_Hm().format(work.postedAt.toLocal()),
         ),
       ),
       if (_hasProjectMetadata(work) ||
@@ -1557,8 +1558,10 @@ class _NiarimVisibilitySwitch extends StatelessWidget {
                     isPublished
                         ? l10n.communityVisibilityPublishedDesc
                         : l10n.communityVisibilityHiddenDesc,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
@@ -1614,8 +1617,10 @@ class _AiImageVideoSwitch extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     l10n.communityContainsGenerativeAiImageVideoHelp,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
