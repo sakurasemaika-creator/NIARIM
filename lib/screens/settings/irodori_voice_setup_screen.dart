@@ -11,6 +11,7 @@ import '../../services/irodori_tts_service.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/menu_card.dart';
+import '../../widgets/irodori_voice_tutorial_dialog.dart';
 
 /// Run a private voice-profile export only after the owner confirms the
 /// public-distribution warning. Returning null means the dialog was cancelled.
@@ -509,22 +510,31 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l10n.irodoriTutorialTitle, style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    l10n.irodoriTutorialTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
-                  Text(l10n.irodoriTutorialBody),
-                  const SizedBox(height: 8),
-                  Text(l10n.irodoriQualityGuide),
-                  const Divider(height: 24),
-                  Text(l10n.irodoriScriptTitle, style: Theme.of(context).textTheme.titleSmall),
-                  const SizedBox(height: 8),
-                  SelectableText(l10n.irodoriReadingScript),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _copyReadingScript,
-                      icon: const Icon(Icons.copy_outlined),
-                      label: Text(l10n.irodoriCopyScript),
-                    ),
+                  Text(
+                    l10n.irodoriTutorialBody
+                        .split('\n\n')
+                        .first
+                        .split('\n')
+                        .skip(1)
+                        .join('\n'),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('irodoriOpenRecordingTutorial'),
+                    onPressed: _busy || _recording
+                        ? null
+                        : () => showIrodoriVoiceTutorialDialog(
+                              context,
+                              onCopyScript: _copyReadingScript,
+                              onStartRecording: _startRecording,
+                            ),
+                    icon: const Icon(Icons.menu_book_outlined),
+                    label: Text(l10n.irodoriTutorialTitle),
                   ),
                   if (_recording) ...[
                     Text(l10n.irodoriRecordingActive),
