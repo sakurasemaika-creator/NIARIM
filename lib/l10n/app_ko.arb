@@ -4568,9 +4568,9 @@
   "filterNotForSelection": "이 필터는 선택 범위 자체에는 사용할 수 없습니다. 흐림, 왜곡, 도트 그림처럼 모양을 바꾸는 필터를 선택해 주세요.",
   "layerPanelMenuSelectionFromLayer": "선택 영역으로 만들기",
   "privacyPolicyOnlineLink": "온라인 개인정보 처리방침 열기",
-  "irodoriProfileExportTitle": "음성 프로필의 공개 범위를 확인하세요",
-  "irodoriProfileExportBody": "이 파일에는 소유자 본인의 목소리를 재현하기 위한 고정 음성 프로필이 들어 있습니다. 이 파일을 받은 사람은 해당 Irodori-TTS 모델과 함께 사용해 같은 목소리로 음성을 생성할 수 있습니다.\n\n공개 APK/AAB에 포함하면 앱 배포 패키지에서 추출할 수 있어 모든 사용자에게 배포한 것이 됩니다. 본인이 공개 배포를 명시적으로 허용한 경우에만 공개 버전에 포함하세요. 개인 용도로만 사용할 경우 취소하고 공개 버전에 포함하지 마세요.\n\n모델 이용 지침을 따르고, 본인의 명시적인 동의 없이 목소리를 사칭하거나, 오해를 불러일으키는 딥페이크나 허위 정보를 생성하는 데 사용하지 마세요.",
-  "irodoriProfileExportConfirm": "이해하고 계속하기",
+  "irodoriProfileExportTitle": "음성 프로필 공유",
+  "irodoriProfileExportBody": "공유 파일에는 음성 모델이 포함됩니다. 본인의 목소리 또는 화자의 명시적인 허가를 받은 목소리만 공유하세요. 수신자는 호환되는 Irodori-TTS 모델과 함께 사용해 같은 목소리로 음성을 생성할 수 있습니다. 공유 후에는 수신자가 저장한 사본을 NIARIM에서 삭제하거나 회수할 수 없습니다. 동의 없이 사칭하거나 다른 사람을 오인하게 만드는 용도로 사용하지 마세요.",
+  "irodoriProfileExportConfirm": "이해했으며 공유합니다",
   "irodoriDevOnlyNotice": "이 화면은 개발자용 빌드에서만 사용할 수 있습니다.",
   "irodoriSetupTitle": "Irodori 음성 프로필",
   "irodoriIntroOwnerOnly": "소유자 본인의 녹음에서 NIARIM이 사용할 고정 음성을 만듭니다. 일반 사용자용 음성 등록 기능이 아닙니다.",
@@ -4646,8 +4646,8 @@
   },
   "irodoriCheckingModel": "음성 모델을 확인하고 있습니다.",
   "irodoriDownloadingModel": "음성 모델을 다운로드하고 있습니다.",
-  "irodoriGeneratingProfile": "고정 음성 프로필을 생성하고 있습니다. 기기 내에서 처리 중입니다.",
-  "irodoriProfileCreated": "기기 내에 고정 음성 프로필을 만들었습니다({size} MB).",
+  "irodoriGeneratingProfile": "이 기기에서 음성 프로필을 생성하고 있습니다.",
+  "irodoriProfileCreated": "음성 프로필이 이 기기에 생성되었습니다({size}MB).",
   "@irodoriProfileCreated": {
     "placeholders": {
       "size": {
@@ -4665,7 +4665,7 @@
   },
   "irodoriChooseSaveDestination": "저장 위치를 선택하세요.",
   "irodoriExportCancelled": "내보내기를 취소했습니다.",
-  "irodoriProfileExported": "음성 프로필을 내보냈습니다({size} MB). 릴리스 빌드에 포함할 때 사용하세요.",
+  "irodoriProfileExported": "음성 프로필을 내보냈습니다({size}MB). 파일은 이 기기에서 생성되며 NIARIM 서버로 전송되지 않습니다.",
   "@irodoriProfileExported": {
     "placeholders": {
       "size": {
