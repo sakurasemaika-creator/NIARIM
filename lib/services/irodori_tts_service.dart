@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -110,6 +112,7 @@ class IrodoriTtsService {
   IrodoriTtsService._();
   static final IrodoriTtsService instance = IrodoriTtsService._();
   static const MethodChannel _channel = MethodChannel('com.niarim.niarim/irodori_tts');
+  static const MethodChannel _recordingChannel = MethodChannel('com.niarim.niarim/irodori_recording');
 
   // Public manifests are pinned to immutable upstream model revisions.
   static const String modelFileName = 'Irodori-TTS-866M-MF-v4.1-Q5_K.gguf';
@@ -129,11 +132,46 @@ class IrodoriTtsService {
   static const String _voiceManifestName = 'voice_profiles.json';
   static const int maxVoiceProfiles = 20;
 
+  static const int minReferenceDurationSeconds = 5;
+  static const int recommendedReferenceDurationSeconds = 30;
   static const int maxReferenceDurationSeconds = 120;
+
+  /// Start recording a mono PCM16 WAV directly into the app-private directory.
+  Future<File> startReferenceRecording() async {
+    final directory = await _directory();
+    final pending = await _pendingReferenceDirectory();
+    final file = File('${pending.path}/recording_${DateTime.now().microsecondsSinceEpoch}.wav');
+    try {
+      await _recordingChannel.invokeMethod<Map<Object?, Object?>>(
+        'start',
+        {'path': file.path},
+      );
+      return file;
+    } catch (_) {
+      if (await file.exists()) await file.delete();
+      rethrow;
+    }
+  }
+
+  /// Stop the native recorder and finalize its WAV header.
+  Future<File> stopReferenceRecording() async {
+    final result = await _recordingChannel.invokeMapMethod<String, Object?>('stop');
+    final path = result?['path'];
+    if (path is! String || path.isEmpty) {
+      throw StateError('The Irodori recorder did not return a WAV file.');
+    }
+    return File(path);
+  }
+
+  Future<void> cancelReferenceRecording() =>
+      _recordingChannel.invokeMethod<void>('cancel');
 
   /// Validate the selected WAV files and return their combined audio duration.
   /// This runs before downloading the selected 0.95–1.25 GB inference model.
-  static Future<Duration> validateReferenceWavs(List<File> referenceWavs) async {
+  static Future<Duration> validateReferenceWavs(
+    List<File> referenceWavs, {
+    bool requireMinimumDuration = true,
+  }) async {
     if (referenceWavs.isEmpty || referenceWavs.length > 32) {
       throw ArgumentError.value(
         referenceWavs.length,
@@ -143,11 +181,21 @@ class IrodoriTtsService {
     }
 
     var totalMicroseconds = 0;
+    var totalFileBytes = 0;
     for (final reference in referenceWavs) {
       if (!reference.path.toLowerCase().endsWith('.wav') ||
-          !await reference.exists() ||
-          await reference.length() <= 44) {
+          !await reference.exists()) {
         throw ArgumentError.value(reference.path, 'referenceWavs');
+      }
+      final fileBytes = await reference.length();
+      if (fileBytes <= 44 || fileBytes > 256 * 1024 * 1024) {
+        throw ArgumentError.value(reference.path, 'referenceWavs');
+      }
+      totalFileBytes += fileBytes;
+      if (totalFileBytes > 512 * 1024 * 1024) {
+        throw FormatException(
+          '参照音声ファイルの合計サイズは512 MiB以下にしてください。',
+        );
       }
 
       final duration = await _readWavDuration(reference);
@@ -158,7 +206,14 @@ class IrodoriTtsService {
         );
       }
     }
-    return Duration(microseconds: totalMicroseconds);
+    final totalDuration = Duration(microseconds: totalMicroseconds);
+    if (requireMinimumDuration &&
+        totalDuration < const Duration(seconds: minReferenceDurationSeconds)) {
+      throw FormatException(
+        '参照音声は合計5秒以上必要です。できれば約30秒の、同じ話者による明瞭な音声を用意してください。',
+      );
+    }
+    return totalDuration;
   }
 
   static Future<Duration> _readWavDuration(File file) async {
@@ -244,15 +299,15 @@ class IrodoriTtsService {
       final supportedPcm = formatTag == 1 &&
           (bitsPerSample == 16 || bitsPerSample == 24 || bitsPerSample == 32);
       final supportedFloat = formatTag == 3 && bitsPerSample == 32;
-      if (channels == null || channels <= 0 ||
-          sampleRate == null || sampleRate <= 0 ||
+      if (channels == null || channels < 1 || channels > 2 ||
+          sampleRate == null || sampleRate < 8000 || sampleRate > 192000 ||
           bytesPerSecond == null || bytesPerSecond <= 0 ||
           blockAlign == null || blockAlign <= 0 ||
           bitsPerSample == null ||
           (!supportedPcm && !supportedFloat) ||
           !sawData || dataBytes <= 0) {
         throw FormatException(
-          'WAVは16/24/32-bit PCMまたは32-bit floatで、音声データを含む必要があります: ${file.path}',
+          'WAVは8–192 kHz・1–2チャンネルの16/24/32-bit PCMまたは32-bit floatで、音声データを含む必要があります: ${file.path}',
         );
       }
 
@@ -296,6 +351,133 @@ class IrodoriTtsService {
   Future<File> modelFileFor(IrodoriTtsQuality quality) async =>
       File('${(await _directory()).path}/${_specFor(quality).fileName}');
   Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);
+  Future<Directory> _pendingReferenceDirectory() async {
+    final directory = Directory('${(await _directory()).path}/voice_references/pending');
+    await directory.create(recursive: true);
+    return directory;
+  }
+
+  Future<Directory> _voiceSourceDirectory(String profileId) async {
+    final directory = Directory('${(await _directory()).path}/voice_references/profiles/$profileId');
+    await directory.create(recursive: true);
+    return directory;
+  }
+
+  /// Copy picked files into app-private staging before the user leaves the
+  /// picker flow. A failed generation or app restart must not lose its inputs.
+  Future<List<File>> preservePendingReferenceWavs(List<File> files) async {
+    if (files.isEmpty || files.length > 32) {
+      throw ArgumentError.value(files.length, 'files', 'Choose 1–32 WAV files.');
+    }
+    await validateReferenceWavs(files, requireMinimumDuration: false);
+    final directory = await _pendingReferenceDirectory();
+    final preserved = <File>[];
+    for (var index = 0; index < files.length; index++) {
+      final source = files[index];
+      if (source.parent.path == directory.path) {
+        preserved.add(source);
+        continue;
+      }
+      final suffix = source.uri.pathSegments.isEmpty
+          ? 'reference_${index + 1}.wav'
+          : source.uri.pathSegments.last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      final destination = File(
+        '${directory.path}/${DateTime.now().microsecondsSinceEpoch}_${index}_$suffix',
+      );
+      await source.copy(destination.path);
+      preserved.add(destination);
+    }
+    await validateReferenceWavs(preserved, requireMinimumDuration: false);
+    return preserved;
+  }
+
+  Future<List<File>> listPendingReferenceWavs() async {
+    final directory = await _pendingReferenceDirectory();
+    final files = <File>[];
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is File && entity.path.toLowerCase().endsWith('.wav')) {
+        files.add(entity);
+      }
+    }
+    files.sort((a, b) => a.path.compareTo(b.path));
+    if (files.isEmpty) return const [];
+    try {
+      await validateReferenceWavs(files, requireMinimumDuration: false);
+      return files;
+    } catch (_) {
+      // Keep malformed or incomplete staged files for diagnosis/recovery;
+      // the setup screen will show the validation error rather than deleting.
+      return files;
+    }
+  }
+
+  Future<void> clearPendingReferenceWavs() async {
+    final directory = await _pendingReferenceDirectory();
+    if (await directory.exists()) {
+      await for (final entity in directory.list(followLinks: false)) {
+        try {
+          await entity.delete(recursive: true);
+        } catch (_) {}
+      }
+    }
+  }
+
+  Future<bool> hasVoiceSourceAudio(String profileId) async {
+    final directory = await _voiceSourceDirectory(profileId);
+    if (!await directory.exists()) return false;
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is File && entity.path.toLowerCase().endsWith('.wav')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Bundle the retained original WAV references separately from the GGUF model.
+  /// ZIP is built from local files and shared through the system document/share UI.
+  Future<File> exportVoiceSourceAudio(String profileId) async {
+    final profiles = await listVoiceProfiles();
+    final profile = profiles.where((item) => item.id == profileId).firstOrNull;
+    if (profile == null) throw ArgumentError.value(profileId, 'profileId');
+    final sourceDirectory = await _voiceSourceDirectory(profileId);
+    final wavs = <File>[];
+    await for (final entity in sourceDirectory.list(followLinks: false)) {
+      if (entity is File && entity.path.toLowerCase().endsWith('.wav')) {
+        wavs.add(entity);
+      }
+    }
+    wavs.sort((a, b) => a.path.compareTo(b.path));
+    if (wavs.isEmpty) throw StateError('No original reference audio is retained for this profile.');
+    final totalBytes = (await Future.wait(wavs.map((file) => file.length())))
+        .fold<int>(0, (sum, size) => sum + size);
+    if (totalBytes > 512 * 1024 * 1024) {
+      throw StateError('Original reference audio exceeds the 512 MiB export limit.');
+    }
+    final root = await Directory.systemTemp.createTemp('niavoice_sources_');
+    final output = File('${root.path}/${_safeVoiceExportName(profile.name)}_original_audio.zip');
+    try {
+      final encoder = ZipFileEncoder();
+      encoder.create(output.path);
+      final archiveInputs = Directory('${root.path}/audio');
+      await archiveInputs.create();
+      for (var index = 0; index < wavs.length; index++) {
+        final normalized = File(
+          '${archiveInputs.path}/reference_${index + 1}.wav',
+        );
+        await wavs[index].copy(normalized.path);
+        encoder.addFile(normalized);
+      }
+      encoder.close();
+      if (!await output.exists() || await output.length() <= 22) {
+        throw StateError('Original audio archive could not be created.');
+      }
+      return output;
+    } catch (_) {
+      await root.delete(recursive: true);
+      rethrow;
+    }
+  }
+
   Future<Directory> _voiceDirectory() async {
     final directory = Directory('${(await _directory()).path}/voices');
     await directory.create(recursive: true);
@@ -505,6 +687,10 @@ class IrodoriTtsService {
     if (_loaded && _loadedVoiceProfileId == id) await unload();
     final target = await _voiceFileFor(profiles[index]);
     if (await target.exists()) await target.delete();
+    final sourceDirectory = Directory('${(await _directory()).path}/voice_references/profiles/$id');
+    if (await sourceDirectory.exists()) {
+      await sourceDirectory.delete(recursive: true);
+    }
     final remaining = profiles.where((profile) => profile.id != id).toList();
     final manifest = await _readVoiceManifest();
     final oldSelected = manifest['selectedId'] as String?;
@@ -778,9 +964,11 @@ class IrodoriTtsService {
       throw ArgumentError.value(referenceWavs.length, 'referenceWavs',
           'Choose between 1 and 32 reference WAV files.');
     }
-    await validateReferenceWavs(referenceWavs);
+    final durableReferences = await preservePendingReferenceWavs(referenceWavs);
+    await validateReferenceWavs(durableReferences);
     await recoverInterruptedVoiceProvisioningArtifacts();
-    if ((await listVoiceProfiles()).length >= maxVoiceProfiles) {
+    final existingProfiles = await listVoiceProfiles();
+    if (existingProfiles.length >= maxVoiceProfiles) {
       throw StateError('You can keep up to $maxVoiceProfiles voice profiles on this device.');
     }
 
@@ -790,7 +978,11 @@ class IrodoriTtsService {
       onProgress: onDownloadProgress,
     );
     final root = await _directory();
-    final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    var uniqueId = DateTime.now().microsecondsSinceEpoch;
+    var id = uniqueId.toRadixString(36);
+    while (existingProfiles.any((item) => item.id == id)) {
+      id = (++uniqueId).toRadixString(36);
+    }
     final profile = IrodoriVoiceProfile(
       id: id,
       name: cleanName,
@@ -803,9 +995,9 @@ class IrodoriTtsService {
     var installed = false;
     try {
       if (await staging.exists()) await staging.delete();
-      for (var index = 0; index < referenceWavs.length; index++) {
+      for (var index = 0; index < durableReferences.length; index++) {
         final copy = File('${root.path}/voice_reference_${id}_${index + 1}.wav');
-        await referenceWavs[index].copy(copy.path);
+        await durableReferences[index].copy(copy.path);
         privateReferences.add(copy);
       }
       await unload();
@@ -821,11 +1013,24 @@ class IrodoriTtsService {
       }
       await staging.rename(destination.path);
       installed = true;
+      final sourceDirectory = await _voiceSourceDirectory(profile.id);
+      for (var index = 0; index < durableReferences.length; index++) {
+        final sourceCopy = File('${sourceDirectory.path}/reference_${index + 1}.wav');
+        await durableReferences[index].copy(sourceCopy.path);
+      }
       final profiles = [profile, ...await listVoiceProfiles()];
       await _writeVoiceManifest(profiles, profile.id);
+      // Pending inputs are removed only after both model and retained source
+      // copies and the profile manifest are durable. Any failure above leaves
+      // the pending set intact for a retry.
+      await clearPendingReferenceWavs();
       return destination;
     } catch (_) {
       if (installed && await destination.exists()) await destination.delete();
+      final sourceDirectory = Directory('${(await _directory()).path}/voice_references/profiles/$id');
+      if (await sourceDirectory.exists()) {
+        try { await sourceDirectory.delete(recursive: true); } catch (_) {}
+      }
       rethrow;
     } finally {
       for (final reference in privateReferences) {
@@ -986,6 +1191,175 @@ class IrodoriTtsService {
       throw StateError('The exported voice profile size does not match the source.');
     }
     return bytes;
+  }
+
+  /// Export a selected local voice as a portable .niavoice package.
+  /// The package is streamed to local temporary storage and never uploaded.
+  Future<File> exportVoiceProfileBundle(String id) async {
+    final profiles = await listVoiceProfiles();
+    final profileIndex = profiles.indexWhere((item) => item.id == id);
+    if (profileIndex < 0) throw ArgumentError.value(id, 'id');
+    final profile = profiles[profileIndex];
+    final voice = await _voiceFileFor(profile);
+    if (!await _isValidVoiceProfile(voice)) {
+      throw StateError('The selected voice profile is not a valid GGUF file.');
+    }
+    const maxVoiceBytes = 512 * 1024 * 1024;
+    final voiceBytes = await voice.length();
+    if (voiceBytes > maxVoiceBytes) {
+      throw StateError('The voice profile is too large to package.');
+    }
+    final metadata = utf8.encode(jsonEncode({
+      'format': 'niavoice',
+      'version': 1,
+      'name': profile.name,
+      'createdAt': profile.createdAt.toUtc().toIso8601String(),
+      'voiceBytes': voiceBytes,
+      'sha256': (await sha256.bind(voice.openRead()).first).toString(),
+    }));
+    if (metadata.length > 16 * 1024) {
+      throw StateError('The voice profile metadata is too large.');
+    }
+
+    final root = await Directory.systemTemp.createTemp('niavoice_export_');
+    final output = File('${root.path}/${_safeVoiceExportName(profile.name)}.niavoice');
+    IOSink? sink;
+    try {
+      final manifestLength = ByteData(4)
+        ..setUint32(0, metadata.length, Endian.little);
+      sink = output.openWrite();
+      sink.add(ascii.encode('NIAVOICE'));
+      sink.add(manifestLength.buffer.asUint8List());
+      sink.add(metadata);
+      await for (final chunk in voice.openRead()) {
+        sink.add(chunk);
+      }
+      await sink.flush();
+      await sink.close();
+      sink = null;
+      final expectedLength = 12 + metadata.length + voiceBytes;
+      if (await output.length() != expectedLength) {
+        throw StateError('The exported voice package size does not match its contents.');
+      }
+      return output;
+    } catch (_) {
+      await sink?.close();
+      await root.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  static String _safeVoiceExportName(String name) {
+    final cleaned = name.trim().replaceAll(
+      RegExp(r'[^A-Za-z0-9ぁ-んァ-ヶ一-龠_-]+'),
+      '_',
+    );
+    return cleaned.isEmpty
+        ? 'voice'
+        : cleaned.substring(0, cleaned.length.clamp(0, 40).toInt());
+  }
+
+  /// Import a .niavoice package as a new local profile. The GGUF payload is
+  /// copied in chunks; no archive paths are extracted and no large byte array
+  /// is allocated for the voice model.
+  Future<IrodoriVoiceProfile> importVoiceProfileBundle(File bundle) async {
+    const headerBytes = 12;
+    const maxBundleBytes = 512 * 1024 * 1024 + 16 * 1024 + headerBytes;
+    const maxMetadataBytes = 16 * 1024;
+    if (!await bundle.exists() ||
+        !bundle.path.toLowerCase().endsWith('.niavoice')) {
+      throw const FormatException('Select a valid .niavoice file.');
+    }
+    final bundleLength = await bundle.length();
+    if (bundleLength <= headerBytes || bundleLength > maxBundleBytes) {
+      throw const FormatException('The .niavoice file size is invalid.');
+    }
+
+    RandomAccessFile? input;
+    try {
+      input = await bundle.open(mode: FileMode.read);
+      final header = await input.read(headerBytes);
+      if (header.length != headerBytes ||
+          ascii.decode(header.sublist(0, 8), allowInvalid: true) != 'NIAVOICE') {
+        throw const FormatException('The .niavoice header is invalid.');
+      }
+      final metadataLength = ByteData.sublistView(
+        Uint8List.fromList(header),
+      ).getUint32(8, Endian.little);
+      if (metadataLength <= 0 ||
+          metadataLength > maxMetadataBytes ||
+          headerBytes + metadataLength >= bundleLength) {
+        throw const FormatException('The .niavoice metadata length is invalid.');
+      }
+      final metadataBytes = await input.read(metadataLength);
+      if (metadataBytes.length != metadataLength) {
+        throw const FormatException('The .niavoice metadata is truncated.');
+      }
+      final decoded = jsonDecode(utf8.decode(metadataBytes));
+      if (decoded is! Map ||
+          decoded['format'] != 'niavoice' ||
+          decoded['version'] != 1 ||
+          decoded['voiceBytes'] is! int ||
+          decoded['sha256'] is! String ||
+          decoded['name'] is! String ||
+          decoded['createdAt'] is! String) {
+        throw const FormatException('The .niavoice metadata is unsupported.');
+      }
+      final name = (decoded['name'] as String).trim();
+      final createdAt = DateTime.tryParse(decoded['createdAt'] as String);
+      final voiceBytes = bundleLength - headerBytes - metadataLength;
+      if (name.isEmpty ||
+          name.length > 40 ||
+          createdAt == null ||
+          decoded['voiceBytes'] != voiceBytes) {
+        throw const FormatException('The .niavoice metadata does not match its voice file.');
+      }
+
+      final profiles = await listVoiceProfiles();
+      if (profiles.length >= maxVoiceProfiles) {
+        throw StateError('You can keep up to $maxVoiceProfiles voice profiles on this device.');
+      }
+      final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+      final profile = IrodoriVoiceProfile(
+        id: id,
+        name: name,
+        fileName: 'voice_$id.voice.gguf',
+        createdAt: createdAt.toLocal(),
+      );
+      final destination = await _voiceFileFor(profile);
+      final staging = File('${destination.path}.new');
+      IOSink? sink;
+      try {
+        sink = staging.openWrite();
+        await for (final chunk in bundle.openRead(headerBytes + metadataLength)) {
+          sink.add(chunk);
+        }
+        await sink.flush();
+        await sink.close();
+        sink = null;
+        if (await staging.length() != voiceBytes ||
+            !await _isValidVoiceProfile(staging)) {
+          throw const FormatException('The imported voice file is not a valid GGUF profile.');
+        }
+        final digest = (await sha256.bind(staging.openRead()).first).toString();
+        if (digest != decoded['sha256']) {
+          throw const FormatException('The voice profile checksum does not match.');
+        }
+        await staging.rename(destination.path);
+        await _writeVoiceManifest([profile, ...profiles], profile.id);
+        return profile;
+      } catch (_) {
+        await sink?.close();
+        if (await staging.exists()) await staging.delete();
+        if (await destination.exists() &&
+            !(await listVoiceProfiles()).any((item) => item.id == profile.id)) {
+          await destination.delete();
+        }
+        rethrow;
+      }
+    } finally {
+      await input?.close();
+    }
   }
 
   Future<void> unload() async {
