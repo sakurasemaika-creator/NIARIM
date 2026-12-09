@@ -114,7 +114,6 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
     setState(() {
       _supported = supported;
       _profileReady = ready;
-      _selectedProfileId = _selectedProfileId;
     });
   }
 
