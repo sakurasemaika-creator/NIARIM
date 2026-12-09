@@ -16,6 +16,16 @@ on:
       - "android/app/src/main/kotlin/com/niarim/niarim/MainActivity.kt"
       - "android/app/build.gradle.kts"
       - ".github/workflows/irodori-app-native-android.yml"
+  pull_request:
+    paths:
+      - ".gitmodules"
+      - "android/third_party/speech.cpp"
+      - "android/app/src/main/cpp/**"
+      - "android/app/src/main/kotlin/com/niarim/niarim/MainActivity.kt"
+      - "android/app/src/main/kotlin/com/niarim/niarim/IrodoriTtsNative.kt"
+      - "android/app/src/main/kotlin/com/niarim/niarim/IrodoriCppNative.kt"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "android/app/build.gradle.kts"
   workflow_dispatch:
 
 permissions:

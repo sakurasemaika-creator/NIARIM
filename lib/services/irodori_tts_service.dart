@@ -307,13 +307,17 @@ class IrodoriTtsService {
       if (entity is! File) continue;
       final name = entity.uri.pathSegments.last;
       if (name.startsWith('voice_capture_') && name.endsWith('.pcm.tmp')) {
-        try { await entity.delete(); } catch (_) {}
+        try {
+          await entity.delete();
+        } catch (_) {}
       } else if (name.startsWith('voice_capture_') &&
           name.endsWith('.wav')) {
         if (await entity.length() > 44) {
           recordings.add(entity);
         } else {
-          try { await entity.delete(); } catch (_) {}
+          try {
+            await entity.delete();
+          } catch (_) {}
         }
       }
     }
@@ -352,6 +356,7 @@ class IrodoriTtsService {
     }
     return File(path);
   }
+
   Future<File> modelFileFor(IrodoriTtsQuality quality) async =>
       File('${(await _directory()).path}/${_specFor(quality).fileName}');
   Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);
