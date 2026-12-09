@@ -1,8 +1,8 @@
 # NIARIM Android / Google Play scan finding triage
 
 Reviewed: 2026-12-09  
-Latest inspected report: GitHub Actions run 48199430249 (2026-12-09, push-triggered)  
-Inspected commit: 7f653aea9a6b564eeaa58c8143d9ecd9f2918e8b  
+Latest inspected report: GitHub Actions run 48201936850 (2026-12-09, push-triggered)  
+Inspected commit: 226db23bd195932cdd5289730d20503b714ec8f4  
 Rule pack: app-store-compliance v2.5.7 and playcheck v0.1.0
 
 This is a source-level review of the exact findings in the uploaded CI artifact. It does not attest to Play Console declarations, production network traffic, or release-device behavior.
@@ -100,7 +100,7 @@ The subsequent current-head signed AAB build run 48057495951 includes the same a
 
 The scan in run 48056829473 predates later app-source changes: commit 220343b322 updated blocked-author detail/player behavior, commit 5cc8258e2a adjusted the timeline player control, and commit 3c7334cab2 moved the child-safety link text into the seven-locale ARB. The previously verified AAB (run 48057495951) also predates these changes and must not be treated as the current-source bundle. Re-run both static scanners against the latest `dev_branch` head and then rebuild the signed AAB after the corrected full Flutter readiness suite completes. Existing scanner counts remain historical until that new scan succeeds.
 
-## Latest source-head recheck — 2026-12-09
+## Previous source-head recheck — 2026-12-09
 
 The Google Play compliance workflow was rerun on the current dev_branch HEAD 7f653aea9a6b564eeaa58c8143d9ecd9f2918e8b in [run 48199430249](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48199430249). Both jobs completed successfully:
 
@@ -114,3 +114,10 @@ The seven High findings are the five source-level false positives already descri
 The three Medium items remain: iOS runner absent (not applicable to this Android release), the observer-only accessibility match (false positive), and the 12-tester/14-day closed-test rule (documented as not applicable to the organization's Play developer account but account type still requires confirmation in Play Console).
 
 This recheck supersedes the earlier “latest inspected report” reference at the top of this file. It remains a static source preflight, not Play approval.
+## Latest source-head confirmation — 2026-12-09
+
+The current branch checkpoint 226db23bd195932cdd5289730d20503b714ec8f4 was checked by [Google Play compliance run 48201936850](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48201936850), which completed successfully. Both workflow jobs succeeded, including releaseRuntimeClasspath resolution, merged-release-manifest generation, the privacy/exported-component guard, and both pinned scanners.
+
+Latest report counts are unchanged: app-store-compliance v2.5.7 = 0 Critical / 7 High / 3 Medium; playcheck v0.1.0 = 0 Critical / 0 Warning / 1 INFO-only MC001; NIARIM release basics = 27/27 passed. Manual attestations remain 0/7 for 1.0.0 (7).
+
+Artifacts from the latest run: google-play-compliance-48201936850 (artifact ID 16237001738) and niarim-release-sdk-inventory-48201936850 (artifact ID 16235503075). The scanner output again identifies five High source-level false positives plus the two related Play Console advertising-disclosure checks described above. This does not attest the Console forms, physical-device flows, or Play approval.
