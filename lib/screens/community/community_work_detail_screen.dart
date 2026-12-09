@@ -698,11 +698,11 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// 詳細画面の本文の最大幅。動画の再生画面では余計な余白を少なく
   /// して動画を大きく見たいので、この画面だけ広く使う（設定系など
   /// 他の画面のdesktopCenteredは変えない）。1024px以上は2カラム
-  /// （左に動画・タイトル・作者、右に設定・タグ・コメント等の情報欄）
+  /// （左にタイトル・動画・作者・概要欄・タグ、右にコメント・設定等）
   /// になり、本文は1400px、1440px以上では1920pxまで広げる。
-  /// 配置は動画配信サービスの良いところ取りで、タイトル・投稿日時・
-  /// 概要欄をプレーヤーの上に、タグを動画の下に置き、右カラムは
-  /// 作者カードとコメントにする。
+  /// 配置は動画配信サービスの良いところ取りで、タイトル・投稿日時を
+  /// プレーヤーの上に、作者カード・概要欄・タグを動画の下に置き、
+  /// 右カラムはコメントにする。
   double _detailMaxWidth(double screenWidth) =>
       screenWidth >= 1440 ? 1920.0 : (screenWidth >= 1024 ? 1400.0 : 720.0);
 
@@ -970,10 +970,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
 
     // 部品を先に作り、単一カラム（スマホ・埋め込み）と2カラム
     // （大きな画面）で並べ替える。2カラムではタイトル・投稿日時と
-    // 統計だけをプレーヤーの上に置き、見本データ表示・概要欄・タグは
-    // 動画の下に置いて、再生窓を上に詰める。
-    // 右カラムは作者カードとコメント（bilibili・ニコニコ・Twitch式）
-    // で、右カラムをおすすめ欄にするYouTube式にはしない。
+    // 統計だけをプレーヤーの上に置き、見本データ表示・作者カード・
+    // 概要欄・タグは動画の下に置いて、再生窓を上に詰める。
+    // 右カラムはコメント（ニコニコ・Twitch式）で、右カラムを
+    // おすすめ欄にするYouTube式にはしない。
     final titleText = Text(
       work.title,
       style: localizedUserNameStyle(
@@ -1372,6 +1372,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           dragAreaHeight: 32,
         ),
         ...sampleBadge,
+        authorCard,
+        const SizedBox(height: 6),
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
@@ -1401,13 +1403,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       ],
     ];
     final secondaryChildren = _twoColumn
-        ? <Widget>[
-            authorCard,
-            const SizedBox(height: 16),
-            commentsSection,
-            ...ownerSettings,
-            ...reportRow,
-          ]
+        ? <Widget>[commentsSection, ...ownerSettings, ...reportRow]
         : <Widget>[
             ...ownerSettings,
             const SizedBox(height: 16),
@@ -1428,8 +1424,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: secondaryChildren,
     );
-    // 大きな画面では動画を主役に2カラム（左3:右1）。右は作者カードと
-    // コメントの「人とのつながり」の場所にし、おすすめ欄にはしない。
+    // 大きな画面では動画を主役に2カラム（左3:右1）。右はコメントの
+    // 「人とのつながり」の場所にし、おすすめ欄にはしない。
     // スマホと埋め込み表示は今までどおり単一カラム。
     final content = _twoColumn
         ? Row(
