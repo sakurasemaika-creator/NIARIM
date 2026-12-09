@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -138,7 +139,8 @@ class IrodoriTtsService {
   /// Start recording a mono PCM16 WAV directly into the app-private directory.
   Future<File> startReferenceRecording() async {
     final directory = await _directory();
-    final file = File('${directory.path}/reference_recording_${DateTime.now().microsecondsSinceEpoch}.wav');
+    final pending = await _pendingReferenceDirectory();
+    final file = File('${pending.path}/recording_${DateTime.now().microsecondsSinceEpoch}.wav');
     try {
       await _recordingChannel.invokeMethod<Map<Object?, Object?>>(
         'start',
@@ -340,6 +342,130 @@ class IrodoriTtsService {
   Future<File> modelFileFor(IrodoriTtsQuality quality) async =>
       File('${(await _directory()).path}/${_specFor(quality).fileName}');
   Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);
+  Future<Directory> _pendingReferenceDirectory() async {
+    final directory = Directory('${(await _directory()).path}/voice_references/pending');
+    await directory.create(recursive: true);
+    return directory;
+  }
+
+  Future<Directory> _voiceSourceDirectory(String profileId) async {
+    final directory = Directory('${(await _directory()).path}/voice_references/profiles/$profileId');
+    await directory.create(recursive: true);
+    return directory;
+  }
+
+  /// Copy picked files into app-private staging before the user leaves the
+  /// picker flow. A failed generation or app restart must not lose its inputs.
+  Future<List<File>> preservePendingReferenceWavs(List<File> files) async {
+    if (files.isEmpty || files.length > 32) {
+      throw ArgumentError.value(files.length, 'files', 'Choose 1–32 WAV files.');
+    }
+    await validateReferenceWavs(files, requireMinimumDuration: false);
+    final directory = await _pendingReferenceDirectory();
+    final preserved = <File>[];
+    for (var index = 0; index < files.length; index++) {
+      final source = files[index];
+      if (source.parent.path == directory.path) {
+        preserved.add(source);
+        continue;
+      }
+      final suffix = source.uri.pathSegments.isEmpty
+          ? 'reference_${index + 1}.wav'
+          : source.uri.pathSegments.last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      final destination = File(
+        '${directory.path}/${DateTime.now().microsecondsSinceEpoch}_${index}_$suffix',
+      );
+      await source.copy(destination.path);
+      preserved.add(destination);
+    }
+    await validateReferenceWavs(preserved, requireMinimumDuration: false);
+    return preserved;
+  }
+
+  Future<List<File>> listPendingReferenceWavs() async {
+    final directory = await _pendingReferenceDirectory();
+    final files = <File>[];
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is File && entity.path.toLowerCase().endsWith('.wav')) {
+        files.add(entity);
+      }
+    }
+    files.sort((a, b) => a.path.compareTo(b.path));
+    if (files.isEmpty) return const [];
+    try {
+      await validateReferenceWavs(files, requireMinimumDuration: false);
+      return files;
+    } catch (_) {
+      // Keep malformed or incomplete staged files for diagnosis/recovery;
+      // the setup screen will show the validation error rather than deleting.
+      return files;
+    }
+  }
+
+  Future<void> clearPendingReferenceWavs() async {
+    final directory = await _pendingReferenceDirectory();
+    if (await directory.exists()) {
+      await for (final entity in directory.list(followLinks: false)) {
+        try {
+          await entity.delete(recursive: true);
+        } catch (_) {}
+      }
+    }
+  }
+
+  Future<bool> hasVoiceSourceAudio(String profileId) async {
+    final directory = await _voiceSourceDirectory(profileId);
+    if (!await directory.exists()) return false;
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is File && entity.path.toLowerCase().endsWith('.wav')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Bundle the retained original WAV references separately from the GGUF model.
+  /// ZIP is built from local files and shared through the system document/share UI.
+  Future<File> exportVoiceSourceAudio(String profileId) async {
+    final profiles = await listVoiceProfiles();
+    final profile = profiles.where((item) => item.id == profileId).firstOrNull;
+    if (profile == null) throw ArgumentError.value(profileId, 'profileId');
+    final sourceDirectory = await _voiceSourceDirectory(profileId);
+    final wavs = <File>[];
+    await for (final entity in sourceDirectory.list(followLinks: false)) {
+      if (entity is File && entity.path.toLowerCase().endsWith('.wav')) {
+        wavs.add(entity);
+      }
+    }
+    wavs.sort((a, b) => a.path.compareTo(b.path));
+    if (wavs.isEmpty) throw StateError('No original reference audio is retained for this profile.');
+    final totalBytes = (await Future.wait(wavs.map((file) => file.length())))
+        .fold<int>(0, (sum, size) => sum + size);
+    if (totalBytes > 512 * 1024 * 1024) {
+      throw StateError('Original reference audio exceeds the 512 MiB export limit.');
+    }
+    final root = await Directory.systemTemp.createTemp('niavoice_sources_');
+    final output = File('${root.path}/${_safeVoiceExportName(profile.name)}_original_audio.zip');
+    try {
+      final encoder = ZipFileEncoder();
+      encoder.create(output.path);
+      for (var index = 0; index < wavs.length; index++) {
+        encoder.addFile(
+          wavs[index],
+          filename: 'reference_${index + 1}.wav',
+        );
+      }
+      encoder.close();
+      if (!await output.exists() || await output.length() <= 22) {
+        throw StateError('Original audio archive could not be created.');
+      }
+      return output;
+    } catch (_) {
+      await root.delete(recursive: true);
+      rethrow;
+    }
+  }
+
   Future<Directory> _voiceDirectory() async {
     final directory = Directory('${(await _directory()).path}/voices');
     await directory.create(recursive: true);
@@ -549,6 +675,10 @@ class IrodoriTtsService {
     if (_loaded && _loadedVoiceProfileId == id) await unload();
     final target = await _voiceFileFor(profiles[index]);
     if (await target.exists()) await target.delete();
+    final sourceDirectory = Directory('${(await _directory()).path}/voice_references/profiles/$id');
+    if (await sourceDirectory.exists()) {
+      await sourceDirectory.delete(recursive: true);
+    }
     final remaining = profiles.where((profile) => profile.id != id).toList();
     final manifest = await _readVoiceManifest();
     final oldSelected = manifest['selectedId'] as String?;
@@ -822,7 +952,8 @@ class IrodoriTtsService {
       throw ArgumentError.value(referenceWavs.length, 'referenceWavs',
           'Choose between 1 and 32 reference WAV files.');
     }
-    await validateReferenceWavs(referenceWavs);
+    final durableReferences = await preservePendingReferenceWavs(referenceWavs);
+    await validateReferenceWavs(durableReferences);
     await recoverInterruptedVoiceProvisioningArtifacts();
     final existingProfiles = await listVoiceProfiles();
     if (existingProfiles.length >= maxVoiceProfiles) {
@@ -852,9 +983,9 @@ class IrodoriTtsService {
     var installed = false;
     try {
       if (await staging.exists()) await staging.delete();
-      for (var index = 0; index < referenceWavs.length; index++) {
+      for (var index = 0; index < durableReferences.length; index++) {
         final copy = File('${root.path}/voice_reference_${id}_${index + 1}.wav');
-        await referenceWavs[index].copy(copy.path);
+        await durableReferences[index].copy(copy.path);
         privateReferences.add(copy);
       }
       await unload();
@@ -872,6 +1003,14 @@ class IrodoriTtsService {
       installed = true;
       final profiles = [profile, ...await listVoiceProfiles()];
       await _writeVoiceManifest(profiles, profile.id);
+      final sourceDirectory = await _voiceSourceDirectory(profile.id);
+      for (var index = 0; index < durableReferences.length; index++) {
+        final sourceCopy = File('${sourceDirectory.path}/reference_${index + 1}.wav');
+        await durableReferences[index].copy(sourceCopy.path);
+      }
+      // Pending inputs are removed only after both model and retained source
+      // copies are durable. Any failure above leaves the pending set intact.
+      await clearPendingReferenceWavs();
       return destination;
     } catch (_) {
       if (installed && await destination.exists()) await destination.delete();
