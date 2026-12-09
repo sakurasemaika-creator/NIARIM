@@ -132,7 +132,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       }
       final combined = [
         ..._references,
-        ...files.where((file) => !_references.any((item) => item.path == file.path)),
+        ...files.where(
+          (file) => !_references.any((item) => item.path == file.path),
+        ),
       ];
       if (combined.length > _maxReferences) {
         throw FormatException(l10n.irodoriTooManyReferences(_maxReferences));
@@ -204,9 +206,15 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   }
 
   Future<void> _startRecording() async {
-    if (_busy || _recording || !_supported || _references.length >= _maxReferences) return;
+    if (_busy ||
+        _recording ||
+        !_supported ||
+        _references.length >= _maxReferences) {
+      return;
+    }
     final currentSeconds = (_referenceDuration.inMilliseconds / 1000).ceil();
-    final remainingSeconds = IrodoriTtsService.maxReferenceDurationSeconds - currentSeconds;
+    final remainingSeconds =
+        IrodoriTtsService.maxReferenceDurationSeconds - currentSeconds;
     if (remainingSeconds <= 0) {
       setState(() {
         _message = '参照音声の合計は120秒までです。既存の録音を削除してから追加してください。';
@@ -301,9 +309,12 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         _message = _localized(
           context,
           ja: '録音を追加しました。合計5秒以上、約30秒を目安にしてください。',
-          en: 'Recording added. Use at least 5 seconds; about 30 seconds is recommended.',
-          es: 'Grabación añadida. Usa al menos 5 segundos; se recomiendan unos 30.',
-          fr: 'Enregistrement ajouté. Prévoyez au moins 5 secondes ; environ 30 sont recommandées.',
+          en:
+              'Recording added. Use at least 5 seconds; about 30 seconds is recommended.',
+          es:
+              'Grabación añadida. Usa al menos 5 segundos; se recomiendan unos 30.',
+          fr:
+              'Enregistrement ajouté. Prévoyez au moins 5 secondes ; environ 30 sont recommandées.',
           ko: '녹음이 추가되었습니다. 최소 5초, 약 30초를 권장합니다.',
           zh: '已添加录音。至少需要5秒，建议约30秒。',
         );
@@ -333,7 +344,13 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   }
 
   Future<void> _createProfile() async {
-    if (_busy || _recording || !_supported || _references.isEmpty || !_speakerConsent) return;
+    if (_busy ||
+        _recording ||
+        !_supported ||
+        _references.isEmpty ||
+        !_speakerConsent) {
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
     setState(() {
       _busy = true;
@@ -486,11 +503,41 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_localized(context, ja: '端末内で音声を録音するか、対応する音声ファイルを読み込んで、自分の音声プロフィールを作成できます。', en: 'Create a voice profile on this device by recording with your microphone or importing a supported audio file.', es: 'Crea un perfil de voz en este dispositivo grabando con el micrófono o importando un archivo compatible.', fr: 'Créez un profil vocal sur cet appareil en enregistrant avec le microphone ou en important un fichier compatible.', ko: '이 기기에서 마이크로 녹음하거나 지원되는 오디오 파일을 가져와 음성 프로필을 만들 수 있습니다.', zh: '可在此设备上通过麦克风录音或导入受支持的音频文件来创建声音配置。')),
+                  Text(
+                    _localized(
+                      context,
+                      ja: '端末内で音声を録音するか、対応する音声ファイルを読み込んで、自分の音声プロフィールを作成できます。',
+                      en: 'Create a voice profile on this device by recording with your microphone or importing a supported audio file.',
+                      es: 'Crea un perfil de voz en este dispositivo grabando con el micrófono o importando un archivo compatible.',
+                      fr: 'Créez un profil vocal sur cet appareil en enregistrant avec le microphone ou en important un fichier compatible.',
+                      ko: '이 기기에서 마이크로 녹음하거나 지원되는 오디오 파일을 가져와 음성 프로필을 만들 수 있습니다.',
+                      zh: '可在此设备上通过麦克风录音或导入受支持的音频文件来创建声音配置。',
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  Text(_localized(context, ja: '読み込める形式はWAV（RIFF/WAVE）のみです。16/24/32-bit PCMまたは32-bit float、8〜192kHz、モノラル/ステレオに対応します。合計5〜120秒、最大32ファイルです。約30秒の、同じ話者による雑音やBGMの少ない音声をおすすめします。形式・ヘッダー・再生時間を検証し、不適合なファイルではモデルを作成しません。', en: 'Supported input is WAV (RIFF/WAVE) only: 16/24/32-bit PCM or 32-bit float, 8–192 kHz, mono or stereo. Total duration must be 5–120 seconds across up to 32 files. About 30 seconds of clean speech from one speaker is recommended. Format, headers and duration are checked before model creation.', es: 'Solo se admite WAV (RIFF/WAVE): PCM de 16/24/32 bits o float de 32 bits, 8–192 kHz, mono o estéreo. Duración total de 5 a 120 segundos y hasta 32 archivos. Se recomiendan unos 30 segundos de voz clara de una sola persona. Se comprueban el formato, los encabezados y la duración antes de crear el modelo.', fr: 'Seul le WAV (RIFF/WAVE) est accepté : PCM 16/24/32 bits ou float 32 bits, 8–192 kHz, mono ou stéréo. Durée totale de 5 à 120 secondes, jusqu’à 32 fichiers. Environ 30 secondes de voix claire d’une seule personne sont recommandées. Le format, les en-têtes et la durée sont vérifiés avant la création.', ko: 'WAV(RIFF/WAVE)만 지원합니다. 16/24/32비트 PCM 또는 32비트 float, 8~192kHz, 모노/스테레오를 지원하며 최대 32개 파일, 총 5~120초여야 합니다. 한 사람의 깨끗한 음성 약 30초를 권장합니다. 모델 생성 전에 형식, 헤더, 길이를 검사합니다.', zh: '仅支持WAV（RIFF/WAVE）：16/24/32位PCM或32位float、8–192kHz、单声道或立体声。最多32个文件，总时长须为5–120秒。建议使用同一说话者约30秒的清晰语音。创建模型前会检查格式、文件头和时长。')),
+                  Text(
+                    _localized(
+                      context,
+                      ja: '読み込める形式はWAV（RIFF/WAVE）のみです。16/24/32-bit PCMまたは32-bit float、8〜192kHz、モノラル/ステレオに対応します。合計5〜120秒、最大32ファイルです。約30秒の、同じ話者による雑音やBGMの少ない音声をおすすめします。形式・ヘッダー・再生時間を検証し、不適合なファイルではモデルを作成しません。',
+                      en: 'Supported input is WAV (RIFF/WAVE) only: 16/24/32-bit PCM or 32-bit float, 8–192 kHz, mono or stereo. Total duration must be 5–120 seconds across up to 32 files. About 30 seconds of clean speech from one speaker is recommended. Format, headers and duration are checked before model creation.',
+                      es: 'Solo se admite WAV (RIFF/WAVE): PCM de 16/24/32 bits o float de 32 bits, 8–192 kHz, mono o estéreo. Duración total de 5 a 120 segundos y hasta 32 archivos. Se recomiendan unos 30 segundos de voz clara de una sola persona. Se comprueban el formato, los encabezados y la duración antes de crear el modelo.',
+                      fr: 'Seul le WAV (RIFF/WAVE) est accepté : PCM 16/24/32 bits ou float 32 bits, 8–192 kHz, mono ou stéréo. Durée totale de 5 à 120 secondes, jusqu’à 32 fichiers. Environ 30 secondes de voix claire d’une seule personne sont recommandées. Le format, les en-têtes et la durée sont vérifiés avant la création.',
+                      ko: 'WAV(RIFF/WAVE)만 지원합니다. 16/24/32비트 PCM 또는 32비트 float, 8~192kHz, 모노/스테레오를 지원하며 최대 32개 파일, 총 5~120초여야 합니다. 한 사람의 깨끗한 음성 약 30초를 권장합니다. 모델 생성 전에 형식, 헤더, 길이를 검사합니다.',
+                      zh: '仅支持WAV（RIFF/WAVE）：16/24/32位PCM或32位float、8–192kHz、单声道或立体声。最多32个文件，总时长须为5–120秒。建议使用同一说话者约30秒的清晰语音。创建模型前会检查格式、文件头和时长。',
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  Text(_localized(context, ja: '録音・元音声・生成モデル・プロフィールは端末内だけに保存します。NIARIMのサーバーやDBには送信・保存しません。', en: 'Recordings, source audio, generated models and profiles stay on this device. Nothing is sent to or stored on NIARIM servers or databases.', es: 'Las grabaciones, el audio original, los modelos y perfiles permanecen en este dispositivo. No se envían ni guardan en los servidores o bases de datos de NIARIM.', fr: 'Les enregistrements, fichiers audio sources, modèles et profils restent sur cet appareil. Rien n’est envoyé ni stocké sur les serveurs ou bases de données de NIARIM.', ko: '녹음, 원본 오디오, 생성 모델 및 프로필은 이 기기에만 저장됩니다. NIARIM 서버나 DB로 전송하거나 저장하지 않습니다.', zh: '录音、源音频、生成模型和配置文件仅保存在本设备上，不会发送或存储到NIARIM服务器或数据库。')),
+                  Text(
+                    _localized(
+                      context,
+                      ja: '録音・元音声・生成モデル・プロフィールは端末内だけに保存します。NIARIMのサーバーやDBには送信・保存しません。',
+                      en: 'Recordings, source audio, generated models and profiles stay on this device. Nothing is sent to or stored on NIARIM servers or databases.',
+                      es: 'Las grabaciones, el audio original, los modelos y perfiles permanecen en este dispositivo. No se envían ni guardan en los servidores o bases de datos de NIARIM.',
+                      fr: 'Les enregistrements, fichiers audio sources, modèles et profils restent sur cet appareil. Rien n’est envoyé ni stocké sur les serveurs ou bases de données de NIARIM.',
+                      ko: '녹음, 원본 오디오, 생성 모델 및 프로필은 이 기기에만 저장됩니다. NIARIM 서버나 DB로 전송하거나 저장하지 않습니다.',
+                      zh: '录音、源音频、生成模型和配置文件仅保存在本设备上，不会发送或存储到NIARIM服务器或数据库。',
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -518,10 +565,28 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                     ? Icons.record_voice_over
                     : Icons.record_voice_over_outlined,
               ),
-              title: Text(_localized(context, ja: '音声プロフィール', en: 'Voice profiles', es: 'Perfiles de voz', fr: 'Profils vocaux', ko: '음성 프로필', zh: '声音配置')),
+              title: Text(
+                _localized(
+                  context,
+                  ja: '音声プロフィール',
+                  en: 'Voice profiles',
+                  es: 'Perfiles de voz',
+                  fr: 'Profils vocaux',
+                  ko: '음성 프로필',
+                  zh: '声音配置',
+                ),
+              ),
               subtitle: Text(
                 _profileReady
-                    ? _localized(context, ja: '端末内に保存済みです。読み上げ機能で使用できます。', en: 'Saved on this device and ready for narration.', es: 'Guardado en este dispositivo y listo para narrar.', fr: 'Enregistré sur cet appareil et prêt pour la narration.', ko: '이 기기에 저장되어 읽어주기에서 사용할 수 있습니다.', zh: '已保存在此设备，可用于朗读。')
+                    ? _localized(
+                        context,
+                        ja: '端末内に保存済みです。読み上げ機能で使用できます。',
+                        en: 'Saved on this device and ready for narration.',
+                        es: 'Guardado en este dispositivo y listo para narrar.',
+                        fr: 'Enregistré sur cet appareil et prêt pour la narration.',
+                        ko: '이 기기에 저장되어 읽어주기에서 사용할 수 있습니다.',
+                        zh: '已保存在此设备，可用于朗读。',
+                      )
                     : l10n.irodoriProfileNotReady,
               ),
             ),
@@ -549,32 +614,84 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             enabled: !_busy && !_recording,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: _localized(context, ja: '音声プロフィール名', en: 'Voice profile name', es: 'Nombre del perfil de voz', fr: 'Nom du profil vocal', ko: '음성 프로필 이름', zh: '声音配置名称'),
+              labelText: _localized(
+                context,
+                ja: '音声プロフィール名',
+                en: 'Voice profile name',
+                es: 'Nombre del perfil de voz',
+                fr: 'Nom du profil vocal',
+                ko: '음성 프로필 이름',
+                zh: '声音配置名称',
+              ),
             ),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const Key('irodoriRecordReferenceButton'),
-            onPressed: _busy || !_supported || (!_recording && _references.length >= _maxReferences)
+            onPressed: _busy ||
+                !_supported ||
+                (!_recording && _references.length >= _maxReferences)
                 ? null
                 : (_recording ? _stopRecording : _startRecording),
-            icon: Icon(_recording ? Icons.stop_circle_outlined : Icons.mic_none),
+            icon: Icon(
+              _recording ? Icons.stop_circle_outlined : Icons.mic_none,
+            ),
             label: Text(_recording
-                ? _localized(context, ja: '録音を停止', en: 'Stop recording', es: 'Detener grabación', fr: 'Arrêter l’enregistrement', ko: '녹음 중지', zh: '停止录音')
-                : _localized(context, ja: 'マイクで録音する', en: 'Record with microphone', es: 'Grabar con el micrófono', fr: 'Enregistrer au microphone', ko: '마이크로 녹음', zh: '使用麦克风录音')),
+                ? _localized(
+                    context,
+                    ja: '録音を停止',
+                    en: 'Stop recording',
+                    es: 'Detener grabación',
+                    fr: 'Arrêter l’enregistrement',
+                    ko: '녹음 중지',
+                    zh: '停止录音',
+                  )
+                : _localized(
+                    context,
+                    ja: 'マイクで録音する',
+                    en: 'Record with microphone',
+                    es: 'Grabar con el micrófono',
+                    fr: 'Enregistrer au microphone',
+                    ko: '마이크로 녹음',
+                    zh: '使用麦克风录音',
+                  )),
           ),
           if (_recording) ...[
             const SizedBox(height: 8),
-            Text(_localized(context, ja: '録音中: $_recordingElapsedSeconds / $_recordingLimitSeconds 秒', en: 'Recording: $_recordingElapsedSeconds / $_recordingLimitSeconds s', es: 'Grabando: $_recordingElapsedSeconds / $_recordingLimitSeconds s', fr: 'Enregistrement : $_recordingElapsedSeconds / $_recordingLimitSeconds s', ko: '녹음 중: $_recordingElapsedSeconds / $_recordingLimitSeconds초', zh: '录音中：$_recordingElapsedSeconds / $_recordingLimitSeconds秒')),
+            Text(
+              _localized(
+                context,
+                ja: '録音中: $_recordingElapsedSeconds / $_recordingLimitSeconds 秒',
+                en: 'Recording: $_recordingElapsedSeconds / $_recordingLimitSeconds s',
+                es: 'Grabando: $_recordingElapsedSeconds / $_recordingLimitSeconds s',
+                fr: 'Enregistrement : $_recordingElapsedSeconds / $_recordingLimitSeconds s',
+                ko: '녹음 중: $_recordingElapsedSeconds / $_recordingLimitSeconds초',
+                zh: '录音中：$_recordingElapsedSeconds / $_recordingLimitSeconds秒',
+              ),
+            ),
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: _recordingElapsedSeconds / _recordingLimitSeconds),
+            LinearProgressIndicator(
+              value: _recordingElapsedSeconds / _recordingLimitSeconds,
+            ),
           ],
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const Key('irodoriImportReferenceWavButton'),
-            onPressed: _busy || _recording || !_supported ? null : _pickReferences,
+            onPressed: _busy || _recording || !_supported
+                ? null
+                : _pickReferences,
             icon: const Icon(Icons.audio_file_outlined),
-            label: Text(_localized(context, ja: '音声ファイル（WAV）を読み込む', en: 'Import audio file (WAV)', es: 'Importar archivo de audio (WAV)', fr: 'Importer un fichier audio (WAV)', ko: '오디오 파일(WAV) 가져오기', zh: '导入音频文件（WAV）')),
+            label: Text(
+              _localized(
+                context,
+                ja: '音声ファイル（WAV）を読み込む',
+                en: 'Import audio file (WAV)',
+                es: 'Importar archivo de audio (WAV)',
+                fr: 'Importer un fichier audio (WAV)',
+                ko: '오디오 파일(WAV) 가져오기',
+                zh: '导入音频文件（WAV）',
+              ),
+            ),
           ),
           CheckboxListTile(
             key: const Key('irodoriSpeakerConsentCheckbox'),
@@ -586,9 +703,11 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             title: Text(_localized(
               context,
               ja: '自分の声、または話者本人から明示的な許可を得た音声です。',
-              en: 'This is my voice or I have the speaker’s explicit permission.',
+              en:
+                  'This is my voice or I have the speaker’s explicit permission.',
               es: 'Es mi voz o tengo el permiso explícito del hablante.',
-              fr: 'Il s’agit de ma voix ou j’ai l’autorisation explicite du locuteur.',
+              fr:
+                  'Il s’agit de ma voix ou j’ai l’autorisation explicite du locuteur.',
               ko: '본인의 목소리이거나 화자의 명시적인 허가를 받았습니다.',
               zh: '这是我自己的声音，或我已获得说话者的明确授权。',
             )),
@@ -628,8 +747,13 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           ],
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: _busy || _recording || !_supported || _references.isEmpty ||
-                    _referenceDuration < const Duration(seconds: IrodoriTtsService.minReferenceDurationSeconds) ||
+            onPressed: _busy ||
+                _recording ||
+                !_supported ||
+                _references.isEmpty ||
+                    _referenceDuration < const Duration(
+                      seconds: IrodoriTtsService.minReferenceDurationSeconds,
+                    ) ||
                     _nameController.text.trim().isEmpty || !_speakerConsent
                 ? null
                 : _createProfile,
@@ -640,7 +764,17 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                   )
                 : const Icon(Icons.build_circle_outlined),
             label: Text(
-              _busy ? l10n.irodoriCreatingButton : _localized(context, ja: '音声モデルを作成', en: 'Create voice profile', es: 'Crear perfil de voz', fr: 'Créer le profil vocal', ko: '음성 프로필 만들기', zh: '创建声音配置'),
+              _busy
+                  ? l10n.irodoriCreatingButton
+                  : _localized(
+                      context,
+                      ja: '音声モデルを作成',
+                      en: 'Create voice profile',
+                      es: 'Crear perfil de voz',
+                      fr: 'Créer le profil vocal',
+                      ko: '음성 프로필 만들기',
+                      zh: '创建声音配置',
+                    ),
             ),
           ),
           if (_busy && _totalBytes > 0) ...[
