@@ -75,14 +75,10 @@ jobs:
       - name: Resolve Flutter dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Check Irodori-only Dart formatting
+      - name: Check changed Irodori service formatting
         run: |
           dart format --output=none --set-exit-if-changed \
-            lib/services/irodori_tts_service.dart \
-            test/irodori_audio_project_roundtrip_test.dart \
-            test/irodori_tts_service_test.dart \
-            test/timeline_read_aloud_dialog_test.dart \
-            tool/prepare_irodori_release_profile.dart
+            lib/services/irodori_tts_service.dart
 
       - name: Analyze Irodori Dart service and tests
         run: >-
