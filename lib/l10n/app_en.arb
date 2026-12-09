@@ -4624,15 +4624,15 @@
   "irodoriProfileExportBody": "This file contains a fixed voice profile that reproduces the owner’s own voice. Anyone who receives it can generate speech in the same voice by combining it with the matching Irodori-TTS model.\n\nIf you include it in a public APK/AAB, it can be extracted from the distributed package, which means it will have been distributed to every user. Include it in a public build only when the owner has explicitly allowed public distribution. For personal use only, cancel and do not include it in a public build.\n\nFollow the model’s usage guidelines, and do not use it to impersonate a voice without the person’s explicit consent, or to create misleading deepfakes or false information.",
   "irodoriProfileExportConfirm": "I understand, continue",
   "irodoriDevOnlyNotice": "This screen is only available in developer builds.",
-  "irodoriSetupTitle": "Irodori voice setup (developer)",
+  "irodoriSetupTitle": "Irodori voice profiles",
   "irodoriIntroOwnerOnly": "Create the fixed voice NIARIM uses from the owner’s own recordings. This is not a voice registration feature for general users.",
   "irodoriIntroWavSpec": "Choose WAV files from the same speaker, with little noise, background music, silence, or clipping. Standard RIFF/WAVE files are supported: 16/24/32-bit PCM or 32-bit float, at any sample rate. Start with several short recordings adding up to about 30 seconds. Up to 120 seconds in total, and up to 32 files. Format, headers, and playback length are checked before the model downloads, and invalid WAV files are rejected. No transcription data is needed.",
   "irodoriIntroPrivacy": "Your original WAV files are not changed. They are copied temporarily to a private area inside the app and deleted after processing. The voice model and profile are stored on the device and are not sent to GitHub.",
   "irodoriDeviceStatusTitle": "Device support",
   "irodoriDeviceSupported": "Meets the ARM64 and memory requirements.",
   "irodoriDeviceUnsupported": "This device cannot create Irodori profiles.",
-  "irodoriProfileTitle": "Fixed voice profile",
-  "irodoriProfileReady": "Created. It can be used for timeline narration.",
+  "irodoriProfileTitle": "Voice profiles",
+  "irodoriProfileReady": "Created and saved on this device. Ready for narration.",
   "irodoriProfileNotReady": "Not created yet",
   "irodoriExportButton": "Export the fixed voice profile (for release)",
   "irodoriPickReferencesButton": "Choose reference WAV files",
@@ -4661,7 +4661,7 @@
       }
     }
   },
-  "irodoriCreateButton": "Create the fixed voice profile",
+  "irodoriCreateButton": "Create a voice profile",
   "irodoriCreatingButton": "Creating profile…",
   "irodoriDownloadProgress": "Downloading voice model: {percent}%",
   "@irodoriDownloadProgress": {
