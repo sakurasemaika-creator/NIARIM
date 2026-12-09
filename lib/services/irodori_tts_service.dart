@@ -824,7 +824,8 @@ class IrodoriTtsService {
     }
     await validateReferenceWavs(referenceWavs);
     await recoverInterruptedVoiceProvisioningArtifacts();
-    if ((await listVoiceProfiles()).length >= maxVoiceProfiles) {
+    final existingProfiles = await listVoiceProfiles();
+    if (existingProfiles.length >= maxVoiceProfiles) {
       throw StateError('You can keep up to $maxVoiceProfiles voice profiles on this device.');
     }
 
@@ -836,7 +837,7 @@ class IrodoriTtsService {
     final root = await _directory();
     var uniqueId = DateTime.now().microsecondsSinceEpoch;
     var id = uniqueId.toRadixString(36);
-    while (profiles.any((item) => item.id == id)) {
+    while (existingProfiles.any((item) => item.id == id)) {
       id = (++uniqueId).toRadixString(36);
     }
     final profile = IrodoriVoiceProfile(
