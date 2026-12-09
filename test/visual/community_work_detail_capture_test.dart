@@ -114,10 +114,10 @@ void main() {
           // （2026-12-09）。
           expect(leftColumn, findsOneWidget, reason: item.name);
           final leftRect = tester.getRect(leftColumn);
-          expect(leftRect.width, inInclusiveRange(200, 300), reason: item.name);
+          expect(leftRect.width, inInclusiveRange(190, 230), reason: item.name);
           expect(
             secondaryRect.width,
-            inInclusiveRange(300, 400),
+            inInclusiveRange(320, 390),
             reason: item.name,
           );
           // 左カラムのボタンはブックマーク→リポスト→YouTubeでみるの
@@ -188,6 +188,9 @@ void main() {
             greaterThan(secondaryRect.width),
             reason: item.name,
           );
+          // 1280px幅では中央（動画欄）が620px以上あり、画面幅の
+          // 半分近くを動画が占める（2026-12-09に拡大）。
+          expect(primaryRect.width, greaterThan(620), reason: item.name);
           expect(leftRect.right, lessThan(primaryRect.left), reason: item.name);
           expect(
             primaryRect.right,

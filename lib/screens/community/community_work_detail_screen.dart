@@ -699,14 +699,16 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// して動画を大きく見たいので、この画面だけ広く使う（設定系など
   /// 他の画面のdesktopCenteredは変えない）。1024px以上は3カラム
   /// （左に作者・ボタン類・設定・通報等、中央にタイトル・動画・
-  /// タグ・概要欄、右に広めのコメント）になり、本文は1280px、
-  /// 1440px以上では1600pxまで広げる。左右の余白を空間として
+  /// タグ・概要欄、右に広めのコメント）になり、本文は1400px、
+  /// 1440px以上では1760pxまで広げる。動画再生窓をYouTubeや
+  /// ニコニコ並みに大きくするため、左右カラムは少し細く取る
+  /// （2026-12-09）。左右の余白を空間として
   /// 使い切り、動画の下の情報まで見通せるようにする（2026-12-09）。
   /// 配置は動画配信サービスの良いところ取りで、タイトル・投稿日時を
   /// プレーヤーの上に、タグ・概要欄を動画の下に置き、右カラムは
   /// コメントにする。
   double _detailMaxWidth(double screenWidth) =>
-      screenWidth >= 1440 ? 1600.0 : (screenWidth >= 1024 ? 1280.0 : 720.0);
+      screenWidth >= 1440 ? 1760.0 : (screenWidth >= 1024 ? 1400.0 : 720.0);
 
   /// 3カラムにするかどうか（埋め込み表示は単一カラムのまま）。
   bool get _threeColumn =>
@@ -714,10 +716,11 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
 
   /// 左カラム（作者・ボタン類・設定・通報等）の幅。
   double get _leftColumnWidth =>
-      MediaQuery.sizeOf(context).width >= 1440 ? 280 : 240;
+      MediaQuery.sizeOf(context).width >= 1440 ? 220 : 200;
 
-  /// 右カラム（コメント）の幅。動画再生窓を少し大きくするため、
-  /// コメント欄はほんの少しだけ細くする（2026-12-09）。
+  /// 右カラム（コメント）の幅。コメント欄は細くせず、動画再生窓は
+  /// 本文最大幅の拡大と左カラムを細くすることで大きくする
+  /// （2026-12-09）。
   double get _rightColumnWidth =>
       MediaQuery.sizeOf(context).width >= 1440 ? 380 : 330;
 
@@ -740,14 +743,14 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
 
   /// 再生欄の初期の高さ。狭い画面では今までどおり220px。大きな画面
   /// （1024px以上・3カラム）では、縦長作品でも表示範囲を16:9にし、
-  /// 中央カラム幅×9/16を基本にする（画面の高さの60%まで）。タグを
+  /// 中央カラム幅×9/16を基本にする（画面の高さの65%まで）。タグを
   /// 動画の下へ移して空いた分をこの高さに使う。埋め込み表示は
   /// 従来どおり動画が欄の幅いっぱいに収まる高さ（画面高55%まで）。
   double _defaultPreviewHeightFor(CommunityWork work) {
     final screen = MediaQuery.sizeOf(context);
     if (screen.width < 1024) return _defaultPreviewHeight;
     if (_threeColumn) {
-      return math.min(_contentWidth() * 9 / 16, screen.height * 0.60);
+      return math.min(_contentWidth() * 9 / 16, screen.height * 0.65);
     }
     final fillsWidth = _contentWidth() / CommunityPreviewService.aspectOf(work);
     return math.min(fillsWidth, screen.height * 0.55);
@@ -775,7 +778,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     if (!_threeColumn) return base;
     return math.max(
       base,
-      math.min(_contentWidth() * 9 / 16, screen.height * 0.60),
+      math.min(_contentWidth() * 9 / 16, screen.height * 0.65),
     );
   }
 
