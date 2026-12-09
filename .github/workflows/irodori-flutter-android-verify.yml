@@ -12,11 +12,14 @@ on:
     paths:
       - "lib/services/irodori_tts_service.dart"
       - "lib/screens/settings/irodori_voice_setup_screen.dart"
+      - "lib/widgets/irodori_voice_tutorial_dialog.dart"
+      - "test/irodori_voice_tutorial_dialog_test.dart"
       - "assets/licenses/IRODORI_TTS_LICENSES.txt"
       - "test/irodori_tts_service_test.dart"
       - "test/timeline_read_aloud_dialog_test.dart"
       - "test/irodori_audio_project_roundtrip_test.dart"
       - "test/irodori_voice_setup_screen_test.dart"
+      - "test/irodori_voice_tutorial_dialog_test.dart"
       - "android/app/src/main/cpp/**"
       - "android/app/src/main/kotlin/com/niarim/niarim/IrodoriTtsNative.kt"
       - "android/app/src/main/kotlin/com/niarim/niarim/IrodoriCppNative.kt"
@@ -29,6 +32,7 @@ on:
       - "lib/services/irodori_tts_service.dart"
       - "lib/screens/settings/irodori_voice_setup_screen.dart"
       - "lib/screens/settings/settings_screen.dart"
+      - "lib/widgets/irodori_voice_tutorial_dialog.dart"
       - "lib/screens/timeline/timeline_screen.dart"
       - "lib/l10n/**"
       - "assets/licenses/IRODORI_TTS_LICENSES.txt"
@@ -78,7 +82,10 @@ jobs:
       - name: Check changed Irodori service formatting
         run: |
           dart format --output=none --set-exit-if-changed \
-            lib/services/irodori_tts_service.dart
+            lib/services/irodori_tts_service.dart \
+            lib/screens/settings/irodori_voice_setup_screen.dart \
+            lib/widgets/irodori_voice_tutorial_dialog.dart \
+            test/irodori_voice_tutorial_dialog_test.dart
 
       - name: Analyze Irodori Dart service and tests
         run: >-
@@ -93,6 +100,8 @@ jobs:
           test/timeline_read_aloud_dialog_test.dart
           test/irodori_audio_project_roundtrip_test.dart
           test/irodori_voice_setup_screen_test.dart
+          test/irodori_voice_tutorial_dialog_test.dart
+          lib/widgets/irodori_voice_tutorial_dialog.dart
           --no-fatal-infos
 
       - name: Run Irodori manifest tests
@@ -106,6 +115,9 @@ jobs:
 
       - name: Run fixed voice export consent warning tests
         run: flutter test --no-pub test/irodori_voice_setup_screen_test.dart
+
+      - name: Run swipeable voice recording tutorial tests
+        run: flutter test --no-pub test/irodori_voice_tutorial_dialog_test.dart
 
       - name: Build Android debug APK with CMake/JNI
         run: flutter build apk --debug --no-pub
