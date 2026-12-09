@@ -249,3 +249,26 @@ Interpretation for the Play Console: do not state that Advertising ID is disable
 The signed AAB 1.0.0 (7) was built from app-source commit 686c30347645a11df6dac21cc145deb8afac30a5. Subsequent commits changed production app code in the community detail / PC portrait viewer, work description and comments widgets, and sign-in banner state; see docs/google-play-submission-readiness.md under “Release AAB freshness correction — 2026-12-09”. Therefore build 7 is a verified historical candidate and must not be submitted as the current app-source build. These later changes did not modify pubspec.yaml, pubspec.lock, Android permissions or the release build configuration. The 2026-12-09 compliance inventory run 48232770922 is resolving the release dependency graph and merged manifest on the newer source checkpoint; its completed artifact, followed by the queued post-workflow-fix run, is the source-of-truth for final SDK versions. A new signed AAB must be built from the final tested dev_branch HEAD after the eight-shard Flutter suite passes.
 
 This latest CI confirmation does not complete the Play Console Data safety form, prove runtime network behavior, or replace signed-device tests. The form must be completed and saved in Play Console using the current provider disclosures and actual app/backend flows.
+
+## Latest source-head SDK inventory and merged-manifest recheck (2026-12-09)
+
+GitHub Actions [run 48232770922](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48232770922) completed successfully on source checkpoint `391f9ae0bb9d789fa186482e3b9626953855aea7`. Both the static Play preflight and the Android release SDK inventory / merged-manifest guard passed. Artifacts: `google-play-compliance-48232770922` (ID `16251360252`) and `niarim-release-sdk-inventory-48232770922` (ID `16250638866`).
+
+The resolved Android release runtime graph confirms:
+
+| Android runtime component | Resolved version |
+|---|---:|
+| Google Mobile Ads | `com.google.android.gms:play-services-ads 24.9.0` |
+| Ads Identifier | `play-services-ads-identifier 18.0.0` |
+| App Set | `play-services-appset 16.0.1` |
+| Firebase Cloud Messaging | `firebase-messaging 25.1.3` |
+| Firebase Installations | `firebase-installations 19.1.2` |
+| Google Play Billing | `com.android.billingclient:billing 8.0.0` |
+| Google Sign-In | `play-services-auth 21.6.0` |
+| Google measurement | `play-services-measurement-sdk-api / base 20.1.2` |
+
+The refreshed release merged manifest reports package `com.niarim.niarim`, minSdk 24 and targetSdk 36; `AD_ID` and Android AdServices ID / attribution / topics permissions are present; coarse/fine location permissions are absent; `allowBackup=false`, `usesCleartextTraffic=false`, FCM auto-init=false and Firebase Analytics collection=false. The exported-component / privacy guard passed.
+
+**Manifest-version caveat:** this inventory workflow invokes Gradle's manifest task without the Flutter build invocation that injects the pubspec version, so this unsigned intermediate manifest displays Gradle defaults (`versionCode=1`, `versionName=1.0`). It is used here only to inspect dependency resolution, privacy declarations and exported components. It is not a release artifact and must not be used to infer the version of the signed AAB. The signed AAB build 7 manifest was separately verified as `1.0.0 (7)` in run 48185380129.
+
+The later app-source UI changes do not modify `pubspec.yaml`, `pubspec.lock`, Android permissions or Gradle release configuration, so this dependency inventory remains the appropriate SDK baseline for the current app source. A post-concurrency-fix compliance run is queued on the newer documentation/workflow checkpoint and will re-resolve the same inputs. This inventory does not complete the Play Console Data safety / Advertising ID form or any of the seven manual attestations.
