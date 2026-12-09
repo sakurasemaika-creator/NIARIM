@@ -214,6 +214,9 @@ void main() {
       find.byKey(const Key('communityShortsTitle')),
     );
     expect(titleRect.left, greaterThan(playerRect.right));
+    // 右側の欄は共通の上余白24pxを持ち、タイトルが画面上端に
+    // 寄りすぎない（所有者の指定、2026-12-09）。
+    expect(titleRect.top, 24);
     // タイトル文字自体の幅は題名の長さで決まるので、情報欄全体
     // （タイトルを含むスクロール欄）の幅で右側の広さを見る。
     final captionRect = tester.getRect(
@@ -235,6 +238,8 @@ void main() {
     );
     expect(panelRect.left, greaterThanOrEqualTo(playerRect.right));
     expect(panelRect.width, greaterThan(700));
+    // 概要欄も右側共通の上余白24pxから始まる。
+    expect(panelRect.top, 24);
     expect(tester.takeException(), isNull);
   });
 }

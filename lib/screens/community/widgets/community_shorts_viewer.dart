@@ -782,6 +782,9 @@ class _ShortsPageState extends State<_ShortsPage> {
             // 指定、2026-12-09）。列は画面の左端に置き、左矢印の下に
             // 入らないよう列の上56pxを空ける。動画の右は全部タイトル
             // 以下（開いた欄も）に使い、情報を表示できる幅を広げる。
+            // 右側の欄はタイトル・概要欄・コメントで共通なので、上余白は
+            // 共通の入れ物で持つ。タイトルが画面上端に寄りすぎないよう
+            // 24px空ける（所有者の指定、2026-12-09）。
             final videoWidth = math.max(
               0.0,
               math.min(
@@ -808,7 +811,10 @@ class _ShortsPageState extends State<_ShortsPage> {
                     Expanded(
                       child: SizedBox(
                         height: box.maxHeight,
-                        child: open == null ? caption : _panel(open),
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 24),
+                          child: open == null ? caption : _panel(open),
+                        ),
                       ),
                     ),
                   ],
