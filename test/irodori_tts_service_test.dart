@@ -329,7 +329,6 @@ void main() {
     test('exports and imports a voice profile without replacing local profiles', () async {
       final sourceRoot = await Directory.systemTemp.createTemp('niavoice_source_');
       final destinationRoot = await Directory.systemTemp.createTemp('niavoice_target_');
-      final previous = Directory.systemTemp;
       var storagePath = sourceRoot.path;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
