@@ -12423,14 +12423,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyPolicyOnlineLink => '打开在线隐私政策';
 
   @override
-  String get irodoriProfileExportTitle => '确认语音配置文件的公开范围';
+  String get irodoriProfileExportTitle => "分享声音配置";
 
   @override
-  String get irodoriProfileExportBody =>
-      '此文件包含用于再现所有者本人声音的固定语音配置文件。收到文件的人可以将其与相应的 Irodori-TTS 模型结合，用相同的声音生成语音。\n\n如果将其加入公开版 APK/AAB，就可以从应用分发包中提取，相当于已向所有用户分发。仅在本人明确允许公开分发的情况下，才可将其加入公开版。仅供个人使用时，请取消，不要加入公开版。\n\n请遵循模型的使用指南，不要在未经本人明确同意的情况下冒充他人声音，也不要用于生成误导性深度伪造内容或虚假信息。';
+  String get irodoriProfileExportBody => "共享文件包含声音模型。仅分享自己的声音，或已获得说话者明确授权的声音。接收者可将其与兼容的 Irodori-TTS 模型结合，生成相同声音的语音。分享后，NIARIM 无法删除或收回接收者保存的副本。请勿在未经同意的情况下用于冒充他人或误导他人。";
 
   @override
-  String get irodoriProfileExportConfirm => '我已了解，继续';
+  String get irodoriProfileExportConfirm => "我已了解，继续分享";
 
   @override
   String get irodoriDevOnlyNotice => '此屏幕仅在开发者版本中可用。';
@@ -12525,11 +12524,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriDownloadingModel => '正在下载语音模型。';
 
   @override
-  String get irodoriGeneratingProfile => '正在生成固定语音配置文件。正在设备内处理。';
+  String get irodoriGeneratingProfile => "正在此设备上本地生成声音配置。";
 
   @override
   String irodoriProfileCreated(String size) {
-    return '已在设备内创建固定语音配置文件（$size MB）。';
+    return "已在此设备上创建声音配置（\$size MB）。";
   }
 
   @override
@@ -12545,7 +12544,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return '已导出语音配置文件（$size MB）。在组装发布版时使用。';
+    return "声音配置已导出（\$size MB）。文件在此设备上创建，不会发送到 NIARIM 服务器。";
   }
 
   @override
