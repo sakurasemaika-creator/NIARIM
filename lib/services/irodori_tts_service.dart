@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -986,6 +987,129 @@ class IrodoriTtsService {
       throw StateError('The exported voice profile size does not match the source.');
     }
     return bytes;
+  }
+
+  /// Export a selected local voice as a portable .niavoice ZIP package.
+  /// The package is created locally and is never uploaded to NIARIM servers.
+  Future<File> exportVoiceProfileBundle(String id) async {
+    final profiles = await listVoiceProfiles();
+    final profile = profiles.where((item) => item.id == id).firstOrNull;
+    if (profile == null) throw ArgumentError.value(id, 'id');
+    final voice = await _voiceFileFor(profile);
+    if (!await _isValidVoiceProfile(voice)) {
+      throw StateError('The selected voice profile is not a valid GGUF file.');
+    }
+    const maxVoiceBytes = 512 * 1024 * 1024;
+    final voiceBytes = await voice.length();
+    if (voiceBytes > maxVoiceBytes) {
+      throw StateError('The voice profile is too large to package.');
+    }
+    final root = await Directory.systemTemp.createTemp('niavoice_export_');
+    try {
+      final metadata = File('${root.path}/manifest.json');
+      await metadata.writeAsString(jsonEncode({
+        'format': 'niavoice',
+        'version': 1,
+        'name': profile.name,
+        'createdAt': profile.createdAt.toUtc().toIso8601String(),
+        'voiceFile': 'voice.gguf',
+        'voiceBytes': voiceBytes,
+        'sha256': (await sha256.bind(voice.openRead()).first).toString(),
+      }), flush: true);
+      final output = File('${root.path}/${_safeVoiceExportName(profile.name)}.niavoice');
+      final encoder = ZipFileEncoder();
+      encoder.create(output.path, level: 0);
+      encoder.addFile(metadata, filename: 'manifest.json', level: 0);
+      encoder.addFile(voice, filename: 'voice.gguf', level: 0);
+      encoder.close();
+      return output;
+    } catch (_) {
+      await root.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  static String _safeVoiceExportName(String name) {
+    final cleaned = name.trim().replaceAll(RegExp(r'[^A-Za-z0-9ぁ-んァ-ヶ一-龠_-]+'), '_');
+    return cleaned.isEmpty ? 'voice' : cleaned.substring(0, cleaned.length.clamp(0, 40));
+  }
+
+  /// Import a .niavoice package into private app storage without replacing
+  /// existing profiles. Archive paths are never extracted to the filesystem.
+  Future<IrodoriVoiceProfile> importVoiceProfileBundle(File bundle) async {
+    const maxBundleBytes = 520 * 1024 * 1024;
+    const maxVoiceBytes = 512 * 1024 * 1024;
+    if (!await bundle.exists() || await bundle.length() <= 0 ||
+        await bundle.length() > maxBundleBytes ||
+        !bundle.path.toLowerCase().endsWith('.niavoice')) {
+      throw const FormatException('Select a valid .niavoice file within the size limit.');
+    }
+    final archive = ZipDecoder().decodeBytes(await bundle.readAsBytes(), verify: true);
+    if (archive.files.length != 2) {
+      throw const FormatException('The .niavoice package has an unexpected file list.');
+    }
+    final manifestEntries = archive.files.where((entry) => entry.name == 'manifest.json').toList();
+    final voiceEntries = archive.files.where((entry) => entry.name == 'voice.gguf').toList();
+    if (manifestEntries.length != 1 || voiceEntries.length != 1 ||
+        !manifestEntries.single.isFile || !voiceEntries.single.isFile ||
+        voiceEntries.single.size <= 4 || voiceEntries.single.size > maxVoiceBytes) {
+      throw const FormatException('The .niavoice package is invalid.');
+    }
+    final manifestContent = manifestEntries.single.content;
+    if (manifestContent is! List<int> || manifestContent.length > 16 * 1024) {
+      throw const FormatException('The .niavoice metadata is invalid.');
+    }
+    final decoded = jsonDecode(utf8.decode(manifestContent));
+    if (decoded is! Map || decoded['format'] != 'niavoice' ||
+        decoded['version'] != 1 || decoded['voiceFile'] != 'voice.gguf' ||
+        decoded['voiceBytes'] is! int || decoded['sha256'] is! String ||
+        decoded['name'] is! String || decoded['createdAt'] is! String) {
+      throw const FormatException('The .niavoice metadata is unsupported.');
+    }
+    final name = (decoded['name'] as String).trim();
+    final createdAt = DateTime.tryParse(decoded['createdAt'] as String);
+    if (name.isEmpty || name.length > 40 || createdAt == null ||
+        decoded['voiceBytes'] != voiceEntries.single.size) {
+      throw const FormatException('The .niavoice metadata does not match its voice file.');
+    }
+    final profiles = await listVoiceProfiles();
+    if (profiles.length >= maxVoiceProfiles) {
+      throw StateError('You can keep up to $maxVoiceProfiles voice profiles on this device.');
+    }
+    final content = voiceEntries.single.content;
+    if (content is! List<int> || content.length != voiceEntries.single.size ||
+        content.length < 4 || ascii.decode(content.take(4).toList()) != 'GGUF') {
+      throw const FormatException('The voice file is not a valid GGUF profile.');
+    }
+    final digest = sha256.convert(content).toString();
+    if (digest != decoded['sha256']) {
+      throw const FormatException('The voice profile checksum does not match.');
+    }
+    final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final profile = IrodoriVoiceProfile(
+      id: id,
+      name: name,
+      fileName: 'voice_$id.voice.gguf',
+      createdAt: createdAt.toLocal(),
+    );
+    final destination = await _voiceFileFor(profile);
+    final staging = File('${destination.path}.new');
+    try {
+      await staging.writeAsBytes(content, flush: true);
+      if (!await _isValidVoiceProfile(staging)) {
+        throw const FormatException('The imported voice profile is invalid.');
+      }
+      await staging.rename(destination.path);
+      await _writeVoiceManifest([profile, ...profiles], profile.id);
+      return profile;
+    } catch (_) {
+      if (await staging.exists()) await staging.delete();
+      if (await destination.exists() &&
+          !(await listVoiceProfiles()).any((item) => item.id == profile.id)) {
+        await destination.delete();
+      }
+      rethrow;
+    }
   }
 
   Future<void> unload() async {
