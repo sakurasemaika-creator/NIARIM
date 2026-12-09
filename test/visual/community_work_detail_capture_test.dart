@@ -93,6 +93,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        final leftColumn = find.byKey(
+          const Key('communityWorkDetailLeftColumn'),
+        );
         final primaryColumn = find.byKey(
           const Key('communityWorkDetailPrimaryColumn'),
         );
@@ -104,21 +107,38 @@ void main() {
         final primaryRect = tester.getRect(primaryColumn);
         final secondaryRect = tester.getRect(secondaryColumn);
         if (item.size.width >= 1024) {
-          // PC: 左の動画・タイトル欄が主役（3:1）。右側には設定・タグ・
-          // コメント欄を分離して置き、本文幅を画面に合わせて使う。
-          expect(primaryRect.width, greaterThan(800), reason: item.name);
+          // PC: 3カラム。左に作者・ボタン類・設定・通報等、中央に
+          // タイトル・動画・タグ・概要欄、右にコメント欄を置く。
+          // 中央の動画欄が最も広く、左は細く、右のコメントは
+          // 動画を大きくするため少し細めに取る（2026-12-09）。
+          expect(leftColumn, findsOneWidget, reason: item.name);
+          final leftRect = tester.getRect(leftColumn);
+          expect(leftRect.width, inInclusiveRange(200, 300), reason: item.name);
           expect(
-            primaryRect.width,
-            greaterThan(secondaryRect.width * 2.5),
+            secondaryRect.width,
+            inInclusiveRange(300, 400),
             reason: item.name,
           );
+          expect(
+            primaryRect.width,
+            greaterThan(leftRect.width),
+            reason: item.name,
+          );
+          expect(
+            primaryRect.width,
+            greaterThan(secondaryRect.width),
+            reason: item.name,
+          );
+          expect(leftRect.right, lessThan(primaryRect.left), reason: item.name);
           expect(
             primaryRect.right,
             lessThan(secondaryRect.left),
             reason: item.name,
           );
         } else {
-          // スマホ: 今までどおり動画・作者・情報欄が縦に続く。
+          // スマホ: 左カラムはなく、今までどおり動画・作者・情報欄が
+          // 縦に続く。
+          expect(leftColumn, findsNothing, reason: item.name);
           expect(
             secondaryRect.top,
             greaterThanOrEqualTo(primaryRect.bottom),
