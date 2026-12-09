@@ -1,8 +1,8 @@
 # NIARIM Android / Google Play scan finding triage
 
-Reviewed: 2026-12-08  
-Latest inspected report: GitHub Actions run 48008140682 (2026-12-08, push-triggered)  
-Inspected commit: c2965d05391aaf38a64b150302d753be1d502000  
+Reviewed: 2026-12-09  
+Latest inspected report: GitHub Actions run 48199430249 (2026-12-09, push-triggered)  
+Inspected commit: 7f653aea9a6b564eeaa58c8143d9ecd9f2918e8b  
 Rule pack: app-store-compliance v2.5.7 and playcheck v0.1.0
 
 This is a source-level review of the exact findings in the uploaded CI artifact. It does not attest to Play Console declarations, production network traffic, or release-device behavior.
@@ -14,6 +14,7 @@ This is a source-level review of the exact findings in the uploaded CI artifact.
 | BOTH-PLACEHOLDER | assets/font_catalog/font_catalog.json:95 | False positive | The match is a real Google Fonts family entry in the downloaded font catalogue, not sample copy or placeholder text. The catalogue records a official Google Fonts or Noto CJK source URL, family name, filename, licence and byte size. A new repository check validates the catalogue schema and unique IDs. |
 | BOTH-SUBSCRIPTION-HARD-CANCEL | lib/widgets/secondary_click_menu.dart:111 | False positive | The matched button.onCanceled?.call() is Flutter's callback when a popup menu is dismissed. It is unrelated to subscription cancellation. PremiumScreen exposes premiumCancelSubscriptionButton, calls premium.cancelPlaySubscription(), and links to Google Play subscription management. A new repository check guards these paths. |
 | GOOGLE-DATASAFETY-MISMATCH | lib/services/admob_provider.dart:15 | OPEN — Play Console action | AdMob is intentionally integrated. Source code cannot inspect the submitted Data safety form. Reconcile the live form against google-play-data-safety-inventory.md, the exact release AAB SDK versions, and actual backend/runtime data flows. |
+| ANDROID-ADVERTISING-ID | .app-review-readiness.json:20 | OPEN — Play Console declaration action; related to the Data safety item above | The latest merged release manifest intentionally includes `com.google.android.gms.permission.AD_ID` and Android AdServices ID / attribution / topics permissions through the Mobile Ads SDK. Do not claim Advertising ID is disabled. Confirm the Play Console Advertising ID declaration and the corresponding Device or other IDs / advertising-purpose entries against the actual SDK configuration. The manifest permission's presence is not proof that every permitted collection is occurring. |
 | BOTH-SECURE-STORAGE | lib/l10n/app_localizations_en.dart:7009 | False positive (scanner match); persistence itself is intentional and protected | The scanner matched generated English privacy-policy copy, not a credential write. Since 2026-12-08 the auth service intentionally persists a NIARIM login session — last account ID, email, display name and the backend-issued session token — in platform secure storage (`flutter_secure_storage`, Keystore-backed on Android), never in SharedPreferences; the Google ID token itself is not persisted, and the server stores only the session token's SHA-256 hash. Explicit logout clears the device copy and revokes the server record. The repository guard check was rewritten the same day to verify this boundary (secure storage present, SharedPreferences absent from the auth service) instead of the former no-persistence premise. |
 | BOTH-UNSAFE-DEEPLINK | android/app/src/main/AndroidManifest.xml:38 | False positive for web App Links | The exported activity is the launcher and accepts user-selected .niashare files through Android content:// URIs. It declares no BROWSABLE custom web URI scheme. Notification routes are separately allowlisted in-app routes. A new manifest check ensures no custom browsable scheme is introduced accidentally. |
 | ANDROID-RUNTIME-PERMISSIONS | android/app/src/main/kotlin/com/niarim/niarim/CommunityNotices.kt:166 | False positive for the flagged native display path | CommunityNotices checks areNotificationsEnabled(), POST_NOTIFICATIONS, and PERMISSION_GRANTED before posting. The activity has a runtime permission request path for a pending notification. Flutter's FCM flow also asks only after sign-in and does not register a token after denial. A new source check guards the native permission flow. |
@@ -28,9 +29,9 @@ This is a source-level review of the exact findings in the uploaded CI artifact.
 
 ## Scanner artifact interpretation
 
-- app-store-compliance: 0 Critical, 6 High, 3 Medium. Five High findings are source-level false positives; `GOOGLE-DATASAFETY-MISMATCH` remains a genuine Play Console confirmation.
+- Latest app-store-compliance run 48199430249 (2026-12-09, commit `7f653aea`): 0 Critical, 7 High, 3 Medium. Five High findings are source-level false positives; `GOOGLE-DATASAFETY-MISMATCH` and `ANDROID-ADVERTISING-ID` are related Play Console declaration tasks, not proof of a new source-code defect.
 - playcheck: 0 Critical, 0 Warning, 1 Info (MC001 Exported Activity: MainActivity). The launcher must be exported; the activity also accepts user-selected `.niashare` files. The scanner JSON reports 2/3 checks passed and 1 failed because it counts the INFO finding as a failed checker. This is not a Critical/Warning policy finding.
-- NIARIM-specific release basics: 27/27 passed in run 48008140682 (2026-12-08, commit `c2965d05`). The guard verifies that the NIARIM session token is kept only in platform-protected storage, is not written to SharedPreferences, and that the Google ID token is not persisted. The manual review record was read as 0 of 7 attestations completed, correctly leaving the release unapproved. The complete artifact is available from [GitHub Actions run 48008140682](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48008140682).
+- NIARIM-specific release basics: 27/27 passed in run 48199430249 (2026-12-09, commit `7f653aea`). The guard verifies that the NIARIM session token is kept only in platform-protected storage, is not written to SharedPreferences, and that the Google ID token is not persisted. The manual review record was read as 0 of 7 attestations completed, correctly leaving the release unapproved. The complete artifact is available from [GitHub Actions run 48008140682](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48008140682).
 
 ## Remaining non-automatable release checks
 
@@ -98,3 +99,18 @@ The subsequent current-head signed AAB build run 48057495951 includes the same a
 ## Fresh-scan requirement after subsequent source changes (2026-12-08)
 
 The scan in run 48056829473 predates later app-source changes: commit 220343b322 updated blocked-author detail/player behavior, commit 5cc8258e2a adjusted the timeline player control, and commit 3c7334cab2 moved the child-safety link text into the seven-locale ARB. The previously verified AAB (run 48057495951) also predates these changes and must not be treated as the current-source bundle. Re-run both static scanners against the latest `dev_branch` head and then rebuild the signed AAB after the corrected full Flutter readiness suite completes. Existing scanner counts remain historical until that new scan succeeds.
+
+## Latest source-head recheck — 2026-12-09
+
+The Google Play compliance workflow was rerun on the current dev_branch HEAD 7f653aea9a6b564eeaa58c8143d9ecd9f2918e8b in [run 48199430249](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48199430249). Both jobs completed successfully:
+
+- Static Android / Google Play preflight: app-store-compliance v2.5.7 reported 0 Critical / 7 High / 3 Medium; playcheck v0.1.0 reported 0 Critical / 0 Warning / 1 INFO-only MC001 for the intentionally exported launcher/file-import activity.
+- NIARIM-specific release basics: 27/27 passed.
+- Android release SDK inventory and merged manifest resolution both completed; the release runtime dependency graph and manifest guard were uploaded as artifact niarim-release-sdk-inventory-48199430249.
+- Manual attestations remain 0/7. The run does not save Play Console declarations or test the signed app on a physical device.
+
+The seven High findings are the five source-level false positives already described above plus two related advertising-disclosure checks: GOOGLE-DATASAFETY-MISMATCH and ANDROID-ADVERTISING-ID. The latest merged manifest contains com.google.android.gms.permission.AD_ID and Android AdServices ID / attribution / topics permissions, so the Play Console Advertising ID declaration and Data safety answers must be reconciled with the resolved Mobile Ads SDK and the worksheet. Do not claim Advertising ID collection is disabled. The permission is a manifest capability and does not, by itself, prove that every possible collection is taking place.
+
+The three Medium items remain: iOS runner absent (not applicable to this Android release), the observer-only accessibility match (false positive), and the 12-tester/14-day closed-test rule (documented as not applicable to the organization's Play developer account but account type still requires confirmation in Play Console).
+
+This recheck supersedes the earlier “latest inspected report” reference at the top of this file. It remains a static source preflight, not Play approval.
