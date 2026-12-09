@@ -373,7 +373,7 @@ class IrodoriTtsService {
       await legacy.delete();
       return;
     }
-    const migrated = IrodoriVoiceProfile(
+    final migrated = IrodoriVoiceProfile(
       id: 'legacy',
       name: 'Imported voice',
       fileName: 'voice_legacy.voice.gguf',
