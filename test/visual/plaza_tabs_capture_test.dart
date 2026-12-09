@@ -309,10 +309,10 @@ void main() {
         }
 
         // ranking-loggedin（ストア紹介画像用）：ランキングタブを、未ログイン
-        // 案内バナーの無いログイン済みの見た目で撮る（スマホのみ）。
+        // 案内バナーの無いログイン済みの見た目で撮る（スマホ・PC両方）。
         // 実ログインは使わず、テスト用seamでバナーだけ消す。既存の
         // ranking.png（バナー有り）の見た目は変えない。
-        if (!pc) {
+        {
           await tester.tap(find.byKey(const Key('communityTab1')));
           await tester.pumpAndSettle();
           expect(
@@ -392,11 +392,11 @@ void main() {
         await capture('detail');
 
         // detail-viewer（ストア紹介画像用）：同じ詳細画面を、所有者ではない
-        // 閲覧者として開いた見た目で撮る（スマホのみ）。見本作品の作者は
+        // 閲覧者として開いた見た目で撮る（スマホ・PC両方）。見本作品の作者は
         // バックエンド無しのダミー自分なので、そのままだと所有者用の
         // 設定スイッチ（公開設定・AI開示）が出る。現在のユーザーIDを
         // 別の閲覧者に差し替えると所有者判定が外れる。
-        if (!pc) {
+        {
           community.setCurrentUserId('capture-viewer');
           await tester.pumpAndSettle();
           expect(
