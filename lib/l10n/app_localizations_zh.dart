@@ -12423,19 +12423,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyPolicyOnlineLink => '打开在线隐私政策';
 
   @override
-  String get irodoriProfileExportTitle => "分享声音配置";
+  String get irodoriProfileExportTitle => '分享声音配置';
 
   @override
-  String get irodoriProfileExportBody => "共享文件包含声音模型。仅分享自己的声音，或已获得说话者明确授权的声音。接收者可将其与兼容的 Irodori-TTS 模型结合，生成相同声音的语音。分享后，NIARIM 无法删除或收回接收者保存的副本。请勿在未经同意的情况下用于冒充他人或误导他人。";
+  String get irodoriProfileExportBody => '共享文件包含声音模型。仅分享自己的声音，或已获得说话者明确授权的声音。接收者可将其与兼容的 Irodori-TTS 模型结合，生成相同声音的语音。分享后，NIARIM 无法删除或收回接收者保存的副本。请勿在未经同意的情况下用于冒充他人或误导他人。';
 
   @override
-  String get irodoriProfileExportConfirm => "我已了解，继续分享";
+  String get irodoriProfileExportConfirm => '我已了解，继续分享';
 
   @override
   String get irodoriDevOnlyNotice => '此屏幕仅在开发者版本中可用。';
 
   @override
-  String get irodoriSetupTitle => "Irodori 声音配置";
+  String get irodoriSetupTitle => 'Irodori 声音配置';
 
   @override
   String get irodoriIntroOwnerOnly =>
@@ -12459,10 +12459,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriDeviceUnsupported => '此设备无法创建 Irodori 配置文件。';
 
   @override
-  String get irodoriProfileTitle => "声音配置";
+  String get irodoriProfileTitle => '声音配置';
 
   @override
-  String get irodoriProfileReady => "已创建并保存在此设备，可用于朗读。";
+  String get irodoriProfileReady => '已创建并保存在此设备，可用于朗读。';
 
   @override
   String get irodoriProfileNotReady => '未创建';
@@ -12489,7 +12489,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => "创建声音配置";
+  String get irodoriCreateButton => '创建声音配置';
 
   @override
   String get irodoriCreatingButton => '正在创建配置文件…';
@@ -12524,11 +12524,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriDownloadingModel => '正在下载语音模型。';
 
   @override
-  String get irodoriGeneratingProfile => "正在此设备上本地生成声音配置。";
+  String get irodoriGeneratingProfile => '正在此设备上本地生成声音配置。';
 
   @override
   String irodoriProfileCreated(String size) {
-    return "已在此设备上创建声音配置（$size MB）。";
+    return '已在此设备上创建声音配置（$size MB）。';
   }
 
   @override
@@ -12544,7 +12544,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return "声音配置已导出（$size MB）。文件在此设备上创建，不会发送到 NIARIM 服务器。";
+    return '声音配置已导出（$size MB）。文件在此设备上创建，不会发送到 NIARIM 服务器。';
   }
 
   @override
