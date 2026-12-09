@@ -20,7 +20,9 @@ abstract final class ExportShareService {
         file.path,
         mimeType: file.path.toLowerCase().endsWith('.niashare')
             ? 'application/vnd.niarim.niashare'
-            : null,
+            : file.path.toLowerCase().endsWith('.niavoice')
+                ? 'application/vnd.niarim.niavoice'
+                : null,
       ),
     ],
     key: file.absolute.path,
