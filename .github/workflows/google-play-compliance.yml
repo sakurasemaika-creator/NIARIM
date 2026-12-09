@@ -45,7 +45,8 @@ permissions:
 
 concurrency:
   group: google-play-compliance-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep a running SDK resolution / manifest audit alive; only the newest pending run should follow.
+  cancel-in-progress: false
 
 jobs:
   scan:
