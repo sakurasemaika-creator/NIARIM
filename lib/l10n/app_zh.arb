@@ -4568,9 +4568,9 @@
   "filterNotForSelection": "此滤镜不能用于选区本身。请选择能改变其形状的滤镜，例如模糊、变形或像素画。",
   "layerPanelMenuSelectionFromLayer": "从图层创建选区",
   "privacyPolicyOnlineLink": "打开在线隐私政策",
-  "irodoriProfileExportTitle": "确认语音配置文件的公开范围",
-  "irodoriProfileExportBody": "此文件包含用于再现所有者本人声音的固定语音配置文件。收到文件的人可以将其与相应的 Irodori-TTS 模型结合，用相同的声音生成语音。\n\n如果将其加入公开版 APK/AAB，就可以从应用分发包中提取，相当于已向所有用户分发。仅在本人明确允许公开分发的情况下，才可将其加入公开版。仅供个人使用时，请取消，不要加入公开版。\n\n请遵循模型的使用指南，不要在未经本人明确同意的情况下冒充他人声音，也不要用于生成误导性深度伪造内容或虚假信息。",
-  "irodoriProfileExportConfirm": "我已了解，继续",
+  "irodoriProfileExportTitle": "分享声音配置",
+  "irodoriProfileExportBody": "共享文件包含声音模型。仅分享自己的声音，或已获得说话者明确授权的声音。接收者可将其与兼容的 Irodori-TTS 模型结合，生成相同声音的语音。分享后，NIARIM 无法删除或收回接收者保存的副本。请勿在未经同意的情况下用于冒充他人或误导他人。",
+  "irodoriProfileExportConfirm": "我已了解，继续分享",
   "irodoriDevOnlyNotice": "此屏幕仅在开发者版本中可用。",
   "irodoriSetupTitle": "Irodori 声音配置",
   "irodoriIntroOwnerOnly": "使用所有者本人的录音创建 NIARIM 所用的固定语音。这不是面向普通用户的语音注册功能。",
@@ -4646,8 +4646,8 @@
   },
   "irodoriCheckingModel": "正在检查语音模型。",
   "irodoriDownloadingModel": "正在下载语音模型。",
-  "irodoriGeneratingProfile": "正在生成固定语音配置文件。正在设备内处理。",
-  "irodoriProfileCreated": "已在设备内创建固定语音配置文件（{size} MB）。",
+  "irodoriGeneratingProfile": "正在此设备上本地生成声音配置。",
+  "irodoriProfileCreated": "已在此设备上创建声音配置（{size} MB）。",
   "@irodoriProfileCreated": {
     "placeholders": {
       "size": {
@@ -4665,7 +4665,7 @@
   },
   "irodoriChooseSaveDestination": "请选择保存位置。",
   "irodoriExportCancelled": "已取消导出。",
-  "irodoriProfileExported": "已导出语音配置文件（{size} MB）。在组装发布版时使用。",
+  "irodoriProfileExported": "声音配置已导出（{size} MB）。文件在此设备上创建，不会发送到 NIARIM 服务器。",
   "@irodoriProfileExported": {
     "placeholders": {
       "size": {
