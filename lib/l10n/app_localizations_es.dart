@@ -7108,7 +7108,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get privacyPolicyArt2Body =>
-      'La Aplicación no ofrece ninguna función para transmitir, recopilar o almacenar en los servidores del desarrollador las ilustraciones, animaciones y demás contenidos creados por el usuario (incluidos los datos de proyecto, las imágenes y vídeos exportados, etc.; en lo sucesivo, lo mismo). Estos datos se almacenan, en principio, únicamente en el dispositivo del usuario (la Aplicación no incorpora una función de sincronización en la nube). Dado que el desarrollador no dispone de ninguna función para almacenar estos contenidos por su cuenta, no existe el concepto de un plazo de conservación por parte del desarrollador. Los datos almacenados en su dispositivo pueden eliminarse en cualquier momento mediante las funciones de eliminación de la Aplicación y, si desinstala la Aplicación, también se eliminarán los datos almacenados en su dispositivo, incluidos proyectos, ajustes y fuentes añadidas (Incluso al publicar una obra en la Plaza de Obras, el archivo de vídeo en sí se envía a YouTube a través de la propia cuenta de Google del usuario y no se envía a los servidores del desarrollador. Lo que se gestiona en los servidores del desarrollador es la información necesaria para identificar y mostrar una obra publicada (ID del vídeo de YouTube, título, estadísticas, fecha y hora de publicación, etiquetas, etc.) y el NIARIM User ID. Para más información, véase el artículo 7 y el artículo 12 de los Términos de Servicio.)';
+      "La Aplicación no ofrece ninguna función para transmitir, recopilar o almacenar en los servidores del desarrollador las ilustraciones, animaciones y demás contenidos creados por el usuario (incluidos los datos de proyecto, las imágenes y vídeos exportados, etc.; en lo sucesivo, lo mismo). Estos datos se almacenan, en principio, únicamente en el dispositivo del usuario (la Aplicación no incorpora una función de sincronización en la nube). Dado que el desarrollador no dispone de ninguna función para almacenar estos contenidos por su cuenta, no existe el concepto de un plazo de conservación por parte del desarrollador. Los datos almacenados en su dispositivo pueden eliminarse en cualquier momento mediante las funciones de eliminación de la Aplicación y, si desinstala la Aplicación, también se eliminarán los datos almacenados en su dispositivo, incluidos proyectos, ajustes y fuentes añadidas (Incluso al publicar una obra en la Plaza de Obras, el archivo de vídeo en sí se envía a YouTube a través de la propia cuenta de Google del usuario y no se envía a los servidores del desarrollador. Lo que se gestiona en los servidores del desarrollador es la información necesaria para identificar y mostrar una obra publicada (ID del vídeo de YouTube, título, estadísticas, fecha y hora de publicación, etiquetas, etc.) y el NIARIM User ID. Para más información, véase el artículo 7 y el artículo 12 de los Términos de Servicio.)\n\n【Funciones de voz de Irodori-TTS】El audio grabado con el micrófono para crear modelos de voz, el audio de referencia importado, los modelos generados, los perfiles de voz y los archivos compartidos se procesan y almacenan en el dispositivo. No se envían ni guardan en los servidores o bases de datos de NIARIM. Los archivos compartidos se transfieren directamente a las aplicaciones elegidas por el usuario mediante la función de compartir del sistema operativo. El tratamiento por parte de las aplicaciones y servicios receptores se rige por sus propias políticas.";
 
   @override
   String get privacyPolicyArt2AiTrainingClause =>
@@ -13697,23 +13697,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'Abrir la política de privacidad en línea';
 
   @override
-  String get irodoriProfileExportTitle =>
-      'Comprueba el alcance de publicación del perfil de voz';
+  String get irodoriProfileExportTitle => 'Compartir perfil de voz';
 
   @override
-  String get irodoriProfileExportBody =>
-      'Este archivo contiene un perfil de voz fijo que reproduce la voz del propietario. Quien lo reciba podrá generar audio con esa misma voz combinándolo con el modelo Irodori-TTS correspondiente.\n\nSi lo incluyes en un APK/AAB público, podrá extraerse del paquete distribuido, lo que significa que se habrá distribuido a todos los usuarios. Inclúyelo en una versión pública solo cuando el propietario haya permitido explícitamente la distribución pública. Para uso personal, cancela y no lo incluyas en una versión pública.\n\nSigue las directrices de uso del modelo y no lo uses para suplantar una voz sin el consentimiento explícito de la persona, ni para crear ultrafalsos engañosos o información falsa.';
+  String get irodoriProfileExportBody => 'El archivo compartido contiene un modelo de voz. Comparte solo tu propia voz o una voz cuyo hablante te haya dado permiso explícito. Los destinatarios pueden combinarlo con un modelo Irodori-TTS compatible para generar voz. Después de compartirlo, NIARIM no puede eliminar ni recuperar las copias guardadas por los destinatarios. No uses voces sin consentimiento para suplantar a alguien o engañar.';
 
   @override
-  String get irodoriProfileExportConfirm => 'Lo entiendo, continuar';
+  String get irodoriProfileExportConfirm => 'Entiendo, compartir';
 
   @override
   String get irodoriDevOnlyNotice =>
       'Esta pantalla solo está disponible en las compilaciones para desarrolladores.';
 
   @override
-  String get irodoriSetupTitle =>
-      'Configuración de voz de Irodori (desarrollador)';
+  String get irodoriSetupTitle => 'Perfiles de voz de Irodori';
 
   @override
   String get irodoriIntroOwnerOnly =>
@@ -13739,11 +13736,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este dispositivo no puede crear perfiles de Irodori.';
 
   @override
-  String get irodoriProfileTitle => 'Perfil de voz fijo';
+  String get irodoriProfileTitle => 'Perfiles de voz';
 
   @override
-  String get irodoriProfileReady =>
-      'Creado. Se puede usar para la narración de la línea de tiempo.';
+  String get irodoriProfileReady => 'Creado y guardado en este dispositivo. Listo para narrar.';
 
   @override
   String get irodoriProfileNotReady => 'Aún no creado';
@@ -13771,7 +13767,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => 'Crear el perfil de voz fijo';
+  String get irodoriCreateButton => 'Crear perfil de voz';
 
   @override
   String get irodoriCreatingButton => 'Creando el perfil…';
@@ -13807,12 +13803,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get irodoriDownloadingModel => 'Descargando el modelo de voz.';
 
   @override
-  String get irodoriGeneratingProfile =>
-      'Generando el perfil de voz fijo. Procesando en este dispositivo.';
+  String get irodoriGeneratingProfile => 'Generando el perfil de voz localmente en este dispositivo.';
 
   @override
   String irodoriProfileCreated(String size) {
-    return 'Perfil de voz fijo creado en este dispositivo ($size MB).';
+    return 'Perfil de voz creado en este dispositivo ($size MB).';
   }
 
   @override
@@ -13828,7 +13823,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return 'Perfil de voz exportado ($size MB). Úsalo al preparar una compilación pública.';
+    return 'Perfil de voz exportado ($size MB). El archivo se crea en este dispositivo y no se envía a los servidores de NIARIM.';
   }
 
   @override
