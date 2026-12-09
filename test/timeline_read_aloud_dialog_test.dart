@@ -280,6 +280,26 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('timelineReadAloudVoice')), findsNothing);
+      // Until v5-Small-MF is released, only the available high-quality
+      // v5-Small option is exposed. Standard remains disabled in the UI.
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(l10n.exportPresetStandard),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(l10n.exportPresetHighQuality),
+        ),
+        findsOneWidget,
+      );
+      final qualityDropdown = tester.widget<
+        DropdownButtonFormField<IrodoriTtsQuality>
+      >(find.byKey(const Key('timelineReadAloudQuality')));
+      expect(qualityDropdown.initialValue, IrodoriTtsQuality.highQuality);
       // Irodori exposes speaking speed but not pitch; start-frame remains.
       expect(
         find.descendant(of: dialog, matching: find.byType(LabeledSlider)),
