@@ -72,6 +72,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p artifacts/irodori-format
+          flutter gen-l10n
           dart format \
             lib/services/irodori_tts_service.dart \
             test/irodori_audio_project_roundtrip_test.dart \
@@ -79,6 +80,8 @@ jobs:
             test/timeline_read_aloud_dialog_test.dart \
             tool/prepare_irodori_release_profile.dart
           git diff --binary -- \
+            lib/l10n/app_localizations.dart \
+            lib/l10n/app_localizations_*.dart \
             lib/services/irodori_tts_service.dart \
             test/irodori_audio_project_roundtrip_test.dart \
             test/irodori_tts_service_test.dart \
