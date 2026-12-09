@@ -39,10 +39,13 @@ import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
 import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
+import 'package:niarim/screens/canvas/widgets/onion_skin_panel.dart';
 import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
 import 'package:niarim/screens/export/export_screen.dart';
+import 'package:niarim/screens/save_tree/save_tree_screen.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/services/save_tree_service.dart';
 import 'package:niarim/widgets/playback_controls.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -548,6 +551,9 @@ void main() {
       'Plus PC layout: 2560x1600 PNG (1280x800 logical at 2x, '
       'force_pc_mode=1), files suffixed -pc; 126 PNGs total\n'
       'Moments: line/color/frames/play-0..play-3/timeline/export\n'
+      'Plus store-screenshot scenes (phone only): onion (canvas with '
+      'onion skin on, previous/next frames ghosted) and save (save '
+      'tree with branching history); 140 PNGs total\n'
       'Play sequence: playing states at 4fps, one image per work frame '
       '(frame count 1/4..4/4), loop of 1 second\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
@@ -816,6 +822,62 @@ void main() {
         );
         await capture(boundary, language.slug, 'frames', pc: pc);
 
+        // onion（ストア紹介画像用）：オニオンスキンを入れて、前後のコマが
+        // 透けて見えるキャンバスを撮る（スマホのみ）。真ん中のコマを選んで
+        // 前後どちらも見える状態にし、設定メニューからオニオンスキンの
+        // パネルを開いて入切を入れ、パネルを閉じてから撮る。
+        if (!pc) {
+          await tester.tap(find.byKey(const ValueKey('frameStripCell2')));
+          await settle();
+          await tester.tap(find.byIcon(Icons.settings).first);
+          await settle();
+          final onionItem = find.text(l10n.onionSkinTitle).last;
+          await tester.scrollUntilVisible(
+            onionItem,
+            200,
+            scrollable: find
+                .ancestor(of: onionItem, matching: find.byType(Scrollable))
+                .first,
+          );
+          await tester.tap(onionItem);
+          await settle();
+          expect(
+            find.byType(OnionSkinPanel),
+            findsOneWidget,
+            reason: '${language.slug} onion opens the onion skin panel',
+          );
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(OnionSkinPanel),
+                  matching: find.byType(Switch),
+                )
+                .first,
+          );
+          await settle();
+          expect(
+            tester
+                .widget<CanvasArea>(find.byType(CanvasArea))
+                .onionSkinSettings
+                .enabled,
+            isTrue,
+            reason: '${language.slug} onion skin is on',
+          );
+          await tester.tap(
+            find.descendant(
+              of: find.byType(OnionSkinPanel),
+              matching: find.byIcon(Icons.close),
+            ),
+          );
+          await settle();
+          expect(
+            find.byType(OnionSkinPanel),
+            findsNothing,
+            reason: '${language.slug} onion panel closes before capture',
+          );
+          await capture(boundary, language.slug, 'onion', pc: pc);
+        }
+
         // play（動かす。）：タイムライン画面で本物の再生を押し、再生中の
         // 画面を1コマ進むごとに4枚撮る（所有者の指摘、2026-12-08。
         // 静止画ではなく、再生ボタン押した後の動いている映像にしたい）。
@@ -921,6 +983,48 @@ void main() {
           reason: '${language.slug} export shows the export button',
         );
         await capture(boundary, language.slug, 'export', pc: pc);
+
+        // save（ストア紹介画像用）：枝分かれした履歴が見えるセーブツリー
+        // 画面を撮る（スマホのみ）。色付きプロジェクトに、ルートから
+        // 2方向へ枝分かれする保存を実サービスで作ってから開く。
+        if (!pc) {
+          final saves = context.read<SaveTreeService>();
+          saves.setTreeMode(true);
+          final project = projects.projects.firstWhere((p) => p.id == colorId);
+          final scenes = projects.scenesOf(colorId);
+          final tileManager = projects.tileManagerOf(colorId);
+          Future<String> saveNode(String? parentId, String comment) async {
+            final node = await tester.runAsync(
+              () => saves.saveAsChild(
+                projectId: colorId,
+                project: project,
+                scenes: scenes,
+                tileManager: tileManager,
+                parentId: parentId,
+                comment: comment,
+              ),
+            );
+            return node!.id;
+          }
+
+          final rootId = await saveNode(null, 'Ver. 1');
+          final branchAId = await saveNode(rootId, 'Ver. 2');
+          await saveNode(rootId, 'Ver. 2 (alt)');
+          await saveNode(branchAId, 'Ver. 3');
+          appRouter.go('/save-tree/$colorId');
+          await settle();
+          expect(
+            find.byType(SaveTreeScreen),
+            findsOneWidget,
+            reason: '${language.slug} save shows the save tree screen',
+          );
+          expect(
+            find.textContaining('Ver.'),
+            findsWidgets,
+            reason: '${language.slug} save shows the branching history',
+          );
+          await capture(boundary, language.slug, 'save', pc: pc);
+        }
 
         debugPrint(
           'CREATION_MOMENTS_CAPTURE ${language.slug}${pc ? '-pc' : ''} done',

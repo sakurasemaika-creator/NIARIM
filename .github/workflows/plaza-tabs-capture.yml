@@ -4,6 +4,9 @@ name: Plaza Tabs Capture
 # 同じ場面をPC幅（2560×1600、-pc接尾辞）でも撮り、合計98枚。
 # 2026-12-09追加：テーマカラー場面用に、テーマ設定画面を組み込み
 # プリセット6色で撮る theme-0〜theme-5 を言語・幅ごとに足し、合計182枚。
+# 2026-12-09追加：ストア紹介画像用に、スマホのみ ranking-loggedin
+# （ログイン済み見た目のランキング）と detail-viewer（閲覧者視点の
+# 作品詳細）を言語ごとに足し、合計196枚。
 # を、実際のFlutterの広場画面から撮る（手動実行のみ。入力なし）。
 on:
   workflow_dispatch:
@@ -41,7 +44,7 @@ jobs:
         if: always()
         run: |
           test -s build/plaza-tabs-capture/manifest.txt
-          test "$(ls build/plaza-tabs-capture/*.png | wc -l)" -eq 182
+          test "$(ls build/plaza-tabs-capture/*.png | wc -l)" -eq 196
 
       - name: Upload the plaza tab captures
         if: always()

@@ -78,6 +78,7 @@ import 'package:niarim/screens/community/widgets/community_ranking_work_list.dar
 import 'package:niarim/screens/community/widgets/community_work_card.dart';
 import 'package:niarim/screens/community/widgets/community_work_description.dart';
 import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
+import 'package:niarim/screens/rewards/login_bonus_sign_in_banner.dart';
 import 'package:niarim/screens/settings/theme_settings_screen.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/theme_service.dart';
@@ -175,6 +176,11 @@ void main() {
       'Plus theme colors: theme-0..theme-5 (theme settings screen in '
       'six built-in presets, red/orange/yellow/green/blue/purple, '
       'all light) per language and width; 182 PNGs total\n'
+      'Plus store-screenshot scenes (phone only): ranking-loggedin '
+      '(ranking tab without the sign-in banner, via '
+      'LoginBonusSignInBanner.debugForceSignedIn) and detail-viewer '
+      '(work detail as a non-owner viewer, no owner switches); '
+      '196 PNGs total\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
       'Language prefs values: ja/en/ko/zh/zh_Hant/fr/es\n',
     );
@@ -302,6 +308,36 @@ void main() {
           await capture(tab.slug);
         }
 
+        // ranking-loggedin（ストア紹介画像用）：ランキングタブを、未ログイン
+        // 案内バナーの無いログイン済みの見た目で撮る（スマホのみ）。
+        // 実ログインは使わず、テスト用seamでバナーだけ消す。既存の
+        // ranking.png（バナー有り）の見た目は変えない。
+        if (!pc) {
+          await tester.tap(find.byKey(const Key('communityTab1')));
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const Key('loginBonusSignInBanner')),
+            findsOneWidget,
+            reason: '${language.slug} ranking shows the sign-in banner',
+          );
+          LoginBonusSignInBanner.debugForceSignedIn = true;
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const Key('loginBonusSignInBanner')),
+            findsNothing,
+            reason:
+                '${language.slug} ranking-loggedin hides the sign-in banner',
+          );
+          expect(
+            find.byType(CommunityRankingWorkCard),
+            findsWidgets,
+            reason: '${language.slug} ranking-loggedin shows works',
+          );
+          await capture('ranking-loggedin');
+          LoginBonusSignInBanner.debugForceSignedIn = false;
+          await tester.pumpAndSettle();
+        }
+
         // detail（横画面の作品詳細画面）：端末は縦向きのまま、横に長い
         // 動画の見本作品の詳細画面を開いた状態で撮る（所有者の意図）。
         // PVではほかの場面と同じ縦向きの端末フレームに全体を収める。
@@ -354,6 +390,34 @@ void main() {
           reason: '${language.slug} detail shows the description',
         );
         await capture('detail');
+
+        // detail-viewer（ストア紹介画像用）：同じ詳細画面を、所有者ではない
+        // 閲覧者として開いた見た目で撮る（スマホのみ）。見本作品の作者は
+        // バックエンド無しのダミー自分なので、そのままだと所有者用の
+        // 設定スイッチ（公開設定・AI開示）が出る。現在のユーザーIDを
+        // 別の閲覧者に差し替えると所有者判定が外れる。
+        if (!pc) {
+          community.setCurrentUserId('capture-viewer');
+          await tester.pumpAndSettle();
+          expect(
+            community.isOwnWork(landscapeWorks.first),
+            isFalse,
+            reason: '${language.slug} detail-viewer is not the owner',
+          );
+          expect(
+            find.byType(Switch),
+            findsNothing,
+            reason: '${language.slug} detail-viewer has no owner switches',
+          );
+          expect(
+            find.text(_sampleDescriptions[language.slug]!),
+            findsOneWidget,
+            reason: '${language.slug} detail-viewer shows the description',
+          );
+          await capture('detail-viewer');
+          community.setCurrentUserId(null);
+          await tester.pumpAndSettle();
+        }
 
         // vertical（縦画面モード）：広場の縦画面側で作品を押したときと
         // 同じ開き方（openCommunityVerticalMode）で、縦画面の見本作品の

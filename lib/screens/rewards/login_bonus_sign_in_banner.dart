@@ -21,9 +21,16 @@ import 'rewards_sign_in_button.dart';
 class LoginBonusSignInBanner extends StatelessWidget {
   const LoginBonusSignInBanner({super.key});
 
+  /// Test seam: captures of the signed-in plaza look (store screenshots)
+  /// hide the banner without a real sign-in, the same pattern as
+  /// CommunityYoutubePlayer.debugPlayerBuilder. False in production.
+  static bool debugForceSignedIn = false;
+
   @override
   Widget build(BuildContext context) {
-    final signedIn = context.watch<GoogleAuthService?>()?.account != null;
+    final signedIn =
+        debugForceSignedIn ||
+        context.watch<GoogleAuthService?>()?.account != null;
     if (signedIn) return const SizedBox.shrink();
     final media = MediaQuery.of(context);
     // 低い画面（高さ380未満：220・260・300・360の低い画面ではみ出した。
