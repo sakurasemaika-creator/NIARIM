@@ -589,7 +589,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
 
   Future<void> _exportSourceAudio() async {
     if (_busy || _recording || !_selectedProfileHasSourceAudio ||
-        _selectedProfileId == null) return;
+        _selectedProfileId == null) {
+      return;
+    }
     File? archive;
     setState(() {
       _busy = true;
@@ -605,7 +607,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       _messageIsError = false;
     });
     try {
-      archive = await _service.exportVoiceSourceAudio(_selectedProfileId!);
+      archive = await _service.exportVoiceSourceAudio(_selectedProfileId);
       await ExportShareService.share(archive);
       if (!mounted) return;
       setState(() {
@@ -703,7 +705,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         _profileReady = true;
         _selectedProfileId = imported.id;
         _selectedProfileHasSourceAudio = importedHasSources;
-        _message = l10n.irodoriProfileReady + ' · ' + imported.name;
+        _message = '${l10n.irodoriProfileReady} · ${imported.name}';
         _messageIsError = false;
       });
     } catch (error) {
