@@ -315,7 +315,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   @override
   void dispose() {
     _recordingTimer?.cancel();
-    if (_recording) unawaited(_service.cancelReferenceRecording());
+    unawaited(_service.cancelReferenceRecording());
     _nameController.dispose();
     super.dispose();
   }
@@ -458,13 +458,6 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    if (false) {
-      return Scaffold(
-        appBar: AppBar(title: const FitOrHideTitle('Irodori voice setup')),
-        body: Center(child: Text(l10n.irodoriDevOnlyNotice)),
-      );
-    }
-
     return Scaffold(
       appBar: AppBar(
         title: FitOrHideTitle(l10n.irodoriSetupTitle),
@@ -542,6 +535,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             controller: _nameController,
             maxLength: 40,
             enabled: !_busy && !_recording,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: _localized(context, ja: '音声プロフィール名', en: 'Voice profile name', es: 'Nombre del perfil de voz', fr: 'Nom du profil vocal', ko: '음성 프로필 이름', zh: '声音配置名称'),
             ),
