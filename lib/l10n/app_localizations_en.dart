@@ -13619,7 +13619,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String irodoriProfileCreated(String size) {
-    return "Voice profile created on this device (\$size MB).";
+    return "Voice profile created on this device ($size MB).";
   }
 
   @override
@@ -13635,7 +13635,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return "Voice profile exported (\$size MB). The file is created on this device and is not sent to NIARIM servers.";
+    return "Voice profile exported ($size MB). The file is created on this device and is not sent to NIARIM servers.";
   }
 
   @override
