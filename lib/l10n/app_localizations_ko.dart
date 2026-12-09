@@ -12667,7 +12667,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriDevOnlyNotice => '이 화면은 개발자용 빌드에서만 사용할 수 있습니다.';
 
   @override
-  String get irodoriSetupTitle => 'Irodori 음성 설정(개발자용)';
+  String get irodoriSetupTitle => "Irodori 음성 프로필";
 
   @override
   String get irodoriIntroOwnerOnly =>
@@ -12691,10 +12691,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriDeviceUnsupported => '이 기기에서는 Irodori 프로필을 만들 수 없습니다.';
 
   @override
-  String get irodoriProfileTitle => '고정 음성 프로필';
+  String get irodoriProfileTitle => "음성 프로필";
 
   @override
-  String get irodoriProfileReady => '만들어졌습니다. 타임라인 읽어주기에 사용할 수 있습니다.';
+  String get irodoriProfileReady => "생성되어 이 기기에 저장되었습니다. 읽어주기에 사용할 수 있습니다.";
 
   @override
   String get irodoriProfileNotReady => '아직 만들지 않음';
@@ -12721,7 +12721,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => '고정 음성 프로필 만들기';
+  String get irodoriCreateButton => "음성 프로필 만들기";
 
   @override
   String get irodoriCreatingButton => '프로필 만드는 중…';
