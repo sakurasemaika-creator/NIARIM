@@ -37,6 +37,7 @@ import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
 import 'community_error_text.dart';
 import '../../utils/app_error_reporter.dart';
+import '../../utils/progress_display.dart';
 import '../../utils/tolerant_preferences.dart';
 import '../../utils/youtube_quota_day.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -2362,12 +2363,16 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                   if (_status == _PostStatus.uploading)
                     AdProcessingScope(
                       child: LinearProgressIndicator(
-                        value: _progress > 0 ? _progress : null,
+                        value: _progress > 0
+                            ? displayProgressValue(_progress)
+                            : null,
                       ),
                     )
                   else
                     LinearProgressIndicator(
-                      value: _progress > 0 ? _progress : null,
+                      value: _progress > 0
+                          ? displayProgressValue(_progress)
+                          : null,
                     ),
                 ],
                 if (_restoringPending) ...[

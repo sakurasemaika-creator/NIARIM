@@ -9,6 +9,7 @@ import '../config/font_fallback.dart';
 import 'ad_banner_mock_widget.dart';
 import 'ad_processing_scope.dart';
 import '../config/accent_text_theme.dart';
+import '../utils/progress_display.dart';
 
 /// 処理中ダイアログ（フィルター適用／動画書き出し／GIF生成／
 /// 透過WebM生成／大量処理実行時に表示、プログレスバー下部に中型広告）。
@@ -118,9 +119,11 @@ class _ProgressDialogState extends State<ProgressDialog> {
               ),
             ),
             const SizedBox(height: 16),
-            LinearProgressIndicator(value: widget.progress),
+            LinearProgressIndicator(
+              value: displayProgressValue(widget.progress),
+            ),
             const SizedBox(height: 8),
-            Text('${(widget.progress * 100).round()}%'),
+            Text('${displayProgressPercent(widget.progress)}%'),
             if (widget.subtitle != null) ...[
               const SizedBox(height: 4),
               Text(

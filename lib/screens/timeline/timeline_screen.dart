@@ -27,6 +27,7 @@ import 'package:video_player/video_player.dart';
 import '../../config/accent_text_theme.dart';
 import '../../config/signal_colors.dart';
 import '../../utils/immersive_mode.dart';
+import '../../utils/progress_display.dart';
 import '../../widgets/project_autosave_notice.dart';
 import '../../utils/app_error_reporter.dart';
 import '../../utils/file_failure_reason.dart';
@@ -5408,12 +5409,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               LinearProgressIndicator(
-                                value: modelDownloadPercent! / 100,
+                                value: displayProgressValue(
+                                  modelDownloadPercent! / 100,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 l10n.irodoriModelDownloadProgress(
-                                  modelDownloadPercent!,
+                                  displayPercentValue(modelDownloadPercent!),
                                 ),
                                 style: Theme.of(
                                   dialogContext,

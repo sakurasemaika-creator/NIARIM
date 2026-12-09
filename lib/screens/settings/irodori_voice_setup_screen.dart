@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../utils/progress_display.dart';
 import '../../services/irodori_tts_service.dart';
 import '../../widgets/export_share_feedback.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -600,7 +601,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
 
   int get _progressPercent => _totalBytes <= 0
       ? 0
-      : (_receivedBytes * 100 ~/ _totalBytes).clamp(0, 100).toInt();
+      : displayPercentValue(_receivedBytes * 100 ~/ _totalBytes);
 
   @override
   Widget build(BuildContext context) {
@@ -835,7 +836,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           ),
           if (_busy && _totalBytes > 0) ...[
             const SizedBox(height: 12),
-            LinearProgressIndicator(value: _receivedBytes / _totalBytes),
+            LinearProgressIndicator(
+              value: displayProgressValue(_receivedBytes / _totalBytes),
+            ),
             const SizedBox(height: 4),
             Text(l10n.irodoriDownloadProgress(_progressPercent)),
           ],

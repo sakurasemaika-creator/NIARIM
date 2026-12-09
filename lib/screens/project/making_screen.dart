@@ -23,6 +23,7 @@ import '../../utils/app_error_reporter.dart';
 import '../../utils/clock_duration_label.dart';
 import '../../utils/file_size_label.dart';
 import '../../utils/making_strings.dart';
+import '../../utils/progress_display.dart';
 import '../../widgets/ad_processing_scope.dart';
 import '../../widgets/button_row_or_stack.dart';
 import '../../widgets/empty_state_placeholder.dart';
@@ -765,7 +766,7 @@ class _MakingScreenState extends State<MakingScreen> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: LinearProgressIndicator(
                       key: const Key('makingExportProgress'),
-                      value: _exportProgress,
+                      value: displayProgressValue(_exportProgress!),
                     ),
                   ),
                 ),
