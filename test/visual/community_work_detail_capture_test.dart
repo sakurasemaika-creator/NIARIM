@@ -93,6 +93,35 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        final primaryColumn = find.byKey(
+          const Key('communityWorkDetailPrimaryColumn'),
+        );
+        final secondaryColumn = find.byKey(
+          const Key('communityWorkDetailSecondaryColumn'),
+        );
+        expect(primaryColumn, findsOneWidget, reason: item.name);
+        expect(secondaryColumn, findsOneWidget, reason: item.name);
+        final primaryRect = tester.getRect(primaryColumn);
+        final secondaryRect = tester.getRect(secondaryColumn);
+        if (item.size.width >= 1024) {
+          // PC: 左の動画・タイトル欄が主役（3:1）。右側には設定・タグ・
+          // コメント欄を分離して置き、本文幅を画面に合わせて使う。
+          expect(primaryRect.width, greaterThan(800), reason: item.name);
+          expect(
+            primaryRect.width,
+            greaterThan(secondaryRect.width * 2.5),
+            reason: item.name,
+          );
+          expect(primaryRect.right, lessThan(secondaryRect.left), reason: item.name);
+        } else {
+          // スマホ: 今までどおり動画・作者・情報欄が縦に続く。
+          expect(
+            secondaryRect.top,
+            greaterThanOrEqualTo(primaryRect.bottom),
+            reason: item.name,
+          );
+        }
+
         final l10n = lookupAppLocalizations(item.locale);
         final handle = find.byKey(
           const Key('communityWorkDetailPreviewResizeHandle'),
