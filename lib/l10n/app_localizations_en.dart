@@ -13487,8 +13487,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irodoriVoicePresetLabel => 'NIARIM voice (Irodori-TTS)';
 
   @override
-  String get irodoriModelDownloadNotice =>
-      'The first use of each quality downloads its own approximately 1.20 GB speech model. Standard and High Quality are stored separately; generation works offline after download.';
+  String get irodoriModelDownloadNotice => "Speech models are not included in the app installation. A model is downloaded only when you first generate read-aloud audio or create a voice profile, and only for the selected quality. Standard is about 0.95 GB; High Quality is about 1.25 GB. The model is stored on your device and works offline afterward. The other quality is not downloaded unless you use it."; generation works offline after download.';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
@@ -13525,11 +13524,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This screen is only available in developer builds.';
 
   @override
-  String get irodoriSetupTitle => 'Irodori voice setup (developer)';
+  String get irodoriSetupTitle => "Register and manage voices";
 
   @override
-  String get irodoriIntroOwnerOnly =>
-      'Create the fixed voice NIARIM uses from the owner’s own recordings. This is not a voice registration feature for general users.';
+  String get irodoriIntroOwnerOnly => "Register only your own voice or a voice you have explicit permission to use. Do not use this feature to impersonate someone or create misleading audio.";
 
   @override
   String get irodoriIntroWavSpec =>
@@ -13551,14 +13549,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device cannot create Irodori profiles.';
 
   @override
-  String get irodoriProfileTitle => 'Fixed voice profile';
+  String get irodoriProfileTitle => "Registered voices";
 
   @override
-  String get irodoriProfileReady =>
-      'Created. It can be used for timeline narration.';
+  String get irodoriProfileReady => "Selected for read-aloud.";
 
   @override
-  String get irodoriProfileNotReady => 'Not created yet';
+  String get irodoriProfileNotReady => "Not registered";
 
   @override
   String get irodoriExportButton =>
@@ -13583,10 +13580,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => 'Create the fixed voice profile';
+  String get irodoriCreateButton => "Create voice profile";
 
   @override
-  String get irodoriCreatingButton => 'Creating profile…';
+  String get irodoriCreatingButton => "Creating voice profile…";
 
   @override
   String irodoriDownloadProgress(int percent) {

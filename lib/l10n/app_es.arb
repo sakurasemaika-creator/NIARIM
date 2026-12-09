@@ -4572,16 +4572,16 @@
   "irodoriProfileExportBody": "Este archivo contiene un perfil de voz fijo que reproduce la voz del propietario. Quien lo reciba podrá generar audio con esa misma voz combinándolo con el modelo Irodori-TTS correspondiente.\n\nSi lo incluyes en un APK/AAB público, podrá extraerse del paquete distribuido, lo que significa que se habrá distribuido a todos los usuarios. Inclúyelo en una versión pública solo cuando el propietario haya permitido explícitamente la distribución pública. Para uso personal, cancela y no lo incluyas en una versión pública.\n\nSigue las directrices de uso del modelo y no lo uses para suplantar una voz sin el consentimiento explícito de la persona, ni para crear ultrafalsos engañosos o información falsa.",
   "irodoriProfileExportConfirm": "Lo entiendo, continuar",
   "irodoriDevOnlyNotice": "Esta pantalla solo está disponible en las compilaciones para desarrolladores.",
-  "irodoriSetupTitle": "Configuración de voz de Irodori (desarrollador)",
-  "irodoriIntroOwnerOnly": "Crea la voz fija que usa NIARIM a partir de las grabaciones del propietario. No es una función de registro de voz para usuarios generales.",
+  "irodoriSetupTitle": "Registrar y gestionar voces",
+  "irodoriIntroOwnerOnly": "Registra únicamente tu propia voz o una voz para la que tengas permiso explícito. No uses esta función para suplantar a alguien ni crear audio engañoso.",
   "irodoriIntroWavSpec": "Elige archivos WAV del mismo hablante, con poco ruido, música de fondo, silencio o saturación. Se admiten archivos RIFF/WAVE estándar: PCM de 16/24/32 bits o float de 32 bits, con cualquier frecuencia de muestreo. Empieza con varias grabaciones cortas que sumen unos 30 segundos. Hasta 120 segundos en total y hasta 32 archivos. El formato, las cabeceras y la duración se comprueban antes de descargar el modelo, y los archivos WAV no válidos se rechazan. No se necesitan datos de transcripción.",
   "irodoriIntroPrivacy": "Tus archivos WAV originales no se modifican. Se copian temporalmente a un área privada de la aplicación y se eliminan tras el procesamiento. El modelo de voz y el perfil se guardan en el dispositivo y no se envían a GitHub.",
   "irodoriDeviceStatusTitle": "Compatibilidad del dispositivo",
   "irodoriDeviceSupported": "Cumple los requisitos de ARM64 y memoria.",
   "irodoriDeviceUnsupported": "Este dispositivo no puede crear perfiles de Irodori.",
-  "irodoriProfileTitle": "Perfil de voz fijo",
-  "irodoriProfileReady": "Creado. Se puede usar para la narración de la línea de tiempo.",
-  "irodoriProfileNotReady": "Aún no creado",
+  "irodoriProfileTitle": "Voces registradas",
+  "irodoriProfileReady": "Seleccionada para la lectura en voz alta.",
+  "irodoriProfileNotReady": "Sin registrar",
   "irodoriExportButton": "Exportar el perfil de voz fijo (para la versión pública)",
   "irodoriPickReferencesButton": "Elegir archivos WAV de referencia",
   "irodoriSelectedSummary": "Seleccionados: {count}/{max} archivos · Total {duration} / {maxSeconds} s",
@@ -4609,8 +4609,8 @@
       }
     }
   },
-  "irodoriCreateButton": "Crear el perfil de voz fijo",
-  "irodoriCreatingButton": "Creando el perfil…",
+  "irodoriCreateButton": "Crear perfil de voz",
+  "irodoriCreatingButton": "Creando perfil de voz…",
   "irodoriDownloadProgress": "Descargando el modelo de voz: {percent} %",
   "@irodoriDownloadProgress": {
     "placeholders": {

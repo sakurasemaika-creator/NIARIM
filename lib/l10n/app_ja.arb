@@ -8250,16 +8250,16 @@
   "irodoriProfileExportBody": "このファイルには、所有者本人の声を再現するための固定音声プロファイルが含まれます。ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声で音声を生成できます。\n\n公開版APK/AABに組み込むと、アプリの配布パッケージから抽出でき、すべての利用者へ配布したことになります。本人が公開配布を明示的に許可している場合に限り、公開版へ含めてください。個人利用のみにする場合はキャンセルし、公開版には組み込まないでください。\n\nモデルの利用指針に従い、本人の明示的な同意がない声のなりすまし、誤認を招くディープフェイクや偽情報の生成には使用しないでください。",
   "irodoriProfileExportConfirm": "理解して続行",
   "irodoriDevOnlyNotice": "この画面は開発者用ビルドでのみ利用できます。",
-  "irodoriSetupTitle": "Irodori音声設定（開発者用）",
-  "irodoriIntroOwnerOnly": "NIARIMで使う固定音声を、所有者本人の録音から作成します。一般ユーザー向けの音声登録機能ではありません。",
+  "irodoriSetupTitle": "自分の声を登録・管理",
+  "irodoriIntroOwnerOnly": "登録できるのは自分の声、または本人から明確な許可を得た声だけです。第三者になりすます目的や、誤解を招く音声の作成には使用しないでください。",
   "irodoriIntroWavSpec": "同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。16/24/32-bit PCMまたは32-bit floatの標準RIFF/WAVEに対応し、サンプルレートは問いません。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。形式・ヘッダー・再生時間はモデルのダウンロード前に検査し、不正なWAVは拒否します。文字起こしデータは不要です。",
   "irodoriIntroPrivacy": "元のWAVは変更せず、アプリ内の非公開領域へ一時コピーして処理後に削除します。音声モデルとプロファイルは端末内に保存され、GitHubへ送信されません。",
   "irodoriDeviceStatusTitle": "端末の対応状況",
   "irodoriDeviceSupported": "ARM64・メモリ条件を満たしています。",
   "irodoriDeviceUnsupported": "この端末ではIrodoriのプロファイル作成を利用できません。",
-  "irodoriProfileTitle": "固定音声プロファイル",
-  "irodoriProfileReady": "作成済み。タイムラインの読み上げで利用できます。",
-  "irodoriProfileNotReady": "未作成",
+  "irodoriProfileTitle": "登録済みの声",
+  "irodoriProfileReady": "読み上げに使用する声として選択されています。",
+  "irodoriProfileNotReady": "未登録",
   "irodoriExportButton": "固定音声プロファイルを書き出す（リリース用）",
   "irodoriPickReferencesButton": "参照WAVを選択",
   "irodoriSelectedSummary": "選択中: {count}/{max} ファイル · 合計 {duration} / {maxSeconds}秒",
@@ -8287,8 +8287,8 @@
       }
     }
   },
-  "irodoriCreateButton": "固定音声プロファイルを作成",
-  "irodoriCreatingButton": "プロファイルを作成中…",
+  "irodoriCreateButton": "音声プロフィールを作成",
+  "irodoriCreatingButton": "音声プロフィールを作成中…",
   "irodoriDownloadProgress": "音声モデルのダウンロード: {percent}%",
   "@irodoriDownloadProgress": {
     "placeholders": {

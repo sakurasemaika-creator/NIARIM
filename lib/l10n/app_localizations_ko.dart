@@ -12631,8 +12631,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriVoicePresetLabel => 'NIARIM 음성(Irodori-TTS)';
 
   @override
-  String get irodoriModelDownloadNotice =>
-      '각 품질을 처음 사용할 때 약 1.20GB의 음성 모델을 별도로 다운로드합니다. 표준과 고화질 모델은 각각 저장되며, 다운로드 후에는 오프라인으로 생성할 수 있습니다.';
+  String get irodoriModelDownloadNotice => "음성 모델은 앱 설치 파일에 포함되지 않습니다. 처음으로 읽어주기를 생성하거나 음성 프로필을 만들 때 선택한 품질의 모델만 다운로드합니다. 표준은 약 0.95GB, 고화질은 약 1.25GB입니다. 모델은 기기에 저장되며 이후 오프라인으로 사용할 수 있습니다. 사용하지 않는 품질의 모델은 다운로드하지 않습니다.";
 
   @override
   String irodoriModelDownloadProgress(int percent) {
@@ -12667,11 +12666,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriDevOnlyNotice => '이 화면은 개발자용 빌드에서만 사용할 수 있습니다.';
 
   @override
-  String get irodoriSetupTitle => 'Irodori 음성 설정(개발자용)';
+  String get irodoriSetupTitle => "음성 등록 및 관리";
 
   @override
-  String get irodoriIntroOwnerOnly =>
-      '소유자 본인의 녹음에서 NIARIM이 사용할 고정 음성을 만듭니다. 일반 사용자용 음성 등록 기능이 아닙니다.';
+  String get irodoriIntroOwnerOnly => "본인의 목소리 또는 명시적인 사용 허가를 받은 목소리만 등록하세요. 다른 사람을 사칭하거나 오해를 일으키는 음성을 만드는 데 사용하지 마세요.";
 
   @override
   String get irodoriIntroWavSpec =>
@@ -12691,13 +12689,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriDeviceUnsupported => '이 기기에서는 Irodori 프로필을 만들 수 없습니다.';
 
   @override
-  String get irodoriProfileTitle => '고정 음성 프로필';
+  String get irodoriProfileTitle => "등록된 음성";
 
   @override
-  String get irodoriProfileReady => '만들어졌습니다. 타임라인 읽어주기에 사용할 수 있습니다.';
+  String get irodoriProfileReady => "읽어주기에 사용할 음성으로 선택되었습니다.";
 
   @override
-  String get irodoriProfileNotReady => '아직 만들지 않음';
+  String get irodoriProfileNotReady => "등록되지 않음";
 
   @override
   String get irodoriExportButton => '고정 음성 프로필 내보내기(릴리스용)';
@@ -12721,10 +12719,10 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => '고정 음성 프로필 만들기';
+  String get irodoriCreateButton => "음성 프로필 만들기";
 
   @override
-  String get irodoriCreatingButton => '프로필 만드는 중…';
+  String get irodoriCreatingButton => "음성 프로필 만드는 중…";
 
   @override
   String irodoriDownloadProgress(int percent) {

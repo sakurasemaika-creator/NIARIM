@@ -12562,8 +12562,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get irodoriVoicePresetLabel => 'NIARIMの声（Irodori-TTS）';
 
   @override
-  String get irodoriModelDownloadNotice =>
-      '選択した品質の音声モデルを初回に約1.20GBダウンロードします。標準版と高品質版は別々に保存され、ダウンロード後はオフラインで生成できます。';
+  String get irodoriModelDownloadNotice => "音声モデルはアプリ本体には含まれません。読み上げ、または自分の声の登録を初めて行うときに、選択した品質のモデルだけをダウンロードします。標準版は約0.95 GB、高品質版は約1.25 GBです。端末内に保存され、次回からはオフラインで利用できます。使わない品質のモデルはダウンロードされません。";
 
   @override
   String irodoriModelDownloadProgress(int percent) {
@@ -12598,11 +12597,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get irodoriDevOnlyNotice => 'この画面は開発者用ビルドでのみ利用できます。';
 
   @override
-  String get irodoriSetupTitle => 'Irodori音声設定（開発者用）';
+  String get irodoriSetupTitle => "自分の声を登録・管理";
 
   @override
-  String get irodoriIntroOwnerOnly =>
-      'NIARIMで使う固定音声を、所有者本人の録音から作成します。一般ユーザー向けの音声登録機能ではありません。';
+  String get irodoriIntroOwnerOnly => "登録できるのは自分の声、または本人から明確な許可を得た声だけです。第三者になりすます目的や、誤解を招く音声の作成には使用しないでください。";
 
   @override
   String get irodoriIntroWavSpec =>
@@ -12622,13 +12620,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get irodoriDeviceUnsupported => 'この端末ではIrodoriのプロファイル作成を利用できません。';
 
   @override
-  String get irodoriProfileTitle => '固定音声プロファイル';
+  String get irodoriProfileTitle => "登録済みの声";
 
   @override
-  String get irodoriProfileReady => '作成済み。タイムラインの読み上げで利用できます。';
+  String get irodoriProfileReady => "読み上げに使用する声として選択されています。";
 
   @override
-  String get irodoriProfileNotReady => '未作成';
+  String get irodoriProfileNotReady => "未登録";
 
   @override
   String get irodoriExportButton => '固定音声プロファイルを書き出す（リリース用）';
@@ -12652,10 +12650,10 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => '固定音声プロファイルを作成';
+  String get irodoriCreateButton => "音声プロフィールを作成";
 
   @override
-  String get irodoriCreatingButton => 'プロファイルを作成中…';
+  String get irodoriCreatingButton => "音声プロフィールを作成中…";
 
   @override
   String irodoriDownloadProgress(int percent) {

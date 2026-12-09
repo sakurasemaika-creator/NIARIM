@@ -43,8 +43,7 @@ Future<T?> runIrodoriProfileExportAfterConsent<T>(
   return exportProfile();
 }
 
-/// Debug-only owner workflow for creating NIARIM's one fixed Irodori voice.
-/// This screen is intentionally absent from release settings.
+/// Manage locally stored Irodori voice profiles created from consented reference WAVs.
 class IrodoriVoiceSetupScreen extends StatefulWidget {
   const IrodoriVoiceSetupScreen({super.key});
 
@@ -57,6 +56,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   static const _maxReferences = 32;
   final _service = IrodoriTtsService.instance;
   List<File> _references = const [];
+  final TextEditingController _voiceNameController = TextEditingController();
+  List<IrodoriVoiceProfile> _profiles = const [];
+  String? _selectedProfileId;
   Duration _referenceDuration = Duration.zero;
   bool _supported = false;
   bool _profileReady = false;
@@ -75,6 +77,8 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   Future<void> _refreshStatus() async {
     var supported = false;
     var ready = false;
+    var profiles = <IrodoriVoiceProfile>[];
+    String? selectedId;
     try {
       await _service.recoverInterruptedVoiceProvisioningArtifacts();
       supported = await _service.isRuntimeSupported();
@@ -82,6 +86,8 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       // must remain possible even when the device is temporarily memory-tight.
       ready = await _service.hasStoredFixedVoiceProfile();
       if (supported && !ready) ready = await _service.hasFixedVoiceProfile();
+      profiles = await _service.listVoiceProfiles();
+      selectedId = (await _service.selectedVoiceProfile())?.id;
     } catch (_) {
       // Keep the developer page usable as a diagnostic even if native code
       // cannot be loaded; the status remains unavailable and setup is disabled.
@@ -90,11 +96,13 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
     setState(() {
       _supported = supported;
       _profileReady = ready;
+      _profiles = profiles;
+      _selectedProfileId = selectedId;
     });
   }
 
   Future<void> _pickReferences() async {
-    if (_busy || !kDebugMode) return;
+    if (_busy) return;
     final l10n = AppLocalizations.of(context)!;
     try {
       final result = await FilePicker.platform.pickFiles(
@@ -167,32 +175,45 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       );
 
   Future<void> _createProfile() async {
-    if (_busy || !_supported || _references.isEmpty || !kDebugMode) return;
+    if (_busy || !_supported || _references.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
-    // Voice-profile extraction also needs the codec/model. Do not silently
-    // consume roughly 0.95 GB merely because the user opened this screen.
-    if (!await _service.isModelDownloaded(IrodoriTtsQuality.standard)) {
-      final accepted = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(l10n.irodoriSetupTitle),
-          content: SingleChildScrollView(
-            child: Text(l10n.irodoriModelDownloadNotice),
+    // Voice-profile extraction needs the selected model too. Ask for explicit
+    // consent before creating a voice and disclose the large download only if
+    // the standard model is not already stored on this device.
+    final modelDownloaded = await _service.isModelDownloaded(
+      IrodoriTtsQuality.standard,
+    );
+    if (!mounted) return;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.irodoriSetupTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.irodoriIntroOwnerOnly),
+              if (!modelDownloaded) ...[
+                const SizedBox(height: 12),
+                Text(l10n.irodoriModelDownloadNotice),
+              ],
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(l10n.irodoriProfileExportConfirm),
-            ),
-          ],
         ),
-      );
-      if (!mounted || accepted != true) return;
-    }
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.irodoriProfileExportConfirm),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || accepted != true) return;
     setState(() {
       _busy = true;
       _receivedBytes = 0;
@@ -201,8 +222,10 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       _messageIsError = false;
     });
     try {
-      final profile = await _service.prepareFixedVoiceProfileFromReferences(
-        _references,
+      final profile = await _service.createVoiceProfile(
+        name: _voiceNameController.text.trim(),
+        referenceWavs: _references,
+        quality: IrodoriTtsQuality.standard,
         onDownloadProgress: (received, total) {
           if (!mounted) return;
           setState(() {
@@ -229,6 +252,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         );
         _messageIsError = false;
       });
+      await _refreshStatus();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -237,6 +261,58 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       });
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _selectProfile(IrodoriVoiceProfile profile) async {
+    if (_busy || profile.id == _selectedProfileId) return;
+    try {
+      await _service.selectVoiceProfile(profile.id);
+      await _refreshStatus();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = '$error';
+        _messageIsError = true;
+      });
+    }
+  }
+
+  Future<void> _deleteProfile(IrodoriVoiceProfile profile) async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.commonDelete),
+        content: Text(profile.name),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    try {
+      await _service.deleteVoiceProfile(profile.id);
+      await _refreshStatus();
+      if (!mounted) return;
+      setState(() {
+        _message = l10n.irodoriProfileNotReady;
+        _messageIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = l10n.irodoriCreateFailed('$error');
+        _messageIsError = true;
+      });
     }
   }
 
@@ -282,15 +358,14 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       : (_receivedBytes * 100 ~/ _totalBytes).clamp(0, 100).toInt();
 
   @override
+  void dispose() {
+    _voiceNameController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    if (!kDebugMode) {
-      return Scaffold(
-        appBar: AppBar(title: const FitOrHideTitle('Irodori voice setup')),
-        body: Center(child: Text(l10n.irodoriDevOnlyNotice)),
-      );
-    }
-
     return Scaffold(
       appBar: AppBar(
         title: FitOrHideTitle(l10n.irodoriSetupTitle),
@@ -347,7 +422,32 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
               ),
             ),
           ),
-          if (_profileReady) ...[
+          if (_profiles.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            for (final profile in _profiles)
+              MenuCard(
+                child: ListTile(
+                  leading: Radio<String>(
+                    value: profile.id,
+                    groupValue: _selectedProfileId,
+                    onChanged: _busy ? null : (_) => _selectProfile(profile),
+                  ),
+                  title: Text(profile.name),
+                  subtitle: Text(
+                    profile.id == _selectedProfileId
+                        ? l10n.irodoriProfileReady
+                        : l10n.irodoriProfileNotReady,
+                  ),
+                  trailing: IconButton(
+                    tooltip: l10n.commonDelete,
+                    onPressed: _busy ? null : () => _deleteProfile(profile),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                  onTap: _busy ? null : () => _selectProfile(profile),
+                ),
+              ),
+          ],
+          if (_profileReady && kDebugMode) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const Key('irodoriProfileExportButton'),
@@ -357,6 +457,16 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             ),
           ],
           const SizedBox(height: 12),
+          TextField(
+            controller: _voiceNameController,
+            enabled: !_busy,
+            maxLength: 40,
+            decoration: InputDecoration(
+              labelText: l10n.makingVoice,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _busy || !_supported ? null : _pickReferences,
             icon: const Icon(Icons.audio_file_outlined),

@@ -4572,16 +4572,16 @@
   "irodoriProfileExportBody": "Ce fichier contient un profil vocal fixe qui reproduit la voix du propriétaire. Quiconque le reçoit peut générer de l’audio avec cette même voix en le combinant avec le modèle Irodori-TTS correspondant.\n\nSi vous l’incluez dans un APK/AAB public, il pourra être extrait du paquet distribué, ce qui signifie qu’il aura été distribué à tous les utilisateurs. Incluez-le dans une version publique uniquement lorsque le propriétaire a explicitement autorisé la diffusion publique. Pour un usage personnel, annulez et ne l’incluez pas dans une version publique.\n\nSuivez les consignes d’utilisation du modèle et ne l’utilisez pas pour usurper une voix sans le consentement explicite de la personne, ni pour créer des deepfakes trompeurs ou de fausses informations.",
   "irodoriProfileExportConfirm": "J’ai compris, continuer",
   "irodoriDevOnlyNotice": "Cet écran est disponible uniquement dans les versions de développement.",
-  "irodoriSetupTitle": "Réglage de la voix Irodori (développeur)",
-  "irodoriIntroOwnerOnly": "Créez la voix fixe utilisée par NIARIM à partir des enregistrements du propriétaire. Il ne s’agit pas d’une fonction d’enregistrement vocal pour les utilisateurs ordinaires.",
+  "irodoriSetupTitle": "Enregistrer et gérer les voix",
+  "irodoriIntroOwnerOnly": "Enregistrez uniquement votre propre voix ou une voix pour laquelle vous avez une autorisation explicite. N’utilisez pas cette fonction pour usurper l’identité de quelqu’un ou créer un audio trompeur.",
   "irodoriIntroWavSpec": "Choisissez des fichiers WAV du même locuteur, avec peu de bruit, de musique de fond, de silence ou de saturation. Les fichiers RIFF/WAVE standard sont pris en charge : PCM 16/24/32 bits ou float 32 bits, à n’importe quelle fréquence d’échantillonnage. Commencez par plusieurs courts enregistrements totalisant environ 30 secondes. Jusqu’à 120 secondes au total, et jusqu’à 32 fichiers. Le format, les en-têtes et la durée de lecture sont vérifiés avant le téléchargement du modèle, et les fichiers WAV non valides sont rejetés. Aucune donnée de transcription n’est nécessaire.",
   "irodoriIntroPrivacy": "Vos fichiers WAV d’origine ne sont pas modifiés. Ils sont copiés temporairement dans un espace privé de l’application, puis supprimés après le traitement. Le modèle vocal et le profil sont stockés sur l’appareil et ne sont pas envoyés à GitHub.",
   "irodoriDeviceStatusTitle": "Compatibilité de l’appareil",
   "irodoriDeviceSupported": "Les conditions ARM64 et de mémoire sont remplies.",
   "irodoriDeviceUnsupported": "Cet appareil ne peut pas créer de profils Irodori.",
-  "irodoriProfileTitle": "Profil vocal fixe",
-  "irodoriProfileReady": "Créé. Il peut être utilisé pour la narration de la chronologie.",
-  "irodoriProfileNotReady": "Pas encore créé",
+  "irodoriProfileTitle": "Voix enregistrées",
+  "irodoriProfileReady": "Sélectionnée pour la lecture à voix haute.",
+  "irodoriProfileNotReady": "Non enregistrée",
   "irodoriExportButton": "Exporter le profil vocal fixe (pour la version publique)",
   "irodoriPickReferencesButton": "Choisir les fichiers WAV de référence",
   "irodoriSelectedSummary": "Sélectionnés : {count}/{max} fichiers · Total {duration} / {maxSeconds} s",
@@ -4609,8 +4609,8 @@
       }
     }
   },
-  "irodoriCreateButton": "Créer le profil vocal fixe",
-  "irodoriCreatingButton": "Création du profil…",
+  "irodoriCreateButton": "Créer un profil vocal",
+  "irodoriCreatingButton": "Création du profil vocal…",
   "irodoriDownloadProgress": "Téléchargement du modèle vocal : {percent} %",
   "@irodoriDownloadProgress": {
     "placeholders": {

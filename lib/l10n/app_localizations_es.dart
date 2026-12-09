@@ -13672,8 +13672,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get irodoriVoicePresetLabel => 'Voz de NIARIM (Irodori-TTS)';
 
   @override
-  String get irodoriModelDownloadNotice =>
-      'La primera vez que uses cada calidad se descarga su propio modelo de voz de aproximadamente 1,20 GB. Estándar y Alta calidad se guardan por separado; después podrás generar sin conexión.';
+  String get irodoriModelDownloadNotice => "Los modelos de voz no se incluyen en la instalación de la aplicación. El modelo se descarga solo la primera vez que generas una lectura en voz alta o creas un perfil de voz, y únicamente para la calidad elegida. Estándar ocupa unos 0,95 GB y Alta calidad unos 1,25 GB. Se guarda en el dispositivo y después funciona sin conexión. La otra calidad no se descarga si no la utilizas."; después podrás generar sin conexión.';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
@@ -13712,12 +13711,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta pantalla solo está disponible en las compilaciones para desarrolladores.';
 
   @override
-  String get irodoriSetupTitle =>
-      'Configuración de voz de Irodori (desarrollador)';
+  String get irodoriSetupTitle => "Registrar y gestionar voces";
 
   @override
-  String get irodoriIntroOwnerOnly =>
-      'Crea la voz fija que usa NIARIM a partir de las grabaciones del propietario. No es una función de registro de voz para usuarios generales.';
+  String get irodoriIntroOwnerOnly => "Registra únicamente tu propia voz o una voz para la que tengas permiso explícito. No uses esta función para suplantar a alguien ni crear audio engañoso.";
 
   @override
   String get irodoriIntroWavSpec =>
@@ -13739,14 +13736,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este dispositivo no puede crear perfiles de Irodori.';
 
   @override
-  String get irodoriProfileTitle => 'Perfil de voz fijo';
+  String get irodoriProfileTitle => "Voces registradas";
 
   @override
-  String get irodoriProfileReady =>
-      'Creado. Se puede usar para la narración de la línea de tiempo.';
+  String get irodoriProfileReady => "Seleccionada para la lectura en voz alta.";
 
   @override
-  String get irodoriProfileNotReady => 'Aún no creado';
+  String get irodoriProfileNotReady => "Sin registrar";
 
   @override
   String get irodoriExportButton =>
@@ -13771,10 +13767,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => 'Crear el perfil de voz fijo';
+  String get irodoriCreateButton => "Crear perfil de voz";
 
   @override
-  String get irodoriCreatingButton => 'Creando el perfil…';
+  String get irodoriCreatingButton => "Creando perfil de voz…";
 
   @override
   String irodoriDownloadProgress(int percent) {

@@ -12401,8 +12401,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriVoicePresetLabel => 'NIARIM 语音（Irodori-TTS）';
 
   @override
-  String get irodoriModelDownloadNotice =>
-      '每种音质首次使用时都会单独下载约 1.20 GB 的语音模型。标准和高画质模型分别保存，下载后即可离线生成。';
+  String get irodoriModelDownloadNotice => "语音模型不包含在应用安装包中。只有首次生成朗读音频或创建语音配置文件时，才会下载所选画质的模型。标准版约 0.95 GB，高画质版约 1.25 GB。模型保存在设备中，之后可离线使用。不使用的画质不会下载。";
 
   @override
   String irodoriModelDownloadProgress(int percent) {
@@ -12436,11 +12435,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriDevOnlyNotice => '此屏幕仅在开发者版本中可用。';
 
   @override
-  String get irodoriSetupTitle => 'Irodori 语音设置（开发者用）';
+  String get irodoriSetupTitle => "注册和管理语音";
 
   @override
-  String get irodoriIntroOwnerOnly =>
-      '使用所有者本人的录音创建 NIARIM 所用的固定语音。这不是面向普通用户的语音注册功能。';
+  String get irodoriIntroOwnerOnly => "仅注册你自己的声音，或已获得本人明确授权的声音。请勿使用此功能冒充他人或制作具有误导性的音频。";
 
   @override
   String get irodoriIntroWavSpec =>
@@ -12460,13 +12458,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriDeviceUnsupported => '此设备无法创建 Irodori 配置文件。';
 
   @override
-  String get irodoriProfileTitle => '固定语音配置文件';
+  String get irodoriProfileTitle => "已注册的语音";
 
   @override
-  String get irodoriProfileReady => '已创建。可用于时间线朗读。';
+  String get irodoriProfileReady => "已选为朗读语音。";
 
   @override
-  String get irodoriProfileNotReady => '未创建';
+  String get irodoriProfileNotReady => "尚未注册";
 
   @override
   String get irodoriExportButton => '导出固定语音配置文件（用于发布版）';
@@ -12490,10 +12488,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => '创建固定语音配置文件';
+  String get irodoriCreateButton => "创建语音配置文件";
 
   @override
-  String get irodoriCreatingButton => '正在创建配置文件…';
+  String get irodoriCreatingButton => "正在创建语音配置文件…";
 
   @override
   String irodoriDownloadProgress(int percent) {
