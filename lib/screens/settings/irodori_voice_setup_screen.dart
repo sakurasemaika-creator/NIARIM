@@ -68,6 +68,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   final _nameController = TextEditingController(text: 'My voice');
   Timer? _recordingTimer;
   bool _recording = false;
+  bool _speakerConsent = false;
   int _recordingElapsedSeconds = 0;
   int _recordingLimitSeconds = IrodoriTtsService.maxReferenceDurationSeconds;
 
@@ -109,7 +110,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       );
       if (!mounted || result == null) return;
 
-      if (result.files.length > _maxReferences) {
+      if (_references.length + result.files.length > _maxReferences) {
         setState(() {
           _message = l10n.irodoriTooManyReferences(_maxReferences);
           _messageIsError = true;
@@ -129,18 +130,27 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         }
         files.add(file);
       }
-      final totalDuration = await IrodoriTtsService.validateReferenceWavs(
-        files,
-        requireMinimumDuration: false,
-      );
+      final combined = [
+        ..._references,
+        ...files.where((file) => !_references.any((item) => item.path == file.path)),
+      ];
+      if (combined.length > _maxReferences) {
+        throw FormatException(l10n.irodoriTooManyReferences(_maxReferences));
+      }
+      final totalDuration = combined.isEmpty
+          ? Duration.zero
+          : await IrodoriTtsService.validateReferenceWavs(
+              combined,
+              requireMinimumDuration: false,
+            );
 
       if (!mounted) return;
       setState(() {
-        _references = files;
+        _references = combined;
         _referenceDuration = totalDuration;
-        _message = files.isEmpty
+        _message = combined.isEmpty
             ? l10n.irodoriNoReferenceSelected
-            : l10n.irodoriReferencesSelected(files.length);
+            : l10n.irodoriReferencesSelected(combined.length);
         _messageIsError = false;
       });
     } catch (error) {
@@ -323,7 +333,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   }
 
   Future<void> _createProfile() async {
-    if (_busy || _recording || !_supported || _references.isEmpty) return;
+    if (_busy || _recording || !_supported || _references.isEmpty || !_speakerConsent) return;
     final l10n = AppLocalizations.of(context)!;
     setState(() {
       _busy = true;
@@ -566,6 +576,24 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             icon: const Icon(Icons.audio_file_outlined),
             label: Text(_localized(context, ja: '音声ファイル（WAV）を読み込む', en: 'Import audio file (WAV)', es: 'Importar archivo de audio (WAV)', fr: 'Importer un fichier audio (WAV)', ko: '오디오 파일(WAV) 가져오기', zh: '导入音频文件（WAV）')),
           ),
+          CheckboxListTile(
+            key: const Key('irodoriSpeakerConsentCheckbox'),
+            contentPadding: EdgeInsets.zero,
+            value: _speakerConsent,
+            onChanged: _busy || _recording
+                ? null
+                : (value) => setState(() => _speakerConsent = value == true),
+            title: Text(_localized(
+              context,
+              ja: '自分の声、または話者本人から明示的な許可を得た音声です。',
+              en: 'This is my voice or I have the speaker’s explicit permission.',
+              es: 'Es mi voz o tengo el permiso explícito del hablante.',
+              fr: 'Il s’agit de ma voix ou j’ai l’autorisation explicite du locuteur.',
+              ko: '본인의 목소리이거나 화자의 명시적인 허가를 받았습니다.',
+              zh: '这是我自己的声音，或我已获得说话者的明确授权。',
+            )),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
           const SizedBox(height: 8),
           if (_references.isNotEmpty) ...[
             Text(
@@ -602,7 +630,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           FilledButton.icon(
             onPressed: _busy || _recording || !_supported || _references.isEmpty ||
                     _referenceDuration < const Duration(seconds: IrodoriTtsService.minReferenceDurationSeconds) ||
-                    _nameController.text.trim().isEmpty
+                    _nameController.text.trim().isEmpty || !_speakerConsent
                 ? null
                 : _createProfile,
             icon: _busy
