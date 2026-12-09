@@ -292,7 +292,7 @@ class IrodoriTtsService {
     await directory.create(recursive: true);
     return directory;
   }
-  /// Creates an output path inside Android's app-private Irodori directory.
+  /// Reserve an app-private WAV path for a new microphone recording.
   Future<File> newVoiceReferenceRecordingFile() async {
     final directory = await _directory();
     return File(
@@ -300,65 +300,12 @@ class IrodoriTtsService {
     );
   }
 
+  /// List only recordings created by NIARIM. Interrupted raw PCM files and
+  /// empty WAVs are discarded; imported user files are never included here.
   Future<List<File>> listVoiceReferenceRecordings() async {
     final directory = await _directory();
     final recordings = <File>[];
-    await for (final entity in directory.list(followLinks: false)) {
-      if (entity is! File) continue;
-      final name = entity.uri.pathSegments.last;
-      if (name.startsWith('voice_capture_') && name.endsWith('.pcm.tmp')) {
-        try {
-          await entity.delete();
-        } catch (_) {}
-      } else if (name.startsWith('voice_capture_') &&
-          name.endsWith('.wav')) {
-        if (await entity.length() > 44) {
-          recordings.add(entity);
-        } else {
-          try {
-            await entity.delete();
-          } catch (_) {}
-        }
-      }
-    }
-    recordings.sort((a, b) => a.path.compareTo(b.path));
-    return recordings;
-  }
-
-  Future<void> deleteVoiceReferenceRecording(File file) async {
-    final directory = await _directory();
-    final name = file.uri.pathSegments.last;
-    if (file.parent.absolute.path != directory.absolute.path ||
-        !name.startsWith('voice_capture_') || !name.endsWith('.wav')) {
-      throw ArgumentError.value(file.path, 'file');
-    }
-    if (await file.exists()) await file.delete();
-  }
-
-  Future<void> deleteAllVoiceReferenceRecordings() async {
-    final files = await listVoiceReferenceRecordings();
-    for (final file in files) {
-      await deleteVoiceReferenceRecording(file);
-    }
-  }
-
-  Future<void> startVoiceReferenceRecording(File output) async {
-    await _channel.invokeMethod<void>(
-      'startReferenceRecording',
-      {'outputPath': output.path},
-    );
-  }
-
-  Future<File> stopVoiceReferenceRecording() async {
-    final path = await _channel.invokeMethod<String>('stopReferenceRecording');
-    if (path == null || path.isEmpty) {
-      throw StateError('The voice recording was not saved.');
-    }
-    return File(path);
-  }
-
-  Future<File> modelFileFor(IrodoriTtsQuality quality) async =>
-      File('${(await _directory()).path}/${_specFor(quality).fileName}');
+    final generatedName = RegExp(r'^voice_capture_[0-9]+\.wav
   Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);
   Future<Directory> _voiceDirectory() async {
     final directory = Directory('${(await _directory()).path}/voices');
@@ -438,7 +385,7 @@ class IrodoriTtsService {
       await legacy.delete();
       return;
     }
-    final migrated = IrodoriVoiceProfile(
+    const migrated = IrodoriVoiceProfile(
       id: 'legacy',
       name: 'Imported voice',
       fileName: 'voice_legacy.voice.gguf',
@@ -1063,9 +1010,22 @@ class IrodoriTtsService {
     _loadedVoiceProfileId = null;
   }
 }
-).hasMatch(name) &&
-          await entity.length() > 44) {
-        recordings.add(entity);
+);
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (name.startsWith('voice_capture_') && name.endsWith('.pcm.tmp')) {
+        try {
+          await entity.delete();
+        } catch (_) {}
+      } else if (generatedName.hasMatch(name)) {
+        if (await entity.length() > 44) {
+          recordings.add(entity);
+        } else {
+          try {
+            await entity.delete();
+          } catch (_) {}
+        }
       }
     }
     recordings.sort((a, b) => a.path.compareTo(b.path));
@@ -1074,25 +1034,9 @@ class IrodoriTtsService {
 
   Future<void> deleteVoiceReferenceRecording(File file) async {
     final directory = await _directory();
-    final root = directory.absolute.path;
     final name = file.uri.pathSegments.last;
-    if (file.parent.absolute.path != root ||
+    if (file.parent.absolute.path != directory.absolute.path ||
         !RegExp(r'^voice_capture_[0-9]+\.wav
-    await _channel.invokeMethod<void>(
-      'startReferenceRecording',
-      {'outputPath': output.path},
-    );
-  }
-
-  Future<File> stopVoiceReferenceRecording() async {
-    final path = await _channel.invokeMethod<String>('stopReferenceRecording');
-    if (path == null || path.isEmpty) {
-      throw StateError('The voice recording was not saved.');
-    }
-    return File(path);
-  }
-  Future<File> modelFileFor(IrodoriTtsQuality quality) async =>
-      File('${(await _directory()).path}/${_specFor(quality).fileName}');
   Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);
   Future<Directory> _voiceDirectory() async {
     final directory = Directory('${(await _directory()).path}/voices');
@@ -1172,7 +1116,7 @@ class IrodoriTtsService {
       await legacy.delete();
       return;
     }
-    final migrated = IrodoriVoiceProfile(
+    const migrated = IrodoriVoiceProfile(
       id: 'legacy',
       name: 'Imported voice',
       fileName: 'voice_legacy.voice.gguf',
@@ -1804,13 +1748,724 @@ class IrodoriTtsService {
   }
 
   Future<void> deleteAllVoiceReferenceRecordings() async {
-    final files = await listVoiceReferenceRecordings();
-    for (final file in files) {
-      await deleteVoiceReferenceRecording(file);
+    final recordings = await listVoiceReferenceRecordings();
+    for (final recording in recordings) {
+      await deleteVoiceReferenceRecording(recording);
     }
   }
 
   Future<void> startVoiceReferenceRecording(File output) async {
+    final directory = await _directory();
+    final name = output.uri.pathSegments.last;
+    if (output.parent.absolute.path != directory.absolute.path ||
+        !RegExp(r'^voice_capture_[0-9]+\.wav
+  Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);
+  Future<Directory> _voiceDirectory() async {
+    final directory = Directory('${(await _directory()).path}/voices');
+    await directory.create(recursive: true);
+    return directory;
+  }
+
+  Future<File> _voiceManifestFile() async =>
+      File('${(await _directory()).path}/$_voiceManifestName');
+
+  Future<Map<String, Object?>> _readVoiceManifest() async {
+    final file = await _voiceManifestFile();
+    if (!await file.exists()) {
+      return <String, Object?>{'selectedId': null, 'profiles': <Object?>[]};
+    }
+    try {
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is Map) return Map<String, Object?>.from(decoded);
+    } catch (_) {}
+    return <String, Object?>{'selectedId': null, 'profiles': <Object?>[]};
+  }
+
+  Future<void> _writeVoiceManifest(
+    List<IrodoriVoiceProfile> profiles,
+    String? selectedId,
+  ) async {
+    final file = await _voiceManifestFile();
+    final temporary = File('${file.path}.tmp');
+    final backup = File('${file.path}.old');
+    await temporary.writeAsString(
+      jsonEncode({
+        'selectedId': selectedId,
+        'profiles': profiles.map((profile) => profile.toJson()).toList(),
+      }),
+      flush: true,
+    );
+    if (await backup.exists()) await backup.delete();
+    if (await file.exists()) await file.rename(backup.path);
+    try {
+      await temporary.rename(file.path);
+      if (await backup.exists()) await backup.delete();
+    } catch (_) {
+      if (!await file.exists() && await backup.exists()) {
+        await backup.rename(file.path);
+      }
+      rethrow;
+    }
+  }
+
+  Future<File> _voiceFileFor(IrodoriVoiceProfile profile) async =>
+      File('${(await _voiceDirectory()).path}/${profile.fileName}');
+
+  Future<bool> _isValidVoiceProfile(File file) async {
+    try {
+      if (!await file.exists() || await file.length() <= 4) return false;
+      final header = await file.openRead(0, 4).expand((chunk) => chunk).toList();
+      return header.length == 4 && ascii.decode(header) == 'GGUF';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _migrateLegacyVoiceProfile() async {
+    final root = await _directory();
+    final legacy = File('${root.path}/$voiceFileName');
+    if (!await _isValidVoiceProfile(legacy)) return;
+    final manifest = await _readVoiceManifest();
+    final raw = manifest['profiles'];
+    final profiles = <IrodoriVoiceProfile>[];
+    if (raw is List) {
+      for (final item in raw) {
+        final parsed = IrodoriVoiceProfile.fromJson(item);
+        if (parsed != null) profiles.add(parsed);
+      }
+    }
+    if (profiles.any((profile) => profile.id == 'legacy')) {
+      await legacy.delete();
+      return;
+    }
+    const migrated = IrodoriVoiceProfile(
+      id: 'legacy',
+      name: 'Imported voice',
+      fileName: 'voice_legacy.voice.gguf',
+      createdAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+    final destination = await _voiceFileFor(migrated);
+    if (!await destination.exists()) {
+      await legacy.rename(destination.path);
+    } else {
+      await legacy.delete();
+    }
+    profiles.insert(0, migrated);
+    await _writeVoiceManifest(
+      profiles,
+      manifest['selectedId'] as String? ?? migrated.id,
+    );
+  }
+
+  Future<List<IrodoriVoiceProfile>> listVoiceProfiles() async {
+    await _migrateLegacyVoiceProfile();
+    final manifest = await _readVoiceManifest();
+    final raw = manifest['profiles'];
+    if (raw is! List) return const [];
+    final profiles = <IrodoriVoiceProfile>[];
+    for (final item in raw) {
+      final profile = IrodoriVoiceProfile.fromJson(item);
+      if (profile != null &&
+          await _isValidVoiceProfile(await _voiceFileFor(profile))) {
+        profiles.add(profile);
+      }
+    }
+    profiles.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return profiles;
+  }
+
+  Future<IrodoriVoiceProfile?> selectedVoiceProfile() async {
+    final profiles = await listVoiceProfiles();
+    if (profiles.isEmpty) return null;
+    final manifest = await _readVoiceManifest();
+    final id = manifest['selectedId'] as String?;
+    for (final profile in profiles) {
+      if (profile.id == id) return profile;
+    }
+    await _writeVoiceManifest(profiles, profiles.first.id);
+    return profiles.first;
+  }
+
+  Future<File> get voiceProfileFile async {
+    final selected = await selectedVoiceProfile();
+    if (selected == null) {
+      throw StateError('Register a voice profile before using Irodori-TTS.');
+    }
+    final file = await _voiceFileFor(selected);
+    _voiceProfilePath = file.path;
+    return file;
+  }
+
+  Future<bool> hasFixedVoiceProfile() async {
+    try {
+      if (!await isRuntimeSupported()) return false;
+      if ((await listVoiceProfiles()).isNotEmpty) return true;
+      // Migrate the old optional developer profile, if this app was upgraded.
+      final installedPath = await _channel.invokeMethod<String>(
+        'installBundledVoiceProfile',
+      );
+      if (installedPath == null || installedPath.isEmpty) return false;
+      final installed = File(installedPath);
+      if (!await _isValidVoiceProfile(installed)) return false;
+      final legacy = File('${(await _directory()).path}/$voiceFileName');
+      if (installed.path != legacy.path && !await legacy.exists()) {
+        await installed.copy(legacy.path);
+      }
+      await _migrateLegacyVoiceProfile();
+      return (await listVoiceProfiles()).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> hasStoredFixedVoiceProfile() async {
+    try {
+      return (await listVoiceProfiles()).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> selectVoiceProfile(String id) async {
+    final pending = _loadInProgress;
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {}
+    }
+    final profiles = await listVoiceProfiles();
+    if (!profiles.any((profile) => profile.id == id)) {
+      throw ArgumentError.value(id, 'id', 'The voice profile does not exist.');
+    }
+    if (_loaded && _loadedVoiceProfileId != id) await unload();
+    await _writeVoiceManifest(profiles, id);
+    _voiceProfilePath = null;
+  }
+
+  Future<void> renameVoiceProfile(String id, String name) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty || cleanName.length > 40) {
+      throw ArgumentError.value(name, 'name', 'Enter a voice name up to 40 characters.');
+    }
+    final profiles = await listVoiceProfiles();
+    final index = profiles.indexWhere((profile) => profile.id == id);
+    if (index < 0) throw ArgumentError.value(id, 'id');
+    final old = profiles[index];
+    profiles[index] = IrodoriVoiceProfile(
+      id: old.id,
+      name: cleanName,
+      fileName: old.fileName,
+      createdAt: old.createdAt,
+    );
+    final manifest = await _readVoiceManifest();
+    await _writeVoiceManifest(
+      profiles,
+      manifest['selectedId'] as String? ?? profiles.first.id,
+    );
+  }
+
+  Future<void> deleteVoiceProfile(String id) async {
+    final profiles = await listVoiceProfiles();
+    final index = profiles.indexWhere((profile) => profile.id == id);
+    if (index < 0) return;
+    if (_loaded && _loadedVoiceProfileId == id) await unload();
+    final target = await _voiceFileFor(profiles[index]);
+    if (await target.exists()) await target.delete();
+    final remaining = profiles.where((profile) => profile.id != id).toList();
+    final manifest = await _readVoiceManifest();
+    final oldSelected = manifest['selectedId'] as String?;
+    final nextSelected = oldSelected == id
+        ? (remaining.isEmpty ? null : remaining.first.id)
+        : oldSelected;
+    await _writeVoiceManifest(remaining, nextSelected);
+    _voiceProfilePath = null;
+  }
+
+  Future<void> recoverInterruptedVoiceProvisioningArtifacts() async {
+    final root = await _directory();
+    final legacy = File('${root.path}/$voiceFileName');
+    final stage = File('${legacy.path}.new');
+    final backup = File('${legacy.path}.old');
+    if (!await _isValidVoiceProfile(legacy) &&
+        await _isValidVoiceProfile(backup)) {
+      if (await legacy.exists()) await legacy.delete();
+      await backup.rename(legacy.path);
+    } else if (await backup.exists()) {
+      await backup.delete();
+    }
+    if (await stage.exists()) await stage.delete();
+
+    final manifest = await _voiceManifestFile();
+    final manifestBackup = File('${manifest.path}.old');
+    if (!await manifest.exists() && await manifestBackup.exists()) {
+      await manifestBackup.rename(manifest.path);
+    } else if (await manifestBackup.exists()) {
+      await manifestBackup.delete();
+    }
+    final manifestTemp = File('${manifest.path}.tmp');
+    if (await manifestTemp.exists()) await manifestTemp.delete();
+
+    final voices = await _voiceDirectory();
+    await for (final entry in voices.list(followLinks: false)) {
+      if (entry is! File) continue;
+      final name = entry.uri.pathSegments.last;
+      if (name.endsWith('.voice.gguf.new')) {
+        await entry.delete();
+      } else if (name.endsWith('.voice.gguf.old')) {
+        final original = File(entry.path.substring(0, entry.path.length - 4));
+        if (!await original.exists() && await _isValidVoiceProfile(entry)) {
+          await entry.rename(original.path);
+        } else {
+          await entry.delete();
+        }
+      }
+    }
+    await for (final entry in root.list(followLinks: false)) {
+      if (entry is File &&
+          RegExp(r'^voice_reference_[A-Za-z0-9_-]+_\d+\.wav$')
+              .hasMatch(entry.uri.pathSegments.last)) {
+        await entry.delete();
+      }
+    }
+  }
+  Future<String> runtimeInfo() async =>
+      await _channel.invokeMethod<String>('runtimeInfo') ?? 'unknown';
+
+  /// Check that this ABI includes the real speech.cpp backend. Unsupported
+  /// ABIs keep using the system TTS path without attempting a model load.
+  Future<bool> isRuntimeSupported({
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+  }) async {
+    try {
+      if (!(await runtimeInfo()).startsWith('speech.cpp ')) return false;
+      final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'deviceMemoryInfo',
+      );
+      if (raw == null) return false;
+      final lowRam = raw['lowRam'] as bool? ?? true;
+      final total = (raw['totalMemoryBytes'] as num?)?.toInt() ?? 0;
+      final available =
+          (raw['availableMemoryBytes'] as num?)?.toInt() ?? 0;
+      final spec = _specFor(quality);
+      return !lowRam &&
+          total >= spec.minimumTotalMemoryBytes &&
+          available >= spec.minimumAvailableMemoryBytes;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Delete obsolete v4.1 Q8_0 downloads only after a replacement has passed
+  /// SHA-256 verification. The developer voice profile is retained.
+  Future<void> _removeSupersededModelFiles() async {
+    final directory = await _directory();
+    const obsoleteNames = [
+      'Irodori-TTS-866M-MF-v4.1-Q8_0.gguf',
+      'Irodori-TTS-859M-v4.1-Q8_0.gguf',
+    ];
+    for (final name in obsoleteNames) {
+      for (final suffix in ['', '.sha256', '.download']) {
+        final obsolete = File('${directory.path}/$name$suffix');
+        try {
+          if (await obsolete.exists()) await obsolete.delete();
+        } catch (_) {
+          // Cleanup is best-effort; it must not invalidate the new model.
+        }
+      }
+    }
+  }
+
+  Future<bool> isModelDownloaded(IrodoriTtsQuality quality) async {
+    final spec = _specFor(quality);
+    final file = await modelFileFor(quality);
+    if (!await file.exists() || await file.length() != spec.sizeBytes) return false;
+    final marker = File('${file.path}.sha256');
+    if (await marker.exists() &&
+        (await marker.readAsString()).trim() == spec.sha256) return true;
+    final digest = await sha256.bind(file.openRead()).first;
+    if (digest.toString() != spec.sha256) return false;
+    await marker.writeAsString(spec.sha256, flush: true);
+    return true;
+  }
+
+  Future<File> ensureModelDownloaded({
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+    void Function(int receivedBytes, int totalBytes)? onProgress,
+  }) async {
+    final spec = _specFor(quality);
+    final file = await modelFileFor(quality);
+    final marker = File('${file.path}.sha256');
+    if (await file.exists() && await file.length() == spec.sizeBytes) {
+      if (await marker.exists() &&
+          (await marker.readAsString()).trim() == spec.sha256) {
+        return file;
+      }
+      final existingHash = await sha256.bind(file.openRead()).first;
+      if (existingHash.toString() == spec.sha256) {
+        await marker.writeAsString(spec.sha256, flush: true);
+        return file;
+      }
+      await file.delete();
+      if (await marker.exists()) await marker.delete();
+    }
+
+    final temporary = File('${file.path}.download');
+    if (await temporary.exists()) await temporary.delete();
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 30)
+      ..idleTimeout = const Duration(seconds: 60)
+      ..autoUncompress = false;
+    IOSink? sink;
+    try {
+      final uri = Uri.parse(spec.url);
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/octet-stream');
+      request.headers.set(HttpHeaders.userAgentHeader, 'NIARIM-Irodori-TTS/1.0');
+      final response = await request.close();
+      if (response.statusCode != HttpStatus.ok) {
+        throw HttpException(
+          'Irodori model download returned HTTP ${response.statusCode}.',
+          uri: uri,
+        );
+      }
+      final total = response.contentLength > 0
+          ? response.contentLength
+          : spec.sizeBytes;
+      if (total != spec.sizeBytes) {
+        throw const FormatException('Unexpected Irodori model file size.');
+      }
+
+      sink = temporary.openWrite();
+      var received = 0;
+      await for (final chunk in response) {
+        received += chunk.length;
+        if (received > spec.sizeBytes) {
+          throw const FormatException('Irodori model is larger than expected.');
+        }
+        sink.add(chunk);
+        onProgress?.call(received, spec.sizeBytes);
+      }
+      await sink.flush();
+      await sink.close();
+      sink = null;
+
+      final digest = await sha256.bind(temporary.openRead()).first;
+      if (received != spec.sizeBytes || digest.toString() != spec.sha256) {
+        throw const FormatException('Irodori model SHA-256 verification failed.');
+      }
+      if (await file.exists()) await file.delete();
+      await temporary.rename(file.path);
+      await marker.writeAsString(spec.sha256, flush: true);
+      return file;
+    } catch (_) {
+      await sink?.close();
+      if (await temporary.exists()) await temporary.delete();
+      rethrow;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<File> createVoiceProfile({
+    required String name,
+    required List<File> referenceWavs,
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+    int threads = 2,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+    void Function()? onProfileGeneration,
+  }) {
+    if (_voiceProvisioningInProgress != null) {
+      return Future<File>.error(StateError('Voice profile generation is already in progress.'));
+    }
+    final operation = _createVoiceProfile(
+      name: name,
+      referenceWavs: referenceWavs,
+      quality: quality,
+      threads: threads,
+      onDownloadProgress: onDownloadProgress,
+      onProfileGeneration: onProfileGeneration,
+    );
+    _voiceProvisioningInProgress = operation;
+    return operation.whenComplete(() {
+      if (identical(_voiceProvisioningInProgress, operation)) {
+        _voiceProvisioningInProgress = null;
+      }
+    });
+  }
+
+  /// Compatibility wrappers retained for existing private developer tooling.
+  Future<File> prepareFixedVoiceProfileFromReference(
+    File referenceWav, {
+    int threads = 2,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+  }) => createVoiceProfile(
+    name: 'My voice',
+    referenceWavs: [referenceWav],
+    threads: threads,
+    onDownloadProgress: onDownloadProgress,
+  );
+
+  Future<File> prepareFixedVoiceProfileFromReferences(
+    List<File> referenceWavs, {
+    int threads = 2,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+    void Function()? onProfileGeneration,
+  }) => createVoiceProfile(
+    name: 'My voice',
+    referenceWavs: referenceWavs,
+    threads: threads,
+    onDownloadProgress: onDownloadProgress,
+    onProfileGeneration: onProfileGeneration,
+  );
+
+  Future<File> _createVoiceProfile({
+    required String name,
+    required List<File> referenceWavs,
+    required IrodoriTtsQuality quality,
+    required int threads,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+    void Function()? onProfileGeneration,
+  }) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty || cleanName.length > 40) {
+      throw ArgumentError.value(name, 'name', 'Enter a voice name up to 40 characters.');
+    }
+    if (!await isRuntimeSupported(quality: quality)) {
+      throw UnsupportedError(
+        quality == IrodoriTtsQuality.highQuality
+            ? 'Irodori v5-Small requires an ARM64 device with at least 8 GiB RAM and 3 GiB currently available.'
+            : 'Irodori voice registration requires a supported ARM64 device with sufficient memory.',
+      );
+    }
+    if (referenceWavs.isEmpty || referenceWavs.length > 32) {
+      throw ArgumentError.value(referenceWavs.length, 'referenceWavs',
+          'Choose between 1 and 32 reference WAV files.');
+    }
+    await validateReferenceWavs(referenceWavs);
+    await recoverInterruptedVoiceProvisioningArtifacts();
+    if ((await listVoiceProfiles()).length >= maxVoiceProfiles) {
+      throw StateError('You can keep up to $maxVoiceProfiles voice profiles on this device.');
+    }
+
+    // Both pinned checkpoints use the same Semantic-DACVAE codec revision.
+    final model = await ensureModelDownloaded(
+      quality: quality,
+      onProgress: onDownloadProgress,
+    );
+    final root = await _directory();
+    final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final profile = IrodoriVoiceProfile(
+      id: id,
+      name: cleanName,
+      fileName: 'voice_$id.voice.gguf',
+      createdAt: DateTime.now(),
+    );
+    final destination = await _voiceFileFor(profile);
+    final staging = File('${destination.path}.new');
+    final privateReferences = <File>[];
+    var installed = false;
+    try {
+      if (await staging.exists()) await staging.delete();
+      for (var index = 0; index < referenceWavs.length; index++) {
+        final copy = File('${root.path}/voice_reference_${id}_${index + 1}.wav');
+        await referenceWavs[index].copy(copy.path);
+        privateReferences.add(copy);
+      }
+      await unload();
+      onProfileGeneration?.call();
+      final generated = await _channel.invokeMethod<String>('prepareVoiceProfile', {
+        'modelPath': model.path,
+        'referenceWavPaths': privateReferences.map((item) => item.path).toList(growable: false),
+        'voicePath': staging.path,
+        'threads': threads.clamp(1, 16),
+      });
+      if (generated != staging.path || !await _isValidVoiceProfile(staging)) {
+        throw StateError('Irodori voice profile was not created.');
+      }
+      await staging.rename(destination.path);
+      installed = true;
+      final profiles = [profile, ...await listVoiceProfiles()];
+      await _writeVoiceManifest(profiles, profile.id);
+      _voiceProfilePath = destination.path;
+      return destination;
+    } catch (_) {
+      if (installed && await destination.exists()) await destination.delete();
+      rethrow;
+    } finally {
+      for (final reference in privateReferences) {
+        try {
+          if (await reference.exists()) await reference.delete();
+        } catch (_) {}
+      }
+      if (await staging.exists()) {
+        try {
+          await staging.delete();
+        } catch (_) {}
+      }
+    }
+  }
+
+  Future<void> load({
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+    int threads = 2,
+    void Function(int, int)? onDownloadProgress,
+  }) async {
+    if (!await isRuntimeSupported(quality: quality)) {
+      throw UnsupportedError(
+        quality == IrodoriTtsQuality.highQuality
+            ? 'Irodori v5-Small requires an ARM64 device with at least 8 GiB RAM and 3 GiB currently available.'
+            : 'Irodori standard mode requires a supported ARM64 device with sufficient memory.',
+      );
+    }
+    final pending = _loadInProgress;
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {
+        // A failed earlier load must not block trying the selected model.
+      }
+    }
+    final selected = await selectedVoiceProfile();
+    if (selected == null) {
+      throw StateError('Register a voice in Settings before using Irodori-TTS.');
+    }
+    final selectedFile = await _voiceFileFor(selected);
+    final model = await ensureModelDownloaded(
+      quality: quality,
+      onProgress: onDownloadProgress,
+    );
+    if (_loaded &&
+        _loadedModelPath == model.path &&
+        _loadedVoiceProfileId == selected.id) return;
+    if (_loaded) await unload();
+
+    final operation = _loadInternal(
+      model,
+      threads,
+      _specFor(quality),
+      selectedFile,
+      selected.id,
+    );
+    _loadInProgress = operation;
+    try {
+      await operation;
+      // Do not unlink the previous model while it may still be loaded in
+      // native memory. Remove obsolete downloads only after the replacement
+      // model has loaded successfully.
+      await _removeSupersededModelFiles();
+    } finally {
+      if (identical(_loadInProgress, operation)) _loadInProgress = null;
+    }
+  }
+
+  Future<void> _loadInternal(
+    File model,
+    int threads,
+    _IrodoriModelSpec spec,
+    File voice,
+    String voiceProfileId,
+  ) async {
+    if (!await _isValidVoiceProfile(voice)) {
+      throw StateError(
+        'The NIARIM fixed voice profile is missing or is not a valid GGUF file.',
+      );
+    }
+    try {
+      final loaded = await _channel.invokeMethod<bool>('loadModel', {
+        'modelPath': model.path,
+        'voicePath': voice.path,
+        'threads': threads.clamp(1, 16),
+        'minimumTotalMemoryBytes': spec.minimumTotalMemoryBytes,
+        'minimumAvailableMemoryBytes': spec.minimumAvailableMemoryBytes,
+      });
+      if (loaded != true) {
+        throw StateError('Irodori-TTS reported that the model was not loaded.');
+      }
+      _loaded = true;
+      _loadedModelPath = model.path;
+      _loadedVoiceProfileId = voiceProfileId;
+    } catch (_) {
+      _loaded = false;
+      _loadedModelPath = null;
+      _loadedVoiceProfileId = null;
+      rethrow;
+    }
+  }
+
+  Future<File> synthesizeToFile({
+    required String text,
+    double speed = 1.0,
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+    int? steps,
+  }) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) throw ArgumentError.value(text, 'text');
+    if (trimmed.length > 3500) throw ArgumentError('Text is too long.');
+    final inferenceSteps = steps ?? _specFor(quality).steps;
+    if (inferenceSteps < 1 || inferenceSteps > 40) {
+      throw ArgumentError.value(
+        inferenceSteps,
+        'steps',
+        'Must be between 1 and 40.',
+      );
+    }
+    await load(quality: quality);
+    final directory = await _directory();
+    final output = File(
+      '${directory.path}/speech_${DateTime.now().microsecondsSinceEpoch}.wav',
+    );
+    final path = await _channel.invokeMethod<String>('synthesizeToFile', {
+      'text': trimmed,
+      'outputPath': output.path,
+      'speed': speed.clamp(0.25, 4.0),
+      'steps': inferenceSteps,
+    });
+    final file = File(path ?? output.path);
+    if (!await file.exists() || await file.length() <= 44) {
+      throw StateError('Irodori-TTS did not create a valid WAV file.');
+    }
+    return file;
+  }
+
+  /// Export the generated private profile through Android's document picker.
+  /// This is available only in debug builds so the owner can bundle the file
+  /// privately for a release build without committing it to Git.
+  Future<int?> exportFixedVoiceProfile() async {
+    if (!kDebugMode) {
+      throw UnsupportedError('Voice profile export is disabled in release builds.');
+    }
+    final profile = await voiceProfileFile;
+    if (!await _isValidVoiceProfile(profile)) {
+      throw StateError('A valid fixed voice profile has not been created yet.');
+    }
+    final exported = await _channel.invokeMapMethod<String, Object?>(
+      'exportVoiceProfile',
+      {'voicePath': profile.path},
+    );
+    if (exported == null) return null;
+    final bytes = (exported['bytes'] as num?)?.toInt();
+    if (bytes != await profile.length()) {
+      throw StateError('The exported voice profile size does not match the source.');
+    }
+    return bytes;
+  }
+
+  Future<void> unload() async {
+    // Do not free the native model while an asynchronous load is still
+    // completing. The JNI side serializes model work, but this also keeps
+    // Dart's loaded-state flag deterministic.
+    final pending = _loadInProgress;
+    if (pending != null) await pending;
+    if (!_loaded) return;
+    await _channel.invokeMethod<bool>('unloadModel');
+    _loaded = false;
+    _loadedModelPath = null;
+    _loadedVoiceProfileId = null;
+  }
+}
+).hasMatch(name)) {
+      throw ArgumentError.value(output.path, 'output');
+    }
     await _channel.invokeMethod<void>(
       'startReferenceRecording',
       {'outputPath': output.path},
@@ -1822,8 +2477,722 @@ class IrodoriTtsService {
     if (path == null || path.isEmpty) {
       throw StateError('The voice recording was not saved.');
     }
-    return File(path);
+    final file = File(path);
+    final directory = await _directory();
+    final name = file.uri.pathSegments.last;
+    if (file.parent.absolute.path != directory.absolute.path ||
+        !RegExp(r'^voice_capture_[0-9]+\.wav
+  Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);
+  Future<Directory> _voiceDirectory() async {
+    final directory = Directory('${(await _directory()).path}/voices');
+    await directory.create(recursive: true);
+    return directory;
   }
+
+  Future<File> _voiceManifestFile() async =>
+      File('${(await _directory()).path}/$_voiceManifestName');
+
+  Future<Map<String, Object?>> _readVoiceManifest() async {
+    final file = await _voiceManifestFile();
+    if (!await file.exists()) {
+      return <String, Object?>{'selectedId': null, 'profiles': <Object?>[]};
+    }
+    try {
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is Map) return Map<String, Object?>.from(decoded);
+    } catch (_) {}
+    return <String, Object?>{'selectedId': null, 'profiles': <Object?>[]};
+  }
+
+  Future<void> _writeVoiceManifest(
+    List<IrodoriVoiceProfile> profiles,
+    String? selectedId,
+  ) async {
+    final file = await _voiceManifestFile();
+    final temporary = File('${file.path}.tmp');
+    final backup = File('${file.path}.old');
+    await temporary.writeAsString(
+      jsonEncode({
+        'selectedId': selectedId,
+        'profiles': profiles.map((profile) => profile.toJson()).toList(),
+      }),
+      flush: true,
+    );
+    if (await backup.exists()) await backup.delete();
+    if (await file.exists()) await file.rename(backup.path);
+    try {
+      await temporary.rename(file.path);
+      if (await backup.exists()) await backup.delete();
+    } catch (_) {
+      if (!await file.exists() && await backup.exists()) {
+        await backup.rename(file.path);
+      }
+      rethrow;
+    }
+  }
+
+  Future<File> _voiceFileFor(IrodoriVoiceProfile profile) async =>
+      File('${(await _voiceDirectory()).path}/${profile.fileName}');
+
+  Future<bool> _isValidVoiceProfile(File file) async {
+    try {
+      if (!await file.exists() || await file.length() <= 4) return false;
+      final header = await file.openRead(0, 4).expand((chunk) => chunk).toList();
+      return header.length == 4 && ascii.decode(header) == 'GGUF';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _migrateLegacyVoiceProfile() async {
+    final root = await _directory();
+    final legacy = File('${root.path}/$voiceFileName');
+    if (!await _isValidVoiceProfile(legacy)) return;
+    final manifest = await _readVoiceManifest();
+    final raw = manifest['profiles'];
+    final profiles = <IrodoriVoiceProfile>[];
+    if (raw is List) {
+      for (final item in raw) {
+        final parsed = IrodoriVoiceProfile.fromJson(item);
+        if (parsed != null) profiles.add(parsed);
+      }
+    }
+    if (profiles.any((profile) => profile.id == 'legacy')) {
+      await legacy.delete();
+      return;
+    }
+    const migrated = IrodoriVoiceProfile(
+      id: 'legacy',
+      name: 'Imported voice',
+      fileName: 'voice_legacy.voice.gguf',
+      createdAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+    final destination = await _voiceFileFor(migrated);
+    if (!await destination.exists()) {
+      await legacy.rename(destination.path);
+    } else {
+      await legacy.delete();
+    }
+    profiles.insert(0, migrated);
+    await _writeVoiceManifest(
+      profiles,
+      manifest['selectedId'] as String? ?? migrated.id,
+    );
+  }
+
+  Future<List<IrodoriVoiceProfile>> listVoiceProfiles() async {
+    await _migrateLegacyVoiceProfile();
+    final manifest = await _readVoiceManifest();
+    final raw = manifest['profiles'];
+    if (raw is! List) return const [];
+    final profiles = <IrodoriVoiceProfile>[];
+    for (final item in raw) {
+      final profile = IrodoriVoiceProfile.fromJson(item);
+      if (profile != null &&
+          await _isValidVoiceProfile(await _voiceFileFor(profile))) {
+        profiles.add(profile);
+      }
+    }
+    profiles.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return profiles;
+  }
+
+  Future<IrodoriVoiceProfile?> selectedVoiceProfile() async {
+    final profiles = await listVoiceProfiles();
+    if (profiles.isEmpty) return null;
+    final manifest = await _readVoiceManifest();
+    final id = manifest['selectedId'] as String?;
+    for (final profile in profiles) {
+      if (profile.id == id) return profile;
+    }
+    await _writeVoiceManifest(profiles, profiles.first.id);
+    return profiles.first;
+  }
+
+  Future<File> get voiceProfileFile async {
+    final selected = await selectedVoiceProfile();
+    if (selected == null) {
+      throw StateError('Register a voice profile before using Irodori-TTS.');
+    }
+    final file = await _voiceFileFor(selected);
+    _voiceProfilePath = file.path;
+    return file;
+  }
+
+  Future<bool> hasFixedVoiceProfile() async {
+    try {
+      if (!await isRuntimeSupported()) return false;
+      if ((await listVoiceProfiles()).isNotEmpty) return true;
+      // Migrate the old optional developer profile, if this app was upgraded.
+      final installedPath = await _channel.invokeMethod<String>(
+        'installBundledVoiceProfile',
+      );
+      if (installedPath == null || installedPath.isEmpty) return false;
+      final installed = File(installedPath);
+      if (!await _isValidVoiceProfile(installed)) return false;
+      final legacy = File('${(await _directory()).path}/$voiceFileName');
+      if (installed.path != legacy.path && !await legacy.exists()) {
+        await installed.copy(legacy.path);
+      }
+      await _migrateLegacyVoiceProfile();
+      return (await listVoiceProfiles()).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> hasStoredFixedVoiceProfile() async {
+    try {
+      return (await listVoiceProfiles()).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> selectVoiceProfile(String id) async {
+    final pending = _loadInProgress;
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {}
+    }
+    final profiles = await listVoiceProfiles();
+    if (!profiles.any((profile) => profile.id == id)) {
+      throw ArgumentError.value(id, 'id', 'The voice profile does not exist.');
+    }
+    if (_loaded && _loadedVoiceProfileId != id) await unload();
+    await _writeVoiceManifest(profiles, id);
+    _voiceProfilePath = null;
+  }
+
+  Future<void> renameVoiceProfile(String id, String name) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty || cleanName.length > 40) {
+      throw ArgumentError.value(name, 'name', 'Enter a voice name up to 40 characters.');
+    }
+    final profiles = await listVoiceProfiles();
+    final index = profiles.indexWhere((profile) => profile.id == id);
+    if (index < 0) throw ArgumentError.value(id, 'id');
+    final old = profiles[index];
+    profiles[index] = IrodoriVoiceProfile(
+      id: old.id,
+      name: cleanName,
+      fileName: old.fileName,
+      createdAt: old.createdAt,
+    );
+    final manifest = await _readVoiceManifest();
+    await _writeVoiceManifest(
+      profiles,
+      manifest['selectedId'] as String? ?? profiles.first.id,
+    );
+  }
+
+  Future<void> deleteVoiceProfile(String id) async {
+    final profiles = await listVoiceProfiles();
+    final index = profiles.indexWhere((profile) => profile.id == id);
+    if (index < 0) return;
+    if (_loaded && _loadedVoiceProfileId == id) await unload();
+    final target = await _voiceFileFor(profiles[index]);
+    if (await target.exists()) await target.delete();
+    final remaining = profiles.where((profile) => profile.id != id).toList();
+    final manifest = await _readVoiceManifest();
+    final oldSelected = manifest['selectedId'] as String?;
+    final nextSelected = oldSelected == id
+        ? (remaining.isEmpty ? null : remaining.first.id)
+        : oldSelected;
+    await _writeVoiceManifest(remaining, nextSelected);
+    _voiceProfilePath = null;
+  }
+
+  Future<void> recoverInterruptedVoiceProvisioningArtifacts() async {
+    final root = await _directory();
+    final legacy = File('${root.path}/$voiceFileName');
+    final stage = File('${legacy.path}.new');
+    final backup = File('${legacy.path}.old');
+    if (!await _isValidVoiceProfile(legacy) &&
+        await _isValidVoiceProfile(backup)) {
+      if (await legacy.exists()) await legacy.delete();
+      await backup.rename(legacy.path);
+    } else if (await backup.exists()) {
+      await backup.delete();
+    }
+    if (await stage.exists()) await stage.delete();
+
+    final manifest = await _voiceManifestFile();
+    final manifestBackup = File('${manifest.path}.old');
+    if (!await manifest.exists() && await manifestBackup.exists()) {
+      await manifestBackup.rename(manifest.path);
+    } else if (await manifestBackup.exists()) {
+      await manifestBackup.delete();
+    }
+    final manifestTemp = File('${manifest.path}.tmp');
+    if (await manifestTemp.exists()) await manifestTemp.delete();
+
+    final voices = await _voiceDirectory();
+    await for (final entry in voices.list(followLinks: false)) {
+      if (entry is! File) continue;
+      final name = entry.uri.pathSegments.last;
+      if (name.endsWith('.voice.gguf.new')) {
+        await entry.delete();
+      } else if (name.endsWith('.voice.gguf.old')) {
+        final original = File(entry.path.substring(0, entry.path.length - 4));
+        if (!await original.exists() && await _isValidVoiceProfile(entry)) {
+          await entry.rename(original.path);
+        } else {
+          await entry.delete();
+        }
+      }
+    }
+    await for (final entry in root.list(followLinks: false)) {
+      if (entry is File &&
+          RegExp(r'^voice_reference_[A-Za-z0-9_-]+_\d+\.wav$')
+              .hasMatch(entry.uri.pathSegments.last)) {
+        await entry.delete();
+      }
+    }
+  }
+  Future<String> runtimeInfo() async =>
+      await _channel.invokeMethod<String>('runtimeInfo') ?? 'unknown';
+
+  /// Check that this ABI includes the real speech.cpp backend. Unsupported
+  /// ABIs keep using the system TTS path without attempting a model load.
+  Future<bool> isRuntimeSupported({
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+  }) async {
+    try {
+      if (!(await runtimeInfo()).startsWith('speech.cpp ')) return false;
+      final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'deviceMemoryInfo',
+      );
+      if (raw == null) return false;
+      final lowRam = raw['lowRam'] as bool? ?? true;
+      final total = (raw['totalMemoryBytes'] as num?)?.toInt() ?? 0;
+      final available =
+          (raw['availableMemoryBytes'] as num?)?.toInt() ?? 0;
+      final spec = _specFor(quality);
+      return !lowRam &&
+          total >= spec.minimumTotalMemoryBytes &&
+          available >= spec.minimumAvailableMemoryBytes;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Delete obsolete v4.1 Q8_0 downloads only after a replacement has passed
+  /// SHA-256 verification. The developer voice profile is retained.
+  Future<void> _removeSupersededModelFiles() async {
+    final directory = await _directory();
+    const obsoleteNames = [
+      'Irodori-TTS-866M-MF-v4.1-Q8_0.gguf',
+      'Irodori-TTS-859M-v4.1-Q8_0.gguf',
+    ];
+    for (final name in obsoleteNames) {
+      for (final suffix in ['', '.sha256', '.download']) {
+        final obsolete = File('${directory.path}/$name$suffix');
+        try {
+          if (await obsolete.exists()) await obsolete.delete();
+        } catch (_) {
+          // Cleanup is best-effort; it must not invalidate the new model.
+        }
+      }
+    }
+  }
+
+  Future<bool> isModelDownloaded(IrodoriTtsQuality quality) async {
+    final spec = _specFor(quality);
+    final file = await modelFileFor(quality);
+    if (!await file.exists() || await file.length() != spec.sizeBytes) return false;
+    final marker = File('${file.path}.sha256');
+    if (await marker.exists() &&
+        (await marker.readAsString()).trim() == spec.sha256) return true;
+    final digest = await sha256.bind(file.openRead()).first;
+    if (digest.toString() != spec.sha256) return false;
+    await marker.writeAsString(spec.sha256, flush: true);
+    return true;
+  }
+
+  Future<File> ensureModelDownloaded({
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+    void Function(int receivedBytes, int totalBytes)? onProgress,
+  }) async {
+    final spec = _specFor(quality);
+    final file = await modelFileFor(quality);
+    final marker = File('${file.path}.sha256');
+    if (await file.exists() && await file.length() == spec.sizeBytes) {
+      if (await marker.exists() &&
+          (await marker.readAsString()).trim() == spec.sha256) {
+        return file;
+      }
+      final existingHash = await sha256.bind(file.openRead()).first;
+      if (existingHash.toString() == spec.sha256) {
+        await marker.writeAsString(spec.sha256, flush: true);
+        return file;
+      }
+      await file.delete();
+      if (await marker.exists()) await marker.delete();
+    }
+
+    final temporary = File('${file.path}.download');
+    if (await temporary.exists()) await temporary.delete();
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 30)
+      ..idleTimeout = const Duration(seconds: 60)
+      ..autoUncompress = false;
+    IOSink? sink;
+    try {
+      final uri = Uri.parse(spec.url);
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/octet-stream');
+      request.headers.set(HttpHeaders.userAgentHeader, 'NIARIM-Irodori-TTS/1.0');
+      final response = await request.close();
+      if (response.statusCode != HttpStatus.ok) {
+        throw HttpException(
+          'Irodori model download returned HTTP ${response.statusCode}.',
+          uri: uri,
+        );
+      }
+      final total = response.contentLength > 0
+          ? response.contentLength
+          : spec.sizeBytes;
+      if (total != spec.sizeBytes) {
+        throw const FormatException('Unexpected Irodori model file size.');
+      }
+
+      sink = temporary.openWrite();
+      var received = 0;
+      await for (final chunk in response) {
+        received += chunk.length;
+        if (received > spec.sizeBytes) {
+          throw const FormatException('Irodori model is larger than expected.');
+        }
+        sink.add(chunk);
+        onProgress?.call(received, spec.sizeBytes);
+      }
+      await sink.flush();
+      await sink.close();
+      sink = null;
+
+      final digest = await sha256.bind(temporary.openRead()).first;
+      if (received != spec.sizeBytes || digest.toString() != spec.sha256) {
+        throw const FormatException('Irodori model SHA-256 verification failed.');
+      }
+      if (await file.exists()) await file.delete();
+      await temporary.rename(file.path);
+      await marker.writeAsString(spec.sha256, flush: true);
+      return file;
+    } catch (_) {
+      await sink?.close();
+      if (await temporary.exists()) await temporary.delete();
+      rethrow;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<File> createVoiceProfile({
+    required String name,
+    required List<File> referenceWavs,
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+    int threads = 2,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+    void Function()? onProfileGeneration,
+  }) {
+    if (_voiceProvisioningInProgress != null) {
+      return Future<File>.error(StateError('Voice profile generation is already in progress.'));
+    }
+    final operation = _createVoiceProfile(
+      name: name,
+      referenceWavs: referenceWavs,
+      quality: quality,
+      threads: threads,
+      onDownloadProgress: onDownloadProgress,
+      onProfileGeneration: onProfileGeneration,
+    );
+    _voiceProvisioningInProgress = operation;
+    return operation.whenComplete(() {
+      if (identical(_voiceProvisioningInProgress, operation)) {
+        _voiceProvisioningInProgress = null;
+      }
+    });
+  }
+
+  /// Compatibility wrappers retained for existing private developer tooling.
+  Future<File> prepareFixedVoiceProfileFromReference(
+    File referenceWav, {
+    int threads = 2,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+  }) => createVoiceProfile(
+    name: 'My voice',
+    referenceWavs: [referenceWav],
+    threads: threads,
+    onDownloadProgress: onDownloadProgress,
+  );
+
+  Future<File> prepareFixedVoiceProfileFromReferences(
+    List<File> referenceWavs, {
+    int threads = 2,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+    void Function()? onProfileGeneration,
+  }) => createVoiceProfile(
+    name: 'My voice',
+    referenceWavs: referenceWavs,
+    threads: threads,
+    onDownloadProgress: onDownloadProgress,
+    onProfileGeneration: onProfileGeneration,
+  );
+
+  Future<File> _createVoiceProfile({
+    required String name,
+    required List<File> referenceWavs,
+    required IrodoriTtsQuality quality,
+    required int threads,
+    void Function(int receivedBytes, int totalBytes)? onDownloadProgress,
+    void Function()? onProfileGeneration,
+  }) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty || cleanName.length > 40) {
+      throw ArgumentError.value(name, 'name', 'Enter a voice name up to 40 characters.');
+    }
+    if (!await isRuntimeSupported(quality: quality)) {
+      throw UnsupportedError(
+        quality == IrodoriTtsQuality.highQuality
+            ? 'Irodori v5-Small requires an ARM64 device with at least 8 GiB RAM and 3 GiB currently available.'
+            : 'Irodori voice registration requires a supported ARM64 device with sufficient memory.',
+      );
+    }
+    if (referenceWavs.isEmpty || referenceWavs.length > 32) {
+      throw ArgumentError.value(referenceWavs.length, 'referenceWavs',
+          'Choose between 1 and 32 reference WAV files.');
+    }
+    await validateReferenceWavs(referenceWavs);
+    await recoverInterruptedVoiceProvisioningArtifacts();
+    if ((await listVoiceProfiles()).length >= maxVoiceProfiles) {
+      throw StateError('You can keep up to $maxVoiceProfiles voice profiles on this device.');
+    }
+
+    // Both pinned checkpoints use the same Semantic-DACVAE codec revision.
+    final model = await ensureModelDownloaded(
+      quality: quality,
+      onProgress: onDownloadProgress,
+    );
+    final root = await _directory();
+    final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final profile = IrodoriVoiceProfile(
+      id: id,
+      name: cleanName,
+      fileName: 'voice_$id.voice.gguf',
+      createdAt: DateTime.now(),
+    );
+    final destination = await _voiceFileFor(profile);
+    final staging = File('${destination.path}.new');
+    final privateReferences = <File>[];
+    var installed = false;
+    try {
+      if (await staging.exists()) await staging.delete();
+      for (var index = 0; index < referenceWavs.length; index++) {
+        final copy = File('${root.path}/voice_reference_${id}_${index + 1}.wav');
+        await referenceWavs[index].copy(copy.path);
+        privateReferences.add(copy);
+      }
+      await unload();
+      onProfileGeneration?.call();
+      final generated = await _channel.invokeMethod<String>('prepareVoiceProfile', {
+        'modelPath': model.path,
+        'referenceWavPaths': privateReferences.map((item) => item.path).toList(growable: false),
+        'voicePath': staging.path,
+        'threads': threads.clamp(1, 16),
+      });
+      if (generated != staging.path || !await _isValidVoiceProfile(staging)) {
+        throw StateError('Irodori voice profile was not created.');
+      }
+      await staging.rename(destination.path);
+      installed = true;
+      final profiles = [profile, ...await listVoiceProfiles()];
+      await _writeVoiceManifest(profiles, profile.id);
+      _voiceProfilePath = destination.path;
+      return destination;
+    } catch (_) {
+      if (installed && await destination.exists()) await destination.delete();
+      rethrow;
+    } finally {
+      for (final reference in privateReferences) {
+        try {
+          if (await reference.exists()) await reference.delete();
+        } catch (_) {}
+      }
+      if (await staging.exists()) {
+        try {
+          await staging.delete();
+        } catch (_) {}
+      }
+    }
+  }
+
+  Future<void> load({
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+    int threads = 2,
+    void Function(int, int)? onDownloadProgress,
+  }) async {
+    if (!await isRuntimeSupported(quality: quality)) {
+      throw UnsupportedError(
+        quality == IrodoriTtsQuality.highQuality
+            ? 'Irodori v5-Small requires an ARM64 device with at least 8 GiB RAM and 3 GiB currently available.'
+            : 'Irodori standard mode requires a supported ARM64 device with sufficient memory.',
+      );
+    }
+    final pending = _loadInProgress;
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {
+        // A failed earlier load must not block trying the selected model.
+      }
+    }
+    final selected = await selectedVoiceProfile();
+    if (selected == null) {
+      throw StateError('Register a voice in Settings before using Irodori-TTS.');
+    }
+    final selectedFile = await _voiceFileFor(selected);
+    final model = await ensureModelDownloaded(
+      quality: quality,
+      onProgress: onDownloadProgress,
+    );
+    if (_loaded &&
+        _loadedModelPath == model.path &&
+        _loadedVoiceProfileId == selected.id) return;
+    if (_loaded) await unload();
+
+    final operation = _loadInternal(
+      model,
+      threads,
+      _specFor(quality),
+      selectedFile,
+      selected.id,
+    );
+    _loadInProgress = operation;
+    try {
+      await operation;
+      // Do not unlink the previous model while it may still be loaded in
+      // native memory. Remove obsolete downloads only after the replacement
+      // model has loaded successfully.
+      await _removeSupersededModelFiles();
+    } finally {
+      if (identical(_loadInProgress, operation)) _loadInProgress = null;
+    }
+  }
+
+  Future<void> _loadInternal(
+    File model,
+    int threads,
+    _IrodoriModelSpec spec,
+    File voice,
+    String voiceProfileId,
+  ) async {
+    if (!await _isValidVoiceProfile(voice)) {
+      throw StateError(
+        'The NIARIM fixed voice profile is missing or is not a valid GGUF file.',
+      );
+    }
+    try {
+      final loaded = await _channel.invokeMethod<bool>('loadModel', {
+        'modelPath': model.path,
+        'voicePath': voice.path,
+        'threads': threads.clamp(1, 16),
+        'minimumTotalMemoryBytes': spec.minimumTotalMemoryBytes,
+        'minimumAvailableMemoryBytes': spec.minimumAvailableMemoryBytes,
+      });
+      if (loaded != true) {
+        throw StateError('Irodori-TTS reported that the model was not loaded.');
+      }
+      _loaded = true;
+      _loadedModelPath = model.path;
+      _loadedVoiceProfileId = voiceProfileId;
+    } catch (_) {
+      _loaded = false;
+      _loadedModelPath = null;
+      _loadedVoiceProfileId = null;
+      rethrow;
+    }
+  }
+
+  Future<File> synthesizeToFile({
+    required String text,
+    double speed = 1.0,
+    IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
+    int? steps,
+  }) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) throw ArgumentError.value(text, 'text');
+    if (trimmed.length > 3500) throw ArgumentError('Text is too long.');
+    final inferenceSteps = steps ?? _specFor(quality).steps;
+    if (inferenceSteps < 1 || inferenceSteps > 40) {
+      throw ArgumentError.value(
+        inferenceSteps,
+        'steps',
+        'Must be between 1 and 40.',
+      );
+    }
+    await load(quality: quality);
+    final directory = await _directory();
+    final output = File(
+      '${directory.path}/speech_${DateTime.now().microsecondsSinceEpoch}.wav',
+    );
+    final path = await _channel.invokeMethod<String>('synthesizeToFile', {
+      'text': trimmed,
+      'outputPath': output.path,
+      'speed': speed.clamp(0.25, 4.0),
+      'steps': inferenceSteps,
+    });
+    final file = File(path ?? output.path);
+    if (!await file.exists() || await file.length() <= 44) {
+      throw StateError('Irodori-TTS did not create a valid WAV file.');
+    }
+    return file;
+  }
+
+  /// Export the generated private profile through Android's document picker.
+  /// This is available only in debug builds so the owner can bundle the file
+  /// privately for a release build without committing it to Git.
+  Future<int?> exportFixedVoiceProfile() async {
+    if (!kDebugMode) {
+      throw UnsupportedError('Voice profile export is disabled in release builds.');
+    }
+    final profile = await voiceProfileFile;
+    if (!await _isValidVoiceProfile(profile)) {
+      throw StateError('A valid fixed voice profile has not been created yet.');
+    }
+    final exported = await _channel.invokeMapMethod<String, Object?>(
+      'exportVoiceProfile',
+      {'voicePath': profile.path},
+    );
+    if (exported == null) return null;
+    final bytes = (exported['bytes'] as num?)?.toInt();
+    if (bytes != await profile.length()) {
+      throw StateError('The exported voice profile size does not match the source.');
+    }
+    return bytes;
+  }
+
+  Future<void> unload() async {
+    // Do not free the native model while an asynchronous load is still
+    // completing. The JNI side serializes model work, but this also keeps
+    // Dart's loaded-state flag deterministic.
+    final pending = _loadInProgress;
+    if (pending != null) await pending;
+    if (!_loaded) return;
+    await _channel.invokeMethod<bool>('unloadModel');
+    _loaded = false;
+    _loadedModelPath = null;
+    _loadedVoiceProfileId = null;
+  }
+}
+).hasMatch(name)) {
+      throw StateError('The recorded WAV was not saved in private storage.');
+    }
+    await validateReferenceWavs([file]);
+    return file;
+  }
+
   Future<File> modelFileFor(IrodoriTtsQuality quality) async =>
       File('${(await _directory()).path}/${_specFor(quality).fileName}');
   Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);
@@ -1905,7 +3274,7 @@ class IrodoriTtsService {
       await legacy.delete();
       return;
     }
-    final migrated = IrodoriVoiceProfile(
+    const migrated = IrodoriVoiceProfile(
       id: 'legacy',
       name: 'Imported voice',
       fileName: 'voice_legacy.voice.gguf',
