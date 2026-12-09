@@ -697,24 +697,32 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
 
   /// 詳細画面の本文の最大幅。動画の再生画面では余計な余白を少なく
   /// して動画を大きく見たいので、この画面だけ広く使う（設定系など
-  /// 他の画面のdesktopCenteredは変えない）。1024px以上は2カラム
-  /// （左にタイトル・動画・作者・概要欄・タグ、右にコメント・設定等）
-  /// になり、本文は1280px、1440px以上では1600pxまで広げる。左右に
-  /// 余白を残した引きの構図にして、動画の下の情報まで見通せるように
-  /// する（2026-12-09）。
+  /// 他の画面のdesktopCenteredは変えない）。1024px以上は3カラム
+  /// （左に作者・ボタン類・設定・通報等、中央にタイトル・動画・
+  /// 概要欄・タグ、右に広めのコメント）になり、本文は1280px、
+  /// 1440px以上では1600pxまで広げる。左右の余白を空間として
+  /// 使い切り、動画の下の情報まで見通せるようにする（2026-12-09）。
   /// 配置は動画配信サービスの良いところ取りで、タイトル・投稿日時を
-  /// プレーヤーの上に、作者カード・概要欄・タグを動画の下に置き、
-  /// 右カラムはコメントにする。
+  /// プレーヤーの上に、概要欄・タグを動画の下に置き、右カラムは
+  /// コメントにする。
   double _detailMaxWidth(double screenWidth) =>
       screenWidth >= 1440 ? 1600.0 : (screenWidth >= 1024 ? 1280.0 : 720.0);
 
-  /// 2カラムにするかどうか（埋め込み表示は単一カラムのまま）。
-  bool get _twoColumn =>
+  /// 3カラムにするかどうか（埋め込み表示は単一カラムのまま）。
+  bool get _threeColumn =>
       !widget.embedded && MediaQuery.sizeOf(context).width >= 1024;
 
-  /// 再生欄の幅。2カラムでは左カラム（全体の3/4、カラム間24px）の
-  /// 幅（左右32pxの余白を除く）、単一カラムでは本文幅（左右16pxの
-  /// 余白を除く）。
+  /// 左カラム（作者・ボタン類・設定・通報等）の幅。
+  double get _leftColumnWidth =>
+      MediaQuery.sizeOf(context).width >= 1440 ? 280 : 240;
+
+  /// 右カラム（コメント）の幅。従来の右カラムより広く取る。
+  double get _rightColumnWidth =>
+      MediaQuery.sizeOf(context).width >= 1440 ? 420 : 360;
+
+  /// 再生欄の幅。3カラムでは中央カラムの幅（左右32pxの余白、左右
+  /// カラムとカラム間24px×2を除く）、単一カラムでは本文幅（左右
+  /// 16pxの余白を除く）。
   double _contentWidth() {
     final screen = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
@@ -723,19 +731,21 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           screen.width - padding.horizontal,
           _detailMaxWidth(screen.width),
         ) -
-        (_twoColumn ? 64 : 32);
-    return _twoColumn ? (bodyWidth - 24) * 3 / 4 : bodyWidth;
+        (_threeColumn ? 64 : 32);
+    return _threeColumn
+        ? bodyWidth - 48 - _leftColumnWidth - _rightColumnWidth
+        : bodyWidth;
   }
 
   /// 再生欄の初期の高さ。狭い画面では今までどおり220px。大きな画面
-  /// （1024px以上・2カラム）では、縦長作品でも表示範囲を16:9にし、
-  /// 左カラム幅×9/16を基本にする（画面の高さの60%まで）。タグを
+  /// （1024px以上・3カラム）では、縦長作品でも表示範囲を16:9にし、
+  /// 中央カラム幅×9/16を基本にする（画面の高さの60%まで）。タグを
   /// 動画の下へ移して空いた分をこの高さに使う。埋め込み表示は
   /// 従来どおり動画が欄の幅いっぱいに収まる高さ（画面高55%まで）。
   double _defaultPreviewHeightFor(CommunityWork work) {
     final screen = MediaQuery.sizeOf(context);
     if (screen.width < 1024) return _defaultPreviewHeight;
-    if (_twoColumn) {
+    if (_threeColumn) {
       return math.min(_contentWidth() * 9 / 16, screen.height * 0.60);
     }
     final fillsWidth = _contentWidth() / CommunityPreviewService.aspectOf(work);
@@ -760,8 +770,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       (screen.height * 0.55).clamp(_minPreviewHeight, heightCap),
       math.min(fillsWidth, shown),
     );
-    // 2カラムでは初期の16:9の高さまで必ず伸ばせるようにする。
-    if (!_twoColumn) return base;
+    // 3カラムでは初期の16:9の高さまで必ず伸ばせるようにする。
+    if (!_threeColumn) return base;
     return math.max(
       base,
       math.min(_contentWidth() * 9 / 16, screen.height * 0.60),
@@ -771,7 +781,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// 再生欄の下のつまみ（再生欄の高さを変える）とタイトル。つまみの見た目の
   /// 空きは上下8px（アプリ共通の[DragHandleBar]）にし、つかめる所は下の
   /// タイトルの上へ広げて48px取る（タイトルは押しても何も起きない。上の
-  /// YouTubeのプレーヤーには広げない）。2カラムでは下が作者カードやタグで、
+  /// YouTubeのプレーヤーには広げない）。3カラムでは下が作者カードやタグで、
   /// 判定領域を被せるとタップを奪うため、[handleGap]を広げて48pxの判定
   /// 領域そのものをレイアウト内に確保する（つまみの棒の見た目は同じ）。
   /// 概要欄として埋め込んだときはつまみを出さない。
@@ -973,10 +983,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     final previewHeight = (_previewHeight ?? _defaultPreviewHeightFor(work))
         .clamp(_minPreviewHeight, maxPreviewHeight);
 
-    // 部品を先に作り、単一カラム（スマホ・埋め込み）と2カラム
-    // （大きな画面）で並べ替える。2カラムではタイトル・投稿日時と
-    // 統計だけをプレーヤーの上に置き、見本データ表示・作者カード・
-    // 概要欄・タグは動画の下に置いて、再生窓を上に詰める。
+    // 部品を先に作り、単一カラム（スマホ・埋め込み）と3カラム
+    // （大きな画面）で並べ替える。3カラムでは中央にタイトル・
+    // 投稿日時と統計・プレーヤー・見本データ表示・概要欄・タグ、
+    // 左に作者カード・ボタン類・設定・通報等、右にコメントを置く。
     // 右カラムはコメント（ニコニコ・Twitch式）で、右カラムを
     // おすすめ欄にするYouTube式にはしない。
     final titleText = Text(
@@ -987,7 +997,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         localizedHeadingStyle(
           context,
           TextStyle(
-            fontSize: _twoColumn ? 22 : 18,
+            fontSize: _threeColumn ? 22 : 18,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -996,7 +1006,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     final sampleBadge = <Widget>[
       if (!widget.embedded && !communityService.isBackendConnected)
         Padding(
-          padding: EdgeInsets.only(bottom: _twoColumn ? 4 : 8),
+          padding: EdgeInsets.only(bottom: _threeColumn ? 4 : 8),
           child: Text(
             l10n.communitySampleBadge,
             style: Theme.of(context).textTheme.labelLarge,
@@ -1348,7 +1358,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             ),
           ),
         ),
-      if (_twoColumn) ...[
+      if (_threeColumn) ...[
         titleText,
         const SizedBox(height: 6),
         counts,
@@ -1356,7 +1366,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         ...playerSection,
         // つまみはプレーヤーの下。タイトルは上にあるので、下は余白だけに
         // する。判定領域48pxは上下の空きを広げてレイアウト内に確保し、
-        // 下の作者カード・タグのタップにも、上のプレーヤーにも被せない。
+        // 下の概要欄・タグのタップにも、上のプレーヤーにも被せない。
         _withResizeHandle(
           l10n: l10n,
           previewHeight: previewHeight,
@@ -1366,16 +1376,12 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           handleGap: 22,
         ),
         ...sampleBadge,
-        authorCard,
-        const SizedBox(height: 4),
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
           footer: descriptionFooter,
         ),
         tagsWrap,
-        const SizedBox(height: 14),
-        ...actionButtons,
       ] else ...[
         ...sampleBadge,
         ...playerSection,
@@ -1396,8 +1402,17 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         counts,
       ],
     ];
-    final secondaryChildren = _twoColumn
-        ? <Widget>[commentsSection, ...ownerSettings, ...reportRow]
+    // 左カラムに作者・ボタン類・投稿者設定・通報等を詰め、右カラムは
+    // コメント専用にして広く取る。単一カラムでは従来の並びのまま。
+    final leftChildren = <Widget>[
+      authorCard,
+      const SizedBox(height: 14),
+      ...actionButtons,
+      ...ownerSettings,
+      ...reportRow,
+    ];
+    final secondaryChildren = _threeColumn
+        ? <Widget>[commentsSection]
         : <Widget>[
             ...ownerSettings,
             const SizedBox(height: 16),
@@ -1408,6 +1423,11 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             ...actionButtons,
             ...reportRow,
           ];
+    final leftColumn = Column(
+      key: const Key('communityWorkDetailLeftColumn'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: leftChildren,
+    );
     final primaryColumn = Column(
       key: const Key('communityWorkDetailPrimaryColumn'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1418,16 +1438,18 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: secondaryChildren,
     );
-    // 大きな画面では動画を主役に2カラム（左3:右1）。右はコメントの
-    // 「人とのつながり」の場所にし、おすすめ欄にはしない。
-    // スマホと埋め込み表示は今までどおり単一カラム。
-    final content = _twoColumn
+    // 大きな画面では3カラム（左に作者・操作、中央に動画、右に
+    // コメント）。右はコメントの「人とのつながり」の場所にし、
+    // おすすめ欄にはしない。スマホと埋め込み表示は単一カラム。
+    final content = _threeColumn
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 3, child: primaryColumn),
+              SizedBox(width: _leftColumnWidth, child: leftColumn),
               const SizedBox(width: 24),
-              Expanded(child: secondaryColumn),
+              Expanded(child: primaryColumn),
+              const SizedBox(width: 24),
+              SizedBox(width: _rightColumnWidth, child: secondaryColumn),
             ],
           )
         : Column(
@@ -1446,7 +1468,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       body: desktopCentered(
         context,
         SingleChildScrollView(
-          padding: _twoColumn
+          padding: _threeColumn
               ? const EdgeInsets.fromLTRB(32, 16, 32, 24)
               : const EdgeInsets.all(16),
           child: content,
