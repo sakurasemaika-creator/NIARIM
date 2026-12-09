@@ -5218,7 +5218,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         .toInt();
     var generating = false;
     var failed = false;
-    var ttsQuality = IrodoriTtsQuality.standard;
+    var ttsQuality = IrodoriTtsQuality.highQuality;
     int? modelDownloadPercent;
 
     // 打った文の欄は、閉じる動きが終わってからダイアログと一緒に破棄する
@@ -5312,10 +5312,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               border: const OutlineInputBorder(),
                             ),
                             items: [
-                              DropdownMenuItem(
-                                value: IrodoriTtsQuality.standard,
-                                child: Text(l10n.exportPresetStandard),
-                              ),
+                              // Re-enable Standard after the v5-Small-MF model
+                              // is publicly released and pinned for NIARIM.
+                              // DropdownMenuItem(
+                              //   value: IrodoriTtsQuality.standard,
+                              //   child: Text(l10n.exportPresetStandard),
+                              // ),
                               DropdownMenuItem(
                                 value: IrodoriTtsQuality.highQuality,
                                 child: Text(l10n.exportPresetHighQuality),
