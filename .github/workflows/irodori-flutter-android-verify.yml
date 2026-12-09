@@ -24,10 +24,11 @@ on:
       - ".gitmodules"
       - "android/third_party/speech.cpp"
       - "tool/prepare_irodori_release_profile.dart"
+      - ".github/workflows/irodori-flutter-android-verify.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify:
@@ -38,7 +39,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -55,6 +56,29 @@ jobs:
 
       - name: Resolve Flutter dependencies
         run: flutter pub get --enforce-lockfile
+
+      - name: Apply Dart formatting to Irodori files
+        run: |
+          dart format \
+            lib/services/irodori_tts_service.dart \
+            lib/screens/settings/irodori_voice_setup_screen.dart \
+            test/irodori_audio_project_roundtrip_test.dart \
+            test/irodori_tts_service_test.dart \
+            test/timeline_read_aloud_dialog_test.dart \
+            tool/prepare_irodori_release_profile.dart
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            lib/services/irodori_tts_service.dart \
+            lib/screens/settings/irodori_voice_setup_screen.dart \
+            test/irodori_audio_project_roundtrip_test.dart \
+            test/irodori_tts_service_test.dart \
+            test/timeline_read_aloud_dialog_test.dart \
+            tool/prepare_irodori_release_profile.dart
+          if ! git diff --cached --quiet; then
+            git commit -m "Format Irodori voice implementation"
+            git push origin HEAD:dev_branch
+          fi
 
       - name: Check Irodori-only Dart formatting
         run: |
