@@ -119,8 +119,7 @@ void main() {
             'Ils ne sont pas envoyés ni stockés sur les serveurs ou bases de données de NIARIM.',
         'ko': 'NIARIM 개발자 서버나 데이터베이스로 전송하거나 저장하지 않습니다.',
         'zh': '不会发送或存储到NIARIM开发者服务器或数据库。',
-        'zh_Hant':
-            '這些資料不會傳送至 NIARIM 開發者伺服器或資料庫，也不會儲存於其中。',
+        'zh_Hant': '這些資料不會傳送至 NIARIM 開發者伺服器或資料庫，也不會儲存於其中。',
       };
 
       for (final entry in expected.entries) {
@@ -141,5 +140,4 @@ void main() {
       }
     },
   );
-
 }
