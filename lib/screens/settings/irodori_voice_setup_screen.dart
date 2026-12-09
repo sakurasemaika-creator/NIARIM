@@ -420,6 +420,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         _profileReady = true;
         _selectedProfileId = selected?.id;
         _selectedProfileHasSourceAudio = hasSources;
+        _busy = false;
         _references = const [];
         _referenceDuration = Duration.zero;
         _message = l10n.irodoriProfileCreated(
