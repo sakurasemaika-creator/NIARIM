@@ -320,7 +320,7 @@ void main() {
             findsOneWidget,
             reason: '${language.slug} ranking shows the sign-in banner',
           );
-          LoginBonusSignInBanner.debugForceSignedIn = true;
+          LoginBonusSignInBanner.debugForceSignedIn.value = true;
           await tester.pumpAndSettle();
           expect(
             find.byKey(const Key('loginBonusSignInBanner')),
@@ -334,7 +334,7 @@ void main() {
             reason: '${language.slug} ranking-loggedin shows works',
           );
           await capture('ranking-loggedin');
-          LoginBonusSignInBanner.debugForceSignedIn = false;
+          LoginBonusSignInBanner.debugForceSignedIn.value = false;
           await tester.pumpAndSettle();
         }
 

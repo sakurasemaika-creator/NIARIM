@@ -24,13 +24,20 @@ class LoginBonusSignInBanner extends StatelessWidget {
   /// Test seam: captures of the signed-in plaza look (store screenshots)
   /// hide the banner without a real sign-in, the same pattern as
   /// CommunityYoutubePlayer.debugPlayerBuilder. False in production.
-  static bool debugForceSignedIn = false;
+  /// A notifier so flipping it rebuilds the banner in place.
+  static final ValueNotifier<bool> debugForceSignedIn = ValueNotifier(false);
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: debugForceSignedIn,
+      builder: (context, forced, _) => _build(context, forced),
+    );
+  }
+
+  Widget _build(BuildContext context, bool forcedSignedIn) {
     final signedIn =
-        debugForceSignedIn ||
-        context.watch<GoogleAuthService?>()?.account != null;
+        forcedSignedIn || context.watch<GoogleAuthService?>()?.account != null;
     if (signedIn) return const SizedBox.shrink();
     final media = MediaQuery.of(context);
     // 低い画面（高さ380未満：220・260・300・360の低い画面ではみ出した。
