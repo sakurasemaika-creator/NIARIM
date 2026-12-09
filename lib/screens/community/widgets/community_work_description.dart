@@ -43,8 +43,9 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
     final requestedId = widget.workId;
     final debugBuilder = CommunityWorkDescription.debugDescriptionBuilder;
     if (debugBuilder != null) {
-      if (mounted)
+      if (mounted) {
         setState(() => _description = debugBuilder(requestedId) ?? '');
+      }
       return;
     }
     final service = context.read<CommunityService>();
