@@ -701,6 +701,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// 他の画面のdesktopCenteredは変えない）。1024px以上は2カラム
   /// （左に動画・タイトル・作者、右に設定・タグ・コメント等の情報欄）
   /// になり、本文は1400px、1440px以上では1920pxまで広げる。
+  /// 配置は動画配信サービスの良いところ取りで、タイトルとタグを
+  /// プレーヤーの上に置き、右カラムは作者カードとコメントにする。
   double _detailMaxWidth(double screenWidth) =>
       screenWidth >= 1440 ? 1920.0 : (screenWidth >= 1024 ? 1400.0 : 720.0);
 
@@ -955,24 +957,29 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     final previewHeight = (_previewHeight ?? _defaultPreviewHeightFor(work))
         .clamp(_minPreviewHeight, maxPreviewHeight);
 
-    final primaryChildren = <Widget>[
-      if (readOnlyBlocked)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: ActionBesideOrBelow(
-            key: const Key('communityDetailBlockedReadOnlyNote'),
-            text: IconNotice(
-              l10n.communityWorkDetailBlockedReadOnlyNote,
-              icon: Icons.block,
-            ),
-            action: OutlinedButton(
-              key: const Key('communityDetailBlockedReadOnlyUnblock'),
-              onPressed: () =>
-                  confirmCommunityBlock(context, work.authorId, blocked: false),
-              child: Text(l10n.communityUnblockAuthor),
-            ),
+    // 部品を先に作り、単一カラム（スマホ・埋め込み）と2カラム
+    // （大きな画面）で並べ替える。2カラムは動画配信サービスの
+    // 良いところ取り（調査: research_notes/video-detail-layout-20261209）:
+    // タイトルと統計をプレーヤーの上（bilibili式）、タグをタイトル
+    // 直下に目立たせ（ニコニコ・pixiv式）、操作はプレーヤー直下、
+    // 右カラムは作者カードとコメント（bilibili・ニコニコ・Twitch式）、
+    // 説明文と制作クレジットは左下（Vimeo式）。右カラムを
+    // おすすめ欄にするYouTube式にはしない。
+    final titleText = Text(
+      work.title,
+      style: localizedUserNameStyle(
+        context,
+        work.title,
+        localizedHeadingStyle(
+          context,
+          TextStyle(
+            fontSize: _twoColumn ? 22 : 18,
+            fontWeight: FontWeight.bold,
           ),
         ),
+      ),
+    );
+    final playerSection = <Widget>[
       if (!widget.embedded) ...[
         if (!communityService.isBackendConnected)
           Padding(
@@ -1056,108 +1063,88 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             ),
           ),
       ],
-      _withResizeHandle(
-        l10n: l10n,
-        previewHeight: previewHeight,
-        maxPreviewHeight: maxPreviewHeight,
-        title: Text(
-          work.title,
-          style: localizedUserNameStyle(
-            context,
-            work.title,
-            localizedHeadingStyle(
-              context,
-              const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-      ),
-      CommunityWorkDescription(
-        key: ValueKey('communityWorkDescription-${work.id}'),
-        workId: work.id,
-      ),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              // 見るだけの作品では作者のページを開かない（サーバーが
-              // ブロックした作者のページを断る）。名前もリンクの色にしない。
-              onTap: readOnlyBlocked ? null : () => _openAuthorWorks(work),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircleAvatar(
-                    radius: 14,
-                    // 作者の頭文字の丸は中立の面の色（差し色の淡い
-                    // 丸は飾りで、名前のリンクの差し色と重なった）。
-                    backgroundColor: scheme.surfaceContainerHighest,
-                    child: Text(
-                      work.authorName.substring(0, 1),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: scheme.onSurfaceVariant,
+    ];
+    final authorRow = Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            // 見るだけの作品では作者のページを開かない（サーバーが
+            // ブロックした作者のページを断る）。名前もリンクの色にしない。
+            onTap: readOnlyBlocked ? null : () => _openAuthorWorks(work),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 14,
+                  // 作者の頭文字の丸は中立の面の色（差し色の淡い
+                  // 丸は飾りで、名前のリンクの差し色と重なった）。
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  child: Text(
+                    work.authorName.substring(0, 1),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    work.authorName,
+                    overflow: TextOverflow.ellipsis,
+                    style: localizedHeadingStyle(
+                      context,
+                      TextStyle(
+                        fontSize: 14,
+                        color: readOnlyBlocked
+                            ? scheme.onSurface
+                            : AccentTextTheme.of(context),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      work.authorName,
-                      overflow: TextOverflow.ellipsis,
-                      style: localizedHeadingStyle(
-                        context,
-                        TextStyle(
-                          fontSize: 14,
-                          color: readOnlyBlocked
-                              ? scheme.onSurface
-                              : AccentTextTheme.of(context),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          if (!isAuthorSelf && !readOnlyBlocked)
-            IconButton(
-              onPressed: () => _reportFailedEdit(
-                communityService,
-                communityService.toggleFavoriteAuthor(work.authorId),
-              ),
-              icon: Icon(
-                communityService.isFavoriteAuthor(work.authorId)
-                    ? Icons.person_remove_alt_1
-                    : Icons.person_add_alt_1,
-                color: communityService.isFavoriteAuthor(work.authorId)
-                    ? scheme.onSurfaceVariant
-                    : AccentTextTheme.of(context),
-              ),
-              tooltip: communityService.isFavoriteAuthor(work.authorId)
-                  ? l10n.communityFavoriteAuthorFollowing
-                  : l10n.communityFavoriteAuthorFollow,
-            ),
-        ],
-      ),
-      const SizedBox(height: 14),
-      CommunityWorkCounts(
-        work: work,
-        fontSize: 14,
-        postedLabel: l10n.communityWorkDetailPostedLabel(
-          DateFormat.yMd(
-            l10n.localeName,
-          ).add_Hm().format(work.postedAt.toLocal()),
         ),
+        if (!isAuthorSelf && !readOnlyBlocked)
+          IconButton(
+            onPressed: () => _reportFailedEdit(
+              communityService,
+              communityService.toggleFavoriteAuthor(work.authorId),
+            ),
+            icon: Icon(
+              communityService.isFavoriteAuthor(work.authorId)
+                  ? Icons.person_remove_alt_1
+                  : Icons.person_add_alt_1,
+              color: communityService.isFavoriteAuthor(work.authorId)
+                  ? scheme.onSurfaceVariant
+                  : AccentTextTheme.of(context),
+            ),
+            tooltip: communityService.isFavoriteAuthor(work.authorId)
+                ? l10n.communityFavoriteAuthorFollowing
+                : l10n.communityFavoriteAuthorFollow,
+          ),
+      ],
+    );
+    final counts = CommunityWorkCounts(
+      work: work,
+      fontSize: 14,
+      postedLabel: l10n.communityWorkDetailPostedLabel(
+        DateFormat.yMd(l10n.localeName)
+            .add_Hm()
+            .format(work.postedAt.toLocal()),
       ),
+    );
+    final metadataSection = <Widget>[
       if (_hasProjectMetadata(work) ||
           work.containsGenerativeAiImageOrVideo) ...[
         const SizedBox(height: 12),
         _ProjectMetadataCard(work: work),
       ],
     ];
-    final secondaryChildren = <Widget>[
+    final ownerSettings = <Widget>[
       // 自分の作品の2つの設定は、別々の色の箱にせず1枚の面に並べる。
       if (isAuthorSelf) ...[
         const SizedBox(height: 16),
@@ -1183,38 +1170,37 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           ],
         ),
       ],
-      const SizedBox(height: 16),
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final tag in work.tags)
-            _TagChip(
-              label: tag,
-              isLocked: work.lockedTags.contains(tag),
-              onTap: readOnlyBlocked
-                  ? null
-                  : () => _showTagActions(communityService, work, tag),
-            ),
-          if (!readOnlyBlocked)
-            ActionChip(
-              avatar: const Icon(Icons.add, size: 16),
-              label: Text(l10n.communityAddTagButton),
-              onPressed: canAddTag
-                  ? () => _showAddTagDialog(communityService, work.id)
-                  : null,
-            ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      CommunityYoutubeCommentsSection(
-        key: ValueKey('communityYoutubeComments-${work.id}'),
-        workId: work.id,
-        isMadeForKids: work.youtubeMadeForKids,
-        onOpenYouTube: () => _openYoutubeIfAvailable(work.id),
-      ),
-      const SizedBox(height: 20),
+    ];
+    final tagsWrap = Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final tag in work.tags)
+          _TagChip(
+            label: tag,
+            isLocked: work.lockedTags.contains(tag),
+            onTap: readOnlyBlocked
+                ? null
+                : () => _showTagActions(communityService, work, tag),
+          ),
+        if (!readOnlyBlocked)
+          ActionChip(
+            avatar: const Icon(Icons.add, size: 16),
+            label: Text(l10n.communityAddTagButton),
+            onPressed: canAddTag
+                ? () => _showAddTagDialog(communityService, work.id)
+                : null,
+          ),
+      ],
+    );
+    final commentsSection = CommunityYoutubeCommentsSection(
+      key: ValueKey('communityYoutubeComments-${work.id}'),
+      workId: work.id,
+      isMadeForKids: work.youtubeMadeForKids,
+      onOpenYouTube: () => _openYoutubeIfAvailable(work.id),
+    );
+    final actionButtons = <Widget>[
       // 2つのボタンは、名前の幅のまま1行に入るなら並べ（「YouTubeで
       // 見る」を広げる）、入らなければ1つずつの行に分ける（狭い幅・
       // 大きな文字で「YouTubeで見る」が押しつぶされ、名前が語の途中で
@@ -1294,6 +1280,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           ),
         ),
       ],
+    ];
+    final reportRow = <Widget>[
       if (!isOwner) ...[
         const SizedBox(height: 8),
         Wrap(
@@ -1331,6 +1319,86 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         ),
       ],
     ];
+    final authorCard = Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: authorRow,
+    );
+    final primaryChildren = <Widget>[
+      if (readOnlyBlocked)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ActionBesideOrBelow(
+            key: const Key('communityDetailBlockedReadOnlyNote'),
+            text: IconNotice(
+              l10n.communityWorkDetailBlockedReadOnlyNote,
+              icon: Icons.block,
+            ),
+            action: OutlinedButton(
+              key: const Key('communityDetailBlockedReadOnlyUnblock'),
+              onPressed: () =>
+                  confirmCommunityBlock(context, work.authorId, blocked: false),
+              child: Text(l10n.communityUnblockAuthor),
+            ),
+          ),
+        ),
+      if (_twoColumn) ...[
+        titleText,
+        const SizedBox(height: 6),
+        counts,
+        const SizedBox(height: 10),
+        tagsWrap,
+        const SizedBox(height: 14),
+      ],
+      ...playerSection,
+      _withResizeHandle(
+        l10n: l10n,
+        previewHeight: previewHeight,
+        maxPreviewHeight: maxPreviewHeight,
+        title: _twoColumn ? const SizedBox(height: 4) : titleText,
+      ),
+      if (_twoColumn) ...[
+        const SizedBox(height: 8),
+        ...actionButtons,
+        const SizedBox(height: 16),
+        CommunityWorkDescription(
+          key: ValueKey('communityWorkDescription-${work.id}'),
+          workId: work.id,
+        ),
+        ...metadataSection,
+      ] else ...[
+        CommunityWorkDescription(
+          key: ValueKey('communityWorkDescription-${work.id}'),
+          workId: work.id,
+        ),
+        const SizedBox(height: 8),
+        authorRow,
+        const SizedBox(height: 14),
+        counts,
+        ...metadataSection,
+      ],
+    ];
+    final secondaryChildren = _twoColumn
+        ? <Widget>[
+            authorCard,
+            const SizedBox(height: 16),
+            commentsSection,
+            ...ownerSettings,
+            ...reportRow,
+          ]
+        : <Widget>[
+            ...ownerSettings,
+            const SizedBox(height: 16),
+            tagsWrap,
+            const SizedBox(height: 16),
+            commentsSection,
+            const SizedBox(height: 20),
+            ...actionButtons,
+            ...reportRow,
+          ];
     final primaryColumn = Column(
       key: const Key('communityWorkDetailPrimaryColumn'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1341,9 +1409,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: secondaryChildren,
     );
-    // 大きな画面では動画を主役に2カラム（左3:右1）で、右に情報欄を
-    // 置く。縦画面モードPC版の右カラムと構成をそろえる。スマホと
-    // 埋め込み表示は今までどおり単一カラム。
+    // 大きな画面では動画を主役に2カラム（左3:右1）。右は作者カードと
+    // コメントの「人とのつながり」の場所にし、おすすめ欄にはしない。
+    // スマホと埋め込み表示は今までどおり単一カラム。
     final content = _twoColumn
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1560,10 +1628,8 @@ class _NiarimVisibilitySwitch extends StatelessWidget {
                     isPublished
                         ? l10n.communityVisibilityPublishedDesc
                         : l10n.communityVisibilityHiddenDesc,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
                   ),
                 ],
               ),
@@ -1619,10 +1685,8 @@ class _AiImageVideoSwitch extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     l10n.communityContainsGenerativeAiImageVideoHelp,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
                   ),
                 ],
               ),
