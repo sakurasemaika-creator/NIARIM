@@ -13510,15 +13510,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicyOnlineLink => 'Open the online privacy policy';
 
   @override
-  String get irodoriProfileExportTitle =>
-      'Check the sharing scope of the voice profile';
+  String get irodoriProfileExportTitle => "Share voice profile";
 
   @override
-  String get irodoriProfileExportBody =>
-      'This file contains a fixed voice profile that reproduces the owner’s own voice. Anyone who receives it can generate speech in the same voice by combining it with the matching Irodori-TTS model.\n\nIf you include it in a public APK/AAB, it can be extracted from the distributed package, which means it will have been distributed to every user. Include it in a public build only when the owner has explicitly allowed public distribution. For personal use only, cancel and do not include it in a public build.\n\nFollow the model’s usage guidelines, and do not use it to impersonate a voice without the person’s explicit consent, or to create misleading deepfakes or false information.';
+  String get irodoriProfileExportBody => "The share file contains a voice model. Share only your own voice or a voice whose speaker has explicitly authorized you. Recipients can combine it with a compatible Irodori-TTS model to generate speech in that voice. After sharing, NIARIM cannot delete or recall copies saved by recipients. Do not use a voice without consent to impersonate someone or mislead others.";
 
   @override
-  String get irodoriProfileExportConfirm => 'I understand, continue';
+  String get irodoriProfileExportConfirm => "I understand, share";
 
   @override
   String get irodoriDevOnlyNotice =>
@@ -13617,12 +13615,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irodoriDownloadingModel => 'Downloading the voice model.';
 
   @override
-  String get irodoriGeneratingProfile =>
-      'Generating the fixed voice profile. Processing on this device.';
+  String get irodoriGeneratingProfile => "Generating the voice profile locally on this device.";
 
   @override
   String irodoriProfileCreated(String size) {
-    return 'Created the fixed voice profile on this device ($size MB).';
+    return "Voice profile created on this device (\$size MB).";
   }
 
   @override
@@ -13638,7 +13635,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return 'Exported the voice profile ($size MB). Use it when assembling a release build.';
+    return "Voice profile exported (\$size MB). The file is created on this device and is not sent to NIARIM servers.";
   }
 
   @override
