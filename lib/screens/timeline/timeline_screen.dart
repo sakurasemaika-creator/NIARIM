@@ -5472,23 +5472,35 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                   builder: (downloadContext) => AlertDialog(
                                     title: Text(l10n.irodoriSetupTitle),
                                     content: SingleChildScrollView(
-                                      child: Text(l10n.irodoriModelDownloadNotice),
+                                      child: Text(
+                                        l10n.irodoriModelDownloadNotice,
+                                      ),
                                     ),
                                     actions: [
                                       TextButton(
-                                        onPressed: () => Navigator.pop(downloadContext, false),
+                                        onPressed: () => Navigator.pop(
+                                          downloadContext,
+                                          false,
+                                        ),
                                         child: Text(l10n.commonCancel),
                                       ),
                                       FilledButton(
-                                        onPressed: () => Navigator.pop(downloadContext, true),
-                                        child: Text(l10n.irodoriProfileExportConfirm),
+                                        onPressed: () => Navigator.pop(
+                                          downloadContext,
+                                          true,
+                                        ),
+                                        child: Text(
+                                          l10n.irodoriProfileExportConfirm,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 );
                                 if (accepted != true) {
                                   if (dialogContext.mounted) {
-                                    setDialogState(() => generating = false);
+                                    setDialogState(
+                                      () => generating = false,
+                                    );
                                   }
                                   return;
                                 }
