@@ -1,6 +1,6 @@
 # NIARIM Google Play submission readiness
 
-Last repository review: 2026-12-08
+Last repository review: 2026-12-09
 
 This checklist separates source-code evidence from actions that must be completed in Google Play Console or on a real Android device. A successful static scan is not a Google Play approval guarantee.
 
@@ -247,3 +247,37 @@ The first full readiness run 48056343539 was on older commit 79b72c2081d4ccbdac1
 - Workflow passed APK release build/signature verification, AAB release build, merged-manifest privacy/exported-component guard, AAB signature and upload-key fingerprint match, pinned bundletool 1.18.3 validation, and bundletool extraction/verification of the AAB's embedded base manifest.
 - Embedded manifest: package `com.niarim.niarim`, version `1.0.0`, versionCode `6`, minSdk `24`, targetSdk `36`; `AD_ID` and Android AdServices permissions present by deliberate configuration; FCM auto-init and Firebase Analytics collection disabled; no coarse/fine location permission or BROWSABLE web deep link. One `base` module.
 - This is upload-key-signed, not yet uploaded to Play Console and not a Play-approved release. Full eight-shard Flutter suite is still pending behind the earlier long-running readiness run; do not mark the entire test suite green until it completes.
+
+## Source, store-listing and production URL recheck — 2026-12-09
+
+### Latest compliance and SDK evidence
+
+[Google Play compliance run 48199430249](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48199430249) completed both jobs successfully on dev_branch commit 7f653aea9a6b564eeaa58c8143d9ecd9f2918e8b. App-store-compliance v2.5.7: 0 Critical / 7 High / 3 Medium. Playcheck v0.1.0: 0 Critical / 0 Warning / one INFO-only MC001 for the exported launcher/file-import activity. NIARIM-specific release basics: 27/27. The Android release runtime dependency inventory and merged-manifest guard both completed successfully.
+
+The seven High scanner matches include five reviewed source-level false positives and two related Play Console advertising disclosures (Data safety / Mobile Ads SDK and Advertising ID). The merged manifest includes AD_ID and Android AdServices ID / attribution / topics permissions. Do not state that Advertising ID is disabled or absent. The Play Console Data safety and Advertising ID declarations remain to be completed and reconciled with the SDK inventory; the 27/27 repository guard is not an approval.
+
+### Public policy and account-deletion URLs
+
+The latest production niarim-web Worker deployment is deployment 71854e45-2674-4748-81e0-0364fa4e1538, with version 381c62d2-75fd-4455-978b-7852da1c1164 receiving 100% traffic from 2026-12-09T00:41:26Z. Unauthenticated production Browser Rendering checks on 2026-12-09 returned HTTP 200 for:
+
+- Privacy policy: https://niarim.miranima-studio.com/privacy/ (page title: Privacy Policy | NIARIM).
+- Account deletion: https://niarim.miranima-studio.com/account-deletion/ (page title: Delete your NIARIM account). The rendered page lists data deleted, limited retained records and their stated expiry/retention rationale, and exposes Google identity verification plus the delete-account initiation flow.
+- Child Safety Standards: https://niarim.miranima-studio.com/child-safety/ (page title: Child Safety Standards | NIARIM); the live page includes the CSAE prohibition and support contact.
+
+These checks verify unauthenticated page delivery and visible content. They do not prove that the authenticated deletion transaction has been exercised to completed erasure, or that a named Child Safety Point of Contact has been registered.
+
+### Store listing source and creative inventory
+
+The repository's Google Play metadata contains all three required text fields (title, short description, full description) for seven locales: ja-JP, en-US, es-ES, fr-FR, ko-KR, zh-CN and zh-TW. Current source lengths are within Google's published limits: maximum title 6/30, short description 57/80 and full description 2,812/4,000 characters. Google reference: https://support.google.com/googleplay/android-developer/answer/9859152.
+
+The committed store creative inventory contains the expected file matrix in all seven locales: eight phone screenshots, eight 7-inch tablet screenshots, six 10-inch tablet screenshots, six Chromebook screenshots, one feature graphic and one promo video per locale, plus the 512×512 app icon. This confirms source-file coverage, not that screenshots were recaptured from or visually compared against the final signed AAB. The store-asset README says the seven promo videos still need to be uploaded to YouTube and their URLs entered in each language's listing; no YouTube uploads or Play Console entries were verified here.
+
+### Play Billing product identifiers
+
+The app and backend source use the same two subscription product IDs: niarim_premium_monthly and niarim_premium_yearly. This verifies client/server source consistency only. The live Play Console product catalogue, base plans, availability, regional pricing, test-track configuration and reviewer purchase path remain unverified. Existing license-tester purchase/cancel/expiry/refund checks are recorded above; release-candidate restore after reinstall/account switch and reviewer reachability remain open.
+
+### Release decision after this recheck
+
+**Still not ready to submit.** The source-side store copy, localized asset-file coverage, public legal URLs, account-deletion page and child-safety page have all been inspected. The seven manual attestations in .app-review-readiness.json remain todo. Remaining work requires the Play Console and/or signed release-device: Data safety and Advertising ID declarations; account type, app access/reviewer credentials, target audience, content rating, ads and child-safety declarations; subscription products/base plans and reviewer purchase access; final screenshot-vs-AAB confirmation and video URL registration; real account-deletion completion test; permission/UMP/IAP restore tests; Play upload, App Signing confirmation and pre-launch report.
+
+The signed build 1.0.0 (7) used app-source commit 686c30347645a11df6dac21cc145deb8afac30a5. Comparing that source commit with the latest documentation checkpoints shows no intervening app-source or build-configuration changes; the later commits update only readiness records and documentation. No replacement AAB was created by these documentation and inventory updates.
