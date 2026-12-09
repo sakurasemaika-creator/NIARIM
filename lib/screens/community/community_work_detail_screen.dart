@@ -1163,10 +1163,12 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         ).add_Hm().format(work.postedAt.toLocal()),
       ),
     );
-    // 制作クレジット（コマ数・fps・大きさ・制作時間）は独立した行に
-    // せず、概要欄の一番下につける。
-    final descriptionFooter =
-        (_hasProjectMetadata(work) || work.containsGenerativeAiImageOrVideo)
+    // 制作情報（コマ数・fps・大きさ・制作時間）。スマホと埋め込み表示は
+    // 概要欄の一番下につけ、大きな画面（3カラム）はタグの上に独立した
+    // 行として置く（概要欄が空・読み込み中・失敗時も表示される）。
+    final hasProjectMetadata =
+        _hasProjectMetadata(work) || work.containsGenerativeAiImageOrVideo;
+    final descriptionFooter = hasProjectMetadata
         ? Padding(
             padding: const EdgeInsets.only(top: 8),
             child: _ProjectMetadataCard(work: work),
@@ -1375,12 +1377,15 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           handleGap: 22,
         ),
         ...sampleBadge,
+        if (hasProjectMetadata) ...[
+          _ProjectMetadataCard(work: work),
+          const SizedBox(height: 8),
+        ],
         tagsWrap,
         const SizedBox(height: 12),
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
-          footer: descriptionFooter,
         ),
       ] else ...[
         ...sampleBadge,
