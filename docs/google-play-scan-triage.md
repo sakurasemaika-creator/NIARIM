@@ -1,8 +1,8 @@
 # NIARIM Android / Google Play scan finding triage
 
 Reviewed: 2026-12-09  
-Latest inspected report: GitHub Actions run 48201936850 (2026-12-09, push-triggered)  
-Inspected commit: 226db23bd195932cdd5289730d20503b714ec8f4  
+Latest inspected report: GitHub Actions run 48232770922 (2026-12-09, push-triggered)  
+Inspected commit: 391f9ae0bb9d789fa186482e3b9626953855aea7  
 Rule pack: app-store-compliance v2.5.7 and playcheck v0.1.0
 
 This is a source-level review of the exact findings in the uploaded CI artifact. It does not attest to Play Console declarations, production network traffic, or release-device behavior.
@@ -121,3 +121,14 @@ The current branch checkpoint 226db23bd195932cdd5289730d20503b714ec8f4 was check
 Latest report counts are unchanged: app-store-compliance v2.5.7 = 0 Critical / 7 High / 3 Medium; playcheck v0.1.0 = 0 Critical / 0 Warning / 1 INFO-only MC001; NIARIM release basics = 27/27 passed. Manual attestations remain 0/7 for 1.0.0 (7).
 
 Artifacts from the latest run: google-play-compliance-48201936850 (artifact ID 16237001738) and niarim-release-sdk-inventory-48201936850 (artifact ID 16235503075). The scanner output again identifies five High source-level false positives plus the two related Play Console advertising-disclosure checks described above. This does not attest the Console forms, physical-device flows, or Play approval.
+
+## Latest scan confirmation — 2026-12-09 (run 48232770922)
+
+- app-store-compliance v2.5.7: exit 0; 0 Critical, 7 High, 3 Medium. The five source-level false positives remain BOTH-PLACEHOLDER, BOTH-SUBSCRIPTION-HARD-CANCEL, BOTH-SECURE-STORAGE, BOTH-UNSAFE-DEEPLINK, and ANDROID-RUNTIME-PERMISSIONS. The two actual open declarations remain GOOGLE-DATASAFETY-MISMATCH and ANDROID-ADVERTISING-ID.
+- playcheck v0.1.0: exit 0; 0 Critical, 0 Warning, one INFO-only MC001 for the intentionally exported MainActivity (launcher / selected file import).
+- NIARIM-specific release basics: 27/27 passed.
+- Resolved SDK inventory and merged-manifest privacy / exported-component guard: passed; see docs/google-play-data-safety-inventory.md for exact versions and the unsigned inventory manifest caveat.
+- Manual Play attestations remain 0/7. The scan does not test a release app on a physical device or enter the Play Console forms.
+- Artifact: `google-play-compliance-48232770922`, ID `16251360252`.
+
+Later commits after this inspected checkpoint changed only the compliance workflow concurrency behavior and readiness documentation; the app-source checkpoint remains unchanged. A newer compliance run is queued after the workflow concurrency fix so SDK inventory is not cancelled by a subsequent documentation-only push.
