@@ -24,6 +24,7 @@ on:
       - ".gitmodules"
       - "android/third_party/speech.cpp"
       - "tool/prepare_irodori_release_profile.dart"
+      - ".github/workflows/irodori-flutter-android-verify.yml"
   workflow_dispatch:
 
 permissions:
@@ -64,6 +65,34 @@ jobs:
             test/irodori_tts_service_test.dart \
             test/timeline_read_aloud_dialog_test.dart \
             tool/prepare_irodori_release_profile.dart
+
+      - name: Export canonical Irodori formatter patch for repair
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p artifacts/irodori-format
+          dart format \
+            lib/services/irodori_tts_service.dart \
+            test/irodori_audio_project_roundtrip_test.dart \
+            test/irodori_tts_service_test.dart \
+            test/timeline_read_aloud_dialog_test.dart \
+            tool/prepare_irodori_release_profile.dart
+          git diff --binary -- \
+            lib/services/irodori_tts_service.dart \
+            test/irodori_audio_project_roundtrip_test.dart \
+            test/irodori_tts_service_test.dart \
+            test/timeline_read_aloud_dialog_test.dart \
+            tool/prepare_irodori_release_profile.dart \
+            > artifacts/irodori-format/format.patch
+
+      - name: Upload canonical Irodori formatter patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: irodori-format-patch-\${{ github.sha }}
+          path: artifacts/irodori-format/format.patch
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Analyze Irodori Dart service and tests
         run: >-
