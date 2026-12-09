@@ -89,7 +89,7 @@ jobs:
           echo 'PASS: no campaign or arbitrary monetization approval gate remains in Dart.'
       - name: Regenerate and commit generated localization accessors
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           flutter gen-l10n
