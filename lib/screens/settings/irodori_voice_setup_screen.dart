@@ -60,6 +60,8 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   Duration _referenceDuration = Duration.zero;
   bool _supported = false;
   bool _profileReady = false;
+  String? _selectedProfileId;
+  bool _selectedProfileHasSourceAudio = false;
   bool _busy = false;
   int _receivedBytes = 0;
   int _totalBytes = 0;
@@ -86,7 +88,24 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       supported = await _service.isRuntimeSupported();
       // Exporting an existing profile only reads a private GGUF file and
       // must remain possible even when the device is temporarily memory-tight.
-      ready = (await _service.listVoiceProfiles()).isNotEmpty;
+      final profiles = await _service.listVoiceProfiles();
+      ready = profiles.isNotEmpty;
+      final selected = await _service.selectedVoiceProfile();
+      final pending = await _service.listPendingReferenceWavs();
+      final pendingDuration = pending.isEmpty
+          ? Duration.zero
+          : await IrodoriTtsService.validateReferenceWavs(
+              pending,
+              requireMinimumDuration: false,
+            );
+      if (mounted) {
+        _references = pending;
+        _referenceDuration = pendingDuration;
+      }
+      _selectedProfileId = selected?.id;
+      _selectedProfileHasSourceAudio = selected == null
+          ? false
+          : await _service.hasVoiceSourceAudio(selected.id);
     } catch (_) {
       // Keep the developer page usable as a diagnostic even if native code
       // cannot be loaded; the status remains unavailable and setup is disabled.
@@ -95,6 +114,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
     setState(() {
       _supported = supported;
       _profileReady = ready;
+      _selectedProfileId = _selectedProfileId;
     });
   }
 
@@ -145,10 +165,13 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
               combined,
               requireMinimumDuration: false,
             );
+      final preserved = combined.isEmpty
+          ? const <File>[]
+          : await _service.preservePendingReferenceWavs(combined);
 
       if (!mounted) return;
       setState(() {
-        _references = combined;
+        _references = preserved;
         _referenceDuration = totalDuration;
         _message = combined.isEmpty
             ? l10n.irodoriNoReferenceSelected
@@ -174,6 +197,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             remaining,
             requireMinimumDuration: false,
           );
+    if (file.existsSync() && file.parent.path.contains('voice_references')) {
+      try { await file.delete(); } catch (_) {}
+    }
     if (!mounted) return;
     setState(() {
       _references = remaining;
@@ -385,13 +411,25 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       );
       final size = await profile.length();
       if (!mounted) return;
+      final selected = await _service.selectedVoiceProfile();
+      final hasSources = selected == null
+          ? false
+          : await _service.hasVoiceSourceAudio(selected.id);
+      if (!mounted) return;
       setState(() {
         _profileReady = true;
+        _selectedProfileId = selected?.id;
+        _selectedProfileHasSourceAudio = hasSources;
+        _references = const [];
+        _referenceDuration = Duration.zero;
         _message = l10n.irodoriProfileCreated(
           (size / 1024 / 1024).toStringAsFixed(1),
         );
         _messageIsError = false;
       });
+      if (hasSources && mounted) {
+        await _showProfileCompletedDialog();
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -399,6 +437,111 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         _messageIsError = true;
       });
     } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _showProfileCompletedDialog() async {
+    final saveNow = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('irodoriProfileCompletedDialog'),
+        title: Text(_localized(
+          context,
+          ja: 'ボイスモデルが完成しました',
+          en: 'Voice model created',
+          es: 'Modelo de voz creado',
+          fr: 'Modèle vocal créé',
+          ko: '음성 모델이 완성되었습니다',
+          zh: '声音模型已完成',
+        )),
+        content: Text(_localized(
+          context,
+          ja: '元の録音音声も端末内に保持しています。今すぐ別ファイルとして保存しますか？後から設定画面の「元音源をダウンロード」からも保存できます。',
+          en: 'The original recordings are retained on this device. Would you like to save a separate copy now? You can also do this later with “Download original audio”.',
+          es: 'Las grabaciones originales se conservan en este dispositivo. ¿Quieres guardar una copia ahora? También puedes hacerlo más tarde con «Descargar audio original».',
+          fr: 'Les enregistrements originaux sont conservés sur cet appareil. Voulez-vous en enregistrer une copie maintenant ? Vous pourrez aussi le faire plus tard avec « Télécharger les fichiers audio originaux ».',
+          ko: '원본 녹음은 이 기기에 보관됩니다. 지금 별도 파일로 저장할까요? 나중에 “원본 오디오 다운로드”에서도 저장할 수 있습니다.',
+          zh: '原始录音会保留在本设备中。现在要另存一份吗？之后也可以使用“下载原始音频”按钮保存。',
+        )),
+        actions: [
+          TextButton(
+            key: const Key('irodoriSourceAudioLaterButton'),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_localized(
+              context,
+              ja: '後で保存',
+              en: 'Save later',
+              es: 'Guardar más tarde',
+              fr: 'Plus tard',
+              ko: '나중에 저장',
+              zh: '稍后保存',
+            )),
+          ),
+          FilledButton.icon(
+            key: const Key('irodoriSourceAudioSaveNowButton'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.download_outlined),
+            label: Text(_localized(
+              context,
+              ja: '元音源を保存',
+              en: 'Save original audio',
+              es: 'Guardar audio original',
+              fr: 'Enregistrer les originaux',
+              ko: '원본 오디오 저장',
+              zh: '保存原始音频',
+            )),
+          ),
+        ],
+      ),
+    );
+    if (saveNow == true && mounted) await _exportSourceAudio();
+  }
+
+  Future<void> _exportSourceAudio() async {
+    if (_busy || _recording || !_selectedProfileHasSourceAudio ||
+        _selectedProfileId == null) return;
+    File? archive;
+    setState(() {
+      _busy = true;
+      _message = _localized(
+        context,
+        ja: '元音源をまとめています。',
+        en: 'Preparing original audio.',
+        es: 'Preparando el audio original.',
+        fr: 'Préparation des fichiers audio originaux.',
+        ko: '원본 오디오를 준비하고 있습니다.',
+        zh: '正在准备原始音频。',
+      );
+      _messageIsError = false;
+    });
+    try {
+      archive = await _service.exportVoiceSourceAudio(_selectedProfileId!);
+      await ExportShareService.share(archive);
+      if (!mounted) return;
+      setState(() {
+        _message = _localized(
+          context,
+          ja: '元音源を共有・保存できます。',
+          en: 'Original audio is ready to save or share.',
+          es: 'El audio original está listo para guardar o compartir.',
+          fr: 'Les fichiers audio originaux sont prêts à être enregistrés ou partagés.',
+          ko: '원본 오디오를 저장하거나 공유할 수 있습니다.',
+          zh: '原始音频已准备好，可保存或分享。',
+        );
+        _messageIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = l10n.irodoriExportFailed('$error');
+        _messageIsError = true;
+      });
+    } finally {
+      if (archive != null) {
+        try { await archive!.parent.delete(recursive: true); } catch (_) {}
+      }
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -602,6 +745,23 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             label: Text(l10n.commonAdd),
           ),
           if (_profileReady) ...[
+            if (_selectedProfileHasSourceAudio) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('irodoriSourceAudioExportButton'),
+                onPressed: _busy ? null : _exportSourceAudio,
+                icon: const Icon(Icons.audio_file_outlined),
+                label: Text(_localized(
+                  context,
+                  ja: '元音源をダウンロード',
+                  en: 'Download original audio',
+                  es: 'Descargar audio original',
+                  fr: 'Télécharger les fichiers audio originaux',
+                  ko: '원본 오디오 다운로드',
+                  zh: '下载原始音频',
+                )),
+              ),
+            ],
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const Key('irodoriProfileExportButton'),
