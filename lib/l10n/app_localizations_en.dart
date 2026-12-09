@@ -13510,20 +13510,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicyOnlineLink => 'Open the online privacy policy';
 
   @override
-  String get irodoriProfileExportTitle => "Share voice profile";
+  String get irodoriProfileExportTitle => 'Share voice profile';
 
   @override
-  String get irodoriProfileExportBody => "The share file contains a voice model. Share only your own voice or a voice whose speaker has explicitly authorized you. Recipients can combine it with a compatible Irodori-TTS model to generate speech in that voice. After sharing, NIARIM cannot delete or recall copies saved by recipients. Do not use a voice without consent to impersonate someone or mislead others.";
+  String get irodoriProfileExportBody => 'The share file contains a voice model. Share only your own voice or a voice whose speaker has explicitly authorized you. Recipients can combine it with a compatible Irodori-TTS model to generate speech in that voice. After sharing, NIARIM cannot delete or recall copies saved by recipients. Do not use a voice without consent to impersonate someone or mislead others.';
 
   @override
-  String get irodoriProfileExportConfirm => "I understand, share";
+  String get irodoriProfileExportConfirm => 'I understand, share';
 
   @override
   String get irodoriDevOnlyNotice =>
       'This screen is only available in developer builds.';
 
   @override
-  String get irodoriSetupTitle => "Irodori voice profiles";
+  String get irodoriSetupTitle => 'Irodori voice profiles';
 
   @override
   String get irodoriIntroOwnerOnly =>
@@ -13549,10 +13549,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device cannot create Irodori profiles.';
 
   @override
-  String get irodoriProfileTitle => "Voice profiles";
+  String get irodoriProfileTitle => 'Voice profiles';
 
   @override
-  String get irodoriProfileReady => "Created and saved on this device. Ready for narration.";
+  String get irodoriProfileReady => 'Created and saved on this device. Ready for narration.';
 
   @override
   String get irodoriProfileNotReady => 'Not created yet';
@@ -13580,7 +13580,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => "Create a voice profile";
+  String get irodoriCreateButton => 'Create a voice profile';
 
   @override
   String get irodoriCreatingButton => 'Creating profile…';
@@ -13615,11 +13615,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irodoriDownloadingModel => 'Downloading the voice model.';
 
   @override
-  String get irodoriGeneratingProfile => "Generating the voice profile locally on this device.";
+  String get irodoriGeneratingProfile => 'Generating the voice profile locally on this device.';
 
   @override
   String irodoriProfileCreated(String size) {
-    return "Voice profile created on this device ($size MB).";
+    return 'Voice profile created on this device ($size MB).';
   }
 
   @override
@@ -13635,7 +13635,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return "Voice profile exported ($size MB). The file is created on this device and is not sent to NIARIM servers.";
+    return 'Voice profile exported ($size MB). The file is created on this device and is not sent to NIARIM servers.';
   }
 
   @override
