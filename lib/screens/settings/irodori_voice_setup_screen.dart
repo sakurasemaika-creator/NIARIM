@@ -131,6 +131,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       }
       final totalDuration = await IrodoriTtsService.validateReferenceWavs(
         files,
+        requireMinimumDuration: false,
       );
 
       if (!mounted) return;
@@ -299,6 +300,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         _messageIsError = false;
       });
     } catch (error) {
+      try { await _service.cancelReferenceRecording(); } catch (_) {}
       if (recording != null && await recording.exists()) {
         try { await recording.delete(); } catch (_) {}
       }
@@ -506,10 +508,10 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                     ? Icons.record_voice_over
                     : Icons.record_voice_over_outlined,
               ),
-              title: Text(l10n.irodoriProfileTitle),
+              title: Text(_localized(context, ja: '音声プロフィール', en: 'Voice profiles', es: 'Perfiles de voz', fr: 'Profils vocaux', ko: '음성 프로필', zh: '声音配置')),
               subtitle: Text(
                 _profileReady
-                    ? l10n.irodoriProfileReady
+                    ? _localized(context, ja: '端末内に保存済みです。読み上げ機能で使用できます。', en: 'Saved on this device and ready for narration.', es: 'Guardado en este dispositivo y listo para narrar.', fr: 'Enregistré sur cet appareil et prêt pour la narration.', ko: '이 기기에 저장되어 읽어주기에서 사용할 수 있습니다.', zh: '已保存在此设备，可用于朗读。')
                     : l10n.irodoriProfileNotReady,
               ),
             ),
@@ -610,7 +612,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                   )
                 : const Icon(Icons.build_circle_outlined),
             label: Text(
-              _busy ? l10n.irodoriCreatingButton : l10n.irodoriCreateButton,
+              _busy ? l10n.irodoriCreatingButton : _localized(context, ja: '音声モデルを作成', en: 'Create voice profile', es: 'Crear perfil de voz', fr: 'Créer le profil vocal', ko: '음성 프로필 만들기', zh: '创建声音配置'),
             ),
           ),
           if (_busy && _totalBytes > 0) ...[
