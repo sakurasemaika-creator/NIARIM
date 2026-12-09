@@ -7,6 +7,8 @@
 # own only when this workflow file changes, or when it is dispatched by hand.
 # A comment-only workflow update is also used to deliberately queue a fresh
 # full-suite audit after an earlier run was blocked by branch concurrency.
+# Re-run all eight shards after the 2026-12-09 PC community work-detail two-column
+# layout change; responsive screenshots alone do not replace the full Flutter suite.
 name: Flutter full readiness check
 on:
   push:
