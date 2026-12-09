@@ -709,6 +709,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Selecciona los elementos que quieres transferir a otro dispositivo.';
 
   @override
+  String get transferVoiceModelNote => 'Los modelos de voz y sus audios originales no se incluyen en este archivo de transferencia. Compártelos o impórtalos por separado como .niavoice desde Ajustes > Lectura en voz alta. El audio original se guarda por separado del modelo.';
+
+  @override
   String get transferItemSettings => 'Ajustes';
 
   @override

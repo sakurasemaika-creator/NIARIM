@@ -661,6 +661,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transferInstructionHint => '请选择要迁移到其他设备的项目。';
 
   @override
+  String get transferVoiceModelNote => '此迁移文件不包含语音朗读模型及其原始音频。请在设置 > 语音朗读中单独分享或导入 .niavoice 文件。原始音频可与模型分开保存。';
+
+  @override
   String get transferItemSettings => '设置';
 
   @override
@@ -12426,7 +12429,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriProfileExportTitle => '分享語音設定檔';
 
   @override
-  String get irodoriProfileExportBody => '分享檔案包含語音模型。僅分享自己的聲音，或已獲得說話者明確授權的聲音。接收者可將其與相容的 Irodori-TTS 模型結合，產生相同聲音的語音。分享後，NIARIM 無法刪除或收回接收者儲存的副本。請勿在未經同意的情況下用於冒充他人或誤導他人。';
+  String get irodoriProfileExportBody => '共享檔案包含語音模型。僅分享自己的聲音，或已獲得說話者明確授權的聲音。接收者可將其與相容的 Irodori-TTS 模型結合，產生相同聲音的語音。分享後，NIARIM 無法刪除或收回接收者儲存的副本。請勿在未經同意的情況下用於冒充他人或誤導他人。';
 
   @override
   String get irodoriProfileExportConfirm => '我已了解，繼續分享';
@@ -13298,6 +13301,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get transferInstructionHint => '請選擇要轉移到其他裝置的項目。';
+
+  @override
+  String get transferVoiceModelNote => '此轉移檔案不包含語音朗讀模型及其原始音訊。請在設定 > 語音朗讀中單獨分享或匯入 .niavoice 檔案。原始音訊可與模型分開儲存。';
 
   @override
   String get transferItemSettings => '設定';

@@ -230,6 +230,7 @@
   "rulerDivisions": "Divisions",
   "transferScreenTitle": "Transfer (.niatra)",
   "transferInstructionHint": "Select the items to transfer to another device.",
+  "transferVoiceModelNote": "Voice narration models and original audio are not included in this transfer file. Share or import .niavoice files separately from Settings > Voice narration. Original audio can be saved separately from the model.",
   "transferItemSettings": "Settings",
   "transferItemMaterials": "Materials",
   "transferItemBrush": "Brushes",

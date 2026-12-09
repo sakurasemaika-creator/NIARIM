@@ -230,6 +230,7 @@
   "rulerDivisions": "分割数",
   "transferScreenTitle": "数据迁移（.niatra）",
   "transferInstructionHint": "请选择要迁移到其他设备的项目。",
+  "transferVoiceModelNote": "此迁移文件不包含语音朗读模型及其原始音频。请在设置 > 语音朗读中单独分享或导入 .niavoice 文件。原始音频可与模型分开保存。",
   "transferItemSettings": "设置",
   "transferItemMaterials": "素材",
   "transferItemBrush": "画笔",

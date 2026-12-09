@@ -230,6 +230,7 @@
   "rulerDivisions": "Divisiones",
   "transferScreenTitle": "Transferencia (.niatra)",
   "transferInstructionHint": "Selecciona los elementos que quieres transferir a otro dispositivo.",
+  "transferVoiceModelNote": "Los modelos de voz y sus audios originales no se incluyen en este archivo de transferencia. Compártelos o impórtalos por separado como .niavoice desde Ajustes > Lectura en voz alta. El audio original se guarda por separado del modelo.",
   "transferItemSettings": "Ajustes",
   "transferItemMaterials": "Materiales",
   "transferItemBrush": "Pinceles",

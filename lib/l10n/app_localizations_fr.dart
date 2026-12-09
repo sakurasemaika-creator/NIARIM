@@ -708,6 +708,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sélectionnez les éléments à transférer vers un autre appareil.';
 
   @override
+  String get transferVoiceModelNote => 'Les modèles vocaux et leurs fichiers audio originaux ne sont pas inclus dans ce fichier de transfert. Partagez-les ou importez-les séparément au format .niavoice depuis Paramètres > Lecture vocale. Les originaux peuvent être enregistrés séparément du modèle.';
+
+  @override
   String get transferItemSettings => 'Réglages';
 
   @override
@@ -13771,7 +13774,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get irodoriSetupTitle => 'Profils vocaux Irodori';
 
   @override
-  String get irodoriIntroWavSpec => 'Seul le WAV (RIFF/WAVE) est accepté : PCM 16/24/32 bits ou float 32 bits, 8–192 kHz, mono ou stéréo. Durée totale de 5 à 120 secondes, jusqu’à 32 fichiers (256 Mo maximum chacun). Environ 30 secondes de voix claire d’une seule personne sont recommandées. Le format, les en-têtes et la durée sont vérifiés avant la création.';
+  String get irodoriIntroWavSpec => 'Seul le WAV (RIFF/WAVE) est accepté : PCM 16/24/32 bits ou float 32 bits, 8–192 kHz, mono ou stéréo. Durée totale de 5 à 120 secondes, jusqu’à 32 fichiers (256 Mo maximum chacun). Environ 30 secondes de voix claire d’une seule personne sont recommandées. Le format, les en-têtes et la durée sont vérifiés avant la création.';
 
   @override
   String get irodoriIntroPrivacy => 'Les enregistrements, fichiers audio sources, modèles et profils restent sur cet appareil. Rien n’est envoyé ni stocké sur les serveurs ou bases de données de NIARIM.';
@@ -13898,13 +13901,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get irodoriValidatingRecording => 'Vérification de l’enregistrement.';
 
   @override
-  String get irodoriRecordingAdded => 'Enregistrement ajouté. Prévoyez au moins 5 secondes ; environ 30 sont recommandées.';
+  String get irodoriRecordingAdded => 'Enregistrement ajouté. Prévoyez au moins 5 secondes ; environ 30 sont recommandées.';
 
   @override
   String get irodoriVoiceModelCreatedTitle => 'Modèle vocal créé';
 
   @override
-  String get irodoriVoiceModelCreatedBody => 'Les enregistrements originaux sont conservés sur cet appareil. Voulez-vous en enregistrer une copie maintenant ? Vous pourrez aussi le faire plus tard avec « Télécharger les fichiers audio originaux ».';
+  String get irodoriVoiceModelCreatedBody => 'Les enregistrements originaux sont conservés sur cet appareil. Voulez-vous en enregistrer une copie maintenant ? Vous pourrez aussi le faire plus tard avec « Télécharger les fichiers audio originaux ».';
 
   @override
   String get irodoriSaveSourceAudioLater => 'Plus tard';
@@ -13925,7 +13928,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get irodoriReadingScriptTitle => 'Texte à lire pour l’enregistrement';
 
   @override
-  String get irodoriReadingScriptGuidance => 'Lisez dans un endroit calme, à environ 15–20 cm du microphone, avec votre voix et votre rythme habituels. Évitez la musique et les effets sonores ; un enregistrement continu par une seule personne est préférable. Vous pouvez copier le texte ci-dessous.';
+  String get irodoriReadingScriptGuidance => 'Lisez dans un endroit calme, à environ 15–20 cm du microphone, avec votre voix et votre rythme habituels. Évitez la musique et les effets sonores ; un enregistrement continu par une seule personne est préférable. Vous pouvez copier le texte ci-dessous.';
 
   @override
   String get irodoriCopyReadingScriptButton => 'Copier le texte';
@@ -13944,7 +13947,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String irodoriRecordingProgress(int elapsed, int limit) {
-    return 'Enregistrement : $elapsed / $limit s';
+    return 'Enregistrement : $elapsed / $limit s';
   }
 
   @override
@@ -13969,12 +13972,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String irodoriRecordingStartFailed(String error) {
-    return 'Impossible de démarrer l’enregistrement : $error';
+    return 'Impossible de démarrer l’enregistrement : $error';
   }
 
   @override
   String irodoriRecordingAddFailed(String error) {
-    return 'Impossible d’ajouter l’enregistrement. Vérifiez son format et sa durée : $error';
+    return 'Impossible d’ajouter l’enregistrement. Vérifiez son format et sa durée : $error';
   }
 
   @override
@@ -13982,6 +13985,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String irodoriPickedWavUnreadable(String name) {
-    return 'Ce fichier WAV ne peut pas être lu : $name';
+    return 'Ce fichier WAV ne peut pas être lu : $name';
   }
 }
