@@ -12759,7 +12759,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String irodoriProfileCreated(String size) {
-    return "음성 프로필이 이 기기에 생성되었습니다(\$sizeMB).";
+    return "음성 프로필이 이 기기에 생성되었습니다($sizeMB).";
   }
 
   @override
@@ -12775,7 +12775,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return "음성 프로필을 내보냈습니다(\$sizeMB). 파일은 이 기기에서 생성되며 NIARIM 서버로 전송되지 않습니다.";
+    return "음성 프로필을 내보냈습니다($sizeMB). 파일은 이 기기에서 생성되며 NIARIM 서버로 전송되지 않습니다.";
   }
 
   @override
