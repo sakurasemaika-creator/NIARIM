@@ -12654,19 +12654,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get privacyPolicyOnlineLink => '온라인 개인정보 처리방침 열기';
 
   @override
-  String get irodoriProfileExportTitle => "음성 프로필 공유";
+  String get irodoriProfileExportTitle => '음성 프로필 공유';
 
   @override
-  String get irodoriProfileExportBody => "공유 파일에는 음성 모델이 포함됩니다. 본인의 목소리 또는 화자의 명시적인 허가를 받은 목소리만 공유하세요. 수신자는 호환되는 Irodori-TTS 모델과 함께 사용해 같은 목소리로 음성을 생성할 수 있습니다. 공유 후에는 수신자가 저장한 사본을 NIARIM에서 삭제하거나 회수할 수 없습니다. 동의 없이 사칭하거나 다른 사람을 오인하게 만드는 용도로 사용하지 마세요.";
+  String get irodoriProfileExportBody => '공유 파일에는 음성 모델이 포함됩니다. 본인의 목소리 또는 화자의 명시적인 허가를 받은 목소리만 공유하세요. 수신자는 호환되는 Irodori-TTS 모델과 함께 사용해 같은 목소리로 음성을 생성할 수 있습니다. 공유 후에는 수신자가 저장한 사본을 NIARIM에서 삭제하거나 회수할 수 없습니다. 동의 없이 사칭하거나 다른 사람을 오인하게 만드는 용도로 사용하지 마세요.';
 
   @override
-  String get irodoriProfileExportConfirm => "이해했으며 공유합니다";
+  String get irodoriProfileExportConfirm => '이해했으며 공유합니다';
 
   @override
   String get irodoriDevOnlyNotice => '이 화면은 개발자용 빌드에서만 사용할 수 있습니다.';
 
   @override
-  String get irodoriSetupTitle => "Irodori 음성 프로필";
+  String get irodoriSetupTitle => 'Irodori 음성 프로필';
 
   @override
   String get irodoriIntroOwnerOnly =>
@@ -12690,10 +12690,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriDeviceUnsupported => '이 기기에서는 Irodori 프로필을 만들 수 없습니다.';
 
   @override
-  String get irodoriProfileTitle => "음성 프로필";
+  String get irodoriProfileTitle => '음성 프로필';
 
   @override
-  String get irodoriProfileReady => "생성되어 이 기기에 저장되었습니다. 읽어주기에 사용할 수 있습니다.";
+  String get irodoriProfileReady => '생성되어 이 기기에 저장되었습니다. 읽어주기에 사용할 수 있습니다.';
 
   @override
   String get irodoriProfileNotReady => '아직 만들지 않음';
@@ -12720,7 +12720,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => "음성 프로필 만들기";
+  String get irodoriCreateButton => '음성 프로필 만들기';
 
   @override
   String get irodoriCreatingButton => '프로필 만드는 중…';
@@ -12755,11 +12755,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irodoriDownloadingModel => '음성 모델을 다운로드하고 있습니다.';
 
   @override
-  String get irodoriGeneratingProfile => "이 기기에서 음성 프로필을 생성하고 있습니다.";
+  String get irodoriGeneratingProfile => '이 기기에서 음성 프로필을 생성하고 있습니다.';
 
   @override
   String irodoriProfileCreated(String size) {
-    return "음성 프로필이 이 기기에 생성되었습니다($sizeMB).";
+    return '음성 프로필이 이 기기에 생성되었습니다($sizeMB).';
   }
 
   @override
@@ -12775,7 +12775,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return "음성 프로필을 내보냈습니다($sizeMB). 파일은 이 기기에서 생성되며 NIARIM 서버로 전송되지 않습니다.";
+    return '음성 프로필을 내보냈습니다($sizeMB). 파일은 이 기기에서 생성되며 NIARIM 서버로 전송되지 않습니다.';
   }
 
   @override
