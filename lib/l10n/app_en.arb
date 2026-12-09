@@ -4620,9 +4620,9 @@
   "filterNotForSelection": "This filter cannot be used on the selection itself. Choose a filter that reshapes it, such as a blur, a warp, or pixel art.",
   "layerPanelMenuSelectionFromLayer": "Make selection from layer",
   "privacyPolicyOnlineLink": "Open the online privacy policy",
-  "irodoriProfileExportTitle": "Check the sharing scope of the voice profile",
-  "irodoriProfileExportBody": "This file contains a fixed voice profile that reproduces the owner’s own voice. Anyone who receives it can generate speech in the same voice by combining it with the matching Irodori-TTS model.\n\nIf you include it in a public APK/AAB, it can be extracted from the distributed package, which means it will have been distributed to every user. Include it in a public build only when the owner has explicitly allowed public distribution. For personal use only, cancel and do not include it in a public build.\n\nFollow the model’s usage guidelines, and do not use it to impersonate a voice without the person’s explicit consent, or to create misleading deepfakes or false information.",
-  "irodoriProfileExportConfirm": "I understand, continue",
+  "irodoriProfileExportTitle": "Share voice profile",
+  "irodoriProfileExportBody": "The share file contains a voice model. Share only your own voice or a voice whose speaker has explicitly authorized you. Recipients can combine it with a compatible Irodori-TTS model to generate speech in that voice. After sharing, NIARIM cannot delete or recall copies saved by recipients. Do not use a voice without consent to impersonate someone or mislead others.",
+  "irodoriProfileExportConfirm": "I understand, share",
   "irodoriDevOnlyNotice": "This screen is only available in developer builds.",
   "irodoriSetupTitle": "Irodori voice profiles",
   "irodoriIntroOwnerOnly": "Create the fixed voice NIARIM uses from the owner’s own recordings. This is not a voice registration feature for general users.",
@@ -4698,8 +4698,8 @@
   },
   "irodoriCheckingModel": "Checking the voice model.",
   "irodoriDownloadingModel": "Downloading the voice model.",
-  "irodoriGeneratingProfile": "Generating the fixed voice profile. Processing on this device.",
-  "irodoriProfileCreated": "Created the fixed voice profile on this device ({size} MB).",
+  "irodoriGeneratingProfile": "Generating the voice profile locally on this device.",
+  "irodoriProfileCreated": "Voice profile created on this device ({size} MB).",
   "@irodoriProfileCreated": {
     "placeholders": {
       "size": {
@@ -4717,7 +4717,7 @@
   },
   "irodoriChooseSaveDestination": "Choose where to save it.",
   "irodoriExportCancelled": "Export cancelled.",
-  "irodoriProfileExported": "Exported the voice profile ({size} MB). Use it when assembling a release build.",
+  "irodoriProfileExported": "Voice profile exported ({size} MB). The file is created on this device and is not sent to NIARIM servers.",
   "@irodoriProfileExported": {
     "placeholders": {
       "size": {
