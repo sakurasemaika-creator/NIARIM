@@ -699,11 +699,11 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// して動画を大きく見たいので、この画面だけ広く使う（設定系など
   /// 他の画面のdesktopCenteredは変えない）。1024px以上は3カラム
   /// （左に作者・ボタン類・設定・通報等、中央にタイトル・動画・
-  /// 概要欄・タグ、右に広めのコメント）になり、本文は1280px、
+  /// タグ・概要欄、右に広めのコメント）になり、本文は1280px、
   /// 1440px以上では1600pxまで広げる。左右の余白を空間として
   /// 使い切り、動画の下の情報まで見通せるようにする（2026-12-09）。
   /// 配置は動画配信サービスの良いところ取りで、タイトル・投稿日時を
-  /// プレーヤーの上に、概要欄・タグを動画の下に置き、右カラムは
+  /// プレーヤーの上に、タグ・概要欄を動画の下に置き、右カラムは
   /// コメントにする。
   double _detailMaxWidth(double screenWidth) =>
       screenWidth >= 1440 ? 1600.0 : (screenWidth >= 1024 ? 1280.0 : 720.0);
@@ -985,7 +985,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
 
     // 部品を先に作り、単一カラム（スマホ・埋め込み）と3カラム
     // （大きな画面）で並べ替える。3カラムでは中央にタイトル・
-    // 投稿日時と統計・プレーヤー・見本データ表示・概要欄・タグ、
+    // 投稿日時と統計・プレーヤー・見本データ表示・タグ・概要欄、
     // 左に作者カード・ボタン類・設定・通報等、右にコメントを置く。
     // 右カラムはコメント（ニコニコ・Twitch式）で、右カラムを
     // おすすめ欄にするYouTube式にはしない。
@@ -1366,7 +1366,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         ...playerSection,
         // つまみはプレーヤーの下。タイトルは上にあるので、下は余白だけに
         // する。判定領域48pxは上下の空きを広げてレイアウト内に確保し、
-        // 下の概要欄・タグのタップにも、上のプレーヤーにも被せない。
+        // 下のタグ・概要欄のタップにも、上のプレーヤーにも被せない。
         _withResizeHandle(
           l10n: l10n,
           previewHeight: previewHeight,
@@ -1376,12 +1376,13 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           handleGap: 22,
         ),
         ...sampleBadge,
+        tagsWrap,
+        const SizedBox(height: 12),
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
           footer: descriptionFooter,
         ),
-        tagsWrap,
       ] else ...[
         ...sampleBadge,
         ...playerSection,
