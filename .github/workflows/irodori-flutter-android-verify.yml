@@ -24,11 +24,10 @@ on:
       - ".gitmodules"
       - "android/third_party/speech.cpp"
       - "tool/prepare_irodori_release_profile.dart"
-      - ".github/workflows/irodori-flutter-android-verify.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   verify:
@@ -65,60 +64,6 @@ jobs:
             test/irodori_tts_service_test.dart \
             test/timeline_read_aloud_dialog_test.dart \
             tool/prepare_irodori_release_profile.dart
-
-      - name: Export canonical Irodori formatter patch for repair
-        id: export_formatter_patch
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p artifacts/irodori-format
-          flutter gen-l10n
-          dart format \
-            lib/services/irodori_tts_service.dart \
-            test/irodori_audio_project_roundtrip_test.dart \
-            test/irodori_tts_service_test.dart \
-            test/timeline_read_aloud_dialog_test.dart \
-            tool/prepare_irodori_release_profile.dart
-          git diff --binary -- \
-            lib/l10n/app_localizations.dart \
-            lib/l10n/app_localizations_*.dart \
-            lib/services/irodori_tts_service.dart \
-            test/irodori_audio_project_roundtrip_test.dart \
-            test/irodori_tts_service_test.dart \
-            test/timeline_read_aloud_dialog_test.dart \
-            tool/prepare_irodori_release_profile.dart \
-            > artifacts/irodori-format/format.patch
-          if [ -s artifacts/irodori-format/format.patch ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Commit regenerated localization accessors
-        if: steps.export_formatter_patch.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          gh auth setup-git
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add lib/l10n/app_localizations.dart lib/l10n/app_localizations_*.dart
-          if git diff --cached --quiet; then
-            echo "No generated localization changes to commit."
-            exit 0
-          fi
-          git commit -m "Regenerate Flutter localization accessors"
-          git push origin HEAD:dev_branch
-
-      - name: Upload canonical Irodori formatter patch
-        if: always() && steps.export_formatter_patch.outputs.changed == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: irodori-format-patch-${{ github.sha }}
-          path: artifacts/irodori-format/format.patch
-          if-no-files-found: error
-          retention-days: 3
 
       - name: Analyze Irodori Dart service and tests
         run: >-
