@@ -4572,15 +4572,15 @@
   "irodoriProfileExportBody": "此文件包含用于再现所有者本人声音的固定语音配置文件。收到文件的人可以将其与相应的 Irodori-TTS 模型结合，用相同的声音生成语音。\n\n如果将其加入公开版 APK/AAB，就可以从应用分发包中提取，相当于已向所有用户分发。仅在本人明确允许公开分发的情况下，才可将其加入公开版。仅供个人使用时，请取消，不要加入公开版。\n\n请遵循模型的使用指南，不要在未经本人明确同意的情况下冒充他人声音，也不要用于生成误导性深度伪造内容或虚假信息。",
   "irodoriProfileExportConfirm": "我已了解，继续",
   "irodoriDevOnlyNotice": "此屏幕仅在开发者版本中可用。",
-  "irodoriSetupTitle": "Irodori 语音设置（开发者用）",
+  "irodoriSetupTitle": "Irodori 声音配置",
   "irodoriIntroOwnerOnly": "使用所有者本人的录音创建 NIARIM 所用的固定语音。这不是面向普通用户的语音注册功能。",
   "irodoriIntroWavSpec": "请选择同一说话人的 WAV，杂音、BGM、静音和爆音较少。支持标准 RIFF/WAVE：16/24/32-bit PCM 或 32-bit float，采样率不限。建议先用多个简短录音合计约 30 秒。总计不超过 120 秒，最多 32 个文件。格式、文件头和播放时长会在下载模型前检查，无效的 WAV 会被拒绝。不需要转录数据。",
   "irodoriIntroPrivacy": "原始 WAV 不会被修改，会临时复制到应用内的非公开区域，处理后删除。语音模型和配置文件保存在设备内，不会发送到 GitHub。",
   "irodoriDeviceStatusTitle": "设备支持情况",
   "irodoriDeviceSupported": "满足 ARM64 和内存条件。",
   "irodoriDeviceUnsupported": "此设备无法创建 Irodori 配置文件。",
-  "irodoriProfileTitle": "固定语音配置文件",
-  "irodoriProfileReady": "已创建。可用于时间线朗读。",
+  "irodoriProfileTitle": "声音配置",
+  "irodoriProfileReady": "已创建并保存在此设备，可用于朗读。",
   "irodoriProfileNotReady": "未创建",
   "irodoriExportButton": "导出固定语音配置文件（用于发布版）",
   "irodoriPickReferencesButton": "选择参考 WAV",
@@ -4609,7 +4609,7 @@
       }
     }
   },
-  "irodoriCreateButton": "创建固定语音配置文件",
+  "irodoriCreateButton": "创建声音配置",
   "irodoriCreatingButton": "正在创建配置文件…",
   "irodoriDownloadProgress": "正在下载语音模型：{percent}%",
   "@irodoriDownloadProgress": {
