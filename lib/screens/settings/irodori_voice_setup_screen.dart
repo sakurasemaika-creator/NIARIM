@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../services/export_share_service.dart';
 import '../../services/irodori_tts_service.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/icon_notice.dart';
@@ -219,7 +220,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   Future<void> _exportProfile() async {
     if (_busy || !_profileReady || !kDebugMode) return;
     final l10n = AppLocalizations.of(context)!;
-
+    File? bundle;
     try {
       final bytes = await runIrodoriProfileExportAfterConsent<int?>(
         context,
@@ -230,7 +231,12 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             _message = l10n.irodoriChooseSaveDestination;
             _messageIsError = false;
           });
-          return _service.exportFixedVoiceProfile();
+          final profile = await _service.selectedVoiceProfile();
+          if (profile == null) return null;
+          bundle = await _service.exportVoiceProfileBundle(profile.id);
+          final length = await bundle!.length();
+          await ExportShareService.share(bundle!);
+          return length;
         },
       );
       if (!mounted) return;
@@ -246,6 +252,44 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       if (!mounted) return;
       setState(() {
         _message = l10n.irodoriExportFailed('$error');
+        _messageIsError = true;
+      });
+    } finally {
+      if (bundle != null) {
+        try { await bundle!.parent.delete(recursive: true); } catch (_) {}
+      }
+      if (mounted && _busy) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _importProfile() async {
+    if (_busy || !kDebugMode) return;
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['niavoice'],
+        allowMultiple: false,
+        withData: false,
+      );
+      final path = picked?.files.single.path;
+      if (path == null) return;
+      setState(() {
+        _busy = true;
+        _message = l10n.irodoriGeneratingProfile;
+        _messageIsError = false;
+      });
+      final imported = await _service.importVoiceProfileBundle(File(path));
+      if (!mounted) return;
+      setState(() {
+        _profileReady = true;
+        _message = l10n.irodoriProfileReady + ' · ' + imported.name;
+        _messageIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = l10n.irodoriCreateFailed('$error');
         _messageIsError = true;
       });
     } finally {
@@ -323,13 +367,20 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('irodoriProfileImportButton'),
+            onPressed: _busy ? null : _importProfile,
+            icon: const Icon(Icons.file_open_outlined),
+            label: Text(l10n.commonAdd),
+          ),
           if (_profileReady) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const Key('irodoriProfileExportButton'),
               onPressed: _busy ? null : _exportProfile,
-              icon: const Icon(Icons.save_alt_outlined),
-              label: Text(l10n.irodoriExportButton),
+              icon: const Icon(Icons.share_outlined),
+              label: Text(l10n.commonShare),
             ),
           ],
           const SizedBox(height: 12),
