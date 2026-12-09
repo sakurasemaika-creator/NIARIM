@@ -272,3 +272,27 @@ The refreshed release merged manifest reports package `com.niarim.niarim`, minSd
 **Manifest-version caveat:** this inventory workflow invokes Gradle's manifest task without the Flutter build invocation that injects the pubspec version, so this unsigned intermediate manifest displays Gradle defaults (`versionCode=1`, `versionName=1.0`). It is used here only to inspect dependency resolution, privacy declarations and exported components. It is not a release artifact and must not be used to infer the version of the signed AAB. The signed AAB build 7 manifest was separately verified as `1.0.0 (7)` in run 48185380129.
 
 The later app-source UI changes do not modify `pubspec.yaml`, `pubspec.lock`, Android permissions or Gradle release configuration, so this dependency inventory remains the appropriate SDK baseline for the current app source. A post-concurrency-fix compliance run is queued on the newer documentation/workflow checkpoint and will re-resolve the same inputs. This inventory does not complete the Play Console Data safety / Advertising ID form or any of the seven manual attestations.
+
+## Latest branch-head SDK / Manifest check — 2026-12-09
+
+The latest Android release inventory completed in [Google Play compliance run 48232964461](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48232964461) on `dev_branch` commit `07231e3406497d56741f7c55fa64b01d45bcd0a5`. Artifact `niarim-release-sdk-inventory-48232964461` (ID `16250044843`) was downloaded and inspected.
+
+The resolved Android `releaseRuntimeClasspath` confirms the following versions on the current branch:
+
+| Android runtime component | Resolved version |
+|---|---:|
+| Google Mobile Ads | `com.google.android.gms:play-services-ads 24.9.0` |
+| Firebase Cloud Messaging | `com.google.firebase:firebase-messaging 25.1.3` |
+| Firebase Installations | `com.google.firebase:firebase-installations 19.1.2` |
+| Firebase Common | `com.google.firebase:firebase-common 22.2.1` |
+| Google Play Billing | `com.android.billingclient:billing 8.0.0` |
+| Google Sign-In | `com.google.android.gms:play-services-auth 21.6.0` |
+| Google Ads measurement | `play-services-measurement-sdk-api` / `play-services-measurement-base 20.1.2` |
+
+The release dependency graph contains `play-services-location 19.0.0` transitively below the Billing dependency tree; this alone is not evidence that NIARIM requests or collects precise location. Firebase Analytics, Crashlytics and Performance Monitoring are absent from the resolved runtime dependency graph.
+
+The merged release Manifest guard passed on the same run: package `com.niarim.niarim`, targetSdk 36, `AD_ID` and Android AdServices ID / attribution / topics permissions present, FCM auto-init disabled by default, Firebase Analytics collection disabled, no coarse/fine location permission, `allowBackup=false`, `usesCleartextTraffic=false`, and reviewed exported-component allowlist passed. The manifest is an unsigned Gradle intermediate inventory output and is not a signed AAB; its default version fields must not be used as the actual app version.
+
+**Play Console consequence:** the AD_ID / AdServices permissions remain present. The app should not declare Advertising ID absent or disabled. Complete the Advertising ID declaration and Data safety answers against the Mobile Ads SDK's disclosed data categories and NIARIM's backend flows. UMP consent gating does not prove all SDK collection is disabled. This source inventory still does not inspect live Play Console forms or runtime network traffic.
+
+The signed build 1.0.0 (7) remains a historical bundle from app-source commit `686c30347645a11df6dac21cc145deb8afac30a5`; later community UI app-source changes mean it must not be uploaded as the final current-source candidate. The latest inventory does not build or sign an AAB. Build a new versionCode 8+ AAB only after the full Flutter suite passes on the final app-source checkpoint.
