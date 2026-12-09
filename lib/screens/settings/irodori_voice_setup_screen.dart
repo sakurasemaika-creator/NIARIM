@@ -538,7 +538,12 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with 
                     ),
                   ] else
                     FilledButton.icon(
-                      onPressed: _busy || !_supported || _references.length >= _maxReferences ? null : _startRecording,
+                      onPressed: _busy ||
+                              !_supported ||
+                              _references.length >= _maxReferences ||
+                              120000 - _referenceDuration.inMilliseconds < 3000
+                          ? null
+                          : _startRecording,
                       icon: const Icon(Icons.mic_none),
                       label: Text(l10n.irodoriRecordStart),
                     ),
