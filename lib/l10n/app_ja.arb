@@ -4186,7 +4186,7 @@
   "storageCategoryMaterials": "素材",
   "storageCategoryProjectData": "プロジェクトデータ",
   "storageCategoryExports": "書き出し済みファイル",
-  "storageCategoryCustomAssets": "自作ブラシ・トーン・スタンプ・フォント",
+  "storageCategoryCustomAssets": "自作素材・音声モデル",
   "storageCategoryCache": "キャッシュ",
   "storageCategoryTrash": "ゴミ箱",
   "storageClearCacheButton": "キャッシュを削除",
@@ -8249,19 +8249,17 @@
   "irodoriProfileExportTitle": "音声プロフィールを共有",
   "irodoriProfileExportBody": "共有ファイルには音声モデルが含まれます。自分の声、または話者本人から明示的な許可を得た声だけを共有してください。ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声の読み上げを生成できます。共有後は、受け取った人が保存したコピーをNIARIMから削除・回収することはできません。本人の同意がないなりすましや、誤認を招く用途には使用しないでください。",
   "irodoriProfileExportConfirm": "理解して共有する",
-  "irodoriDevOnlyNotice": "この画面は開発者用ビルドでのみ利用できます。",
   "irodoriSetupTitle": "Irodori音声プロフィール",
-  "irodoriIntroOwnerOnly": "NIARIMで使う固定音声を、所有者本人の録音から作成します。一般ユーザー向けの音声登録機能ではありません。",
-  "irodoriIntroWavSpec": "同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。16/24/32-bit PCMまたは32-bit floatの標準RIFF/WAVEに対応し、サンプルレートは問いません。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。形式・ヘッダー・再生時間はモデルのダウンロード前に検査し、不正なWAVは拒否します。文字起こしデータは不要です。",
-  "irodoriIntroPrivacy": "元のWAVは変更せず、アプリ内の非公開領域へ一時コピーして処理後に削除します。音声モデルとプロファイルは端末内に保存され、GitHubへ送信されません。",
+  "irodoriIntroWavSpec": "読み込める形式はWAV（RIFF/WAVE）のみです。16/24/32-bit PCMまたは32-bit float、8〜192kHz、モノラル/ステレオに対応します。合計5〜120秒、最大32ファイル、1ファイル256MB以下です。約30秒の、同じ話者による雑音やBGMの少ない音声をおすすめします。形式・ヘッダー・再生時間を検証し、不適合なファイルではモデルを作成しません。",
+  "irodoriIntroPrivacy": "録音・元音声・生成モデル・プロフィールは端末内だけに保存します。NIARIMのサーバーやDBには送信・保存しません。",
   "irodoriDeviceStatusTitle": "端末の対応状況",
   "irodoriDeviceSupported": "ARM64・メモリ条件を満たしています。",
   "irodoriDeviceUnsupported": "この端末ではIrodoriのプロファイル作成を利用できません。",
   "irodoriProfileTitle": "音声プロフィール",
   "irodoriProfileReady": "作成済み。端末内に保存され、読み上げで利用できます。",
   "irodoriProfileNotReady": "未作成",
-  "irodoriExportButton": "固定音声プロファイルを書き出す（リリース用）",
-  "irodoriPickReferencesButton": "参照WAVを選択",
+  "irodoriExportButton": "音声プロフィールを共有・保存",
+  "irodoriPickReferencesButton": "音声ファイル（WAV）を読み込む",
   "irodoriSelectedSummary": "選択中: {count}/{max} ファイル · 合計 {duration} / {maxSeconds}秒",
   "@irodoriSelectedSummary": {
     "placeholders": {
@@ -8287,7 +8285,7 @@
       }
     }
   },
-  "irodoriCreateButton": "音声プロフィールを作成",
+  "irodoriCreateButton": "音声モデルを作成",
   "irodoriCreatingButton": "プロファイルを作成中…",
   "irodoriDownloadProgress": "音声モデルのダウンロード: {percent}%",
   "@irodoriDownloadProgress": {
@@ -8341,7 +8339,6 @@
       }
     }
   },
-  "irodoriChooseSaveDestination": "保存先を選択してください。",
   "irodoriExportCancelled": "書き出しをキャンセルしました。",
   "irodoriProfileExported": "音声プロフィールを書き出しました（{size} MB）。ファイルは端末内で作成され、NIARIMのサーバーには送信されません。",
   "@irodoriProfileExported": {
@@ -8359,5 +8356,74 @@
       }
     }
   },
-  "irodoriRefreshStatus": "状態を再確認"
+  "irodoriRefreshStatus": "状態を再確認",
+  "irodoriReadingScript": "こんにちは。今日は、いつも使っている自分の声で、自然にお話しします。朝は窓を開けて、外の空気をゆっくり吸い込みました。机の上には本とノートがあり、これから今日の予定を書きます。急がず、言葉の一つひとつをはっきりと発音します。短い文のあとには少し間を置き、長い文も落ち着いて読みます。声の大きさや話す速さを、できるだけ普段どおりに保ちます。うれしいことがあったときは、少し明るい声になります。考えごとをするときは、静かで穏やかな話し方になります。数字は一、二、三、四、五と順番に数えます。今日は晴れていますが、夕方には雨が降るかもしれません。それでは、最後まで自然な調子で読み終えます。ありがとうございます。",
+  "irodoriReadingScriptCopied": "読み上げ用の文章をコピーしました。",
+  "irodoriRequestingMicrophone": "マイクの使用許可を確認しています。",
+  "irodoriRecordingInProgress": "録音中です。静かな場所で、普段の声で自然に話してください。",
+  "irodoriValidatingRecording": "録音ファイルを検証しています。",
+  "irodoriRecordingAdded": "録音を追加しました。合計5秒以上、約30秒を目安にしてください。",
+  "irodoriVoiceModelCreatedTitle": "ボイスモデルが完成しました",
+  "irodoriVoiceModelCreatedBody": "元の録音音声も端末内に保持しています。今すぐ別ファイルとして保存しますか？後から設定画面の「元音源をダウンロード」からも保存できます。",
+  "irodoriSaveSourceAudioLater": "後で保存",
+  "irodoriSaveSourceAudioNow": "元音源を保存",
+  "irodoriPreparingSourceAudio": "元音源をまとめています。",
+  "irodoriSourceAudioReady": "元音源を共有・保存できます。",
+  "irodoriIntro": "端末内で音声を録音するか、対応する音声ファイルを読み込んで、自分の音声プロフィールを作成できます。",
+  "irodoriReadingScriptTitle": "録音用の読み上げ文章",
+  "irodoriReadingScriptGuidance": "静かな場所で、マイクから15〜20cmほど離れ、普段の声と速さで読んでください。BGMや効果音を入れず、できるだけ一人で続けて録音すると安定しやすくなります。下の文章はコピーして使えます。",
+  "irodoriCopyReadingScriptButton": "読み上げ文章をコピー",
+  "irodoriDownloadSourceAudioButton": "元音源をダウンロード",
+  "irodoriProfileNameLabel": "音声プロフィール名",
+  "irodoriStopRecordingButton": "録音を停止",
+  "irodoriRecordWithMicrophoneButton": "マイクで録音する",
+  "irodoriRecordingProgress": "録音中: {elapsed} / {limit} 秒",
+  "@irodoriRecordingProgress": {
+    "placeholders": {
+      "elapsed": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriSpeakerConsentLabel": "自分の声、または話者本人から明示的な許可を得た音声です。",
+  "irodoriImportProfileButton": "音声プロフィールを読み込む",
+  "irodoriPreparingProfileExport": "共有する音声プロフィールを準備しています。",
+  "irodoriImportingProfile": "音声プロフィールを読み込んでいます。",
+  "irodoriDefaultProfileName": "わたしの声",
+  "irodoriReferenceLimitReached": "参照音声の合計は{maxSeconds}秒までです。既存の録音を削除してから追加してください。",
+  "@irodoriReferenceLimitReached": {
+    "placeholders": {
+      "maxSeconds": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriRecordingStartFailed": "録音を開始できませんでした: {error}",
+  "@irodoriRecordingStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriRecordingAddFailed": "録音を追加できませんでした。形式・長さを確認してください: {error}",
+  "@irodoriRecordingAddFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriPickedWavNoPath": "選択したWAVファイルの実パスを取得できませんでした。",
+  "irodoriPickedWavUnreadable": "読み込めないWAVファイルです: {name}",
+  "@irodoriPickedWavUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

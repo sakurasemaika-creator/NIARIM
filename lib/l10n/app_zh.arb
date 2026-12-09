@@ -3089,7 +3089,7 @@
   "storageCategoryMaterials": "素材",
   "storageCategoryProjectData": "项目数据",
   "storageCategoryExports": "已导出文件",
-  "storageCategoryCustomAssets": "自制画笔/网点/图章/字体",
+  "storageCategoryCustomAssets": "自定义资源和语音模型",
   "storageCategoryCache": "缓存",
   "storageCategoryTrash": "回收站",
   "storageClearCacheButton": "清除缓存",
@@ -4571,19 +4571,17 @@
   "irodoriProfileExportTitle": "分享声音配置",
   "irodoriProfileExportBody": "共享文件包含声音模型。仅分享自己的声音，或已获得说话者明确授权的声音。接收者可将其与兼容的 Irodori-TTS 模型结合，生成相同声音的语音。分享后，NIARIM 无法删除或收回接收者保存的副本。请勿在未经同意的情况下用于冒充他人或误导他人。",
   "irodoriProfileExportConfirm": "我已了解，继续分享",
-  "irodoriDevOnlyNotice": "此屏幕仅在开发者版本中可用。",
   "irodoriSetupTitle": "Irodori 声音配置",
-  "irodoriIntroOwnerOnly": "使用所有者本人的录音创建 NIARIM 所用的固定语音。这不是面向普通用户的语音注册功能。",
-  "irodoriIntroWavSpec": "请选择同一说话人的 WAV，杂音、BGM、静音和爆音较少。支持标准 RIFF/WAVE：16/24/32-bit PCM 或 32-bit float，采样率不限。建议先用多个简短录音合计约 30 秒。总计不超过 120 秒，最多 32 个文件。格式、文件头和播放时长会在下载模型前检查，无效的 WAV 会被拒绝。不需要转录数据。",
-  "irodoriIntroPrivacy": "原始 WAV 不会被修改，会临时复制到应用内的非公开区域，处理后删除。语音模型和配置文件保存在设备内，不会发送到 GitHub。",
+  "irodoriIntroWavSpec": "仅支持WAV（RIFF/WAVE）：16/24/32位PCM或32位float、8–192kHz、单声道或立体声。最多32个文件，每个文件不超过256MB，总时长须为5–120秒。建议使用同一说话者约30秒的清晰语音。创建模型前会检查格式、文件头和时长。",
+  "irodoriIntroPrivacy": "录音、源音频、生成模型和配置文件仅保存在本设备上，不会发送或存储到NIARIM服务器或数据库。",
   "irodoriDeviceStatusTitle": "设备支持情况",
   "irodoriDeviceSupported": "满足 ARM64 和内存条件。",
   "irodoriDeviceUnsupported": "此设备无法创建 Irodori 配置文件。",
   "irodoriProfileTitle": "声音配置",
   "irodoriProfileReady": "已创建并保存在此设备，可用于朗读。",
   "irodoriProfileNotReady": "未创建",
-  "irodoriExportButton": "导出固定语音配置文件（用于发布版）",
-  "irodoriPickReferencesButton": "选择参考 WAV",
+  "irodoriExportButton": "分享或保存声音配置",
+  "irodoriPickReferencesButton": "导入音频文件（WAV）",
   "irodoriSelectedSummary": "已选择：{count}/{max} 个文件 · 合计 {duration} / {maxSeconds}秒",
   "@irodoriSelectedSummary": {
     "placeholders": {
@@ -4663,7 +4661,6 @@
       }
     }
   },
-  "irodoriChooseSaveDestination": "请选择保存位置。",
   "irodoriExportCancelled": "已取消导出。",
   "irodoriProfileExported": "声音配置已导出（{size} MB）。文件在此设备上创建，不会发送到 NIARIM 服务器。",
   "@irodoriProfileExported": {
@@ -4681,5 +4678,74 @@
       }
     }
   },
-  "irodoriRefreshStatus": "重新检查状态"
+  "irodoriRefreshStatus": "重新检查状态",
+  "irodoriReadingScript": "你好。今天我会用平时自然的声音说话。早上我打开窗户，慢慢呼吸新鲜空气。桌上放着一本书和一个笔记本，我正在写下今天的计划。我会不急不慢，把每个词都说清楚。短句之后稍作停顿，长句也会平静地读完。我会尽量保持平常说话的音量和速度。遇到开心的事情时，我的声音会稍微明亮一些。思考的时候，我会说得更轻柔、更平静。现在我从一数到五。今天天气晴朗，不过傍晚可能会下雨。最后，我会用自然的语气读完。谢谢。",
+  "irodoriReadingScriptCopied": "已复制朗读文本。",
+  "irodoriRequestingMicrophone": "正在请求麦克风权限。",
+  "irodoriRecordingInProgress": "正在录音。请在安静的环境中自然说话。",
+  "irodoriValidatingRecording": "正在检查录音文件。",
+  "irodoriRecordingAdded": "已添加录音。至少需要5秒，建议约30秒。",
+  "irodoriVoiceModelCreatedTitle": "声音模型已完成",
+  "irodoriVoiceModelCreatedBody": "原始录音会保留在本设备中。现在要另存一份吗？之后也可以使用“下载原始音频”按钮保存。",
+  "irodoriSaveSourceAudioLater": "稍后保存",
+  "irodoriSaveSourceAudioNow": "保存原始音频",
+  "irodoriPreparingSourceAudio": "正在准备原始音频。",
+  "irodoriSourceAudioReady": "原始音频已准备好，可保存或分享。",
+  "irodoriIntro": "可在此设备上通过麦克风录音或导入受支持的音频文件来创建声音配置。",
+  "irodoriReadingScriptTitle": "录音朗读文本",
+  "irodoriReadingScriptGuidance": "请在安静的环境中，距离麦克风约15–20厘米，以平时的声音和语速朗读。避免背景音乐和音效，最好由同一人连续录制。可以复制下面的文本。",
+  "irodoriCopyReadingScriptButton": "复制朗读文本",
+  "irodoriDownloadSourceAudioButton": "下载原始音频",
+  "irodoriProfileNameLabel": "声音配置名称",
+  "irodoriStopRecordingButton": "停止录音",
+  "irodoriRecordWithMicrophoneButton": "使用麦克风录音",
+  "irodoriRecordingProgress": "录音中：{elapsed} / {limit}秒",
+  "@irodoriRecordingProgress": {
+    "placeholders": {
+      "elapsed": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriSpeakerConsentLabel": "这是我自己的声音，或我已获得说话者的明确授权。",
+  "irodoriImportProfileButton": "导入声音配置",
+  "irodoriPreparingProfileExport": "正在准备要分享的声音配置。",
+  "irodoriImportingProfile": "正在导入声音配置。",
+  "irodoriDefaultProfileName": "我的声音",
+  "irodoriReferenceLimitReached": "参考音频总时长最多为{maxSeconds}秒。请先删除现有录音再添加。",
+  "@irodoriReferenceLimitReached": {
+    "placeholders": {
+      "maxSeconds": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriRecordingStartFailed": "无法开始录音：{error}",
+  "@irodoriRecordingStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriRecordingAddFailed": "无法添加录音。请检查格式和时长：{error}",
+  "@irodoriRecordingAddFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriPickedWavNoPath": "无法获取所选WAV文件的路径。",
+  "irodoriPickedWavUnreadable": "无法读取此WAV文件：{name}",
+  "@irodoriPickedWavUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

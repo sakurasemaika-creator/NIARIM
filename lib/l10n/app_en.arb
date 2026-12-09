@@ -2749,7 +2749,7 @@
   "privacyPolicyArt1Title": "Article 1 (Purpose of This Policy)",
   "privacyPolicyArt1Body": "This Privacy Policy (the “Policy”) sets out how information is handled in the app “NIARIM” (the “App”). In this Policy, the “developer” means the provider of the App. Upon request to the contact point in Article 9, the developer will promptly provide its name and address. For the general terms of use of the App, please refer separately to the “Terms & Licenses” screen.",
   "privacyPolicyArt2Title": "Article 2 (Data the App Does Not Collect)",
-  "privacyPolicyArt2Body": "The App does not provide any function to transmit, collect, or store on the developer’s servers the illustrations, animations, and other content created by users (including project data, exported images, videos, etc.; the same applies hereinafter). This data is, in principle, stored only on the user’s device (the App does not include a cloud sync feature). Because the developer has no function to store this content on its own, there is no concept of a retention period on the developer’s side. Data stored on your device can be deleted at any time using the App’s deletion features, and if you uninstall the App, data stored on your device — including projects, settings, and added fonts — will also be deleted (Even when posting to the Work Plaza, the video file itself is sent to YouTube via the user’s own Google account and is not sent to the developer’s servers. What is managed on the developer’s servers is the information needed to identify and display a posted work (YouTube video ID, title, statistics, posting date and time, tags, etc.) and the NIARIM User ID. For details, see Article 7 and Article 12 of the Terms of Service.)\n\n【Irodori-TTS voice features】Audio recorded with the microphone for voice-model creation, imported reference audio, generated voice models, voice profiles and share files are processed and stored on the device. They are not sent to or stored on NIARIM developer servers or databases. Share files are passed directly to apps chosen by the user through the operating system's sharing feature. How recipient apps and services handle those files is governed by their own policies.",
+  "privacyPolicyArt2Body": "The App does not provide any function to transmit, collect, or store on the developer’s servers the illustrations, animations, and other content created by users (including project data, exported images, videos, etc.; the same applies hereinafter). This data is, in principle, stored only on the user’s device (the App does not include a cloud sync feature). Because the developer has no function to store this content on its own, there is no concept of a retention period on the developer’s side. Data stored on your device can be deleted at any time using the App’s deletion features, and if you uninstall the App, data stored on your device — including projects, settings, and added fonts — will also be deleted (Even when posting to the Work Plaza, the video file itself is sent to YouTube via the user’s own Google account and is not sent to the developer’s servers. What is managed on the developer’s servers is the information needed to identify and display a posted work (YouTube video ID, title, statistics, posting date and time, tags, etc.) and the NIARIM User ID. For details, see Article 7 and Article 12 of the Terms of Service.)\n\n【Irodori-TTS voice features】Audio recorded with the microphone for voice-model creation, imported reference audio, generated voice models, voice profiles and share files are processed and stored on the device. They are not sent to or stored on NIARIM developer servers or databases. Share files are passed directly to apps chosen by the user through the operating system’s sharing feature. How recipient apps and services handle those files is governed by their own policies.",
   "privacyPolicyArt2AiTrainingClause": "The developer does not use content created or published by users, project data, or other creation data as training data for generative AI models or other machine-learning models.",
   "privacyPolicyArt3Title": "Article 3 (Information Collected by Third-Party Services)",
   "privacyPolicyArt3Body": "The App incorporates the following third-party services, and each service provider may collect information to the extent necessary to provide its respective service. The developer of the App has not implemented any function to independently acquire or store this information (the handling of information collected by each service is governed by that service provider’s own privacy policy).\n\n[Advertising Delivery (Google AdMob)]\nIn the free version, advertisements are delivered through Google AdMob. For purposes such as ad delivery, effectiveness measurement, and fraud prevention, the Advertising ID and other device information may be collected and used by Google or its affiliated companies. For details on the collection and use of this information, please refer to Google’s Privacy Policy (https://policies.google.com/privacy). You can reset your Advertising ID or disable personalized ads from your device settings (e.g., “Privacy” in the Android Settings app). If you live in the European Economic Area (EEA), the United Kingdom, or Switzerland, you can choose your ad personalization consent settings via a consent form shown when the App starts or at other times, and change this choice at any time using the “Manage ad consent settings” button at the bottom of this screen.\n\nThe Google Mobile Ads SDK may automatically collect and share your IP address (which may be used to estimate your approximate location), app interactions (such as app launches, taps and video views), diagnostic information (such as crash logs, app launch time, app hang rate and energy usage), and device or account identifiers (such as the Advertising ID and App Set ID and, where applicable, other identifiers associated with accounts on the device). This collection and sharing supports advertising, measurement, analytics and fraud prevention. The information is encrypted in transit using TLS. Ad personalization follows the choices you make in the consent form described above.\n\n[In-App Purchases (Google Play Billing)]\nPurchases of premium features are made through Google Play’s payment system. The developer does not directly acquire or hold payment information such as credit card numbers. The handling of payment-related information is governed by Google Play’s rules.\n\n[Sign-In with a Google Account (Google Sign-In)]\nYou sign in with a Google account only when you use the Work Plaza, Opals or the verification of premium purchases. When you sign in, Google passes the App identity information that includes your account identifier, email address and display name. The developer’s servers use this information only to confirm your identity and to issue and match your NIARIM User ID (Article 7), and do not store your display name on their servers. Your email address is stored only to send you moderation notices (such as the outcome of a report review, including a work being hidden or posting being suspended) in the app and by email, and is deleted together with your account. To keep you signed in, the App stores the identifier, email address and display name of the account you last signed in with, together with a session token issued by the developer’s servers, in secure storage on your device, and restores your signed-in state when the App starts. When you sign out, the App erases this information from your device and revokes the session on the servers (see Article 7).\n\n[YouTube (YouTube API Services)]\nThe Work Plaza uses YouTube API Services. When you post a work, the App uses the permission you grant on your Google account to upload the video to your own YouTube channel and to obtain the channel name and icon. When you change a posted video’s settings (title, description, visibility, publication time, disclosures and thumbnail) in “Manage works”, the App uses the permission you grant to read and change that video’s settings. After the change, to reflect it on the Work Plaza, the developer’s server uses that permission to read the video’s visibility status once (the permission information is not stored). Posted videos are handled in accordance with the YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy). You can revoke the App’s access at any time on the Google security settings page (https://security.google.com/settings/security/permissions).\n\n[Push Notifications (Firebase Cloud Messaging)]\nThe Firebase Cloud Messaging (FCM) and Firebase Installations SDKs may automatically collect the app version, create a Firebase Installation ID (FID) for each app installation, and send a Firebase user agent to provide, maintain and improve Firebase services, regardless of the notification setting. The Firebase user agent may include the OS version, device name, model, brand and form factor, the app installation source, and the names and versions of Firebase SDKs used by the app. The FID identifies an app installation; it does not uniquely identify a person or a physical device. Google uses the Firebase user agent internally to provide, maintain and improve Firebase services and does not link it to a user ID or device ID. Firebase encrypts this information in transit using HTTPS. Separately, an FCM notification token is generated and registered with the developer’s server only after you sign in with a Google account and enable Work Plaza notifications. If you turn off notifications while signed in, the App asks the server to remove the token. If you sign out, the App disables FCM auto-initialization and deletes the token on the device. Any server-side token record remaining after sign-out is removed when FCM identifies the token as invalid or automatically expires 180 days after its last registration.\n\n[The Developer’s Servers (Amazon Web Services)]\nThe developer’s servers used for the Work Plaza, Opals and the verification of premium purchases, and for storing inquiries (Article 9, paragraph 4), run on the cloud provided by Amazon Web Services, Inc. (Tokyo region, Japan).\n\n[Downloading Additional Fonts (GitHub)]\nCommunication with GitHub (GitHub, Inc.), the distributor of the font files, occurs only when you choose to download an additional font from “Font Management” in the settings screen. It does not occur when the app starts or during normal use. Only information required for the request (such as your IP address and which font file is requested) is sent; no artwork data or information identifying you is sent. Handling of the information obtained is governed by the GitHub Privacy Statement (https://docs.github.com/site-policy/privacy-policies/github-privacy-statement).\n\n[Crash Analytics / Usage Analytics]\nThe App does not currently incorporate any SDK for crash analytics or usage analytics. If such services are introduced in the future, this Policy will be updated and announced within the App.",
@@ -3127,7 +3127,7 @@
   "storageCategoryMaterials": "Materials",
   "storageCategoryProjectData": "Project data",
   "storageCategoryExports": "Exported files",
-  "storageCategoryCustomAssets": "Custom brushes/screentones/stamps/fonts",
+  "storageCategoryCustomAssets": "Custom assets and voice models",
   "storageCategoryCache": "Cache",
   "storageCategoryTrash": "Trash",
   "storageClearCacheButton": "Clear cache",
@@ -4623,19 +4623,17 @@
   "irodoriProfileExportTitle": "Share voice profile",
   "irodoriProfileExportBody": "The share file contains a voice model. Share only your own voice or a voice whose speaker has explicitly authorized you. Recipients can combine it with a compatible Irodori-TTS model to generate speech in that voice. After sharing, NIARIM cannot delete or recall copies saved by recipients. Do not use a voice without consent to impersonate someone or mislead others.",
   "irodoriProfileExportConfirm": "I understand, share",
-  "irodoriDevOnlyNotice": "This screen is only available in developer builds.",
   "irodoriSetupTitle": "Irodori voice profiles",
-  "irodoriIntroOwnerOnly": "Create the fixed voice NIARIM uses from the owner’s own recordings. This is not a voice registration feature for general users.",
-  "irodoriIntroWavSpec": "Choose WAV files from the same speaker, with little noise, background music, silence, or clipping. Standard RIFF/WAVE files are supported: 16/24/32-bit PCM or 32-bit float, at any sample rate. Start with several short recordings adding up to about 30 seconds. Up to 120 seconds in total, and up to 32 files. Format, headers, and playback length are checked before the model downloads, and invalid WAV files are rejected. No transcription data is needed.",
-  "irodoriIntroPrivacy": "Your original WAV files are not changed. They are copied temporarily to a private area inside the app and deleted after processing. The voice model and profile are stored on the device and are not sent to GitHub.",
+  "irodoriIntroWavSpec": "Supported input is WAV (RIFF/WAVE) only: 16/24/32-bit PCM or 32-bit float, 8–192 kHz, mono or stereo. Total duration must be 5–120 seconds across up to 32 files (max 256 MB each). About 30 seconds of clean speech from one speaker is recommended. Format, headers and duration are checked before model creation.",
+  "irodoriIntroPrivacy": "Recordings, source audio, generated models and profiles stay on this device. Nothing is sent to or stored on NIARIM servers or databases.",
   "irodoriDeviceStatusTitle": "Device support",
   "irodoriDeviceSupported": "Meets the ARM64 and memory requirements.",
   "irodoriDeviceUnsupported": "This device cannot create Irodori profiles.",
   "irodoriProfileTitle": "Voice profiles",
   "irodoriProfileReady": "Created and saved on this device. Ready for narration.",
   "irodoriProfileNotReady": "Not created yet",
-  "irodoriExportButton": "Export the fixed voice profile (for release)",
-  "irodoriPickReferencesButton": "Choose reference WAV files",
+  "irodoriExportButton": "Share or save voice profile",
+  "irodoriPickReferencesButton": "Import audio file (WAV)",
   "irodoriSelectedSummary": "Selected: {count}/{max} files · Total {duration} / {maxSeconds} s",
   "@irodoriSelectedSummary": {
     "placeholders": {
@@ -4661,7 +4659,7 @@
       }
     }
   },
-  "irodoriCreateButton": "Create a voice profile",
+  "irodoriCreateButton": "Create voice profile",
   "irodoriCreatingButton": "Creating profile…",
   "irodoriDownloadProgress": "Downloading voice model: {percent}%",
   "@irodoriDownloadProgress": {
@@ -4715,7 +4713,6 @@
       }
     }
   },
-  "irodoriChooseSaveDestination": "Choose where to save it.",
   "irodoriExportCancelled": "Export cancelled.",
   "irodoriProfileExported": "Voice profile exported ({size} MB). The file is created on this device and is not sent to NIARIM servers.",
   "@irodoriProfileExported": {
@@ -4733,5 +4730,74 @@
       }
     }
   },
-  "irodoriRefreshStatus": "Check status again"
+  "irodoriRefreshStatus": "Check status again",
+  "irodoriReadingScript": "Hello. Today I am speaking in my usual, natural voice. This morning I opened the window and took a slow breath of fresh air. There is a book and a notebook on my desk, and I am writing down my plans. I will pronounce each word clearly without rushing. I will pause briefly after short sentences and read longer ones calmly. I will keep my volume and speaking speed close to the way I normally talk. When something makes me happy, my voice becomes a little brighter. When I am thinking, my voice becomes quieter and more relaxed. Now I will count from one to five. The sky is clear today, although it may rain this evening. I will finish reading in a natural tone. Thank you.",
+  "irodoriReadingScriptCopied": "The reading passage has been copied.",
+  "irodoriRequestingMicrophone": "Requesting microphone access.",
+  "irodoriRecordingInProgress": "Recording. Speak naturally in a quiet place.",
+  "irodoriValidatingRecording": "Validating the recording.",
+  "irodoriRecordingAdded": "Recording added. Use at least 5 seconds; about 30 seconds is recommended.",
+  "irodoriVoiceModelCreatedTitle": "Voice model created",
+  "irodoriVoiceModelCreatedBody": "The original recordings are retained on this device. Would you like to save a separate copy now? You can also do this later with “Download original audio”.",
+  "irodoriSaveSourceAudioLater": "Save later",
+  "irodoriSaveSourceAudioNow": "Save original audio",
+  "irodoriPreparingSourceAudio": "Preparing original audio.",
+  "irodoriSourceAudioReady": "Original audio is ready to save or share.",
+  "irodoriIntro": "Create a voice profile on this device by recording with your microphone or importing a supported audio file.",
+  "irodoriReadingScriptTitle": "Reading passage for recording",
+  "irodoriReadingScriptGuidance": "Read in a quiet room, about 15–20 cm from the microphone, using your normal voice and pace. Avoid music and sound effects; one continuous recording by a single speaker is best. You can copy the passage below.",
+  "irodoriCopyReadingScriptButton": "Copy reading passage",
+  "irodoriDownloadSourceAudioButton": "Download original audio",
+  "irodoriProfileNameLabel": "Voice profile name",
+  "irodoriStopRecordingButton": "Stop recording",
+  "irodoriRecordWithMicrophoneButton": "Record with microphone",
+  "irodoriRecordingProgress": "Recording: {elapsed} / {limit} s",
+  "@irodoriRecordingProgress": {
+    "placeholders": {
+      "elapsed": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriSpeakerConsentLabel": "This is my voice or I have the speaker’s explicit permission.",
+  "irodoriImportProfileButton": "Import a voice profile",
+  "irodoriPreparingProfileExport": "Preparing the voice profile to share.",
+  "irodoriImportingProfile": "Importing the voice profile.",
+  "irodoriDefaultProfileName": "My voice",
+  "irodoriReferenceLimitReached": "Reference audio can total up to {maxSeconds} seconds. Delete an existing recording before adding more.",
+  "@irodoriReferenceLimitReached": {
+    "placeholders": {
+      "maxSeconds": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriRecordingStartFailed": "Couldn’t start recording: {error}",
+  "@irodoriRecordingStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriRecordingAddFailed": "Couldn’t add the recording. Check its format and length: {error}",
+  "@irodoriRecordingAddFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriPickedWavNoPath": "Couldn’t get the file path of the selected WAV file.",
+  "irodoriPickedWavUnreadable": "This WAV file can’t be read: {name}",
+  "@irodoriPickedWavUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

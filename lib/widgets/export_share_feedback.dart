@@ -30,8 +30,10 @@ Rect? exportShareOrigin(BuildContext context) {
 /// 上にダイアログが重なっていない画面から呼ぶこと（通知はダイアログの
 /// 後ろに隠れる。ダイアログの中から共有するときは、その中に
 /// [ExportShareNotice]で文を出す）。
-Future<void> shareExportedFileWithNotice(BuildContext context, File file) =>
-    shareFilesWithNotice(context, [XFile(file.path)], key: file.absolute.path);
+Future<ShareResult?> shareExportedFileWithNotice(
+  BuildContext context,
+  File file,
+) => shareFilesWithNotice(context, [XFile(file.path)], key: file.absolute.path);
 
 /// 複数のファイル、またはファイルになっていないバイト列を1回で共有し、
 /// できなかったときは画面下の通知で知らせる（[shareExportedFileWithNotice]と

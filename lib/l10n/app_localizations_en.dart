@@ -6994,7 +6994,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicyArt2Body =>
-      "The App does not provide any function to transmit, collect, or store on the developer’s servers the illustrations, animations, and other content created by users (including project data, exported images, videos, etc.; the same applies hereinafter). This data is, in principle, stored only on the user’s device (the App does not include a cloud sync feature). Because the developer has no function to store this content on its own, there is no concept of a retention period on the developer’s side. Data stored on your device can be deleted at any time using the App’s deletion features, and if you uninstall the App, data stored on your device — including projects, settings, and added fonts — will also be deleted (Even when posting to the Work Plaza, the video file itself is sent to YouTube via the user’s own Google account and is not sent to the developer’s servers. What is managed on the developer’s servers is the information needed to identify and display a posted work (YouTube video ID, title, statistics, posting date and time, tags, etc.) and the NIARIM User ID. For details, see Article 7 and Article 12 of the Terms of Service.)\n\n【Irodori-TTS voice features】Audio recorded with the microphone for voice-model creation, imported reference audio, generated voice models, voice profiles and share files are processed and stored on the device. They are not sent to or stored on NIARIM developer servers or databases. Share files are passed directly to apps chosen by the user through the operating system's sharing feature. How recipient apps and services handle those files is governed by their own policies.";
+      "The App does not provide any function to transmit, collect, or store on the developer’s servers the illustrations, animations, and other content created by users (including project data, exported images, videos, etc.; the same applies hereinafter). This data is, in principle, stored only on the user’s device (the App does not include a cloud sync feature). Because the developer has no function to store this content on its own, there is no concept of a retention period on the developer’s side. Data stored on your device can be deleted at any time using the App’s deletion features, and if you uninstall the App, data stored on your device — including projects, settings, and added fonts — will also be deleted (Even when posting to the Work Plaza, the video file itself is sent to YouTube via the user’s own Google account and is not sent to the developer’s servers. What is managed on the developer’s servers is the information needed to identify and display a posted work (YouTube video ID, title, statistics, posting date and time, tags, etc.) and the NIARIM User ID. For details, see Article 7 and Article 12 of the Terms of Service.)\n\n【Irodori-TTS voice features】Audio recorded with the microphone for voice-model creation, imported reference audio, generated voice models, voice profiles and share files are processed and stored on the device. They are not sent to or stored on NIARIM developer servers or databases. Share files are passed directly to apps chosen by the user through the operating system’s sharing feature. How recipient apps and services handle those files is governed by their own policies.";
 
   @override
   String get privacyPolicyArt2AiTrainingClause =>
@@ -8005,7 +8005,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageCategoryCustomAssets =>
-      'Custom brushes/screentones/stamps/fonts';
+      'Custom assets and voice models';
 
   @override
   String get storageCategoryCache => 'Cache';
@@ -13519,23 +13519,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irodoriProfileExportConfirm => 'I understand, share';
 
   @override
-  String get irodoriDevOnlyNotice =>
-      'This screen is only available in developer builds.';
-
-  @override
   String get irodoriSetupTitle => 'Irodori voice profiles';
 
   @override
-  String get irodoriIntroOwnerOnly =>
-      'Create the fixed voice NIARIM uses from the owner’s own recordings. This is not a voice registration feature for general users.';
+  String get irodoriIntroWavSpec => 'Supported input is WAV (RIFF/WAVE) only: 16/24/32-bit PCM or 32-bit float, 8–192 kHz, mono or stereo. Total duration must be 5–120 seconds across up to 32 files (max 256 MB each). About 30 seconds of clean speech from one speaker is recommended. Format, headers and duration are checked before model creation.';
 
   @override
-  String get irodoriIntroWavSpec =>
-      'Choose WAV files from the same speaker, with little noise, background music, silence, or clipping. Standard RIFF/WAVE files are supported: 16/24/32-bit PCM or 32-bit float, at any sample rate. Start with several short recordings adding up to about 30 seconds. Up to 120 seconds in total, and up to 32 files. Format, headers, and playback length are checked before the model downloads, and invalid WAV files are rejected. No transcription data is needed.';
-
-  @override
-  String get irodoriIntroPrivacy =>
-      'Your original WAV files are not changed. They are copied temporarily to a private area inside the app and deleted after processing. The voice model and profile are stored on the device and are not sent to GitHub.';
+  String get irodoriIntroPrivacy => 'Recordings, source audio, generated models and profiles stay on this device. Nothing is sent to or stored on NIARIM servers or databases.';
 
   @override
   String get irodoriDeviceStatusTitle => 'Device support';
@@ -13558,11 +13548,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irodoriProfileNotReady => 'Not created yet';
 
   @override
-  String get irodoriExportButton =>
-      'Export the fixed voice profile (for release)';
+  String get irodoriExportButton => 'Share or save voice profile';
 
   @override
-  String get irodoriPickReferencesButton => 'Choose reference WAV files';
+  String get irodoriPickReferencesButton => 'Import audio file (WAV)';
 
   @override
   String irodoriSelectedSummary(
@@ -13580,7 +13569,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => 'Create a voice profile';
+  String get irodoriCreateButton => 'Create voice profile';
 
   @override
   String get irodoriCreatingButton => 'Creating profile…';
@@ -13628,9 +13617,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get irodoriChooseSaveDestination => 'Choose where to save it.';
-
-  @override
   String get irodoriExportCancelled => 'Export cancelled.';
 
   @override
@@ -13645,4 +13631,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get irodoriRefreshStatus => 'Check status again';
+
+  @override
+  String get irodoriReadingScript => 'Hello. Today I am speaking in my usual, natural voice. This morning I opened the window and took a slow breath of fresh air. There is a book and a notebook on my desk, and I am writing down my plans. I will pronounce each word clearly without rushing. I will pause briefly after short sentences and read longer ones calmly. I will keep my volume and speaking speed close to the way I normally talk. When something makes me happy, my voice becomes a little brighter. When I am thinking, my voice becomes quieter and more relaxed. Now I will count from one to five. The sky is clear today, although it may rain this evening. I will finish reading in a natural tone. Thank you.';
+
+  @override
+  String get irodoriReadingScriptCopied => 'The reading passage has been copied.';
+
+  @override
+  String get irodoriRequestingMicrophone => 'Requesting microphone access.';
+
+  @override
+  String get irodoriRecordingInProgress => 'Recording. Speak naturally in a quiet place.';
+
+  @override
+  String get irodoriValidatingRecording => 'Validating the recording.';
+
+  @override
+  String get irodoriRecordingAdded => 'Recording added. Use at least 5 seconds; about 30 seconds is recommended.';
+
+  @override
+  String get irodoriVoiceModelCreatedTitle => 'Voice model created';
+
+  @override
+  String get irodoriVoiceModelCreatedBody => 'The original recordings are retained on this device. Would you like to save a separate copy now? You can also do this later with “Download original audio”.';
+
+  @override
+  String get irodoriSaveSourceAudioLater => 'Save later';
+
+  @override
+  String get irodoriSaveSourceAudioNow => 'Save original audio';
+
+  @override
+  String get irodoriPreparingSourceAudio => 'Preparing original audio.';
+
+  @override
+  String get irodoriSourceAudioReady => 'Original audio is ready to save or share.';
+
+  @override
+  String get irodoriIntro => 'Create a voice profile on this device by recording with your microphone or importing a supported audio file.';
+
+  @override
+  String get irodoriReadingScriptTitle => 'Reading passage for recording';
+
+  @override
+  String get irodoriReadingScriptGuidance => 'Read in a quiet room, about 15–20 cm from the microphone, using your normal voice and pace. Avoid music and sound effects; one continuous recording by a single speaker is best. You can copy the passage below.';
+
+  @override
+  String get irodoriCopyReadingScriptButton => 'Copy reading passage';
+
+  @override
+  String get irodoriDownloadSourceAudioButton => 'Download original audio';
+
+  @override
+  String get irodoriProfileNameLabel => 'Voice profile name';
+
+  @override
+  String get irodoriStopRecordingButton => 'Stop recording';
+
+  @override
+  String get irodoriRecordWithMicrophoneButton => 'Record with microphone';
+
+  @override
+  String irodoriRecordingProgress(int elapsed, int limit) {
+    return 'Recording: $elapsed / $limit s';
+  }
+
+  @override
+  String get irodoriSpeakerConsentLabel => 'This is my voice or I have the speaker’s explicit permission.';
+
+  @override
+  String get irodoriImportProfileButton => 'Import a voice profile';
+
+  @override
+  String get irodoriPreparingProfileExport => 'Preparing the voice profile to share.';
+
+  @override
+  String get irodoriImportingProfile => 'Importing the voice profile.';
+
+  @override
+  String get irodoriDefaultProfileName => 'My voice';
+
+  @override
+  String irodoriReferenceLimitReached(int maxSeconds) {
+    return 'Reference audio can total up to $maxSeconds seconds. Delete an existing recording before adding more.';
+  }
+
+  @override
+  String irodoriRecordingStartFailed(String error) {
+    return 'Couldn’t start recording: $error';
+  }
+
+  @override
+  String irodoriRecordingAddFailed(String error) {
+    return 'Couldn’t add the recording. Check its format and length: $error';
+  }
+
+  @override
+  String get irodoriPickedWavNoPath => 'Couldn’t get the file path of the selected WAV file.';
+
+  @override
+  String irodoriPickedWavUnreadable(String name) {
+    return 'This WAV file can’t be read: $name';
+  }
 }

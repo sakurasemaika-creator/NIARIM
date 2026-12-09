@@ -3088,7 +3088,7 @@
   "storageCategoryMaterials": "素材",
   "storageCategoryProjectData": "專案資料",
   "storageCategoryExports": "已匯出檔案",
-  "storageCategoryCustomAssets": "自製筆刷/網點/印章/字型",
+  "storageCategoryCustomAssets": "自製素材與語音模型",
   "storageCategoryCache": "快取",
   "storageCategoryTrash": "垃圾桶",
   "storageClearCacheButton": "清除快取",
@@ -4568,22 +4568,20 @@
   "filterNotForSelection": "此濾鏡不能用於選取範圍本身。請選擇能改變其形狀的濾鏡，例如模糊、變形或像素畫。",
   "layerPanelMenuSelectionFromLayer": "從圖層建立選區",
   "privacyPolicyOnlineLink": "開啟線上私隱政策",
-  "irodoriProfileExportTitle": "確認語音設定檔的公開範圍",
-  "irodoriProfileExportBody": "此檔案包含用於重現擁有者本人聲音的固定語音設定檔。收到檔案的人可以將其與相應的 Irodori-TTS 模型結合，用相同的聲音生成語音。\n\n如果將其加入公開版 APK/AAB，就可以從應用程式分發套件中提取，等同於已向所有使用者分發。僅在本人明確允許公開分發的情況下，才可將其加入公開版。僅供個人使用時，請取消，不要加入公開版。\n\n請遵循模型的使用指南，不要在未經本人明確同意的情況下冒充他人聲音，也不要用於產生誤導性深度偽造內容或虛假資訊。",
-  "irodoriProfileExportConfirm": "我已了解，繼續",
-  "irodoriDevOnlyNotice": "此畫面僅在開發者版本中可用。",
-  "irodoriSetupTitle": "Irodori 語音設定（開發者用）",
-  "irodoriIntroOwnerOnly": "使用擁有者本人的錄音建立 NIARIM 所用的固定語音。這不是面向一般使用者的語音註冊功能。",
-  "irodoriIntroWavSpec": "請選擇同一說話者的 WAV，雜音、BGM、靜音和爆音較少。支援標準 RIFF/WAVE：16/24/32-bit PCM 或 32-bit float，取樣率不限。建議先用多個簡短錄音合計約 30 秒。總計不超過 120 秒，最多 32 個檔案。格式、檔頭和播放時長會在下載模型前檢查，無效的 WAV 會被拒絕。不需要轉錄資料。",
-  "irodoriIntroPrivacy": "原始 WAV 不會被修改，會暫時複製到應用程式內的非公開區域，處理後刪除。語音模型和設定檔儲存在裝置內，不會傳送到 GitHub。",
+  "irodoriProfileExportTitle": "分享語音設定檔",
+  "irodoriProfileExportBody": "分享檔案包含語音模型。僅分享自己的聲音，或已獲得說話者明確授權的聲音。接收者可將其與相容的 Irodori-TTS 模型結合，產生相同聲音的語音。分享後，NIARIM 無法刪除或收回接收者儲存的副本。請勿在未經同意的情況下用於冒充他人或誤導他人。",
+  "irodoriProfileExportConfirm": "我已了解，繼續分享",
+  "irodoriSetupTitle": "Irodori 語音設定檔",
+  "irodoriIntroWavSpec": "僅支援WAV（RIFF/WAVE）：16/24/32位元PCM或32位元float、8–192kHz、單聲道或立體聲。最多32個檔案，每個檔案不超過256MB，總長度須為5–120秒。建議使用同一說話者約30秒的清晰語音。建立模型前會檢查格式、檔案標頭和長度。",
+  "irodoriIntroPrivacy": "錄音、來源音訊、產生的模型和設定檔僅保存在本裝置上，不會傳送或儲存到NIARIM伺服器或資料庫。",
   "irodoriDeviceStatusTitle": "裝置支援情況",
   "irodoriDeviceSupported": "符合 ARM64 和記憶體條件。",
   "irodoriDeviceUnsupported": "此裝置無法建立 Irodori 設定檔。",
-  "irodoriProfileTitle": "固定語音設定檔",
-  "irodoriProfileReady": "已建立。可用於時間軸朗讀。",
+  "irodoriProfileTitle": "語音設定檔",
+  "irodoriProfileReady": "已建立並保存在此裝置，可用於朗讀。",
   "irodoriProfileNotReady": "未建立",
-  "irodoriExportButton": "匯出固定語音設定檔（用於發布版）",
-  "irodoriPickReferencesButton": "選擇參考 WAV",
+  "irodoriExportButton": "分享或儲存語音設定檔",
+  "irodoriPickReferencesButton": "匯入音訊檔案（WAV）",
   "irodoriSelectedSummary": "已選擇：{count}/{max} 個檔案 · 合計 {duration} / {maxSeconds}秒",
   "@irodoriSelectedSummary": {
     "placeholders": {
@@ -4609,7 +4607,7 @@
       }
     }
   },
-  "irodoriCreateButton": "建立固定語音設定檔",
+  "irodoriCreateButton": "建立聲音模型",
   "irodoriCreatingButton": "正在建立設定檔…",
   "irodoriDownloadProgress": "正在下載語音模型：{percent}%",
   "@irodoriDownloadProgress": {
@@ -4646,8 +4644,8 @@
   },
   "irodoriCheckingModel": "正在檢查語音模型。",
   "irodoriDownloadingModel": "正在下載語音模型。",
-  "irodoriGeneratingProfile": "正在產生固定語音設定檔。正在裝置內處理。",
-  "irodoriProfileCreated": "已在裝置內建立固定語音設定檔（{size} MB）。",
+  "irodoriGeneratingProfile": "正在此裝置上本機產生語音設定檔。",
+  "irodoriProfileCreated": "已在此裝置上建立語音設定檔（{size} MB）。",
   "@irodoriProfileCreated": {
     "placeholders": {
       "size": {
@@ -4663,9 +4661,8 @@
       }
     }
   },
-  "irodoriChooseSaveDestination": "請選擇儲存位置。",
   "irodoriExportCancelled": "已取消匯出。",
-  "irodoriProfileExported": "已匯出語音設定檔（{size} MB）。在組裝發布版時使用。",
+  "irodoriProfileExported": "語音設定檔已匯出（{size} MB）。檔案在此裝置上建立，不會傳送到 NIARIM 伺服器。",
   "@irodoriProfileExported": {
     "placeholders": {
       "size": {
@@ -4681,5 +4678,74 @@
       }
     }
   },
-  "irodoriRefreshStatus": "重新檢查狀態"
+  "irodoriRefreshStatus": "重新檢查狀態",
+  "irodoriReadingScript": "你好。今天我會用平時自然的聲音說話。早上我打開窗戶，慢慢呼吸新鮮空氣。桌上放著一本書和一本筆記本，我正在寫下今天的計畫。我會不急不慢，把每個詞都說清楚。短句之後稍作停頓，長句也會平靜地讀完。我會盡量保持平常說話的音量和速度。遇到開心的事情時，我的聲音會稍微明亮一些。思考的時候，我會說得更輕柔、更平靜。現在我從一數到五。今天天氣晴朗，不過傍晚可能會下雨。最後，我會用自然的語氣讀完。謝謝。",
+  "irodoriReadingScriptCopied": "已複製朗讀文本。",
+  "irodoriRequestingMicrophone": "正在請求麥克風權限。",
+  "irodoriRecordingInProgress": "正在錄音。請在安靜的環境中自然說話。",
+  "irodoriValidatingRecording": "正在檢查錄音檔案。",
+  "irodoriRecordingAdded": "已新增錄音。至少需要5秒，建議約30秒。",
+  "irodoriVoiceModelCreatedTitle": "聲音模型已完成",
+  "irodoriVoiceModelCreatedBody": "原始錄音會保留在本裝置中。現在要另存一份嗎？之後也可以使用「下載原始音訊」按鈕儲存。",
+  "irodoriSaveSourceAudioLater": "稍後儲存",
+  "irodoriSaveSourceAudioNow": "儲存原始音訊",
+  "irodoriPreparingSourceAudio": "正在準備原始音訊。",
+  "irodoriSourceAudioReady": "原始音訊已準備好，可儲存或分享。",
+  "irodoriIntro": "可在此裝置上透過麥克風錄音或匯入受支援的音訊檔案來建立語音設定檔。",
+  "irodoriReadingScriptTitle": "錄音朗讀文本",
+  "irodoriReadingScriptGuidance": "請在安靜的環境中，距離麥克風約15–20公分，以平時的聲音和語速朗讀。避免背景音樂和音效，最好由同一人連續錄製。可以複製下面的文本。",
+  "irodoriCopyReadingScriptButton": "複製朗讀文本",
+  "irodoriDownloadSourceAudioButton": "下載原始音訊",
+  "irodoriProfileNameLabel": "語音設定檔名稱",
+  "irodoriStopRecordingButton": "停止錄音",
+  "irodoriRecordWithMicrophoneButton": "使用麥克風錄音",
+  "irodoriRecordingProgress": "錄音中：{elapsed} / {limit}秒",
+  "@irodoriRecordingProgress": {
+    "placeholders": {
+      "elapsed": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriSpeakerConsentLabel": "這是我自己的聲音，或我已獲得說話者的明確授權。",
+  "irodoriImportProfileButton": "匯入語音設定檔",
+  "irodoriPreparingProfileExport": "正在準備要分享的語音設定檔。",
+  "irodoriImportingProfile": "正在匯入語音設定檔。",
+  "irodoriDefaultProfileName": "我的聲音",
+  "irodoriReferenceLimitReached": "參考音訊總長度最多為{maxSeconds}秒。請先刪除現有錄音再新增。",
+  "@irodoriReferenceLimitReached": {
+    "placeholders": {
+      "maxSeconds": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriRecordingStartFailed": "無法開始錄音：{error}",
+  "@irodoriRecordingStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriRecordingAddFailed": "無法新增錄音。請檢查格式和長度：{error}",
+  "@irodoriRecordingAddFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriPickedWavNoPath": "無法取得所選WAV檔案的路徑。",
+  "irodoriPickedWavUnreadable": "無法讀取此WAV檔案：{name}",
+  "@irodoriPickedWavUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

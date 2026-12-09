@@ -8144,7 +8144,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get storageCategoryCustomAssets =>
-      'Pinceaux/trames/tampons/polices personnalisés';
+      'Ressources personnalisées et modèles vocaux';
 
   @override
   String get storageCategoryCache => 'Cache';
@@ -13768,23 +13768,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get irodoriProfileExportConfirm => 'J’ai compris, partager';
 
   @override
-  String get irodoriDevOnlyNotice =>
-      'Cet écran est disponible uniquement dans les versions de développement.';
-
-  @override
   String get irodoriSetupTitle => 'Profils vocaux Irodori';
 
   @override
-  String get irodoriIntroOwnerOnly =>
-      'Créez la voix fixe utilisée par NIARIM à partir des enregistrements du propriétaire. Il ne s’agit pas d’une fonction d’enregistrement vocal pour les utilisateurs ordinaires.';
+  String get irodoriIntroWavSpec => 'Seul le WAV (RIFF/WAVE) est accepté : PCM 16/24/32 bits ou float 32 bits, 8–192 kHz, mono ou stéréo. Durée totale de 5 à 120 secondes, jusqu’à 32 fichiers (256 Mo maximum chacun). Environ 30 secondes de voix claire d’une seule personne sont recommandées. Le format, les en-têtes et la durée sont vérifiés avant la création.';
 
   @override
-  String get irodoriIntroWavSpec =>
-      'Choisissez des fichiers WAV du même locuteur, avec peu de bruit, de musique de fond, de silence ou de saturation. Les fichiers RIFF/WAVE standard sont pris en charge : PCM 16/24/32 bits ou float 32 bits, à n’importe quelle fréquence d’échantillonnage. Commencez par plusieurs courts enregistrements totalisant environ 30 secondes. Jusqu’à 120 secondes au total, et jusqu’à 32 fichiers. Le format, les en-têtes et la durée de lecture sont vérifiés avant le téléchargement du modèle, et les fichiers WAV non valides sont rejetés. Aucune donnée de transcription n’est nécessaire.';
-
-  @override
-  String get irodoriIntroPrivacy =>
-      'Vos fichiers WAV d’origine ne sont pas modifiés. Ils sont copiés temporairement dans un espace privé de l’application, puis supprimés après le traitement. Le modèle vocal et le profil sont stockés sur l’appareil et ne sont pas envoyés à GitHub.';
+  String get irodoriIntroPrivacy => 'Les enregistrements, fichiers audio sources, modèles et profils restent sur cet appareil. Rien n’est envoyé ni stocké sur les serveurs ou bases de données de NIARIM.';
 
   @override
   String get irodoriDeviceStatusTitle => 'Compatibilité de l’appareil';
@@ -13807,12 +13797,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get irodoriProfileNotReady => 'Pas encore créé';
 
   @override
-  String get irodoriExportButton =>
-      'Exporter le profil vocal fixe (pour la version publique)';
+  String get irodoriExportButton => 'Partager ou enregistrer le profil vocal';
 
   @override
-  String get irodoriPickReferencesButton =>
-      'Choisir les fichiers WAV de référence';
+  String get irodoriPickReferencesButton => 'Importer un fichier audio (WAV)';
 
   @override
   String irodoriSelectedSummary(
@@ -13830,7 +13818,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => 'Créer un profil vocal';
+  String get irodoriCreateButton => 'Créer le profil vocal';
 
   @override
   String get irodoriCreatingButton => 'Création du profil…';
@@ -13879,9 +13867,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get irodoriChooseSaveDestination => 'Choisissez où l’enregistrer.';
-
-  @override
   String get irodoriExportCancelled => 'Exportation annulée.';
 
   @override
@@ -13896,4 +13881,107 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get irodoriRefreshStatus => 'Vérifier à nouveau l’état';
+
+  @override
+  String get irodoriReadingScript => 'Bonjour. Aujourd’hui, je parle avec ma voix habituelle et naturelle. Ce matin, j’ai ouvert la fenêtre et respiré lentement l’air frais. Un livre et un carnet sont posés sur mon bureau, et je note mes projets. Je prononcerai chaque mot clairement, sans me presser. Je ferai une courte pause après les phrases brèves et lirai les longues avec calme. Je garderai le volume et le rythme que j’utilise habituellement. Quand quelque chose me réjouit, ma voix devient un peu plus vive. Quand je réfléchis, je parle plus doucement. Je vais maintenant compter de un à cinq. Le ciel est dégagé aujourd’hui, mais il pourrait pleuvoir ce soir. Je terminerai cette lecture naturellement. Merci.';
+
+  @override
+  String get irodoriReadingScriptCopied => 'Le texte de lecture a été copié.';
+
+  @override
+  String get irodoriRequestingMicrophone => 'Demande d’accès au microphone.';
+
+  @override
+  String get irodoriRecordingInProgress => 'Enregistrement. Parlez naturellement dans un endroit calme.';
+
+  @override
+  String get irodoriValidatingRecording => 'Vérification de l’enregistrement.';
+
+  @override
+  String get irodoriRecordingAdded => 'Enregistrement ajouté. Prévoyez au moins 5 secondes ; environ 30 sont recommandées.';
+
+  @override
+  String get irodoriVoiceModelCreatedTitle => 'Modèle vocal créé';
+
+  @override
+  String get irodoriVoiceModelCreatedBody => 'Les enregistrements originaux sont conservés sur cet appareil. Voulez-vous en enregistrer une copie maintenant ? Vous pourrez aussi le faire plus tard avec « Télécharger les fichiers audio originaux ».';
+
+  @override
+  String get irodoriSaveSourceAudioLater => 'Plus tard';
+
+  @override
+  String get irodoriSaveSourceAudioNow => 'Enregistrer les originaux';
+
+  @override
+  String get irodoriPreparingSourceAudio => 'Préparation des fichiers audio originaux.';
+
+  @override
+  String get irodoriSourceAudioReady => 'Les fichiers audio originaux sont prêts à être enregistrés ou partagés.';
+
+  @override
+  String get irodoriIntro => 'Créez un profil vocal sur cet appareil en enregistrant avec le microphone ou en important un fichier compatible.';
+
+  @override
+  String get irodoriReadingScriptTitle => 'Texte à lire pour l’enregistrement';
+
+  @override
+  String get irodoriReadingScriptGuidance => 'Lisez dans un endroit calme, à environ 15–20 cm du microphone, avec votre voix et votre rythme habituels. Évitez la musique et les effets sonores ; un enregistrement continu par une seule personne est préférable. Vous pouvez copier le texte ci-dessous.';
+
+  @override
+  String get irodoriCopyReadingScriptButton => 'Copier le texte';
+
+  @override
+  String get irodoriDownloadSourceAudioButton => 'Télécharger les fichiers audio originaux';
+
+  @override
+  String get irodoriProfileNameLabel => 'Nom du profil vocal';
+
+  @override
+  String get irodoriStopRecordingButton => 'Arrêter l’enregistrement';
+
+  @override
+  String get irodoriRecordWithMicrophoneButton => 'Enregistrer au microphone';
+
+  @override
+  String irodoriRecordingProgress(int elapsed, int limit) {
+    return 'Enregistrement : $elapsed / $limit s';
+  }
+
+  @override
+  String get irodoriSpeakerConsentLabel => 'Il s’agit de ma voix ou j’ai l’autorisation explicite du locuteur.';
+
+  @override
+  String get irodoriImportProfileButton => 'Importer un profil vocal';
+
+  @override
+  String get irodoriPreparingProfileExport => 'Préparation du profil vocal à partager.';
+
+  @override
+  String get irodoriImportingProfile => 'Importation du profil vocal.';
+
+  @override
+  String get irodoriDefaultProfileName => 'Ma voix';
+
+  @override
+  String irodoriReferenceLimitReached(int maxSeconds) {
+    return 'L’audio de référence peut totaliser jusqu’à $maxSeconds secondes. Supprimez un enregistrement existant avant d’en ajouter.';
+  }
+
+  @override
+  String irodoriRecordingStartFailed(String error) {
+    return 'Impossible de démarrer l’enregistrement : $error';
+  }
+
+  @override
+  String irodoriRecordingAddFailed(String error) {
+    return 'Impossible d’ajouter l’enregistrement. Vérifiez son format et sa durée : $error';
+  }
+
+  @override
+  String get irodoriPickedWavNoPath => 'Impossible d’obtenir le chemin du fichier WAV sélectionné.';
+
+  @override
+  String irodoriPickedWavUnreadable(String name) {
+    return 'Ce fichier WAV ne peut pas être lu : $name';
+  }
 }

@@ -28,6 +28,7 @@ const _sameEverywhere = {
   'textFontBundledHakkouMincho': 'フォントの名前（Hakkou Mincho）',
   'textFontBundledKuramubon': 'フォントの名前（Kuramubon）',
   'textFontBundledDelaGothicOne': 'フォントの名前（Dela Gothic One）',
+  'communityWorkDetailViewOnYoutubeShort': 'サービスの名前（YouTube）',
 };
 
 /// 言語ごとに、英語と同じ綴りでよいもの（その言語でも同じ綴りの語・単位）。

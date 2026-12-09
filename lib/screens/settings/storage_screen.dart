@@ -885,17 +885,9 @@ class _StorageScreenState extends State<StorageScreen> {
       (StorageCategory.materials, l10n.storageCategoryMaterials),
       (StorageCategory.projectData, l10n.storageCategoryProjectData),
       (StorageCategory.exports, l10n.storageCategoryExports),
-      (
-        StorageCategory.customAssets,
-        switch (Localizations.localeOf(context).languageCode) {
-          'ja' => '自作素材・音声モデル',
-          'es' => 'Recursos personalizados y modelos de voz',
-          'fr' => 'Ressources personnalisées et modèles vocaux',
-          'ko' => '사용자 지정 리소스 및 음성 모델',
-          'zh' => '自定义资源和语音模型',
-          _ => 'Custom assets and voice models',
-        },
-      ),
+      // 自作の素材に加え、音声モデルの分（サポート領域のniarim_tts）も
+      // この分類に数えるので、名前にも音声モデルを入れる。
+      (StorageCategory.customAssets, l10n.storageCategoryCustomAssets),
       (StorageCategory.cache, l10n.storageCategoryCache),
       (StorageCategory.trash, l10n.storageCategoryTrash),
     ];

@@ -3089,7 +3089,7 @@
   "storageCategoryMaterials": "Matériaux",
   "storageCategoryProjectData": "Données du projet",
   "storageCategoryExports": "Fichiers exportés",
-  "storageCategoryCustomAssets": "Pinceaux/trames/tampons/polices personnalisés",
+  "storageCategoryCustomAssets": "Ressources personnalisées et modèles vocaux",
   "storageCategoryCache": "Cache",
   "storageCategoryTrash": "Corbeille",
   "storageClearCacheButton": "Vider le cache",
@@ -4571,19 +4571,17 @@
   "irodoriProfileExportTitle": "Partager le profil vocal",
   "irodoriProfileExportBody": "Le fichier partagé contient un modèle vocal. Ne partagez que votre propre voix ou une voix dont le locuteur vous a explicitement donné l’autorisation. Les destinataires peuvent l’associer à un modèle Irodori-TTS compatible pour générer cette voix. Après le partage, NIARIM ne peut pas supprimer ni récupérer les copies enregistrées par les destinataires. N’utilisez pas une voix sans consentement pour usurper une identité ou tromper autrui.",
   "irodoriProfileExportConfirm": "J’ai compris, partager",
-  "irodoriDevOnlyNotice": "Cet écran est disponible uniquement dans les versions de développement.",
   "irodoriSetupTitle": "Profils vocaux Irodori",
-  "irodoriIntroOwnerOnly": "Créez la voix fixe utilisée par NIARIM à partir des enregistrements du propriétaire. Il ne s’agit pas d’une fonction d’enregistrement vocal pour les utilisateurs ordinaires.",
-  "irodoriIntroWavSpec": "Choisissez des fichiers WAV du même locuteur, avec peu de bruit, de musique de fond, de silence ou de saturation. Les fichiers RIFF/WAVE standard sont pris en charge : PCM 16/24/32 bits ou float 32 bits, à n’importe quelle fréquence d’échantillonnage. Commencez par plusieurs courts enregistrements totalisant environ 30 secondes. Jusqu’à 120 secondes au total, et jusqu’à 32 fichiers. Le format, les en-têtes et la durée de lecture sont vérifiés avant le téléchargement du modèle, et les fichiers WAV non valides sont rejetés. Aucune donnée de transcription n’est nécessaire.",
-  "irodoriIntroPrivacy": "Vos fichiers WAV d’origine ne sont pas modifiés. Ils sont copiés temporairement dans un espace privé de l’application, puis supprimés après le traitement. Le modèle vocal et le profil sont stockés sur l’appareil et ne sont pas envoyés à GitHub.",
+  "irodoriIntroWavSpec": "Seul le WAV (RIFF/WAVE) est accepté : PCM 16/24/32 bits ou float 32 bits, 8–192 kHz, mono ou stéréo. Durée totale de 5 à 120 secondes, jusqu’à 32 fichiers (256 Mo maximum chacun). Environ 30 secondes de voix claire d’une seule personne sont recommandées. Le format, les en-têtes et la durée sont vérifiés avant la création.",
+  "irodoriIntroPrivacy": "Les enregistrements, fichiers audio sources, modèles et profils restent sur cet appareil. Rien n’est envoyé ni stocké sur les serveurs ou bases de données de NIARIM.",
   "irodoriDeviceStatusTitle": "Compatibilité de l’appareil",
   "irodoriDeviceSupported": "Les conditions ARM64 et de mémoire sont remplies.",
   "irodoriDeviceUnsupported": "Cet appareil ne peut pas créer de profils Irodori.",
   "irodoriProfileTitle": "Profils vocaux",
   "irodoriProfileReady": "Créé et enregistré sur cet appareil. Prêt pour la narration.",
   "irodoriProfileNotReady": "Pas encore créé",
-  "irodoriExportButton": "Exporter le profil vocal fixe (pour la version publique)",
-  "irodoriPickReferencesButton": "Choisir les fichiers WAV de référence",
+  "irodoriExportButton": "Partager ou enregistrer le profil vocal",
+  "irodoriPickReferencesButton": "Importer un fichier audio (WAV)",
   "irodoriSelectedSummary": "Sélectionnés : {count}/{max} fichiers · Total {duration} / {maxSeconds} s",
   "@irodoriSelectedSummary": {
     "placeholders": {
@@ -4609,7 +4607,7 @@
       }
     }
   },
-  "irodoriCreateButton": "Créer un profil vocal",
+  "irodoriCreateButton": "Créer le profil vocal",
   "irodoriCreatingButton": "Création du profil…",
   "irodoriDownloadProgress": "Téléchargement du modèle vocal : {percent} %",
   "@irodoriDownloadProgress": {
@@ -4663,7 +4661,6 @@
       }
     }
   },
-  "irodoriChooseSaveDestination": "Choisissez où l’enregistrer.",
   "irodoriExportCancelled": "Exportation annulée.",
   "irodoriProfileExported": "Profil vocal exporté ({size} Mo). Le fichier est créé sur cet appareil et n’est pas envoyé aux serveurs NIARIM.",
   "@irodoriProfileExported": {
@@ -4681,5 +4678,74 @@
       }
     }
   },
-  "irodoriRefreshStatus": "Vérifier à nouveau l’état"
+  "irodoriRefreshStatus": "Vérifier à nouveau l’état",
+  "irodoriReadingScript": "Bonjour. Aujourd’hui, je parle avec ma voix habituelle et naturelle. Ce matin, j’ai ouvert la fenêtre et respiré lentement l’air frais. Un livre et un carnet sont posés sur mon bureau, et je note mes projets. Je prononcerai chaque mot clairement, sans me presser. Je ferai une courte pause après les phrases brèves et lirai les longues avec calme. Je garderai le volume et le rythme que j’utilise habituellement. Quand quelque chose me réjouit, ma voix devient un peu plus vive. Quand je réfléchis, je parle plus doucement. Je vais maintenant compter de un à cinq. Le ciel est dégagé aujourd’hui, mais il pourrait pleuvoir ce soir. Je terminerai cette lecture naturellement. Merci.",
+  "irodoriReadingScriptCopied": "Le texte de lecture a été copié.",
+  "irodoriRequestingMicrophone": "Demande d’accès au microphone.",
+  "irodoriRecordingInProgress": "Enregistrement. Parlez naturellement dans un endroit calme.",
+  "irodoriValidatingRecording": "Vérification de l’enregistrement.",
+  "irodoriRecordingAdded": "Enregistrement ajouté. Prévoyez au moins 5 secondes ; environ 30 sont recommandées.",
+  "irodoriVoiceModelCreatedTitle": "Modèle vocal créé",
+  "irodoriVoiceModelCreatedBody": "Les enregistrements originaux sont conservés sur cet appareil. Voulez-vous en enregistrer une copie maintenant ? Vous pourrez aussi le faire plus tard avec « Télécharger les fichiers audio originaux ».",
+  "irodoriSaveSourceAudioLater": "Plus tard",
+  "irodoriSaveSourceAudioNow": "Enregistrer les originaux",
+  "irodoriPreparingSourceAudio": "Préparation des fichiers audio originaux.",
+  "irodoriSourceAudioReady": "Les fichiers audio originaux sont prêts à être enregistrés ou partagés.",
+  "irodoriIntro": "Créez un profil vocal sur cet appareil en enregistrant avec le microphone ou en important un fichier compatible.",
+  "irodoriReadingScriptTitle": "Texte à lire pour l’enregistrement",
+  "irodoriReadingScriptGuidance": "Lisez dans un endroit calme, à environ 15–20 cm du microphone, avec votre voix et votre rythme habituels. Évitez la musique et les effets sonores ; un enregistrement continu par une seule personne est préférable. Vous pouvez copier le texte ci-dessous.",
+  "irodoriCopyReadingScriptButton": "Copier le texte",
+  "irodoriDownloadSourceAudioButton": "Télécharger les fichiers audio originaux",
+  "irodoriProfileNameLabel": "Nom du profil vocal",
+  "irodoriStopRecordingButton": "Arrêter l’enregistrement",
+  "irodoriRecordWithMicrophoneButton": "Enregistrer au microphone",
+  "irodoriRecordingProgress": "Enregistrement : {elapsed} / {limit} s",
+  "@irodoriRecordingProgress": {
+    "placeholders": {
+      "elapsed": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriSpeakerConsentLabel": "Il s’agit de ma voix ou j’ai l’autorisation explicite du locuteur.",
+  "irodoriImportProfileButton": "Importer un profil vocal",
+  "irodoriPreparingProfileExport": "Préparation du profil vocal à partager.",
+  "irodoriImportingProfile": "Importation du profil vocal.",
+  "irodoriDefaultProfileName": "Ma voix",
+  "irodoriReferenceLimitReached": "L’audio de référence peut totaliser jusqu’à {maxSeconds} secondes. Supprimez un enregistrement existant avant d’en ajouter.",
+  "@irodoriReferenceLimitReached": {
+    "placeholders": {
+      "maxSeconds": {
+        "type": "int"
+      }
+    }
+  },
+  "irodoriRecordingStartFailed": "Impossible de démarrer l’enregistrement : {error}",
+  "@irodoriRecordingStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriRecordingAddFailed": "Impossible d’ajouter l’enregistrement. Vérifiez son format et sa durée : {error}",
+  "@irodoriRecordingAddFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "irodoriPickedWavNoPath": "Impossible d’obtenir le chemin du fichier WAV sélectionné.",
+  "irodoriPickedWavUnreadable": "Ce fichier WAV ne peut pas être lu : {name}",
+  "@irodoriPickedWavUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

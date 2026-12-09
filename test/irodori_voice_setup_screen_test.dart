@@ -6,7 +6,7 @@ import 'package:niarim/screens/settings/irodori_voice_setup_screen.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('cancelling the public-distribution warning does not export', (
+  testWidgets('cancelling the voice-sharing consent warning does not export', (
     tester,
   ) async {
     var exportCalls = 0;
@@ -43,8 +43,10 @@ void main() {
       find.byKey(const Key('irodoriProfileExportWarningDialog')),
       findsOneWidget,
     );
-    expect(find.textContaining('公開版APK/AAB'), findsOneWidget);
-    expect(find.textContaining('すべての利用者'), findsOneWidget);
+    // 現行の警告は公開配布ではなく、話者の同意と、共有後にコピーを
+    // 削除・回収できないことを伝える。
+    expect(find.textContaining('明示的な許可'), findsOneWidget);
+    expect(find.textContaining('削除・回収することはできません'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('irodoriProfileExportCancelButton')));
     await tester.pumpAndSettle();

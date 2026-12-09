@@ -7662,7 +7662,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get storageCategoryExports => '書き出し済みファイル';
 
   @override
-  String get storageCategoryCustomAssets => '自作ブラシ・トーン・スタンプ・フォント';
+  String get storageCategoryCustomAssets => '自作素材・音声モデル';
 
   @override
   String get storageCategoryCache => 'キャッシュ';
@@ -12594,22 +12594,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get irodoriProfileExportConfirm => '理解して共有する';
 
   @override
-  String get irodoriDevOnlyNotice => 'この画面は開発者用ビルドでのみ利用できます。';
-
-  @override
   String get irodoriSetupTitle => 'Irodori音声プロフィール';
 
   @override
-  String get irodoriIntroOwnerOnly =>
-      'NIARIMで使う固定音声を、所有者本人の録音から作成します。一般ユーザー向けの音声登録機能ではありません。';
+  String get irodoriIntroWavSpec => '読み込める形式はWAV（RIFF/WAVE）のみです。16/24/32-bit PCMまたは32-bit float、8〜192kHz、モノラル/ステレオに対応します。合計5〜120秒、最大32ファイル、1ファイル256MB以下です。約30秒の、同じ話者による雑音やBGMの少ない音声をおすすめします。形式・ヘッダー・再生時間を検証し、不適合なファイルではモデルを作成しません。';
 
   @override
-  String get irodoriIntroWavSpec =>
-      '同じ話者の、雑音・BGM・無音・音割れの少ないWAVを選んでください。16/24/32-bit PCMまたは32-bit floatの標準RIFF/WAVEに対応し、サンプルレートは問いません。まずは複数の短い録音を合計約30秒にするのがおすすめです。合計120秒以内、最大32ファイルです。形式・ヘッダー・再生時間はモデルのダウンロード前に検査し、不正なWAVは拒否します。文字起こしデータは不要です。';
-
-  @override
-  String get irodoriIntroPrivacy =>
-      '元のWAVは変更せず、アプリ内の非公開領域へ一時コピーして処理後に削除します。音声モデルとプロファイルは端末内に保存され、GitHubへ送信されません。';
+  String get irodoriIntroPrivacy => '録音・元音声・生成モデル・プロフィールは端末内だけに保存します。NIARIMのサーバーやDBには送信・保存しません。';
 
   @override
   String get irodoriDeviceStatusTitle => '端末の対応状況';
@@ -12630,10 +12621,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get irodoriProfileNotReady => '未作成';
 
   @override
-  String get irodoriExportButton => '固定音声プロファイルを書き出す（リリース用）';
+  String get irodoriExportButton => '音声プロフィールを共有・保存';
 
   @override
-  String get irodoriPickReferencesButton => '参照WAVを選択';
+  String get irodoriPickReferencesButton => '音声ファイル（WAV）を読み込む';
 
   @override
   String irodoriSelectedSummary(
@@ -12651,7 +12642,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => '音声プロフィールを作成';
+  String get irodoriCreateButton => '音声モデルを作成';
 
   @override
   String get irodoriCreatingButton => 'プロファイルを作成中…';
@@ -12699,9 +12690,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get irodoriChooseSaveDestination => '保存先を選択してください。';
-
-  @override
   String get irodoriExportCancelled => '書き出しをキャンセルしました。';
 
   @override
@@ -12716,4 +12704,107 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get irodoriRefreshStatus => '状態を再確認';
+
+  @override
+  String get irodoriReadingScript => 'こんにちは。今日は、いつも使っている自分の声で、自然にお話しします。朝は窓を開けて、外の空気をゆっくり吸い込みました。机の上には本とノートがあり、これから今日の予定を書きます。急がず、言葉の一つひとつをはっきりと発音します。短い文のあとには少し間を置き、長い文も落ち着いて読みます。声の大きさや話す速さを、できるだけ普段どおりに保ちます。うれしいことがあったときは、少し明るい声になります。考えごとをするときは、静かで穏やかな話し方になります。数字は一、二、三、四、五と順番に数えます。今日は晴れていますが、夕方には雨が降るかもしれません。それでは、最後まで自然な調子で読み終えます。ありがとうございます。';
+
+  @override
+  String get irodoriReadingScriptCopied => '読み上げ用の文章をコピーしました。';
+
+  @override
+  String get irodoriRequestingMicrophone => 'マイクの使用許可を確認しています。';
+
+  @override
+  String get irodoriRecordingInProgress => '録音中です。静かな場所で、普段の声で自然に話してください。';
+
+  @override
+  String get irodoriValidatingRecording => '録音ファイルを検証しています。';
+
+  @override
+  String get irodoriRecordingAdded => '録音を追加しました。合計5秒以上、約30秒を目安にしてください。';
+
+  @override
+  String get irodoriVoiceModelCreatedTitle => 'ボイスモデルが完成しました';
+
+  @override
+  String get irodoriVoiceModelCreatedBody => '元の録音音声も端末内に保持しています。今すぐ別ファイルとして保存しますか？後から設定画面の「元音源をダウンロード」からも保存できます。';
+
+  @override
+  String get irodoriSaveSourceAudioLater => '後で保存';
+
+  @override
+  String get irodoriSaveSourceAudioNow => '元音源を保存';
+
+  @override
+  String get irodoriPreparingSourceAudio => '元音源をまとめています。';
+
+  @override
+  String get irodoriSourceAudioReady => '元音源を共有・保存できます。';
+
+  @override
+  String get irodoriIntro => '端末内で音声を録音するか、対応する音声ファイルを読み込んで、自分の音声プロフィールを作成できます。';
+
+  @override
+  String get irodoriReadingScriptTitle => '録音用の読み上げ文章';
+
+  @override
+  String get irodoriReadingScriptGuidance => '静かな場所で、マイクから15〜20cmほど離れ、普段の声と速さで読んでください。BGMや効果音を入れず、できるだけ一人で続けて録音すると安定しやすくなります。下の文章はコピーして使えます。';
+
+  @override
+  String get irodoriCopyReadingScriptButton => '読み上げ文章をコピー';
+
+  @override
+  String get irodoriDownloadSourceAudioButton => '元音源をダウンロード';
+
+  @override
+  String get irodoriProfileNameLabel => '音声プロフィール名';
+
+  @override
+  String get irodoriStopRecordingButton => '録音を停止';
+
+  @override
+  String get irodoriRecordWithMicrophoneButton => 'マイクで録音する';
+
+  @override
+  String irodoriRecordingProgress(int elapsed, int limit) {
+    return '録音中: $elapsed / $limit 秒';
+  }
+
+  @override
+  String get irodoriSpeakerConsentLabel => '自分の声、または話者本人から明示的な許可を得た音声です。';
+
+  @override
+  String get irodoriImportProfileButton => '音声プロフィールを読み込む';
+
+  @override
+  String get irodoriPreparingProfileExport => '共有する音声プロフィールを準備しています。';
+
+  @override
+  String get irodoriImportingProfile => '音声プロフィールを読み込んでいます。';
+
+  @override
+  String get irodoriDefaultProfileName => 'わたしの声';
+
+  @override
+  String irodoriReferenceLimitReached(int maxSeconds) {
+    return '参照音声の合計は$maxSeconds秒までです。既存の録音を削除してから追加してください。';
+  }
+
+  @override
+  String irodoriRecordingStartFailed(String error) {
+    return '録音を開始できませんでした: $error';
+  }
+
+  @override
+  String irodoriRecordingAddFailed(String error) {
+    return '録音を追加できませんでした。形式・長さを確認してください: $error';
+  }
+
+  @override
+  String get irodoriPickedWavNoPath => '選択したWAVファイルの実パスを取得できませんでした。';
+
+  @override
+  String irodoriPickedWavUnreadable(String name) {
+    return '読み込めないWAVファイルです: $name';
+  }
 }

@@ -16,6 +16,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late Directory root;
   late Directory docs;
+  late Directory support;
   late Directory cache;
   late Duration Function() realClock;
   var now = Duration.zero;
@@ -27,6 +28,7 @@ void main() {
   setUp(() {
     root = Directory.systemTemp.createTempSync('storage-share-limit-');
     docs = Directory('${root.path}/docs')..createSync();
+    support = Directory('${root.path}/support')..createSync();
     cache = Directory('${root.path}/cache')..createSync();
     File('${cache.path}/thumb.bin').writeAsBytesSync(List.filled(123, 1));
     stuck = null;
@@ -37,6 +39,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'getApplicationCacheDirectory') return cache.path;
+      // 集計は音声モデル（niarim_tts）のためにサポート領域も問い合わせる。
+      // 数えるのは書類の場所の問い合わせだけ（止まるのもそちら）。
+      if (call.method == 'getApplicationSupportDirectory') {
+        return support.path;
+      }
       documentsLookups++;
       await stuck?.future;
       return docs.path;
