@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/export_share_service.dart';
@@ -228,6 +229,93 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       case 'zh': return zh;
       default: return en;
     }
+  }
+
+  String _readingScript(BuildContext context) => _localized(
+        context,
+        ja: 'こんにちは。今日は、いつも使っている自分の声で、自然にお話しします。'
+            '朝は窓を開けて、外の空気をゆっくり吸い込みました。'
+            '机の上には本とノートがあり、これから今日の予定を書きます。'
+            '急がず、言葉の一つひとつをはっきりと発音します。'
+            '短い文のあとには少し間を置き、長い文も落ち着いて読みます。'
+            '声の大きさや話す速さを、できるだけ普段どおりに保ちます。'
+            'うれしいことがあったときは、少し明るい声になります。'
+            '考えごとをするときは、静かで穏やかな話し方になります。'
+            '数字は一、二、三、四、五と順番に数えます。'
+            '今日は晴れていますが、夕方には雨が降るかもしれません。'
+            'それでは、最後まで自然な調子で読み終えます。ありがとうございます。',
+        en: 'Hello. Today I am speaking in my usual, natural voice. '
+            'This morning I opened the window and took a slow breath of fresh air. '
+            'There is a book and a notebook on my desk, and I am writing down my plans. '
+            'I will pronounce each word clearly without rushing. '
+            'I will pause briefly after short sentences and read longer ones calmly. '
+            'I will keep my volume and speaking speed close to the way I normally talk. '
+            'When something makes me happy, my voice becomes a little brighter. '
+            'When I am thinking, my voice becomes quieter and more relaxed. '
+            'Now I will count from one to five. '
+            'The sky is clear today, although it may rain this evening. '
+            'I will finish reading in a natural tone. Thank you.',
+        es: 'Hola. Hoy hablo con mi voz habitual y de forma natural. '
+            'Esta mañana abrí la ventana y respiré despacio el aire fresco. '
+            'Hay un libro y un cuaderno sobre mi escritorio, y estoy anotando mis planes. '
+            'Pronunciaré cada palabra con claridad y sin apresurarme. '
+            'Haré una pequeña pausa después de las frases cortas y leeré con calma las largas. '
+            'Mantendré el volumen y la velocidad que uso normalmente. '
+            'Cuando algo me alegra, mi voz suena un poco más animada. '
+            'Cuando pienso, hablo de manera más tranquila. '
+            'Ahora contaré del uno al cinco. '
+            'Hoy el cielo está despejado, aunque quizá llueva esta tarde. '
+            'Terminaré la lectura con naturalidad. Gracias.',
+        fr: 'Bonjour. Aujourd’hui, je parle avec ma voix habituelle et naturelle. '
+            'Ce matin, j’ai ouvert la fenêtre et respiré lentement l’air frais. '
+            'Un livre et un carnet sont posés sur mon bureau, et je note mes projets. '
+            'Je prononcerai chaque mot clairement, sans me presser. '
+            'Je ferai une courte pause après les phrases brèves et lirai les longues avec calme. '
+            'Je garderai le volume et le rythme que j’utilise habituellement. '
+            'Quand quelque chose me réjouit, ma voix devient un peu plus vive. '
+            'Quand je réfléchis, je parle plus doucement. '
+            'Je vais maintenant compter de un à cinq. '
+            'Le ciel est dégagé aujourd’hui, mais il pourrait pleuvoir ce soir. '
+            'Je terminerai cette lecture naturellement. Merci.',
+        ko: '안녕하세요. 오늘은 평소처럼 자연스러운 목소리로 이야기하겠습니다. '
+            '아침에 창문을 열고 신선한 공기를 천천히 들이마셨습니다. '
+            '책상 위에는 책과 노트가 있고, 오늘 할 일을 적고 있습니다. '
+            '서두르지 않고 한 단어씩 또렷하게 발음하겠습니다. '
+            '짧은 문장 뒤에는 잠시 쉬고 긴 문장도 차분하게 읽겠습니다. '
+            '목소리 크기와 말하는 속도는 평소와 비슷하게 유지하겠습니다. '
+            '기쁜 일이 있으면 목소리가 조금 밝아집니다. '
+            '생각할 때는 조금 더 조용하고 차분하게 말합니다. '
+            '이제 하나부터 다섯까지 세어 보겠습니다. '
+            '오늘은 맑지만 저녁에는 비가 올 수도 있습니다. '
+            '마지막까지 자연스럽게 읽겠습니다. 감사합니다.',
+        zh: '你好。今天我会用平时自然的声音说话。'
+            '早上我打开窗户，慢慢呼吸新鲜空气。'
+            '桌上放着一本书和一个笔记本，我正在写下今天的计划。'
+            '我会不急不慢，把每个词都说清楚。'
+            '短句之后稍作停顿，长句也会平静地读完。'
+            '我会尽量保持平常说话的音量和速度。'
+            '遇到开心的事情时，我的声音会稍微明亮一些。'
+            '思考的时候，我会说得更轻柔、更平静。'
+            '现在我从一数到五。'
+            '今天天气晴朗，不过傍晚可能会下雨。'
+            '最后，我会用自然的语气读完。谢谢。',
+      );
+
+  Future<void> _copyReadingScript() async {
+    await Clipboard.setData(ClipboardData(text: _readingScript(context)));
+    if (!mounted) return;
+    setState(() {
+      _message = _localized(
+        context,
+        ja: '読み上げ用の文章をコピーしました。',
+        en: 'The reading passage has been copied.',
+        es: 'Se ha copiado el texto de lectura.',
+        fr: 'Le texte de lecture a été copié.',
+        ko: '읽기 문장을 복사했습니다.',
+        zh: '已复制朗读文本。',
+      );
+      _messageIsError = false;
+    });
   }
 
   Future<void> _startRecording() async {
@@ -685,6 +773,63 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                       fr: 'Les enregistrements, fichiers audio sources, modèles et profils restent sur cet appareil. Rien n’est envoyé ni stocké sur les serveurs ou bases de données de NIARIM.',
                       ko: '녹음, 원본 오디오, 생성 모델 및 프로필은 이 기기에만 저장됩니다. NIARIM 서버나 DB로 전송하거나 저장하지 않습니다.',
                       zh: '录音、源音频、生成模型和配置文件仅保存在本设备上，不会发送或存储到NIARIM服务器或数据库。',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          MenuCard(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _localized(
+                      context,
+                      ja: '録音用の読み上げ文章',
+                      en: 'Reading passage for recording',
+                      es: 'Texto para grabar',
+                      fr: 'Texte à lire pour l’enregistrement',
+                      ko: '녹음용 읽기 문장',
+                      zh: '录音朗读文本',
+                    ),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _localized(
+                      context,
+                      ja: '静かな場所で、マイクから15〜20cmほど離れ、普段の声と速さで読んでください。BGMや効果音を入れず、できるだけ一人で続けて録音すると安定しやすくなります。下の文章はコピーして使えます。',
+                      en: 'Read in a quiet room, about 15–20 cm from the microphone, using your normal voice and pace. Avoid music and sound effects; one continuous recording by a single speaker is best. You can copy the passage below.',
+                      es: 'Lee en un lugar silencioso, a unos 15–20 cm del micrófono, con tu voz y ritmo habituales. Evita la música y los efectos; es preferible una grabación continua de una sola persona. Puedes copiar el texto.',
+                      fr: 'Lisez dans un endroit calme, à environ 15–20 cm du microphone, avec votre voix et votre rythme habituels. Évitez la musique et les effets sonores ; un enregistrement continu par une seule personne est préférable. Vous pouvez copier le texte ci-dessous.',
+                      ko: '조용한 곳에서 마이크와 약 15~20cm 거리를 두고 평소 목소리와 속도로 읽어 주세요. 배경 음악이나 효과음은 피하고 한 사람이 이어서 녹음하는 것이 좋습니다. 아래 문장을 복사해 사용할 수 있습니다.',
+                      zh: '请在安静的环境中，距离麦克风约15–20厘米，以平时的声音和语速朗读。避免背景音乐和音效，最好由同一人连续录制。可以复制下面的文本。',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SelectableText(_readingScript(context)),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.tonalIcon(
+                      key: const ValueKey('irodoriCopyReadingScript'),
+                      onPressed: _busy ? null : _copyReadingScript,
+                      icon: const Icon(Icons.copy),
+                      label: Text(
+                        _localized(
+                          context,
+                          ja: '読み上げ文章をコピー',
+                          en: 'Copy reading passage',
+                          es: 'Copiar texto',
+                          fr: 'Copier le texte',
+                          ko: '읽기 문장 복사',
+                          zh: '复制朗读文本',
+                        ),
+                      ),
                     ),
                   ),
                 ],
