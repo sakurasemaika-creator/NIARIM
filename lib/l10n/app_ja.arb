@@ -8246,9 +8246,9 @@
   "filterNotForSelection": "このフィルターは選択範囲そのものには使えません。形を変えるフィルター（ぼかし・ゆがみ・ドット絵など）を選んでください。",
   "layerPanelMenuSelectionFromLayer": "選択範囲にする",
   "privacyPolicyOnlineLink": "オンライン版のプライバシーポリシーを開く",
-  "irodoriProfileExportTitle": "声プロファイルの公開範囲を確認",
-  "irodoriProfileExportBody": "このファイルには、所有者本人の声を再現するための固定音声プロファイルが含まれます。ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声で音声を生成できます。\n\n公開版APK/AABに組み込むと、アプリの配布パッケージから抽出でき、すべての利用者へ配布したことになります。本人が公開配布を明示的に許可している場合に限り、公開版へ含めてください。個人利用のみにする場合はキャンセルし、公開版には組み込まないでください。\n\nモデルの利用指針に従い、本人の明示的な同意がない声のなりすまし、誤認を招くディープフェイクや偽情報の生成には使用しないでください。",
-  "irodoriProfileExportConfirm": "理解して続行",
+  "irodoriProfileExportTitle": "音声プロフィールを共有",
+  "irodoriProfileExportBody": "共有ファイルには音声モデルが含まれます。自分の声、または話者本人から明示的な許可を得た声だけを共有してください。ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声の読み上げを生成できます。共有後は、受け取った人が保存したコピーをNIARIMから削除・回収することはできません。本人の同意がないなりすましや、誤認を招く用途には使用しないでください。",
+  "irodoriProfileExportConfirm": "理解して共有する",
   "irodoriDevOnlyNotice": "この画面は開発者用ビルドでのみ利用できます。",
   "irodoriSetupTitle": "Irodori音声プロフィール",
   "irodoriIntroOwnerOnly": "NIARIMで使う固定音声を、所有者本人の録音から作成します。一般ユーザー向けの音声登録機能ではありません。",
@@ -8324,8 +8324,8 @@
   },
   "irodoriCheckingModel": "音声モデルを確認しています。",
   "irodoriDownloadingModel": "音声モデルをダウンロードしています。",
-  "irodoriGeneratingProfile": "固定音声プロファイルを生成しています。端末内で処理中です。",
-  "irodoriProfileCreated": "固定音声プロファイルを端末内に作成しました（{size} MB）。",
+  "irodoriGeneratingProfile": "音声プロフィールを生成しています。端末内で処理中です。",
+  "irodoriProfileCreated": "音声プロフィールを端末内に作成しました（{size} MB）。",
   "@irodoriProfileCreated": {
     "placeholders": {
       "size": {
@@ -8343,7 +8343,7 @@
   },
   "irodoriChooseSaveDestination": "保存先を選択してください。",
   "irodoriExportCancelled": "書き出しをキャンセルしました。",
-  "irodoriProfileExported": "音声プロファイルを書き出しました（{size} MB）。リリース用ビルドに組み込むときに使用します。",
+  "irodoriProfileExported": "音声プロフィールを書き出しました（{size} MB）。ファイルは端末内で作成され、NIARIMのサーバーには送信されません。",
   "@irodoriProfileExported": {
     "placeholders": {
       "size": {
