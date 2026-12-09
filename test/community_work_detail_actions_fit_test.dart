@@ -1,11 +1,11 @@
-// 作品の詳細の「YouTubeで見る」とブックマークのボタンが、狭い幅・大きな
-// 文字でも押しつぶされず、名前を語の途中で折らないことを見張る。
+// 作品の詳細のブックマーク・リポスト・「YouTubeでみる」のボタンが、
+// 狭い幅・大きな文字でも押しつぶされず、名前を語の途中で折らないことを
+// 見張る。
 //
-// 以前は「YouTubeで見る」を`Expanded`で広げた行にブックマークのボタンを
-// 名前の幅のまま並べていた。仏語360px×文字1.0では「Retirer des favoris」が
-// 行の大半を取り、「Voir sur YouTube」が4行（「Voir / sur / You / Tube」）に
-// 押しつぶされて、名前がボタンの枠を越えた。2つが名前の幅のまま1行に入らない
-// ときは、1つずつの行に分ける。
+// スマホではブックマークとリポストが同じサイズで横並びになり、大きな
+// 画面では左カラムに全幅で縦に積まれる。どちらの並びでも、名前が1行に
+// 入らない幅では「…」で切らず、アイコンの形にして名前は吹き出しで
+// 分かるようにする（仏語の長い名前×文字2.0など）。
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,7 +47,7 @@ void main() {
     view.resetDevicePixelRatio();
   });
 
-  testWidgets('7言語×320/360/412/1280px×文字1.0/2.0で、2つのボタンの名前を'
+  testWidgets('7言語×320/360/412/1280px×文字1.0/2.0で、3つのボタンの名前を'
       '語の途中で折らず、1行に入らない名前は無い', (tester) async {
     await loadAppFonts(tester);
     SharedPreferences.setMockInitialValues({});
@@ -123,6 +123,7 @@ void main() {
               bookmarked
                   ? l.communityWorkDetailBookmarkRemove
                   : l.communityWorkDetailBookmarkAdd,
+              l.communityRepostButton,
             ]) {
               final text = find.text(label);
               if (text.evaluate().isEmpty) {

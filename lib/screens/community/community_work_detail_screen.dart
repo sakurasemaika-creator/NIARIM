@@ -1236,12 +1236,40 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     // 左カラム幅いっぱいの全幅で縦に積む。スマホと埋め込み表示は
     // ブックマーク・リポストを同じサイズで横並びにし、「YouTubeで
     // みる」はその下に置く従来の並びのまま。
-    final bookmarkButton = OutlinedButton.icon(
-      onPressed: toggleBookmark,
-      icon: Icon(bookmarkIcon),
-      label: Text(bookmarkLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+    // 名前が1行に入らない幅（狭い画面・大きな文字・長い言語）では、
+    // 「…」で切らず、「YouTubeでみる」と同じくアイコンの形にして
+    // 名前は吹き出しで分かるようにする。スマホではブックマークと
+    // リポストが同じサイズで横並びになるため、半分の幅に入らない
+    // 名前はこの形になる。
+    Widget outlinedActionButton({
+      required IconData icon,
+      required String label,
+      required VoidCallback onPressed,
+      ButtonStyle? style,
+    }) => FirstThatFits(
+      children: [
+        OutlinedButton.icon(
+          style: style,
+          onPressed: onPressed,
+          icon: Icon(icon),
+          label: Text(label, maxLines: 1, softWrap: false),
+        ),
+        Tooltip(
+          message: label,
+          child: OutlinedButton(
+            style: style,
+            onPressed: onPressed,
+            child: Icon(icon),
+          ),
+        ),
+      ],
     );
-    final repostButton = OutlinedButton.icon(
+    final bookmarkButton = outlinedActionButton(
+      icon: bookmarkIcon,
+      label: bookmarkLabel,
+      onPressed: toggleBookmark,
+    );
+    final repostButton = outlinedActionButton(
       style: isReposted
           ? OutlinedButton.styleFrom(
               foregroundColor: repostAccent,
@@ -1252,12 +1280,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         communityService,
         communityService.toggleRepost(work.id),
       ),
-      icon: const Icon(Icons.repeat),
-      label: Text(
-        isReposted ? l10n.communityRepostedButton : l10n.communityRepostButton,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      icon: Icons.repeat,
+      label: isReposted
+          ? l10n.communityRepostedButton
+          : l10n.communityRepostButton,
     );
     final youtubeButton = SizedBox(
       width: double.infinity,
