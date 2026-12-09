@@ -714,9 +714,11 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   bool get _threeColumn =>
       !widget.embedded && MediaQuery.sizeOf(context).width >= 1024;
 
-  /// 左カラム（作者・ボタン類・設定・通報等）の幅。
+  /// 左カラム（作者・ボタン類・設定・通報等）の幅。フラグ系の
+  /// アイコンとトグルを同じ行に寄せてタイトル・説明文を全幅にした
+  /// 分、細くして中央の動画へ回す（2026-12-09）。
   double get _leftColumnWidth =>
-      MediaQuery.sizeOf(context).width >= 1440 ? 220 : 200;
+      MediaQuery.sizeOf(context).width >= 1440 ? 180 : 170;
 
   /// 右カラム（コメント）の幅。コメント欄は細くせず、動画再生窓は
   /// 本文最大幅の拡大と左カラムを細くすることで大きくする
@@ -1366,7 +1368,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       ],
     ];
     final authorCard = Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      padding: _threeColumn
+          ? const EdgeInsets.fromLTRB(12, 8, 4, 8)
+          : const EdgeInsets.fromLTRB(16, 8, 8, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
@@ -1656,8 +1660,8 @@ class _NiarimVisibilitySwitch extends StatelessWidget {
   final bool isPublished;
   final VoidCallback onChanged;
 
-  /// 大きな画面の左カラム（細い）では、タイトル行とトグル・説明の行を
-  /// 分けてタイトルの横幅を確保する。スマホ・埋め込みは従来の横並び。
+  /// 大きな画面の左カラム（細い）では、アイコンをトグルの行へ寄せ、
+  /// タイトルと説明文を全幅にする。スマホ・埋め込みは従来の横並び。
   final bool stacked;
 
   const _NiarimVisibilitySwitch({
@@ -1701,23 +1705,13 @@ class _NiarimVisibilitySwitch extends StatelessWidget {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      icon,
-                      const SizedBox(width: 10),
-                      Expanded(child: title),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: description),
-                      const SizedBox(width: 8),
-                      toggle,
-                    ],
-                  ),
+                  // アイコンはトグルの行へ寄せ、タイトルと説明文は
+                  // カラムの全幅を使う（2026-12-09）。
+                  title,
+                  const SizedBox(height: 4),
+                  description,
+                  const SizedBox(height: 4),
+                  Row(children: [icon, const Spacer(), toggle]),
                 ],
               )
             : Row(
@@ -1745,8 +1739,8 @@ class _AiImageVideoSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
 
-  /// 大きな画面の左カラム（細い）では、タイトル行とトグル・説明の行を
-  /// 分けてタイトルの横幅を確保する。スマホ・埋め込みは従来の横並び。
+  /// 大きな画面の左カラム（細い）では、アイコンをトグルの行へ寄せ、
+  /// タイトルと説明文を全幅にする。スマホ・埋め込みは従来の横並び。
   final bool stacked;
 
   const _AiImageVideoSwitch({
@@ -1790,23 +1784,13 @@ class _AiImageVideoSwitch extends StatelessWidget {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      icon,
-                      const SizedBox(width: 10),
-                      Expanded(child: title),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: description),
-                      const SizedBox(width: 8),
-                      toggle,
-                    ],
-                  ),
+                  // アイコンはトグルの行へ寄せ、タイトルと説明文は
+                  // カラムの全幅を使う（2026-12-09）。
+                  title,
+                  const SizedBox(height: 4),
+                  description,
+                  const SizedBox(height: 4),
+                  Row(children: [icon, const Spacer(), toggle]),
                 ],
               )
             : Row(
