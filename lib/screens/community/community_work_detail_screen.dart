@@ -407,8 +407,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   ) async {
     if (_aiDisclosureBusy) return;
     final messenger = ScaffoldMessenger.of(context);
-    final failed = AppLocalizations.of(context)!
-        .communityAiImageVideoUpdateFailed;
+    final failed = AppLocalizations.of(
+      context,
+    )!.communityAiImageVideoUpdateFailed;
     setState(() => _aiDisclosureBusy = true);
     try {
       await service.setAiImageVideoDisclosure(workId, value);
@@ -768,14 +769,16 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// 再生欄の下のつまみ（再生欄の高さを変える）とタイトル。つまみの見た目の
   /// 空きは上下8px（アプリ共通の[DragHandleBar]）にし、つかめる所は下の
   /// タイトルの上へ広げて48px取る（タイトルは押しても何も起きない。上の
-  /// YouTubeのプレーヤーには広げない）。概要欄として埋め込んだときは
-  /// つまみを出さない。
+  /// YouTubeのプレーヤーには広げない）。2カラムでは下が作者カードやタグで、
+  /// 判定領域を被せるとタップを奪うため、[handleGap]を広げて48pxの判定
+  /// 領域そのものをレイアウト内に確保する（つまみの棒の見た目は同じ）。
+  /// 概要欄として埋め込んだときはつまみを出さない。
   Widget _withResizeHandle({
     required AppLocalizations l10n,
     required double previewHeight,
     required double maxPreviewHeight,
     required Widget title,
-    double dragAreaHeight = 48,
+    double handleGap = DragHandleBar.resizeGap,
   }) {
     if (widget.embedded) return title;
     return Stack(
@@ -784,9 +787,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(
+            SizedBox(
               width: double.infinity,
-              child: DragHandleBar(gap: DragHandleBar.resizeGap),
+              child: DragHandleBar(gap: handleGap),
             ),
             title,
           ],
@@ -795,7 +798,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           top: 0,
           left: 0,
           right: 0,
-          height: dragAreaHeight,
+          height: 48,
           child: Semantics(
             label: l10n.communityFloatingPreviewResizeTooltip,
             child: MouseRegion(
@@ -1143,9 +1146,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       work: work,
       fontSize: 14,
       postedLabel: l10n.communityWorkDetailPostedLabel(
-        DateFormat.yMd(l10n.localeName)
-            .add_Hm()
-            .format(work.postedAt.toLocal()),
+        DateFormat.yMd(
+          l10n.localeName,
+        ).add_Hm().format(work.postedAt.toLocal()),
       ),
     );
     final metadataSection = <Widget>[
@@ -1362,14 +1365,16 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         counts,
         const SizedBox(height: 14),
         ...playerSection,
-        // つまみはプレーヤーの下。タイトルは上にあるので、つまみの
-        // 下は余白だけにし、ドラッグ範囲が下の情報に被らないようにする。
+        // つまみはプレーヤーの下。タイトルは上にあるので、下は余白だけに
+        // する。判定領域48pxは上下の空きを広げてレイアウト内に確保し、
+        // 下の作者カード・タグのタップにも、上のプレーヤーにも被せない。
         _withResizeHandle(
           l10n: l10n,
           previewHeight: previewHeight,
           maxPreviewHeight: maxPreviewHeight,
-          title: const SizedBox(height: 8),
-          dragAreaHeight: 32,
+          title: const SizedBox.shrink(),
+          // 棒4px＋上下22px＝48px。
+          handleGap: 22,
         ),
         ...sampleBadge,
         authorCard,
@@ -1643,8 +1648,10 @@ class _NiarimVisibilitySwitch extends StatelessWidget {
                     isPublished
                         ? l10n.communityVisibilityPublishedDesc
                         : l10n.communityVisibilityHiddenDesc,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
@@ -1700,8 +1707,10 @@ class _AiImageVideoSwitch extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     l10n.communityContainsGenerativeAiImageVideoHelp,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
