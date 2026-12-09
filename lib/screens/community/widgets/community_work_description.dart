@@ -9,6 +9,11 @@ class CommunityWorkDescription extends StatefulWidget {
   const CommunityWorkDescription({super.key, required this.workId});
   final String workId;
 
+  /// Test seam: sample works have no backend to read a description from,
+  /// so captures inject one here (same pattern as
+  /// CommunityYoutubePlayer.debugPlayerBuilder). Null in production.
+  static String? Function(String workId)? debugDescriptionBuilder;
+
   @override
   State<CommunityWorkDescription> createState() =>
       _CommunityWorkDescriptionState();
@@ -36,6 +41,12 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
 
   Future<void> _load() async {
     final requestedId = widget.workId;
+    final debugBuilder = CommunityWorkDescription.debugDescriptionBuilder;
+    if (debugBuilder != null) {
+      if (mounted)
+        setState(() => _description = debugBuilder(requestedId) ?? '');
+      return;
+    }
     final service = context.read<CommunityService>();
     final api = service.api;
     if (api == null) {

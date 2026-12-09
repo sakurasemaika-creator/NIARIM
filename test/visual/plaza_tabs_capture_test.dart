@@ -46,6 +46,11 @@
 // 幅だけでレイアウトが決まる（タブは全幅グリッド、詳細は中央720px
 // カラム、縦画面は動画＋操作レール＋情報列の横並び）。
 //
+// 2026-12-09 追加：概要欄の説明文はサーバーから別に読むため、見本作品
+// （バックエンド無し）では空になっていた。テスト用の差し替え口
+// CommunityWorkDescription.debugDescriptionBuilder で言語ごとの見本の
+// 説明文を入れ、詳細・PC縦画面の概要欄に出ることを assert する。
+//
 // 2026-12-09 追加（所有者の指示）：広場紹介の後に「テーマカラーは自由に
 // 変えられる」場面を差し込むため、テーマ設定画面（/settings/theme）を
 // 組み込みプリセット6色（赤・オレンジ・イエロー・グリーン・ブルー・
@@ -71,6 +76,7 @@ import 'package:niarim/screens/community/community_work_detail_screen.dart';
 import 'package:niarim/screens/community/widgets/community_shorts_viewer.dart';
 import 'package:niarim/screens/community/widgets/community_ranking_work_list.dart';
 import 'package:niarim/screens/community/widgets/community_work_card.dart';
+import 'package:niarim/screens/community/widgets/community_work_description.dart';
 import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
 import 'package:niarim/screens/settings/theme_settings_screen.dart';
 import 'package:niarim/services/community_service.dart';
@@ -113,6 +119,23 @@ const _tabs = <({int index, String slug})>[
   (index: 4, slug: 'bookmarks'),
 ];
 
+/// 見本作品の概要欄の説明文（言語ごと）。実作品ではサーバーから読む。
+const _sampleDescriptions = <String, String>{
+  'ja': '静かな海辺の朝を、1コマずつ手で描きました。光と波の移り変わりを楽しんでください。',
+  'en':
+      'A quiet morning by the sea, drawn frame by frame by hand. '
+      'Enjoy the shifting light and waves.',
+  'ko': '고요한 바닷가의 아침을 한 프레임씩 손으로 그렸습니다. 빛과 파도의 변화를 즐겨 주세요.',
+  'zh-Hans': '静静的海边清晨，一帧一帧亲手绘制。请欣赏光影与海浪的变化。',
+  'zh-Hant': '靜靜的海邊清晨，一格一格親手繪製。請欣賞光影與海浪的變化。',
+  'fr':
+      'Un matin calme au bord de la mer, dessiné image par image à la '
+      'main. Profitez de la lumière et des vagues.',
+  'es':
+      'Una mañana tranquila junto al mar, dibujada a mano fotograma a '
+      'fotograma. Disfruta de la luz y las olas.',
+};
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -120,6 +143,11 @@ void main() {
     // 詳細・縦画面の再生欄に、作品のポスター絵を出す（冒頭の説明参照）。
     CommunityYoutubePlayer.debugPlayerBuilder = _posterSurface;
     addTearDown(() => CommunityYoutubePlayer.debugPlayerBuilder = null);
+    // 概要欄の説明文（見本作品にはサーバーが無いため差し替え口から入れる）。
+    var currentSlug = 'ja';
+    CommunityWorkDescription.debugDescriptionBuilder = (_) =>
+        _sampleDescriptions[currentSlug];
+    addTearDown(() => CommunityWorkDescription.debugDescriptionBuilder = null);
     final temp = Directory.systemTemp.createTempSync('niarim_plaza_tabs_');
     const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -157,6 +185,7 @@ void main() {
           : const Size(720, 1520);
       tester.view.devicePixelRatio = 2.0;
       for (final language in _languages) {
+        currentSlug = language.slug;
         await tester.pumpWidget(const SizedBox.shrink());
         SharedPreferences.setMockInitialValues({
           'first_launch': false,
@@ -319,6 +348,11 @@ void main() {
           greaterThan(detailPoster.height),
           reason: '${language.slug} detail video is wider than tall',
         );
+        expect(
+          find.text(_sampleDescriptions[language.slug]!),
+          findsOneWidget,
+          reason: '${language.slug} detail shows the description',
+        );
         await capture('detail');
 
         // vertical（縦画面モード）：広場の縦画面側で作品を押したときと
@@ -355,6 +389,14 @@ void main() {
               ? '${language.slug} vertical about panel is open on PC'
               : '${language.slug} vertical about panel is closed',
         );
+        if (pc) {
+          expect(
+            find.text(_sampleDescriptions[language.slug]!),
+            findsOneWidget,
+            reason:
+                '${language.slug} vertical about panel shows the description',
+          );
+        }
         expect(
           find.byKey(const Key('communityShortsPanel-comments')),
           findsNothing,
