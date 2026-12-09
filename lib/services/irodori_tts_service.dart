@@ -111,6 +111,7 @@ class IrodoriTtsService {
   IrodoriTtsService._();
   static final IrodoriTtsService instance = IrodoriTtsService._();
   static const MethodChannel _channel = MethodChannel('com.niarim.niarim/irodori_tts');
+  static const MethodChannel _recordingChannel = MethodChannel('com.niarim.niarim/irodori_recording');
 
   // Public manifests are pinned to immutable upstream model revisions.
   static const String modelFileName = 'Irodori-TTS-866M-MF-v4.1-Q5_K.gguf';
@@ -130,7 +131,30 @@ class IrodoriTtsService {
   static const String _voiceManifestName = 'voice_profiles.json';
   static const int maxVoiceProfiles = 20;
 
+  static const int minReferenceDurationSeconds = 5;
+  static const int recommendedReferenceDurationSeconds = 30;
   static const int maxReferenceDurationSeconds = 120;
+
+  /// Start recording a mono PCM16 WAV directly into the app-private directory.
+  Future<File> startReferenceRecording() async {
+    final directory = await _directory();
+    final file = File('${directory.path}/reference_recording_${DateTime.now().microsecondsSinceEpoch}.wav');
+    await _recordingChannel.invokeMethod<Map<Object?, Object?>>('start', {'path': file.path});
+    return file;
+  }
+
+  /// Stop the native recorder and finalize its WAV header.
+  Future<File> stopReferenceRecording() async {
+    final result = await _recordingChannel.invokeMapMethod<String, Object?>('stop');
+    final path = result?['path'];
+    if (path is! String || path.isEmpty) {
+      throw StateError('The Irodori recorder did not return a WAV file.');
+    }
+    return File(path);
+  }
+
+  Future<void> cancelReferenceRecording() =>
+      _recordingChannel.invokeMethod<void>('cancel');
 
   /// Validate the selected WAV files and return their combined audio duration.
   /// This runs before downloading the selected 0.95–1.25 GB inference model.
@@ -159,7 +183,13 @@ class IrodoriTtsService {
         );
       }
     }
-    return Duration(microseconds: totalMicroseconds);
+    final totalDuration = Duration(microseconds: totalMicroseconds);
+    if (totalDuration < const Duration(seconds: minReferenceDurationSeconds)) {
+      throw FormatException(
+        '参照音声は合計5秒以上必要です。できれば約30秒の、同じ話者による明瞭な音声を用意してください。',
+      );
+    }
+    return totalDuration;
   }
 
   static Future<Duration> _readWavDuration(File file) async {
