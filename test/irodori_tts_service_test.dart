@@ -80,35 +80,53 @@ void main() {
     expect(IrodoriTtsService.highQualityModelSteps, 40);
   });
 
-  test('v5 high-quality mode requires more free RAM than standard mode', () async {
-    const channel = MethodChannel('com.niarim.niarim/irodori_tts');
-    var availableBytes = 2500 * 1024 * 1024;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-      switch (call.method) {
-        case 'runtimeInfo':
-          return 'speech.cpp 0.15.0 / C API 0.15 / devices 1';
-        case 'deviceMemoryInfo':
-          return {
-            'lowRam': false,
-            'totalMemoryBytes': 12 * 1024 * 1024 * 1024,
-            'availableMemoryBytes': availableBytes,
-          };
-        default:
-          return null;
-      }
-    });
-    try {
-      final service = IrodoriTtsService.instance;
-      expect(await service.isRuntimeSupported(quality: IrodoriTtsQuality.standard), isTrue);
-      expect(await service.isRuntimeSupported(quality: IrodoriTtsQuality.highQuality), isFalse);
-      availableBytes = 4 * 1024 * 1024 * 1024;
-      expect(await service.isRuntimeSupported(quality: IrodoriTtsQuality.highQuality), isTrue);
-    } finally {
+  test(
+    'v5 high-quality mode requires more free RAM than standard mode',
+    () async {
+      const channel = MethodChannel('com.niarim.niarim/irodori_tts');
+      var availableBytes = 2500 * 1024 * 1024;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, null);
-    }
-  });
+          .setMockMethodCallHandler(channel, (call) async {
+        switch (call.method) {
+          case 'runtimeInfo':
+            return 'speech.cpp 0.15.0 / C API 0.15 / devices 1';
+          case 'deviceMemoryInfo':
+            return {
+              'lowRam': false,
+              'totalMemoryBytes': 12 * 1024 * 1024 * 1024,
+              'availableMemoryBytes': availableBytes,
+            };
+          default:
+            return null;
+        }
+      });
+      try {
+        final service = IrodoriTtsService.instance;
+        expect(
+          await service.isRuntimeSupported(
+            quality: IrodoriTtsQuality.standard,
+          ),
+          isTrue,
+        );
+        expect(
+          await service.isRuntimeSupported(
+            quality: IrodoriTtsQuality.highQuality,
+          ),
+          isFalse,
+        );
+        availableBytes = 4 * 1024 * 1024 * 1024;
+        expect(
+          await service.isRuntimeSupported(
+            quality: IrodoriTtsQuality.highQuality,
+          ),
+          isTrue,
+        );
+      } finally {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      }
+    },
+  );
 
   group('Irodori reference WAV validation', {
     test('accepts a combined duration of exactly 120 seconds', () async {
