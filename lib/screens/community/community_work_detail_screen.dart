@@ -1332,10 +1332,12 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       ],
     ];
     final primaryColumn = Column(
+      key: const Key('communityWorkDetailPrimaryColumn'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: primaryChildren,
     );
     final secondaryColumn = Column(
+      key: const Key('communityWorkDetailSecondaryColumn'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: secondaryChildren,
     );
