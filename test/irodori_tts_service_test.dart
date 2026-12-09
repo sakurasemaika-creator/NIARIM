@@ -343,6 +343,41 @@ void main() {
     expect(IrodoriTtsQuality.values, hasLength(2));
   });
 
+  group('Irodori pending original audio retention', () {
+    const channel = MethodChannel('com.niarim.niarim/irodori_tts');
+
+    test('copies reference WAVs into durable local staging and keeps them until explicitly cleared', () async {
+      final root = await Directory.systemTemp.createTemp('irodori_pending_sources_');
+      final picked = await Directory.systemTemp.createTemp('irodori_picked_sources_');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getStorageDirectory') return root.path;
+        return null;
+      });
+      try {
+        final original = await _writeTestWav(picked, 'picked.wav', 6);
+        final service = IrodoriTtsService.instance;
+        final preserved = await service.preservePendingReferenceWavs([original]);
+        expect(preserved, hasLength(1));
+        expect(preserved.single.path, contains('/voice_references/pending/'));
+        expect(await preserved.single.exists(), isTrue);
+
+        // A new screen/service lookup after a failed generation can recover it.
+        final restored = await service.listPendingReferenceWavs();
+        expect(restored, hasLength(1));
+        expect(await restored.single.length(), await original.length());
+
+        await service.clearPendingReferenceWavs();
+        expect(await service.listPendingReferenceWavs(), isEmpty);
+      } finally {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+        await root.delete(recursive: true);
+        await picked.delete(recursive: true);
+      }
+    });
+  });
+
   group('Irodori .niavoice offline package sharing', () {
     const channel = MethodChannel('com.niarim.niarim/irodori_tts');
 
