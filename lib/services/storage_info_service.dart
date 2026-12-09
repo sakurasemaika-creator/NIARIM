@@ -309,6 +309,13 @@ class StorageInfoService {
           break;
         }
       }
+      // Irodori keeps models and retained reference audio under filesDir,
+      // not documents/niarim. Include that private directory in the same
+      // storage category so capacity estimates do not omit TTS data.
+      final support = await getApplicationSupportDirectory();
+      if (await _hasContent(Directory('${support.path}/niarim_tts'))) {
+        found.add(StorageCategory.customAssets);
+      }
 
       if (_lastNonEmptyCategories != null || epoch != _epoch) return;
       _lastNonEmptyCategories = Set.unmodifiable(found);
@@ -538,6 +545,18 @@ class StorageInfoService {
           Directory('${niarimDir.path}/$name'),
           const [StorageCategory.customAssets],
         );
+      }
+    }
+
+    try {
+      final support = await getApplicationSupportDirectory();
+      customAssets += await sizeOf(
+        Directory('${support.path}/niarim_tts'),
+        const [StorageCategory.customAssets],
+      );
+    } catch (error, stack) {
+      if (!_vanished(error)) {
+        unreadable(const [StorageCategory.customAssets], error, stack);
       }
     }
 
