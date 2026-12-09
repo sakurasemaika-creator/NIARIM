@@ -128,7 +128,7 @@ void main() {
     },
   );
 
-  group('Irodori reference WAV validation', {
+  group('Irodori reference WAV validation', () {
     test('accepts a combined duration of exactly 120 seconds', () async {
       final directory = await Directory.systemTemp.createTemp('irodori_wav_limit_');
       try {
