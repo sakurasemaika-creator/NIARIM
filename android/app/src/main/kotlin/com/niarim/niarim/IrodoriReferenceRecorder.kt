@@ -148,9 +148,14 @@ class IrodoriReferenceRecorder {
             file.delete()
             throw IllegalStateException("The recording is empty or exceeds 120 seconds.")
         }
-        RandomAccessFile(file, "rw").use { output ->
-            writeWavHeader(output, bytes, sampleRate)
-            output.fd.sync()
+        try {
+            RandomAccessFile(file, "rw").use { output ->
+                writeWavHeader(output, bytes, sampleRate)
+                output.fd.sync()
+            }
+        } catch (error: Exception) {
+            file.delete()
+            throw error
         }
         return mapOf(
             "path" to file.absolutePath,
